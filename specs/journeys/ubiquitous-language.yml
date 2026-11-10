@@ -22,6 +22,11 @@ terms:
     forms: [gets past its opening screen]
     avoid: [boot screen, booting, splash screen, loading screen, spinner]
 
+  - term: cards left
+    definition: >-
+      How many cards a player of a card game still has to play, shown to
+      them once some have been passed or played.
+
   # Borrowed from App.
   - term: tabs
     from: runtime
@@ -136,14 +141,6 @@ terms:
   - term: under way
     from: games
   - term: Hearts
-    from: hearts
-  - term: card
-    from: hearts
-  - term: hand
-    from: hearts
-  - term: pass
-    from: hearts
-  - term: trick
     from: hearts
   - term: first trick
     from: hearts

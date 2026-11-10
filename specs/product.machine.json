@@ -3391,6 +3391,8 @@
                       "specs/billing/billing-plans-details.feature",
                       "specs/billing/billing-plans.feature",
                       "specs/billing/billing-portal.feature",
+                      "specs/billing/cancellation-feedback.feature",
+                      "specs/billing/cancellation-feedback.qnt",
                       "specs/billing/deleted-account-payments.feature",
                       "specs/billing/events.qnt",
                       "specs/billing/expired-card.feature",
@@ -6533,6 +6535,7 @@
                         "confidence": "assumed",
                         "source": [
                           "specs/journeys/hearts-start.feature",
+                          "specs/journeys/hearts-first-trick.feature",
                           "specs/hearts/hearts-accessibility.feature",
                           "specs/hearts/hearts-away.feature",
                           "specs/hearts/hearts-breaking.feature",
