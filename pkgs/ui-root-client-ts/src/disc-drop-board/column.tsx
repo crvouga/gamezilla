@@ -69,6 +69,13 @@ function DropMarker(props: {
   );
 }
 
+/**
+ * One column of the board: a single button holding its stacked cells that
+ * drops the active disc when pressed, reached by arrow keys from the board's
+ * one Tab stop and labelled with its disc count and whether it is full. Its
+ * cells are described in order for assistive technology. A thumbnail omits
+ * the column number above it.
+ */
 export function Column(props: {
   board: DiscDropBoardProps;
   column: number;
