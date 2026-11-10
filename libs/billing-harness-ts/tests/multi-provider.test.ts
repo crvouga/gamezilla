@@ -289,11 +289,13 @@ describe('checkout across providers', () => {
     expect(await two.customerOf('ada', 'stripe')).toBe(atStripe);
     const customers = await two.stripe.stripe.customers.list();
     expect(customers.data.map((c) => c.id)).toEqual([atStripe]);
-    // The first checkout there was never paid and is still open, so it is
-    // handed back rather than a second one opened.
+    // The first checkout there was never paid; checking out at Paddle closed
+    // it so it could take no second payment. The new one is the only one
+    // open, and both are the same customer's.
     const checkouts = await two.stripe.stripe.checkout.sessions.list();
     expect(checkouts.data.map((c) => [c.customer, c.status])).toEqual([
       [atStripe, 'open'],
+      [atStripe, 'expired'],
     ]);
   });
 });
