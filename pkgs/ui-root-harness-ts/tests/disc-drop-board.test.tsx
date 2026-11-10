@@ -319,7 +319,7 @@ test('the landing preview is an empty dashed outline and the drop slot a hollow 
 test('the landing preview reads against the board yet stays an outline', () => {
   const landing = boardRule('.cell[data-preview-disc="1"] .disc,');
   expect(landing).toContain('border: 4px dashed var(--disc-preview)');
-  expect(landing).toContain('box-shadow: 0 0 0 2px var(--disc-hole)');
+  expect(landing).toMatch(/box-shadow:\s+0 0 0 2px var\(--disc-hole\)/);
   expect(landing).not.toMatch(/background/);
   expect(boardRule('@keyframes disc-preview-breathe')).not.toContain(
     'opacity: 0.5'

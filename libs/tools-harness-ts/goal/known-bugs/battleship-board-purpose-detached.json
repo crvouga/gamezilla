@@ -1,0 +1,4 @@
+{
+  "summary": "The Battleship board's Storybook manifest entry (screens-games-battleship-board) lost its production purpose: the board overhaul put the panelLabels helper between BattleshipBoard's doc comment and the component, so docgen attached nothing. The comment sits on the component again.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook-manifests.test.ts"
+}
