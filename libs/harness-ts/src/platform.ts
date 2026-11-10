@@ -56,19 +56,22 @@ export function otherDevice(actor: string): string {
 
 /**
  * Cut `actor` off from the server. A live browser (`HARNESS_MODE=real|stack`)
- * cannot cut its own connection: the host lacks the `partition` capability
- * and the action is not enabled. That is a harness limit, so the scenario
- * ends here instead of failing.
+ * has no virtual network (`partition` capability): there the device goes
+ * offline through the app's own Work offline command, which {@link partition}
+ * chooses. A host that can do neither refuses the action; that is a harness
+ * limit, so the scenario ends here instead of failing.
  */
 export async function cutConnection(
   w: Pick<HarnessWorld, 's'>,
   actor: string
 ): Promise<void> {
   if (!(await w.s.read(caps)).includes('partition')) {
+    // regression: browser-cut-connection-refused
     const refused = await w.s.apply(partition, actor).then(
       () => null,
       (error: unknown) => error
     );
+    if (refused === null) return;
     expect(refused).toBeInstanceOf(ActionNotEnabled);
     throw hostLimit('this host cannot cut the connection');
   }

@@ -19,6 +19,7 @@ import {
   openSpaceLink,
   reopenSpaceLink,
 } from '@libs/spaces-harness-ts/space-actions';
+import { expectJoinPrompt } from '@libs/spaces-harness-ts/space-ui';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { type GameSide, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import { playCustomGameHistory } from './custom-game-history';
@@ -180,7 +181,7 @@ async function enterCustomGames(
 ): Promise<void> {
   // regression: connect-four-fixture-before-space-join
   await Promise.resolve(openSpaceLink.act(s, person, link));
-  await (await actorUi(s, person)).get('space-join').expect.visible();
+  await expectJoinPrompt(s, person, link);
   await Promise.resolve(joinFromPrompt.act(s, person));
   await showCustomGames(s, person, gameId);
 }
