@@ -243,6 +243,23 @@ export function waitSpaceOutcome(
 }
 
 /**
+ * After a space link opened, the join prompt shows; otherwise say which
+ * outcome the link settled on instead (no connection, the host offline, an
+ * ended space), so a failure names what the person saw.
+ */
+export async function expectJoinPrompt(
+  s: ProductHarness,
+  actorId: string,
+  link: string
+): Promise<void> {
+  const outcome = await waitSpaceOutcome(s, actorId, `space link ${link}`);
+  if (outcome === Handles.spaceJoin) return;
+  throw new Error(
+    `${actorId} opened ${link} and saw ${outcome} instead of the join prompt`
+  );
+}
+
+/**
  * Tap a space chrome action that may have collapsed into the ⋯ menu: straight
  * when it shows, through the menu otherwise.
  */

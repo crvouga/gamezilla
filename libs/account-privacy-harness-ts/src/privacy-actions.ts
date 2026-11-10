@@ -20,6 +20,7 @@ import {
 import { failNextHarnessObjectWrite } from '@libs/harness-ts/mockingbird-object-store';
 import { partitioned } from '@libs/harness-ts/observations';
 import { openAccount } from '@libs/harness-ts/shell-actions';
+import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -202,6 +203,9 @@ export const runPrivacyJobs = scenarioAction({
 export const privacyTimePasses = scenarioAction({
   name: 'privacyTimePasses',
   act: async (s, ms: number, prepareExports: boolean = true) => {
+    // regression: wall-clock-privacy-time-passes
+    if (!s.session.caps.has('virtualTime'))
+      throw hostLimit('this host cannot let days pass on a wall clock');
     await s.session.waitForIdle();
     await s.session.scheduler.underlying.sleep(Math.max(0, ms - 2_000));
     await s.session.advanceTime(Math.min(ms, 2_000));
