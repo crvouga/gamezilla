@@ -2998,6 +2998,10 @@
       "cache": false,
       "passThroughEnv": ["*"]
     },
+    "//#task:alerts": {
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
     "//#task:feedback": {
       "cache": false,
       "passThroughEnv": ["*"]
