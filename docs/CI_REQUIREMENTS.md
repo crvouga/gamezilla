@@ -51,6 +51,7 @@ A pull request is fast when most of its tasks are cache hits, and what makes an 
 | `global-dependency` | `globalDependencies` or `globalEnv` in `turbo.json` holds anything but `tsconfig.base.json`, `mise.toml` and `VERIFY_TIME_LIMITS` | One edit reruns every task. 73 of the 75 edits to `tsconfig.base.json` since 2026-09-01 only added an alias | List the file as an input of the tasks that read it |
 | `global-alias` | `tsconfig.base.json` has `compilerOptions.paths` | The aliases changed with every new package. They live in `tsconfig.paths.json` | Put the alias there |
 | `derived` | the `src` edges in a `turbo.json`, or `biome.shared.json` or a `biome-scope.json`, do not match what they derive from | They only narrow what an edit reruns while they match | `bun run cache:sync` |
+| `missing-input` | a task names a `$TURBO_ROOT$` file (no wildcard) that neither exists nor is a git-ignored file a run writes first | Turborepo hashes a missing file as nothing, so the file the task really reads after a rename is not in its hash and an edit to it replays a stale verdict | Name the file the task reads now, or drop the input |
 
 The growth tolerance and the hub threshold are the two numbers to tune. Lowering `hubBlast` makes more foundations list themselves; raising `growth` lets a hub creep. `bun run cache:sync -- --accept-hubs` rewrites `hubs` from the current graph, so a regression shows up as a diff in review, never silently.
 
