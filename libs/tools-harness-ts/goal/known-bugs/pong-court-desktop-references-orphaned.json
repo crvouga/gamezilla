@@ -1,0 +1,4 @@
+{
+  "summary": "The Pong board overhaul (#283) committed reviewed Ubuntu desktop references for the PaddleCourt states story through an ad hoc 1440 capture in board-round-five.checks.ts, but the story kept the phone-only canonical matrix, so storybook:coverage rejected states-{light,dark}-1440.png as orphan baselines. The story now declares viewport-responsive, so the shared matrix owns both references and the ad hoc capture no longer duplicates it.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook-scenarios.test.ts"
+}
