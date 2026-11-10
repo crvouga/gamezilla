@@ -55,10 +55,11 @@ export type ContentAuthorScreenViewProps = {
   /** Previewing the draft as a player sees it. */
   readonly preview: boolean;
   /**
-   * `false` while the game cannot play the draft (its authoring
-   * `readable()`): there is nothing to preview until it is corrected.
+   * `false` while the game cannot read the draft (its authoring
+   * `readable()`): there is nothing to preview until it is corrected. A
+   * draft the game reads but cannot play yet previews as built.
    */
-  readonly playable?: boolean | undefined;
+  readonly readable?: boolean | undefined;
   /** Undo / redo of this session's edits. */
   readonly history?: JSX.Element;
   /**
@@ -150,7 +151,7 @@ function AuthorTools(props: ContentAuthorScreenViewProps): JSX.Element {
           startIcon={<EyeIcon size={16} />}
           onClick={() => props.onTogglePreview()}
           disabled={
-            props.disabled || (props.playable === false && !props.preview)
+            props.disabled || (props.readable === false && !props.preview)
           }
           dataSet={{ testid: 'content-preview' }}
         />

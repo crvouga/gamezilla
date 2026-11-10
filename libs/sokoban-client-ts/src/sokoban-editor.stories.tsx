@@ -24,12 +24,7 @@ function renderInBuilder(
       definition={args.definition}
       earlier="Crates"
       disabled={args.disabled}
-      // As the production builder asks the game's authoring readable().
-      playtestable={
-        sokobanGameClient.puzzleContent.authoring?.readable?.(
-          args.definition
-        ) !== false
-      }
+      game={sokobanGameClient.puzzleContent}
       undoable={undoable}
       stage={<SokobanEditor {...args} onChange={onChange} />}
     />

@@ -7,12 +7,17 @@
 import type { JSX } from 'solid-js';
 import { fn } from 'storybook/test';
 import { ContentAuthorScreenView } from './content-author-screen-view';
+import {
+  contentDraftPlayable,
+  contentDraftReadable,
+} from './content-draft-playable';
 import { ContentPublicationControlsView } from './content-publication-controls-view';
 import {
   StoryDraftHistory,
   StoryKeptCopies,
   StoryPlaytest,
 } from './content-story.example';
+import type { PuzzleContentClient } from './puzzle-content-client';
 
 export function StoryPuzzleBuilder(props: {
   readonly title: string;
@@ -24,10 +29,10 @@ export function StoryPuzzleBuilder(props: {
   /** The builder is saving: nothing in it can be used. */
   readonly disabled: boolean;
   /**
-   * Whether the draft can be playtested, as the game's authoring
-   * `readable()` says; the production builder withholds playtest otherwise.
+   * The game, whose authoring `readable()` and `playable()` decide, as in
+   * the production builder, whether Preview and the playtest are offered.
    */
-  readonly playtestable?: boolean | undefined;
+  readonly game?: PuzzleContentClient | undefined;
   /**
    * This session has edits to undo, as the production builder's history
    * says; a draft just opened has none.
@@ -36,6 +41,12 @@ export function StoryPuzzleBuilder(props: {
   /** The game's own editor. */
   readonly stage: JSX.Element;
 }): JSX.Element {
+  const readable = () =>
+    props.game === undefined ||
+    contentDraftReadable(props.game, 'puzzle', props.definition);
+  const playtestable = () =>
+    props.game === undefined ||
+    contentDraftPlayable(props.game, 'puzzle', props.definition);
   return (
     <ContentAuthorScreenView
       status="ready"
@@ -52,7 +63,7 @@ export function StoryPuzzleBuilder(props: {
       metadataDisabled={props.disabled}
       disabled={props.disabled}
       preview={false}
-      playable={props.playtestable}
+      readable={readable()}
       history={
         <StoryDraftHistory
           disabled={props.disabled || props.undoable === false}
@@ -64,7 +75,7 @@ export function StoryPuzzleBuilder(props: {
           layout="bar"
           before={(next) => (
             <StoryPlaytest
-              disabled={props.disabled || props.playtestable === false}
+              disabled={props.disabled || !playtestable()}
               next={next()}
             />
           )}
@@ -75,7 +86,7 @@ export function StoryPuzzleBuilder(props: {
           pending={null}
           published={false}
           disabled={props.disabled}
-          playable={props.playtestable}
+          playable={playtestable()}
           onValidate={fn(async () => undefined)}
           onPublish={fn(async () => undefined)}
           onViewPublication={fn()}
