@@ -34,10 +34,21 @@ async function finish(s: ProductHarness, actor = 'alice'): Promise<void> {
       const view = await pongLocalView(s, actor);
       if (view.localStage === 'finished') return true;
       const ui = await actorUi(s, actor);
-      for (const paddle of view.controlledPaddles)
-        await ui
-          .get(`${PONG_BOARD}-${paddle === 'left' ? 'white' : 'black'}-control`)
-          .input(paddle === 'left' ? '0' : '1000');
+      try {
+        for (const paddle of view.controlledPaddles)
+          await ui
+            .get(
+              `${PONG_BOARD}-${paddle === 'left' ? 'white' : 'black'}-control`
+            )
+            .input(paddle === 'left' ? '0' : '1000');
+      } catch (error) {
+        // regression: pong-local-finish-control-gone
+        // On a wall clock the point that wins can land between reading the
+        // board and holding a paddle: its control goes with the game.
+        if ((await pongLocalView(s, actor)).localStage === 'finished')
+          return true;
+        throw error;
+      }
       return null;
     },
     { maxMs: 60_000, stepMs: 100, description: 'the local Pong victory' }
