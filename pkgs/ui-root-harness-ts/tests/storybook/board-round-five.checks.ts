@@ -135,11 +135,11 @@ test('screens-games-sokoban-puzzle--corner-recovery regression sokoban-history-f
 });
 
 // Related board components need the desktop matrix as well as their canonical phone cases.
+// The Pong court's story declares `viewport-responsive`, so the canonical matrix owns its desktop states.
 for (const id of [
   'product-cardtable--states',
   'games-cellgridboard-boundary-contrast--open-water',
   'product-cellgridboard--states',
-  'components-inputs-paddlecourt--states',
   'components-inputs-trailarena--states',
   'product-wordtileboard--states',
   'product-wordtileboard--enlarged-placement',

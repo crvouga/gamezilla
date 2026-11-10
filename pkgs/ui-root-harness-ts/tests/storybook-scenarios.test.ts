@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { existsSync, readFileSync } from 'node:fs';
 import { supportsStoryViewport, visualScenarios } from '../storybook/scenarios';
 
 const SIDEBAR = {
@@ -144,4 +145,34 @@ test('a story asking for native heights captures each width at its own viewport 
   expect(
     new Set(visualScenarios({ ...frame, tags: [] }).map(({ height }) => height))
   ).toEqual(new Set([844]));
+});
+
+// regression: pong-court-desktop-references-orphaned — the Pong overhaul
+// reviewed desktop references for the court, but its story kept the phone-only
+// matrix, so storybook:coverage rejected both images as orphans.
+test('the Pong court story owns its reviewed desktop references', () => {
+  const index = JSON.parse(
+    readFileSync(
+      new URL('../.cache/storybook/index.json', import.meta.url),
+      'utf8'
+    )
+  ) as {
+    entries: Record<
+      string,
+      { id: string; importPath: string; tags?: string[] }
+    >;
+  };
+  const story = index.entries['components-inputs-paddlecourt--states'];
+  if (!story) throw new Error('Missing Pong court story');
+  const desktop = visualScenarios(story)
+    .filter(({ width }) => width === 1440)
+    .map(({ baseline }) => baseline);
+  expect(desktop).toEqual([
+    'pkgs/ui-root-client-ts/src/paddle-court/baselines/chromium/components-inputs-paddlecourt/states-light-1440.png',
+    'pkgs/ui-root-client-ts/src/paddle-court/baselines/chromium/components-inputs-paddlecourt/states-dark-1440.png',
+  ]);
+  for (const baseline of desktop)
+    expect(existsSync(new URL(`../../../${baseline}`, import.meta.url))).toBe(
+      true
+    );
 });

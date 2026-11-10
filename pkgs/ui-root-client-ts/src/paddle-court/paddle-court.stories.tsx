@@ -12,6 +12,8 @@ export default meta;
 
 /** Representative variants, themes and interaction states from the production contract. */
 export const States: StoryObj = {
+  // The court's desktop layout is reviewed evidence, as for the Pong screen.
+  tags: ['viewport-responsive'],
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
