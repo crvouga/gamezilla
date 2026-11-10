@@ -42,6 +42,7 @@ does not run the full nightly catalog as a hidden prerequisite.
 | Check | Why it cannot reasonably wait |
 | --- | --- |
 | Package `tc`, `lint`, root lint, `ci:syncpack` | Compilation, structural safety rules (including access boundaries), task-runner integrity and workspace dependency consistency. Turbo deduplicates lint's typecheck prerequisites. |
+| `ci:i18n`, `ci:specs`, `ci:statecharts` | Repository consistency: the committed Lingui catalog matches the source copy, every spec stays in its context's language, and every contract has an owning chart. Only a pull request can break them, so only a pull request can be held to them; left to nightly they merged green and kept every later night red. |
 | `verify:actionlint`, `verify:workflow-security`, `verify:secrets` | Broken workflow syntax, unsafe automation permissions/triggers and committed credentials. Secret scanning remains tied to the immutable Git range. |
 | `ci:audit` | Current dependency advisories block PRs. Release reports fresh registry changes without blocking an already reviewed lockfile; nightly enforces them again. Existing Dependabot alerts/security updates remain. |
 | Permissions library/shared/harness and auth provider/root harness unit tests | Access-control and authentication failures can expose data immediately. These run the same assertions as nightly, not alternate implementations. |
@@ -66,8 +67,8 @@ Everything below remains in its existing owning package and production-relevant 
 - All `test:contract` variants, render contracts, all numbered `test:spec:*` parts,
   Quint `verify:models` parts and `verify:board-contract`.
 - Every split release journey (also PR- and release-blocking), Storybook checks and remote corpus checks.
-- `ci:i18n`, `ci:agent-commands`, `ci:workspace-lifecycle`, `ci:cache-hygiene`,
-  `ci:package-names`, `ci:goals`, `ci:specs`, `ci:statecharts`, `ci:conformance`,
+- `ci:agent-commands`, `ci:workspace-lifecycle`, `ci:cache-hygiene`,
+  `ci:package-names`, `ci:goals`, `ci:conformance`,
   `ci:spec-ownership`, branding and synthetic rebranding checks.
 - Fresh-seed property runs, deterministic fuzz, database-index mutation testing,
   real-browser stack integration, UI quality, Storybook browser/MCP verification,

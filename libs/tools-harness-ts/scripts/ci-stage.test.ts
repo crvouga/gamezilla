@@ -35,6 +35,21 @@ test('blocking stages preserve irreversible-change and security safeguards', () 
   }
 });
 
+// regression: consistency-gates-nightly-only
+test('pull requests are held to the catalog, spec language and chart ownership gates', () => {
+  for (const stage of ['pr', 'release']) {
+    const tasks = ciStageTasks(MAIN_VERIFY_TASKS, stage);
+    for (const task of [
+      '@libs/tools-harness-ts#ci:i18n',
+      '@libs/tools-harness-ts#ci:specs',
+      '@libs/tools-harness-ts#ci:statecharts',
+    ]) {
+      expect(tasks).toContain(task);
+      expect(isBlockingCiTask(task)).toBe(true);
+    }
+  }
+});
+
 test('a misspelled stage cannot silently remove verification', () => {
   expect(() => ciStageTasks(MAIN_VERIFY_TASKS, 'relese')).toThrow(
     'Unknown CI stage'

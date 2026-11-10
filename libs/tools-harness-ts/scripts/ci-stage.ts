@@ -8,6 +8,13 @@ const STATIC = new Set([
   '@libs/tools-harness-ts#verify:actionlint',
   '@libs/tools-harness-ts#verify:workflow-security',
   '@libs/tools-harness-ts#verify:secrets',
+  // Repository consistency gates: a change that breaks one is only ever made
+  // by a pull request, so only the pull request can be held to it. Left to
+  // nightly, a stale catalog, a spec outside the language or an unowned
+  // contract merged green and kept every later nightly run red.
+  '@libs/tools-harness-ts#ci:i18n',
+  '@libs/tools-harness-ts#ci:specs',
+  '@libs/tools-harness-ts#ci:statecharts',
 ]);
 const DEPLOYMENT = new Set([
   '@apps/auth-relay-ts#verify:worker-bundle',
