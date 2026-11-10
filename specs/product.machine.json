@@ -11432,12 +11432,27 @@
                           "specs/developer-tools/checkpoints.qnt",
                           "specs/synthetic-population/playing-pong.feature",
                           "specs/synthetic-population/playing-pong.qnt",
-                          "specs/synthetic-population/recognizing-synthetic-users.qnt"
+                          "specs/synthetic-population/recognizing-synthetic-users.qnt",
+                          "specs/synthetic-population/control-panel.feature",
+                          "specs/synthetic-population/control-panel.qnt",
+                          "specs/synthetic-population/daily-rhythm.feature",
+                          "specs/synthetic-population/daily-rhythm.qnt",
+                          "specs/synthetic-population/finding-opponents.feature",
+                          "specs/synthetic-population/finding-opponents.qnt",
+                          "specs/synthetic-population/human-like-play.feature",
+                          "specs/synthetic-population/human-like-play.qnt",
+                          "specs/synthetic-population/live-observatory.feature",
+                          "specs/synthetic-population/live-observatory.qnt",
+                          "specs/synthetic-population/synthetic-user-personas.feature",
+                          "specs/synthetic-population/synthetic-user-personas.qnt",
+                          "specs/synthetic-population/synthetic-users-play-each-other.feature"
                         ],
                         "events": [],
                         "routes": [
                           "/admin/synthetic-population",
                           "/admin/synthetic-population/config",
+                          "/admin/synthetic-population/control",
+                          "/admin/synthetic-population/live/:sessionId",
                           "/admin/synthetic-population/users/:id"
                         ]
                       },

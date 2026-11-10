@@ -82,6 +82,8 @@ export const ROUTE_RULES: readonly RouteRule[] = [
   { prefix: '/api/observability', group: 'telemetry' },
   { prefix: '/api/health', group: 'machine' },
   { prefix: '/api/synthetic-population-worker', group: 'machine' },
+  // A watched synthetic persona's device reporting its screen and heartbeat.
+  { prefix: '/api/synthetic-population-live', group: 'machine' },
 ];
 
 function segments(path: string): readonly string[] {
