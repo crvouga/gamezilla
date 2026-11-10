@@ -1,0 +1,4 @@
+{
+  "summary": "At 1440x844 every Quoridor play story failed: its spatial check demanded the 440px desktop board by width alone, though during play the game frame bounds a wide board by the window's height (about 364px there) so the own seat and the wall confirmation stay in the first view.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/quoridor-regressions/integration.checks.ts"
+}
