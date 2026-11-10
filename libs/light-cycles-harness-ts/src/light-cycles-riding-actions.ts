@@ -266,12 +266,33 @@ async function endRound(s: ProductHarness): Promise<void> {
   await phaseShown(s, 'round-over');
 }
 
+/**
+ * The room turns to a new round before a person's arena takes it up: until
+ * then the arena is dimmed under Reconnecting, not yet counting down for them.
+ */
+async function arenaLive(s: ProductHarness): Promise<void> {
+  await pollUntil(
+    s,
+    async () =>
+      (await lightCyclesBoardShown(s, observer(s))).live ? true : null,
+    {
+      maxMs: ROUND_ENDS_MS,
+      stepMs: STEP_POLL_MS,
+      description: 'the arena to be live',
+    }
+  );
+}
+
 /** Rounds are played, by crashing riders, until round `round` counts down. */
 async function reachCountdown(s: ProductHarness, round: number) {
   await startedLightCycles(s);
   for (;;) {
     const board = await lightCyclesBoardShown(s, observer(s));
-    if (board.round === round && board.phase === 'countdown') return;
+    if (board.round === round && board.phase === 'countdown') {
+      if (board.live) return;
+      await arenaLive(s);
+      continue;
+    }
     if (board.round > round || board.phase === 'completed')
       throw new Error(`Round ${String(round)} can no longer count down`);
     if (board.phase === 'countdown') await phaseShown(s, 'running');
