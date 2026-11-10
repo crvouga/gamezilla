@@ -27,3 +27,18 @@ test('storybook integration: quoridor overhaul regression, the tablet board is c
     'light'
   );
 });
+
+// regression: quoridor-short-desktop-board-floor
+test('storybook integration: quoridor overhaul regression, a short desktop window keeps the height-bounded board at its phone measure', async ({
+  page,
+}) => {
+  // The literal failing capture: 1440 wide at the screenshot height. During
+  // play the frame bounds the board by the window's height (about 364px
+  // here); the story's play asserts that floor, and 440px once it is tall.
+  await page.setViewportSize({ width: 1440, height: 844 });
+  await expectQuoridorStoryPasses(
+    page,
+    'screens-games-quoridor-hill--precise-wall-preview',
+    'light'
+  );
+});
