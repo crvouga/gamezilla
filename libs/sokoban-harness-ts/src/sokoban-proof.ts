@@ -1,4 +1,7 @@
-import { closeBuilders } from '@libs/game-puzzle-harness-ts/builder-session';
+import {
+  closeBuilders,
+  settleBuilder,
+} from '@libs/game-puzzle-harness-ts/builder-session';
 import { discoveredOnDevice } from '@libs/game-puzzle-harness-ts/content-game-reads';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { fireEvent } from '@solidjs/testing-library';
@@ -32,6 +35,16 @@ async function clickIdle(
   fireEvent.click(view.getByTestId(testId));
 }
 
+/** Whether a control, once it has settled, is withheld from the person. */
+async function withheld(
+  s: SokobanHarness,
+  view: View,
+  testId: string
+): Promise<boolean> {
+  await waitFor(s, () => view.queryByTestId(testId) !== null);
+  return view.getByTestId(testId).hasAttribute('disabled');
+}
+
 function documentOf(s: SokobanHarness): string {
   const id = s.editors.get(ALICE)?.documentId;
   if (id === undefined) throw new Error('Alice owns no Sokoban draft');
@@ -53,7 +66,11 @@ async function newestPlaytest(s: SokobanHarness): Promise<string | null> {
 /** Starts a playtest from the builder; a board with corrections is refused there. */
 export async function playtestFromBuilder(s: SokobanHarness): Promise<void> {
   const view = await openSokobanBuilder(s);
+  await settleBuilder(s, ALICE);
   const earlier = await newestPlaytest(s);
+  // A saved board that still needs corrections withholds Start playtest:
+  // there is nothing to press, so no playtest starts.
+  if (await withheld(s, view, 'content-start-playtest')) return;
   await clickIdle(s, view, 'content-start-playtest');
   await waitFor(s, () => s.lastResult.has(ALICE));
   const attemptId = await newestPlaytest(s);

@@ -61,9 +61,16 @@ export type PuzzleContentClient = {
     readonly Editor: Component<PuzzleEditorProps>;
     /**
      * Whether the editor can read a saved draft at all. A draft it cannot
-     * read cannot be playtested; without this, every draft may try.
+     * read can be neither previewed nor playtested; without this, every
+     * draft may try.
      */
     readonly readable?: ((definition: string) => boolean) | undefined;
+    /**
+     * Whether a draft the editor reads can be played, so playtested. A
+     * readable draft that cannot be played still shows in Preview, as
+     * built; without this, every readable draft may be playtested.
+     */
+    readonly playable?: ((definition: string) => boolean) | undefined;
   };
   readonly Preview?: Component<PuzzlePreviewProps>;
 };
