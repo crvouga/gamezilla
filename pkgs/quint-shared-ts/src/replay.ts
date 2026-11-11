@@ -9,6 +9,7 @@
 import type { ItfState, ItfTrace, QuintValue } from './itf';
 import { quintEqual, renderQuint } from './itf';
 import type { Picks, QuintBinding, QuintWorld, TraceContext } from './registry';
+import { TraceHostLimit } from './trace-host-limit';
 
 /** `create(actor: "alice")` — how a step reads in reports and failures. */
 export function describeStep(state: ItfState): string {
@@ -197,6 +198,9 @@ export async function replayTrace(args: ReplayArgs): Promise<string | null> {
       ? null
       : await binding.fingerprint(w);
   } catch (cause) {
+    // regression: quint-replay-host-limit-fails-trace
+    const limit = world.hostLimit?.(cause) ?? null;
+    if (limit !== null) throw new TraceHostLimit(at, limit, { cause });
     throw new Error(
       formatTraceFailure({
         ctx,

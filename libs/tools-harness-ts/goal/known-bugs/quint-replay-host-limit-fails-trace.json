@@ -1,0 +1,4 @@
+{
+  "summary": "Quint trace replay had no host-limit concept: when a bound action proved the host cannot do what the step asks (a stack host cannot let days pass on a wall clock in investigation.qnt or the billing refund models), replay reported the trace as a product failure instead of ending it the way a Gherkin scenario ends at a host limit. The world now names host limits, replay ends the trace at that step, and the run records no verdict for it.",
+  "regressionTest": "pkgs/quint-server-ts/tests/trace-host-limit.test.ts"
+}

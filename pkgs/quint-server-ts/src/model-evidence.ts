@@ -22,6 +22,7 @@ import { readFileSync } from 'node:fs';
 import { recordEvidence } from '@pkgs/conformance-server-ts/evidence-store';
 import type { Layer, Obligation } from '@pkgs/conformance-shared-ts/evidence';
 import { sha256 } from '@pkgs/conformance-shared-ts/evidence';
+import { TraceHostLimit } from '@pkgs/quint-shared-ts/trace-host-limit';
 
 export type ModelEvidenceInput = {
   readonly packageName: string;
@@ -58,6 +59,9 @@ export function failureDetail(cause: unknown): string {
 /**
  * Run `body` as obligation `id`: record `pass` (with the detail `body`
  * returns) or `fail` (with why), then rethrow a failure so the test fails.
+ * A trace a host limit cut short ({@link TraceHostLimit}) proved nothing:
+ * it records no verdict and passes, like a Gherkin scenario the host cut
+ * short.
  */
 export async function decide(input: {
   readonly record: RecordObligation;
@@ -70,6 +74,12 @@ export async function decide(input: {
   try {
     detail = await input.body();
   } catch (cause) {
+    if (cause instanceof TraceHostLimit) {
+      console.warn(
+        `${id}: ${cause.reason} — the trace ended at step ${String(cause.step)}`
+      );
+      return;
+    }
     record({ id, layer, status: 'fail', detail: failureDetail(cause) });
     throw cause;
   }

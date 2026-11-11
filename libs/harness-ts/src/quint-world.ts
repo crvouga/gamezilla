@@ -13,6 +13,7 @@
  *   useQuintHarness(openHarness);
  */
 
+import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import type { TraceContext } from '@pkgs/quint-shared-ts/registry';
 import { setQuintWorld } from '@pkgs/quint-shared-ts/registry';
 
@@ -56,6 +57,8 @@ export function useQuintHarness(openHarness: OpenPackageHarness): void {
     },
     dispose: (w) => w.quiet[Symbol.asyncDispose](),
     calls: (w) => w.calls,
+    hostLimit: (cause) =>
+      isHostLimit(cause) ? (cause as Error).message : null,
     record: (w, meta, fn) =>
       w.s.record({ kind: 'quint', title: meta.title, detail: meta.detail }, fn),
     settle: async (w, matches, opts) => {

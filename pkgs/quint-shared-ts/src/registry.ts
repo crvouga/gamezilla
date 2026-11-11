@@ -80,6 +80,12 @@ export type QuintWorld<W> = {
   ) => Promise<T>;
   /** Calls the world made so far (e.g. harness calls), newest last. */
   readonly calls?: (world: W) => readonly string[];
+  /**
+   * Why the host cannot do what a step asked, when `cause` is the host
+   * proving that (a Gherkin host limit); `null` for any other failure. A
+   * trace a host limit cuts short ends there and proves nothing.
+   */
+  readonly hostLimit?: (cause: unknown) => string | null;
 };
 
 /** The values the action drew (`nondet` names → values). */
