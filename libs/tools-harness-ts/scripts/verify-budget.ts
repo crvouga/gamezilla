@@ -87,6 +87,19 @@ export const TASK_BUDGET_SECONDS: Readonly<Record<string, number>> = {
   // budget (`@libs/games-harness-ts#test:spec:2 ran past its own time
   // budget`).
   '@libs/games-harness-ts#test:spec:2': 420,
+  // regression: storybook-parts-outrun-pr-budget
+  // The four Storybook browser parts (`STORYBOOK_TASKS`) were sized for
+  // Nightly; held to every PR they ran into the 600 s CI default (PR #364
+  // run 42983384064 stopped parts 0, 1 and 3). Measured: comparing 658
+  // states took 9.3-10.4 min on the hosted runner (Verify Nightly run
+  // 42979885575), and each part compares a quarter of the ~2,600 states
+  // after starting Storybook. 600 s here is 1200 s on a 2-core runner.
+  ...Object.fromEntries(
+    Array.from({ length: 4 }, (_, index) => [
+      `@pkgs/ui-root-harness-ts#ci:storybook:${String(index)}`,
+      600,
+    ])
+  ),
 };
 
 /**

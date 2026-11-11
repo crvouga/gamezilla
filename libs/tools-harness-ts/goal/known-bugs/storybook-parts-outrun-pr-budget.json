@@ -1,0 +1,4 @@
+{
+  "summary": "Holding PRs to the whole gate put the four Storybook browser parts under the 600 s CI default budget, sized for Nightly; PR #364 run 42983384064 stopped parts 0, 1 and 3. A part compares about 650 states, measured at 9.3-10.4 min on the hosted runner, so each part now has a measured budget.",
+  "regressionTest": "libs/tools-harness-ts/scripts/verify-budget.test.ts"
+}

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { STORYBOOK_PARTS, STORYBOOK_TASKS } from './turbo-ci-run';
 
 import {
   CI_RUN_DEADLINE_SECONDS,
@@ -51,6 +52,13 @@ describe('taskBudgetSeconds', () => {
     expect(taskBudgetSeconds('@libs/nope#test', true, nightly)).toBe(2400);
     expect(findBudgetOverruns(summary, false, nightly)).toEqual([]);
     expect(findBudgetOverruns(summary, true, nightly)).toEqual([]);
+  });
+
+  // regression: storybook-parts-outrun-pr-budget
+  test('every Storybook browser part has the budget its measured run needs', () => {
+    expect(STORYBOOK_TASKS.length).toBe(STORYBOOK_PARTS);
+    for (const task of STORYBOOK_TASKS)
+      expect(taskBudgetSeconds(task, true, {})).toBeGreaterThanOrEqual(1200);
   });
 
   test('listed tasks get their own budget', () => {
