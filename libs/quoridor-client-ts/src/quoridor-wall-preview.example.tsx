@@ -2,7 +2,6 @@ import { expect, within } from 'storybook/test';
 import {
   expectQuoridorTargetVisible,
   expectQuoridorWorkingArea,
-  quoridorBoardFloor,
 } from './quoridor-precision.example';
 
 /** Check native geometry before an input can scroll the board or its controls. */
@@ -12,8 +11,10 @@ export async function expectQuoridorSpatialArea(canvasElement: HTMLElement) {
   const board = canvas.getByTestId('custom-game-board');
   const view = canvasElement.ownerDocument.defaultView;
   if (!view) throw new Error('The story requires a browser window');
+  const minimum =
+    view.innerWidth >= 1000 ? 440 : Math.min(view.innerWidth - 32, 364);
   await expect(board.getBoundingClientRect().width).toBeGreaterThanOrEqual(
-    quoridorBoardFloor(view).board
+    minimum
   );
   for (const name of ['Horizontal wall', 'Vertical wall'])
     await expect(canvas.getByRole('button', { name })).toHaveTextContent(name);
@@ -57,7 +58,7 @@ export async function expectQuoridorWallPreview(
       view.getComputedStyle(cell).getPropertyValue(`border-${side}-style`)
     ).toBe(options.refused === true ? 'dashed' : 'solid');
     await expect(cell.getBoundingClientRect().width).toBeGreaterThanOrEqual(
-      quoridorBoardFloor(view).square
+      view.innerWidth >= 1000 ? 44 : 32
     );
   }
   for (const { cell, side } of marked('edge'))

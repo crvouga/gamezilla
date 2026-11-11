@@ -7,7 +7,6 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { createSignal, type JSX, Show } from 'solid-js';
-import { contentDraftPlayable } from './content-draft-playable';
 import { useContentGame } from './content-game-context';
 import type { useContentDraftSave } from './use-content-draft-save';
 
@@ -56,11 +55,8 @@ export function ContentDraftPlaytest(props: {
     get disabled() {
       return (
         props.disabled ||
-        !contentDraftPlayable(
-          game.client,
-          'puzzle',
-          props.writer.body().definition
-        )
+        game.client.authoring?.readable?.(props.writer.body().definition) ===
+          false
       );
     },
   });

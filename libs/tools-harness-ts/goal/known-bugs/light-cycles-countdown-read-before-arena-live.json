@@ -1,4 +1,0 @@
-{
-  "summary": "Reaching a round's countdown returned as soon as the room turned to the new round, before the person's arena had taken it up: their arena was still dimmed under the Reconnecting banner, so 'the first round is counting down with 3 seconds left' read 'Reconnecting' instead of 3. The harness now waits until the observer's arena is live before the round counts down for them.",
-  "regressionTest": "libs/light-cycles-harness-ts/tests/light-cycles-countdown-reading.test.ts"
-}

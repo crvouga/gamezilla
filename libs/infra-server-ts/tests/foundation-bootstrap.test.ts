@@ -160,8 +160,8 @@ describe('foundation bootstrap', () => {
       const source = readFileSync(file, 'utf8');
       const blocks = source.split(/resource "grafana[^\n]+\{\n/).slice(1);
       for (const block of blocks) {
-        // Leading comments and further lifecycle settings are allowed; the
-        // block must still open with a lifecycle that never destroys.
+        // Comments may explain the block, and the lifecycle may ignore
+        // more, but it opens the resource and keeps it when destroyed.
         expect(block).toMatch(
           /^(?:\s*#[^\n]*\n)*\s*lifecycle\s*\{[^}]*\bdestroy\s*=\s*false\b[^}]*\}/
         );

@@ -287,9 +287,8 @@ terms:
 
   - term: leave the billing plans
     definition: >-
-      Going away from the billing plans to somewhere else in the app.
-      Nothing changes: a payment being confirmed is still shown as being
-      confirmed when the person comes back.
+      Going from the billing plans to somewhere else in the app. Nothing
+      changes: a payment still being confirmed is still being confirmed.
     forms: [leaves the billing plans, leaving the billing plans, has left the billing plans]
 
   - term: cancel immediately

@@ -1,26 +1,5 @@
 import { expect, userEvent, within } from 'storybook/test';
 
-/** A window at least this tall leaves the bounded desktop board its full 440px. */
-const TALL_WINDOW = 1000;
-
-/**
- * The smallest board, and wall-preview square, a window may give. A wide,
- * tall window gets the 440px desktop board with 44px squares. During play the
- * game frame bounds a wide board by the window's height too, so the own seat
- * and the wall confirmation stay in the first view (1440x844 leaves about
- * 364px); a short wide window, like a phone, still keeps the phone's 364px
- * measure and never less.
- */
-// regression: quoridor-short-desktop-board-floor
-export function quoridorBoardFloor(view: Window): {
-  readonly board: number;
-  readonly square: number;
-} {
-  if (view.innerWidth >= 1000 && view.innerHeight >= TALL_WINDOW)
-    return { board: 440, square: 44 };
-  return { board: Math.min(view.innerWidth - 32, 364), square: 32 };
-}
-
 /** Geometry is sampled before any input can scroll a control into view. */
 export async function expectQuoridorWorkingArea(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
@@ -155,7 +134,7 @@ export async function expectQuoridorBoardUsesColumn(
 ) {
   const view = canvasElement.ownerDocument.defaultView;
   if (!view) throw new Error('The story requires a browser window');
-  if (view.innerWidth < 700 || view.innerHeight < TALL_WINDOW) return;
+  if (view.innerWidth < 700 || view.innerHeight < 1000) return;
   const canvas = within(canvasElement);
   const board = canvas.getByTestId('custom-game-board').getBoundingClientRect();
   const column = canvas

@@ -1,4 +1,0 @@
-{
-  "summary": "The framework-independence contract ran its isolated child `bun test` without the `--tsconfig-override` every package test script passes. Since `pkgs/collab-ui-client-ts/src/tsconfig.json` (no workspace aliases) became the nearest tsconfig of the presence strip, the child could not resolve `@pkgs/ui-root-client-ts/avatar-group` from it, and the game-turns, custom-games and shared-suite independence runs failed. The child now resolves with the same override.",
-  "regressionTest": "libs/games-harness-ts/tests/independence-run-resolution.test.ts"
-}

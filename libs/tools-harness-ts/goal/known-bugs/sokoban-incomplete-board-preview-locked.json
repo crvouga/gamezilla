@@ -1,4 +1,0 @@
-{
-  "summary": "Sokoban's builder locked Preview for any board that still needed corrections (spec 'The preview shows a newly placed crate' and the board-building model failed). The overhaul (#287) made the authoring readable() mean playable, and the builder withholds Preview for unreadable drafts (e4009dd81), so an incomplete board could no longer be previewed as built. Authoring now has readable() (Preview) and playable() (playtest); Sokoban reads any board that decodes and plays only a valid one.",
-  "regressionTest": "libs/sokoban-harness-ts/tests/sokoban-readable-draft.test.ts"
-}

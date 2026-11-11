@@ -289,9 +289,9 @@ describe('checkout across providers', () => {
     expect(await two.customerOf('ada', 'stripe')).toBe(atStripe);
     const customers = await two.stripe.stripe.customers.list();
     expect(customers.data.map((c) => c.id)).toEqual([atStripe]);
-    // The first checkout there was never paid; checking out at Paddle closed
-    // it so it could take no second payment. The new one is the only one
-    // open, and both are the same customer's.
+    // The first checkout there was closed when Paddle opened one, so it can
+    // never be paid alongside it; the new checkout is the same customer's.
+    // regression: billing-provider-switch-leaves-old-checkout-payable
     const checkouts = await two.stripe.stripe.checkout.sessions.list();
     expect(checkouts.data.map((c) => [c.customer, c.status])).toEqual([
       [atStripe, 'open'],

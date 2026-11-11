@@ -235,7 +235,7 @@ test('a draft the game cannot play names its corrections, not the playtest, as n
   expect(playtest?.textContent).toBe('1Playtest·Fix first');
 });
 
-function builder(readable?: boolean): JSX.Element {
+function builder(previewable?: boolean): JSX.Element {
   return (
     <ContentAuthorScreenView
       status="ready"
@@ -252,7 +252,7 @@ function builder(readable?: boolean): JSX.Element {
       metadataDisabled={false}
       disabled={false}
       preview={false}
-      readable={readable}
+      previewable={previewable}
       publication={publication({
         before: (next) => (
           <button
@@ -489,7 +489,7 @@ test('the next step for a draft the game cannot play does not promise correction
 });
 
 // regression: builder-preview-open-while-unplayable
-test('Preview waits while the game cannot read the draft', () => {
+test('Preview waits while the game cannot play the draft', () => {
   mount(() => builder(false));
   expect(screen.getByTestId('content-preview').hasAttribute('disabled')).toBe(
     true

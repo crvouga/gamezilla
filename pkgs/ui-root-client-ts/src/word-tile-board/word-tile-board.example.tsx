@@ -60,21 +60,6 @@ function cells(tentative: ReadonlySet<number>): readonly WordTileBoardCell[] {
   });
 }
 
-/** The same small board with its committed word, for compositions that host a board. */
-export function WordTileBoardWordExample(): JSX.Element {
-  return (
-    <WordTileBoard
-      label="Example word board"
-      testId="example-word-board"
-      columnLabels={COLUMNS}
-      rowLabels={ROWS}
-      cells={cells(new Set())}
-      squareText={(square) => SQUARE_TEXT[square]}
-      onActivate={() => undefined}
-    />
-  );
-}
-
 /** A small board with a word on it and a rack placing tentative tiles. */
 export default function WordTileBoardExample(): JSX.Element {
   const [tentative, setTentative] = createSignal<ReadonlySet<number>>(

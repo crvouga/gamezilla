@@ -41,9 +41,9 @@ export type LightCyclesBoardShown = {
   /** Why this device can or cannot steer its first rider. */
   readonly steering: string;
   readonly overlay: string;
-  /** The arena is live here: not dimmed under Reconnecting while the game is away. */
-  readonly live: boolean;
   readonly crashes: readonly string[];
+  /** The live game reaches this device; otherwise the arena dims as reconnecting. */
+  readonly live: boolean;
 };
 
 export function cellName(cell: LightCyclesCell): string {
@@ -138,8 +138,8 @@ export async function lightCyclesBoard(
       ((await result.isVisible())
         ? await result.text()
         : await ui.get(`${board}-arena-overlay`).text()) ?? '',
-    live: (await ui.get(`${board}-arena`).attribute('data-dimmed')) !== 'true',
     crashes,
+    live: (await ui.get(`${board}-arena`).attribute('data-dimmed')) !== 'true',
   };
 }
 

@@ -70,11 +70,10 @@ function DropMarker(props: {
 }
 
 /**
- * One column of the board: a single button holding its stacked cells that
- * drops the active disc when pressed, reached by arrow keys from the board's
- * one Tab stop and labelled with its disc count and whether it is full. Its
- * cells are described in order for assistive technology. A thumbnail omits
- * the column number above it.
+ * One column of a disc-drop board: a button that drops the dropping side's
+ * disc into it, its cells from bottom to top, and its number above. Pointing
+ * at or focusing it previews where the disc would land; a full column stays
+ * focusable but refuses the drop and says it is full.
  */
 export function Column(props: {
   board: DiscDropBoardProps;

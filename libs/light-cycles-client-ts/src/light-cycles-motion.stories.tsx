@@ -17,13 +17,16 @@ import {
 } from './light-cycles-game-client';
 import { lightCyclesMotion } from './light-cycles-motion.example';
 
+type MotionContext = {
+  canvasElement: HTMLElement;
+  parameters: Readonly<Record<string, unknown>>;
+};
+
+/** The production game table, its board advancing `count` riders on virtual time. */
 function renderMotion(
   count: 2 | 3 | 4,
   args: GameBoardProps,
-  context: {
-    canvasElement: HTMLElement;
-    parameters: Readonly<Record<string, unknown>>;
-  }
+  context: MotionContext
 ) {
   const state = lightCyclesMotion(count, context.canvasElement);
   const codec = lightCyclesPositionCodec(count);

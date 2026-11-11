@@ -6534,6 +6534,7 @@
                         "snapshot": "Hearts offers four players custom games with people or bots, instructions, history and replay, and nobody is paired up for it. Each player passes three cards in secret, a stand-in plays for a player who is away, and players tied for the lowest score share the victory.",
                         "confidence": "assumed",
                         "source": [
+                          "specs/journeys/hearts-first-trick.feature",
                           "specs/journeys/hearts-start.feature",
                           "specs/journeys/hearts-first-trick.feature",
                           "specs/hearts/hearts-accessibility.feature",
@@ -11433,6 +11434,11 @@
                           "specs/synthetic-population/playing-pong.feature",
                           "specs/synthetic-population/playing-pong.qnt",
                           "specs/synthetic-population/recognizing-synthetic-users.qnt",
+                          "specs/observatory/observatory-access.dmn",
+                          "specs/observatory/online-now.feature",
+                          "specs/observatory/ubiquitous-language.yml",
+                          "specs/observatory/user-observatory.qnt",
+                          "specs/observatory/watching-live.feature",
                           "specs/synthetic-population/control-panel.feature",
                           "specs/synthetic-population/control-panel.qnt",
                           "specs/synthetic-population/daily-rhythm.feature",
@@ -11441,19 +11447,18 @@
                           "specs/synthetic-population/finding-opponents.qnt",
                           "specs/synthetic-population/human-like-play.feature",
                           "specs/synthetic-population/human-like-play.qnt",
-                          "specs/synthetic-population/live-observatory.feature",
-                          "specs/synthetic-population/live-observatory.qnt",
                           "specs/synthetic-population/synthetic-user-personas.feature",
                           "specs/synthetic-population/synthetic-user-personas.qnt",
                           "specs/synthetic-population/synthetic-users-play-each-other.feature"
                         ],
                         "events": [],
                         "routes": [
-                          "/admin/synthetic-population",
-                          "/admin/synthetic-population/config",
-                          "/admin/synthetic-population/control",
-                          "/admin/synthetic-population/live/:sessionId",
-                          "/admin/synthetic-population/users/:id"
+                          "/admin/observatory",
+                          "/admin/observatory/live/:sessionId",
+                          "/admin/observatory/synthetic-users",
+                          "/admin/observatory/synthetic-users/:id",
+                          "/admin/observatory/synthetic-users/config",
+                          "/admin/observatory/synthetic-users/control"
                         ]
                       },
                       "initial": "Test Worlds: Selected device",
