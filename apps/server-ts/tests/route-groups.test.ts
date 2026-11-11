@@ -80,6 +80,9 @@ test('machines are kept apart from people on the routes only machines call', () 
   const machine = routes.filter((route) => routeGroupOf(route) === 'machine');
   expect(machine).toContain('/api/health');
   expect(machine).toContain('/api/synthetic-population-worker/claim');
+  // regression: synthetic-population-live-route-ungrouped
+  // The live-watch reports (#366 moved them to /api/observatory-live) are
+  // grouped: background telemetry, never people's requests.
   expect(routes.filter((r) => routeGroupOf(r) === 'telemetry')).toEqual([
     '/api/observability/v1/:signal',
     '/api/observatory-live/*',

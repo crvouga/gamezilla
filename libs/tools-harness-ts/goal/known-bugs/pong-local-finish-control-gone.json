@@ -1,4 +1,0 @@
-{
-  "summary": "Finishing a local Pong game on a wall clock (HARNESS_MODE=stack) read the board's paddle controls, then the winning point landed before the paddle was held, so the control went with the game and the hold waited 5 s for it ('custom-game-board-black-control input: Timed out'). A hold that fails because the game just finished now counts as the finish.",
-  "regressionTest": "specs/pong/pong-local-play.feature"
-}
