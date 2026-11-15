@@ -8,7 +8,6 @@ import { Avatar } from '../avatar/index';
 import { Badge } from '../badge/index';
 import { formatOrdinal } from '../game-ordinal';
 import { GameStat } from '../game-stat/index';
-import { VisuallyHidden } from '../visually-hidden/index';
 
 /**
  * Game over: how it ended, who placed where, and the numbers of a solo run.
@@ -70,7 +69,7 @@ export type GameStandingsProps = {
   rows: readonly GameStandingRow[];
   /** Names the list (`Standings`). */
   'aria-label': string;
-  /** What the score is, for a listener (`Points`). */
+  /** What the score is (`Points`), shown as a caption before it. */
   scoreLabel?: string | null | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
@@ -82,11 +81,14 @@ function StandingScore(props: {
   label: string | null | undefined;
 }): JSX.Element {
   return (
-    <span class="text textStat textNumeral shrink-0 whitespace-nowrap">
+    <span class="box flex-row items-baseline gap-1 shrink-0 whitespace-nowrap">
+      {/* What the number is, seen and heard: `Points 19`. */}
       <Show when={props.label}>
-        {(label) => <VisuallyHidden>{`${label()} `}</VisuallyHidden>}
+        {(label) => (
+          <span class="text textCaption text-text-secondary">{`${label()} `}</span>
+        )}
       </Show>
-      {props.score}
+      <span class="text textStat textNumeral">{props.score}</span>
     </span>
   );
 }

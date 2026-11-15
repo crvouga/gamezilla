@@ -112,9 +112,10 @@ function ReadinessCommand(props: StartProps): JSX.Element {
  */
 function startLine(start: FrameStart, invitedTo?: string): string {
   const reason = start.reason;
-  // The person the game waits for is told what to do, not counted.
+  // The person the game waits for is told what to do, not counted; the
+  // invitation above already says who asks and which side.
   if (reason?.kind === 'invitations' && invitedTo !== undefined)
-    return t`Accept to play ${invitedTo}, or decline.`;
+    return t`Accept or decline.`;
   const last =
     reason?.kind === 'unready' && reason.count === 1 && mustGetReady(start);
   if (!last) return frameStartLine(reason);

@@ -362,25 +362,30 @@ function seatedCount(seats: readonly FrameSetupSeat[]): number {
 function LobbyMode(props: Props & { readonly setup: FrameSetup }): JSX.Element {
   return (
     <GameModeCard
-      // What is agreed is one compact line, not a panel: unrated, and the
-      // clock when it has no row of its own below.
       eyebrow={
-        <>
-          {/* A dot stays with the fact before it, so a wrapped line
-              never starts with one. */}
-          <Trans>Custom game</Trans>
-          {'\u00a0· '}
+        // One line, never wrapped: unrated, then the clock when it has no
+        // row of its own below, else what the game is.
+        <Show
+          when={props.setup.options?.clock == null}
+          fallback={
+            <>
+              <Trans>Custom game</Trans>
+              {' · '}
+              <Text variant="inherit" testId="custom-game-unrated">
+                <Trans>Unrated</Trans>
+              </Text>
+            </>
+          }
+        >
           <Text variant="inherit" testId="custom-game-unrated">
             <Trans>Unrated</Trans>
           </Text>
-          <Show when={props.setup.options?.clock == null}>
-            {'\u00a0· '}
-            <FrameClockWords
-              minutes={props.status?.minutes ?? 0}
-              increment={props.status?.increment ?? 0}
-            />
-          </Show>
-        </>
+          {' · '}
+          <FrameClockWords
+            minutes={props.status?.minutes ?? 0}
+            increment={props.status?.increment ?? 0}
+          />
+        </Show>
       }
       title={props.title}
       summary={props.goal}
