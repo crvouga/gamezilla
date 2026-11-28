@@ -320,7 +320,9 @@ Four workflows, one contract each. Details:
   before raising its budget.
 - **Release follows `main`.** Pushes trigger release; a newer pending release
   supersedes an older pending one without cancelling an active deployment.
-  The selected commit passes the safety gate, then development and production
+  A release that ends with a push waiting behind it dispatches `main` again,
+  replacing the waiting run, so the push is not admitted after its budget
+  has run out. The selected commit passes the safety gate, then development and production
   deployment checks. It never waits for nightly. `bun health` and `bun deploy`
   dispatch their workflows and block on the verdict; `bun health:local` and
   `bun deploy:local` run that work on this machine.

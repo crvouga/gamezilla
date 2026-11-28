@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 
 import { WORKFLOW_DISPATCH } from './workflow-remote';
 
@@ -116,5 +119,132 @@ describe('WORKFLOW_DISPATCH', () => {
     expect(deploy['run-name']).toStartWith(
       "Release · ${{ inputs.rehearsal && 'rehearsal' || "
     );
+  });
+});
+
+type ReleaseWorkflow = {
+  'run-name': string;
+  on: { workflow_dispatch: { inputs: Record<string, { type?: string }> } };
+  jobs: Record<
+    string,
+    {
+      permissions?: Record<string, string>;
+      steps?: {
+        id?: string;
+        name?: string;
+        if?: string;
+        run?: string;
+        env?: Record<string, string>;
+      }[];
+    }
+  >;
+};
+
+function releaseWorkflow(): ReleaseWorkflow {
+  return Bun.YAML.parse(
+    readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8')
+  ) as ReleaseWorkflow;
+}
+
+// regression: release-queued-behind-release
+describe('a push waiting behind a release', () => {
+  const step = releaseWorkflow().jobs['deploy-verdict']?.steps?.find(
+    (candidate) => candidate.name === 'Replace a push waiting for this release'
+  );
+
+  function replace(runs: readonly Record<string, unknown>[]) {
+    const dir = mkdtempSync(join(tmpdir(), 'release-queued-'));
+    try {
+      writeFileSync(
+        join(dir, 'runs.json'),
+        JSON.stringify({ workflow_runs: runs })
+      );
+      writeFileSync(
+        join(dir, 'gh'),
+        `#!/bin/sh\necho "$*" >> "${dir}/calls"\nif [ "$1" = api ]; then cat "${dir}/runs.json"; fi\n`,
+        { mode: 0o755 }
+      );
+      const result = spawnSync(
+        'bash',
+        ['-eo', 'pipefail', '-c', step?.run ?? ''],
+        {
+          env: {
+            ...process.env,
+            PATH: `${dir}:${process.env['PATH']}`,
+            GITHUB_REPOSITORY: 'owner/repo',
+            GITHUB_RUN_ID: '7',
+            GITHUB_STEP_SUMMARY: join(dir, 'summary'),
+          },
+        }
+      );
+      const read = (file: string) =>
+        existsSync(join(dir, file))
+          ? readFileSync(join(dir, file), 'utf8')
+          : '';
+      return {
+        status: result.status,
+        calls: read('calls').trim().split('\n'),
+        summary: read('summary'),
+      };
+    } finally {
+      removeTree(dir);
+    }
+  }
+
+  test('is replaced by a fresh push release of main as the release it waits for ends', () => {
+    expect(step?.if).toBe(
+      "${{ always() && steps.budget.outcome == 'success' }}"
+    );
+    expect(
+      releaseWorkflow().jobs['deploy-verdict']?.permissions?.['actions']
+    ).toBe('write');
+    const result = replace([
+      { id: 7, status: 'in_progress' },
+      { id: 8, status: 'pending' },
+      { id: 6, status: 'completed' },
+    ]);
+    expect(result.status).toBe(0);
+    expect(result.calls[0]).toStartWith(
+      'api repos/owner/repo/actions/workflows/deploy.yml/runs?branch=main&event=push&'
+    );
+    expect(result.calls[1]).toBe(
+      'workflow run deploy.yml --repo owner/repo --ref main -f queued-push=true'
+    );
+    expect(result.summary).toContain('Release 8 waited behind this run');
+  });
+
+  test('nothing is dispatched when no push waits', () => {
+    const result = replace([
+      { id: 7, status: 'in_progress' },
+      { id: 6, status: 'completed' },
+    ]);
+    expect(result.status).toBe(0);
+    expect(result.calls).toHaveLength(1);
+    expect(result.summary).toBe('');
+  });
+
+  test('the replacement is titled, timed and released as the push it replaces', () => {
+    const workflow = releaseWorkflow();
+    expect(workflow.on.workflow_dispatch.inputs['queued-push']?.type).toBe(
+      'boolean'
+    );
+    expect(workflow['run-name']).toContain(
+      "(github.event_name == 'push' || inputs.queued-push) && 'push'"
+    );
+    for (const job of ['deploy-dev', 'deploy-prd']) {
+      const steps = workflow.jobs[job]?.steps ?? [];
+      const fit = steps.find(
+        (candidate) => candidate.name === 'Check the release fits the time left'
+      );
+      expect(fit?.env?.['RELEASE_TRIGGER']).toBe(
+        "${{ (github.event_name == 'push' || inputs.queued-push) && 'push' || 'manual' }}"
+      );
+      expect(fit?.run).toContain('"$RELEASE_TRIGGER" == push');
+      expect(
+        steps.find((candidate) => candidate.id === 'deploy')?.env?.[
+          'TOFU_RUNTIME_FOUNDATION'
+        ]
+      ).toBe("${{ github.event_name == 'push' || inputs.queued-push }}");
+    }
   });
 });
