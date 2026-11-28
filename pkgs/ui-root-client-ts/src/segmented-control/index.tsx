@@ -30,15 +30,21 @@ const CONTAINER_PADDING = 4;
 /** Gap between segments (`gap-1`). */
 const SEGMENT_GAP = 4;
 
-/** CSS geometry for the sliding indicator (pure; exported for tests). */
+/**
+ * CSS geometry for the sliding indicator (pure; exported for tests). The
+ * indicator sits on the first segment and slides by `transform`, a step of
+ * its own width plus the gap per index, so a change of selection never
+ * relays out the track.
+ */
 export function segmentIndicatorCss(
   index: number,
   count: number
-): { width: string; left: string } {
+): { width: string; left: string; transform: string } {
   const gaps = Math.max(0, count - 1) * SEGMENT_GAP;
   const width = `calc((100% - ${CONTAINER_PADDING * 2}px - ${gaps}px) / ${count})`;
-  const left = `calc(${CONTAINER_PADDING}px + ${index} * (${width} + ${SEGMENT_GAP}px))`;
-  return { width, left };
+  const left = `${CONTAINER_PADDING}px`;
+  const transform = `translateX(calc(${index} * (100% + ${SEGMENT_GAP}px)))`;
+  return { width, left, transform };
 }
 
 /** Per-segment DOM id derived from the group's `dataSet.testid` (spec). */
@@ -92,9 +98,9 @@ function SegmentButton<K extends string>(props: {
  * edge with a 4px inset; the selected segment is the soft tint
  * (`tint-subtle` fill, `primary-strong` edge, `on-primary-soft` label), the
  * others ink. The indicator is sized as a fraction of the track
- * (`width: calc(100% / n)`, `left` offset by index), so it needs no
- * measurement, and slides in 200ms (`skin.css` `.segmentIndicator`; reduced
- * motion snaps it). Each segment is 36px tall with a 44px hit area that
+ * (`width: calc(100% / n)`, translated by index), so it needs no
+ * measurement, and springs across in 200ms (`skin.css` `.segmentIndicator`;
+ * reduced motion snaps it). Each segment is 36px tall with a 44px hit area that
  * reaches the track edge. Unselected segments take the hover / press tint;
  * every segment shows the focus ring; `disabled` fades the whole control.
  *
@@ -142,7 +148,11 @@ export function SegmentedControl<K extends string = string>(
         <div
           class="box segmentIndicator absolute top-1 bottom-1 rounded-sm bg-tint-subtle border border-primary-strong pointer-events-none"
           data-component="SegmentIndicator"
-          style={{ left: indicator().left, width: indicator().width }}
+          style={{
+            left: indicator().left,
+            width: indicator().width,
+            transform: indicator().transform,
+          }}
           aria-hidden="true"
         />
       </Show>

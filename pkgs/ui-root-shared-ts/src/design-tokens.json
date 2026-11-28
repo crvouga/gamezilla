@@ -1678,7 +1678,7 @@
   "motion": {
     "duration": {
       "$type": "duration",
-      "$description": "Short and calm: 150 to 250ms. `instant` is no motion.",
+      "$description": "Short and calm: 150 to 250ms for every control and surface; `celebrate` only for a game event. `instant` is no motion.",
       "instant": {
         "$value": {
           "value": 0,
@@ -1702,13 +1702,24 @@
           "value": 250,
           "unit": "ms"
         }
+      },
+      "celebrate": {
+        "$description": "A game event worth a moment (a win, a solved puzzle): one burst that plays once and never blocks a control.",
+        "$value": {
+          "value": 900,
+          "unit": "ms"
+        }
       }
     },
     "easing": {
       "$type": "cubicBezier",
-      "$description": "Ease-out for everything that answers a person.",
+      "$description": "Ease-out for everything that answers a person; spring for a molded part that settles (a key, a thumb, a selected segment).",
       "standard": {
         "$value": [0.2, 0, 0, 1]
+      },
+      "spring": {
+        "$description": "Overshoots about 8% and settles. Only on transform; under reduced motion nothing moves.",
+        "$value": [0.34, 1.4, 0.64, 1]
       }
     }
   },

@@ -106,4 +106,27 @@ describe('stage overlay motion', () => {
     expect(outside).not.toContain('animation:');
     expect(CSS).not.toContain('infinite');
   });
+
+  test('a win celebrates with sparks a listener never hears', () => {
+    const view = resultCard(
+      () => undefined,
+      () => undefined
+    );
+    const sparks = view
+      .getByTestId('result')
+      .querySelectorAll('[aria-hidden="true"] > span');
+    expect(sparks.length).toBe(8);
+    const status = view.getByTestId('result').querySelector('[role="status"]');
+    expect(status?.textContent).toBe('VictoryYou winFour in a row.');
+  });
+
+  test('the celebration moves only by transform and opacity', () => {
+    const keyframes = CSS.split('@keyframes result-spark')[1]?.split(
+      '@media'
+    )[0];
+    const properties = [...(keyframes ?? '').matchAll(/([a-z-]+):/g)].map(
+      (match) => match[1]
+    );
+    expect(new Set(properties)).toEqual(new Set(['opacity', 'transform']));
+  });
 });

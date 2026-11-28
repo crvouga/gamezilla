@@ -83,7 +83,8 @@ describe('SegmentedControl', () => {
     expect(y).toHaveAttribute('aria-checked', 'true');
     const geo = segmentIndicatorCss(1, 2);
     expect(geo.width).toContain('/ 2)');
-    expect(geo.left).toContain('1 *');
+    expect(geo.left).toBe('4px');
+    expect(geo.transform).toBe('translateX(calc(1 * (100% + 4px)))');
   });
 });
 

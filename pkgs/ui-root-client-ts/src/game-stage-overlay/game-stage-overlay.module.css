@@ -70,7 +70,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-1);
-  min-height: 36px;
+  min-height: 44px;
   margin: 0;
   padding: 0 var(--ui-space-2) 0 var(--ui-space-3);
   border: 0;
@@ -86,7 +86,7 @@
   color: var(--ui-color-text);
 }
 .dismiss:focus-visible {
-  outline: 2px solid var(--ui-color-tint);
+  outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: 2px;
 }
 .eyebrow {
@@ -124,7 +124,90 @@
   vertical-align: middle;
 }
 
+/* A win is an event: the trophy pops in on the spring curve and throws one
+   ring of sparks in the seat and reward colors, then rests. Sparks are
+   decorative (the headline says who won), move on the compositor only, and
+   never play under reduced motion. */
+.trophy {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.burst {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+.spark {
+  position: absolute;
+  top: calc(var(--ui-space-1) * -1);
+  left: calc(var(--ui-space-1) * -1);
+  width: var(--ui-space-2);
+  height: var(--ui-space-2);
+  border-radius: var(--ui-radius-full);
+  background: var(--spark-color, var(--ui-color-reward));
+  opacity: 0;
+}
+.spark:nth-child(1) {
+  --spark-angle: 0deg;
+}
+.spark:nth-child(2) {
+  --spark-angle: 45deg;
+  --spark-color: var(--ui-color-tint-active);
+}
+.spark:nth-child(3) {
+  --spark-angle: 90deg;
+  --spark-color: var(--ui-color-player3);
+}
+.spark:nth-child(4) {
+  --spark-angle: 135deg;
+  --spark-color: var(--ui-color-player7);
+}
+.spark:nth-child(5) {
+  --spark-angle: 180deg;
+}
+.spark:nth-child(6) {
+  --spark-angle: 225deg;
+  --spark-color: var(--ui-color-tint-active);
+}
+.spark:nth-child(7) {
+  --spark-angle: 270deg;
+  --spark-color: var(--ui-color-player3);
+}
+.spark:nth-child(8) {
+  --spark-angle: 315deg;
+  --spark-color: var(--ui-color-player7);
+}
+@keyframes result-trophy-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes result-spark {
+  from {
+    opacity: 1;
+    transform: rotate(var(--spark-angle)) translateY(0) scale(0.5);
+  }
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--spark-angle))
+      translateY(calc(var(--ui-space-6) * -1)) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  .trophy {
+    animation: result-trophy-pop var(--ui-duration-slow) var(--ui-easing-spring)
+      both;
+  }
+  .spark {
+    animation: result-spark var(--ui-duration-celebrate)
+      var(--ui-easing-standard) var(--ui-duration-fast) both;
+  }
   .card {
     animation: ui-dialog-enter var(--ui-duration-normal)
       var(--ui-easing-standard) both;
@@ -191,7 +274,7 @@
     white-space: nowrap;
   }
   .dismiss {
-    min-width: 36px;
+    min-width: 44px;
     justify-content: center;
     padding: 0;
   }
