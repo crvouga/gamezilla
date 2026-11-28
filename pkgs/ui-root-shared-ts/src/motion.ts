@@ -5,8 +5,10 @@
  *
  * - `instant` is no motion; `fast` (150ms) hover, press and focus feedback;
  *   `normal` (200ms) a control changing state (switch, tab, segment);
- *   `slow` (250ms) a surface entering or leaving (dialog, sheet).
- * - `standard` is the one curve: ease-out into rest.
+ *   `slow` (250ms) a surface entering or leaving (dialog, sheet);
+ *   `celebrate` (900ms) one burst for a game event (a win), never a control.
+ * - `standard` is ease-out into rest; `spring` overshoots slightly and
+ *   settles, for molded parts moved by `transform` (keys, thumbs, segments).
  * - `prefers-reduced-motion` turns every transition off (`skin.css`).
  */
 

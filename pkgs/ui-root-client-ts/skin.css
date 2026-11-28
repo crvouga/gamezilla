@@ -77,10 +77,14 @@
     --ui-on-fg-muted: var(--ui-color-tint);
     --ui-on-icon: var(--ui-color-tint);
     transition:
-      transform var(--ui-duration-fast) var(--ui-easing-standard),
+      transform var(--ui-duration-normal) var(--ui-easing-spring),
       background-color var(--ui-duration-fast) var(--ui-easing-standard),
       border-color var(--ui-duration-fast) var(--ui-easing-standard),
       color var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+
+  .btn > span {
+    transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
   }
 
   /* Disabled is the face (`data-face="disabled*"`) plus the default cursor;
@@ -125,7 +129,20 @@
     box-shadow: var(--ui-depth-pressed);
   }
 
+  /* Under a precise pointer a filled key rises a hair toward the light;
+     pressed, it drops back and its label sinks into the compressed wall.
+     Both settle on the spring curve. */
   @media (prefers-reduced-motion: no-preference) {
+    @media (hover: hover) and (pointer: fine) {
+      :is(.btn, .fab):enabled:hover:not(:active):is(
+          [data-face="primary"],
+          [data-face="neutral"],
+          [data-face="danger"]
+        ) {
+        transform: translateY(calc(var(--ui-space-hairline) * -1));
+      }
+    }
+
     .btn:enabled:active > span,
     .fab:enabled:active {
       transform: translateY(var(--ui-space-hairline));
@@ -467,7 +484,7 @@
     background-image: var(--ui-finish-piece);
     box-shadow: var(--ui-depth-piece);
     transition:
-      translate var(--ui-duration-normal) var(--ui-easing-standard),
+      translate var(--ui-duration-normal) var(--ui-easing-spring),
       background-color var(--ui-duration-normal) var(--ui-easing-standard);
   }
 
@@ -515,10 +532,10 @@
     box-shadow: var(--ui-depth-pressed);
   }
 
+  /* The selected segment slides on the compositor (`transform`, never
+     `left`), settling on the spring curve. */
   .segmentIndicator {
-    transition:
-      left var(--ui-duration-normal) var(--ui-easing-standard),
-      width var(--ui-duration-normal) var(--ui-easing-standard);
+    transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
   }
 
   .segment {
@@ -547,6 +564,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .btn,
+    .btn > span,
     .fab,
     .chip,
     .checkboxBox,
@@ -560,6 +578,8 @@
 }
 
 [data-reduced-motion="true"] .btn:active > span,
+[data-reduced-motion="true"] .btn:hover,
+[data-reduced-motion="true"] .fab:hover,
 [data-reduced-motion="true"] .fab:active {
   transform: none;
 }
