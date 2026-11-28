@@ -63,7 +63,7 @@ describe('environment protection', () => {
       'https://api-staging.example.test'
     );
     expect(sharedIdentities(envs)).toEqual([]);
-    expect(apiWorkerVars(staging)['ADMIN_ACCOUNT_IDS']).toBeUndefined();
+    expect(apiWorkerVars(staging)['ADMIN_ACCOUNT_IDS']).toBe('[]');
   });
 
   test('every rendered Worker carries its env file protection', () => {
