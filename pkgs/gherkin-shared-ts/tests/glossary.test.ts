@@ -189,6 +189,38 @@ describe('glossary files', () => {
 });
 
 describe('ubiquitous language', () => {
+  // regression: glossary-overlapping-approved-phrases
+  test('overlapping approved phrases cover every word while a bare avoided word stays forbidden', () => {
+    const play = glossary('play', {
+      context: 'Play',
+      purpose: 'Games between people.',
+      terms: [
+        { term: 'another game', definition: 'A different game.' },
+        { term: 'game session', definition: 'One game being played.' },
+        { term: 'attempt', definition: 'One try.', avoid: ['session'] },
+      ],
+    });
+    const features = [
+      prose(
+        'specs/play/creation.feature',
+        `Feature: Creating games
+  Rule: Creating another game session keeps an unfinished one
+  Rule: A bare session is refused
+`
+      ),
+    ];
+    expect(
+      checkLanguage({
+        kernel: { ...KERNEL, terms: [] },
+        glossaries: new Map([['play', play]]),
+        features,
+        quint: [],
+      })
+    ).toEqual([
+      'specs/play/creation.feature:3: "session" — say "attempt" (the glossary avoids "session")',
+    ]);
+  });
+
   test('specs in their own language, with a borrowed term, pass', () => {
     const features = [
       prose(

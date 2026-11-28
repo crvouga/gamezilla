@@ -369,12 +369,17 @@ function checkAvoidConflicts(input: LanguageInput, errors: string[]): void {
 
 type Hit = { readonly phrase: string; readonly term: GlossaryTerm };
 
-/** Blank every use of `terms` in `line`, longest phrase first. */
+/** Blank every approved phrase against the original line, including overlaps. */
 function maskTerms(line: string, terms: readonly GlossaryTerm[]): string {
-  const phrases = terms.flatMap(phrasesOf).sort((a, b) => b.length - a.length);
   let out = line;
-  for (const phrase of phrases) {
-    out = out.replace(phrasePattern(phrase), (m) => ' '.repeat(m.length));
+  for (const phrase of terms.flatMap(phrasesOf)) {
+    for (const match of line.matchAll(phrasePattern(phrase))) {
+      const end = match.index + match[0].length;
+      out =
+        out.slice(0, match.index) +
+        ' '.repeat(match[0].length) +
+        out.slice(end);
+    }
   }
   return out;
 }
