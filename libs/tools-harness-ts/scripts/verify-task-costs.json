@@ -1,8 +1,4 @@
 {
-  "@apps/auth-relay-ts#lint": 5,
-  "@apps/auth-relay-ts#tc": 1,
-  "@apps/auth-relay-ts#test": 1,
-  "@apps/auth-relay-ts#verify:worker-bundle": 2,
   "@apps/product-client-ts#build": 9,
   "@apps/product-client-ts#lint": 9,
   "@apps/product-client-ts#tc": 7,

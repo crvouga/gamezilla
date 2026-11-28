@@ -48,11 +48,6 @@ variable "github" {
   type = any
 }
 
-variable "auth_relay" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/auth-relay-ts)."
-}
-
 variable "aws_access_key_id" {
   type        = string
   default     = ""

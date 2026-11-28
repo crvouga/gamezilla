@@ -6,7 +6,7 @@
  *   bootstrap   global, by a person: state bucket, shared secrets
  *               environment, CI identity, the AWS OIDC role, repo
  *   fleet       global, by CI: every env file's secrets environment and its
- *               import of the shared one; the OAuth relay's hostname;
+ *               import of the shared one;
  *               the private spec-report bucket every env's API reads;
  *               the shared Railway project and its isolated environments
  *   foundation  per environment, before Worker code ships

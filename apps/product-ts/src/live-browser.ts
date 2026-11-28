@@ -30,7 +30,7 @@ export type LiveTarget = {
   readonly googleAuthorizationOrigin: string;
   readonly webOrigin: string;
   readonly apiOrigin: string;
-  /** The OAuth callback relay's origin (`authRelayOrigin`). */
+  /** The origin Google calls back (`oauthCallbackOrigin`). */
   readonly oauthCallbackOrigin: string;
   readonly http: HttpClient;
 };

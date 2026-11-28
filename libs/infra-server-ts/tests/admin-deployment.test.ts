@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { envOrigins } from '@libs/infra-shared-ts/env-file';
+import {
+  envOrigins,
+  oauthCallbackOrigin,
+} from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import {
   renderAdminWranglerConfig,
@@ -33,7 +36,7 @@ describe('admin deployment', () => {
         API_URL: origin,
         WEB_CLIENT_ORIGIN: origin,
         WEB_CLIENT_APEX_ORIGIN: origin,
-        OAUTH_STATE_TAG: `admin-${env.env}`,
+        OAUTH_CALLBACK_ORIGIN: oauthCallbackOrigin(env),
         ADMIN_ACCOUNT_IDS: JSON.stringify(env.worker.admin_account_ids),
       });
       expect(rendered['hyperdrive']).toEqual([

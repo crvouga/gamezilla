@@ -451,8 +451,12 @@ describe('health host limits', () => {
     });
   });
 
-  test('every environment proves the OAuth relay returns sign-ins home', () => {
+  test('every environment proves its sign-ins return home; only production asks Google', () => {
     expect(hostSkips(STANDARD, 'specs/auth/sign-in.feature')).toEqual({
+      wholeFeature: false,
+      scenarios: ['Google agrees to send people back after they sign in'],
+    });
+    expect(hostSkips(PRODUCTION, 'specs/auth/sign-in.feature')).toEqual({
       wholeFeature: false,
       scenarios: [],
     });

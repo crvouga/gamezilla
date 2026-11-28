@@ -68,8 +68,7 @@ export const cf = (c: LinkContext, path: string): string | null => {
 };
 
 export const zoneName = (c: LinkContext): string | null =>
-  text(c.vars, 'cloudflare', 'zone_name') ??
-  text(c.vars, 'auth_relay', 'zone_name');
+  text(c.vars, 'cloudflare', 'zone_name');
 
 export const bucketLink = (c: LinkContext, name: string | null): Link[] => [
   ...link(

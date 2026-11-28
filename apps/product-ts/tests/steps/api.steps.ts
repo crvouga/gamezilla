@@ -5,9 +5,8 @@ import { expect } from 'bun:test';
 import { resolve4, resolve6 } from 'node:dns/promises';
 import { connect } from 'node:tls';
 import {
-  authRelayOrigin,
   envHostnames,
-  envOrigins,
+  oauthCallbackOrigin,
 } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { httpProbe } from '@libs/secrets-server-ts/http-probe';
@@ -151,32 +150,29 @@ Then(
     const authorize = new URL(result.location ?? '');
     expect(authorize.hostname).toBe('accounts.google.com');
     expect(authorize.searchParams.get('redirect_uri')).toBe(
-      `${authRelayOrigin()}${GOOGLE_CALLBACK_PATH}`
+      `${oauthCallbackOrigin(w.env)}${GOOGLE_CALLBACK_PATH}`
     );
-    expect(
-      authorize.searchParams.get('state')?.startsWith(`${w.env.env}.`)
-    ).toBe(true);
   }
 );
 
 /**
- * The relay (`apps/auth-relay-ts`) is global and redeploys in the Release
- * workflow's fleet job, before any environment, so every environment can
- * prove it forwards each other environment's callbacks home.
+ * Every environment registers its own callback origin (production's
+ * `hosts.auth`, else its API host), served by its own product Worker. A
+ * callback whose state that environment never minted is answered by its
+ * API (`invalid_state`), never by another environment or the app shell.
  */
 Then(
   'Google sign-ins started in any other environment return to that environment',
   async (w) => {
     const others = Object.values(ENV_FILES).filter((o) => o.env !== w.env.env);
     for (const other of others) {
-      const query = `?state=${other.env}.health&code=health`;
       const result = await httpProbe(
-        `${authRelayOrigin()}${GOOGLE_CALLBACK_PATH}${query}`,
+        `${oauthCallbackOrigin(other)}${GOOGLE_CALLBACK_PATH}?state=health&code=health`,
         15_000
       );
-      expect(result.status, `relay to ${other.env}`).toBe(302);
-      expect(result.location).toBe(
-        `${envOrigins(other).api}${GOOGLE_CALLBACK_PATH}${query}`
+      expect(result.status, `${other.env} callback`).toBe(400);
+      expect(result.body ?? '', `${other.env} callback`).toContain(
+        'invalid_state'
       );
     }
   }
