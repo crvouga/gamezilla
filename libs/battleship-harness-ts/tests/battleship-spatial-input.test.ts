@@ -1,3 +1,4 @@
+// regression: battleship-spatial-harness-missing-mode
 import { expect, test } from 'bun:test';
 import {
   rotateBattleshipShip,
@@ -24,6 +25,7 @@ test('a disconnected ready fleet does not open a disabled ship picker', async ()
   await s.apply(configureGameSessionChoice, 'bob', {
     operation: 'create',
     game: 'battleship',
+    mode: 'vs-human',
   });
   await s.apply(configureGameSessionChoice, 'bob', { operation: 'swap' });
   await s.apply(configureGameSessionChoice, 'bob', { operation: 'ready' });
