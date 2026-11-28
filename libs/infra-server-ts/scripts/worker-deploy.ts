@@ -17,7 +17,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
 import type {
@@ -95,8 +95,11 @@ function readOutput(path: string): WranglerResult['output'] {
 }
 
 /** Wrangler, the health probe and the clock, as the release's ports. */
-function releasePorts(appDir: string, accountId: string): ReleasePorts {
-  const cacheDir = join(appDir, '.cache');
+function releasePorts(accountId: string): ReleasePorts {
+  // Wrangler searches every parent directory for a config, so run it where
+  // no ancestor holds the app's unrendered wrangler.toml (whose name is the
+  // `{namespace}` placeholder). Name-only commands then read no config.
+  const cacheDir = resolve(import.meta.dir, '../../..', '.cache', 'wrangler');
   mkdirSync(cacheDir, { recursive: true });
   return {
     wrangler: async (args) => {
@@ -105,8 +108,6 @@ function releasePorts(appDir: string, accountId: string): ReleasePorts {
         `wrangler-output.${process.pid}.ndjson`
       );
       rmSync(outputFile, { force: true });
-      // `.cache` holds no wrangler.toml, so commands that name the Worker
-      // never read the unrendered one.
       const proc = Bun.spawn(['wrangler', ...args], {
         cwd: cacheDir,
         env: {
@@ -177,7 +178,7 @@ export async function releaseAppWorker(options: {
   writeFileSync(secretsFile, JSON.stringify(options.secrets), { mode: 0o600 });
   try {
     const result = await releaseWorker(
-      releasePorts(options.appDir, env.cloudflare.account_id),
+      releasePorts(env.cloudflare.account_id),
       {
         workerName: env.worker.name,
         config,
@@ -208,7 +209,7 @@ export async function rollbackAppWorker(options: {
   readonly versionId?: string;
 }): Promise<string> {
   const env = activeEnvFile();
-  const ports = releasePorts(options.appDir, env.cloudflare.account_id);
+  const ports = releasePorts(env.cloudflare.account_id);
   const target =
     options.versionId ?? (await previousVersionId(ports, env.worker.name));
   await deployVersion(ports, env.worker.name, target, `rollback to ${target}`);
