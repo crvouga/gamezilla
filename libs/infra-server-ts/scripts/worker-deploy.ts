@@ -24,10 +24,7 @@ import type {
   WorkerResources,
   WranglerConfig,
 } from '@libs/infra-shared-ts/wrangler';
-import {
-  renderAdminWranglerConfig,
-  renderWranglerConfig,
-} from '@libs/infra-shared-ts/wrangler';
+import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import {
@@ -261,25 +258,4 @@ export async function rollbackAppWorker(options: {
     `- Version: \`${target}\``,
   ]);
   return target;
-}
-
-export function deployAdminWorker(options: {
-  readonly appDir: string;
-  readonly secrets: Readonly<Record<string, string>>;
-  readonly hyperdriveId: string;
-}): void {
-  requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
-  const env = activeEnvFile();
-  const config = renderAdminWranglerConfig(
-    readBaseConfig(options.appDir),
-    env,
-    options.hyperdriveId
-  );
-  runWrangler({
-    appDir: options.appDir,
-    label: 'admin',
-    config: writeConfig(options.appDir, env.env, config),
-    accountId: env.cloudflare.account_id,
-    secrets: options.secrets,
-  });
 }

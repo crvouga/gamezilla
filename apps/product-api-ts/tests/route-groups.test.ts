@@ -96,20 +96,24 @@ test('machines are kept apart from people on the routes only machines call', () 
   }
 });
 
-test('the product API has no administrative HTTP routes or puzzle import operations', async () => {
+test('the product API serves administration under /api/admin and drains its puzzle loads', async () => {
+  const admin = routes.filter((path) => path.startsWith('/api/admin/'));
+  expect(admin).toContain('/api/admin/puzzle-management/source');
+  expect(admin.some((path) => path.startsWith('/api/admin/observatory/'))).toBe(
+    true
+  );
   expect(
-    routes.filter(
-      (path) =>
-        path.startsWith('/api/admin') ||
-        path.startsWith('/api/puzzle-management')
-    )
+    admin.some((path) => path.startsWith('/api/admin/synthetic-population'))
+  ).toBe(true);
+  expect(
+    routes.filter((path) => path.startsWith('/api/puzzle-management'))
   ).toEqual([]);
   expect(
     composeSubServers(
       appSubServers({ billing: null, rooms: noRooms })
     ).outboxConsumers.get('chess.import-puzzles')
-  ).toBeUndefined();
-  expect(await APP.mutations()).not.toHaveProperty('startPuzzleImport');
-  expect(await APP.mutations()).not.toHaveProperty('stopPuzzleImport');
-  expect(APP.queries).not.toHaveProperty('chessPuzzleImport');
+  ).toBeDefined();
+  expect(await APP.mutations()).toHaveProperty('startPuzzleImport');
+  expect(await APP.mutations()).toHaveProperty('stopPuzzleImport');
+  expect(APP.queries).toHaveProperty('chessPuzzleImport');
 });

@@ -48,6 +48,16 @@ export function troubleText(trouble: unknown): string {
   }
 }
 
+/**
+ * A thrown or rejected value that names nothing (`undefined`, `null`) still
+ * says where it surfaced, so a report never shows a bare "undefined".
+ */
+function surfacedTrouble(where: string, trouble: unknown): string {
+  return trouble === undefined || trouble === null
+    ? `${where} with no details`
+    : troubleText(trouble);
+}
+
 const TRACE = /^[0-9a-f]{2}-([0-9a-f]{32})-/;
 
 /** A request by its method and address, without what follows a ? or #. */
@@ -135,7 +145,51 @@ type Recording = {
   readonly onKeep?: () => void;
 };
 
-function listeners(options: Recording): [EventTarget, string, EventListener][] {
+type Listener = [EventTarget, string, EventListener];
+
+/** Errors thrown, promises rejected and failures the app caught itself. */
+function troubleListeners(
+  options: Recording,
+  trouble: (text: string) => void
+): Listener[] {
+  const { window, document, applicationErrorEvent } = options;
+  const surfaced =
+    (where: string, read: (event: Event) => unknown): EventListener =>
+    (event) =>
+      trouble(surfacedTrouble(where, read(event)));
+  return [
+    [
+      window,
+      'error',
+      surfaced(
+        'An uncaught error',
+        (event) => (event as ErrorEvent).error ?? (event as ErrorEvent).message
+      ),
+    ],
+    [
+      window,
+      'unhandledrejection',
+      surfaced(
+        'An unhandled rejection',
+        (event) => (event as PromiseRejectionEvent).reason
+      ),
+    ],
+    ...(applicationErrorEvent
+      ? [
+          [
+            document,
+            applicationErrorEvent,
+            surfaced(
+              'A failure the app caught',
+              (event) => (event as CustomEvent<unknown>).detail
+            ),
+          ] as Listener,
+        ]
+      : []),
+  ];
+}
+
+function listeners(options: Recording): Listener[] {
   const { window, document, debug } = options;
   // Only the path: what follows a ? or # can carry sign-in secrets.
   let path = window.location.pathname;
@@ -164,21 +218,6 @@ function listeners(options: Recording): [EventTarget, string, EventListener][] {
     ],
     [window, 'popstate', moved],
     [window, 'hashchange', moved],
-    [
-      window,
-      'error',
-      (event) =>
-        trouble(
-          troubleText(
-            (event as ErrorEvent).error ?? (event as ErrorEvent).message
-          )
-        ),
-    ],
-    [
-      window,
-      'unhandledrejection',
-      (event) => trouble(troubleText((event as PromiseRejectionEvent).reason)),
-    ],
     [window, 'offline', () => debug.record('connection', 'Went offline')],
     [window, 'online', () => debug.record('connection', 'Came back online')],
     [
@@ -193,16 +232,7 @@ function listeners(options: Recording): [EventTarget, string, EventListener][] {
         if (hidden) options.onKeep?.();
       },
     ],
-    ...(options.applicationErrorEvent
-      ? [
-          [
-            document,
-            options.applicationErrorEvent,
-            (event: Event) =>
-              trouble(troubleText((event as CustomEvent<unknown>).detail)),
-          ] as [EventTarget, string, EventListener],
-        ]
-      : []),
+    ...troubleListeners(options, trouble),
   ];
 }
 

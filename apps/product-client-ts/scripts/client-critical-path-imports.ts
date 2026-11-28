@@ -47,9 +47,17 @@ export function loadPathAliases(tsconfigAbs: string): PathAlias[] {
   return aliases;
 }
 
+/**
+ * Every DiceBear style's art at once (about 2 MB): the opening loads each
+ * style on demand through `@dicebear/collection/async` instead.
+ */
+const EAGER_AVATAR_ART = '@dicebear/collection';
+
 export function isDeniedSpecifier(specifier: string): boolean {
-  return specifier.startsWith(
-    '@pkgs/harness-console-client-ts/product-harness-screen'
+  return (
+    specifier.startsWith(
+      '@pkgs/harness-console-client-ts/product-harness-screen'
+    ) || specifier === EAGER_AVATAR_ART
   );
 }
 

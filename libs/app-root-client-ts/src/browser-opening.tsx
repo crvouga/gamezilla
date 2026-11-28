@@ -15,6 +15,8 @@ import { restoreOpeningSearch } from './restore-opening-search';
 type Opening = {
   readonly ready: () => void | (() => void);
   readonly quietActivity: () => boolean;
+  /** Runs `callback` once the app has replaced the opening (now, if it has). */
+  readonly afterReveal: (callback: () => void) => void;
 };
 
 const OpeningContext = createContext<Opening | null>(null);
@@ -53,6 +55,7 @@ export function BrowserOpening(props: {
   const document = root.ownerDocument;
   const window = document.defaultView;
   const interactions = new AbortController();
+  const revealed: (() => void)[] = [];
   onCleanup(() => interactions.abort());
   const resumeActivity = (): void => interactions.abort();
   const reveal = (): void => {
@@ -80,6 +83,7 @@ export function BrowserOpening(props: {
     if (createRequested && window?.location.pathname === '/') {
       root.querySelector<HTMLElement>('[data-testid="space-create"]')?.click();
     }
+    for (const callback of revealed.splice(0)) callback();
   };
   return (
     <OpeningContext
@@ -93,6 +97,10 @@ export function BrowserOpening(props: {
                 finish: reveal,
               }),
         quietActivity: () => !interactions.signal.aborted,
+        afterReveal: (callback) => {
+          if (opening === null) callback();
+          else revealed.push(callback);
+        },
       }}
     >
       {props.children}

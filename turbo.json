@@ -1827,7 +1827,6 @@
     },
     "//#task:i18n:compile": {
       "inputs": [
-        "apps/admin-client-ts/src/**/*.{ts,tsx}",
         "libs/account-privacy-client-ts/src/**/*.{ts,tsx}",
         "libs/app-config-client-ts/src/**/*.{ts,tsx}",
         "libs/app-env-client-ts/src/**/*.{ts,tsx}",

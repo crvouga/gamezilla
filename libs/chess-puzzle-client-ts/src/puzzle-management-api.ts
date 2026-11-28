@@ -29,7 +29,7 @@ export function usePuzzleManagementApi() {
       clientAuthHeaders(auth, { requireAccountIdForBearer: true })
     );
     const response = await http.fetch(
-      `${config.getApiUrl().replace(/\/$/, '')}/api/puzzle-management/source${suffix}`,
+      `${config.getApiUrl().replace(/\/$/, '')}/api/admin/puzzle-management/source${suffix}`,
       { ...init, headers: { ...credentials, ...init.headers } }
     );
     if (!response.ok) {

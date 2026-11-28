@@ -265,8 +265,6 @@
         "dev:server",
         "dev:population",
         "dev:web",
-        "dev:admin-api",
-        "dev:admin-client",
         "@pkgs/ui-root-harness-ts#dev:storybook"
       ],
       "persistent": true,
@@ -317,16 +315,6 @@
       "persistent": true,
       "cache": false
     },
-    "dev:admin-api": {
-      "dependsOn": ["dev:prepare"],
-      "persistent": true,
-      "cache": false
-    },
-    "dev:admin-client": {
-      "dependsOn": ["dev:prepare"],
-      "persistent": true,
-      "cache": false
-    },
     "dev:web": {
       "dependsOn": ["dev:prepare"],
       "persistent": true,
@@ -344,7 +332,7 @@
         "build",
         "@libs/runtime-server-ts#migrate",
         "@libs/chess-puzzle-server-ts#initialize:catalog",
-        "@apps/admin-api-ts#publish:permission-policy",
+        "@apps/product-api-ts#publish:permission-policy",
         "@libs/billing-server-ts#billing:sync"
       ]
     },

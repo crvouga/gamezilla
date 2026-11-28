@@ -1,5 +1,8 @@
 import type { OnlineNowFilter } from '@libs/observatory-shared-ts/live-session';
-import { OBSERVATORY_PATH } from '@libs/observatory-shared-ts/observatory-routes';
+import {
+  ADMINISTRATION_PATH,
+  OBSERVATORY_PATH,
+} from '@libs/observatory-shared-ts/observatory-routes';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { AccountAutomationBadge } from '@libs/profile-client-ts/account-automation-badge';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
@@ -230,7 +233,7 @@ export function OnlineNowScreenView(
           screenId="online-now"
           width="list"
           breadcrumbs={[
-            { name: <Trans>Administration</Trans>, href: '/' },
+            { name: <Trans>Administration</Trans>, href: ADMINISTRATION_PATH },
             { name: <Trans>User Observatory</Trans>, href: OBSERVATORY_PATH },
             { name: <Trans>Online now</Trans> },
           ]}

@@ -166,7 +166,6 @@ const VERIFY_LEAVES = [
   'test:unit:2',
   '@apps/product-ts#verify:worker-retirement',
   ...RELEASE_JOURNEY_TASKS,
-  '@apps/admin-api-ts#verify:worker-bundle',
   '@apps/product-ts#verify:worker-bundle',
   '@apps/product-ts#verify:rendered-worker',
   '@libs/runtime-server-ts#verify:schema-evolution',
@@ -469,11 +468,11 @@ describe('turbo verify/deploy graph invariants', () => {
       'build',
       '@libs/runtime-server-ts#migrate',
       '@libs/chess-puzzle-server-ts#initialize:catalog',
-      '@apps/admin-api-ts#publish:permission-policy',
+      '@apps/product-api-ts#publish:permission-policy',
       '@libs/billing-server-ts#billing:sync',
     ]);
     expect(
-      tasks['@apps/admin-api-ts#publish:permission-policy']?.dependsOn
+      tasks['@apps/product-api-ts#publish:permission-policy']?.dependsOn
     ).toEqual(['@libs/runtime-server-ts#migrate']);
     expect(tasks).not.toHaveProperty('//#deploy');
     expect(tasks).not.toHaveProperty('@apps/product-api-ts#deploy');

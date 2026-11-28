@@ -26,9 +26,9 @@ import {
   startWeb,
   stopChild,
 } from './boot-stack';
-import { startAdminApi, startAdminClient } from './dev-admin-services';
 import { waitForHttp } from './free-port';
 import { startLoadBalancer } from './load-balancer';
+import { localAdminEnv } from './local-admin-env';
 import { configureLocalPopulation } from './local-population';
 import type { StackPlan } from './stack-plan';
 import type { ServiceName, StackServices } from './stack-services';
@@ -148,7 +148,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
   async idp({ plan }) {
     const idps = await startStackIdps({
       apiOrigin: plan.apiOrigin,
-      adminOrigin: plan.adminOrigin,
       ports: { google: plan.ports.google, apple: plan.ports.apple },
       state: resolveIdpState(plan.options, plan.dataDir),
     });
@@ -197,7 +196,11 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
       dataDir: plan.dataDir,
       options: plan.options,
       apiOrigin: plan.apiOrigin,
-      idpEnv: idp.apiEnv,
+      idpEnv: {
+        ...idp.apiEnv,
+        // Administration is served by this API, so it reads the roster too.
+        ...(await localAdminEnv(postgres.databaseUrl, idp.adminIdentities)),
+      },
       billing,
       webOrigin: plan.webOrigin,
       infraEnv: infraEnv({
@@ -261,8 +264,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
 
   /** The product web app (`/`, `/simulator`): Vite itself. */
   web: createWebStarter(startWeb),
-  'admin-api': startAdminApi,
-  'admin-client': startAdminClient,
 };
 
 /** Start `name`; null when the stack's options turn it off. */

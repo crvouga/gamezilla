@@ -315,7 +315,7 @@ lands on the hub, and one that does not returns to `source` beside its
 retry. The hub's one command and why it is unavailable are derived from
 those three (`catalogueLoadCommand`). A game feeds the template with a hook
 of facts and commands and a few words (`CatalogueLoadClient`); the
-admin site mounts the loader on its own page.
+app mounts the loader on its own administration page (`/admin/puzzles`).
 Story ids: `screens-puzzles-import`, `-source`, `-status` and
 `-routed`.
 
