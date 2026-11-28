@@ -120,10 +120,6 @@
     },
     "health:release": {
       "cache": false,
-      "dependsOn": [
-        "@libs/infra-server-ts#apply:edge",
-        "@libs/billing-server-ts#billing:sync"
-      ],
       "outputLogs": "full"
     },
     "health:objectives": {
@@ -333,12 +329,11 @@
     "deploy": {
       "cache": false,
       "dependsOn": [
-        "@apps/product-api-ts#publish:permission-policy",
+        "build",
+        "@libs/runtime-server-ts#migrate",
         "@libs/chess-puzzle-server-ts#initialize:catalog",
-        "@apps/product-api-ts#verify:api",
-        "@apps/product-ts#verify:worker-retirement",
-        "@apps/product-ts#verify:worker-bundle",
-        "@apps/product-ts#verify:rendered-worker"
+        "@apps/product-api-ts#publish:permission-policy",
+        "@libs/billing-server-ts#billing:sync"
       ]
     },
     "verify:worker-bundle": {

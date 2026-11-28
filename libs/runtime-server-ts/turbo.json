@@ -62,8 +62,7 @@
       "outputLogs": "errors-only"
     },
     "migrate": {
-      "cache": false,
-      "dependsOn": ["@libs/infra-server-ts#apply:foundation"]
+      "cache": false
     },
     "db:wipe:dev": {
       "cache": false,

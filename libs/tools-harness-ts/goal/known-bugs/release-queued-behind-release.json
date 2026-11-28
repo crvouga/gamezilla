@@ -1,4 +1,0 @@
-{
-  "summary": "A push that merged while another Release was running waited in the deploy-main concurrency group, and the wait spent its creation-based budget: it was admitted with 274-418s gone and failed verify:start's 240s admission check, or reached production with under 300s left, so every merge within a few minutes of the previous one turned main red and left its commit unreleased (runs 46198941546, 46197320625, 46196093490, 46195948466, 46195574839). The release being waited for now dispatches main as a fresh push release before it ends, which replaces the waiting run.",
-  "regressionTest": "libs/tools-harness-ts/scripts/workflow-remote.test.ts"
-}

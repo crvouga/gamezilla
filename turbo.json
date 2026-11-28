@@ -524,21 +524,7 @@
     "health": {
       "cache": false,
       "passThroughEnv": ["HEALTH_SPEC", "JOURNEY_CAPTURE_STEPS"],
-      "dependsOn": [
-        "@libs/infra-server-ts#apply:edge",
-        "@libs/billing-server-ts#billing:sync"
-      ],
       "outputLogs": "full"
-    },
-    "//#deploy": {
-      "cache": false,
-      "dependsOn": [
-        "@apps/product-api-ts#verify:api",
-        "@apps/product-ts#health:release",
-        "@libs/infra-shared-ts#retire:workers"
-      ],
-      "outputs": [],
-      "outputLogs": "errors-only"
     },
     "test:spec:6": {
       "dependsOn": ["^src"],

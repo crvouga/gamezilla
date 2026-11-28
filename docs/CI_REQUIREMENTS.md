@@ -20,7 +20,7 @@ Health measures elapsed time from GitHub workflow creation through the final ver
 | Stage | Target | Hard ceiling |
 | --- | --- | --- |
 | Pull request | under 1 minute | 2 minutes |
-| Production Release on main | under 5 minutes | 10 minutes |
+| Production Release on main | under 5 minutes | 10 minutes (measured; the job itself stops at 20) |
 | Health | under 30 minutes | 40 minutes |
 | Complete Nightly | under 30 minutes | 45 minutes |
 
@@ -28,7 +28,7 @@ PR commands stop at 110 seconds to reserve time for GitHub to publish the requir
 
 Nightly commands stop 39 minutes after workflow creation. The remaining six minutes allow GitHub to cancel outstanding work and publish its verdict. Nightly gate shard jobs also have a 35-minute runner timeout because a runner can stop responding during verification.
 
-Production verification runs at most one wave of shards and stops on the first failure. When the product build is cached or absent and at most one shard has cache misses, the planner runs the prerequisites and checks in a single Turbo invocation and writes the verdict on its own runner. A cold build and its consumers use the task hashes from the same plan. Planning and shard execution have until four minutes after workflow creation. After setup, an environment needs at least five minutes left to start a push rollout or six minutes for a manual rollout of the full foundation. The deploy command leaves 30 seconds for cleanup. The verifier reports missing results as incomplete and blocks deployment. One Release runs at a time, and a push that merges during one waits in its concurrency group with its clock running. A release takes six to eight minutes, so that push would be admitted with too little time to verify and roll out. The running release's verdict job therefore dispatches `main` again (`queued-push`, released and timed like a push), which replaces the waiting run, and the new run starts on its own clock when the running one ends. The replaced run is counted in Health as a cancellation, and its wait is included in its duration. Production shards can use available runners while a Nightly or manual diagnostic waits in its own concurrency group.
+Release verifies nothing again and has no admission budget: one job builds (Turbo, cached), migrates, uploads and deploys one Worker version, and smoke-checks it. Its only stop is the job's 20-minute timeout, so a release is never abandoned between migration and deploy because an earlier job queued. Health still reports Release durations against the 10-minute ceiling.
 
 Focused diagnostic runs measure their selected suite separately. The capacity model below estimates cold work on a hypothetical warm pool. The hosted budgets use observed runs on GitHub Free. GitHub controls when an eligible job receives a runner.
 
@@ -38,7 +38,7 @@ The affected safety tasks from `ci-stage.ts`. A cache hit is not scheduled. The 
 
 A source change reruns that package and every transitive workspace dependent, because those tasks depend on `^src`. A test-only change stays on the package that holds the test: `src` inputs exclude `*.test.ts`. A workspace package that a package uses only from its tests and scripts (a `devDependency` its `src/` never imports) is not an edge of that package's own `src`: the package lists its `src` edges in its `turbo.json` (`libs/tools-harness-ts/scripts/src-task-edges.ts` writes them, `src-task-edges.test.ts` fails on drift). An edit to the helper reruns the package's own `lint`, `tc` and `test`, which `^src` still reaches, and stops there instead of walking up to everything that depends on the package. `mise.toml` and `tsconfig.base.json` (compiler options only) are global dependencies, and `bun.lock` is the audit input, so each of those misses the whole corpus. That full miss is still the five-minute promise. The workspace import aliases are in `tsconfig.paths.json`, which is not a global dependency: 73 of the 75 edits `tsconfig.base.json` took between 2026-09-01 and 2026-10-28 only added or renamed an alias, and each one missed every task. Packages resolve each other through `node_modules` and their `exports`, so `@apps/product-ts#tc` is the only task that lists the file. `lint` lists `biome.shared.json`, not `biome.json`: about three quarters of the entries in the plugins' `includes` lists name one package's directory, so `biome.json` is split into the shared part (rules, plugins, repository-wide scopes) and, per package, a `biome-scope.json` holding the entries that name it (`libs/tools-harness-ts/scripts/biome-scope-slices.ts` writes both after an edit to `biome.json`; `biome-scope-slices.test.ts` fails on drift). Scoping a package under a rule reruns that package's `lint`; a new rule, plugin or repository-wide scope still reruns every package's. A package's `src` also leaves out `tsconfig.tc.json`, `turbo.json` and `biome-scope.json`, which no dependent can see, and its `src` edges are the workspace packages its `src/` (and any other directory its `exports` name) imports, whichever section of `package.json` declares them.
 
-Deployment and live health remain on the release path. The deeper suites outside the gate catalog run nightly.
+Release ships what the gate passed; live health runs in Health. The deeper suites outside the gate catalog run nightly.
 
 ## Cache-friendly structure
 
@@ -150,7 +150,7 @@ A foundational package such as `@pkgs/property-shared-ts` misses almost the whol
 
 ## Outside this verification
 
-- `//#deploy`, the environment apply, migrations, and worker publish
+- Release (`@apps/product-ts#deploy`: migrations and the Worker version) and Infra (the OpenTofu applies)
 - Health and the `@synthetic` probes
 - The nightly suites (Verify Nightly)
 - Test reports, traces and coverage: the pull-request verification keeps none (Verify Nightly owns them)

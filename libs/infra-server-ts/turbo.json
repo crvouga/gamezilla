@@ -18,8 +18,7 @@
       "dependsOn": ["@libs/tools-harness-ts#install:cli"]
     },
     "apply:edge": {
-      "cache": false,
-      "dependsOn": ["@apps/product-ts#deploy"]
+      "cache": false
     },
     "test": {
       "dependsOn": ["^src"],

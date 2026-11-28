@@ -167,24 +167,6 @@ describe('Verify workflow cancellation', () => {
       'concurrency'
     );
   });
-  // regression: release-cold-slow-suites
-  test('a pull request runs the gate Release runs, so Release restores it', () => {
-    const workflow = Bun.YAML.parse(readFileSync(WORKFLOW, 'utf8')) as {
-      env: Record<string, string>;
-      on: { workflow_call: { inputs: { profile: { default: string } } } };
-    };
-    // Release passes `profile: release`; a pull request has no inputs. Both
-    // land on the same profile, so every task hash, `VERIFY_PROFILE`
-    // included, is the one the other wrote to the remote cache.
-    expect(workflow.env['VERIFY_PROFILE']).toBe(
-      "${{ inputs.profile || 'release' }}"
-    );
-    expect(workflow.on.workflow_call.inputs.profile.default).toBe('release');
-    const deploy = Bun.YAML.parse(
-      readFileSync(join(WORKFLOW, '..', 'deploy.yml'), 'utf8')
-    ) as { jobs: { 'deploy-verify': { with: Record<string, unknown> } } };
-    expect(deploy.jobs['deploy-verify'].with['profile']).toBe('release');
-  });
   // regression: release-costs-erased-by-pr-profile
   test('each profile packs by its own measured durations', () => {
     const workflow = Bun.YAML.parse(readFileSync(WORKFLOW, 'utf8')) as {
