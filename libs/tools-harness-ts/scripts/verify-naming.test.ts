@@ -36,6 +36,8 @@ describe('naming rules', () => {
     ['src/foo_bar.ts', false],
     ['src/Foo.ts', false],
     ['src/foo.TS', false],
+    // regression: competitor-research-uppercase-extensions
+    ['docs/competitor-ui-catalog/barricade-clip.PNG', false],
     ['src/_internal/a.ts', false],
     ['docs/goal.md', false],
     ['docs/Low-End.md', false],
