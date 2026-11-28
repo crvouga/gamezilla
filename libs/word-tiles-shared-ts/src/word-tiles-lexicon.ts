@@ -1,9 +1,9 @@
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import {
   MAX_WORD_LENGTH,
   MIN_WORD_LENGTH,
   sha256Hex,
 } from './word-tiles-lexicon-codec';
-import { ENABLE_WORDS } from './word-tiles-lexicon-enable-data';
 import { ENABLE_SOURCE } from './word-tiles-lexicon-source';
 import { buildWordTrie, trieHas, type WordTrie } from './word-tiles-trie';
 
@@ -35,6 +35,10 @@ export type Lexicon = {
   readonly has: (word: string) => boolean;
 };
 
+const ENABLE_WORDS = deferredModule(
+  () => import('./word-tiles-lexicon-enable-data')
+);
+
 type LexiconEntry = {
   readonly identity: LexiconIdentity;
   readonly artifact: () => Promise<string>;
@@ -59,9 +63,9 @@ export const ENABLE_LEXICON: LexiconIdentity = {
 const CATALOG: readonly LexiconEntry[] = [
   {
     identity: ENABLE_LEXICON,
-    // Shipped with the app like all its code (the offline shell precaches
-    // it either way); decoded only when a game first needs it.
-    artifact: () => Promise.resolve(ENABLE_WORDS),
+    // Its own module, kept out of the app's first load: fetched once the
+    // app is on screen (or when a game first needs it), decoded on first use.
+    artifact: () => ENABLE_WORDS.load().then((data) => data.ENABLE_WORDS),
   },
 ];
 

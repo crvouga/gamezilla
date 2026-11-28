@@ -11,6 +11,7 @@
 
 import { flattenSubs } from '@libs/sub-shared-ts/flatten';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
 import type { JSX } from '@solidjs/web';
 import type { Component } from 'solid-js';
 
@@ -27,7 +28,11 @@ export type ComposedSubClients = {
   readonly Session: SubProvider;
   /** Docked widgets above the tab bar, in walk order. */
   readonly tabsDocks: readonly Component[];
-  /** Runs every sub's `prefetch`; settles when each has finished or failed. */
+  /**
+   * Runs every sub's `prefetch` and every deferred load declared so far
+   * (`deferredModule` / `deferredComponent`); settles when each has
+   * finished or failed.
+   */
   readonly prefetch: () => Promise<void>;
 };
 
@@ -98,7 +103,10 @@ export function composeSubClients(
     Session: nest(subs.flatMap((c) => (c.session ? [c.session] : []))),
     tabsDocks: subs.flatMap((c) => (c.tabsDock ? [c.tabsDock] : [])),
     prefetch: async () => {
-      await Promise.allSettled(subs.map((c) => c.prefetch?.()));
+      await Promise.allSettled([
+        ...subs.map((c) => c.prefetch?.()),
+        prefetchDeferred(),
+      ]);
     },
   };
 }

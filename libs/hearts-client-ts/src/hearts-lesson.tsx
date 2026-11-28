@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   practiceBoard,
@@ -6,7 +7,11 @@ import {
 import { decodeHearts } from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import { t } from '@lingui/core/macro';
-import { HeartsBoard } from './hearts-board';
+
+const HeartsBoard = deferredComponent(
+  () => import('./hearts-board'),
+  'HeartsBoard'
+);
 
 function remaining(hand: readonly string[]) {
   return (position: string) =>

@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   practiceBoard,
@@ -10,7 +11,8 @@ import {
 } from '@libs/pong-shared-ts/pong-state';
 import { createPongStep } from '@libs/pong-shared-ts/pong-step';
 import { t } from '@lingui/core/macro';
-import { PongBoard } from './pong-board';
+
+const PongBoard = deferredComponent(() => import('./pong-board'), 'PongBoard');
 
 const config = pongConfig();
 const step = createPongStep(config);

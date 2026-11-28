@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   puzzleLessonStep,
@@ -5,7 +6,11 @@ import {
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
 import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
 import { t } from '@lingui/core/macro';
-import { SokobanPlayerView } from './sokoban-player';
+
+const SokobanPlayerView = deferredComponent(
+  () => import('./sokoban-player'),
+  'SokobanPlayerView'
+);
 
 const puzzle = sokobanStarterPack.puzzles.find(
   (entry) => entry.id === 'sokoban-starter-1'

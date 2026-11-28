@@ -1,29 +1,44 @@
-import AccountScreen from './account';
-import AccountDeviceScreen from './account-device';
-import AccountDevicesScreen from './account-devices';
-import AccountProvidersScreen from './account-providers';
-import ClientEventsScreen from './client-events';
-import ClientSqlScreen from './client-sql';
 import MoreScreen from './more';
-import MoreAboutScreen from './more-about';
-import MoreClientConfigScreen from './more-client-config';
-import MorePerformanceScreen from './more-performance';
-import MoreServerStatusScreen from './more-server-status';
 import MoreSoundScreen from './more-sound';
-import MoreSyncScreen from './more-sync';
-import MoreTroubleshootingScreen from './more-troubleshooting';
-import SsoCallbackScreen from './sso-callback';
 /**
  * The shell's own routes — settings, account, the client inspector, the OAuth callback. Everything a *sub* owns is contributed by
  * that sub's `SubClient` and folded in by `buildRouteTable`.
  *
- * Every screen is imported before navigation.
+ * Settings and Sound are part of the opening; every other screen loads
+ * after it (`deferredComponent`), ahead of need.
  */
 
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { SubRoute } from '@libs/sub-client-ts/client';
 
 /** A route the router can mount: the shell's own, or a sub's. */
 export type AppRouteEntry = SubRoute;
+
+const AccountScreen = deferredComponent(() => import('./account'));
+const AccountDeviceScreen = deferredComponent(() => import('./account-device'));
+const AccountDevicesScreen = deferredComponent(
+  () => import('./account-devices')
+);
+const AccountProvidersScreen = deferredComponent(
+  () => import('./account-providers')
+);
+const ClientEventsScreen = deferredComponent(() => import('./client-events'));
+const ClientSqlScreen = deferredComponent(() => import('./client-sql'));
+const MoreAboutScreen = deferredComponent(() => import('./more-about'));
+const MoreClientConfigScreen = deferredComponent(
+  () => import('./more-client-config')
+);
+const MorePerformanceScreen = deferredComponent(
+  () => import('./more-performance')
+);
+const MoreServerStatusScreen = deferredComponent(
+  () => import('./more-server-status')
+);
+const MoreSyncScreen = deferredComponent(() => import('./more-sync'));
+const MoreTroubleshootingScreen = deferredComponent(
+  () => import('./more-troubleshooting')
+);
+const SsoCallbackScreen = deferredComponent(() => import('./sso-callback'));
 
 /** Routes that belong to the shell itself, not to any bounded context. */
 export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [

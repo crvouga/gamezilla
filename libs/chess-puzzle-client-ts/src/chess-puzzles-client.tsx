@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 /**
  * What chess supplies to the platform's puzzle screens: its board, its
  * coach and the companion that speaks the attempt, its Lichess themes, its
@@ -18,9 +19,16 @@ import type {
 } from '@libs/game-puzzle-client-ts/puzzle-client';
 import { requireTwoPlayerSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { ChessPuzzleAnnouncement } from './chess-puzzle-announcement';
-import { ChessPuzzleBoard } from './chess-puzzle-board';
 import { useChessPuzzleFeedback } from './use-chess-puzzle-feedback';
+
+const ChessPuzzleBoard = deferredComponent(
+  () => import('./chess-puzzle-board'),
+  'ChessPuzzleBoard'
+);
+const ChessPuzzleAnnouncement = deferredComponent(
+  () => import('./chess-puzzle-announcement'),
+  'ChessPuzzleAnnouncement'
+);
 
 /** The attempt's moves said in words, for someone listening to the app. */
 function ChessPuzzleCompanion(props: {

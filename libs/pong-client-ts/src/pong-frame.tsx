@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { PONG_CONFIG } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import type { PongState } from '@libs/pong-shared-ts/pong-state';
@@ -17,8 +18,9 @@ import {
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import { PongBoard } from './pong-board';
 import { pongStatus } from './pong-board-view';
+
+const PongBoard = deferredComponent(() => import('./pong-board'), 'PongBoard');
 
 const paddle = (side: GameSide) => (side === 'white' ? 'left' : 'right');
 

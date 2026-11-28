@@ -1,11 +1,23 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { initialSokobanDefinition } from '@libs/sokoban-shared-ts/sokoban-board-edits';
 import { sokobanGameShared } from '@libs/sokoban-shared-ts/sokoban-game';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { SokobanEditor } from './sokoban-editor';
 import { sokobanLesson } from './sokoban-lesson';
-import { SokobanPlayer, SokobanPreview } from './sokoban-player';
+
+const SokobanEditor = deferredComponent(
+  () => import('./sokoban-editor'),
+  'SokobanEditor'
+);
+const SokobanPlayer = deferredComponent(
+  () => import('./sokoban-player'),
+  'SokobanPlayer'
+);
+const SokobanPreview = deferredComponent(
+  () => import('./sokoban-player'),
+  'SokobanPreview'
+);
 
 export const sokobanGameClient = defineGameClient({
   shared: sokobanGameShared,

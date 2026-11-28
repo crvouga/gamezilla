@@ -1,16 +1,28 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { decodeNumberlinkDraft } from '@libs/numberlink-shared-ts/numberlink-definition';
 import { numberlinkGameShared } from '@libs/numberlink-shared-ts/numberlink-game';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { numberlinkContentFrame } from './numberlink-content-frame';
-import { NumberlinkEditor } from './numberlink-editor';
 import { initialNumberlinkDefinition } from './numberlink-editor-actions';
 import { numberlinkLesson } from './numberlink-lesson';
-import {
-  NumberlinkPlayer,
-  NumberlinkPreview,
-  NumberlinkSupport,
-} from './numberlink-player';
+
+const NumberlinkEditor = deferredComponent(
+  () => import('./numberlink-editor'),
+  'NumberlinkEditor'
+);
+const NumberlinkPlayer = deferredComponent(
+  () => import('./numberlink-player'),
+  'NumberlinkPlayer'
+);
+const NumberlinkPreview = deferredComponent(
+  () => import('./numberlink-player'),
+  'NumberlinkPreview'
+);
+const NumberlinkSupport = deferredComponent(
+  () => import('./numberlink-player'),
+  'NumberlinkSupport'
+);
 
 export const numberlinkGameClient = defineGameClient({
   shared: numberlinkGameShared,

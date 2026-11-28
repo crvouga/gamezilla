@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { decodeConnectFour } from '@libs/connect-four-shared-ts/connect-four';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
@@ -10,7 +11,11 @@ import {
 import type { GameBoardProps } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { TWO_PLAYER_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { ConnectFourBoard } from './connect-four-board';
+
+const ConnectFourBoard = deferredComponent(
+  () => import('./connect-four-board'),
+  'ConnectFourBoard'
+);
 
 /**
  * Connect Four as every game screen mounts it: the drop board, with a
