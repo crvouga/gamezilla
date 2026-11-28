@@ -11,9 +11,6 @@ import { resolveGlobalVars } from './tofu-vars';
 
 const id = z.string().min(1);
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
-const hostname = z
-  .string()
-  .regex(/^(?=.{1,253}$)([a-z0-9-]+\.)+[a-z]{2,}$/, 'must be a lowercase FQDN');
 
 export const globalFileSchema = z
   .object({
@@ -81,18 +78,6 @@ export const globalFileSchema = z
           })
           .strict(),
         environments: z.array(id),
-      })
-      .strict(),
-    /**
-     * The static Storybook site at `hostname`: an assets-only Worker
-     * (`apps/storybook-ts`) serving the canonical Storybook build.
-     */
-    storybook: z
-      .object({
-        account_id: id,
-        zone_name: hostname,
-        hostname,
-        worker: slug,
       })
       .strict(),
     global_imports: z

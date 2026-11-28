@@ -65,11 +65,6 @@ variable "github" {
   })
 }
 
-variable "storybook" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/storybook-ts)."
-}
-
 variable "global_imports" {
   type = object({
     infisical_environments = optional(map(string), {})

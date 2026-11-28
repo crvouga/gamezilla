@@ -72,11 +72,10 @@ describe('WORKFLOW_DISPATCH', () => {
       'report'
     );
     // Verification, then fleet, dev and production in order beside
-    // repository policy and the Storybook site, then the release tag.
+    // repository policy, then the release tag.
     expect(deploy.jobs['deploy-repository-policy']!.needs).toBe(
       'deploy-verify'
     );
-    expect(deploy.jobs['deploy-storybook']!.needs).toBe('deploy-verify');
     expect(deploy.jobs['deploy-fleet']!.needs).toEqual([
       'deploy-verify',
       'deploy-await-health',

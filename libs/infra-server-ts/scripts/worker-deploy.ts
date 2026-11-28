@@ -14,14 +14,12 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
-import { GLOBAL } from '@libs/infra-shared-ts/global';
 import type {
   WorkerResources,
   WranglerConfig,
 } from '@libs/infra-shared-ts/wrangler';
 import {
   renderAdminWranglerConfig,
-  renderStorybookWranglerConfig,
   renderWranglerConfig,
 } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
@@ -137,38 +135,5 @@ export function deployAdminWorker(options: {
     config: writeConfig(options.appDir, env.env, config),
     accountId: env.cloudflare.account_id,
     secrets: options.secrets,
-  });
-}
-
-/** A global Worker: one for the product, not one per environment. */
-function deployGlobalWorker(options: {
-  readonly appDir: string;
-  readonly label: string;
-  readonly accountId: string;
-  readonly render: (committed: WranglerConfig) => WranglerConfig;
-}): void {
-  requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
-  runWrangler({
-    appDir: options.appDir,
-    label: options.label,
-    config: writeConfig(
-      options.appDir,
-      'global',
-      options.render(readBaseConfig(options.appDir))
-    ),
-    accountId: options.accountId,
-    secrets: {},
-  });
-}
-
-/** The static Storybook site: an assets-only Worker over the built Storybook. */
-export function deployStorybookWorker(options: {
-  readonly appDir: string;
-}): void {
-  deployGlobalWorker({
-    appDir: options.appDir,
-    label: 'storybook',
-    accountId: GLOBAL.storybook.account_id,
-    render: renderStorybookWranglerConfig,
   });
 }

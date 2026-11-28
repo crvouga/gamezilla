@@ -17,10 +17,6 @@ function declaredNames(): [ResourceKind, string][] {
   const names: [ResourceKind, string][] = [
     ['cloudflare-r2-bucket', GLOBAL.state.bucket],
     ['cloudflare-r2-bucket', GLOBAL.shared_data.bucket],
-    ['cloudflare-worker', GLOBAL.storybook.worker],
-    ...GLOBAL.storybook.hostname
-      .split('.')
-      .map((label): [ResourceKind, string] => ['dns-label', label]),
   ];
   for (const env of Object.values(ENV_FILES)) {
     const resources = envResourceNames(env);

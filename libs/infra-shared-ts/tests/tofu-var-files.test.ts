@@ -59,12 +59,6 @@ describe('resolved OpenTofu var files', () => {
         settings: { homepage_url: brandOrigin() },
         environments: [...PRODUCT.external.githubEnvironments, 'production'],
       },
-      storybook: {
-        account_id: ACCOUNT,
-        zone_name: brandHost(),
-        hostname: brandHost('storybook'),
-        worker: technicalName(['storybook']),
-      },
       global_imports: { github_repository: REPO },
       shared_data: { account_id: ACCOUNT, bucket: technicalName(['shared']) },
     });
@@ -100,6 +94,7 @@ describe('resolved OpenTofu var files', () => {
           technicalName(['api', 'production']),
           technicalName(['client', 'production']),
           technicalName(['room', 'production']),
+          technicalName(['storybook']),
           technicalName(['auth', 'relay']),
         ],
       },
@@ -207,8 +202,6 @@ describe('a rebrand', () => {
       [
         'global.tfvars.json:brand_name',
         'global.tfvars.json:github.settings.homepage_url',
-        'global.tfvars.json:storybook.zone_name',
-        'global.tfvars.json:storybook.hostname',
         ...Object.keys(ENV_FILES).flatMap((env) => [
           ...hostsOf(env, `envs/${env}.tfvars.json:`),
           ...hostsOf(env, `envs.tfvars.json:envs.${env}.`),

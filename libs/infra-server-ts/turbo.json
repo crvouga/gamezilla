@@ -83,7 +83,6 @@
       "passThroughEnv": ["*"]
     },
     "apply:fleet": {
-      "dependsOn": ["@apps/storybook-ts#deploy"],
       "cache": false,
       "passThroughEnv": ["*"]
     }

@@ -6,7 +6,7 @@ import type {
   CleanupBranch,
   CleanupPull,
 } from './branch-cleanup';
-import { ARCHIVE_BRANCH, cleanupBranches } from './branch-cleanup';
+import { cleanupBranches } from './branch-cleanup';
 import { branchComparison } from './branch-comparison';
 
 type GithubBranch = {
@@ -22,55 +22,18 @@ function gh<T>(args: readonly string[]): T {
   return JSON.parse(result.stdout) as T;
 }
 
-async function archiveTip(
-  root: string,
-  branch: string,
-  sha: string
-): Promise<void> {
-  const ref = `heads/${ARCHIVE_BRANCH}`;
+async function archiveTip(root: string, sha: string): Promise<void> {
+  const ref = `tags/recovery/${sha}`;
   const current = capture('gh', ['api', `${root}/git/ref/${ref}`]);
-  if (current.status !== 0) {
-    if (!current.stderr.includes('(HTTP 404)'))
-      throw new Error(`GitHub maintenance failed: ${current.stderr}`);
-    gh([
-      'api',
-      `${root}/git/refs`,
-      '-f',
-      `ref=refs/${ref}`,
-      '-f',
-      `sha=${sha}`,
-    ]);
+  if (current.status === 0) {
+    const saved = (JSON.parse(current.stdout) as { object: { sha: string } })
+      .object.sha;
+    if (saved !== sha) throw new Error(`Recovery tag ${ref} points elsewhere`);
     return;
   }
-  const head = (JSON.parse(current.stdout) as { object: { sha: string } })
-    .object.sha;
-  const tree = gh<{ tree: { sha: string } }>([
-    'api',
-    `${root}/git/commits/${head}`,
-  ]).tree.sha;
-  const commit = gh<{ sha: string }>([
-    'api',
-    `${root}/git/commits`,
-    '-f',
-    `message=chore(archive): ${branch}`,
-    '-f',
-    `tree=${tree}`,
-    '-f',
-    `parents[]=${head}`,
-    '-f',
-    `parents[]=${sha}`,
-  ]).sha;
-  // Fast-forward only: a concurrent archive fails instead of dropping a tip.
-  gh([
-    'api',
-    '-X',
-    'PATCH',
-    `${root}/git/refs/${ref}`,
-    '-f',
-    `sha=${commit}`,
-    '-F',
-    'force=false',
-  ]);
+  if (!current.stderr.includes('(HTTP 404)'))
+    throw new Error(`GitHub maintenance failed: ${current.stderr}`);
+  gh(['api', `${root}/git/refs`, '-f', `ref=refs/${ref}`, '-f', `sha=${sha}`]);
 }
 
 function githubPort(repo: string): BranchCleanupPort {
@@ -129,7 +92,7 @@ function githubPort(repo: string): BranchCleanupPort {
         ]).committer.date
       );
     },
-    archive: (branch, sha) => archiveTip(root, branch, sha),
+    archive: (_branch, sha) => archiveTip(root, sha),
     now: () => Date.now(),
     async remove(branch, expectedSha) {
       // A lease makes deletion atomic: a concurrent push cannot lose work.
