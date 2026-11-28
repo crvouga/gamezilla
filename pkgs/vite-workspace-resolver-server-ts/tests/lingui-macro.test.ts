@@ -46,3 +46,49 @@ test('recognises every macro package the Lingui config names', () => {
     '@pkgs/lingui-solid-client-ts/macro',
   ]);
 });
+
+test('compiles aliased Solid macros, Trans and useLingui, and keeps message text', async () => {
+  const result = await transform(
+    [
+      'import {',
+      '  Trans as T,',
+      '  useLingui as useL,',
+      '} from "@pkgs/lingui-solid-client-ts/macro";',
+      'export const Card = () => {',
+      '  const { t: tr } = useL();',
+      '  return <T>Hello <b>{tr`world`}</b></T>;',
+      '};',
+    ].join('\n'),
+    '/repo/libs/x/src/card.tsx?v=1'
+  );
+  expect(result?.code).not.toContain('lingui-solid-client-ts/macro');
+  expect(result?.code).toContain('@pkgs/lingui-solid-client-ts/runtime');
+  expect(result?.code).toContain('message: "Hello <0>{0}</0>"');
+  expect(result?.code).toContain('message: "world"');
+});
+
+test('compiles a macro in a JSX module', async () => {
+  const result = await transform(
+    [
+      "import { t as translate } from '@lingui/core/macro';",
+      'export const label = () => <i>{translate`Label`}</i>;',
+    ].join('\n'),
+    '/repo/libs/x/src/label.jsx'
+  );
+  expect(result?.code).not.toContain('@lingui/core/macro');
+  expect(result?.code).toContain('message: "Label"');
+});
+
+test('hands Vite a filter that selects exactly the JSX modules naming a macro package', () => {
+  const hook = linguiMacro({ descriptorFields: 'all', linguiConfig })
+    .transform as {
+    filter: { id: RegExp; code: { include: readonly string[] } };
+  };
+  for (const id of ['/a.tsx', '/a.jsx', '/a.mtsx', '/a.tsx?import']) {
+    expect(hook.filter.id.test(id)).toBe(true);
+  }
+  for (const id of ['/a.ts', '/a.css', '/a.tsx.map']) {
+    expect(hook.filter.id.test(id)).toBe(false);
+  }
+  expect(hook.filter.code.include).toEqual(linguiMacroPackages(linguiConfig));
+});
