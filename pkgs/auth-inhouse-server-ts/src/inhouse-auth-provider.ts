@@ -60,9 +60,9 @@ async function createInhouseAuthProvider(
     }),
     providers: config.providers,
     onUserChanged: env.onUserChanged,
-    ...(config.callbackRelay === undefined
+    ...(config.callbackOrigin === undefined
       ? {}
-      : { callbackRelay: config.callbackRelay }),
+      : { callbackOrigin: config.callbackOrigin }),
     ...(config.syntheticMonitor === undefined
       ? {}
       : { syntheticMonitor: config.syntheticMonitor }),

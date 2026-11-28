@@ -40,7 +40,10 @@ import { markLiveDeviceSynthetic } from '@apps/product-ts/live-synthetic-device'
 import { measureAppOpening } from '@apps/product-ts/measure-app-opening';
 import { prepareCriticalJourneyAccess } from '@apps/product-ts/prepare-critical-journey-access';
 import type { EnvFile, EnvOrigins } from '@libs/infra-shared-ts/env-file';
-import { authRelayOrigin, envOrigins } from '@libs/infra-shared-ts/env-file';
+import {
+  envOrigins,
+  oauthCallbackOrigin,
+} from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
 import {
   atTabShell,
@@ -450,7 +453,7 @@ export function useLiveWorld(target?: LiveTarget): void {
           webOrigin: origins.web,
           apiOrigin: origins.api,
           googleAuthorizationOrigin: 'https://accounts.google.com',
-          oauthCallbackOrigin: authRelayOrigin(),
+          oauthCallbackOrigin: oauthCallbackOrigin(env),
           http,
         },
         ctx.testId,

@@ -189,7 +189,8 @@ export function assertWorkersRetirable(
       );
     }
   }
-  for (const hostname of [env.hosts.api, env.hosts.web, env.hosts.apex]) {
+  const moved = [env.hosts.api, env.hosts.web, env.hosts.apex, env.hosts.auth];
+  for (const hostname of moved.filter((host) => host !== undefined)) {
     if (
       !domains.some(
         (d) => d.hostname === hostname && d.service === env.worker.name

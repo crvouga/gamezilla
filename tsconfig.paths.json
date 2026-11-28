@@ -11,7 +11,6 @@
       ],
       "@apps/admin-api-ts/*": ["./apps/admin-api-ts/src/*"],
       "@apps/admin-client-ts/*": ["./apps/admin-client-ts/src/*"],
-      "@apps/auth-relay-ts/*": ["./apps/auth-relay-ts/src/*"],
       "@apps/product-client-ts/*": ["./apps/product-client-ts/src/*"],
       "@apps/harness-ts/*": ["./apps/harness-ts/src/*"],
       "@apps/product-ts/*": ["./apps/product-ts/src/*"],

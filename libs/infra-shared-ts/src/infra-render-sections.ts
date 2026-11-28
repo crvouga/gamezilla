@@ -20,6 +20,7 @@ const HOST_LABELS: Readonly<Record<string, string>> = {
   web: 'Web',
   api: 'API',
   broker: 'Realtime broker',
+  auth: 'Sign-in callback',
 };
 
 export function renderEndpoints(env: EnvModel): string {

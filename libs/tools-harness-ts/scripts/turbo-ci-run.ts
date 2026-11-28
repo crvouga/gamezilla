@@ -185,7 +185,6 @@ export const MAIN_VERIFY_TASKS = [
   '@apps/product-ts#verify:worker-retirement',
   ...RELEASE_JOURNEY_TASKS,
   '@apps/admin-api-ts#verify:worker-bundle',
-  '@apps/auth-relay-ts#verify:worker-bundle',
   '@apps/product-ts#verify:worker-bundle',
   '@apps/product-ts#verify:rendered-worker',
   '@libs/runtime-server-ts#verify:schema-evolution',
