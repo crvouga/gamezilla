@@ -23,7 +23,6 @@ export const envFileSchema = z
     worker: z
       .object({
         name: slug,
-        admin_name: slug,
         transfer_rooms_from: slug.optional(),
         room_namespace_resolution: z
           .object({ source_id: id, target_id: id })
@@ -38,7 +37,6 @@ export const envFileSchema = z
     hosts: z
       .object({
         apex: hostname,
-        admin: hostname,
         web: hostname,
         api: hostname,
         broker: hostname,
@@ -145,7 +143,6 @@ export function statefulIdentities(
     env: env.env,
     suffix: env.suffix,
     'worker:product': env.worker.name,
-    'worker:admin': env.worker.admin_name,
   };
   for (const [name, host] of Object.entries(env.hosts))
     if (host !== undefined) identities[`host:${name}`] = host;
@@ -175,7 +172,6 @@ export function sharedIdentities(envs: readonly EnvFile[]): readonly string[] {
 
 export type EnvOrigins = {
   readonly apex: string;
-  readonly admin: string;
   readonly web: string;
   readonly api: string;
   readonly broker: string;
@@ -185,7 +181,6 @@ export type EnvOrigins = {
 export function envOrigins(env: EnvFile): EnvOrigins {
   return {
     apex: `https://${env.hosts.apex}`,
-    admin: `https://${env.hosts.admin}`,
     web: `https://${env.hosts.web}`,
     api: `https://${env.hosts.api}`,
     broker: `https://${env.hosts.broker}`,
@@ -195,8 +190,6 @@ export function envOrigins(env: EnvFile): EnvOrigins {
 /**
  * Origin whose OAuth callback is registered with providers: the env file's
  * `hosts.auth` (a custom domain on the product Worker), else the API origin.
- * The admin Worker shares the environment's database, so its sign-ins finish
- * on this origin too and return to the admin origin.
  */
 export function oauthCallbackOrigin(env: EnvFile): string {
   return env.hosts.auth === undefined
@@ -219,5 +212,6 @@ export function apiWorkerVars(env: EnvFile): Readonly<Record<string, string>> {
     OAUTH_CALLBACK_ORIGIN: oauthCallbackOrigin(env),
     BILLING_PROVIDER: env.billing.provider,
     FEEDBACK_GITHUB_REPOSITORY: GITHUB_REPOSITORY,
+    ADMIN_ACCOUNT_IDS: JSON.stringify(env.worker.admin_account_ids),
   };
 }

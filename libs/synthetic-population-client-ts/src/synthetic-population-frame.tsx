@@ -1,4 +1,5 @@
 import {
+  ADMINISTRATION_PATH,
   OBSERVATORY_PATH,
   SYNTHETIC_USERS_PATH,
   syntheticUserPath,
@@ -18,7 +19,7 @@ export function panelCrumbs(
   tail: readonly ScreenBaseBreadcrumb[]
 ): ScreenBaseBreadcrumb[] {
   return [
-    { name: <Trans>Administration</Trans>, href: '/' },
+    { name: <Trans>Administration</Trans>, href: ADMINISTRATION_PATH },
     { name: <Trans>User Observatory</Trans>, href: OBSERVATORY_PATH },
     ...(tail.length === 0
       ? [{ name: <Trans>Synthetic Population</Trans> }]
