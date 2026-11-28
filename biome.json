@@ -1608,7 +1608,6 @@
         "**/pkgs/auth-root-shared-ts/src/**/*.{ts,tsx}",
         "**/pkgs/auth-root-client-ts/src/**/*.{ts,tsx}",
         "!**/libs/runtime-server-ts/src/app-auth-provider.ts",
-        "!**/apps/auth-relay-ts/src/worker.ts",
         "!**/libs/app-root-client-ts/src/wall-client-env.ts",
         "!**/libs/app-root-shared-ts/src/auth-client-storage.ts",
         "!**/apps/product-ts/**",

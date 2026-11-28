@@ -191,7 +191,12 @@ describe('infrastructure map model', () => {
       stack(env('prd'), 'edge'),
       'module.edge.cloudflare_workers_custom_domain.this'
     );
-    expect(domains.instances.map((i) => i.key)).toEqual(['apex', 'api', 'web']);
+    expect(domains.instances.map((i) => i.key)).toEqual([
+      'apex',
+      'api',
+      'auth',
+      'web',
+    ]);
     expect(domains.externals.map((x) => x.name).sort()).toEqual([
       technicalName(['prod']),
     ]);

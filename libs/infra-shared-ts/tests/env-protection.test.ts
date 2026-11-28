@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import {
   apiWorkerVars,
-  authRelayTargets,
   isProductionEnv,
   parseEnvFile,
   productionEnvNames,
@@ -59,13 +58,12 @@ describe('environment protection', () => {
     );
   });
 
-  test('a new env file is reachable through the OAuth relay and shares no identity', () => {
-    expect(authRelayTargets(envs)['staging']).toBe(
+  test('a new env file signs in on its own API host and shares no identity', () => {
+    expect(apiWorkerVars(staging)['OAUTH_CALLBACK_ORIGIN']).toBe(
       'https://api-staging.example.test'
     );
     expect(sharedIdentities(envs)).toEqual([]);
-    expect(apiWorkerVars(staging)['OAUTH_STATE_TAG']).toBe('staging');
-    expect(apiWorkerVars(staging)['ADMIN_ACCOUNT_IDS']).toBe('[]');
+    expect(apiWorkerVars(staging)['ADMIN_ACCOUNT_IDS']).toBeUndefined();
   });
 
   test('every rendered Worker carries its env file protection', () => {

@@ -29,22 +29,17 @@ resource "infisical_secret_import" "shared" {
   is_replication = false
 }
 
-# The one OAuth callback relay every environment signs in through
-# (`apps/auth-relay-ts`, deployed by the Release workflow's fleet job just before
-# this apply). Global: its forwarding targets are every env file, so it lives
-# beside the per-env secrets environments rather than in any one env.
-data "cloudflare_zone" "auth_relay" {
-  filter = {
-    name    = var.auth_relay.zone_name
-    account = { id = var.auth_relay.account_id }
-  }
-}
-
-module "auth_relay_edge" {
-  source     = "../../modules/edge"
-  account_id = var.auth_relay.account_id
-  zone_id    = data.cloudflare_zone.auth_relay.zone_id
-  domains = {
-    auth = { hostname = var.auth_relay.hostname, service = var.auth_relay.worker }
+# The OAuth callback relay is retired: `auth.<domain>` is a custom domain on
+# production's Worker now (stacks/edge, env-file `hosts.auth`). Forget the
+# relay's binding instead of deleting it. Release applies this stack before
+# production deploys, so a delete would leave the hostname unserved until
+# production's edge apply re-attached it. Forgotten, the relay keeps serving
+# it until that edge apply attaches the hostname to production, which
+# re-points it in one call. Production's worker retirement then deletes the
+# relay script (`worker.retire`).
+removed {
+  from = module.auth_relay_edge
+  lifecycle {
+    destroy = false
   }
 }

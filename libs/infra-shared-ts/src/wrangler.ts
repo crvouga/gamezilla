@@ -13,8 +13,7 @@
 
 import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/identity-placeholders';
 import type { EnvFile } from './env-file';
-import { apiWorkerVars, authRelayTargets } from './env-file';
-import { ENV_FILES } from './envs';
+import { apiWorkerVars } from './env-file';
 import { GLOBAL } from './global';
 import type { RoomMigration } from './worker-lifecycle';
 
@@ -160,28 +159,5 @@ export function renderWranglerConfig(
         migration
     );
   }
-  return rendered;
-}
-
-/**
- * The global OAuth callback relay (`apps/auth-relay-ts`): one Worker for every
- * environment, named in `global.tfvars.json`, forwarding to every env file.
- */
-export function renderAuthRelayWranglerConfig(
-  committed: WranglerConfig
-): WranglerConfig {
-  const base = resolveIdentityPlaceholders(committed);
-  assertEnvAgnostic(base);
-  const rendered: WranglerConfig = {
-    ...base,
-    name: GLOBAL.auth_relay.worker,
-    vars: {
-      ...((base['vars'] as Record<string, string> | undefined) ?? {}),
-      OAUTH_RELAY_TARGETS: JSON.stringify(
-        authRelayTargets(Object.values(ENV_FILES))
-      ),
-    },
-  };
-  if (typeof base['main'] === 'string') rendered['main'] = reroot(base['main']);
   return rendered;
 }

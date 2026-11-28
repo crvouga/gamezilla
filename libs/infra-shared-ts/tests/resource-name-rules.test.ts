@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { envHostnames } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
 import { envResourceNames } from '@libs/infra-shared-ts/naming';
@@ -16,10 +17,6 @@ function declaredNames(): [ResourceKind, string][] {
   const names: [ResourceKind, string][] = [
     ['cloudflare-r2-bucket', GLOBAL.state.bucket],
     ['cloudflare-r2-bucket', GLOBAL.shared_data.bucket],
-    ['cloudflare-worker', GLOBAL.auth_relay.worker],
-    ...GLOBAL.auth_relay.hostname
-      .split('.')
-      .map((label): [ResourceKind, string] => ['dns-label', label]),
   ];
   for (const env of Object.values(ENV_FILES)) {
     const resources = envResourceNames(env);
@@ -35,7 +32,7 @@ function declaredNames(): [ResourceKind, string][] {
     );
     if (env.worker.transfer_rooms_from !== undefined)
       names.push(['cloudflare-worker', env.worker.transfer_rooms_from]);
-    for (const host of Object.values(env.hosts))
+    for (const host of envHostnames(env))
       for (const label of host.split('.')) names.push(['dns-label', label]);
   }
   return names;

@@ -163,7 +163,6 @@ Bun workspaces: `apps/*`, `libs/*`, `pkgs/*`.
 | `@apps/product-api-ts` | API and room modules, plus the local API server the API check runs against. Source is isomorphic; `pg` and `node:*` only behind ports in modules marked `@api-wall-ok`. |
 | `@apps/product-ts` | Application Worker (client assets, API, schedules and rooms); web app, simulator and localhost stack. |
 | `@apps/harness-ts` | The harness: the whole system running in one browser tab with a console over each node. A site of its own (`bun run dev:harness`). |
-| `@apps/auth-relay-ts` | Global OAuth callback Worker at `auth.<zone>`. |
 | `@apps/product-client-swift` | Native SwiftUI iOS shell: the product name on an empty screen, linking `@pkgs/clock-shared-swift`. No product features yet ([`docs/POLYGLOT.md`](docs/POLYGLOT.md)). |
 
 | Platform lib | Role |
@@ -460,7 +459,6 @@ resource declared only in fleet.
 | --- | --- |
 | Infisical environment per env file, plus a live import of `shared` | That environment's secrets, with the shared ones visible through the import. A local copy of a shared name would shadow the import. |
 | Railway project `<namespace>`, with an environment per env file | One shared project, protected from deletion. Its default `core` environment stays empty; `dev` and `prd` fork it so service creation and removal stay isolated. Railway environments are protected by the plan policy and removed only by a deliberate non-production teardown. |
-| Custom domain `auth.<domain>` on Worker `<namespace>-auth-relay` | One OAuth callback for every environment. The relay reads the OAuth state tag and forwards the callback home. |
 | Shared reference-data bucket and scoped S3 token | The [shared-data configuration](libs/infra-shared-ts/tofu/stacks/fleet/shared-data.tf) retains the Lichess source independently of environment teardown. |
 
 Fleet applies before foundation. On the first deploy after consolidating Railway, foundation recreates the disposable population services in the shared project and deletes their old single-service projects. The worker release then publishes to the new deployment IDs; synthetic opponents pause during this transition, while backend accounts, leases and games remain intact. The deletion policy permits only the old `module.population_service.railway_project.worker` address to retire; other Railway projects and environments remain protected.
@@ -485,13 +483,13 @@ Production is `<namespace>-production`. Dev is `<namespace>-development`.
 | IoT custom domain, ACM certificate, DNS-only CNAME | Browsers connect at `emqx.<domain>` or `emqx-dev.<domain>` (`wss://<host>/mqtt`, secret `EMQX_WSS_URL`, synced key `emqx_wss_url`). The certificate is the TLS. DNS stays unproxied so the socket reaches IoT. The domain is data-plane, MQTT over WebSocket, custom auth, and this authorizer is the default. |
 | Lambda authorizer (Node 22), its log group (14 days), its execution role | Browsers hold no signing key. The function checks `EMQX_JWT_SECRET` and turns the token's `acl` into a session policy: connect, subscribe, receive, publish. Caching is off. App topics use `:`; the IoT wire uses `/` (`user:actor1` → `user/actor1`) at this boundary only. Loopback brokers on the laptop keep colon topics. |
 | IAM user, `iot:Publish` on `topic/*`, and its access key | The Worker publishes with SigV4 (`IOT_*`). A Worker cannot present a GitHub OIDC token, so this key is separate from `AWS_ROLE_ARN`. |
-| Product custom domains | The apex, `www` and API hostnames route to the product Worker; administration is the product app's `/admin/*` pages and its API's `/api/admin/*` routes, so there is no administration hostname. OpenTofu attaches each hostname after the Worker deploys. |
+| Product custom domains | The apex, `www` and API hostnames route to the product Worker, and in production so does `auth.<domain>`, the Google OAuth callback (env-file `hosts.auth`). Administration is the product app's `/admin/*` pages and its API's `/api/admin/*` routes, so it has no hostname of its own. OpenTofu attaches each hostname after the Worker deploys. |
 
 ### Shipped beside OpenTofu
 
 | Thing | Why it is not a resource here |
 | --- | --- |
-| Application Worker (env-file `worker.name`: `<namespace>-dev`, `<namespace>-prod`), auth-relay Worker `<namespace>-auth-relay` | `wrangler deploy`. One application version carries client assets, API, schedules and the room Durable Object class; API paths run the Worker first, static assets bypass compute. Existing room namespaces transfer before superseded Workers retire, after edge cutover and green health. Conflicting namespaces fail closed unless the env file pins both IDs in `worker.room_namespace_resolution`: rename the destination to read-only `RoomStorageArchive`, then transfer the source into the active room class. Release verifies both IDs survive; subsequent deployments retain the archive. Worker retirement refuses scripts still owning storage or hostnames. The client build and API/broker/web/OAuth bindings derive from the env file; copied secrets cannot override deployed endpoint bindings. Hostnames stay on the edge stack. One Durable Object is one live topic; Cloudflare places it. |
+| Application Worker (env-file `worker.name`: `<namespace>-dev`, `<namespace>-prod`) | `wrangler deploy`. One application version carries client assets, API, schedules and the room Durable Object class; API paths run the Worker first, static assets bypass compute. Existing room namespaces transfer before superseded Workers retire, after edge cutover and green health. Conflicting namespaces fail closed unless the env file pins both IDs in `worker.room_namespace_resolution`: rename the destination to read-only `RoomStorageArchive`, then transfer the source into the active room class. Release verifies both IDs survive; subsequent deployments retain the archive. Worker retirement refuses scripts still owning storage or hostnames. The client build and API/broker/web/OAuth bindings derive from the env file; copied secrets cannot override deployed endpoint bindings. Hostnames stay on the edge stack. One Durable Object is one live topic; Cloudflare places it. |
 | Deployment admin roster | After schema reconciliation and before the product Worker deploys, Release (`@apps/product-api-ts#publish:permission-policy`) publishes the permission policy with the staff accounts from the environment’s `worker.admin_account_ids`. The product Worker also reads them as `ADMIN_ACCOUNT_IDS`, and every `/api/admin/*` request is decided by `@libs/permissions` against that roster. |
 | Postgres schema | `@libs/runtime#migrate` reconciles it. A new database starts empty. |
 | Initial chess puzzle catalog | `@libs/chess-puzzle-server-ts#initialize:catalog`, after schema reconciliation and before the app deploy. A table that has never held puzzles receives the validated committed load file; existing catalogs and tombstones are preserved. Further additions use the team's puzzle-management flow. |
@@ -506,7 +504,7 @@ OpenTofu looks them up. It does not create them.
 | Cloudflare zone `<domain>` | DNS for every hostname above. |
 | PlanetScale organization (`external.planetscaleOrganization`) | The account the databases are created in. The slug is configuration. |
 | Shared secrets, seeded once with `bun run secrets:seed` | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `GITHUB_ADMIN_TOKEN`, `GRAFANA_CLOUD_API_TOKEN`, `PLANETSCALE_SERVICE_TOKEN_ID`, `PLANETSCALE_SERVICE_TOKEN`, `TOFU_STATE_PASSPHRASE`, `TURBO_TOKEN`, `ELEVEN_LABS_API_KEY`, `WEB_CLIENT_GOOGLE_CLIENT_ID`, `WEB_CLIENT_GOOGLE_CLIENT_SECRET`. Unknown keys in the store are left alone. |
-| The Google OAuth client | One redirect, `https://auth.<domain>/api/auth/callback/google`. Google's console has no API. |
+| The Google OAuth client | One redirect, `https://auth.<domain>/api/auth/callback/google`: production's env-file `hosts.auth`, a custom domain on the product Worker. Other environments call back their own API host and are not registered. Google's console has no API. |
 
 ### Data stays
 
@@ -530,7 +528,7 @@ A new environment is `envs/<env>.tfvars.json` with `protection: "standard"` and 
 
 ```text
 Verify commit                  main-only release guard + the full Verify PR gate
-Release shared services         shared secrets -> auth relay -> fleet stack
+Release shared services         shared secrets -> fleet stack
 Release development             foundation -> migrate -> product (assets + API + rooms)
                                 -> edge -> billing:sync -> health -> retire superseded Workers
 Release production              the same chain, once development is green

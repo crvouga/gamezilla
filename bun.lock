@@ -27,23 +27,6 @@
         "typescript": "catalog:",
       },
     },
-    "apps/auth-relay-ts": {
-      "name": "@apps/auth-relay-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/auth-inhouse-server-ts": "workspace:*",
-        "hono": "catalog:",
-      },
-      "devDependencies": {
-        "@libs/infra-server-ts": "workspace:*",
-        "@libs/infra-shared-ts": "workspace:*",
-        "@libs/secrets-server-ts": "workspace:*",
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-        "wrangler": "catalog:",
-      },
-    },
     "apps/harness-ts": {
       "name": "@apps/harness-ts",
       "version": "0.0.0",
@@ -8291,8 +8274,6 @@
     "@ampproject/remapping": ["@ampproject/remapping@2.3.0", "", { "dependencies": { "@jridgewell/gen-mapping": "^0.3.5", "@jridgewell/trace-mapping": "^0.3.24" } }, "sha512-30iZtAPgz+LTIYoeivqYo853f02jBYSd5uGnGpkFV0M3xOt9aN73erkgYAmZU43x4VfqcnLxW9Kpg3R5LC4YYw=="],
 
     "@antithesishq/bombadil": ["@antithesishq/bombadil@0.7.9", "", { "bin": { "bombadil": "bin/bombadil.js" } }, "sha512-UkqScZka+C1392bU3cxivUo5tYM9VpFFe7fSRptfHEa0lH/i2T8RqC8nFCqSWeeDT6vpsSfjTXvxCXh+aFswWg=="],
-
-    "@apps/auth-relay-ts": ["@apps/auth-relay-ts@workspace:apps/auth-relay-ts"],
 
     "@apps/harness-ts": ["@apps/harness-ts@workspace:apps/harness-ts"],
 

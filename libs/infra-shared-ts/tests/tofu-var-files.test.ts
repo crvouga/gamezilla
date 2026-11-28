@@ -59,12 +59,6 @@ describe('resolved OpenTofu var files', () => {
         settings: { homepage_url: brandOrigin() },
         environments: [...PRODUCT.external.githubEnvironments, 'production'],
       },
-      auth_relay: {
-        account_id: ACCOUNT,
-        zone_name: brandHost(),
-        hostname: brandHost('auth'),
-        worker: technicalName(['auth', 'relay']),
-      },
       global_imports: { github_repository: REPO },
       shared_data: { account_id: ACCOUNT, bucket: technicalName(['shared']) },
     });
@@ -103,6 +97,7 @@ describe('resolved OpenTofu var files', () => {
           technicalName(['client', 'production']),
           technicalName(['room', 'production']),
           technicalName(['storybook']),
+          technicalName(['auth', 'relay']),
         ],
       },
       cloudflare: { account_id: ACCOUNT, zone_name: brandHost() },
@@ -111,6 +106,7 @@ describe('resolved OpenTofu var files', () => {
         web: brandHost('www'),
         api: apiHost(),
         broker: brandHost('emqx'),
+        auth: brandHost('auth'),
       },
       imports: {
         foundation: {
@@ -199,20 +195,18 @@ describe('a rebrand', () => {
   test('changes only hostnames, the zone, the homepage and the display name; every namespace-derived name stays', () => {
     const synthetic = syntheticIdentity();
     const changed = changedLeaves(FILES, resolvedVarFiles(synthetic));
-    const hostsOf = (prefix: string) =>
+    const hostsOf = (env: string, prefix: string) =>
       [
         'cloudflare.zone_name',
-        ...['apex', 'web', 'api', 'broker'].map((h) => `hosts.${h}`),
+        ...Object.keys(ENV_FILES[env]?.hosts ?? {}).map((h) => `hosts.${h}`),
       ].map((path) => `${prefix}${path}`);
     expect([...changed.keys()].sort()).toEqual(
       [
         'global.tfvars.json:brand_name',
         'global.tfvars.json:github.settings.homepage_url',
-        'global.tfvars.json:auth_relay.zone_name',
-        'global.tfvars.json:auth_relay.hostname',
         ...Object.keys(ENV_FILES).flatMap((env) => [
-          ...hostsOf(`envs/${env}.tfvars.json:`),
-          ...hostsOf(`envs.tfvars.json:envs.${env}.`),
+          ...hostsOf(env, `envs/${env}.tfvars.json:`),
+          ...hostsOf(env, `envs.tfvars.json:envs.${env}.`),
         ]),
       ].sort()
     );

@@ -82,7 +82,6 @@
       "passThroughEnv": ["*"]
     },
     "apply:fleet": {
-      "dependsOn": ["@apps/auth-relay-ts#deploy"],
       "cache": false,
       "passThroughEnv": ["*"]
     }

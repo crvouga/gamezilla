@@ -13,11 +13,19 @@ module "edge" {
   source     = "../../modules/edge"
   account_id = var.cloudflare.account_id
   zone_id    = data.cloudflare_zone.this.zone_id
-  domains = {
-    api  = { hostname = var.hosts.api, service = var.worker.name }
-    web  = { hostname = var.hosts.web, service = var.worker.name }
-    apex = { hostname = var.hosts.apex, service = var.worker.name }
-  }
+  domains = merge(
+    {
+      api   = { hostname = var.hosts.api, service = var.worker.name }
+      web   = { hostname = var.hosts.web, service = var.worker.name }
+      apex  = { hostname = var.hosts.apex, service = var.worker.name }
+    },
+    # The OAuth callback Google calls (`/api/auth/callback/<provider>`),
+    # served by the product Worker. Attaching it re-points the hostname from
+    # whichever Worker held it (the retired relay) without a gap.
+    var.hosts.auth == null ? {} : {
+      auth = { hostname = var.hosts.auth, service = var.worker.name }
+    },
+  )
 }
 
 import {

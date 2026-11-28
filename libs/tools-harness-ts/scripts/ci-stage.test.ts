@@ -220,7 +220,7 @@ test('Nightly verifies population-worker infrastructure outside the production r
     '@apps/synthetic-population-worker-ts#verify:synthetic-population-foundation';
   expect(deploymentTasks(MAIN_VERIFY_TASKS)).not.toContain(task);
   expect(ciStageTasks(MAIN_VERIFY_TASKS, 'nightly')).toContain(task);
-  for (const worker of ['auth-relay', 'product']) {
+  for (const worker of ['product']) {
     expect(deploymentTasks(MAIN_VERIFY_TASKS)).toContain(
       `@apps/${worker}-ts#verify:worker-bundle`
     );
