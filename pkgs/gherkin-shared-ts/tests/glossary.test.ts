@@ -208,6 +208,19 @@ describe('ubiquitous language', () => {
   Rule: A bare session is refused
 `
       ),
+      // regression: glossary-wrapped-approved-phrase
+      prose(
+        'specs/play/wrapped.feature',
+        `Feature: Keeping a rating
+  It holds for every game that offers puzzles as well as game
+  sessions.
+
+  A bare session is refused.
+  Scenario: Steps stay separate
+    Given game
+    Then session
+`
+      ),
     ];
     expect(
       checkLanguage({
@@ -218,6 +231,8 @@ describe('ubiquitous language', () => {
       })
     ).toEqual([
       'specs/play/creation.feature:3: "session" — say "attempt" (the glossary avoids "session")',
+      'specs/play/wrapped.feature:5: "session" — say "attempt" (the glossary avoids "session")',
+      'specs/play/wrapped.feature:8: "session" — say "attempt" (the glossary avoids "session")',
     ]);
   });
 

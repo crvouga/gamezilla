@@ -552,20 +552,29 @@ const KEYWORD =
 export function featureProse(source: string): readonly ProseLine[] {
   const out: ProseLine[] = [];
   let inDocString = false;
+  let previousWasDescription = false;
   source.split('\n').forEach((raw, index) => {
     const trimmed = raw.trim();
     if (trimmed.startsWith('"""') || trimmed.startsWith('```')) {
       inDocString = !inDocString;
+      previousWasDescription = false;
       return;
     }
-    if (inDocString || trimmed === '') return;
-    if (/^[@#|]/.test(trimmed)) return;
+    if (inDocString || trimmed === '' || /^[@#|]/.test(trimmed)) {
+      previousWasDescription = false;
+      return;
+    }
     // Quoted text and outline placeholders are example data, not language.
     const text = trimmed
       .replace(KEYWORD, '')
       .replace(/"[^"]*"|“[^”]*”|<[^>]*>/g, (m) => ' '.repeat(m.length))
       .trim();
-    if (text !== '') out.push({ line: index + 1, text });
+    const description = !KEYWORD.test(trimmed);
+    const previous = out.at(-1);
+    if (description && previousWasDescription && previous !== undefined) {
+      out[out.length - 1] = { ...previous, text: `${previous.text} ${text}` };
+    } else if (text !== '') out.push({ line: index + 1, text });
+    previousWasDescription = description;
   });
   return out;
 }
