@@ -1,5 +1,5 @@
-import { resolve } from 'node:path';
 import { expect, test } from 'bun:test';
+import { resolve } from 'node:path';
 import { getConfig } from '@lingui/conf';
 import {
   linguiMacro,
@@ -10,10 +10,7 @@ const linguiConfig = getConfig({
   configPath: resolve(import.meta.dirname, '../../../lingui.solid.config.ts'),
 });
 
-type Handler = (
-  code: string,
-  id: string
-) => Promise<{ code: string } | null>;
+type Handler = (code: string, id: string) => Promise<{ code: string } | null>;
 
 function transform(code: string, id: string) {
   const hook = linguiMacro({ descriptorFields: 'all', linguiConfig })

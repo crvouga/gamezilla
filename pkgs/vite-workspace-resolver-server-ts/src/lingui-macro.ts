@@ -31,7 +31,7 @@ export function linguiMacro(options: LinguiMacroOptions): Plugin {
     enforce: 'pre',
     transform: {
       filter: {
-        id: { include: JSX_MODULE, exclude: /[\\/]node_modules[\\/]/ },
+        id: JSX_MODULE,
         code: { include: [...packages] },
       },
       async handler(code, id) {
@@ -46,7 +46,9 @@ export function linguiMacro(options: LinguiMacroOptions): Plugin {
             plugins: [
               'jsx',
               'decorators',
-              ...(/\.[cm]?tsx$/.test(filename) ? (['typescript'] as const) : []),
+              ...(/\.[cm]?tsx$/.test(filename)
+                ? (['typescript'] as const)
+                : []),
             ],
           },
           plugins: [[linguiMacroPlugin, options]],
