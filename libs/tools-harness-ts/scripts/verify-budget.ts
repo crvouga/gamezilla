@@ -105,9 +105,6 @@ export const WARM_RUNNER_MIN_CPUS = 16;
  */
 export const DEADLINE_FLUSH_MS = 15_000;
 
-/** `deploy` adds provision → migrate → three worker releases → health. */
-export const DEPLOY_RUN_DEADLINE_SECONDS = 2700;
-
 /**
  * Standalone Health: one environment's live probes, one scenario at a time.
  * Above the `@apps/product-ts#health` budget on a slow runner, so a slow but
@@ -137,7 +134,6 @@ export function taskBudgetSeconds(
 }
 
 export type RunDeadlineOptions = {
-  readonly isDeploy: boolean;
   /** A standalone Health run (`turbo-ci-run health`). */
   readonly isHealth?: boolean;
   readonly slowRunner: boolean;
@@ -157,7 +153,6 @@ export function resolveRunDeadlineSeconds(
   if (!verificationTimeLimitsEnabled(env)) return Number.POSITIVE_INFINITY;
   const override = Number.parseInt(env[RUN_DEADLINE_ENV]?.trim() ?? '', 10);
   if (Number.isInteger(override) && override > 0) return override;
-  if (options.isDeploy) return DEPLOY_RUN_DEADLINE_SECONDS;
   if (options.isHealth === true) return HEALTH_RUN_DEADLINE_SECONDS;
   const profile = profileDeadlineSeconds(
     env,

@@ -7,7 +7,6 @@ import {
   CI_RUN_DEADLINE_SECONDS,
   DEFAULT_RUN_DEADLINE_SECONDS,
   DEFAULT_TASK_BUDGET_SECONDS,
-  DEPLOY_RUN_DEADLINE_SECONDS,
   findBudgetOverruns,
   formatBudgetOverruns,
   gateExitCode,
@@ -112,36 +111,24 @@ describe('taskBudgetSeconds', () => {
 });
 
 describe('resolveRunDeadlineSeconds', () => {
-  // regression: release-wording-renames-deadline-option
-  // Display wording is Release; the typed deadline option remains isDeploy.
-  test('verification and release have different ceilings', () => {
-    const opts = { slowRunner: false };
-    expect(resolveRunDeadlineSeconds({}, { ...opts, isDeploy: false })).toBe(
+  test('verification has the default ceiling', () => {
+    expect(resolveRunDeadlineSeconds({}, { slowRunner: false })).toBe(
       DEFAULT_RUN_DEADLINE_SECONDS
-    );
-    expect(resolveRunDeadlineSeconds({}, { ...opts, isDeploy: true })).toBe(
-      DEPLOY_RUN_DEADLINE_SECONDS
     );
   });
 
   test('CI gets its own absolute ceiling, never a scaled one', () => {
     // Scaling the run deadline by the runner multiplier is what let a wedged
     // Verify run sit for 90 minutes. The multiplier is for per-task budgets.
-    expect(
-      resolveRunDeadlineSeconds({}, { isDeploy: false, slowRunner: true })
-    ).toBe(CI_RUN_DEADLINE_SECONDS);
-  });
-
-  test('release is not scaled either', () => {
-    expect(
-      resolveRunDeadlineSeconds({}, { isDeploy: true, slowRunner: true })
-    ).toBe(DEPLOY_RUN_DEADLINE_SECONDS);
+    expect(resolveRunDeadlineSeconds({}, { slowRunner: true })).toBe(
+      CI_RUN_DEADLINE_SECONDS
+    );
   });
 
   // regression: health-timeout-hides-hung-probe
   test.each([
     ['verify-full.yml', 'verify', CI_RUN_DEADLINE_SECONDS],
-    ['health.yml', 'health:${{ matrix.env }}', HEALTH_RUN_DEADLINE_SECONDS],
+    ['health.yml', 'health:prd', HEALTH_RUN_DEADLINE_SECONDS],
   ])(
     'the CI deadline fires before the %s step timeout',
     (file, name, deadline) => {
@@ -163,7 +150,7 @@ describe('resolveRunDeadlineSeconds', () => {
 
   // regression: health-outgrew-ci-deadline
   test('standalone Health has its own ceiling, above its slow-runner budget', () => {
-    const options = { isDeploy: false, isHealth: true, slowRunner: true };
+    const options = { isHealth: true, slowRunner: true };
     expect(resolveRunDeadlineSeconds({}, options)).toBe(
       HEALTH_RUN_DEADLINE_SECONDS
     );
@@ -216,17 +203,8 @@ describe('resolveRunDeadlineSeconds', () => {
     expect(slowCiRunner(true, WARM_RUNNER_MIN_CPUS - 1)).toBe(true);
     expect(slowCiRunner(true, WARM_RUNNER_MIN_CPUS)).toBe(false);
     expect(
-      resolveRunDeadlineSeconds(
-        {},
-        { isDeploy: false, slowRunner: false, warmRunner: true }
-      )
+      resolveRunDeadlineSeconds({}, { slowRunner: false, warmRunner: true })
     ).toBe(WARM_RUN_DEADLINE_SECONDS);
-    expect(
-      resolveRunDeadlineSeconds(
-        {},
-        { isDeploy: true, slowRunner: false, warmRunner: true }
-      )
-    ).toBe(DEPLOY_RUN_DEADLINE_SECONDS);
   });
 
   test('a deadline still fails the gate when turbo exits after the flush', () => {
@@ -264,7 +242,7 @@ describe('resolveRunDeadlineSeconds', () => {
     expect(
       resolveRunDeadlineSeconds(
         { [RUN_DEADLINE_ENV]: '90' },
-        { isDeploy: false, slowRunner: true }
+        { slowRunner: true }
       )
     ).toBe(90);
   });
@@ -274,7 +252,7 @@ describe('resolveRunDeadlineSeconds', () => {
       expect(
         resolveRunDeadlineSeconds(
           { [RUN_DEADLINE_ENV]: value },
-          { isDeploy: false, slowRunner: false }
+          { slowRunner: false }
         )
       ).toBe(DEFAULT_RUN_DEADLINE_SECONDS);
     }

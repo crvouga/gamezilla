@@ -1,0 +1,172 @@
+name: Infra
+
+# Run title, identical shape in every workflow (enforced by
+# libs/tools-harness-ts/scripts/workflow-run-names.test.ts):
+#   <Workflow> · <trigger>
+run-name: "Infra · ${{ github.event_name == 'push' && 'push' || 'manual' }}"
+
+# Applies the OpenTofu stacks in libs/infra-shared-ts/tofu when they or the
+# plan policy change on main, or on dispatch. Every apply goes through
+# libs/infra-server-ts/scripts/tofu.ts: plan to a file, refuse it if
+# policy/stateful.rego denies it, back the state up, apply that plan.
+#
+#   repository policy and alert delivery   stacks/bootstrap (shared secrets)
+#   shared services                        stacks/fleet
+#   production                             stacks/foundation, stacks/edge,
+#                                          then worker retirement
+#
+# Releasing the application Worker is deploy.yml's; nothing here builds it.
+
+permissions:
+  contents: read # check out the code
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'libs/infra-shared-ts/tofu/**'
+      - 'libs/infra-shared-ts/policy/**'
+      - '.github/workflows/infra.yml'
+  workflow_dispatch:
+    inputs:
+      abandoned-bootstrap-lock:
+        description: Exact lock UUID from a completed runner; confirm no bootstrap operation is active before recovery
+        type: string
+        required: false
+      abandoned-foundation-lock:
+        description: Exact foundation/prd lock UUID from a completed runner; confirm no foundation operation is active before recovery
+        type: string
+        required: false
+
+env:
+  TURBO_UI: stream
+
+# One apply at a time; never interrupt one.
+concurrency:
+  group: infra-main
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  infra-repository-policy:
+    name: Repository policy and alerting
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read # check out the reviewed repository configuration
+      id-token: write # read administration and encrypted-state credentials through OIDC
+    concurrency:
+      group: repository-policy
+      cancel-in-progress: false
+    env:
+      SECRETS_ENV: shared
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gh opentofu conftest infisical
+          tofu-providers: 'true'
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: shared
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Assert administration credential was injected from the secret store
+        run: |
+          if [ -z "${GITHUB_ADMIN_TOKEN:-}" ]; then
+            echo "::error::Add GITHUB_ADMIN_TOKEN to the shared secret-store environment. CI needs repository administration access; the built-in workflow token cannot configure repository protections."
+            exit 1
+          fi
+      - name: Release explicitly identified abandoned bootstrap lock
+        if: ${{ inputs.abandoned-bootstrap-lock != '' }}
+        env:
+          TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-bootstrap-lock }}
+        run: bunx turbo run @libs/infra-server-ts#unlock:repository-policy
+      - name: Apply reviewed repository configuration
+        run: bunx turbo run @libs/infra-server-ts#apply:repository-policy
+      - name: Apply reviewed alert delivery and independent probes
+        run: bunx turbo run @libs/infra-server-ts#apply:alerting
+
+  # What every environment shares (stacks/fleet): the shared secrets and each
+  # environment's secrets environment.
+  infra-fleet:
+    name: Shared services
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read # check out the code
+      id-token: write # mint the OIDC token the secret store and AWS trust
+    env:
+      SECRETS_ENV: shared
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gh opentofu conftest infisical
+          tofu-providers: 'true'
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: shared
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      # The fleet apply reads its state passphrase from shared.
+      - name: Reconcile shared secrets
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts promote
+      - name: Apply the fleet stack
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:fleet
+      # Every env imports shared: drop the copies that shadow it.
+      - name: Prune secrets that shadow shared ones
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts prune
+
+  # Production's own resources, then the custom domains on its Worker, then
+  # the superseded Workers it lists in `worker.retire` (tofu/envs/prd.tfvars.json).
+  infra-production:
+    name: Production foundation and edge
+    needs: [infra-repository-policy, infra-fleet]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: read # check out the code
+      id-token: write # mint the OIDC token the secret store and AWS trust
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gh opentofu conftest infisical
+          tofu-providers: 'true'
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Release explicitly identified abandoned foundation lock
+        if: ${{ inputs.abandoned-foundation-lock != '' }}
+        env:
+          TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-foundation-lock }}
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#unlock:foundation
+      - name: Apply the foundation stack
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:foundation
+      - name: Apply the edge stack
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:edge
+      - name: Retire superseded Workers
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-shared-ts#retire:workers

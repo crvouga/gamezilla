@@ -17,7 +17,7 @@ Keep living competitor research with its product area. Follow the [market resear
 
 ## Hard Rules
 
-- **P0: CI duration is a release requirement.** Follow the [hosted duration budgets](docs/CI_REQUIREMENTS.md#hosted-duration-budgets). Use successful creation-to-verdict p95 and report failures and cancellations alongside it. Evaluate wall-clock impact before changing a workflow, dependency or test. Keep the PR gate first-party, fast, affected, cached and fail-fast. Put integration and critical journeys in Release and full matrices and deep audits in Nightly. Stop outstanding checks at the ceiling and record the incomplete verdict. Hold a change that risks a ceiling until it fits or the owner accepts the measured trade-off.
+- **P0: CI duration is a release requirement.** Follow the [hosted duration budgets](docs/CI_REQUIREMENTS.md#hosted-duration-budgets). Use successful creation-to-verdict p95 and report failures and cancellations alongside it. Evaluate wall-clock impact before changing a workflow, dependency or test. Keep the PR gate first-party, fast, affected, cached and fail-fast: it is the only gate before production. Put integration, critical journeys, full matrices and deep audits in Nightly; Release verifies nothing again. Stop outstanding checks at the ceiling and record the incomplete verdict. Hold a change that risks a ceiling until it fits or the owner accepts the measured trade-off.
 
 
 - **We never test manually. Ever.** Automated verification under the [CI stage policy](docs/CI_STAGE_POLICY.md) is the release decision; nothing is verified by hand — no click-through, no QA pass, no "tested locally". Running the app is for building and debugging, never evidence; if you want to look at it to know a change works, write the missing verification, and if no verification can reach the behavior, change the product until one can. Exploratory tests are property- or model-based (`assertProperty` from `@pkgs/property-shared-ts` only; `fc.commands` models; `@pkgs/harness-root-shared-ts` systems; Quint models for product subs — no product random walks). Every bug found gets its literal failing input pinned as an example test marked `// regression: <bug-id>` plus its own file `libs/tools-harness-ts/goal/known-bugs/<bug-id>.json` (`summary`, `regressionTest`). No skipped / `.only` / `.todo` / `.if` / `.failing` tests, no `--pass-with-no-tests`, no retries. Tests run in-process on virtual time and are fast. Policy: [`README.md`](README.md#correctness-machinery).
@@ -49,9 +49,9 @@ Keep living competitor research with its product area. Follow the [market resear
 - **Concurrent worktrees never share a hot file.** Many agents work at once, so nothing they routinely add to is one shared file. A register is a directory with one file per entry (`libs/tools-harness-ts/goal/known-bugs/<bug-id>.json`); a list of local modules is discovered from the filesystem (`tests/<kind>/index.ts` loads every `*.steps.ts` / `*.binding.ts`); output derived from sources (step catalogs, the Lingui catalog `messages.po` and its compiled `messages.ts`) is gitignored and written by `bun install` (`postinstall` → `bun run generate`), never committed; numbers measured from the workspace (the CI load in `docs/CI_REQUIREMENTS.md`) are printed by their script, not pasted into a document. A derived file that has to stay committed (`bun.lock`, the Biome scope slices) gets a rule in `libs/tools-harness-ts/scripts/generated-conflicts.ts`, so `bun run git-sync` rebuilds it on a merge conflict instead of anyone merging it by hand.
 
 
-- **No git hooks.** Do not add a `pre-commit`, `pre-push`, `core.hooksPath`, Husky, or any other git hook. Every change to `main` requires a pull request under the [git hygiene policy](README.md#git-hygiene). Release runs the blocking safety gate on that commit before it ships ([`README.md`](README.md#correctness-machinery)).
+- **No git hooks.** Do not add a `pre-commit`, `pre-push`, `core.hooksPath`, Husky, or any other git hook. Every change to `main` requires a pull request under the [git hygiene policy](README.md#git-hygiene). Verify PR is the only gate; Release ships what merged ([`README.md`](README.md#correctness-machinery)).
 
-- **Pull requests merge themselves when CI is green.** There is no human review; Verify PR is the merge gate. [CI stage policy](docs/CI_STAGE_POLICY.md) assigns the remaining checks to Release and Nightly. The contract:
+- **Pull requests merge themselves when CI is green.** There is no human review; Verify PR is the merge gate and the release gate. [CI stage policy](docs/CI_STAGE_POLICY.md) assigns the remaining checks to Nightly. The contract:
   - Branch from fresh `origin/main`. One task is one small PR; never bundle unrelated changes.
   - Open it ready for review (never `--draft`), then immediately `gh pr merge --auto --squash`. GitHub merges it once every required check passes and every review conversation is resolved.
   - The PR title is the squash commit's subject (Conventional Commits); the body is its message. Write both for a future reader of `git log`.
@@ -62,7 +62,7 @@ Keep living competitor research with its product area. Follow the [market resear
 
 - **Never patch dependencies.** No `bun patch`, `patch-package`, `pnpm patch`, `patches/` directory, or `patchedDependencies` / `resolutions` field. Work around a third-party bug in our code or accept it.
 
-- **Infrastructure is code, zero-ops, and web scale; environments are cattle, data is never lost by accident.** Every deployed resource is declared in `libs/infra-shared-ts/tofu` (env-agnostic modules and stacks; per-environment values only in `libs/infra-shared-ts/tofu/envs/<env>.tfvars.json`), so any environment rebuilds from its env file alone. Never create, change or delete infrastructure from TypeScript, a script or a console (`no-infra-outside-tofu.grit`). `libs/infra-shared-ts/policy/stateful.rego` allow-lists the only types an ordinary apply may delete (add one only if losing it loses no data); retire a stateful resource with `removed { lifecycle { destroy = false } }`. The one destroy path is `bun run infra:destroy` for a `protection: "standard"` environment; production and the global stateful resources (`prevent_destroy`) can never be torn down. Resources and why: [`README.md`](README.md#infrastructure).
+- **Infrastructure is code, zero-ops, and web scale; environments are cattle, data is never lost by accident.** Every deployed resource is declared in `libs/infra-shared-ts/tofu` (env-agnostic modules and stacks; per-environment values only in `libs/infra-shared-ts/tofu/envs/<env>.tfvars.json`), so any environment rebuilds from its env file alone. Never create, change or delete infrastructure from TypeScript, a script or a console (`no-infra-outside-tofu.grit`); OpenTofu applies only in the Infra workflow (`infra.yml`). `libs/infra-shared-ts/policy/stateful.rego` allow-lists the only types an ordinary apply may delete (add one only if losing it loses no data); retire a stateful resource with `removed { lifecycle { destroy = false } }`. The one destroy path is `bun run infra:destroy` for a `protection: "standard"` environment; production and the global stateful resources (`prevent_destroy`) can never be torn down. Resources and why: [`README.md`](README.md#infrastructure).
 
 - **Never disable structural size limits.** The Tiger-Style caps in [`biome.json`](biome.json) (`noExcessiveLinesPerFile`, `noExcessiveLinesPerFunction`, `useMaxParams`, `noExcessiveNestedCallbacks`, `noExcessiveCognitiveComplexity`, `noExcessiveClassesPerFile`) are load-bearing: no new `'off'` overrides, no `biome-ignore` for them. Refactor instead — extract components, hooks or pure helpers.
 
@@ -260,19 +260,19 @@ Centered modals take `size="small" | "medium" | "large" | "fullWidth"`
 
 ## Verification and CI
 
-Four workflows, one contract each. Details:
+Five workflows, one contract each. Details:
 [`README.md`](README.md#correctness-machinery).
 
 | Workflow | Command | Contract |
 | --- | --- | --- |
 | Verify PR (`verify-pr.yml`) | `bun verify` | On a pull request, the merge-blocking run of the affected PR checks defined in [CI stage policy](docs/CI_STAGE_POLICY.md). For the full gate on a branch, dispatch Verify Nightly with `group=gate`. Keeps no test report or artifact: a failure is read from the job log. |
 | Verify Nightly (`verify-nightly.yml`) | `bun verify-nightly` | Comprehensive verification and exploration on `main`, every night. Owns test reports, diagnostics and reproducibility. Never gates a merge or a deploy. |
-| Release (`deploy.yml`) | `bun deploy` | Continuous production release: verify the selected main commit with the release checks, then deploy with live safeguards. A failed check blocks the release and keeps its own open `ci-failure` issue until a Release verifies it green. Newer pending commits supersede older pending releases; active releases finish. |
+| Release (`deploy.yml`) | `bun deploy` | Continuous production release of the one Worker: build, migrate, upload a version, deploy it at 100%, smoke-check `/api/health` and roll back automatically on failure. Verifies nothing again: Verify PR is the gate. A `rollback` dispatch redeploys an earlier version (`wrangler versions deploy <id>@100%`). Newer pending commits supersede older pending releases; active releases finish. |
+| Infra (`infra.yml`) | — | Applies the OpenTofu stacks on `main` when `libs/infra-shared-ts/tofu/**` or the plan policy change, or on dispatch: plan, policy, backup, apply. |
 | Health (`health.yml`) | `bun health` | Scheduled verification that production is available and correct. Releases nothing. |
 
 - **Heavy verification runs on hosted runners, never queued on this machine.**
   Run scoped, cached checks for the change (`bunx turbo run tc lint test --filter=<pkg>`).
-  Use the shared Release on a main commit containing the merge for integrated verification.
   A branch dispatch is appropriate when a specific result requires that revision.
   Reuse existing results for the same revision and purpose. For
   deeper verification (a new Quint model, a property, sync and recovery code),
@@ -291,14 +291,8 @@ Four workflows, one contract each. Details:
   write a test that exists only for one profile.
 - **A nightly finding is promoted.** Pin the failing trace in the model
   binding's `regressions`, or the shrunk input as a `// regression: <bug-id>`
-  example. The pinned regression lives in its owning gate suite. Production-critical regressions belong in the deployment checks.
-- **A red Release check is queued work.** Each check failing in Release's
-  verification on `main` has one open issue labelled `ci-failure`
-  ("Release check failing on main: `<task>`"), rewritten by every red Release
-  and closed by the first Release that verifies the check green
-  (`ci-check-issues.ts`). Fix one issue per pull request; never close one by
-  hand.
-- **The required status is `verify:end`.** A pull request runs its Turbo tasks on one runner. Release, dispatch and Nightly use the distributed planner and shards. Every CI job runs on a standard GitHub-hosted `ubuntu-24.04` runner: a fresh
+  example. The pinned regression lives in its owning gate suite. Production-critical regressions belong in the PR gate.
+- **The required status is `verify:end`.** A pull request runs its Turbo tasks on one runner. Dispatch and Nightly use the distributed planner and shards. Every CI job runs on a standard GitHub-hosted `ubuntu-24.04` runner: a fresh
   VM per job, never a machine that keeps files between jobs
   (the repository is public, so pull-request code is untrusted and must not
   run where a deploy later runs). CI does not check native packages or
@@ -320,14 +314,18 @@ Four workflows, one contract each. Details:
   before raising its budget.
 - **Release follows `main`.** Pushes trigger release; a newer pending release
   supersedes an older pending one without cancelling an active deployment.
-  The selected commit passes the safety gate, then development and production
-  deployment checks. It never waits for nightly. `bun health` and `bun deploy`
-  dispatch their workflows and block on the verdict; `bun health:local` and
-  `bun deploy:local` run that work on this machine.
-- **Four workflow entry points**: Verify PR, Verify Nightly, Release and Health. Rehearse anything touching deploy, infra,
-  secrets, Workers or `health` in GitHub Actions before merging, triggered and
-  managed locally with the GitHub CLI. Never execute a rehearsal on the
-  developer machine.
+  There is one environment, production (`gamezilla-prod`), and no dev. Release
+  never waits for nightly and never re-verifies. Roll back with
+  `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`, which runs
+  `wrangler versions deploy <id>@100%`; the version ids are in each Release's
+  job summary. `bun health` and `bun deploy` dispatch their workflows and block
+  on the verdict; `bun health:local` and `bun deploy:local` run that work on
+  this machine.
+- **Five workflow entry points**: Verify PR, Verify Nightly, Release, Infra and Health. Prove a change to deploy, infra,
+  secrets, Workers or `health` with its unit tests and, where it reads live
+  state, a Health dispatch on the branch (`gh workflow run health.yml --ref
+  <branch>`), managed locally with the GitHub CLI. Release and Infra change
+  production only from `main`. Never run either on the developer machine.
 
 ## Workspaces
 

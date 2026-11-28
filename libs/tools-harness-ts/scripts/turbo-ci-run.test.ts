@@ -103,12 +103,8 @@ describe('turbo-ci-run child env', () => {
 });
 
 describe('turbo-ci-run aggregator flatten', () => {
-  const tasks = {
-    '//#deploy': { dependsOn: ['health'] },
-  };
-
   test('verification expands to its leaves', () => {
-    const leaves = flattenVerifyAggregators(['verify'], tasks);
+    const leaves = flattenVerifyAggregators(['verify']);
     expect(leaves).toContain('@libs/tools-harness-ts#verify:root-lint');
     expect(leaves).toContain(
       '@apps/synthetic-population-worker-ts#verify:synthetic-population-foundation'
@@ -118,25 +114,7 @@ describe('turbo-ci-run aggregator flatten', () => {
   });
 
   test('non-aggregator args pass through', () => {
-    expect(flattenVerifyAggregators(['lint', 'tc'], tasks)).toEqual([
-      'lint',
-      'tc',
-    ]);
-  });
-
-  test('release expands to //#release leaves', () => {
-    const withDeploy = {
-      ...tasks,
-      '//#deploy': { dependsOn: ['tc', 'health'] },
-    };
-    expect(flattenVerifyAggregators(['deploy'], withDeploy)).toEqual([
-      'tc',
-      'health',
-    ]);
-    expect(flattenVerifyAggregators(['//#deploy'], withDeploy)).toEqual([
-      'tc',
-      'health',
-    ]);
+    expect(flattenVerifyAggregators(['lint', 'tc'])).toEqual(['lint', 'tc']);
   });
 });
 
@@ -147,11 +125,6 @@ describe('turbo-ci-run run mode', () => {
       '--only',
       '--continue=dependencies-successful',
     ]);
-  });
-
-  test('release keeps the dependency chain so health runs after it', () => {
-    expect(resolveRunMode(['//#deploy'])).toBe('deploy');
-    expect(runModeFlags('deploy')).toEqual([]);
   });
 
   test('verification and bare tasks are plain runs', () => {

@@ -19,9 +19,8 @@ are owned by [`observability`](../libs/observability-server-ts/README.md).
   scheduled Health check notifies immediately after its result is exported.
 - Every warning routes to Grafana IRM push. OpenTofu provisions personal normal
   and Important mobile steps, including an Important repeat after one minute.
-- Release reconciles shared routing, the CI failure webhook and independent
-  probes through a guarded scope; branch rehearsals plan it and Health detects
-  drift. The configured responder is checked against the actual IRM account.
+- Infra reconciles shared routing, the CI failure webhook and independent
+  probes through a guarded scope; Health detects drift. The configured responder is checked against the actual IRM account.
 - Zero-budget objectives generate direct violation rules, not divide-by-zero
   burn expressions or hosted Grafana budget objects. No integrity measurement
   is claimed merely because the generator can now represent its alert.

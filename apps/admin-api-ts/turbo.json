@@ -9,7 +9,7 @@
     },
     "publish:permission-policy": {
       "cache": false,
-      "dependsOn": ["deploy"],
+      "dependsOn": ["@libs/runtime-server-ts#migrate"],
       "passThroughEnv": ["*"]
     },
     "deploy": {

@@ -87,7 +87,6 @@ import { describeRunningTasks } from './running-tasks';
 import { SECRETS_RANGE_ENV, secretsScanRange } from './secrets-scan-range';
 import { solverSlots } from './solver-slots';
 import { MAX_SPEC_PARTS } from './spec-packages';
-import { readTurboTasks } from './turbo-config';
 import { captureTurboDryRun } from './turbo-dry-run';
 import type { RunPlan } from './turbo-preflight';
 import {
@@ -122,7 +121,6 @@ import {
 import { readTaskCosts } from './verify-task-costs';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
-const DEPLOY_AGGREGATOR = '//#deploy';
 /**
  * The release journeys run as this many tasks, each a share of the features
  * (`apps/product-ts/scripts/test-release-journeys.ts --part=<k>/<n>`): one
@@ -254,38 +252,21 @@ function visualBrowserVersion(): string | null {
   return value.chrome;
 }
 
-/** Root-package script names and turbo root-task aliases that are aggregators. */
-const AGGREGATOR_ALIASES: Readonly<Record<string, string>> = {
-  deploy: DEPLOY_AGGREGATOR,
-  '//#deploy': DEPLOY_AGGREGATOR,
-  '//:deploy': DEPLOY_AGGREGATOR,
-};
-
 /**
- * `deploy`: the full release graph. `health`: live-resource probes only —
- * the `health` tasks declare the release chain in `dependsOn` so release orders
- * them last, and a standalone health run passes turbo's `--only` so it probes
- * what is live without releasing anything. `plain`: everything else.
+ * `health`: live-resource probes only — a standalone health run passes
+ * turbo's `--only` so it probes what is live without running anything it
+ * depends on. `plain`: everything else.
  */
-export type RunMode = 'deploy' | 'health' | 'plain';
+export type RunMode = 'health' | 'plain';
 
 export function resolveRunMode(rawTaskArgs: readonly string[]): RunMode {
-  const requested = new Set(
-    rawTaskArgs
-      .filter((arg) => Object.hasOwn(AGGREGATOR_ALIASES, arg))
-      .map((arg) => AGGREGATOR_ALIASES[arg])
-  );
-  if (requested.has(DEPLOY_AGGREGATOR)) return 'deploy';
-  if (rawTaskArgs.includes(HEALTH_TASK)) return 'health';
-  return 'plain';
+  return rawTaskArgs.includes(HEALTH_TASK) ? 'health' : 'plain';
 }
 
 /**
- * Turbo flags a run mode adds. Standalone health: `--only` keeps it off the
- * release chain, and `--continue` lets every probe report instead of stopping at
- * the first failure (probes are independent and release nothing). Release keeps
- * turbo's stop-on-first-failure: some release steps do not depend on the full
- * verification surface, so continuing past a failed verification could ship.
+ * Turbo flags a run mode adds. Standalone health: `--only` runs the probes
+ * alone, and `--continue` lets every probe report instead of stopping at the
+ * first failure (probes are independent and release nothing).
  */
 export function runModeFlags(mode: RunMode): readonly string[] {
   return mode === 'health'
@@ -298,8 +279,6 @@ const TURBO_UI_VALUES = new Set(['tui', 'stream']);
 const DEFAULT_CACHE = 'local:rw,remote:rw';
 const LOCAL_ONLY_CACHE = 'local:rw';
 const CACHE_WORKERS = 16;
-
-type TurboTasks = Record<string, { dependsOn?: unknown }>;
 
 function inGithubActions(): boolean {
   return process.env['GITHUB_ACTIONS'] === 'true';
@@ -406,18 +385,6 @@ export function turboChildEnv(
   return env;
 }
 
-function loadTurboTasks(): TurboTasks {
-  return readTurboTasks(REPO_ROOT);
-}
-
-function taskDependsOn(tasks: TurboTasks, taskName: string): string[] {
-  const deps = tasks[taskName]?.dependsOn;
-  if (!Array.isArray(deps)) {
-    throw new Error(`turbo.json missing ${taskName} dependsOn`);
-  }
-  return deps.filter((dep): dep is string => typeof dep === 'string');
-}
-
 /** `verify:linux`, `verify:macos`: the gate on one host's packages. */
 const HOST_AGGREGATOR = /^verify:([a-z]+)$/;
 
@@ -461,13 +428,11 @@ export function hostVerifyArgs(
 }
 
 /**
- * Expand the verification command to package tasks; recursively expand release's
- * package dependencies to leaf turbo tasks.
+ * Expand the verification command to package tasks.
  * Dedupes while preserving first-seen order.
  */
 export function flattenVerifyAggregators(
-  taskArgs: readonly string[],
-  tasks: TurboTasks = loadTurboTasks()
+  taskArgs: readonly string[]
 ): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -480,44 +445,29 @@ export function flattenVerifyAggregators(
 
   // Bare script names are command aliases only here. In Turbo's graph they
   // remain package tasks with their package-scoped meaning.
-  function expand(arg: string, commandLine: boolean): void {
-    if (commandLine && arg === CI_AGGREGATOR) {
+  function expand(arg: string): void {
+    if (arg === CI_AGGREGATOR) {
       for (const leaf of ciVerifyArgs()) pushLeaf(leaf);
       return;
     }
-    const host = commandLine ? HOST_AGGREGATOR.exec(arg)?.[1] : undefined;
+    const host = HOST_AGGREGATOR.exec(arg)?.[1];
     if (host !== undefined && isHost(host)) {
       for (const leaf of hostVerifyArgs(host)) pushLeaf(leaf);
       return;
     }
-    const verifications = commandLine
-      ? verifyAggregatorTasks(
-          arg,
-          MAIN_VERIFY_TASKS,
-          process.env['STORYBOOK_SHARD']
-        )
-      : null;
+    const verifications = verifyAggregatorTasks(
+      arg,
+      MAIN_VERIFY_TASKS,
+      process.env['STORYBOOK_SHARD']
+    );
     if (verifications !== null) {
       for (const task of verifications) pushLeaf(task);
       return;
     }
-    const isAlias = Object.hasOwn(AGGREGATOR_ALIASES, arg);
-    const canonical =
-      isAlias && (commandLine || arg.startsWith('//'))
-        ? AGGREGATOR_ALIASES[arg]
-        : undefined;
-    if (canonical === undefined) {
-      pushLeaf(arg);
-      return;
-    }
-    for (const dep of taskDependsOn(tasks, canonical)) {
-      expand(dep, false);
-    }
+    pushLeaf(arg);
   }
 
-  for (const arg of taskArgs) {
-    expand(arg, true);
-  }
+  for (const arg of taskArgs) expand(arg);
 
   return out;
 }
@@ -537,16 +487,6 @@ function warnLocalCacheOnly(hasRemote: boolean): void {
     'turbo-ci-run: TURBO_TOKEN missing; using local cache only. ' +
       'Run `bun run secrets:pull` so local warms upload to the Vercel Remote Cache.'
   );
-}
-
-/** Release writes remote artifacts CI reuses; it never runs cache-local. */
-function requireRemoteCredsForDeploy(hasRemote: boolean, mode: RunMode): void {
-  if (hasRemote || mode !== 'deploy') return;
-  console.error(
-    'turbo-ci-run: release requires TURBO_TOKEN. ' +
-      'Run `bun run secrets:pull` then retry via secrets-run.'
-  );
-  process.exit(1);
 }
 
 /** Each phase's wall time, in the order the phases ran. */
@@ -648,7 +588,6 @@ async function main(): Promise<void> {
   const rawTaskArgs = cliTaskArgs();
 
   const mode = resolveRunMode(rawTaskArgs);
-  requireRemoteCredsForDeploy(remote, mode);
   const taskArgs = prepareTaskArgs(rawTaskArgs);
   env[SECRETS_RANGE_ENV] = secretsScanRange(env);
   const changes = pullRequestChanges(rawTaskArgs, env);
@@ -703,7 +642,6 @@ function runDeadlineSeconds(
   ci: boolean
 ): number {
   return resolveRunDeadlineSeconds(process.env, {
-    isDeploy: mode === 'deploy',
     isHealth: mode === 'health',
     slowRunner,
     warmRunner: ci && !slowRunner,
