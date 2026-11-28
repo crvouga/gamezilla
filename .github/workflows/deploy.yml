@@ -4,7 +4,7 @@ name: Release
 # libs/tools-harness-ts/scripts/workflow-run-names.test.ts):
 #   <Workflow> · <trigger>
 # A rehearsal is labelled apart, so duration checks read only real releases.
-run-name: "Release · ${{ inputs.rehearsal && 'rehearsal' || github.event_name == 'push' && 'push' || 'manual' }}"
+run-name: "Release · ${{ inputs.rehearsal && 'rehearsal' || (github.event_name == 'push' || inputs.queued-push) && 'push' || 'manual' }}"
 
 # Every push to main verifies the exact commit with the production verification gate,
 # then releases the shared services and deploys development and production independently.
@@ -41,12 +41,19 @@ on:
         description: Exact foundation/dev lock UUID from a completed runner; confirm no foundation operation is active before recovery
         type: string
         required: false
+      queued-push:
+        description: Set by Release itself; release main as the push that waited behind the previous release
+        type: boolean
+        required: false
+        default: false
 
 env:
   TURBO_UI: stream
 
 # One release at a time: each environment is a shared singleton.
 # Keep the newest pending release; never interrupt an active apply or migration.
+# A push waiting here spends its own ten minutes in the queue, so the release
+# it waits for replaces it with a fresh run of main as it ends (deploy-verdict).
 concurrency:
   group: ${{ inputs.rehearsal && format('deploy-rehearsal-{0}', github.ref) || 'deploy-main' }}
   cancel-in-progress: false
@@ -354,10 +361,12 @@ jobs:
       # half-applied change. What does start, turbo-ci-run stops cleanly
       # (SIGTERM, then SIGKILL 15 s later) before the step's shell would.
       - name: Check the release fits the time left
+        env:
+          RELEASE_TRIGGER: ${{ (github.event_name == 'push' || inputs.queued-push) && 'push' || 'manual' }}
         run: |
           # Pushes apply the runtime foundation. Manual releases also reconcile Grafana.
           RELEASE_SECONDS=360
-          if [[ "$GITHUB_EVENT_NAME" == push ]]; then RELEASE_SECONDS=300; fi
+          if [[ "$RELEASE_TRIGGER" == push ]]; then RELEASE_SECONDS=300; fi
           remaining=$(( CI_STAGE_DEADLINE - $(date +%s) ))
           if (( remaining < RELEASE_SECONDS )); then
             echo "::error::${remaining}s of the run's time budget left; releasing ${SECRETS_ENV} takes about ${RELEASE_SECONDS}s, so nothing was changed."
@@ -372,7 +381,7 @@ jobs:
           # Turbo's product build embeds this commit, so the bundle its
           # verifications check is the bundle the deploy uploads, unrebuilt.
           VITE_COMMIT_HASH: ${{ github.sha }}
-          TOFU_RUNTIME_FOUNDATION: ${{ github.event_name == 'push' }}
+          TOFU_RUNTIME_FOUNDATION: ${{ github.event_name == 'push' || inputs.queued-push }}
         run: bun run deploy:local
       - name: Tag the commit and publish the release
         if: ${{ success() && env.SECRETS_ENV == 'prd' }}
@@ -449,7 +458,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read # check out the code
-      actions: read # download this run's verification verdict artifact
+      actions: write # download this run's verification verdict artifact; dispatch main to replace a push waiting behind this run
       issues: write # open, update or close the Release issue and the check issues
       id-token: write # mint the OIDC token Infisical trusts (Grafana metrics credentials)
     env:
@@ -487,5 +496,24 @@ jobs:
           bun run apps/product-ts/scripts/ci-workflow-result.ts --workflow release
           --passed "$PASSED"
           --envs "$(bun run libs/infra-shared-ts/scripts/workflow-env-matrix.ts | sed -n 's/^all=//p')"
+      # A push merged during this release waits in deploy-main, and the wait
+      # spends its ten minutes: it would be admitted with too little left to
+      # verify and release. Dispatching main replaces it (a concurrency group
+      # keeps one pending run and cancels the older), and the new run starts
+      # on its own clock as this one ends. Health still counts the replaced
+      # run, wait included, as a cancellation.
+      # regression: release-queued-behind-release
+      - name: Replace a push waiting for this release
+        if: ${{ always() && steps.budget.outcome == 'success' }}
+        run: |
+          waiting=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/deploy.yml/runs?branch=main&event=push&per_page=20" |
+            jq -r --argjson self "$GITHUB_RUN_ID" '.workflow_runs[]
+              | select(.id != $self and (.status == "pending" or .status == "queued" or .status == "requested"))
+              | .id')
+          [[ -n "$waiting" ]] || exit 0
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main -f queued-push=true
+          message="Release ${waiting//$'\n'/, } waited behind this run; dispatched main as a fresh push release to replace it."
+          echo "::notice::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
       - name: Confirm completion within the workflow deadline
         run: 'true'
