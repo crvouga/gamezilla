@@ -38,7 +38,6 @@
   },
   "devDependencies": {
     "@libs/product-brand-shared-ts": "workspace:*",
-    "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@lingui/conf": "catalog:",
     "@pkgs/sql-client-sqlite-web-server-ts": "workspace:*",
     "@pkgs/vite-workspace-resolver-server-ts": "workspace:*",

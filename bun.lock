@@ -105,7 +105,6 @@
       },
       "devDependencies": {
         "@libs/product-brand-shared-ts": "workspace:*",
-        "@lingui/babel-plugin-lingui-macro": "catalog:",
         "@lingui/conf": "catalog:",
         "@pkgs/sql-client-sqlite-web-server-ts": "workspace:*",
         "@pkgs/vite-workspace-resolver-server-ts": "workspace:*",
@@ -167,7 +166,6 @@
       "devDependencies": {
         "@apps/admin-client-ts": "workspace:*",
         "@libs/app-env-client-ts": "workspace:*",
-        "@lingui/babel-plugin-lingui-macro": "catalog:",
         "@lingui/conf": "catalog:",
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
         "@pkgs/sql-client-sqlite-web-server-ts": "workspace:*",
@@ -282,7 +280,6 @@
         "@libs/auth-shared-ts": "workspace:*",
         "@libs/game-menu-client-ts": "workspace:*",
         "@libs/web-dev-env-server-ts": "workspace:*",
-        "@lingui/babel-plugin-lingui-macro": "catalog:",
         "@lingui/conf": "catalog:",
         "@pkgs/assert-root-shared-ts": "workspace:*",
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
@@ -376,7 +373,6 @@
         "@libs/synthetic-population-shared-ts": "workspace:*",
         "@libs/test-ids-shared-ts": "workspace:*",
         "@libs/web-dev-env-server-ts": "workspace:*",
-        "@lingui/babel-plugin-lingui-macro": "catalog:",
         "@lingui/conf": "catalog:",
         "@pkgs/auth-inhouse-client-ts": "workspace:*",
         "@pkgs/auth-inhouse-server-ts": "workspace:*",
@@ -4979,7 +4975,6 @@
         "solid-js": "catalog:",
       },
       "devDependencies": {
-        "@lingui/babel-plugin-lingui-macro": "catalog:",
         "@lingui/conf": "catalog:",
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
         "@pkgs/gherkin-shared-ts": "workspace:*",
@@ -7991,7 +7986,6 @@
         "solid-js": "catalog:",
       },
       "devDependencies": {
-        "@lingui/babel-plugin-lingui-macro": "catalog:",
         "@lingui/conf": "catalog:",
         "@lingui/message-utils": "catalog:",
         "@pkgs/a11y-shared-ts": "workspace:*",
@@ -8167,11 +8161,15 @@
       "name": "@pkgs/vite-workspace-resolver-server-ts",
       "version": "0.0.0",
       "dependencies": {
+        "@babel/core": "catalog:",
+        "@lingui/babel-plugin-lingui-macro": "catalog:",
+        "@lingui/conf": "catalog:",
         "@pkgs/fs-server-ts": "workspace:*",
         "@pkgs/os-shared-ts": "workspace:*",
         "vite": "catalog:",
       },
       "devDependencies": {
+        "@types/babel__core": "catalog:",
         "@types/bun": "catalog:",
         "@typescript/native": "catalog:",
         "typescript": "catalog:",

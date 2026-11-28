@@ -4,6 +4,7 @@ import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
 import { getConfig } from '@lingui/conf';
 import { sqliteWebAssets } from '@pkgs/sql-client-sqlite-web-server-ts/sqlite-web-assets';
 import { artifactProtection } from '@pkgs/vite-workspace-resolver-server-ts/artifact-protection';
+import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
@@ -34,16 +35,8 @@ export default defineConfig({
       sqlWorkersDir: resolve(root, 'public/sql-workers'),
     }),
     tailwindcss(),
-    solid({
-      babel: {
-        plugins: [
-          [
-            '@lingui/babel-plugin-lingui-macro',
-            { descriptorFields: 'all', linguiConfig },
-          ],
-        ],
-      },
-    }),
+    linguiMacro({ descriptorFields: 'all', linguiConfig }),
+    solid(),
   ],
   build: { target: 'es2022', sourcemap: false },
   worker: { format: 'es' },
