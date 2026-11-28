@@ -40,6 +40,7 @@ import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
 import { createWebAudioPlaybackPort } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
+import { warmWebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import {
   pendingInteractionRequestTraceparent,
   runInInteractionRequestContext,
@@ -118,6 +119,15 @@ export function createWallOfflineHttp(
       wallFetch(http, input, init)
     ),
   };
+}
+
+/**
+ * Start the local database's workers from the page entry, so the WASM fetch
+ * and compile overlap the application's download instead of following it.
+ * `openSqlClient` then opens the signed-in person's database on them.
+ */
+export function warmLocalDatabase(): void {
+  warmWebSqlClient();
 }
 
 export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
