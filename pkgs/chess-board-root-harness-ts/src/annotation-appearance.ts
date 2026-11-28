@@ -46,14 +46,11 @@ export const supplyFeedbackMarks = defineAction({
   },
 });
 const COLORS: Readonly<Record<string, string>> = {
-  '#1f9d4a': 'green',
-  '#3ad07a': 'green',
+  '#4ade80': 'green',
   green: 'green',
-  '#d63a3a': 'red',
-  '#f06464': 'red',
+  '#ff8388': 'red',
   red: 'red',
-  '#1565d8': 'blue',
-  '#3a8cff': 'blue',
+  '#70b1ff': 'blue',
   blue: 'blue',
   '#00ff00': 'bright green',
   gold: 'gold',
