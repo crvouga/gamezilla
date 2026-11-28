@@ -1,5 +1,4 @@
-import FriendUserScreen from './friend-user';
-import ProfileFriendsScreen from './profile-friends';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import SessionProvider from './session-provider';
 /** @jsxImportSource @solidjs/web */
 /**
@@ -12,6 +11,11 @@ import SessionProvider from './session-provider';
  */
 
 import { defineSubClient } from '@libs/sub-client-ts/client';
+
+const ProfileFriendsScreen = deferredComponent(
+  () => import('./profile-friends')
+);
+const FriendUserScreen = deferredComponent(() => import('./friend-user'));
 
 export const FRIENDS_CLIENT = defineSubClient({
   name: 'friends',

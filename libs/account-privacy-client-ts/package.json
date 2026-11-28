@@ -20,6 +20,7 @@
     "@libs/permissions-client-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
     "@libs/sub-client-ts": "workspace:*",
+    "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/permissions-shared-ts": "workspace:*",

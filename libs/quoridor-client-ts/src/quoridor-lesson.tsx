@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   practiceBoard,
@@ -8,7 +9,8 @@ import {
   quoridorRules,
 } from '@libs/quoridor-shared-ts/quoridor-rules';
 import { t } from '@lingui/core/macro';
-import { QuoridorBoard } from './quoridor-board';
+
+const QuoridorBoard = deferredComponent(() => import('./quoridor-board'), 'QuoridorBoard');
 
 export function quoridorLesson(hill: boolean): GameLesson {
   const rules = hill ? quoridorHillRules : quoridorRules;

@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { sunkShipCells } from '@libs/battleship-shared-ts/battleship-intel';
 import {
   BATTLESHIP_PREFIX,
@@ -18,9 +19,10 @@ import {
   TWO_PLAYER_SIDES,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { BattleshipBoard } from './battleship-board';
 import { shipName } from './battleship-copy';
 import { statusText } from './battleship-status';
+
+const BattleshipBoard = deferredComponent(() => import('./battleship-board'), 'BattleshipBoard');
 
 function battle(position: string): BattleshipPosition {
   return (

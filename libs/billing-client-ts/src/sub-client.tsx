@@ -1,4 +1,4 @@
-import { BillingScreen } from './billing-screen';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { CheckoutReturnProvider } from './checkout-return';
 /** @jsxImportSource @solidjs/web */
 /**
@@ -8,6 +8,11 @@ import { CheckoutReturnProvider } from './checkout-return';
  */
 
 import { defineSubClient } from '@libs/sub-client-ts/client';
+
+const BillingScreen = deferredComponent(
+  () => import('./billing-screen'),
+  'BillingScreen'
+);
 
 export const BILLING_CLIENT = defineSubClient({
   name: 'billing',

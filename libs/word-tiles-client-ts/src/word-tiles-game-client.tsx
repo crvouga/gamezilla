@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   defineGameClient,
   type GameClientPresentation,
@@ -13,19 +14,16 @@ import type { WordTilesSeatCount } from '@libs/word-tiles-shared-ts/word-tiles-r
 import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { WordTilesBoard } from './word-tiles-board';
 import { wordTilesFrame } from './word-tiles-frame';
 import { wordTilesLesson } from './word-tiles-lesson';
 import { seatName } from './word-tiles-panels';
-import {
-  initialWordTilesPuzzle,
-  WordTilesPuzzleEditor,
-} from './word-tiles-puzzle-editor';
-import {
-  WordTilesPuzzlePlayer,
-  WordTilesPuzzlePreview,
-  wordTilesPuzzleStatus,
-} from './word-tiles-puzzle-player';
+import { initialWordTilesPuzzle } from './word-tiles-puzzle-editor';
+import { wordTilesPuzzleStatus } from './word-tiles-puzzle-player';
+
+const WordTilesBoard = deferredComponent(() => import('./word-tiles-board'), 'WordTilesBoard');
+const WordTilesPuzzleEditor = deferredComponent(() => import('./word-tiles-puzzle-editor'), 'WordTilesPuzzleEditor');
+const WordTilesPuzzlePlayer = deferredComponent(() => import('./word-tiles-puzzle-player'), 'WordTilesPuzzlePlayer');
+const WordTilesPuzzlePreview = deferredComponent(() => import('./word-tiles-puzzle-player'), 'WordTilesPuzzlePreview');
 
 function sideLabel(side: GameSide): string {
   return seatName(['white', 'black', 'red', 'blue'].indexOf(side));

@@ -18,6 +18,7 @@
     "@libs/game-menu-client-ts": "workspace:*",
     "@libs/light-cycles-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
+    "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/sounds-client-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",

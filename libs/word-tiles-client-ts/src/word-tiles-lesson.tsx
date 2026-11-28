@@ -1,3 +1,4 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   puzzleLessonStep,
@@ -11,7 +12,8 @@ import {
 import { WORD_TILES_STARTER } from '@libs/word-tiles-shared-ts/word-tiles-starter';
 import { t } from '@lingui/core/macro';
 import { useWordTilesLexicon } from './use-word-tiles-lexicon';
-import { WordTilesPuzzlePlayerView } from './word-tiles-puzzle-player-view';
+
+const WordTilesPuzzlePlayerView = deferredComponent(() => import('./word-tiles-puzzle-player-view'), 'WordTilesPuzzlePlayerView');
 
 function Placement(props: PuzzlePlayerProps & { onLeave: () => void }) {
   const lexicon = useWordTilesLexicon(() => DEFAULT_LEXICON_KEY);
