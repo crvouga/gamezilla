@@ -20,7 +20,7 @@ import { HTTPException } from 'hono/http-exception';
 /** External file bytes and metadata only. Environment writes remain mutations. */
 export function createPuzzleManagementApp(clock: Clock) {
   const app = new Hono();
-  app.use('/puzzle-management/*', async (c, next) => {
+  app.use('/admin/puzzle-management/*', async (c, next) => {
     const store = requireRequestStore();
     const context = await store.sessionAuth.resolveAuthContext(
       store.sqlClient,
@@ -34,14 +34,14 @@ export function createPuzzleManagementApp(clock: Clock) {
     });
     await next();
   });
-  app.get('/puzzle-management/source', async (c) => {
+  app.get('/admin/puzzle-management/source', async (c) => {
     const source = await new SavedPuzzleSourceStore(
       requireRequestStore().objectStore
     ).read();
     return c.json({ source });
   });
   app.post(
-    '/puzzle-management/source',
+    '/admin/puzzle-management/source',
     bodyLimit({ maxSize: 4096 }),
     async (c) => {
       const parsed = savedPuzzleSourceSchema.safeParse(await c.req.json());
@@ -56,7 +56,7 @@ export function createPuzzleManagementApp(clock: Clock) {
     }
   );
   app.put(
-    '/puzzle-management/source/:sourceId/:part',
+    '/admin/puzzle-management/source/:sourceId/:part',
     bodyLimit({ maxSize: PUZZLE_UPLOAD_MAX_BYTES }),
     async (c) => {
       const store = requireRequestStore().objectStore;

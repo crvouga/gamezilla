@@ -6,8 +6,14 @@
  * events is a table screen of its own, and each form a screen of its own.
  */
 
+/** Administration: the dashboard every administration tool opens from. */
+export const ADMINISTRATION_PATH = '/admin';
+
+/** The shared chess puzzle catalogue's source file and loads. */
+export const PUZZLE_CATALOGUE_PATH = `${ADMINISTRATION_PATH}/puzzles`;
+
 /** The User Observatory: links to Online now and the Synthetic Population panel. */
-export const OBSERVATORY_PATH = '/admin/observatory';
+export const OBSERVATORY_PATH = `${ADMINISTRATION_PATH}/observatory`;
 
 /** Online now: whoever is using the app, people and Synthetic Users, as a table. */
 export const ONLINE_NOW_PATH = `${OBSERVATORY_PATH}/online`;

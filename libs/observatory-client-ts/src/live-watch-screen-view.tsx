@@ -1,5 +1,6 @@
 import type { LiveFrame } from '@libs/observatory-shared-ts/live-session';
 import {
+  ADMINISTRATION_PATH,
   OBSERVATORY_PATH,
   ONLINE_NOW_PATH,
 } from '@libs/observatory-shared-ts/observatory-routes';
@@ -253,7 +254,7 @@ export function LiveWatchScreenView(
           screenId="live-watch"
           width="list"
           breadcrumbs={[
-            { name: <Trans>Administration</Trans>, href: '/' },
+            { name: <Trans>Administration</Trans>, href: ADMINISTRATION_PATH },
             {
               name: <Trans>User Observatory</Trans>,
               href: OBSERVATORY_PATH,

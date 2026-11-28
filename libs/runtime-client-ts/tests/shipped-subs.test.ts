@@ -31,6 +31,8 @@ const CLIENT_NAMES = [
   'search',
   'billing',
   'observatory',
+  'synthetic-population',
+  'puzzle-catalogue',
 ] as const;
 
 const TABLE_NAMES = [
@@ -93,6 +95,7 @@ const QUERY_NAMES = [
   'chessMultiplayerSpace',
   'chessPuzzleById',
   'chessPuzzleFeedSettings',
+  'chessPuzzleImport',
   'chessPuzzleInteractions',
   'chessPuzzleNearest',
   'chessPuzzlePool',
@@ -186,8 +189,10 @@ const MUTATION_NAMES = [
   'settleMultiplayerClock',
   'shareCancellationFeedback',
   'startPuzzleAttempt',
+  'startPuzzleImport',
   'startPuzzlePlaytest',
   'stopFindingChessOpponent',
+  'stopPuzzleImport',
   'unblockUser',
   'validatePuzzleContentDraft',
   'withdrawPuzzleContent',
@@ -217,11 +222,16 @@ describe('shipped subs', () => {
     ]);
   });
 
-  test('the product router exposes no administrative screens', () => {
+  test('administration lives under /admin and loads only when opened', () => {
     const { routes } = composeSubClients(APP_SUB_CLIENTS);
-    const paths = routes.map((route) => route.path);
-    expect(paths.filter((path) => /^\/admin(?:\/|$)/.test(path))).toEqual([]);
-    expect(paths).not.toContain('/puzzles');
+    const admin = routes.filter((route) => /^\/admin(?:\/|$)/.test(route.path));
+    expect(admin.map((route) => route.path)).toContain('/admin');
+    expect(admin.map((route) => route.path)).toContain('/admin/puzzles');
+    expect(admin.map((route) => route.path)).toContain('/admin/observatory');
+    expect(routes.map((route) => route.path)).not.toContain('/puzzles');
+    // A lazy route component carries its loader; a person who never opens
+    // administration never downloads it.
+    for (const route of admin) expect(route.component).toHaveProperty('preload');
   });
 
   test('the client list is flat, and search sits between notifications and billing', () => {
