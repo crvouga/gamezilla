@@ -661,7 +661,7 @@ jobs:
       - name: verify-nightly:end
         id: verdict
         run: bun run libs/tools-harness-ts/scripts/verify-nightly-verdict.ts
-      # The same verdict in every environment's Grafana: its alert pages
+      # The same verdict in production's Grafana: its alert pages
       # until a complete night on main is green again. Diagnostics and
       # branch rehearsals record nothing.
       - name: Record the verdict in Grafana
@@ -671,6 +671,6 @@ jobs:
         run: >-
           bun run apps/product-ts/scripts/ci-workflow-result.ts --workflow verify-nightly
           --passed "$PASSED"
-          --envs "$(bun run libs/infra-shared-ts/scripts/workflow-env-matrix.ts | sed -n 's/^all=//p')"
+          --envs '["prd"]'
       - name: Confirm completion within the workflow deadline
         run: 'true'

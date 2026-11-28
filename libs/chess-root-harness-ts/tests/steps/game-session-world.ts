@@ -1,4 +1,3 @@
-// regression: chess-session-harness-missing-mode
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
 import { prepareNamedFriend } from '@libs/friends-harness-ts/setup-friend-request';
 import { openGameSessions } from '@libs/game-session-harness-ts/game-navigation';

@@ -67,6 +67,7 @@
 
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
+import { avatarStyle } from '@libs/profile-client-ts/avatar-style';
 import {
   parseAvatarConfig,
   resolveAvatarSeed,
@@ -171,19 +172,22 @@ function usePeople(
   const host = useSpaceHostMembershipDisplay(spaceId);
   const myId = useMyId();
   const idle = useIdleMemberIds();
-  const art = new Map<string, string | undefined>();
+  const art = new Map<string, string>();
   const svg = (person: SpacePerson): string | undefined => {
+    const config = parseAvatarConfig(person.avatarConfig);
+    if (config === null) return undefined;
+    // Until the style's art arrives the face is its empty circle, uncached.
+    const style = avatarStyle(config.style);
+    if (style === undefined) return undefined;
     const key = `${person.id}\n${person.avatarConfig ?? ''}`;
     if (!art.has(key)) {
-      const config = parseAvatarConfig(person.avatarConfig);
       art.set(
         key,
-        config === null
-          ? undefined
-          : profileAvatarSvg(
-              { ...config, seed: resolveAvatarSeed(config, person.id) },
-              PEOPLE_ROW_FACE
-            )
+        profileAvatarSvg(
+          style,
+          { ...config, seed: resolveAvatarSeed(config, person.id) },
+          PEOPLE_ROW_FACE
+        )
       );
     }
     return art.get(key);

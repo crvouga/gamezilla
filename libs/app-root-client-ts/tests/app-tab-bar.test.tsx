@@ -45,6 +45,7 @@ const CLIENTS = {
   Chrome: Passthrough,
   Session: Passthrough,
   tabsDocks: [],
+  prefetch: () => Promise.resolve(),
 } satisfies ComposedSubClients;
 
 function renderTabBar(): void {

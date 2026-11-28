@@ -104,10 +104,12 @@ describe('app composition', () => {
     expect(screenNode('spaces')).toBeNull();
     expect(screen.queryByTestId(Handles.tabSpaces)).toBeNull();
 
-    expect(screen.queryByText('Administration')).toBeNull();
+    // Administration is inside the app, and tells anyone without the admin
+    // grant that administrator permission is required.
+    history.set({ value: '/admin' });
+    await waitForScreen('admin-denied');
     history.set({ value: '/admin/observatory' });
-    await waitForScreen('not-found');
-    expect(screen.getByTestId('route-not-found')).toBeInTheDocument();
+    await waitForScreen('observatory-permission');
 
     expect(harness.requests).toContain('/api/identity/anon/ensure');
     view.unmount();

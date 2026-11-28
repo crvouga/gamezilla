@@ -104,16 +104,13 @@ export async function createAppleClientKeys(): Promise<{
  */
 export async function startStackIdps(args: {
   readonly apiOrigin: string;
-  readonly adminOrigin?: string | null;
   readonly ports: { readonly google: number; readonly apple: number };
   readonly state: IdpState;
 }): Promise<StackIdps> {
   const keys = await createAppleClientKeys();
-  const origins = args.adminOrigin
-    ? [args.apiOrigin, args.adminOrigin]
-    : [args.apiOrigin];
-  const callbackUris = (provider: 'google' | 'apple') =>
-    origins.map((origin) => `${origin}/api/auth/callback/${provider}`);
+  const callbackUris = (provider: 'google' | 'apple') => [
+    `${args.apiOrigin}/api/auth/callback/${provider}`,
+  ];
   const origin = (port: number): string => `http://127.0.0.1:${String(port)}`;
   const started = await Promise.allSettled([
     createServer({

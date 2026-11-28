@@ -1,0 +1,4 @@
+{
+  "summary": "A saved session's identity refresh at page load meets an origin that is unavailable until the first health probe lands, and was dropped on the assumption that session revalidation would retry it. Revalidation only asks the sign-in provider, which holds no bearer once a previous visit's `/auth/session` 401 cleared it, so a lapsed session was never rechecked: the device stayed signed in while every request (`/api/query`, `/api/mutations`, `/api/pubsub/token`, the live heartbeat) answered 401 and the app showed itself offline with empty game screens (issues #942, #943). The refresh of the token the device wants now waits for the connection and retries, so a lapsed session is dropped, the device continues as a guest, and the person is told they were signed out and offered to sign in again.",
+  "regressionTest": "libs/auth-client-ts/tests/auth-bridge-refresh.test.ts"
+}

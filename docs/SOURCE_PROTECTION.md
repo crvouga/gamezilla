@@ -82,7 +82,7 @@ issue text, screenshots and third-party caches can retain associations.
    changes in GitHub Actions before applying. Coordinate OIDC trust changes so
    the new repository name can still obtain its deployment credentials.
 5. Update every checkout's origin and dependent integration after the rename.
-   Run `bun verify` and the hosted release rehearsal against the new identity;
+   Run `bun verify` and a hosted Health dispatch against the new identity;
    confirm authenticated deployment through the automated gates.
 6. Audit public metadata again. Renames retain Git history and GitHub redirects;
    they do not erase the former name. Never claim the result is undiscoverable.

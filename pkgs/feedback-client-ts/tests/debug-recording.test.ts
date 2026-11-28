@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createDebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 import { installDebugRecording, troubleText } from '../src/debug-recording';
@@ -90,6 +91,19 @@ describe('debug info', () => {
     );
     expect(app.texts()[0]).toStartWith('trouble: RangeError: No moves');
     expect(app.kept()).toBe(1);
+  });
+
+  // regression: bug-report-trouble-undefined
+  test('says where a failure with no details surfaced, never a bare undefined', () => {
+    const app = record('');
+    const rejection = new (eventConstructor(window))('unhandledrejection');
+    Object.defineProperty(rejection, 'reason', { value: undefined });
+    window.dispatchEvent(rejection);
+    document.dispatchEvent(new CustomEvent('product-crash'));
+    expect(app.texts()).toEqual([
+      'trouble: An unhandled rejection with no details',
+      'trouble: A failure the app caught with no details',
+    ]);
   });
 
   test('records a request that failed, without what follows its ?', async () => {

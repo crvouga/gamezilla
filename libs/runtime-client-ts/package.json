@@ -19,6 +19,7 @@
     "@libs/app-env-client-ts": "workspace:*",
     "@libs/app-root-client-ts": "workspace:*",
     "@libs/billing-client-ts": "workspace:*",
+    "@libs/chess-puzzle-client-ts": "workspace:*",
     "@libs/friends-client-ts": "workspace:*",
     "@libs/game-catalog-shared-ts": "workspace:*",
     "@libs/game-matchmaking-client-ts": "workspace:*",
@@ -27,10 +28,13 @@
     "@libs/games-shared-ts": "workspace:*",
     "@libs/notifications-client-ts": "workspace:*",
     "@libs/observatory-client-ts": "workspace:*",
+    "@libs/observatory-shared-ts": "workspace:*",
     "@libs/profile-client-ts": "workspace:*",
     "@libs/search-client-ts": "workspace:*",
     "@libs/spaces-client-ts": "workspace:*",
-    "@libs/sub-client-ts": "workspace:*"
+    "@libs/sub-client-ts": "workspace:*",
+    "@libs/synthetic-population-client-ts": "workspace:*",
+    "solid-js": "catalog:"
   },
   "devDependencies": {
     "@libs/app-root-shared-ts": "workspace:*",
@@ -54,7 +58,6 @@
     "@solidjs/web": "catalog:",
     "@types/bun": "catalog:",
     "@typescript/native": "catalog:",
-    "solid-js": "catalog:",
     "typescript": "catalog:"
   },
   "category": "client",

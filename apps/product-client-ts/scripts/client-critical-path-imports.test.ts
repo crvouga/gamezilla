@@ -28,6 +28,12 @@ describe('client-critical-path-imports', () => {
     expect(specs.sort()).toEqual(['./bar', './side', '../baz'].sort());
   });
 
+  test('keeps every avatar style out of the opening', () => {
+    expect(isDeniedSpecifier('@dicebear/collection')).toBe(true);
+    expect(isDeniedSpecifier('@dicebear/collection/async')).toBe(false);
+    expect(isDeniedSpecifier('@dicebear/core')).toBe(false);
+  });
+
   // regression: flat-package-critical-path-boundaries
   test('allows eager product imports while excluding harness modules', () => {
     expect(isDeniedSpecifier('@libs/chess-puzzle-client-ts/x')).toBe(false);

@@ -58,7 +58,6 @@ variable "suffix" {
 variable "worker" {
   type = object({
     name                = string
-    admin_name          = string
     transfer_rooms_from = optional(string)
     room_namespace_resolution = optional(object({
       source_id = string
@@ -88,7 +87,6 @@ variable "cloudflare" {
 variable "hosts" {
   type = object({
     apex   = string
-    admin  = string
     web    = string
     api    = string
     broker = string

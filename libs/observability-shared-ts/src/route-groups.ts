@@ -80,7 +80,6 @@ export const ROUTE_RULES: readonly RouteRule[] = [
   { prefix: '/api/tts', group: 'media' },
   { prefix: '/api/llm', group: 'media' },
   { prefix: '/api/notifications', group: 'app' },
-  { prefix: '/api/puzzle-management', group: 'app' },
   { prefix: '/api/admin', group: 'app' },
   { prefix: '/api/observability', group: 'telemetry' },
   /** Every open app reports what its session shows; nobody waits on it. */
