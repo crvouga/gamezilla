@@ -1,7 +1,7 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { BATTLESHIP_REASON } from '@libs/battleship-shared-ts/battleship-position';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { sideName } from './battleship-copy';
 import { battleshipFrame } from './battleship-frame';
 

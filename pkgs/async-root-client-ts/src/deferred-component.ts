@@ -18,10 +18,7 @@ export function deferredComponent(
   load: () => Promise<Record<string, unknown>>,
   exportName?: string
 ): unknown {
-  const component =
-    exportName === undefined
-      ? lazy(load as () => Promise<{ default: Component<never> }>)
-      : lazy(load, { export: exportName });
+  const component = lazy(load, { export: exportName ?? 'default' });
   registerDeferred(() => component.preload());
   return component;
 }

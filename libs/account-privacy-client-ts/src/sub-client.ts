@@ -1,5 +1,5 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { defineSubClient } from '@libs/sub-client-ts/client';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
 const PrivacyScreen = deferredComponent(
   () => import('./privacy-screen'),

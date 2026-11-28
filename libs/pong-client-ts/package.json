@@ -28,6 +28,7 @@
   },
   "devDependencies": {
     "@libs/game-session-client-ts": "workspace:*",
+    "@libs/profile-shared-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
     "@solidjs/testing-library": "catalog:",
     "@types/bun": "catalog:",

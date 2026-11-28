@@ -1,7 +1,7 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { decodeConnectFour } from '@libs/connect-four-shared-ts/connect-four';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   boardOnly,
   fixedPlayers,

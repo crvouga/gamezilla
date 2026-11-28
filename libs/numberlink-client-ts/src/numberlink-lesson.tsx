@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   puzzleLessonStep,
@@ -10,6 +9,7 @@ import {
 } from '@libs/numberlink-shared-ts/numberlink-state';
 import type { NumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-types';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
 const NumberlinkPlayer = deferredComponent(
   () => import('./numberlink-player'),

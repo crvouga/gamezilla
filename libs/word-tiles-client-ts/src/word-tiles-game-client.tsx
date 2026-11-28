@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   defineGameClient,
   type GameClientPresentation,
@@ -12,6 +11,7 @@ import { winningSeats } from '@libs/word-tiles-shared-ts/word-tiles-play';
 import { decodePosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import type { WordTilesSeatCount } from '@libs/word-tiles-shared-ts/word-tiles-ruleset';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { wordTilesFrame } from './word-tiles-frame';

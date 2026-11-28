@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { LightCyclesRiderCount } from '@libs/light-cycles-shared-ts/light-cycles-config';
 import {
@@ -7,6 +6,7 @@ import {
   lightCyclesTrioShared,
 } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { decodeLightCycles } from './light-cycles-board-view';
 import { lightCyclesFrame } from './light-cycles-frame';

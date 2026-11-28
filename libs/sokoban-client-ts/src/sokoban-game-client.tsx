@@ -1,8 +1,8 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { initialSokobanDefinition } from '@libs/sokoban-shared-ts/sokoban-board-edits';
 import { sokobanGameShared } from '@libs/sokoban-shared-ts/sokoban-game';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { sokobanLesson } from './sokoban-lesson';
 

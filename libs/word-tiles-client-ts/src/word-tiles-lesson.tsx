@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   puzzleLessonStep,
@@ -11,6 +10,7 @@ import {
 } from '@libs/word-tiles-shared-ts/word-tiles-puzzle';
 import { WORD_TILES_STARTER } from '@libs/word-tiles-shared-ts/word-tiles-starter';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { useWordTilesLexicon } from './use-word-tiles-lexicon';
 
 const WordTilesPuzzlePlayerView = deferredComponent(

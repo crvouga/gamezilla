@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   practiceBoard,
@@ -14,6 +13,7 @@ import {
 } from '@libs/light-cycles-shared-ts/light-cycles-position';
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
 const LightCyclesBoard = deferredComponent(
   () => import('./light-cycles-board'),

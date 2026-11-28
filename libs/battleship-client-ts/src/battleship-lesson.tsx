@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   battleshipRules,
   resolveBattleshipShot,
@@ -8,6 +7,7 @@ import {
   practiceBoard,
 } from '@libs/game-menu-client-ts/game-lesson';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
 const BattleshipBoard = deferredComponent(
   () => import('./battleship-board'),

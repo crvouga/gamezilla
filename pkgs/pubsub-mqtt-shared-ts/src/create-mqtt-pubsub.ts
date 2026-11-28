@@ -1,3 +1,4 @@
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type {
@@ -12,7 +13,6 @@ import { PubSubClosedError } from '@pkgs/pubsub-root-shared-ts/pubsub-closed-err
 import { PubSubPublishError } from '@pkgs/pubsub-root-shared-ts/pubsub-publish-error';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { assertValidTopic } from '@pkgs/pubsub-root-shared-ts/topic';
-import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import type { IClientOptions, MqttClient } from 'mqtt';
 import { rememberMqttClientId } from './mqtt-client-id';
 import {

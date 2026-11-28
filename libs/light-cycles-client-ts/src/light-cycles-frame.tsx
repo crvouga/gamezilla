@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   LIGHT_CYCLES_CONFIG,
   LIGHT_CYCLES_RIDERS,
@@ -13,6 +12,7 @@ import {
 } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type FrameBoardPaint,
   type GameFrame,

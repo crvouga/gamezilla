@@ -1,5 +1,6 @@
 import MoreScreen from './more';
 import MoreSoundScreen from './more-sound';
+
 /**
  * The shell's own routes — settings, account, the client inspector, the OAuth callback. Everything a *sub* owns is contributed by
  * that sub's `SubClient` and folded in by `buildRouteTable`.
@@ -8,8 +9,8 @@ import MoreSoundScreen from './more-sound';
  * after it (`deferredComponent`), ahead of need.
  */
 
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { SubRoute } from '@libs/sub-client-ts/client';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
 /** A route the router can mount: the shell's own, or a sub's. */
 export type AppRouteEntry = SubRoute;

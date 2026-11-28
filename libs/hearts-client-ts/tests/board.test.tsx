@@ -3,6 +3,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { heartsGameClient } from '@libs/hearts-client-ts/hearts-game-client';
 import { heartsGameShared } from '@libs/hearts-shared-ts/hearts-game';
+import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
 import { encodeHearts } from '@libs/hearts-shared-ts/hearts-position';
 import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import { setupI18n } from '@lingui/core';
@@ -161,6 +162,8 @@ test('the game automation passes three dealt cards once the hand becomes interac
       ),
     },
   });
+  // The registry's board loads after the opening, as the app prefetches it.
+  await prefetchDeferred();
   await driver.launch();
   expect(await driver.get('board-card-4C').attribute('aria-disabled')).toBe(
     'true'

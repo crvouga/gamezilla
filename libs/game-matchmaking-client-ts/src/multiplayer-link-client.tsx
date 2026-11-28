@@ -1,7 +1,7 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { MULTIPLAYER_LINK_ROUTE } from '@libs/game-matchmaking-shared-ts/multiplayer-link';
 import { SpaceOfferProvider } from '@libs/spaces-client-ts/space-offer-context';
 import { defineSubClient } from '@libs/sub-client-ts/client';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useLocalSearchParams } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';

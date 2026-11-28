@@ -1,7 +1,7 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { pongGameShared } from '@libs/pong-shared-ts/pong-game';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { pongFrame } from './pong-frame';
 import { pongLesson } from './pong-lesson';

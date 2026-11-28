@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { sunkShipCells } from '@libs/battleship-shared-ts/battleship-intel';
 import {
   BATTLESHIP_PREFIX,
@@ -8,6 +7,7 @@ import {
   readBattleshipPosition,
 } from '@libs/battleship-shared-ts/battleship-position';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   boardOnly,
   fixedPlayers,

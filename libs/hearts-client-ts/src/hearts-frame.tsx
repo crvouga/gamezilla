@@ -1,10 +1,10 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   decodeHearts,
   passDirection,
   seatOfSide,
 } from '@libs/hearts-shared-ts/hearts-position';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   boardOnly,
   type FramePlayerColor,

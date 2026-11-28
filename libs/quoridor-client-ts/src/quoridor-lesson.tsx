@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type GameLesson,
   practiceBoard,
@@ -9,6 +8,7 @@ import {
   quoridorRules,
 } from '@libs/quoridor-shared-ts/quoridor-rules';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
 const QuoridorBoard = deferredComponent(
   () => import('./quoridor-board'),

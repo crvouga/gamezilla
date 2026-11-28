@@ -2569,6 +2569,7 @@
       },
       "devDependencies": {
         "@libs/game-session-client-ts": "workspace:*",
+        "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
         "@pkgs/clock-client-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
@@ -3234,6 +3235,7 @@
       },
       "devDependencies": {
         "@libs/game-session-client-ts": "workspace:*",
+        "@libs/profile-shared-ts": "workspace:*",
         "@pkgs/bun-test-solid-client-ts": "workspace:*",
         "@solidjs/testing-library": "catalog:",
         "@types/bun": "catalog:",

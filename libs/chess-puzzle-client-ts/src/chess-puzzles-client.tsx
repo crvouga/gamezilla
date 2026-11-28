@@ -1,4 +1,3 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 /**
  * What chess supplies to the platform's puzzle screens: its board, its
  * coach and the companion that speaks the attempt, its Lichess themes, its
@@ -17,6 +16,7 @@ import type {
   GamePuzzlesClient,
   PuzzleAttempt,
 } from '@libs/game-puzzle-client-ts/puzzle-client';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { requireTwoPlayerSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { useChessPuzzleFeedback } from './use-chess-puzzle-feedback';
