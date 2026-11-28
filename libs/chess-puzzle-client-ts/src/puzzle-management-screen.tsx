@@ -9,7 +9,7 @@ export function PuzzleManagementScreen(): JSX.Element {
       client={chessCatalogueLoad}
       frame={{
         kind: 'route',
-        parent: { name: <Trans>Dashboard</Trans>, href: '/' },
+        parent: { name: <Trans>Administration</Trans>, href: '/admin' },
       }}
     />
   );

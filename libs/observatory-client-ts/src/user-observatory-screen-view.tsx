@@ -1,3 +1,4 @@
+import { ADMINISTRATION_PATH } from '@libs/observatory-shared-ts/observatory-routes';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { AutomationArt, StatsArt } from '@pkgs/ui-root-client-ts/illustration';
@@ -27,7 +28,7 @@ function UserObservatoryLinks(
     <MenuScreen
       screenId="user-observatory"
       breadcrumbs={[
-        { name: <Trans>Administration</Trans>, href: '/' },
+        { name: <Trans>Administration</Trans>, href: ADMINISTRATION_PATH },
         { name: <Trans>User Observatory</Trans> },
       ]}
     >

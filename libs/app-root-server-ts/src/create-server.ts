@@ -211,7 +211,7 @@ async function buildDesiredClientConfig(args: {
   readonly ttsConfigured: boolean;
   readonly llmConfigured: boolean;
   readonly apiUrlOverride?: string | null;
-  readonly adminAccountIds: readonly string[] | null;
+  readonly adminAccountIds: readonly string[];
 }): Promise<DesiredClientConfig> {
   const { auth, secretStore } = args;
   const emqxWssUrl = await resolveEmqxWssUrlForClientConfig({
@@ -228,12 +228,8 @@ async function buildDesiredClientConfig(args: {
     llm: args.llmConfigured,
     googleWebClientId: null,
     emqxWssUrl,
-    ...(args.adminAccountIds === null
-      ? { kind: 'product' as const }
-      : {
-          kind: 'complete' as const,
-          permissionPolicy: permissionPolicyForAdmins(args.adminAccountIds),
-        }),
+    kind: 'complete',
+    permissionPolicy: permissionPolicyForAdmins(args.adminAccountIds),
     billingGracePeriodMs: DEFAULT_BILLING_GRACE_PERIOD_MS,
   };
 }
@@ -336,7 +332,7 @@ function createServerRouter(args: {
 
 export type CreateServerArgs = {
   /** A server attached to another deployment reads the client configuration it owns. */
-  readonly clientConfigOwner?: 'this-server' | 'product-settings' | 'external';
+  readonly clientConfigOwner?: 'this-server' | 'external';
   readonly rooms?: import('@pkgs/room-root-shared-ts/room-service').RoomServicePort;
   /** The folded sub set sync serves: schema, queries, topics, mutations. */
   readonly app: ComposedSubs;
@@ -390,10 +386,7 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
           billingConfigured: billing !== null,
           ttsConfigured: tts.configured,
           llmConfigured: llm.configured,
-          adminAccountIds:
-            args.clientConfigOwner === 'product-settings'
-              ? null
-              : (env.adminAccountIds ?? []),
+          adminAccountIds: env.adminAccountIds ?? [],
           ...(env.serverUrl !== null ? { apiUrlOverride: env.serverUrl } : {}),
         });
 

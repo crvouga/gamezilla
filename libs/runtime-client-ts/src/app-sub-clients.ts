@@ -19,10 +19,14 @@ import { GAME_CLIENT_DEFINITIONS } from '@libs/games-client-ts/game-plugins.clie
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
 import { NOTIFICATIONS_CLIENT } from '@libs/notifications-client-ts/sub-client';
 import { LIVE_REPORTING_CLIENT } from '@libs/observatory-client-ts/reporting-client';
+import { OBSERVATORY_CLIENT } from '@libs/observatory-client-ts/sub-client';
+import { PUZZLE_CATALOGUE_PATH } from '@libs/observatory-shared-ts/observatory-routes';
 import { PROFILE_CLIENT } from '@libs/profile-client-ts/sub-client';
 import { SEARCH_CLIENT } from '@libs/search-client-ts/sub-client';
 import { createSpacesClient } from '@libs/spaces-client-ts/sub-client';
-import type { SubClient } from '@libs/sub-client-ts/client';
+import { defineSubClient, type SubClient } from '@libs/sub-client-ts/client';
+import { createSyntheticPopulationClient } from '@libs/synthetic-population-client-ts/sub-client';
+import { lazy } from 'solid-js';
 
 /**
  * Games depend on spaces, so the composition root hands spaces its plugin
@@ -33,6 +37,28 @@ const SPACES_CLIENT = createSpacesClient({
     games: GAME_DEFINITIONS,
     clients: GAME_CLIENT_DEFINITIONS,
   },
+});
+
+/**
+ * Administration's tools. Every screen is loaded only when it is opened and
+ * shows its own permission decision, so people who play never download it.
+ */
+const PUZZLE_CATALOGUE_CLIENT = defineSubClient({
+  name: 'puzzle-catalogue',
+  routes: [
+    {
+      path: PUZZLE_CATALOGUE_PATH,
+      component: lazy(async () => ({
+        default: (
+          await import('@libs/chess-puzzle-client-ts/puzzle-management-screen')
+        ).PuzzleManagementScreen,
+      })),
+    },
+  ],
+});
+
+const SYNTHETIC_POPULATION_CLIENT = createSyntheticPopulationClient({
+  loadGames: () => Promise.resolve(GAME_CLIENT_DEFINITIONS),
 });
 
 export const APP_SUB_CLIENTS: readonly SubClient[] = [
@@ -49,5 +75,12 @@ export const APP_SUB_CLIENTS: readonly SubClient[] = [
   NOTIFICATIONS_CLIENT,
   SEARCH_CLIENT,
   BILLING_CLIENT,
-  LIVE_REPORTING_CLIENT,
+  // Every app reports that it is online now; administrators also open the
+  // dashboard and the User Observatory.
+  defineSubClient({
+    ...LIVE_REPORTING_CLIENT,
+    routes: OBSERVATORY_CLIENT.routes,
+  }),
+  SYNTHETIC_POPULATION_CLIENT,
+  PUZZLE_CATALOGUE_CLIENT,
 ];

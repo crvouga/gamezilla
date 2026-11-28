@@ -235,5 +235,6 @@ export function apiWorkerVars(env: EnvFile): Readonly<Record<string, string>> {
     OAUTH_STATE_TAG: env.env,
     BILLING_PROVIDER: env.billing.provider,
     FEEDBACK_GITHUB_REPOSITORY: GITHUB_REPOSITORY,
+    ADMIN_ACCOUNT_IDS: JSON.stringify(env.worker.admin_account_ids),
   };
 }

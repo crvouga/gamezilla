@@ -29,6 +29,7 @@ import {
 import { startAdminApi, startAdminClient } from './dev-admin-services';
 import { waitForHttp } from './free-port';
 import { startLoadBalancer } from './load-balancer';
+import { localAdminEnv } from './local-admin-env';
 import { configureLocalPopulation } from './local-population';
 import type { StackPlan } from './stack-plan';
 import type { ServiceName, StackServices } from './stack-services';
@@ -197,7 +198,11 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
       dataDir: plan.dataDir,
       options: plan.options,
       apiOrigin: plan.apiOrigin,
-      idpEnv: idp.apiEnv,
+      idpEnv: {
+        ...idp.apiEnv,
+        // Administration is served by this API, so it reads the roster too.
+        ...(await localAdminEnv(postgres.databaseUrl, idp.adminIdentities)),
+      },
       billing,
       webOrigin: plan.webOrigin,
       infraEnv: infraEnv({

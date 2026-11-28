@@ -73,7 +73,7 @@ test('the same admin requests require a valid session and the current admin gran
       '/api/admin/access',
       '/api/admin/observatory/live',
       '/api/admin/synthetic-population',
-      '/api/puzzle-management/source',
+      '/api/admin/puzzle-management/source',
     ]) {
       expect((await api.request(path)).status).toBe(401);
       expect((await read(path, 'expired')).status).toBe(401);
