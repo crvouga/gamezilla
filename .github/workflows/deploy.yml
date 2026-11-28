@@ -5,7 +5,7 @@ name: Release
 #   <Workflow> · <trigger>
 run-name: "Release · ${{ inputs.rollback && 'rollback' || github.event_name == 'push' && 'push' || 'manual' }}"
 
-# Ships main to production, the one Worker `gamezilla-prod`. Verify PR is the
+# Ships main to production, the one Worker `{namespace}-prod`. Verify PR is the
 # gate: Release does not verify the commit again. One job:
 #
 #   1. builds the application Worker (Turbo, cached),

@@ -73,46 +73,6 @@ function writeRenderedWranglerConfig(
   );
 }
 
-function runWrangler(options: {
-  readonly appDir: string;
-  readonly label: string;
-  readonly config: string;
-  readonly accountId: string;
-  readonly secrets: Readonly<Record<string, string>>;
-}): void {
-  const secretsFile = join(
-    options.appDir,
-    '.cache',
-    `secrets.${process.pid}.json`
-  );
-  const args = ['deploy', '--config', options.config];
-  if (Object.keys(options.secrets).length > 0) {
-    writeFileSync(secretsFile, JSON.stringify(options.secrets), {
-      mode: 0o600,
-    });
-    args.push('--secrets-file', secretsFile);
-  }
-  try {
-    const result = Bun.spawnSync(['wrangler', ...args], {
-      cwd: options.appDir,
-      env: {
-        ...process.env,
-        CLOUDFLARE_ACCOUNT_ID: options.accountId,
-        WRANGLER_SEND_METRICS: 'false',
-      },
-      stdout: 'inherit',
-      stderr: 'inherit',
-    });
-    if (result.exitCode !== 0) {
-      throw new Error(
-        `${options.label} worker: wrangler deploy failed (exit ${String(result.exitCode)})`
-      );
-    }
-  } finally {
-    rmSync(secretsFile, { force: true });
-  }
-}
-
 function wranglerEnv(accountId: string): Record<string, string | undefined> {
   return {
     ...process.env,

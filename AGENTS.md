@@ -314,7 +314,7 @@ Five workflows, one contract each. Details:
   before raising its budget.
 - **Release follows `main`.** Pushes trigger release; a newer pending release
   supersedes an older pending one without cancelling an active deployment.
-  There is one environment, production (`gamezilla-prod`), and no dev. Release
+  There is one environment, production (`{namespace}-prod`), and no dev. Release
   never waits for nightly and never re-verifies. Roll back with
   `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`, which runs
   `wrangler versions deploy <id>@100%`; the version ids are in each Release's
