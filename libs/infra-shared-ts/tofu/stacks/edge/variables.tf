@@ -41,11 +41,6 @@ variable "auth_relay" {
   description = "Read by the fleet stack and TypeScript (apps/auth-relay-ts)."
 }
 
-variable "storybook" {
-  type        = any
-  description = "Read by the fleet stack and TypeScript (apps/storybook-ts)."
-}
-
 variable "global_imports" {
   type    = any
   default = {}

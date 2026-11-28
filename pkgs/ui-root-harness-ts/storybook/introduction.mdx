@@ -72,10 +72,8 @@ it does not replace automated verification.
 | `bun kill` | Stops the checkout's owned servers. |
 | `bun storybook:build` | Static site in `pkgs/ui-root-harness-ts/.cache/storybook/`. |
 
-Release deploys the build from `main` to
-`storybook.<domain>` as static assets on
-Cloudflare's CDN; copy a component's story URL there for feedback. The bundle
-needs no backend. Building locally does not publish it or create a public URL.
+Storybook is not hosted anywhere; it runs locally and in CI. The bundle
+needs no backend.
 
 ## Verify a change
 
@@ -116,10 +114,9 @@ Use `/storybook-ui <task>` in a supported agent harness to load that workflow
 for building, reviewing or maintaining UI.
 
 
-## Hosted Storybook and agents
+## Storybook and agents
 
-The hosted Storybook at `storybook.<domain>` is this same static
-build, including Docs, `/index.json` and the component manifests. Coding agents
+The static build includes Docs, `/index.json` and the component manifests. Coding agents
 connect to the local MCP endpoint `/mcp` using generated project configuration,
 or read the static index and manifests without a running server. See the
 harness README for the authoritative development workflow.
