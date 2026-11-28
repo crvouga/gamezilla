@@ -1,0 +1,4 @@
+{
+  "summary": "After recovery moved from a branch to immutable tags, the repository-policy check still required the old archive branch ruleset and blocked Release before it could apply the new protection.",
+  "regressionTest": "libs/infra-server-ts/tests/repository-policy.test.ts"
+}

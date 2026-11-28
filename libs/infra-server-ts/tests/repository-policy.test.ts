@@ -380,12 +380,13 @@ test('abandoned foundation lock recovery also runs on the development release jo
   ).toBe(true);
 });
 
-test('release tags cannot be moved or deleted, and fixed labels are declared one file each', () => {
+// regression: recovery-tag-protection-drift
+test('release and recovery tags cannot be moved or deleted, and fixed labels are declared one file each', () => {
   expect(repository).toMatch(
     /resource "github_repository_ruleset" "release_tags" \{[\s\S]*?target\s*=\s*"tag"[\s\S]*?include\s*=\s*\["refs\/tags\/release-\*"\][\s\S]*?deletion\s*=\s*true[\s\S]*?update\s*=\s*true/
   );
   expect(repository).toMatch(
-    /resource "github_repository_ruleset" "archive" \{[\s\S]*?include\s*=\s*\["refs\/heads\/archive"\][\s\S]*?deletion\s*=\s*true[\s\S]*?non_fast_forward\s*=\s*true/
+    /resource "github_repository_ruleset" "archive" \{[\s\S]*?target\s*=\s*"tag"[\s\S]*?include\s*=\s*\["refs\/tags\/recovery\/\*"\][\s\S]*?deletion\s*=\s*true[\s\S]*?update\s*=\s*true/
   );
   const directory = join(TOFU, 'modules/repository/labels');
   const labels = readdirSync(directory).map(
