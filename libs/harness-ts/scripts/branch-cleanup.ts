@@ -15,7 +15,7 @@ export type BranchCleanupPort = {
   head(branch: string): Promise<string>;
   /** Committer time of `sha`, in epoch milliseconds. */
   committedAt(sha: string): Promise<number>;
-  /** Makes `sha` reachable from the archive branch, fast-forward only. */
+  /** Preserves `sha` under an immutable recovery tag before deletion. */
   archive(branch: string, sha: string): Promise<void>;
   remove(branch: string, expectedSha: string): Promise<void>;
   now(): number;
@@ -27,10 +27,8 @@ export type CleanupReport = {
   retained: { branch: string; reason: string }[];
 };
 
-/** Holds every deleted unmerged tip, so SHA-pinned links and old work stay reachable. */
-export const ARCHIVE_BRANCH = 'archive';
 /** Unmerged work with no open PR and no commit for this long is archived. */
-export const IDLE_DAYS = 3;
+export const IDLE_DAYS = 1;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const integrated = (comparison: string) =>
@@ -47,12 +45,8 @@ async function disposition(
   pulls: readonly CleanupPull[],
   base: string
 ): Promise<Disposition> {
-  if (
-    branch.protected ||
-    branch.name === base ||
-    branch.name === ARCHIVE_BRANCH
-  )
-    return { kind: 'retain', reason: 'protected, default or archive branch' };
+  if (branch.protected || branch.name === base)
+    return { kind: 'retain', reason: 'protected or default branch' };
   const related = pulls.filter((pull) => pull.branch === branch.name);
   if (related.some((pull) => pull.state === 'open'))
     return { kind: 'retain', reason: 'open PR' };
@@ -73,7 +67,7 @@ async function disposition(
     if (idleMs < IDLE_DAYS * DAY_MS)
       return {
         kind: 'retain',
-        reason: `unmerged, no open PR, active within ${IDLE_DAYS} days`,
+        reason: `unmerged, no open PR, active within ${IDLE_DAYS} day`,
       };
   }
   if ((await port.head(branch.name)) !== branch.sha)
@@ -84,7 +78,7 @@ async function disposition(
 /**
  * Inventory first. Integrated branches are deleted; idle unmerged branches
  * (closed PR, diverged after merge, or never opened) are archived, then deleted.
- * Nothing is deleted unless its tip is in `main` or on the archive branch.
+ * Nothing is deleted unless its tip is in `main` or under an immutable recovery tag.
  */
 export async function cleanupBranches(
   port: BranchCleanupPort,

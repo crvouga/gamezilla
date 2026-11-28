@@ -199,25 +199,23 @@ resource "github_repository_ruleset" "release_tags" {
   }
 }
 
-# `archive` holds the tip of every unmerged branch Health maintenance deletes
-# (libs/harness-ts/scripts/branch-cleanup.ts), so it only fast-forwards and is
-# never deleted.
+# Recovery tags preserve unmerged tips without retaining cleanup branches.
 resource "github_repository_ruleset" "archive" {
-  name        = "archive"
+  name        = "recovery-tags"
   repository  = github_repository.this.name
-  target      = "branch"
+  target      = "tag"
   enforcement = "active"
 
   conditions {
     ref_name {
-      include = ["refs/heads/archive"]
+      include = ["refs/tags/recovery/*"]
       exclude = []
     }
   }
 
   rules {
-    deletion         = true
-    non_fast_forward = true
+    deletion = true
+    update   = true
   }
 }
 
