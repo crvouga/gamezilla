@@ -129,8 +129,7 @@ function auditBranch(
   repo: string,
   remotes: ReadonlyMap<string, string>
 ): ReturnType<typeof hygieneDecision> {
-  if (branch.name === 'main' || branch.name === 'archive')
-    return { reason: 'default or archive branch', force: false };
+  if (branch.name === 'main') return { reason: 'default branch', force: false };
   if (branch.worktree !== null)
     return {
       reason: `worktree still attached: ${branch.worktree}`,
@@ -138,8 +137,14 @@ function auditBranch(
     };
   const remoteSha = remotes.get(branch.name) ?? null;
   const onMain = integrated(branch.sha);
-  const archived = ancestorOf(branch.sha, 'origin/archive');
-  // Already on main or archive: skip the per-branch pull query. An open PR
+  const archived = git(
+    'for-each-ref',
+    '--format=%(objectname)',
+    'refs/tags/recovery/'
+  )
+    .split('\n')
+    .some((sha) => sha !== '' && ancestorOf(branch.sha, sha));
+  // Already on main or a recovery tag: skip the per-branch pull query. An open PR
   // is the only remaining hold, and the caller passes that set in one query.
   if (onMain || archived) {
     return hygieneDecision({
@@ -208,6 +213,7 @@ function openPullHeads(repo: string): Set<string> {
 
 export function gitHygiene(apply: boolean): void {
   git('fetch', '--prune', 'origin');
+  git('fetch', 'origin', 'refs/tags/recovery/*:refs/tags/recovery/*');
   // Complete the inventory before mutating anything. Authentication failures fail closed.
   const repo = githubRepository(git('remote', 'get-url', 'origin'));
   const openHeads = openPullHeads(repo);
@@ -233,7 +239,7 @@ export function gitHygiene(apply: boolean): void {
       if (git('rev-parse', `refs/heads/${branch.name}`) !== branch.sha)
         throw new Error(`Branch advanced during cleanup: ${branch.name}`);
       // `-d` refuses a squash-merged or archived head that is not an ancestor
-      // of HEAD. `-D` runs only after the tip is on origin/main or origin/archive.
+      // of HEAD. `-D` runs only after the tip is on origin/main or a recovery tag.
       const soft = Bun.spawnSync(['git', 'branch', '-d', branch.name], {
         stdout: 'pipe',
         stderr: 'pipe',

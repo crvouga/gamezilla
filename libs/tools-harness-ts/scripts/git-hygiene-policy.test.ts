@@ -51,8 +51,7 @@ test('a head already on main or an idle archived head is deleted without pull me
   ).not.toBeNull();
 });
 
-test('archive is kept and a closed PR keeps work main does not contain', () => {
-  expect(retentionReason({ ...merged, name: 'archive' })).not.toBeNull();
+test('a closed PR keeps work main does not contain', () => {
   expect(
     retentionReason({
       ...merged,

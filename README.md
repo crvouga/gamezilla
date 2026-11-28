@@ -857,11 +857,11 @@ eligible local branches, their leftover `branch.*` config, expired worktree
 metadata, unreachable reflog entries and unreachable objects. A branch is
 eligible when its tip is contained in `origin/main`, every commit unique to
 it is already a patch on `origin/main` (the usual squash merge), or its tip is
-already on `origin/archive` and that tip is at least 3 days old, and its remote
-head matches or is absent. `main`, `archive`, a checked-out branch, a branch
-with an open pull request, and a branch committed within 3 days whose commits
+reachable from an immutable `recovery/*` tag and that tip is at least 1 day old, and its remote
+head matches or is absent. `main`, a checked-out branch, a branch
+with an open pull request, and a branch committed within 1 day whose commits
 are not on `origin/main` stay. A branch that still has commits neither
-`origin/main` nor `origin/archive` contains stays too, including one whose pull
+`origin/main` nor a recovery tag contains stays too, including one whose pull
 request closed without merging. Deletion uses `git branch -d` and falls back to
 `-D` only after that reachability check. Every deletion or retention prints a reason. Credentials or inventory
 failures stop cleanup before any branch deletion. Cleanup reuses an
@@ -879,12 +879,12 @@ Its schedule is machine-owned; it does not replace the hosted gate or native cle
 Link every created or updated PR to its T3 thread so merging settles that thread.
 The existing settlement action stops checkout-owned services before removal.
 
-Hourly Health maintenance keeps the remote branch list to `main`, `archive` and
+Hourly Health maintenance keeps the remote branch list to `main` and
 branches with an open PR. It deletes integrated or merged heads. An unmerged
 branch with no open PR (closed, diverged after merge, or never opened) and no
-commit for 3 days is archived first: its tip becomes a parent of a commit on
-`archive`, an orphan branch that only fast-forwards and cannot be deleted. SHA-pinned
-links and abandoned work stay reachable, and `git push origin <sha>:refs/heads/<name>`
+commit for 1 day is preserved first under an immutable `recovery/<sha>` tag.
+Recovery tags cannot be changed or deleted, and no archive branch is created.
+SHA-pinned links and abandoned work stay reachable; `git push origin <sha>:refs/heads/<name>`
 restores a branch. Deletion uses an expected-SHA lease, so a branch changed
 concurrently is retained by Git. Evidence such as screenshots goes in PR comments
 (`gh pr comment --attach`), never on a branch of its own. Never remove a dirty or locked worktree, a live compatibility link, a stash,
