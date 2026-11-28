@@ -3,7 +3,7 @@
 Source protection, artifact evidence, and repository rename procedures:
 [SOURCE_PROTECTION.md](docs/SOURCE_PROTECTION.md).
 
-Latest Storybook on main: `https://storybook.<domain>/` · [Storybook development and publishing](pkgs/ui-root-harness-ts/README.md)
+Storybook is a local and CI development tool: [Storybook development](pkgs/ui-root-harness-ts/README.md)
 
 > **Source available, not open source.** Copyright © 2026 Chris Vouga. All
 > rights reserved. This repository is public so its source can be read; that
@@ -164,7 +164,6 @@ Bun workspaces: `apps/*`, `libs/*`, `pkgs/*`.
 | `@apps/product-ts` | Application Worker (client assets, API, schedules and rooms); web app, simulator and localhost stack. |
 | `@apps/harness-ts` | The harness: the whole system running in one browser tab with a console over each node. A site of its own (`bun run dev:harness`). |
 | `@apps/auth-relay-ts` | Global OAuth callback Worker at `auth.<zone>`. |
-| `@apps/storybook-ts` | Global assets-only Worker serving the static Storybook build at `storybook.<zone>`. |
 | `@apps/product-client-swift` | Native SwiftUI iOS shell: the product name on an empty screen, linking `@pkgs/clock-shared-swift`. No product features yet ([`docs/POLYGLOT.md`](docs/POLYGLOT.md)). |
 
 | Platform lib | Role |
@@ -462,7 +461,6 @@ resource declared only in fleet.
 | Infisical environment per env file, plus a live import of `shared` | That environment's secrets, with the shared ones visible through the import. A local copy of a shared name would shadow the import. |
 | Railway project `<namespace>`, with an environment per env file | One shared project, protected from deletion. Its default `core` environment stays empty; `dev` and `prd` fork it so service creation and removal stay isolated. Railway environments are protected by the plan policy and removed only by a deliberate non-production teardown. |
 | Custom domain `auth.<domain>` on Worker `<namespace>-auth-relay` | One OAuth callback for every environment. The relay reads the OAuth state tag and forwards the callback home. |
-| Custom domain `storybook.<domain>` on Worker `<namespace>-storybook` | The component catalogue from `main`, served from Cloudflare's CDN as static assets with no Worker compute. One for the product, not one per environment. |
 | Shared reference-data bucket and scoped S3 token | The [shared-data configuration](libs/infra-shared-ts/tofu/stacks/fleet/shared-data.tf) retains the Lichess source independently of environment teardown. |
 
 Fleet applies before foundation. On the first deploy after consolidating Railway, foundation recreates the disposable population services in the shared project and deletes their old single-service projects. The worker release then publishes to the new deployment IDs; synthetic opponents pause during this transition, while backend accounts, leases and games remain intact. The deletion policy permits only the old `module.population_service.railway_project.worker` address to retire; other Railway projects and environments remain protected.
@@ -493,7 +491,7 @@ Production is `<namespace>-production`. Dev is `<namespace>-development`.
 
 | Thing | Why it is not a resource here |
 | --- | --- |
-| Application Worker (env-file `worker.name`: `<namespace>-dev`, `<namespace>-prod`), auth-relay Worker `<namespace>-auth-relay`, Storybook Worker `<namespace>-storybook` | `wrangler deploy`. The Storybook Worker is assets-only: Release's fleet job builds Storybook and uploads it before the fleet apply binds its hostname. One application version carries client assets, API, schedules and the room Durable Object class; API paths run the Worker first, static assets bypass compute. Existing room namespaces transfer before superseded Workers retire, after edge cutover and green health. Conflicting namespaces fail closed unless the env file pins both IDs in `worker.room_namespace_resolution`: rename the destination to read-only `RoomStorageArchive`, then transfer the source into the active room class. Release verifies both IDs survive; subsequent deployments retain the archive. Worker retirement refuses scripts still owning storage or hostnames. The client build and API/broker/web/OAuth bindings derive from the env file; copied secrets cannot override deployed endpoint bindings. Hostnames stay on the edge stack. One Durable Object is one live topic; Cloudflare places it. |
+| Application Worker (env-file `worker.name`: `<namespace>-dev`, `<namespace>-prod`), auth-relay Worker `<namespace>-auth-relay` | `wrangler deploy`. One application version carries client assets, API, schedules and the room Durable Object class; API paths run the Worker first, static assets bypass compute. Existing room namespaces transfer before superseded Workers retire, after edge cutover and green health. Conflicting namespaces fail closed unless the env file pins both IDs in `worker.room_namespace_resolution`: rename the destination to read-only `RoomStorageArchive`, then transfer the source into the active room class. Release verifies both IDs survive; subsequent deployments retain the archive. Worker retirement refuses scripts still owning storage or hostnames. The client build and API/broker/web/OAuth bindings derive from the env file; copied secrets cannot override deployed endpoint bindings. Hostnames stay on the edge stack. One Durable Object is one live topic; Cloudflare places it. |
 | Admin Worker (env-file `worker.admin_name`) | Release builds `@apps/admin-client-ts` and uploads its static SPA with `@apps/admin-api-ts` as a separate Worker version. Release and Health request the deployed client, its JavaScript entry module and its signed-out access decision on the admin hostname. The Worker handles requests before asset delivery. The OAuth relay sends admin callbacks back to that environment’s admin origin. After the admin Worker deploys and before the product Worker deploys, Release publishes the permission policy with the staff accounts from the environment’s `worker.admin_account_ids`. |
 | Postgres schema | `@libs/runtime#migrate` reconciles it. A new database starts empty. |
 | Initial chess puzzle catalog | `@libs/chess-puzzle-server-ts#initialize:catalog`, after schema reconciliation and before the app deploy. A table that has never held puzzles receives the validated committed load file; existing catalogs and tombstones are preserved. Further additions use the team's puzzle-management flow. |

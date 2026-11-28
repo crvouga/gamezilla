@@ -22,7 +22,6 @@ import type {
 import {
   renderAdminWranglerConfig,
   renderAuthRelayWranglerConfig,
-  renderStorybookWranglerConfig,
   renderWranglerConfig,
 } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
@@ -171,17 +170,5 @@ export function deployAuthRelayWorker(options: {
     label: 'auth-relay',
     accountId: GLOBAL.auth_relay.account_id,
     render: renderAuthRelayWranglerConfig,
-  });
-}
-
-/** The static Storybook site: an assets-only Worker over the built Storybook. */
-export function deployStorybookWorker(options: {
-  readonly appDir: string;
-}): void {
-  deployGlobalWorker({
-    appDir: options.appDir,
-    label: 'storybook',
-    accountId: GLOBAL.storybook.account_id,
-    render: renderStorybookWranglerConfig,
   });
 }

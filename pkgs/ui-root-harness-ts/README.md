@@ -13,11 +13,10 @@ verification.
 
 `bun dev` starts Storybook alongside the app servers on port 6006, under the same boot owner. To run Storybook alone, use `bun storybook`.
 A checkout has one boot: stop an existing app boot with `bun kill` first.
-Use `bun kill` to clean up Storybook too. Build with `bun storybook:build`.
-Release's fleet job deploys the resulting `pkgs/ui-root-harness-ts/.cache/storybook/` directory
-from `main` to `storybook.<domain>` as static assets on the
-assets-only Worker `apps/storybook-ts`, including its index and manifests. The build alone does not
-publish anything or require a backend. Story links retain their `?path=` query.
+Use `bun kill` to clean up Storybook too. Build with `bun storybook:build`
+into `pkgs/ui-root-harness-ts/.cache/storybook/`, including its index and manifests.
+Storybook is not hosted: the build is for local use and CI, and needs no backend.
+Story links retain their `?path=` query.
 Run `bun storybook:coverage` to write `.cache/storybook-coverage.json` and
 `.cache/storybook-coverage.md` in this package. The inventory derives component
 exports, consumers, stories and tests from TypeScript syntax, without a second
