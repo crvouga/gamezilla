@@ -12580,8 +12580,8 @@
             "Administration": {
               "id": "Administration",
               "meta": {
-                "description": "The team opens a separate site for administration.",
-                "snapshot": "The team opens a separate site for administration.",
+                "description": "The team opens the administration pages inside the app.",
+                "snapshot": "The team opens the administration pages inside the app.",
                 "confidence": "assumed",
                 "source": ["specs/observatory/ubiquitous-language.yml"],
                 "events": []
