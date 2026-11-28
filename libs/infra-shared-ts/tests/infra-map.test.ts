@@ -195,6 +195,7 @@ describe('infrastructure map model', () => {
       'admin',
       'apex',
       'api',
+      'auth',
       'web',
     ]);
     expect(domains.externals.map((x) => x.name).sort()).toEqual([

@@ -7,7 +7,7 @@
  */
 
 import { expect } from 'bun:test';
-import { authRelayOrigin } from '@libs/infra-shared-ts/env-file';
+import { oauthCallbackOrigin } from '@libs/infra-shared-ts/env-file';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { Then } from './define';
 import { requireSecret } from './live-world';
@@ -55,7 +55,7 @@ async function authorize(
 Then(
   'Google agrees to send people back to the app after they sign in',
   async (w) => {
-    const callback = `${authRelayOrigin()}/api/auth/callback/google`;
+    const callback = `${oauthCallbackOrigin(w.env)}/api/auth/callback/google`;
     const verdict = await authorize(
       w.http,
       requireSecret('WEB_CLIENT_GOOGLE_CLIENT_ID'),

@@ -34,21 +34,15 @@ const CARDS: readonly Facts[] = [
     providers: ['cloudflare'],
     facts: (v) => [
       ['Account', pick(v, 'state', 'account_id')],
-      ['Zone', pick(v, 'auth_relay', 'zone_name')],
       ['State bucket', pick(v, 'state', 'bucket')],
     ],
     links: (v) => {
       const account = pick(v, 'state', 'account_id');
       if (account === null) return [];
-      const zone = pick(v, 'auth_relay', 'zone_name');
       return present([
         ['Dashboard', `${CLOUDFLARE}/${account}`],
         ['R2', `${CLOUDFLARE}/${account}/r2/default/overview`],
         ['Workers', `${CLOUDFLARE}/${account}/workers-and-pages`],
-        [
-          'DNS',
-          zone === null ? null : `${CLOUDFLARE}/${account}/${zone}/dns/records`,
-        ],
       ]);
     },
   },

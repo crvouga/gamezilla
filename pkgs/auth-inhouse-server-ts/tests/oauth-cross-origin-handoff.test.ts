@@ -27,7 +27,6 @@ test('the cross-origin OAuth return loads a document before navigating to the lo
     intent: 'sign_in',
     linkUserId: null,
     pendingLinkId: null,
-    stateTag: null,
   });
   const app = createAuthApp({
     getSql: () => db,

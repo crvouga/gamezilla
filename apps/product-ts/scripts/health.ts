@@ -308,6 +308,12 @@ export const HOST_LIMITS: readonly HostLimit[] = [
   },
   {
     feature: 'specs/auth/sign-in.feature',
+    scenario: 'Google agrees to send people back after they sign in',
+    needs: 'production',
+    why: "only production's callback host (env-file hosts.auth) is registered with Google",
+  },
+  {
+    feature: 'specs/auth/sign-in.feature',
     needs: 'deployment',
     why: "it reads the deployed environment's sign-in settings from its secret store",
   },

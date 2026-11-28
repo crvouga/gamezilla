@@ -117,23 +117,6 @@
         "vite": "catalog:",
       },
     },
-    "apps/auth-relay-ts": {
-      "name": "@apps/auth-relay-ts",
-      "version": "0.0.0",
-      "dependencies": {
-        "@pkgs/auth-inhouse-server-ts": "workspace:*",
-        "hono": "catalog:",
-      },
-      "devDependencies": {
-        "@libs/infra-server-ts": "workspace:*",
-        "@libs/infra-shared-ts": "workspace:*",
-        "@libs/secrets-server-ts": "workspace:*",
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-        "wrangler": "catalog:",
-      },
-    },
     "apps/harness-ts": {
       "name": "@apps/harness-ts",
       "version": "0.0.0",
@@ -8389,8 +8372,6 @@
     "@apps/admin-api-ts": ["@apps/admin-api-ts@workspace:apps/admin-api-ts"],
 
     "@apps/admin-client-ts": ["@apps/admin-client-ts@workspace:apps/admin-client-ts"],
-
-    "@apps/auth-relay-ts": ["@apps/auth-relay-ts@workspace:apps/auth-relay-ts"],
 
     "@apps/harness-ts": ["@apps/harness-ts@workspace:apps/harness-ts"],
 

@@ -21,7 +21,6 @@ import type {
 } from '@libs/infra-shared-ts/wrangler';
 import {
   renderAdminWranglerConfig,
-  renderAuthRelayWranglerConfig,
   renderStorybookWranglerConfig,
   renderWranglerConfig,
 } from '@libs/infra-shared-ts/wrangler';
@@ -159,18 +158,6 @@ function deployGlobalWorker(options: {
     ),
     accountId: options.accountId,
     secrets: {},
-  });
-}
-
-/** The global OAuth callback relay. */
-export function deployAuthRelayWorker(options: {
-  readonly appDir: string;
-}): void {
-  deployGlobalWorker({
-    appDir: options.appDir,
-    label: 'auth-relay',
-    accountId: GLOBAL.auth_relay.account_id,
-    render: renderAuthRelayWranglerConfig,
   });
 }
 

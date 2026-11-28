@@ -261,8 +261,8 @@ jobs:
 
 
   # What every environment shares (libs/infra-shared-ts/tofu/stacks/fleet): the
-  # shared secrets, the auth relay that forwards to every env, and each env's
-  # secrets environment. It runs before any environment deploys.
+  # shared secrets and each env's secrets environment. It runs before any
+  # environment deploys.
   deploy-fleet:
     name: Release shared services
     if: ${{ !inputs.rehearsal && needs.deploy-verify.outputs.reuse-shared != '+' }}
@@ -294,9 +294,6 @@ jobs:
       # The fleet apply reads its state passphrase from shared.
       - name: Reconcile shared secrets
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts promote
-      # The fleet stack binds the relay's hostname, so its Worker must exist.
-      - name: Release the auth relay
-        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run --filter @apps/auth-relay-ts deploy
       - name: Apply the fleet stack
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run --filter @libs/infra-server-ts apply:fleet
       # Every env now imports shared: drop the copies that shadow it.

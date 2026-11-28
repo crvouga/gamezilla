@@ -9,7 +9,6 @@ import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
-import { tagState } from './oauth-callback-relay';
 
 export type IdpUserRow = {
   readonly id: string;
@@ -180,14 +179,12 @@ export class IdpRepository {
     readonly intent: OauthIntent;
     readonly linkUserId: string | null;
     readonly pendingLinkId: string | null;
-    /** Prefix naming the deployment that owns the state (callback relay). */
-    readonly stateTag: string | null;
   }): Promise<{
     readonly state: string;
     readonly codeVerifier: string;
     readonly nonce: string;
   }> {
-    const state = tagState(args.stateTag, this.createId());
+    const state = this.createId();
     const codeVerifier = pkceCodeVerifier(this.createId());
     const nonce = this.createId();
     const now = this.nowIso();

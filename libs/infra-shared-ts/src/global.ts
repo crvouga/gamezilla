@@ -1,7 +1,6 @@
 /**
  * `tofu/global.tfvars.json`: what is the same for every environment — the
- * project slug, where state lives, the secrets project, the repository and
- * the one OAuth callback relay every environment signs in through, the
+ * project slug, where state lives, the secrets project, the repository, the
  * PlanetScale organization every environment's database lives in, and the
  * AWS region of the invalidation broker.
  * Every stack reads it, resolved (`tofu-vars.ts`), as its first `-var-file`.
@@ -82,20 +81,6 @@ export const globalFileSchema = z
           })
           .strict(),
         environments: z.array(id),
-      })
-      .strict(),
-    /**
-     * The Worker at `hostname` owning the one OAuth callback registered with
-     * Google: every environment sends it as `redirect_uri` and it forwards
-     * each callback to the environment that started the sign-in
-     * (`apps/auth-relay-ts`, `@pkgs/auth-inhouse` `oauth-callback-relay.ts`).
-     */
-    auth_relay: z
-      .object({
-        account_id: id,
-        zone_name: hostname,
-        hostname,
-        worker: slug,
       })
       .strict(),
     /**

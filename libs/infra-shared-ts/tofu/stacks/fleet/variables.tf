@@ -50,15 +50,6 @@ variable "github" {
   type = any
 }
 
-variable "auth_relay" {
-  type = object({
-    account_id = string
-    zone_name  = string
-    hostname   = string
-    worker     = string
-  })
-}
-
 variable "storybook" {
   type = object({
     account_id = string

@@ -6,7 +6,7 @@
  * invariants OpenTofu cannot express across files — without credentials.
  */
 import { z } from 'zod';
-import { GITHUB_REPOSITORY, GLOBAL } from './global';
+import { GITHUB_REPOSITORY } from './global';
 import { resolveEnvVars } from './tofu-vars';
 
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]*$/);
@@ -42,6 +42,12 @@ export const envFileSchema = z
         web: hostname,
         api: hostname,
         broker: hostname,
+        /**
+         * The host whose `/api/auth/callback/<provider>` is registered with
+         * Google: a custom domain on the product Worker. Unset means the
+         * providers call back the API host.
+         */
+        auth: hostname.optional(),
       })
       .strict(),
     /**
@@ -124,7 +130,7 @@ export function parseEnvFile(raw: unknown, source: string): EnvFile {
 
 /** Every hostname an environment serves. */
 export function envHostnames(env: EnvFile): readonly string[] {
-  return Object.values(env.hosts);
+  return Object.values(env.hosts).filter((host) => host !== undefined);
 }
 
 /**
@@ -142,7 +148,7 @@ export function statefulIdentities(
     'worker:admin': env.worker.admin_name,
   };
   for (const [name, host] of Object.entries(env.hosts))
-    identities[`host:${name}`] = host;
+    if (host !== undefined) identities[`host:${name}`] = host;
   return identities;
 }
 
@@ -186,37 +192,16 @@ export function envOrigins(env: EnvFile): EnvOrigins {
   };
 }
 
-/** Origin of the one OAuth callback relay (`global.tfvars.json` `auth_relay`). */
-export function authRelayOrigin(): string {
-  return `https://${GLOBAL.auth_relay.hostname}`;
-}
-
-export function adminStateTag(env: EnvFile): string {
-  return `admin-${env.env}`;
-}
-
 /**
- * The relay returns callbacks to the product or admin API that minted their state.
- * Every env file contributes both targets, so a
- * new environment is reachable as soon as the relay redeploys (the Release
- * workflow's fleet job, before any environment deploys).
+ * Origin whose OAuth callback is registered with providers: the env file's
+ * `hosts.auth` (a custom domain on the product Worker), else the API origin.
+ * The admin Worker shares the environment's database, so its sign-ins finish
+ * on this origin too and return to the admin origin.
  */
-export function authRelayTargets(
-  envs: readonly EnvFile[]
-): Readonly<Record<string, string>> {
-  const targets: Record<string, string> = {};
-  for (const env of envs) {
-    const origins = envOrigins(env);
-    for (const [tag, origin] of [
-      [env.env, origins.api],
-      [adminStateTag(env), origins.admin],
-    ] as const) {
-      if (Object.hasOwn(targets, tag))
-        throw new Error(`OAuth callback tag ${tag} has two owners`);
-      targets[tag] = origin;
-    }
-  }
-  return targets;
+export function oauthCallbackOrigin(env: EnvFile): string {
+  return env.hosts.auth === undefined
+    ? envOrigins(env).api
+    : `https://${env.hosts.auth}`;
 }
 
 /**
@@ -231,8 +216,7 @@ export function apiWorkerVars(env: EnvFile): Readonly<Record<string, string>> {
     EMQX_WSS_URL: `wss://${env.hosts.broker}/mqtt`,
     WEB_CLIENT_ORIGIN: envOrigins(env).web,
     WEB_CLIENT_APEX_ORIGIN: envOrigins(env).apex,
-    OAUTH_CALLBACK_ORIGIN: authRelayOrigin(),
-    OAUTH_STATE_TAG: env.env,
+    OAUTH_CALLBACK_ORIGIN: oauthCallbackOrigin(env),
     BILLING_PROVIDER: env.billing.provider,
     FEEDBACK_GITHUB_REPOSITORY: GITHUB_REPOSITORY,
   };
