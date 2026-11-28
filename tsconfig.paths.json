@@ -9,8 +9,6 @@
       "@libs/light-cycles-harness-ts/*": [
         "./libs/light-cycles-harness-ts/src/*"
       ],
-      "@apps/admin-api-ts/*": ["./apps/admin-api-ts/src/*"],
-      "@apps/admin-client-ts/*": ["./apps/admin-client-ts/src/*"],
       "@apps/product-client-ts/*": ["./apps/product-client-ts/src/*"],
       "@apps/harness-ts/*": ["./apps/harness-ts/src/*"],
       "@apps/product-ts/*": ["./apps/product-ts/src/*"],

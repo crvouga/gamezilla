@@ -45,8 +45,8 @@ export const INHOUSE_AUTH_SECRET = {
   /**
    * Origin whose `…/auth/callback/<provider>` is registered with providers,
    * when it is not this deployment's API origin (production's
-   * `auth.<domain>`, a custom domain on the same Worker, or the production
-   * deployment an admin Worker shares its database with). Unset means
+   * `auth.<domain>`, a custom domain on the same Worker, or another
+   * deployment that shares its database). Unset means
    * providers call this deployment back on its API origin.
    */
   oauthCallbackOrigin: 'OAUTH_CALLBACK_ORIGIN',

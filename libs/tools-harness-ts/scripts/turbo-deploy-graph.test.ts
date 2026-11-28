@@ -167,7 +167,6 @@ const VERIFY_LEAVES = [
   'test:unit:2',
   '@apps/product-ts#verify:worker-retirement',
   ...RELEASE_JOURNEY_TASKS,
-  '@apps/admin-api-ts#verify:worker-bundle',
   '@apps/product-ts#verify:worker-bundle',
   '@apps/product-ts#verify:rendered-worker',
   '@libs/runtime-server-ts#verify:schema-evolution',
@@ -184,7 +183,6 @@ const VERIFY_LEAVES = [
 const DEPLOY_ONLY = [
   '@apps/product-api-ts#verify:api',
   '@apps/product-ts#health:release',
-  '@apps/admin-api-ts#health',
   '@libs/infra-shared-ts#retire:workers',
 ] as const;
 
@@ -534,10 +532,6 @@ describe('turbo verify/deploy graph invariants', () => {
       )
     ).toEqual([
       {
-        fullName: '@apps/admin-api-ts#health',
-        command: 'bun run scripts/health.ts',
-      },
-      {
         fullName: '@apps/product-ts#health:release',
         command: 'bun run scripts/health.ts --release',
       },
@@ -555,10 +549,10 @@ describe('turbo verify/deploy graph invariants', () => {
     // apps/product-ts/dist/assets/src-C2k0tIiA.js, a parallel Verify build emptied
     // dist and replaced the content-hashed asset before an upload stream read it.
     expect(
-      tasks['@apps/admin-api-ts#publish:permission-policy']?.dependsOn
-    ).toEqual(['deploy']);
+      tasks['@apps/product-api-ts#publish:permission-policy']?.dependsOn
+    ).toEqual(['@libs/runtime-server-ts#migrate']);
     expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
-      '@apps/admin-api-ts#publish:permission-policy',
+      '@apps/product-api-ts#publish:permission-policy',
       '@libs/chess-puzzle-server-ts#initialize:catalog',
       '@apps/product-api-ts#verify:api',
       '@apps/product-ts#verify:worker-retirement',
@@ -569,10 +563,8 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks).not.toHaveProperty('@apps/room-server#deploy');
     expect(tasks['@libs/infra-server-ts#apply:edge']?.dependsOn).toEqual([
       '@apps/product-ts#deploy',
-      '@apps/admin-api-ts#deploy',
     ]);
     expect(tasks['@libs/infra-shared-ts#retire:workers']?.dependsOn).toEqual([
-      '@apps/admin-api-ts#health',
       '@apps/product-ts#health:release',
     ]);
     expect(tasks['@apps/product-ts#verify:worker-bundle']?.dependsOn).toEqual([

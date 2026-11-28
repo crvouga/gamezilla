@@ -70,6 +70,7 @@ describe('resolved OpenTofu var files', () => {
         name: technicalName(['dev']),
         transfer_rooms_from: technicalName(['room', 'development']),
         retire: [
+          technicalName(['admin', 'dev']),
           technicalName(['api', 'development']),
           technicalName(['client', 'development']),
           technicalName(['room', 'development']),
@@ -91,6 +92,7 @@ describe('resolved OpenTofu var files', () => {
         name: technicalName(['prod']),
         transfer_rooms_from: technicalName(['room', 'production']),
         retire: [
+          technicalName(['admin', 'prod']),
           technicalName(['api', 'production']),
           technicalName(['client', 'production']),
           technicalName(['room', 'production']),
