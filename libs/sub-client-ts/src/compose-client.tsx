@@ -27,6 +27,8 @@ export type ComposedSubClients = {
   readonly Session: SubProvider;
   /** Docked widgets above the tab bar, in walk order. */
   readonly tabsDocks: readonly Component[];
+  /** Runs every sub's `prefetch`; settles when each has finished or failed. */
+  readonly prefetch: () => Promise<void>;
 };
 
 /**
@@ -95,5 +97,8 @@ export function composeSubClients(
     Chrome: nest(subs.flatMap((c) => (c.chrome ? [c.chrome] : []))),
     Session: nest(subs.flatMap((c) => (c.session ? [c.session] : []))),
     tabsDocks: subs.flatMap((c) => (c.tabsDock ? [c.tabsDock] : [])),
+    prefetch: async () => {
+      await Promise.allSettled(subs.map((c) => c.prefetch?.()));
+    },
   };
 }

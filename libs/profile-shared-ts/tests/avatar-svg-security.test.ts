@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import { loadAvatarStyle } from '@libs/profile-shared-ts/dicebear-styles';
 import { profileAvatarSvg } from '@libs/profile-shared-ts/profile-dicebear';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
@@ -6,8 +7,11 @@ import fc from 'fast-check';
 const PAYLOAD =
   '50" /><image href="x" onerror="alert(1)" /><text font-size="50';
 
+const initials = await loadAvatarStyle('initials');
+
 function assertEscaped(option: string, value: string): void {
   const svg = profileAvatarSvg(
+    initials,
     { style: 'initials', seed: 'Alice', options: { [option]: value } },
     96
   );

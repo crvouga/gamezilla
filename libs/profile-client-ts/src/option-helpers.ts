@@ -3,17 +3,17 @@ import {
   getDefaultOptionsFromSchema,
   getFieldsForStyle,
 } from '@libs/profile-shared-ts/dicebear-schema';
-import type { StyleKey } from '@libs/profile-shared-ts/dicebear-styles';
+import type { AvatarStyle } from '@libs/profile-shared-ts/dicebear-styles';
 
 export function buildThumbnailEnumOptions(
-  styleKey: StyleKey,
+  style: AvatarStyle,
   fieldKey: string,
   variant: string | null,
   baseOptions: Record<string, unknown>
 ): Record<string, unknown> {
-  const fields = getFieldsForStyle(styleKey);
+  const fields = getFieldsForStyle(style);
   const field = fields.find((f) => f.kind === 'enum' && f.key === fieldKey);
-  const defaults = getDefaultOptionsFromSchema(styleKey);
+  const defaults = getDefaultOptionsFromSchema(style);
   const merged = { ...defaults, ...baseOptions };
   if (!field || field.kind !== 'enum') {
     return merged;

@@ -16,6 +16,7 @@ import {
   TraitCombobox,
 } from './avatar-editor-pickers';
 import { AvatarEditorSeedField } from './avatar-editor-seed-field';
+import { avatarStyle } from './avatar-style';
 import { selectedVariantForField } from './option-helpers';
 import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
@@ -72,7 +73,7 @@ function AvatarPreviewSlot(props: {
 
 function StyleAndTraits(props: AvatarEditorScreenViewProps): JSX.Element {
   const styleKey = createMemo(() => avatarStyleKey(props.draft));
-  const fields = createMemo(() => avatarEditorFields(styleKey()));
+  const fields = createMemo(() => avatarEditorFields(avatarStyle(styleKey())));
   const seed = () => props.draft.seed.trim() || props.seedFallback;
   const setOptions = (options: Record<string, unknown>) =>
     props.onDraftChange({ ...props.draft, options });

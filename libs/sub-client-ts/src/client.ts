@@ -52,6 +52,12 @@ export type SubClient = {
    * strip). Rendered in walk order, above the tab bar.
    */
   readonly tabsDock?: Component;
+  /**
+   * Loads what this sub keeps out of the opening (art, rarely used code), so
+   * it is in place before a person reaches it. Called once, right after the
+   * opening is on screen; a failure is retried by whatever needs it later.
+   */
+  readonly prefetch?: () => Promise<unknown>;
 };
 
 export function defineSubClient(client: SubClient): SubClient {
