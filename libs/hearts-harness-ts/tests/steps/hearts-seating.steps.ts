@@ -1,4 +1,3 @@
-// regression: hearts-harness-retired-session-choice
 /**
  * Who plays Hearts and how a Hearts game begins and begins again: four
  * people, or people and bots, seated and ready; the start that deals every
