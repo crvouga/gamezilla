@@ -64,7 +64,6 @@ export function deploymentTasks(catalog: readonly string[]): readonly string[] {
     (task) =>
       task.startsWith('@apps/product-ts#verify:') ||
       [
-        '@apps/admin-api-ts#verify:worker-bundle',
         '@apps/auth-relay-ts#verify:worker-bundle',
         '@libs/infra-server-ts#verify:repository-policy',
         '@libs/runtime-server-ts#verify:schema-evolution',

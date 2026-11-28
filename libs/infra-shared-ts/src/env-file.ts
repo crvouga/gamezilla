@@ -23,7 +23,6 @@ export const envFileSchema = z
     worker: z
       .object({
         name: slug,
-        admin_name: slug,
         transfer_rooms_from: slug.optional(),
         room_namespace_resolution: z
           .object({ source_id: id, target_id: id })
@@ -38,7 +37,6 @@ export const envFileSchema = z
     hosts: z
       .object({
         apex: hostname,
-        admin: hostname,
         web: hostname,
         api: hostname,
         broker: hostname,
@@ -139,7 +137,6 @@ export function statefulIdentities(
     env: env.env,
     suffix: env.suffix,
     'worker:product': env.worker.name,
-    'worker:admin': env.worker.admin_name,
   };
   for (const [name, host] of Object.entries(env.hosts))
     identities[`host:${name}`] = host;
@@ -169,7 +166,6 @@ export function sharedIdentities(envs: readonly EnvFile[]): readonly string[] {
 
 export type EnvOrigins = {
   readonly apex: string;
-  readonly admin: string;
   readonly web: string;
   readonly api: string;
   readonly broker: string;
@@ -179,7 +175,6 @@ export type EnvOrigins = {
 export function envOrigins(env: EnvFile): EnvOrigins {
   return {
     apex: `https://${env.hosts.apex}`,
-    admin: `https://${env.hosts.admin}`,
     web: `https://${env.hosts.web}`,
     api: `https://${env.hosts.api}`,
     broker: `https://${env.hosts.broker}`,
@@ -191,13 +186,9 @@ export function authRelayOrigin(): string {
   return `https://${GLOBAL.auth_relay.hostname}`;
 }
 
-export function adminStateTag(env: EnvFile): string {
-  return `admin-${env.env}`;
-}
-
 /**
- * The relay returns callbacks to the product or admin API that minted their state.
- * Every env file contributes both targets, so a
+ * The relay returns callbacks to the API that minted their state.
+ * Every env file contributes its target, so a
  * new environment is reachable as soon as the relay redeploys (the Release
  * workflow's fleet job, before any environment deploys).
  */
@@ -206,15 +197,9 @@ export function authRelayTargets(
 ): Readonly<Record<string, string>> {
   const targets: Record<string, string> = {};
   for (const env of envs) {
-    const origins = envOrigins(env);
-    for (const [tag, origin] of [
-      [env.env, origins.api],
-      [adminStateTag(env), origins.admin],
-    ] as const) {
-      if (Object.hasOwn(targets, tag))
-        throw new Error(`OAuth callback tag ${tag} has two owners`);
-      targets[tag] = origin;
-    }
+    if (Object.hasOwn(targets, env.env))
+      throw new Error(`OAuth callback tag ${env.env} has two owners`);
+    targets[env.env] = envOrigins(env).api;
   }
   return targets;
 }

@@ -1,4 +1,4 @@
-// @io-wall-ok — release uses the environment's database and publisher after foundation.
+// @io-wall-ok — release publishes the deployment admin roster after migration, before the product Worker deploys.
 import { assertNonProdDatabaseUrlForTooling } from '@libs/db-server-ts/database-url-policy-tooling';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { activeEnvFile } from '@libs/infra-server-ts/worker-deploy';

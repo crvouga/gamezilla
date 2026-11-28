@@ -1418,7 +1418,5 @@
   "@pkgs/vite-workspace-resolver-server-ts#test": 1,
   "@pkgs/word-filter-shared-ts#lint": 1,
   "@pkgs/word-filter-shared-ts#tc": 1,
-  "@pkgs/word-filter-shared-ts#test": 1,
-  "@apps/admin-api-ts#lint": 27,
-  "@apps/admin-client-ts#lint": 33
+  "@pkgs/word-filter-shared-ts#test": 1
 }

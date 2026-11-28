@@ -26,7 +26,6 @@ import {
   startWeb,
   stopChild,
 } from './boot-stack';
-import { startAdminApi, startAdminClient } from './dev-admin-services';
 import { waitForHttp } from './free-port';
 import { startLoadBalancer } from './load-balancer';
 import { localAdminEnv } from './local-admin-env';
@@ -149,7 +148,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
   async idp({ plan }) {
     const idps = await startStackIdps({
       apiOrigin: plan.apiOrigin,
-      adminOrigin: plan.adminOrigin,
       ports: { google: plan.ports.google, apple: plan.ports.apple },
       state: resolveIdpState(plan.options, plan.dataDir),
     });
@@ -266,8 +264,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
 
   /** The product web app (`/`, `/simulator`): Vite itself. */
   web: createWebStarter(startWeb),
-  'admin-api': startAdminApi,
-  'admin-client': startAdminClient,
 };
 
 /** Start `name`; null when the stack's options turn it off. */
