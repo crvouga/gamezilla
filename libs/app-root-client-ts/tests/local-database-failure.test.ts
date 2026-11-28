@@ -185,6 +185,27 @@ describe('an unavailable durable database', () => {
   );
 });
 
+// regression: unusable-device-data-blocks-opening
+describe('device data that can no longer be read', () => {
+  test.each(['corrupt', 'notADatabase'] as const)(
+    'opens on a disposable database when every call fails (%s)',
+    async (name) => {
+      const faulty = createFaultInjectingSqlClient(await openMockingbird());
+      faulty.breakWith(STORAGE_FAULTS[name]);
+      const engine = await boot(world(() => Promise.resolve(faulty.client)));
+      await expectUsable(engine);
+      expect(faulty.disconnects()).toBe(1);
+    }
+  );
+
+  test('opens on a disposable database when opening it fails', async () => {
+    const engine = await boot(
+      world(() => Promise.reject(STORAGE_FAULTS.corrupt()))
+    );
+    await expectUsable(engine);
+  });
+});
+
 // regression: sqlite-boot-waits-for-app-before-opening
 test('starts opening saved data while application code is still loading', async () => {
   const loading = Promise.withResolvers<typeof app>();

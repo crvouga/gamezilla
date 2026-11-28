@@ -46,6 +46,12 @@ import { render } from '@solidjs/testing-library';
 
 type BootState = 'loading' | 'ready' | 'error' | 'stuck';
 
+/** Faults that mean the saved data itself can no longer be read. */
+const UNREADABLE_DATA: readonly (keyof typeof STORAGE_FAULTS)[] = [
+  'corrupt',
+  'notADatabase',
+];
+
 const opened: SqlClient[] = [];
 
 afterEach(async () => {
@@ -278,7 +284,28 @@ describe('booting the app', () => {
     b.unmount();
   });
 
-  test.each(Object.keys(STORAGE_FAULTS) as (keyof typeof STORAGE_FAULTS)[])(
+  // regression: unusable-device-data-blocks-opening
+  test.each(UNREADABLE_DATA)(
+    'opens when the durable database can no longer be read (%s)',
+    async (name) => {
+      const b = await boot({
+        openSqlClient: async () => {
+          const faulty = createFaultInjectingSqlClient(await openMockingbird());
+          faulty.breakWith(STORAGE_FAULTS[name]);
+          return faulty.client;
+        },
+      });
+      await until(() => b.state() === 'ready');
+      expect(b.state()).toBe('ready');
+      b.unmount();
+    }
+  );
+
+  test.each(
+    (Object.keys(STORAGE_FAULTS) as (keyof typeof STORAGE_FAULTS)[]).filter(
+      (name) => !UNREADABLE_DATA.includes(name)
+    )
+  )(
     'shows recovery when the durable database is dead on arrival (%s)',
     async (name) => {
       const b = await boot({
