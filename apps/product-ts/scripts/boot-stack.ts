@@ -539,7 +539,6 @@ function stackManifest(args: {
     apiOrigin: args.origins.api,
     apiNodes: args.api.backends,
     webOrigin: args.origins.web,
-    adminOrigin: null,
     idpOrigins: { google: args.origins.google, apple: args.origins.apple },
     billingOrigin: args.origins.billing,
     ...backingServiceManifest(args.infra),

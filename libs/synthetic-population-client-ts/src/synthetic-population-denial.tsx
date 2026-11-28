@@ -1,4 +1,7 @@
-import { OBSERVATORY_PATH } from '@libs/observatory-shared-ts/observatory-routes';
+import {
+  ADMINISTRATION_PATH,
+  OBSERVATORY_PATH,
+} from '@libs/observatory-shared-ts/observatory-routes';
 import type { DenialView } from '@libs/permissions-client-ts/denial-surface-view';
 import { DenialSurfaceView } from '@libs/permissions-client-ts/denial-surface-view';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
@@ -16,7 +19,7 @@ export function SyntheticPopulationDenial(props: {
     <ContentScreen
       screenId="synthetic-population-permission"
       breadcrumbs={[
-        { name: <Trans>Administration</Trans>, href: '/' },
+        { name: <Trans>Administration</Trans>, href: ADMINISTRATION_PATH },
         { name: <Trans>User Observatory</Trans>, href: OBSERVATORY_PATH },
         { name: <Trans>Synthetic Population</Trans> },
       ]}

@@ -1,8 +1,5 @@
 import { expect, test } from 'bun:test';
-import {
-  clientConfig,
-  productClientConfig,
-} from '@libs/app-config-shared-ts/client-config-query';
+import { clientConfig } from '@libs/app-config-shared-ts/client-config-query';
 import { CLIENT_CONFIG_TOPIC_MAP } from '@libs/app-config-shared-ts/topic-map';
 
 test('policy sync and shared change notifications keep current and past admin rosters private', async () => {
@@ -27,12 +24,14 @@ test('policy sync and shared change notifications keep current and past admin ro
       now: () => new Date(0),
     },
   };
-  const product = JSON.stringify(await productClientConfig.run(ctx, {}));
-  const admin = JSON.stringify(await clientConfig.run(ctx, {}));
-  expect(product).not.toContain('current-reader');
-  expect(product).not.toContain('another-account');
-  expect(admin).toContain('current-reader');
-  expect(admin).not.toContain('another-account');
+  const own = JSON.stringify(await clientConfig.run(ctx, {}));
+  const guest = JSON.stringify(
+    await clientConfig.run({ ...ctx, env: { ...ctx.env, accountId: null } }, {})
+  );
+  expect(own).toContain('current-reader');
+  expect(own).not.toContain('another-account');
+  expect(guest).not.toContain('current-reader');
+  expect(guest).not.toContain('another-account');
   expect(CLIENT_CONFIG_TOPIC_MAP.client_config.rowImage.publish(row)).toBe(
     false
   );

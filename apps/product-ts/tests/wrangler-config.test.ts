@@ -59,7 +59,6 @@ describe('wrangler.toml', () => {
             ...ENV_FILES['dev'],
             hosts: {
               apex: `${label}.example.test`,
-              admin: `admin-${label}.example.test`,
               web: `web-${label}.example.test`,
               api: `api-${label}.example.test`,
               broker: `broker-${label}.example.test`,

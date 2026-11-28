@@ -1,18 +1,18 @@
 #!/usr/bin/env bun
 // @io-wall-ok — deploy CLI entry.
 /**
- * Super-app deploy for the environment in `SECRETS_ENV`: one version with
- * assets, API and rooms. The assets are the ones Turbo's
- * `@apps/product-ts#build` left in `dist`, built for this environment's API
- * and commit, which this release's `verify:*` tasks already checked; they
- * are deployed as they are, never rebuilt. Hostnames are bound by the
- * OpenTofu edge stack afterwards; `health:release` checks they serve.
+ * Releases the application Worker for the environment in `SECRETS_ENV`: one
+ * version with assets, API, rooms and schedules, uploaded, deployed at 100%,
+ * smoke-checked and rolled back on failure (`releaseAppWorker`). The assets
+ * are the ones Turbo's `@apps/product-ts#build` left in `dist`, built for this
+ * environment's API and commit; they are deployed as they are, never rebuilt.
+ * Hostnames belong to the OpenTofu edge stack (`infra.yml`).
  */
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   activeEnvFile,
-  deployWorker,
+  releaseAppWorker,
 } from '@libs/infra-server-ts/worker-deploy';
 import {
   assertRoomNamespacePreserved,
@@ -83,11 +83,13 @@ try {
   const state = workerState(env);
   const before = await state.namespaces();
   const migration = roomMigrations(env, before);
-  deployWorker({
+  const release = await releaseAppWorker({
     appDir: productDir,
     secrets,
     resources: { hyperdriveId: hyperdriveId(), roomMigrations: migration },
+    message: commitHash,
   });
+  ok('Application Worker', `version ${release.versionId}`);
   assertRoomNamespacePreserved(env, before, await state.namespaces());
 } finally {
   cleanupProductDist();

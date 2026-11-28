@@ -1,32 +1,21 @@
 # CI stage policy
 
-The PR gate checks affected work. Release validates the deployable commit, including
-integration tests, production bundles, security checks and critical browser journeys.
-Nightly owns the broad Storybook matrix and the deep checks. Each stage reuses
-successful Turbo results for identical inputs.
+The PR gate checks affected work, and it is the only gate before production:
+Release ships what merged without verifying it again (owner decision,
+2026-11-28). Nightly owns integration, the critical browser journeys, the broad
+Storybook matrix and the deep checks. Each stage reuses successful Turbo results
+for identical inputs.
 
-| Pull-request task | Why it cannot wait for Release |
+| Pull-request task | Why it cannot wait |
 | --- | --- |
-| `tc`, `lint` | `main` must compile and keep its boundaries, or every Release failure after it is noise. |
-| Affected unit tests | Run short source-only unit tests of the change. Overflow runs in Nightly or the production gate. |
+| `tc`, `lint` | `main` must compile and keep its boundaries; Release builds from it. |
+| Affected unit tests | Run short source-only unit tests of the change. Overflow runs in Nightly. |
 | `verify:secrets` | A credential that reaches `main` has leaked. |
 | `verify:actionlint` | A workflow that does not parse cannot run Release, so nothing would report it. |
 
-Release runs on the merged commit before deployment. A check that fails there blocks that release and every release behind it, and
-keeps one open issue of its own (label `ci-failure`, title "Release check failing on
-main: `<task>`") until a Release verifies it green
-(`libs/tools-harness-ts/scripts/ci-check-issues.ts`). The issue is rewritten by every
-red Release with the newest run, the run that first went red and the count of red runs
-since; it is never duplicated and never closed by hand. A check whose shard crashed
-has no verdict and is neither filed nor closed; the "Release is failing on main" issue
-reports that run. More than twenty failing checks at once have one cause, so the rest
-are named in that issue instead of filed one by one.
-
-Accepted cost: a pull request that breaks a skipped check merges green and stops
-releases until the fix merges. Between 2026-11-01 and 2026-11-09 a narrower PR
-selection without these issues let about thirteen gate tasks stay red on main
-unnoticed (known bug `pr-gate-narrower-than-nightly`); the per-check issues and the
-blocked release are what make the same selection visible now. To prove a change
+Accepted cost: a pull request that breaks a check it skips merges green and
+ships. Release's smoke check and automatic rollback catch a Worker that does not
+serve; Nightly and Health catch the rest after the fact. To prove a change
 before merging, dispatch the whole gate on the branch: `gh workflow run verify-nightly.yml -f group=gate
 --ref <branch>`.
 
@@ -35,8 +24,9 @@ before merging, dispatch the whole gate on the branch: `gh workflow run verify-n
 | Workflow and triggers | Responsibility and dependencies |
 | --- | --- |
 | Verify PR: pull request to main | One job, `verify:end`, runs the affected PR checks. New pushes cancel superseded runs. |
-| Verify Full: reusable call from Release or Nightly | Plan uncached tasks, execute shards and aggregate their verdicts for the requested stage. |
-| Release: main push or manual dispatch | Run the release gate, critical production-build journeys included, on the exact checkout, repository policy, shared fleet, development, production, then release tag. A branch dispatch with `rehearsal=true` verifies and plans without applying. Production still requires main and its protected environment. Keep the newest pending run; never cancel an active migration/apply. |
+| Verify Full: reusable call from Nightly | Plan uncached tasks, execute shards and aggregate their verdicts for the requested stage. |
+| Release: main push or manual dispatch | One job: build the production Worker, run the expand-only migration and release data steps, `wrangler versions upload`, `wrangler versions deploy <id>@100%`, smoke-check `/api/health` on the apex and API hosts, and on failure redeploy the previous version and fail. A `rollback` dispatch only redeploys a version. Keep the newest pending run; never cancel an active migration or deploy. |
+| Infra: main push touching `libs/infra-shared-ts/tofu/**` or the plan policy, or manual dispatch | Repository policy and alerting, the shared fleet, then production's foundation, edge and worker retirement, each through `scripts/tofu.ts` (plan, policy, backup, apply). |
 | Verify Nightly: daily at 10:23 UTC or manual dispatch | Complete catalog at nightly depth plus random, browser, visual, coverage and performance groups. Groups run independently. Manual `all` gives a complete verdict; individual groups give diagnostic verdicts. |
 | Health: daily at 06:41 UTC or manual dispatch | Live probes, critical journeys, infrastructure/repository drift and historical SLO checks. Releases nothing. Historical SLO debt cannot block a corrective release. |
 
@@ -46,21 +36,15 @@ environment remain.
 
 ## Blocking check classification
 
-A releasable commit produces valid deployable bundles, boots with its offline shell,
-preserves authentication, authorization and stored data, and passes the critical user
-journeys against its production client and production-like API/database stack. The
-release must also pass environment configuration, infrastructure safety and live
-post-deployment probes before it is tagged. This is a bounded automated release bar;
-it does not promise that every feature, visual state or performance case is correct.
+A mergeable change passes the affected PR checks. A released version must also
+answer `/api/health` with `{ "status": "ok" }` on the apex and API hosts within
+about a minute of taking all traffic, or Release redeploys the version it
+replaced. That is the whole release bar; it does not promise that every
+feature, visual state or performance case is correct.
 
-Release verifies the production bundles and offline shell, guest link joining and offline reopening on an isolated production build, API, billing, permissions, authentication and migration tests, repository policy, credential scanning, workflow security and dependency advisories. Environment deployment runs the full API integration suite against the built service and live smoke checks for sign-in, billing, connected services, reachability, serving, storage and spaces. Hourly Health runs full multiplayer games, feedback and indexing probes, and infrastructure drift. The exact production selection is `deploymentTasks` in `ci-stage.ts`.
+Manual branch diagnostics retain the broad gate. Nightly runs repository-wide lint and type checking, unit and model suites, integration and the rotating browser corpus. Health runs the live probes, the critical journeys, full multiplayer games, feedback and indexing probes, and infrastructure drift against production.
 
-Manual branch diagnostics retain the broad gate. Nightly runs repository-wide lint and type checking, unit and model suites, and the rotating browser corpus. Cold PR work deferred for budget runs there unless it belongs to the production gate.
-
-Release additionally retains foundation-before-migration ordering, stateful-resource
-plan policy, runtime configuration and secret validation, durable room namespace
-preservation, billing reconciliation and post-deployment live health/journeys. These
-check real external systems and cannot be replaced by cached unit results. Main pushes can reuse a successful shared fleet and repository policy apply for up to one hour when only verification, documentation, feature scenarios or client sources changed. Failed or uncertain applies, other paths and manual releases require fresh reconciliation. Development and production then deploy independently. Production also requires repository policy and its own live probes and critical journeys before publishing the release tag. The hourly Health run checks the complete journey suite and verifies that the metrics backend indexed the probe results. Automatic pushes exclude Grafana dashboards, alert groups, SLO views and their provisioning account from the foundation plan. Existing views continue serving. A manual Release on main reconciles the full foundation, including those views and archive recovery. Runtime telemetry credentials remain in the push plan. Nightly verifies the synthetic-population worker’s infrastructure. Routine releases deploy the product and administration Workers.
+Durable room namespace preservation and Durable Object class retention are checked by the release itself (`apps/product-ts/scripts/deploy.ts`); stateful-resource plan policy by every apply in Infra. A version that adds a Durable Object migration cannot be uploaded (Cloudflare applies migrations only on `wrangler deploy`), so that release ships with `wrangler deploy`: still atomic, but rolling back past it keeps the migration.
 
 ## Nightly-only groups
 
@@ -80,7 +64,7 @@ findings are P1 for immediate containment; other regressions are P2 for next-wor
 triage. Every later red night updates the still-open issue; only a complete green main
 run closes it. Failed issue API calls now fail visibly instead of being ignored.
 Targeted diagnostics cannot close the issue. Owners must fix findings or explicitly
-track them; pin regressions in their gate suites, which every Release then runs.
+track them; pin regressions in their gate suites, which every pull request then runs.
 Automation exposes persistent failures; it cannot guarantee human triage.
 
 ## Reuse, installation and deployment artifacts
@@ -97,12 +81,10 @@ a PR became a main commit. Plan/evidence transfers remain scoped to the run; no 
 is selected by a mutable branch name or a "latest successful" verdict. Reports are
 nightly-owned; short-lived PR transfer artifacts are deleted after aggregation.
 
-The production client embeds its environment origin and commit identity. A generic PR
-bundle is therefore not the production artifact. Each environment builds its final
-bundle, validates its environment and generated distribution, then deploys that output
-without an intervening rebuild. Development and production builds are intentionally
-separate configurations; claiming one interchangeable artifact would be incorrect.
-The existing Turbo build outputs remain reusable only for identical inputs. No new
+The production client embeds its origin and commit identity. A generic PR
+bundle is therefore not the production artifact. Release builds the final
+bundle with Turbo (cached for identical inputs), validates its generated
+distribution, then uploads that output without an intervening rebuild. No new
 cross-run privileged artifact download or cache trust mechanism is introduced.
 
 PR code receives no production credentials. Fork PRs still fail closed at credentialed
@@ -111,22 +93,26 @@ new privileged trigger. The existing remote-cache credential is trusted reposito
 infrastructure, shared with authorized contributors; this change does not extend its
 trust to fork artifacts. Keep its scope restricted and rotate it through existing tools.
 
-Recovery remains a reviewed revert/fix PR through the same main deployment path. Do not
-reverse database migrations or delete state to roll back code. Post-deployment failures
-remain visible and prevent release tagging; a failed probe after deployment is detection,
-not a claim that the preceding deployment was atomically undone.
+Rollback is `wrangler versions deploy <id>@100%`: Release runs it automatically
+when the smoke check fails, and `gh workflow run deploy.yml -f rollback=true
+[-f version_id=<id>]` runs it by hand (empty `version_id` is the version live
+before the current one). Each Release writes the released and previous version
+ids to its job summary. Migrations are expand-only, so an earlier version runs
+against the newer schema; never reverse a migration or delete state to roll
+back code. A fix still lands as a reviewed revert or fix PR.
 
 ## Redundancy and expected improvement
 
-Release and Nightly share cached successes. Build prerequisites and identical dependency tasks remain
+Release reuses cached PR and Nightly successes for its build. Build prerequisites and identical dependency tasks remain
 deduplicated by Turbo, so a change executes only what its inputs reach. A change to a
 hub package reruns its dependents' gate tasks, sized into up to 64 shards. Superseded
-pending releases no longer consume deployment work. Hourly production monitoring
-remains unchanged.
+pending releases no longer consume deployment work.
 
 Accepted risk: a failure in any check a pull request skips, merge interactions, live
-environment failures and findings only the nightly-only groups make may reach main; nightly intentionally does not become a
-release gate. Assigned triage and pinned gate regressions close that loop.
+environment failures and findings only the nightly-only groups make may reach
+production; nightly intentionally does not become a release gate. The smoke
+check with automatic rollback, assigned triage and pinned gate regressions close
+that loop.
 
 ## Authoritative references
 
@@ -164,7 +150,7 @@ last worker completion. Standard hosted runners on this public repository incur
 zero GitHub Actions compute charges. External service and storage charges are separate.
 
 The diagnostic uses the source tree and pinned dependencies of each merged revision.
-A shared remote cache can already contain verdicts from its original PR and Release.
+A shared remote cache can already contain verdicts from its original PR.
 Each secret scan covers the sampled commit. Production PRs scan their actual commit
 range. Shipping latency requires a successful
 production Release and cannot be inferred from the diagnostic.

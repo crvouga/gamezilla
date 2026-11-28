@@ -62,10 +62,9 @@ production's tier 0 and 1), or `push` (normal IRM mobile notification); `tier`, 
 Grafana IRM (Incident Response Management) receives alerts and applies the
 responder's notification rules. The configured stack and responder are in
 [`global.tfvars.json`](../libs/infra-shared-ts/tofu/global.tfvars.json).
-Release applies routing, personal mobile rules, CI failure delivery and
-independent probes after verification. Health checks configuration drift.
-Branch rehearsals plan those same resources without applying them; a successful
-plan alone does not establish delivery.
+Infra applies routing, personal mobile rules, CI failure delivery and
+independent probes. Health checks configuration drift; a clean drift check
+alone does not establish delivery.
 
 The responder must sign in to that stack in the Grafana mobile app, enable IRM
 and allow notifications. Critical delivery also needs the phone's critical

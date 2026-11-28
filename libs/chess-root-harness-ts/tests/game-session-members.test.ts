@@ -4,6 +4,7 @@ import { openHarness } from './open-chess-harness';
 import { customHumans, customSpace } from './steps/game-session-world';
 
 // regression: chess-board-before-member-joins
+// regression: chess-session-harness-missing-mode
 test('Bob joins Alice as Black and Carol watches the same game session', async () => {
   await using s = await openHarness();
   const world = { s, memo: new Map<string, unknown>() };

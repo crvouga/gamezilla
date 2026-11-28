@@ -4,7 +4,7 @@ import { importFixture } from './puzzle-import-fixtures';
 import { showLoaderPlace } from './puzzle-loader-places';
 import { surveyPuzzleSource } from './puzzle-source-ui';
 
-export const LICHESS_SOURCE_PATH = '/api/puzzle-management/source';
+export const LICHESS_SOURCE_PATH = '/api/admin/puzzle-management/source';
 
 export const leavePuzzleLoading = scenarioAction({
   name: 'leavePuzzleLoading',
@@ -31,7 +31,7 @@ export const reopenLichessFile = scenarioAction({
   name: 'reopenLichessFile',
   act: async (s, actor: string = 'alice') => {
     await Promise.resolve(leavePuzzleLoading.act(s, actor));
-    await s.actors.get(actor)?.openLink('/puzzles');
+    await s.actors.get(actor)?.openLink('/admin/puzzles');
     await s.session.waitForIdle();
   },
 });

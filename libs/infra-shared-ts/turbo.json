@@ -26,11 +26,7 @@
       "outputs": []
     },
     "retire:workers": {
-      "cache": false,
-      "dependsOn": [
-        "@apps/admin-api-ts#health",
-        "@apps/product-ts#health:release"
-      ]
+      "cache": false
     },
     "generate:infra-map": {
       "inputs": [
