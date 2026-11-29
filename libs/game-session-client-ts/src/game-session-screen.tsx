@@ -38,7 +38,7 @@ import {
   useFramePlay,
   useFrameRecord,
 } from './use-frame-play';
-import { useFrameTable } from './use-frame-seats';
+import { useFrameOpponents, useFrameTable } from './use-frame-seats';
 import { useFrameSetup } from './use-frame-setup';
 import { useGameSessionReview } from './use-game-session-review';
 import type { GameSessionScreenModel } from './use-game-session-screen';
@@ -145,6 +145,17 @@ function finishedOtherMode(props: FrameProps): boolean {
   return game !== null && gameSessionTerminal(game) && game.mode !== props.mode;
 }
 
+/** What the screen offers before there is a game, and who may be played. */
+function useFrameEntry(model: FrameProps['model']) {
+  const opponents = useFrameOpponents(model);
+  return () => ({
+    canCreate: model.canCreate(),
+    quickStart: model.quickStart(),
+    sides: model.sides(),
+    opponents: opponents(),
+  });
+}
+
 /** Reads the room into the screen template this visit uses. */
 function GameSessionFrame(props: FrameProps): JSX.Element {
   const model = props.model;
@@ -155,6 +166,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
   const status = useStageStatus(model, board);
   const watchers = useFrameWatcherCount(model.current);
   const setup = useFrameSetup(model);
+  const entry = useFrameEntry(model);
   const table = useFrameTable(model, board);
   const play = useFramePlay(model, board);
   const result = useFrameResult(model);
@@ -195,9 +207,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         stopped={model.simulation.error()}
         onReopen={() => model.simulation.restart()}
         status={status()}
-        canCreate={model.canCreate()}
-        quickStart={model.quickStart()}
-        sides={model.sides()}
+        {...entry()}
         setup={setup()}
         table={table()}
         play={play()}
@@ -212,6 +222,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         onChoose={model.choose}
         onReady={model.ready}
         onStartBots={model.startBots}
+        onChallenge={model.challenge}
         onRandomSetup={async () => {
           model.privateSetup.random();
         }}

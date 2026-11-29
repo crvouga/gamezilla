@@ -17,14 +17,11 @@ import {
   FrameChoiceRow,
   type FrameChoices,
 } from './game-frame-choice';
-import {
-  FrameHolderName,
-  FramePersonAvatar,
-  FramePersonName,
-} from './game-frame-people';
+import { FrameHolderName } from './game-frame-people';
 import { FramePlacePage } from './game-frame-shell';
 import type { FrameSeatChoices, FrameSetupSeat } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
+import { PlayFriendPersonRow } from './play-friend-person-row';
 
 type Props = FramePlaceProps;
 
@@ -32,8 +29,6 @@ type SeatProps = Props & {
   readonly seat: FrameSetupSeat;
   readonly choices: FrameChoices;
 };
-
-const INVITEE_AVATAR_SIZE = 32;
 
 /** The choices that name only the seat. */
 type SeatOperation = Exclude<
@@ -232,29 +227,15 @@ export function FrameInvitePlace(
         <MenuSection title={<Trans>People in this space</Trans>}>
           <For each={invitees()}>
             {(invitee) => (
-              <FrameChoiceRow
+              <PlayFriendPersonRow
                 choices={choices}
                 id={
                   invitee.disabled
                     ? `game-session-${side()}-seated`
                     : `game-session-${side()}-invitable`
                 }
-                choice={invitee.person}
-                leading={
-                  <FramePersonAvatar
-                    person={invitee.person}
-                    plainName={invitee.plainName}
-                    size={INVITEE_AVATAR_SIZE}
-                    people={props.people}
-                  />
-                }
-                title={
-                  <FramePersonName
-                    person={invitee.person}
-                    plainName={invitee.plainName}
-                    people={props.people}
-                  />
-                }
+                invitee={invitee}
+                people={props.people}
                 caption={
                   // Says what a press does: it sends the invitation.
                   invitee.disabled ? (
@@ -263,7 +244,6 @@ export function FrameInvitePlace(
                     <Trans>Invite to play {props.seat.sideLabel}</Trans>
                   )
                 }
-                disabled={invitee.disabled}
                 operation={() =>
                   props.onChoose({
                     operation: 'invite',

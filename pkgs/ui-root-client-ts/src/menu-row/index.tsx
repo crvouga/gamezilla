@@ -3,9 +3,10 @@
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
-import type { JSX } from '@solidjs/web';
+import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { Match, Show, Switch } from 'solid-js';
+import type { IconComponent } from '../create-icon/index';
 import { ChevronDownIcon, ChevronRightIcon, ChevronUpIcon } from '../icons';
 import { LinkHost } from '../link-host';
 import type { TextLines } from '../text-classes';
@@ -377,5 +378,47 @@ export function MenuRow(props: MenuRowProps): JSX.Element {
         </div>
       </Match>
     </Switch>
+  );
+}
+
+export type MenuRowActionMarkProps = {
+  /** The glyph of what pressing the row does (invite, challenge, add). */
+  icon: IconComponent;
+  /**
+   * `primary` is the action fill, for the one row a list leads with;
+   * `neutral` (default) is raised paper.
+   */
+  tone?: 'neutral' | 'primary' | undefined;
+  dataSet?: ComponentDataSet | undefined;
+};
+
+/**
+ * `MenuRowActionMark` -- the mark of what pressing a row does, as the row's
+ * `trailing` in place of its chevron: a 44px raised tile carrying one
+ * glyph, for a row whose press acts at once (invite this person) rather
+ * than opening a screen. Decorative: the row is the control and its words
+ * say what a press does, so the mark is hidden from assistive technology.
+ *
+ * @example
+ * ```tsx
+ * <MenuRow
+ *   title="jordan_plays"
+ *   caption="Invite to play"
+ *   trailing={<MenuRowActionMark icon={UserPlusIcon} />}
+ *   onClick={invite}
+ * />
+ * ```
+ */
+export function MenuRowActionMark(props: MenuRowActionMarkProps): JSX.Element {
+  const Glyph = dynamic(() => props.icon);
+  return (
+    <span
+      class={styles['actionMark']}
+      data-tone={props.tone ?? 'neutral'}
+      aria-hidden="true"
+      {...dataAttrs({ component: 'MenuRowActionMark', ...props.dataSet })}
+    >
+      <Glyph size={20} />
+    </span>
   );
 }

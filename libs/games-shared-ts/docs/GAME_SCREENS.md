@@ -132,7 +132,7 @@ each of its states, opened at phone and desktop width in both themes.
 
 | Stage | Place | Kind | Job |
 | --- | --- | --- | --- |
-| `none` | `home` | Setup | Choose a mode, then open the table, or start against the bots in one press |
+| `none` | `home` | Setup | Choose a mode, then invite someone in the space in one press or open the table, or start against the bots in one press |
 | `configuring` | `setup` | Hub | Who sits where, what is agreed, get ready, start |
 | | `seat` (a side) | Choice | Who sits in this seat |
 | | `invite` (a side) | Choice | Which member of the space to invite to it |

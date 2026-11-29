@@ -7,9 +7,10 @@ import {
   EllipsisIcon,
   SettingsIcon,
   UserIcon,
+  UserPlusIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
-import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { MenuRow, MenuRowActionMark } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { StatPill } from '@pkgs/ui-root-client-ts/stat-pill';
@@ -143,6 +144,20 @@ function PeopleSection(): JSX.Element {
       <MenuRow
         title="Open seat"
         leading={<Avatar kind="emptySeat" size={40} />}
+        onClick={noop}
+      />
+      <MenuRow
+        title="jordan_plays"
+        caption="A press acts at once: the mark says what it does"
+        leading={<Avatar initials="JP" size={48} />}
+        trailing={<MenuRowActionMark icon={UserPlusIcon} />}
+        onClick={noop}
+      />
+      <MenuRow
+        title="morgan"
+        caption="The one row a list leads with takes the action fill"
+        leading={<Avatar initials="M" size={48} />}
+        trailing={<MenuRowActionMark icon={UserPlusIcon} tone="primary" />}
         onClick={noop}
       />
     </MenuSection>

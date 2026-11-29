@@ -5,11 +5,8 @@ import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
 import { GameModeCard } from '@pkgs/ui-root-client-ts/game-lobby';
 import { GameSeatSwatch } from '@pkgs/ui-root-client-ts/game-seat-swatch';
 import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
-import {
-  ClockIcon,
-  LockIcon,
-  SlidersHorizontalIcon,
-} from '@pkgs/ui-root-client-ts/icons';
+import { LockIcon, SlidersHorizontalIcon } from '@pkgs/ui-root-client-ts/icons';
+import { TimeControlArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
@@ -38,7 +35,7 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-const SEAT_AVATAR_SIZE = 32;
+const SEAT_AVATAR_SIZE = 48;
 
 /**
  * Holders whose readiness the seat shows: a person, or a guest here. A bot
@@ -143,7 +140,11 @@ export function seatOpens(seat: FrameSetupSeat): boolean {
  * seat the viewer may change opens its own place; any other only reads.
  */
 function SeatRow(
-  props: Props & { readonly seat: FrameSetupSeat }
+  props: Props & {
+    readonly seat: FrameSetupSeat;
+    /** The viewer holds another seat, so this one is who they play. */
+    readonly versus: boolean;
+  }
 ): JSX.Element {
   const side = () => props.seat.side;
   return (
@@ -159,6 +160,12 @@ function SeatRow(
       }
       title={
         <StackHorizontal gap="sm" align="center">
+          {/* Across the table from the viewer: "vs", as a challenge reads. */}
+          <Show when={props.versus}>
+            <Text variant="inherit" tone="secondary">
+              <Trans>vs</Trans>
+            </Text>
+          </Show>
           <Text variant="inherit" testId={`game-session-${side()}-person`}>
             <FrameHolderName
               holder={props.seat.holder}
@@ -279,13 +286,7 @@ function AgreedRows(
       : null;
   };
   return (
-    <Show
-      when={
-        rules() !== null ||
-        options()?.clock != null ||
-        props.setup.privateSetup !== null
-      }
-    >
+    <Show when={rules() !== null || props.setup.privateSetup !== null}>
       <MenuSection title={<Trans>Game</Trans>}>
         <Show when={rules()}>
           {(shown) => (
@@ -295,22 +296,6 @@ function AgreedRows(
               value={optionsSummary(shown())}
               onClick={() => props.onOpen({ screen: 'options' })}
               dataSet={{ testid: 'game-session-rules' }}
-            />
-          )}
-        </Show>
-        <Show when={options()?.clock}>
-          {(clock) => (
-            <MenuRow
-              leading={<ClockIcon size={20} />}
-              title={<Trans>Clock and sides</Trans>}
-              value={
-                <FrameClockWords
-                  minutes={clock().minutes}
-                  increment={clock().increment}
-                />
-              }
-              onClick={() => props.onOpen({ screen: 'clock' })}
-              dataSet={{ testid: 'game-session-options' }}
             />
           )}
         </Show>
@@ -349,6 +334,39 @@ function AgreedRows(
           )}
         </Show>
       </MenuSection>
+    </Show>
+  );
+}
+
+/** The viewer holds a seat, so every other seat is someone they play. */
+function seated(seats: readonly FrameSetupSeat[]): boolean {
+  return seats.some((seat) => seat.own);
+}
+
+/**
+ * The clock, first under the mode: the one choice that says what kind of
+ * game this is, as the time control leads a challenge, in a row of its own
+ * that opens the clock and the sides.
+ */
+function ClockRow(props: Props & { readonly setup: FrameSetup }): JSX.Element {
+  return (
+    <Show when={props.setup.options?.clock}>
+      {(clock) => (
+        <MenuSection>
+          <MenuRow
+            leading={<TimeControlArt />}
+            title={
+              <FrameClockWords
+                minutes={clock().minutes}
+                increment={clock().increment}
+              />
+            }
+            caption={<Trans>Clock and sides</Trans>}
+            onClick={() => props.onOpen({ screen: 'clock' })}
+            dataSet={{ testid: 'game-session-options' }}
+          />
+        </MenuSection>
+      )}
     </Show>
   );
 }
@@ -475,6 +493,7 @@ export function PlayFriendSetupPlace(
     >
       {props.otherGame}
       <LobbyMode {...props} />
+      <ClockRow {...props} />
       <For each={props.setup.seats}>
         {(seat) => <OwnInvitation {...props} seat={seat} />}
       </For>
@@ -503,7 +522,13 @@ export function PlayFriendSetupPlace(
         dataSet={{ testid: 'game-session-setup-seats' }}
       >
         <For keyed={false} each={props.setup.seats}>
-          {(seat) => <SeatRow {...props} seat={seat()} />}
+          {(seat) => (
+            <SeatRow
+              {...props}
+              seat={seat()}
+              versus={seated(props.setup.seats) && !seat().own}
+            />
+          )}
         </For>
       </MenuSection>
       <AgreedRows {...props} />

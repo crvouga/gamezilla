@@ -53,6 +53,8 @@ export function FrameChoiceRow(props: {
   readonly disabled?: boolean | undefined;
   /** The choice opens a next step (a game, a setup): a chevron says so. */
   readonly navigates?: boolean | undefined;
+  /** What a press does, marked at the row's end (a `MenuRowActionMark`). */
+  readonly mark?: JSX.Element | undefined;
   readonly operation: () => Promise<void>;
 }): JSX.Element {
   const key = (): string => props.choice ?? props.id;
@@ -69,7 +71,7 @@ export function FrameChoiceRow(props: {
         <Show
           when={sending()}
           fallback={
-            <Show when={props.navigates === true}>
+            <Show when={props.navigates === true} fallback={props.mark}>
               <ChevronRightIcon size={20} color="icon" />
             </Show>
           }
