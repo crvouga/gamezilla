@@ -142,10 +142,12 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const server = createOriginAwareFetch({ fetch: innerFetch, availability });
   const secureStorage = createSecureStorageStore(createWebSecureStorage());
   const pubsubLogger = createLogger({ name: 'pubsub', now: wallClock.now });
+  const kv = new KvImplWeb();
 
   const env: ClientEnv = {
     ...webDevicePorts(
-      createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now })
+      createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
+      kv
     ),
     clock: wallClock,
     timers: wallTimers,
@@ -164,7 +166,7 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
         createLogger({ name: 'sqlite-web', now: wallClock.now })
       );
     },
-    kv: new KvImplWeb(),
+    kv,
     secureStorage,
     room: args.room,
     network: wallWebNetworkStatePort(),

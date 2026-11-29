@@ -1,45 +1,14 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { ClockProvider } from '@pkgs/clock-client-ts/solid';
-import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
-import {
-  SoundsPreferenceProvider,
-  useSoundsPreference,
-} from '@pkgs/sounds-client-ts/solid';
-import { render } from '@solidjs/web';
 import { actorUi, scenarioAction } from './actor-ui';
 import type { ProductHarness } from './harness';
 import { openSettings } from './shell-actions';
 
-/** Observe the persisted preference through its public provider and real Kv. */
+/** Observe the saved sound choice on the device the scenario is driving. */
 export async function readSoundsOn(s: ProductHarness, actor: string) {
-  const env = await s.harness.client(actor);
-  let read = () => false;
-  const Probe = () => {
-    const preference = useSoundsPreference();
-    read = () => !preference.muted();
-    return null;
-  };
-  // Mounted on a detached host: providers build their children on insertion.
-  const dispose = render(
-    () => (
-      <ClockProvider clock={env.clock} timers={env.timers}>
-        <KvProvider value={env.kv}>
-          <SoundsPreferenceProvider>
-            <Probe />
-          </SoundsPreferenceProvider>
-        </KvProvider>
-      </ClockProvider>
-    ),
-    document.createElement('div')
-  );
-  try {
-    await s.session.waitForIdle();
-    return read();
-  } finally {
-    dispose();
-  }
+  const handle = s.actors.get(actor);
+  if (handle === undefined) throw new Error('Missing sound preference actor');
+  await s.session.waitForIdle();
+  return handle.device.soundsOn();
 }
 
 /**

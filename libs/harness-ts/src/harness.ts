@@ -15,6 +15,7 @@ import type { ProductExtra } from './ports';
 import type { DeviceMutations } from './webview-mutations';
 
 export type HarnessDevice = {
+  readonly soundsOn: () => Promise<boolean>;
   readonly playedAudioSources: () => Promise<readonly unknown[]>;
   readonly audioState: () => Promise<
     readonly { source: unknown; status: AudioPlayerStatus }[]

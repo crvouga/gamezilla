@@ -1,0 +1,4 @@
+{
+  "summary": "Hosted sound checks and settings setup read an unused in-process store, reporting its default instead of the browser's saved sound choice. Read the persisted preference through the active device probe in both hosts.",
+  "regressionTest": "pkgs/sounds-client-ts/tests/persisted-sounds.test.ts"
+}

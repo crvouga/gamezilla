@@ -7,6 +7,7 @@
  */
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
+import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
 import {
   booleanKvCodec,
   jsonKvCodec,
@@ -130,6 +131,16 @@ export function createPlayFromStartHandles<K extends string>(
 const SOUNDS_MUTED_ROW_KEY = asKeyword('ui.prefs/sounds-muted');
 const SOUNDS_VALUE_ATTR = asKeyword('ui.prefs/value');
 const SOUNDS_MUTED_CODEC = booleanKvCodec(SOUNDS_VALUE_ATTR);
+
+/** The saved sound choice on this device, with the provider's default. */
+export async function readPersistedSoundsOn(
+  kv: Pick<Kv, 'get'>
+): Promise<boolean> {
+  const record = await kv.get(SOUNDS_MUTED_ROW_KEY);
+  return !(record === null
+    ? false
+    : (SOUNDS_MUTED_CODEC.decode(record) ?? false));
+}
 
 const SOUNDS_VOLUME_ROW_KEY = asKeyword('ui.prefs/sounds-master-volume');
 const SOUNDS_VOLUME_CODEC = jsonKvCodec<number>(
