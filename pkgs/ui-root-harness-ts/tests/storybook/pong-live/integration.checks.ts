@@ -1,5 +1,5 @@
 // @io-wall-ok — automated Pong capture in real time, never a manual playthrough.
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { timingTrace } from '../../../storybook/timing-trace';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logSummary, logVideo } from '../pong-overhaul/log-evidence';
@@ -40,71 +40,99 @@ const frames = (page: Page, count: number) =>
     count
   );
 
-// Responsiveness while the ball is moving: keys reach the court without
-// tabbing to it, held keys move the paddle every tick, then a continuous
-// drag. Three runs per condition, each its own page.
-// regression: timing-probes-measure-trace-snapshots
+type RallyCondition = {
+  width: number;
+  height: number;
+  cpuRate: number;
+  run: number;
+};
+
+async function playLiveRally(
+  page: Page,
+  info: TestInfo,
+  condition: RallyCondition
+) {
+  await page.setViewportSize(condition);
+  await openPong(page, 'live-rally');
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', {
+    rate: condition.cpuRate,
+  });
+  const court = page.getByRole('application', { name: 'Pong court' });
+  await startPongMetrics(page);
+  // Nothing is focused: the first paddle key, held as a person taps,
+  // starts play on the court and moves the paddle.
+  await page.keyboard.down('ArrowDown');
+  await frames(page, 3);
+  await page.keyboard.up('ArrowDown');
+  await expect(court).toBeFocused();
+  // The rally is running: the ball moves from frame to frame.
+  const ball = page.getByTestId('game-session-board-ball');
+  const ballAt = async () =>
+    `${await ball.getAttribute('data-ball-x')},${await ball.getAttribute('data-ball-y')}`;
+  const ballStart = await ballAt();
+  await frames(page, 3);
+  expect(await ballAt()).not.toBe(ballStart);
+  for (const key of ['ArrowDown', 'ArrowUp', 'ArrowDown', 'ArrowUp']) {
+    await page.keyboard.down(key);
+    await frames(page, 12);
+    await page.keyboard.up(key);
+  }
+  // Twenty-four short taps, as a player correcting their aim does. A
+  // person's tap lasts several frames; a zero-length one would start and
+  // end inside one game tick and, correctly, move nothing.
+  for (let i = 0; i < 24; i++) {
+    const key = i % 2 === 0 ? 'ArrowUp' : 'ArrowDown';
+    await page.keyboard.down(key);
+    await frames(page, 3);
+    await page.keyboard.up(key);
+    await frames(page, 1);
+  }
+  const box = await court.boundingBox();
+  if (!box) throw new Error('Missing court geometry');
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height * 0.8);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 4, box.y + box.height * 0.2, {
+    steps: 30,
+  });
+  await page.mouse.up();
+  await finishPongMetrics(page, info, condition.cpuRate);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  await cdp.detach();
+  if (condition.run === 1) {
+    await recordPong(page, info, `live-rally-${condition.width}`);
+    await logVideo(page, `live-rally-${condition.width}`);
+  }
+}
+
+// Responsiveness while the ball moves, with the same three runs per condition.
 for (const condition of [
   { width: 390, height: 844, cpuRate: 4 },
   { width: 844, height: 390, cpuRate: 4 },
   { width: 1440, height: 900, cpuRate: 1 },
-])
-  for (const run of [1, 2, 3])
+]) {
+  for (const run of [1, 2, 3]) {
+    if (condition.width === 1440 && run === 1) continue;
     test(`storybook integration: pong-overhaul live rally ${condition.width} run ${run}`, async ({
       page,
     }, info) => {
-      await page.setViewportSize(condition);
-      await openPong(page, 'live-rally');
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send('Emulation.setCPUThrottlingRate', {
-        rate: condition.cpuRate,
-      });
-      const court = page.getByRole('application', { name: 'Pong court' });
-      await startPongMetrics(page);
-      // Nothing is focused: the first paddle key, held as a person taps,
-      // starts play on the court and moves the paddle.
-      await page.keyboard.down('ArrowDown');
-      await frames(page, 3);
-      await page.keyboard.up('ArrowDown');
-      await expect(court).toBeFocused();
-      // The rally is running: the ball moves from frame to frame.
-      const ball = page.getByTestId('game-session-board-ball');
-      const ballAt = async () =>
-        `${await ball.getAttribute('data-ball-x')},${await ball.getAttribute('data-ball-y')}`;
-      const ballStart = await ballAt();
-      await frames(page, 3);
-      expect(await ballAt()).not.toBe(ballStart);
-      for (const key of ['ArrowDown', 'ArrowUp', 'ArrowDown', 'ArrowUp']) {
-        await page.keyboard.down(key);
-        await frames(page, 12);
-        await page.keyboard.up(key);
-      }
-      // Twenty-four short taps, as a player correcting their aim does. A
-      // person's tap lasts several frames; a zero-length one would start and
-      // end inside one game tick and, correctly, move nothing.
-      for (let i = 0; i < 24; i++) {
-        const key = i % 2 === 0 ? 'ArrowUp' : 'ArrowDown';
-        await page.keyboard.down(key);
-        await frames(page, 3);
-        await page.keyboard.up(key);
-        await frames(page, 1);
-      }
-      const box = await court.boundingBox();
-      if (!box) throw new Error('Missing court geometry');
-      await page.mouse.move(box.x + box.width / 4, box.y + box.height * 0.8);
-      await page.mouse.down();
-      await page.mouse.move(box.x + box.width / 4, box.y + box.height * 0.2, {
-        steps: 30,
-      });
-      await page.mouse.up();
-      await finishPongMetrics(page, info, condition.cpuRate);
-      await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
-      await cdp.detach();
-      if (run === 1) {
-        await recordPong(page, info, `live-rally-${condition.width}`);
-        await logVideo(page, `live-rally-${condition.width}`);
-      }
+      await playLiveRally(page, info, { ...condition, run });
     });
+  }
+}
+
+// regression: pong-rally-repaints-court-finish
+// regression: timing-probes-measure-trace-snapshots
+test('storybook integration: pong-overhaul live rally 1440 run 1', async ({
+  page,
+}, info) => {
+  await playLiveRally(page, info, {
+    width: 1440,
+    height: 900,
+    cpuRate: 1,
+    run: 1,
+  });
+});
 
 // A held key stops moving the paddle when the window loses focus, and the
 // paddle stays still until a fresh press, although the key is still down.

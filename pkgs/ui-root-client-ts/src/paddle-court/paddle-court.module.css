@@ -84,6 +84,8 @@
   outline-offset: -3px;
 }
 .drawing {
+  /* Keep frame-by-frame SVG paints separate from the static court finish. */
+  will-change: transform;
   display: block;
   width: 100%;
   height: auto;
