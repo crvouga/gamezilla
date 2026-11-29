@@ -12,16 +12,8 @@ const screens = [
     name: 'match-making',
     controls: ['multiplayer-find'],
   },
-  {
-    story: 'screens-game-sessions-home--king-of-the-hill',
-    name: 'game-sessions',
-    // The table's seats come once it is open; before it, the mode and the
-    // one command that opens it.
-    controls: ['game-session-create'],
-  },
 ];
 
-// regression: game-sessions-hill-story-without-mode
 for (const screen of screens) {
   test(`Quoridor game-mode-setup ${screen.name}`, async ({ page }, info) => {
     await verifyStoryScenario(page, screen.story, {
@@ -42,3 +34,26 @@ for (const screen of screens) {
     });
   });
 }
+
+// regression: game-sessions-hill-story-without-mode
+test('Quoridor game-mode-setup game-sessions', async ({ page }, info) => {
+  await verifyStoryScenario(
+    page,
+    'screens-game-sessions-home--king-of-the-hill',
+    {
+      width: 390,
+      height: 844,
+      globals: {},
+      suffix: '',
+    }
+  );
+  await expect(page.getByTestId('space-title')).toContainText('Quoridor');
+  await expect(page.getByTestId('game-session-create')).toBeVisible();
+  await expect(
+    page.getByRole('radio', { name: 'King of the Hill' })
+  ).toBeChecked();
+  await page.screenshot({
+    path: info.outputPath('game-sessions.png'),
+    animations: 'disabled',
+  });
+});
