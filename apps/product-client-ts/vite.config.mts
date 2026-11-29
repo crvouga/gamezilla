@@ -9,6 +9,7 @@ import { withDocumentPalette } from '@pkgs/ui-root-shared-ts/document-palette';
 import { artifactProtection } from '@pkgs/vite-workspace-resolver-server-ts/artifact-protection';
 import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
+import { openingChunks } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 import { preloadDynamicEntry } from '@pkgs/vite-workspace-resolver-server-ts/preload-dynamic-entry';
 import {
   DEFAULT_WORKSPACE_SCOPES,
@@ -35,8 +36,8 @@ const DEV_PORT = 8081;
 
 const canvasColor = JSON.stringify(COLOR_PALETTE.background);
 
-export default defineConfig(({ mode }) => {
-  const analyze = process.env['ANALYZE'] === '1';
+/** The build's plugins, in order; `analyze` adds the bundle treemap. */
+function productPlugins(analyze: boolean): PluginOption[] {
   const plugins: PluginOption[] = [
     // `index.html` spells `%BRAND_NAME%`; the identity fills it in.
     inlineDocumentFragments(
@@ -59,6 +60,9 @@ export default defineConfig(({ mode }) => {
     // `root.ts` imports the application dynamically (startup error boundary);
     // the page still fetches both at once.
     preloadDynamicEntry('/src/main.tsx'),
+    // What loads before the page is usable ships as two chunks; deferred
+    // code keeps its own (README.md).
+    openingChunks({ startup: '/src/root.ts', opening: '/src/main.tsx' }),
     sqliteWebAssets({
       repoRoot,
       sqlWorkersDir: resolve(clientDir, 'public/sql-workers'),
@@ -78,6 +82,12 @@ export default defineConfig(({ mode }) => {
       }) as PluginOption
     );
   }
+  return plugins;
+}
+
+export default defineConfig(({ mode }) => {
+  const analyze = process.env['ANALYZE'] === '1';
+  const plugins = productPlugins(analyze);
   return {
     root: clientDir,
     publicDir: resolve(clientDir, 'public'),
@@ -119,7 +129,7 @@ export default defineConfig(({ mode }) => {
       sourcemap: false,
       cssCodeSplit: true,
       assetsInlineLimit: 0,
-      // The application is one eager chunk by design (README.md), so Vite's
+      // The opening ships as one chunk by design (README.md), so Vite's
       // raw-size warning is expected for it.
       chunkSizeWarningLimit: 2600,
     },

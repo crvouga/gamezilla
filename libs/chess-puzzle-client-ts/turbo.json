@@ -108,6 +108,7 @@
         "@libs/permissions-client-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/test-ids-shared-ts#src",
+        "@pkgs/async-root-client-ts#src",
         "@pkgs/chess-board-root-client-ts#src",
         "@pkgs/chess-rules-shared-ts#src",
         "@pkgs/http-client-client-ts#src",

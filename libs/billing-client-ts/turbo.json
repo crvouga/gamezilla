@@ -14,6 +14,7 @@
         "@libs/spaces-client-ts#src",
         "@libs/sub-client-ts#src",
         "@libs/test-ids-shared-ts#src",
+        "@pkgs/async-root-client-ts#src",
         "@pkgs/billing-root-shared-ts#src",
         "@pkgs/clock-client-ts#src",
         "@pkgs/http-client-client-ts#src",

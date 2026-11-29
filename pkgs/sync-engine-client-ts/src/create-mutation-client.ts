@@ -1,4 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { serializeTraceContext } from '@pkgs/observability-root-shared-ts/correlation';
 import { observeSync } from '@pkgs/observability-root-shared-ts/span';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -23,7 +24,6 @@ import {
   schemaIssuesToFailures,
 } from '@pkgs/sync-engine-shared-ts/standard-schema';
 import { isStorageFullError } from '@pkgs/sync-engine-shared-ts/storage-full-error';
-import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
@@ -36,6 +36,15 @@ import {
   storeLocalRefusal,
   storeMutationChoice,
 } from './store-mutation-choice';
+
+/**
+ * The write capture (and its SQL parser) is not needed to read: it loads
+ * with the local engine, which merges through it, before a first mutation
+ * can run.
+ */
+const WRITE_CAPTURE = deferredModule(
+  () => import('@pkgs/sync-engine-shared-ts/wrap-mutation-db')
+);
 
 export type MutationClientIds = {
   readonly clientId: string;
@@ -228,6 +237,7 @@ async function queueMutation<A>(args: QueueMutationArgs<A>): Promise<{
   readonly mutationId: string;
   readonly capture: WriteCaptureSnapshot;
 }> {
+  const { wrapMutationDb } = await WRITE_CAPTURE.load();
   let mutationId = '';
   let capture: WriteCaptureSnapshot = { tables: [], ids: {}, images: {} };
   let queued = false;

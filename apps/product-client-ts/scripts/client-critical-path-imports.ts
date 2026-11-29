@@ -1,8 +1,16 @@
 // @io-wall-ok — static analysis over the source tree (scripts/**).
 /**
- * Walk static imports from apps/product-client-ts/src/main.tsx and report modules that
- * defer application imports or pull in the full harness screen. Application
- * code is loaded up front so navigation has no module-loading boundary.
+ * Walk static imports from apps/product-client-ts/src/main.tsx (the opening)
+ * and report what does not belong there: the full harness screen, every
+ * avatar style at once, and any `import()` that is not a declared deferral.
+ *
+ * The opening defers code only through `deferredModule`
+ * (`@pkgs/async-root-shared-ts/deferred`) and `deferredComponent`
+ * (`@pkgs/async-root-client-ts/deferred-component`), written with the
+ * `import()` as the loader's whole body. Declaring one registers it with
+ * `prefetchDeferred`, which the shell runs once the opening is on screen,
+ * so nothing reached from the opening is deferred without being fetched
+ * ahead of need.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
@@ -29,7 +37,16 @@ export type DynamicImportHit = {
   readonly specifier: string;
   readonly line: number;
   readonly topLevel: boolean;
+  /** Written as the whole loader of a `deferredModule` / `deferredComponent`. */
+  readonly declared: boolean;
 };
+
+/** The only calls whose loader may be an `import()` on the opening path. */
+export const DEFERRAL_CALLS = ['deferredModule', 'deferredComponent'] as const;
+
+const DECLARED_DEFERRAL_RE = new RegExp(
+  `\\b(?:${DEFERRAL_CALLS.join('|')})(?:<[^>]*>)?\\(\\s*(?:async\\s*)?\\(\\s*\\)\\s*=>\\s*$`
+);
 
 export function loadPathAliases(tsconfigAbs: string): PathAlias[] {
   const raw = JSON.parse(readFileSync(tsconfigAbs, 'utf8')) as {
@@ -130,6 +147,7 @@ export function collectDynamicImports(source: string): DynamicImportHit[] {
             specifier,
             line,
             topLevel: depth === 0 && !arrowBody,
+            declared: DECLARED_DEFERRAL_RE.test(before),
           });
         }
         i = DYNAMIC_IMPORT_RE.lastIndex;
@@ -253,7 +271,7 @@ export function walkCriticalPath(args: {
   return { files, violations };
 }
 
-export function scanTopLevelDynamicImports(args: {
+export function scanUndeclaredDynamicImports(args: {
   readonly files: readonly string[];
   readonly repoRoot: string;
 }): CriticalPathViolation[] {
@@ -263,11 +281,11 @@ export function scanTopLevelDynamicImports(args: {
     const source = readFileSync(file, 'utf8');
     const fromRel = slashPath(relative(args.repoRoot, file));
     for (const hit of collectDynamicImports(source)) {
+      if (hit.declared) continue;
       violations.push({
         fromRel: `${fromRel}:${String(hit.line)}`,
         specifier: hit.specifier,
-        reason:
-          'dynamic import in the app graph — import application code eagerly',
+        reason: `import() on the opening path outside ${DEFERRAL_CALLS.join(' / ')} — declare the deferral so the shell prefetches it`,
       });
     }
   }
@@ -276,7 +294,8 @@ export function scanTopLevelDynamicImports(args: {
 
 /**
  * Every violation on the shipped client's critical path: denylisted static
- * imports reachable from `main.tsx`, and top-level `import()` on that closure.
+ * imports reachable from `main.tsx`, and undeclared `import()` on that
+ * closure.
  */
 export function criticalPathViolations(): CriticalPathViolation[] {
   const entryAbs = join(REPO_ROOT, ENTRY_REL);
@@ -291,6 +310,6 @@ export function criticalPathViolations(): CriticalPathViolation[] {
   });
   return [
     ...violations,
-    ...scanTopLevelDynamicImports({ files, repoRoot: REPO_ROOT }),
+    ...scanUndeclaredDynamicImports({ files, repoRoot: REPO_ROOT }),
   ];
 }

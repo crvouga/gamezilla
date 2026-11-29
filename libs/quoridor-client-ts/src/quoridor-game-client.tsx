@@ -7,11 +7,16 @@ import {
   quoridorHillGameShared,
 } from '@libs/quoridor-shared-ts/quoridor-game';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
-import { QuoridorBoard } from './quoridor-board';
 import { quoridorFrame } from './quoridor-frame';
 import { quoridorLesson } from './quoridor-lesson';
+
+const QuoridorBoard = deferredComponent(
+  () => import('./quoridor-board'),
+  'QuoridorBoard'
+);
 
 function sideLabel(side: GameSide, hill: boolean): string {
   if (side === 'white') return t`South red circle`;

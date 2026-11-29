@@ -4,6 +4,7 @@ import {
   seatOfSide,
 } from '@libs/hearts-shared-ts/hearts-position';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   boardOnly,
   type FramePlayerColor,
@@ -14,9 +15,13 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-frame';
 import { GAME_SIDES } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { HeartsBoard } from './hearts-board';
 import { heartsSeatName, passHeading, passPlan } from './hearts-copy';
 import { tableCenter } from './hearts-table-view';
+
+const HeartsBoard = deferredComponent(
+  () => import('./hearts-board'),
+  'HeartsBoard'
+);
 
 /** One player color per seat, in seat order. */
 const SEAT_COLORS: readonly FramePlayerColor[] = [1, 2, 3, 4];

@@ -8,7 +8,12 @@ import {
   quoridorRules,
 } from '@libs/quoridor-shared-ts/quoridor-rules';
 import { t } from '@lingui/core/macro';
-import { QuoridorBoard } from './quoridor-board';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+
+const QuoridorBoard = deferredComponent(
+  () => import('./quoridor-board'),
+  'QuoridorBoard'
+);
 
 export function quoridorLesson(hill: boolean): GameLesson {
   const rules = hill ? quoridorHillRules : quoridorRules;
