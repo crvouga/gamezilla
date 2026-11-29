@@ -4,8 +4,24 @@ import { timingTrace } from '../../../storybook/timing-trace';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logSummary, logVideo } from '../pong-overhaul/log-evidence';
 import { finishPongMetrics, startPongMetrics } from '../pong-overhaul/metrics';
+import { startRenderingTrace } from './rendering-trace';
 
 test.use({ video: 'on', trace: timingTrace });
+
+const renderingTraces = new WeakMap<Page, () => Promise<string>>();
+test.beforeEach(async ({ page }, info) => {
+  if (info.title.includes('live rally 1440 run'))
+    renderingTraces.set(page, await startRenderingTrace(page));
+});
+test.afterEach(async ({ page }, info) => {
+  const finish = renderingTraces.get(page);
+  if (!finish) return;
+  renderingTraces.delete(page);
+  await info.attach('renderer-trace', {
+    body: await finish(),
+    contentType: 'application/json',
+  });
+});
 
 const paddleY = (page: Page) =>
   page
