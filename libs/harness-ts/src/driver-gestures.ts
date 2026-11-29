@@ -46,7 +46,7 @@ export async function pressBackUntilVisible(
  * The app is in front and painted. Outside a space that is the account menu;
  * an open space's top bar is the space's alone, so there it is the Minimize button.
  */
-export async function shellShown(ui: Driver): Promise<boolean> {
+export async function shellShown(ui: Pick<Driver, 'get'>): Promise<boolean> {
   return (
     (await ui.get(Handles.statusCurrentUser).isVisible()) ||
     (await ui.get(Handles.spaceClose).isVisible())
@@ -55,7 +55,7 @@ export async function shellShown(ui: Driver): Promise<boolean> {
 
 /** Wait for {@link shellShown}. */
 export async function expectShellShown(
-  ui: Driver,
+  ui: Pick<Driver, 'get'>,
   timeoutMs?: number
 ): Promise<void> {
   if (await shellShown(ui)) return;

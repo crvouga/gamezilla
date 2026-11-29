@@ -205,7 +205,11 @@ async function readPickField(
 ): Promise<string | undefined> {
   try {
     const ui = await actorUi(s, actorId);
-    const raw = stripProbe(await ui.get(Handles.chessPuzzlePickStatus).text());
+    const controls =
+      s.actors.get(actorId)?.browser?.documentControls(() => WAIT_MS) ?? ui;
+    const raw = stripProbe(
+      await controls.get(Handles.chessPuzzlePickStatus).text()
+    );
     for (const token of raw.split(/\s+/))
       if (token.startsWith(`${key}=`)) return token.slice(key.length + 1);
     return undefined;
