@@ -60,6 +60,7 @@ export async function sharedChoiceAvailability(
   return {
     offered: visible && disabled === null,
     joinVisible: visible,
+    phase: visible ? await button.attribute('data-phase') : null,
     disabled,
     checkingHost: await ui.get(Handles.spaceJoinCheckingHost).isVisible(),
     hostOffline: await ui.get(Handles.spaceHostOffline).isVisible(),

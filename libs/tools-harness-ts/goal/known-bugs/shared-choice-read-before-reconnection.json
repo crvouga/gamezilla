@@ -1,4 +1,4 @@
 {
-  "summary": "Nightly run 46244331472 read sharedChoiceOffered immediately after restoring the origin and observed false before the join control recovered. Wait for the existing offered-again outcome through the bounded harness observation, retaining the refusal-never-applies-itself assertion.",
+  "summary": "The offline-choice setup restored connectivity before the asynchronous Join request had been refused, so that original pending request completed and joined the space. Establish the visible refusal before restoring connectivity; preserve both offered-again and no-automatic-join assertions.",
   "regressionTest": "specs/runtime/connection-continuity.feature"
 }

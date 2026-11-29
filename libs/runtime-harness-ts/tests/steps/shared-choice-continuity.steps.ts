@@ -66,6 +66,10 @@ Given(
     await previewChoice(w, actor);
     await cutConnection(w, actor);
     await w.s.apply(attemptSharedChoice, actor);
+    // regression: shared-choice-read-before-reconnection
+    await w.s.until((s) => sharedChoiceAvailability(s, actor), {
+      pred: (state) => state.phase === 'error',
+    });
   }
 );
 
