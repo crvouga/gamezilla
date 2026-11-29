@@ -61,7 +61,9 @@ export async function expectQuoridorTargetVisible(element: Element) {
       style.overflowY !== 'visible' &&
       (rect.top < bounds.top || rect.bottom > bounds.bottom)
     )
-      failures.push('vertically clipped');
+      failures.push(
+        `vertically clipped by ${parent.dataset['component'] ?? parent.tagName}: target ${rect.top}..${rect.bottom}, ancestor ${bounds.top}..${bounds.bottom}, overflow ${style.overflowY}`
+      );
   }
   await expect(
     failures,
