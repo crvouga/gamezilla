@@ -15,10 +15,13 @@ const screens = [
   {
     story: 'screens-game-sessions-home--king-of-the-hill',
     name: 'game-sessions',
-    controls: ['game-session-white-choices', 'game-session-blue-choices'],
+    // The table's seats come once it is open; before it, the mode and the
+    // one command that opens it.
+    controls: ['game-session-create'],
   },
 ];
 
+// regression: game-sessions-hill-story-without-mode
 for (const screen of screens) {
   test(`Quoridor game-mode-setup ${screen.name}`, async ({ page }, info) => {
     await verifyStoryScenario(page, screen.story, {

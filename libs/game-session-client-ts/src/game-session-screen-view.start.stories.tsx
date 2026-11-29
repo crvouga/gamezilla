@@ -1,3 +1,4 @@
+import { GameSetupModeContext } from '@libs/spaces-client-ts/game-setup-mode';
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -70,6 +71,10 @@ export const PlayBot: Story = {
   },
 };
 
+/**
+ * Quoridor's King of the Hill chosen before the table opens: the host sees
+ * the mode they picked beside the one command that opens the table.
+ */
 export const KingOfTheHill: Story = {
   parameters: {
     storyRoute: {
@@ -83,5 +88,27 @@ export const KingOfTheHill: Story = {
     title: 'Quoridor: King of the Hill',
     goal: 'Reach the central hill first. Walls slow the others down.',
     sides: ['white', 'black', 'red', 'blue'],
+  },
+  // regression: game-sessions-hill-story-without-mode
+  render: (args) => (
+    <GameSetupModeContext
+      value={{
+        segments: [
+          { key: 'classic', label: 'Classic' },
+          { key: 'hill', label: 'King of the Hill' },
+        ],
+        selected: 'hill',
+        onSelect: fn(),
+      }}
+    >
+      <FrameStory {...args} />
+    </GameSetupModeContext>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole('radio', { name: 'King of the Hill' })
+    ).toBeChecked();
+    await expect(canvas.getByTestId('game-session-create')).toBeVisible();
   },
 };
