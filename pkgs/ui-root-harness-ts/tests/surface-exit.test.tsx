@@ -2,6 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
+import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
 import { ModalBackdrop } from '@pkgs/ui-root-client-ts/modal-backdrop';
 import { ModalContent } from '@pkgs/ui-root-client-ts/modal-content';
 import { ModalHeader } from '@pkgs/ui-root-client-ts/modal-parts';
@@ -83,6 +84,38 @@ describe('a closing surface plays its exit', () => {
     flush();
     expect(modalRoot()).toHaveAttribute('data-ending-style');
     expect(modalRoot()).toHaveAttribute('inert');
+
+    await finishExits();
+    expect(modalRoot()).toBeNull();
+  });
+
+  test('a dialog opened for a selection fades out still showing it', async () => {
+    const [removing, setRemoving] = createSignal<string | null>('Ada');
+    renderUi(() => {
+      const held = createHeldValue(removing);
+      return (
+        <SurfaceStackProvider>
+          <Show when={held()} keyed>
+            {(name) => (
+              <ModalRoot
+                visible={removing() !== null}
+                onRequestClose={() => {}}
+              >
+                <ModalBackdrop onClick={() => {}}>
+                  <ModalContent>
+                    <ModalHeader title={`Remove ${name}?`} />
+                  </ModalContent>
+                </ModalBackdrop>
+              </ModalRoot>
+            )}
+          </Show>
+        </SurfaceStackProvider>
+      );
+    });
+    setRemoving(null);
+    flush();
+    expect(modalRoot()).toHaveAttribute('data-ending-style');
+    expect(screen.getByText('Remove Ada?')).toBeInTheDocument();
 
     await finishExits();
     expect(modalRoot()).toBeNull();

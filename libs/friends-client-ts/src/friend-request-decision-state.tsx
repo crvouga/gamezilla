@@ -2,6 +2,7 @@
 
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
+import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
 import type { JSX } from '@solidjs/web';
 import {
   createContext,
@@ -38,6 +39,7 @@ export function FriendRequestDecisionProvider(props: {
     interaction: Notification;
     actions: NotificationCardActions;
   } | null>(null);
+  const held = createHeldValue(shown);
   const openId = createMemo(() => shown()?.interaction.id ?? null);
   const value: FriendRequestDecision = {
     openId,
@@ -47,10 +49,11 @@ export function FriendRequestDecisionProvider(props: {
   return (
     <FriendRequestDecisionContext value={value}>
       {props.children}
-      <Show when={shown()} keyed>
+      {/* Held so the decision fades out still showing the request. */}
+      <Show when={held()} keyed>
         {(snapshot) => (
           <FriendRequestDecisionModal
-            visible
+            visible={shown() !== null}
             interaction={snapshot.interaction}
             actions={snapshot.actions}
             onClose={value.close}
