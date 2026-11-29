@@ -105,7 +105,7 @@ function RadioMark(props: { checked: boolean }): JSX.Element {
   return (
     <span
       class={spaced([
-        'box wellTrack size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors motion-reduce:transition-none',
+        'box radioMark wellTrack size-5 shrink-0 items-center justify-center rounded-full border-2 transition-colors motion-reduce:transition-none',
         props.checked
           ? 'border-primary-strong bg-tint-subtle'
           : 'border-outline bg-surface-muted',
@@ -137,7 +137,7 @@ export function Radio(props: RadioProps): JSX.Element {
         )}
         class={spaced([
           'clickable clickableTint flex-row items-center gap-ui-sm rounded-control px-ui-xs min-h-ui-control-md text-start',
-          'disabled:cursor-default',
+          'disabled:cursor-not-allowed',
         ])}
         data-testid={props.testId}
         aria-describedby={

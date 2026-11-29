@@ -82,7 +82,7 @@ export function CopyToClipboardField(
         <label class="text textLabel">{props.label}</label>
       </Show>
       <SdkButton
-        class="clickable clickableOpacity flex-row items-center gap-2 border border-outline rounded-control bg-surface-muted py-3 px-3 text-left"
+        class="clickable clickableTint flex-row items-center gap-2 border border-outline rounded-control bg-surface-muted py-3 px-3 text-left"
         data-copied={String(copied())}
         {...dataAttrs({
           component: 'CopyToClipboardTrigger',

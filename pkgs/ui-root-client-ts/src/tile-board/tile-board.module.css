@@ -160,7 +160,7 @@
   place-items: center;
   width: calc(100% / var(--tile-board-columns));
   height: calc(100% / var(--tile-board-rows));
-  transition: transform 90ms ease-out;
+  transition: transform var(--ui-duration-fast) var(--ui-easing-standard);
 }
 .token {
   background-image: var(--ui-finish-piece);

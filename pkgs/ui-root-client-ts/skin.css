@@ -514,7 +514,8 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .clickable:not(:disabled):hover > .checkboxBox:not([data-filled="true"]) {
+    .clickable:not(:disabled):hover > .checkboxBox:not([data-filled="true"]),
+    .clickable:not(:disabled):hover > .radioMark.border-outline {
       border-color: var(--ui-color-text-secondary);
     }
   }
@@ -528,6 +529,7 @@
 
   .clickable:enabled:active > .switchTrack > .switchThumb,
   .clickable:enabled:active > .checkboxBox,
+  .clickable:enabled:active > .radioMark,
   [data-variant="pill"] > [role="tablist"] > [role="tab"]:enabled:active {
     box-shadow: var(--ui-depth-pressed);
   }
@@ -538,7 +540,10 @@
     transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
   }
 
-  .segment {
+  /* The label carries the color, so it is what fades between ink and the
+     selected tint. */
+  .segment,
+  .segment > .text {
     transition: color var(--ui-duration-fast) var(--ui-easing-standard);
   }
 
@@ -569,6 +574,7 @@
     .chip,
     .checkboxBox,
     .segment,
+    .segment > .text,
     .segmentIndicator,
     .switchTrack,
     .switchTrack > .switchThumb {

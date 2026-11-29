@@ -19,8 +19,11 @@ import {
 import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import type { OverflowMenuRenderProps } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
-import { fireEvent, screen } from '@solidjs/testing-library';
+import {
+  LOADING_FACE_DELAY_MS,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
+import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import userEvent from '@testing-library/user-event';
 import { cssOf, mustQuery, renderUi } from './render';
@@ -193,7 +196,15 @@ describe('useMutationButton', () => {
         successHoldMs={500}
       />
     ));
-    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    const join = screen.getByRole('button', { name: 'Join' });
+    fireEvent.click(join);
+    // A wait too short to notice keeps the resting face: no spinner flash.
+    clock.advance(LOADING_FACE_DELAY_MS - 1);
+    expect(join).toHaveAttribute('data-phase', 'idle');
+    // Pressing again joins the run in flight.
+    fireEvent.click(join);
+    expect(operation).toHaveBeenCalledTimes(1);
+    clock.advance(1);
     const busy = await screen.findByRole('button', { name: 'Joining…' });
     expect(busy).toHaveAttribute('aria-busy', 'true');
     // Clicking while loading does not re-run.
@@ -214,6 +225,31 @@ describe('useMutationButton', () => {
       'idle'
     );
     expect(phases).toEqual(['loading', 'success', 'idle']);
+  });
+
+  test('an instant action never flashes a spinner or a check', async () => {
+    const onSuccess = mock();
+    const phases: string[] = [];
+    renderUi(() => (
+      <MutationHarness
+        operation={() => Promise.resolve()}
+        onSuccess={onSuccess}
+        onPhaseChange={(t) => phases.push(t.to)}
+        successHoldMs={0}
+      />
+    ));
+    const join = screen.getByRole('button', { name: 'Join' });
+    const faces: (string | null)[] = [];
+    const watch = new MutationObserver(() => {
+      faces.push(join.getAttribute('data-phase'));
+    });
+    watch.observe(join, { attributes: true, attributeFilter: ['data-phase'] });
+    fireEvent.click(join);
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
+    watch.disconnect();
+    expect(phases).toEqual(['loading', 'success', 'idle']);
+    expect(faces.filter((face) => face !== 'idle')).toEqual([]);
+    expect(join).toHaveAttribute('data-phase', 'idle');
   });
 
   test('error phase shows the error face and retries on click', async () => {

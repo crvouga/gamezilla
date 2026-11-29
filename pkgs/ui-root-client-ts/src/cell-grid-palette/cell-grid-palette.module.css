@@ -34,6 +34,15 @@
   border-radius: var(--ui-radius-md);
   background: transparent;
   color: var(--ui-color-text);
+  transition:
+    background-color var(--ui-duration-fast) var(--ui-easing-standard),
+    border-color var(--ui-duration-fast) var(--ui-easing-standard),
+    color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tool {
+    transition: none;
+  }
 }
 .tool[aria-checked="true"] {
   background: var(--ui-color-tint-subtle);

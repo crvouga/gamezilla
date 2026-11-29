@@ -40,12 +40,14 @@ function NavButton(props: {
   const NavIcon = dynamic(() => props.icon);
   return (
     <SdkButton
-      class="clickable clickableOpacity items-center justify-center"
+      class={[
+        'clickable clickableOpacity items-center justify-center',
+        { 'opacity-disabled': props.target === null },
+      ]}
       type="button"
       style={{
         width: cssPx(NAV_HIT_SIZE),
         height: cssPx(NAV_HIT_SIZE),
-        opacity: props.target === null ? 0.4 : 1,
       }}
       aria-label={props.label}
       disabled={props.target === null}

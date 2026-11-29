@@ -35,6 +35,7 @@ import { moveFocus } from '../move-focus';
 import { OnColorReset } from '../on-color-context/index';
 import type { LayoutRect } from '../portal-host-frame';
 import { measureHostFrame, windowRectToHostLocal } from '../portal-host-frame';
+import { createPresence, endingStyleAttr } from '../presence';
 import {
   SurfaceStackSlot,
   useIsTopSurface,
@@ -225,7 +226,9 @@ function FloatingMenuPanel(props: {
  *
  * Floats above the content without dimming it: the `surface-overlay` fill,
  * one hairline, the card radius (12) and the one `shadow-float`. It fades in
- * and settles over 250ms (`.surfaceEnter`); reduced motion shows it at once.
+ * and settles 4px over 150ms (`.surfaceEnter`) and fades back out on close,
+ * held at its last spot by {@link createPresence}; reduced motion shows and
+ * hides it at once.
  *
  * Content is prop-driven via {@link FloatingMenuContent}. The anchor is a
  * window-space rect (or the trigger element, measured on open) converted to
@@ -266,6 +269,14 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
     const rect = resolveAnchorRect(props.anchor);
     return rect === null ? null : windowRectToHostLocal(rect, hostFrame());
   });
+  // A closing menu leaves from where it stood.
+  const heldAnchor = createMemo(
+    (prev: LayoutRect | null | undefined): LayoutRect | null =>
+      localAnchor() ?? prev ?? null
+  );
+  const presence = createPresence(() => localAnchor() !== null);
+  const shownAnchor = (): LayoutRect | null =>
+    presence.mounted() ? heldAnchor() : null;
   const width = (): number => props.width ?? FLOATING_MENU_DEFAULT_WIDTH;
   const position = (anchor: LayoutRect): FloatingMenuPosition => {
     const host = hostFrame();
@@ -282,12 +293,15 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
     });
   };
   return (
-    <Show when={localAnchor()}>
+    <Show when={shownAnchor()}>
       {(anchor) => (
         <SurfaceStackSlot id={surfaceId()} visible>
           <div
             class="box absolute inset-0 flex-1"
             {...dataAttrs({ component: 'FloatingMenu', ...props.dataSet })}
+            ref={presence.ref}
+            data-ending-style={endingStyleAttr(presence.ending())}
+            inert={presence.ending()}
           >
             <div
               class="box absolute inset-0 bg-transparent"
@@ -301,7 +315,7 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
               content={props.content}
               label={props.label}
               notice={props.notice}
-              active={isTop()}
+              active={isTop() && !presence.ending()}
               onClose={props.onClose}
             />
           </div>

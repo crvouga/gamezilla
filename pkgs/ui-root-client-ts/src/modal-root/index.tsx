@@ -7,6 +7,7 @@ import { createUniqueId, Show } from 'solid-js';
 import { FocusTrap } from '../focus-trap/index';
 import { ModalTitleIdProvider } from '../modal-title-id/index';
 import { OnColorReset } from '../on-color-context/index';
+import { createPresence, endingStyleAttr } from '../presence';
 import { SurfaceStackSlot, useIsTopSurface } from '../surface-stack/index';
 
 export type ModalRootProps = {
@@ -29,8 +30,10 @@ export type ModalRootProps = {
  * `ModalRoot` -- transparent modal wrapper.
  *
  * Renders into {@link SurfaceStackProvider} (via {@link SurfaceStackSlot})
- * with a monotonic z-index so nested surfaces stack by open order. Mount and
- * unmount are instant (no enter/exit fade).
+ * with a monotonic z-index so nested surfaces stack by open order. The scrim
+ * and card fade in on open and fade out on close: {@link createPresence}
+ * keeps the layer mounted (inert, under `data-ending-style`) until the exit
+ * animation finishes, and unmounts at once under reduced motion.
  *
  * {@link FocusTrap} keeps Tab focus inside the topmost modal, restores it on
  * close, exposes `role="dialog"` named by the {@link ModalHeader} title
@@ -46,12 +49,16 @@ export function ModalRoot(props: ModalRootProps): JSX.Element {
   const surfaceId = (): string => props.stackId ?? generatedId;
   const isTop = useIsTopSurface(surfaceId);
   const active = (): boolean => props.visible && isTop();
+  const presence = createPresence(() => props.visible);
   return (
-    <Show when={props.visible}>
+    <Show when={presence.mounted()}>
       <SurfaceStackSlot id={surfaceId()} visible>
         <div
           class="box absolute inset-0 flex-1"
           {...dataAttrs({ component: 'ModalRoot', ...props.dataSet })}
+          ref={presence.ref}
+          data-ending-style={endingStyleAttr(presence.ending())}
+          inert={presence.ending()}
         >
           <OnColorReset>
             <ModalTitleIdProvider id={titleId}>

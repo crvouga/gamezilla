@@ -69,7 +69,7 @@ function tabClass(
   equal: boolean
 ): string {
   return spaced([
-    'clickable flex-row items-center justify-center gap-ui-xs transition-colors',
+    'clickable flex-row items-center justify-center gap-ui-xs transition-colors disabled:opacity-disabled disabled:cursor-not-allowed',
     LOOK[variant].tab,
     equal ? 'flex-1' : undefined,
     selected ? 'text-text' : 'text-text-secondary clickableTint',

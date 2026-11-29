@@ -247,7 +247,7 @@ Make every mutation's outcome obvious; pick the surface by weight:
   rename) → `MutationModal` (`idle → loading → success / error` in place;
   success dismissible, errors retryable). Stay on the screen after success.
 - **Lightweight, no confirm** (join or create a space) → `Button` with
-  `useMutationButton` (spinner → check → retryable error). No `onSuccess`
+  `useMutationButton` (a spinner only once the wait passes 400ms → check → retryable error). No `onSuccess`
   navigation; `successHoldMs: 0` only for an immediate non-route side effect.
 - **Screen form save / cancel** → `FormActionsFooter` in the `ScreenBase`
   `footer` slot, never header `actions`. Leave via Cancel or breadcrumbs, never

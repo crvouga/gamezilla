@@ -103,7 +103,7 @@ export function GameTableSeat(props: GameTableSeatProps): JSX.Element {
         {(press) => (
           <SdkButton
             type="button"
-            class={`clickable ${styles['face']}`}
+            class={`clickable clickableTint rounded-control ${styles['face']}`}
             onClick={() => press()()}
           >
             <SeatFace {...props} />

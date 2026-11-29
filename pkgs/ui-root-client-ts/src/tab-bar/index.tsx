@@ -62,7 +62,8 @@ function TabBarItemFace(props: { item: TabBarItem }): JSX.Element {
           'box h-8 w-12 max-w-full items-center justify-center rounded-control transition-colors',
           {
             'bg-tint-subtle artMount': props.item.current,
-            'group-hover:bg-interactive-hover': !props.item.current,
+            'group-hover:bg-interactive-hover group-active:bg-interactive-press':
+              !props.item.current,
           },
         ]}
         data-slot="indicator"
