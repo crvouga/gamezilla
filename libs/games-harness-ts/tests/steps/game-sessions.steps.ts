@@ -87,9 +87,11 @@ When('{actor} resigns the game session', async (w, actor: string) => {
 Then(
   '{actor} wins the game session by resignation',
   async (w, actor: string) => {
-    expect((await view(w)).current?.outcome).toBe(
-      `${await sideOf(w, actor)} wins by resignation`
-    );
+    const expected = `${await sideOf(w, actor)} wins by resignation`;
+    const shown = await w.s.until((s) => gameSessionView(s, actor), {
+      pred: (seen) => seen.current?.outcome === expected,
+    });
+    expect(shown.current?.outcome).toBe(expected);
   }
 );
 Then('{actor} is told she is not a participant', async (w, actor: string) => {

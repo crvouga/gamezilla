@@ -51,6 +51,7 @@ Feature: Finish or cancel a game session
       When Bob leaves the space
       Then the second side is open
 
+    @regression:game-session-resignation-read-before-delivery
     Scenario: A departure resigns a side under way
       Given Alice and Bob have a game session under way
       When Bob leaves the space
