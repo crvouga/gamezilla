@@ -303,3 +303,69 @@ test('switching accounts after losing the SQLite owner retires the previous engi
     await pool.releaseAll();
   }
 });
+
+// regression: sqlite-owner-handoff-blocks-boot
+test.each(['direct', 'migration'] as const)(
+  'owner loss during startup reconnects to saved data without replacing it (%s)',
+  async (stage) => {
+    const db = await openMockingbird();
+    const first = await boot(world(() => Promise.resolve(db)));
+    await seedItem(first.db);
+    await first.disconnect();
+    // The OPFS store outlives a page's transport connection.
+    const faulty = createFaultInjectingSqlClient({
+      connect: () => db.connect(),
+      disconnect: () => Promise.resolve(),
+      query: (query) => db.query(query),
+      run: (query) => db.run(query),
+      prepare: (query) => db.prepare(query),
+      transaction: (body) => db.transaction(body),
+    });
+    const loss = Object.assign(new Error('Database owner disconnected'), {
+      name: 'LeaderLostError',
+      code: 'E_LEADER_LOST',
+    });
+    faulty.failNextCallWith(
+      stage === 'direct'
+        ? loss
+        : new Error('migrateLocalSchema failed', { cause: loss })
+    );
+    const next = await boot(world(() => Promise.resolve(faulty.client)));
+    expect(await next.db.query(READ_ITEMS)).toEqual([
+      { id: 'old', label: 'cached' },
+    ]);
+    expect(faulty.disconnects()).toBe(1);
+  }
+);
+
+// regression: sqlite-owner-handoff-blocks-boot
+test('a second owner loss reaches recovery without looping or resetting saved data', async () => {
+  const db = await openMockingbird();
+  const first = await boot(world(() => Promise.resolve(db)));
+  await seedItem(first.db);
+  await first.disconnect();
+  let connects = 0;
+  let failedReads = 0;
+  const w = world(() =>
+    Promise.resolve({
+      connect: async () => {
+        connects += 1;
+      },
+      disconnect: () => Promise.resolve(),
+      query: async () => {
+        failedReads += 1;
+        throw Object.assign(new Error('Database owner disconnected'), {
+          name: 'LeaderLostError',
+          code: 'E_LEADER_LOST',
+        });
+      },
+      run: (query) => db.run(query),
+      prepare: (query) => db.prepare(query),
+      transaction: (body) => db.transaction(body),
+    })
+  );
+  await expect(boot(w)).rejects.toThrow('Database owner disconnected');
+  expect(connects).toBe(1);
+  expect(failedReads).toBe(2);
+  expect(await db.query(READ_ITEMS)).toEqual([{ id: 'old', label: 'cached' }]);
+});
