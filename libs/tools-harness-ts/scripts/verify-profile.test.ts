@@ -275,8 +275,9 @@ describe('Verify Nightly workflow', () => {
     if (Array.isArray(shard)) return shard;
     const all = /\|\| '(\[[\d,\s]+\])'\) \}\}$/.exec(shard);
     expect(all, shard).not.toBeNull();
+    // regression: focused-browser-spec-profile-check
     expect(shard).toContain(
-      "inputs.group == 'browser' && (inputs.browser-journey != '' || inputs.browser-partition != '') && '[1]'"
+      "inputs.group == 'browser' && (inputs.browser-journey != '' || inputs.browser-partition != '' || inputs.browser-spec != '') && '[1]'"
     );
     return JSON.parse(all![1]!) as number[];
   }
