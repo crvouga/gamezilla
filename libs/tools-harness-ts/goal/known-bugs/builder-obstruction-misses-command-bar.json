@@ -1,0 +1,4 @@
+{
+  "summary": "Nightly 46249199900 failed the Sokoban builder obstruction self-check: a layer covering only the board screen did not cover Undo in the separate command bar. Cover the viewport so the injected obstruction genuinely covers both the editor and Undo; retain the top and reach obstruction assertions.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/sokoban-builder/integration.checks.ts"
+}
