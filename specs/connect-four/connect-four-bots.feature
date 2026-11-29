@@ -1,6 +1,6 @@
 @domain:connect-four
 Feature: Play Connect Four with bots
-  When Alice chooses a bot, she wants an opponent at her chosen difficulty, so she can play either side or watch two bots finish.
+  When Alice chooses a bot, she wants an opponent at her chosen difficulty, so she can play either side against it.
 
   Rule: Stronger bots take a victory and defend an immediate threat
     No counter-example: when no defense can prevent defeat, the bot still makes a legal drop.
