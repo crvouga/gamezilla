@@ -15,6 +15,7 @@ import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { HttpPubSubFromSecretStore } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
+import { runOutboxDrainRound } from '@pkgs/outbox-shared-ts/drain-round';
 import type { ConflictBackoff } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import { retryingConflicts } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import { createApiObjectStore } from './object-store';
@@ -58,27 +59,31 @@ export async function drainOutboxOnCron(
     appPostgresDbScope()
   );
   try {
-    const processed = await drainAndNotifyOutbox({
-      ...ports.consumers,
-      pubsub:
-        (await new HttpPubSubFromSecretStore(
-          secretStore,
-          clock.now,
-          http
-        ).get()) ?? null,
-      objectStore: await createApiObjectStore(secretStore, {
-        secretsEnv,
-        now: clock.now,
-        http,
-      }),
-      db: retryingConflicts(
-        wrapSqlClientForObservability(opened.sqlClient),
-        backoff
-      ),
-      clock,
-      createId,
-    });
-    return processed;
+    const db = retryingConflicts(
+      wrapSqlClientForObservability(opened.sqlClient),
+      backoff
+    );
+    // Rounds overlap when one outlasts the schedule; the later one stands down.
+    const round = await runOutboxDrainRound({ db, clock, createId }, async () =>
+      drainAndNotifyOutbox({
+        ...ports.consumers,
+        pubsub:
+          (await new HttpPubSubFromSecretStore(
+            secretStore,
+            clock.now,
+            http
+          ).get()) ?? null,
+        objectStore: await createApiObjectStore(secretStore, {
+          secretsEnv,
+          now: clock.now,
+          http,
+        }),
+        db,
+        clock,
+        createId,
+      })
+    );
+    return round.ran ? round.value : 0;
   } finally {
     if (opened.kind === 'postgres') {
       await opened.pool.end();
