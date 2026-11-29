@@ -4,9 +4,9 @@ Feature: Game sessions follow account deletion and personal-data exports
 
   Rule: Deleting the creator's account ends the space and cancels its unfinished game session
 
-    Scenario: A deleted creator leaves no game session between bots going on
+    Scenario: A deleted creator leaves no game session against a bot going on
       Given Alice has a recently proven account
-      And Alice has a game session under way between two bots
+      And Alice has a game session under way against a bot
       And Bob is in Alice's space
       When Alice confirms account deletion
       Then Bob sees the space has ended within 15 seconds

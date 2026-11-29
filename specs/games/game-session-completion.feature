@@ -11,8 +11,8 @@ Feature: Finish or cancel a game session
       Then the game session is cancelled with no result
       And neither side has an invitation
 
-    Scenario: A watching creator cancels a game session between two bots
-      Given Alice has a game session under way between two bots
+    Scenario: The creator cancels a game session under way against a bot
+      Given Alice has a game session under way against a bot
       When Alice cancels the game session
       Then the game session is cancelled with no result
 

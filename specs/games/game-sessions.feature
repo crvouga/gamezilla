@@ -14,7 +14,6 @@ Feature: Game sessions of every game
         | two ready people |
         | a ready person on the first side and a bot on the second side |
         | a bot on the first side and a ready person on the second side |
-        | two bots |
 
     Scenario: An open side keeps the game session from starting
       Given Alice has a game session with an open second side
@@ -58,7 +57,7 @@ Feature: Game sessions of every game
   Rule: Bots make legal moves until the game session is finished
     No counter-example: a bot never has a turn in a finished game session.
 
-    Scenario: Two bots finish a game session without help
-      Given Alice has a game session under way between two bots
-      When the bots play their turns
-      Then the game session is finished with a victory or a draw
+    Scenario: A bot answers the creator's move with a legal move
+      Given Alice has a game session under way against a bot
+      When Alice makes her move
+      Then the bot replies with a legal move within 5 seconds

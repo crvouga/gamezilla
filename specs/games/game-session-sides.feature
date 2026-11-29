@@ -34,12 +34,6 @@ Feature: Choose each side of a game session
       Then the first side is Alice
       And the second side is a bot
 
-    Scenario: The creator gives her own side to a bot and watches
-      Given Alice is setting up a game session against a bot
-      When Alice assigns a bot to the first side
-      Then the first side is a bot
-      And Alice is watching the game session
-
     Scenario: A game session with people has no bot to assign
       Given Alice is setting up a game session
       When Alice assigns a bot to the second side
@@ -58,19 +52,6 @@ Feature: Choose each side of a game session
       Given Alice is setting up a game session
       When Alice takes the second side
       Then Alice is told a person cannot take both sides
-
-  Rule: The creator may watch two other participants
-
-    Scenario: Two bots start under a watching creator
-      Given Alice is setting up a game session between two bots
-      When Alice starts the game session
-      Then Alice is watching the game session
-      And both sides are bots in the game session under way
-
-    Scenario: Watching does not let the creator move for a bot
-      Given Alice has a game session under way between two bots
-      When Alice makes a move
-      Then Alice is told it is the other player's turn
 
   Rule: Swapping the sides requires people to become ready again
 
@@ -115,11 +96,6 @@ Feature: Choose each side of a game session
       And Carol is in Alice's space
       When Alice starts the game session
       Then Carol sees the first side nearest her
-
-    Scenario: A creator watching two bots sees the first side nearest
-      Given Alice is setting up a game session between two bots
-      When Alice starts the game session
-      Then Alice sees the first side nearest her
 
     Scenario: Swapping the sides puts each person's new side nearest them
       Given Alice is setting up a game session with Bob on the second side

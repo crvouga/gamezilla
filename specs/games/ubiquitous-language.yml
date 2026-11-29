@@ -302,9 +302,8 @@ terms:
     definition: >-
       The creator choosing a bot for a side before a game session against a
       bot starts. A game session against a bot begins with the creator on the
-      first side and a bot on every other side; giving the creator's own side
-      to a bot as well leaves the creator watching. A game session with
-      people has no bot to assign.
+      first side and a bot on every other side, and the creator's own side
+      is never a bot. A game session with people has no bot to assign.
     forms: [assigns a bot, assigned a bot, assigned bots, replaced by a bot]
 
   - term: claim a side
