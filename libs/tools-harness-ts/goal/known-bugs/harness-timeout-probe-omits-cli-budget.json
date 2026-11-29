@@ -1,0 +1,4 @@
+{
+  "summary": "The product-harness timeout subprocess probe claimed to reproduce a package test command but omitted its --timeout argument. The preload correctly documents that it cannot set every file default; the probe therefore failed its 5.1s fixture at the unrelated 5s Bun default. Pass the existing PRODUCT_HARNESS_TIMEOUT_MS just as package scripts do; do not alter any duration policy.",
+  "regressionTest": "libs/harness-ts/tests/product-harness-timeout.test.ts"
+}
