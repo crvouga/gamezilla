@@ -114,48 +114,39 @@ function JoinGuestsLine(props: {
 const JOIN_FACE_SIZE = 32;
 const JOIN_FACES_SHOWN = 5;
 
-/** Who is in the space now: their faces, then who they are in words. */
+/**
+ * Who is in the space now, its host first: how many, their faces, then
+ * who they are in words.
+ */
 function SpaceJoinWhoIsHere(props: {
-  readonly guests: readonly SpacePerson[];
-  readonly viewerId?: string | undefined;
-  /** The host is away: who was here is the last word, not live. */
-  readonly lastKnown: boolean;
+  readonly people: readonly SpacePerson[];
 }): JSX.Element {
   const { t } = useLingui();
   const count = (): string => {
-    const n = props.guests.length;
-    if (props.lastKnown)
-      return n === 1 ? t`1 person was here` : t`${n} people were here`;
+    const n = props.people.length;
     return n === 1 ? t`1 person here` : t`${n} people here`;
   };
   return (
     <StackVertical gap="sm">
       <Text variant="sectionLabel" tone="secondary">
-        <Show
-          when={props.guests.length > 0}
-          fallback={<Trans>No one else here yet</Trans>}
-        >
-          {count()}
-        </Show>
+        {count()}
       </Text>
-      <Show when={props.guests.length > 0}>
-        {/* The faces, then the names on a line of their own, so the person
-            named is never cut by the stack beside them. */}
-        <StackVertical gap="sm">
-          <AvatarGroup
-            size={JOIN_FACE_SIZE}
-            maxVisible={JOIN_FACES_SHOWN}
-            ringColor="surface"
-          >
-            <For keyed={false} each={props.guests}>
-              {(guest) => (
-                <SpacePersonAvatar person={guest()} size={JOIN_FACE_SIZE} />
-              )}
-            </For>
-          </AvatarGroup>
-          <JoinGuestsLine guests={props.guests} viewerId={props.viewerId} />
-        </StackVertical>
-      </Show>
+      {/* The faces, then the names on a line of their own, so the person
+          named is never cut by the stack beside them. */}
+      <StackVertical gap="sm">
+        <AvatarGroup
+          size={JOIN_FACE_SIZE}
+          maxVisible={JOIN_FACES_SHOWN}
+          ringColor="surface"
+        >
+          <For keyed={false} each={props.people}>
+            {(person) => (
+              <SpacePersonAvatar person={person()} size={JOIN_FACE_SIZE} />
+            )}
+          </For>
+        </AvatarGroup>
+        <JoinGuestsLine guests={props.people} />
+      </StackVertical>
     </StackVertical>
   );
 }
@@ -166,6 +157,22 @@ function SpaceJoinWhoIsHere(props: {
  */
 /** How the host's side stands, as the invitation tags it. */
 type SpaceJoinHost = 'ready' | 'checking' | 'offline' | 'unknown';
+
+/**
+ * Who the invitation counts as here: the host, then everyone else in the
+ * space. Before joining that means the others, so the viewer is neither
+ * counted nor named. Nobody until the host is known to be there: a screen
+ * still checking, or one whose host is away, never says the space is empty.
+ */
+function spaceJoinPeopleHere(
+  space: SpaceCardData,
+  host: SpaceJoinHost
+): readonly SpacePerson[] {
+  if (host !== 'ready' || !space.hostHere || space.host === null) return [];
+  return [space.host, ...spaceCardOthers(space)].filter(
+    (person) => person.id !== space.viewerId
+  );
+}
 
 /** The invitation's tag: Live once the host is reachable, else why not. */
 function SpaceJoinStatusTag(props: {
@@ -192,6 +199,8 @@ function SpaceJoinInvitation(props: {
   readonly space: SpaceCardData;
   readonly host: SpaceJoinHost;
 }): JSX.Element {
+  const here = (): readonly SpacePerson[] =>
+    spaceJoinPeopleHere(props.space, props.host);
   return (
     <Card>
       <StackVertical gap="lg">
@@ -223,13 +232,10 @@ function SpaceJoinInvitation(props: {
             </P>
           </StackVertical>
         </StackHorizontal>
-        <Divider />
-        {/* Before joining, who is here means the others: the viewer is
-            neither counted nor named until they are in. */}
-        <SpaceJoinWhoIsHere
-          guests={spaceCardOthers(props.space)}
-          lastKnown={props.host === 'offline' || props.host === 'unknown'}
-        />
+        <Show when={here().length > 0}>
+          <Divider />
+          <SpaceJoinWhoIsHere people={here()} />
+        </Show>
       </StackVertical>
     </Card>
   );
@@ -237,7 +243,7 @@ function SpaceJoinInvitation(props: {
 
 /**
  * Without a connection nothing about the space is current: no Live tag,
- * and who was there is the last word.
+ * and nothing about who is there.
  */
 function joinHostState(props: {
   readonly checkingHost: boolean;

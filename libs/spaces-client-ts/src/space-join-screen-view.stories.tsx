@@ -32,7 +32,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A live space with guests: who hosts, who is there, and Join. */
+/** A live space with guests: who hosts, who is there (host first), and Join. */
 export const Live: Story = {
   // regression: space-join-badge-above-title
   play: async ({ canvasElement }) => {
@@ -48,7 +48,7 @@ export const Live: Story = {
   },
 };
 
-/** A live space nobody has joined yet: no guest section, still Join. */
+/** A live space with only its host in it: one person here, still Join. */
 export const LiveNoGuests: Story = {
   args: { title: FRIEND_SPACE.title, space: FRIEND_SPACE },
 };

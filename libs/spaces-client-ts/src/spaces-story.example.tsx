@@ -52,6 +52,7 @@ function space(
     badge: 'live',
     active: false,
     hostedByViewer: host === AVERY,
+    hostHere: true,
     guests: [],
     ...fields,
   };
@@ -65,7 +66,7 @@ export const HOSTED_SPACE = space('01', AVERY, {
   guests: [JORDAN, MORGAN],
 });
 
-/** A friend's live space nobody has joined yet. */
+/** A friend's live space with only its host in it. */
 export const FRIEND_SPACE = space('02', ROBIN);
 
 /** A live space the viewer was added to, crowded past the avatar stack. */

@@ -28,10 +28,12 @@ export type OpenSpacePresence = {
   readonly ownIdle: Accessor<boolean>;
 };
 
-/** Presence and idle for one open space, from the room this device holds. */
-export function useOpenSpacePresence(
-  spaceId: Accessor<string>
-): OpenSpacePresence {
+/**
+ * The room this device holds for one space, wherever in the app it is read
+ * from (the space's own screen, the lobby, the miniplayer, the join
+ * screen), with who that room says is in the space.
+ */
+function useOpenSpaceRoom(spaceId: Accessor<string>) {
   const entry = useSpaceOpenRoomEntry(spaceId);
   const room = () => entry()?.room ?? null;
   const roster = createRoomRoster(room);
@@ -45,26 +47,12 @@ export function useOpenSpacePresence(
       LIMIT 1
     `
   );
-  const activity = createMemo(() =>
-    SpaceActivityAttr.activity.from(snapshot())
-  );
-  const own = useOwnSpaceActivity(
-    () => entry()?.clientId,
-    activity,
-    () => engine.status().online
-  );
-  const observedActivity = createMemo(() => {
-    const id = entry()?.clientId;
-    const at = own.at();
-    return id === undefined || at === undefined
-      ? activity()
-      : { ...activity(), [id]: at };
-  });
+  const online = (): boolean => engine.status().online;
   const live = createMemo(
     () =>
       RoomMetaAttr.isConnected.from(snapshot()) &&
       RoomMetaAttr.isSynced.from(snapshot()) &&
-      engine.status().online
+      online()
   );
   const people = createMemo(() =>
     presencePeople({
@@ -76,6 +64,39 @@ export function useOpenSpacePresence(
       selfClientId: entry()?.clientId ?? null,
     })
   );
+  return { entry, roster, snapshot, live, people, online };
+}
+
+/**
+ * Who a space counts as present, as its People list shows them: read from
+ * the room this device holds for it, so every surface that says who is in
+ * a space says the same. Empty while this device is not in touch with the
+ * space (it holds no live room for it and is not its host).
+ */
+export function useOpenSpacePeople(
+  spaceId: Accessor<string>
+): Accessor<readonly PresencePerson[]> {
+  return useOpenSpaceRoom(spaceId).people;
+}
+
+/** Presence and idle for one open space, from the room this device holds. */
+export function useOpenSpacePresence(
+  spaceId: Accessor<string>
+): OpenSpacePresence {
+  const { entry, roster, snapshot, live, people, online } =
+    useOpenSpaceRoom(spaceId);
+  const myId = useMyId();
+  const activity = createMemo(() =>
+    SpaceActivityAttr.activity.from(snapshot())
+  );
+  const own = useOwnSpaceActivity(() => entry()?.clientId, activity, online);
+  const observedActivity = createMemo(() => {
+    const id = entry()?.clientId;
+    const at = own.at();
+    return id === undefined || at === undefined
+      ? activity()
+      : { ...activity(), [id]: at };
+  });
   const idle = createTimedValue(
     (nowMs) =>
       idleMemberIds({
