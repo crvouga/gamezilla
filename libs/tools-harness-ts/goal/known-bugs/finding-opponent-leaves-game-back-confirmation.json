@@ -1,0 +1,4 @@
+{
+  "summary": "Finding an opponent treated the game Back confirmation as arrival and left its modal scrim over the space controls. Cancel the confirmation through Keep playing and wait for it to close before returning on the active game board.",
+  "regressionTest": "libs/game-matchmaking-harness-ts/tests/finding-an-opponent-arrival.test.ts"
+}

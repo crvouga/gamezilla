@@ -162,6 +162,7 @@ export function findingAnOpponentStep(
   whereverItCan: boolean
 ): 'arrived' | 'nowhere' | string | null {
   if (visible.has(Handles.spaceLoading)) return null;
+  if (visible.has('game-back-stay')) return 'game-back-stay';
   if (FINDING_SURFACES.some((surface) => visible.has(surface)))
     return 'arrived';
   if (NOWHERE_TO_FIND.some((surface) => visible.has(surface)))
@@ -171,10 +172,7 @@ export function findingAnOpponentStep(
   if (visible.has(Handles.spaceJoinPrompt))
     return visible.has(Handles.spaceJoin) ? Handles.spaceJoin : null;
   // The space stays on a game session under way: its board is as far as it goes.
-  if (
-    visible.has('game-back-stay') ||
-    (visible.has(GAME_SESSION_CONTENT) && !visible.has(Handles.navBack))
-  )
+  if (visible.has(GAME_SESSION_CONTENT) && !visible.has(Handles.navBack))
     return 'arrived';
   return (
     [
@@ -284,6 +282,10 @@ async function reachFindingAnOpponent(
         throw new Error(`${actor}'s space has no finding an opponent left`);
       if (step === null) return null;
       await tapWayIn(ui, step);
+      if (step === 'game-back-stay') {
+        await ui.get(step).expect.hidden({ timeoutMs: 5_000 });
+        return true;
+      }
       return null;
     },
     {

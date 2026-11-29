@@ -11,6 +11,16 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 const GAME = 'any-game';
 
+// regression: finding-opponent-leaves-game-back-confirmation
+test('a game Back confirmation must be canceled before arrival', () => {
+  const visible = new Set([
+    GAME_SESSION_CONTENT,
+    Handles.navBack,
+    'game-back-stay',
+  ]);
+  expect(findingAnOpponentStep(visible, GAME, false)).toBe('game-back-stay');
+});
+
 // regression: ended-space-multiplayer-show
 test('an ended space is the arrival, even though Back is also on screen', () => {
   const ended = new Set([
