@@ -6,8 +6,21 @@
 export const POPULATION_BUILD_COMMAND =
   'ONNXRUNTIME_NODE_INSTALL=skip bun install --frozen-lockfile --ignore-scripts && bun run generate';
 
-export const POPULATION_START_COMMAND =
-  'bun --conditions=browser --conditions=development apps/synthetic-population-worker-ts/src/main.ts';
+/**
+ * What Bun is given to run the worker, from the repository root. It names
+ * the root compiler config, as every test of the app does: left to pick a
+ * config per file, Bun cannot resolve the design system from the packages
+ * whose own `src/tsconfig.json` maps no workspace paths, and the screens
+ * that use them crash in a Synthetic User's application.
+ */
+export const POPULATION_START_ARGS = [
+  '--tsconfig-override=tsconfig.json',
+  '--conditions=browser',
+  '--conditions=development',
+  'apps/synthetic-population-worker-ts/src/main.ts',
+] as const;
+
+export const POPULATION_START_COMMAND = `bun ${POPULATION_START_ARGS.join(' ')}`;
 
 export type PopulationDeployment = {
   readonly projectId: string;

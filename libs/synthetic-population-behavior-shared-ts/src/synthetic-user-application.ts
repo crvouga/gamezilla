@@ -21,7 +21,7 @@ import { logOutThroughUi } from './application-actions';
 import {
   isMatchParticipant,
   observeAvailableSpaces,
-  returnToSpaces,
+  openSpaces,
 } from './application-navigation';
 import { ContinuousInputPlayer } from './continuous-input-player';
 import {
@@ -315,9 +315,9 @@ export class SyntheticUserApplication {
       this.event('CreatedSpace', Handles.spaceCreate);
       return;
     }
-    await returnToSpaces(this.driver);
+    const opened = await openSpaces(this.driver, decision);
     this.transition({ type: 'BROWSE' });
-    this.event('OpenedSpaces', Handles.tabSpaces);
+    this.event(opened.name, opened.action, opened.context);
     this.idleUntil = this.ports.clock.now() + 15_000;
   }
   /**

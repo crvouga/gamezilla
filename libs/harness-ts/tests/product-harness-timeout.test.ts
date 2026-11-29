@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { PRODUCT_HARNESS_TIMEOUT_MS } from '@libs/harness-ts/product-harness-timeout';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 
 const ROOT = mkdtempSync(join(tmpdir(), 'harness-timeout-'));
@@ -16,6 +17,7 @@ afterAll(() => {
 // Measured: the fixture's 5.1 s sleep plus a 0.6–2 s preload boot.
 const FIXTURE_RUN_TIMEOUT_MS = 30_000;
 
+// regression: harness-timeout-probe-omits-cli-budget
 // regression: harness-package-tests-default-five-second-timeout
 // Literal failure: under `verify:coverage`, Battleship's own setup-adapter
 // test opened a product world (4.5–5.0 s) under bun's 5 s default and timed
@@ -35,6 +37,8 @@ test(
       'bun',
       [
         'test',
+        '--timeout',
+        String(PRODUCT_HARNESS_TIMEOUT_MS),
         '--tsconfig-override',
         join(REPO, 'tsconfig.json'),
         '--conditions=browser',

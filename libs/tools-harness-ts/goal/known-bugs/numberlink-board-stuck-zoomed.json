@@ -1,0 +1,4 @@
+{
+  "summary": "A Numberlink stroke whose pointer the browser would not capture stayed on the board as a contact, so the next one-finger stroke pinch-zoomed the board, and nothing visible returned it to the fitted view.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/path-grid-viewport.test.tsx"
+}

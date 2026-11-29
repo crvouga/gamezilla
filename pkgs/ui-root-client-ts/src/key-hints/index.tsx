@@ -17,6 +17,8 @@ export type KeyHintsProps = {
   /** The pointer's way, said first in words (`Drag from a number to its match.`). */
   readonly lead?: JSX.Element | undefined;
   readonly hints: readonly KeyHint[];
+  /** Keeps the line's room and shows nothing, hidden from a listener too. */
+  readonly concealed?: boolean | undefined;
   readonly testId?: string | undefined;
   readonly dataSet?: ComponentDataSet | undefined;
 };
@@ -32,6 +34,8 @@ export function KeyHints(props: KeyHintsProps): JSX.Element {
     <p
       class={`text textCaption ${styles['hints']}`}
       data-testid={props.testId}
+      data-concealed={props.concealed === true ? 'true' : undefined}
+      aria-hidden={props.concealed === true ? 'true' : undefined}
       {...dataAttrs({ component: 'KeyHints', ...props.dataSet })}
     >
       <Show when={props.lead}>

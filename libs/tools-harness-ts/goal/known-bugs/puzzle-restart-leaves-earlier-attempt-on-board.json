@@ -1,0 +1,4 @@
+{
+  "summary": "Restarting a puzzle saved a new attempt and said so, but dismissing that left the earlier attempt on the board with its progress still shown, in every game the shared attempt screen hosts.",
+  "regressionTest": "libs/sokoban-harness-ts/tests/sokoban-restart-opens-fresh-attempt.test.ts"
+}
