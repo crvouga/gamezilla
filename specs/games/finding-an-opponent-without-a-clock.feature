@@ -18,6 +18,7 @@ Feature: Find an opponent without choosing a clock
       When 40 seconds pass
       Then Alice sees she has been waiting for an opponent for 40 seconds without a clock choice
 
+    @regression:no-clock-opponent-uses-actor-alias
     Scenario: A pair sees the game's rating and their sides without a clock choice
       Given Bob has a rating of 1620 for the game
       And Alice and Bob are seeking an opponent for the game
