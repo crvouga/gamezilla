@@ -15,6 +15,7 @@ import {
   type InboxChoiceFailure,
   inboxChoiceFailure,
 } from './inbox-choice-failure';
+import { useInboxInvitation } from './inbox-invitation';
 import { NotificationCard } from './notification-card';
 import { NotificationsScreenView } from './notifications-screen-view';
 import { useNotifications } from './use-notifications';
@@ -25,17 +26,19 @@ export type NotificationsScreenProps = {
 };
 
 /**
- * Someone who may not have an inbox (a guest) is invited to unlock it the
- * moment they arrive — signing in, right there — with the denial surface
- * behind the invitation instead of an empty inbox.
+ * Someone who may not have an inbox (a guest) is invited to unlock it when
+ * they first arrive — signing in, right there — with the denial surface
+ * behind the invitation instead of an empty inbox. Coming back to the tab
+ * shows that surface, which still offers to sign in, with nothing over it.
  */
 function UnlockOnArrival(props: {
   readonly decision: ReturnType<typeof useDecision>;
 }): JSX.Element {
   const unlock = useUnlock();
+  const invitation = useInboxInvitation();
   onSettled(() => {
     // Arriving is the event: the invitation is for the denial met then.
-    unlock.run(untrack(() => props.decision()));
+    invitation.once(() => unlock.run(untrack(() => props.decision())));
   });
   return null;
 }
