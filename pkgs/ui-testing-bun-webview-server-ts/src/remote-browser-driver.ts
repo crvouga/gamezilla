@@ -30,7 +30,6 @@ export function runsNoPageCode(call: BrowserCall): boolean {
     (call.target === 'view' &&
       (call.method === 'loadedUrl' ||
         call.method === 'readyDocument' ||
-        call.method === 'visibleRegion' ||
         call.method === 'exposedControl')) ||
     (call.target === 'driver' && call.method === 'close')
   );

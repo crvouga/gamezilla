@@ -12,37 +12,10 @@ type Document = {
   readonly navigation: number;
 };
 
-type Node = {
-  readonly ignored: boolean;
-  readonly role?: { readonly value: string };
-  readonly name?: { readonly value: string };
-};
-
-type AccessibilityTree = (
-  method: 'Accessibility.getFullAXTree',
-  params: Record<string, never>
-) => Promise<{ nodes: readonly Node[] }>;
-
 type DomQuery = (
   method: 'DOM.getDocument' | 'DOM.querySelector',
   params: { readonly nodeId: number; readonly selector?: string }
 ) => Promise<{ root?: { nodeId: number }; nodeId?: number }>;
-
-/** Only a single exposed region with a recognized name identifies a form. */
-export function chromeRegionMarker(cdp: AccessibilityTree) {
-  return async (markers: RegionMarkers) => {
-    const { nodes } = await cdp('Accessibility.getFullAXTree', {});
-    const matches = nodes.flatMap(({ ignored, role, name }) =>
-      ignored === false &&
-      role?.value === 'region' &&
-      name &&
-      Object.hasOwn(markers, name.value)
-        ? [markers[name.value]!]
-        : []
-    );
-    return matches.length === 1 ? matches[0]! : null;
-  };
-}
 
 /** Keep a test id inside one attribute selector. This package runs without DOM. */
 function attributeValue(value: string): string {
@@ -66,15 +39,18 @@ export function chromeExposedControl(cdp: DomQuery) {
   };
 }
 
-/** Native backends without an accessibility reader use their document controls. */
+/** Exactly one visible form in the identified document determines its next action. */
 export function documentMarker(
   get: (id: string) => Pick<DriverNode, 'isVisible'>
 ) {
   return async (markers: RegionMarkers) => {
+    let found: string | null = null;
     for (const id of Object.values(markers)) {
-      if (await get(id).isVisible()) return id;
+      if (!(await get(id).isVisible())) continue;
+      if (found !== null) return null;
+      found = id;
     }
-    return null;
+    return found;
   };
 }
 
