@@ -20,8 +20,15 @@ import { createInMemorySecureStorage } from '@pkgs/secure-storage-root-shared-ts
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { render } from '@solidjs/testing-library';
+import type { JSX } from '@solidjs/web';
 
-export async function signInLifecycleFixture() {
+export type SignInReturnOptions = {
+  /** How long the person stayed at the provider before coming back. */
+  readonly returnedAfterMs?: number;
+};
+
+/** A device that comes back from the provider with its sign-in pending. */
+export async function signInReturnFixture(options: SignInReturnOptions = {}) {
   const time = createHarnessClock();
   const store = createSecureStorageStore(createInMemorySecureStorage());
   await store.write(
@@ -32,6 +39,7 @@ export async function signInLifecycleFixture() {
     })
   );
   await store.hydrate(SESSION_TOKEN_KEY);
+  time.clock.advance(options.returnedAfterMs ?? 0);
   let state: AuthSessionState = AUTH_SESSION_INITIAL;
   const listeners = new Set<() => void>();
   const publish = (next: AuthSessionState) => {
@@ -63,6 +71,30 @@ export async function signInLifecycleFixture() {
       refresh: async () => {},
     },
   };
+  const Router = createRouter({ routes: [], history: memoryHistory() });
+  /** The app context a returned sign-in resumes in. */
+  function Providers(props: { readonly children: JSX.Element }): JSX.Element {
+    return (
+      <Router>
+        {() => (
+          <ClockProvider clock={time.clock} timers={time.timers}>
+            <SecureStorageStoreProvider value={store}>
+              <AuthClientProvider port={port}>
+                {props.children}
+              </AuthClientProvider>
+            </SecureStorageStoreProvider>
+          </ClockProvider>
+        )}
+      </Router>
+    );
+  }
+  return { time, store, publish, Providers };
+}
+
+export async function signInLifecycleFixture(
+  options: SignInReturnOptions = {}
+) {
+  const world = await signInReturnFixture(options);
   let lifecycle!: UseSignInModalLifecycleResult;
   function Probe() {
     const pending = useSignInPending();
@@ -71,19 +103,16 @@ export async function signInLifecycleFixture() {
     });
     return null;
   }
-  const Router = createRouter({ routes: [], history: memoryHistory() });
   const view = render(() => (
-    <Router>
-      {() => (
-        <ClockProvider clock={time.clock} timers={time.timers}>
-          <SecureStorageStoreProvider value={store}>
-            <AuthClientProvider port={port}>
-              <Probe />
-            </AuthClientProvider>
-          </SecureStorageStoreProvider>
-        </ClockProvider>
-      )}
-    </Router>
+    <world.Providers>
+      <Probe />
+    </world.Providers>
   ));
-  return { time, store, publish, lifecycle, dispose: view.unmount };
+  return {
+    time: world.time,
+    store: world.store,
+    publish: world.publish,
+    lifecycle,
+    dispose: view.unmount,
+  };
 }
