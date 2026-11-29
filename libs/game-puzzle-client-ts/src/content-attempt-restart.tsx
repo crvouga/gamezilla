@@ -56,6 +56,11 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
     restart,
     /** The restarted attempt, once saved. */
     created,
+    /** Puts the restarted attempt on the board, at its beginning. */
+    open: (): void => {
+      const id = created();
+      if (id !== null) game.open({ kind: 'attempt', attemptId: id });
+    },
   };
 }
 
@@ -64,15 +69,15 @@ export type ContentAttemptRestartTools = ReturnType<
 >;
 
 /**
- * Restart beside undo and redo; once a new attempt is saved, the way into
- * it takes Restart's place.
+ * Restart beside undo and redo. A person who closed the confirm while the
+ * new attempt was still being saved finds the way into it in Restart's
+ * place.
  */
 export function ContentAttemptRestart(props: {
   tools: ContentAttemptRestartTools;
   disabled: boolean;
 }): JSX.Element {
   const { t } = useLingui();
-  const game = useContentGame();
   return (
     <Show
       when={props.tools.created()}
@@ -88,21 +93,23 @@ export function ContentAttemptRestart(props: {
         />
       }
     >
-      {(id) => (
-        <Button
-          title={t`Open restarted attempt`}
-          intent="neutral"
-          variant="outline"
-          size="sm"
-          onClick={() => game.open({ kind: 'attempt', attemptId: id() })}
-          dataSet={{ testid: 'content-open-restart' }}
-        />
-      )}
+      <Button
+        title={t`Open restarted attempt`}
+        intent="neutral"
+        variant="outline"
+        size="sm"
+        onClick={() => props.tools.open()}
+        dataSet={{ testid: 'content-open-restart' }}
+      />
     </Show>
   );
 }
 
-/** The confirm before a new attempt starts at the beginning. */
+/**
+ * The confirm before a new attempt starts at the beginning. Dismissing its
+ * saved outcome puts that attempt on the board: the board then shows what
+ * Restart promised, not the earlier attempt.
+ */
 export function ContentAttemptRestartConfirm(props: {
   tools: ContentAttemptRestartTools;
 }): JSX.Element {
@@ -120,6 +127,7 @@ export function ContentAttemptRestartConfirm(props: {
       submitLabel={<Trans>Restart</Trans>}
       successTitle={<Trans>New attempt saved</Trans>}
       operation={props.tools.restart}
+      onSuccess={() => props.tools.open()}
       submitDataSet={{ testid: 'content-restart-confirm' }}
       dismissDataSet={{ testid: 'content-restart-dismiss' }}
     />
