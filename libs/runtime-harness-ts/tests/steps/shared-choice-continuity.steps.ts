@@ -72,7 +72,9 @@ Given(
 Then(
   '{actor} is offered to make that choice again',
   async (w, actor: Actor) => {
-    expect(await w.s.read(sharedChoiceOffered, actor)).toBe(true);
+    await w.s.until((s) => sharedChoiceOffered(s, actor), {
+      pred: (offered) => offered,
+    });
   }
 );
 
