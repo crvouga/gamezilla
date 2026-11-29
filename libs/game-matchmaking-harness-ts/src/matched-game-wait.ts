@@ -1,7 +1,9 @@
 import { MultiplayerGameRepository } from '@libs/game-matchmaking-shared-ts/game-repository';
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
+import { playerIdOf } from '@libs/harness-ts/identity';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
+import { readCurrent } from '@pkgs/matchmaking-sql-shared-ts/search-read';
 import {
   heldMatchedGame,
   inMatchedGame,
@@ -35,6 +37,24 @@ async function serverGame(w: HarnessWorld): Promise<MultiplayerGame | null> {
   return null;
 }
 
+/** The oldest still-open search belonging to a person in this scenario. */
+async function searchStartedAt(w: HarnessWorld): Promise<number | null> {
+  return w.s.read(async (s) => {
+    const starts: number[] = [];
+    for (const actor of s.actors.keys()) {
+      const owner = await playerIdOf(s, actor);
+      if (owner === null) continue;
+      const search = await readCurrent(
+        s.harness.serverSql.sqlClient,
+        owner,
+        s.harness.clock.now()
+      );
+      if (search?.result?.status === 'waiting') starts.push(search.joinedAtMs);
+    }
+    return starts.length === 0 ? null : Math.min(...starts);
+  });
+}
+
 /**
  * How long is left until `ms` into a wait that began at `startedAt`. A host
  * on the wall clock that already spent longer than that cannot let only
@@ -62,13 +82,17 @@ export function timeLeftInWait(input: {
  * people's screens and confirming their boards takes time too; against a
  * live stack that is wall time (13 s of a 30 s first-move wait), so
  * counting from now ran the game past a deadline the scenario stays inside.
- * Without an ongoing matched game, `ms` pass from now.
+ * Before pairing, count from the scenario's oldest open search instead.
+ * With neither a running game nor an open search, `ms` pass from now.
  */
 export async function passMatchedGameTime(
   w: HarnessWorld,
   ms: number
 ): Promise<void> {
-  const startedAt = waitStartedAt(await serverGame(w));
+  // regression: matched-game-wait-counted-from-screen-open
+  const game = await serverGame(w);
+  const startedAt =
+    game === null ? await searchStartedAt(w) : waitStartedAt(game);
   if (startedAt === null) {
     await w.s.apply(passMultiplayerTime, ms);
     return;
