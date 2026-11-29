@@ -28,7 +28,8 @@ async function readTrace(cdp: CDPSession): Promise<string> {
 export async function startRenderingTrace(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Tracing.start', {
-    categories: 'devtools.timeline,cc',
+    categories:
+      'devtools.timeline,cc,disabled-by-default-devtools.timeline.invalidationTracking',
     transferMode: 'ReturnAsStream',
   });
   return async () => {
