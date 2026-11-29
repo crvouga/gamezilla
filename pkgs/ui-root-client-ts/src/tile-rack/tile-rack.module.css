@@ -11,7 +11,9 @@
   justify-content: center;
   gap: 0;
   padding: var(--ui-space-1);
-  border-radius: var(--ui-radius-control);
+  /* The small tray radius: a larger one rounds the tray's corners away
+     from a hit two pixels in, so the corner reaches what is under it. */
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-finish-slot) var(--ui-color-surface-sunken);
   box-shadow: var(--ui-depth-slot);
 }
