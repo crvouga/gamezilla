@@ -124,19 +124,27 @@ const NOWHERE_TO_FIND = [Handles.spaceEnded, Handles.spaceNotFound] as const;
 /**
  * Every handle {@link findingAnOpponentStep} reads, in the order it reads
  * them, for the game whose tile is `gameId`'s: a mode's game is its family.
+ *
+ * The page goes on changing between one read and the next, so the order
+ * matters. The ways in come first, then the space's states in the order a
+ * device shows them (loading, then the join preview, then what is inside).
+ * A way in seen on screen was there before every state that overrides it
+ * was read, so a state appearing during the look is never missed: a space
+ * whose loading frame mounts mid-look never reads as a bare Back that
+ * leaves it.
  */
 export function findingAnOpponentHandles(gameId: string): readonly string[] {
   return [
-    ...FINDING_SURFACES,
-    ...NOWHERE_TO_FIND,
-    Handles.spaceLoading,
-    Handles.spaceJoinPrompt,
-    Handles.spaceJoin,
-    GAME_SESSION_CONTENT,
-    'game-back-stay',
     Handles.gameChoice('multiplayer'),
     Handles.gameMenu(gameId),
     Handles.navBack,
+    Handles.spaceJoin,
+    Handles.spaceLoading,
+    Handles.spaceJoinPrompt,
+    ...FINDING_SURFACES,
+    ...NOWHERE_TO_FIND,
+    GAME_SESSION_CONTENT,
+    'game-back-stay',
   ];
 }
 
@@ -196,6 +204,38 @@ export async function tapWayIn(
   }
 }
 
+export type FindingAnOpponentLook = {
+  readonly visible: ReadonlySet<string>;
+  /** Finding an opponent's stage, when its screen shows. */
+  readonly stage: string | null;
+  /** {@link findingAnOpponentStep}, or `null` while the stage is loading. */
+  readonly step: ReturnType<typeof findingAnOpponentStep>;
+};
+
+/**
+ * One look at the device: each handle of {@link findingAnOpponentHandles},
+ * in that order, and the step it leads to.
+ */
+export async function lookTowardsFindingAnOpponent(
+  ui: Pick<HarnessActor['ui'], 'get'>,
+  gameId: string,
+  whereverItCan: boolean
+): Promise<FindingAnOpponentLook> {
+  const visible = new Set<string>();
+  for (const handle of findingAnOpponentHandles(gameId))
+    if (await ui.get(handle).isVisible()) visible.add(handle);
+  const stage = visible.has(MULTIPLAYER_SCREEN)
+    ? await ui.get(MULTIPLAYER_SCREEN).attribute('data-stage')
+    : null;
+  // Still reading the game and the search: nothing to act on yet.
+  if (stage === 'loading') return { visible, stage, step: null };
+  return {
+    visible,
+    stage,
+    step: findingAnOpponentStep(visible, gameId, whereverItCan),
+  };
+}
+
 async function reachFindingAnOpponent(
   s: ProductHarness,
   actor: string,
@@ -227,21 +267,15 @@ async function reachFindingAnOpponent(
     s,
     async () => {
       await bringToFront(s, actor);
-      const visible = new Set<string>();
-      for (const handle of findingAnOpponentHandles(family))
-        if (await ui.get(handle).isVisible()) visible.add(handle);
-      const stage = visible.has(MULTIPLAYER_SCREEN)
-        ? await ui.get(MULTIPLAYER_SCREEN).attribute('data-stage')
-        : null;
-      const step =
-        stage === 'loading'
-          ? null
-          : findingAnOpponentStep(visible, family, whereverItCan);
-      saw(
-        `[${[...visible].join(', ')}] stage=${String(stage)} step=${String(step)}`
+      const look = await lookTowardsFindingAnOpponent(
+        ui,
+        family,
+        whereverItCan
       );
-      // Still reading the game and the search: nothing to act on yet.
-      if (stage === 'loading') return null;
+      const { step } = look;
+      saw(
+        `[${[...look.visible].join(', ')}] stage=${String(look.stage)} step=${String(step)}`
+      );
       if (step === 'arrived') {
         if (await chooseGameMode(ui, gameId)) return null;
         return true;

@@ -3,6 +3,7 @@ import {
   findingAnOpponentHandles,
   findingAnOpponentStep,
   GAME_SESSION_CONTENT,
+  lookTowardsFindingAnOpponent,
   tapWayIn,
 } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
 import type { HarnessActor } from '@libs/harness-ts/harness';
@@ -96,4 +97,56 @@ test('a way in that goes before the tap lands is looked at again, not a failure'
   await expect(tapWayIn(showing(stuck), Handles.spaceJoin)).rejects.toThrow(
     'space-join'
   );
+});
+
+/**
+ * A device whose screen turns from `before` to `after` once `reads` handles
+ * have been read: the page goes on changing during a look.
+ */
+function changingDuringLook(
+  before: ReadonlySet<string>,
+  after: ReadonlySet<string>,
+  reads: number
+) {
+  let read = 0;
+  return {
+    get: (handle: string) => ({
+      isVisible: () => {
+        const shown = read < reads ? before : after;
+        read += 1;
+        return Promise.resolve(shown.has(handle));
+      },
+      attribute: () => Promise.resolve(null),
+    }),
+  } as unknown as Pick<HarnessActor['ui'], 'get'>;
+}
+
+// regression: second-device-back-read-before-space-loading
+test("a second device's space that shows itself during a look is never left by its Back", async () => {
+  // Nightly browser partition 75: alice_computer saw nothing, then
+  // `[nav-back]` alone, as the space's loading frame mounted between reading
+  // `space-loading` and reading `nav-back`. Its Back left for the spaces list.
+  const space = [
+    new Set<string>(),
+    new Set<string>([Handles.navBack, Handles.spaceLoading]),
+    new Set<string>([Handles.navBack, Handles.spaceJoinPrompt]),
+    new Set<string>([
+      Handles.navBack,
+      Handles.spaceJoinPrompt,
+      Handles.spaceJoin,
+    ]),
+    new Set<string>([Handles.navBack, 'multiplayer-screen']),
+  ];
+  const handles = findingAnOpponentHandles(GAME).length;
+  for (let shown = 1; shown < space.length; shown += 1)
+    for (let reads = 0; reads <= handles; reads += 1) {
+      const look = await lookTowardsFindingAnOpponent(
+        changingDuringLook(space[shown - 1]!, space[shown]!, reads),
+        GAME,
+        false
+      );
+      expect({ shown, reads, step: look.step }).not.toMatchObject({
+        step: Handles.navBack,
+      });
+    }
 });
