@@ -1,0 +1,4 @@
+{
+  "summary": "A board whose guidance grew while narrowed was permanently classified as rigid until its parent width changed, so later layouts lost their board fit and clipped playable ranks.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/board-fit-content-change.test.ts"
+}
