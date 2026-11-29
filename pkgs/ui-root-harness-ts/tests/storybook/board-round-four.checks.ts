@@ -59,6 +59,7 @@ test('screens-games-word-tiles-board--recover-and-submit regression word-tiles-c
   await verifyStoryScenario(page, story.id, scenario);
 });
 
+// regression: word-tiles-enlarged-axis-gap-clips-square
 // regression: word-tiles-enlarged-coordinate-axes
 // regression: word-tiles-enlarged-focus-outside-viewport
 // regression: word-tiles-enlarged-context-loss

@@ -182,28 +182,15 @@
     var(--word-tile-cell-size, var(--ui-control-size-md)) +
     var(--ui-space-hairline)
   );
-  /* Round the square area to whole pitches, then restore coordinate strips
-     and native scrollbars. The final square has no trailing gap. */
-  --word-tile-edge-x: calc(
-    var(--word-tile-gutter-x, 0px) +
-    var(--ui-space-6) -
-    var(--ui-space-hairline)
-  );
-  --word-tile-edge-y: calc(
-    var(--word-tile-gutter-y, 0px) +
-    var(--ui-space-6) -
-    var(--ui-space-hairline)
-  );
+  /* Each coordinate strip has a gap before the first square. That gap
+     balances the final square having no trailing gap. */
+  --word-tile-edge-x: calc(var(--word-tile-gutter-x, 0px) + var(--ui-space-6));
+  --word-tile-edge-y: calc(var(--word-tile-gutter-y, 0px) + var(--ui-space-6));
   width: calc(
     round(down, 100% - var(--word-tile-edge-x), var(--word-tile-pitch)) +
     var(--word-tile-edge-x)
   );
-  --word-tile-seven-rows: calc(
-    var(--word-tile-pitch) *
-    7 +
-    var(--ui-space-6) -
-    var(--ui-space-hairline)
-  );
+  --word-tile-seven-rows: calc(var(--word-tile-pitch) * 7 + var(--ui-space-6));
   height: calc(
     round(
       down,
