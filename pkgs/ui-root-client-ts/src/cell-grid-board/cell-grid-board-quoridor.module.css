@@ -5,6 +5,8 @@
 /* Keep the whole Quoridor board above its precise picker and confirmation. */
 .board[data-fill="true"][data-board-theme="quoridor"] {
   max-width: calc(var(--ui-control-size-lg) * 9);
+  aspect-ratio: 1;
+  grid-auto-rows: minmax(0, 1fr);
 }
 /* In a game column the board is at least the phone measure (seven large
    controls) and otherwise grows, centred, to the column while its tools,
@@ -150,16 +152,12 @@
     [data-board-workspace="true"]
     [data-quoridor-surface] {
     --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 2);
-    width: round(
-      down,
-      min(
-        calc(100% + 2 * var(--game-board-workspace-inset, 0px)),
-        max(
-          min(100%, 320px),
-          calc(100cqb - var(--quoridor-tool-room, var(--under)))
-        )
-      ),
-      var(--ui-space-1)
+    width: min(
+      calc(100% + 2 * var(--game-board-workspace-inset, 0px)),
+      max(
+        min(100%, 320px),
+        calc(100cqb - var(--quoridor-tool-room, var(--under)))
+      )
     );
   }
 
