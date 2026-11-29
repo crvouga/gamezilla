@@ -302,7 +302,7 @@ jobs:
         run: |
           [[ -z "$BROWSER_JOURNEY" && -z "$BROWSER_PARTITION" ]]
           [[ "$BROWSER_SPEC" =~ ^specs/[a-z0-9-]+/[a-z0-9-]+\.feature$ && -f "$BROWSER_SPEC" ]]
-          args=("$BROWSER_SPEC")
+          args=(-- "$BROWSER_SPEC")
           if [[ -n "$BROWSER_SCENARIO" ]]; then args+=(-t "$BROWSER_SCENARIO"); fi
           bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bunx turbo run test:stack --filter=@apps/product-ts -- "${args[@]}"
       - name: Capture requested production browser journeys
