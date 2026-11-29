@@ -41,8 +41,8 @@ const DEV_PORT = 8081;
 
 const canvasColor = JSON.stringify(COLOR_PALETTE.background);
 
-export default defineConfig(({ mode }) => {
-  const analyze = process.env['ANALYZE'] === '1';
+/** The build's plugins, in order; `analyze` adds the bundle treemap. */
+function productPlugins(analyze: boolean): PluginOption[] {
   const plugins: PluginOption[] = [
     // `index.html` spells `%BRAND_NAME%`; the identity fills it in.
     inlineDocumentFragments(
@@ -89,6 +89,12 @@ export default defineConfig(({ mode }) => {
       }) as PluginOption
     );
   }
+  return plugins;
+}
+
+export default defineConfig(({ mode }) => {
+  const analyze = process.env['ANALYZE'] === '1';
+  const plugins = productPlugins(analyze);
   return {
     root: clientDir,
     publicDir: resolve(clientDir, 'public'),

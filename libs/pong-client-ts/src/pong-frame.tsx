@@ -1,8 +1,8 @@
-import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { PONG_CONFIG } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import type { PongState } from '@libs/pong-shared-ts/pong-state';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   fixedPlayers,
   type GameFrame,
