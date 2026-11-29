@@ -1,0 +1,4 @@
+{
+  "summary": "The Connect Four move-list check observed the expected three moves, navigated back, then opened and read the list again during a transition and incorrectly asserted an empty list. Assert the snapshot returned by the successful bounded observation.",
+  "regressionTest": "specs/games/matched-game-review.feature"
+}

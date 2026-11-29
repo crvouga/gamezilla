@@ -70,10 +70,10 @@ export async function seesVictoryMoves(
   const device = viewerOf(w, person);
   const wanted = turnGameOf(w).fixtures.firstSideVictoryLabels.slice(0, count);
   await openOn(w, device);
-  await w.s.until((s) => shownMoveLabels(s, device), {
+  const shown = await w.s.until((s) => shownMoveLabels(s, device), {
     pred: (shown) => JSON.stringify(shown) === JSON.stringify(wanted),
   });
-  expect(await w.s.read(shownMoveLabels, device)).toEqual(wanted);
+  expect(shown).toEqual(wanted);
 }
 
 /** The scenario's matched game as it was paired: who has the first side. */
