@@ -417,6 +417,7 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
           >
             <BoardRows
               board={props}
+              enlarged={view.enlarged()}
               cells={view.cells}
               focusIndex={state.focusIndex}
               onFocusIndex={state.setFocusIndex}

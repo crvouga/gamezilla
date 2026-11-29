@@ -178,14 +178,22 @@ test('enlargement retains all squares in an overview and announces the chosen mo
   const indicator = overview.querySelector('[data-viewport-indicator]');
   expect(indicator).not.toBeNull();
   const viewport = view.getByRole('region', { name: 'Scrollable word board' });
+  // regression: word-tiles-enlarged-coordinate-axes
+  // The 800px square area and its visible 320×260 part exclude 24px axes.
   Object.defineProperties(viewport, {
-    scrollWidth: { value: 800 },
-    scrollHeight: { value: 800 },
-    clientWidth: { value: 320 },
-    clientHeight: { value: 260 },
+    scrollWidth: { value: 824 },
+    scrollHeight: { value: 824 },
+    clientWidth: { value: 344 },
+    clientHeight: { value: 284 },
     scrollLeft: { value: 240 },
     scrollTop: { value: 320 },
   });
+  const row = viewport.querySelector<HTMLElement>('[data-axis="row"]');
+  const column = viewport.querySelector<HTMLElement>('[data-axis="column"]');
+  if (row === null || column === null)
+    throw new Error('The enlarged board is missing its coordinate headers');
+  row.getBoundingClientRect = () => new DOMRect(0, 0, 24, 44);
+  column.getBoundingClientRect = () => new DOMRect(0, 0, 44, 24);
   fireEvent.scroll(viewport);
   expect(indicator?.getAttribute('x')).toBe('1.5');
   expect(indicator?.getAttribute('y')).toBe('2');

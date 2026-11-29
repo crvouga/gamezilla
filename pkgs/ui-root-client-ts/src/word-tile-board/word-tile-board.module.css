@@ -81,6 +81,29 @@
   inset-block-start: 0;
   inset-block-end: auto;
 }
+.axis,
+.axis-corner {
+  position: sticky;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  min-height: var(--ui-space-6);
+  background: var(--ui-color-background);
+  color: var(--ui-color-text-secondary);
+  font-size: var(--ui-font-size-xs);
+  pointer-events: none;
+}
+.axis[data-axis="column"],
+.axis-corner {
+  inset-block-start: 0;
+}
+.axis[data-axis="row"],
+.axis-corner {
+  inset-inline-start: 0;
+}
+.axis-corner {
+  z-index: 4;
+}
 .cell {
   position: relative;
   display: grid;
@@ -159,14 +182,16 @@
     var(--word-tile-cell-size, var(--ui-control-size-md)) +
     var(--ui-space-hairline)
   );
-  /* Round the drawing area to whole pitches, then restore the space for
-     native scrollbars. The final square has no trailing gap. */
+  /* Round the square area to whole pitches, then restore coordinate strips
+     and native scrollbars. The final square has no trailing gap. */
   --word-tile-edge-x: calc(
-    var(--word-tile-gutter-x, 0px) -
+    var(--word-tile-gutter-x, 0px) +
+    var(--ui-space-6) -
     var(--ui-space-hairline)
   );
   --word-tile-edge-y: calc(
-    var(--word-tile-gutter-y, 0px) -
+    var(--word-tile-gutter-y, 0px) +
+    var(--ui-space-6) -
     var(--ui-space-hairline)
   );
   width: calc(
@@ -175,7 +200,8 @@
   );
   --word-tile-seven-rows: calc(
     var(--word-tile-pitch) *
-    7 -
+    7 +
+    var(--ui-space-6) -
     var(--ui-space-hairline)
   );
   height: calc(
@@ -196,14 +222,15 @@
     ) +
     var(--word-tile-edge-y)
   );
+  scroll-padding: calc(var(--ui-space-6) + var(--ui-space-hairline));
   scroll-snap-type: both mandatory;
 }
 .board[data-enlarged="true"] {
   width: max-content;
   max-width: none;
-  /* No padding, so the first and last squares meet the window's edges. */
+  /* Coordinate strips lead the first square; no padding trails the last. */
   padding: 0;
-  grid-template-columns: repeat(
+  grid-template-columns: var(--ui-space-6) repeat(
       var(--word-tile-columns),
       var(--word-tile-cell-size, var(--ui-control-size-md))
     );
