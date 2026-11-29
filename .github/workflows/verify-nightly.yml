@@ -437,6 +437,16 @@ jobs:
           overwrite: true
           include-hidden-files: true
           if-no-files-found: ignore
+      - name: Retain desktop Pong failure evidence
+        if: failure() && !cancelled()
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pong-rendering-${{ github.run_id }}-${{ matrix.shard }}
+          path: pkgs/ui-root-harness-ts/.cache/storybook-test-results/pong-live*1440*/**
+          retention-days: 3
+          include-hidden-files: true
+          if-no-files-found: ignore
       - name: Confirm completion within the workflow deadline
         run: 'true'
 
