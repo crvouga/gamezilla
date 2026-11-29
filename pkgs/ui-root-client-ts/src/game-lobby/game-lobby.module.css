@@ -97,6 +97,12 @@
   gap: var(--ui-space-1);
   min-width: 0;
 }
+.opponentWords[data-inline="true"] {
+  flex: none;
+  flex-flow: row wrap;
+  align-items: center;
+  column-gap: var(--ui-space-3);
+}
 .opponentCaption {
   color: var(--ui-color-text-secondary);
 }
