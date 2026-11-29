@@ -1,0 +1,4 @@
+{
+  "summary": "The Sokoban builder obstruction check still missed Undo under a viewport-covering layer because builderControlsUncovered selected only content-author-stage descendants. Editing history now lives beside that stage in the screen command bar. Check every button and input of the builder screen, preserving clipping and reachability checks.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/sokoban-builder-scrollport.test.ts"
+}
