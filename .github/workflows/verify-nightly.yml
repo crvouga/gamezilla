@@ -355,6 +355,8 @@ jobs:
         run: bunx turbo run lint tc test ci:goals --filter=@libs/tools-harness-ts --concurrency=1
       - name: Export retained Storybook evidence only
         if: ${{ inputs.storybook-evidence-run != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: bun run libs/tools-harness-ts/scripts/storybook-evidence.ts --export
       - name: Build canonical Storybook
         if: ${{ !inputs.storybook-evidence-run }}
