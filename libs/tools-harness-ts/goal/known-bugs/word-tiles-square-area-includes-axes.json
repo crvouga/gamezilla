@@ -1,0 +1,4 @@
+{
+  "summary": "Nightly 46249199900 failed four-player-match with expected 20 to be 0. Its whole-square assertion counted the new sticky coordinate strips as playable square area. Measure the usable square area excluding each coordinate strip while retaining exact whole-pitch and scroll-alignment assertions.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/space-regressions/integration.checks.ts"
+}
