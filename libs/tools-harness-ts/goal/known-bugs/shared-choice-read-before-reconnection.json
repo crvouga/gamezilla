@@ -1,0 +1,4 @@
+{
+  "summary": "Nightly run 46244331472 read sharedChoiceOffered immediately after restoring the origin and observed false before the join control recovered. Wait for the existing offered-again outcome through the bounded harness observation, retaining the refusal-never-applies-itself assertion.",
+  "regressionTest": "specs/runtime/connection-continuity.feature"
+}
