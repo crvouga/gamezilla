@@ -1,0 +1,4 @@
+{
+  "summary": "Application-only post-action checks resolved popup windows before reading chrome, search or puzzle controls. In the hosted Battleship clock example, acknowledgement arrived 885ms after the turn but those checks delayed observation until 1550ms. Scope application checks to the main document, preserving the predicates and their timeouts, and reject a popup's controls as proof of application chrome.",
+  "regressionTest": "libs/harness-ts/tests/google-provider-handoff.test.ts"
+}
