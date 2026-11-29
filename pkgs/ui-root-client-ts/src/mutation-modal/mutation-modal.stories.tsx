@@ -1,5 +1,6 @@
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { advanceStoryTime, outlastLoadingDelay } from '../story-time';
 import { MutationModal } from './index';
 import Example, { MutationModalStateExample } from './mutation-modal.example';
 
@@ -40,16 +41,15 @@ export const Loading: StoryObj<MutationArgs> = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'End space' }));
-    await expect(canvas.getByText('Ending space…')).toBeVisible();
+    outlastLoadingDelay(canvasElement);
+    await expect(await canvas.findByText('Ending space…')).toBeVisible();
     await expect(args.onOperation).toHaveBeenCalledTimes(1);
     await expect(args.onOperation).toHaveBeenLastCalledWith(1);
   },
 };
 
 function advanceOperation(canvasElement: HTMLElement): void {
-  canvasElement.dispatchEvent(
-    new CustomEvent('advance-story-time', { detail: 900 })
-  );
+  advanceStoryTime(canvasElement, 900);
 }
 
 async function expectSpaceEnded(canvasElement: HTMLElement): Promise<void> {
@@ -103,7 +103,8 @@ export const Recovery: StoryObj<MutationArgs> = {
     const canvas = within(context.canvasElement);
     await context.step('Retry the refused operation', async () => {
       await userEvent.click(canvas.getByRole('button', { name: 'Try again' }));
-      await expect(canvas.getByText('Ending space…')).toBeVisible();
+      outlastLoadingDelay(context.canvasElement);
+      await expect(await canvas.findByText('Ending space…')).toBeVisible();
       await expect(context.args.onOperation).toHaveBeenLastCalledWith(2);
       advanceOperation(context.canvasElement);
       await expectSpaceEnded(context.canvasElement);
