@@ -2,6 +2,19 @@ export type BoardMove =
   | { kind: 'pawn'; from: string; to: string }
   | { kind: 'wall'; anchor: string; horizontal: boolean };
 
+/** Layout coordinates share an origin even when each square has its own wrapper. */
+function layoutPoint(cell: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  let element: Element | null = cell;
+  while (element instanceof HTMLElement) {
+    x += element.offsetLeft;
+    y += element.offsetTop;
+    element = element.offsetParent;
+  }
+  return { x, y };
+}
+
 /** Squares stay mounted. Mark only the pawn or four edges changed by this turn. */
 export function paintMove(board: HTMLElement, move: BoardMove) {
   const cell = (id: string) =>
@@ -10,8 +23,10 @@ export function paintMove(board: HTMLElement, move: BoardMove) {
     const from = cell(move.from);
     const to = cell(move.to);
     if (!from || !to) return;
-    to.style.setProperty('--travel-x', from.offsetLeft - to.offsetLeft + 'px');
-    to.style.setProperty('--travel-y', from.offsetTop - to.offsetTop + 'px');
+    const origin = layoutPoint(from);
+    const destination = layoutPoint(to);
+    to.style.setProperty('--travel-x', origin.x - destination.x + 'px');
+    to.style.setProperty('--travel-y', origin.y - destination.y + 'px');
     to.dataset['arriving'] = 'pawn';
     return () => {
       delete to.dataset['arriving'];
