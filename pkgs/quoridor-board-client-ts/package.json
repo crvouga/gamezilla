@@ -8,9 +8,6 @@
   "exports": {
     "./surface": "./src/surface.tsx"
   },
-  "category": "client",
-  "language": "typescript",
-  "game": "quoridor",
   "scripts": {
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
@@ -20,7 +17,10 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
-    "typescript": "catalog:",
-    "@types/bun": "catalog:"
-  }
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  },
+  "category": "client",
+  "game": "quoridor",
+  "language": "typescript"
 }

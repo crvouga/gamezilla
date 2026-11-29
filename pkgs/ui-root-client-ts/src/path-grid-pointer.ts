@@ -145,6 +145,30 @@ function visitSamples(
   visit(event, sampleWithin(event, clip));
 }
 
+/**
+ * Capture keeps a drag on the board, and is never owed: a pointer the
+ * browser does not hold (a scripted one, or one already lifted) refuses
+ * it, and is followed by the events that reach the board instead.
+ */
+export function capturePointer(
+  element: Element | undefined,
+  pointer: number
+): void {
+  try {
+    element?.setPointerCapture(pointer);
+  } catch {
+    // Not a pointer this browser holds.
+  }
+}
+
+function releasePointer(element: Element | undefined, pointer: number): void {
+  try {
+    element?.releasePointerCapture(pointer);
+  } catch {
+    // Not a pointer this browser holds.
+  }
+}
+
 function canStart(event: PointerEvent, props: PathGridBoardProps) {
   return props.disabled !== true && event.button === 0 && event.isPrimary;
 }
@@ -165,8 +189,7 @@ export function createPathGridPointer(
     if (active === null && !keepCapture) return;
     const pointer = active;
     active = null;
-    if (!keepCapture && pointer !== null)
-      element()?.releasePointerCapture(pointer);
+    if (!keepCapture && pointer !== null) releasePointer(element(), pointer);
     props.onTraceCancel?.(reason);
   };
   const traceSample = (
@@ -212,7 +235,7 @@ export function createPathGridPointer(
       active = event.pointerId;
       previous = start;
       traced = false;
-      element()?.setPointerCapture(event.pointerId);
+      capturePointer(element(), event.pointerId);
       const index = focusStart(element(), start, props.columns);
       props.onTraceStart(index);
     },
@@ -227,7 +250,7 @@ export function createPathGridPointer(
         return;
       }
       active = null;
-      element()?.releasePointerCapture(pointer);
+      releasePointer(element(), pointer);
       if (props.disabled !== true) props.onTraceEnd?.();
     },
     lost(event: PointerEvent): void {

@@ -8,9 +8,6 @@
   "exports": {
     "./input": "./src/input.ts"
   },
-  "category": "client",
-  "language": "typescript",
-  "game": "hearts",
   "scripts": {
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
@@ -19,7 +16,10 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
-    "typescript": "catalog:",
-    "@types/bun": "catalog:"
-  }
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  },
+  "category": "client",
+  "game": "hearts",
+  "language": "typescript"
 }
