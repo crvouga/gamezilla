@@ -10,6 +10,7 @@ import {
   checkpointLocalProgress,
   chooseLocalSimulation,
   dispatchLocalSimulation,
+  type LocalSimulationRefusal,
 } from './simulation-local-choice';
 import { RecoverSimulation } from './simulation-recovery';
 import {
@@ -47,6 +48,8 @@ export class LocalSimulationSession {
   constructor(
     private readonly options: {
       readonly room: LocalSimulationRoom;
+      /** Why the room last refused a command on this device, or `''`. */
+      readonly refusal: LocalSimulationRefusal;
       readonly owner: string;
       readonly rules: TurnGames;
       readonly clock: Clock;
@@ -67,7 +70,8 @@ export class LocalSimulationSession {
           this.enqueue(async () => {
             if (options.room.dispatch(message) === null)
               throw new Error(
-                'local game state could not be saved; reopen the game to try again'
+                options.refusal(options.room.getSnapshot()) ||
+                  'local game state could not be saved; reopen the game to try again'
               );
             await options.room.flushIo();
           }),
@@ -128,7 +132,7 @@ export class LocalSimulationSession {
         ? null
         : this.session.recover(room.getSnapshot(), saved.payload);
     if (command !== null) {
-      dispatchLocalSimulation(room, command);
+      dispatchLocalSimulation(room, command, this.options.refusal);
       await room.flushIo();
     }
     this.ready = true;
@@ -178,6 +182,7 @@ export class LocalSimulationSession {
     return this.enqueue(async () => {
       chooseLocalSimulation({
         room: this.options.room,
+        refusal: this.options.refusal,
         choice,
         projected: this.session.project(this.options.room.getSnapshot()),
         clock: this.options.clock,
@@ -211,6 +216,7 @@ export class LocalSimulationSession {
     try {
       checkpointLocalProgress({
         room: this.options.room,
+        refusal: this.options.refusal,
         projected: this.session.project(this.options.room.getSnapshot()),
         clock: this.options.clock,
       });

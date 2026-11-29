@@ -21,6 +21,7 @@ import { InMemoryClientStorage } from '@pkgs/room-adapter-memory-shared-ts/clien
 import { LoopbackRoomTransport } from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
+import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
 import type { ClientRoomStorage } from '@pkgs/room-root-shared-ts/core-storage';
 import { createTimerScheduleStack } from '@pkgs/room-root-shared-ts/timer-schedule-stack';
@@ -201,6 +202,9 @@ export async function liveSessionRoom(
     connect,
     settle,
     advance,
+    /** Why a device's room last refused its command, as its snapshot says. */
+    refusal: (snapshot: RoomState) =>
+      String(RoomMetaAttr.lastError.from(snapshot)?.['reason'] ?? ''),
     current: () => GameSessionsAttr.from(server.getCommittedState()).current!,
     match: () => matchRoomGame(server.getCommittedState())!,
     dispose: () => {
