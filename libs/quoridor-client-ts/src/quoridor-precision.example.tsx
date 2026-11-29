@@ -67,7 +67,7 @@ export async function expectQuoridorTargetVisible(element: Element) {
   }
   await expect(
     failures,
-    element.getAttribute('data-testid') ?? element.tagName
+    `${element.getAttribute('data-testid') ?? element.tagName}: ${JSON.stringify(failures)}`
   ).toEqual([]);
 }
 
