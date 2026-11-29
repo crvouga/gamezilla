@@ -9,6 +9,18 @@ import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
 const STARTED_AT = 1_795_908_187_519;
 const OPENED_AT = STARTED_AT + 13_321;
 
+// regression: opponent-search-wait-counted-from-screen-open
+test('a 40-second search wait includes the second already spent opening it', () => {
+  const left = timeLeftInWait({
+    startedAt: 0,
+    ms: 40_000,
+    now: 1_000,
+    virtualTime: false,
+  });
+  expect(left).toBe(39_000);
+  expect(1_000 + left).toBe(40_000);
+});
+
 // regression: matched-game-wait-counted-from-screen-open
 test('a first move 25 seconds into the game lands inside the 30-second wait', () => {
   const left = timeLeftInWait({
