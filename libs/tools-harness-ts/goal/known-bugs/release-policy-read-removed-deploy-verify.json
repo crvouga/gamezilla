@@ -1,0 +1,4 @@
+{
+  "summary": "After Release became one main-only deploy job (#955), the release policy still looked for Release's own deploy-verify and deploy-fleet jobs, so it reported that a release need not wait for a passing check and every release-check scenario threw. The policy now reads the real gate: Verify PR's required check on main and Release shipping only main.",
+  "regressionTest": "libs/runtime-harness-ts/tests/environment-release-policy.test.ts"
+}

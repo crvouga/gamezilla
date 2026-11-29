@@ -29,32 +29,19 @@ export async function readPreparationPolicy(): Promise<PreparationPolicy> {
 
 type Concurrency =
   | string
-  | { readonly 'cancel-in-progress'?: boolean | string };
-type Job = {
-  readonly needs?: string | readonly string[];
-  readonly uses?: string;
-  readonly concurrency?: Concurrency;
-};
+  | {
+      readonly group?: string;
+      readonly 'cancel-in-progress'?: boolean | string;
+    };
+type Job = { readonly name?: string; readonly if?: string };
 type Workflow = {
-  readonly on: Record<string, unknown>;
+  readonly on: Record<string, { readonly branches?: readonly string[] }>;
   readonly jobs: Record<string, Job>;
   readonly concurrency?: Concurrency;
 };
+type RequiredCheck = { readonly context: string };
 
-function keepsActiveRun(owner: {
-  readonly concurrency?: Concurrency;
-}): boolean {
-  const setting = owner.concurrency;
-  return (
-    typeof setting !== 'object' ||
-    (setting['cancel-in-progress'] ?? false) === false
-  );
-}
-
-function needsCheck(needs: Job['needs']): boolean {
-  if (needs === 'deploy-verify') return true;
-  return Array.isArray(needs) && needs.includes('deploy-verify');
-}
+const MAIN_ONLY = "github.ref == 'refs/heads/main'";
 
 async function workflow(file: string): Promise<Workflow> {
   return Bun.YAML.parse(
@@ -62,32 +49,56 @@ async function workflow(file: string): Promise<Workflow> {
   ) as Workflow;
 }
 
+async function requiredChecks(): Promise<readonly string[]> {
+  const dir = `${ROOT}/libs/infra-shared-ts/tofu/modules/repository/required-checks`;
+  const files = [...new Bun.Glob('*.json').scanSync(dir)];
+  const checks = await Promise.all(
+    files.map(
+      async (file) =>
+        (await Bun.file(`${dir}/${file}`).json()) as RequiredCheck
+    )
+  );
+  return checks.map((check) => check.context);
+}
+
+function onlyMain(events: Workflow['on'], event: string): boolean {
+  const branches = events[event]?.branches;
+  return branches?.length === 1 && branches[0] === 'main';
+}
+
+// Verify PR is the release check: main accepts a change only once its
+// required check passed, and Release ships nothing but main.
 export async function readReleasePolicy(): Promise<ReleasePolicy> {
-  const [deploy, check, verifier] = await Promise.all([
+  const [release, check, required] = await Promise.all([
     workflow('deploy.yml'),
     workflow('verify-pr.yml'),
-    workflow('verify-full.yml'),
+    requiredChecks(),
   ]);
-  const releaseCheck = deploy.jobs['deploy-verify'];
+  const checkNames = Object.values(check.jobs).map((job) => job.name);
+  const checkGatesMain =
+    onlyMain(check.on, 'pull_request') &&
+    required.length > 0 &&
+    required.every((context) => checkNames.includes(context));
+  const releasesOnlyMain =
+    onlyMain(release.on, 'push') &&
+    Object.values(release.jobs).every((job) => job.if?.includes(MAIN_ONLY));
+  const checkGroup =
+    typeof check.concurrency === 'object' ? check.concurrency.group : undefined;
   const activeReleaseIsProtected =
-    typeof deploy.concurrency === 'object' &&
-    deploy.concurrency['cancel-in-progress'] === false;
+    typeof release.concurrency === 'object' &&
+    release.concurrency['cancel-in-progress'] === false;
   return {
-    shipNeedsPassingCheck: needsCheck(deploy.jobs['deploy-fleet']?.needs),
+    shipNeedsPassingCheck: checkGatesMain && releasesOnlyMain,
     newerProposalReplacesCheck:
-      Object.hasOwn(check.on, 'pull_request') &&
       typeof check.concurrency === 'object' &&
-      check.concurrency['cancel-in-progress'] === true,
+      check.concurrency['cancel-in-progress'] === true &&
+      (checkGroup?.includes('github.event.pull_request.number') ?? false),
     releaseCheckIsNotReplaced:
       activeReleaseIsProtected &&
-      releaseCheck?.uses === './.github/workflows/verify-full.yml' &&
-      keepsActiveRun(releaseCheck) &&
-      Object.hasOwn(verifier.on, 'workflow_call') &&
-      keepsActiveRun(verifier) &&
-      Object.values(verifier.jobs).every(keepsActiveRun),
+      (checkGroup?.includes('github.event.pull_request.number') ?? false),
     underwayIsNotCancelled: activeReleaseIsProtected,
     noUndoOfStartedRelease:
       activeReleaseIsProtected &&
-      !Object.keys(deploy.jobs).some((name) => name.includes('rollback')),
+      !Object.keys(release.jobs).some((name) => name.includes('rollback')),
   };
 }
