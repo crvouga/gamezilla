@@ -30,7 +30,7 @@ Feature: Ride against bots or find players for a mode
     Scenario Outline: The bots cannot change once the game has started
       Given Alice's Light Cycles Trio practice is <stage>
       When Alice chooses a hard bot to ride Nova
-      Then Alice is told the bots cannot change once the game has started
+      Then Nova is still shown as a medium bot
 
       Examples:
         | stage     |
