@@ -73,14 +73,12 @@ Then('they can start Pong against a bot', (w) =>
       JOURNEY_WAIT_MS
     );
     await tap(ui, Handles.gameChoice('vs-bot'));
-    await expectVisible(ui, 'game-session-create');
+    await expectVisible(ui, 'game-session-start');
   })
 );
 
 Then('choosing the Pong bot brings them to their paddle on the court', (w) =>
   w.journey.act('playPongBot', async (ui) => {
-    await tap(ui, 'game-session-create');
-    await tap(ui, 'game-session-ready');
     await tap(ui, 'game-session-start');
     await expectVisible(ui, 'game-session-board');
     await ui

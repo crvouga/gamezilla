@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { FrameStory } from './game-frame-board.example';
 import { FRAME_NO_PLAY } from './game-frame-empty';
 import {
+  BOT_SEAT,
   FRAME_CONFIGURING as CONFIGURING,
   FRAME_GUEST,
   FRAME_WITH_OPTIONS,
@@ -353,4 +354,30 @@ export const ConfirmCancel: Story = {
 
 export const BotTable: Story = {
   render: (args) => <PlayBotsScreenView {...args} />,
+};
+
+/**
+ * Alone with bots, nobody else's readiness is waited for: Start game is the
+ * one command, and takes the creator's own readiness with it.
+ */
+export const BotTableStartsInOnePress: Story = {
+  args: {
+    setup: setup([{ ...HOST_SEAT, ready: false }, BOT_SEAT], {
+      options: HOST_CLOCK_ONLY,
+      start: {
+        reason: { kind: 'unready', count: 1 },
+        hostStarts: false,
+        readiness: { ready: false, blocked: false },
+        canStart: true,
+      },
+    }),
+  },
+  render: (args) => <PlayBotsScreenView {...args} />,
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.queryByTestId('game-session-ready')).toBeNull();
+    await userEvent.click(await canvas.findByTestId('game-session-start'));
+    await expect(args.onStartBots).toHaveBeenCalledTimes(1);
+    await expect(args.onChoose).not.toHaveBeenCalled();
+  },
 };

@@ -186,9 +186,16 @@ function AgreedRows(props: Props): JSX.Element {
   );
 }
 
+/** The viewer is the only person at the table: a bot holds every other seat. */
+function aloneWithBots(setup: FrameSetup): boolean {
+  return setup.seats.every((seat) => seat.own || seat.holder.kind === 'bot');
+}
+
 /**
  * Play Bots' lobby. Every other seat is a bot. The only thing a seat
  * opens is how that bot plays. There is no invitation and no open seat.
+ * Alone with bots, Start is the one command: nobody else's readiness is
+ * waited for, so the creator's own goes with it.
  */
 export function PlayBotsSetupPlace(props: Props): JSX.Element {
   return (
@@ -201,6 +208,7 @@ export function PlayBotsSetupPlace(props: Props): JSX.Element {
           watching={props.setup.start.readiness === null}
           onChoose={props.onChoose}
           onReady={props.onReady}
+          onStart={aloneWithBots(props.setup) ? props.onStartBots : undefined}
           offline={props.connection === 'needed'}
           onArrange={
             props.setup.privateSetup === null

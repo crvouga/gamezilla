@@ -16,10 +16,13 @@ async function openConnectedGameSession(ui: Driver): Promise<void> {
   });
 }
 
+/**
+ * A game session against a bot, set up and with nothing left to wait for:
+ * its set-up is open and says it is ready to start.
+ */
 export async function prepareGameSession(ui: Driver): Promise<void> {
   await openConnectedGameSession(ui);
   await tap(ui, 'game-session-create');
-  await tap(ui, 'game-session-ready');
   await ui.get('game-session-startable').expect.text('Ready to start.', {
     timeoutMs: JOURNEY_WAIT_MS,
   });
@@ -34,10 +37,9 @@ export async function startGameSession(ui: Driver): Promise<void> {
   await tap(ui, 'game-session-start');
 }
 
+/** Play Bots, then its one press: Start creates, readies and starts. */
 export async function startGameSessionAgainstBot(ui: Driver): Promise<void> {
   await openConnectedGameSession(ui);
-  await tap(ui, 'game-session-create');
-  await tap(ui, 'game-session-ready');
   await tap(ui, 'game-session-start');
 }
 

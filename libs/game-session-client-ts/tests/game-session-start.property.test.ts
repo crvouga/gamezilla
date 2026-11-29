@@ -35,7 +35,9 @@ async function startAcrossChange(changeAfter: number, change: Change) {
     return {
       dispose: close,
       choices: useGameSessionChoices({
+        myId: () => 'alice',
         current: () => current,
+        latest: () => current,
         gameId: () => title,
         privateSetup: {
           has: () => false,

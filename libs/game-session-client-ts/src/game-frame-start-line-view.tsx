@@ -17,6 +17,12 @@ type StartProps = {
   readonly onChoose: Choose;
   readonly onReady: () => Promise<void>;
   /**
+   * The viewer is the only person at the table, every other seat a bot's:
+   * Start gives their readiness and starts in one press, so there is no
+   * readiness to give first. Absent wherever another person plays.
+   */
+  readonly onStart?: (() => Promise<void>) | undefined;
+  /**
    * Opens the person's private setup. While theirs is incomplete, arranging
    * it is the thing to do next, in place of a readiness they cannot give.
    */
@@ -56,6 +62,23 @@ function mustGetReady(start: FrameStart): boolean {
 }
 
 /**
+ * Start stands for the viewer's readiness too: they are the only person,
+ * may start, and nothing but their own readiness holds the game back.
+ */
+function startsAtOnce(props: StartProps): boolean {
+  const { reason, readiness, canStart } = props.start;
+  return (
+    props.onStart !== undefined &&
+    canStart &&
+    readiness !== null &&
+    !readiness.ready &&
+    !readiness.blocked &&
+    reason?.kind === 'unready' &&
+    reason.count === 1
+  );
+}
+
+/**
  * The person's own readiness: getting ready is the filled command while
  * they are not; taking it back is an outlined one of the same size once they are.
  */
@@ -64,7 +87,7 @@ export function FrameReadinessButton(props: StartProps): JSX.Element {
   const quiet = (ready: boolean): boolean =>
     ready || props.fillSeat !== undefined;
   return (
-    <Show when={props.start.readiness}>
+    <Show when={startsAtOnce(props) ? null : props.start.readiness}>
       {(readiness) => (
         <GameActionButton
           title={
@@ -98,7 +121,7 @@ function StartButton(props: StartProps): JSX.Element {
     <Show
       when={
         props.start.canStart &&
-        !mustGetReady(props.start) &&
+        (!mustGetReady(props.start) || startsAtOnce(props)) &&
         props.fillSeat === undefined
       }
     >
@@ -114,8 +137,10 @@ function StartButton(props: StartProps): JSX.Element {
         dataSet={{ testid: 'game-session-start' }}
         variant="solid"
         size="lg"
-        operation={() => props.onChoose({ operation: 'start' })}
-        disabled={props.start.reason !== null}
+        operation={() =>
+          props.onStart?.() ?? props.onChoose({ operation: 'start' })
+        }
+        disabled={props.start.reason !== null && !startsAtOnce(props)}
       />
     </Show>
   );
@@ -167,9 +192,11 @@ function ReadinessCommand(props: StartProps): JSX.Element {
 function startLine(
   start: FrameStart,
   invitedTo?: string,
-  offline?: boolean
+  offline?: boolean,
+  atOnce?: boolean
 ): string {
-  const reason = start.reason;
+  // Start takes the viewer's readiness with it: nothing is left to wait for.
+  const reason = atOnce === true ? null : start.reason;
   if (reason === null && offline === true)
     return t`Ready to start once you're back online.`;
   // The person the game waits for is told what to do, not counted.
@@ -242,7 +269,12 @@ export function FrameStartView(
           }
         >
           <P variant="bodyBold" role="status" testId="game-session-startable">
-            {startLine(props.start, props.invitedTo, props.offline)}
+            {startLine(
+              props.start,
+              props.invitedTo,
+              props.offline,
+              startsAtOnce(props)
+            )}
           </P>
           {/* A seated guest, with nothing to press here, is told who moves
               the game on. */}
