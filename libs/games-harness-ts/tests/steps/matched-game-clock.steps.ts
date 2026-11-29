@@ -4,6 +4,8 @@
  */
 
 import { expect } from 'bun:test';
+import { matchedClockObservation } from '@libs/game-matchmaking-harness-ts/matched-clock-observation';
+import { matchedClockReferenceAt } from '@libs/game-matchmaking-harness-ts/matched-game-wait';
 import {
   acceptedMoves,
   bothBoards,
@@ -13,7 +15,6 @@ import {
   viewerOf,
   winner,
 } from '@libs/game-matchmaking-harness-ts/matched-game-world';
-import { multiplayerCommandReply } from '@libs/game-matchmaking-harness-ts/multiplayer-commands';
 import {
   multiplayerView,
   shownMultiplayerClock,
@@ -30,55 +31,47 @@ import { firstMoveOf, firstMoves, pairedAt } from './matched-game';
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-type ClockRead = typeof shownMultiplayerClock;
-
-/** Both people see `first` and `second` on the sides' clocks, read by `read`. */
+/** Check the stated clock instant and each device's later live display. */
 async function clocksSeen(
   w: HarnessWorld,
-  read: ClockRead,
+  unit: 'seconds' | 'days',
   first: number,
   second: number
 ) {
-  const command = await w.s.read(multiplayerCommandReply, pairOf(w)[0]);
+  const read =
+    unit === 'seconds' ? shownMultiplayerClock : shownMultiplayerClockDays;
   for (const person of pairOf(w)) {
     const device = viewerOf(w, person);
-    const openingAt = await w.s.read((s) => s.harness.clock.now());
     await w.s.apply(openFindingAnOpponent, device, gameOf(w).shared.id);
-    const openedAt = await w.s.read((s) => s.harness.clock.now());
-    const shown = await w.s.until(
+    const sample = await w.s.until(
       async (s) => {
-        const startedAt = s.harness.clock.now();
-        const clocks = [
-          await read(s, device, 'white'),
-          await read(s, device, 'black'),
-        ];
-        const finishedAt = s.harness.clock.now();
+        const white = await read(s, device, 'white');
+        const whiteAt = s.harness.clock.now();
+        const black = await read(s, device, 'black');
+        const blackAt = s.harness.clock.now();
+        const shown: readonly [number | null, number | null] = [white, black];
+        if (unit === 'days')
+          return {
+            reference: shown,
+            current: shown,
+            shown,
+            matches: white === first && black === second,
+          };
         const game = (await multiplayerView(s, device)).game;
-        const sinceTurn = (at: number | undefined) =>
-          at === undefined || game?.clock_at_ms == null
-            ? null
-            : at - game.clock_at_ms;
-        return {
-          device,
-          clocks,
-          // Keep every offset inside the timeout's bounded value preview.
-          msAfterTurn: {
-            send: sinceTurn(command?.startedAtMs),
-            verdict: sinceTurn(command?.settledAtMs),
-            opening: sinceTurn(openingAt),
-            opened: sinceTurn(openedAt),
-            read: sinceTurn(startedAt),
-            readEnd: sinceTurn(finishedAt),
-          },
-          stored: [game?.white_ms, game?.black_ms],
-        };
+        if (game === null)
+          return { reference: [], current: [], shown, matches: false };
+        return matchedClockObservation({
+          game,
+          referenceAt: matchedClockReferenceAt(w, game.clock_at_ms),
+          expected: [first, second],
+          shown,
+          readAt: [whiteAt, blackAt],
+        });
       },
-      {
-        maxMs: 500,
-        pred: (seen) => seen.clocks[0] === first && seen.clocks[1] === second,
-      }
+      { maxMs: 500, pred: (seen) => seen.matches }
     );
-    expect(shown.clocks).toEqual([first, second]);
+    expect(sample.reference).toEqual([first, second]);
+    expect([...sample.shown]).toEqual([...sample.current]);
   }
 }
 
@@ -125,13 +118,11 @@ When('{int} hour(s) pass(es)', (w, hours: number) =>
 
 Then(
   "both people see {int} seconds on the first side's clock and {int} seconds on the second side's",
-  (w, first: number, second: number) =>
-    clocksSeen(w, shownMultiplayerClock, first, second)
+  (w, first: number, second: number) => clocksSeen(w, 'seconds', first, second)
 );
 Then(
   "both people see {int} day(s) on the first side's clock and {int} day(s) on the second side's",
-  (w, first: number, second: number) =>
-    clocksSeen(w, shownMultiplayerClockDays, first, second)
+  (w, first: number, second: number) => clocksSeen(w, 'days', first, second)
 );
 Then(
   'both people see {actor} won the matched game on time',

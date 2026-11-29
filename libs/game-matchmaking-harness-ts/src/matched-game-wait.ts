@@ -12,6 +12,20 @@ import {
 } from './matched-game-world';
 import { passMultiplayerTime } from './multiplayer-time';
 
+const REFERENCE_AT = 'matchmaking:declared-time-reference';
+
+/** The latest stated wait or accepted turn, independent of driver wall time. */
+export function matchedClockReferenceAt(
+  w: HarnessWorld,
+  turnStartedAt: number | null
+): number {
+  const declared = w.memo.get(REFERENCE_AT);
+  return Math.max(
+    typeof declared === 'number' ? declared : 0,
+    turnStartedAt ?? 0
+  );
+}
+
 /** Server time the game's running clock, or its first-move wait, began. */
 function waitStartedAt(game: MultiplayerGame | null): number | null {
   if (game === null) return null;
@@ -94,7 +108,9 @@ export async function passMatchedGameTime(
   const startedAt =
     game === null ? await searchStartedAt(w) : waitStartedAt(game);
   if (startedAt === null) {
+    const now = await w.s.read((s) => s.harness.clock.now());
     await w.s.apply(passMultiplayerTime, ms);
+    w.memo.set(REFERENCE_AT, now + ms);
     return;
   }
   const host = await w.s.read((s) => ({
@@ -103,4 +119,5 @@ export async function passMatchedGameTime(
   }));
   const left = timeLeftInWait({ startedAt, ms, ...host });
   await w.s.apply(passMultiplayerTime, left);
+  w.memo.set(REFERENCE_AT, startedAt + ms);
 }
