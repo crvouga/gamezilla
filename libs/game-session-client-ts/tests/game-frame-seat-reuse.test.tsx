@@ -76,6 +76,7 @@ function props(): GameSessionScreenViewProps {
     },
     canCreate: false,
     sides: ['white', 'black', 'red'],
+    opponents: null,
     setup: null,
     table: {
       shape: 'rail',
@@ -91,6 +92,7 @@ function props(): GameSessionScreenViewProps {
     onChoose: resolved,
     onReady: resolved,
     onStartBots: resolved,
+    onChallenge: resolved,
     onRandomSetup: resolved,
     onBack: () => undefined,
     onSeek: () => undefined,

@@ -10,8 +10,9 @@ import {
   LiveBadge,
 } from '@pkgs/ui-root-client-ts/badge';
 import { BadgedIcon } from '@pkgs/ui-root-client-ts/badged-icon';
+import { UserPlusIcon } from '@pkgs/ui-root-client-ts/icons';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
-import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { MenuRow, MenuRowActionMark } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { StatPill } from '@pkgs/ui-root-client-ts/stat-pill';
 import { screen } from '@solidjs/testing-library';
@@ -185,6 +186,33 @@ describe('Compact counts', () => {
     const badges = document.querySelectorAll('[data-component="Badge"]');
     expect(badges).toHaveLength(1);
     expect(badges[0]).toHaveTextContent('12.4K');
+  });
+
+  test('a menu row action mark marks its row and stays out of its name', () => {
+    renderUi(() => (
+      <>
+        <MenuRowActionMark
+          icon={UserPlusIcon}
+          dataSet={{ testid: 'neutral' }}
+        />
+        <MenuRowActionMark
+          icon={UserPlusIcon}
+          tone="primary"
+          dataSet={{ testid: 'primary' }}
+        />
+      </>
+    ));
+    const tiles = document.querySelectorAll(
+      '[data-component="MenuRowActionMark"]'
+    );
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0]).toHaveAttribute('data-tone', 'neutral');
+    expect(tiles[1]).toHaveAttribute('data-tone', 'primary');
+    // Decorative: the row it ends is the control, named by its own words.
+    for (const tile of tiles) {
+      expect(tile).toHaveAttribute('aria-hidden', 'true');
+      expect(tile.querySelector('button, a')).toBeNull();
+    }
   });
 
   test('an avatar group compacts its overflow count', () => {

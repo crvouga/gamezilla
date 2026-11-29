@@ -170,6 +170,7 @@ export function frameProps(
     status: status(),
     canCreate: true,
     sides: ['white', 'black'],
+    opponents: null,
     setup: null,
     table: {
       shape: 'strip',
@@ -185,6 +186,7 @@ export function frameProps(
     onChoose: resolved,
     onReady: resolved,
     onStartBots: resolved,
+    onChallenge: resolved,
     onRandomSetup: resolved,
     onBack: () => undefined,
     onSeek: () => undefined,

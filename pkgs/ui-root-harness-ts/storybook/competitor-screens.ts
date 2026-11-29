@@ -53,8 +53,8 @@ export const competitorScreens: readonly CompetitorScreen[] = [
   {
     screenshot: 'chess-com-game-session-play-friend-1.png',
     label: 'Chess.com play a friend',
-    story: 'screens-game-sessions-setup-invite--people',
-    storyTitle: 'Screens/Space/Game sessions/Setup invite · People',
+    story: 'screens-game-sessions-home--no-game',
+    storyTitle: 'Screens/Space/Game sessions/Home · No game',
   },
   {
     screenshot: 'chess-com-game-session-choose-bot-1.png',

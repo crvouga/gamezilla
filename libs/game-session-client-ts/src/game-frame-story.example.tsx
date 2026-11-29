@@ -266,6 +266,10 @@ export function frameArgs(): GameSessionScreenViewProps {
     canCreate: true,
     quickStart: true,
     sides: ['white', 'black'],
+    opponents: [
+      { person: PEOPLE.jordan, plainName: 'jordan_plays', disabled: false },
+      { person: PEOPLE.morgan, plainName: 'morgan', disabled: false },
+    ],
     setup: null,
     table: FRAME_NO_TABLE,
     play: FRAME_NO_PLAY,
@@ -276,6 +280,7 @@ export function frameArgs(): GameSessionScreenViewProps {
     onChoose: resolved(),
     onReady: resolved(),
     onStartBots: resolved(),
+    onChallenge: resolved(),
     onRandomSetup: resolved(),
     onBack: fn(),
     onSeek: fn(),
