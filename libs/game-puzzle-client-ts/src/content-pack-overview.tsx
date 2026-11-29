@@ -5,20 +5,18 @@ import {
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
-import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
-import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { PuzzleGrid } from '@pkgs/ui-root-client-ts/puzzle-grid';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { SuccessState } from '@pkgs/ui-root-client-ts/success-state';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
-import { createMemo, For, Show } from 'solid-js';
-import { useContentGame } from './content-game-context';
+import { createMemo, Show } from 'solid-js';
 import { useContentLibraryState } from './content-library-context';
-import { isNumberedSequence } from './content-pack-sequence';
+import { useContentPlay } from './use-content-play';
 
 /** The words for where a pack puzzle stands. */
 function useStatusWord(): (value: PackPuzzleProgress['status']) => string {
@@ -32,8 +30,9 @@ function useStatusWord(): (value: PackPuzzleProgress['status']) => string {
 }
 
 /**
- * Puzzles that carry only their number, as numbered tiles: a check on each
- * solved one, the next puzzle to play filled.
+ * The pack's puzzles as numbered tiles in its order: a check on each solved
+ * one, the next puzzle to play filled. A tile puts the person straight on
+ * that puzzle's board; a listener hears its place, name and where it stands.
  */
 export function PackPuzzleGrid(props: {
   items: readonly PackPuzzleProgress[];
@@ -43,57 +42,23 @@ export function PackPuzzleGrid(props: {
   const { t } = useLingui();
   const status = useStatusWord();
   return (
-    <StackVertical gap="sm">
-      <P variant="caption" tone="secondary">
-        <Trans>Choose any puzzle</Trans>
-      </P>
-      <PuzzleGrid
-        label={t`Puzzles in this pack`}
-        dataSet={{ testid: 'content-pack-puzzles' }}
-        tiles={props.items.map((item, index) => ({
-          key: item.revisionId,
-          number: index + 1,
-          label: t`${item.title}, ${status(item.status)}`,
-          state:
-            item.status === 'completed'
-              ? 'solved'
-              : item.revisionId === props.next?.revisionId
-                ? 'current'
-                : 'open',
-          onPress: () => props.onOpen(item.revisionId),
-          dataSet: { testid: `content-pack-puzzle-${item.revisionId}` },
-        }))}
-      />
-    </StackVertical>
-  );
-}
-
-/** Puzzles that need their names, one row each with where it stands. */
-export function PackPuzzleList(props: {
-  items: readonly PackPuzzleProgress[];
-  onOpen: (revisionId: string) => void;
-}): JSX.Element {
-  const status = useStatusWord();
-  return (
-    <MenuSection
-      title={<Trans>Choose any puzzle</Trans>}
+    <PuzzleGrid
+      label={t`Puzzles in this pack`}
       dataSet={{ testid: 'content-pack-puzzles' }}
-    >
-      <For each={props.items.map((item) => item.revisionId)}>
-        {(id) => {
-          const item = () =>
-            props.items.find((entry) => entry.revisionId === id);
-          return (
-            <MenuRow
-              title={item()?.title}
-              value={status(item()?.status ?? 'unplayed')}
-              onClick={() => props.onOpen(id)}
-              dataSet={{ testid: `content-pack-puzzle-${id}` }}
-            />
-          );
-        }}
-      </For>
-    </MenuSection>
+      tiles={props.items.map((item, index) => ({
+        key: item.revisionId,
+        number: index + 1,
+        label: t`${index + 1}. ${item.title}, ${status(item.status)}`,
+        state:
+          item.status === 'completed'
+            ? 'solved'
+            : item.revisionId === props.next?.revisionId
+              ? 'current'
+              : 'open',
+        onPress: () => props.onOpen(item.revisionId),
+        dataSet: { testid: `content-pack-puzzle-${item.revisionId}` },
+      }))}
+    />
   );
 }
 
@@ -101,7 +66,6 @@ export function ContentPackOverview(props: {
   revisionId: string;
 }): JSX.Element {
   const { t } = useLingui();
-  const game = useContentGame();
   const data = useContentLibraryState();
   const progress = createMemo(() =>
     packProgress({
@@ -114,12 +78,9 @@ export function ContentPackOverview(props: {
     const pack = progress();
     return pack !== null && pack.items.length === pack.total;
   });
+  const player = useContentPlay();
   const open = (revisionId: string): void =>
-    game.open({
-      kind: 'edition',
-      revisionId,
-      packRevisionId: props.revisionId,
-    });
+    player.play(revisionId, props.revisionId);
   return (
     <Show when={available() || !data.isFetching()} fallback={<LoadingState />}>
       <Show
@@ -167,26 +128,27 @@ export function ContentPackOverview(props: {
                 </Trans>
               </Notice>
             </Show>
+            <Show when={player.failure()}>
+              {(failure) => (
+                <ErrorState
+                  variant="compact"
+                  title={t`The puzzle was not started`}
+                  body={failure().message}
+                  retry={{ onClick: player.retry }}
+                  dataSet={{ testid: 'content-play-failed' }}
+                />
+              )}
+            </Show>
             <Show
-              when={
-                pack().items.length === pack().total &&
-                isNumberedSequence(pack().items.map((item) => item.title))
-              }
+              when={pack().total > 0}
               fallback={
-                <Show
-                  when={pack().total > 0}
-                  fallback={
-                    <EmptyState
-                      icon={PuzzleArt}
-                      variant="compact"
-                      title={t`This pack has no puzzles yet`}
-                      body={t`Its author has not added a puzzle. Return to puzzles and choose another pack.`}
-                      dataSet={{ testid: 'content-pack-empty' }}
-                    />
-                  }
-                >
-                  <PackPuzzleList items={pack().items} onOpen={open} />
-                </Show>
+                <EmptyState
+                  icon={PuzzleArt}
+                  variant="compact"
+                  title={t`This pack has no puzzles yet`}
+                  body={t`Its author has not added a puzzle. Go back and choose another pack.`}
+                  dataSet={{ testid: 'content-pack-empty' }}
+                />
               }
             >
               <PackPuzzleGrid

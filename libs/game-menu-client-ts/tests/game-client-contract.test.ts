@@ -145,7 +145,10 @@ test('a puzzle-only client needs its player and no turn-game presentation', () =
 });
 
 // regression: puzzle-only-menu-reads-turn-rules
-test("a puzzle-only game's menu offers its puzzles without reading turn rules", () => {
+// regression: puzzle-play-and-build-interleaved — one "Puzzles and packs"
+// choice mixed playing, continuing and building on one hub. Playing,
+// building and looking back are now separate choices, in that order.
+test("a puzzle-only game's menu offers playing, building and history apart, without reading turn rules", () => {
   const game: GameClient = {
     shared: defineGame({ id: 'race-puzzle', puzzleContent: content }),
     title: 'Race puzzle',
@@ -155,7 +158,11 @@ test("a puzzle-only game's menu offers its puzzles without reading turn rules", 
     puzzleContent: { Player: () => null, frame: contentFrame },
   };
   expect(gameChoices(game, () => false).map((choice) => choice.screen)).toEqual(
-    [SHARED_GAME_SCREEN.puzzlePacksHome]
+    [
+      SHARED_GAME_SCREEN.puzzlePacksHome,
+      SHARED_GAME_SCREEN.puzzleBuildHome,
+      SHARED_GAME_SCREEN.puzzleHistoryHome,
+    ]
   );
 });
 

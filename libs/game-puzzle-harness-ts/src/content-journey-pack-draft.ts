@@ -51,8 +51,13 @@ export async function createJourneyPackWithPuzzle(args: {
   await device.ui
     .get('content-draft-save-status')
     .expect.text('Saved on this device.', { ...device, exact: false });
+  // Back from the pack's puzzle returns to the pack it was made in.
   await leaveContentStage(device);
-  await contentTap(device, `content-draft-${documentId}`);
+  if (
+    (await contentAttribute(device, 'content-author', 'data-documentid')) !==
+    documentId
+  )
+    throw new Error('Back from the pack puzzle did not return to its pack');
   await openContentPlace(device, 'board');
   await device.ui
     .get(`content-pack-item-${puzzleId}`)

@@ -82,11 +82,12 @@ async function playWhileOffline(
   await host.peerDevice.reopen();
   await openNumberlinkSpace(
     { openLink: host.openGuest, act: host.actAsGuest },
-    link
+    link,
+    'history'
   );
   await host.actAsGuest('reopenNumberlinkAfterReconnecting', async (ui) => {
     const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
-    await openJourneyAttempt(device, attemptId, 'solved');
+    await openJourneyAttempt(device, attemptId);
     await expectJourneyCompletion(device, 'Completion saved');
   });
   return attemptId;
@@ -112,7 +113,8 @@ export async function keepNumberlinkOfflineWork(
   await host.peerDevice.anotherSignedInDevice();
   await openNumberlinkSpace(
     { openLink: host.openGuest, act: host.actAsGuest },
-    peerLink
+    peerLink,
+    'play'
   );
   await host.actAsGuest('discoverReconnectedNumberlinkWork', async (ui) => {
     const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
@@ -125,10 +127,11 @@ export async function keepNumberlinkOfflineWork(
       device,
       `content-pack-puzzle-${published.items[0]!.revisionId}`
     );
+    // The tile opens the puzzle's board; Back returns to the pack, then Play.
     await NUMBERLINK_JOURNEY_BOARD.preview(device);
     await leaveContentStage(device);
     await leaveContentStage(device);
-    await openJourneyAttempt(device, attemptId, 'solved');
+    await openJourneyAttempt(device, attemptId);
   });
   return { draft, attemptId };
 }

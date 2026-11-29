@@ -5,18 +5,20 @@ import type {
 
 /** What each small screen of the owner's library and builder shows. */
 const SCREENS: Readonly<Record<string, readonly string[]>> = {
-  library: [
-    'content-library',
-    'content-library-tab-continue',
-    'content-library-tab-mine',
-    'content-create-puzzle',
-  ],
+  library: ['content-library', 'content-play-packs'],
+  choices: ['game-choices', 'game-choice-puzzle-build'],
   mine: [
     'content-library',
     'content-library-mine',
+    'content-create-puzzle',
     'content-draft-river-document',
   ],
-  builder: ['content-author', 'content-author-steps', 'content-open-publish'],
+  builder: [
+    'content-author',
+    'content-author-stage',
+    'content-open-publish',
+    'content-draft-save-status',
+  ],
   publish: [
     'content-author',
     'content-author-publish',
@@ -29,18 +31,19 @@ const SCREENS: Readonly<Record<string, readonly string[]>> = {
 
 /** Where each press leads, by the screen it is pressed on. */
 const LEADS: Readonly<Record<string, string>> = {
-  'library:content-library-tab-mine': 'mine',
+  'library:nav-back': 'choices',
+  'choices:game-choice-puzzle-build': 'mine',
   'mine:content-draft-river-document': 'builder',
-  'mine:nav-back': 'library',
+  'mine:nav-back': 'choices',
   'builder:content-open-publish': 'publish',
-  'builder:nav-back': 'library',
+  'builder:nav-back': 'mine',
   'publish:content-withdraw': 'confirm',
   'publish:nav-back': 'builder',
   'confirm:content-withdraw-confirm': 'success',
   'success:content-withdraw-dismiss': 'publish',
 };
 
-/** An owner's open library: reopening the page would discard this location. */
+/** An owner's open Play puzzles: reopening the page would discard this location. */
 export function cleanupDriver() {
   let screen = 'library';
   let withdrawn = false;

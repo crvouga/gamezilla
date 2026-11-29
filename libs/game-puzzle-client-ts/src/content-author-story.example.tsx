@@ -209,7 +209,7 @@ export function renderAuthorStory(
   );
 }
 
-/** A counting puzzle's saved draft, opened on the builder's hub. */
+/** A counting puzzle's saved draft, opened on the builder's board. */
 export const AUTHOR_STORY_ARGS = {
   status: 'ready',
   documentId: '5d0c1a00-0000-4000-8000-0000000000a1',
@@ -220,7 +220,7 @@ export const AUTHOR_STORY_ARGS = {
   conflicted: false,
   metadataDisabled: false,
   disabled: false,
-  place: { screen: 'builder' },
+  place: { screen: 'board' },
   onOpen: fn(),
   standing: { kind: 'playtest' },
   playable: true,
@@ -231,6 +231,7 @@ export const AUTHOR_STORY_ARGS = {
   onOpenWaiting: fn(),
   onViewPublication: fn(),
   onReturnToLibrary: fn(),
+  onLeave: fn(),
 } satisfies ContentAuthorScreenViewProps;
 
 /** A pack draft of three counting puzzles. */

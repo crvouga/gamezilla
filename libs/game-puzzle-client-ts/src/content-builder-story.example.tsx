@@ -52,6 +52,7 @@ export function StoryPuzzleBuilder(props: {
       onChangeBody={fn()}
       onSaveAgain={fn()}
       onReturnToLibrary={fn()}
+      onLeave={fn()}
     />
   );
 }

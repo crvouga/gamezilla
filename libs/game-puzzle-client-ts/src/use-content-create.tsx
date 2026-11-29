@@ -63,14 +63,16 @@ function useCreateDraft(): (kind: ContentKind) => Promise<string> {
 }
 
 /**
- * Creating a private puzzle or pack draft from the library's hub, as one
- * named state; a second request waits for the first to settle.
+ * Creating a private puzzle or pack draft from Build puzzles, as one named
+ * state; a second request waits for the first to settle. A draft made opens
+ * on its board straight away.
  */
 export function useContentCreate(): {
   readonly state: Accessor<ContentCreateState>;
   readonly create: (kind: ContentKind) => void;
 } {
   const { t } = useLingui();
+  const game = useContentGame();
   const createDraft = useCreateDraft();
   const [state, setState] = createSignal<ContentCreateState>({
     status: 'idle',
@@ -79,7 +81,10 @@ export function useContentCreate(): {
     if (state().status === 'creating') return;
     setState({ status: 'creating', kind });
     createDraft(kind).then(
-      (documentId) => setState({ status: 'created', kind, documentId }),
+      (documentId) => {
+        setState({ status: 'created', kind, documentId });
+        game.open({ kind: 'builder', documentId });
+      },
       (failure: unknown) =>
         setState({
           status: 'failed',

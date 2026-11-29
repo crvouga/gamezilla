@@ -30,8 +30,10 @@ import { ContentLibraryProvider } from './content-library-context';
 import { ContentLibraryScreen } from './content-library-screen';
 import {
   CONTENT_PLACES,
+  type ContentSection,
   type ContentSubject,
   contentStageOf,
+  openContentSubject,
 } from './content-places';
 import { contentSubscriptionPlan } from './content-subscription-plan';
 import type { PuzzleContentClient } from './puzzle-content-client';
@@ -95,36 +97,38 @@ function ContentBack(props: {
 }
 
 /**
- * What is open and the small screen shown of it. Opening something always
- * starts on its home (also another thing of the same kind) and asks first
- * when unsaved work would be lost; Back goes one place back, then from a
- * home to the pack an edition was opened from, else to the library, and
- * from the library's hub out of the template.
+ * What is open and the small screen shown of it. Opening something starts
+ * on its home and asks first when unsaved work would be lost; Back goes one
+ * place back, then to whatever it was opened from (a puzzle to its pack, a
+ * playtest to its builder), and from the section's own list out of the
+ * template.
  */
-function useContentNavigation(onBack: () => void) {
-  const [subject, setSubject] = createSignal<ContentSubject>({
-    kind: 'library',
-  });
-  const nav = useScreenPlace(CONTENT_PLACES, () => contentStageOf(subject()));
+function useContentNavigation(
+  section: Accessor<ContentSection>,
+  onBack: () => void
+) {
+  const [trail, setTrail] = createSignal<readonly ContentSubject[]>([
+    { kind: 'library' },
+  ]);
+  const subject = createMemo(
+    (): ContentSubject => trail().at(-1) ?? { kind: 'library' }
+  );
+  const nav = useScreenPlace(CONTENT_PLACES, () =>
+    contentStageOf(subject(), section())
+  );
   const confirm = useConfirmNavigation();
-  const open = (next: ContentSubject): void =>
+  const show = (next: readonly ContentSubject[]): void =>
     confirm(() => {
-      setSubject(next);
+      setTrail(next);
       nav.home();
     });
-  const leave = (): void => {
-    const current = subject();
-    if (current.kind === 'library') onBack();
-    else if (current.kind === 'edition' && current.packRevisionId !== null)
-      open({
-        kind: 'edition',
-        revisionId: current.packRevisionId,
-        packRevisionId: null,
-      });
-    else open({ kind: 'library' });
-  };
+  const open = (next: ContentSubject): void =>
+    show(openContentSubject(trail(), next));
   const back = (): void => {
-    if (!nav.back()) leave();
+    if (nav.back()) return;
+    const current = trail();
+    if (current.length <= 1) onBack();
+    else show(current.slice(0, -1));
   };
   return { subject, place: nav.place, openPlace: nav.open, open, back };
 }
@@ -135,6 +139,8 @@ export function ContentExperience(props: {
   title: string;
   content: PuzzleContent;
   client: PuzzleContentClient;
+  /** Which of the game's puzzle choices this is: play, build, or history. */
+  section: ContentSection;
   onBack: () => void;
 }): JSX.Element {
   const engine = useSyncEngine();
@@ -143,7 +149,10 @@ export function ContentExperience(props: {
     () => props.content
   );
   const play = useContentAttempts(() => props.gameId);
-  const nav = useContentNavigation(() => props.onBack());
+  const nav = useContentNavigation(
+    () => props.section,
+    () => props.onBack()
+  );
   const pages = useContentPages(content.library, play.library, nav.subject);
   const ready = useContentSubscriptions(() =>
     contentSubscriptionPlan({
@@ -188,7 +197,11 @@ export function ContentExperience(props: {
         get catalog() {
           return catalog();
         },
+        get section() {
+          return props.section;
+        },
         open: nav.open,
+        back: nav.back,
       }}
     >
       <ContentLibraryProvider
@@ -203,7 +216,7 @@ export function ContentExperience(props: {
         <ContentPlaceProvider value={{ place: nav.place, open: nav.openPlace }}>
           <ContentBack
             onPress={nav.back}
-            atLibrary={nav.place().screen === 'library'}
+            atLibrary={nav.subject().kind === 'library'}
           />
           <ContentConnectionStatus loading={started() && fetching()}>
             <Show
