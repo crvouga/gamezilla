@@ -60,7 +60,7 @@ export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
   await tap(ui, 'multiplayer-confirm');
   await ui.get('multiplayer-dismiss').wait('visible', {
     timeoutMs: JOURNEY_WAIT_MS,
-    visibleOr: ['multiplayer-cancel'],
+    visibleOr: ['multiplayer-confirm-error'],
   });
   if (await ui.get('multiplayer-dismiss').isVisible()) {
     await tap(ui, 'multiplayer-dismiss');

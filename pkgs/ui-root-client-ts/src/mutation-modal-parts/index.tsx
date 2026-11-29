@@ -31,6 +31,7 @@ export type MutationModalIds = {
   submitDataSet: ComponentDataSet | undefined;
   cancelDataSet: ComponentDataSet | undefined;
   successDataSet: ComponentDataSet | undefined;
+  errorDataSet?: ComponentDataSet | undefined;
   dismissDataSet: ComponentDataSet | undefined;
 };
 
@@ -143,6 +144,7 @@ function MutationFormError(props: {
         {props.form}
         <ErrorState
           variant="compact"
+          dataSet={props.ids.errorDataSet}
           title={props.labels.errorTitle ?? t`Something went wrong`}
           body={props.error?.message}
         />
@@ -193,6 +195,7 @@ export function MutationError(props: {
       <StateArea>
         <ErrorState
           variant="band"
+          dataSet={props.ids.errorDataSet}
           title={
             unknown()
               ? t`Not confirmed yet`

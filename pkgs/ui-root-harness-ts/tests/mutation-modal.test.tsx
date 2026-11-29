@@ -145,6 +145,7 @@ describe('MutationModal', () => {
           successTitle="Renamed"
           errorTitle="Could not rename"
           cancelDataSet={{ testid: 'cancel-refused-command' }}
+          errorDataSet={{ testid: 'refused-command' }}
           retryLabel="Retry now"
         />
       </SurfaceStackProvider>
@@ -153,6 +154,8 @@ describe('MutationModal', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Could not rename');
     expect(alert).toHaveTextContent('room is locked');
+    // regression: multiplayer-retirement-pending-cancel
+    expect(screen.getByTestId('refused-command')).toBe(alert);
     expect(onError).toHaveBeenCalledTimes(1);
 
     // regression: multiplayer-finishes-before-abort-confirmation
