@@ -204,7 +204,7 @@
 
 /* History commands and the way onward each keep their row, including
    when Progress becomes the longer completion action. */
-@container game-column (max-width: 383px) {
+@container game-column (max-width: 30rem) {
   .fixed[data-puzzle-attempt] .commands > * {
     flex: 1 1 0;
     min-width: 0;
