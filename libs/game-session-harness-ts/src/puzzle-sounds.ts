@@ -6,10 +6,10 @@
  */
 
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { soundSourceKey } from '@libs/harness-ts/sound-source';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { PuzzleSoundKind, TurnHarnessGame } from './harness-game';
 import { turnHarnessGameOf } from './harness-game-of';
-import { puzzleSoundSourceKey } from './puzzle-sound-source';
 
 /** The declared continuation: the correct cue, the solver's move and any reply. */
 export function puzzleContinuationSounds(
@@ -42,7 +42,7 @@ export async function readPuzzleSoundEvidence(
 ) {
   const named = new Map<string, PuzzleSoundKind>(
     Object.entries(turnHarnessGameOf(s, gameId).puzzleSounds ?? {}).map(
-      ([source, kind]) => [puzzleSoundSourceKey(source), kind]
+      ([source, kind]) => [soundSourceKey(source), kind]
     )
   );
   const actor = s.actors.get(actorId);
@@ -51,7 +51,7 @@ export async function readPuzzleSoundEvidence(
   const sounds = sources.flatMap((source) => {
     const kind =
       typeof source === 'string'
-        ? named.get(puzzleSoundSourceKey(source))
+        ? named.get(soundSourceKey(source))
         : undefined;
     return kind === undefined ? [] : [kind];
   });

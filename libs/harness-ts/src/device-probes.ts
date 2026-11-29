@@ -13,7 +13,7 @@ export function inProcessDevice(
   const audio = env.audio as RecordingAudioPlaybackPort;
   const motion = env.motion as MutableMotionPreferencePort;
   return {
-    clipboardWrites: async () => {
+    clipboardWrites: () => {
       if (
         !('writes' in env.clipboard) ||
         !Array.isArray(env.clipboard.writes) ||
@@ -24,7 +24,7 @@ export function inProcessDevice(
         throw new Error(
           'The device clipboard does not retain completed writes'
         );
-      return [...env.clipboard.writes];
+      return Promise.resolve([...env.clipboard.writes]);
     },
     soundsOn: () => readPersistedSoundsOn(env.kv),
     playedAudioSources: () => Promise.resolve(audio.playedSources()),
