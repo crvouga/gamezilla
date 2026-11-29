@@ -484,7 +484,6 @@ test.each([
             'multiplayer-abort',
             'multiplayer-confirm',
             'multiplayer-dismiss',
-            'multiplayer-open-find',
           ]
         : []
     );
@@ -542,3 +541,28 @@ test.each(['result', 'hub', 'folded result'])(
     );
   }
 );
+
+// regression: multiplayer-cleanup-waits-for-new-search
+test('retiring a rematch ends its space without waiting for another search to become available', async () => {
+  const { ui, taps } = loadingScreen(true);
+  const get = ui.get.bind(ui);
+  ui.get = (id) => {
+    const node = get(id);
+    return {
+      ...node,
+      isVisible: async () => id === Handles.spaceEnd || node.isVisible(),
+      expect: {
+        ...node.expect,
+        visible: async (options) => {
+          if (id === 'multiplayer-find')
+            throw new Error('Finish your matched game first');
+          await node.expect.visible(options);
+        },
+      },
+    };
+  };
+  await endMultiplayerSpace(ui);
+  expect(taps).toContain('multiplayer-abort');
+  expect(taps).toContain(Handles.spaceEndConfirm);
+  expect(taps).not.toContain('multiplayer-open-find');
+});

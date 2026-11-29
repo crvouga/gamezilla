@@ -1,0 +1,4 @@
+{
+  "summary": "Health 46255537537 completed the Pong rematch assertions but failed multiplayer-host-space cleanup waiting for Find while the hub still said Finish your matched game first. Retirement must end the old game, not establish availability for a new search. Leave opening Find to callers that actually start a search, then close the space directly during cleanup.",
+  "regressionTest": "libs/runtime-harness-ts/tests/multiplayer-search-loading.test.ts"
+}

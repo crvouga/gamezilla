@@ -1,6 +1,5 @@
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { endActiveSpace, JOURNEY_WAIT_MS, tap } from './journey-gestures';
-import { openMultiplayerFind } from './multiplayer-time-control-gesture';
 
 const COMMAND_POLLS = 10;
 
@@ -63,8 +62,6 @@ export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
     .get('multiplayer-confirm')
     .expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
   await tap(ui, 'multiplayer-dismiss');
-  // The game is over: its result offers the search's hub, where Find is.
-  await openMultiplayerFind(ui);
 }
 
 /** A failed scenario must not leave a search to consume the next person's match. */
