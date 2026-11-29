@@ -15,7 +15,7 @@ import {
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
@@ -25,23 +25,17 @@ import { PuzzleSettingsRow } from './puzzle-settings-row';
 import { PuzzleShareLabel } from './puzzle-share-label';
 import { PuzzleSummaryCard } from './puzzle-summary-card';
 
-/**
- * The line was finished after the attempt had already failed (a wrong
- * move, or the solution shown, then a retry): the board is solved and the
- * attempt is not.
- */
-function finishedAfterFailing(props: PuzzleStageScreenViewProps): boolean {
-  return (
-    props.status === 'solved' && props.result.completion?.outcome === 'failed'
-  );
-}
-
 /** How the puzzle ended, in the tone of its outcome. */
 function ResultTitle(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Switch fallback={<Trans>Puzzle skipped</Trans>}>
-      {/* Found only after the attempt failed: one outcome, said once. */}
-      <Match when={finishedAfterFailing(props)}>
+      {/* Found only after a wrong move: one outcome, said once. */}
+      <Match
+        when={
+          props.status === 'solved' &&
+          props.result.completion?.outcome === 'failed'
+        }
+      >
         {/* The line above leads with how it was solved; this says what
             it counts as. */}
         <Trans>Attempt recorded as failed</Trans>
@@ -64,11 +58,15 @@ function ResultCaption(props: PuzzleStageScreenViewProps): JSX.Element {
     <Switch
       fallback={<Trans>You left this one. It stays in your game log.</Trans>}
     >
-      <Match when={finishedAfterFailing(props)}>
+      <Match
+        when={
+          props.status === 'solved' &&
+          props.result.completion?.outcome === 'failed'
+        }
+      >
         <Trans>
-          This attempt already counts as failed, and finishing the line does not
-          change that. A wrong move earns half credit toward your rating. Retry
-          to solve it cleanly.
+          A wrong move on the way counts the attempt as failed, even when the
+          line is finished. Retry to solve it cleanly.
         </Trans>
       </Match>
       <Match when={props.status === 'solved'}>
@@ -195,7 +193,9 @@ function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
     slots().some((slot) => slot.id === id);
   // After a failed attempt the coach says retry: Retry is the wide one.
   const retryLeads = (): boolean =>
-    offers('retry') && finishedAfterFailing(props);
+    offers('retry') &&
+    props.status === 'solved' &&
+    props.result.completion?.outcome === 'failed';
   const glyphs = (): JSX.Element => (
     <>
       <Show
@@ -335,21 +335,10 @@ export function PuzzleResultSummary(
         </H2>
       </VisuallyHidden>
       {/* The coach over the board says how it went in a few words; what
-          it means for the attempt is for a listener. A finished line whose
-          attempt failed is the one result the board alone contradicts, so
-          its explanation is read by everyone. */}
-      <Show
-        when={finishedAfterFailing(props)}
-        fallback={
-          <VisuallyHidden>
-            <ResultCaption {...props} />
-          </VisuallyHidden>
-        }
-      >
-        <P variant="caption" tone="secondary">
-          <ResultCaption {...props} />
-        </P>
-      </Show>
+          it means for the attempt is for a listener. */}
+      <VisuallyHidden>
+        <ResultCaption {...props} />
+      </VisuallyHidden>
       {/* What next comes straight after how it went, so on a phone Next
           puzzle is in view without scrolling; the numbers follow. */}
       <ResultCommands {...props} />

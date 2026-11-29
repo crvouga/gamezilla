@@ -55,7 +55,6 @@ export const chessPuzzlesClient: GamePuzzlesClient = {
       puzzleId: attempt.puzzleId(),
       fen: attempt.position(),
       status: attempt.status(),
-      attemptFailed: attempt.completion()?.outcome === 'failed',
       solveIdx: attempt.solveIdx(),
       layoutKey: attempt.layoutKey(),
       wrongUci: attempt.wrongAction(),
