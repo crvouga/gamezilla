@@ -144,6 +144,7 @@ describe('MutationModal', () => {
           operation={operation}
           successTitle="Renamed"
           errorTitle="Could not rename"
+          cancelDataSet={{ testid: 'cancel-refused-command' }}
           retryLabel="Retry now"
         />
       </SurfaceStackProvider>
@@ -154,7 +155,8 @@ describe('MutationModal', () => {
     expect(alert).toHaveTextContent('room is locked');
     expect(onError).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    // regression: multiplayer-finishes-before-abort-confirmation
+    fireEvent.click(screen.getByTestId('cancel-refused-command'));
     expect(onClose).toHaveBeenCalledTimes(1);
 
     const retry = screen.getByRole('button', { name: 'Retry now' });
