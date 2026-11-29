@@ -10,6 +10,7 @@ import {
   styleLabel,
 } from '@libs/profile-shared-ts/dicebear-styles';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { openProfileAddress, pressProfileControl } from './profile-direct-open';
 import {
   startAllowingUsername,
   stopAllowingUsername,
@@ -248,6 +249,8 @@ export const PROFILE_HARNESS_ACTIONS = [
   setAvatarStyle,
   saveAvatar,
   leaveAvatarEditor,
+  openProfileAddress,
+  pressProfileControl,
   stopAllowingUsername,
   startAllowingUsername,
 ];

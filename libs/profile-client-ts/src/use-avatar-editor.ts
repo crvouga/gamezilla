@@ -9,7 +9,6 @@ import {
 import { patchAvatarMutation } from '@libs/profile-shared-ts/patch-avatar-mutation';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
 import {
   type Accessor,
@@ -21,6 +20,7 @@ import { createAvatarDraft } from './avatar-draft';
 import type { AvatarEditorScreenViewProps } from './avatar-editor-screen-view';
 import { useMyProfileId } from './public-use-my-profile-id';
 import { useProfileRow } from './public-use-profile-row';
+import { useLeaveProfileEditor } from './use-leave-profile-editor';
 
 function usePersistedConfig() {
   const profileId = useMyProfileId();
@@ -64,18 +64,18 @@ function useSeedCopy(seed: Accessor<string>) {
 }
 
 function useDiscardActions(dirty: Accessor<boolean>) {
-  const router = useRouter();
+  const leave = useLeaveProfileEditor();
   const [confirming, setConfirming] = createSignal(false);
   const onBack = () => {
     if (dirty()) {
       setConfirming(true);
       return;
     }
-    router.back();
+    leave();
   };
   const onConfirmDiscard = () => {
     setConfirming(false);
-    router.back();
+    leave();
   };
   return {
     confirming,
