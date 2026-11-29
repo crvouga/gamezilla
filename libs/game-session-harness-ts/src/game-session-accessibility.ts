@@ -1,6 +1,6 @@
 /**
- * A game session with the keyboard alone and by listening: choosing a bot for
- * a side and starting move from control to control, and what the screen's
+ * A game session with the keyboard alone and by listening: a choice about a
+ * side and starting move from control to control, and what the screen's
  * live status tells a person listening to the app.
  */
 
@@ -13,17 +13,25 @@ import { isHiddenFromAt } from '@pkgs/a11y-shared-ts/visibility';
 import { readGameSessionProbe } from './game-session-probe';
 import { waitGameSessionSettled } from './game-session-ui';
 
-/** `actor` assigns a bot to `side` using the keyboard alone. */
-export const assignGameSessionBotWithKeyboard = scenarioAction({
-  name: 'assignGameSessionBotWithKeyboard',
-  act: async (s, actor: string, side: GameSessionSide) => {
+/** The choices about one side that sit on that side's own place. */
+export type GameSessionSideChoice = 'take' | 'open' | 'close';
+
+/** `actor` makes `choice` about `side` using the keyboard alone. */
+export const chooseGameSessionSideWithKeyboard = scenarioAction({
+  name: 'chooseGameSessionSideWithKeyboard',
+  act: async (
+    s,
+    actor: string,
+    side: GameSessionSide,
+    choice: GameSessionSideChoice
+  ) => {
     const probe = await readGameSessionProbe(s, actor);
     if (probe === null) throw new Error(`${actor} sees no game session`);
     const ui = await actorUi(s, actor);
     await tabTo(s, actor, `game-session-${side}-choices`);
     await ui.key('enter');
     await s.session.waitForIdle();
-    await tabTo(s, actor, `game-session-${side}-bot`);
+    await tabTo(s, actor, `game-session-${side}-${choice}`);
     await ui.key('enter');
     await waitGameSessionSettled(s, actor, probe.settled);
   },

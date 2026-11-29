@@ -230,9 +230,9 @@ terms:
 
   - term: setting up
     definition: >-
-      A Light Cycles game session that has not started yet. Only now may its
-      creator choose the target score and how well its bots ride, and nobody
-      steers yet.
+      A Light Cycles game session or practice that has not started yet. Only
+      now may its creator choose the target score and, in practice, how well
+      its bots ride, and nobody steers yet.
     forms: [has not started]
 
   - term: finished

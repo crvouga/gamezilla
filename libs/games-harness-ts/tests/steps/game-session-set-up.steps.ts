@@ -15,6 +15,7 @@ import {
   readySidesOf,
   seatOf,
   settingUp,
+  settingUpAgainstBots,
   toldOf,
 } from './game-session-set-up-world';
 import {
@@ -26,6 +27,15 @@ import {
 
 Given('{actor} is setting up a game session', async (w, host: string) =>
   setupGameSession(w, settingUp(host))
+);
+Given(
+  '{actor} is setting up a game session against a bot',
+  async (w, host: string) => setupGameSession(w, settingUpAgainstBots(host))
+);
+Given(
+  '{actor} is setting up a game session between two bots',
+  async (w, host: string) =>
+    setupGameSession(w, settingUpAgainstBots(host, 'bot'))
 );
 Given(
   '{actor} is setting up a game session with {actor} on the second side',
@@ -65,15 +75,6 @@ Given("{actor} is outside {actor}'s space", async (w, person: string) => {
   expect(await w.s.read(readGameSessionProbe, person)).toBeNull();
 });
 
-Given(
-  '{actor} has assigned a bot to the {gameSide}',
-  async (w, host: string, side: GameSessionSide) =>
-    chosen(w, host, { operation: 'bot', side })
-);
-Given('{actor} has assigned bots to both sides', async (w, host: string) => {
-  await chosen(w, host, { operation: 'bot', side: 'white' });
-  await chosen(w, host, { operation: 'bot', side: 'black' });
-});
 Given(
   '{actor} has opened the {gameSide}',
   async (w, host: string, side: GameSessionSide) =>

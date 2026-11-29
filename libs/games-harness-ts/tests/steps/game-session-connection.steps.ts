@@ -42,10 +42,10 @@ Given('{actor} has resigned the game session', async (w, actor: string) => {
   await rememberGameSession(w);
 });
 Given(
-  'the {gameSide} has since been replaced by a bot',
+  'the {gameSide} has since been closed',
   async (w, side: GameSessionSide) => {
     w.memo.set('game-session-earlier', await current(w));
-    await chosen(w, hostOf(w), { operation: 'bot', side });
+    await chosen(w, hostOf(w), { operation: 'close', side });
   }
 );
 

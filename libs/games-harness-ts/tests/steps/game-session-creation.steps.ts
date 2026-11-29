@@ -17,8 +17,20 @@ When('{actor} creates a game session', async (w, actor: string) => {
   // regression: chess-custom-client-schedules — a guest's first create.
   const host = spaceHostOf(w);
   w.memo.set('game-session-host', host);
-  await w.s.apply(createGameSessionIn, gameOf(w).shared.id, host, actor);
+  await w.s.apply(createGameSessionIn, gameOf(w).shared.id, { host, actor });
 });
+When(
+  '{actor} creates a game session against a bot',
+  async (w, actor: string) => {
+    const host = spaceHostOf(w);
+    w.memo.set('game-session-host', host);
+    await w.s.apply(createGameSessionIn, gameOf(w).shared.id, {
+      host,
+      actor,
+      mode: 'vs-bot',
+    });
+  }
+);
 
 Then('{actor} is the creator of the game session', async (w, actor: string) => {
   expect((await current(w)).creator).toBe(await identityOf(w, actor));

@@ -11,6 +11,7 @@ import {
   inSpace,
   race,
   sideShownTo,
+  toldOf,
 } from './game-session-set-up-world';
 import { spaceLinkOf, view } from './game-world';
 
@@ -72,6 +73,11 @@ When(
     ])
 );
 
+Then(
+  '{actor} cannot assign a bot to the {gameSide}',
+  async (w, actor: string) =>
+    toldOf(w, actor, 'choose Play Bots to play against a bot')
+);
 Then(
   'the {gameSide} is either {actor} or {actor}',
   async (w, side: GameSessionSide, first: string, second: string) => {
