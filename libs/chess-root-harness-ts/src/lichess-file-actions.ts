@@ -155,9 +155,24 @@ export const confirmStoppingPuzzleLoading = scenarioAction({
   name: 'confirmStoppingPuzzleLoading',
   act: async (s, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
-    if (await ui.get('puzzle-load-stop-confirm').isVisible())
-      await ui.get('puzzle-load-stop-confirm').tap();
+    if (!(await ui.get('puzzle-load-stop-confirm').isVisible())) return;
+    await ui.get('puzzle-load-stop-confirm').tap();
     await s.session.waitForIdle();
+    // A confirmed stop keeps the question on screen until it has run for the
+    // loading delay; only then does the modal say it is working.
+    await pollUntil(
+      s,
+      async () => {
+        const choice = await readStopPuzzleChoice(s, actor);
+        return !choice.visible ||
+          choice.stopping ||
+          choice.failed ||
+          choice.succeeded
+          ? true
+          : null;
+      },
+      { maxMs: 15000, description: 'confirmed stop outcome' }
+    );
   },
 });
 
