@@ -54,3 +54,23 @@ test('an abandoned callback still reaches its existing bounded recovery state', 
   );
   expect(fixture.store.getValue(SIGN_IN_PENDING_KEY)).toBeNull();
 });
+
+// regression: sign-in-success-then-timed-out
+test('a sign-in that succeeded after a slow return is never timed out', async () => {
+  const fixture = await signInLifecycleFixture({ returnedAfterMs: 40_000 });
+  fixture.publish({ isHydrated: true, session: null, error: null });
+  flush();
+  expect(fixture.lifecycle.phase()).toBe('loading');
+  fixture.time.clock.advance(2_000);
+  await fixture.store.write(SESSION_TOKEN_KEY, 'ready-alice-session');
+  expect(fixture.lifecycle.phase()).toBe('success');
+  fixture.time.clock.advance(60_000);
+  expect(fixture.lifecycle.phase()).toBe('success');
+  expect(fixture.lifecycle.error()).toBeNull();
+  // The marker holds the dialog open until the person dismisses it.
+  expect(fixture.store.getValue(SIGN_IN_PENDING_KEY)).not.toBeNull();
+  fixture.lifecycle.dismiss();
+  flush();
+  expect(fixture.lifecycle.phase()).toBe('idle');
+  expect(fixture.store.getValue(SIGN_IN_PENDING_KEY)).toBeNull();
+});
