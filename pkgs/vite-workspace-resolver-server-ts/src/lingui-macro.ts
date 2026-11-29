@@ -4,7 +4,7 @@ import linguiMacroPlugin, {
 } from '@lingui/babel-plugin-lingui-macro';
 import type { LinguiConfigNormalized } from '@lingui/conf';
 import type { Plugin } from 'vite';
-import { allowStackTracesOnAnyObject } from './stack-trace-any-object';
+import { allowStackTracesOnAnyObject } from './stack-trace-any-object.ts';
 
 export type LinguiMacroOptions = LinguiPluginOpts & {
   readonly linguiConfig: LinguiConfigNormalized;
