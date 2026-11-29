@@ -9,8 +9,24 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** The menu is usable before the fresh space's socket finishes syncing. */
-function connectingDevice(available = true): {
+/**
+ * Each journey's first choice for the room: preparing opens the set-up,
+ * starting against a bot is the one press that creates and starts.
+ */
+const JOURNEYS = [
+  [prepareGameSession, 'game-session-create'],
+  [startGameSessionAgainstBot, 'game-session-start'],
+] as const;
+
+/**
+ * The menu is usable before the fresh space's socket finishes syncing:
+ * `first`, the choice that opens a game in the fresh room, is refused until
+ * it has.
+ */
+function connectingDevice(
+  available = true,
+  first = 'game-session-create'
+): {
   ui: Driver;
   taps: string[];
 } {
@@ -41,8 +57,7 @@ function connectingDevice(available = true): {
       text: unused,
       tap: async () => {
         taps.push(id);
-        if (!connected && id === 'game-session-create')
-          throw new Error('connection needed');
+        if (!connected && id === first) throw new Error('connection needed');
       },
       expect: {
         visible: async () => {},
@@ -60,21 +75,21 @@ function connectingDevice(available = true): {
 }
 
 // regression: game-session-journey-before-room-connected
-test.each([prepareGameSession, startGameSessionAgainstBot])(
+test.each(JOURNEYS)(
   '%p waits for a fresh room before sending its first choice',
-  async (journey) => {
-    const { ui, taps } = connectingDevice();
+  async (journey, choice) => {
+    const { ui, taps } = connectingDevice(true, choice);
     await journey(ui);
-    expect(taps.includes('game-session-create')).toBe(true);
+    expect(taps.includes(choice)).toBe(true);
   }
 );
 
-test.each([prepareGameSession, startGameSessionAgainstBot])(
+test.each(JOURNEYS)(
   '%p fails without sending a choice when the room never connects',
-  async (journey) => {
-    const { ui, taps } = connectingDevice(false);
+  async (journey, choice) => {
+    const { ui, taps } = connectingDevice(false, choice);
     await expect(journey(ui)).rejects.toThrow('room did not connect');
-    expect(taps).not.toContain('game-session-create');
+    expect(taps).not.toContain(choice);
   }
 );
 

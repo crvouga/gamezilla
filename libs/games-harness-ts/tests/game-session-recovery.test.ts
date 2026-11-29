@@ -23,8 +23,6 @@ const playBot = scenarioAction({
     const ui = await actorUi(s, 'alice');
     await Promise.resolve(goBackInGame.act(s, 'alice'));
     await Promise.resolve(openGameChoice.act(s, 'alice', 'vs-bot'));
-    await ui.get('game-session-create').tap();
-    await ui.get('game-session-ready').tap();
     await ui.get('game-session-start').tap();
   },
 });
