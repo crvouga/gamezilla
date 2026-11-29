@@ -1,5 +1,5 @@
 @domain:hearts
-Feature: Play Hearts with people and bots
+Feature: Play Hearts with people or against bots
   When Alice chooses Hearts in her space, she wants four players, people or clearly shown bots, and a fresh Hearts game after the last, so she can play with other people or practise alone.
 
   Rule: A Hearts game session against bots deals every bot its cards and shows each bot as a bot
