@@ -116,6 +116,20 @@ describe('resolved OpenTofu var files', () => {
     });
   });
 
+  // regression: edge-auth-domain-held-by-relay
+  test('prd adopts the auth domain the retired relay holds instead of creating a second one', () => {
+    const imports = (
+      parsed(FILES, 'envs/prd.tfvars.json') as {
+        imports: { edge: { custom_domains: Record<string, string> } };
+      }
+    ).imports.edge.custom_domains;
+    // Cloudflare answers a create for a hostname another Worker holds with
+    // 409 "already in use by other custom domain" (Infra run 46202434760).
+    expect(imports['auth']).toBe(
+      `${ACCOUNT}/e47b89cf0d337d624a7a6097942956384c8f3f77`
+    );
+  });
+
   test('a global stack reads every env file by name', () => {
     const { envs } = parsed(FILES, 'envs.tfvars.json') as {
       envs: Record<string, unknown>;

@@ -34,8 +34,8 @@ resource "infisical_secret_import" "shared" {
 # relay's binding instead of deleting it. Release applies this stack before
 # production deploys, so a delete would leave the hostname unserved until
 # production's edge apply re-attached it. Forgotten, the relay keeps serving
-# it until that edge apply attaches the hostname to production, which
-# re-points it in one call. Production's worker retirement then deletes the
+# it until production's edge apply imports that domain and replaces it with
+# one on production's Worker. Production's worker retirement then deletes the
 # relay script (`worker.retire`).
 removed {
   from = module.auth_relay_edge
