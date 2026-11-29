@@ -15,13 +15,15 @@ module "edge" {
   zone_id    = data.cloudflare_zone.this.zone_id
   domains = merge(
     {
-      api   = { hostname = var.hosts.api, service = var.worker.name }
-      web   = { hostname = var.hosts.web, service = var.worker.name }
-      apex  = { hostname = var.hosts.apex, service = var.worker.name }
+      api  = { hostname = var.hosts.api, service = var.worker.name }
+      web  = { hostname = var.hosts.web, service = var.worker.name }
+      apex = { hostname = var.hosts.apex, service = var.worker.name }
     },
     # The OAuth callback Google calls (`/api/auth/callback/<provider>`),
-    # served by the product Worker. Attaching it re-points the hostname from
-    # whichever Worker held it (the retired relay) without a gap.
+    # served by the product Worker. Cloudflare refuses to attach a hostname
+    # another Worker holds (409), so an env that takes it over imports the
+    # existing domain (`imports.edge.custom_domains`); the plan then replaces
+    # it, because `service` cannot change in place.
     var.hosts.auth == null ? {} : {
       auth = { hostname = var.hosts.auth, service = var.worker.name }
     },
