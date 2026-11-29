@@ -8,6 +8,24 @@ import { isolatedSharedDataEnv } from './local-shared-data-env';
 import { parseStackOptions } from './stack-options';
 import { stackSuiteArgs } from './stack-suite-args';
 
+// regression: stack-scenario-filter-consumed-by-bun
+test('a scenario filter reaches the suite after Bun consumes the separator', () => {
+  expect(
+    stackSuiteArgs([
+      'specs/games/finding-an-opponent-without-a-clock.feature',
+      '-t',
+      'A person without a connection keeps the search they were shown',
+    ])
+  ).toEqual({
+    stack: ['--no-local-seed', '--synthetic-population-workers=0'],
+    suite: [
+      'specs/games/finding-an-opponent-without-a-clock.feature',
+      '-t',
+      'A person without a connection keeps the search they were shown',
+    ],
+  });
+});
+
 // regression: workspace-local-shared-data-login
 test('local reference data uses disposable bindings even with deployed credentials present', () => {
   const shared = {

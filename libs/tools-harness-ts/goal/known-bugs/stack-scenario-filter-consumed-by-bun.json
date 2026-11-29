@@ -1,0 +1,4 @@
+{
+  "summary": "Nested Bun script invocations consumed the argument separator before stackSuiteArgs, which treated -t and its scenario pattern as stack controls and dropped them. A named hosted diagnostic consequently ran the entire feature. Explicit scenario-filter options now belong to the suite even before the separator.",
+  "regressionTest": "apps/product-ts/scripts/local-stack-config.test.ts"
+}
