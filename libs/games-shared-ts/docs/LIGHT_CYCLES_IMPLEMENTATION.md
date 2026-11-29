@@ -178,7 +178,7 @@ King of the Hill and game-session seats failed intermittently.
 - **Release journeys** (`apps/product-ts` `test:release-journeys`, the
   production build over a 50 ms edge latency): all 23 pass, including Pong
   played to a natural score target and a rematch, and Quoridor King of the
-  Hill with two people and two bots.
+  Hill with one person against three bots.
 
 ## Measurements
 

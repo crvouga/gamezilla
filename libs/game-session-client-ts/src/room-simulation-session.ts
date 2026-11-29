@@ -49,6 +49,8 @@ export function connectRoomSimulation(options: {
     soloGameSession(game, rules) && game.creator === options.owner
       ? new LocalSimulationSession({
           room,
+          refusal: (snapshot) =>
+            String(RoomMetaAttr.lastError.from(snapshot)?.['reason'] ?? ''),
           owner: game.creator,
           rules,
           clock,

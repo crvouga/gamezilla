@@ -38,7 +38,7 @@ When(
   }
 );
 Then(
-  'two people and two bots can complete Four-Player King of the Hill with the same result',
+  'a person and three bots can complete Four-Player King of the Hill, and someone else in the space sees the same result',
   async (w) => {
     const finished = w.memo.get('quoridor-hill-finished') as
       | PublicGameSession

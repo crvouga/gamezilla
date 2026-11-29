@@ -7,6 +7,7 @@ import { For, Show } from 'solid-js';
 import { useScreenFocus } from '../screen-focus/index';
 import { createScreenSlot } from '../screen-slot';
 import { ScrollView } from '../scroll-view/index';
+import { SpeechBubble } from '../speech-bubble/index';
 import { useLayoutMode } from '../use-layout-mode';
 import styles from './game-lobby.module.css';
 
@@ -85,6 +86,72 @@ export function GameModeCard(props: GameModeCardProps): JSX.Element {
         </dl>
       </Show>
     </header>
+  );
+}
+
+export type GameOpponentCardProps = {
+  /** The opponent's picture, an `Avatar` at 64px. */
+  avatar: JSX.Element;
+  /** Who it is (`Bot (medium)`). */
+  name: JSX.Element;
+  /** Under the name: the side it plays. */
+  caption?: JSX.Element | undefined;
+  /** What the opponent says, in a bubble beside its picture. */
+  line?: string | undefined;
+  /** How it plays, chosen right on the card (a `GameChoiceGrid`). */
+  children?: JSX.Element | undefined;
+  dataSet?: ComponentDataSet | undefined;
+};
+
+/**
+ * `GameOpponentCard` -- who the person is about to play, in a lobby: the
+ * opponent's picture with what it says beside it, its name, and the choice
+ * of how it plays under them. The opponent is chosen on the card itself,
+ * with no screen of its own to open.
+ *
+ * @example
+ * ```tsx
+ * <GameOpponentCard
+ *   avatar={<Avatar kind="bot" size={64} />}
+ *   name="Bot (medium)"
+ *   caption="Plays Black"
+ *   line="I play a steady game."
+ * >
+ *   <GameChoiceGrid label="Strength" … />
+ * </GameOpponentCard>
+ * ```
+ */
+export function GameOpponentCard(props: GameOpponentCardProps): JSX.Element {
+  const caption = createScreenSlot(() => props.caption);
+  const choices = createScreenSlot(() => props.children);
+  // Under what it says, the name and the side share one line.
+  const identity = (): JSX.Element => (
+    <div
+      class={styles['opponentWords']}
+      data-inline={String(props.line !== undefined)}
+    >
+      <div class="text textLabel min-w-0 break-words">{props.name}</div>
+      <Show when={caption.present()}>
+        <div class={`text textCaption ${styles['opponentCaption']}`}>
+          {caption.content()}
+        </div>
+      </Show>
+    </div>
+  );
+  return (
+    <section
+      class={styles['opponent']}
+      {...dataAttrs({ component: 'GameOpponentCard', ...props.dataSet })}
+    >
+      <div class={styles['opponentHead']}>
+        <div class={styles['opponentFace']}>{props.avatar}</div>
+        <Show when={props.line} fallback={identity()}>
+          {(line) => <SpeechBubble text={line()} numberOfLines={1} />}
+        </Show>
+      </div>
+      <Show when={props.line !== undefined}>{identity()}</Show>
+      <Show when={choices.present()}>{choices.content()}</Show>
+    </section>
   );
 }
 

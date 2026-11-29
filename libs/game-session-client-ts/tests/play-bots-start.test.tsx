@@ -84,6 +84,10 @@ describe('Play Bots before any game', () => {
     expect(screen.getByTestId('play-bots-mode').textContent).toContain(
       'Counting race'
     );
+    // The bots say what the press does.
+    expect(screen.getByTestId('play-bots-opponent').textContent).toContain(
+      'Start the game and we play.'
+    );
     fireEvent.click(screen.getByTestId('game-session-start'));
     expect(starts).toBe(1);
     expect(chosen).toEqual([]);
@@ -160,11 +164,15 @@ describe('a bot set-up where the creator is the only person', () => {
     expect(chosen).toEqual([]);
   });
 
-  test('keeps the bot, the clock and the rules reachable before Start', () => {
+  test("chooses the bot's strength on its card, with the clock one press away", () => {
     const opened: GameSessionPlace[] = [];
+    const chosen: GameSessionInput[] = [];
     mountBots(() =>
       soloSetup({
         onOpen: (place) => opened.push(place),
+        onChoose: async (input) => {
+          chosen.push(input);
+        },
         setup: hostSetup({
           start: UNREADY,
           options: {
@@ -177,13 +185,28 @@ describe('a bot set-up where the creator is the only person', () => {
         }),
       })
     );
-    fireEvent.click(screen.getByTestId('play-bots-black-choices'));
+    // The lone bot is the opponent to face: it speaks, and names its side.
+    const card = screen.getByTestId('play-bots-black-choices');
+    expect(card.dataset['component']).toBe('GameOpponentCard');
+    expect(card.textContent).toContain('I play a steady game.');
+    expect(screen.getByTestId('play-bots-black-person').textContent).toBe(
+      'Bot (medium)'
+    );
+    const medium = screen.getByTestId('play-bots-black-difficulty-medium');
+    expect(medium instanceof HTMLInputElement && medium.checked).toBe(true);
+    fireEvent.click(screen.getByTestId('play-bots-black-difficulty-hard'));
     fireEvent.click(screen.getByTestId('play-bots-options'));
-    expect(opened).toEqual([
-      { screen: 'seat', side: 'black' },
-      { screen: 'clock' },
+    expect(chosen).toEqual([
+      { operation: 'difficulty', side: 'black', difficulty: 'hard' },
     ]);
+    expect(opened).toEqual([{ screen: 'clock' }]);
     expect(filled()).toEqual(['game-session-start']);
+  });
+
+  test("the player's own seat only reads, under the bot", () => {
+    mountBots(() => soloSetup());
+    expect(screen.getByTestId('play-bots-white').tagName).not.toBe('BUTTON');
+    expect(shown('play-bots-white-difficulty-easy')).toBe(false);
   });
 
   test('once ready, Start only starts and readiness can still be taken back', () => {
