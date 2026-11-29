@@ -161,6 +161,22 @@ export const confirmStoppingPuzzleLoading = scenarioAction({
   },
 });
 
+/**
+ * A confirmed stop whose request has not answered: the modal shows that it is
+ * working once the wait outlasts the quick-answer window, so wait for that.
+ */
+export const awaitStoppingPuzzleLoading = scenarioAction({
+  name: 'awaitStoppingPuzzleLoading',
+  act: async (s, actor: string = 'alice') => {
+    await pollUntil(
+      s,
+      async () =>
+        (await readStopPuzzleChoice(s, actor)).stopping ? true : null,
+      { maxMs: 15000, description: 'unfinished stop shown as stopping' }
+    );
+  },
+});
+
 export const controlStoppingPuzzleLoading = scenarioAction({
   name: 'controlStoppingPuzzleLoading',
   act: async (s, outcome: 'hold' | 'fail' | null, actor: string = 'alice') => {
