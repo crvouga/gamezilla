@@ -1,0 +1,4 @@
+{
+  "summary": "At 390x844, the enlarged-coordinates story reported a focused square right edge of 387.5px beyond the viewport right edge of 386.5px. The pitch-rounded viewport omitted the gap between the coordinate strip and the first square. Reserve that gap on both axes so keyboard-focused squares remain fully visible.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-round-four.checks.ts"
+}
