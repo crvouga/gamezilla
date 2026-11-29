@@ -109,6 +109,12 @@ const OWN: Record<(typeof PLACES)[number], readonly string[]> = {
 // publishing, drafts and playtests competed on one long page, then on a
 // hub of rows leading to lists. Playing, building and looking back are now
 // separate choices of the game, and no screen holds another's lists.
+// regression: content-library-scrolled-past-title — every list stacked in
+// one column, so opening the last published puzzle scrolled the title out
+// of view. Each section is a screen of its own.
+// regression: library-sections-hang-left — wide, "Finished" and the
+// playtests hung in one column under a two-column list. Playtests stand on
+// their own screen, apart from what was played.
 test('playing, building and looking back never share a screen', () => {
   for (const place of PLACES) {
     renderPlace(place);
@@ -211,6 +217,58 @@ test('History keeps unfinished and solved apart; playtests are their own list', 
   );
 });
 
+// regression: content-library-scrolled-past-title — each saved attempt
+// repeated "Your progress is kept at this edition."
+// regression: library-engineer-copy — the note said "Each attempt keeps
+// your progress at the edition you started" and "Playtests change no
+// personal or pack progress". It is said plainly, once for its list.
+test('the history note is plain and said once for the list', () => {
+  renderPlace('history', {
+    attempts: [
+      { id: 'attempt-1', title: 'Count to seven', completed: false },
+      { id: 'attempt-3', title: 'Count to eight', completed: false },
+      { id: 'attempt-4', title: 'Count to ten', completed: false },
+    ],
+  });
+  expect(
+    screen.getAllByText(
+      'Each puzzle keeps your place, even if its author changes it later.'
+    )
+  ).toHaveLength(1);
+  const text = document.body.textContent ?? '';
+  expect(text).not.toContain('Your progress is kept at this edition.');
+  expect(text).not.toContain('Each attempt keeps your progress');
+  expect(text).not.toMatch(/\bedition\b/i);
+  cleanup();
+  renderPlace('playtests', {
+    playtests: [
+      { id: 'playtest-1', title: 'Count to eleven', completed: false },
+      { id: 'playtest-2', title: 'Count to twelve', completed: false },
+    ],
+  });
+  expect(
+    screen.getAllByText("Practice runs don't count toward your progress.")
+  ).toHaveLength(1);
+  expect(document.body.textContent).not.toContain('Playtests change no');
+});
+
+// regression: library-continue-sparse-desktop — wide, two unfinished
+// puzzles were two cards and then an empty page, later padded with
+// Browse's picks under "More to play". What is unfinished is one list in
+// History that never borrows from what others published.
+test('two unfinished puzzles are their list alone, never padded with picks', () => {
+  renderWide('history', {
+    attempts: [
+      { id: 'attempt-1', title: 'Count to seven', completed: false },
+      { id: 'attempt-3', title: 'Count to eight', completed: false },
+    ],
+  });
+  expect(screen.queryByTestId('content-library-more-to-play')).toBeNull();
+  expect(screen.queryByText('More to play')).toBeNull();
+  expect(screen.queryByTestId('content-published-revision-1')).toBeNull();
+  expect(screen.queryByTestId('content-bundled-bundled-1')).toBeNull();
+});
+
 test('every list says when it is empty', () => {
   const empty = {
     bundledPacks: [],
@@ -266,6 +324,9 @@ test('each list loads its own next page', () => {
 // regression: library-creation-before-continue — creating once came before
 // the list to continue. Creating now lives only in Build puzzles, first,
 // beside what the person has built.
+// regression: content-library-create-off-screen — on a phone the create
+// controls sat after every list, far below the first screen. They lead
+// Build, before the drafts.
 test('Build leads with creating, then the drafts, then the playtests', () => {
   const opened: Screen[] = [];
   const created: string[] = [];
@@ -286,6 +347,12 @@ test('Build leads with creating, then the drafts, then the playtests', () => {
   fireEvent.click(screen.getByTestId('content-library-tab-playtests'));
   expect(created).toEqual(['puzzle', 'pack']);
   expect(opened).toEqual(['playtests']);
+  const draft = screen.getByTestId('content-draft-draft-1');
+  for (const create of ['content-create-puzzle', 'content-create-pack'])
+    expect(
+      screen.getByTestId(create).compareDocumentPosition(draft) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
 });
 
 test('creating is one named state: a spinner on its row, the others waiting', () => {
@@ -411,6 +478,10 @@ test('rows lead with their board and keep kind, difficulty and status apart', ()
 // Weekend counts · 1 of 3 solved".
 // regression: library-solved-progress-contradicts — a finished puzzle's
 // card read "Finished … 1 of 3 solved", as if it were itself unsolved.
+// regression: content-library-sparse-rows — each 960px row held a small
+// thumbnail and a title and nothing else, and on a phone "Thirteen
+// without …" was cut short. Each card shows the puzzle's difficulty and
+// its pack's progress, and its title wraps instead of being cut.
 test('attempts say difficulty and pack progress, and titles are never cut short', () => {
   renderPlace('history', {
     attempts: [
@@ -467,10 +538,17 @@ test('attempts are compact rows at every width, drafts are cards', () => {
   ).toBe('cards');
 });
 
-function renderWide(place: Screen): void {
+function renderWide(
+  place: Screen,
+  view: Partial<PuzzlePacksHomeScreenViewProps> = {}
+): void {
   renderWithI18n(() => (
     <ThemeProvider fixedLayout={{ width: 1440, height: 900 }}>
-      <PuzzlePacksHomeScreenView {...VIEW} place={{ screen: place }} />
+      <PuzzlePacksHomeScreenView
+        {...VIEW}
+        {...view}
+        place={{ screen: place }}
+      />
     </ThemeProvider>
   ));
 }
