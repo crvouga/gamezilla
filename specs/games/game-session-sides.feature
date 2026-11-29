@@ -4,21 +4,20 @@ Feature: Choose each side of a game session
 
   Rule: The creator changes the participants only before the game session starts
 
-    Scenario: A bot replaces an open side
+    Scenario: The creator opens her own side before the game session starts
       Given Alice is setting up a game session
-      When Alice assigns a bot to the second side
-      Then the second side is a bot
+      When Alice opens the first side
+      Then the first side is open
 
     Scenario: Starting freezes the participants
       Given Alice and Bob have a game session under way
-      When Alice assigns a bot to the second side
+      When Alice closes the second side
       Then Alice is told the game session has already started
 
   Rule: Opening a side removes its earlier choice before the game session starts
 
-    Scenario: Opening a bot's side makes it available to a person
-      Given Alice is setting up a game session
-      And Alice has assigned a bot to the second side
+    Scenario: Opening a person's side makes it available to someone else
+      Given Alice is setting up a game session with Bob on the second side
       When Alice opens the second side
       Then the second side is open
 
@@ -26,6 +25,20 @@ Feature: Choose each side of a game session
       Given Alice and Bob have a game session under way
       When Alice opens the second side
       Then Alice is told the game session has already started
+
+  Rule: Bots play only in a game session against a bot, where every side but the creator's is a bot from the start
+
+    Scenario: A game session against a bot gives every other side to a bot
+      Given Alice is hosting a space
+      When Alice creates a game session against a bot
+      Then the first side is Alice
+      And the second side is a bot
+
+    Scenario: A game session with people has no bot to assign
+      Given Alice is setting up a game session
+      When Alice assigns a bot to the second side
+      Then Alice cannot assign a bot to the second side
+      And the second side is open
 
   Rule: One person takes at most one side
 
@@ -43,8 +56,7 @@ Feature: Choose each side of a game session
   Rule: The creator may watch two other participants
 
     Scenario: Two bots start under a watching creator
-      Given Alice is setting up a game session
-      And Alice has assigned bots to both sides
+      Given Alice is setting up a game session between two bots
       When Alice starts the game session
       Then Alice is watching the game session
       And both sides are bots in the game session under way
@@ -99,8 +111,7 @@ Feature: Choose each side of a game session
       Then Carol sees the first side nearest her
 
     Scenario: A creator watching two bots sees the first side nearest
-      Given Alice is setting up a game session
-      And Alice has assigned bots to both sides
+      Given Alice is setting up a game session between two bots
       When Alice starts the game session
       Then Alice sees the first side nearest her
 

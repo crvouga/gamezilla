@@ -2,14 +2,12 @@
 Feature: Ride against bots or find players for a mode
   When Alice wants a game of Light Cycles, she wants bots or other people to ride against in the mode she picks, so she can play with or without anyone else and with or without a connection.
 
-  Rule: Any rider can be a bot, always shown as a bot with its level, and the bots are chosen before the game starts
-
-    Background:
-      Given Alice has created a Light Cycles Trio game session
+  Rule: Bots ride only in practice, where every rider but Alice's is a bot, always shown as a bot with its level, and the bots are chosen before the game starts
 
     Scenario Outline: A bot of each level rides Nova
+      Given Alice is setting up Light Cycles Trio practice
       When Alice chooses a <level> bot to ride Nova
-      Then everyone in the space sees Nova shown as a <level> bot
+      Then Alice sees Nova shown as a <level> bot
 
       Examples:
         | level  |
@@ -18,25 +16,24 @@ Feature: Ride against bots or find players for a mode
         | hard   |
 
     Scenario Outline: The bots cannot change once the game has started
-      Given the Light Cycles game is <stage>
+      Given Alice's Light Cycles Trio practice is <stage>
       When Alice chooses a hard bot to ride Nova
       Then Alice is told the bots cannot change once the game has started
 
       Examples:
-        | stage      |
-        | under way  |
-        | finished   |
-        | called off |
-
-    Scenario: Only the creator chooses the bots
-      Given Bob rides Ember in Alice's game session
-      When Bob chooses a hard bot to ride Nova
-      Then Bob is told only the creator chooses the bots
+        | stage     |
+        | under way |
+        | finished  |
 
     Scenario: Nobody steers a rider a bot rides
-      Given Alice has started the game session with Alice riding Comet and a hard bot riding Nova
+      Given Alice's Light Cycles Trio practice is under way with a hard bot riding Nova
       When Alice steers Nova up
       Then Alice cannot steer Nova because a bot rides it
+
+    Scenario: A bot cannot ride in a game session with people
+      Given Alice has created a Light Cycles Trio game session
+      When Alice chooses a hard bot to ride Nova
+      Then Alice cannot choose a bot to ride Nova
 
   Rule: A bot steers its rider, and the rider crashes, by the same rules as a person's rider
 

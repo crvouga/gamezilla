@@ -278,8 +278,8 @@ terms:
 
   - term: open a side
     definition: >-
-      The creator making a side open again before the game session starts,
-      removing the person, bot or invitation chosen for it.
+      The creator making a side of a game session with people open again
+      before it starts, removing the person or invitation chosen for it.
     forms: [opens the first side, opens the second side, opened the first side, opened the second side]
 
   - term: close a side
@@ -297,8 +297,11 @@ terms:
 
   - term: assign a bot
     definition: >-
-      The creator choosing a bot for a side before the game session starts,
-      in place of whatever was chosen for it before.
+      The creator choosing a bot for a side before a game session against a
+      bot starts. A game session against a bot begins with the creator on the
+      first side and a bot on every other side; giving the creator's own side
+      to a bot as well leaves the creator watching. A game session with
+      people has no bot to assign.
     forms: [assigns a bot, assigned a bot, assigned bots, replaced by a bot]
 
   - term: claim a side

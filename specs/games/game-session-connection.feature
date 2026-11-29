@@ -50,15 +50,15 @@ Feature: Keep the game session through a lost connection
 
   Rule: Acknowledged choices survive closing the app
 
-    Scenario: A bot choice is kept after reopening
+    Scenario: A closed side stays closed after reopening
       Given Alice is setting up a game session
-      And Alice has assigned a bot to the second side
+      And Alice has closed the second side
       When Alice closes and reopens the app
-      Then the second side is a bot
+      Then the second side is closed
 
     Scenario: An earlier choice cannot overwrite a newer set-up
       Given Alice is setting up a game session
-      And the second side has since been replaced by a bot
+      And the second side has since been closed
       When Alice opens the second side with the earlier set-up
       Then Alice is told the game session's set-up has changed
-      And the second side is a bot
+      And the second side is closed

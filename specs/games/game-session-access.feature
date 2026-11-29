@@ -41,9 +41,9 @@ Feature: Game sessions follow the space's access
 
     Scenario: Free access keeps a game session against a bot available
       Given Alice is signed in
-      And Alice is setting up a game session
+      And Alice is hosting a space
       And Alice's paid access has ended
-      When Alice assigns a bot to the second side
+      When Alice creates a game session against a bot
       Then the second side is a bot
 
     Scenario: Paid access does not let a watcher set up another person's game session
