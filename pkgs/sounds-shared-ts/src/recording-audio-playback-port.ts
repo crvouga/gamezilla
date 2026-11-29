@@ -2,6 +2,7 @@ import type { AudioPlaybackPort, AudioPlayerHandle } from './ports';
 
 export type RecordingAudioPlaybackPort = AudioPlaybackPort & {
   readonly players: () => readonly AudioPlayerHandle[];
+  readonly playedSources: () => readonly unknown[];
   readonly getSource: (player: AudioPlayerHandle) => unknown;
   readonly failNextMatching: (match: (source: unknown) => boolean) => void;
   readonly failures: () => number;
@@ -12,6 +13,7 @@ export function recordAudioPlayback(
   base: AudioPlaybackPort
 ): RecordingAudioPlaybackPort {
   const created: AudioPlayerHandle[] = [];
+  const played: unknown[] = [];
   const underlying = new Map<AudioPlayerHandle, AudioPlayerHandle>();
   const sources = new Map<AudioPlayerHandle, unknown>();
   let failWhen: ((source: unknown) => boolean) | null = null;
@@ -36,7 +38,11 @@ export function recordAudioPlayback(
         set volume(value) {
           actual.volume = value;
         },
-        play: () => actual.play(),
+        play: () => {
+          const result = actual.play();
+          played.push(sources.get(player));
+          return result;
+        },
         pause: () => actual.pause(),
         seekTo: (seconds) => actual.seekTo(seconds),
         replace: (next) => {
@@ -59,6 +65,7 @@ export function recordAudioPlayback(
           setAudioModeAsync: (mode: unknown) => base.setAudioModeAsync!(mode),
         }),
     players: () => created,
+    playedSources: () => [...played],
     getSource: (player) => sources.get(player),
     failNextMatching: (match) => {
       failWhen = match;

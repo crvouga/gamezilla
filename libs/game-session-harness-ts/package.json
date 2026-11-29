@@ -46,7 +46,6 @@
     "@pkgs/harness-root-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/room-root-shared-ts": "workspace:*",
-    "@pkgs/sounds-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
     "@pkgs/sync-engine-server-ts": "workspace:*",

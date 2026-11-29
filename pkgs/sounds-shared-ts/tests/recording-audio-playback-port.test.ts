@@ -2,6 +2,21 @@ import { expect, test } from 'bun:test';
 import { createInMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
 import { recordAudioPlayback } from '@pkgs/sounds-shared-ts/recording-audio-playback-port';
 
+// regression: puzzle-sounds-observed-on-wrong-device
+test('recording retains the device playback history after replacement and removal', async () => {
+  const device = createInMemoryAudioPlaybackPort();
+  const recording = recordAudioPlayback(device);
+  const player = recording.createPlayer('move');
+  await player.play();
+  player.pause();
+  await player.play();
+  player.replace('end');
+  await player.play();
+  player.remove();
+  expect(recording.playedSources()).toEqual(['move', 'move', 'end']);
+  expect(recording.playedSources()).toEqual(device.playedSources());
+});
+
 test('recording delegates playback and source replacement to the actual device', async () => {
   const device = createInMemoryAudioPlaybackPort();
   const recording = recordAudioPlayback(device);

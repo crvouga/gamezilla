@@ -12,6 +12,7 @@ export function inProcessDevice(
   const audio = env.audio as RecordingAudioPlaybackPort;
   const motion = env.motion as MutableMotionPreferencePort;
   return {
+    playedAudioSources: () => Promise.resolve(audio.playedSources()),
     audioState: () =>
       Promise.resolve(
         audio.players().map((player) => ({
@@ -47,6 +48,7 @@ export function webviewDevice(view: {
     ) as ReturnType<TestDevicePorts[M]>;
   }
   return {
+    playedAudioSources: () => call('playedAudioSources'),
     audioState: () => call('audioState'),
     audioFailures: () => call('audioFailures'),
     failAudio: () => call('failAudio'),
