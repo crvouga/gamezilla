@@ -14,6 +14,7 @@ import {
   winner,
 } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import {
+  multiplayerView,
   shownMultiplayerClock,
   shownMultiplayerClockDays,
 } from '@libs/game-matchmaking-harness-ts/multiplayer-reads';
@@ -39,15 +40,37 @@ async function clocksSeen(
 ) {
   for (const person of pairOf(w)) {
     const device = viewerOf(w, person);
+    const openingAt = await w.s.read((s) => s.harness.clock.now());
     await w.s.apply(openFindingAnOpponent, device, gameOf(w).shared.id);
+    const openedAt = await w.s.read((s) => s.harness.clock.now());
     const shown = await w.s.until(
-      async (s) => [
-        await read(s, device, 'white'),
-        await read(s, device, 'black'),
-      ],
-      { maxMs: 500, pred: (seen) => seen[0] === first && seen[1] === second }
+      async (s) => {
+        const startedAt = s.harness.clock.now();
+        const clocks = [
+          await read(s, device, 'white'),
+          await read(s, device, 'black'),
+        ];
+        const finishedAt = s.harness.clock.now();
+        const game = (await multiplayerView(s, device)).game;
+        return {
+          device,
+          clocks,
+          openingAt,
+          openedAt,
+          startedAt,
+          finishedAt,
+          clockAt: game?.clock_at_ms,
+          whiteMs: game?.white_ms,
+          blackMs: game?.black_ms,
+          turn: game?.turn,
+        };
+      },
+      {
+        maxMs: 500,
+        pred: (seen) => seen.clocks[0] === first && seen.clocks[1] === second,
+      }
     );
-    expect(shown).toEqual([first, second]);
+    expect(shown.clocks).toEqual([first, second]);
   }
 }
 
