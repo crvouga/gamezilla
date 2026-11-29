@@ -148,6 +148,7 @@ test('storybook integration: stage stability 390 keeps the board in place when t
   expect(await boardRect(page)).toEqual(before);
 });
 
+// regression: short-landscape-command-bar-shifts-board
 // Every step of a game, on a phone and a wide window.
 for (const viewport of VIEWPORTS)
   for (const [mode, stories] of Object.entries(SEQUENCES))
