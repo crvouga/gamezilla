@@ -264,13 +264,8 @@ export async function showMultiplayerMoveList(
   s: ProductHarness,
   actor: string
 ): Promise<boolean> {
-  const ui = await actorUi(s, actor);
-  // The finished board's history stays mounted behind the result dialog.
-  if (
-    !(await ui.get('game-result-close').isVisible()) &&
-    (await ui.get('multiplayer-move-list').isVisible())
-  )
-    return false;
+  // The stage's history container can be visible while its rows are clipped.
+  // The dedicated record is the place where all listed moves can be read.
   return (await openMultiplayerPlace(s, actor, 'moves')) === 'opened';
 }
 
