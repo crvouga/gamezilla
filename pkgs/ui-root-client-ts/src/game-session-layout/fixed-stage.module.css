@@ -238,8 +238,17 @@
   .strip {
     height: 36px;
   }
+  /* A 44px control, the bar's 4px padding above and below and its 1px
+     rule: the bar is as tall with a full-height command as with none, so
+     the board above keeps its place as the commands change. */
   .commands {
-    min-height: calc(52px + env(safe-area-inset-bottom, 0px));
+    min-height: calc(
+      var(--ui-control-size-md) +
+      var(--ui-space-1) *
+      2 +
+      var(--ui-space-hairline) +
+      env(safe-area-inset-bottom, 0px)
+    );
   }
 }
 
