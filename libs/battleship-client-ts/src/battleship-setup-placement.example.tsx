@@ -198,3 +198,54 @@ export async function chooseSetupRegion(
   await userEvent.click(control);
   await expect(control).toHaveAttribute('aria-pressed', 'true');
 }
+
+/**
+ * The app's own set-up screen on a phone, before anything is scrolled:
+ * every command reads whole, and the dock leaves the map of regions, the
+ * commands, the guidance and the grid on screen together.
+ */
+export async function checkSetupScreenOnPhone(
+  root: HTMLElement
+): Promise<void> {
+  const find = (selector: string) => {
+    const element = root.querySelector<HTMLElement>(selector);
+    if (!element) throw new Error(`Missing ${selector}`);
+    return element;
+  };
+  const at = (id: string) => find(`[data-testid="game-session-${id}"]`);
+  // regression: battleship-phone-rotate-label-clipped
+  for (const id of ['setup-rotate', 'setup-random', 'place-back']) {
+    // A button clips its label row, so a cut label is wider than its row.
+    const label = at(id).firstElementChild;
+    if (!label) throw new Error(`Missing the label of ${id}`);
+    await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+  }
+  const rotate = at('setup-rotate').getBoundingClientRect();
+  await expect(rotate.top).toBeGreaterThanOrEqual(
+    at('setup-grid').getBoundingClientRect().bottom
+  );
+  await expect(rotate.bottom).toBeLessThanOrEqual(
+    at('setup-guidance').getBoundingClientRect().top
+  );
+  // regression: private-setup-dock-covers-placement
+  const dock = find('[data-component="GameLobbyDock"]');
+  await expect(dock.querySelectorAll('button')).toHaveLength(2);
+  const grid = at('setup-precision');
+  grid.scrollIntoView({ block: 'end', behavior: 'instant' });
+  const screenTop = find(
+    '[data-component="GameLobbyScreen"]'
+  ).getBoundingClientRect().top;
+  // A scroll offset lands on a whole pixel: within one of the dock's edge.
+  const dockTop = dock.getBoundingClientRect().top + 1;
+  for (const id of [
+    'setup-grid',
+    'setup-rotate',
+    'setup-guidance',
+    'setup-precision',
+  ]) {
+    const bounds = at(id).getBoundingClientRect();
+    await expect(bounds.top).toBeGreaterThanOrEqual(screenTop);
+    await expect(bounds.bottom).toBeLessThanOrEqual(dockTop);
+  }
+  await checkSetupPlacementBounds(at('setup-precision-cell-e5'));
+}
