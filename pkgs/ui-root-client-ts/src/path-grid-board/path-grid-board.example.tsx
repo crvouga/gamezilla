@@ -17,9 +17,15 @@ const TONES: readonly PathGridTone[] = [
   'purple',
 ];
 
-/** All six pair tones, connected and unfinished lines, editing and read-only states. */
+/**
+ * All six pair tones, connected and unfinished lines, editing and read-only
+ * states. With `onTraceStart` the board can be drawn on, and so magnified.
+ */
 export default function PathGridBoardExample(
-  props: Pick<PathGridBoardProps, 'disabled' | 'onActivate'> = {}
+  props: Pick<
+    PathGridBoardProps,
+    'disabled' | 'onActivate' | 'onTraceStart'
+  > = {}
 ): JSX.Element {
   const [selected, setSelected] = createSignal(0);
   return (
@@ -51,6 +57,7 @@ export default function PathGridBoardExample(
               (_, column) => row * 6 + column
             ),
           }))}
+          onTraceStart={props.onTraceStart}
           onActivate={(index) => {
             props.onActivate?.(index);
             setSelected(Math.floor(index / 6) + 1);

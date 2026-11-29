@@ -1,3 +1,4 @@
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -10,6 +11,7 @@ import {
   Show,
   untrack,
 } from 'solid-js';
+import { Button } from '../button/index';
 import { cellGridStep } from '../cell-grid-board/index';
 import { createBoardArrival } from '../game-board-stage/board-presentation';
 import type {
@@ -211,6 +213,10 @@ function boardControls(
       if (viewport.points.size) viewport.inspect();
       return true;
     },
+    fit() {
+      pointer.cancel();
+      viewport.reset();
+    },
     attach(element: HTMLDivElement) {
       root = element;
       element.addEventListener('wheel', navigation.wheel, { passive: false });
@@ -220,6 +226,73 @@ function boardControls(
         true
       );
       element.ownerDocument.defaultView?.addEventListener('blur', interrupt);
+    },
+  };
+}
+
+/** A press on the board's own controls is not a stroke on the cell under it. */
+function onViewControl(event: Event) {
+  return (
+    event.target instanceof Element &&
+    event.target.closest('[data-view-control]') !== null
+  );
+}
+
+/**
+ * The one visible way back to the whole board, shown only while it is
+ * magnified: a pinch, a double tap and the 0 key are all invisible.
+ */
+function FitControl(props: { testId: string; onFit: () => void }): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <div data-view-control="" class={styles['fit']}>
+      <Button
+        size="sm"
+        intent="neutral"
+        title={t`Fit board`}
+        onClick={() => props.onFit()}
+        dataSet={{ testid: `${props.testId}-fit` }}
+      />
+    </div>
+  );
+}
+
+/**
+ * Focus follows the view: a board magnified by a pinch or the wheel takes
+ * focus, so the keys it advertises (0, + and −) reach it, and keeps focus
+ * when fitting removes the control that held it.
+ */
+function createViewFocus(
+  controls: ReturnType<typeof boardControls>,
+  focus: () => number
+) {
+  const focusCell = (index: number): void =>
+    controls
+      .host()
+      ?.querySelector<HTMLButtonElement>(`[data-cell="${index}"]`)
+      ?.focus({ preventScroll: true });
+  createEffect(
+    () => controls.viewport.zoomed(),
+    (zoomed) => {
+      const board = controls.host();
+      if (
+        zoomed &&
+        board?.contains(board.ownerDocument.activeElement) === false
+      )
+        focusCell(focus());
+    }
+  );
+  const keepAtFit = (): void => {
+    if (controls.viewport.view().scale === 1) focusCell(focus());
+  };
+  return {
+    focusCell,
+    fit(): void {
+      controls.fit();
+      keepAtFit();
+    },
+    key(event: KeyboardEvent): void {
+      if (controls.zoomKey(event, focus())) keepAtFit();
     },
   };
 }
@@ -244,6 +317,7 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
     setFocus((cell) => (cell >= size ? 0 : cell))
   );
   const { viewport, navigation } = controls;
+  const view = createViewFocus(controls, focus);
   const key = (event: KeyboardEvent, index: number): void => {
     setInput('keyboard');
     if (controls.zoomKey(event, index)) return;
@@ -259,10 +333,7 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
     event.preventDefault();
     viewport.reveal(next);
     setFocus(next);
-    controls
-      .host()
-      ?.querySelector<HTMLButtonElement>(`[data-cell="${next}"]`)
-      ?.focus({ preventScroll: true });
+    view.focusCell(next);
     if (props.disabled !== true) props.onNavigate?.(next);
   };
   return (
@@ -282,8 +353,12 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
       {...dataAttrs({ component: 'PathGridBoard' })}
       style={{ '--path-columns': props.columns, '--path-rows': props.rows }}
       onPointerDown={(event) => {
+        if (onViewControl(event)) return;
         setInput('pointer');
         navigation.down(event);
+      }}
+      onKeyDown={(event) => {
+        if (onViewControl(event)) view.key(event);
       }}
       onPointerMove={navigation.move}
       onPointerUp={navigation.up}
@@ -309,6 +384,9 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
           )}
         </For>
       </div>
+      <Show when={viewport.zoomed()}>
+        <FitControl testId={props.testId} onFit={view.fit} />
+      </Show>
     </TraceSurface>
   );
 }

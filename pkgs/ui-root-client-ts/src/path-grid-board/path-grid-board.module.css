@@ -83,6 +83,14 @@
   grid-template-rows: repeat(var(--path-rows), minmax(0, 1fr));
   transform-origin: top left;
 }
+/* Over the cells, clear of the corner: its 44px touch target stays inside
+   the board. */
+.fit {
+  position: absolute;
+  z-index: 5;
+  inset-block-end: var(--ui-space-2);
+  inset-inline-end: var(--ui-space-2);
+}
 .cell {
   position: relative;
   display: grid;
