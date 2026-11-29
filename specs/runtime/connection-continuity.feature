@@ -51,6 +51,7 @@ Feature: Keep using the app while a connection is missing
       Then Alice is told the connection is missing within 15 seconds
       And Alice can put aside the unfinished choice
 
+    @regression:shared-choice-read-before-reconnection
     Scenario: Returning does not carry out a choice that was refused offline
       Given Alice was told a choice needs a connection
       When the connection comes back
