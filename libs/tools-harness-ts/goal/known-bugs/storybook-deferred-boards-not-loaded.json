@@ -1,0 +1,4 @@
+{
+  "summary": "After the opening started deferring game boards (deferredComponent), Storybook rendered each board story before its deferred board module had loaded, so the stories' checks found no board: Hearts ('Initial Hearts deal is missing its hand, context or pass', 'Missing Hearts table'), Light Cycles stage, Battleship, Word Tiles and Connect Four stories failed in the hosted visual suite. The Storybook preview now prefetches every deferred load before a story renders, as the app does after its opening.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/story-code.test.ts"
+}
