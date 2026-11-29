@@ -40,16 +40,14 @@ async function clocksSeen(
   for (const person of pairOf(w)) {
     const device = viewerOf(w, person);
     await w.s.apply(openFindingAnOpponent, device, gameOf(w).shared.id);
-    await w.s.until(
-      async (s) =>
-        (await read(s, device, 'white')) === first &&
-        (await read(s, device, 'black')) === second,
-      { maxMs: 500 }
+    const shown = await w.s.until(
+      async (s) => [
+        await read(s, device, 'white'),
+        await read(s, device, 'black'),
+      ],
+      { maxMs: 500, pred: (seen) => seen[0] === first && seen[1] === second }
     );
-    expect([
-      await w.s.read(read, device, 'white'),
-      await w.s.read(read, device, 'black'),
-    ]).toEqual([first, second]);
+    expect(shown).toEqual([first, second]);
   }
 }
 
