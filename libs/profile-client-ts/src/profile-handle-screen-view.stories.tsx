@@ -1,4 +1,5 @@
 import { withShippedModeration } from '@libs/moderation-client-ts/moderation-story.example';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { ProfileHandleScreenView } from './profile-handle-screen-view';
@@ -70,6 +71,7 @@ export const Saving: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Save' }));
+    outlastLoadingDelay(canvasElement);
     await expect(
       await canvas.findByRole('button', { name: 'Saving…' })
     ).toBeVisible();

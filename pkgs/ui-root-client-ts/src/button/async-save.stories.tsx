@@ -2,6 +2,7 @@ import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { advanceStoryTime, outlastLoadingDelay } from '../story-time';
 import { Button } from './index';
 
 export default {
@@ -32,13 +33,11 @@ export const Saved: StoryObj = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', { name: 'Save' }));
-    await expect(canvas.getByRole('button')).toHaveAttribute(
-      'aria-busy',
-      'true'
+    outlastLoadingDelay(canvasElement);
+    await waitFor(() =>
+      expect(canvas.getByRole('button')).toHaveAttribute('aria-busy', 'true')
     );
-    canvasElement.dispatchEvent(
-      new CustomEvent('advance-story-time', { detail: 1000 })
-    );
+    advanceStoryTime(canvasElement, 1000);
     await waitFor(() =>
       expect(canvas.getByRole('button')).toHaveTextContent('Saved')
     );

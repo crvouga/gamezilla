@@ -1,4 +1,5 @@
 import { RefusedChangeCard } from '@libs/app-env-client-ts/refused-change-notice';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { AvatarEditorScreenView } from './avatar-editor-screen-view';
@@ -96,6 +97,7 @@ export const Saving: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole('button', { name: 'Save' }));
+    outlastLoadingDelay(canvasElement);
     await expect(
       await canvas.findByRole('button', { name: 'Saving…' })
     ).toBeVisible();
