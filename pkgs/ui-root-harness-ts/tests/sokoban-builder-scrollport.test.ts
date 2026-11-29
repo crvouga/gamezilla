@@ -45,7 +45,10 @@ function builderFixture(covered = false, reachable = true) {
     y < 84 || covered ? header : control
   );
   restores.push(() => hit.mockRestore());
-  return { reached: () => reached };
+  return {
+    reached: () => reached,
+    moveOutsideStage: () => scroller.append(control),
+  };
 }
 
 // regression: sokoban-builder-scrollport-clipping-is-not-overlap
@@ -72,4 +75,12 @@ test('a builder story that is not on its board screen is reported, not passed', 
   expect(builderControlsUncovered()).toEqual([
     "the builder's board screen is missing",
   ]);
+});
+
+// regression: builder-probe-excludes-command-bar
+test('a covered Undo outside the editor stage is still checked', () => {
+  const fixture = builderFixture(true);
+  fixture.moveOutsideStage();
+  expect(builderControlsUncovered()).toContain('top: Undo');
+  expect(builderControlsUncovered()).toContain('reach: Undo');
 });
