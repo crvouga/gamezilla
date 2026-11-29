@@ -276,9 +276,10 @@ export async function joinRetryOffered(
   s: ProductHarness,
   actorId: string
 ): Promise<boolean> {
+  const ui = await actorUi(s, actorId);
+  const join = ui.get(Handles.spaceJoin);
   return (
-    (await textOf(s, actorId, Handles.spaceJoin))?.includes("Couldn't join") ??
-    false
+    (await join.isVisible()) && (await join.attribute('disabled')) === null
   );
 }
 
