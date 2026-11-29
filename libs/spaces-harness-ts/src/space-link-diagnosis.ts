@@ -16,6 +16,10 @@ export async function describeSpaceLinkOpening(
   const local = actor.localSql();
   let device = local === null ? 'no database' : 'unanswered';
   let server = 'unanswered';
+  let projection = 'unanswered';
+  const readProjection = async () => {
+    projection = (await actor.ui.get('space-join-snapshot').text()) ?? 'absent';
+  };
   const readDevice = async () => {
     if (local === null) return;
     const [row] = await local.query(sql<{ space: string; scope: string }>`
@@ -41,12 +45,12 @@ export async function describeSpaceLinkOpening(
   let timer: unknown;
   try {
     await Promise.race([
-      Promise.allSettled([readDevice(), readServer()]),
+      Promise.allSettled([readDevice(), readServer(), readProjection()]),
       new Promise<void>((resolve) => {
         timer = timers.setTimeout(resolve, 1000);
       }),
     ]);
-    return `; device space=${device}; server space=${server}`;
+    return `; device space=${device}; server space=${server}; join snapshot=${projection}`;
   } finally {
     timers.clearTimeout(timer);
   }
