@@ -55,7 +55,11 @@ export function GameChoiceGrid(props: {
                 name={name}
                 value={choice.value}
                 checked={props.value === choice.value}
-                {...dataAttrs({ component: 'GameChoice', ...choice.dataSet })}
+                {...dataAttrs({
+                  component: 'GameChoice',
+                  selected: String(props.value === choice.value),
+                  ...choice.dataSet,
+                })}
               />
               <span class={`${styles['choiceTitle']} text textLabel`}>
                 {choice.title}

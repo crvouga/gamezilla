@@ -124,7 +124,7 @@ export async function targetScoreRefusalShown(
 
 /**
  * `actor` chooses a bot at `level` to ride `rider`: the bot's level on its
- * seat's own place, with the screen's controls where it offers them.
+ * card in the set-up, with the screen's controls where it offers them.
  */
 export const chooseBot = scenarioAction({
   name: 'chooseBot',
@@ -140,13 +140,17 @@ export const chooseBot = scenarioAction({
     // session with people is asked for one, which it refuses.
     if (!lightCyclesLineup(s).practice)
       await operateGameSessionControls(s, actor, { operation: 'bot', side });
-    // The bot's levels are on its seat's own place, behind the seat's row.
+    // The bot's levels are on its own card in the set-up.
     const button = `play-bots-${side}-difficulty-${level}`;
     if (
       await openGameSessionPlace(s, actor, `play-bots-${side}-choices`, button)
-    )
-      await tapSettled(s, actor, button);
-    else
+    ) {
+      // The level the bot already plays at is chosen: there is nothing to send.
+      const chosen = await (await actorUi(s, actor))
+        .get(button)
+        .attribute('data-selected');
+      if (chosen !== 'true') await tapSettled(s, actor, button);
+    } else
       await chooseGameSession(s, actor, {
         operation: 'difficulty',
         side,

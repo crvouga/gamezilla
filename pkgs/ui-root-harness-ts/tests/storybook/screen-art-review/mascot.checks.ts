@@ -17,7 +17,7 @@ const screens = [
   'screens-game-home--shared-choices',
   'screens-game-sessions-setup--host-ready-to-start',
   'screens-game-sessions-setup--bot-table',
-  'screens-game-sessions-setup-seat--bot-difficulty',
+  'screens-game-sessions-home--play-bot',
   'screens-game-sessions-stage--against-bot',
   'screens-game-sessions-result--bot-opponent',
   'screens-history-replay--bot-opponent',

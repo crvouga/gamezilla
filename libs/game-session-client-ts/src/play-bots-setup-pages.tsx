@@ -5,22 +5,16 @@ import {
   FrameOptionsPlace,
   FramePrivateSetupPlace,
 } from './game-frame-agreed-view';
-import type { FrameSetup, FrameSetupSeat } from './game-frame-view-types';
+import type { FrameSetup } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
-import { BotDifficultyPlace } from './play-bots-seat-view';
 import { PlayBotsSetupPlace } from './play-bots-setup-view';
 
 type Props = FramePlaceProps;
 
-function botSeat(props: Props): FrameSetupSeat | null {
-  const place = props.place;
-  if (place.screen !== 'seat') return null;
-  return props.setup?.seats.find((seat) => seat.side === place.side) ?? null;
-}
-
 /**
- * A bot game's setup. Each other seat is a bot, and the only thing to
- * change is how strong it is.
+ * A bot game's setup. Each other seat is a bot, whose strength is chosen
+ * on the lobby itself; the rules, the clock and a private setup open their
+ * own places.
  */
 export function BotSetup(
   props: Props & { readonly setup: FrameSetup }
@@ -28,9 +22,6 @@ export function BotSetup(
   const screen = () => props.place.screen;
   return (
     <Switch fallback={<PlayBotsSetupPlace {...props} />}>
-      <Match when={screen() === 'seat' ? botSeat(props) : null}>
-        {(seat) => <BotDifficultyPlace {...props} seat={seat()} />}
-      </Match>
       <Match when={screen() === 'options' ? props.setup.options : null}>
         {(options) => <FrameOptionsPlace {...props} options={options()} />}
       </Match>
