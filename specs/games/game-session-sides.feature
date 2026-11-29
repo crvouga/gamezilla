@@ -1,6 +1,6 @@
 @domain:games
 Feature: Choose each side of a game session
-  When setting up a game session, its creator wants to choose who plays each side, so the same game session fits people, bots and open sides.
+  When setting up a game session, its creator wants to choose who plays each side, so a game session fits people and open sides, or a bot.
 
   Rule: The creator changes the participants only before the game session starts
 
@@ -33,6 +33,12 @@ Feature: Choose each side of a game session
       When Alice creates a game session against a bot
       Then the first side is Alice
       And the second side is a bot
+
+    Scenario: The creator gives her own side to a bot and watches
+      Given Alice is setting up a game session against a bot
+      When Alice assigns a bot to the first side
+      Then the first side is a bot
+      And Alice is watching the game session
 
     Scenario: A game session with people has no bot to assign
       Given Alice is setting up a game session

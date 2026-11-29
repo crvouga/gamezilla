@@ -30,8 +30,11 @@ terms:
 
   - term: game session
     definition: >-
-      One game of the game whose creator chooses a person or a bot for each
-      side and any clock choice the game offers, before every person in it is ready and it starts.
+      One game of the game, either with people or against a bot, whose
+      creator chooses who plays each side and any clock choice the game
+      offers, before every person in it is ready and it starts. A game
+      session with people has people on its sides; a game session against a
+      bot has a bot on every side but the creator's.
       A finished game session keeps its participants, moves and result.
     forms:
       - game sessions

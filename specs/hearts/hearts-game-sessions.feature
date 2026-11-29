@@ -2,8 +2,8 @@
 Feature: Play Hearts with people and bots
   When Alice chooses Hearts in her space, she wants four players, people or clearly shown bots, and a fresh Hearts game after the last, so she can play with other people or practise alone.
 
-  Rule: A Hearts game session has four players, either four people or one person and three bots, and every bot is shown as a bot
-    No counter-example: nobody is dealt a card until the Hearts game has all four players, people or bots.
+  Rule: A Hearts game session against bots deals every bot its cards and shows each bot as a bot
+    No counter-example: nobody is dealt a card until the Hearts game has all four players, and nothing a person does hides that a bot is a bot.
 
     Scenario: A person and three bots are dealt their cards
       Given Alice is ready for a game session of Hearts as South against three bots
