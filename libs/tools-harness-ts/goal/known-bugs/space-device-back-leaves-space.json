@@ -1,0 +1,4 @@
+{
+  "summary": "The phone's Back on a game's choices, a puzzle pack or a puzzle left the whole space for the Spaces lobby, while the space bar's Back on the same screen went up one screen.",
+  "regressionTest": "libs/spaces-client-ts/tests/space-device-back.test.tsx"
+}
