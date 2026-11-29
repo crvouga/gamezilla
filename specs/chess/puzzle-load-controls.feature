@@ -95,6 +95,7 @@ Feature: Stop adding puzzles
       Then Alice sees that this environment stopped adding puzzles
       And the puzzles already added remain available to solvers
 
+    @regression:puzzle-stop-read-before-slow-loading
     Scenario: An unfinished stop cannot be confirmed a second time
       Given Alice is on the team for this environment
       And Alice has confirmed stopping and the stop has not finished

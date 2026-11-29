@@ -9,6 +9,24 @@ import type { WordTileBoardCell, WordTileBoardProps } from './index';
 import styles from './word-tile-overview.module.css';
 import { WordTileRegions } from './word-tile-regions';
 
+/** The visible squares, excluding the fixed coordinate strips. */
+function viewingArea(viewport: HTMLDivElement) {
+  const axisWidth =
+    viewport.querySelector('[data-axis="row"]')?.getBoundingClientRect()
+      .width ?? 0;
+  const axisHeight =
+    viewport.querySelector('[data-axis="column"]')?.getBoundingClientRect()
+      .height ?? 0;
+  const width = Math.max(1, viewport.scrollWidth - axisWidth);
+  const height = Math.max(1, viewport.scrollHeight - axisHeight);
+  return {
+    x: viewport.scrollLeft / width,
+    y: viewport.scrollTop / height,
+    width: Math.max(0, viewport.clientWidth - axisWidth) / width,
+    height: Math.max(0, viewport.clientHeight - axisHeight) / height,
+  };
+}
+
 /**
  * Whole-board context for the enlarged board, beside it on a wide screen and
  * in the Board tools dialog on a phone; the outline tracks actual scrolling.
@@ -29,13 +47,7 @@ export function WordTileOverview(props: {
     () => props.viewport(),
     (viewport) => {
       if (!viewport) return undefined;
-      const read = () =>
-        setBox({
-          x: viewport.scrollLeft / Math.max(1, viewport.scrollWidth),
-          y: viewport.scrollTop / Math.max(1, viewport.scrollHeight),
-          width: viewport.clientWidth / Math.max(1, viewport.scrollWidth),
-          height: viewport.clientHeight / Math.max(1, viewport.scrollHeight),
-        });
+      const read = () => setBox(viewingArea(viewport));
       read();
       viewport.addEventListener('scroll', read);
       const stop = observeElementResize(viewport, read);
