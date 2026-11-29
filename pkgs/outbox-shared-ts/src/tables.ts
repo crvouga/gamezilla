@@ -26,9 +26,25 @@ export const outboxDeliveries = defineTable({
     available_at: 'timestamp',
     processed_at: 'timestamp',
     last_error: 'text',
+    /** Lease of the drain delivering it; null while unclaimed. */
+    claimed_until: 'timestamp',
   },
   indexes: [['processed_at', 'available_at']],
   uniqueIndexes: [['event_id', 'consumer_id']],
 });
 
-export const outboxSchema = registerTables([outboxEvents, outboxDeliveries]);
+/** One row per drain schedule: who runs its current round, and until when. */
+export const outboxDrainRounds = defineTable({
+  domain: 'outbox',
+  name: 'outbox_drain_rounds',
+  columns: {
+    holder: 'text',
+    held_until: 'timestamp',
+  },
+});
+
+export const outboxSchema = registerTables([
+  outboxEvents,
+  outboxDeliveries,
+  outboxDrainRounds,
+]);

@@ -1,4 +1,5 @@
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
+import { unleased } from './delivery-claim';
 import type { DrainOutboxDeps } from './drain';
 
 /**
@@ -34,6 +35,7 @@ export async function hasDueOutboxWork(
     SELECT 1 AS due_work FROM outbox_deliveries d
     WHERE d.processed_at IS NULL AND d.deleted_at IS NULL
       AND d.available_at <= ${nowIso}
+      AND ${unleased(nowIso)}
       AND d.consumer_id IN (${join(consumers.map((consumer) => consumer.id))})
       ${args.eventIds === undefined ? sql`` : sql`AND d.event_id IN (${join(args.eventIds)})`}
       ${args.causationIds === undefined ? sql`` : sql`AND d.event_id IN (SELECT id FROM outbox_events WHERE causation_id IN (${join(args.causationIds)}))`}

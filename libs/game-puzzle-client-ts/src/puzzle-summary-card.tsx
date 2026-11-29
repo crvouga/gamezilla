@@ -36,6 +36,7 @@ export function PuzzleSummaryCard(props: PuzzleSummaryCardProps): JSX.Element {
         displayRating={props.displayRating}
         rated={props.completion.rated}
         provisional={props.provisional}
+        failed={props.completion.outcome === 'failed'}
       />
       <SummaryMeta completion={props.completion} />
     </StackHorizontal>

@@ -70,7 +70,7 @@ export function GameStageBack(props: GameStageBackProps): JSX.Element {
   };
   return (
     <>
-      <DefineBackButton onPress={back} label={props.label} deviceBack />
+      <DefineBackButton onPress={back} label={props.label} />
       {/* Held so the confirm fades out still asking about its game. */}
       <Show when={held()} keyed>
         {(selected) => (

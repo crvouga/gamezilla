@@ -27,6 +27,7 @@ function partWords(part: PuzzleResultPart): string {
   if (part.kind === 'solved') return t`Puzzle solved.`;
   if (part.kind === 'revealed') return t`Solution shown.`;
   if (part.kind === 'skipped') return t`Puzzle skipped.`;
+  if (part.kind === 'failed') return t`The attempt already counts as failed.`;
   if (part.kind === 'unrated') return t`This attempt was unrated.`;
   return ratingWords(part.delta, part.ratingAfter);
 }

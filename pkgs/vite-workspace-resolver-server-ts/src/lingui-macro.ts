@@ -4,6 +4,7 @@ import linguiMacroPlugin, {
 } from '@lingui/babel-plugin-lingui-macro';
 import type { LinguiConfigNormalized } from '@lingui/conf';
 import type { Plugin } from 'vite';
+import { allowStackTracesOnAnyObject } from './stack-trace-any-object';
 
 export type LinguiMacroOptions = LinguiPluginOpts & {
   readonly linguiConfig: LinguiConfigNormalized;
@@ -26,6 +27,7 @@ export function linguiMacroPackages(
  */
 export function linguiMacro(options: LinguiMacroOptions): Plugin {
   const packages = linguiMacroPackages(options.linguiConfig);
+  allowStackTracesOnAnyObject();
   return {
     name: 'lingui-macro',
     enforce: 'pre',

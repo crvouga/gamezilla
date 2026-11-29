@@ -33,6 +33,23 @@ describe('testScriptViolations', () => {
     expect(errors).toContain('"test:spec" uses --retry');
   });
 
+  // regression: harness-preload-timeout-first-file-only
+  test('a product-harness test script passes its timeout on the command line', () => {
+    const harness = 'bun test --preload @libs/harness-ts/preload tests';
+    expect(
+      testScriptViolations({
+        scripts: { test: harness },
+        files: ['tests/a.test.ts'],
+      }).join('\n')
+    ).toContain('"test" preloads @libs/harness-ts/preload without --timeout');
+    expect(
+      testScriptViolations({
+        scripts: { test: `${harness} --timeout 240000` },
+        files: ['tests/a.test.ts'],
+      })
+    ).toEqual([]);
+  });
+
   test('a gate script that matches no file is reported', () => {
     expect(
       testScriptViolations({

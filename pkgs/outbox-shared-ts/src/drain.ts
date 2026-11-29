@@ -7,12 +7,16 @@ import type {
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import { isTransientConflict } from '@pkgs/sql-client-root-shared-ts/transient-conflict';
-import sql, { join, raw } from '@pkgs/sql-root-shared-ts/sql';
+import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { withOutboxCausation } from './causation';
 import type { OutboxConsumerRegistry } from './define-consumer';
 import { resolveRetryPolicy } from './define-consumer';
-import type { ClaimRow } from './delivery-claim';
+import {
+  type ClaimRow,
+  leaseDueDeliveries,
+  releaseLeases,
+} from './delivery-claim';
 import { ensureDeliveries } from './ensure-deliveries';
 import { rescheduleConflict } from './reschedule-conflict';
 import type { OutboxConsumerDef } from './types';
@@ -93,18 +97,25 @@ export async function drainOutbox(
   );
   let processed = 0;
   let exhausted = 0;
-  for (const claim of claims) {
+  for (const [index, claim] of claims.entries()) {
     const deliveryUsers = new Set<string>();
-    const result = await observe('outbox-commit', () =>
-      commitClaim({ deps, claim, log, notifyUserIds: deliveryUsers })
-    );
-    processed += result.processed;
-    exhausted += result.exhausted;
-    for (const id of deliveryUsers) notifyUserIds.add(id);
-    await deps.afterDelivery?.({
-      ...result,
-      notifyUserIds: [...deliveryUsers].sort(),
-    });
+    try {
+      const result = await observe('outbox-commit', () =>
+        commitClaim({ deps, claim, log, notifyUserIds: deliveryUsers })
+      );
+      processed += result.processed;
+      exhausted += result.exhausted;
+      for (const id of deliveryUsers) notifyUserIds.add(id);
+      await deps.afterDelivery?.({
+        ...result,
+        notifyUserIds: [...deliveryUsers].sort(),
+      });
+    } catch (error) {
+      // A drain that fails hands back what it has not delivered at once; only
+      // one that dies before getting here leaves its claims to expire.
+      await releaseLeases(deps.db, claims.slice(index)).catch(() => undefined);
+      throw error;
+    }
   }
 
   return { processed, exhausted, notifyUserIds: [...notifyUserIds].sort() };
@@ -120,7 +131,15 @@ async function materializeClaims(
   return retryConflictingTransaction(deps.db, async (tx) => {
     await observe('outbox-materialize', () => ensureDeliveries(tx, deps));
     return observe('outbox-claim', () =>
-      claimDueDeliveries(tx, { ...deps, limit })
+      leaseDueDeliveries(tx, {
+        clock: deps.clock,
+        limit,
+        consumerIds: deps.registry.all().map((consumer) => consumer.id),
+        ...(deps.eventIds === undefined ? {} : { eventIds: deps.eventIds }),
+        ...(deps.causationIds === undefined
+          ? {}
+          : { causationIds: deps.causationIds }),
+      })
     );
   });
 }
@@ -135,12 +154,14 @@ async function commitClaim(args: {
   let finish = (_success: boolean): void => undefined;
   try {
     const result = await deps.db.transaction(async (tx) => {
-      // A concurrent worker may already have committed or rescheduled this candidate.
+      // The lease may have expired and passed to another drain, or a concurrent
+      // worker may already have committed or rescheduled this candidate.
       const locked = await tx.run(sql`
         UPDATE outbox_deliveries SET updated_at = updated_at
         WHERE event_id = ${claim.event_id} AND consumer_id = ${claim.consumer_id}
           AND attempts = ${claim.attempts} AND processed_at IS NULL
           AND deleted_at IS NULL
+          AND claimed_until = ${claim.claimed_until}
           AND available_at <= ${new Date(deps.clock.now()).toISOString()}
       `);
       if (locked.changes === 0) return { processed: 0, exhausted: 0 };
@@ -214,30 +235,6 @@ async function processClaims(args: {
     }
   }
   return { processed: count, exhausted };
-}
-
-async function claimDueDeliveries(
-  tx: SqlTx,
-  options: DrainOutboxDeps & { limit: number }
-): Promise<readonly ClaimRow[]> {
-  const { clock, limit, registry, eventIds, causationIds } = options;
-  const nowIso = new Date(clock.now()).toISOString();
-  const consumers = registry.all().map((consumer) => consumer.id);
-  if (consumers.length === 0 || eventIds?.length === 0) return [];
-  // Select candidates; each delivery transaction locks and rechecks before work.
-  const rows = await tx.query(sql<ClaimRow>`
-    SELECT event_id, consumer_id, attempts, available_at
-      FROM outbox_deliveries
-     WHERE processed_at IS NULL
-       AND deleted_at IS NULL
-       AND available_at <= ${nowIso}
-       AND consumer_id IN (${join(consumers)})
-       ${eventIds === undefined ? sql`` : sql`AND event_id IN (${join(eventIds)})`}
-       ${causationIds === undefined ? sql`` : sql`AND event_id IN (SELECT id FROM outbox_events WHERE causation_id IN (${join(causationIds)}))`}
-     ORDER BY available_at ASC
-     LIMIT ${limit}
-  `);
-  return rows;
 }
 
 async function loadEvent(
@@ -411,6 +408,7 @@ async function markProcessed(
   await tx.run(sql`
     UPDATE outbox_deliveries
        SET processed_at = ${nowIso},
+           claimed_until = ${null},
            last_error = ${null}
      WHERE event_id = ${claim.event_id}
        AND consumer_id = ${claim.consumer_id}
@@ -442,6 +440,7 @@ async function failDelivery(args: {
       UPDATE outbox_deliveries
          SET attempts = ${attempts},
              available_at = ${far},
+             claimed_until = ${null},
              last_error = ${error}
        WHERE event_id = ${claim.event_id}
          AND consumer_id = ${claim.consumer_id}
@@ -464,6 +463,7 @@ async function failDelivery(args: {
     UPDATE outbox_deliveries
        SET attempts = ${attempts},
            available_at = ${availableAt},
+           claimed_until = ${null},
            last_error = ${error}
      WHERE event_id = ${claim.event_id}
        AND consumer_id = ${claim.consumer_id}

@@ -1,0 +1,4 @@
+{
+  "summary": "A scheduled outbox drain round started every minute even while the previous round, which could take over a minute, was still running in another Worker invocation, so rounds overlapped and conflicted on the same backlog.",
+  "regressionTest": "pkgs/outbox-harness-ts/tests/drain-round.test.ts"
+}
