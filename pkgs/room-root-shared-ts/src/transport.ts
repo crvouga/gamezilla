@@ -22,4 +22,10 @@ export interface ClientTransport {
    * Loopback / test transports omit this.
    */
   probeLiveness?(): void;
+  /**
+   * Optional: open the connection afresh, so whoever admits connections to
+   * the room decides this one again (what it may do, how long it lasts).
+   * A transport without it keeps the connection it was first given.
+   */
+  reconnect?(): void;
 }

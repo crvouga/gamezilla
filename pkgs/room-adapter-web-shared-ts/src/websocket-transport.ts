@@ -172,6 +172,11 @@ export class WebSocketRoomTransport implements ClientTransport {
     this.openSocket();
   }
 
+  /** A fresh socket: the gateway decides the connection again as it opens. */
+  reconnect(): void {
+    this.reconnectNow();
+  }
+
   /**
    * App-foreground liveness check: reconnect if disconnected; otherwise
    * send a ping and force reconnect if no pong arrives in time.

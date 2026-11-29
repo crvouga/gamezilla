@@ -1,8 +1,9 @@
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
-import type {
-  CommandFrame,
-  CommitArgs,
-  RoomConnection,
+import {
+  type CommandFrame,
+  type CommitArgs,
+  type RoomConnection,
+  rejectedFrame,
 } from '@pkgs/room-root-shared-ts/room-server-types';
 import type { RoomStorage } from '@pkgs/room-root-shared-ts/server-core-storage';
 import type {
@@ -69,7 +70,10 @@ export async function processRoomCommand(args: {
   if (refuseConnectionCommand(conn, args.connections, commandId)) return;
   const refusal = sessionDenial(denied, conn.grants, args.now());
   if (refusal !== null) {
-    await args.reject(commandId, refusal, send);
+    // A lapsed session is no verdict on the command: no outcome is kept, so
+    // the same command is accepted once its device has been admitted again.
+    if (denied === null) send(rejectedFrame(commandId, refusal));
+    else await args.reject(commandId, refusal, send);
     return;
   }
   const result = args.handle(command);

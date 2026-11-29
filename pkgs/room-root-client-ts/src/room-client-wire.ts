@@ -7,6 +7,7 @@ import type {
   RoomEvent,
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
+import { isSessionExpired } from '@pkgs/room-root-shared-ts/types';
 import type {
   ROOM_WIRE_KIND,
   ServerToClientWire,
@@ -35,6 +36,8 @@ export type WireEnv<
   readonly persist: RoomClientPersist;
   readonly sendSync: () => void;
   readonly flushOutbound: () => void;
+  /** Ask to be admitted again; `false` when the refusal has to stand. */
+  readonly readmit: () => boolean;
   readonly reportError: (err: RoomError | Error) => void;
   readonly notify: () => void;
 };
@@ -172,8 +175,19 @@ export function applyCommitted(env: AnyWireEnv, msg: Committed): void {
   env.notify();
 }
 
-export function applyRejected(env: AnyWireEnv, msg: Rejected): void {
+/**
+ * Whether the refusal settled the command. A refusal for a lapsed session
+ * does not while the device can be admitted again: the command stays queued
+ * and goes out once more on the connection opened afresh.
+ */
+export function applyRejected(env: AnyWireEnv, msg: Rejected): boolean {
+  if (isSessionExpired(msg.error) && env.readmit()) {
+    env.core.synced = false;
+    env.notify();
+    return false;
+  }
   ackQueued(env, msg.commandId);
   env.reportError(msg.error);
   env.notify();
+  return true;
 }

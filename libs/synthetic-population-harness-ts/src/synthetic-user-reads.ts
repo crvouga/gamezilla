@@ -31,3 +31,19 @@ export async function syntheticPersonaOf(
   const raw = rows[0].personality;
   return parsePersona(typeof raw === 'string' ? JSON.parse(raw) : raw);
 }
+
+/**
+ * The spaces the named Synthetic User hosts or hosted, oldest first, and
+ * whether each has ended.
+ */
+export async function syntheticSpacesOf(
+  s: ProductHarness,
+  name: string
+): Promise<readonly { readonly ended: boolean }[]> {
+  const rows = await s.harness.serverSql.sqlClient.query(
+    sql<{
+      ended_at: string | null;
+    }>`SELECT sp.ended_at FROM spaces AS sp JOIN population_users AS u ON u.account_id = sp.host_member_id WHERE u.username = ${name} AND u.deleted_at IS NULL AND sp.deleted_at IS NULL ORDER BY sp.created_at, sp.id`
+  );
+  return rows.map((row) => ({ ended: row.ended_at !== null }));
+}

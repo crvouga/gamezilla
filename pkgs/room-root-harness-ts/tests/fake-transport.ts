@@ -12,6 +12,8 @@ export class FakeTransport implements ClientTransport {
   private readonly handlers = new Set<(raw: unknown) => void>();
   private readonly lifecycle: ClientTransportHandlers[] = [];
   connected = false;
+  /** Times the client asked for the connection to be opened afresh. */
+  reconnects = 0;
   onSend: ((payload: unknown) => void) | null = null;
 
   get isConnected(): boolean {
@@ -26,6 +28,12 @@ export class FakeTransport implements ClientTransport {
   close(): void {
     this.connected = false;
     for (const h of this.lifecycle) h.onClose?.();
+  }
+
+  reconnect(): void {
+    this.reconnects += 1;
+    this.close();
+    this.connect();
   }
 
   sendJson(payload: unknown): void {

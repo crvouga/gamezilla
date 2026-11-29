@@ -53,3 +53,14 @@ export async function observeOngoingActivity(
         : (current.board.gameId ?? ''),
   };
 }
+
+/**
+ * The scenario's Synthetic Users carry on for `ms`, as deployed ones do
+ * while nothing a scenario names happens.
+ */
+export const syntheticUsersCarryOn = scenarioAction({
+  name: 'syntheticUsersCarryOn',
+  act: async (s, ms: number) => {
+    await carryOnSyntheticUsers(s, { maxMs: ms });
+  },
+});
