@@ -19,6 +19,7 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
     dataStore: options.dataStore,
   });
   const diagnostics = browserCallDiagnostics(wallClock, wallTimers);
+  const documentLoad = chromeDocumentLoad(view);
   const driver = new BunWebviewDriver({
     view: diagnostics.view(view, 'opener'),
     ...(backend !== 'webkit' && {
@@ -37,12 +38,15 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
     view,
     driver,
     ...(backend !== 'webkit' && {
-      documentLoad: chromeDocumentLoad(view),
-      readRegionMarker: chromeRegionMarker((method, params) =>
-        diagnostics.watch(`opener.cdp(${method})`, () =>
-          view.cdp(method, params)
-        )
-      ),
+      documentLoad,
+      readRegionMarker: chromeRegionMarker((method, params) => {
+        const { url, title } = view;
+        return diagnostics.watch(
+          () =>
+            `opener.cdp(${method}) [native loading=${view.loading}, document=${JSON.stringify(documentLoad())}, metadata changed=${view.url !== url || view.title !== title}]`,
+          () => view.cdp(method, params)
+        );
+      }),
       readExposedControl: chromeExposedControl((method, params) =>
         diagnostics.watch(`opener.cdp(${method})`, () =>
           view.cdp(method, params)
