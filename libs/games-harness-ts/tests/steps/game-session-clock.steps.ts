@@ -1,4 +1,5 @@
 import { expect } from 'bun:test';
+import { passMatchedGameTime } from '@libs/game-matchmaking-harness-ts/matched-game-wait';
 import {
   inMatchedGame,
   matchedGameOf,
@@ -36,9 +37,14 @@ Given(
   async (w, _first: string, _second: string, clock: string) =>
     setupGameSession(w, { clock: clockChoice(clock) })
 );
-Given('{int} seconds have passed', async (w, seconds: number) =>
-  w.s.advanceTime(seconds * SECOND_MS)
-);
+// regression: matched-game-wait-counted-from-screen-open
+Given('{int} seconds have passed', async (w, seconds: number) => {
+  if (inMatchedGame(w)) {
+    await passMatchedGameTime(w, seconds * SECOND_MS);
+    return;
+  }
+  await w.s.advanceTime(seconds * SECOND_MS);
+});
 Given(
   '{actor} has chosen {word} for the game session',
   async (w, actor: string, clock: string) =>
