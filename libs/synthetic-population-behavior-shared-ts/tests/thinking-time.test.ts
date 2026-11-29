@@ -10,6 +10,12 @@ const bounds = fc
   )
   .map(([a, b]) => ({ minMs: Math.min(a, b), maxMs: Math.max(a, b) }));
 
+// regression: synthetic-thinking-singleton-minimum-repeats
+test('a two-second-only persona changes seconds after a two-second move', () => {
+  const ms = drawThinkingMs({ minMs: 2_000, maxMs: 2_000 }, 2_000, () => 0);
+  expect(ms).toBe(3_000);
+});
+
 test('every thinking time is 2 to 20 seconds and never repeats the previous whole second', () => {
   assertProperty(
     'thinking time',
