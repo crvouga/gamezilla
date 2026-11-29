@@ -16,6 +16,7 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
+import { frameProps, mountFrame, setupProps } from './frame-fixture';
 
 afterEach(cleanup);
 
@@ -109,4 +110,21 @@ test('the opened game’s own game session leaves the bar and the screen as they
   const view = mount(session('one', 'configuring'), false);
   expect(view.bar()).toBe('Chess');
   expect(view.why()).toBeNull();
+});
+
+test('the reason has a place on the lobby of either kind of game, over the board, and with the Cancel game it speaks of', () => {
+  const why = () => ({ otherGame: <output data-testid="why" /> });
+  for (const mode of ['vs-human', 'vs-bot'] as const) {
+    mountFrame(() => setupProps({ screen: 'setup' }, why()), 390, mode);
+    expect(screen.queryByTestId('why')).not.toBeNull();
+    expect(
+      screen.queryByTestId(
+        mode === 'vs-bot' ? 'play-bots-cancel' : 'game-session-cancel'
+      )
+    ).not.toBeNull();
+    cleanup();
+    mountFrame(() => frameProps(why()), 390, mode);
+    expect(screen.queryByTestId('why')).not.toBeNull();
+    cleanup();
+  }
 });

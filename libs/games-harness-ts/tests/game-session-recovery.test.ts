@@ -103,6 +103,7 @@ test('an unfinished Quoridor game opened under Pong is named, explained and fini
   for (const who of people) setUp.push(await s.read(shownGame, who));
   await s.apply(operateGameSession, 'alice', { operation: 'start' });
   const played = await s.read(gameSessionView, 'bob');
+  const playing = await s.read(shownGame, 'bob');
   await s.apply(operateGameSession, 'alice', { operation: 'resign' });
   const over = [];
   for (const who of people)
@@ -118,6 +119,7 @@ test('an unfinished Quoridor game opened under Pong is named, explained and fini
     board: QUORIDOR_HARNESS_GAME.shared.registration.rules.recognizes(
       played.displayFen
     ),
+    playing,
     over,
   }).toEqual({
     setUp: people.map(() => ({
@@ -127,6 +129,12 @@ test('an unfinished Quoridor game opened under Pong is named, explained and fini
       status: 'configuring',
     })),
     board: true,
+    playing: {
+      bar: 'Classic Quoridor',
+      why: 'A game of Classic Quoridor is still under way in this space. It has to be finished or cancelled before a game of Pong can start.',
+      result: false,
+      status: 'active',
+    },
     over: people.map(() => ({
       bar: 'Classic Quoridor',
       why: null,
