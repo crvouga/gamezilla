@@ -1,7 +1,6 @@
 import { gameSessionLegalMoves } from '@libs/game-session-shared-ts/game-session-position';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { HarnessComposition } from '@libs/harness-ts/composition';
-import type { ProductHarness } from '@libs/harness-ts/harness';
 import { makeGameSessionMove } from './game-session-moves';
 import { readGameSessionProbe } from './game-session-probe';
 import { turnHarnessGameAt } from './harness-game-of';
@@ -36,20 +35,6 @@ export const chooseGameSessionBotMove = scenarioAction({
     const index = moves.indexOf(action);
     if (index === -1) throw new Error(`${action} is not a legal bot choice`);
     queueRoomDraws(s, [(index + 0.5) / moves.length]);
-  },
-});
-
-/** Let scheduled bot turns run until the game session is no longer active. */
-export const playGameSessionBots = scenarioAction<
-  [observer?: string, turns?: number]
->({
-  name: 'playGameSessionBots',
-  act: async (s: ProductHarness, observer = 'alice', turns = 600) => {
-    for (let turn = 0; turn < turns; turn++) {
-      const game = (await readGameSessionProbe(s, observer))?.current;
-      if (game?.status !== 'active') return;
-      await s.session.advanceTime(1000);
-    }
   },
 });
 

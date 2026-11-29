@@ -48,8 +48,6 @@ test('Bot setup waits for an arranged fleet before confirming readiness', async 
               creator: 'alice',
               position: 'initial',
             });
-          if (choice.operation === 'bot' && current)
-            current = { ...current, revision: 1 };
           return gameId;
         },
       }),

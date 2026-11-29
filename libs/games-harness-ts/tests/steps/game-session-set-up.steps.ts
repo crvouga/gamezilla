@@ -33,11 +33,6 @@ Given(
   async (w, host: string) => setupGameSession(w, settingUpAgainstBots(host))
 );
 Given(
-  '{actor} is setting up a game session between two bots',
-  async (w, host: string) =>
-    setupGameSession(w, settingUpAgainstBots(host, 'bot'))
-);
-Given(
   '{actor} is setting up a game session with {actor} on the second side',
   async (w, host: string, second: string) =>
     setupGameSession(w, settingUp(host, second))

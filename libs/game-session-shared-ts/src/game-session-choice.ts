@@ -48,7 +48,6 @@ export const gameSessionChoiceSchema = z.discriminatedUnion('operation', [
       ...reference,
       operation: z.enum([
         'take',
-        'bot',
         'local',
         'open',
         'close',

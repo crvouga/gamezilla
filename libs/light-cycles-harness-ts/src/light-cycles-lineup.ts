@@ -239,8 +239,8 @@ export async function seatPerson(
 }
 
 /**
- * A game cannot start with a rider nobody rides. Practice gives each open
- * rider a bot; a game shared with people seats the next person of the
+ * A game cannot start with a rider nobody rides. Practice has a bot on
+ * each open rider; a game shared with people seats the next person of the
  * scenario in it, so it stays a game people share.
  */
 async function fillOpenSeats(s: ProductHarness) {
@@ -248,10 +248,7 @@ async function fillOpenSeats(s: ProductHarness) {
     if (!('open' in holder)) continue;
     const lineup = lightCyclesLineup(s);
     if (lineup.practice) {
-      await configureGameSession(s, lineup.host, {
-        operation: 'bot',
-        side: LIGHT_CYCLES_SIDES[index]!,
-      });
+      // Practice already gives every rider but the person's a bot.
       const seats = [...lineup.seats];
       seats[index] = { bot: 'medium' };
       rememberLineup(s, { ...lineup, seats });

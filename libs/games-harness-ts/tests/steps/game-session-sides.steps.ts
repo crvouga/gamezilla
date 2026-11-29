@@ -3,7 +3,7 @@ import { attemptGameSessionBoundary } from '@libs/game-session-harness-ts/game-s
 import { readGameSessionProbe } from '@libs/game-session-harness-ts/game-session-probe';
 import { gameSessionNearestSide } from '@libs/game-session-harness-ts/game-session-reads';
 import type { GameSessionSide } from '@libs/game-session-shared-ts/game-session-state';
-import { Then, When } from '@libs/harness-ts/define';
+import { Given, Then, When } from '@libs/harness-ts/define';
 import {
   choose,
   current,
@@ -15,10 +15,11 @@ import {
 } from './game-session-set-up-world';
 import { spaceLinkOf, view } from './game-world';
 
+// Choosing a bot for a side is choosing how strongly it plays.
 When(
   '{actor} assigns a bot to the {gameSide}',
   async (w, actor: string, side: GameSessionSide) =>
-    choose(w, actor, { operation: 'bot', side })
+    choose(w, actor, { operation: 'difficulty', side, difficulty: 'medium' })
 );
 When(
   '{actor} opens the {gameSide}',
@@ -111,16 +112,11 @@ Then(
 
 // Someone not yet in the space joins it to watch; anyone shown the custom
 // games stays as they are.
-Then('{actor} is watching the game session', async (w, actor: string) => {
+Given('{actor} is watching the game session', async (w, actor: string) => {
   await inSpace(w, actor);
   const seen = await view(w, actor);
   expect(seen.mySide).toBeNull();
   expect(seen.gates['watch']).toBe(true);
-});
-Then('both sides are bots in the game session under way', async (w) => {
-  const game = await current(w);
-  expect(game.status).toBe('active');
-  expect([game.white.kind, game.black.kind]).toEqual(['bot', 'bot']);
 });
 Then(
   '{actor} sees the {gameSide} nearest him/her',

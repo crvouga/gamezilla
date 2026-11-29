@@ -31,7 +31,6 @@ export function gameSessionPermission(
     case 'invite':
     case 'revoke':
       return PERMISSION.gameSessionInvite;
-    case 'bot':
     case 'difficulty':
       return PERMISSION.gameSessionBot;
     case 'start':

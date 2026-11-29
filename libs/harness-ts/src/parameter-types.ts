@@ -300,7 +300,7 @@ export const PARAMETER_TYPES: readonly ParameterTypeSpec[] = [
   {
     name: 'gameParticipants',
     regexp:
-      /two ready people|a ready person on the first side and a bot on the second side|a bot on the first side and a ready person on the second side|two bots/,
+      /two ready people|a ready person on the first side and a bot on the second side|a bot on the first side and a ready person on the second side/,
     transformer: (text: string) => text,
   },
   {

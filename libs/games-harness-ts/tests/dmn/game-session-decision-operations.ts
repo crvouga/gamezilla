@@ -23,6 +23,7 @@ import { spaceUserEntityId } from '@libs/spaces-shared-ts/participation-ids';
 import { ApplySpaceMembership } from '@libs/spaces-shared-ts/space-service-command';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import {
+  type BotDifficulty,
   GAME_SIDES,
   type GameSide,
   gameSides,
@@ -118,6 +119,27 @@ async function prepare(w: RoomWorld, capability: string): Promise<void> {
   );
   await choice(w, w.host, { operation: 'start' });
 }
+/** The strengths a game's bot offers: a game with one bot has none to choose. */
+function botDifficultiesOf(game: HarnessGame): readonly BotDifficulty[] {
+  const capabilities = isTurnHarnessGame(game)
+    ? game.shared.turnGame.capabilities
+    : game.shared.capabilities;
+  return capabilities['vs-bot']?.bots.difficulties ?? [];
+}
+
+/**
+ * Whether `game` offers the capability at all. The table holds "in every
+ * game that offers them": a game with a single bot has nothing to
+ * configure, so configuring a game session bot is asked only of games
+ * whose bot plays at a chosen strength.
+ */
+function offers(game: HarnessGame, capability: string): boolean {
+  return (
+    capability !== 'configure a game session bot' ||
+    botDifficultiesOf(game).length > 0
+  );
+}
+
 function inputFor(
   game: HarnessGame,
   capability: string
@@ -132,7 +154,11 @@ function inputFor(
     case 'invite a game session participant':
       return { operation: 'invite', side: 'black', person: PEER };
     case 'configure a game session bot':
-      return { operation: 'bot', side: 'black' };
+      return {
+        operation: 'difficulty',
+        side: 'black',
+        difficulty: botDifficultiesOf(game)[0]!,
+      };
     case 'start a game session':
       return { operation: 'start' };
     case 'cancel a game session':
@@ -205,7 +231,8 @@ export function performGameSessionDecision(
       game: HarnessGame;
       refusal: OperationRefused | null;
     }[] = [];
-    for (const game of games) {
+    const capability = capabilityOf(c.input);
+    for (const game of games.filter((each) => offers(each, capability))) {
       try {
         await performFor(game, c);
         answers.push({ game, refusal: null });

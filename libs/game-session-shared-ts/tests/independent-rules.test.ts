@@ -87,7 +87,7 @@ test('a registration accepts only the opponent type it offers', () => {
 });
 
 // regression: game-session-action-length-coupling
-test('an unrelated game uses the same configuration, bot turns, completion and replay contracts', () => {
+test('an unrelated game uses the same configuration, bot turns, completion and replay contracts against its creator', () => {
   const room = raceRoom({ 'vs-human': {}, 'vs-bot': { bots } });
   const module = room.module;
   let state = room.state;
@@ -112,15 +112,19 @@ test('an unrelated game uses the same configuration, bot turns, completion and r
       for (const event of result.events) state = module.reduce(state, event);
   };
   change({ operation: 'create', mode: 'vs-bot' });
-  change({ operation: 'bot', side: 'white' });
-  change({ operation: 'bot', side: 'black' });
   // regression: game-session-cosmetic-difficulty
   const beforeDifficulty = GameSessionsAttr.from(state).current;
-  change({ operation: 'difficulty', side: 'white', difficulty: 'hard' }, false);
+  change({ operation: 'difficulty', side: 'black', difficulty: 'hard' }, false);
   expect(GameSessionsAttr.from(state).current).toEqual(beforeDifficulty);
+  change({ operation: 'ready' });
   change({ operation: 'start' });
   for (let ply = 0; ply < 4; ply++) {
     const game = GameSessionsAttr.from(state).current!;
+    // Alice plays the first side; the bot takes every other turn.
+    if (game.turn === 'white') {
+      change({ operation: 'move', uci: 'advance-token', ply });
+      continue;
+    }
     const result = module.handle(
       state,
       {
@@ -187,11 +191,15 @@ test('a game session credits the side the rules name as winner, not the mover', 
         state = room.module.reduce(state, event);
   };
   change({ operation: 'create', mode: 'vs-bot' });
-  change({ operation: 'bot', side: 'white' });
-  change({ operation: 'bot', side: 'black' });
+  change({ operation: 'ready' });
   change({ operation: 'start' });
   for (let ply = 0; ply < 4; ply++) {
     const game = GameSessionsAttr.from(state).current!;
+    // Alice plays the first side; the bot takes every other turn.
+    if (game.turn === 'white') {
+      change({ operation: 'move', uci: 'advance-token', ply });
+      continue;
+    }
     const result = room.module.handle(
       state,
       {

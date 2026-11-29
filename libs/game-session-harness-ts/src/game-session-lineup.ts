@@ -88,10 +88,8 @@ async function seat(
     await configureGameSession(s, host, { operation: 'local', side });
     return;
   }
-  if (person === 'bot') {
-    await configureGameSession(s, host, { operation: 'bot', side });
-    return;
-  }
+  if (person === 'bot')
+    throw new Error('Bots sit only in a game session against a bot');
   if (person === host) {
     await configureGameSession(s, host, { operation: 'take', side });
     return;
@@ -346,10 +344,13 @@ async function seatLineup(
   if (mode === 'vs-human') {
     await configureGameSession(s, host, { operation: 'open', side: 'white' });
     for (const side of sides) await seat(s, host, side, seats[side]);
-  } else if (seats.white === 'bot') {
-    await configureGameSession(s, host, { operation: 'swap' });
-    if (seats.black === 'bot') await seat(s, host, 'black', 'bot');
+    return;
   }
+  // Against a bot the creator always plays a side, the first unless swapped.
+  if (seats.white === 'bot' && seats.black === 'bot')
+    throw new Error('A game session against a bot seats its creator');
+  if (seats.white === 'bot')
+    await configureGameSession(s, host, { operation: 'swap' });
 }
 
 /** Preconditions use ordinary space and game choices, never inject a board or a winner. */

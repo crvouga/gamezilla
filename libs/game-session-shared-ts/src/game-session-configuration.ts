@@ -6,7 +6,6 @@ import type {
   GameSessionSide,
 } from './game-session-state';
 import {
-  BOT_GAME_SESSION_SIDE,
   CLOSED_GAME_SESSION_SIDE,
   gameSessionPersonSide,
   LOCAL_GAME_SESSION_SIDE,
@@ -76,8 +75,6 @@ export function configureGameSession(
         kind: 'person',
         person: actor,
       });
-    case 'bot':
-      return replaceGameSessionSide(game, choice.side, BOT_GAME_SESSION_SIDE);
     case 'local':
       return replaceGameSessionSide(game, choice.side, LOCAL_GAME_SESSION_SIDE);
     case 'open':
