@@ -32,7 +32,15 @@ export type MultiplayerCommand = {
 };
 const results = new WeakMap<
   ProductHarness,
-  Map<string, { command: MultiplayerCommand; result: MutateResult }>
+  Map<
+    string,
+    {
+      command: MultiplayerCommand;
+      result: MutateResult;
+      startedAtMs: number;
+      settledAtMs: number;
+    }
+  >
 >();
 
 type Verdict = () => Promise<MutateResult | null>;
@@ -102,6 +110,7 @@ async function sendFromDevice(
 export const sendMultiplayerCommand = scenarioAction({
   name: 'sendMultiplayerCommand',
   act: async (s, actor: string, command: MultiplayerCommand) => {
+    const startedAtMs = s.harness.clock.now();
     await holdOpponentPool(s);
     await ensureActor(s, actor);
     const mutation = MULTIPLAYER_MUTATIONS.find((m) => m.name === command.name);
@@ -138,7 +147,12 @@ export const sendMultiplayerCommand = scenarioAction({
       bag = new Map();
       results.set(s, bag);
     }
-    bag.set(actor, { command, result });
+    bag.set(actor, {
+      command,
+      result,
+      startedAtMs,
+      settledAtMs: s.harness.clock.now(),
+    });
   },
 });
 

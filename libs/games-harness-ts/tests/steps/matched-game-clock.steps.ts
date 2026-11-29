@@ -13,6 +13,7 @@ import {
   viewerOf,
   winner,
 } from '@libs/game-matchmaking-harness-ts/matched-game-world';
+import { multiplayerCommandReply } from '@libs/game-matchmaking-harness-ts/multiplayer-commands';
 import {
   multiplayerView,
   shownMultiplayerClock,
@@ -38,6 +39,7 @@ async function clocksSeen(
   first: number,
   second: number
 ) {
+  const command = await w.s.read(multiplayerCommandReply, pairOf(w)[0]);
   for (const person of pairOf(w)) {
     const device = viewerOf(w, person);
     const openingAt = await w.s.read((s) => s.harness.clock.now());
@@ -54,6 +56,8 @@ async function clocksSeen(
         const game = (await multiplayerView(s, device)).game;
         return {
           device,
+          commandStartedAt: command?.startedAtMs,
+          commandSettledAt: command?.settledAtMs,
           clocks,
           openingAt,
           openedAt,
