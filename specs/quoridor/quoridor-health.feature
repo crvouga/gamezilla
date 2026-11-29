@@ -10,6 +10,6 @@ Feature: Both Quoridor modes remain available
 
   Rule: The environment supports a complete Four-Player King of the Hill game
 
-    Scenario: King of the Hill can be completed by people and bots
+    Scenario: King of the Hill can be completed by a person and three bots
       When the team checks Four-Player King of the Hill in this environment
-      Then two people and two bots can complete Four-Player King of the Hill with the same result
+      Then a person and three bots can complete Four-Player King of the Hill, and someone else in the space sees the same result
