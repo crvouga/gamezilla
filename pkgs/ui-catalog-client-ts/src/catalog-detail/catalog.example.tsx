@@ -1,11 +1,11 @@
 /** @jsxImportSource @solidjs/web */
 
-import { CatalogDetail } from '@pkgs/ui-root-client-ts/catalog-detail';
-import { CatalogList } from '@pkgs/ui-root-client-ts/catalog-list';
+import { CatalogDetail } from '@pkgs/ui-catalog-client-ts/catalog-detail';
+import { CatalogList } from '@pkgs/ui-catalog-client-ts/catalog-list';
 import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
-import { ExampleRoot } from '../../storybook/fixtures/example-root';
+import { ExampleRoot } from '../../../ui-root-client-ts/storybook/fixtures/example-root';
 
 const DEMO_ITEMS: readonly CatalogItem[] = [
   { id: 'button', label: 'Button', category: 'Inputs' },
