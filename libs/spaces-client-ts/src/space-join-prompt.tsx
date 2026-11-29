@@ -11,6 +11,7 @@ import { useRequestLeaveSpace } from './leave-space-modal-provider';
 import { SpaceEndedScreen } from './space-ended-screen';
 import type { SpaceJoinStatus } from './space-join-screen-view';
 import { SpaceJoinScreenView } from './space-join-screen-view';
+import { SpaceProbe } from './space-probe';
 import { useCheckConnection } from './use-check-connection';
 import { useJoinSpace } from './use-join-space';
 import { useSpaceCan } from './use-space-can';
@@ -93,6 +94,9 @@ export function SpaceJoinPrompt(props: SpaceJoinPromptProps): JSX.Element {
       when={snapshot().status !== 'ended'}
       fallback={<SpaceEndedScreen spaceId={props.spaceId} />}
     >
+      <SpaceProbe testId="space-join-snapshot">
+        {JSON.stringify(snapshot())}
+      </SpaceProbe>
       <SpaceJoinScreenView
         title={title()}
         status={snapshot().status as SpaceJoinStatus}

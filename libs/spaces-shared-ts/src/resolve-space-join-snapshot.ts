@@ -13,9 +13,14 @@ export type SpaceJoinSnapshotStatus =
   /** Not on this device and the server cannot be reached to ask. */
   | 'offline';
 
-export type SpaceJoinSnapshot = {
-  readonly status: SpaceJoinSnapshotStatus;
-};
+export type SpaceJoinSnapshot =
+  | { readonly status: Exclude<SpaceJoinSnapshotStatus, 'loading'> }
+  | {
+      readonly status: 'loading';
+      readonly waitingFor: 'row';
+      readonly hasRow: boolean;
+    }
+  | { readonly status: 'loading'; readonly waitingFor: 'link' };
 
 export type SpaceJoinLocalRow = {
   readonly host_id: string | null;
@@ -87,7 +92,7 @@ export function resolveSpaceJoinSnapshot(
     return { status: 'unavailable' };
   }
   if (input.rowLoading) {
-    return { status: 'loading' };
+    return { status: 'loading', waitingFor: 'row', hasRow: input.row !== null };
   }
   const row = input.row;
   const tombstoned =
@@ -97,5 +102,5 @@ export function resolveSpaceJoinSnapshot(
   }
   if (input.linkAnswered) return { status: 'missing' };
   if (!input.online) return { status: 'offline' };
-  return { status: 'loading' };
+  return { status: 'loading', waitingFor: 'link' };
 }

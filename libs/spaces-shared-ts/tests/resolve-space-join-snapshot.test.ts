@@ -29,6 +29,25 @@ const liveRow = {
 } as const;
 
 describe('resolveSpaceJoinSnapshot', () => {
+  test('join loading evidence distinguishes a local read with a row', () => {
+    expect(
+      resolveSpaceJoinSnapshot({ ...input(liveRow), rowLoading: true })
+    ).toEqual({
+      status: 'loading',
+      waitingFor: 'row',
+      hasRow: true,
+    });
+  });
+
+  test('join loading evidence identifies an unanswered link without a row', () => {
+    expect(
+      resolveSpaceJoinSnapshot({ ...input(null), linkAnswered: false })
+    ).toEqual({
+      status: 'loading',
+      waitingFor: 'link',
+    });
+  });
+
   // regression: journey-host-dumped-onto-own-live-space
   test('a tombstoned space is not offered as a live space to join', () => {
     const snapshot = resolveSpaceJoinSnapshot(
