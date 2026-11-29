@@ -2,6 +2,7 @@
 import type { ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { POPULATION_START_ARGS } from '@libs/infra-server-ts/population-release';
 import { spawnOwned as spawn } from '@pkgs/dev-owner-server-ts/dev-owner-spawn';
 import { plannedPort, reservePort, waitForHttp } from './free-port';
 import { localProcessEnv } from './local-process-env';
@@ -43,12 +44,8 @@ export async function startSyntheticPopulationSidecars(input: {
     await reservation.release();
     const child = spawn(
       'bun',
-      [
-        '--no-env-file',
-        '--conditions=browser',
-        '--conditions=development',
-        'apps/synthetic-population-worker-ts/src/main.ts',
-      ],
+      // The command production starts, so a local worker resolves as it does.
+      ['--no-env-file', ...POPULATION_START_ARGS],
       {
         cwd: input.repoRoot,
         stdio: 'inherit',

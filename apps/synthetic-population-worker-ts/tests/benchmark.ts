@@ -16,7 +16,12 @@ await backend.administration.configure(
 );
 const child = startProcess({
   command: process.execPath,
-  args: ['--conditions=browser', '--conditions=development', 'src/main.ts'],
+  args: [
+    '--tsconfig-override=../../tsconfig.json',
+    '--conditions=browser',
+    '--conditions=development',
+    'src/main.ts',
+  ],
   cwd: fileURLToPath(new URL('..', import.meta.url)),
   env: {
     ...processPort.env,

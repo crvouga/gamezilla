@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   POPULATION_BUILD_COMMAND,
   POPULATION_BUN_VERSION,
   POPULATION_NODE_VERSION,
+  POPULATION_START_ARGS,
   POPULATION_START_COMMAND,
   populationArchiveArgs,
   populationDockerfile,
@@ -26,6 +27,19 @@ test('the worker release carries a Dockerfile that builds and starts with Bun', 
   expect(dockerfile).toContain(POPULATION_START_COMMAND);
   expect(dockerfile).toContain(`FROM oven/bun:${POPULATION_BUN_VERSION}`);
   expect(dockerfile).toContain(`node:${POPULATION_NODE_VERSION}`);
+});
+
+// regression: synthetic-population-worker-implicit-tsconfig
+test('the worker starts with the root compiler config its tests run with', () => {
+  expect(POPULATION_START_ARGS).toContain('--tsconfig-override=tsconfig.json');
+  expect(POPULATION_START_COMMAND).toBe(
+    'bun --tsconfig-override=tsconfig.json --conditions=browser --conditions=development apps/synthetic-population-worker-ts/src/main.ts'
+  );
+  // The flag is relative to where the image starts the worker: the root.
+  expect(populationDockerfile()).toContain('WORKDIR /app\nCOPY . .');
+  expect(existsSync(join(import.meta.dirname, '../../../tsconfig.json'))).toBe(
+    true
+  );
 });
 
 test('the image uses the Bun and Node versions the repository pins', () => {
