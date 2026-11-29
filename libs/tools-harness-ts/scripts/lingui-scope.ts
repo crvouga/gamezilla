@@ -42,6 +42,7 @@ export const LINGUI_CATALOG_SOURCES = [
   'libs/synthetic-population-client-ts/src',
   'libs/word-tiles-client-ts/src',
   'pkgs/chess-board-root-client-ts/src',
+  'pkgs/ui-catalog-client-ts/src',
   'pkgs/ui-devtools-client-ts/src',
   'pkgs/ui-root-client-ts/src',
 ] as const;

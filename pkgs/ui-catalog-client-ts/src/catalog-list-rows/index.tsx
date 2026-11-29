@@ -1,13 +1,13 @@
 /** @jsxImportSource @solidjs/web */
 
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';
 import { groupCatalogItems } from '@pkgs/ui-root-shared-ts/catalog-item';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
-import { EmptyState } from '../empty-state/index';
-import { MenuRow } from '../menu-row/index';
-import { MenuSection } from '../menu-section/index';
 
 export type CatalogListRowsProps = {
   items: readonly CatalogItem[];

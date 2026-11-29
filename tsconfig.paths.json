@@ -467,6 +467,7 @@
       "@pkgs/tts-root-server-ts/*": ["./pkgs/tts-root-server-ts/src/*"],
       "@pkgs/tts-root-shared-ts/*": ["./pkgs/tts-root-shared-ts/src/*"],
       "@pkgs/ui-root-client-ts/*": ["./pkgs/ui-root-client-ts/src/*"],
+      "@pkgs/ui-catalog-client-ts/*": ["./pkgs/ui-catalog-client-ts/src/*"],
       "@pkgs/ui-devtools-client-ts/*": ["./pkgs/ui-devtools-client-ts/src/*"],
       "@pkgs/ui-devtools-shared-ts/*": ["./pkgs/ui-devtools-shared-ts/src/*"],
       "@pkgs/ui-quality-check-server-ts/*": [

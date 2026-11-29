@@ -11,14 +11,17 @@ import { Button as SdkButton } from '@ui-sdk/solid/button';
  */
 
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+} from '@pkgs/ui-root-client-ts/icons';
 import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';
 import { resolveCatalogNeighbor } from '@pkgs/ui-root-shared-ts/catalog-item';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import type { IconComponent } from '../create-icon/index';
-import { ChevronLeftIcon, ChevronRightIcon } from '../icons';
 
 const NAV_VISUAL_SIZE = 36;
 const NAV_HIT_SIZE = 44;

@@ -2,6 +2,7 @@
 
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';
 import { filterCatalogItems } from '@pkgs/ui-root-shared-ts/catalog-item';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -10,7 +11,6 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal } from 'solid-js';
 import { CatalogListRows } from '../catalog-list-rows/index';
 import { CatalogListSearch } from '../catalog-list-search/index';
-import { ScrollView } from '../scroll-view/index';
 
 export type CatalogListProps = {
   items: readonly CatalogItem[];

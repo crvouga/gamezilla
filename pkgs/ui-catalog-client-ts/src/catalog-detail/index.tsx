@@ -1,21 +1,20 @@
 /** @jsxImportSource @solidjs/web */
 
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import {
+  CONTENT_EDGE_PADDING_STEP,
+  useContentEdgePadding,
+} from '@pkgs/ui-root-client-ts/content-edge-padding';
+import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
+import { ScreenLargeTitle } from '@pkgs/ui-root-client-ts/screen-large-title';
+import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
+import type { ScreenTitleScrollProps } from '@pkgs/ui-root-client-ts/use-screen-title-scroll';
 import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { CatalogDetailNav } from '../catalog-detail-nav/index';
-import {
-  CONTENT_EDGE_PADDING_STEP,
-  useContentEdgePadding,
-} from '../content-edge-padding/index';
-import { EmptyState } from '../empty-state/index';
-import { ScreenLargeTitle } from '../screen-large-title/index';
-import { ScrollView } from '../scroll-view/index';
-import type { ScreenTitleScrollProps } from '../use-screen-title-scroll';
 
 export type CatalogDetailProps = {
   items: readonly CatalogItem[];
