@@ -216,6 +216,8 @@ async function reachFindingAnOpponent(
   const ui = await actorUi(s, actor);
   // A game is offered once, by its family's tile, whatever its modes.
   const family = gameFamilyOf(s, gameId);
+  // What the last look saw, so a timeout says where the device stood.
+  let seen = 'nothing yet';
   await pollUntil(
     s,
     async () => {
@@ -223,13 +225,14 @@ async function reachFindingAnOpponent(
       const visible = new Set<string>();
       for (const handle of findingAnOpponentHandles(family))
         if (await ui.get(handle).isVisible()) visible.add(handle);
+      const stage = visible.has(MULTIPLAYER_SCREEN)
+        ? await ui.get(MULTIPLAYER_SCREEN).attribute('data-stage')
+        : null;
+      seen = `[${[...visible].join(', ')}] stage=${String(stage)}`;
       // Still reading the game and the search: nothing to act on yet.
-      if (
-        visible.has(MULTIPLAYER_SCREEN) &&
-        (await ui.get(MULTIPLAYER_SCREEN).attribute('data-stage')) === 'loading'
-      )
-        return null;
+      if (stage === 'loading') return null;
       const step = findingAnOpponentStep(visible, family, whereverItCan);
+      seen += ` step=${String(step)}`;
       if (step === 'arrived') {
         if (await chooseGameMode(ui, gameId)) return null;
         return true;
@@ -243,7 +246,8 @@ async function reachFindingAnOpponent(
     {
       maxMs: 15_000,
       stepMs: 1,
-      description: `${actor} opens finding an opponent`,
+      description: async () =>
+        `${actor} opens finding an opponent (last saw ${seen})`,
       actor,
     }
   );
