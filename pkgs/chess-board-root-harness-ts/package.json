@@ -47,7 +47,6 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
-    "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@lingui/conf": "catalog:",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
     "@pkgs/gherkin-shared-ts": "workspace:*",

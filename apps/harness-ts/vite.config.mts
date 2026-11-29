@@ -7,6 +7,7 @@ import { sqliteWebAssets } from '@pkgs/sql-client-sqlite-web-server-ts/sqlite-we
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { withDocumentPalette } from '@pkgs/ui-root-shared-ts/document-palette';
 import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
+import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
@@ -45,16 +46,6 @@ const canvasColor = JSON.stringify(COLOR_PALETTE.background);
 
 export default defineConfig(({ mode }) => {
   servedBuildEnv();
-  const solidPlugin = solid({
-    babel: {
-      plugins: [
-        [
-          '@lingui/babel-plugin-lingui-macro',
-          { descriptorFields: 'all', linguiConfig },
-        ],
-      ],
-    },
-  });
   const plugins: PluginOption[] = [
     // `index.html` spells `%BRAND_NAME%`; the identity fills it in.
     inlineDocumentFragments(
@@ -69,7 +60,8 @@ export default defineConfig(({ mode }) => {
       sqliteWasmDir: resolve(publicDir, 'generated/sqlite-wasm'),
     }),
     tailwindcss(),
-    solidPlugin,
+    linguiMacro({ descriptorFields: 'all', linguiConfig }),
+    solid(),
   ];
   return {
     root: harnessDir,

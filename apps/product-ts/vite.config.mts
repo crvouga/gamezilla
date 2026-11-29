@@ -8,6 +8,7 @@ import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { withDocumentPalette } from '@pkgs/ui-root-shared-ts/document-palette';
 import { artifactProtection } from '@pkgs/vite-workspace-resolver-server-ts/artifact-protection';
 import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
+import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import { preloadDynamicEntry } from '@pkgs/vite-workspace-resolver-server-ts/preload-dynamic-entry';
 import {
   DEFAULT_WORKSPACE_SCOPES,
@@ -71,16 +72,8 @@ export default defineConfig(({ mode }) => {
       sqliteWasmDir: resolve(publicDir, 'generated/sqlite-wasm'),
     }),
     tailwindcss(),
-    solid({
-      babel: {
-        plugins: [
-          [
-            '@lingui/babel-plugin-lingui-macro',
-            { descriptorFields: 'all', linguiConfig },
-          ],
-        ],
-      },
-    }),
+    linguiMacro({ descriptorFields: 'all', linguiConfig }),
+    solid(),
   ];
   return {
     root: consoleDir,
