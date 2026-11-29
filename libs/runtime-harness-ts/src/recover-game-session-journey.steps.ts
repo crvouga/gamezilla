@@ -10,6 +10,7 @@ import {
 } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
 import type { JourneyWorld } from './journey-types';
+import { dismissCancelledGameResult } from './recovered-game-result';
 
 const { Given, When, Then } = stepsFor<JourneyWorld>();
 
@@ -61,7 +62,7 @@ When('they ask to cancel Quoridor', (w) =>
 When('they confirm the cancellation', (w) =>
   w.journey.act('cancelQuoridor', async (ui) => {
     await tap(ui, 'game-session-cancel-confirm');
-    await tap(ui, 'game-session-cancel-done');
+    await dismissCancelledGameResult(ui);
   })
 );
 
