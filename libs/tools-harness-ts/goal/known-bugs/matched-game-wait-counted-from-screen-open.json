@@ -1,0 +1,4 @@
+{
+  "summary": "On the real-browser stack (wall clock), the matched-game steps let time pass counted from after both people's screens had opened, not from when the game's first-move wait began. Opening the screens took about 13 seconds, so 'Alice made her first move 25 seconds into her new matched game' arrived 38 seconds in, after the 30-second wait had aborted the game, and the move was refused for chess, Connect Four, Battleship, Classic Quoridor and Word Tiles. Time in a matched game is now counted from the game's clock_at_ms, and a wall-clock host already past the requested moment stops at a host limit.",
+  "regressionTest": "libs/game-matchmaking-harness-ts/tests/matched-game-wait.test.ts"
+}
