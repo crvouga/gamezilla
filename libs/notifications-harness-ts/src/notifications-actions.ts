@@ -4,6 +4,7 @@ import {
   minimizeSpace,
   spaceBarShown,
 } from '@libs/harness-ts/driver-gestures';
+import type { ProductHarness } from '@libs/harness-ts/harness';
 import { backToTabs } from '@libs/harness-ts/shell-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
@@ -30,4 +31,27 @@ export const openInbox = scenarioAction({
   },
 });
 
-export const NOTIFICATIONS_HARNESS_ACTIONS = [openInbox];
+/** Close the sign-in invitation a guest's inbox opened, leaving the inbox. */
+export const dismissSignInInvitation = scenarioAction({
+  name: 'dismissSignInInvitation',
+  act: async (s, actorId: string) => {
+    const ui = await actorUi(s, actorId);
+    await ui.get(Handles.authModalClose).tap({ timeoutMs: WAIT_MS });
+    await ui.get(Handles.authModalClose).expect.hidden({ timeoutMs: WAIT_MS });
+    await s.session.waitForIdle();
+  },
+});
+
+/** The inbox itself asks its guest to sign in, whatever is open over it. */
+export async function inboxAsksToSignIn(
+  s: ProductHarness,
+  actorId: string
+): Promise<boolean> {
+  const ui = await actorUi(s, actorId);
+  return ui.get('permission-denial').isVisible();
+}
+
+export const NOTIFICATIONS_HARNESS_ACTIONS = [
+  openInbox,
+  dismissSignInInvitation,
+];
