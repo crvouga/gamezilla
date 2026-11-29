@@ -1,0 +1,4 @@
+{
+  "summary": "The no-clock opponent-search scenario waited another 40 seconds after opening the search, so the real browser showed 41 seconds. Before pairing, the shared wait now counts from the oldest open server search belonging to the scenario's participants, using the existing elapsed-time calculation and overrun refusal.",
+  "regressionTest": "libs/game-matchmaking-harness-ts/tests/matched-game-wait.test.ts"
+}
