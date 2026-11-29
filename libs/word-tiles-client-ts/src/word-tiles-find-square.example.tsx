@@ -26,8 +26,14 @@ async function expectWholeSquares(cell: HTMLElement): Promise<void> {
   if (!board || !viewport) throw new Error('Missing board window');
   const gap = Number.parseFloat(getComputedStyle(board).columnGap);
   const pitch = cell.getBoundingClientRect().width + gap;
-  const across = viewport.clientWidth + gap;
-  const down = viewport.clientHeight + gap;
+  const rowAxis = board.querySelector('[data-axis="row"]');
+  const columnAxis = board.querySelector('[data-axis="column"]');
+  if (!rowAxis || !columnAxis)
+    throw new Error('Missing board coordinate strips');
+  // The leading strip-to-square gap replaces the final square's absent gap.
+  const across = viewport.clientWidth - rowAxis.getBoundingClientRect().width;
+  const down =
+    viewport.clientHeight - columnAxis.getBoundingClientRect().height;
   await expect(Math.abs(across - Math.round(across / pitch) * pitch)).toBe(0);
   await expect(Math.abs(down - Math.round(down / pitch) * pitch)).toBe(0);
   await waitFor(async () => {

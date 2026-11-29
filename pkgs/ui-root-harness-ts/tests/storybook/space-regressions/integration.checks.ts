@@ -79,6 +79,7 @@ test('screens-spaces-share--added regression space-share-toast-covers-close', as
   }
 });
 
+// regression: word-tiles-square-area-includes-axes
 // regression: word-tiles-enlarged-edge-slivers
 test('screens-games-word-tiles-board--four-player-match regression word-tiles-enlarged-edge-slivers', async ({
   page,
