@@ -20,12 +20,19 @@ export type PuzzleRatingDeltaProps = {
   rated: boolean;
   /** §8 provisional marker on the headline rating. */
   provisional: boolean;
+  /** The attempt's outcome is failed, however its line ended. */
+  failed: boolean;
 };
 
-/** Up is success, down destructive, flat or unrated a quiet secondary. */
+/**
+ * Up is success, down destructive, flat or unrated a quiet secondary. A
+ * failed attempt's half credit can still raise the rating: that gain is
+ * quiet too, never the colour of a solve beside the word "Failed".
+ */
 function deltaTone(props: PuzzleRatingDeltaProps): ColorTone {
   if (!props.rated || props.delta === 0) return 'secondary';
-  return props.delta > 0 ? 'success' : 'destructive';
+  if (props.delta < 0) return 'destructive';
+  return props.failed ? 'secondary' : 'success';
 }
 
 export function PuzzleRatingDelta(props: PuzzleRatingDeltaProps): JSX.Element {
