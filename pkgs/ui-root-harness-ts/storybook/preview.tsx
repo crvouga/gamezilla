@@ -18,6 +18,7 @@ import { applyDecorators as applySolidDecorators } from 'storybook-solidjs-vite/
 import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/application.css';
 import { backgrounds, viewports } from './preview-options';
+import { loadStoryCode } from './story-code';
 import { loadStoryFonts } from './story-fonts';
 import { storyReducedMotion } from './story-motion';
 import { trackStoryReadiness } from './story-readiness';
@@ -125,6 +126,10 @@ export default {
   loaders: [
     async () => {
       await loadStoryFonts(document.fonts);
+      return {};
+    },
+    async () => {
+      await loadStoryCode();
       return {};
     },
   ],
