@@ -62,6 +62,7 @@
   "devDependencies": {
     "@lingui/core": "catalog:",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
+    "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/keyword-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",
     "@pkgs/secure-storage-root-client-ts": "workspace:*",
