@@ -330,12 +330,33 @@ export async function completeProviderSignIn(
   const tab = nativeProviderTab(args);
   const ui = tab?.controls(() => WAIT_MS) ?? args.ui;
   let previous: ProviderScreen | null = null;
+  let interruptedPress: Error | null = null;
   for (let step = 0; step < MAX_PROVIDER_STEPS; step += 1) {
-    const screen = await currentScreen(args, tab, previous);
+    const screen: ProviderScreen | 'done' = await currentScreen(
+      args,
+      tab,
+      previous
+    ).catch((error: unknown) => {
+      throw interruptedPress ?? error;
+    });
+    interruptedPress = null;
     if (screen === 'done') return;
     // Live browsers execute Apple's form-post script; clicking again replays state.
-    if (screen !== 'handoff' || productExtra(s).ui.kind !== 'bun-webview')
-      await answer(ui, screen, args.answers, tab);
+    if (screen !== 'handoff' || productExtra(s).ui.kind !== 'bun-webview') {
+      try {
+        await answer(ui, screen, args.answers, tab);
+      } catch (error) {
+        if (
+          !tab ||
+          !(error instanceof Error) ||
+          !error.message.includes('Inspected target navigated or closed')
+        )
+          throw error;
+        // A press can replace its own page before acknowledgement. Observe
+        // the next screen once; never submit this provider form again.
+        interruptedPress = error;
+      }
+    }
     // The step is a round trip to the provider: the next screen (or the
     // hand-off back to the app) replaces this one when it lands.
     if (tab) previous = screen;
