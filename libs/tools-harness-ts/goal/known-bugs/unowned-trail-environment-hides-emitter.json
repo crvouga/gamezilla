@@ -1,0 +1,4 @@
+{
+  "summary": "Health 46251243312 found environment local in the deployed trail but reported no service or trace reference identifying its emitter. On unknown environments only, include up to three source trace references, service names and operation names while retaining the failure.",
+  "regressionTest": "libs/observability-server-ts/tests/trail-probes.test.ts"
+}

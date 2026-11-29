@@ -3,6 +3,7 @@ import {
   backgroundWork,
   newestTrailAgeMs,
   signedInRequests,
+  trailEnvironmentSources,
   trailEnvironments,
   unknownEnvironments,
 } from '@libs/observability-server-ts/trail-probes';
@@ -111,4 +112,30 @@ test('a drain that mostly fails is counted, so it cannot hide behind quiet traff
   expect(
     await backgroundWork(http, ACCESS, { ...WINDOW, environment: 'prd' })
   ).toEqual({ runs: 3, failed: 2 });
+});
+
+// regression: unowned-trail-environment-hides-emitter
+test('an unowned local environment identifies the emitting service and trace', async () => {
+  const http = tempo(() => ({
+    body: {
+      traces: [
+        {
+          traceID: 'abc123',
+          rootServiceName: 'worker',
+          rootTraceName: 'http.server.request',
+        },
+      ],
+    },
+  }));
+  expect(
+    await trailEnvironmentSources(http, ACCESS, {
+      ...WINDOW,
+      environment: 'local',
+    })
+  ).toEqual([
+    { traceId: 'abc123', service: 'worker', operation: 'http.server.request' },
+  ]);
+  expect(http.urls[0]?.searchParams.get('q')).toBe(
+    '{ resource.deployment.environment.name = "local" }'
+  );
 });

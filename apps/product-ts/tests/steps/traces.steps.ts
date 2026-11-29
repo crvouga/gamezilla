@@ -16,6 +16,7 @@ import {
   backgroundWork,
   newestTrailAgeMs,
   signedInRequests,
+  trailEnvironmentSources,
   trailEnvironments,
   unknownEnvironments,
 } from '@libs/observability-server-ts/trail-probes';
@@ -154,9 +155,20 @@ Then(
       nowMs: wallClock.now(),
       lookbackMs: RECENT_MS,
     });
+    const unknown = unknownEnvironments(found, deployed);
+    const sources = await Promise.all(
+      unknown.map(async (environment) => ({
+        environment,
+        traces: await trailEnvironmentSources(w.http, trailAccess(), {
+          environment,
+          nowMs: wallClock.now(),
+          lookbackMs: RECENT_MS,
+        }),
+      }))
+    );
     expect(
-      unknownEnvironments(found, deployed),
-      'records name an environment no deployment owns'
+      unknown,
+      `records name an environment no deployment owns: ${JSON.stringify(sources)}`
     ).toEqual([]);
   }
 );

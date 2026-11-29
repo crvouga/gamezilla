@@ -54,7 +54,12 @@ async function getJson(
 }
 
 type SearchBody = {
-  readonly traces?: readonly { readonly startTimeUnixNano?: string }[];
+  readonly traces?: readonly {
+    readonly startTimeUnixNano?: string;
+    readonly traceID?: string;
+    readonly rootServiceName?: string;
+    readonly rootTraceName?: string;
+  }[];
 };
 
 async function search(
@@ -105,6 +110,23 @@ export async function trailEnvironments(
   return (body.tagValues ?? [])
     .map((entry) => entry.value)
     .filter((value): value is string => typeof value === 'string');
+}
+
+/** Small trace references identifying who emitted an unowned environment label. */
+export async function trailEnvironmentSources(
+  http: HttpClient,
+  access: TrailAccess,
+  input: { readonly environment: string } & TrailWindow
+) {
+  const traces = await search(http, access, {
+    query: `{ resource.deployment.environment.name = ${JSON.stringify(input.environment)} }`,
+    window: input,
+  });
+  return traces.slice(0, 3).map((trace) => ({
+    traceId: trace.traceID,
+    service: trace.rootServiceName,
+    operation: trace.rootTraceName,
+  }));
 }
 
 /**
