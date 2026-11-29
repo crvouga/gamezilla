@@ -9,6 +9,17 @@
   border: 1px solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface);
+  transition: border-color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .field:hover:not(:focus-visible):not(:disabled) {
+    border-color: var(--ui-color-text-secondary);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .field {
+    transition: none;
+  }
 }
 .field:focus-visible {
   border-color: var(--ui-color-focus-ring);

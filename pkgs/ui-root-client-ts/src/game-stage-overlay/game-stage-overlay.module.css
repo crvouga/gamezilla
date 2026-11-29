@@ -80,10 +80,21 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.dismiss:hover {
-  background: var(--ui-color-surface-muted);
-  background-image: var(--ui-finish-well);
-  color: var(--ui-color-text);
+@media (hover: hover) and (pointer: fine) {
+  .dismiss:hover {
+    background: var(--ui-color-surface-muted);
+    background-image: var(--ui-finish-well);
+    color: var(--ui-color-text);
+  }
+}
+.dismiss:active {
+  background: var(--ui-color-interactive-press);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dismiss {
+    transition: background-color var(--ui-duration-fast)
+      var(--ui-easing-standard);
+  }
 }
 .dismiss:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);

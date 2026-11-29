@@ -263,7 +263,7 @@
       background-color var(--ui-duration-fast) var(--ui-easing-standard);
   }
   .cell[data-joined] .endpoint {
-    animation: join-path var(--ui-duration-fast) ease-out;
+    animation: join-path var(--ui-duration-fast) var(--ui-easing-standard);
   }
   @keyframes join-path {
     from {

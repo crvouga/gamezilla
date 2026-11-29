@@ -19,6 +19,7 @@ import { computeFloatingMenuPosition } from '../floating-menu-position';
 import { OnColorReset } from '../on-color-context/index';
 import type { LayoutRect } from '../portal-host-frame';
 import { measureHostFrame, windowRectToHostLocal } from '../portal-host-frame';
+import { createPresence, endingStyleAttr } from '../presence';
 import {
   SurfaceStackSlot,
   useSurfaceStackHostFrame,
@@ -98,7 +99,9 @@ function PopoverPanel(props: {
   anchor: LayoutRect;
   placement: FloatingMenuPlacement;
   testId: string | undefined;
+  ending: boolean;
   ref: (el: HTMLElement | undefined) => void;
+  presenceRef: (el: HTMLElement) => void;
   children: JSX.Element;
 }): JSX.Element {
   const hostFrame = useSurfaceStackHostFrame();
@@ -130,7 +133,12 @@ function PopoverPanel(props: {
       viewport: viewport(),
     });
   return (
-    <div class="box absolute inset-0 boxNone">
+    <div
+      class="box absolute inset-0 boxNone"
+      ref={props.presenceRef}
+      data-ending-style={endingStyleAttr(props.ending)}
+      inert={props.ending}
+    >
       <OnColorReset>
         <PopoverContent
           inline
@@ -139,7 +147,7 @@ function PopoverPanel(props: {
           ref={(el) => {
             panel = el;
           }}
-          class="box absolute z-1 p-ui-lg gap-ui-md rounded-card border border-border bg-surface-overlay shadow-float outline-none"
+          class="box surfaceEnter absolute z-1 p-ui-lg gap-ui-md rounded-card border border-border bg-surface-overlay shadow-float outline-none"
           style={{
             top: `${position().top}px`,
             left: `${position().left}px`,
@@ -178,7 +186,9 @@ function PopoverPanel(props: {
  * - `open` + `onOpenChange` control it; without `open` it keeps its own state.
  *
  * Visual: the overlay surface, a hairline border, the card radius and the
- * one float shadow.
+ * one float shadow. It fades in and settles 4px over 150ms (`.surfaceEnter`)
+ * and fades back out from where it stood on close ({@link createPresence});
+ * reduced motion shows and hides it at once.
  *
  * @example
  * ```tsx
@@ -214,11 +224,23 @@ export function Popover(props: PopoverProps): JSX.Element {
       (collectTabbable(el)[0] ?? el).focus();
     }
   };
-  usePopoverLifecycle({ panel, anchor, close });
   const anchorRect = createMemo((): LayoutRect | null => {
     const el = anchor();
     if (!open() || el === undefined) return null;
     return windowRectToHostLocal(measureHostFrame(el), hostFrame());
+  });
+  // A closing panel leaves from where it stood, and stops listening.
+  const heldRect = createMemo(
+    (prev: LayoutRect | null | undefined): LayoutRect | null =>
+      anchorRect() ?? prev ?? null
+  );
+  const presence = createPresence(() => anchorRect() !== null);
+  const shownRect = (): LayoutRect | null =>
+    presence.mounted() ? heldRect() : null;
+  usePopoverLifecycle({
+    panel: () => (presence.ending() ? undefined : panel()),
+    anchor,
+    close,
   });
   const trigger: PopoverTriggerProps = {
     onPress: () => (open() ? close('trigger') : setOpen(true)),
@@ -244,7 +266,7 @@ export function Popover(props: PopoverProps): JSX.Element {
       >
         {props.trigger(trigger)}
       </span>
-      <Show when={anchorRect()}>
+      <Show when={shownRect()}>
         {(rect) => (
           <SurfaceStackSlot id={id} visible>
             <PopoverPanel
@@ -254,7 +276,9 @@ export function Popover(props: PopoverProps): JSX.Element {
               anchor={rect()}
               placement={props.placement ?? 'bottom-start'}
               testId={props.testId}
+              ending={presence.ending()}
               ref={setPanel}
+              presenceRef={presence.ref}
             >
               {props.children}
             </PopoverPanel>

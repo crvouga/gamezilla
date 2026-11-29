@@ -96,7 +96,7 @@ function AvatarHead(props: {
   const { t } = useLingui();
   return (
     <SdkButton
-      class="clickable relative self-center"
+      class="clickable clickableTint relative self-center rounded-full"
       type="button"
       onClick={() => props.onToggle()}
       aria-pressed={props.muted ? 'true' : 'false'}

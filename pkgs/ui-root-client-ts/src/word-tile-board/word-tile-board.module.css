@@ -304,7 +304,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .cell[data-arrived] {
-    animation: word-tile-placed 150ms ease-out;
+    animation: word-tile-placed var(--ui-duration-fast) var(--ui-easing-spring);
   }
   @keyframes word-tile-placed {
     from {
@@ -315,7 +315,7 @@
     }
   }
   .cell[data-state="tentative"] .letter {
-    animation: word-tile-settle 150ms ease-out;
+    animation: word-tile-settle var(--ui-duration-fast) var(--ui-easing-spring);
   }
 }
 @keyframes word-tile-settle {

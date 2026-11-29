@@ -1,0 +1,181 @@
+/* Surface motion: how overlays, disclosures, swaps and placeholders come
+   and go. Durations and curves are the motion tokens; the device setting
+   (here) and the in-app setting (`skin.css`) keep everything still. */
+
+@layer components {
+  /* Surface motion, only ever in answer to a tap: what floats above content
+     (menus, popovers) fades in and settles 4px in 150ms; dialogs (every
+     modal, at every width, centered) fade with a slight scale and scrims fade, all
+     in 200ms. The standard ease-out curve, inside the brief's 120-240ms, and
+     nothing moves under reduced motion (the media query here, the app
+     setting in `skin.css`). */
+  .surfaceEnter {
+    animation: ui-surface-enter var(--ui-duration-fast)
+      var(--ui-easing-standard) both;
+  }
+
+  .dialogEnter {
+    animation: ui-dialog-enter var(--ui-duration-normal)
+      var(--ui-easing-standard) both;
+  }
+
+  .scrimEnter {
+    animation: ui-fade-in var(--ui-duration-normal) var(--ui-easing-standard)
+      both;
+  }
+
+  @keyframes ui-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-surface-enter {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--ui-space-xs) * -1));
+    }
+  }
+
+  @keyframes ui-dialog-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  /* Leaving reverses the entrance, a step faster (150ms) on the exit
+     curve, so a dismissed surface gets out of the way. `createPresence`
+     (src/presence.ts) keeps it mounted, `inert`, under `data-ending-style`
+     until these finish; a tap during the exit lands on what it uncovers. */
+  :is([data-ending-style], [data-ending-style] *):is(
+    .surfaceEnter,
+    .dialogEnter,
+    .scrimEnter
+  ) {
+    animation-duration: var(--ui-duration-fast);
+    animation-timing-function: var(--ui-easing-exit);
+  }
+
+  :is([data-ending-style], [data-ending-style] *).surfaceEnter {
+    animation-name: ui-surface-exit;
+  }
+
+  :is([data-ending-style], [data-ending-style] *).dialogEnter {
+    animation-name: ui-dialog-exit;
+  }
+
+  :is([data-ending-style], [data-ending-style] *).scrimEnter {
+    animation-name: ui-fade-out;
+  }
+
+  @keyframes ui-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-surface-exit {
+    to {
+      opacity: 0;
+      transform: translateY(calc(var(--ui-space-xs) * -1));
+    }
+  }
+
+  @keyframes ui-dialog-exit {
+    to {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .surfaceEnter,
+    .dialogEnter,
+    .scrimEnter {
+      animation: none;
+    }
+  }
+
+  /* A disclosure's body fades and settles in as it opens and back out as
+     it closes; ui-sdk keeps it mounted under `data-ending-style` until the
+     fade ends. Its chevron turns on the same beat. */
+  .disclosurePanel {
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-easing-standard),
+      transform var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+
+  .disclosurePanel:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    transform: translateY(calc(var(--ui-space-xs) * -1));
+  }
+
+  .disclosurePanel[data-ending-style] {
+    transition-timing-function: var(--ui-easing-exit);
+  }
+
+  /* `FadeSwitch`: the new step fades in; two identical keyframes let each
+     swap restart it without remounting. */
+  .fadeSwitch[data-swap="odd"] {
+    animation: ui-swap-odd var(--ui-duration-fast) var(--ui-easing-standard)
+      both;
+  }
+
+  .fadeSwitch[data-swap="even"] {
+    animation: ui-swap-even var(--ui-duration-fast) var(--ui-easing-standard)
+      both;
+  }
+
+  @keyframes ui-swap-odd {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ui-swap-even {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .disclosureChevron {
+    transition: transform var(--ui-duration-fast) var(--ui-easing-standard);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .disclosurePanel,
+    .disclosureChevron {
+      transition: none;
+    }
+
+    .fadeSwitch[data-swap] {
+      animation: none;
+    }
+  }
+}
+
+/* Skeleton (`skeleton.tsx`): a subtle opacity pulse on the `surface-muted`
+   placeholder. 1.2s, the standard curve; reduced motion holds it still. */
+@layer components {
+  .skeleton {
+    animation: ui-skeleton-pulse 1.2s var(--ui-easing-standard) infinite
+      alternate;
+  }
+
+  @keyframes ui-skeleton-pulse {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: var(--ui-opacity-muted);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton {
+      animation: none;
+    }
+  }
+}

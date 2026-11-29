@@ -90,7 +90,7 @@ describe('Pressable', () => {
       'clickable',
       'flex-col',
       'opacity-disabled',
-      'cursor-default',
+      'cursor-not-allowed',
     ]);
   });
 

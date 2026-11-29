@@ -58,7 +58,7 @@ function HeaderNavItem(props: { item: AppHeaderIslandItem }): JSX.Element {
   return (
     <SdkButton
       class={[
-        'clickable clickableTint flex-row items-center gap-2 px-4 h-11 rounded-control border transition-colors',
+        'clickable clickableTint flex-row items-center gap-2 px-4 h-11 rounded-control border transition-colors motion-reduce:transition-none',
         {
           'bg-tint-subtle border-outline': props.item.active,
           'border-transparent': !props.item.active,
@@ -113,7 +113,7 @@ function RailNavItem(props: { item: AppHeaderIslandItem }): JSX.Element {
     >
       <span
         class={[
-          'box artMount size-10 shrink-0 items-center justify-center rounded-control transition-colors',
+          'box artMount size-10 shrink-0 items-center justify-center rounded-control transition-colors motion-reduce:transition-none',
           {
             'bg-tint-active': props.item.active,
             'bg-surface': !props.item.active,

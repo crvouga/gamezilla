@@ -83,9 +83,14 @@
   top: var(--ui-space-1);
   right: var(--ui-space-1);
 }
+/* An alert rises in and, when it clears or is closed, fades back out a
+   step faster while its words stay put (`createPresence`). */
 @media (prefers-reduced-motion: no-preference) {
   .item {
     animation: ui-dialog-enter var(--ui-duration-normal)
       var(--ui-easing-standard) both;
+  }
+  [data-ending-style] > .item {
+    animation: ui-dialog-exit var(--ui-duration-fast) var(--ui-easing-exit) both;
   }
 }

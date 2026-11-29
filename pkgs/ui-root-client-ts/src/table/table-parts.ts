@@ -43,7 +43,7 @@ const ALIGN: Readonly<Record<TableAlign, string>> = {
 };
 
 export const PRESSABLE_ROW =
-  'cursor-pointer transition-colors hover:bg-interactive-hover active:bg-interactive-press focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:-outline-offset-2';
+  'cursor-pointer transition-colors motion-reduce:transition-none hover:bg-interactive-hover active:bg-interactive-press focus-visible:outline-2 focus-visible:outline-focus-ring focus-visible:-outline-offset-2';
 
 export function cellClass<R>(column: TableColumn<R>): string {
   return spaced([

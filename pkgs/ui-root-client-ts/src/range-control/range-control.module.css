@@ -136,6 +136,17 @@
     box-shadow: var(--ui-depth-piece);
   }
 }
+.horizontal:enabled {
+  cursor: pointer;
+}
+@media (forced-colors: none) {
+  .horizontal:enabled:active::-webkit-slider-thumb {
+    box-shadow: var(--ui-depth-pressed);
+  }
+  .horizontal:enabled:active::-moz-range-thumb {
+    box-shadow: var(--ui-depth-pressed);
+  }
+}
 .horizontal:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: 2px;

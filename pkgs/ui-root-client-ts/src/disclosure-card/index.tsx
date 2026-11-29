@@ -69,7 +69,7 @@ export function DisclosureCard(props: DisclosureCardProps): JSX.Element {
           <ChevronDownIcon size={20} />
         </span>
       </CollapsibleTrigger>
-      <CollapsiblePanel class={styles['body']}>
+      <CollapsiblePanel class={`${styles['body']} disclosurePanel`}>
         {props.children}
       </CollapsiblePanel>
     </Disclosure>

@@ -60,7 +60,8 @@ export function useModalContentMaxHeight(
  * The raised `surface-elevated` fill, the 20px `sheet` radius and the one
  * `shadow-float`, because a dialog floats above the page; no hairline, tone
  * and shadow separate it from the scrim. Enters with a 200ms fade and slight
- * scale (`.dialogEnter`), still under reduced motion.
+ * scale (`.dialogEnter`) and leaves the same way in 150ms while
+ * {@link ModalRoot} holds it; still under reduced motion.
  *
  * Width is controlled only via {@link ModalSize} buckets (see
  * {@link resolveModalLayoutWidth}), clamped to the layout width. The card

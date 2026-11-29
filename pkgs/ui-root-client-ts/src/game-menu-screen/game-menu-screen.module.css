@@ -36,6 +36,14 @@
   box-shadow: var(--ui-depth-control);
   color: var(--ui-color-text);
   text-align: start;
+  transition:
+    border-color var(--ui-duration-fast) var(--ui-easing-standard),
+    box-shadow var(--ui-duration-fast) var(--ui-easing-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
 }
 .tile:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);

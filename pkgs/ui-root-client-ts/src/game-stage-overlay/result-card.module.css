@@ -74,16 +74,30 @@ section.docked[data-tone="lost"] {
   color: var(--ui-color-text);
   cursor: pointer;
 }
-.detailsToggle:hover {
-  background: var(--ui-color-surface-muted);
-  background-image: var(--ui-finish-well);
+@media (hover: hover) and (pointer: fine) {
+  .detailsToggle:hover {
+    background: var(--ui-color-surface-muted);
+    background-image: var(--ui-finish-well);
+  }
+}
+.detailsToggle:active {
+  background: var(--ui-color-interactive-press);
 }
 .detailsToggle:focus-visible {
-  outline: 2px solid var(--ui-color-tint);
+  outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: 2px;
 }
 .details[data-open="true"] .detailsToggle > :last-child {
   transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .detailsToggle {
+    transition: background-color var(--ui-duration-fast)
+      var(--ui-easing-standard);
+  }
+  .detailsToggle > :last-child {
+    transition: transform var(--ui-duration-fast) var(--ui-easing-standard);
+  }
 }
 
 /* On a phone's board the overlay's card folds its standings too, and opened

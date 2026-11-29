@@ -244,11 +244,12 @@ oxlint-tsgolint) runs the full Solid set on
 Make every mutation's outcome obvious; pick the surface by weight:
 
 - **Destructive or confirm-first** (sign out, leave / end space, delete,
-  rename) → `MutationModal` (`idle → loading → success / error` in place;
-  success dismissible, errors retryable). Stay on the screen after success.
+  rename) → `MutationModal` (`idle → loading → success / error` in place,
+  the loading body only past 400ms; success dismissible, errors retryable). Stay on the screen after success.
 - **Lightweight, no confirm** (join or create a space) → `Button` with
-  `useMutationButton` (spinner → check → retryable error). No `onSuccess`
-  navigation; `successHoldMs: 0` only for an immediate non-route side effect.
+  `useMutationButton` (a spinner only once the wait passes 400ms → check →
+  retryable error). No `onSuccess` navigation; `successHoldMs: 0` only for
+  an immediate non-route side effect.
 - **Screen form save / cancel** → `FormActionsFooter` in the `ScreenBase`
   `footer` slot, never header `actions`. Leave via Cancel or breadcrumbs, never
   `router.back()` in `onSuccess`.

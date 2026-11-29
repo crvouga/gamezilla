@@ -15,6 +15,7 @@ import {
   useContext,
 } from 'solid-js';
 import { CloseIconButton } from '../close-icon-button/index';
+import { createPresence, endingStyleAttr } from '../presence';
 import styles from './toast-stack.module.css';
 
 export type ToastStackProps = {
@@ -100,8 +101,13 @@ function StackBody(props: ToastStackProps): JSX.Element {
     if (now !== untrack(dismissed)) setDismissed(null);
   });
   const shown = (): boolean => nodes().length > 0 && dismissed() !== key();
+  // A clearing alert fades out still showing its words.
+  const held = createMemo((prev: readonly unknown[] | undefined) =>
+    nodes().length > 0 ? nodes() : (prev ?? [])
+  );
+  const presence = createPresence(shown);
   return (
-    <Show when={shown()}>
+    <Show when={presence.mounted()}>
       <Portal>
         <div
           class={styles['stack']}
@@ -110,9 +116,12 @@ function StackBody(props: ToastStackProps): JSX.Element {
           aria-live="polite"
           data-placement={props.placement ?? 'bottom'}
           {...dataAttrs({ component: 'ToastStack', ...props.dataSet })}
+          ref={presence.ref}
+          data-ending-style={endingStyleAttr(presence.ending())}
+          inert={presence.ending()}
         >
           <div class={styles['item']}>
-            {nodes()}
+            {held()}
             <Show when={props.persistent !== true}>
               <span class={styles['close']}>
                 <CloseIconButton

@@ -196,7 +196,7 @@ function FormActionsFeedback(props: {
   mutation: UseMutationButtonResult;
 }): JSX.Element {
   const message = children(() => {
-    const phase = props.mutation.feedback();
+    const phase = props.mutation.face();
     if (phase === 'idle') return undefined;
     if (phase === 'loading')
       return props.submit.loadingLabel ?? props.submit.label;

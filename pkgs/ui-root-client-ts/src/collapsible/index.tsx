@@ -19,7 +19,10 @@ export type CollapsibleProps = {
   children?: JSX.Element | undefined;
 };
 
-/** `Collapsible` -- disclosure row that toggles its body (`aria-expanded`). */
+/**
+ * `Collapsible` -- disclosure row that toggles its body (`aria-expanded`).
+ * The chevron turns and the body fades in and out (`.disclosurePanel`).
+ */
 export function Collapsible(props: CollapsibleProps): JSX.Element {
   // `defaultOpen` seeds the state once; the row owns it from then on.
   const [isOpen, setIsOpen] = createSignal(
@@ -40,7 +43,7 @@ export function Collapsible(props: CollapsibleProps): JSX.Element {
           when={props.renderIcon}
           fallback={
             <span
-              class="box inline-flex"
+              class="box inline-flex disclosureChevron"
               style={{
                 transform: isOpen() ? 'rotate(90deg)' : 'rotate(0deg)',
               }}
@@ -53,7 +56,7 @@ export function Collapsible(props: CollapsibleProps): JSX.Element {
         </Show>
         <p class="text textBodyBold">{props.title}</p>
       </CollapsibleTrigger>
-      <CollapsiblePanel class="box ml-6 mb-2">
+      <CollapsiblePanel class="box disclosurePanel ml-6 mb-2">
         {props.children}
       </CollapsiblePanel>
     </Disclosure>

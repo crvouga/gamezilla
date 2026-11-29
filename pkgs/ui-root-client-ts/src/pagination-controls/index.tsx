@@ -74,8 +74,11 @@ function NavButton(props: {
   return (
     <props.step
       render={(attrs) => <button {...attrs} disabled={props.disabled} />}
-      class="clickable clickableTint"
-      style={{ ...HIT_STYLE, opacity: props.disabled ? 0.4 : 1 }}
+      class={[
+        'clickable clickableTint',
+        { 'opacity-disabled cursor-not-allowed': props.disabled },
+      ]}
+      style={HIT_STYLE}
       aria-label={props.label}
       title={props.label}
     >
@@ -121,7 +124,10 @@ function PageSlot(props: {
           <PaginationLink
             page={page().pageIndex + 1}
             render={(attrs) => <button {...attrs} disabled={props.disabled} />}
-            class="clickable clickableTint"
+            class={[
+              'clickable clickableTint',
+              { 'opacity-disabled cursor-not-allowed': props.disabled },
+            ]}
             style={HIT_STYLE}
             aria-label={pageLabel(page().pageIndex)}
           >

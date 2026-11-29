@@ -1713,13 +1713,17 @@
     },
     "easing": {
       "$type": "cubicBezier",
-      "$description": "Ease-out for everything that answers a person; spring for a molded part that settles (a key, a thumb, a selected segment).",
+      "$description": "Ease-out for everything that answers a person; spring for a molded part that settles (a key, a thumb, a selected segment); exit for a surface leaving.",
       "standard": {
         "$value": [0.2, 0, 0, 1]
       },
       "spring": {
         "$description": "Overshoots about 8% and settles. Only on transform; under reduced motion nothing moves.",
         "$value": [0.34, 1.4, 0.64, 1]
+      },
+      "exit": {
+        "$description": "Ease-in for a surface leaving: it starts gently and is gone by the end, so what it uncovers is usable at once.",
+        "$value": [0.4, 0, 1, 1]
       }
     }
   },

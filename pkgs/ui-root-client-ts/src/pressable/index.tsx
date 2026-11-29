@@ -87,7 +87,7 @@ function pressableClass(region: PressableProps): string {
     disabled
       ? region.readableWhenDisabled === true
         ? 'cursor-default'
-        : 'opacity-disabled cursor-default'
+        : 'opacity-disabled cursor-not-allowed'
       : undefined,
     disabled && region.href !== undefined ? 'pointer-events-none' : undefined,
   ]);

@@ -60,7 +60,13 @@ export function ActionBarLabeledControl(
   };
   return (
     <SdkButton
-      class="clickable clickableTint rounded-control items-center justify-center py-1 gap-1"
+      class={[
+        'clickable rounded-control items-center justify-center py-1 gap-1',
+        {
+          clickableTint: props.disabled !== true,
+          'opacity-disabled': props.disabled === true,
+        },
+      ]}
       {...dataAttrs({ component: 'ActionBarLabeledControl', ...props.dataSet })}
       type="button"
       style={{
@@ -68,7 +74,6 @@ export function ActionBarLabeledControl(
         'min-height': cssPx(MIN_HIT_TARGET),
         width: cssPx(props.slotWidth),
         'max-width': cssPx(Math.max(props.slotWidth, MIN_HIT_TARGET)),
-        opacity: props.disabled === true ? 0.5 : 1,
       }}
       onClick={onClick}
       disabled={props.disabled === true}

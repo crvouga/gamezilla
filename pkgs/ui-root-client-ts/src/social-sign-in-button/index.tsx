@@ -61,7 +61,6 @@ const RECTANGULAR_RADIUS = 4;
 
 function buttonStyle(args: {
   palette: SocialButtonPalette;
-  isDisabled: boolean;
 }): JSX.CSSProperties {
   return {
     height: `${SOCIAL_BUTTON_HEIGHT}px`,
@@ -72,7 +71,6 @@ function buttonStyle(args: {
     'border-width': `${args.palette.stroke !== null ? STROKE_WIDTH : 0}px`,
     'border-style': 'solid',
     'border-color': args.palette.stroke ?? 'transparent',
-    opacity: args.isDisabled ? 0.5 : 1,
   };
 }
 
@@ -129,7 +127,10 @@ export function SocialSignInButton(
 
   return (
     <SdkButton
-      class="clickable clickableOpacity flex-row items-center justify-center"
+      class={[
+        'clickable clickableOpacity flex-row items-center justify-center',
+        { 'opacity-disabled': isDisabled() },
+      ]}
       {...dataAttrs({
         component: 'SocialSignInButton',
         provider: props.provider,
@@ -141,10 +142,7 @@ export function SocialSignInButton(
       aria-label={defaultLabel()}
       aria-busy={loading() ? 'true' : undefined}
       aria-describedby={props['aria-describedby']}
-      style={buttonStyle({
-        palette: spec().palette,
-        isDisabled: isDisabled(),
-      })}
+      style={buttonStyle({ palette: spec().palette })}
     >
       <LeadingSlot spec={spec()} palette={spec().palette} loading={loading()} />
       <p

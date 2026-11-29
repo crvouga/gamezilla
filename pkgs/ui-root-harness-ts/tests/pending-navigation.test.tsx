@@ -16,7 +16,10 @@ import {
 import { PendingNavigationConfirmation } from '@pkgs/ui-root-client-ts/pending-navigation-provider';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
-import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
+import {
+  LOADING_FACE_DELAY_MS,
+  useMutationButton,
+} from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { createRouter, memoryHistory } from '@solidjs/router';
 import { fireEvent, screen, waitFor } from '@solidjs/testing-library';
 import { createSignal, onCleanup, Show } from 'solid-js';
@@ -131,15 +134,17 @@ function reloadIsBlocked(): boolean {
   return event.defaultPrevented;
 }
 
-async function startSaving() {
+async function startSaving(app: { clock: { advance: (ms: number) => void } }) {
   fireEvent.click(screen.getByTestId('save'));
+  // The spinner shows only once the wait is long enough to notice.
+  app.clock.advance(LOADING_FACE_DELAY_MS);
   await screen.findByRole('button', { name: 'Saving' });
 }
 
 test('staying keeps a pending mutation mounted and leaving disposes it only after confirmation', async () => {
   const app = setup();
   expect(reloadIsBlocked()).toBe(false);
-  await startSaving();
+  await startSaving(app);
   expect(reloadIsBlocked()).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   expect(screen.getByTestId('pending-navigation-warning')).toBeInTheDocument();
@@ -158,7 +163,7 @@ test('staying keeps a pending mutation mounted and leaving disposes it only afte
 
 test('embedded navigation keeps its owner alive until departure is confirmed', async () => {
   const app = setup();
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(
     screen.getByRole('button', { name: 'Close embedded editor' })
   );
@@ -176,7 +181,7 @@ test('embedded navigation keeps its owner alive until departure is confirmed', a
 
 test('router links also require confirmation while a mutation is pending', async () => {
   const app = setup();
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(screen.getByRole('link', { name: 'Open next place' }));
   expect(screen.getByTestId('pending-navigation-warning')).toBeInTheDocument();
   expect(app.dispose).not.toHaveBeenCalled();
@@ -188,7 +193,7 @@ test('router links also require confirmation while a mutation is pending', async
 
 test('dismissing a dialog keeps its mutation mounted until departure is confirmed', async () => {
   const app = setup(true);
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(screen.getByTestId('close-editor'));
   expect(app.dispose).not.toHaveBeenCalled();
   fireEvent.click(screen.getByTestId('pending-navigation-stay'));
@@ -204,7 +209,7 @@ test('dismissing a dialog keeps its mutation mounted until departure is confirme
 test('closing a dialog cancels only work belonging to that dialog', async () => {
   const cancelBackground = mock();
   const app = setup(true, cancelBackground);
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(screen.getByTestId('close-editor'));
   fireEvent.click(screen.getByTestId('pending-navigation-leave'));
   expect(app.dispose).toHaveBeenCalledTimes(1);
@@ -228,7 +233,7 @@ test.each(['success', 'failure'] as const)(
   'reload protection clears after mutation %s',
   async (outcome) => {
     const app = setup();
-    await startSaving();
+    await startSaving(app);
     if (outcome === 'success') app.resolve();
     else app.reject(new Error('The save was refused.'));
     await screen.findByRole('button', {
@@ -243,7 +248,7 @@ test.each(['success', 'failure'] as const)(
 
 test('finishing during confirmation makes the requested departure safe', async () => {
   const app = setup();
-  await startSaving();
+  await startSaving(app);
   fireEvent.click(screen.getByRole('button', { name: 'Next' }));
   app.resolve();
   expect(await screen.findByText('Next place')).toBeInTheDocument();
@@ -289,7 +294,7 @@ test.each([false, true])(
       ],
       history: memoryHistory(),
     });
-    renderUi(() => (
+    const { clock } = renderUi(() => (
       <StaticExternalUrlProvider
         open={() => {
           heldDepartures.push(reloadIsBlocked());
@@ -311,6 +316,7 @@ test.each([false, true])(
       </StaticExternalUrlProvider>
     ));
     fireEvent.click(screen.getByTestId('subscribe'));
+    clock.advance(LOADING_FACE_DELAY_MS);
     await screen.findByRole('button', { name: 'Opening' });
     expect(reloadIsBlocked()).toBe(true);
     provide('https://provider.example/c/pay/cs_test_person');

@@ -6,6 +6,7 @@ import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
 import GameArenaExample from '@pkgs/ui-root-client-ts/game-board-stage/game-arena.example';
 import { GameCountdown } from '@pkgs/ui-root-client-ts/game-countdown';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 
@@ -100,7 +101,12 @@ describe('game presentation contracts', () => {
     fireEvent.click(button);
     fireEvent.click(button);
     expect(submissions).toBe(1);
+    // Under the spinner's delay the face rests; a press joins the run.
+    expect(button.getAttribute('data-phase')).toBe('idle');
+    clock.advance(LOADING_FACE_DELAY_MS);
     expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(submissions).toBe(1);
     reject(new Error('Round is full'));
     await Promise.resolve();
     await Promise.resolve();

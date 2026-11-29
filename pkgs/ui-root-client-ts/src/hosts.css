@@ -2,6 +2,7 @@
 
 @import "../skin.css";
 @import "./text-entry.css";
+@import "./motion.css";
 
 @layer components {
   .card {
@@ -329,8 +330,10 @@
     outline: none;
   }
 
+  /* A control that cannot act says so under the pointer, as `.btn`,
+     `.input`, `Checkbox` and `Switch` do. */
   .clickable:disabled {
-    cursor: default;
+    cursor: not-allowed;
   }
 
   /* The one focus ring: 2px of `focus-ring`, 2px outside the control, on
@@ -500,7 +503,10 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .input {
+    .input,
+    .textLink,
+    .clickableTint::after,
+    .clickableOpacity {
       transition: none;
     }
   }
@@ -546,55 +552,6 @@
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  /* Surface motion, only ever in answer to a tap: what floats above content
-     (menus, popovers) fades in and settles 4px in 150ms; dialogs (every
-     modal, at every width, centered) fade with a slight scale and scrims fade, all
-     in 200ms. The standard ease-out curve, inside the brief's 120-240ms, and
-     nothing moves under reduced motion (the media query here, the app
-     setting in `skin.css`). */
-  .surfaceEnter {
-    animation: ui-surface-enter var(--ui-duration-fast)
-      var(--ui-easing-standard) both;
-  }
-
-  .dialogEnter {
-    animation: ui-dialog-enter var(--ui-duration-normal)
-      var(--ui-easing-standard) both;
-  }
-
-  .scrimEnter {
-    animation: ui-fade-in var(--ui-duration-normal) var(--ui-easing-standard)
-      both;
-  }
-
-  @keyframes ui-fade-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  @keyframes ui-surface-enter {
-    from {
-      opacity: 0;
-      transform: translateY(calc(var(--ui-space-xs) * -1));
-    }
-  }
-
-  @keyframes ui-dialog-enter {
-    from {
-      opacity: 0;
-      transform: scale(0.98);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .surfaceEnter,
-    .dialogEnter,
-    .scrimEnter {
-      animation: none;
-    }
-  }
-
   .switchTrack {
     transition: background-color var(--ui-duration-normal)
       var(--ui-easing-standard);
@@ -618,30 +575,5 @@
 
   .boxNone > * {
     pointer-events: auto;
-  }
-}
-
-/* Skeleton (`skeleton.tsx`): a subtle opacity pulse on the `surface-muted`
-   placeholder. 1.2s, the standard curve; reduced motion holds it still. */
-@layer components {
-  .skeleton {
-    animation: ui-skeleton-pulse 1.2s var(--ui-easing-standard) infinite
-      alternate;
-  }
-
-  @keyframes ui-skeleton-pulse {
-    from {
-      opacity: 1;
-    }
-
-    to {
-      opacity: var(--ui-opacity-muted);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .skeleton {
-      animation: none;
-    }
   }
 }

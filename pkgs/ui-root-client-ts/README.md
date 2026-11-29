@@ -50,7 +50,7 @@ rings, icons and seat colors) and keeps the seat colors apart in lightness.
 | Radius | Small for tags and details, control for buttons and choices, card for grouped content, sheet for dialogs and boards. Avatars, dots and compact counters are round. |
 | Control height | 32 / 44 / 52; every control keeps a 44px hit area |
 | Depth | A raised panel, recessed well, control with a compressible lower wall, piece, socket and floating sheet |
-| Motion | 150 / 200 / 250ms on the ease-out curve; molded parts (a key, a switch thumb, a selected segment) settle on the spring curve; `celebrate` 900ms only for a game event; transform and opacity only; off under reduced motion |
+| Motion | 150 / 200 / 250ms on the ease-out curve; molded parts (a key, a switch thumb, a selected segment) settle on the spring curve; a surface leaving reverses its entrance in 150ms on the exit curve; `celebrate` 900ms only for a game event; transform and opacity only; off under reduced motion |
 | Breakpoints | sm 640, md 768, lg 1024, xl 1280 |
 
 ### Illustrations and controls
@@ -142,6 +142,11 @@ preserve its interactive target when changing the size of its glyph.
    (`Live`, `Current`, `Friends`, `Host`), a count the `solid` fill.
 9. **Motion answers a person.** Use the fast transition for hover, the
    normal transition for selection, and the slow transition for surfaces.
+   What comes also goes: a dialog, menu, popover, toast or disclosure body
+   fades out the way it came in, a step faster, and takes no input while it
+   leaves (`createPresence` in `src/presence.ts`, the exit rules in
+   `src/motion.css`). A surface that can come and go is never mounted
+   behind a bare `<Show>`.
    A filled key rises a hair under a precise pointer and sinks when pressed;
    keys, switch thumbs and selected segments settle on the `spring` curve.
    A game event worth a moment (a win) may play one `celebrate` burst that

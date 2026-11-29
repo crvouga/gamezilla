@@ -8,6 +8,7 @@ import {
   resolveMutationSurfaceClose,
 } from '@pkgs/ui-root-client-ts/mutation-modal';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-slow-loading';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { Show } from 'solid-js';
@@ -70,8 +71,13 @@ describe('MutationModal', () => {
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
 
     fireEvent.click(submit);
-    expect(await screen.findByText('Ending…')).toBeInTheDocument();
     expect(phaseBand).toHaveAttribute('data-phase', 'loading');
+    // A quick answer never flashes the loading body: the confirm stays.
+    r.clock.advance(LOADING_FACE_DELAY_MS - 1);
+    expect(screen.queryByText('Ending…')).toBeNull();
+    expect(screen.getByText('Everyone will leave.')).toBeInTheDocument();
+    r.clock.advance(1);
+    expect(await screen.findByText('Ending…')).toBeInTheDocument();
     // regression: mutation-modal-traps-unconfirmed-command
     // Closing dismisses the observation, without cancelling a saved request.
     await user.keyboard('{Escape}');
@@ -81,7 +87,7 @@ describe('MutationModal', () => {
     ).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
 
-    r.clock.advance(499);
+    r.clock.advance(500 - LOADING_FACE_DELAY_MS - 1);
     expect(screen.getByText('Ending…')).toBeInTheDocument();
     r.clock.advance(1);
     const success = await screen.findByTestId('success');
@@ -98,6 +104,26 @@ describe('MutationModal', () => {
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(onSuccess).toHaveBeenCalledTimes(1);
     expect(phases).toEqual(['loading', 'success']);
+  });
+
+  test('a quick answer goes from the confirm straight to its outcome', async () => {
+    const seen = new Set<string>();
+    const r = mount({
+      operation: () =>
+        new Promise<void>((resolve) => {
+          r.timers.setTimeout(resolve, LOADING_FACE_DELAY_MS - 100);
+        }),
+    });
+    const record = (): void => {
+      if (screen.queryByText('Ending…') !== null) seen.add('loading');
+    };
+    const observer = new MutationObserver(record);
+    observer.observe(document.body, { childList: true, subtree: true });
+    fireEvent.click(screen.getByTestId('submit'));
+    r.clock.advance(LOADING_FACE_DELAY_MS - 100);
+    expect(await screen.findByTestId('success')).toBeInTheDocument();
+    observer.disconnect();
+    expect(seen.has('loading')).toBe(false);
   });
 
   test('error phase is retryable and cancel closes', async () => {

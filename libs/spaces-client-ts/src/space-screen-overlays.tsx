@@ -2,6 +2,7 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { NoteActivity } from '@libs/spaces-shared-ts/space-activity';
 import { isViewingSpaceClient } from '@libs/spaces-shared-ts/space-presence-client-id';
 import { useClock } from '@pkgs/clock-client-ts/solid';
+import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 import { RemoveSpacePersonModal } from './remove-space-person-modal';
@@ -55,6 +56,7 @@ export function SpaceScreenOverlays(props: {
     if (current?.area === 'settings' && !props.canManage) return null;
     return current;
   };
+  const removed = createHeldValue(props.overlays.removing);
   const editing = () =>
     page()?.area === 'settings' && canRename() && renaming();
   return (
@@ -71,18 +73,18 @@ export function SpaceScreenOverlays(props: {
           />
         )}
       </Show>
-      <Show when={editing()}>
-        <RenameSpaceModal
-          spaceId={props.spaceId}
-          visible
-          onClose={() => setRenaming(false)}
-        />
-      </Show>
-      <Show when={props.overlays.removing()} keyed>
+      <RenameSpaceModal
+        spaceId={props.spaceId}
+        visible={editing()}
+        onClose={() => setRenaming(false)}
+      />
+      {/* Held so the dialog fades out still naming the person. */}
+      <Show when={removed()} keyed>
         {(person) => (
           <RemoveSpacePersonModal
             spaceId={props.spaceId}
             person={person}
+            visible={props.overlays.removing() !== null}
             onClose={() => props.overlays.setRemoving(null)}
           />
         )}
