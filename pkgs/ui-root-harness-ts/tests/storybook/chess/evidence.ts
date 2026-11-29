@@ -45,7 +45,7 @@ export async function openChessStory(
 
 /** The first square and each ancestor's box, padding and overflow. */
 export async function boardGeometry(page: Page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
     const root = document.querySelector('#storybook-root');
     const square = document.querySelector<HTMLElement>('button[data-square]');
     const chain = [];
@@ -70,7 +70,32 @@ export async function boardGeometry(page: Page) {
         scroll: [node.scrollWidth, node.scrollHeight, node.clientWidth],
       });
     }
+    const stage = square?.closest<HTMLElement>('[data-game-board-stage]');
+    const content = stage?.querySelector<HTMLElement>(
+      '[data-game-board-content]'
+    );
+    const trials = [];
+    let afterResize: string | undefined;
+    if (stage && content) {
+      window.dispatchEvent(new Event('resize'));
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      afterResize = stage.style.getPropertyValue('--game-board-room');
+      const prior = stage.style.getPropertyValue('--game-board-room');
+      for (const width of [325, 200]) {
+        stage.style.setProperty('--game-board-room', `${width}px`);
+        trials.push({
+          width,
+          drawn: [content.offsetWidth, content.offsetHeight],
+          maxWidth: getComputedStyle(content).maxWidth,
+        });
+      }
+      if (prior) stage.style.setProperty('--game-board-room', prior);
+      else stage.style.removeProperty('--game-board-room');
+    }
     return {
+      trials,
+      afterResize,
       viewport: [innerWidth, innerHeight],
       error: root?.getAttribute('data-story-error') ?? null,
       chain,
