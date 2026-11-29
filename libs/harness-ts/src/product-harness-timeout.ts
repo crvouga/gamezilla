@@ -8,7 +8,8 @@
  * flip a verdict; the per-task budget still bounds a hang. A live browser
  * (`HARNESS_MODE=real|stack`) gets the same.
  *
- * `test-spec.ts` passes it as `--timeout`; `@libs/harness-ts/preload` makes it
- * the default for every package `bun test` (and so `verify:coverage`) too.
+ * `test-spec.ts` passes it as `--timeout`, and so does every package `bun test`
+ * script that preloads `@libs/harness-ts/preload` (lint holds them to it):
+ * bun applies a preload's `setDefaultTimeout` to the first test file only.
  */
 export const PRODUCT_HARNESS_TIMEOUT_MS = 240_000;

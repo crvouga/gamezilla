@@ -14,6 +14,9 @@
  *   is a bug to fix, not to retry.
  * - A test file no gate script reaches never runs. It reads like coverage and
  *   proves nothing.
+ * - A script preloading `@libs/harness-ts/preload` opens product worlds and
+ *   passes the product-harness `--timeout`; bun applies a preload's
+ *   `setDefaultTimeout` to the first test file only.
  * - `test:posix` is the one declared exception: tests of behavior only a POSIX
  *   host (Linux, macOS) has, such as process groups or a broker with no Windows
  *   build. CI runs only checks every runner OS can run, so no gate runs it;
@@ -49,6 +52,8 @@ export const POSIX_TEST_SCRIPT = 'test:posix';
 /** The one harness runner every package's `test:spec` uses. */
 const SPEC_RUNNER = 'libs/harness-ts/scripts/test-spec.ts';
 const HARNESS_DIR = 'tests/harness/';
+/** The product-harness preload: its scripts open product worlds. */
+const HARNESS_PRELOAD = '@libs/harness-ts/preload';
 
 const BANNED_FLAGS: readonly { readonly flag: string; readonly why: string }[] =
   [
@@ -174,6 +179,13 @@ export function testScriptViolations(input: {
         `"${name}" loads Solid without the canonical compiler config — add --tsconfig-override ../../tsconfig.json so isolated runs resolve the same workspace modules`
       );
     if (!name.startsWith('test')) continue;
+    if (
+      script.includes(HARNESS_PRELOAD) &&
+      !/--timeout(?:=|\s+)\d/.test(script)
+    )
+      out.push(
+        `"${name}" preloads ${HARNESS_PRELOAD} without --timeout: bun applies the preload's default timeout to the first test file only, so pass PRODUCT_HARNESS_TIMEOUT_MS (--timeout 240000)`
+      );
     for (const { flag, why } of BANNED_FLAGS) {
       if (script.includes(flag)) out.push(`"${name}" uses ${flag}: ${why}`);
     }
