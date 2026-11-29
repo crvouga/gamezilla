@@ -12,12 +12,11 @@ export const chessAutomation: TurnGame['turnAutomation'] = {
   async perform(ui, board, action) {
     if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(action))
       throw new Error('Invalid automated Chess action');
-    await ui
-      .get(chessBoardSquareTestId(board, action.slice(0, 2) as Square))
-      .key('enter');
-    await ui
-      .get(chessBoardSquareTestId(board, action.slice(2, 4) as Square))
-      .key('enter');
+    for (const square of [action.slice(0, 2), action.slice(2, 4)]) {
+      const target = ui.get(chessBoardSquareTestId(board, square as Square));
+      await target.wait('enabled');
+      await target.key('enter');
+    }
     const promotion = action[4];
     if (
       promotion === 'q' ||
