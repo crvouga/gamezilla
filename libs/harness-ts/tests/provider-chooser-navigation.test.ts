@@ -15,7 +15,8 @@ const app = 'http://app.test';
 
 async function checkGoogleSignIn(
   separator: string,
-  chooserHeading?: string
+  chooserHeading?: string,
+  chooserNavigatesDuringPress = false
 ): Promise<void> {
   const staleTitle = chooserHeading !== undefined;
   const pages = [
@@ -52,6 +53,10 @@ async function checkGoogleSignIn(
       tap: async () => {
         taps.push(id);
         index += 1;
+        if (chooserNavigatesDuringPress && id === accountButton)
+          throw new Error(
+            'Inspected target navigated or closed; the element is gone'
+          );
       },
     }),
   } as unknown as Driver;
@@ -172,3 +177,7 @@ test('Alice answers a visible Google chooser while its native title still belong
     throw new Error('The provider chooser needs an accessible name');
   await checkGoogleSignIn('·', heading);
 });
+
+// regression: provider-account-press-navigates-before-acknowledgement
+test('an account press that navigates before acknowledgement observes consent without pressing again', () =>
+  checkGoogleSignIn('·', undefined, true));
