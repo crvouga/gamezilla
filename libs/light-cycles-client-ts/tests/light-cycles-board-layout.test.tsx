@@ -247,3 +247,29 @@ test('the unreadable position leads with its recovery on a warning surface', () 
       link.compareDocumentPosition(resign) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
 });
+
+// regression: light-cycles-wide-keys-resize-arena — on a wide screen the
+// key caps under the arena showed only while this device steered a rider,
+// so riding from another device (or watching, or the game's end) dropped
+// the line and the arena grew into its room (798px to 845px at 1440x900).
+// The line keeps its room, concealed, whoever steers.
+test('wide: the steering keys keep their room when this device steers no rider', () => {
+  mount(1440);
+  const steering = screen.getByTestId('arena-steering-keys');
+  expect(steering.getAttribute('data-concealed')).toBeNull();
+  cleanup();
+  mount(1440, POSITION, []);
+  const idle = screen.getByTestId('arena-steering-keys');
+  expect(idle.getAttribute('data-concealed')).toBe('true');
+  expect(idle.getAttribute('aria-hidden')).toBe('true');
+  const css = readFileSync(
+    join(
+      import.meta.dirname,
+      '../../../pkgs/ui-root-client-ts/src/key-hints/key-hints.module.css'
+    ),
+    'utf8'
+  );
+  expect(css).toMatch(
+    /\.hints\[data-concealed="true"\] \{\s*visibility: hidden;\s*\}/
+  );
+});

@@ -147,6 +147,7 @@ test('storybook integration: stage stability light cycles 390 keeps the arena wh
   await keepsArenaInPlace(page, PHONE, 'light cycles');
 });
 
+// regression: light-cycles-wide-keys-resize-arena
 test('storybook integration: stage stability light cycles 1440 keeps the arena where it is through the game', async ({
   page,
 }) => {
