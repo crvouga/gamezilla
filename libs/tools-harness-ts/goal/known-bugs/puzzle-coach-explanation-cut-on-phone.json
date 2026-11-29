@@ -1,0 +1,4 @@
+{
+  "summary": "At 390px the puzzle coach's bubble is kept to one fixed line so the board under it never moves, which cut a wrong move's explanation to \"That move would leave your pawn on h…\" (72px of words in 24px) with no way to read the rest. A fixed-height speech bubble whose words are cut now opens: pressing it shows every word over what is under the bubble, and pressing again or new words put it back.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/speech-bubble-whole-message.test.tsx"
+}

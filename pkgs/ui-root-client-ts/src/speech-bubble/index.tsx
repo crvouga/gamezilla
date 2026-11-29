@@ -1,7 +1,12 @@
 /** @jsxImportSource @solidjs/web */
 
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
+import { type Accessor, createEffect, createSignal, Show } from 'solid-js';
+import { ChevronDownIcon, ChevronUpIcon } from '../icons';
+import { ELEMENT_LAYOUT_EVENT } from '../measure';
+import { observeElementResize } from '../observe-element-resize';
 import { TypingDots } from '../typing-dots/index';
 
 /** Matches the body role's leading (`--ui-leading-base`). */
@@ -18,21 +23,111 @@ export type SpeechBubbleProps = {
    */
   numberOfLines?: number | undefined;
   /**
-   * The bubble never grows past `numberOfLines`: longer words are cut short
-   * on screen (a listener still hears them whole), so what sits under the
-   * bubble (a board) never moves when the words change.
+   * The bubble never grows past `numberOfLines`, so what sits under it (a
+   * board) never moves when the words change. Longer words are cut short
+   * on screen (a listener still hears them whole), and the bubble then
+   * opens: pressing it shows every word over what is under it, pressing
+   * again or new words put it back.
    */
   fixedHeight?: boolean | undefined;
   /** When `true` and no text is available, renders the typing dots. Defaults to `false`. */
   loading?: boolean | undefined;
 };
 
+/**
+ * Whether the reserved lines cut the words short, read from the layout: on
+ * mount, when the words or the room change, and when a headless test gives
+ * the element a layout.
+ */
+function createWordsCut(args: {
+  readonly words: Accessor<HTMLElement | undefined>;
+  readonly text: Accessor<string>;
+  readonly room: Accessor<number | null>;
+}): Accessor<boolean> {
+  const [cut, setCut] = createSignal(false);
+  createEffect(
+    () => ({ words: args.words(), text: args.text(), room: args.room() }),
+    ({ words, room }) => {
+      if (words === undefined || room === null) {
+        setCut(false);
+        return undefined;
+      }
+      const read = (): void => {
+        setCut(words.scrollHeight > room + 1);
+      };
+      read();
+      words.addEventListener(ELEMENT_LAYOUT_EVENT, read);
+      const stop = observeElementResize(words, read);
+      return () => {
+        words.removeEventListener(ELEMENT_LAYOUT_EVENT, read);
+        stop();
+      };
+    }
+  );
+  return cut;
+}
+
+/** The mark that more words wait, and the press that shows or hides them. */
+function WholeMessageToggle(props: {
+  readonly cut: boolean;
+  readonly open: boolean;
+  readonly onToggle: () => void;
+}): JSX.Element {
+  const { t } = useLingui();
+  return (
+    <>
+      {/* The mark keeps its place whether or not words are cut, so the
+          words wrap the same either way. */}
+      <div class="box size-6 items-center justify-center" aria-hidden="true">
+        <Show when={props.cut}>
+          <Show
+            when={props.open}
+            fallback={<ChevronDownIcon size={16} color="textSecondary" />}
+          >
+            <ChevronUpIcon size={16} color="textSecondary" />
+          </Show>
+        </Show>
+      </div>
+      <Show when={props.cut}>
+        {/* Closed, the press reaches the bubble's edges under the words;
+            open, it is everything the words cover. */}
+        <SdkButton
+          class={
+            props.open
+              ? 'clickable absolute inset-0 rounded-b-card'
+              : 'clickable absolute -inset-x-4 top-0 -bottom-3 rounded-b-card'
+          }
+          type="button"
+          onClick={() => props.onToggle()}
+          aria-expanded={props.open ? 'true' : 'false'}
+          aria-label={
+            props.open ? t`Show less of the message` : t`Show the whole message`
+          }
+        />
+      </Show>
+    </>
+  );
+}
+
 /** Words stay readable while speech loads. The live region remains mounted
  * as messages change; its minimum height reserves space without truncating
  * words, and shorter words sit in its middle, level with the speaker. */
 export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
   const lines = () => props.numberOfLines ?? DEFAULT_NUMBER_OF_LINES;
-  const messageHeight = () => `${lines() * BUBBLE_LINE_HEIGHT}px`;
+  const room = () => lines() * BUBBLE_LINE_HEIGHT;
+  const fixed = () => props.fixedHeight === true;
+  const [words, setWords] = createSignal<HTMLElement | undefined>();
+  const cut = createWordsCut({
+    words,
+    text: () => props.text,
+    room: () => (fixed() ? room() : null),
+  });
+  // New words start cut again.
+  const [opened, setOpened] = createSignal(() => {
+    void props.text;
+    return false;
+  });
+  const open = () => fixed() && cut() && opened();
 
   return (
     <div class="box flex-1 flex-row items-center" data-component="SpeechBubble">
@@ -46,31 +141,49 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
         </Show>
         <div
           class="box shrink-0 justify-center"
-          style={{ 'min-height': messageHeight() }}
+          style={{ 'min-height': `${room()}px` }}
         >
           <Show
             when={props.loading === true && props.text.trim().length === 0}
             fallback={
-              <p
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-                class="text text-text"
-                style={{
-                  'line-height': `${BUBBLE_LINE_HEIGHT}px`,
-                  'overflow-wrap': 'anywhere',
-                  ...(props.fixedHeight === true
-                    ? {
-                        display: '-webkit-box',
-                        '-webkit-box-orient': 'vertical',
-                        '-webkit-line-clamp': String(lines()),
-                        overflow: 'hidden',
-                      }
-                    : {}),
-                }}
+              // Open, the words leave the bubble's flow and grow down over
+              // what is under it, from the line they started on.
+              <div
+                class={
+                  open()
+                    ? 'box absolute -inset-x-4 top-0 z-1 flex-row items-start gap-2 rounded-b-card bg-surface-muted px-4 pb-3'
+                    : 'box flex-row items-center gap-2'
+                }
               >
-                {props.text}
-              </p>
+                <p
+                  ref={setWords}
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  class="text text-text min-w-0 flex-1"
+                  style={{
+                    'line-height': `${BUBBLE_LINE_HEIGHT}px`,
+                    'overflow-wrap': 'anywhere',
+                    ...(fixed() && !open()
+                      ? {
+                          display: '-webkit-box',
+                          '-webkit-box-orient': 'vertical',
+                          '-webkit-line-clamp': String(lines()),
+                          overflow: 'hidden',
+                        }
+                      : {}),
+                  }}
+                >
+                  {props.text}
+                </p>
+                <Show when={fixed()}>
+                  <WholeMessageToggle
+                    cut={cut()}
+                    open={open()}
+                    onToggle={() => setOpened((now) => !now)}
+                  />
+                </Show>
+              </div>
             }
           >
             <TypingDots color="textSecondary" height={BUBBLE_LINE_HEIGHT} />
