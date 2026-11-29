@@ -1,0 +1,23 @@
+/* The mark of what pressing a row does, at its far end: a small raised
+   tile, the same paper and lower edge as every control a person presses,
+   so the row reads as pressable there. `primary` is the action fill, for
+   the one row a list leads with. It is never a control of its own. */
+.tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: var(--ui-space-hairline) solid var(--ui-color-border);
+  border-radius: var(--ui-radius-control);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-depth-control);
+}
+.tile[data-tone="primary"] {
+  --ui-on-icon: var(--ui-color-on-primary);
+  border-color: transparent;
+  background: var(--ui-color-tint);
+  background-image: var(--ui-finish-action);
+}

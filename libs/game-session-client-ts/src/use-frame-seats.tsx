@@ -20,6 +20,7 @@ import { useFramePlayerPress } from './game-frame-player-press';
 import { frameTable, sameTable } from './game-frame-table';
 import type {
   FrameHolder,
+  FrameInvitee,
   FramePlaySeat,
   FrameSeat,
   FrameSeatChoices,
@@ -251,6 +252,24 @@ function useSeatChoices(model: GameSessionScreenModel) {
         : null,
     };
   };
+}
+
+/**
+ * The other people in the space, each one press from a game with them
+ * before there is a game; `null` when the viewer may not open a table and
+ * invite to it.
+ */
+export function useFrameOpponents(
+  model: GameSessionScreenModel
+): Accessor<readonly FrameInvitee[] | null> {
+  return createMemo(() => {
+    if (!model.canCreate() || !model.canInvite()) return null;
+    const me = model.myId();
+    return model
+      .members()
+      .filter((person) => person !== me)
+      .map((person) => ({ person, plainName: '', disabled: false }));
+  });
 }
 
 /** Every seat while the game is set up, each with its choices. */

@@ -86,6 +86,44 @@ function useBotStart(
   };
 }
 
+/**
+ * One press to a game with a person of the space: a table is opened when
+ * there is none being set up, and the person is invited to its first open
+ * seat. Both steps are the choices their own controls send, so the room's
+ * rules decide each: a refused invitation leaves the table open, its seat
+ * still to fill.
+ */
+function useFriendChallenge(
+  options: ChoiceOptions,
+  send: Send,
+  create: (mode: PlayMode) => Promise<string | null>
+) {
+  let left = false;
+  onCleanup(() => {
+    left = true;
+  });
+  const run = async (person: string): Promise<void> => {
+    const shown = options.current();
+    if (shown !== null && !gameSessionTerminal(shown)) return;
+    const id = await create('vs-human');
+    const game = options.latest();
+    // Another game took its place: the screen shows that one instead.
+    if (left || id === null || game?.id !== id) return;
+    if (game.status !== 'configuring') return;
+    const side = game.sides.find((each) => game[each].kind === 'open');
+    if (side === undefined) return;
+    await send({ operation: 'invite', side, person }, game);
+  };
+  // A second press while the first is still answered joins it.
+  let challenging: Promise<void> | null = null;
+  return (person: string): Promise<void> => {
+    challenging ??= run(person).finally(() => {
+      challenging = null;
+    });
+    return challenging;
+  };
+}
+
 export function useGameSessionChoices(options: ChoiceOptions) {
   const sendFor: Send = (input, game) =>
     options.send({
@@ -120,5 +158,6 @@ export function useGameSessionChoices(options: ChoiceOptions) {
     choose,
     ready,
     startBots: useBotStart(options, sendFor, create),
+    challenge: useFriendChallenge(options, sendFor, create),
   };
 }

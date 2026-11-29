@@ -7,6 +7,7 @@ import type { FrameReviewHandlers } from './game-frame-moves-view';
 import type { FrameConfirmOperation } from './game-frame-shell';
 import type {
   FrameConnection,
+  FrameInvitee,
   FrameNext,
   FramePeople,
   FramePhase,
@@ -54,6 +55,12 @@ export type GameFrameScreenData = FrameReviewHandlers & {
    */
   readonly quickStart: boolean;
   readonly sides: readonly GameSide[];
+  /**
+   * The other people in the space, each one press from a game with them,
+   * before any game; `null` when the viewer may not open a table and
+   * invite to it.
+   */
+  readonly opponents: readonly FrameInvitee[] | null;
   /** While the game is set up. */
   readonly setup: FrameSetup | null;
   /** The seats around the board once the game is played. */
@@ -88,6 +95,11 @@ export type GameFrameScreenData = FrameReviewHandlers & {
    * to start, makes its creator ready and starts it.
    */
   readonly onStartBots: () => Promise<void>;
+  /**
+   * One press to a game with a person of the space: opens a table and
+   * invites them to its open seat.
+   */
+  readonly onChallenge: (person: string) => Promise<void>;
   readonly onRandomSetup: () => Promise<void>;
   /** Leave the game session for the space. */
   readonly onBack: () => void;

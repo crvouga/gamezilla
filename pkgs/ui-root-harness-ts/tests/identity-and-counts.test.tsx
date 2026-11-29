@@ -1,6 +1,7 @@
 /** @jsxImportSource @solidjs/web */
 
 import { describe, expect, test } from 'bun:test';
+import { ActionTile } from '@pkgs/ui-root-client-ts/action-tile';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import {
@@ -10,6 +11,7 @@ import {
   LiveBadge,
 } from '@pkgs/ui-root-client-ts/badge';
 import { BadgedIcon } from '@pkgs/ui-root-client-ts/badged-icon';
+import { UserPlusIcon } from '@pkgs/ui-root-client-ts/icons';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
@@ -185,6 +187,28 @@ describe('Compact counts', () => {
     const badges = document.querySelectorAll('[data-component="Badge"]');
     expect(badges).toHaveLength(1);
     expect(badges[0]).toHaveTextContent('12.4K');
+  });
+
+  test('an action tile marks its row and stays out of its name', () => {
+    renderUi(() => (
+      <>
+        <ActionTile icon={UserPlusIcon} dataSet={{ testid: 'neutral' }} />
+        <ActionTile
+          icon={UserPlusIcon}
+          tone="primary"
+          dataSet={{ testid: 'primary' }}
+        />
+      </>
+    ));
+    const tiles = document.querySelectorAll('[data-component="ActionTile"]');
+    expect(tiles).toHaveLength(2);
+    expect(tiles[0]).toHaveAttribute('data-tone', 'neutral');
+    expect(tiles[1]).toHaveAttribute('data-tone', 'primary');
+    // Decorative: the row it ends is the control, named by its own words.
+    for (const tile of tiles) {
+      expect(tile).toHaveAttribute('aria-hidden', 'true');
+      expect(tile.querySelector('button, a')).toBeNull();
+    }
   });
 
   test('an avatar group compacts its overflow count', () => {
