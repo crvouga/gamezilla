@@ -124,8 +124,12 @@ export type GameOpponentCardProps = {
 export function GameOpponentCard(props: GameOpponentCardProps): JSX.Element {
   const caption = createScreenSlot(() => props.caption);
   const choices = createScreenSlot(() => props.children);
+  // Under what it says, the name and the side share one line.
   const identity = (): JSX.Element => (
-    <div class={styles['opponentWords']}>
+    <div
+      class={styles['opponentWords']}
+      data-inline={String(props.line !== undefined)}
+    >
       <div class="text textLabel min-w-0 break-words">{props.name}</div>
       <Show when={caption.present()}>
         <div class={`text textCaption ${styles['opponentCaption']}`}>
@@ -142,7 +146,7 @@ export function GameOpponentCard(props: GameOpponentCardProps): JSX.Element {
       <div class={styles['opponentHead']}>
         <div class={styles['opponentFace']}>{props.avatar}</div>
         <Show when={props.line} fallback={identity()}>
-          {(line) => <SpeechBubble text={line()} />}
+          {(line) => <SpeechBubble text={line()} numberOfLines={1} />}
         </Show>
       </div>
       <Show when={props.line !== undefined}>{identity()}</Show>
