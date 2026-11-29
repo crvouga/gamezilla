@@ -264,19 +264,20 @@ Then(
   '{actor} is told finding an opponent needs a connection',
   async (w, actor: string) => {
     const device = actingDevice(w, actor);
-    const searchNotice = await w.s.read(
-      multiplayerText,
-      device,
-      'multiplayer-waiting-offline'
+    const [searchNotice, homeNotice] = await w.s.until(
+      (s) =>
+        Promise.all([
+          multiplayerText(s, device, 'multiplayer-waiting-offline'),
+          multiplayerText(s, device, 'multiplayer-offline'),
+        ]),
+      { pred: (notices) => notices.some((notice) => notice !== null) }
     );
     if (searchNotice !== null) {
       expect(searchNotice).toContain(
         'Reconnect to see its progress or stop it'
       );
     } else {
-      expect(
-        await w.s.read(multiplayerText, device, 'multiplayer-offline')
-      ).toMatch(
+      expect(homeNotice).toMatch(
         /offline.*(?:Find an opponent comes back with the connection|Matchmaking picks up where it was when the connection returns)/i
       );
     }
