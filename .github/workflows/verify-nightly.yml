@@ -396,9 +396,10 @@ jobs:
     env: &visual-env
       STORYBOOK_SHARD: ${{ matrix.shard }}/8
       # Playwright collects the expensive interaction suites at the end of its
-      # list. Shard 8 starts first and takes the densest tail; 7 and 5 run in
-      # series after performance; 2 waits for random, and 3, 4 and 6 for browser.
-      PWTEST_SHARD_WEIGHTS: '8:13:11:12:6:14:8:8'
+      # list, with the slowest live and performance suites in the last tenth.
+      # Split that tail between 8, which starts first, and 7, which runs before
+      # 5. Shard 2 waits for random, and 3, 4 and 6 wait for browser.
+      PWTEST_SHARD_WEIGHTS: '9:15:13:19:3:10:5:6'
     permissions: &visual-permissions
       contents: read # check out the code
       id-token: write # mint the OIDC token Infisical and AWS trust
