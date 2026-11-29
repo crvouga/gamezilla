@@ -1,0 +1,4 @@
+{
+  "summary": "At 390px the Sokoban solve-and-recover story moved the pad from y587 to y575 and Undo from y795 to y760 when Progress became Solved: what next. The fixed command-row reservation only applied through 383px. Use the existing compact 30rem container boundary so command rows are reserved throughout phone widths.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/sokoban-overhaul/integration.checks.ts"
+}
