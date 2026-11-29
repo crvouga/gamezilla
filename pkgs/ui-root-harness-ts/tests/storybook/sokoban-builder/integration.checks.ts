@@ -31,23 +31,16 @@ test('storybook integration: Sokoban builder clipping and scroll reachability', 
   await capture(page, info, 'builder-after-reachability');
 });
 
+// regression: builder-obstruction-misses-command-bar
 test('storybook integration: Sokoban builder probe rejects a real covering layer', async ({
   page,
 }, info) => {
   await openBuilder(page);
   await page.evaluate(() => {
-    const scroller = document.querySelector(
-      '[data-screen="puzzle-pack-builder-board"]'
-    );
-    if (!scroller) throw new Error('Missing builder');
-    const bounds = scroller.getBoundingClientRect();
     const cover = document.createElement('div');
     Object.assign(cover.style, {
       position: 'fixed',
-      top: `${bounds.top}px`,
-      left: `${bounds.left}px`,
-      width: `${bounds.width}px`,
-      height: `${bounds.height}px`,
+      inset: '0',
       zIndex: '2147483647',
     });
     cover.textContent = 'Test obstruction';
