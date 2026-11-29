@@ -9,6 +9,7 @@ test.use({
   trace: 'on',
 });
 
+// regression: sokoban-motion-global-in-view-mode
 test('storybook integration: Sokoban touch board inspection, push and undo', async ({
   page,
 }, info) => {

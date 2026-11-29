@@ -20,7 +20,7 @@ export async function openSokoban(
     ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
   });
   await page.goto(
-    `/iframe.html?id=screens-games-sokoban-${story}&viewMode=story${motion ? ';motion:system' : ''}`
+    `/iframe.html?id=screens-games-sokoban-${story}&viewMode=story${motion ? '&globals=motion:system' : ''}`
   );
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
