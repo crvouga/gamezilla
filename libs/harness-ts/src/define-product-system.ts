@@ -53,7 +53,7 @@ const WALL_TIME_SETTLE_MS = 30_000;
  * chrome must be there now; a live browser gets the time a person would wait.
  */
 async function chromeVisible(
-  ui: Driver,
+  ui: Pick<Driver, 'get'>,
   host: ProductUi['kind']
 ): Promise<boolean> {
   if (host === 'solid-dom') return await shellShown(ui);
@@ -78,8 +78,11 @@ export const globalActionMenuAlwaysVisible = defineProperty({
       const handoff = () =>
         atConfiguredGoogleHandoff(handle.browser, extra.http);
       if (await handoff()) continue;
+      const controls =
+        handle.browser?.documentControls(() => WALL_TIME_SETTLE_MS) ??
+        handle.ui;
       if (
-        !(await chromeVisible(handle.ui, extra.ui.kind)) &&
+        !(await chromeVisible(controls, extra.ui.kind)) &&
         !(await handoff())
       ) {
         missing.push(id);

@@ -59,26 +59,55 @@ test('unexpected external locations and incomplete authorization keep chrome req
   ).toBe(false);
 });
 
-function harnessAt(url: string): ProductHarness {
+function harnessAt(
+  url: string,
+  chrome = { document: false, popup: false }
+): ProductHarness {
+  const controls = (visible: boolean) => ({
+    get: () => ({
+      isVisible: async () => visible,
+      wait: async () => {
+        if (!visible) throw new Error('No app chrome');
+      },
+    }),
+  });
   return {
     session: { ports: { http, ui: { kind: 'bun-webview' } } },
     actors: new Map([
       [
         'alice',
         {
-          browser: browser(url),
+          browser: {
+            ...browser(url),
+            documentControls: () => controls(chrome.document),
+          },
           ui: {
-            get: () => ({
-              wait: async () => {
-                throw new Error('No app chrome');
-              },
-            }),
+            ...controls(chrome.popup),
+            snapshotHtml: async () => '<main></main>',
           },
         },
       ],
     ]),
   } as unknown as ProductHarness;
 }
+
+// regression: app-invariants-probe-popup-document
+test('app chrome is checked in its document without resolving popup controls', async () => {
+  await expect(
+    globalActionMenuAlwaysVisible.check(
+      harnessAt('http://127.0.0.1:43000/', { document: true, popup: false }),
+      undefined,
+      null
+    )
+  ).resolves.toBeUndefined();
+  await expect(
+    globalActionMenuAlwaysVisible.check(
+      harnessAt('http://127.0.0.1:43000/', { document: false, popup: true }),
+      undefined,
+      null
+    )
+  ).rejects.toThrow('global action menu not visible for actor(s): alice');
+});
 
 // regression: global-menu-monitor-rejects-google-handoff
 test('global menu monitor accepts the configured provider and rejects other external pages', async () => {

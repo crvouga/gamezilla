@@ -17,7 +17,9 @@ export const searchDoesNotHang = defineProperty({
         : undefined;
     for (const [id, handle] of s.actors) {
       if (activeId !== undefined && id !== activeId) continue;
-      const loading = handle.ui.get(Handles.searchLoading);
+      const controls =
+        handle.browser?.documentControls(() => 10_000) ?? handle.ui;
+      const loading = controls.get(Handles.searchLoading);
       if (!(await loading.isVisible())) continue;
       await loading.expect.hidden({
         timeoutMs: 10_000,
