@@ -9,7 +9,7 @@ import { ContentDraftMetadata } from './content-draft-metadata';
 type View = ContentAuthorScreenViewProps;
 
 /**
- * A stage's way back to the builder's steps, at its foot: an outline, so
+ * A stage's way back to the board, at its foot: an outline, so
  * the stage's own filled command (a pack preview's Continue) stays the one.
  */
 function DoneButton(props: { view: View }): JSX.Element {
@@ -21,7 +21,7 @@ function DoneButton(props: { view: View }): JSX.Element {
         title={t`Done`}
         intent="neutral"
         variant="outline"
-        onClick={() => props.view.onOpen({ screen: 'builder' })}
+        onClick={() => props.view.onOpen({ screen: 'board' })}
         dataSet={{ testid: 'content-step-done' }}
       />
     </StackHorizontal>
@@ -31,7 +31,7 @@ function DoneButton(props: { view: View }): JSX.Element {
 /**
  * `details`: the draft's title, description and difficulty. Every change
  * is saved as it is typed (the shell's save line says so); Done returns to
- * the steps.
+ * the board.
  */
 export function ContentAuthorDetailsView(props: { view: View }): JSX.Element {
   const { t } = useLingui();
@@ -47,7 +47,7 @@ export function ContentAuthorDetailsView(props: { view: View }): JSX.Element {
           title={t`Done`}
           intent="neutral"
           variant="outline"
-          onClick={() => props.view.onOpen({ screen: 'builder' })}
+          onClick={() => props.view.onOpen({ screen: 'board' })}
           dataSet={{ testid: 'content-details-done' }}
         />
       </StackHorizontal>

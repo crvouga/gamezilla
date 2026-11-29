@@ -54,21 +54,17 @@ export async function observeJourneyPack(
   pack: PublishedJourneyPack,
   completed = 0
 ): Promise<void> {
-  const list = device.ui.get('content-pack-puzzles');
-  await list.expect.visible(device);
-  for (const item of pack.items)
-    await device.ui
-      .get(`content-pack-puzzle-${item.revisionId}`)
-      .expect.text(item.title, { ...device, exact: false });
-  const text = (await list.text()) ?? '';
-  let previous = -1;
-  for (const item of pack.items) {
-    const index = text.indexOf(item.title);
-    if (index <= previous)
+  await device.ui.get('content-pack-puzzles').expect.visible(device);
+  // A listener hears each tile's place in the pack before its name.
+  for (const [index, item] of pack.items.entries()) {
+    const label =
+      (await device.ui
+        .get(`content-pack-puzzle-${item.revisionId}`)
+        .attribute('aria-label')) ?? '';
+    if (!label.startsWith(`${index + 1}. ${item.title}`))
       throw new Error(
         `The published pack did not keep ${item.title} in its chosen order`
       );
-    previous = index;
   }
   await device.ui
     .get('content-pack-progress')

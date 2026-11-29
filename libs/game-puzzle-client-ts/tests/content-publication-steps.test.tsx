@@ -11,6 +11,7 @@ import {
   type ContentPublicationControlsViewProps,
 } from '@libs/game-puzzle-client-ts/content-publication-controls-view';
 import type { ContentPublicationCopyState } from '@libs/game-puzzle-client-ts/content-publication-copy-state';
+import { PublicationSteps } from '@libs/game-puzzle-client-ts/content-publication-steps';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -270,6 +271,7 @@ function builder(
       onChangeBody={() => undefined}
       onSaveAgain={() => undefined}
       onReturnToLibrary={() => undefined}
+      onLeave={() => undefined}
       {...overrides}
     />
   );
@@ -284,41 +286,37 @@ function builder(
 // regression: builder-phone-publish-card-buries-stage — then the publish
 // step was an unnumbered card between "1 · Details" and "2 · Board", so
 // the steps read out of order and the board started under the fold. The
-// builder's hub now holds no board at all: its steps in order and, filled,
-// the one next step, which opens the publish screen where the step is
-// taken. Phone and desktop show the same screens.
+// next step is now the one filled command of the bar right under the board,
+// and it opens the publish screen where the step is taken. Phone and
+// desktop show the same screens.
 for (const [size, name] of [
   [PHONE, 'a phone'],
   [DESKTOP, 'a desktop'],
 ] as const)
-  test(`on ${name} the hub's one filled command is the next step, and it opens the publish screen`, () => {
+  test(`on ${name} the board's one filled command is the next step, and it opens the publish screen`, () => {
     const opened: string[] = [];
     mount(
       () =>
         builder({
-          place: { screen: 'builder' },
+          place: { screen: 'board' },
           onOpen: (place) => opened.push(place.screen),
         }),
       size
     );
-    expect(screen.queryByTestId('editor')).toBeNull();
     expect(screen.queryByTestId('content-author-publish')).toBeNull();
-    const next = screen.getByTestId('content-author-next');
+    const next = screen.getByTestId('content-open-publish');
     expect(next.getAttribute('data-variant')).toBe('solid');
-    expect(next.textContent).toBe('Next: playtest');
+    expect(next.textContent).toBe('Playtest');
     expect(
       document.querySelectorAll(
         '[data-component="Button"][data-variant="solid"]'
       )
     ).toHaveLength(1);
-    // It follows the steps it continues, in the flow, never in the title row.
+    // It follows the board it continues, in the bar, never in the title row.
     expect(
-      screen.getByTestId('content-author-steps').compareDocumentPosition(next) &
+      screen.getByTestId('editor').compareDocumentPosition(next) &
         Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
-    expect(
-      document.querySelector('[data-component="ScreenIntroActions"]')
-    ).toBeNull();
     fireEvent.click(next);
     expect(opened).toEqual(['publish']);
   });
@@ -522,12 +520,12 @@ test('the next step for a draft the game cannot play does not promise correction
 
 // regression: builder-preview-open-while-unplayable
 test('Preview waits while the game cannot play the draft', () => {
-  mount(() => builder({ place: { screen: 'builder' }, previewable: false }));
+  mount(() => builder({ place: { screen: 'board' }, previewable: false }));
   expect(screen.getByTestId('content-preview').hasAttribute('disabled')).toBe(
     true
   );
   cleanup();
-  mount(() => builder({ place: { screen: 'builder' } }));
+  mount(() => builder({ place: { screen: 'board' } }));
   expect(screen.getByTestId('content-preview').hasAttribute('disabled')).toBe(
     false
   );
@@ -686,4 +684,36 @@ test('a refusal naming its finding says why and leads with its correction', () =
   expect(screen.getByTestId('content-publish').getAttribute('data-face')).toBe(
     'locked'
   );
+});
+
+// regression: publication-lead-redrawn-mid-press
+// An offline save updated the steps while the playtest led, and
+// each update drew its Start playtest again, so a press on the old button
+// was lost. The lead is drawn again only when the lead itself changes.
+test('the leading playtest stays the same button while the steps update', () => {
+  const [playable, setPlayable] = createSignal<boolean | undefined>(undefined);
+  let drawn = 0;
+  mount(() => (
+    <PublicationSteps
+      kind="puzzle"
+      validation="unchecked"
+      proven={false}
+      waitingOn={[]}
+      next="playtest"
+      progress={undefined}
+      playable={playable()}
+      onFix={() => undefined}
+      playtest={(lead) => {
+        if (lead) drawn += 1;
+        return <button type="button" data-testid={`playtest-${lead}`} />;
+      }}
+      validate={() => <button type="button" />}
+      publish={() => <button type="button" />}
+    />
+  ));
+  const button = screen.getByTestId('playtest-true');
+  setPlayable(true);
+  flush();
+  expect(screen.getByTestId('playtest-true')).toBe(button);
+  expect(drawn).toBe(1);
 });

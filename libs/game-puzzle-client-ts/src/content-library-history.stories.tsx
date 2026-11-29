@@ -8,27 +8,27 @@ import {
 import { PuzzlePacksHomeScreenView } from './puzzle-packs-home-screen-view';
 
 const meta = {
-  id: 'screens-puzzle-packs-home-continue',
-  title: 'Screens/Space/Puzzle packs/Home continue',
+  id: 'screens-puzzle-packs-home-history',
+  title: 'Screens/Space/Puzzle packs/Home history',
   component: PuzzlePacksHomeScreenView,
   parameters: LIBRARY_STORY_PARAMETERS,
-  args: { ...LIBRARY_STORY_ARGS, place: { screen: 'continue' } },
+  args: { ...LIBRARY_STORY_ARGS, place: { screen: 'history' } },
 } satisfies Meta<typeof PuzzlePacksHomeScreenView>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** What the person left unfinished, each row opening at the move they left it. */
+/** The person's figures, then what they left unfinished and what they solved. */
 export const Populated: Story = {};
 
-/** Nothing started: the list says so and leads to Browse. */
+/** Nothing played yet: the figures at zero and what will appear here. */
 export const Empty: Story = { args: LIBRARY_STORY_EMPTY };
 
-/** Earlier attempts wait on a further page. */
+/** Earlier attempts wait on a further page: the figures say there are more. */
 export const MorePages: Story = {
   args: { more: { owned: false, attempts: true, published: false } },
 };
 
-/** Pressing an attempt opens it. */
+/** Pressing an attempt opens it at the move it was left. */
 export const OpenAttempt: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
@@ -36,17 +36,5 @@ export const OpenAttempt: Story = {
       await canvas.findByTestId('content-attempt-attempt-1')
     );
     await expect(args.onOpenAttempt).toHaveBeenCalledWith('attempt-1');
-  },
-};
-
-/** The empty list's command opens Browse. */
-export const BrowseFromEmpty: Story = {
-  args: LIBRARY_STORY_EMPTY,
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole('button', { name: 'Browse puzzles' })
-    );
-    await expect(args.onOpen).toHaveBeenCalledWith({ screen: 'browse' });
   },
 };

@@ -98,11 +98,10 @@ const playShippedPuzzle = defineAction({
     );
     if (!pack || !item || !puzzle) throw new Error(`${title} is not shipped`);
     const view = await mountContentExample(s, BOB);
+    await click(s, view, 'game-choice-puzzle-library');
     await click(s, view, `content-bundled-${pack.document_id}`);
+    // A pack's tile opens the puzzle's board in one press.
     await click(s, view, `content-pack-puzzle-${item.revisionId}`);
-    // The edition screen previews the board; its attempt opens after starting.
-    await click(s, view, 'content-start-attempt');
-    await click(s, view, 'content-continue-attempt');
     await waitForContent(
       s,
       async () =>
@@ -137,9 +136,9 @@ const openNewPack = defineAction({
   act: async (s: ContentHarness) => {
     const view = await mountContentExample(s, 'alice:phone');
     try {
+      // A pack made under Build puzzles opens on its puzzles straight away.
+      await click(s, view, 'game-choice-puzzle-build');
       await click(s, view, 'content-create-pack');
-      await click(s, view, 'content-open-created-draft');
-      await click(s, view, 'content-open-board');
       await waitForContent(
         s,
         async () => view.queryByTestId('content-pack-order') !== null

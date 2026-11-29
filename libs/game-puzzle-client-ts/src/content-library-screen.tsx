@@ -26,6 +26,7 @@ import {
 } from './puzzle-packs-home-screen-view';
 import { useContentCreate } from './use-content-create';
 import { byContentId } from './use-content-pages';
+import { useContentPlay } from './use-content-play';
 import { useDeniedView } from './use-denied-view';
 
 /**
@@ -167,7 +168,7 @@ function publishedEditions(
     .map((edition) => withPreview(content, play, edition));
 }
 
-/** The library's small screens wired to the synced content, attempts and their pages. */
+/** A section's own lists wired to the synced content, attempts and their pages. */
 export function ContentLibraryScreen(): JSX.Element {
   const game = useContentGame();
   const nav = useContentPlace();
@@ -205,10 +206,11 @@ export function ContentLibraryScreen(): JSX.Element {
   const Preview = dynamic(() => preview);
   const openEdition = (revisionId: string): void =>
     game.open({ kind: 'edition', revisionId, packRevisionId: null });
+  const player = useContentPlay();
   return (
     <PuzzlePacksHomeScreenView
       status={data.isLoading() ? 'loading' : 'ready'}
-      place={contentPlaceOf('library', nav.place())}
+      place={contentPlaceOf(game.section, nav.place())}
       onOpen={nav.open}
       title={game.title}
       create={creation.state()}
@@ -235,6 +237,10 @@ export function ContentLibraryScreen(): JSX.Element {
           : (definition) => <Preview definition={definition} />
       }
       onOpenEdition={openEdition}
+      onPlay={(revisionId) => player.play(revisionId, null)}
+      starting={player.starting() ?? undefined}
+      playFailure={player.failure()?.message}
+      onRetryPlay={player.retry}
       onOpenDraft={(documentId) => game.open({ kind: 'builder', documentId })}
       onOpenAttempt={(attemptId) => game.open({ kind: 'attempt', attemptId })}
       onMoreOwned={pages.owned.more}

@@ -1,17 +1,20 @@
 import {
   type ContentJourneyDevice,
   contentTap,
-  openContentPlace,
+  openContentSection,
 } from './content-journey-device';
 
-/** Discover the edition through the library's Browse screen and its pagination. */
+/**
+ * Discover the edition through Play puzzles and its pagination: a pack
+ * opens its grid, a puzzle on its own its board.
+ */
 export async function discoverJourneyContent(
   device: ContentJourneyDevice,
   revisionId: string
 ): Promise<void> {
   const target = device.ui.get(`content-published-${revisionId}`);
   const moreId = 'content-more-published';
-  await openContentPlace(device, 'browse');
+  await openContentSection(device, 'play');
   for (;;) {
     await target.wait('visible', { ...device, visibleOr: [moreId] });
     if (await target.isVisible()) break;

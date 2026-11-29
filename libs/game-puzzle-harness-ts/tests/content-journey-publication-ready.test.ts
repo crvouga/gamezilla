@@ -22,8 +22,9 @@ test('waits for Canyon publication confirmation before opening the edition', asy
     screens: {
       builder: [
         'content-author',
-        'content-author-steps',
+        'content-author-stage',
         'content-open-publish',
+        'content-draft-save-status',
       ],
       publish: PUBLISH,
       edition: ['content-edition'],
