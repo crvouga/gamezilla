@@ -32,7 +32,7 @@
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
-import { type Accessor, createEffect, createSignal } from 'solid-js';
+import { type Accessor, createEffect } from 'solid-js';
 import type { ButtonProps } from '../button/index';
 import type { ButtonFeedback } from '../button-face';
 import type {
@@ -42,6 +42,9 @@ import type {
 import { useMutationLifecycle } from '../mutation-lifecycle';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
 import { useMutationSuccessHoldMs } from '../mutation-success-hold/index';
+import { LOADING_FACE_DELAY_MS, useSlowLoading } from '../use-slow-loading';
+
+export { LOADING_FACE_DELAY_MS };
 
 export type MutationButtonLabels = {
   /** Resting label (the action prompt). */
@@ -113,12 +116,6 @@ export type UseMutationButtonResult = {
 
 export const DEFAULT_SUCCESS_HOLD_MS = 900;
 
-/**
- * How long an operation runs before its button shows the spinner. Below
- * this a wait reads as instant, and a spinner would only flicker.
- */
-export const LOADING_FACE_DELAY_MS = 400;
-
 function nodeToAriaLabel(value: JSX.Element): string {
   if (typeof value === 'string') return value;
   if (value instanceof Element) return value.textContent;
@@ -156,23 +153,10 @@ function useButtonFace(args: {
 }): Accessor<ButtonFeedback> {
   const { lifecycle, holdMs } = args;
   const timers = useTimers();
-  // Whether this run has been slow enough to show its spinner.
-  const [waited, setWaited] = createSignal(false);
-  createEffect(
-    () => lifecycle.phase() === 'loading',
-    (loading) => {
-      if (!loading) return undefined;
-      setWaited(false);
-      const id = timers.setTimeout(
-        () => setWaited(true),
-        LOADING_FACE_DELAY_MS
-      );
-      return () => timers.clearTimeout(id);
-    }
-  );
+  const slow = useSlowLoading(lifecycle.phase);
   const face = (): ButtonFeedback => {
     const phase = lifecycle.phase();
-    if (phase === 'loading') return waited() ? 'loading' : 'idle';
+    if (phase === 'loading') return slow() ? 'loading' : 'idle';
     if (phase === 'success') return holdMs() > 0 ? 'success' : 'idle';
     return phase;
   };
