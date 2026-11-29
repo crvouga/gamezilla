@@ -203,11 +203,16 @@ export const WaitingForTurn: Story = {
 };
 
 /** A trick has just been taken: who took it, and with which card, until the next lead. */
+// regression: hearts-phone-table-seats-overlap
 export const TrickTaken: Story = {
   args: {
     position: encodeHearts(TRICK_TAKEN.position),
     hand: writeCards(heldBy(TRICK_TAKEN.hands, 0)),
     interactive: false,
+  },
+  play: async ({ canvasElement }) => {
+    await canvasElement.ownerDocument.fonts.ready;
+    checkHeartsSeatRows(canvasElement);
   },
 };
 

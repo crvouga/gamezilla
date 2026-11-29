@@ -673,11 +673,12 @@ function HandTray(props: CardTableProps): JSX.Element {
  * alone. An optional action confirms a selection (passing cards), with how
  * far the selection is beside it, and shows when it is sent.
  *
- * A wide table (26rem and up) is a compass: North across the top, West and
- * East beside the trick, the viewer across the bottom; a narrower one sets
- * two seats per row, each beside its played card. The felt and the tray
- * under it (hand, action, guidance) keep one height in every phase, hand or
- * none, so nothing on the board moves as the game goes on.
+ * The table is a compass at every width: North across the top, West and
+ * East beside the trick, the viewer across the bottom. On a phone North and
+ * South are strips the felt's width, and every row is as tall as what it
+ * holds, so no seat lies over another or over the trick. The felt and the
+ * tray under it (hand, action, guidance) keep one height in every phase,
+ * hand or none, so nothing on the board moves as the game goes on.
  *
  * @example
  * ```tsx

@@ -105,7 +105,15 @@
   .name {
     display: block;
     font-size: var(--ui-font-size-sm);
+    line-height: var(--ui-leading-sm);
     text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* A name the host lends is text of its own, which would wrap again
+     inside the line: it keeps to the line, so a long name ends in an
+     ellipsis and never breaks in the middle of a word. */
+  .name * {
+    line-height: inherit;
     white-space: nowrap;
   }
   .tags {
