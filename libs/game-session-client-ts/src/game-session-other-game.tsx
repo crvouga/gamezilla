@@ -89,7 +89,7 @@ export function useOtherGame(
         {(shown) => <DefineSpaceTitle title={shown} />}
       </Show>
     ),
-    /** The reason, on the lobby and over the board, until it is put away. */
+    /** The reason, on the lobby and in the game menu, until it is put away. */
     notice: (): JSX.Element => (
       <Show when={game()} keyed>
         {(shown) => (

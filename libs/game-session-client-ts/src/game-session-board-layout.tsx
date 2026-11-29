@@ -75,12 +75,7 @@ export function GameSessionBoardLayout(
           phase: props.phase,
           place: props.place.screen,
         }}
-        notices={
-          <>
-            {props.otherGame}
-            <FrameErrorView text={props.error} />
-          </>
-        }
+        notices={<FrameErrorView text={props.error} />}
         status={props.statusLine}
         actions={props.actions}
         history={<FrameMovesCard {...props} />}

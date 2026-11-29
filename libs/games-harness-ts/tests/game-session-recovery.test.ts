@@ -104,6 +104,15 @@ test('an unfinished Quoridor game opened under Pong is named, explained and fini
   await s.apply(operateGameSession, 'alice', { operation: 'start' });
   const played = await s.read(gameSessionView, 'bob');
   const playing = await s.read(shownGame, 'bob');
+  // regression: other-game-reason-covers-board
+  // Nothing lies over the board for it: the reason waits in the game menu.
+  const inMenu = await s.read(async (world) => {
+    const ui = await actorUi(world, 'bob');
+    await ui.get('game-session-commands').tap();
+    const why = await ui.get('game-session-other-game').text();
+    await ui.get('game-session-resume').tap();
+    return why;
+  });
   await s.apply(operateGameSession, 'alice', { operation: 'resign' });
   const over = [];
   for (const who of people)
@@ -120,6 +129,7 @@ test('an unfinished Quoridor game opened under Pong is named, explained and fini
       played.displayFen
     ),
     playing,
+    inMenu,
     over,
   }).toEqual({
     setUp: people.map(() => ({
@@ -131,10 +141,12 @@ test('an unfinished Quoridor game opened under Pong is named, explained and fini
     board: true,
     playing: {
       bar: 'Classic Quoridor',
-      why: 'A game of Classic Quoridor is still under way in this space. It has to be finished or cancelled before a game of Pong can start.',
+      why: null,
       result: false,
       status: 'active',
     },
+    inMenu:
+      'A game of Classic Quoridor is still under way in this space. It has to be finished or cancelled before a game of Pong can start.',
     over: people.map(() => ({
       bar: 'Classic Quoridor',
       why: null,
