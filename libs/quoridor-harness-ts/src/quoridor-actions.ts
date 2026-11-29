@@ -22,6 +22,9 @@ export type QuoridorSetup = {
   readonly active?: boolean;
   readonly watchers?: readonly string[];
   readonly first?: string;
+  readonly second?: string;
+  readonly third?: string;
+  readonly fourth?: string;
 };
 
 export const establishQuoridor = scenarioAction({
@@ -36,6 +39,9 @@ export const establishQuoridor = scenarioAction({
           ? {}
           : { watchers: options.watchers }),
         ...(options.first === undefined ? {} : { first: options.first }),
+        ...(options.second === undefined ? {} : { second: options.second }),
+        ...(options.third === undefined ? {} : { third: options.third }),
+        ...(options.fourth === undefined ? {} : { fourth: options.fourth }),
         moves: options.moves ?? QUORIDOR_POSITIONS[options.fixture ?? ''] ?? [],
       }
     ),
