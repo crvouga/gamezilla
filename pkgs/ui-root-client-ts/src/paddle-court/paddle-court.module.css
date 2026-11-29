@@ -67,8 +67,7 @@
   border: var(--ui-space-hairline) solid var(--ui-color-outline);
   border-radius: var(--ui-radius-card);
   color: var(--ui-color-text);
-  background: var(--ui-finish-slot) var(--ui-color-background);
-  box-shadow: var(--ui-depth-slot);
+  background: var(--ui-color-background);
   touch-action: pan-y;
   user-select: none;
 }
@@ -83,7 +82,19 @@
   outline: 3px solid var(--ui-color-focus-ring);
   outline-offset: -3px;
 }
+/* Keep the unchanging finish out of the moving SVG's raster work. */
+.court::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ui-finish-slot);
+  box-shadow: var(--ui-depth-slot);
+  pointer-events: none;
+  will-change: transform;
+}
 .drawing {
+  position: relative;
   display: block;
   width: 100%;
   height: auto;
