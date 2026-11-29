@@ -1,0 +1,4 @@
+{
+  "summary": "Opening finding an opponent on a second device read whether the space was loading before reading its Back. When the space's loading frame appeared between those two reads, the look saw Back alone, treated it as the way in and left the space for the spaces list, so the person's search was never shown (Verify Nightly browser, \"Another device shows the person's search\"). The look now reads the ways in first and the space's states in the order a device shows them.",
+  "regressionTest": "libs/game-matchmaking-harness-ts/tests/finding-an-opponent-arrival.test.ts"
+}
