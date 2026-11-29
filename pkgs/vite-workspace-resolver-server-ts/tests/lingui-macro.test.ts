@@ -92,3 +92,17 @@ test('hands Vite a filter that selects exactly the JSX modules naming a macro pa
   }
   expect(hook.filter.code.include).toEqual(linguiMacroPackages(linguiConfig));
 });
+
+// regression: babel-stack-rewriter-breaks-vite-import
+test('after a transform, objects that only inherit from Error still capture stacks', async () => {
+  await transform(
+    "import { t } from '@lingui/core/macro';\nexport const a = t`A`;",
+    '/repo/libs/x/src/a.tsx'
+  );
+  function LegacyError(this: object) {
+    Error.captureStackTrace(this, LegacyError);
+  }
+  LegacyError.prototype = new Error();
+  expect(() => Reflect.construct(LegacyError, [])).not.toThrow();
+  expect(await import('vite')).toHaveProperty('createServer');
+});
