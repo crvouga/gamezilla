@@ -1,0 +1,4 @@
+{
+  "summary": "Resigning a game with more than two sides (Hearts) asked \"Resign game — You lose this game.\" and then finished it as a draw for everyone, as the multi-seat rule specifies; going Back from the same board already said it ends in a draw.",
+  "regressionTest": "libs/game-session-client-ts/tests/resign-confirm-words.test.tsx"
+}
