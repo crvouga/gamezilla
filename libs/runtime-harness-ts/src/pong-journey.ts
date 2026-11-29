@@ -8,6 +8,7 @@ import {
   tapFindOpponent,
 } from './multiplayer-journey';
 import { retirePreviousMultiplayer } from './multiplayer-search-recovery';
+import { openMultiplayerFind } from './multiplayer-time-control-gesture';
 import {
   guidePongJourney,
   type PongJourneyStart,
@@ -23,6 +24,7 @@ async function findPong(host: JourneyHost): Promise<PongJourneyStart> {
     await tap(ui, 'game-menu-pong');
     await tap(ui, 'game-choice-multiplayer');
     await retirePreviousMultiplayer(ui);
+    await openMultiplayerFind(ui);
     await tapFindOpponent(ui);
   };
   await host.act('findPongOpponent', find);
