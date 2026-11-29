@@ -14,7 +14,7 @@ Feature: Keep earlier game sessions through a rematch
       Given Alice and Bob have a game session after Alice's first move
       When Alice creates a game session
       Then Alice is told the game session must finish or be cancelled first
-      And the move list is unchanged
+      And the move list still shows no further move
 
   Rule: A rematch keeps the people still in the space and the bots, and no invitation
 
