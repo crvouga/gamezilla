@@ -12,6 +12,7 @@ import { recordAudioPlayback } from '@pkgs/sounds-shared-ts/recording-audio-play
 export const TEST_DEVICE_PORTS_GLOBAL = '__testDevicePorts';
 
 export type TestDevicePorts = {
+  readonly playedAudioSources: () => readonly unknown[];
   readonly audioState: () => readonly {
     source: unknown;
     status: AudioPlayerStatus;
@@ -29,6 +30,7 @@ export function webDevicePorts(audio: AudioPlaybackPort) {
   const recording = recordAudioPlayback(audio);
   const motion: MutableMotionPreferencePort = controllableWebMotionPreference();
   const hook: TestDevicePorts = {
+    playedAudioSources: recording.playedSources,
     audioState: () =>
       recording.players().map((player) => ({
         source: recording.getSource(player),

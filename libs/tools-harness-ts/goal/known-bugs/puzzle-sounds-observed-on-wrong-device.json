@@ -1,0 +1,4 @@
+{
+  "summary": "Hosted puzzle hearing checks read the unused in-process audio port instead of the browser device that played the puzzle. Observe retained playback history through the same injected device probe in both hosts.",
+  "regressionTest": "pkgs/sounds-shared-ts/tests/recording-audio-playback-port.test.ts"
+}

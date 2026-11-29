@@ -6,7 +6,6 @@
  */
 
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import type { InMemoryAudioPlaybackPort } from '@pkgs/sounds-shared-ts/in-memory-audio-playback-port';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { PuzzleSoundKind, TurnHarnessGame } from './harness-game';
 import { turnHarnessGameOf } from './harness-game-of';
@@ -32,11 +31,9 @@ export async function readPuzzleSoundsPlayed(
   gameId: string
 ): Promise<readonly PuzzleSoundKind[]> {
   const named = turnHarnessGameOf(s, gameId).puzzleSounds ?? {};
-  const env = await s.harness.client(actorId);
-  const audio = env.audio as Partial<InMemoryAudioPlaybackPort>;
-  if (typeof audio.playedSources !== 'function')
-    throw new Error('hearing sounds needs a recording playback port');
-  return audio.playedSources().flatMap((source) => {
+  const actor = s.actors.get(actorId);
+  if (actor === undefined) throw new Error(`Missing sound device: ${actorId}`);
+  return (await actor.device.playedAudioSources()).flatMap((source) => {
     const kind = typeof source === 'string' ? named[source] : undefined;
     return kind === undefined ? [] : [kind];
   });
