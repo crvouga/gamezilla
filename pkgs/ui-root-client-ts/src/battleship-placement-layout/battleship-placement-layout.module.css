@@ -1,6 +1,9 @@
+/* A phone stacks every part at the layout's full width: the ship, the map
+   of regions, then the commands directly above the guidance and the grid
+   they act on. Nothing shares a row with the fixed map, so no label is cut. */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 14rem;
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: var(--ui-space-2);
   width: 100%;
@@ -11,8 +14,7 @@
   min-width: 0;
 }
 .commands {
-  grid-column: 1;
-  grid-row: 2;
+  grid-column: 1 / -1;
 }
 .feedback {
   grid-column: 1 / -1;
@@ -29,8 +31,8 @@
   min-width: 0;
 }
 .overview {
-  grid-column: 2;
   grid-row: 2;
+  justify-self: center;
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-1);
@@ -47,21 +49,10 @@
   }
   .overview {
     /* Beside its four rows: controls, commands, guidance, the grid. */
+    grid-column: 2;
     grid-row: 1 / span 4;
     align-self: end;
-  }
-}
-@media (max-width: 359px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .commands {
-    grid-row: auto;
-  }
-  .overview {
-    grid-column: 1;
-    grid-row: auto;
-    justify-self: center;
+    justify-self: stretch;
   }
 }
 

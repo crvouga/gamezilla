@@ -1,3 +1,4 @@
+import { GameSetupPlace } from '@libs/game-session-client-ts/game-frame-table.example';
 import { createSignal, Show } from 'solid-js';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -5,6 +6,7 @@ import { BattleshipSetupBoard } from './battleship-setup-board';
 import {
   checkSetupPlacementBounds,
   checkSetupRecovery,
+  checkSetupScreenOnPhone,
   checkSetupWorkspace,
   chooseSetupRegion,
   repositionEnlargedShip,
@@ -247,5 +249,27 @@ export const SpatialRegionSelection: Story = {
     await expect(
       canvas.getByTestId('game-session-setup-cell-i6')
     ).toHaveAccessibleName('I6: Battleship');
+  },
+};
+
+/**
+ * The fleet on the app's set-up screen, under its dock: a phone reads every
+ * command whole and keeps the map, the commands and the grid above the dock.
+ */
+export const OnTheSetupScreen: Story = {
+  render: (args) => {
+    const [fleet, setFleet] = createSignal(args.setup);
+    return (
+      <GameSetupPlace
+        title="Battleship"
+        setupBoard={
+          <BattleshipSetupBoard {...args} setup={fleet()} onChange={setFleet} />
+        }
+      />
+    );
+  },
+  play: async ({ canvasElement }) => {
+    if (window.innerWidth >= 640) return;
+    await checkSetupScreenOnPhone(canvasElement);
   },
 };

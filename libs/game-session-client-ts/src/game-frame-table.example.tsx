@@ -28,7 +28,8 @@ import { FrameStory } from './game-frame-board.example';
 import { FRAME_NO_NEXT, FRAME_NO_PLAY } from './game-frame-empty';
 import { frameSwatch } from './game-frame-look';
 import { frameActionItems } from './game-frame-play';
-import { frameArgs, PEOPLE, record } from './game-frame-story.example';
+import { FRAME_CONFIGURING } from './game-frame-setup-story.example';
+import { frameArgs, PEOPLE, record, setup } from './game-frame-story.example';
 import type {
   FrameClock,
   FrameConnection,
@@ -382,6 +383,36 @@ export function renderGameTable(
       sides={sides}
       board={args}
       {...table}
+    />
+  );
+}
+
+/**
+ * A game's own setup board on the frame's private-setup place, as the
+ * person arranging an incomplete setup sees it: under the screen's title
+ * and over its dock, so a story measures the board where it is used.
+ */
+export function GameSetupPlace(props: {
+  /** The game, as the screen names it. */
+  readonly title: string;
+  readonly setupBoard: JSX.Element;
+}): JSX.Element {
+  return (
+    <FrameStory
+      {...frameArgs()}
+      {...FRAME_CONFIGURING}
+      title={props.title}
+      place={{ screen: 'private-setup' }}
+      setup={setup(FRAME_CONFIGURING.setup?.seats ?? [], {
+        privateSetup: { complete: false, locked: false },
+        start: {
+          reason: { kind: 'unready', count: 1 },
+          hostStarts: false,
+          readiness: { ready: false, blocked: true },
+          canStart: true,
+        },
+      })}
+      setupBoard={props.setupBoard}
     />
   );
 }

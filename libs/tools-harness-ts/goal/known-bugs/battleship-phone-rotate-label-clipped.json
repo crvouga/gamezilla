@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone, Battleship's enlarged fleet placement put Rotate and Remove in the strip left beside the fixed 224px map of regions: 102px wide on a 390px phone and 72px on a 360px one on the set-up screen, so \"Rotate down\" (121px) read \"otate dow\". Under 640px the placement layout stacks every part at its full width: the ship, the map, then the commands directly above the guidance and the grid they act on.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/battleship-placement-layout.test.tsx"
+}

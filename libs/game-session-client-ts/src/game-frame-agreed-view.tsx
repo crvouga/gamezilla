@@ -213,50 +213,86 @@ export function FrameClockPlace(
   );
 }
 
-/** Where the setup stands, and what getting ready still needs. */
+/** Where the setup stands, in the dock's one line. */
 function PrivateSetupStatus(props: {
+  readonly complete: boolean;
+}): JSX.Element {
+  return (
+    <P
+      variant="bodyBold"
+      role="status"
+      dataSet={{ testid: 'game-session-setup-status' }}
+    >
+      <Show
+        when={props.complete}
+        fallback={<Trans>Your private setup is incomplete.</Trans>}
+      >
+        <Trans>Your private setup is complete.</Trans>
+      </Show>
+    </P>
+  );
+}
+
+/** What getting ready still needs, read above the board. */
+function PrivateSetupHint(props: {
   readonly complete: boolean;
   readonly ready: boolean;
 }): JSX.Element {
   return (
-    <>
-      <P
-        variant="bodyBold"
-        role="status"
-        dataSet={{ testid: 'game-session-setup-status' }}
+    <P variant="caption" tone="secondary" testId="game-session-setup-hint">
+      <Switch
+        fallback={
+          <Trans>
+            Place every piece on the board, or take a random setup. Then you can
+            get ready.
+          </Trans>
+        }
       >
-        <Show
-          when={props.complete}
-          fallback={<Trans>Your private setup is incomplete.</Trans>}
-        >
-          <Trans>Your private setup is complete.</Trans>
+        <Match when={props.ready}>
+          <Trans>It is locked while you are ready.</Trans>
+        </Match>
+        <Match when={props.complete}>
+          <Trans>You can still move pieces until you are ready.</Trans>
+        </Match>
+      </Switch>
+    </P>
+  );
+}
+
+/** Getting ready with the setup, or taking that readiness back. */
+function PrivateSetupReady(
+  props: Pick<Props, 'onChoose' | 'onReady' | 'onClose'> & {
+    readonly ready: boolean;
+  }
+): JSX.Element {
+  return (
+    <GameActionButton
+      title={
+        <Show when={props.ready} fallback={<Trans>I'm ready</Trans>}>
+          <Trans>I'm not ready</Trans>
         </Show>
-      </P>
-      <P variant="caption" tone="secondary" testId="game-session-setup-hint">
-        <Switch
-          fallback={
-            <Trans>
-              Place every piece on the board, or take a random setup. Then you
-              can get ready.
-            </Trans>
-          }
-        >
-          <Match when={props.ready}>
-            <Trans>It is locked while you are ready.</Trans>
-          </Match>
-          <Match when={props.complete}>
-            <Trans>You can still move pieces until you are ready.</Trans>
-          </Match>
-        </Switch>
-      </P>
-    </>
+      }
+      variant={props.ready ? 'outline' : 'solid'}
+      size="lg"
+      dataSet={{ testid: 'game-session-ready' }}
+      operation={async () => {
+        if (props.ready) {
+          await props.onChoose({ operation: 'unready' });
+          return;
+        }
+        await props.onReady();
+        props.onClose();
+      }}
+    />
   );
 }
 
 /**
- * The person's own private setup: the game's own setup board, and under
- * it, in a dock that never scrolls, whether it is complete, what getting
- * ready still needs, getting ready with it and a random setup. It locks
+ * The person's own private setup: what getting ready still needs, the
+ * game's own setup board, and under it, in a dock that never scrolls,
+ * whether it is complete, getting ready with it and a random setup. The
+ * dock is as short as it can be, so a phone keeps the board: readiness
+ * that cannot be given yet (an incomplete setup) is not offered. It locks
  * while they are ready or offline.
  */
 export function FramePrivateSetupPlace(
@@ -265,38 +301,19 @@ export function FramePrivateSetupPlace(
   }
 ): JSX.Element {
   const ready = (): boolean => props.setup?.start.readiness?.ready === true;
+  // Readiness is offered when it can be given now, or taken back.
+  const offered = (): boolean =>
+    ready() || props.setup?.start.readiness?.blocked === false;
   return (
     <FrameLobbyPage
       {...props}
       screenId="game-session-private-setup"
       dock={
         <GameLobbyDock
-          status={
-            <PrivateSetupStatus complete={props.own.complete} ready={ready()} />
-          }
+          status={<PrivateSetupStatus complete={props.own.complete} />}
         >
-          <Show when={props.setup?.start.readiness}>
-            {(readiness) => (
-              <GameActionButton
-                title={
-                  <Show when={ready()} fallback={<Trans>I'm ready</Trans>}>
-                    <Trans>I'm not ready</Trans>
-                  </Show>
-                }
-                variant={ready() ? 'outline' : 'solid'}
-                size="lg"
-                dataSet={{ testid: 'game-session-ready' }}
-                disabled={!ready() && readiness().blocked}
-                operation={async () => {
-                  if (ready()) {
-                    await props.onChoose({ operation: 'unready' });
-                    return;
-                  }
-                  await props.onReady();
-                  props.onClose();
-                }}
-              />
-            )}
+          <Show when={offered()}>
+            <PrivateSetupReady {...props} ready={ready()} />
           </Show>
           {/* The way back sits in the dock beside the random setup, so the
               footer never hides it. */}
@@ -320,10 +337,13 @@ export function FramePrivateSetupPlace(
         </GameLobbyDock>
       }
     >
-      <ScreenIntro
-        title={<Trans>Your private setup</Trans>}
-        subtitle={<Trans>Only you see it.</Trans>}
-      />
+      <StackVertical gap="sm">
+        <ScreenIntro
+          title={<Trans>Your private setup</Trans>}
+          subtitle={<Trans>Only you see it.</Trans>}
+        />
+        <PrivateSetupHint complete={props.own.complete} ready={ready()} />
+      </StackVertical>
       {props.setupBoard}
     </FrameLobbyPage>
   );
