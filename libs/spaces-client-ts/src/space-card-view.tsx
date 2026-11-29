@@ -31,7 +31,16 @@ export type SpaceCardData = {
   readonly hostedByViewer: boolean;
   /** The viewer's own id: among the guests they read as "You". */
   readonly viewerId?: string | undefined;
-  /** Guests seated in the space's room, host excluded. */
+  /**
+   * The space counts its host as there, as far as this device can tell.
+   * False while the host is away, and while this device is not in touch
+   * with the space and so cannot say who is in it.
+   */
+  readonly hostHere: boolean;
+  /**
+   * Everyone the space counts as there right now besides its host: the
+   * people its People list shows, never everyone who ever joined.
+   */
   readonly guests: readonly SpacePerson[];
 };
 
@@ -215,8 +224,17 @@ export function SpaceHostPhrase(props: {
 }
 
 /**
- * Who else is in the space, in words that never break mid-list: "No guests
- * yet", one or two names, or the first name and how many others
+ * A card can say who is in its space once it shows someone, or knows the
+ * host is there with nobody else. Otherwise it says nothing: a device not
+ * in touch with a space never claims the space is empty.
+ */
+export function spaceCardKnowsWhoIsHere(space: SpaceCardData): boolean {
+  return space.hostHere || spaceCardOthers(space).length > 0;
+}
+
+/**
+ * Who else is in the space, in words that never break mid-list: "No one
+ * else here", one or two names, or the first name and how many others
  * ("avery and 6 others"). A long name ends the line in an ellipsis; the
  * count is part of the sentence, never a separate "+5 more".
  */
@@ -230,7 +248,7 @@ export function SpaceGuestsPhrase(props: {
     person === undefined || person.name.trim() === '' ? t`Guest` : person.name;
   const others = (): number => Math.max(0, props.guests.length - 1);
   return (
-    <Switch fallback={<Trans>No guests yet</Trans>}>
+    <Switch fallback={<Trans>No one else here</Trans>}>
       <Match when={props.guests.length === 1}>{nameOf(props.guests[0])}</Match>
       <Match when={props.guests.length === 2}>
         <Trans>
@@ -252,32 +270,34 @@ const ROW_GUEST_FACES_SHOWN = 3;
 
 /**
  * Who is in the space, compactly, at the end of the card's second line:
- * their faces (a few, then "+N"), or "No guests yet".
+ * their faces (a few, then "+N"), or "No one else here" when the host is
+ * there alone. Nothing when the card cannot say who is there.
  */
 function SpaceCardGuests(props: {
-  readonly guests: readonly SpacePerson[];
+  readonly space: SpaceCardData;
 }): JSX.Element {
+  const others = (): readonly SpacePerson[] => spaceCardOthers(props.space);
   return (
-    <Show
-      when={props.guests.length > 0}
-      fallback={
+    <Switch>
+      <Match when={others().length > 0}>
+        <AvatarGroup
+          size={ROW_GUEST_FACE_SIZE}
+          maxVisible={ROW_GUEST_FACES_SHOWN}
+          ringColor="surface"
+        >
+          <For keyed={false} each={others()}>
+            {(guest) => (
+              <SpacePersonAvatar person={guest()} size={ROW_GUEST_FACE_SIZE} />
+            )}
+          </For>
+        </AvatarGroup>
+      </Match>
+      <Match when={props.space.hostHere}>
         <P variant="caption" lines={1}>
-          <Trans>No guests yet</Trans>
+          <Trans>No one else here</Trans>
         </P>
-      }
-    >
-      <AvatarGroup
-        size={ROW_GUEST_FACE_SIZE}
-        maxVisible={ROW_GUEST_FACES_SHOWN}
-        ringColor="surface"
-      >
-        <For keyed={false} each={props.guests}>
-          {(guest) => (
-            <SpacePersonAvatar person={guest()} size={ROW_GUEST_FACE_SIZE} />
-          )}
-        </For>
-      </AvatarGroup>
-    </Show>
+      </Match>
+    </Switch>
   );
 }
 
@@ -298,7 +318,7 @@ function SpaceCardMetaLine(props: {
           <SpaceHostPhrase space={props.space} />
         </P>
       </StackVertical>
-      <SpaceCardGuests guests={spaceCardOthers(props.space)} />
+      <SpaceCardGuests space={props.space} />
     </StackHorizontal>
   );
 }

@@ -12,6 +12,7 @@ import {
   SpaceGuestsPhrase,
   SpaceHostPhrase,
   spaceCardAction,
+  spaceCardKnowsWhoIsHere,
   spaceCardOthers,
   spaceCardTestId,
   useSpaceCardLabel,
@@ -23,31 +24,36 @@ const HOST_FACE_SIZE = 20;
 const GUEST_AVATAR_SIZE = 24;
 const GUEST_AVATAR_MAX_VISIBLE = 5;
 
-/** The faces of who else is in the space, then who they are in words. */
+/**
+ * The faces of who else is in the space, then who they are in words.
+ * Nothing when the card cannot say who is there.
+ */
 function SpaceTileGuests(props: {
   readonly space: SpaceCardData;
 }): JSX.Element {
   return (
-    <StackHorizontal align="center" gap="sm">
-      <Show when={spaceCardOthers(props.space).length > 0}>
-        <AvatarGroup
-          size={GUEST_AVATAR_SIZE}
-          maxVisible={GUEST_AVATAR_MAX_VISIBLE}
-          ringColor="surface"
-        >
-          <For keyed={false} each={spaceCardOthers(props.space)}>
-            {(guest) => (
-              <SpacePersonAvatar person={guest()} size={GUEST_AVATAR_SIZE} />
-            )}
-          </For>
-        </AvatarGroup>
-      </Show>
-      <StackVertical grow shrink>
-        <P variant="caption" lines={2}>
-          <SpaceGuestsPhrase guests={spaceCardOthers(props.space)} />
-        </P>
-      </StackVertical>
-    </StackHorizontal>
+    <Show when={spaceCardKnowsWhoIsHere(props.space)}>
+      <StackHorizontal align="center" gap="sm">
+        <Show when={spaceCardOthers(props.space).length > 0}>
+          <AvatarGroup
+            size={GUEST_AVATAR_SIZE}
+            maxVisible={GUEST_AVATAR_MAX_VISIBLE}
+            ringColor="surface"
+          >
+            <For keyed={false} each={spaceCardOthers(props.space)}>
+              {(guest) => (
+                <SpacePersonAvatar person={guest()} size={GUEST_AVATAR_SIZE} />
+              )}
+            </For>
+          </AvatarGroup>
+        </Show>
+        <StackVertical grow shrink>
+          <P variant="caption" lines={2}>
+            <SpaceGuestsPhrase guests={spaceCardOthers(props.space)} />
+          </P>
+        </StackVertical>
+      </StackHorizontal>
+    </Show>
   );
 }
 
