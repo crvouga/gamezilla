@@ -9,9 +9,9 @@ import { layoutPlaceAndPreferences } from '@libs/runtime-harness-ts/device-layou
 import {
   attemptSharedChoice,
   prepareSharedChoice,
+  sharedChoiceAvailability,
   sharedChoiceCanBePutAside,
   sharedChoiceLink,
-  sharedChoiceOffered,
 } from '@libs/runtime-harness-ts/shared-choice-continuity';
 import {
   askToJoinWithoutAnswer,
@@ -72,8 +72,8 @@ Given(
 Then(
   '{actor} is offered to make that choice again',
   async (w, actor: Actor) => {
-    await w.s.until((s) => sharedChoiceOffered(s, actor), {
-      pred: (offered) => offered,
+    await w.s.until((s) => sharedChoiceAvailability(s, actor), {
+      pred: (state) => state.offered,
     });
   }
 );
