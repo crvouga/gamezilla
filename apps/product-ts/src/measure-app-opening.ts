@@ -8,6 +8,7 @@ import type { Device } from './live-browser';
 import { openDevice } from './live-browser';
 import type { LiveDevices } from './live-journey-devices';
 import { type OpeningControls, openingObserverScript } from './opening-frames';
+import { reportOpeningPerformance } from './opening-performance-evidence';
 import { recordOpening } from './opening-review-video';
 
 const controls: OpeningControls = {
@@ -118,5 +119,6 @@ async function measure(
   processLifecycle().writeOutput(
     `App opening measurement (${profile}): ${JSON.stringify(observation)}\n`
   );
+  await reportOpeningPerformance(view, profile);
   return { kind: 'browser', ...observation };
 }
