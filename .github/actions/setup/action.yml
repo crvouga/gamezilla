@@ -190,9 +190,13 @@ runs:
     # No cache of the installed node_modules trees: bun links packages into
     # them, and an archive of links does not survive every OS. Bun's download
     # cache is restored instead, so the frozen install below is a link step.
+    # Only main saves it: a pull request's copy (~530 MB) serves that pull
+    # request alone, and its upload kept the required check open 6–10 s
+    # longer (Verify PR runs 46201096561, 46201024391).
     - name: Restore bun's download cache
       if: inputs.workspace == 'true'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: bun-cache
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.bun/install/cache
         key: bun-install-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
@@ -217,6 +221,13 @@ runs:
         ONNXRUNTIME_NODE_INSTALL: skip
         TURBO_CACHE_DIR: .cache/setup-generation
       run: bun install --frozen-lockfile
+
+    - name: Save bun's download cache
+      if: inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.bun-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.bun/install/cache
+        key: ${{ steps.bun-cache.outputs.cache-primary-key }}
 
     - name: Save generation artifacts
       if: inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.generation.outputs.cache-hit != 'true'
