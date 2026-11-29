@@ -10,6 +10,7 @@ function BoardCell(props: {
   cells: () => readonly WordTileBoardCell[];
   index: number;
   focusable: boolean;
+  enlarged: boolean;
   onFocusIndex: (index: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
@@ -64,7 +65,11 @@ function BoardCell(props: {
           </span>
         </Show>
       </SdkButton>
-      <Show when={props.index % props.board.columnLabels.length === 0}>
+      <Show
+        when={
+          !props.enlarged && props.index % props.board.columnLabels.length === 0
+        }
+      >
         <span class={styles['coordinate']} data-axis="row" aria-hidden="true">
           {
             props.board.rowLabels[
@@ -73,7 +78,9 @@ function BoardCell(props: {
           }
         </span>
       </Show>
-      <Show when={props.index < props.board.columnLabels.length}>
+      <Show
+        when={!props.enlarged && props.index < props.board.columnLabels.length}
+      >
         <span
           class={styles['coordinate']}
           data-axis="column"
@@ -89,6 +96,7 @@ function BoardCell(props: {
 /** Coordinate headers and cells share one row-major keyboard index. */
 export function BoardRows(props: {
   board: WordTileBoardProps;
+  enlarged: boolean;
   cells: () => readonly WordTileBoardCell[];
   focusIndex: () => number;
   onFocusIndex: (index: number) => void;
@@ -103,9 +111,24 @@ export function BoardRows(props: {
   }, {});
   return (
     <>
+      <Show when={props.enlarged}>
+        <span class={styles['axis-corner']} aria-hidden="true" />
+        <For each={props.board.columnLabels}>
+          {(label) => (
+            <span class={styles['axis']} data-axis="column" aria-hidden="true">
+              {label}
+            </span>
+          )}
+        </For>
+      </Show>
       <For each={props.board.rowLabels}>
-        {(_, row) => (
+        {(label, row) => (
           <>
+            <Show when={props.enlarged}>
+              <span class={styles['axis']} data-axis="row" aria-hidden="true">
+                {label}
+              </span>
+            </Show>
             <For each={props.board.columnLabels}>
               {(_, column) => {
                 const index = () =>
@@ -116,6 +139,7 @@ export function BoardRows(props: {
                     cells={props.cells}
                     index={index()}
                     focusable={focused[index()] === true}
+                    enlarged={props.enlarged}
                     onFocusIndex={props.onFocusIndex}
                     onKey={props.onKey}
                   />

@@ -1,0 +1,4 @@
+{
+  "summary": "The 390x844 enlarged-coordinates story failed with a focused square at 91px above its column label at 226px. Coordinate labels were anchored to the board edge cells and scrolled away in precision mode. Keep dedicated sticky axes only while enlarged, reserving their space in pitch-rounded viewport sizing and scroll padding.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/board-round-four.checks.ts"
+}
