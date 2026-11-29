@@ -220,24 +220,11 @@ function createRoomFitRead(
   report: (limit: number | undefined) => void
 ): () => void {
   const { stage, box, surface, cell, view } = parts;
-  // The board's height at the room's whole width, and whether narrowing
-  // it failed to shorten it, for the room's width that was measured at.
-  let whole: { width: number; height: number } | undefined;
-  let rigid = false;
   const fit = createBoardRoomFitter();
   return () => {
-    if (whole !== undefined && whole.width !== cell.clientWidth) {
-      whole = undefined;
-      rigid = false;
-    }
-    const narrowed = surface.offsetWidth < cell.clientWidth - 1;
-    if (!narrowed)
-      whole = { width: cell.clientWidth, height: surface.offsetHeight };
-    else if (whole !== undefined && surface.offsetHeight >= whole.height)
-      rigid = true;
     const style = view.getComputedStyle(cell);
     const fixed = style.getPropertyValue('--game-stage-room');
-    if (fixed.trim() !== '1' || rigid) {
+    if (fixed.trim() !== '1') {
       report(undefined);
       return;
     }
