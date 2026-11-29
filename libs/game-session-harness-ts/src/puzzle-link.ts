@@ -20,8 +20,6 @@ import {
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import type { RecordingClipboard } from '@pkgs/device-shared-ts/clipboard';
-import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { leavePuzzleFeedUnsaved, openPuzzleFeed } from './puzzle-places';
 import {
   isPuzzleLimitShown,
@@ -32,16 +30,11 @@ import {
 const WAIT_MS = 15_000;
 const POLL_MS = 100;
 
-async function clipboardOf(
-  s: ProductHarness,
-  actorId: string
-): Promise<RecordingClipboard> {
-  const env = await s.harness.client(actorId);
-  const clipboard = env.clipboard as Partial<RecordingClipboard>;
-  if (typeof clipboard.last !== 'function') {
-    throw hostLimit('this host does not show what a person copied');
-  }
-  return clipboard as RecordingClipboard;
+function clipboardOf(s: ProductHarness, actorId: string) {
+  const actor = s.actors.get(actorId);
+  if (actor === undefined)
+    throw new Error(`Missing clipboard device: ${actorId}`);
+  return actor.device;
 }
 
 /** The puzzle link to `puzzleId`, as the app shares it. */
@@ -54,7 +47,7 @@ export async function readCopiedText(
   s: ProductHarness,
   actorId: string
 ): Promise<string | null> {
-  return (await clipboardOf(s, actorId)).last();
+  return (await clipboardOf(s, actorId).clipboardWrites()).at(-1) ?? null;
 }
 
 /** The puzzle link the actor last copied, and the puzzle it opens. */
@@ -72,8 +65,8 @@ export async function readSharedPuzzleLink(
 export const sharePuzzleLink = scenarioAction({
   name: 'sharePuzzleLink',
   act: async (s, actorId: string) => {
-    const clipboard = await clipboardOf(s, actorId);
-    const before = clipboard.writes.length;
+    const clipboard = clipboardOf(s, actorId);
+    const before = (await clipboard.clipboardWrites()).length;
     const ui = await actorUi(s, actorId);
     // A finished puzzle's result has the share command; while solving it is
     // a row of the puzzle settings, opened and left again without a change.
@@ -82,7 +75,8 @@ export const sharePuzzleLink = scenarioAction({
     await ui.get(Handles.chessPuzzleShareLink).tap({ timeoutMs: WAIT_MS });
     await pollUntil(
       s,
-      async () => (clipboard.writes.length > before ? true : null),
+      async () =>
+        (await clipboard.clipboardWrites()).length > before ? true : null,
       { maxMs: WAIT_MS, stepMs: POLL_MS, description: 'puzzle link copied' }
     );
     if (!onResult) await leavePuzzleFeedUnsaved(s, actorId);

@@ -8,11 +8,24 @@ import type { HarnessDevice } from './harness';
 
 /** Direct probes of injected devices, never the app's playback indicator. */
 export function inProcessDevice(
-  env: Pick<ClientEnv, 'audio' | 'motion' | 'kv'>
+  env: Pick<ClientEnv, 'audio' | 'motion' | 'kv' | 'clipboard'>
 ): HarnessDevice {
   const audio = env.audio as RecordingAudioPlaybackPort;
   const motion = env.motion as MutableMotionPreferencePort;
   return {
+    clipboardWrites: async () => {
+      if (
+        !('writes' in env.clipboard) ||
+        !Array.isArray(env.clipboard.writes) ||
+        !env.clipboard.writes.every(
+          (value: unknown) => typeof value === 'string'
+        )
+      )
+        throw new Error(
+          'The device clipboard does not retain completed writes'
+        );
+      return [...env.clipboard.writes];
+    },
     soundsOn: () => readPersistedSoundsOn(env.kv),
     playedAudioSources: () => Promise.resolve(audio.playedSources()),
     audioState: () =>
@@ -50,6 +63,7 @@ export function webviewDevice(view: {
     >;
   }
   return {
+    clipboardWrites: () => call('clipboardWrites'),
     soundsOn: () => call('soundsOn'),
     playedAudioSources: () => call('playedAudioSources'),
     audioState: () => call('audioState'),

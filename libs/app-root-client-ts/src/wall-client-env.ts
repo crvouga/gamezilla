@@ -147,7 +147,8 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const env: ClientEnv = {
     ...webDevicePorts(
       createWebAudioPlaybackPort({ fetch: innerFetch, now: wallClock.now }),
-      kv
+      kv,
+      wallWebClipboard()
     ),
     clock: wallClock,
     timers: wallTimers,
@@ -170,7 +171,6 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     secureStorage,
     room: args.room,
     network: wallWebNetworkStatePort(),
-    clipboard: wallWebClipboard(),
     haptics: wallWebHaptics(),
     devMenu: createNoopDevMenuPort(),
     objectStore:

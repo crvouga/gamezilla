@@ -1,8 +1,6 @@
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
-import type { RecordingClipboard } from '@pkgs/device-shared-ts/clipboard';
-import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { onMultiplayerPlace } from './multiplayer-places';
 
 /** The copy controls a matched game's screen offers once it is over with a result. */
@@ -13,15 +11,11 @@ const COPY_CONTROLS = {
 
 export type MultiplayerCopy = keyof typeof COPY_CONTROLS;
 
-async function clipboardOf(
-  s: ProductHarness,
-  actor: string
-): Promise<RecordingClipboard> {
-  const env = await s.harness.client(actor);
-  const clipboard = env.clipboard as Partial<RecordingClipboard>;
-  if (typeof clipboard.last !== 'function')
-    throw hostLimit('this host does not show what a person copied');
-  return clipboard as RecordingClipboard;
+function clipboardOf(s: ProductHarness, actorId: string) {
+  const actor = s.actors.get(actorId);
+  if (actor === undefined)
+    throw new Error(`Missing clipboard device: ${actorId}`);
+  return actor.device;
 }
 
 /** Open an available record and restore the place the person was reading. */
@@ -68,15 +62,16 @@ export async function gameRecordOffered(
 export const copyShownMultiplayerText = scenarioAction({
   name: 'copyShownMultiplayerText',
   act: async (s, actor: string, what: MultiplayerCopy) => {
-    const clipboard = await clipboardOf(s, actor);
-    const before = clipboard.writes.length;
+    const clipboard = clipboardOf(s, actor);
+    const before = (await clipboard.clipboardWrites()).length;
     await bringToFront(s, actor);
     const ui = await actorUi(s, actor);
     await withGameRecord(s, actor, async () => {
       await ui.get(COPY_CONTROLS[what]).tap();
       await pollUntil(
         s,
-        async () => (clipboard.writes.length > before ? true : null),
+        async () =>
+          (await clipboard.clipboardWrites()).length > before ? true : null,
         { maxMs: 5000, stepMs: 1, description: `copying the ${what}` }
       );
     });
@@ -88,5 +83,5 @@ export async function copiedMultiplayerText(
   s: ProductHarness,
   actor: string
 ): Promise<string | null> {
-  return (await clipboardOf(s, actor)).last();
+  return (await clipboardOf(s, actor).clipboardWrites()).at(-1) ?? null;
 }
