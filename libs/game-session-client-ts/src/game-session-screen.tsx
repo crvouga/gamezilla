@@ -24,6 +24,7 @@ import type { FramePeople, FramePhase } from './game-frame-view-types';
 import { useFrameWatcherCount } from './game-frame-watchers';
 import { GameSessionBack } from './game-session-back';
 import { useRefusalText } from './game-session-error';
+import { useOtherGame } from './game-session-other-game';
 import { GAME_SESSION_PLACES } from './game-session-places';
 import { GameSessionSetupBoard } from './game-session-private-setup';
 import { frameConnection, useFrameStatus } from './game-session-status';
@@ -161,6 +162,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
   const record = useFrameRecord(model, review);
   const boardState = useFrameBoardState(model, review, board);
   const shown = useFramePresentationFacts(model);
+  const other = useOtherGame(model, shown.name);
   const previousMode = () => finishedOtherMode(props);
   const mode = () =>
     previousMode() ? props.mode : (model.current()?.mode ?? props.mode);
@@ -175,9 +177,11 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         leave={leave}
         resign={() => model.choose({ operation: 'resign' })}
       />
+      {other.title()}
       <Screen
         title={shown.name() ?? props.title}
         goal={shown.goal()}
+        otherGame={other.notice()}
         phase={previousMode() ? 'none' : place.phase()}
         place={place.place()}
         onOpen={place.open}

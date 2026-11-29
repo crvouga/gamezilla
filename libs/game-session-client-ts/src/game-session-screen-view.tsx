@@ -24,6 +24,11 @@ export type GameFrameScreenData = FrameReviewHandlers & {
   readonly title: JSX.Element;
   /** How the game is won, in one sentence; absent before there is a game. */
   readonly goal?: string | undefined;
+  /**
+   * Why a game of another game than the one opened is shown, while it is
+   * unfinished: said on the lobby and over the board.
+   */
+  readonly otherGame?: JSX.Element | undefined;
   /** Set when the person may not watch this space's games. */
   readonly denial?: DenialView | undefined;
   /** The game's stage: nobody navigates it. */
