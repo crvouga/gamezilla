@@ -243,6 +243,53 @@ test('setup installs with no secret in the environment, restoring generation fro
   );
 });
 
+// regression: verify-pr-saves-bun-download-cache
+test('only main saves bun download cache, after the install', () => {
+  const setup = Bun.YAML.parse(
+    readFileSync(join(root, '.github/actions/setup/action.yml'), 'utf8')
+  ) as {
+    runs: {
+      steps: {
+        id?: string;
+        uses?: string;
+        run?: string;
+        if?: string;
+        with?: Record<string, string>;
+      }[];
+    };
+  };
+  const steps = setup.runs.steps;
+  const bunCache = steps.filter(
+    (step) => step.with?.['path'] === '~/.bun/install/cache'
+  );
+  // `actions/cache` saves in its post step on every ref, pull requests
+  // included, so the required check waits for a ~530 MB upload.
+  expect(
+    bunCache.map((step) => step.uses?.replace(/@.*/, '')).toSorted()
+  ).toEqual(['actions/cache/restore', 'actions/cache/save']);
+  const restore = steps.findIndex(
+    (step) =>
+      step.uses?.startsWith('actions/cache/restore@') &&
+      step.with?.['path'] === '~/.bun/install/cache'
+  );
+  const install = steps.findIndex(
+    (step) => step.run === 'bun install --frozen-lockfile'
+  );
+  const save = steps.findIndex(
+    (step) =>
+      step.uses?.startsWith('actions/cache/save@') &&
+      step.with?.['path'] === '~/.bun/install/cache'
+  );
+  expect(restore).toBeLessThan(install);
+  expect(save).toBeGreaterThan(install);
+  expect(steps[save]!.if).toBe(
+    `inputs.workspace == 'true' && github.ref == 'refs/heads/main' && steps.${steps[restore]!.id}.outputs.cache-hit != 'true'`
+  );
+  expect(steps[save]!.with?.['key']).toBe(
+    `\${{ steps.${steps[restore]!.id}.outputs.cache-primary-key }}`
+  );
+});
+
 test('every job that injects secrets does it in setup, after the install', () => {
   for (const file of [
     'deploy.yml',
