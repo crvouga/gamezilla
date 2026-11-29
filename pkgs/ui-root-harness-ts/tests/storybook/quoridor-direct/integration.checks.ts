@@ -57,6 +57,7 @@ async function playFromBoard(page: Page, phone: boolean): Promise<void> {
   );
 }
 
+// regression: quoridor-pawn-animation-wrapper-offsets
 // regression: quoridor-touch-confirmation-moves-gap
 test('storybook integration: Quoridor gaps place both walls and a pawn travels from its previous square by touch', async ({
   page,
