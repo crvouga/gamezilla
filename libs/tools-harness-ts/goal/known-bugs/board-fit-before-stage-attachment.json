@@ -1,0 +1,4 @@
+{
+  "summary": "The board-fit effect could see refs before the stage acquired its parent and return without installing any resize observer, leaving the board permanently unfitted after attachment.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/board-fit-before-attachment.test.ts"
+}

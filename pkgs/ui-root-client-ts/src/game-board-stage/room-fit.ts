@@ -164,25 +164,20 @@ export function createStageRoomFit(
   createEffect(
     () => [root(), region(), board()] as const,
     ([stage, box, surface]) => {
-      const cell = stage?.parentElement;
       const view = stage?.ownerDocument.defaultView;
-      if (!stage || !box || !surface || !cell || !view) return undefined;
-      const read = createRoomFitRead(
-        { stage, box, surface, cell, view },
-        (next) =>
-          // A pixel of rounding never starts another pass.
-          setLimit((last) =>
-            last !== undefined &&
-            next !== undefined &&
-            Math.abs(last - next) <= 1
-              ? last
-              : next
-          )
+      if (!stage || !box || !surface || !view) return undefined;
+      const read = createRoomFitRead({ stage, box, surface, view }, (next) =>
+        // A pixel of rounding never starts another pass.
+        setLimit((last) =>
+          last !== undefined && next !== undefined && Math.abs(last - next) <= 1
+            ? last
+            : next
+        )
       );
       read();
       const observer = createFrameResizeObserver(view, read);
-      for (const target of [cell, stage, box, surface])
-        observer?.observe(target);
+      for (const target of [stage.parentElement, stage, box, surface])
+        if (target !== null) observer?.observe(target);
       view.addEventListener('resize', read);
       return () => {
         observer?.disconnect();
@@ -198,7 +193,6 @@ type RoomFitParts = {
   readonly stage: HTMLElement;
   readonly box: HTMLElement;
   readonly surface: HTMLElement;
-  readonly cell: HTMLElement;
   readonly view: Window;
 };
 
@@ -219,9 +213,14 @@ function createRoomFitRead(
   parts: RoomFitParts,
   report: (limit: number | undefined) => void
 ): () => void {
-  const { stage, box, surface, cell, view } = parts;
+  const { stage, box, surface, view } = parts;
   const fit = createBoardRoomFitter();
   return () => {
+    const cell = stage.parentElement;
+    if (cell === null) {
+      report(undefined);
+      return;
+    }
     const style = view.getComputedStyle(cell);
     const fixed = style.getPropertyValue('--game-stage-room');
     if (fixed.trim() !== '1') {
