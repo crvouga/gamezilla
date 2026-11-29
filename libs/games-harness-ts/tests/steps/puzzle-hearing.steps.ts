@@ -14,6 +14,7 @@ import {
 import { readShownRatingChange } from '@libs/game-session-harness-ts/puzzle-screen';
 import {
   puzzleContinuationSounds,
+  readPuzzleSoundEvidence,
   readPuzzleSoundsPlayed,
 } from '@libs/game-session-harness-ts/puzzle-sounds';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -46,9 +47,9 @@ async function untilHeard(
 ): Promise<void> {
   const from = soundsNoted(w, actor);
   const gameId = puzzleGameId(w);
-  await w.s.until((surf) => readPuzzleSoundsPlayed(surf, actor, gameId), {
+  await w.s.until((surf) => readPuzzleSoundEvidence(surf, actor, gameId), {
     maxMs: SETTLE_MS,
-    pred: (played) => heard(played.slice(from)),
+    pred: (played) => heard(played.sounds.slice(from)),
   });
 }
 

@@ -30,11 +30,22 @@ export async function readPuzzleSoundsPlayed(
   actorId: string,
   gameId: string
 ): Promise<readonly PuzzleSoundKind[]> {
+  return (await readPuzzleSoundEvidence(s, actorId, gameId)).sounds;
+}
+
+/** Retain device sources beside their recognized cues for failed hearing checks. */
+export async function readPuzzleSoundEvidence(
+  s: ProductHarness,
+  actorId: string,
+  gameId: string
+) {
   const named = turnHarnessGameOf(s, gameId).puzzleSounds ?? {};
   const actor = s.actors.get(actorId);
   if (actor === undefined) throw new Error(`Missing sound device: ${actorId}`);
-  return (await actor.device.playedAudioSources()).flatMap((source) => {
+  const sources = await actor.device.playedAudioSources();
+  const sounds = sources.flatMap((source) => {
     const kind = typeof source === 'string' ? named[source] : undefined;
     return kind === undefined ? [] : [kind];
   });
+  return { sources, sounds };
 }
