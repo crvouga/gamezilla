@@ -25,20 +25,23 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * A puzzle draft: the board is the screen. Back to the steps, the draft's
+ * A puzzle draft: the board is the screen. Back to Build, the draft's
  * title and its details over one status line, the game's own editor, then
  * undo and redo in the bar under it.
  */
 export const Puzzle: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole('group', { name: 'Undo and redo' })
-    ).toBeVisible();
+    const undo = canvas.getByRole('button', { name: 'Undo' });
+    const redo = canvas.getByRole('button', { name: 'Redo' });
+    await expect(undo).toBeVisible();
+    await expect(undo).toBeEnabled();
+    await expect(redo).toBeVisible();
+    await expect(redo).toBeDisabled();
     await expect(
       canvas.getByTestId('content-author-open-details')
     ).toBeVisible();
-    await expect(canvas.getByTestId('content-step-done')).toBeVisible();
+    await expect(canvas.getByTestId('content-author-leave')).toBeVisible();
   },
 };
 

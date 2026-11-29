@@ -1,0 +1,4 @@
+{
+  "summary": "Nightly 46249199900 failed builder board and details stories at phone and desktop widths. Board expected a removed Undo and redo group instead of the available Undo and disabled Redo buttons; Done expected the retired builder hub rather than the board. Assert current authoring actions and destination.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/content-author-contract.checks.ts"
+}
