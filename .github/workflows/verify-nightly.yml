@@ -399,7 +399,7 @@ jobs:
       # list, with the slowest live and performance suites in the last tenth.
       # Split that tail between 8, which starts first, and 7, which runs before
       # 5. Shard 2 waits for random, and 3, 4 and 6 wait for browser.
-      PWTEST_SHARD_WEIGHTS: '9:15:13:19:3:10:5:6'
+      PWTEST_SHARD_WEIGHTS: '9:12:14:13:9:12:5:6'
     permissions: &visual-permissions
       contents: read # check out the code
       id-token: write # mint the OIDC token Infisical and AWS trust
