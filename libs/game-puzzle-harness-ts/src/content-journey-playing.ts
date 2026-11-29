@@ -62,6 +62,7 @@ export async function restartJourneyAttempt(
   await contentTap(device, 'content-restart');
   await contentTap(device, 'content-restart-confirm');
   await contentTap(device, 'content-restart-dismiss');
-  await contentTap(device, 'content-open-restart');
+  // Dismissing the saved outcome puts the fresh attempt on the board.
+  await device.ui.get('content-restart-dismiss').wait('hidden', device);
   return contentAttribute(device, 'content-attempt', 'data-attemptid');
 }

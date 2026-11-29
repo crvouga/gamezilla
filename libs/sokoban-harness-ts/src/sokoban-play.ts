@@ -121,9 +121,10 @@ export async function restartOnScreen(
 ): Promise<void> {
   const view = playView(s, clientId);
   const earlier = playing(s, clientId);
+  // As a person does: ask, confirm, then dismiss the saved outcome.
   await clickWhenReady(s, view, 'content-restart');
   await clickWhenReady(s, view, 'content-restart-confirm');
-  await clickWhenReady(s, view, 'content-open-restart');
+  await clickWhenReady(s, view, 'content-restart-dismiss');
   const play = await devicePlay(s, clientId);
   const source = play.attempts.find((entry) => entry.id === earlier)?.source_id;
   const restarted = play.attempts
