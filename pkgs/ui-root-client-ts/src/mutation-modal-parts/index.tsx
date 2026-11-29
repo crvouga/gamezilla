@@ -221,7 +221,7 @@ export function MutationError(props: {
           label={unknown() ? t`Close` : (props.labels.cancelLabel ?? t`Cancel`)}
           variant="cancel"
           onClick={() => props.onClose()}
-          dataSet={{ action: 'cancel' }}
+          dataSet={{ action: 'cancel', ...props.ids.cancelDataSet }}
         />
       </FooterSlot>
     </Show>

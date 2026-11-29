@@ -58,10 +58,20 @@ export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
     return;
   }
   await tap(ui, 'multiplayer-confirm');
-  await ui
-    .get('multiplayer-confirm')
-    .expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
-  await tap(ui, 'multiplayer-dismiss');
+  await ui.get('multiplayer-dismiss').wait('visible', {
+    timeoutMs: JOURNEY_WAIT_MS,
+    visibleOr: ['multiplayer-cancel'],
+  });
+  if (await ui.get('multiplayer-dismiss').isVisible()) {
+    await tap(ui, 'multiplayer-dismiss');
+    return;
+  }
+  const outcome = await ui.get('multiplayer-game').attribute('data-outcome');
+  if (!outcome || outcome === 'ongoing')
+    throw new Error(
+      'The multiplayer retirement was refused while the game is still ongoing'
+    );
+  await tap(ui, 'multiplayer-cancel');
 }
 
 /** A failed scenario must not leave a search to consume the next person's match. */

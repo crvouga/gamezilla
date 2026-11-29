@@ -63,6 +63,7 @@ function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
       scroll: unused,
       wait: async (state, options) => {
         expect(state).toBe('visible');
+        if (id === 'multiplayer-dismiss') return;
         expect(options?.visibleOr).toEqual([
           'multiplayer-open-find',
           'game-result-overlay-details',
@@ -74,6 +75,7 @@ function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
         // The app's chrome is up: its account control shows.
         id === Handles.statusCurrentUser ||
         id === 'multiplayer-game' ||
+        (id === 'multiplayer-dismiss' && !ongoing) ||
         (id === 'multiplayer-open-commands' && ongoing) ||
         (id === 'multiplayer-abort' && ongoing && commands) ||
         (id === 'multiplayer-open-find' && !ongoing && !hub) ||
@@ -566,3 +568,38 @@ test('retiring a rematch ends its space without waiting for another search to be
   expect(taps).toContain(Handles.spaceEndConfirm);
   expect(taps).not.toContain('multiplayer-open-find');
 });
+
+// regression: multiplayer-finishes-before-abort-confirmation
+test.each(['black', 'ongoing', null])(
+  'cleanup handles a refused abort with outcome %s',
+  async (outcome) => {
+    const { ui, taps } = loadingScreen(true);
+    const get = ui.get.bind(ui);
+    let confirmed = false;
+    ui.get = (id) => {
+      const node = get(id);
+      return {
+        ...node,
+        attribute: async () => (confirmed ? outcome : 'ongoing'),
+        isVisible: async () =>
+          id === 'multiplayer-dismiss' ? false : node.isVisible(),
+        wait: async () => {},
+        tap: async () => {
+          if (id === 'multiplayer-confirm') confirmed = true;
+          if (id === 'multiplayer-dismiss')
+            throw new Error('abort refused: game finished');
+          await node.tap();
+        },
+      };
+    };
+    if (outcome === 'black') {
+      await retirePreviousMultiplayer(ui);
+      expect(taps.at(-1)).toBe('multiplayer-cancel');
+    } else {
+      await expect(retirePreviousMultiplayer(ui)).rejects.toThrow(
+        'retirement was refused'
+      );
+      expect(taps).not.toContain('multiplayer-cancel');
+    }
+  }
+);
