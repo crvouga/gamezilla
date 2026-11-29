@@ -311,9 +311,9 @@ terms:
 
   - term: bot level
     definition: >-
-      How well a bot rides: easy, medium or hard. A bot of any level steers
-      by the same rules as a person and is always shown as a bot with its
-      level.
+      How well a bot rides: easy, medium or hard. A bot rides at medium
+      until someone chooses its level. A bot of any level steers by the same
+      rules as a person and is always shown as a bot with its level.
     forms: [bot levels, level, levels, easy, medium, hard]
 
   - term: bot
