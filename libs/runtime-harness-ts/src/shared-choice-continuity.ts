@@ -49,13 +49,22 @@ export async function sharedChoiceCanBePutAside(
   );
 }
 
-export async function sharedChoiceOffered(
+export async function sharedChoiceAvailability(
   s: ProductHarness,
   actor: string
-): Promise<boolean> {
+) {
   const ui = await actorUi(s, actor);
   const button = ui.get(Handles.spaceJoin);
-  return (
-    (await button.isVisible()) && (await button.attribute('disabled')) === null
-  );
+  const visible = await button.isVisible();
+  const disabled = visible ? await button.attribute('disabled') : null;
+  return {
+    offered: visible && disabled === null,
+    joinVisible: visible,
+    disabled,
+    checkingHost: await ui.get(Handles.spaceJoinCheckingHost).isVisible(),
+    hostOffline: await ui.get(Handles.spaceHostOffline).isVisible(),
+    offline: await ui.get(Handles.spacesNeedConnection).isVisible(),
+    pending: await ui.get(Handles.spaceJoinNotConfirmed).isVisible(),
+    inside: await ui.get(Handles.spaceActive).isVisible(),
+  };
 }
