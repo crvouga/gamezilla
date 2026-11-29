@@ -35,6 +35,7 @@ import {
   createClientPubSub,
   readEmqxWssUrlFromLocalDb,
 } from './create-client-pubsub';
+import { initializeWithOwnerHandoff } from './initialize-with-owner-handoff';
 import { openMainSqlClient } from './open-main-sql-client';
 import type { SyncApiFetch } from './sync-api';
 import { postAppQueries, postMutationBatch } from './sync-api';
@@ -313,7 +314,14 @@ async function buildOnUsableDb(
     if (result.status === 'rejected') throw result.reason;
     const db = result.value;
     const engine = await traceBrowserStartup('db.migrate', () =>
-      buildEngine(args, app, db, durable.isOwner)
+      initializeWithOwnerHandoff(
+        db,
+        () => buildEngine(args, app, db, durable.isOwner),
+        () =>
+          createLogger({ name: 'local-database', now: args.clock.now }).warn(
+            'database owner exited during startup: reconnecting saved data'
+          )
+      )
     );
     return { engine, db };
   } catch (error: unknown) {

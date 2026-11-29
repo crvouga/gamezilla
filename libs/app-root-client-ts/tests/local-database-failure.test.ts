@@ -303,3 +303,23 @@ test('switching accounts after losing the SQLite owner retires the previous engi
     await pool.releaseAll();
   }
 });
+
+// regression: sqlite-owner-handoff-blocks-boot
+test('owner loss during startup reconnects to saved data without replacing it', async () => {
+  const db = await openMockingbird();
+  const first = await boot(world(() => Promise.resolve(db)));
+  await seedItem(first.db);
+  await first.disconnect();
+  const faulty = createFaultInjectingSqlClient(db);
+  faulty.failNextCallWith(
+    Object.assign(new Error('Database owner disconnected'), {
+      name: 'LeaderLostError',
+      code: 'E_LEADER_LOST',
+    })
+  );
+  const next = await boot(world(() => Promise.resolve(faulty.client)));
+  expect(await next.db.query(READ_ITEMS)).toEqual([
+    { id: 'old', label: 'cached' },
+  ]);
+  expect(faulty.disconnects()).toBe(1);
+});
