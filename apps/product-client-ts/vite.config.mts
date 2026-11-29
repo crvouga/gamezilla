@@ -8,6 +8,7 @@ import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { withDocumentPalette } from '@pkgs/ui-root-shared-ts/document-palette';
 import { artifactProtection } from '@pkgs/vite-workspace-resolver-server-ts/artifact-protection';
 import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
+import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import { openingChunks } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 import { preloadDynamicEntry } from '@pkgs/vite-workspace-resolver-server-ts/preload-dynamic-entry';
 import {
@@ -30,12 +31,6 @@ const repoRoot = resolve(clientDir, '../..');
 const linguiConfig = getConfig({
   configPath: resolve(repoRoot, 'lingui.solid.config.ts'),
 });
-
-/** Keep `message` on descriptors so a missing catalog key renders English, not a hash. */
-export const linguiMacroPlugin = [
-  '@lingui/babel-plugin-lingui-macro',
-  { descriptorFields: 'all', linguiConfig },
-] as const;
 
 const DEV_PORT = 8081;
 
@@ -73,11 +68,9 @@ function productPlugins(analyze: boolean): PluginOption[] {
       sqlWorkersDir: resolve(clientDir, 'public/sql-workers'),
     }),
     tailwindcss(),
-    solid({
-      babel: {
-        plugins: [[linguiMacroPlugin[0], { ...linguiMacroPlugin[1] }]],
-      },
-    }),
+    // Keep `message` on descriptors so a missing catalog key renders English, not a hash.
+    linguiMacro({ descriptorFields: 'all', linguiConfig }),
+    solid(),
   ];
   if (analyze) {
     plugins.push(

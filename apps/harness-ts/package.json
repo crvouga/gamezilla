@@ -61,7 +61,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@lingui/conf": "catalog:",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
     "@pkgs/sql-client-sqlite-web-server-ts": "workspace:*",

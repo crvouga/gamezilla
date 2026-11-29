@@ -128,7 +128,6 @@
     "@libs/synthetic-population-shared-ts": "workspace:*",
     "@libs/test-ids-shared-ts": "workspace:*",
     "@libs/web-dev-env-server-ts": "workspace:*",
-    "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@lingui/conf": "catalog:",
     "@pkgs/auth-inhouse-client-ts": "workspace:*",
     "@pkgs/auth-inhouse-server-ts": "workspace:*",
