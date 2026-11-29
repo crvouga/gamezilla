@@ -60,6 +60,8 @@ const FIT_TRIES = 8;
 export function boardRoomFit(
   room: Parameters<typeof boardRoomLimit>[0] & {
     heightAt: (width: number) => number;
+    /** A square drawing keeps shrinking after its guidance wraps. */
+    allowWrappedChrome?: boolean;
   }
 ): number | undefined {
   let board = { width: room.boardWidth, height: room.boardHeight };
@@ -69,7 +71,7 @@ export function boardRoomFit(
   for (let tries = 0; tries < FIT_TRIES; tries++) {
     if (limit === undefined || limit >= board.width) return limit;
     const height = room.heightAt(limit);
-    if (height >= board.height) {
+    if (height >= board.height && !room.allowWrappedChrome) {
       // A board that grows no shorter when narrowed keeps its width. But a
       // pixel or two narrower can draw the very same height (its cells are
       // whole pixels): then step on instead of giving up.
@@ -117,6 +119,7 @@ export function createBoardRoomFitter(): (
       room.boardWidth,
       room.boardHeight,
       room.smallest,
+      room.allowWrappedChrome === true,
     ].join(' ');
     if (cache?.key === key) return cache.fit;
     const fit = boardRoomFit(room);
@@ -231,6 +234,7 @@ function createRoomFitRead(
       fit({
         width: cell.clientWidth,
         height: cell.clientHeight,
+        allowWrappedChrome: stage.dataset['viewportFit'] === 'square',
         // Everything in the stage but the board's box: the seats, the gaps.
         chrome: stage.offsetHeight - box.offsetHeight,
         boardWidth: drawnBoardWidth(surface),
