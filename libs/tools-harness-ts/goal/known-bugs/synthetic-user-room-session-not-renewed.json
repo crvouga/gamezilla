@@ -1,0 +1,4 @@
+{
+  "summary": "A Synthetic User's room connection is admitted for as long as its Worker Lease then had left (one minute), and nothing ever admitted it again although the lease was renewed. A minute after opening its space the room refused every command it sent as 'session expired' and kept that verdict, so it could no longer change its space's game: asked to answer a person looking for another game, it stopped its own wait, appeared to open the person's game, and searched its old game again every three seconds while the person waited. A refusal for a lapsed session now leaves no verdict; the device opens its connection afresh, is admitted again while it holds its lease, and sends the same command once more.",
+  "regressionTest": "libs/synthetic-population-harness-ts/tests/long-wait-answers-person.test.ts"
+}

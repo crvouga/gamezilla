@@ -84,6 +84,26 @@ export type RoomError =
   | { type: typeof ROOM_ERROR_TYPE.rateLimited }
   | { type: typeof ROOM_ERROR_TYPE.internal; reason?: string };
 
+/**
+ * Why a room refuses what a connection sends once the lifetime it was
+ * admitted for has passed. It says nothing about what was sent: the device
+ * asks to be admitted again (`ClientTransport.reconnect`) and sends it once
+ * more, so the room keeps no outcome for it.
+ */
+export const SESSION_EXPIRED_REASON = 'session expired';
+
+export function sessionExpired(): RoomError {
+  return { type: ROOM_ERROR_TYPE.unauthorized, reason: SESSION_EXPIRED_REASON };
+}
+
+export function isSessionExpired(error: RoomError): boolean {
+  return (
+    error.type === ROOM_ERROR_TYPE.unauthorized &&
+    'reason' in error &&
+    error.reason === SESSION_EXPIRED_REASON
+  );
+}
+
 export type HandleResult<E extends RoomEvent = RoomEvent> =
   | { ok: true; events: E[]; effects?: readonly RoomEffect[] }
   | { ok: false; error: RoomError };

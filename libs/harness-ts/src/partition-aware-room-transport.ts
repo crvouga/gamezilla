@@ -63,6 +63,26 @@ function startRoomHeartbeat(
   };
 }
 
+/** Who listens to the connection, whichever socket currently carries it. */
+function transportListeners() {
+  const frameHandlers = new Set<(raw: unknown) => void>();
+  const handlerSets: ClientTransportHandlers[] = [];
+  const subscribe: ClientTransport['subscribe'] = (handler) => {
+    frameHandlers.add(handler);
+    return () => {
+      frameHandlers.delete(handler);
+    };
+  };
+  const onHandlers: ClientTransport['onHandlers'] = (h) => {
+    handlerSets.push(h);
+    return () => {
+      const i = handlerSets.indexOf(h);
+      if (i >= 0) handlerSets.splice(i, 1);
+    };
+  };
+  return { frameHandlers, handlerSets, subscribe, onHandlers };
+}
+
 type PartitionAwareRoomArgs = {
   /** A fresh connection to the room host. */
   readonly open: () => ClientTransport;
@@ -76,8 +96,8 @@ type PartitionAwareRoomArgs = {
 export function partitionAwareRoomTransport(
   args: PartitionAwareRoomArgs
 ): ClientTransport {
-  const frameHandlers = new Set<(raw: unknown) => void>();
-  const handlerSets: ClientTransportHandlers[] = [];
+  const { frameHandlers, handlerSets, subscribe, onHandlers } =
+    transportListeners();
   let inner: ClientTransport | null = null;
   let wanted = false;
   let destroyed = false;
@@ -153,18 +173,13 @@ export function partitionAwareRoomTransport(
       if (inner === null) return;
       inner.sendJson(payload);
     },
-    subscribe(handler) {
-      frameHandlers.add(handler);
-      return () => {
-        frameHandlers.delete(handler);
-      };
-    },
-    onHandlers(h) {
-      handlerSets.push(h);
-      return () => {
-        const i = handlerSets.indexOf(h);
-        if (i >= 0) handlerSets.splice(i, 1);
-      };
+    subscribe,
+    onHandlers,
+    // As a socket reopened by its device: the room forgets this connection
+    // and a fresh one is admitted in its place.
+    reconnect() {
+      drop();
+      tick();
     },
     destroy() {
       destroyed = true;

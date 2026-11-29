@@ -47,6 +47,7 @@ import {
   applyWelcome,
 } from './room-client-wire';
 import { OptimisticEffectSession } from './room-optimistic-effects';
+import { createReadmission } from './room-readmission';
 import { RoomSignalSubscriptions } from './room-signal-subscriptions';
 
 export type RoomClientConfig<
@@ -169,6 +170,7 @@ export class RoomClient<
   private readonly env: WireEnv<S, C, E, Identity>;
   private readonly storage: ClientRoomStorage;
   private readonly transport: ClientTransport;
+  private readonly readmission: ReturnType<typeof createReadmission>;
   private readonly onError: ((err: RoomError | Error) => void) | undefined;
   private readonly clock: Clock;
   private readonly timers: Timers;
@@ -192,6 +194,10 @@ export class RoomClient<
     this.onDestroy = config.onDestroy;
     this.storage = config.storage;
     this.transport = config.transport;
+    this.readmission = createReadmission({
+      clock: config.clock,
+      reconnect: config.transport.reconnect?.bind(config.transport),
+    });
     this.onError = config.onError;
     this.clock = config.clock;
     this.timers = config.timers;
@@ -226,6 +232,7 @@ export class RoomClient<
       persist: this.persist,
       sendSync: () => this.sendSync(),
       flushOutbound: () => this.flushOutbound(),
+      readmit: () => this.readmission.ask(),
       reportError: (err) => this.reportError(err),
       notify: () => this.notify(),
     };
@@ -380,6 +387,7 @@ export class RoomClient<
         return;
       case ROOM_WIRE_KIND.welcome:
         applyWelcome(this.env, msg);
+        if (this.core.synced) this.readmission.admitted();
         return;
       case ROOM_WIRE_KIND.committed:
         applyCommitted(this.env, msg);
@@ -387,7 +395,7 @@ export class RoomClient<
           this.notifyCommand({ commandId: msg.commandId, ok: true });
         return;
       case ROOM_WIRE_KIND.rejected:
-        applyRejected(this.env, msg);
+        if (!applyRejected(this.env, msg)) return;
         this.notifyCommand({
           commandId: msg.commandId,
           ok: false,
