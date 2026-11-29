@@ -603,3 +603,25 @@ test.each(['black', 'ongoing', null])(
     }
   }
 );
+
+// regression: multiplayer-retirement-pending-cancel
+test('cleanup waits for an outcome while pending confirmation still shows Cancel', async () => {
+  const { ui, taps } = loadingScreen(true);
+  const get = ui.get.bind(ui);
+  let settled = false;
+  ui.get = (id) => {
+    const node = get(id);
+    return {
+      ...node,
+      isVisible: async () =>
+        id === 'multiplayer-dismiss' ? settled : node.isVisible(),
+      attribute: async () => (settled ? 'aborted' : 'ongoing'),
+      wait: async (_state, options) => {
+        if (options?.visibleOr?.includes('multiplayer-cancel')) return;
+        settled = true;
+      },
+    };
+  };
+  await retirePreviousMultiplayer(ui);
+  expect(taps.at(-1)).toBe('multiplayer-dismiss');
+});

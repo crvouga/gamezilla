@@ -139,6 +139,7 @@ function ConfirmModal(props: Props): JSX.Element {
       submitDataSet={{ testid: 'multiplayer-confirm' }}
       dismissDataSet={{ testid: 'multiplayer-dismiss' }}
       cancelDataSet={{ testid: 'multiplayer-cancel' }}
+      errorDataSet={{ testid: 'multiplayer-confirm-error' }}
     />
   );
 }

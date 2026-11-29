@@ -63,6 +63,8 @@ export type MutationStepProps = {
   cancelDataSet?: ComponentDataSet | undefined;
   /** `data-*` identifiers for the success-state block. */
   successDataSet?: ComponentDataSet | undefined;
+  /** `data-*` identifiers for the error-state block. */
+  errorDataSet?: ComponentDataSet | undefined;
   /** `data-*` identifiers for the success-phase dismiss button. */
   dismissDataSet?: ComponentDataSet | undefined;
 };
@@ -137,6 +139,9 @@ function stepIds(props: MutationStepProps): MutationModalIds {
     },
     get successDataSet() {
       return props.successDataSet;
+    },
+    get errorDataSet() {
+      return props.errorDataSet;
     },
     get dismissDataSet() {
       return props.dismissDataSet;
