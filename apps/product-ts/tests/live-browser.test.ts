@@ -1,11 +1,13 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import {
   browserNetworkEvidence,
   readSyncResponseEvidence,
 } from '@apps/product-ts/browser-network-evidence';
 import { EVIDENCE_DIR, emulateOffline } from '@apps/product-ts/live-browser';
 import { openBrowserTab } from '@apps/product-ts/live-browser-tab';
+import { LIVE_CRASH_EVIDENCE_SCRIPT } from '@apps/product-ts/live-crash-evidence';
 import {
   createJourneyBoardCapture,
   createJourneyStepRecorder,
@@ -144,6 +146,10 @@ test('a fresh live device can cut its network through Chrome', async () => {
           deviceScaleFactor: 1,
           mobile: false,
         },
+      },
+      {
+        method: 'Page.addScriptToEvaluateOnNewDocument',
+        params: { source: LIVE_CRASH_EVIDENCE_SCRIPT },
       },
       { method: 'Network.enable', params: undefined },
       {
@@ -330,3 +336,25 @@ test.each([
     ).toEqual(parts);
   }
 );
+
+// regression: live-crash-screen-loses-underlying-exception
+test('a handled product crash records its message, stack and cause in browser evidence', () => {
+  const lines: string[] = [];
+  const document = new EventTarget();
+  runInNewContext(LIVE_CRASH_EVIDENCE_SCRIPT, {
+    document,
+    Error,
+    console: { error: (line: string) => lines.push(line) },
+  });
+  const error = new Error('space link render failed', {
+    cause: new Error('saved row unavailable'),
+  });
+  document.dispatchEvent(new CustomEvent('product-crash', { detail: error }));
+  expect(lines).toHaveLength(1);
+  expect(JSON.parse(lines[0] ?? '')).toEqual({
+    event: 'product-crash',
+    message: error.message,
+    stack: error.stack,
+    cause: 'Error: saved row unavailable',
+  });
+});

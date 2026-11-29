@@ -4,6 +4,7 @@ import { chromeScreencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import { browserNetworkEvidence } from './browser-network-evidence';
 import type { LiveTarget } from './live-browser';
+import { LIVE_CRASH_EVIDENCE_SCRIPT } from './live-crash-evidence';
 
 const CHROME_BACKEND = { type: 'chrome', url: false } as const;
 
@@ -50,6 +51,9 @@ export async function openBrowserTab(
   }
   // Chrome associates socket throttling with the session when a socket opens.
   // Enable it before the app creates rooms, not only when going offline.
+  await view.cdp('Page.addScriptToEvaluateOnNewDocument', {
+    source: LIVE_CRASH_EVIDENCE_SCRIPT,
+  });
   await view.cdp('Network.enable');
   const network = browserNetworkEvidence(view);
   const driver = new BunWebviewDriver({
