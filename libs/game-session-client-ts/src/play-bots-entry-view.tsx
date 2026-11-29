@@ -1,12 +1,15 @@
 import { GameSetupMode } from '@libs/spaces-client-ts/game-setup-mode';
+import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
+import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { GameActionButton } from '@pkgs/ui-root-client-ts/game-action-button';
 import {
   GameLobbyDock,
   GameModeCard,
+  GameOpponentCard,
 } from '@pkgs/ui-root-client-ts/game-lobby';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
-import { P, Text } from '@pkgs/ui-root-client-ts/text';
+import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { FrameLobbyPage } from './game-frame-shell';
@@ -14,21 +17,16 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 /**
  * Starting against bots, at the foot of the screen where the set-up keeps
- * its Start. Start game is the one filled command; the set-up, with the
- * bots, the clock and the rules, is the quiet one beside it. A game whose
+ * its Start, under the bots that say what happens next. Start game is the
+ * one filled command; the set-up, with the bots' strength, the clock and
+ * the rules, is the quiet one beside it. A game whose
  * player arranges a private setup has that to do first, so its set-up is
  * the one command.
  */
 function EntryDock(props: FramePlaceProps): JSX.Element {
   const setUp = () => props.onChoose({ operation: 'create', mode: 'vs-bot' });
   return (
-    <GameLobbyDock
-      status={
-        <P variant="bodyBold" role="status" testId="play-bots-entry-line">
-          <Trans>You play, and bots take every other seat.</Trans>
-        </P>
-      }
-    >
+    <GameLobbyDock>
       <Show
         when={props.quickStart}
         fallback={
@@ -92,6 +90,19 @@ export function PlayBotsEntryPlace(props: FramePlaceProps): JSX.Element {
         summary={props.goal}
         dataSet={{ testid: 'play-bots-mode' }}
       />
+      <Show when={props.canCreate}>
+        <GameOpponentCard
+          avatar={<Avatar kind="bot" size={64} />}
+          name={<Trans>Bots</Trans>}
+          caption={<Trans>They take every other seat.</Trans>}
+          line={
+            props.quickStart
+              ? t`Ready when you are. Start the game and we play.`
+              : t`Set up your side first, then we play.`
+          }
+          dataSet={{ testid: 'play-bots-opponent' }}
+        />
+      </Show>
       <Show when={!props.canCreate}>
         <Notice>
           <Trans>Waiting for the host to start a game.</Trans>

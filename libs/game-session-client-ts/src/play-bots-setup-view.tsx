@@ -1,7 +1,18 @@
+import { t } from '@lingui/core/macro';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import type {
+  BotDifficulty,
+  GameSide,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import { Button } from '@pkgs/ui-root-client-ts/button';
-import { GameModeCard } from '@pkgs/ui-root-client-ts/game-lobby';
+import {
+  type GameChoice,
+  GameChoiceGrid,
+} from '@pkgs/ui-root-client-ts/game-choice-grid';
+import {
+  GameModeCard,
+  GameOpponentCard,
+} from '@pkgs/ui-root-client-ts/game-lobby';
 import { GameSeatSwatch } from '@pkgs/ui-root-client-ts/game-seat-swatch';
 import { GameActions } from '@pkgs/ui-root-client-ts/game-section';
 import {
@@ -11,7 +22,7 @@ import {
 } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
-import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P, Text } from '@pkgs/ui-root-client-ts/text';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
@@ -30,6 +41,7 @@ import type { FramePlaceProps } from './game-session-screen-view';
 type Props = FramePlaceProps & { readonly setup: FrameSetup };
 
 const SEAT_AVATAR_SIZE = 32;
+const OPPONENT_AVATAR_SIZE = 64;
 
 /** Under the holder's name: the side's look and name. */
 function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
@@ -41,15 +53,120 @@ function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   );
 }
 
+function SeatName(props: Props & { readonly seat: FrameSetupSeat }) {
+  return (
+    <Text variant="inherit" testId={`play-bots-${props.seat.side}-person`}>
+      <FrameHolderName
+        holder={props.seat.holder}
+        plainName={props.seat.plainName}
+        people={props.people}
+      />
+    </Text>
+  );
+}
+
+/** What a bot says of itself, by how strongly it plays. */
+function botLine(level: BotDifficulty | undefined): string {
+  switch (level) {
+    case 'easy':
+      return t`I'm still learning the game. Take your time.`;
+    case 'medium':
+      return t`I play a steady game. Let's see how you do.`;
+    case 'hard':
+      return t`I don't give much away. Bring your best game.`;
+    case undefined:
+      return t`Ready when you are.`;
+  }
+}
+
+function strengthChoice(side: GameSide, level: BotDifficulty): GameChoice {
+  const dataSet = { testid: `play-bots-${side}-difficulty-${level}` };
+  switch (level) {
+    case 'easy':
+      return {
+        value: level,
+        title: <Trans>Easy</Trans>,
+        detail: <Trans>Forgiving</Trans>,
+        dataSet,
+      };
+    case 'medium':
+      return {
+        value: level,
+        title: <Trans>Medium</Trans>,
+        detail: <Trans>Balanced</Trans>,
+        dataSet,
+      };
+    case 'hard':
+      return {
+        value: level,
+        title: <Trans>Hard</Trans>,
+        detail: <Trans>Relentless</Trans>,
+        dataSet,
+      };
+  }
+}
+
 /**
- * One seat at a bot table. The player's own seat only reads. Every other
- * seat is a bot and opens how that bot plays.
+ * A bot at the table, as the opponent the player is about to face: its
+ * picture, what it says, and how strongly it plays, chosen on the card
+ * itself. A refused choice leaves the card as it was; the frame's notice
+ * says why.
  */
-function BotSeatRow(
-  props: Props & { readonly seat: FrameSetupSeat }
+function BotOpponent(
+  props: Props & {
+    readonly seat: FrameSetupSeat;
+    /** The only bot at the table speaks; several keep their cards short. */
+    readonly speaks: boolean;
+  }
 ): JSX.Element {
   const side = () => props.seat.side;
-  const bot = () => props.seat.holder.kind === 'bot';
+  const offered = () => props.seat.choices;
+  const levels = () => offered()?.difficulties ?? [];
+  const level = () =>
+    props.seat.holder.kind === 'bot' ? props.seat.holder.level : undefined;
+  return (
+    <GameOpponentCard
+      avatar={
+        <FrameHolderAvatar
+          holder={props.seat.holder}
+          plainName={props.seat.plainName}
+          size={OPPONENT_AVATAR_SIZE}
+          setup
+          people={props.people}
+        />
+      }
+      name={<SeatName {...props} />}
+      caption={<SeatFacts seat={props.seat} />}
+      line={props.speaks ? botLine(level()) : undefined}
+      dataSet={{
+        testid:
+          offered() === null
+            ? `play-bots-${side()}`
+            : `play-bots-${side()}-choices`,
+      }}
+    >
+      <Show when={levels().length > 1}>
+        <GameChoiceGrid
+          label={<Trans>Strength</Trans>}
+          choices={levels().map((each) => strengthChoice(side(), each))}
+          value={offered()?.difficulty ?? ''}
+          onChange={(value) => {
+            const difficulty = levels().find((each) => each === value);
+            if (difficulty === undefined) return;
+            props
+              .onChoose({ operation: 'difficulty', side: side(), difficulty })
+              .catch(() => undefined);
+          }}
+        />
+      </Show>
+    </GameOpponentCard>
+  );
+}
+
+/** A seat a person holds at a bot table: it only reads. */
+function PersonSeatRow(
+  props: Props & { readonly seat: FrameSetupSeat }
+): JSX.Element {
   return (
     <MenuRow
       leading={
@@ -61,33 +178,46 @@ function BotSeatRow(
           people={props.people}
         />
       }
-      title={
-        <Text variant="inherit" testId={`play-bots-${side()}-person`}>
-          <FrameHolderName
-            holder={props.seat.holder}
-            plainName={props.seat.plainName}
-            people={props.people}
-          />
-        </Text>
-      }
+      title={<SeatName {...props} />}
       caption={<SeatFacts seat={props.seat} />}
-      value={
-        <Show when={bot()}>
-          <Badge intent="neutral" label={<Trans>Bot</Trans>} />
-        </Show>
-      }
-      onClick={
-        bot() && props.seat.choices !== null
-          ? () => props.onOpen({ screen: 'seat', side: side() })
-          : undefined
-      }
-      dataSet={{
-        testid:
-          bot() && props.seat.choices !== null
-            ? `play-bots-${side()}-choices`
-            : `play-bots-${side()}`,
-      }}
+      dataSet={{ testid: `play-bots-${props.seat.side}` }}
     />
+  );
+}
+
+const isBot = (seat: FrameSetupSeat): boolean => seat.holder.kind === 'bot';
+
+/**
+ * The table: each bot as an opponent card, then the people at it. A lone
+ * person is headed `You`.
+ */
+function BotTable(props: Props): JSX.Element {
+  const bots = () => props.setup.seats.filter(isBot);
+  const people = () => props.setup.seats.filter((seat) => !isBot(seat));
+  return (
+    <StackVertical gap="lg" testId="play-bots-setup-seats">
+      <For keyed={false} each={bots()}>
+        {(seat) => (
+          <BotOpponent {...props} seat={seat()} speaks={bots().length === 1} />
+        )}
+      </For>
+      <Show when={people().length > 0}>
+        <MenuSection
+          title={
+            <Show
+              when={people().length === 1 && people()[0]?.own === true}
+              fallback={<Trans>Players</Trans>}
+            >
+              <Trans>You</Trans>
+            </Show>
+          }
+        >
+          <For keyed={false} each={people()}>
+            {(seat) => <PersonSeatRow {...props} seat={seat()} />}
+          </For>
+        </MenuSection>
+      </Show>
+    </StackVertical>
   );
 }
 
@@ -192,8 +322,9 @@ function aloneWithBots(setup: FrameSetup): boolean {
 }
 
 /**
- * Play Bots' lobby. Every other seat is a bot. The only thing a seat
- * opens is how that bot plays. There is no invitation and no open seat.
+ * Play Bots' lobby. Every other seat is a bot, shown as the opponent to
+ * face, with how strongly it plays chosen on its card. There is no
+ * invitation and no open seat.
  * Alone with bots, Start is the one command: nobody else's readiness is
  * waited for, so the creator's own goes with it.
  */
@@ -247,14 +378,7 @@ export function PlayBotsSetupPlace(props: Props): JSX.Element {
           </P>
         )}
       </Show>
-      <MenuSection
-        title={<Trans>Bots</Trans>}
-        dataSet={{ testid: 'play-bots-setup-seats' }}
-      >
-        <For keyed={false} each={props.setup.seats}>
-          {(seat) => <BotSeatRow {...props} seat={seat()} />}
-        </For>
-      </MenuSection>
+      <BotTable {...props} />
       <AgreedRows {...props} />
       <Show when={props.play.canCancel}>
         <GameActions sizing="fill">

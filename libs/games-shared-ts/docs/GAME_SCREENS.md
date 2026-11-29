@@ -164,12 +164,18 @@ creator's readiness with it. A game whose player arranges a private setup
 opens its set-up first, and a set-up with another person keeps getting
 ready and starting apart.
 
+Play Bots shows who is about to be played. Its `home` and its set-up put
+each bot on an opponent card (`GameOpponentCard`): its picture, what it
+says, its name and side. In the set-up the card also holds how strongly
+the bot plays, chosen on the card itself, so a bot game has no `seat`
+place. The people at the table read as rows under the bots.
+
 `stage` shows the live board. In `result`, the card beside the final
 board holds the headline and standings. The action bar offers the next game.
 
 Code: `libs/game-session-client-ts/src/game-session-places.ts` (the machine),
 `game-session-screen-view.tsx` (the switch), `play-bots-screen-view.tsx`,
-`play-bots-entry-view.tsx`,
+`play-bots-entry-view.tsx`, `play-bots-setup-view.tsx`,
 `play-friend-setup-view.tsx`, `play-friend-stage-view.tsx` and one
 `game-frame-*-view.tsx` per other place, and
 `game-session-screen-view.<place>.stories.tsx`. Drivers move between

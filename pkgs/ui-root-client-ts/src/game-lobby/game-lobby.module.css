@@ -65,6 +65,41 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+/* Who is about to be played: the opponent's picture beside what it says,
+   its name under them, then how it plays. One card, on the surface like
+   the mode card over it. */
+.opponent {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-3);
+  min-width: 0;
+  padding: var(--ui-space-4);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-depth-raised);
+}
+.opponentHead {
+  display: flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  min-width: 0;
+}
+.opponentFace {
+  display: flex;
+  flex: none;
+}
+.opponentWords {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--ui-space-1);
+  min-width: 0;
+}
+.opponentCaption {
+  color: var(--ui-color-text-secondary);
+}
 /* The dock: a bar across the foot of the screen, its column at the same
    measure as the lobby above it. */
 .dock {
