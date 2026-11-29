@@ -90,7 +90,10 @@ function menuItems(host: HTMLElement): HTMLElement[] {
   return Array.from(nodes);
 }
 
-/** Focus first item on open, restore the trigger on close, Escape when top. */
+/**
+ * Focus first item on open, restore the trigger on close unless focus already
+ * moved elsewhere, Escape when top.
+ */
 function useMenuFocus(
   host: () => HTMLElement | undefined,
   active: () => boolean,
@@ -107,7 +110,11 @@ function useMenuFocus(
     const unsubscribe = pushEscapeDismissHandler(onClose);
     return () => {
       unsubscribe();
-      moveFocus(previous);
+      // An action that moved focus on (a reopened tab) keeps it; the
+      // trigger gets it back only from inside the menu or from nowhere.
+      const now = document.activeElement;
+      if (now === null || now === document.body || el.contains(now))
+        moveFocus(previous);
     };
   });
 }
