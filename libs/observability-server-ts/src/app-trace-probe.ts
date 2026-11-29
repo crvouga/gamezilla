@@ -107,3 +107,29 @@ export async function appTraceIsReadable(
     ) ?? false
   );
 }
+
+/** The spans carrying an environment label, which may differ from their trace root. */
+export async function readEnvironmentSpanSources(
+  http: HttpClient,
+  args: Omit<AppTraceCredentials, 'probe'> & {
+    readonly traceId: string;
+    readonly environment: string;
+  }
+) {
+  const store = new TempoTraceStore({
+    baseUrl: args.tempoUrl.replace(/\/$/, ''),
+    fetch: (input, init) => http.fetch(input, init),
+    now: () => args.nowMs,
+    username: args.tempoUser,
+    token: args.tempoToken,
+    environment: args.environment,
+  });
+  const document = await store.getTrace(args.traceId);
+  return (document?.spans ?? []).slice(0, 3).map((span) => ({
+    traceId: span.traceId,
+    service: span.attributes[ATTR.SERVICE_NAME],
+    operation: span.name,
+    version: span.attributes[ATTR.SERVICE_VERSION],
+    instance: span.attributes[ATTR.SERVICE_INSTANCE_ID],
+  }));
+}
