@@ -22,6 +22,7 @@ import {
   isMatchParticipant,
   observeAvailableSpaces,
   openSpaces,
+  unanswered,
 } from './application-navigation';
 import { ContinuousInputPlayer } from './continuous-input-player';
 import {
@@ -263,8 +264,11 @@ export class SyntheticUserApplication {
     preferred: readonly string[]
   ): Promise<void> {
     if (await this.tryRematch(decision)) return;
-    if (decision.game !== undefined && (await this.answer(decision.game)))
-      return;
+    if (decision.game !== undefined) {
+      if (await this.answer(decision.game)) return;
+      const said = unanswered(decision.game);
+      this.event(said.name, said.action, said.context);
+    }
     if (await this.driver.get(Handles.spaceJoin).isVisible()) {
       await this.driver.get(Handles.spaceJoin).tap();
       await this.driver.get(Handles.spaceJoin).wait('hidden');

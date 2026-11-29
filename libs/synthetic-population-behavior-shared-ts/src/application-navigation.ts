@@ -1,5 +1,8 @@
 import type { ApplicationEvent } from '@libs/synthetic-population-shared-ts/application-events';
-import type { Decision } from '@libs/synthetic-population-shared-ts/decision-policy';
+import type {
+  Decision,
+  OpponentDemand,
+} from '@libs/synthetic-population-shared-ts/decision-policy';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
@@ -58,6 +61,25 @@ export async function openSpaces(
     context: {
       decision: decision.activity,
       game: decision.game?.gameId ?? null,
+    },
+  };
+}
+
+/**
+ * What it says when it could not look for the game and match choice a
+ * person waits at (no way to the game on screen, or a clock the game does
+ * not offer), before it does whatever else it can.
+ */
+export function unanswered(
+  demand: OpponentDemand
+): Pick<ApplicationEvent, 'name' | 'action' | 'context'> {
+  return {
+    name: 'ControlUnavailable',
+    action: Handles.gameMenu(demand.gameId),
+    context: {
+      decision: 'matchmaking',
+      game: demand.gameId,
+      timeControl: demand.timeControl,
     },
   };
 }

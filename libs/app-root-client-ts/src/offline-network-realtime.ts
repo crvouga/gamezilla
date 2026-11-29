@@ -195,5 +195,8 @@ export function createOfflineRoomTransport(
     probeLiveness() {
       if (!offline.isOffline()) inner?.probeLiveness?.();
     },
+    reconnect() {
+      if (!offline.isOffline()) inner?.reconnect?.();
+    },
   };
 }
