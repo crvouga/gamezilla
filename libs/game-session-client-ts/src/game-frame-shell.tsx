@@ -57,6 +57,8 @@ export function FrameConfirmDialog(props: {
   readonly onChoose: Choose;
   /** Still set up, nobody has played: cancelling says so, not "no result". */
   readonly beforeGame?: boolean | undefined;
+  /** More than two sides: a resignation ends the game as a draw, with no loser. */
+  readonly drawnByResigning?: boolean | undefined;
 }): JSX.Element {
   return (
     <Show when={props.confirm.asked()} keyed>
@@ -78,9 +80,17 @@ export function FrameConfirmDialog(props: {
               <Show
                 when={asked.operation === 'cancel'}
                 fallback={
-                  <Trans>
-                    You lose this game. Its moves stay in the space's history.
-                  </Trans>
+                  <Show
+                    when={props.drawnByResigning === true}
+                    fallback={
+                      <Trans>
+                        You lose this game. Its moves stay in the space's
+                        history.
+                      </Trans>
+                    }
+                  >
+                    <Trans>The round will end in a draw for all players.</Trans>
+                  </Show>
                 }
               >
                 <Show

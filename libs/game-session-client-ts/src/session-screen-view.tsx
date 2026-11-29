@@ -109,6 +109,7 @@ export function SessionScreenView(
         confirm={confirm}
         onChoose={props.onChoose}
         beforeGame={props.phase === 'configuring'}
+        drawnByResigning={props.sides.length > 2}
       />
     </>
   );
