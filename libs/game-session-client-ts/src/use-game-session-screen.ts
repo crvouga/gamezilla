@@ -33,15 +33,23 @@ import { useGameSessionPrivateSetup } from './use-game-session-private-setup';
 import { useRoomSimulation } from './use-room-simulation';
 import { useVisibleGameSessions } from './use-visible-game-sessions';
 
+/**
+ * The room's game session and history as this screen shows them: the opened
+ * game's, unless the room's game session is of another game and unfinished.
+ * That one is shown whichever game was opened, since nothing else can start
+ * before it ends, and it stays shown once it ends, so its result is told
+ * where the game was played.
+ */
 function useSelectedGameSessions(
   visible: Accessor<GameSessions>,
   gameId: Accessor<string>
 ) {
   const rules = useTurnGames();
-  return createMemo(() => {
+  return createMemo<GameSessions>((previous) => {
     const { current, history } = visible();
     const definition =
-      current !== null && !gameSessionTerminal(current)
+      current !== null &&
+      (!gameSessionTerminal(current) || previous?.current?.id === current.id)
         ? rules.forPosition(current.fen)
         : rules.byId(gameId());
     return {
@@ -49,6 +57,18 @@ function useSelectedGameSessions(
         current !== null && definition.recognizes(current.fen) ? current : null,
       history: history.filter((game) => definition.recognizes(game.fen)),
     };
+  });
+}
+
+/** Whether the game session shown is of another game than the one opened. */
+function useOtherGame(
+  current: Accessor<GameSession | null>,
+  gameId: Accessor<string>
+): Accessor<boolean> {
+  const rules = useTurnGames();
+  return createMemo(() => {
+    const game = current();
+    return game !== null && !rules.byId(gameId()).recognizes(game.fen);
   });
 }
 function useAwayParticipants() {
@@ -152,6 +172,8 @@ export function useGameSessionScreen(
     sides: () => current()?.sides ?? gameSides(rules.byId(gameId())),
     games,
     current,
+    /** The game session shown is of another game than the one opened. */
+    otherGame: useOtherGame(current, gameId),
     members,
     connected,
     canSubmit,

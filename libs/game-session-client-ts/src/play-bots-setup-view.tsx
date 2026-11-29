@@ -218,6 +218,7 @@ export function PlayBotsSetupPlace(props: Props): JSX.Element {
         />
       }
     >
+      {props.otherGame}
       <GameModeCard
         eyebrow={
           <>

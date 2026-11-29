@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import {
   goBackInGame,
   openGameChoice,
+  openGameSessions,
   switchSpaceGame,
 } from '@libs/game-session-harness-ts/game-navigation';
 import { operateGameSession } from '@libs/game-session-harness-ts/game-session-controls';
@@ -9,12 +10,18 @@ import {
   establishGameSession,
   returnToGameSessions,
 } from '@libs/game-session-harness-ts/game-session-lineup';
-import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
+import {
+  gameSessionView,
+  readGameSessionProbe,
+} from '@libs/game-session-harness-ts/game-session-probe';
 import { restartApp } from '@libs/harness-ts/actions';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
+import type { ProductHarness } from '@libs/harness-ts/harness';
+import { bringToFront } from '@libs/harness-ts/observations';
 import { PONG_HARNESS_GAME } from '@libs/pong-harness-ts/pong-harness-game';
 import { QUORIDOR_HARNESS_GAME } from '@libs/quoridor-harness-ts/quoridor-harness-game';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openConformanceHarness } from './conformance-world';
 
 const playBot = scenarioAction({
@@ -66,4 +73,65 @@ test('Pong opens the unfinished Quoridor setup, then starts a bot game once it i
   expect(
     PONG_HARNESS_GAME.shared.registration.rules.recognizes(pong.displayFen)
   ).toBe(true);
+}, 120_000);
+
+/** What `actor`'s screen says of the game it shows, around the board. */
+async function shownGame(world: ProductHarness, actor: string) {
+  const ui = await actorUi(world, actor);
+  await bringToFront(world, actor);
+  const why = ui.get('game-session-other-game');
+  const bar = ui.get(Handles.spaceTitle);
+  return {
+    bar: (await bar.isVisible()) ? await bar.text() : null,
+    why: (await why.isVisible()) ? await why.text() : null,
+    result: await ui.get('game-session-outcome').isVisible(),
+    status: (await readGameSessionProbe(world, actor))?.current?.status,
+  };
+}
+
+// regression: game-session-named-by-opened-game
+test('an unfinished Quoridor game opened under Pong is named, explained and finished as Quoridor for both people', async () => {
+  await using s = await openConformanceHarness();
+  await s.apply(establishGameSession, QUORIDOR_HARNESS_GAME.shared.id, {
+    active: false,
+  });
+  await s.apply(switchSpaceGame, 'alice', 'pong');
+  // Bob follows the host to Pong's table, which shows the Quoridor set-up.
+  await s.apply(openGameSessions, 'bob', 'pong');
+  const people = ['alice', 'bob'] as const;
+  const setUp = [];
+  for (const who of people) setUp.push(await s.read(shownGame, who));
+  await s.apply(operateGameSession, 'alice', { operation: 'start' });
+  const played = await s.read(gameSessionView, 'bob');
+  await s.apply(operateGameSession, 'alice', { operation: 'resign' });
+  const over = [];
+  for (const who of people)
+    over.push(
+      await s.until((world) => shownGame(world, who), {
+        pred: (seen) => seen.status !== 'active',
+      })
+    );
+  const why =
+    'A game of Classic Quoridor is still being set up in this space. It has to be finished or cancelled before a game of Pong can start.';
+  expect({
+    setUp,
+    board: QUORIDOR_HARNESS_GAME.shared.registration.rules.recognizes(
+      played.displayFen
+    ),
+    over,
+  }).toEqual({
+    setUp: people.map(() => ({
+      bar: 'Classic Quoridor',
+      why,
+      result: false,
+      status: 'configuring',
+    })),
+    board: true,
+    over: people.map(() => ({
+      bar: 'Classic Quoridor',
+      why: null,
+      result: true,
+      status: 'completed',
+    })),
+  });
 }, 120_000);

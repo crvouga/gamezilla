@@ -473,6 +473,7 @@ export function PlayFriendSetupPlace(
         />
       }
     >
+      {props.otherGame}
       <LobbyMode {...props} />
       <For each={props.setup.seats}>
         {(seat) => <OwnInvitation {...props} seat={seat} />}
