@@ -21,13 +21,11 @@ export function drawThinkingMs(
   previousMs: number | null,
   random: Random
 ): number {
+  const shortest = THINKING_TIME_BOUNDS.minMs / SECOND_MS;
   const longest = THINKING_TIME_BOUNDS.maxMs / SECOND_MS - 1;
   const low = Math.min(
     longest,
-    Math.max(
-      THINKING_TIME_BOUNDS.minMs / SECOND_MS,
-      Math.ceil(bounds.minMs / SECOND_MS)
-    )
+    Math.max(shortest, Math.ceil(bounds.minMs / SECOND_MS))
   );
   const high = Math.max(
     low,
@@ -40,7 +38,7 @@ export function drawThinkingMs(
     if (seconds !== previous) choices.push(seconds);
   // A persona narrower than two seconds still changes its thinking time.
   if (choices.length === 0)
-    choices.push(previous === high ? Math.max(2, high - 1) : high);
+    choices.push(high === shortest ? shortest + 1 : high - 1);
   const seconds =
     choices[
       Math.min(choices.length - 1, Math.floor(random() * choices.length))
