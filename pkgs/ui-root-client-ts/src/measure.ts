@@ -36,7 +36,7 @@ export type Measure = {
  * Dispatched on an element by headless test drivers once they have assigned
  * it a layout box: the one resize signal a DOM without layout can give.
  */
-const ELEMENT_LAYOUT_EVENT = 'ui-testing:element-layout';
+export const ELEMENT_LAYOUT_EVENT = 'ui-testing:element-layout';
 
 export function createMeasure(): Measure {
   const source = createElementHandle<'measure'>();

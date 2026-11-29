@@ -40,6 +40,18 @@ export default function SpeakingAvatarExample(): JSX.Element {
       <p class="text textCaption">{'Rotating message (re-types on change)'}</p>
       <RotatingMessage />
 
+      <p class="text textCaption">
+        {'One fixed line (over a board): cut words open over what is below'}
+      </p>
+      <div class="box w-80">
+        <SpeakingAvatar
+          message="That move would leave your pawn on h5 hanging: it can be captured without a recapture."
+          numberOfLines={1}
+          fixedHeight
+          speak={false}
+        />
+      </div>
+
       <p class="text textCaption">{'Larger avatar'}</p>
       <SpeakingAvatar
         message="A larger portrait."
