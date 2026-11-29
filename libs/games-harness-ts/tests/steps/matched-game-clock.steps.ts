@@ -54,19 +54,23 @@ async function clocksSeen(
         ];
         const finishedAt = s.harness.clock.now();
         const game = (await multiplayerView(s, device)).game;
+        const sinceTurn = (at: number | undefined) =>
+          at === undefined || game?.clock_at_ms == null
+            ? null
+            : at - game.clock_at_ms;
         return {
           device,
-          commandStartedAt: command?.startedAtMs,
-          commandSettledAt: command?.settledAtMs,
           clocks,
-          openingAt,
-          openedAt,
-          startedAt,
-          finishedAt,
-          clockAt: game?.clock_at_ms,
-          whiteMs: game?.white_ms,
-          blackMs: game?.black_ms,
-          turn: game?.turn,
+          // Keep every offset inside the timeout's bounded value preview.
+          msAfterTurn: {
+            send: sinceTurn(command?.startedAtMs),
+            verdict: sinceTurn(command?.settledAtMs),
+            opening: sinceTurn(openingAt),
+            opened: sinceTurn(openedAt),
+            read: sinceTurn(startedAt),
+            readEnd: sinceTurn(finishedAt),
+          },
+          stored: [game?.white_ms, game?.black_ms],
         };
       },
       {
