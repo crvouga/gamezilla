@@ -1,3 +1,4 @@
+import { MultiplayerGameRepository } from '@libs/game-matchmaking-shared-ts/game-repository';
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
@@ -16,12 +17,20 @@ function waitStartedAt(game: MultiplayerGame | null): number | null {
   return game.clock_at_ms;
 }
 
-/** The scenario's matched game as the first device that holds it shows it. */
-async function shownGame(w: HarnessWorld): Promise<MultiplayerGame | null> {
+/**
+ * The scenario's matched game as the server holds it. A device's copy can
+ * lag: on the stack, a phone still showed the pairing's `clock_at_ms` after
+ * both private setups had restarted the wait, so time counted from it fell
+ * short of the first-move deadline.
+ */
+async function serverGame(w: HarnessWorld): Promise<MultiplayerGame | null> {
   if (!inMatchedGame(w)) return null;
   for (const person of pairOf(w)) {
-    const game = await w.s.read(heldMatchedGame, viewerOf(w, person));
-    if (game !== null) return game;
+    const held = await w.s.read(heldMatchedGame, viewerOf(w, person));
+    if (held === null) continue;
+    return w.s.read((s) =>
+      new MultiplayerGameRepository(s.harness.serverSql.sqlClient).byId(held.id)
+    );
   }
   return null;
 }
@@ -59,7 +68,7 @@ export async function passMatchedGameTime(
   w: HarnessWorld,
   ms: number
 ): Promise<void> {
-  const startedAt = waitStartedAt(await shownGame(w));
+  const startedAt = waitStartedAt(await serverGame(w));
   if (startedAt === null) {
     await w.s.apply(passMultiplayerTime, ms);
     return;
