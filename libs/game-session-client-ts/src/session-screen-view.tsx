@@ -15,7 +15,6 @@ import type {
   FramePlaceProps,
   GameSessionScreenViewProps,
 } from './game-session-screen-view';
-import { PlaySetupEntry } from './play-setup-entry';
 
 export function SessionDenial(props: {
   mode: FramePlaceProps['mode'];
@@ -36,6 +35,8 @@ export function SessionDenial(props: {
 
 type SessionPages = {
   readonly mode: FramePlaceProps['mode'];
+  /** Before any game, and for a new game once one is over. */
+  readonly Entry: (props: FramePlaceProps) => JSX.Element;
   readonly Setup: (
     props: FramePlaceProps & { readonly setup: FrameSetup }
   ) => JSX.Element;
@@ -51,7 +52,7 @@ function SessionPlaces(
   return (
     <Switch>
       <Match when={props.phase === 'none' || (over() && screen() === 'home')}>
-        <PlaySetupEntry {...props} />
+        <props.Entry {...props} />
       </Match>
       <Match when={props.phase === 'configuring' ? props.setup : null}>
         {(setup) => <props.Setup {...props} setup={setup()} />}

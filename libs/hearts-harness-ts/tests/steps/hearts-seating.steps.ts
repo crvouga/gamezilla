@@ -60,16 +60,12 @@ Given(
   (w, ...named: string[]) => plan(w, { seats: seatsNamed(named) })
 );
 Given(
-  '{actor} and {actor} are ready for a game session of Hearts as {heartsSeat} and {heartsSeat}, with bots as {heartsSeat} and {heartsSeat}',
-  async (w, ...named: string[]) => {
-    const [first, second, mine, theirs, bot, other] = named;
+  '{actor} is ready for a game session of Hearts as {heartsSeat} against three bots',
+  async (w, actor: string, side: GameSide) => {
     plan(w, {
-      seats: {
-        [mine as GameSide]: first,
-        [theirs as GameSide]: second,
-        [bot as GameSide]: 'bot',
-        [other as GameSide]: 'bot',
-      },
+      seats: Object.fromEntries(
+        SIDES.map((each) => [each, each === side ? actor : 'bot'])
+      ),
       active: false,
     });
     await table(w);
@@ -158,14 +154,10 @@ Then('each player holds 13 cards', async (w) => {
   }
 });
 Then(
-  '{actor} and {actor} see {heartsSeat} and {heartsSeat} shown as bots',
-  async (w, ...named: string[]) => {
-    const [first, second, bot, other] = named as Four<string>;
-    for (const person of [first, second]) {
-      const game = (await sees(w, person)).screen.current;
-      expect(game?.[bot as GameSide].kind).toBe('bot');
-      expect(game?.[other as GameSide].kind).toBe('bot');
-    }
+  '{actor} sees {heartsSeat}, {heartsSeat} and {heartsSeat} shown as bots',
+  async (w, person: string, ...bots: GameSide[]) => {
+    const game = (await sees(w, person)).screen.current;
+    for (const side of bots) expect(game?.[side].kind).toBe('bot');
   }
 );
 Then(

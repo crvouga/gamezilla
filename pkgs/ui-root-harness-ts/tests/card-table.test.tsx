@@ -312,3 +312,40 @@ test("the compass places each named seat on its card's side of the trick", () =>
   // The hand keeps its cards side by side and whole.
   expect(rule(sheet, '.hand > .card {')).not.toMatch(/rotate|--fan/);
 });
+
+// regression: hearts-phone-table-seats-overlap — against three bots on a
+// 390px phone the felt was pinned at 16rem with a middle row free to shrink
+// under what it held, so West and East stood over North and South and the
+// trick; and the name the host lends, text of its own, wrapped again inside
+// the seat's one line and broke in the middle of a word.
+test("a phone's felt rows hold their seats, and a lent name keeps to its line", () => {
+  const details = css('card-table/card-table-details.module.css');
+  const phone = details.slice(
+    details.indexOf('@container card-table not (min-width: 26rem) {')
+  );
+  const felt = rule(phone, '.table[role="group"] {');
+  expect(felt).toMatch(
+    /grid-template-rows:\s*auto minmax\(min-content, 1fr\) auto;/
+  );
+  expect(felt).toMatch(/min-height:\s*16rem;/);
+  expect(felt).not.toMatch(/(?<!min-)height:/);
+  // North and South are strips the felt's width, their facts beside them.
+  const strip = rule(
+    phone,
+    '.seat[data-player="true"][data-position="top"],\n  .seat[data-player="true"][data-position="bottom"] {'
+  );
+  expect(strip).toMatch(/max-width:\s*none;/);
+  // `Took it` on North's or South's card sits beside it at every width
+  // (the rule stands outside every container query), never under it over
+  // the seat or the card below.
+  expect(details).toMatch(
+    /\n\[data-position="top"\] > \.won,\n\[data-position="bottom"\] > \.won \{\n {2}left: calc\(100% \+ var\(--won-gap\)\);/
+  );
+  const seat = css('game-table-seat/game-table-seat.module.css');
+  const lent = rule(
+    seat.slice(seat.indexOf('@container card-table (max-width: 30rem) {')),
+    '.name * {'
+  );
+  expect(lent).toMatch(/white-space:\s*nowrap;/);
+  expect(lent).toMatch(/line-height:\s*inherit;/);
+});

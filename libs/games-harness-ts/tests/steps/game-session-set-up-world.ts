@@ -145,6 +145,25 @@ export function settingUp(
   };
 }
 
+/**
+ * A game session against a bot that `host` is setting up: `first` (the
+ * host, unless a bot takes the host's side too) and a bot on every other.
+ */
+export function settingUpAgainstBots(
+  host: string,
+  first: string | 'bot' = host
+): GameSessionLineup {
+  return {
+    host,
+    first,
+    second: 'bot',
+    third: 'bot',
+    fourth: 'bot',
+    ready: false,
+    active: false,
+  };
+}
+
 /** The side `person`'s own device says they hold, if they are on stage. */
 export async function sideShownTo(
   s: ProductHarness,

@@ -1,3 +1,5 @@
+import type { ApplicationEvent } from '@libs/synthetic-population-shared-ts/application-events';
+import type { Decision } from '@libs/synthetic-population-shared-ts/decision-policy';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
@@ -23,7 +25,8 @@ export async function isMatchParticipant(driver: Driver): Promise<boolean> {
   return driver.get('multiplayer-colour').isVisible();
 }
 
-export async function returnToSpaces(driver: Driver): Promise<void> {
+/** Back on the Spaces tab; `false` when the screen shows no way there. */
+async function returnToSpaces(driver: Driver): Promise<boolean> {
   await leaveSpace(driver);
   for (
     let depth = 0;
@@ -33,6 +36,28 @@ export async function returnToSpaces(driver: Driver): Promise<void> {
     if (!(await driver.get(Handles.navBack).isVisible())) break;
     await driver.get(Handles.navBack).tap();
   }
-  if (await driver.get(Handles.tabSpaces).isVisible())
-    await driver.get(Handles.tabSpaces).tap();
+  if (!(await driver.get(Handles.tabSpaces).isVisible())) return false;
+  await driver.get(Handles.tabSpaces).tap();
+  return true;
+}
+
+/**
+ * What going back to Spaces came to, when nothing it decided was on screen:
+ * it opened Spaces, or the screen showed no way there either and it says
+ * which control it lacked and for what, instead of claiming it opened Spaces.
+ */
+export async function openSpaces(
+  driver: Driver,
+  decision: Pick<Decision, 'activity' | 'game'>
+): Promise<Pick<ApplicationEvent, 'name' | 'action' | 'context'>> {
+  if (await returnToSpaces(driver))
+    return { name: 'OpenedSpaces', action: Handles.tabSpaces, context: {} };
+  return {
+    name: 'ControlUnavailable',
+    action: Handles.tabSpaces,
+    context: {
+      decision: decision.activity,
+      game: decision.game?.gameId ?? null,
+    },
+  };
 }

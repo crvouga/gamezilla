@@ -140,7 +140,9 @@ function SteeringHint(props: {
  * drawn), for a device that steers a rider: the arrow keys or W, A, S and
  * D; two riders on one keyboard, each rider's own keys. It shows for the
  * whole game, so the arena above never moves; a listener also has the
- * full words (`SteeringHint`).
+ * full words (`SteeringHint`). A device that steers no rider (watching,
+ * riding from another device, the game over) keeps one line's room with
+ * nothing in it, as a phone keeps a pad's.
  */
 function SteeringKeys(props: {
   sides: readonly GameSide[];
@@ -161,6 +163,7 @@ function SteeringKeys(props: {
               { keys: letters, label: t`steer` },
             ]
       }
+      concealed={props.sides.length === 0}
       testId={`${props.testId}-steering-keys`}
     />
   );
@@ -333,7 +336,7 @@ function Arena(props: {
       {/* A phone's thumb pad sits right under the arena, where the thumb
           is. */}
       <Pads state={props.state} board={props.board} steerable={steerable} />
-      <Show when={mode() === 'wide' && controlled().length > 0}>
+      <Show when={mode() === 'wide'}>
         <SteeringKeys sides={controlled()} testId={props.board.testId} />
       </Show>
       <Show when={canSteerHere()}>

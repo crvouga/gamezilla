@@ -118,20 +118,32 @@ function useAttemptStanding(props: {
     props.attempt.rules_version !== game.content.rulesVersion;
   // A puzzle that cannot be read stays unreadable in a restarted attempt.
   const unreadable = createMemo(() => !readable(game, props.source));
-  const progress = createMemo(() => {
+  const shown = createMemo<{
+    readonly attemptId: string;
+    readonly standing: ReturnType<typeof projectAttemptPosition>;
+  }>((previous) => {
+    const attemptId = props.attempt.id;
     const saved = data
       .play()
       .positions.find(
         (entry) => entry.id === props.attempt.current_position_id
       );
-    return saved === undefined
-      ? null
-      : projectAttemptPosition({
-          position: saved,
-          definition: props.source.definition,
-          game: game.content,
-        });
+    // The attempt names its new position before that position is read here:
+    // what it showed stays until then, so its player is never taken away.
+    if (saved === undefined)
+      return previous?.attemptId === attemptId
+        ? previous
+        : { attemptId, standing: null };
+    return {
+      attemptId,
+      standing: projectAttemptPosition({
+        position: saved,
+        definition: props.source.definition,
+        game: game.content,
+      }),
+    };
   });
+  const progress = () => shown().standing;
   // The game's own figures for where the attempt stands, by its labels.
   const figures = createMemo(() =>
     attemptFigures(game, props.source.definition, progress()?.state)

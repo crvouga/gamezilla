@@ -2,7 +2,7 @@
 Feature: Play a game session on the host's device without a connection
   When a host plays without anyone else taking part, they want the board, bots and clock to work on their device, so shared play being unavailable never stops their own game session. It holds for every game without a private setup; a game session of a game with one needs the connection for its moves to count.
 
-  Rule: The host can create a game session and choose a bot without another person while offline
+  Rule: The host can create a game session, with people or against a bot, without another person while offline
     No counter-example: being offline never stops the host's choices involving no other person.
 
     @regression:game-session-offline-create-refused
@@ -12,10 +12,10 @@ Feature: Play a game session on the host's device without a connection
       Then Alice is the creator of the game session
       And the first side is Alice and the second side is open
 
-    Scenario: The host can choose a bot while offline
-      Given Alice is setting up a game session
+    Scenario: The host can create a game session against a bot while offline
+      Given Alice is hosting a space
       And Alice is offline
-      When Alice assigns a bot to the second side
+      When Alice creates a game session against a bot
       Then the second side is a bot
 
   Rule: A host's game session against a bot keeps going while offline
@@ -46,8 +46,7 @@ Feature: Play a game session on the host's device without a connection
     No counter-example: neither bot needs another person.
 
     Scenario: Two bots begin playing without a connection
-      Given Alice is setting up a game session
-      And Alice has assigned bots to both sides
+      Given Alice is setting up a game session between two bots
       And Alice is offline
       When Alice starts the game session
       Then a legal move by the first side's bot follows within 5 seconds

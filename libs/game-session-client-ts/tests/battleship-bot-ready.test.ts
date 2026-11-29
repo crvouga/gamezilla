@@ -31,7 +31,9 @@ test('Bot setup waits for an arranged fleet before confirming readiness', async 
       dispose,
       arrange: () => setArranged(fleet),
       choices: useGameSessionChoices({
+        myId: () => 'alice',
         current: () => current,
+        latest: () => current,
         gameId: () => 'private-setup-game',
         privateSetup: {
           has: () => true,

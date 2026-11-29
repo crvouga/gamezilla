@@ -140,8 +140,10 @@ export function useGameSessionScreen(
   const command = useGameSessionCommand(simulation.chooseLocal);
   const privateSetup = useGameSessionPrivateSetup(current, myId);
   const choices = useGameSessionChoices({
+    myId,
     gameId,
     current: () => visible().current,
+    latest: command.current,
     send: command.send,
     privateSetup,
   });
@@ -156,6 +158,11 @@ export function useGameSessionScreen(
     simulation,
     sharedAvailable,
     ...choices,
+    /**
+     * A game against bots can start from nothing in one press: the game
+     * asks for no private setup, which its player arranges first.
+     */
+    quickStart: () => rules.byId(gameId()).setup === undefined,
     privateSetup,
     /** The person's own dealt hand in the current game; never another's. */
     ownHand: useGameSessionHand(current, myId),

@@ -192,6 +192,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         onReopen={() => model.simulation.restart()}
         status={status()}
         canCreate={model.canCreate()}
+        quickStart={model.quickStart()}
         sides={model.sides()}
         setup={setup()}
         table={table()}
@@ -206,6 +207,7 @@ function GameSessionFrame(props: FrameProps): JSX.Element {
         people={PEOPLE}
         onChoose={model.choose}
         onReady={model.ready}
+        onStartBots={model.startBots}
         onRandomSetup={async () => {
           model.privateSetup.random();
         }}

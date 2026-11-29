@@ -30,7 +30,8 @@ export type PublicGameSession = {
   readonly canMove: boolean;
 };
 
-async function createParty(ui: Driver, game: PlayableGame): Promise<void> {
+/** Play Bots for the game, once the room can take the start. */
+async function openPartyBots(ui: Driver, game: PlayableGame): Promise<void> {
   await openGameSetupInSpace(
     ui,
     game.shared.id,
@@ -40,12 +41,11 @@ async function createParty(ui: Driver, game: PlayableGame): Promise<void> {
   await ui
     .get('game-session-connection-needed')
     .expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
-  await tap(ui, 'game-session-create');
 }
 
-async function readyParty(host: JourneyHost): Promise<void> {
+/** The host is the only person playing: one press starts against the bots. */
+async function startParty(host: JourneyHost): Promise<void> {
   await host.act('startPartyGame', async (ui) => {
-    await tap(ui, 'game-session-ready');
     await tap(ui, 'game-session-start');
     // The game is under way once its board offers the game menu.
     await ui
@@ -113,8 +113,8 @@ export async function playGameSessionPartyJourney(
   await host.act('hostPartySpace', hostSpace);
   await host.openGuest(await host.spaceLink());
   await host.actAsGuest('joinPartySpace', joinFromLink);
-  await host.act('createPartyGame', (ui) => createParty(ui, game));
-  await readyParty(host);
+  await host.act('openPartyBots', (ui) => openPartyBots(ui, game));
+  await startParty(host);
   return completeGameSessionParty(host, game, 1);
 }
 

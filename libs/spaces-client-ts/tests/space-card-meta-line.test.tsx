@@ -52,11 +52,20 @@ test('the host and the guests share one line under the title', () => {
   expect(line.oneRow).toBe(true);
 });
 
-test('a space with no guests says so on the same line', () => {
+test('a space with only its host in it says so on the same line', () => {
   const line = metaLine(FRIEND_SPACE);
-  expect(line.captions).toEqual(['Hosted by robin_42', 'No guests yet']);
+  expect(line.captions).toEqual(['Hosted by robin_42', 'No one else here']);
   expect(line.faces).toBe(0);
   expect(line.oneRow).toBe(true);
+});
+
+// regression: space-presence-copy-disagrees
+test('a card that cannot say who is in its space says nothing about it', () => {
+  // A device not in touch with the space (a friend who stepped out of it,
+  // a friend who never joined) knows the host, not who is there now.
+  const line = metaLine({ ...FRIEND_SPACE, hostHere: false });
+  expect(line.captions).toEqual(['Hosted by robin_42']);
+  expect(line.faces).toBe(0);
 });
 
 // regression: space-lobby-guest-line-breaks-mid-list

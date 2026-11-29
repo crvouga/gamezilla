@@ -86,12 +86,15 @@ export async function startBotGameJourney(
     await ui.get('game-session-connection-needed').expect.hidden({
       timeoutMs: JOURNEY_WAIT_MS,
     });
-    await tap(ui, 'game-session-create');
     if (game.id === 'battleship') {
+      // A fleet is arranged before the game starts, so its set-up opens
+      // first; getting ready with the fleet returns to Start.
+      await tap(ui, 'game-session-create');
       await tap(ui, 'play-bots-setup-open');
       await tap(ui, 'game-session-setup-random');
+      await tap(ui, 'game-session-ready');
     }
-    await tap(ui, 'game-session-ready');
+    // One press: the game is created, its creator made ready, and started.
     await tap(ui, 'game-session-start');
   });
 }

@@ -88,9 +88,9 @@ Feature: Invite someone to a side of a game session
       Then the second side is either Bob or open
       And the second side has at most one participant
 
-    Scenario: An invitation cannot survive replacement by a bot
+    Scenario: An invitation cannot survive its side being closed
       Given Alice is setting up a game session
       And Alice has invited Bob to the second side
-      And Alice has assigned a bot to the second side
+      And Alice has closed the second side
       When Bob accepts the invitation to the second side
       Then Bob is told that side is not their invitation

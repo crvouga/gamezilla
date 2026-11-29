@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
 import type { GameSessionScreenViewProps } from './game-session-screen-view';
+import { PlayBotsEntryPlace } from './play-bots-entry-view';
 import { BotSetup } from './play-bots-setup-pages';
 import { PlayBotsStagePlace } from './play-bots-stage-view';
 import { SessionScreenView } from './session-screen-view';
@@ -12,6 +13,7 @@ export function PlayBotsScreenView(
     <SessionScreenView
       {...props}
       mode="vs-bot"
+      Entry={PlayBotsEntryPlace}
       Setup={BotSetup}
       Stage={PlayBotsStagePlace}
     />

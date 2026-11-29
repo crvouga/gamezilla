@@ -7,6 +7,7 @@ import { Show } from 'solid-js';
 import { FrameLobbyPage } from './game-frame-shell';
 import type { FramePlaceProps } from './game-session-screen-view';
 
+/** Play a Friend before any game: the host opens a table for the space. */
 export function PlaySetupEntry(props: FramePlaceProps): JSX.Element {
   return (
     <FrameLobbyPage {...props} screenId={props.mode}>
@@ -21,13 +22,7 @@ export function PlaySetupEntry(props: FramePlaceProps): JSX.Element {
       >
         <GameActionButton
           variant="solid"
-          title={
-            props.mode === 'vs-bot' ? (
-              <Trans>Set up bot game</Trans>
-            ) : (
-              <Trans>Open table</Trans>
-            )
-          }
+          title={<Trans>Open table</Trans>}
           operation={() =>
             props.onChoose({ operation: 'create', mode: props.mode })
           }

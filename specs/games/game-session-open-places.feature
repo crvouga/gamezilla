@@ -62,8 +62,9 @@ Feature: Claim and release an open side
       Then the second side is either Bob or Carol
       And the second side has at most one participant
 
-    Scenario: A claim cannot take a side replaced by a bot
+    Scenario: A claim cannot take a side reserved for someone else
       Given Alice is setting up a game session
-      And Alice has assigned a bot to the second side
-      When Bob claims the second side
-      Then Bob is told that side is not open
+      And Alice has invited Bob to the second side
+      And Carol is in Alice's space
+      When Carol claims the second side
+      Then Carol is told that side is not open

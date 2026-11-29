@@ -1,0 +1,4 @@
+{
+  "summary": "Against three bots on a 390x844 phone the Hearts felt was pinned at 256px with a middle row free to shrink under its seats, so West and East stood over North, South and the trick, West's \"Deal points 0\" lay under South's plate, \"Took it\" covered South's name, and the name the frame lends wrapped inside its line (\"ActiveCan / idae925\"). A phone's felt rows now hold what they draw, North and South are strips the felt's width, the tag sits beside the card and a lent name ends in an ellipsis.",
+  "regressionTest": "libs/hearts-client-ts/tests/hand-bounds.test.ts"
+}

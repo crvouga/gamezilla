@@ -1,7 +1,7 @@
 import { openGameHistory, reviewGameSessionMove } from './game-history-actions';
 import { GAME_NAVIGATION_ACTIONS } from './game-navigation';
 import {
-  assignGameSessionBotWithKeyboard,
+  chooseGameSessionSideWithKeyboard,
   listenToGameSession,
   startGameSessionWithKeyboard,
 } from './game-session-accessibility';
@@ -71,7 +71,7 @@ export const GAME_SESSION_HARNESS_ACTIONS = [
   attemptGameSessionBoundary,
   repeatGameSessionAcknowledgement,
   redeliverGameSessionBotWake,
-  assignGameSessionBotWithKeyboard,
+  chooseGameSessionSideWithKeyboard,
   startGameSessionWithKeyboard,
   listenToGameSession,
   ...PUZZLE_SCREEN_ACTIONS,

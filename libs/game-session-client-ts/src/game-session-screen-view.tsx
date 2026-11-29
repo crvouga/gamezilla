@@ -42,6 +42,11 @@ export type GameFrameScreenData = FrameReviewHandlers & {
   readonly status: FrameStatus | null;
   /** May create a game (before there is one). */
   readonly canCreate: boolean;
+  /**
+   * A game against bots can start from nothing in one press: the game asks
+   * for no private setup, which its player arranges first.
+   */
+  readonly quickStart: boolean;
   readonly sides: readonly GameSide[];
   /** While the game is set up. */
   readonly setup: FrameSetup | null;
@@ -72,6 +77,11 @@ export type GameFrameScreenData = FrameReviewHandlers & {
   /** Every choice about the game, as the room accepts it. */
   readonly onChoose: (input: GameSessionInput) => Promise<void>;
   readonly onReady: () => Promise<void>;
+  /**
+   * One press to a game against bots: creates the game when there is none
+   * to start, makes its creator ready and starts it.
+   */
+  readonly onStartBots: () => Promise<void>;
   readonly onRandomSetup: () => Promise<void>;
   /** Leave the game session for the space. */
   readonly onBack: () => void;

@@ -6,7 +6,7 @@
 
 import { expect } from 'bun:test';
 import {
-  assignGameSessionBotWithKeyboard,
+  chooseGameSessionSideWithKeyboard,
   listenToGameSession,
   readGameSessionHeard,
   startGameSessionWithKeyboard,
@@ -35,9 +35,9 @@ async function heard(w: HarnessWorld, actor: string): Promise<string> {
 }
 
 When(
-  '{actor} assigns a bot to the {gameSide} with the keyboard alone',
+  '{actor} closes the {gameSide} with the keyboard alone',
   async (w, actor: string, side: GameSessionSide) =>
-    w.s.apply(assignGameSessionBotWithKeyboard, actor, side)
+    w.s.apply(chooseGameSessionSideWithKeyboard, actor, side, 'close')
 );
 When(
   '{actor} starts the game session with the keyboard alone',

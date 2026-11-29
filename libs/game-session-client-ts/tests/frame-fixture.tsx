@@ -12,6 +12,7 @@ import type {
 } from '@libs/game-session-client-ts/game-frame-view-types';
 import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
 import type { GameSessionScreenViewProps } from '@libs/game-session-client-ts/game-session-screen-view';
+import { PlayBotsScreenView } from '@libs/game-session-client-ts/play-bots-screen-view';
 import { PlayFriendScreenView } from '@libs/game-session-client-ts/play-friend-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -180,8 +181,10 @@ export function frameProps(
     next: FRAME_NO_NEXT,
     record: record(['1', '2', '3']),
     board: <output data-testid="story-board" />,
+    quickStart: true,
     onChoose: resolved,
     onReady: resolved,
+    onStartBots: resolved,
     onRandomSetup: resolved,
     onBack: () => undefined,
     onSeek: () => undefined,
@@ -210,17 +213,27 @@ export function setupProps(
   });
 }
 
-/** Mount the frame at a phone's width (390) or a desktop's (1440). */
+const SCREEN_VIEWS = {
+  'vs-human': PlayFriendScreenView,
+  'vs-bot': PlayBotsScreenView,
+};
+
+/**
+ * Mount the frame at a phone's width (390) or a desktop's (1440), as Play a
+ * Friend draws it unless `mode` asks for Play Bots.
+ */
 export function mountFrame(
   props: () => GameSessionScreenViewProps,
-  width: 390 | 1440 = 390
+  width: 390 | 1440 = 390,
+  mode: keyof typeof SCREEN_VIEWS = 'vs-human'
 ) {
   const time = createHarnessClock();
+  const View = SCREEN_VIEWS[mode];
   return renderWithI18n(() => (
     <ClockProvider clock={time.clock} timers={time.timers}>
       <ThemeProvider fixedLayout={{ width, height: width === 390 ? 844 : 900 }}>
         <SurfaceStackProvider>
-          <PlayFriendScreenView {...props()} />
+          <View {...props()} />
         </SurfaceStackProvider>
       </ThemeProvider>
     </ClockProvider>

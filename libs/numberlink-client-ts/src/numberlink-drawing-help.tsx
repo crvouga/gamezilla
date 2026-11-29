@@ -38,7 +38,8 @@ export function NumberlinkDrawingHelp() {
               your path to shorten it. Release to keep your drawing. Move
               outside the board or press Escape to cancel; your saved paths stay
               unchanged. On a small screen, pinch with two fingers to zoom in on
-              the board, then draw with one.
+              the board, then draw with one. Fit board, shown on a zoomed board,
+              brings the whole board back.
             </Trans>
           </P>
           <KeyHints

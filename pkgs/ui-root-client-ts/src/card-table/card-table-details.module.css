@@ -62,11 +62,16 @@
   text-align: center;
 }
 /* A phone's side seats are narrow: a compact plate, its facts one under
-   another (the seat's own container query), the trick's cards between. */
+   another (the seat's own container query), the trick's cards between.
+   Every row is as tall as what it holds, so no seat lies over another or
+   over the trick; the felt is 16rem while its seats fit, which they do:
+   North and South are strips the felt's width, the person beside their
+   facts, and every fact is a line of the type scale's own leading. */
 @container card-table not (min-width: 26rem) {
   .table[role="group"] {
     box-sizing: border-box;
-    height: 16rem;
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+    min-height: 16rem;
     --card-w: 36px;
     row-gap: var(--ui-space-1);
     padding-block: var(--ui-space-1);
@@ -74,6 +79,18 @@
   .seat[data-player="true"][data-position="left"],
   .seat[data-player="true"][data-position="right"] {
     padding: var(--ui-space-1);
+  }
+  .seat[data-player="true"][data-position="top"],
+  .seat[data-player="true"][data-position="bottom"] {
+    max-width: none;
+    padding-block: 0;
+  }
+  .seat[data-player="true"][data-position="top"] .facts,
+  .seat[data-player="true"][data-position="bottom"] .facts {
+    flex: 0 1 auto;
+  }
+  .seat[data-player="true"] .facts {
+    line-height: var(--ui-leading-xs);
   }
 }
 @container card-table (min-width: 26rem) {
@@ -143,8 +160,9 @@
   outline-offset: 2px;
 }
 /* `Took it` sits off the card, clear of its outline (3px, 2px out) by a
-   step: under it beside a phone's seat; on a wide table, in the trick's
-   free corner on the side away from the middle. */
+   step, in a corner of the trick nothing uses: beside North's and South's
+   cards, which have a seat above and below them; under a phone's side
+   cards and over a wide table's. */
 .won {
   --won-gap: calc(5px + var(--ui-space-1));
   position: absolute;
@@ -174,21 +192,22 @@
     );
   }
 }
-/* A wide table's trick is a cross: the top and bottom cards' tags sit to
-   their right, the side cards' above them, each in a corner nothing uses. */
+/* The trick is a cross: the top and bottom cards' tags sit to their
+   right, at every width, never over the seat or the card beyond them. */
+[data-position="top"] > .won,
+[data-position="bottom"] > .won {
+  left: calc(100% + var(--won-gap));
+  translate: none;
+}
+[data-position="top"] > .won {
+  top: 0;
+}
+[data-position="bottom"] > .won {
+  top: auto;
+  bottom: 0;
+}
+/* A wide table's side cards wear theirs above them. */
 @container card-table (min-width: 26rem) {
-  [data-position="top"] > .won,
-  [data-position="bottom"] > .won {
-    left: calc(100% + var(--won-gap));
-    translate: none;
-  }
-  [data-position="top"] > .won {
-    top: 0;
-  }
-  [data-position="bottom"] > .won {
-    top: auto;
-    bottom: 0;
-  }
   [data-position="left"] > .won,
   [data-position="right"] > .won {
     top: auto;

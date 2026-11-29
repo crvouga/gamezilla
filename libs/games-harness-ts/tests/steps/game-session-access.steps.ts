@@ -18,6 +18,7 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { openSpaceLink } from '@libs/spaces-harness-ts/space-actions';
+import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { inSpace, toldOf } from './game-session-set-up-world';
 import { backToGameSessions, gameOf, hostOf, spaceLinkOf } from './game-world';
 
@@ -65,6 +66,10 @@ Given(
   }
 );
 Given("{actor}'s paid access has ended", async (w, person: Actor) => {
+  // Where to come back to, read before billing takes the person away: the
+  // game sessions, or the person's space when none is set up yet.
+  const settingUp = w.memo.get('game-session-before') !== undefined;
+  const ownSpace = settingUp ? null : await w.s.read(readSpaceLink, person);
   await w.s.apply(openBilling, person);
   await w.s.apply(subscribeToPlus, person);
   await w.s.apply(observeMembership, person, 'cancel_now');
@@ -72,7 +77,8 @@ Given("{actor}'s paid access has ended", async (w, person: Actor) => {
     pred: (shown) => shown?.state === 'ended',
     maxMs: MEMBERSHIP_MS,
   });
-  await backToGameSessions(w, person);
+  if (ownSpace === null) await backToGameSessions(w, person);
+  else await w.s.apply(openSpaceLink, person, ownSpace);
 });
 
 When('{actor} watches the game session', async (w, actor: string) => {

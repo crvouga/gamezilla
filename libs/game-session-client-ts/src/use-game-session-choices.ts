@@ -6,28 +6,95 @@ import type {
   GameSession,
   PlayMode,
 } from '@libs/game-session-shared-ts/game-session-state';
-import { gameSessionTerminal } from '@libs/game-session-shared-ts/game-session-state';
-import type { Accessor } from 'solid-js';
+import {
+  gameSessionPersonSide,
+  gameSessionTerminal,
+} from '@libs/game-session-shared-ts/game-session-state';
+import { type Accessor, onCleanup } from 'solid-js';
 import type { useGameSessionPrivateSetup } from './use-game-session-private-setup';
 
-export function useGameSessionChoices(options: {
+type ChoiceOptions = {
+  myId: Accessor<string>;
   gameId: Accessor<string>;
+  /** The game session the screen shows. */
   current: Accessor<GameSession | null>;
+  /** The room's game session as it stands now, ahead of the next paint. */
+  latest: Accessor<GameSession | null>;
   send: (choice: GameSessionChoice) => Promise<string | null>;
   privateSetup: Pick<
     ReturnType<typeof useGameSessionPrivateSetup>,
     'has' | 'draft' | 'complete'
   >;
-}) {
-  const send = (input: GameSessionInput) => {
-    const current = options.current();
-    return options.send({
+};
+
+type Send = (
+  input: GameSessionInput,
+  game: GameSession | null
+) => Promise<string | null>;
+
+/** The readiness the person can give now; `null` while their private setup is incomplete. */
+function readiness(setup: ChoiceOptions['privateSetup']) {
+  if (!setup.has()) return { operation: 'ready' } as const;
+  return setup.complete()
+    ? ({ operation: 'ready', setup: setup.draft() } as const)
+    : null;
+}
+
+/**
+ * One press to a game against bots: the game is created when there is none
+ * to start, its creator becomes ready, and it starts. Every step is the
+ * choice its own control sends, so the room's rules decide each of them, and
+ * the start names the set-up the person saw.
+ */
+function useBotStart(
+  options: ChoiceOptions,
+  send: Send,
+  create: (mode: PlayMode) => Promise<string | null>
+) {
+  let left = false;
+  onCleanup(() => {
+    left = true;
+  });
+  /** The set-up to start: the one shown, or a new one this press opens. */
+  const setUp = async (): Promise<GameSession | null> => {
+    const shown = options.current();
+    if (shown !== null && !gameSessionTerminal(shown)) return shown;
+    const id = await create('vs-bot');
+    const opened = options.latest();
+    // Another game took its place: the screen shows that one instead.
+    return id !== null && opened?.id === id ? opened : null;
+  };
+  const run = async (): Promise<void> => {
+    const game = await setUp();
+    if (left || game?.status !== 'configuring') return;
+    const side = gameSessionPersonSide(game, options.myId());
+    if (side !== null && !game.ready.includes(side)) {
+      const ready = readiness(options.privateSetup);
+      if (ready === null) return;
+      await send(ready, game);
+      if (left) return;
+    }
+    await send({ operation: 'start' }, game);
+  };
+  // A second press while the first is still answered joins it.
+  let starting: Promise<void> | null = null;
+  return (): Promise<void> => {
+    starting ??= run().finally(() => {
+      starting = null;
+    });
+    return starting;
+  };
+}
+
+export function useGameSessionChoices(options: ChoiceOptions) {
+  const sendFor: Send = (input, game) =>
+    options.send({
       ...input,
       ...(input.operation === 'create' ? { game: options.gameId() } : {}),
-      gameId: current?.id ?? null,
-      revision: current?.revision ?? 0,
+      gameId: game?.id ?? null,
+      revision: game?.revision ?? 0,
     });
-  };
+  const send = (input: GameSessionInput) => sendFor(input, options.current());
   // A start control can still receive a tap while a room update is painting.
   let creating = false;
   const create = async (mode: PlayMode) => {
@@ -46,13 +113,12 @@ export function useGameSessionChoices(options: {
     else await send(input);
   };
   const ready = async (): Promise<void> => {
-    const setup = options.privateSetup;
-    if (!setup.has()) return choose({ operation: 'ready' });
-    if (setup.complete())
-      await choose({ operation: 'ready', setup: setup.draft() });
+    const input = readiness(options.privateSetup);
+    if (input !== null) await choose(input);
   };
   return {
     choose,
     ready,
+    startBots: useBotStart(options, sendFor, create),
   };
 }

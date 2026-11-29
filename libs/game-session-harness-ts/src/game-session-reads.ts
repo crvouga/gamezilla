@@ -144,7 +144,11 @@ export async function readGameSessionAlert(
   return (await alert.isVisible()) ? ((await alert.text()) ?? '') : '';
 }
 
-/** What the seat of `side` calls whoever holds it, on the person's screen. */
+/**
+ * What the seat of `side` calls whoever holds it on `actor`'s screen: a game
+ * session with people names it on its own setup and board, one against a
+ * bot on the bot table's.
+ */
 export async function gameSessionSeatName(
   s: ProductHarness,
   actor: string,
@@ -152,5 +156,9 @@ export async function gameSessionSeatName(
 ): Promise<string | null> {
   const ui = await actorUi(s, actor);
   await bringToFront(s, actor);
-  return ui.get(`game-session-${side}-person`).text();
+  const withPeople = ui.get(`game-session-${side}-person`);
+  if (await withPeople.isVisible()) return withPeople.text();
+  const againstBots = ui.get(`play-bots-${side}-person`);
+  if (await againstBots.isVisible()) return againstBots.text();
+  return withPeople.text();
 }

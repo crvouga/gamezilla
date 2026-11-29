@@ -133,6 +133,13 @@ export function useGameSessionCommand(
       setSettled((value) => value + 1);
     }
   };
+  /** The room's game session as it stands now, ahead of the next paint. */
+  const current = () => {
+    const snapshot = rooms.getEntry(spaceId() ?? '')?.room.getSnapshot();
+    return snapshot === undefined
+      ? null
+      : GameSessionsAttr.from(snapshot).current;
+  };
   /** Whether a move made with no connection waits for it to return. */
-  return { send, error, settled, submitting, waiting };
+  return { send, current, error, settled, submitting, waiting };
 }

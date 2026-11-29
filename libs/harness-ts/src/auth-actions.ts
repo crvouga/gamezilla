@@ -46,9 +46,7 @@ export async function openSignInModal(ui: Driver): Promise<void> {
 /** Dismiss the "Signed in" success face and the modal. */
 export async function dismissSignedIn(ui: Driver): Promise<void> {
   await ui.get(Handles.authSignedInDone).tap({ timeoutMs: WAIT_MS });
-  if (await ui.get(Handles.authModalClose).isVisible()) {
-    await ui.get(Handles.authModalClose).tap({ timeoutMs: 1000 });
-  }
+  await ui.get(Handles.authModalClose).expect.hidden({ timeoutMs: WAIT_MS });
 }
 
 /**

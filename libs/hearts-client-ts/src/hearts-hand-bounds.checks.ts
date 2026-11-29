@@ -86,6 +86,7 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
         'Hearts facts must not start a wrapped line with a separator'
       );
   }
+  checkHeartsSeats(canvas);
   assertHeartsPassingBounds(
     [...hand.querySelectorAll('button')].map((card) =>
       card.getBoundingClientRect()
@@ -116,6 +117,7 @@ export function checkHeartsSeatRows(canvas: HTMLElement) {
   const context = board?.querySelector<HTMLElement>('[role="group"]');
   if (!board || !context) throw new Error('Missing Hearts table');
   assertHeartsContextBounds(context.getBoundingClientRect());
+  checkHeartsSeats(canvas);
   for (const seat of board.querySelectorAll('section[data-position]')) {
     const slot = board.querySelector(
       `span[data-position="${seat.getAttribute('data-position')}"]`
@@ -127,6 +129,91 @@ export function checkHeartsSeatRows(canvas: HTMLElement) {
       seat.getAttribute('data-position') ?? ''
     );
   }
+}
+
+/** A seat's plate, and what it draws on it: the person, each tag, each fact. */
+export type HeartsSeatBounds = {
+  readonly position: string;
+  readonly plate: Bounds;
+  readonly parts: readonly Bounds[];
+};
+
+/** Half a pixel: a box laid out on a fraction never counts as outside. */
+const SLACK = 0.5;
+const inside = (inner: Bounds, outer: Bounds): boolean =>
+  inner.left >= outer.left - SLACK &&
+  inner.top >= outer.top - SLACK &&
+  inner.right <= outer.right + SLACK &&
+  inner.bottom <= outer.bottom + SLACK;
+const overlaps = (a: Bounds, b: Bounds): boolean =>
+  a.left < b.right - SLACK &&
+  a.right > b.left + SLACK &&
+  a.top < b.bottom - SLACK &&
+  a.bottom > b.top + SLACK;
+
+/**
+ * Every seat is whole on the felt, holds all it draws, and lies over no
+ * other seat nor anything in the `middle` of the table (the trick's cards,
+ * the tag on the card that took it, the places of a pass).
+ */
+export function assertHeartsSeatBounds(
+  felt: Bounds,
+  seats: readonly HeartsSeatBounds[],
+  middle: readonly Bounds[]
+) {
+  for (const [index, seat] of seats.entries()) {
+    if (!inside(seat.plate, felt))
+      throw new Error(`Hearts ${seat.position} seat leaves the felt`);
+    if (seat.parts.some((part) => !inside(part, seat.plate)))
+      throw new Error(`Hearts ${seat.position} seat draws outside its plate`);
+    if (middle.some((item) => overlaps(item, seat.plate)))
+      throw new Error(`Hearts ${seat.position} seat covers the trick`);
+    const under = seats
+      .slice(index + 1)
+      .find((other) => overlaps(seat.plate, other.plate));
+    if (under)
+      throw new Error(
+        `Hearts ${seat.position} and ${under.position} seats overlap`
+      );
+  }
+}
+
+/** The felt of a 360px phone: narrower, a side seat cannot hold a fact whole. */
+const SMALLEST_SEATED_FELT = 352;
+
+const drawn = (element: Element): boolean => {
+  const box = element.getBoundingClientRect();
+  return box.width > 1 && box.height > 1;
+};
+const boxes = (felt: Element, selector: string): Bounds[] =>
+  [...felt.querySelectorAll(selector)]
+    .filter(drawn)
+    .map((element) => element.getBoundingClientRect());
+
+/** The seats as drawn, read without scrolling; a folded table has none. */
+export function checkHeartsSeats(canvas: HTMLElement) {
+  const felt = canvas.querySelector<HTMLElement>('[data-table-felt]');
+  if (!felt || !drawn(felt)) return;
+  const bounds = felt.getBoundingClientRect();
+  if (bounds.width < SMALLEST_SEATED_FELT) return;
+  const seats = [...felt.querySelectorAll('section[data-position]')].map(
+    (seat) => ({
+      position: seat.getAttribute('data-position') ?? '',
+      plate: seat.getBoundingClientRect(),
+      parts: boxes(
+        seat,
+        '[data-component="GameTableSeat"], [data-component="Badge"], :scope > span > span'
+      ),
+    })
+  );
+  assertHeartsSeatBounds(
+    bounds,
+    seats,
+    boxes(
+      felt,
+      'span[data-position], span[data-position] > [aria-hidden="true"], [data-pass-tray]'
+    )
+  );
 }
 
 /** The phone table must leave space for the full hand and its pass action. */

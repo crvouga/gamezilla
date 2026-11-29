@@ -132,7 +132,7 @@ each of its states, opened at phone and desktop width in both themes.
 
 | Stage | Place | Kind | Job |
 | --- | --- | --- | --- |
-| `none` | `home` | Setup | Choose a mode and edit a seat, open the table, or play the bots |
+| `none` | `home` | Setup | Choose a mode, then open the table, or start against the bots in one press |
 | `configuring` | `setup` | Hub | Who sits where, what is agreed, get ready, start |
 | | `seat` (a side) | Choice | Who sits in this seat |
 | | `invite` (a side) | Choice | Which member of the space to invite to it |
@@ -155,11 +155,21 @@ notice that says why. The lobby's one filled command is the next thing to do: ta
 seat, arrange an incomplete private setup, get ready, then start. It sits in
 the lobby's dock, under the mode card and the roster.
 
+Play Bots creates nothing when it is opened, so leaving it leaves no
+set-up behind. Its `home` offers Start game, which creates the game, makes
+its creator ready and starts it in one press, and Change options, which
+opens the set-up first. A set-up whose only person is its creator, with a
+bot in every other seat, starts the same way: Start game gives the
+creator's readiness with it. A game whose player arranges a private setup
+opens its set-up first, and a set-up with another person keeps getting
+ready and starting apart.
+
 `stage` shows the live board. In `result`, the card beside the final
 board holds the headline and standings. The action bar offers the next game.
 
 Code: `libs/game-session-client-ts/src/game-session-places.ts` (the machine),
 `game-session-screen-view.tsx` (the switch), `play-bots-screen-view.tsx`,
+`play-bots-entry-view.tsx`,
 `play-friend-setup-view.tsx`, `play-friend-stage-view.tsx` and one
 `game-frame-*-view.tsx` per other place, and
 `game-session-screen-view.<place>.stories.tsx`. Drivers move between

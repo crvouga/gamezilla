@@ -1,5 +1,8 @@
 import type { GameSessionInput } from '@libs/game-session-shared-ts/game-session-choice';
-import { gameSessionStartable } from '@libs/game-session-shared-ts/game-session-state';
+import {
+  gameSessionStartable,
+  type PlayMode,
+} from '@libs/game-session-shared-ts/game-session-state';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { controlIsEnabled } from '@pkgs/ui-testing-root-shared-ts/control-is-enabled';
@@ -251,18 +254,25 @@ export const operateGameSession = scenarioAction({
 });
 
 /**
- * `actor` creates a game session of `gameId` in `host`'s space: the host
- * brings the space to the game's game sessions, anyone else follows them
- * there, and `actor` asks for a new game session as the screen offers it.
+ * `actor` creates a game session of `gameId` in `host`'s space, with people
+ * or against a bot (`mode`): the host brings the space to the game's game
+ * sessions of that kind, anyone else follows them there, and `actor` asks
+ * for a new game session as the screen offers it.
  */
 export const createGameSessionIn = scenarioAction({
   name: 'createGameSessionIn',
-  act: async (s, gameId: string, host: string, actor: string) => {
-    await showGameSessions(s, host, gameId);
-    if (actor !== host) await showGameSessions(s, actor, gameId);
-    await operateGameSessionControls(s, actor, {
-      operation: 'create',
-      mode: 'vs-human',
-    });
+  act: async (
+    s,
+    gameId: string,
+    who: {
+      readonly host: string;
+      readonly actor: string;
+      readonly mode?: PlayMode;
+    }
+  ) => {
+    const { host, actor, mode = 'vs-human' } = who;
+    await showGameSessions(s, host, gameId, mode);
+    if (actor !== host) await showGameSessions(s, actor, gameId, mode);
+    await operateGameSessionControls(s, actor, { operation: 'create', mode });
   },
 });
