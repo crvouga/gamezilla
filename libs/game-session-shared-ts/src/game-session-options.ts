@@ -13,10 +13,7 @@ export function configuredGameSession(
   rules: TurnGames
 ): { readonly game: GameSession; readonly reason: string } {
   const definition = rules.forPosition(game.fen);
-  if (
-    game.mode === 'vs-human' &&
-    (choice.operation === 'bot' || choice.operation === 'difficulty')
-  )
+  if (game.mode === 'vs-human' && choice.operation === 'difficulty')
     return { game, reason: 'choose Play Bots to play against a bot' };
   if (
     game.mode === 'vs-bot' &&

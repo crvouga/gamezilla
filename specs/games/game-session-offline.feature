@@ -42,16 +42,6 @@ Feature: Play a game session on the host's device without a connection
       Then the game session is finished by resignation
       And the game session is unrated
 
-  Rule: Both bots can play for the offline host
-    No counter-example: neither bot needs another person.
-
-    Scenario: Two bots begin playing without a connection
-      Given Alice is setting up a game session between two bots
-      And Alice is offline
-      When Alice starts the game session
-      Then a legal move by the first side's bot follows within 5 seconds
-      And a legal move by the second side's bot follows within 5 seconds
-
   Rule: Returning and reopening keep the same game session on the host's device
     No counter-example: returning is not a rematch and cannot start another game session.
 

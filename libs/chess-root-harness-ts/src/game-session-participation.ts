@@ -32,7 +32,7 @@ async function hostGameSessionSpace(
   return link;
 }
 
-/** `host` sets up a game against a bot with White open; `actor` takes White. */
+/** `host` sets up a game with people, playing Black; `actor` takes White. */
 async function startWithActorAsWhite(
   s: ProductHarness,
   host: string,
@@ -45,14 +45,15 @@ async function startWithActorAsWhite(
       mode: 'vs-human',
     });
   await configureGameSession(s, host, { operation: 'open', side: 'white' });
-  await configureGameSession(s, host, { operation: 'bot', side: 'black' });
+  await configureGameSession(s, host, { operation: 'take', side: 'black' });
   await configureGameSession(s, actor, { operation: 'claim', side: 'white' });
   await configureGameSession(s, actor, { operation: 'ready' });
+  await configureGameSession(s, host, { operation: 'ready' });
   await configureGameSession(s, host, { operation: 'start' });
 }
 
 /**
- * `actor` becomes White in an active Game Session against a bot in the space
+ * `actor` becomes White in an active Game Session with `host` in the space
  * `host` hosts, or, with `active` false, `host` cancels that game — through
  * the Game Session screen, as people would. The game is in another person's
  * space, so the space `actor`'s person hosts keeps showing what it showed.

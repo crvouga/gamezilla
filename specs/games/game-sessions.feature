@@ -1,6 +1,6 @@
 @domain:games
 Feature: Game sessions of every game
-  When Alice creates a game session of any game, she wants people and bots to take its sides the same way, so everyone knows who plays and what happens next.
+  When Alice creates a game session of any game, she wants people, or a bot against her, to take its sides the same way, so everyone knows who plays and what happens next.
 
   Rule: Both sides must be taken and every person ready before a game session starts
 
@@ -14,7 +14,6 @@ Feature: Game sessions of every game
         | two ready people |
         | a ready person on the first side and a bot on the second side |
         | a bot on the first side and a ready person on the second side |
-        | two bots |
 
     Scenario: An open side keeps the game session from starting
       Given Alice has a game session with an open second side
@@ -54,11 +53,3 @@ Feature: Game sessions of every game
       And Bob has made the next move
       When Alice returns to the game session
       Then Alice and Bob see the same board and turn
-
-  Rule: Bots make legal moves until the game session is finished
-    No counter-example: a bot never has a turn in a finished game session.
-
-    Scenario: Two bots finish a game session without help
-      Given Alice has a game session under way between two bots
-      When the bots play their turns
-      Then the game session is finished with a victory or a draw

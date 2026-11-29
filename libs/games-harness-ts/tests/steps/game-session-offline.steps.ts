@@ -5,10 +5,7 @@ import {
 } from '@libs/game-session-harness-ts/game-session-moves';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { gameSessionShownUnrated } from '@libs/game-session-harness-ts/game-session-reads';
-import type {
-  GameSession,
-  GameSessionSide,
-} from '@libs/game-session-shared-ts/game-session-state';
+import type { GameSession } from '@libs/game-session-shared-ts/game-session-state';
 import { Given, Then } from '@libs/harness-ts/define';
 import { cutConnection } from '@libs/harness-ts/platform';
 import {
@@ -17,13 +14,7 @@ import {
   current,
   inSpace,
 } from './game-session-set-up-world';
-import {
-  gameOf,
-  hostOf,
-  positionAfter,
-  setupGameSession,
-  turnGameOf,
-} from './game-world';
+import { gameOf, hostOf, setupGameSession, turnGameOf } from './game-world';
 
 const SECOND_MS = 1000;
 const OFFLINE_MOVES = 'game-session-offline-moves';
@@ -96,23 +87,3 @@ Then("the game session keeps her move and the bot's reply", async (w) => {
   );
   expect(game.moves).toEqual(kept);
 });
-Then(
-  "a legal move by the {gameSide}'s bot follows within {int} seconds",
-  async (w, side: GameSessionSide, seconds: number) => {
-    const ply = side === 'white' ? 0 : 1;
-    const seen = await w.s.until((s) => gameSessionView(s, hostOf(w)), {
-      pred: (view) => (view.current?.moves.length ?? 0) > ply,
-      maxMs: seconds * SECOND_MS,
-    });
-    const moves = seen.current?.moves.map((move) => move.uci) ?? [];
-    const rules = turnGameOf(w).shared.turnGame.rules;
-    expect(
-      rules.play(
-        positionAfter(w, moves, ply),
-        moves[ply]!,
-        '',
-        moves.slice(0, ply)
-      )
-    ).not.toBeNull();
-  }
-);

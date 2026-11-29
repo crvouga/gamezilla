@@ -1,4 +1,3 @@
-import { operateGameSessionControls } from '@libs/game-session-harness-ts/game-session-controls';
 import { openGameSessionPlace } from '@libs/game-session-harness-ts/game-session-places';
 import {
   readGameSessionRefusal,
@@ -137,9 +136,7 @@ export const chooseBot = scenarioAction({
     const index = LIGHT_CYCLES_RIDER_NAMES.indexOf(rider);
     const side = LIGHT_CYCLES_SIDES[index]!;
     // In practice every rider but the person's is a bot already; a game
-    // session with people is asked for one, which it refuses.
-    if (!lightCyclesLineup(s).practice)
-      await operateGameSessionControls(s, actor, { operation: 'bot', side });
+    // session with people offers no bot, so its level is refused.
     // The bot's levels are on its own card in the set-up.
     const button = `play-bots-${side}-difficulty-${level}`;
     if (

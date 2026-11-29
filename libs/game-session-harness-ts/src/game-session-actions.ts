@@ -10,7 +10,6 @@ import { redeliverGameSessionBotWake } from './game-session-bot-wakes';
 import {
   chooseGameSessionBotMove,
   finishGameSessionAgainstBots,
-  playGameSessionBots,
 } from './game-session-bots';
 import { attemptGameSessionBoundary } from './game-session-boundary';
 import {
@@ -66,7 +65,6 @@ export const GAME_SESSION_HARNESS_ACTIONS = [
   openGameHistory,
   chooseGameSessionBotMove,
   finishGameSessionAgainstBots,
-  playGameSessionBots,
   playGameSessionHistory,
   attemptGameSessionBoundary,
   repeatGameSessionAcknowledgement,

@@ -1,7 +1,7 @@
 context: Games
 purpose: >-
   What every game a space can play offers the same way, whichever game it
-  is: the game's choices, game sessions with people and bots, turns, finding
+  is: the game's choices, game sessions with people or against bots, turns, finding
   an opponent and the matched games it starts, puzzles, history and review. Each game adds only its own rules and
   board; a scenario here holds for every game that offers what it shows.
 terms:
@@ -300,11 +300,10 @@ terms:
 
   - term: assign a bot
     definition: >-
-      The creator choosing a bot for a side before a game session against a
-      bot starts. A game session against a bot begins with the creator on the
-      first side and a bot on every other side; giving the creator's own side
-      to a bot as well leaves the creator watching. A game session with
-      people has no bot to assign.
+      The creator choosing the bot that plays a side before a game session
+      against a bot starts. A game session against a bot begins with the
+      creator on the first side and a bot on every other side, and the
+      creator's own side is never a bot. A game session with people has no bot to assign.
     forms: [assigns a bot, assigned a bot, assigned bots, replaced by a bot]
 
   - term: claim a side

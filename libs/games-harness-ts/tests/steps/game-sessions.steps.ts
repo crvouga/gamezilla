@@ -5,7 +5,6 @@ import {
   ownerOf,
 } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { returnToGameIfOffered } from '@libs/game-matchmaking-harness-ts/return-to-game';
-import { playGameSessionBots } from '@libs/game-session-harness-ts/game-session-bots';
 import { leaveGameSessionSpace } from '@libs/game-session-harness-ts/game-session-departure';
 import { makeGameSessionMove } from '@libs/game-session-harness-ts/game-session-moves';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
@@ -43,7 +42,6 @@ const LINEUPS: Readonly<
     first: 'bot',
     second: 'alice',
   },
-  'two bots': { first: 'bot', second: 'bot' },
 };
 
 Given(
@@ -188,16 +186,4 @@ Then("it is {actor}'s turn", async (w, actor: string) => {
     const owner = await ownerOf(w, actor);
     expect((await bothBoards(w, (g) => g.turn === owner)).turn).toBe(owner);
   } else expect((await view(w)).current?.turn).toBe(await sideOf(w, actor));
-});
-
-Given('{actor} has a game session under way between two bots', async (w) =>
-  setupGameSession(w, { first: 'bot', second: 'bot' })
-);
-When('the bots play their turns', async (w) => {
-  await w.s.apply(playGameSessionBots);
-});
-Then('the game session is finished with a victory or a draw', async (w) => {
-  const game = (await view(w)).current;
-  expect(game?.status).toBe('completed');
-  expect(game?.outcome).toMatch(/wins|draw/);
 });

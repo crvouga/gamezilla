@@ -291,8 +291,6 @@ test('bots commit for their sides with only their own hands, one wake after anot
     operation: 'create',
     mode: 'vs-bot',
   }).state;
-  for (const side of ['black', 'red', 'blue'] as const)
-    state = decide(state, 'alice', { operation: 'bot', side }).state;
   state = decide(state, 'alice', { operation: 'ready' }).state;
   const started = decide(state, 'alice', { operation: 'start' });
   state = started.state;
@@ -474,8 +472,6 @@ test("in solo practice the creator's device records a bot's commitment from its 
     operation: 'create',
     mode: 'vs-bot',
   }).state;
-  for (const side of ['black', 'red', 'blue'] as const)
-    state = decide(state, 'alice', { operation: 'bot', side }).state;
   state = decide(state, 'alice', { operation: 'ready' }).state;
   state = decide(state, 'alice', { operation: 'start' }).state;
   // Alice's device holds every hand in her practice game; it wakes the bot itself.

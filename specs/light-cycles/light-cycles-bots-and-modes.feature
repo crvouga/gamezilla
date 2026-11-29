@@ -4,6 +4,10 @@ Feature: Ride against bots or find players for a mode
 
   Rule: Bots ride only in practice, where every rider but the practising person's is a bot
 
+    Scenario: Practice gives every other rider a bot
+      When Alice starts Light Cycles Trio practice against a medium bot
+      Then Alice sees Nova shown as a medium bot
+
     Scenario: Nobody steers a rider a bot rides
       Given Alice's Light Cycles Trio practice is under way with a hard bot riding Nova
       When Alice steers Nova up

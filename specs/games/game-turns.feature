@@ -77,5 +77,5 @@ Feature: Turns in every game
       Given Alice has a game session under way against a bot
       And Alice has cancelled the game session under way
       When 5 seconds pass
-      Then the move list is unchanged
+      Then the move list still shows no further move
       And the game session is cancelled with no result

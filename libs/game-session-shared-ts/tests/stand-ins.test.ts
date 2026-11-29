@@ -67,8 +67,6 @@ test("the creator cannot choose the move a stand-in makes for an away person's s
 test("the creator's device still predicts its own bots' moves", () => {
   const room = fourSeatRoom();
   room.send('alice', { operation: 'create', mode: 'vs-bot' });
-  for (const side of ['black', 'red', 'blue'] as const)
-    expect(room.send('alice', { operation: 'bot', side }).ok).toBe(true);
   room.send('alice', { operation: 'ready' });
   expect(room.send('alice', { operation: 'start' }, AWAY_AT).ok).toBe(true);
   room.send('alice', { operation: 'move', uci: 'advance', ply: 0 }, AWAY_AT);
@@ -111,8 +109,6 @@ test('nobody gets a stand-in while the host is away, and the pause never counts 
 test('a person alone with bots, or with everyone else away, gets no stand-in', () => {
   const solo = fourSeatRoom();
   solo.send('alice', { operation: 'create', mode: 'vs-bot' });
-  for (const side of ['black', 'red', 'blue'] as const)
-    solo.send('alice', { operation: 'bot', side });
   solo.send('alice', { operation: 'ready' });
   expect(solo.send('alice', { operation: 'start' }, AWAY_AT).ok).toBe(true);
   solo.away({ alice: AWAY_AT });

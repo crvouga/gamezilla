@@ -182,10 +182,6 @@ test('a bot proposes from its own hand, which only a solo game’s creator reads
     space(),
     events(space(), 'alice', { operation: 'create', mode: 'vs-bot' })
   );
-  state = reduce(
-    state,
-    events(state, 'alice', { operation: 'bot', side: 'black' })
-  );
   state = reduce(state, events(state, 'alice', { operation: 'ready' }));
   const dealt = events(state, 'alice', { operation: 'start' });
   const botHand = dealt.find(
@@ -223,13 +219,9 @@ function practiceDevice(): SpaceModule {
 }
 
 function againstBot(): RoomState {
-  let state = reduce(
+  const state = reduce(
     space(),
     events(space(), 'alice', { operation: 'create', mode: 'vs-bot' })
-  );
-  state = reduce(
-    state,
-    events(state, 'alice', { operation: 'bot', side: 'black' })
   );
   return reduce(state, events(state, 'alice', { operation: 'ready' }));
 }

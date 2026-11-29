@@ -228,7 +228,6 @@ test("the room draws a bot's setup as the game starts, read by nobody; a device 
     operation: 'create',
     mode: 'vs-bot',
   });
-  state = decide(state, 'alice', { operation: 'bot', side: 'black' });
   state = decide(state, 'alice', { operation: 'ready', setup: 'n3' });
   const start = command(state, { operation: 'start' });
   const predicted = handle(DEVICE, state, 'alice', start);
@@ -253,7 +252,6 @@ test("a bot proposes from the public position and the room resolves it against t
     mode: 'vs-bot',
   });
   state = decide(state, 'alice', { operation: 'swap' });
-  state = decide(state, 'alice', { operation: 'bot', side: 'white' });
   state = decide(state, 'alice', { operation: 'ready', setup: 'n5' });
   state = decide(state, 'alice', { operation: 'start' });
   const game = current(state);
@@ -270,17 +268,15 @@ test("a bot proposes from the public position and the room resolves it against t
 
 test('a game session with private setups is never played on the device alone', () => {
   const rules = createTurnGames([secretPick.turnGame, race.turnGame]);
-  let state = decide(space('secret-pick'), 'alice', {
+  const state = decide(space('secret-pick'), 'alice', {
     operation: 'create',
     mode: 'vs-bot',
   });
-  state = decide(state, 'alice', { operation: 'bot', side: 'black' });
   expect(soloGameSession(current(state), rules)).toBe(false);
-  let open = decide(space('counting-race'), 'alice', {
+  const open = decide(space('counting-race'), 'alice', {
     operation: 'create',
     mode: 'vs-bot',
   });
-  open = decide(open, 'alice', { operation: 'bot', side: 'black' });
   expect(soloGameSession(current(open), rules)).toBe(true);
 });
 

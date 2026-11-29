@@ -145,17 +145,11 @@ export function settingUp(
   };
 }
 
-/**
- * A game session against a bot that `host` is setting up: `first` (the
- * host, unless a bot takes the host's side too) and a bot on every other.
- */
-export function settingUpAgainstBots(
-  host: string,
-  first: string | 'bot' = host
-): GameSessionLineup {
+/** A game session against a bot that `host` is setting up: the host first, a bot on every other side. */
+export function settingUpAgainstBots(host: string): GameSessionLineup {
   return {
     host,
-    first,
+    first: host,
     second: 'bot',
     third: 'bot',
     fourth: 'bot',

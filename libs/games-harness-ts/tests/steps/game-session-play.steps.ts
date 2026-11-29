@@ -40,7 +40,7 @@ Then("the move list shows {actor}'s move", async (w, _mover: string) => {
     game.moves.map((move) => move.san)
   );
 });
-Then('the move list is unchanged', async (w) => {
+Then('the move list still shows no further move', async (w) => {
   expect((await current(w)).moves).toEqual(before(w).current?.moves ?? []);
 });
 Then(
