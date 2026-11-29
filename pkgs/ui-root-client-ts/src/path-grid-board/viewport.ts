@@ -1,7 +1,8 @@
 import { createSignal } from 'solid-js';
-import type {
-  createPathGridPointer,
-  PathGridBoardProps,
+import {
+  capturePointer,
+  type createPathGridPointer,
+  type PathGridBoardProps,
 } from '../path-grid-pointer';
 
 type Point = { x: number; y: number };
@@ -26,6 +27,8 @@ function camera() {
   }
   return {
     transform,
+    /** Magnified or panned: anything but the whole board. */
+    zoomed: () => transform() !== 'none',
     change,
     view: () => view,
     reset() {
@@ -247,7 +250,7 @@ export function boardNavigation(
     if (multi || view.emptyStart(e)) {
       trace.cancel('interrupted', true);
       view.inspect();
-      root()?.setPointerCapture(e.pointerId);
+      capturePointer(root(), e.pointerId);
       e.preventDefault();
     } else trace.down(e);
   }
