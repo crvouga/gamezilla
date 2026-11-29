@@ -82,7 +82,7 @@ export async function boardGeometry(page: Page) {
       await new Promise(requestAnimationFrame);
       afterResize = stage.style.getPropertyValue('--game-board-room');
       const prior = stage.style.getPropertyValue('--game-board-room');
-      for (const width of [325, 200]) {
+      for (const width of [325, 315, 314, 300, 286, 200]) {
         stage.style.setProperty('--game-board-room', `${width}px`);
         trials.push({
           width,
