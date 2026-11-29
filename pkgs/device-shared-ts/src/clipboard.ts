@@ -28,3 +28,15 @@ export function createRecordingClipboard(): RecordingClipboard {
     },
   };
 }
+
+/** Observe successful writes without replacing the injected device. */
+export function recordClipboard(base: ClipboardPort): RecordingClipboard {
+  const recording = createRecordingClipboard();
+  return {
+    ...recording,
+    writeText: async (text) => {
+      await base.writeText(text);
+      await recording.writeText(text);
+    },
+  };
+}
