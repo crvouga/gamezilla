@@ -1,0 +1,4 @@
+{
+  "summary": "While a game of another game than the one opened was under way, the reason for showing it was drawn as a toast over the board on a phone, covering its bottom rows, with two close buttons side by side.",
+  "regressionTest": "libs/game-session-client-ts/tests/game-session-other-game.test.tsx"
+}

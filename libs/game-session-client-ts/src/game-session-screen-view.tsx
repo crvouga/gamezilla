@@ -26,7 +26,8 @@ export type GameFrameScreenData = FrameReviewHandlers & {
   readonly goal?: string | undefined;
   /**
    * Why a game of another game than the one opened is shown, while it is
-   * unfinished: said on the lobby and over the board.
+   * unfinished: said on the lobby, and in the game menu while it is played.
+   * Never on the board, whose notices are drawn over it.
    */
   readonly otherGame?: JSX.Element | undefined;
   /** Set when the person may not watch this space's games. */

@@ -1,5 +1,7 @@
 import { afterEach, expect, test } from 'bun:test';
+import { FRAME_NO_PLAY } from '@libs/game-session-client-ts/game-frame-empty';
 import { useOtherGame } from '@libs/game-session-client-ts/game-session-other-game';
+import type { GameSessionPlace } from '@libs/game-session-client-ts/game-session-places';
 import {
   type GameSession,
   newGameSession,
@@ -112,7 +114,7 @@ test('the opened game’s own game session leaves the bar and the screen as they
   expect(view.why()).toBeNull();
 });
 
-test('the reason has a place on the lobby of either kind of game, over the board, and with the Cancel game it speaks of', () => {
+test('the reason has a place on the lobby of either kind of game, with the Cancel game it speaks of', () => {
   const why = () => ({ otherGame: <output data-testid="why" /> });
   for (const mode of ['vs-human', 'vs-bot'] as const) {
     mountFrame(() => setupProps({ screen: 'setup' }, why()), 390, mode);
@@ -123,8 +125,52 @@ test('the reason has a place on the lobby of either kind of game, over the board
       )
     ).not.toBeNull();
     cleanup();
-    mountFrame(() => frameProps(why()), 390, mode);
-    expect(screen.queryByTestId('why')).not.toBeNull();
+  }
+});
+
+/** A game of another game under way, with the reason as the screen says it. */
+function mountPlayed(
+  mode: 'vs-human' | 'vs-bot',
+  place: GameSessionPlace
+): void {
+  const other = useOtherGame(
+    { current: () => session('one', 'active'), otherGame: () => true },
+    () => 'Connect Four'
+  );
+  mountFrame(
+    () =>
+      frameProps({
+        place,
+        play: { ...FRAME_NO_PLAY, canResign: true, canCancel: true },
+        otherGame: other.notice(),
+      }),
+    390,
+    mode
+  );
+}
+
+// regression: other-game-reason-covers-board
+test('while the game is played the reason never lies over the board: it waits in the game menu, with one way to put it away', () => {
+  for (const mode of ['vs-human', 'vs-bot'] as const) {
+    mountPlayed(mode, { screen: 'stage' });
+    // The space's bar names the game; nothing is drawn on the board for it.
+    expect(screen.queryByTestId(WHY)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+    cleanup();
+    mountPlayed(mode, { screen: 'commands' });
+    const menu = document.querySelector(
+      '[data-screen="game-session-stage-menu"]'
+    );
+    const why = screen.getByTestId(WHY);
+    expect(menu?.contains(why)).toBe(true);
+    expect(why.closest('[data-game-fixed="true"]')).toBeNull();
+    expect(why.textContent).toContain('still under way');
+    // Beside the commands that finish or cancel it.
+    expect(screen.queryByTestId('game-session-resign')).not.toBeNull();
+    expect(screen.queryByTestId('game-session-cancel')).not.toBeNull();
+    const notice = why.closest('[data-component="Notice"]');
+    expect(notice?.querySelectorAll('button')).toHaveLength(1);
     cleanup();
   }
 });
