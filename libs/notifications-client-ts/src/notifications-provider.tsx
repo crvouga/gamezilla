@@ -13,6 +13,7 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
+import { InboxInvitationProvider } from './inbox-invitation';
 import { useNotificationSources } from './notification-sources';
 import { NotificationsProviderRegistry } from './notifications-provider-registry';
 import { NotificationsUnreadCountLiveBridge } from './notifications-unread-count-live-bridge';
@@ -106,7 +107,7 @@ export function AppNotificationsProvider(props: {
       providers={providers()}
     >
       <NotificationsUnreadCountLiveBridge>
-        {props.children}
+        <InboxInvitationProvider>{props.children}</InboxInvitationProvider>
       </NotificationsUnreadCountLiveBridge>
     </NotificationsProviderRegistry>
   );
