@@ -77,6 +77,10 @@ on:
         description: Optional browser partition number to run alone on one runner, as a night's job summary names it (browser group)
         type: string
         default: ''
+      browser-spec:
+        description: Optional single feature path to verify on one browser runner (browser group)
+        type: string
+        default: ''
       storybook-evidence-run:
         description: Export retained synthetic Storybook evidence for this exact run instead of running tests (group must be storybook)
         type: string
@@ -253,7 +257,7 @@ jobs:
         # its 24-minute partitions (`apps/product-ts/scripts/stack-shards.ts`)
         # and successive nights run the rest; each runner's job summary names
         # its partition. A focused journey or named partition is one runner.
-        shard: ${{ fromJSON(inputs.group == 'browser' && inputs.browser-journey == 'game-table' && '[1, 2, 3, 4, 5, 6, 7, 8]' || inputs.group == 'browser' && (inputs.browser-journey != '' || inputs.browser-partition != '') && '[1]' || '[1, 2, 3, 4]') }}
+        shard: ${{ fromJSON(inputs.group == 'browser' && inputs.browser-journey == 'game-table' && '[1, 2, 3, 4, 5, 6, 7, 8]' || inputs.group == 'browser' && (inputs.browser-journey != '' || inputs.browser-partition != '' || inputs.browser-spec != '') && '[1]' || '[1, 2, 3, 4]') }}
     env:
       NIGHTLY_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     permissions:
@@ -277,12 +281,23 @@ jobs:
       # The night's turn follows the run's UTC day, so the runners of one run
       # take different partitions even across midnight.
       - name: verify-nightly:browser
-        if: ${{ inputs.group != 'browser' || !inputs.browser-journey }}
+        if: ${{ inputs.group != 'browser' || (!inputs.browser-journey && !inputs.browser-spec) }}
         timeout-minutes: 40
         env:
           BROWSER_PARTITION: ${{ inputs.browser-partition }}
           NIGHTLY_NIGHT: ${{ steps.budget.outputs.utc_day }}
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:browser
+      - name: Verify requested browser feature
+        if: ${{ inputs.group == 'browser' && inputs.browser-spec != '' }}
+        timeout-minutes: 40
+        env:
+          BROWSER_SPEC: ${{ inputs.browser-spec }}
+          BROWSER_JOURNEY: ${{ inputs.browser-journey }}
+          BROWSER_PARTITION: ${{ inputs.browser-partition }}
+        run: |
+          [[ -z "$BROWSER_JOURNEY" && -z "$BROWSER_PARTITION" ]]
+          [[ "$BROWSER_SPEC" =~ ^specs/[a-z0-9-]+/[a-z0-9-]+\.feature$ && -f "$BROWSER_SPEC" ]]
+          bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- bunx turbo run test:stack --filter=@apps/product-ts -- "$BROWSER_SPEC"
       - name: Capture requested production browser journeys
         if: ${{ inputs.group == 'browser' && inputs.browser-journey != '' }}
         timeout-minutes: 40
