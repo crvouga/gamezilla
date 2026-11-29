@@ -1,0 +1,4 @@
+{
+  "summary": "The hosted retained Storybook evidence export invoked gh api without GH_TOKEN, so it could not read the run's artifacts.",
+  "regressionTest": "libs/tools-harness-ts/scripts/verify-storybook-diagnostic.test.ts"
+}

@@ -15,6 +15,7 @@ type Step = {
   if?: string;
   run?: string;
   uses?: string;
+  env?: Record<string, string>;
   with?: Record<string, unknown>;
 };
 const workflow = Bun.YAML.parse(
@@ -167,4 +168,12 @@ test('all eight visual partitions execute the same browser checks and the MCP se
       '$TURBO_ROOT$/turbo-platform-key.json',
     ]),
   });
+});
+
+// regression: storybook-evidence-export-missing-gh-token
+test('retained Storybook evidence can authenticate its GitHub artifact lookup', () => {
+  const step = workflow.jobs['verify-nightly-storybook']!.steps.find(
+    (step) => step.name === 'Export retained Storybook evidence only'
+  );
+  expect(step?.env?.['GH_TOKEN']).toBe('${{ github.token }}');
 });
