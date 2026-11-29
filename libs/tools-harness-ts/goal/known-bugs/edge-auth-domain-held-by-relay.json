@@ -1,0 +1,4 @@
+{
+  "summary": "Production's edge stack tried to create a custom domain for auth.<domain> while the retired auth relay Worker still held it. Cloudflare refused with 409 (\"already in use by other custom domain\"), so the Infra apply failed (run 46202434760) and Health's drift check failed for edge/prd. The prd env file now imports the relay's domain, so the plan replaces it with one on production's Worker.",
+  "regressionTest": "libs/infra-shared-ts/tests/tofu-var-files.test.ts"
+}

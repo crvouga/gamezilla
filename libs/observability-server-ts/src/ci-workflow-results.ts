@@ -1,6 +1,6 @@
 /**
- * The important CI workflows on `main`, as metrics: every Release, Health and
- * Verify Nightly run on `main` records one sample — 1 when it passed, 0 when
+ * The important CI workflows on `main`, as metrics: every Health and Verify
+ * Nightly run on `main` records one sample — 1 when it passed, 0 when
  * any of its jobs failed or was cancelled — so a red workflow raises a Grafana
  * alert (`CI_WORKFLOW_ALERTS`) next to the GitHub issue it files
  * (`libs/tools-harness-ts/scripts/ci-workflow-alert.ts`).
@@ -13,7 +13,7 @@ import { technicalName } from '@libs/product-identity-shared-ts/technical-names'
 import type { MetricContract } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { otlpGaugeRequest } from '@pkgs/observability-root-shared-ts/otlp-gauge';
 
-export const CI_WORKFLOWS = ['release', 'health', 'verify-nightly'] as const;
+export const CI_WORKFLOWS = ['health', 'verify-nightly'] as const;
 
 export type CiWorkflow = (typeof CI_WORKFLOWS)[number];
 
@@ -27,7 +27,7 @@ export const CI_WORKFLOW_DIMENSION = 'app.ci.workflow';
 export const CI_WORKFLOW_METRIC: MetricContract = {
   name: 'ci.workflow.result',
   description:
-    'One sample per Release, Health or Verify Nightly run on main: 1 when every job passed, 0 when any failed or was cancelled',
+    'One sample per Health or Verify Nightly run on main: 1 when every job passed, 0 when any failed or was cancelled',
   type: 'gauge',
   unit: '{result}',
   dimensions: { [CI_WORKFLOW_DIMENSION]: CI_WORKFLOWS },

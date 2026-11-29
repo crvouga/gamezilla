@@ -240,9 +240,12 @@ function useLead(
   props: PublicationStepsProps,
   next: () => PublicationStep
 ): () => JSX.Element {
+  // Drawn again only when the leading step or its correction changes: a
+  // redraw on every check update would replace a button mid-press.
+  const lead = createMemo(() => `${next()}:${fixLead(props) ?? ''}`);
   return createMemo(() => {
-    const step = next();
-    const fix = fixLead(props);
+    const [step, where] = lead().split(':') as [PublicationStep, string];
+    const fix = where === '' ? null : (where as 'details' | 'board');
     return untrack((): JSX.Element => {
       if (step === 'puzzles') return <OpenWaiting {...props} />;
       const onFix = props.onFix;

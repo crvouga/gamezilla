@@ -19,12 +19,11 @@ function jobs(name: string): Record<string, Job> {
 }
 
 // regression: alerting-bootstrap-never-reconciled
-test('Release applies alerting after verification and Health detects drift under the same state lock', () => {
-  const release = jobs('deploy.yml');
-  const apply = release['deploy-repository-policy']!;
+test('Infra applies alerting before production and Health detects drift under the same state lock', () => {
+  const infra = jobs('infra.yml');
+  const apply = infra['infra-repository-policy']!;
   const drift = jobs('health.yml')['health-repository-policy']!;
-  expect(apply.needs).toBe('deploy-verify');
-  expect(release['deploy-prd']!.needs).toContain('deploy-repository-policy');
+  expect(infra['infra-production']!.needs).toContain('infra-repository-policy');
   for (const job of [apply, drift]) {
     expect(job.if).toContain("github.ref == 'refs/heads/main'");
     expect(job.concurrency).toEqual({
@@ -39,11 +38,4 @@ test('Release applies alerting after verification and Health detects drift under
     drift.steps.some((step) => step.run?.includes('#drift:alerting'))
   ).toBe(true);
   expect(drift.steps.some((step) => step.run?.includes('#apply:'))).toBe(false);
-  const rehearsal = release['deploy-rehearsal']!;
-  expect(
-    rehearsal.steps.some((step) => step.run?.includes('#plan:alerting'))
-  ).toBe(true);
-  expect(rehearsal.steps.some((step) => step.run?.includes('#apply:'))).toBe(
-    false
-  );
 });

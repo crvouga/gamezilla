@@ -1,7 +1,7 @@
 import { chessPositionDraw } from '@libs/chess-sub-shared-ts/chess-game';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
-import { ChessBoard } from '@pkgs/chess-board-root-client-ts/chess-board';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   boardOnly,
   fixedPlayers,
@@ -14,6 +14,11 @@ import {
   TWO_PLAYER_SIDES,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { ComponentProps, JSX } from '@solidjs/web';
+
+const ChessBoard = deferredComponent(
+  () => import('@pkgs/chess-board-root-client-ts/chess-board'),
+  'ChessBoard'
+);
 
 /** How a chess game ended, by the reason its rules give. */
 function chessEnding(reason: string): string | undefined {

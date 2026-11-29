@@ -189,3 +189,32 @@ test('an opening New space request activates the mounted action once', () => {
     dispose();
   }
 });
+
+function AfterReveal(props: { readonly onReveal: () => void }): JSX.Element {
+  useBrowserOpening()?.afterReveal(props.onReveal);
+  return null;
+}
+
+test('work deferred out of the opening starts only once the app has replaced it', () => {
+  const [ready, setReady] = createSignal(false);
+  const revealed: boolean[] = [];
+  const { shell, dispose } = openDocument(() => (
+    <>
+      <AfterReveal onReveal={() => revealed.push(shell.isConnected)} />
+      <Show when={ready()}>
+        <OpeningContent>
+          <p>Spaces</p>
+        </OpeningContent>
+      </Show>
+    </>
+  ));
+  try {
+    flush();
+    expect(revealed).toEqual([]);
+    setReady(true);
+    flush();
+    expect(revealed).toEqual([false]);
+  } finally {
+    dispose();
+  }
+});

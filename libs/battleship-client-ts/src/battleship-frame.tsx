@@ -7,6 +7,7 @@ import {
   readBattleshipPosition,
 } from '@libs/battleship-shared-ts/battleship-position';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   boardOnly,
   fixedPlayers,
@@ -18,9 +19,13 @@ import {
   TWO_PLAYER_SIDES,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
-import { BattleshipBoard } from './battleship-board';
 import { shipName } from './battleship-copy';
 import { statusText } from './battleship-status';
+
+const BattleshipBoard = deferredComponent(
+  () => import('./battleship-board'),
+  'BattleshipBoard'
+);
 
 function battle(position: string): BattleshipPosition {
   return (

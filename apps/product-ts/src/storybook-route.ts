@@ -140,11 +140,9 @@ const SPACE_BODIES = new Set([
   'screens-puzzle-packs-builder-publish',
   'screens-puzzle-packs-edition',
   'screens-puzzle-packs-home',
-  'screens-puzzle-packs-home-browse',
-  'screens-puzzle-packs-home-continue',
-  'screens-puzzle-packs-home-mine',
+  'screens-puzzle-packs-home-creations',
+  'screens-puzzle-packs-home-history',
   'screens-puzzle-packs-home-playtests',
-  'screens-puzzle-packs-home-solved',
   'screens-puzzles-review',
   'screens-puzzles-stats',
 ]);

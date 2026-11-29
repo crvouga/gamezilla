@@ -42,10 +42,10 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
-    "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@lingui/conf": "catalog:",
     "@lingui/message-utils": "catalog:",
     "@pkgs/a11y-shared-ts": "workspace:*",
+    "@pkgs/async-root-shared-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",
     "@pkgs/clock-client-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",

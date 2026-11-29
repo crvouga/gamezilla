@@ -27,7 +27,6 @@ describe('WORKFLOW_DISPATCH', () => {
     expect(health).not.toContain('run: bun run health\n');
     expect(deploy).toContain('run: bun run deploy:local');
     expect(deploy).not.toContain('run: bun run deploy\n');
-    expect(deploy).toContain('require-main: ${{ !inputs.rehearsal }}');
   });
 
   // regression: release-pending-merges-replaced
@@ -37,84 +36,49 @@ describe('WORKFLOW_DISPATCH', () => {
     ) as {
       on: Record<string, unknown>;
       concurrency: Record<string, unknown>;
-      jobs: Record<
-        string,
-        {
-          uses?: string;
-          with?: Record<string, string>;
-          needs?: string | string[];
-          if?: string;
-        }
-      >;
+      jobs: Record<string, { environment?: string; uses?: string }>;
     };
     expect(Object.keys(deploy.on)).toEqual(['push', 'workflow_dispatch']);
     expect(deploy.on['push']).toEqual({ branches: ['main'] });
     expect(deploy.concurrency).toEqual({
-      group:
-        "${{ inputs.rehearsal && format('deploy-rehearsal-{0}', github.ref) || 'deploy-main' }}",
+      group: 'deploy-main',
       'cancel-in-progress': false,
     });
-    // Both stages select the safety gate; nightly owns the complete catalog.
-    expect(deploy.jobs['deploy-verify']).toMatchObject({
-      uses: './.github/workflows/verify-full.yml',
-    });
-    expect(deploy.jobs['deploy-verify']).toHaveProperty(
-      'with.profile',
-      'release'
-    );
-    expect(deploy.jobs['deploy-verify']).toHaveProperty(
-      'with.require-main',
-      '${{ !inputs.rehearsal }}'
-    );
-    // A pull request enforced the advisories; Release reports what moved since.
-    expect(deploy.jobs['deploy-verify']).toHaveProperty(
-      'with.advisories',
-      'report'
-    );
-    // Verification, then fleet, dev and production in order beside
-    // repository policy, then the release tag.
-    expect(deploy.jobs['deploy-repository-policy']!.needs).toBe(
-      'deploy-verify'
-    );
-    expect(deploy.jobs['deploy-fleet']!.needs).toEqual([
-      'deploy-verify',
-      'deploy-await-health',
-    ]);
-    expect(deploy.jobs['deploy-dev']!.needs).toEqual([
-      'deploy-verify',
-      'deploy-await-health',
-      'deploy-fleet',
-    ]);
-    expect(deploy.jobs['deploy-prd']!.needs).toEqual([
-      'deploy-verify',
-      'deploy-await-health',
-      'deploy-fleet',
-      'deploy-repository-policy',
-    ]);
-    expect(deploy.jobs['deploy-prd']).toHaveProperty(
-      'steps',
-      expect.arrayContaining([
-        expect.objectContaining({
-          name: 'Tag the commit and publish the release',
-          if: "${{ success() && env.SECRETS_ENV == 'prd' }}",
-        }),
-      ])
-    );
+    // Verify PR is the gate: Release ships production in one job.
+    expect(Object.keys(deploy.jobs)).toEqual(['deploy-prd']);
+    expect(deploy.jobs['deploy-prd']!.environment).toBe('production');
+    expect(deploy.jobs['deploy-prd']!.uses).toBeUndefined();
   });
 
-  test('every Release job stops within 10 minutes, and a rehearsal is titled apart', () => {
+  test('a dispatch rolls back only when asked, to a named or the previous version', () => {
     const deploy = Bun.YAML.parse(
       readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8')
     ) as {
       'run-name': string;
-      jobs: Record<string, { uses?: string; 'timeout-minutes'?: number }>;
+      on: {
+        workflow_dispatch: {
+          inputs: Record<string, { type: string; default: unknown }>;
+        };
+      };
+      jobs: Record<
+        string,
+        { steps: { if?: string; run?: string; env?: Record<string, string> }[] }
+      >;
     };
-    for (const [id, job] of Object.entries(deploy.jobs)) {
-      if (job.uses !== undefined) continue;
-      expect(job['timeout-minutes'], id).toBeLessThanOrEqual(10);
-    }
+    const { inputs } = deploy.on.workflow_dispatch;
+    expect(inputs['rollback']).toMatchObject({
+      type: 'boolean',
+      default: false,
+    });
+    expect(inputs['version_id']).toMatchObject({ type: 'string', default: '' });
+    const steps = deploy.jobs['deploy-prd']!.steps;
+    const release = steps.find((step) => step.run === 'bun run deploy:local');
+    const rollback = steps.find((step) => step.run?.includes('rollback.ts'));
+    expect(release?.if).toBe('${{ !inputs.rollback }}');
+    expect(rollback?.if).toBe('${{ inputs.rollback }}');
+    expect(rollback?.env?.['VERSION_ID']).toBe('${{ inputs.version_id }}');
     expect(deploy['run-name']).toStartWith(
-      "Release · ${{ inputs.rehearsal && 'rehearsal' || "
+      "Release · ${{ inputs.rollback && 'rollback' || "
     );
   });
 });

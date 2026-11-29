@@ -1,7 +1,11 @@
 import { describe, expect, test } from 'bun:test';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import {
   collectDynamicImports,
   collectStaticSpecifiers,
+  scanUndeclaredDynamicImports,
 } from './client-critical-path-imports';
 import {
   bannedIndexHtmlScripts,
@@ -38,6 +42,49 @@ function f(): import('./types').Foo { return null as never; }
       true
     );
     expect(hits.some((h) => h.specifier === './types')).toBe(false);
+  });
+
+  test('only an import() that is a deferral loader is declared', () => {
+    const hits = collectDynamicImports(`
+const Space = deferredComponent(() => import('./space'));
+const Menu = deferredComponent(
+  () => import('./game-menu'),
+  'GameMenu'
+);
+const words = deferredModule(async () => import('./words'));
+const typed = deferredModule<Words>(() => import('./typed'));
+const chained = deferredModule(() => import('./chained').then((m) => m.x));
+const bare = () => import('./bare');
+const wrapped = deferredModule(() => load(import('./wrapped')));
+const solid = lazy(() => import('./solid-lazy'));
+`);
+    const declared = (specifier: string) =>
+      hits.find((h) => h.specifier === specifier)?.declared;
+    expect(declared('./space')).toBe(true);
+    expect(declared('./game-menu')).toBe(true);
+    expect(declared('./words')).toBe(true);
+    expect(declared('./typed')).toBe(true);
+    expect(declared('./chained')).toBe(true);
+    expect(declared('./bare')).toBe(false);
+    expect(declared('./wrapped')).toBe(false);
+    expect(declared('./solid-lazy')).toBe(false);
+  });
+
+  test('an undeclared import() on the opening path is a violation', () => {
+    const root = mkdtempSync(join(tmpdir(), 'crit-deferred-'));
+    const declared = join(root, 'declared.ts');
+    const bare = join(root, 'bare.ts');
+    writeFileSync(
+      declared,
+      "export const X = deferredComponent(() => import('./x'), 'X');\n"
+    );
+    writeFileSync(bare, "export const load = () => import('./y');\n");
+    const violations = scanUndeclaredDynamicImports({
+      files: [declared, bare],
+      repoRoot: root,
+    });
+    expect(violations.map((v) => v.specifier)).toEqual(['./y']);
+    expect(violations[0]?.fromRel).toBe('bare.ts:1');
   });
 });
 

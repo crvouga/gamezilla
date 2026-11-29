@@ -10,15 +10,17 @@ import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import type { ContentLibraryProgress } from './content-library-card';
-import { ContentLibraryHubView } from './content-library-hub-view';
+import { ContentPlayPacksView } from './content-library-hub-view';
 import {
-  ContentLibraryBrowseView,
-  ContentLibraryContinueView,
-  ContentLibraryMineView,
+  ContentCreationsView,
+  ContentHistoryView,
   ContentLibraryPlaytestsView,
-  ContentLibrarySolvedView,
 } from './content-library-list-view';
-import type { ContentLibraryPlace } from './content-places';
+import type {
+  ContentBuildPlace,
+  ContentHistoryPlace,
+  ContentPlayPlace,
+} from './content-places';
 import type { ContentCreateState } from './use-content-create';
 
 /**
@@ -70,10 +72,16 @@ export type ContentLibraryMore = {
   readonly published: boolean;
 };
 
+/** A section's own small screens: play's packs, build's lists, the history. */
+export type ContentLibraryPlace =
+  | ContentPlayPlace
+  | ContentBuildPlace
+  | ContentHistoryPlace;
+
 export type PuzzlePacksHomeScreenViewProps = {
   /** `loading` until the stored library is read. */
   readonly status: 'loading' | 'ready';
-  /** The small screen shown: the hub, or one of its lists. */
+  /** The small screen shown: the section's list, or one of build's lists. */
   readonly place: ContentLibraryPlace;
   readonly onOpen: (place: ContentLibraryPlace) => void;
   /** The game's name. */
@@ -98,7 +106,15 @@ export type PuzzlePacksHomeScreenViewProps = {
    * start of each row; without it a row shows what kind of thing it is.
    */
   readonly renderPreview?: ((definition: string) => JSX.Element) | undefined;
+  /** Opens a pack's grid of puzzles. */
   readonly onOpenEdition: (revisionId: string) => void;
+  /** Puts the person on a published puzzle's board, saved or new. */
+  readonly onPlay: (revisionId: string) => void;
+  /** The published puzzle being started, while its attempt is saved. */
+  readonly starting?: string | undefined;
+  /** Why the last puzzle could not be started, with its retry. */
+  readonly playFailure?: string | undefined;
+  readonly onRetryPlay?: (() => void) | undefined;
   readonly onOpenDraft: (documentId: string) => void;
   readonly onOpenAttempt: (attemptId: string) => void;
   readonly onMoreOwned: () => void;
@@ -106,17 +122,15 @@ export type PuzzlePacksHomeScreenViewProps = {
   readonly onMorePublished: () => void;
 };
 
-/** The screen's name on each of its lists; the hub is named after the game. */
+/** The screen's name: the choice it was opened from. */
 function usePlaceTitle(props: PuzzlePacksHomeScreenViewProps): () => string {
   const { t } = useLingui();
   return () =>
     ({
-      library: props.title,
-      continue: t`Continue`,
-      solved: t`Solved`,
-      browse: t`Browse`,
-      mine: t`My creations`,
+      packs: t`Play puzzles`,
+      creations: t`Build puzzles`,
       playtests: t`Playtests`,
+      history: t`History and stats`,
     })[props.place.screen];
 }
 
@@ -125,12 +139,10 @@ function usePlaceSubtitle(props: PuzzlePacksHomeScreenViewProps): () => string {
   const { t } = useLingui();
   return () =>
     ({
-      library: t`Play puzzles, pick up where you left off, or make your own.`,
-      continue: t`Puzzles you started, at the move you left them.`,
-      solved: t`Puzzles you finished. Open one to play it again.`,
-      browse: t`Published puzzles and packs.`,
-      mine: t`Your drafts and publications.`,
+      packs: t`Choose a pack, then a puzzle.`,
+      creations: t`Make your own puzzles and packs.`,
       playtests: t`Practice runs of your own drafts.`,
+      history: t`What you solved and what you left unfinished.`,
     })[props.place.screen];
 }
 
@@ -143,17 +155,30 @@ function LibraryNotices(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
   const failed = () =>
     props.create.status === 'failed' ? props.create : undefined;
   return (
-    <Show when={failed()}>
-      {(failure) => (
-        <ErrorState
-          variant="compact"
-          title={t`Your draft was not created`}
-          body={failure().message}
-          retry={{ onClick: () => props.onCreate(failure().kind) }}
-          dataSet={{ testid: 'content-create-failed' }}
-        />
-      )}
-    </Show>
+    <>
+      <Show when={props.playFailure}>
+        {(message) => (
+          <ErrorState
+            variant="compact"
+            title={t`The puzzle was not started`}
+            body={message()}
+            retry={{ onClick: () => props.onRetryPlay?.() }}
+            dataSet={{ testid: 'content-play-failed' }}
+          />
+        )}
+      </Show>
+      <Show when={failed()}>
+        {(failure) => (
+          <ErrorState
+            variant="compact"
+            title={t`Your draft was not created`}
+            body={failure().message}
+            retry={{ onClick: () => props.onCreate(failure().kind) }}
+            dataSet={{ testid: 'content-create-failed' }}
+          />
+        )}
+      </Show>
+    </>
   );
 }
 
@@ -161,35 +186,30 @@ function LibraryNotices(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
 function LibraryPlace(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
   return (
     <Switch>
-      <Match when={props.place.screen === 'library'}>
-        <ContentLibraryHubView view={props} />
+      <Match when={props.place.screen === 'packs'}>
+        <ContentPlayPacksView view={props} />
       </Match>
-      <Match when={props.place.screen === 'continue'}>
-        <ContentLibraryContinueView view={props} />
-      </Match>
-      <Match when={props.place.screen === 'solved'}>
-        <ContentLibrarySolvedView view={props} />
-      </Match>
-      <Match when={props.place.screen === 'browse'}>
-        <ContentLibraryBrowseView view={props} />
-      </Match>
-      <Match when={props.place.screen === 'mine'}>
-        <ContentLibraryMineView view={props} />
+      <Match when={props.place.screen === 'creations'}>
+        <ContentCreationsView view={props} />
       </Match>
       <Match when={props.place.screen === 'playtests'}>
         <ContentLibraryPlaytestsView view={props} />
+      </Match>
+      <Match when={props.place.screen === 'history'}>
+        <ContentHistoryView view={props} />
       </Match>
     </Switch>
   );
 }
 
 /**
- * A game's puzzle library, presentational, as small screens. `library` is
- * the hub: rows to Continue, Solved, Browse and My creations (each with how
- * much it holds), the shipped starter packs, and creating a puzzle or a
- * pack as rows. `continue`, `solved`, `browse`, `mine` and `playtests` are
- * one list each, with its own empty state and its own "load more". A draft
- * that could not be created is said on every one of them. Data arrives as
+ * A game's puzzle sections' own lists, presentational. `packs` (Play
+ * puzzles) is the named packs, the game's own first, then what others
+ * published; `creations` (Build puzzles) is making a puzzle or a pack and
+ * the person's drafts, with `playtests` behind it; `history` (History and
+ * stats) is the person's figures, what they left unfinished and what they
+ * solved. Each list loads more on its own. A draft that could not be created
+ * and a puzzle that could not be started are said first. Data arrives as
  * props; `ContentLibraryScreen` reads it from the synced library.
  */
 export function PuzzlePacksHomeScreenView(
@@ -202,13 +222,9 @@ export function PuzzlePacksHomeScreenView(
       <Show when={props.place.screen} keyed>
         {(screen) => (
           <EmbeddedScreen
-            screenId={
-              screen === 'library'
-                ? 'puzzle-packs-home'
-                : `puzzle-packs-home-${screen}`
-            }
+            screenId={`puzzle-packs-home-${screen}`}
             dataSet={{ testid: 'content-library', place: screen }}
-            width={screen === 'library' ? 'menu' : 'list'}
+            width={screen === 'packs' ? 'menu' : 'list'}
             title={title()}
             subtitle={subtitle()}
           >

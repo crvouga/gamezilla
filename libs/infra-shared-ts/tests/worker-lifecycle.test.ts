@@ -18,7 +18,6 @@ const dev = configuredDev && {
     name: configuredDev.worker.name,
     transfer_rooms_from: configuredDev.worker.transfer_rooms_from,
     retire: configuredDev.worker.retire,
-    admin_name: configuredDev.worker.admin_name,
     admin_account_ids: configuredDev.worker.admin_account_ids,
   },
 };

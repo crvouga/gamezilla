@@ -21,7 +21,7 @@ export async function reopenOfflineNumberlinkDraft(
   draft: JourneyPackDraft
 ): Promise<void> {
   await host.reopen();
-  await openNumberlinkSpace(host, link);
+  await openNumberlinkSpace(host, link, 'build');
   await host.act('reopenOfflineNumberlinkAuthoring', async (ui) => {
     const device = { ui, timeoutMs: JOURNEY_WAIT_MS };
     await contentTap(device, `content-draft-${draft.documentId}`);

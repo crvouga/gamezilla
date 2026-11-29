@@ -1,5 +1,6 @@
 import { authorJourneyPuzzle } from '@libs/game-puzzle-harness-ts/content-journey-authoring';
 import {
+  type ContentJourneySection,
   leaveContentStage,
   type PublishedJourneyContent,
 } from '@libs/game-puzzle-harness-ts/content-journey-device';
@@ -11,15 +12,15 @@ import {
 } from '@libs/game-puzzle-harness-ts/content-journey-pack';
 import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/content-journey-withdraw';
 import { SOKOBAN_JOURNEY_BOARD } from '@libs/sokoban-harness-ts/sokoban-journey-board';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openContentLibrary } from './content-library-navigation';
 import { endActiveSpace, hostSpace, JOURNEY_WAIT_MS } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
 import type { JourneyAccess, JourneyHost } from './journey-types';
 
 export const openSokobanLibrary = (
-  ui: Parameters<typeof openContentLibrary>[0]
-) => openContentLibrary(ui, 'sokoban');
+  ui: Parameters<typeof openContentLibrary>[0],
+  section: ContentJourneySection
+) => openContentLibrary(ui, 'sokoban', section);
 
 /** Builds, playtests and publishes one Sokoban puzzle through the app's builder. */
 async function authorSokobanPuzzle(
@@ -61,11 +62,10 @@ export async function beginSokobanAuthoring(
     await withdrawJourneyPublications({
       device: { ui, timeoutMs: JOURNEY_WAIT_MS },
       documentIds: owned,
-      backId: Handles.navBack,
     });
   });
   await hostDeferringEnd({ journey: host });
-  await host.act('openSokoban', openSokobanLibrary);
+  await host.act('openSokoban', (ui) => openSokobanLibrary(ui, 'build'));
   return { first: await authorSokobanPuzzle(host, 'Lift', owned), owned };
 }
 
@@ -102,7 +102,7 @@ export async function publishSokobanPack(
   peerLink = await host.peerDevice.spaceLink();
   const pack = published;
   await host.actAsGuest('discoverSokobanPack', async (ui) => {
-    await openSokobanLibrary(ui);
+    await openSokobanLibrary(ui, 'play');
     await discoverJourneyContent(
       { ui, timeoutMs: JOURNEY_WAIT_MS },
       pack.revisionId

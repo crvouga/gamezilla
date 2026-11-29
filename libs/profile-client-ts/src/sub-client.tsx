@@ -1,8 +1,7 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
+import { prefetchAvatarStyles } from './avatar-style';
 import ProfileScreen from './profile';
-import ProfileAvatarScreen from './profile-avatar';
-import ProfileEditScreen from './profile-edit';
-import ProfileHandleScreen from './profile-handle';
 import SessionProvider from './session-provider';
 /** @jsxImportSource @solidjs/web */
 /**
@@ -20,6 +19,10 @@ function profileTabLabel(): string {
   const { t } = useLingui();
   return t`Profile`;
 }
+
+const ProfileEditScreen = deferredComponent(() => import('./profile-edit'));
+const ProfileHandleScreen = deferredComponent(() => import('./profile-handle'));
+const ProfileAvatarScreen = deferredComponent(() => import('./profile-avatar'));
 
 export const PROFILE_CLIENT = defineSubClient({
   name: 'profile',
@@ -42,4 +45,5 @@ export const PROFILE_CLIENT = defineSubClient({
     },
   ],
   session: SessionProvider,
+  prefetch: prefetchAvatarStyles,
 });

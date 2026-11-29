@@ -2,6 +2,7 @@ import {
   packProgressOnDevice,
   shippedEditions,
 } from '@libs/game-puzzle-harness-ts/content-game-reads';
+import { openLibraryEntry } from '@libs/game-puzzle-harness-ts/content-screen-places';
 import { mountContentExample } from '@libs/game-puzzle-harness-ts/mount-content-example';
 import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
@@ -11,7 +12,6 @@ import {
   clickWhenReady,
   closePlay,
   devicePlay,
-  openAttemptOnScreen,
   screensOf,
   type View,
   waitFor,
@@ -39,27 +39,22 @@ async function openPack(
   );
   if (!pack) throw new Error(`Sokoban ships no pack called ${title}`);
   const view = await mountContentExample(s, clientId);
-  await clickWhenReady(s, view, `content-bundled-${pack.document_id}`);
+  // The game's packs are listed under Play puzzles.
+  await openLibraryEntry(
+    (ready) => waitFor(s, ready),
+    view,
+    `content-bundled-${pack.document_id}`
+  );
   await waitFor(s, () => view.queryByTestId('content-pack-puzzles') !== null);
   return view;
 }
 
-/** From an edition screen: continue its saved attempt, or start one. */
+/** A pack's tile or its next puzzle opens the board: its saved attempt, or a new one. */
 async function enterAttempt(
   s: SokobanHarness,
   clientId: string,
   view: View
 ): Promise<void> {
-  await waitFor(
-    s,
-    () =>
-      view.queryByTestId('content-continue-attempt') !== null ||
-      view.queryByTestId('content-start-attempt')?.hasAttribute('disabled') ===
-        false
-  );
-  if (view.queryByTestId('content-continue-attempt') === null)
-    fireEvent.click(view.getByTestId('content-start-attempt'));
-  await clickWhenReady(s, view, 'content-continue-attempt');
   await waitFor(s, () => view.queryByTestId('sokoban-board') !== null);
   const attemptId = view
     .getByTestId('content-attempt')
@@ -82,33 +77,6 @@ async function startStarter(
   fireEvent.click(view.getByTestId(`content-pack-puzzle-${puzzle.revisionId}`));
   await enterAttempt(s, clientId, view);
 }
-
-/** A new attempt from the start, even where one is saved, opened from the library. */
-export const startFreshStarterPuzzle = defineAction({
-  name: 'startFreshStarterPuzzle',
-  act: async (s: SokobanHarness, clientId: string, index: number) => {
-    const view = await openPack(s, clientId);
-    const puzzle = (await starterEditions(s, clientId))[index];
-    if (puzzle === undefined) throw new Error(`No starter puzzle ${index}`);
-    const before = new Set(
-      (await devicePlay(s, clientId)).attempts.map((entry) => entry.id)
-    );
-    fireEvent.click(
-      view.getByTestId(`content-pack-puzzle-${puzzle.revisionId}`)
-    );
-    await clickWhenReady(s, view, 'content-start-attempt');
-    let started: string | undefined;
-    await waitFor(s, async () => {
-      started = (await devicePlay(s, clientId)).attempts.find(
-        (entry) => !before.has(entry.id)
-      )?.id;
-      return started !== undefined;
-    });
-    view.unmount();
-    if (started === undefined) throw new Error('No new starter attempt');
-    await openAttemptOnScreen(s, clientId, started);
-  },
-});
 
 export const startStarterPuzzle = defineAction({
   name: 'startStarterPuzzle',
@@ -205,5 +173,4 @@ export const SOKOBAN_STARTER_ACTIONS = [
   startWarehousePuzzle,
   continueStarterPack,
   completeStarterPuzzle,
-  startFreshStarterPuzzle,
 ] as const;

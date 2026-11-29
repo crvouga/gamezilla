@@ -7,7 +7,11 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { ContentAttemptControls } from './content-attempt-controls';
-import { ContentAttemptNext } from './content-attempt-next';
+import {
+  ContentAttemptNext,
+  ContentAttemptNextButton,
+  useNextPuzzle,
+} from './content-attempt-next';
 import {
   ContentAttemptRestartConfirm,
   useContentAttemptRestart,
@@ -132,7 +136,12 @@ function useAttemptStanding(props: {
   const figures = createMemo(() =>
     attemptFigures(game, props.source.definition, progress()?.state)
   );
-  return { rulesChanged, unreadable, progress, figures };
+  // The pack's next unfinished puzzle, once this one is solved.
+  const next = useNextPuzzle(
+    () => props.attempt,
+    () => progress()?.complete ?? false
+  );
+  return { rulesChanged, unreadable, progress, figures, next };
 }
 
 /** The game's quieter aids beside its player, on the same saved position. */
@@ -160,19 +169,56 @@ function AttemptSupport(props: {
   );
 }
 
+/** The attempt's confirmation dialogs: restarting, and an earlier position. */
+function AttemptConfirms(props: {
+  restart: ReturnType<typeof useContentAttemptRestart>;
+  position: ReturnType<typeof useContentPositionChoice>;
+}): JSX.Element {
+  return (
+    <>
+      <ContentAttemptRestartConfirm tools={props.restart} />
+      <ContentPositionConfirm choice={props.position} />
+    </>
+  );
+}
+
+/** The game's player on the attempt's saved position. */
+function AttemptPlayer(props: {
+  attempt: ContentAttempt;
+  source: ContentBody;
+  state: string | undefined;
+  disabled: boolean;
+  onAction: (action: string) => void;
+}): JSX.Element {
+  const game = useContentGame();
+  const Player = dynamic(() => game.client.Player);
+  return (
+    <Show when={props.state}>
+      {(state) => (
+        <Player
+          definition={props.source.definition}
+          state={state()}
+          disabled={props.disabled}
+          onAction={props.onAction}
+          context={puzzlePlayContext(props.attempt)}
+        />
+      )}
+    </Show>
+  );
+}
+
 /** One attempt on its small screens, wired to its saved positions and changes. */
 function AttemptBody(props: {
   attempt: ContentAttempt;
   source: ContentBody;
 }): JSX.Element {
   const game = useContentGame();
-  const Player = dynamic(() => game.client.Player);
   const nav = useContentPlace();
   const data = useContentLibraryState();
   const writer = useContentAttemptChange(() => props.attempt);
   const restart = useContentAttemptRestart(() => props.attempt);
   const position = useContentPositionChoice(() => props.attempt);
-  const { rulesChanged, unreadable, progress, figures } =
+  const { rulesChanged, unreadable, progress, figures, next } =
     useAttemptStanding(props);
   return (
     <PuzzlePackStageScreenView
@@ -192,19 +238,13 @@ function AttemptBody(props: {
       unopenable={progress() === null}
       unreadable={unreadable()}
       player={
-        <Show when={progress()}>
-          {(state) => (
-            <Player
-              definition={props.source.definition}
-              state={state().state}
-              disabled={writer.pending() || rulesChanged()}
-              onAction={(action: string) =>
-                writer.execute({ kind: 'play', action })
-              }
-              context={puzzlePlayContext(props.attempt)}
-            />
-          )}
-        </Show>
+        <AttemptPlayer
+          attempt={props.attempt}
+          source={props.source}
+          state={progress()?.state}
+          disabled={writer.pending() || rulesChanged()}
+          onAction={(action) => writer.execute({ kind: 'play', action })}
+        />
       }
       support={
         <AttemptSupport
@@ -221,6 +261,11 @@ function AttemptBody(props: {
           complete={progress()?.complete ?? false}
         />
       }
+      next={
+        next() === null ? undefined : (
+          <ContentAttemptNextButton attempt={props.attempt} complete />
+        )
+      }
       controls={
         <ContentAttemptControls
           writer={writer}
@@ -236,12 +281,7 @@ function AttemptBody(props: {
           onSelect={position.select}
         />
       }
-      confirms={
-        <>
-          <ContentAttemptRestartConfirm tools={restart} />
-          <ContentPositionConfirm choice={position} />
-        </>
-      }
+      confirms={<AttemptConfirms restart={restart} position={position} />}
       onRetryChange={writer.retry}
       onReturnToLibrary={() => game.open({ kind: 'library' })}
     />

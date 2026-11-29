@@ -157,10 +157,7 @@ describe('verification profiles', () => {
   test('every nightly suite task is a declared Turbo task', () => {
     const tasks = readTurboTasks(ROOT);
     for (const suite of Object.keys(NIGHTLY_SUITES))
-      for (const task of flattenVerifyAggregators(
-        [`verify-nightly:${suite}`],
-        {}
-      ))
+      for (const task of flattenVerifyAggregators([`verify-nightly:${suite}`]))
         expect(Object.hasOwn(tasks, task), task).toBe(true);
   });
 

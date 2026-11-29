@@ -4,6 +4,7 @@ import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { FriendsArt } from '@pkgs/ui-root-client-ts/illustration';
 
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
+import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
@@ -18,16 +19,22 @@ const FACES_SHOWN = 4;
 /**
  * How many friends, as the number the profile's identity shows beside the
  * name ("Friends 11"): the friends sub owns the count, the profile its
- * place.
+ * place. Until this device has read its friends the number is unknown,
+ * so it shows a placeholder rather than a wrong "0".
  */
 export function ProfileFriendsCount(): JSX.Element {
   // Keep the store object — destructuring `friends` snapshots the array once
   // in Solid and freezes the count at the first paint (often 0).
   const friendsState = useFriends();
   return (
-    <Text variant="stat" numeral testId={Handles.profileFriendsCount}>
-      {String(friendsState.friends().length)}
-    </Text>
+    <Show
+      when={!friendsState.isLoading()}
+      fallback={<Skeleton width={24} height={20} />}
+    >
+      <Text variant="stat" numeral testId={Handles.profileFriendsCount}>
+        {String(friendsState.friends().length)}
+      </Text>
+    </Show>
   );
 }
 

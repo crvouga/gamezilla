@@ -26,7 +26,9 @@ test('the public board navigation action opens the existing library without read
           get catalog(): never {
             throw new Error('Navigation must not choose another puzzle');
           },
+          section: 'play',
           open: (destination) => destinations.push(destination),
+          back: () => destinations.push('back'),
         },
         get children() {
           navigate = usePuzzleLibraryNavigation();

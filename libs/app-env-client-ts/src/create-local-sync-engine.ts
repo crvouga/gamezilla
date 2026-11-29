@@ -18,6 +18,7 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
+import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import type { WebSqlClient } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
 import { createLocalSyncEngine } from '@pkgs/sync-engine-client-ts/create-local-sync-engine';
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
@@ -266,6 +267,65 @@ async function readEmqxUrl(db: SqlClient): Promise<string | null> {
   }
 }
 
+/** The file is damaged or is not a database: nothing on it can be read again. */
+const UNUSABLE_DEVICE_DATA =
+  /SQLITE_(?:CORRUPT|NOTADB)|disk image is malformed|file is not a database/iu;
+
+function isUnusableDeviceData(error: unknown): boolean {
+  return error instanceof Error && UNUSABLE_DEVICE_DATA.test(error.message);
+}
+
+/**
+ * Stands in for device data that can no longer be read, so the app still
+ * opens. The damaged file is left as it is; this database keeps nothing and
+ * the engine fetches what it shows.
+ */
+async function openDisposableSqlClient(
+  args: CreateAppLocalSyncEngineArgs,
+  reason: unknown
+): Promise<SqlClient> {
+  createLogger({ name: 'local-database', now: args.clock.now }).warn(
+    'device data is unusable: opening on a disposable database',
+    { error: reason instanceof Error ? reason.message : String(reason) }
+  );
+  const client = SqlClientImplMockingbirdSqlite.open();
+  await client.connect();
+  return client;
+}
+
+type OpenedEngine = { readonly engine: SyncEngine; readonly db: SqlClient };
+
+type DurableOpen = {
+  readonly result: PromiseSettledResult<SqlClient>;
+  /** The database to release if startup fails. */
+  readonly held: { db?: SqlClient | undefined };
+  readonly isOwner: boolean;
+};
+
+/** The engine on the durable database, unless its data is unusable. */
+async function buildOnUsableDb(
+  args: CreateAppLocalSyncEngineArgs,
+  app: ComposedSubs,
+  durable: DurableOpen
+): Promise<OpenedEngine> {
+  const { result, held } = durable;
+  try {
+    if (result.status === 'rejected') throw result.reason;
+    const db = result.value;
+    const engine = await traceBrowserStartup('db.migrate', () =>
+      buildEngine(args, app, db, durable.isOwner)
+    );
+    return { engine, db };
+  } catch (error: unknown) {
+    if (!isUnusableDeviceData(error)) throw error;
+    await held.db?.disconnect().catch(() => undefined);
+    const db = await openDisposableSqlClient(args, error);
+    held.db = db;
+    // A disposable database is private to this tab: nobody else uploads for it.
+    return { engine: await buildEngine(args, app, db, true), db };
+  }
+}
+
 /** Opens the identity DB and builds the push-driven local sync engine. */
 export async function createAppLocalSyncEngine(
   args: CreateAppLocalSyncEngineArgs
@@ -273,31 +333,30 @@ export async function createAppLocalSyncEngine(
   const syncLease = await traceBrowserStartup('client.boot.lease', () =>
     acquireSyncLease(args)
   );
-  let db: SqlClient | undefined;
+  const held: { db?: SqlClient | undefined } = {};
   try {
     // Observe both outcomes: a failed module load must release an opened store.
     const [appResult, dbResult] = await Promise.allSettled([
       traceBrowserStartup('client.boot.app', args.loadApp),
       openAppLocalDb(args),
     ]);
-    if (dbResult.status === 'rejected') throw dbResult.reason;
-    const opened = dbResult.value;
-    db = opened;
+    if (dbResult.status === 'fulfilled') held.db = dbResult.value;
+    else if (!isUnusableDeviceData(dbResult.reason)) throw dbResult.reason;
     if (appResult.status === 'rejected') throw appResult.reason;
-    const app = appResult.value;
-    const isOwner = syncLease.isOwner;
-    const engine = await traceBrowserStartup('db.migrate', () =>
-      buildEngine(args, app, opened, isOwner)
-    );
+    const { engine, db } = await buildOnUsableDb(args, appResult.value, {
+      result: dbResult,
+      held,
+      isOwner: syncLease.isOwner,
+    });
     emqxUrlHolderFor(args.databaseName).url = await traceBrowserStartup(
       'client.boot.config',
-      () => readEmqxUrl(opened)
+      () => readEmqxUrl(db)
     );
     const disconnect = engine.disconnect.bind(engine);
     return {
       ...engine,
       ensurePush: () => {
-        void readEmqxUrl(opened).then((url) => {
+        void readEmqxUrl(db).then((url) => {
           emqxUrlHolderFor(args.databaseName).url = url;
           engine.ensurePush();
         });
@@ -311,7 +370,7 @@ export async function createAppLocalSyncEngine(
       },
     };
   } catch (error: unknown) {
-    await db?.disconnect().catch(() => undefined);
+    await held.db?.disconnect().catch(() => undefined);
     syncLease.release();
     throw error;
   }

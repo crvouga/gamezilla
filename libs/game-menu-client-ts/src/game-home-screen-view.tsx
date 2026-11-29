@@ -17,6 +17,7 @@ import {
   RulesArt,
   SettingsArt,
   StatsArt,
+  ThemeArt,
 } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
@@ -44,6 +45,7 @@ export const GAME_CHOICE_EMPHASIS: Readonly<
   Record<string, 'quiet' | undefined>
 > = {
   [SHARED_GAME_SCREEN.historyHome]: 'quiet',
+  [SHARED_GAME_SCREEN.puzzleHistoryHome]: 'quiet',
   [SHARED_GAME_SCREEN.puzzleStats]: 'quiet',
   [SHARED_GAME_SCREEN.settings]: 'quiet',
   [HOW_TO_PLAY_CHOICE]: 'quiet',
@@ -54,6 +56,8 @@ const ICON: Readonly<Record<string, IconComponent>> = {
   // A game keeping only puzzle stats offers them as its History and stats.
   [SHARED_GAME_SCREEN.puzzleStats]: StatsArt,
   [SHARED_GAME_SCREEN.puzzlePacksHome]: BooksArt,
+  [SHARED_GAME_SCREEN.puzzleBuildHome]: ThemeArt,
+  [SHARED_GAME_SCREEN.puzzleHistoryHome]: HistoryArt,
   [SHARED_GAME_SCREEN.vsHuman]: FriendsArt,
   [SHARED_GAME_SCREEN.vsBot]: AutomationArt,
   [SHARED_GAME_SCREEN.matchmakingHome]: MatchmakingArt,

@@ -29,12 +29,18 @@ function SocialSignInDemo(): JSX.Element {
         action="signUp"
         onClick={handleClick}
       />
-      <SocialSignInButton
-        provider="google"
-        loading={loading()}
-        onClick={handleClick}
-      />
-      <SocialSignInButton provider="google" disabled onClick={handleClick} />
+      <div class="box flex-col gap-3">
+        <label class="text textLabel">{'Loading state'}</label>
+        <SocialSignInButton
+          provider="google"
+          loading={loading()}
+          onClick={handleClick}
+        />
+      </div>
+      <div class="box flex-col gap-3">
+        <label class="text textLabel">{'Disabled'}</label>
+        <SocialSignInButton provider="google" disabled onClick={handleClick} />
+      </div>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   assertSecretsEnvBinding,
   ConfigurationError,
   postgresConnectionString,
+  readAdminAccountIds,
   readBillingProviderBinding,
   readDeploymentProtection,
   readOptionalApiUrlOverride,
@@ -276,6 +277,7 @@ async function bootApp(env: ApiWorkerEnv): Promise<App> {
     auth: APP_AUTH_PROVIDER,
     moderation: shippedModerationRules(),
     protection: readDeploymentProtection(env),
+    adminAccountIds: readAdminAccountIds(env),
     serverUrl,
     ...telemetryEndpointOptions(env),
     ...businessEventDeliveryOptions(env, workerHttp, wallTimers),
@@ -289,7 +291,6 @@ async function bootApp(env: ApiWorkerEnv): Promise<App> {
 
   const rooms = createRoomService(env.ROOM);
   return await createServer(serverEnv, {
-    clientConfigOwner: 'product-settings',
     rooms,
     app: APP,
     servers: composeSubServers(appSubServers({ billing, rooms })),

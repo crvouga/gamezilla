@@ -36,7 +36,6 @@
     "@libs/auth-shared-ts": "workspace:*",
     "@libs/game-menu-client-ts": "workspace:*",
     "@libs/web-dev-env-server-ts": "workspace:*",
-    "@lingui/babel-plugin-lingui-macro": "catalog:",
     "@lingui/conf": "catalog:",
     "@pkgs/assert-root-shared-ts": "workspace:*",
     "@pkgs/bun-test-solid-client-ts": "workspace:*",

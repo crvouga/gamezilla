@@ -27,8 +27,7 @@
       "env": ["DATABASE_URL"]
     },
     "billing:sync": {
-      "cache": false,
-      "dependsOn": ["@libs/infra-server-ts#apply:edge"]
+      "cache": false
     }
   }
 }

@@ -72,7 +72,6 @@ export async function reviseNumberlinkJourney(
     await contentTap(device, 'content-return-pack');
     await observeJourneyPack(device, pack);
     await contentTap(device, 'content-pack-next');
-    await contentTap(device, 'content-continue-attempt');
   });
   return { pack, source, attemptId };
 }

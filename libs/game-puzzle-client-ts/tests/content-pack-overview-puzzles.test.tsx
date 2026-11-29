@@ -1,14 +1,11 @@
 /** @jsxImportSource @solidjs/web */
 /**
- * A pack's puzzles: numbered tiles for an ordered sequence, named rows for
- * puzzles that need their names.
+ * A pack's puzzles: numbered tiles in the pack's order, whatever they are
+ * named; a listener hears each name.
  */
 
 import { afterEach, expect, test } from 'bun:test';
-import {
-  PackPuzzleGrid,
-  PackPuzzleList,
-} from '@libs/game-puzzle-client-ts/content-pack-overview';
+import { PackPuzzleGrid } from '@libs/game-puzzle-client-ts/content-pack-overview';
 import type { PackPuzzleProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -69,8 +66,8 @@ test('a numbered pack is a grid: a check on solved puzzles, the next one current
     false,
     false,
   ]);
-  expect(tiles[0]?.getAttribute('aria-label')).toBe('Dock 01, Completed');
-  expect(tiles[3]?.getAttribute('aria-label')).toBe('Dock 04, Unplayed');
+  expect(tiles[0]?.getAttribute('aria-label')).toBe('1. Dock 01, Completed');
+  expect(tiles[3]?.getAttribute('aria-label')).toBe('4. Dock 04, Unplayed');
   fireEvent.click(screen.getByTestId('content-pack-puzzle-revision-Dock 04'));
   expect(opened).toEqual(['revision-Dock 04']);
 });
@@ -87,21 +84,26 @@ test('a finished numbered pack has no current tile', () => {
   expect(document.querySelectorAll('[data-state="solved"]')).toHaveLength(4);
 });
 
-test('named puzzles stay a list of rows that say their name and where each stands', () => {
+test('named puzzles are tiles too, each heard by its name and where it stands', () => {
   const named = [
     item('Count to five', 'completed'),
     item('Count to seven', 'in-progress'),
   ];
   const opened: string[] = [];
   mount(() => (
-    <PackPuzzleList items={named} onOpen={(id) => opened.push(id)} />
+    <PackPuzzleGrid
+      items={named}
+      next={named[1] ?? null}
+      onOpen={(id) => opened.push(id)}
+    />
   ));
-  const list = screen.getByTestId('content-pack-puzzles');
-  expect(list.textContent).toContain('Count to five');
-  expect(list.textContent).toContain('Completed');
-  expect(list.textContent).toContain('Count to seven');
-  expect(list.textContent).toContain('In progress');
-  expect(document.querySelector('[data-component="PuzzleGrid"]')).toBeNull();
+  const grid = screen.getByTestId('content-pack-puzzles');
+  expect(grid.getAttribute('data-component')).toBe('PuzzleGrid');
+  const tiles = [...grid.querySelectorAll('button')];
+  expect(tiles.map((tile) => tile.getAttribute('aria-label'))).toEqual([
+    '1. Count to five, Completed',
+    '2. Count to seven, In progress',
+  ]);
   fireEvent.click(
     screen.getByTestId('content-pack-puzzle-revision-Count to seven')
   );

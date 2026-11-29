@@ -12,6 +12,7 @@ import {
 } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import {
   type FrameBoardPaint,
   type GameFrame,
@@ -24,9 +25,13 @@ import type { GameSimulationControls } from '@pkgs/turn-game-shared-ts/game-pres
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
-import { LightCyclesBoard } from './light-cycles-board';
 import { decodeLightCycles } from './light-cycles-board-view';
 import { riderName, steeringLine } from './light-cycles-view';
+
+const LightCyclesBoard = deferredComponent(
+  () => import('./light-cycles-board'),
+  'LightCyclesBoard'
+);
 
 /**
  * Each rider's paint: its trail's own, so the marker beside a player's name

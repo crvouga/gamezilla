@@ -12,10 +12,15 @@ test('withdraws once the publication read settles, not while View still sits abo
   const device = journeyScreensDriver({
     start: 'library',
     screens: {
-      library: ['content-library', 'content-create-puzzle', 'content-draft-p'],
+      library: [
+        'content-library',
+        'content-library-mine',
+        'content-create-puzzle',
+        'content-draft-p',
+      ],
       builder: [
         'content-author',
-        'content-author-steps',
+        'content-author-stage',
         'content-open-publish',
       ],
       // A press here lands where Withdraw is about to leave.
@@ -50,7 +55,6 @@ test('withdraws once the publication read settles, not while View still sits abo
   await withdrawJourneyPublications({
     device: { ui: device.ui, timeoutMs: 20_000 },
     documentIds: ['p'],
-    backId: 'nav-back',
   });
   expect(device.taps).toEqual([
     'content-draft-p',

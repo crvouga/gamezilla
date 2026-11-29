@@ -33,7 +33,7 @@ export function registerSokobanRecovery<W extends World>(
       await w.journey.act('startSokoban', async (ui) => {
         const device = { ui, timeoutMs };
         await hostSpace(ui);
-        await openSokobanLibrary(ui);
+        await openSokobanLibrary(ui, 'play');
         await contentTap(
           device,
           'content-bundled-bundled:sokoban:sokoban-starter'
