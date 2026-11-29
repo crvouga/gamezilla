@@ -3,6 +3,8 @@ import {
   wallWebMotionPreference,
 } from '@pkgs/device-client-ts/wall-web-motion-preference';
 import type { MutableMotionPreferencePort } from '@pkgs/device-shared-ts/motion-preference';
+import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
+import { readPersistedSoundsOn } from '@pkgs/sounds-client-ts/solid';
 import type {
   AudioPlaybackPort,
   AudioPlayerStatus,
@@ -12,6 +14,7 @@ import { recordAudioPlayback } from '@pkgs/sounds-shared-ts/recording-audio-play
 export const TEST_DEVICE_PORTS_GLOBAL = '__testDevicePorts';
 
 export type TestDevicePorts = {
+  readonly soundsOn: () => Promise<boolean>;
   readonly playedAudioSources: () => readonly unknown[];
   readonly audioState: () => readonly {
     source: unknown;
@@ -23,13 +26,14 @@ export type TestDevicePorts = {
 };
 
 /** Test builds expose injected device boundaries, as they expose local SQL. */
-export function webDevicePorts(audio: AudioPlaybackPort) {
+export function webDevicePorts(audio: AudioPlaybackPort, kv: Kv) {
   const env = import.meta.env as { VITE_TEST_HOOKS?: string };
   if (env.VITE_TEST_HOOKS !== '1')
     return { audio, motion: wallWebMotionPreference() };
   const recording = recordAudioPlayback(audio);
   const motion: MutableMotionPreferencePort = controllableWebMotionPreference();
   const hook: TestDevicePorts = {
+    soundsOn: () => readPersistedSoundsOn(kv),
     playedAudioSources: recording.playedSources,
     audioState: () =>
       recording.players().map((player) => ({
