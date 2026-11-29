@@ -1,0 +1,4 @@
+{
+  "summary": "After Bob's Leave confirmation closed, the game-session scenario immediately read Alice's browser before the departure outcome arrived and asserted an empty result. Await the exact required resignation outcome on Alice's device, then assert that observed snapshot.",
+  "regressionTest": "specs/games/game-session-completion.feature"
+}
