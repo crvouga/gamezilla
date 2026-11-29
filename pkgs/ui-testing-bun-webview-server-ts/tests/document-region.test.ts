@@ -2,7 +2,6 @@ import { expect, mock, test } from 'bun:test';
 import { createBrowserRequestHandler } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import {
   chromeExposedControl,
-  chromeRegionMarker,
   documentMarker,
   visibleDocumentRegion,
 } from '@pkgs/ui-testing-bun-webview-server-ts/document-region';
@@ -18,25 +17,18 @@ const markers = {
   'Review access': 'oauth-mock-consent',
   'This sign-in expired': 'oauth-mock-error',
 };
-const chooser = {
-  ignored: false,
-  role: { value: 'region' },
-  name: { value: 'Choose an account' },
-};
-const consent = { ...chooser, name: { value: 'Review access' } };
-
 // regression: battleship-unknown-provider-first-read
 test('the unknown Google document is identified by its exposed region through the browser process', async () => {
-  const cdp = mock(async () => ({
-    nodes: [chooser, { ...consent, ignored: true }],
-  }));
+  const get = mock((id: string, scope?: string) => {
+    expect(scope).toBe('document');
+    return { isVisible: () => Promise.resolve(id === 'oauth-mock-chooser') };
+  });
   let reply: { value?: unknown };
   const handler = createBrowserRequestHandler(
     async () => ({
       view: { url: google, loading: false },
-      driver: {} as Driver,
+      driver: { get } as unknown as Driver,
       close: async () => {},
-      readRegionMarker: chromeRegionMarker(cdp),
     }),
     (message) => {
       reply = message as typeof reply;
@@ -50,25 +42,21 @@ test('the unknown Google document is identified by its exposed region through th
   expect(await controls.visibleRegion(google, markers)).toBe(
     'oauth-mock-chooser'
   );
-  expect(cdp).toHaveBeenCalledTimes(1);
-  expect(cdp).toHaveBeenCalledWith('Accessibility.getFullAXTree', {});
+  expect(get).toHaveBeenCalledTimes(3);
 });
 
 test.each([
-  [[chooser, consent], null],
-  [[{ ...chooser, ignored: true }], null],
-  [[{ ...chooser, role: { value: 'heading' } }], null],
-  [[{ ...chooser, name: { value: 'Back to your app' } }], null],
-  [
-    [{ ...chooser, name: { value: 'This sign-in expired' } }],
-    'oauth-mock-error',
-  ],
+  [['oauth-mock-chooser', 'oauth-mock-consent'], null],
+  [[], null],
+  [['unrecognized-form'], null],
+  [['oauth-mock-error'], 'oauth-mock-error'],
 ] as const)(
   'only a single matching form identifies the next action',
-  async (nodes, expected) => {
-    expect(await chromeRegionMarker(async () => ({ nodes }))(markers)).toBe(
-      expected
-    );
+  async (visible: readonly string[], expected) => {
+    const read = documentMarker((id) => ({
+      isVisible: () => Promise.resolve(visible.includes(id)),
+    }));
+    expect(await read(markers)).toBe(expected);
   }
 );
 
@@ -115,4 +103,54 @@ test('WebKit identifies a visible form using its document controls', async () =>
     isVisible: async () => id === 'oauth-mock-consent',
   }));
   expect(await read(markers)).toBe('oauth-mock-consent');
+});
+
+// regression: provider-form-read-bypasses-document-queue
+test('a provider form read waits for the ongoing document operation', async () => {
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const reads: string[] = [];
+  const handler = createBrowserRequestHandler(
+    async () => ({
+      view: { url: google, loading: false },
+      driver: {
+        get: (id: string) => ({
+          isVisible: async () => {
+            reads.push(id);
+            if (id === 'ongoing-control') {
+              entered.resolve();
+              await release.promise;
+            }
+            return id === 'oauth-mock-consent';
+          },
+        }),
+      } as unknown as Driver,
+      close: async () => {},
+    }),
+    () => {}
+  );
+  await handler.handle({ id: 1, open: {} });
+  const ongoing = handler.handle({
+    id: 2,
+    call: {
+      target: 'document-node',
+      path: ['ongoing-control'],
+      method: 'isVisible',
+      args: [],
+    },
+  });
+  await entered.promise;
+  const form = handler.handle({
+    id: 3,
+    call: {
+      target: 'view',
+      path: [],
+      method: 'visibleRegion',
+      args: [google, markers],
+    },
+  });
+  expect(reads).toEqual(['ongoing-control']);
+  release.resolve();
+  await Promise.all([ongoing, form]);
+  expect(reads).toEqual(['ongoing-control', ...Object.values(markers)]);
 });

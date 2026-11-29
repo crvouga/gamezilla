@@ -5,7 +5,7 @@ import { browserCallDiagnostics } from './browser-call-diagnostics';
 import { serveBrowserProcess } from './browser-process-server';
 import { chromeDocumentLoad } from './chrome-document-load';
 import { chromeDocumentVisibility } from './chrome-document-visibility';
-import { chromeExposedControl, chromeRegionMarker } from './document-region';
+import { chromeExposedControl } from './document-region';
 import type { BrowserDeviceOptions } from './wall-io';
 
 serveBrowserProcess(async (options: BrowserDeviceOptions) => {
@@ -39,14 +39,6 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
     driver,
     ...(backend !== 'webkit' && {
       documentLoad,
-      readRegionMarker: chromeRegionMarker((method, params) => {
-        const { url, title } = view;
-        return diagnostics.watch(
-          () =>
-            `opener.cdp(${method}) [native loading=${view.loading}, document=${JSON.stringify(documentLoad())}, metadata changed=${view.url !== url || view.title !== title}]`,
-          () => view.cdp(method, params)
-        );
-      }),
       readExposedControl: chromeExposedControl((method, params) =>
         diagnostics.watch(`opener.cdp(${method})`, () =>
           view.cdp(method, params)

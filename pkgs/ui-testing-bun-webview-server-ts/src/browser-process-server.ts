@@ -20,9 +20,6 @@ export type BrowserDevice = {
   readonly network?: readonly string[];
   readonly traceCall?: TraceBrowserCall;
   readonly activateBeforeNavigate?: () => Promise<void>;
-  readonly readRegionMarker?: (
-    markers: RegionMarkers
-  ) => Promise<string | null>;
   readonly readExposedControl?: (testId: string) => Promise<boolean>;
   readonly documentLoad?: () => {
     readonly loading: boolean;
@@ -57,7 +54,7 @@ const NATIVE_VIEW_READS = new Set([
   'exposedControl',
 ]);
 
-/** Reads that use the document tree or the native view, never page script. */
+/** Navigation metadata and controls scoped to the identified main document. */
 async function readNativeView(
   device: BrowserDevice,
   call: BrowserCall
@@ -66,9 +63,7 @@ async function readNativeView(
   if (call.method === 'readyDocument') return readyDocument(device);
   if (call.method === 'visibleRegion') {
     const [origin, markers] = call.args as readonly [string, RegionMarkers];
-    const read =
-      device.readRegionMarker ??
-      documentMarker((id) => device.driver.get(id, 'document'));
+    const read = documentMarker((id) => device.driver.get(id, 'document'));
     return visibleDocumentRegion(() => documentState(device), read)(
       origin,
       markers
