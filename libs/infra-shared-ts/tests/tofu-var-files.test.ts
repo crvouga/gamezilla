@@ -59,18 +59,6 @@ describe('resolved OpenTofu var files', () => {
         settings: { homepage_url: brandOrigin() },
         environments: [...PRODUCT.external.githubEnvironments, 'production'],
       },
-      auth_relay: {
-        account_id: ACCOUNT,
-        zone_name: brandHost(),
-        hostname: brandHost('auth'),
-        worker: technicalName(['auth', 'relay']),
-      },
-      storybook: {
-        account_id: ACCOUNT,
-        zone_name: brandHost(),
-        hostname: brandHost('storybook'),
-        worker: technicalName(['storybook']),
-      },
       global_imports: { github_repository: REPO },
       shared_data: { account_id: ACCOUNT, bucket: technicalName(['shared']) },
     });
@@ -82,6 +70,7 @@ describe('resolved OpenTofu var files', () => {
         name: technicalName(['dev']),
         transfer_rooms_from: technicalName(['room', 'development']),
         retire: [
+          technicalName(['admin', 'dev']),
           technicalName(['api', 'development']),
           technicalName(['client', 'development']),
           technicalName(['room', 'development']),
@@ -103,9 +92,12 @@ describe('resolved OpenTofu var files', () => {
         name: technicalName(['prod']),
         transfer_rooms_from: technicalName(['room', 'production']),
         retire: [
+          technicalName(['admin', 'prod']),
           technicalName(['api', 'production']),
           technicalName(['client', 'production']),
           technicalName(['room', 'production']),
+          technicalName(['storybook']),
+          technicalName(['auth', 'relay']),
         ],
       },
       cloudflare: { account_id: ACCOUNT, zone_name: brandHost() },
@@ -114,6 +106,7 @@ describe('resolved OpenTofu var files', () => {
         web: brandHost('www'),
         api: apiHost(),
         broker: brandHost('emqx'),
+        auth: brandHost('auth'),
       },
       imports: {
         foundation: {
@@ -121,6 +114,20 @@ describe('resolved OpenTofu var files', () => {
         },
       },
     });
+  });
+
+  // regression: edge-auth-domain-held-by-relay
+  test('prd adopts the auth domain the retired relay holds instead of creating a second one', () => {
+    const imports = (
+      parsed(FILES, 'envs/prd.tfvars.json') as {
+        imports: { edge: { custom_domains: Record<string, string> } };
+      }
+    ).imports.edge.custom_domains;
+    // Cloudflare answers a create for a hostname another Worker holds with
+    // 409 "already in use by other custom domain" (Infra run 46202434760).
+    expect(imports['auth']).toBe(
+      `${ACCOUNT}/e47b89cf0d337d624a7a6097942956384c8f3f77`
+    );
   });
 
   test('a global stack reads every env file by name', () => {
@@ -202,22 +209,18 @@ describe('a rebrand', () => {
   test('changes only hostnames, the zone, the homepage and the display name; every namespace-derived name stays', () => {
     const synthetic = syntheticIdentity();
     const changed = changedLeaves(FILES, resolvedVarFiles(synthetic));
-    const hostsOf = (prefix: string) =>
+    const hostsOf = (env: string, prefix: string) =>
       [
         'cloudflare.zone_name',
-        ...['apex', 'web', 'api', 'admin', 'broker'].map((h) => `hosts.${h}`),
+        ...Object.keys(ENV_FILES[env]?.hosts ?? {}).map((h) => `hosts.${h}`),
       ].map((path) => `${prefix}${path}`);
     expect([...changed.keys()].sort()).toEqual(
       [
         'global.tfvars.json:brand_name',
         'global.tfvars.json:github.settings.homepage_url',
-        'global.tfvars.json:auth_relay.zone_name',
-        'global.tfvars.json:auth_relay.hostname',
-        'global.tfvars.json:storybook.zone_name',
-        'global.tfvars.json:storybook.hostname',
         ...Object.keys(ENV_FILES).flatMap((env) => [
-          ...hostsOf(`envs/${env}.tfvars.json:`),
-          ...hostsOf(`envs.tfvars.json:envs.${env}.`),
+          ...hostsOf(env, `envs/${env}.tfvars.json:`),
+          ...hostsOf(env, `envs.tfvars.json:envs.${env}.`),
         ]),
       ].sort()
     );

@@ -369,12 +369,17 @@ function checkAvoidConflicts(input: LanguageInput, errors: string[]): void {
 
 type Hit = { readonly phrase: string; readonly term: GlossaryTerm };
 
-/** Blank every use of `terms` in `line`, longest phrase first. */
+/** Blank every approved phrase against the original line, including overlaps. */
 function maskTerms(line: string, terms: readonly GlossaryTerm[]): string {
-  const phrases = terms.flatMap(phrasesOf).sort((a, b) => b.length - a.length);
   let out = line;
-  for (const phrase of phrases) {
-    out = out.replace(phrasePattern(phrase), (m) => ' '.repeat(m.length));
+  for (const phrase of terms.flatMap(phrasesOf)) {
+    for (const match of line.matchAll(phrasePattern(phrase))) {
+      const end = match.index + match[0].length;
+      out =
+        out.slice(0, match.index) +
+        ' '.repeat(match[0].length) +
+        out.slice(end);
+    }
   }
   return out;
 }
@@ -547,20 +552,29 @@ const KEYWORD =
 export function featureProse(source: string): readonly ProseLine[] {
   const out: ProseLine[] = [];
   let inDocString = false;
+  let previousWasDescription = false;
   source.split('\n').forEach((raw, index) => {
     const trimmed = raw.trim();
     if (trimmed.startsWith('"""') || trimmed.startsWith('```')) {
       inDocString = !inDocString;
+      previousWasDescription = false;
       return;
     }
-    if (inDocString || trimmed === '') return;
-    if (/^[@#|]/.test(trimmed)) return;
+    if (inDocString || trimmed === '' || /^[@#|]/.test(trimmed)) {
+      previousWasDescription = false;
+      return;
+    }
     // Quoted text and outline placeholders are example data, not language.
     const text = trimmed
       .replace(KEYWORD, '')
       .replace(/"[^"]*"|“[^”]*”|<[^>]*>/g, (m) => ' '.repeat(m.length))
       .trim();
-    if (text !== '') out.push({ line: index + 1, text });
+    const description = !KEYWORD.test(trimmed);
+    const previous = out.at(-1);
+    if (description && previousWasDescription && previous !== undefined) {
+      out[out.length - 1] = { ...previous, text: `${previous.text} ${text}` };
+    } else if (text !== '') out.push({ line: index + 1, text });
+    previousWasDescription = description;
   });
   return out;
 }

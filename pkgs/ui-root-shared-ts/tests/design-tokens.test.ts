@@ -180,8 +180,14 @@ describe('values derived from the tokens', () => {
     });
   });
 
-  test('motion stays between 150 and 250ms', () => {
-    expect(duration).toEqual({ instant: 0, fast: 150, normal: 200, slow: 250 });
+  test('control motion stays between 150 and 250ms; only a game event celebrates longer', () => {
+    expect(duration).toEqual({
+      instant: 0,
+      fast: 150,
+      normal: 200,
+      slow: 250,
+      celebrate: 900,
+    });
   });
 
   test('radius roles are the hierarchy steps', () => {
@@ -220,6 +226,8 @@ describe('values derived from the tokens', () => {
     expect(fonts.display.startsWith('Manrope,')).toBe(true);
     expect(duration.fast).toBe(150);
     expect(easing.standard).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect(easing.spring).toBe('cubic-bezier(0.34, 1.4, 0.64, 1)');
+    expect(duration.celebrate).toBe(900);
   });
 
   test('every tone names a palette role', () => {

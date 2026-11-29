@@ -154,7 +154,6 @@ const RELEASE_GATES: ProofTable = {
     { live: 'specs/runtime/connected-services.feature' },
   ],
   'release artifact limits': [
-    { task: '@apps/auth-relay-ts#verify:worker-bundle' },
     { task: '@apps/product-ts#verify:worker-bundle' },
   ],
   'retirement of old app versions': [

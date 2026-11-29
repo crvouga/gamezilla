@@ -3,7 +3,6 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { EmailLinkDelivery } from './email-link-delivery';
-import type { OauthCallbackRelay } from './oauth-callback-relay';
 import type { OauthProviders, OauthProvidersConfig } from './registry';
 import type { SyntheticMonitorConfig } from './synthetic-monitor';
 
@@ -25,8 +24,12 @@ export type CreateAuthAppDeps = {
   readonly publicPathPrefix?: string;
   readonly trustedOrigins: readonly string[];
   readonly providers: CreateAuthAppProviders;
-  /** Shared provider callback; absent → providers call back `baseURL`. */
-  readonly callbackRelay?: OauthCallbackRelay;
+  /**
+   * Origin of the provider callback registered in the providers' consoles,
+   * when it is not `baseURL` (production's `auth.<domain>`, served by this
+   * same deployment); absent → providers call back `baseURL`.
+   */
+  readonly callbackOrigin?: string;
   /** Hidden synthetic-monitor sign-in; absent → its route answers 404. */
   readonly syntheticMonitor?: SyntheticMonitorConfig;
   /** Where emailed sign-in links go; absent → the email routes answer 404. */

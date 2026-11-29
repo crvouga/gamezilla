@@ -1,8 +1,4 @@
 {
-  "@apps/auth-relay-ts#lint": 5,
-  "@apps/auth-relay-ts#tc": 1,
-  "@apps/auth-relay-ts#test": 1,
-  "@apps/auth-relay-ts#verify:worker-bundle": 2,
   "@apps/product-client-ts#build": 9,
   "@apps/product-client-ts#lint": 9,
   "@apps/product-client-ts#tc": 7,
@@ -1418,7 +1414,5 @@
   "@pkgs/vite-workspace-resolver-server-ts#test": 1,
   "@pkgs/word-filter-shared-ts#lint": 1,
   "@pkgs/word-filter-shared-ts#tc": 1,
-  "@pkgs/word-filter-shared-ts#test": 1,
-  "@apps/admin-api-ts#lint": 27,
-  "@apps/admin-client-ts#lint": 33
+  "@pkgs/word-filter-shared-ts#test": 1
 }

@@ -9,9 +9,6 @@
       "@libs/light-cycles-harness-ts/*": [
         "./libs/light-cycles-harness-ts/src/*"
       ],
-      "@apps/admin-api-ts/*": ["./apps/admin-api-ts/src/*"],
-      "@apps/admin-client-ts/*": ["./apps/admin-client-ts/src/*"],
-      "@apps/auth-relay-ts/*": ["./apps/auth-relay-ts/src/*"],
       "@apps/product-client-ts/*": ["./apps/product-client-ts/src/*"],
       "@apps/harness-ts/*": ["./apps/harness-ts/src/*"],
       "@apps/product-ts/*": ["./apps/product-ts/src/*"],
@@ -470,6 +467,7 @@
       "@pkgs/tts-root-server-ts/*": ["./pkgs/tts-root-server-ts/src/*"],
       "@pkgs/tts-root-shared-ts/*": ["./pkgs/tts-root-shared-ts/src/*"],
       "@pkgs/ui-root-client-ts/*": ["./pkgs/ui-root-client-ts/src/*"],
+      "@pkgs/ui-catalog-client-ts/*": ["./pkgs/ui-catalog-client-ts/src/*"],
       "@pkgs/ui-devtools-client-ts/*": ["./pkgs/ui-devtools-client-ts/src/*"],
       "@pkgs/ui-devtools-shared-ts/*": ["./pkgs/ui-devtools-shared-ts/src/*"],
       "@pkgs/ui-quality-check-server-ts/*": [

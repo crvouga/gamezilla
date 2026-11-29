@@ -281,7 +281,6 @@ function before(a: Element, b: Element): boolean {
 type Place = ContentAuthorScreenViewProps['place'];
 
 const PLACES: readonly Place[] = [
-  { screen: 'builder' },
   { screen: 'details' },
   { screen: 'board' },
   { screen: 'preview', puzzleId: null },
@@ -308,7 +307,7 @@ function builder(
       conflicted={false}
       metadataDisabled={false}
       disabled={false}
-      place={{ screen: 'builder' }}
+      place={{ screen: 'board' }}
       onOpen={() => undefined}
       standing={{ kind: 'validate', invalid: false }}
       puzzles={3}
@@ -321,6 +320,7 @@ function builder(
       onChangeBody={() => undefined}
       onSaveAgain={() => undefined}
       onReturnToLibrary={() => undefined}
+      onLeave={() => undefined}
       {...overrides}
     />
   );
@@ -328,7 +328,6 @@ function builder(
 
 /** What each place alone holds, by a handle of its own. */
 const OWN: Record<Place['screen'], string> = {
-  builder: 'content-author-steps',
   details: 'content-title',
   board: 'editor',
   preview: 'solver-view',
@@ -337,37 +336,55 @@ const OWN: Record<Place['screen'], string> = {
 };
 
 // regression: pack-builder-steps-out-of-order — the builder was one wall of
-// rows: on a phone the draft copies came before the pack's details and its
-// publishing controls, and Validate / Publish sat in a card far from the
-// stage. The builder's hub now lists its steps in order (details, the
-// puzzles, the preview, checking and publishing, then the copies), each a
-// row that says where it stands and opens a screen of its own.
-test('the hub lists the steps in order, each with where it stands, and nothing else', () => {
+// rows, then a hub of step rows before the board. The builder now opens on
+// its board, laid out as a puzzle is played: the board, then one bar with
+// undo and redo, a preview, the draft copies and the one next step.
+// regression: builder-like-play — building looked nothing like playing, so
+// a pack's author learned two layouts. Both are a header, the board, and a
+// bar of commands under it.
+test('the builder opens on its board, with its commands in the bar under it', () => {
   const opened: Place[] = [];
-  mount(() => builder({ onOpen: (place) => opened.push(place) }));
-  const steps = screen.getByTestId('content-author-steps');
-  const rows = [...steps.querySelectorAll('[data-component="MenuRow"]')];
-  expect(rows.map((entry) => entry.getAttribute('data-testid'))).toEqual([
-    'content-author-details-toggle',
-    'content-open-board',
+  let left = 0;
+  mount(() =>
+    builder({
+      onOpen: (place) => opened.push(place),
+      onLeave: () => {
+        left += 1;
+      },
+    })
+  );
+  const bar = screen.getByRole('group', { name: 'Building commands' });
+  expect(before(screen.getByTestId('editor'), bar)).toBe(true);
+  const commands = [...bar.querySelectorAll('[data-component="Button"]')].map(
+    (button) => button.getAttribute('data-testid')
+  );
+  expect(commands).toEqual([
     'content-preview',
-    'content-open-publish',
     'content-open-copies',
+    'content-open-publish',
   ]);
-  expect(rows.map((entry) => entry.textContent)).toEqual([
-    'DetailsThree counts that get harder.',
-    'PuzzlesAdd, order and remove puzzles3',
-    'PreviewThe draft as a solver sees it',
-    'Check and publishValidate next, then publish',
-    'Draft copiesEvery save keeps a copy2',
+  expect(bar.contains(screen.getByTestId('history'))).toBe(true);
+  expect(screen.getByTestId('content-author-standing').textContent).toBe(
+    'Validate next, then publish'
+  );
+  expect(screen.getByTestId('content-open-copies').textContent).toBe(
+    'Copies (2)'
+  );
+  for (const command of commands)
+    fireEvent.click(screen.getByTestId(command as string));
+  fireEvent.click(screen.getByTestId('content-author-open-details'));
+  expect(opened).toEqual([
+    { screen: 'preview', puzzleId: null },
+    { screen: 'copies' },
+    { screen: 'publish' },
+    { screen: 'details' },
   ]);
-  // The hub holds rows and one command: no form, no board, no step's own controls.
-  for (const place of PLACES.filter((entry) => entry.screen !== 'builder'))
+  fireEvent.click(screen.getByTestId('content-author-leave'));
+  expect(left).toBe(1);
+  // No step rows: the steps are commands of the bar.
+  expect(document.querySelector('[data-component="MenuRow"]')).toBeNull();
+  for (const place of PLACES.filter((entry) => entry.screen !== 'board'))
     expect(screen.queryByTestId(OWN[place.screen])).toBeNull();
-  expect(screen.queryByTestId('history')).toBeNull();
-  expect(screen.queryByTestId('content-publish')).toBeNull();
-  for (const entry of rows) fireEvent.click(entry);
-  expect(opened).toEqual(PLACES.filter((entry) => entry.screen !== 'builder'));
 });
 
 test('every step is a screen of its own, holding only its own controls', () => {
@@ -381,9 +398,7 @@ test('every step is a screen of its own, holding only its own controls', () => {
     expect(root.getAttribute('data-documentid')).toBe('doc-1');
     expect(root.getAttribute('data-draftid')).toBe('draft-1');
     expect(root.getAttribute('data-screen')).toBe(
-      place.screen === 'builder'
-        ? 'puzzle-pack-builder'
-        : `puzzle-pack-builder-${place.screen}`
+      `puzzle-pack-builder-${place.screen}`
     );
     // No disclosure and no tabs hide part of any builder screen.
     expect(document.querySelector('[aria-expanded]')).toBeNull();
@@ -392,52 +407,63 @@ test('every step is a screen of its own, holding only its own controls', () => {
   }
 });
 
-const STANDINGS: readonly [ContentBuilderStanding, string, string, string][] = [
+const STANDINGS: readonly [
+  ContentBuilderStanding,
+  string,
+  string | null,
+  string | null,
+][] = [
   [
     { kind: 'puzzles', waiting: ['Count to nine'] },
     '1 puzzle in the pack is still a draft',
     'content-open-waiting',
-    'Next: finish Count to nine',
+    'Finish Count to nine',
   ],
-  [
-    { kind: 'fix' },
-    'Fix the board, then playtest',
-    'content-author-next',
-    'Next: fix the board',
-  ],
+  [{ kind: 'fix' }, 'Fix the board, then playtest', null, null],
   [
     { kind: 'playtest' },
     'Playtest next, then validate',
-    'content-author-next',
-    'Next: playtest',
+    'content-open-publish',
+    'Playtest',
   ],
   [
     { kind: 'validate', invalid: false },
     'Validate next, then publish',
-    'content-author-next',
-    'Next: validate',
+    'content-open-publish',
+    'Validate',
   ],
   [
     { kind: 'validate', invalid: true },
     'Validation found something to fix',
-    'content-author-next',
-    'Next: correct the draft',
+    'content-open-publish',
+    'Correct the draft',
   ],
-  [
-    { kind: 'publish' },
-    'Ready to publish',
-    'content-author-next',
-    'Next: publish',
-  ],
+  [{ kind: 'publish' }, 'Ready to publish', 'content-open-publish', 'Publish'],
   [
     { kind: 'published', current: true },
     'Published',
     'content-view-publication',
-    'View published edition',
+    'View published',
   ],
+  [{ kind: 'reading' }, 'Checking publication', null, null],
+  [
+    { kind: 'pending', connection: 'online' },
+    'Awaiting confirmation',
+    null,
+    null,
+  ],
+  [
+    { kind: 'pending', connection: 'offline' },
+    'Waiting for connection',
+    null,
+    null,
+  ],
+  [{ kind: 'published', current: false }, 'Previously published', null, null],
 ];
 
-test('the hub has exactly one filled command: the next step, leading to where it is taken', () => {
+// A board to fix or a copy on its way has nothing to press: the line under
+// the bar says where the draft stands, and Publish stays quiet.
+test('the bar has at most one filled command: the next step, leading to where it is taken', () => {
   for (const [standing, value, testid, label] of STANDINGS) {
     const opened: Place[] = [];
     let waiting = 0;
@@ -454,7 +480,7 @@ test('the hub has exactly one filled command: the next step, leading to where it
         },
       })
     );
-    expect(screen.getByTestId('content-open-publish').textContent).toContain(
+    expect(screen.getByTestId('content-author-standing').textContent).toContain(
       value
     );
     const filled = [
@@ -462,37 +488,21 @@ test('the hub has exactly one filled command: the next step, leading to where it
         '[data-component="Button"][data-variant="solid"]'
       ),
     ];
+    if (testid === null) {
+      expect(filled).toHaveLength(0);
+      cleanup();
+      continue;
+    }
     expect(filled.map((button) => button.getAttribute('data-testid'))).toEqual([
       testid,
     ]);
-    expect(filled[0]?.textContent).toBe(label);
+    expect(filled[0]?.textContent).toBe(label ?? '');
     fireEvent.click(filled[0] as HTMLElement);
-    const expected: Place[] =
-      testid !== 'content-author-next'
-        ? []
-        : [{ screen: standing.kind === 'fix' ? 'board' : 'publish' }];
-    expect(opened).toEqual(expected);
+    expect(opened).toEqual(
+      testid === 'content-open-publish' ? [{ screen: 'publish' }] : []
+    );
     expect(waiting).toBe(testid === 'content-open-waiting' ? 1 : 0);
     expect(viewed).toBe(testid === 'content-view-publication' ? 1 : 0);
-    cleanup();
-  }
-});
-
-test('a copy on its way has nothing to press on the hub: its row says where it stands', () => {
-  const waiting: readonly [ContentBuilderStanding, string][] = [
-    [{ kind: 'reading' }, 'Checking publication'],
-    [{ kind: 'pending', connection: 'online' }, 'Awaiting confirmation'],
-    [{ kind: 'pending', connection: 'offline' }, 'Waiting for connection'],
-    [{ kind: 'published', current: false }, 'Previously published'],
-  ];
-  for (const [standing, value] of waiting) {
-    mount(() => builder({ standing }));
-    expect(screen.getByTestId('content-open-publish').textContent).toContain(
-      value
-    );
-    expect(
-      document.querySelector('[data-component="Button"][data-variant="solid"]')
-    ).toBeNull();
     cleanup();
   }
 });
@@ -505,7 +515,7 @@ test('a copy on its way has nothing to press on the hub: its row says where it s
 test('undo and redo are the bar under the board; publishing is a screen of its own', () => {
   mount(() => builder({ kind: 'puzzle', place: { screen: 'board' } }));
   const stage = screen.getByTestId('content-author-stage');
-  const bar = screen.getByRole('group', { name: 'Undo and redo' });
+  const bar = screen.getByRole('group', { name: 'Building commands' });
   expect(bar.contains(screen.getByTestId('history'))).toBe(true);
   expect(stage.contains(screen.getByTestId('editor'))).toBe(true);
   expect(before(screen.getByTestId('editor'), bar)).toBe(true);
@@ -513,7 +523,6 @@ test('undo and redo are the bar under the board; publishing is a screen of its o
   expect(screen.getByTestId('content-author-stage-step').textContent).toBe(
     'Board'
   );
-  expect(screen.queryByTestId('content-preview')).toBeNull();
   expect(screen.queryByTestId('content-author-publish')).toBeNull();
   cleanup();
   mount(() =>
@@ -564,13 +573,12 @@ for (const [size, name] of [
     expect(status.textContent).toBe(
       'Board · Saved on this device. Changes share when connected.'
     );
-    const bar = screen.getByRole('group', { name: 'Undo and redo' });
+    const bar = screen.getByRole('group', { name: 'Building commands' });
     expect(before(header, status)).toBe(true);
     expect(before(status, screen.getByTestId('editor'))).toBe(true);
     expect(before(screen.getByTestId('editor'), bar)).toBe(true);
     fireEvent.click(screen.getByTestId('content-author-open-details'));
-    fireEvent.click(screen.getByTestId('content-step-done'));
-    expect(opened).toEqual([{ screen: 'details' }, { screen: 'builder' }]);
+    expect(opened).toEqual([{ screen: 'details' }]);
   });
 
 test('a puzzle whose board cannot be played says so in the line above it', () => {
@@ -657,22 +665,17 @@ test('the details are a form of their own; only the board and the preview are st
 
 // regression: builder-details-before-canvas — on a phone the title,
 // description and difficulty fields filled the screen before any of the
-// board or the pack's puzzles. The details are one row of the hub that
-// summarises them, and their fields a screen that row opens.
-test('the hub summarises the details in one row that opens their fields', () => {
+// board or the pack's puzzles. The board leads; the details are a screen
+// its header's details command opens.
+test('the details stay behind the header, never in front of the board', () => {
   const opened: Place[] = [];
   mount(() => builder({ onOpen: (place) => opened.push(place) }), PHONE);
-  const row = screen.getByTestId('content-author-details-toggle');
-  expect(row.hasAttribute('aria-expanded')).toBe(false);
-  expect(row.textContent).toContain('Three counts that get harder.');
-  // The title is the screen's own heading; the row does not repeat it.
-  expect(row.textContent).not.toContain('Weekend counts');
   expect(screen.queryByTestId('content-title')).toBeNull();
-  fireEvent.click(row);
+  fireEvent.click(screen.getByTestId('content-author-open-details'));
   expect(opened).toEqual([{ screen: 'details' }]);
 });
 
-test('an untitled draft says so on the hub, and its details row still leads to the fields', () => {
+test('an untitled draft says so in its header', () => {
   mount(
     () =>
       builder({
@@ -682,10 +685,6 @@ test('an untitled draft says so on the hub, and its details row still leads to t
   );
   expect(screen.getByTestId('content-author-title').textContent).toBe(
     'Untitled draft'
-  );
-  const row = screen.getByTestId('content-author-details-toggle');
-  expect(row.textContent).toBe(
-    'DetailsNo title yet. Add a title, description and difficulty.'
   );
 });
 
@@ -707,7 +706,7 @@ test('the details form changes the draft as it is typed, and Done returns to the
   // One Done on every step: a compact outline back to the steps.
   expect(done.getAttribute('data-variant')).toBe('outline');
   fireEvent.click(done);
-  expect(opened).toEqual([{ screen: 'builder' }]);
+  expect(opened).toEqual([{ screen: 'board' }]);
 });
 
 // regression: builder-proof-pill-floats — "Not proven yet" was a pill
@@ -735,7 +734,6 @@ test('the publish screen says where the draft stands in its own text', () => {
 });
 
 const PLACE_NAMES: Record<Place['screen'], string> = {
-  builder: 'Pack builder',
   details: 'Details',
   board: 'Puzzles',
   preview: 'Preview',
@@ -837,32 +835,17 @@ test('a failed save, a conflicting copy and a refused publication are said on ev
   }
 });
 
-test('the preview is disabled on the hub while there is nothing to preview or the builder is busy', () => {
+test('the preview is disabled in the bar while there is nothing to preview or the builder is busy', () => {
   const disabled = () =>
     (screen.getByTestId('content-preview') as HTMLButtonElement).disabled;
   mount(() => builder({ previewable: false }));
   expect(disabled()).toBe(true);
-  expect(screen.getByTestId('content-preview').textContent).toContain(
-    'Opens once the board can be played'
-  );
   cleanup();
   mount(() => builder({ disabled: true }));
   expect(disabled()).toBe(true);
   cleanup();
   mount(() => builder());
   expect(disabled()).toBe(false);
-});
-
-test('a puzzle whose board cannot be played says so on its row', () => {
-  mount(() => builder({ kind: 'puzzle', playable: false }));
-  expect(screen.getByTestId('content-open-board').textContent).toBe(
-    'BoardCannot be played yet. Fix the board.'
-  );
-  expect(
-    screen
-      .getByTestId('content-draft-save-status')
-      .closest('[data-component="ScreenIntro"]')?.textContent
-  ).toContain('Puzzle builder · ');
 });
 
 test('loading, denied, gone and missing are states of their own, each with a way on', () => {
@@ -942,10 +925,10 @@ test('in the steps, the playtest is drawn again only when its place changes', ()
 });
 
 // regression: builder-recovery-not-the-lead — with a save failed or a
-// conflicting copy, the hub still led with "Next: playtest", though
+// conflicting copy, the builder still led with "Next: playtest", though
 // neither could go ahead. A failed save now leads with its own retry and a
 // conflict with choosing a copy.
-test('a failed save or a conflicting copy leads the hub instead of the next step', () => {
+test('a failed save or a conflicting copy leads the bar instead of the next step', () => {
   const opened: Place[] = [];
   mount(() =>
     builder({
@@ -955,7 +938,7 @@ test('a failed save or a conflicting copy leads the hub instead of the next step
     })
   );
   const next = screen.getByTestId('content-author-next');
-  expect(next.textContent).toBe('Next: choose a draft copy');
+  expect(next.textContent).toBe('Choose a copy');
   fireEvent.click(next);
   expect(opened).toEqual([{ screen: 'copies' }]);
   cleanup();
@@ -975,19 +958,29 @@ test('a failed save or a conflicting copy leads the hub instead of the next step
 });
 
 // regression: builder-step-no-way-back — the board and the preview had no
-// command back to the steps; only the details form had Done. The board's
-// way back now heads it; the preview still ends with Done.
-test('the board and the preview each have one way back to the steps', () => {
-  for (const place of [
-    { screen: 'board' },
-    { screen: 'preview', puzzleId: null },
-  ] as const) {
-    const opened: Place[] = [];
-    mount(() => builder({ place, onOpen: (to) => opened.push(to) }));
-    fireEvent.click(screen.getByTestId('content-step-done'));
-    expect(opened).toEqual([{ screen: 'builder' }]);
-    cleanup();
-  }
+// command back; only the details form had Done. The board's way back heads
+// it and leaves the builder; the preview ends with Done, back to the board.
+test('the board leads out of the builder and the preview back to the board', () => {
+  let left = 0;
+  mount(() =>
+    builder({
+      onLeave: () => {
+        left += 1;
+      },
+    })
+  );
+  fireEvent.click(screen.getByTestId('content-author-leave'));
+  expect(left).toBe(1);
+  cleanup();
+  const opened: Place[] = [];
+  mount(() =>
+    builder({
+      place: { screen: 'preview', puzzleId: null },
+      onOpen: (to) => opened.push(to),
+    })
+  );
+  fireEvent.click(screen.getByTestId('content-step-done'));
+  expect(opened).toEqual([{ screen: 'board' }]);
 });
 
 // regression: builder-denied-dead-end — someone who may not edit a draft

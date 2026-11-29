@@ -1,4 +1,5 @@
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { CONFIG } from './synthetic-population.example';
@@ -67,6 +68,7 @@ export const Saving: Story = {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('button', SAVE));
     await expect(args.onSave).toHaveBeenCalledTimes(1);
+    outlastLoadingDelay(canvasElement);
     await expect(
       await canvas.findByRole('button', { name: 'Saving…' })
     ).toBeVisible();

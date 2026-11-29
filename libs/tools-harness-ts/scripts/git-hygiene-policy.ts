@@ -17,7 +17,7 @@ export type HygieneBranch = {
    * `origin/main` (`git cherry` reports no unique patches).
    */
   integrated: boolean;
-  /** True when `sha` is already a parent of `origin/archive`. */
+  /** True when `sha` is already reachable from a recovery tag. */
   archived: boolean;
   /** True when the tip was committed at least `IDLE_DAYS` ago. */
   idle: boolean;
@@ -25,14 +25,14 @@ export type HygieneBranch = {
 };
 
 /** Matches remote maintenance: unmerged work newer than this stays. */
-export const IDLE_DAYS = 3;
+export const IDLE_DAYS = 1;
 
 export type HygieneDecision = {
   /** Why the branch stays. Null means delete it. */
   reason: string | null;
   /**
    * Safe for `git branch -D`: the tip is on main, a merged PR at this exact
-   * head is on main, or the idle tip is already on archive.
+   * head is on main, or the idle tip is already under a recovery tag.
    */
   force: boolean;
 };
@@ -43,8 +43,7 @@ export function hygieneDecision(branch: HygieneBranch): HygieneDecision {
     reason,
     force: false,
   });
-  if (branch.name === 'main' || branch.name === 'archive')
-    return keep('default or archive branch');
+  if (branch.name === 'main') return keep('default branch');
   if (branch.worktree !== null)
     return keep(`worktree still attached: ${branch.worktree}`);
   if (branch.pulls.some((pull) => pull.state === 'OPEN'))
@@ -54,7 +53,7 @@ export function hygieneDecision(branch: HygieneBranch): HygieneDecision {
   // Squash merges do not keep the pre-merge head. Integration is enough:
   // a closed PR for that same head is the merged record, not abandoned work.
   if (branch.integrated) return { reason: null, force: true };
-  // A tip already on `archive` is reachable after the local ref goes, once
+  // A tip under a recovery tag is reachable after the local ref goes, once
   // nobody has committed to it inside the idle window.
   if (branch.archived && branch.idle) return { reason: null, force: true };
   if (branch.pulls.some((pull) => pull.state === 'CLOSED'))

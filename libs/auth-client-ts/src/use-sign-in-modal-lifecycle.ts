@@ -58,6 +58,8 @@ const RESUME_PENDING_TIMEOUT_MS = 12_000;
 
 function useResumePendingEffect(args: {
   resumePending: Accessor<boolean>;
+  /** True until the resumed attempt settles as signed in or failed. */
+  awaitingCallback: Accessor<boolean>;
   /** True while `start()` is running on this page (pre-redirect). */
   startInFlightRef: { current: boolean };
   store: SecureStorageStore;
@@ -77,6 +79,9 @@ function useResumePendingEffect(args: {
       args.setAwaitingCallback(true);
       const timer = timers.setTimeout(() => {
         if (args.startInFlightRef.current) return;
+        // Only an attempt still waiting can time out: one that already
+        // settled keeps its outcome, and its marker until it is dismissed.
+        if (!args.awaitingCallback()) return;
         void new SignInPendingStore(args.store).clear();
         args.setAwaitingCallback(false);
         args.setError(new Error('Sign-in timed out. Please try again.'));
@@ -233,6 +238,7 @@ export function useSignInModalLifecycle({
 
   useResumePendingEffect({
     resumePending,
+    awaitingCallback,
     startInFlightRef,
     store,
     setPhase,

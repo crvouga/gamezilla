@@ -28,6 +28,12 @@ describe('client-critical-path-imports', () => {
     expect(specs.sort()).toEqual(['./bar', './side', '../baz'].sort());
   });
 
+  test('keeps every avatar style out of the opening', () => {
+    expect(isDeniedSpecifier('@dicebear/collection')).toBe(true);
+    expect(isDeniedSpecifier('@dicebear/collection/async')).toBe(false);
+    expect(isDeniedSpecifier('@dicebear/core')).toBe(false);
+  });
+
   // regression: flat-package-critical-path-boundaries
   test('allows eager product imports while excluding harness modules', () => {
     expect(isDeniedSpecifier('@libs/chess-puzzle-client-ts/x')).toBe(false);
@@ -140,7 +146,7 @@ const CRITICAL_PATH_WALK_TIMEOUT_MS = 30_000;
 // regression: checkpoint-inline-type-import-critical-path
 // Failing input: postgresRowValues returned readonly import('./types').SqlDumpValue[].
 test(
-  'the shipped client eagerly imports application code and excludes the harness',
+  'the opening defers code only through declared deferrals and excludes the harness',
   () => {
     const found = criticalPathViolations().map(
       (v) => `${v.fromRel} → ${v.specifier} (${v.reason})`

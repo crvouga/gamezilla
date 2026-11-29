@@ -1,8 +1,12 @@
 /**
  * `useMutationButton` -- drive a {@link Button}'s `feedback` lifecycle from an
  * async operation. The button reads the same `idle -> loading -> success /
- * error` phases as `MutationModal`, but inline: success briefly flashes a
- * check before `onSuccess` (or an auto-reset), and errors stay until retried.
+ * error` phases as `MutationModal`, but inline, and only shows what a person
+ * would notice: an operation that answers within {@link LOADING_FACE_DELAY_MS}
+ * (most local-first writes) never flashes the spinner. Success shows the
+ * check for `successHoldMs` before `onSuccess` (or an auto-reset); with a
+ * hold of 0 the button stays on its resting face and `onSuccess` runs at
+ * once. Errors stay until retried. A press while one is in flight joins it.
  *
  * Use this for lightweight, no-confirm mutations where a full modal is
  * overkill -- joining a space, creating a space, saving a form field.
@@ -31,10 +35,16 @@ import type { JSX } from '@solidjs/web';
 import { type Accessor, createEffect } from 'solid-js';
 import type { ButtonProps } from '../button/index';
 import type { ButtonFeedback } from '../button-face';
-import type { MutationStateTransition } from '../mutation-lifecycle';
+import type {
+  MutationStateTransition,
+  UseMutationLifecycleResult,
+} from '../mutation-lifecycle';
 import { useMutationLifecycle } from '../mutation-lifecycle';
 import { MutationOutcomeUnknownError } from '../mutation-outcome-unknown-error';
 import { useMutationSuccessHoldMs } from '../mutation-success-hold/index';
+import { LOADING_FACE_DELAY_MS, useSlowLoading } from '../use-slow-loading';
+
+export { LOADING_FACE_DELAY_MS };
 
 export type MutationButtonLabels = {
   /** Resting label (the action prompt). */
@@ -90,7 +100,10 @@ export type MutationFabProps = {
 };
 
 export type UseMutationButtonResult = {
+  /** The operation's phase, for logic (disable a field while it runs). */
   feedback: Accessor<ButtonFeedback>;
+  /** The face the button shows: `feedback` without a spinner too quick to see. */
+  face: Accessor<ButtonFeedback>;
   /** Populated only while `feedback() === 'error'`. */
   error: Accessor<Error | null>;
   /** Run the operation; never rejects (failures surface via `feedback`). */
@@ -128,6 +141,49 @@ export function ariaLabelForPhase(
   }
 }
 
+/**
+ * The face a mutation button shows, and the success hold that ends its run.
+ * The spinner waits {@link LOADING_FACE_DELAY_MS}; a hold of 0 skips the
+ * check and runs `onSuccess` at once.
+ */
+function useButtonFace(args: {
+  lifecycle: UseMutationLifecycleResult;
+  holdMs: () => number;
+  onSuccess: () => void;
+}): Accessor<ButtonFeedback> {
+  const { lifecycle, holdMs } = args;
+  const timers = useTimers();
+  const slow = useSlowLoading(lifecycle.phase);
+  const face = (): ButtonFeedback => {
+    const phase = lifecycle.phase();
+    if (phase === 'loading') return slow() ? 'loading' : 'idle';
+    if (phase === 'success') return holdMs() > 0 ? 'success' : 'idle';
+    return phase;
+  };
+
+  const finish = (): void => {
+    try {
+      args.onSuccess();
+    } finally {
+      lifecycle.reset();
+    }
+  };
+  createEffect(
+    () => (lifecycle.phase() === 'success' ? holdMs() : undefined),
+    (hold) => {
+      if (hold === undefined) return undefined;
+      // Nothing to show: carry on at once rather than after a blank beat.
+      if (hold === 0) {
+        finish();
+        return undefined;
+      }
+      const id = timers.setTimeout(finish, hold);
+      return () => timers.clearTimeout(id);
+    }
+  );
+  return face;
+}
+
 export function useMutationButton(
   params: UseMutationButtonParams
 ): UseMutationButtonResult {
@@ -144,22 +200,11 @@ export function useMutationButton(
     lifecycle.error() instanceof MutationOutcomeUnknownError
       ? t`Not confirmed. Check again`
       : params.labels.error;
-  const timers = useTimers();
-
-  createEffect(
-    () => (lifecycle.phase() === 'success' ? holdMs() : undefined),
-    (hold) => {
-      if (hold === undefined) return undefined;
-      const id = timers.setTimeout(() => {
-        try {
-          params.onSuccess?.();
-        } finally {
-          lifecycle.reset();
-        }
-      }, hold);
-      return () => timers.clearTimeout(id);
-    }
-  );
+  const face = useButtonFace({
+    lifecycle,
+    holdMs,
+    onSuccess: () => params.onSuccess?.(),
+  });
 
   const click = (): void => {
     void lifecycle.run();
@@ -171,7 +216,7 @@ export function useMutationButton(
       return params.labels.idle;
     },
     get feedback() {
-      return lifecycle.phase();
+      return face();
     },
     get loadingLabel() {
       return params.labels.loading;
@@ -191,7 +236,7 @@ export function useMutationButton(
 
   const fabProps: MutationFabProps = {
     get feedback() {
-      return lifecycle.phase();
+      return face();
     },
     get label() {
       return params.labels.idle;
@@ -211,7 +256,7 @@ export function useMutationButton(
       return disabled();
     },
     get 'aria-label'() {
-      return ariaLabelForPhase(lifecycle.phase(), {
+      return ariaLabelForPhase(face(), {
         ...params.labels,
         error: errorLabel(),
       });
@@ -220,6 +265,7 @@ export function useMutationButton(
 
   return {
     feedback: lifecycle.phase,
+    face,
     error: lifecycle.error,
     run: lifecycle.run,
     reset: lifecycle.reset,

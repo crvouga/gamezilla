@@ -6,6 +6,7 @@ import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
+import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-slow-loading';
 import { cleanup, fireEvent, screen, waitFor } from '@solidjs/testing-library';
 
 afterEach(cleanup);
@@ -18,7 +19,7 @@ function renderModals(input: {
   readonly onRemove: () => Promise<void>;
   readonly onBlock: () => Promise<void>;
   readonly onClose: () => void;
-}): void {
+}): ReturnType<typeof createHarnessClock> {
   const harness = createHarnessClock();
   renderWithI18n(() => (
     <ClockProvider clock={harness.clock} timers={harness.timers}>
@@ -37,6 +38,7 @@ function renderModals(input: {
       </ThemeProvider>
     </ClockProvider>
   ));
+  return harness;
 }
 
 test('a failed remove shows a retryable error and keeps the confirmation open', async () => {
@@ -120,7 +122,7 @@ for (const kind of ['remove', 'block'] as const) {
         finish = resolve;
       });
     };
-    renderModals({
+    const harness = renderModals({
       removeOpen: kind === 'remove',
       blockOpen: kind === 'block',
       onRemove: operation,
@@ -134,6 +136,8 @@ for (const kind of ['remove', 'block'] as const) {
         ? Handles.friendRemoveConfirm(USERNAME)
         : Handles.friendBlockConfirm(USERNAME);
     fireEvent.click(screen.getByTestId(id));
+    // A slow run shows its progress once it outlasts the instant window.
+    harness.clock.advance(LOADING_FACE_DELAY_MS);
     expect(
       await screen.findByText(
         kind === 'remove' ? 'Removing friend…' : 'Blocking user…'

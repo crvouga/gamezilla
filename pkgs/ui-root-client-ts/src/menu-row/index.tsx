@@ -204,7 +204,12 @@ function MenuRowLink(
 ): JSX.Element {
   return (
     <LinkHost
-      class={`clickable clickableTint ${rowClass(props.selected === true)}`}
+      class={[
+        `clickable ${rowClass(props.selected === true)}`,
+        props.disabled === true
+          ? 'opacity-disabled cursor-not-allowed'
+          : 'clickableTint',
+      ]}
       {...partAttrs(props.part, props.dataSet)}
       href={props.disabled ? undefined : props.href}
       disabled={props.disabled === true}

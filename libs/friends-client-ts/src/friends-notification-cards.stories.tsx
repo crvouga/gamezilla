@@ -10,6 +10,7 @@ import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { serializeDefaultAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { outlastLoadingDelay } from '@pkgs/ui-root-client-ts/story-time';
 import type { JSX } from '@solidjs/web';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
@@ -154,6 +155,7 @@ export const AnswerPending: Story = {
     await expect(
       await body.findByRole('button', { name: 'Decline' })
     ).toBeDisabled();
+    outlastLoadingDelay(canvasElement);
     await expect(
       await body.findByRole('button', { name: 'Accepting…' })
     ).toBeDisabled();

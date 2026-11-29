@@ -18,6 +18,7 @@ import {
   MutationLoading,
   MutationSuccess,
 } from '../mutation-modal-parts/index';
+import { useSlowLoading } from '../use-slow-loading';
 
 export type MutationStepProps = {
   /** Closes the step (Cancel, Close while pending, Done after success). */
@@ -148,6 +149,8 @@ function MutationStepBody(props: {
   labels: MutationModalLabels;
   ids: MutationModalIds;
   phase: MutationPhase;
+  /** The run has outlasted `LOADING_FACE_DELAY_MS`; until then the confirm stays. */
+  slow: boolean;
   error: Error | null;
   run: () => void;
   dismissSuccess: () => void;
@@ -175,7 +178,7 @@ function MutationStepBody(props: {
           </MutationIdle>
         }
       >
-        <Match when={props.phase === 'loading'}>
+        <Match when={props.phase === 'loading' && props.slow}>
           <MutationLoading labels={props.labels} onClose={close} />
         </Match>
         <Match when={props.phase === 'success'}>
@@ -202,7 +205,9 @@ function MutationStepBody(props: {
 
 /**
  * `useMutationStep` -- one mutation's whole lifecycle as a step a surface
- * hosts: confirm (or form) -> loading -> success / error, in place. It is
+ * hosts: confirm (or form) -> loading -> success / error, in place. The
+ * loading body waits out `LOADING_FACE_DELAY_MS`, so a quick answer goes
+ * straight from the confirm to its outcome. It is
  * the body of `MutationModal`, and a surface that asks in its own panel
  * (Share's Remove person) swaps its title and content to it instead of
  * stacking a second dialog.
@@ -217,6 +222,7 @@ export function useMutationStep(props: MutationStepProps): MutationStep {
     props.onClose();
     props.onSuccess?.();
   };
+  const slow = useSlowLoading(lifecycle.phase);
   const labels = stepLabels(props);
   const ids = stepIds(props);
   const Body = (): JSX.Element => (
@@ -225,6 +231,7 @@ export function useMutationStep(props: MutationStepProps): MutationStep {
       labels={labels}
       ids={ids}
       phase={lifecycle.phase()}
+      slow={slow()}
       error={lifecycle.error()}
       run={() => void lifecycle.run()}
       dismissSuccess={dismissSuccess}

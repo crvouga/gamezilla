@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SECRETS_RANGE_ENV } from './secrets-scan-range';
@@ -167,8 +166,6 @@ const VERIFY_LEAVES = [
   'test:unit:2',
   '@apps/product-ts#verify:worker-retirement',
   ...RELEASE_JOURNEY_TASKS,
-  '@apps/admin-api-ts#verify:worker-bundle',
-  '@apps/auth-relay-ts#verify:worker-bundle',
   '@apps/product-ts#verify:worker-bundle',
   '@apps/product-ts#verify:rendered-worker',
   '@libs/runtime-server-ts#verify:schema-evolution',
@@ -180,14 +177,6 @@ const VERIFY_LEAVES = [
   'verify:board-contract',
   '@apps/synthetic-population-worker-ts#verify:synthetic-population-foundation',
 ];
-
-/** Release runs the whole verification surface, then the leaves that need a live env. */
-const DEPLOY_ONLY = [
-  '@apps/product-api-ts#verify:api',
-  '@apps/product-ts#health:release',
-  '@apps/admin-api-ts#health',
-  '@libs/infra-shared-ts#retire:workers',
-] as const;
 
 /** The config turbo applies to `task`: `pkg#name` if defined, else `name`. */
 function configFor(tasks: Tasks, task: string): TaskConfig | undefined {
@@ -276,9 +265,7 @@ describe('turbo verify/deploy graph invariants', () => {
   test('sharded Verify task list is exactly the verification surface', () => {
     // regression: chessboard-consumer-gate-graph
     // regression: verify-spec-part-order
-    expect(flattenVerifyAggregators(['verify'], loadTasks())).toEqual(
-      VERIFY_LEAVES
-    );
+    expect(flattenVerifyAggregators(['verify'])).toEqual(VERIFY_LEAVES);
     expect(
       Object.keys(loadTasks()).some(
         (task) =>
@@ -408,15 +395,6 @@ describe('turbo verify/deploy graph invariants', () => {
     }
   });
 
-  // every verification that gates a release also gates a PR merge.
-  test('release depends only on live-environment tasks after the Verify workflow', () => {
-    const tasks = loadTasks();
-    expect(tasks['//#deploy']?.dependsOn).toEqual([...DEPLOY_ONLY]);
-    expect(flattenVerifyAggregators(['deploy'], tasks)).toEqual([
-      ...DEPLOY_ONLY,
-    ]);
-  });
-
   test('local runners go through turbo-ci-run', () => {
     const scripts = loadRootScripts();
     // One entry program; the profile is the only thing that differs.
@@ -424,13 +402,13 @@ describe('turbo verify/deploy graph invariants', () => {
       expect(scripts[profile === 'release' ? 'verify' : 'verify-nightly']).toBe(
         `VERIFY_PROFILE=${profile} bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture --isolated -- bun run libs/tools-harness-ts/scripts/verify-local.ts`
       );
-    expect(turboCiRunTaskArgs(scripts['deploy:local'] ?? '')).toEqual([
-      '//#deploy',
-    ]);
+    expect(scripts['deploy:local']).toBe(
+      'bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @apps/product-ts#deploy'
+    );
     expect(turboCiRunTaskArgs(scripts['health:local'] ?? '')).toEqual([
       'health',
     ]);
-    expect(scripts['deploy:dev']).toContain('deploy:local');
+    expect(scripts).not.toHaveProperty('deploy:dev');
     expect(scripts['deploy:prd']).toContain('deploy:local');
     expect(scripts['health:prd']).toContain('health:local');
   });
@@ -452,32 +430,25 @@ describe('turbo verify/deploy graph invariants', () => {
   });
 
   test('verification flattens to its leaves', () => {
-    expect(flattenVerifyAggregators(['verify'], loadTasks())).toEqual(
-      VERIFY_LEAVES
-    );
+    expect(flattenVerifyAggregators(['verify'])).toEqual(VERIFY_LEAVES);
   });
 
   test('bun health runs only the per-package health task', () => {
-    expect(flattenVerifyAggregators(['health'], loadTasks())).toEqual([
-      'health',
-    ]);
+    expect(flattenVerifyAggregators(['health'])).toEqual(['health']);
   });
 
   // regression: deploy-health-self-cycle — `//#health` depended on bare
   // `health`, which the root `health` script resolves back to `//#health`;
-  // turbo refused to plan `//#deploy` ("//#health depends on itself").
+  // turbo refused to plan the release ("//#health depends on itself").
   test('root tasks form no dependency cycle', () => {
     expect(rootTaskCycles(loadTasks())).toEqual([]);
   });
 
-  test('health probes live resources: never cached, ordered after the release', () => {
+  test('health probes live resources: never cached, never releasing anything', () => {
     for (const name of ['health', '@apps/product-ts#health:release']) {
       const health = loadTasks()[name];
       expect(health?.cache, name).toBe(false);
-      expect(health?.dependsOn).toEqual([
-        '@libs/infra-server-ts#apply:edge',
-        '@libs/billing-server-ts#billing:sync',
-      ]);
+      expect(health?.dependsOn, name).toBeUndefined();
     }
   });
 
@@ -487,99 +458,32 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(deps).toContain('@libs/tools-harness-ts#install:cli');
   });
 
-  // regression: consolidated-deploy-verify-aggregator — package tasks must not
-  // depend on a root verification task outside the Turbo task list.
-  // regression: worker-retirement-health-dependency — bare health resolved
-  // to a nonexistent infra health task and allowed retirement before health.
-  // regression: tooling-verify-subprocess-timeouts
-  test('the retirement dependency chain is a runnable Turbo graph', () => {
-    const result = spawnSync(
-      join(REPO_ROOT, 'node_modules/.bin/turbo'),
-      [
-        'query',
-        `query {
-        package(name: "@libs/infra-shared-ts") {
-          tasks(filter: { equal: { field: NAME, value: "retire:workers" } }) {
-            items { fullName command
-              directDependencies { items { fullName command } }
-              allDependencies { items { fullName command } }
-            }
-          }
-        }
-      }`,
-      ],
-      { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 }
-    );
-    expect(result.error).toBeUndefined();
-    expect(result.status, result.stderr).toBe(0);
-    type Task = { fullName: string; command: string | null };
-    const graph = JSON.parse(result.stdout) as {
-      errors?: unknown;
-      data: {
-        package: {
-          tasks: {
-            items: (Task & {
-              directDependencies: { items: Task[] };
-              allDependencies: { items: Task[] };
-            })[];
-          };
-        };
-      };
-    };
-    expect(graph.errors).toBeUndefined();
-    const [retirement] = graph.data.package.tasks.items;
-    expect(retirement?.fullName).toBe('@libs/infra-shared-ts#retire:workers');
-    expect(
-      retirement?.directDependencies.items.toSorted((a, b) =>
-        a.fullName.localeCompare(b.fullName)
-      )
-    ).toEqual([
-      {
-        fullName: '@apps/admin-api-ts#health',
-        command: 'bun run scripts/health.ts',
-      },
-      {
-        fullName: '@apps/product-ts#health:release',
-        command: 'bun run scripts/health.ts --release',
-      },
-    ]);
-    // A root dependency without an actual script cannot execute in a release.
-    for (const dependency of retirement!.allDependencies.items) {
-      if (dependency.fullName.startsWith('//#'))
-        expect(dependency.command).not.toBeNull();
-    }
-  });
-
-  test('one application release follows migration and its verifications', () => {
+  // regression: product-deploy-dist-race — while Wrangler uploaded
+  // apps/product-ts/dist/assets/src-C2k0tIiA.js, a parallel Verify build emptied
+  // dist and replaced the content-hashed asset before an upload stream read it.
+  // The release now builds and ships alone, after the data steps.
+  test('one application release follows its build and the database migration', () => {
     const tasks = loadTasks();
-    // regression: product-deploy-dist-race — while Wrangler uploaded
-    // apps/product-ts/dist/assets/src-C2k0tIiA.js, a parallel Verify build emptied
-    // dist and replaced the content-hashed asset before an upload stream read it.
-    expect(
-      tasks['@apps/admin-api-ts#publish:permission-policy']?.dependsOn
-    ).toEqual(['deploy']);
     expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
-      '@apps/admin-api-ts#publish:permission-policy',
-      '@libs/chess-puzzle-server-ts#initialize:catalog',
-      '@apps/product-api-ts#verify:api',
-      '@apps/product-ts#verify:worker-retirement',
-      '@apps/product-ts#verify:worker-bundle',
-      '@apps/product-ts#verify:rendered-worker',
-    ]);
-    expect(tasks).not.toHaveProperty('@apps/product-api-ts#deploy');
-    expect(tasks).not.toHaveProperty('@apps/room-server#deploy');
-    expect(tasks['@libs/infra-server-ts#apply:edge']?.dependsOn).toEqual([
-      '@apps/product-ts#deploy',
-      '@apps/admin-api-ts#deploy',
-    ]);
-    expect(tasks['@libs/infra-shared-ts#retire:workers']?.dependsOn).toEqual([
-      '@apps/admin-api-ts#health',
-      '@apps/product-ts#health:release',
-    ]);
-    expect(tasks['@apps/product-ts#verify:worker-bundle']?.dependsOn).toEqual([
-      '^src',
       'build',
+      '@libs/runtime-server-ts#migrate',
+      '@libs/chess-puzzle-server-ts#initialize:catalog',
+      '@apps/product-api-ts#publish:permission-policy',
+      '@libs/billing-server-ts#billing:sync',
     ]);
+    expect(
+      tasks['@apps/product-api-ts#publish:permission-policy']?.dependsOn
+    ).toEqual(['@libs/runtime-server-ts#migrate']);
+    expect(tasks).not.toHaveProperty('//#deploy');
+    expect(tasks).not.toHaveProperty('@apps/product-api-ts#deploy');
+    // Infrastructure is infra.yml's: the release applies no stack.
+    expect(tasks['@libs/runtime-server-ts#migrate']?.dependsOn).toBeUndefined();
+    expect(
+      tasks['@libs/infra-server-ts#apply:edge']?.dependsOn
+    ).toBeUndefined();
+    expect(
+      tasks['@libs/infra-shared-ts#retire:workers']?.dependsOn
+    ).toBeUndefined();
   });
 });
 

@@ -13,7 +13,12 @@ import {
  * names in code follow the screen names.
  */
 export const SHARED_GAME_SCREEN = {
+  /** Play puzzles: the named packs, then a pack's grid, then a board. */
   puzzlePacksHome: 'puzzle-library',
+  /** Build puzzles: making puzzles and packs, kept apart from playing. */
+  puzzleBuildHome: 'puzzle-build',
+  /** History and stats of a game whose only look back is its puzzles. */
+  puzzleHistoryHome: 'puzzle-history',
   puzzlesHome: PUZZLE_SCREEN.puzzle,
   puzzleStats: PUZZLE_SCREEN.stats,
   puzzleReview: PUZZLE_SCREEN.review,

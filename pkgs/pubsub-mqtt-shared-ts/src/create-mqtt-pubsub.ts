@@ -1,3 +1,4 @@
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type {
@@ -12,7 +13,7 @@ import { PubSubClosedError } from '@pkgs/pubsub-root-shared-ts/pubsub-closed-err
 import { PubSubPublishError } from '@pkgs/pubsub-root-shared-ts/pubsub-publish-error';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { assertValidTopic } from '@pkgs/pubsub-root-shared-ts/topic';
-import mqtt, { type IClientOptions, type MqttClient } from 'mqtt';
+import type { IClientOptions, MqttClient } from 'mqtt';
 import { rememberMqttClientId } from './mqtt-client-id';
 import {
   isRefusalCode,
@@ -22,6 +23,13 @@ import { fullJitterDelayMs } from './reconnect-backoff';
 import { TopicGrants } from './topic-grants';
 
 type Handler = (data: unknown) => void;
+
+/**
+ * The MQTT client library loads when the first connection opens, after
+ * the credentials it waits for anyway, so it is not part of a page's first
+ * load. A failed load is a failed connect: retried on the reconnect timer.
+ */
+const MQTT = deferredModule(() => import('mqtt'));
 
 export type MqttAuthFn = () => Promise<{
   username: string;
@@ -56,7 +64,7 @@ export type MqttPubSubOptions = {
   keepaliveSec?: number;
   /** MQTT protocol version; Aedes currently requires 3.1.1. */
   protocolVersion?: 4 | 5;
-  /** Injectable for unit tests. Defaults to `mqtt.connect`. */
+  /** Injectable for unit tests. Defaults to `mqtt.connect`, loaded on first connect. */
   connectFn?: MqttConnectFn;
   /**
    * Logical topic → broker topic. Identity, except on AWS IoT where `:`
@@ -78,7 +86,7 @@ class MqttPubSub implements PubSub {
   private readonly maxMs: number;
   private readonly keepaliveSec: number;
   private readonly protocolVersion: 4 | 5;
-  private readonly connectFn: MqttConnectFn;
+  private readonly connectFn: MqttConnectFn | undefined;
   private readonly toWireTopic: (topic: string) => string;
   private readonly timers: Timers;
   private readonly random: () => number;
@@ -104,7 +112,7 @@ class MqttPubSub implements PubSub {
     this.maxMs = options.reconnect?.maxMs ?? 30_000;
     this.keepaliveSec = options.keepaliveSec ?? 30;
     this.protocolVersion = options.protocolVersion ?? 5;
-    this.connectFn = options.connectFn ?? mqtt.connect;
+    this.connectFn = options.connectFn;
     this.toWireTopic = options.toWireTopic ?? ((topic) => topic);
     this.timers = options.timers;
     this.random = options.random;
@@ -208,6 +216,7 @@ class MqttPubSub implements PubSub {
     try {
       const wantedAtFetch = [...this.topics.keys()];
       const creds = await this.auth();
+      const connect = this.connectFn ?? (await MQTT.load()).default.connect;
       if (this.closed) return;
       this.grants.afterAuthorization(creds.topics, wantedAtFetch);
       const clientOptions: IClientOptions = {
@@ -226,7 +235,7 @@ class MqttPubSub implements PubSub {
             }
           : {}),
       };
-      const client = this.connectFn(this.url, clientOptions);
+      const client = connect(this.url, clientOptions);
       this.client = client;
       this.wireClient(client);
     } catch (err) {

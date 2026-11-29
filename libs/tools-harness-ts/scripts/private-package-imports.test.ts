@@ -87,7 +87,7 @@ test('deployment reaches the worker operation through its package export', () =>
   // regression: deploy-scripts-bypass-infra-package
   const check = (text: string) =>
     privatePackageImports({
-      dir: 'apps/auth-relay-ts',
+      dir: 'apps/product-ts',
       files: [{ path: 'scripts/deploy.ts', text }],
       workspace: new Map([
         [
@@ -99,12 +99,10 @@ test('deployment reaches the worker operation through its package export', () =>
     });
   expect(
     check(
-      "import { deployAuthRelayWorker } from '../../../libs/infra-server-ts/scripts/worker-deploy';"
+      "import { deployWorker } from '../../../libs/infra-server-ts/scripts/worker-deploy';"
     )
   ).toHaveLength(1);
   expect(
-    check(
-      "import { deployAuthRelayWorker } from '@libs/infra-server-ts/worker-deploy';"
-    )
+    check("import { deployWorker } from '@libs/infra-server-ts/worker-deploy';")
   ).toEqual([]);
 });

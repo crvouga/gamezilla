@@ -146,9 +146,8 @@ export class AuthBridgeRefresh {
         });
         return;
       }
-      // The origin is unavailable until the first health probe lands, so a
-      // saved session's refresh at boot fails here by design. Session
-      // revalidation retries it once the connection is back.
+      // Without an availability signal there is nothing to wait for: the
+      // next foreground or sign-in refresh asks again.
       if (e instanceof HttpNetworkError) {
         this.deps.log.info('auth/refresh deferred; connection unavailable');
         return;
@@ -272,9 +271,10 @@ export class AuthBridgeRefresh {
   }
 
   /**
-   * `/identity/refresh` for `token`. A sign-in still finishing waits out a
-   * lost connection and tries again, so it is never silently dropped;
-   * `null` when a sign-out or a newer sign-in replaced it meanwhile.
+   * `/identity/refresh` for `token`. The token the device wants — a sign-in
+   * still finishing, or the saved session at boot — waits out a lost
+   * connection and tries again, so it is never silently dropped; `null` when
+   * a sign-out or a newer sign-in replaced it meanwhile.
    */
   private async refreshAccountId(token: string): Promise<string | null> {
     while (true) {
@@ -288,11 +288,16 @@ export class AuthBridgeRefresh {
         });
         return accountId;
       } catch (e) {
+        // regression: saved-session-refresh-dropped-at-boot
+        // The boot refresh of a saved session runs before the first health
+        // probe, so it always meets an unavailable origin. Nothing else
+        // re-asks when the provider holds no bearer, so dropping it here left
+        // a lapsed session answering 401 to every request, forever.
         const waitUntilAvailable = this.deps.waitUntilAvailable;
         const retry =
           e instanceof HttpNetworkError &&
           waitUntilAvailable !== undefined &&
-          this.deps.signingInTokenRef.current === token;
+          this.wantedToken() === token;
         if (!retry) throw e;
         await waitUntilAvailable();
         if (this.wantedToken() !== token) return null;

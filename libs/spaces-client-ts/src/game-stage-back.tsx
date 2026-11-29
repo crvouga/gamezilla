@@ -1,4 +1,5 @@
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
 import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, onCleanup, Show } from 'solid-js';
@@ -34,6 +35,7 @@ export function GameStageBack(props: GameStageBackProps): JSX.Element {
     const selected = choice();
     return selected?.id === props.gameId ? selected : null;
   };
+  const held = createHeldValue(asked);
   const close = (): void => {
     if (!sending) setChoice(null);
   };
@@ -68,11 +70,12 @@ export function GameStageBack(props: GameStageBackProps): JSX.Element {
   };
   return (
     <>
-      <DefineBackButton onPress={back} label={props.label} deviceBack />
-      <Show when={asked()} keyed>
+      <DefineBackButton onPress={back} label={props.label} />
+      {/* Held so the confirm fades out still asking about its game. */}
+      <Show when={held()} keyed>
         {(selected) => (
           <MutationModal
-            visible
+            visible={asked() !== null}
             onClose={close}
             title={
               selected.action === 'abort'

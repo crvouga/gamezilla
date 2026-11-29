@@ -32,8 +32,13 @@
   cursor: pointer;
   transition: background-color var(--ui-duration-fast) var(--ui-easing-standard);
 }
-.cell:hover {
-  background: var(--ui-color-interactive-hover);
+@media (hover: hover) and (pointer: fine) {
+  .cell:hover {
+    background: var(--ui-color-interactive-hover);
+  }
+}
+.cell:active {
+  background: var(--ui-color-interactive-press);
 }
 .cell[aria-expanded="true"] {
   background: var(--ui-color-surface);
@@ -136,4 +141,9 @@
   flex: none;
   transform: scale(0.6);
   margin: 0 calc(var(--ui-space-1) * -1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell {
+    transition: none;
+  }
 }

@@ -15,6 +15,7 @@ import type { ComboboxOption } from '@pkgs/ui-root-shared-ts/combobox-types';
 import type { JSX } from '@solidjs/web';
 import { createMemo } from 'solid-js';
 import type { AvatarColorField, AvatarEnumField } from './avatar-editor-fields';
+import { avatarStyle } from './avatar-style';
 import { buildThumbnailEnumOptions, humanizeOptionKey } from './option-helpers';
 import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
@@ -112,6 +113,18 @@ export function TraitCombobox(props: {
   onSelect: (variant: string | null) => void;
 }): JSX.Element {
   const { t } = useLingui();
+  // The field list only exists once the style's art has loaded.
+  const thumbnailOptions = (variant: string): Record<string, unknown> => {
+    const style = avatarStyle(props.styleKey);
+    return style === undefined
+      ? props.options
+      : buildThumbnailEnumOptions(
+          style,
+          props.field.key,
+          variant,
+          props.options
+        );
+  };
   const comboboxOptions = createMemo((): ComboboxOption<string>[] => {
     const random: ComboboxOption<string> = {
       value: RANDOM,
@@ -128,12 +141,7 @@ export function TraitCombobox(props: {
           config={{
             style: props.styleKey,
             seed: props.seed,
-            options: buildThumbnailEnumOptions(
-              props.styleKey,
-              props.field.key,
-              variant,
-              props.options
-            ),
+            options: thumbnailOptions(variant),
           }}
           fallbackSeed={props.seedFallback}
           size={PREVIEW_SIZE}

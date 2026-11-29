@@ -1,0 +1,4 @@
+{
+  "summary": "The description of puzzle-custom-play.feature wrapped game sessions across two lines. Checking each display line rejected sessions despite the approved game session phrase. Join consecutive description lines, keeping paragraphs and steps separate.",
+  "regressionTest": "pkgs/gherkin-shared-ts/tests/glossary.test.ts"
+}

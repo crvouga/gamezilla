@@ -4,7 +4,7 @@ import { importFixture } from './puzzle-import-fixtures';
 import { showLoaderPlace } from './puzzle-loader-places';
 import { surveyPuzzleSource } from './puzzle-source-ui';
 
-export const LICHESS_SOURCE_PATH = '/api/puzzle-management/source';
+export const LICHESS_SOURCE_PATH = '/api/admin/puzzle-management/source';
 
 export const leavePuzzleLoading = scenarioAction({
   name: 'leavePuzzleLoading',
@@ -31,7 +31,7 @@ export const reopenLichessFile = scenarioAction({
   name: 'reopenLichessFile',
   act: async (s, actor: string = 'alice') => {
     await Promise.resolve(leavePuzzleLoading.act(s, actor));
-    await s.actors.get(actor)?.openLink('/puzzles');
+    await s.actors.get(actor)?.openLink('/admin/puzzles');
     await s.session.waitForIdle();
   },
 });
@@ -158,6 +158,22 @@ export const confirmStoppingPuzzleLoading = scenarioAction({
     if (await ui.get('puzzle-load-stop-confirm').isVisible())
       await ui.get('puzzle-load-stop-confirm').tap();
     await s.session.waitForIdle();
+  },
+});
+
+/**
+ * A confirmed stop whose request has not answered: the modal shows that it is
+ * working once the wait outlasts the quick-answer window, so wait for that.
+ */
+export const awaitStoppingPuzzleLoading = scenarioAction({
+  name: 'awaitStoppingPuzzleLoading',
+  act: async (s, actor: string = 'alice') => {
+    await pollUntil(
+      s,
+      async () =>
+        (await readStopPuzzleChoice(s, actor)).stopping ? true : null,
+      { maxMs: 15000, description: 'unfinished stop shown as stopping' }
+    );
   },
 });
 

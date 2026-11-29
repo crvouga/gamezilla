@@ -29,10 +29,13 @@ export async function readPreparationPolicy(): Promise<PreparationPolicy> {
 
 type Concurrency =
   | string
-  | { readonly 'cancel-in-progress'?: boolean | string };
+  | {
+      readonly group?: string;
+      readonly 'cancel-in-progress'?: boolean | string;
+    };
 type Job = {
-  readonly needs?: string | readonly string[];
-  readonly uses?: string;
+  readonly name?: string;
+  readonly if?: string;
   readonly concurrency?: Concurrency;
 };
 type Workflow = {
@@ -40,6 +43,9 @@ type Workflow = {
   readonly jobs: Record<string, Job>;
   readonly concurrency?: Concurrency;
 };
+
+const MAIN = 'refs/heads/main';
+const REPOSITORY = `${ROOT}/libs/infra-shared-ts/tofu/modules/repository`;
 
 function keepsActiveRun(owner: {
   readonly concurrency?: Concurrency;
@@ -51,9 +57,9 @@ function keepsActiveRun(owner: {
   );
 }
 
-function needsCheck(needs: Job['needs']): boolean {
-  if (needs === 'deploy-verify') return true;
-  return Array.isArray(needs) && needs.includes('deploy-verify');
+function group(owner: { readonly concurrency?: Concurrency }): string {
+  const setting = owner.concurrency;
+  return (typeof setting === 'object' ? setting.group : setting) ?? '';
 }
 
 async function workflow(file: string): Promise<Workflow> {
@@ -62,29 +68,85 @@ async function workflow(file: string): Promise<Workflow> {
   ) as Workflow;
 }
 
+/** The status checks the `main` ruleset requires before a change merges. */
+async function requiredChecks(): Promise<readonly string[]> {
+  const dir = `${REPOSITORY}/required-checks`;
+  const contexts: string[] = [];
+  for await (const file of new Bun.Glob('*.json').scan(dir)) {
+    const check = (await Bun.file(`${dir}/${file}`).json()) as {
+      readonly context?: string;
+    };
+    if (check.context !== undefined) contexts.push(check.context);
+  }
+  return contexts;
+}
+
+/** The `main` ruleset admits a change only through a pull request whose required checks passed. */
+async function mainTakesOnlyCheckedChanges(): Promise<boolean> {
+  const module = await Bun.file(`${REPOSITORY}/main.tf`).text();
+  const start = module.indexOf('resource "github_repository_ruleset" "main"');
+  if (start < 0) return false;
+  const next = module.indexOf('\nresource ', start + 1);
+  const ruleset = module.slice(start, next < 0 ? undefined : next);
+  return (
+    ruleset.includes(`include = ["${MAIN}"]`) &&
+    /\bpull_request\s*\{/.test(ruleset) &&
+    /\brequired_status_checks\s*\{/.test(ruleset) &&
+    !/bypass_mode\s*=\s*"always"/.test(ruleset)
+  );
+}
+
+function shipsOnlyMain(deploy: Workflow): boolean {
+  const push = deploy.on['push'] as
+    | { readonly branches?: readonly string[] }
+    | undefined;
+  return (
+    Object.keys(deploy.on).every(
+      (event) => event === 'push' || event === 'workflow_dispatch'
+    ) &&
+    push?.branches?.length === 1 &&
+    push.branches[0] === 'main' &&
+    Object.values(deploy.jobs).every(
+      (job) => job.if?.includes(`github.ref == '${MAIN}'`) ?? false
+    )
+  );
+}
+
+/**
+ * Release ships main and nothing else. Verify PR is the release check: the
+ * `main` ruleset lets a change onto main only once that check passed, and a
+ * failed check leaves the change off main, so Release never sees it.
+ */
 export async function readReleasePolicy(): Promise<ReleasePolicy> {
-  const [deploy, check, verifier] = await Promise.all([
+  const [deploy, check, required, guarded] = await Promise.all([
     workflow('deploy.yml'),
     workflow('verify-pr.yml'),
-    workflow('verify-full.yml'),
+    requiredChecks(),
+    mainTakesOnlyCheckedChanges(),
   ]);
-  const releaseCheck = deploy.jobs['deploy-verify'];
+  const checkNames = Object.values(check.jobs).map((job) => job.name);
+  const releaseCheckIsRequired =
+    required.length > 0 && required.every((name) => checkNames.includes(name));
+  const checkIsPerChange = group(check).includes(
+    'github.event.pull_request.number'
+  );
   const activeReleaseIsProtected =
     typeof deploy.concurrency === 'object' &&
     deploy.concurrency['cancel-in-progress'] === false;
   return {
-    shipNeedsPassingCheck: needsCheck(deploy.jobs['deploy-fleet']?.needs),
+    shipNeedsPassingCheck:
+      shipsOnlyMain(deploy) && releaseCheckIsRequired && guarded,
     newerProposalReplacesCheck:
       Object.hasOwn(check.on, 'pull_request') &&
       typeof check.concurrency === 'object' &&
-      check.concurrency['cancel-in-progress'] === true,
+      check.concurrency['cancel-in-progress'] === true &&
+      checkIsPerChange,
     releaseCheckIsNotReplaced:
       activeReleaseIsProtected &&
-      releaseCheck?.uses === './.github/workflows/verify-full.yml' &&
-      keepsActiveRun(releaseCheck) &&
-      Object.hasOwn(verifier.on, 'workflow_call') &&
-      keepsActiveRun(verifier) &&
-      Object.values(verifier.jobs).every(keepsActiveRun),
+      checkIsPerChange &&
+      group(check) !== group(deploy) &&
+      Object.values(check.jobs).every(keepsActiveRun) &&
+      Object.values(deploy.jobs).every(keepsActiveRun),
     underwayIsNotCancelled: activeReleaseIsProtected,
     noUndoOfStartedRelease:
       activeReleaseIsProtected &&

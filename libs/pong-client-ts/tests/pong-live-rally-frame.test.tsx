@@ -1,5 +1,6 @@
 import { expect, spyOn, test } from 'bun:test';
 import meta, { LiveRally } from '@libs/pong-client-ts/pong-board-view.stories';
+import { loadAllAvatarStyles } from '@libs/profile-shared-ts/dicebear-styles';
 import { i18n } from '@lingui/core';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -82,5 +83,9 @@ test.each([
   { width: 844, height: 390 },
 ])(
   'a live rally at $width by $height moves the paddle and updates the score in place',
-  playUntilPoint
+  async (layout) => {
+    // The seats' faces draw once their avatar art has loaded, as in the app.
+    await loadAllAvatarStyles();
+    playUntilPoint(layout);
+  }
 );

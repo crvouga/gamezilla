@@ -65,7 +65,7 @@ function frameClass(image: ImageProps): string {
 function pictureClass(image: ImageProps, state: ImageLoadState): string {
   const framed = (image.ratio ?? 'auto') !== 'auto';
   return spaced([
-    'block w-full transition-opacity',
+    'block w-full transition-opacity motion-reduce:transition-none',
     framed ? 'absolute inset-0 h-full' : 'h-auto',
     FIT[image.fit ?? 'cover'],
     state === 'loaded' ? 'opacity-100' : 'opacity-0',

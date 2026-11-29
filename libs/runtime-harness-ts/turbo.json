@@ -6,8 +6,9 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/.github/workflows/deploy.yml",
-        "$TURBO_ROOT$/.github/workflows/verify-full.yml",
         "$TURBO_ROOT$/.github/workflows/verify-pr.yml",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/main.tf",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/required-checks/*.json",
         "$TURBO_ROOT$/libs/tools-harness-ts/workspace/prepare.sh",
         "$TURBO_ROOT$/libs/tools-harness-ts/workspace/setup.sh",
         "$TURBO_ROOT$/specs/journeys/multiplayer-game.feature"
@@ -44,8 +45,9 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/.github/workflows/deploy.yml",
-        "$TURBO_ROOT$/.github/workflows/verify-full.yml",
         "$TURBO_ROOT$/.github/workflows/verify-pr.yml",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/main.tf",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/required-checks/*.json",
         "$TURBO_ROOT$/libs/tools-harness-ts/workspace/prepare.sh",
         "$TURBO_ROOT$/libs/tools-harness-ts/workspace/setup.sh"
       ]
@@ -54,8 +56,9 @@
       "inputs": [
         "$TURBO_EXTENDS$",
         "$TURBO_ROOT$/.github/workflows/deploy.yml",
-        "$TURBO_ROOT$/.github/workflows/verify-full.yml",
-        "$TURBO_ROOT$/.github/workflows/verify-pr.yml"
+        "$TURBO_ROOT$/.github/workflows/verify-pr.yml",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/main.tf",
+        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/repository/required-checks/*.json"
       ]
     },
     "test:spec:11": {

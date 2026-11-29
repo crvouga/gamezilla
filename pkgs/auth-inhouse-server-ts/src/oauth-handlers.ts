@@ -38,10 +38,10 @@ export function providerCallbackUri(
   return `${origin}${prefix}/auth/callback/${provider}`;
 }
 
-/** The registered callback: the relay's when one is shared, else our own. */
+/** The registered callback: the configured callback origin, else our own. */
 function redirectUriOf(ctx: AuthAppCtx, provider: OauthProviderId): string {
   return providerCallbackUri(
-    ctx.deps.callbackRelay?.callbackOrigin ?? ctx.deps.baseURL,
+    ctx.deps.callbackOrigin ?? ctx.deps.baseURL,
     ctx.deps.publicPathPrefix ?? '',
     provider
   );
@@ -123,7 +123,6 @@ export async function handleOauthLaunch(
     provider: provider.id,
     callbackUrl,
     ...intent,
-    stateTag: ctx.deps.callbackRelay?.stateTag ?? null,
   });
   const url = await provider.authorizationUrl({
     redirectUri: redirectUriOf(ctx, provider.id),

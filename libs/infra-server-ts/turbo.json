@@ -18,8 +18,7 @@
       "dependsOn": ["@libs/tools-harness-ts#install:cli"]
     },
     "apply:edge": {
-      "cache": false,
-      "dependsOn": ["@apps/product-ts#deploy", "@apps/admin-api-ts#deploy"]
+      "cache": false
     },
     "test": {
       "dependsOn": ["^src"],
@@ -27,7 +26,6 @@
         "$TURBO_DEFAULT$",
         "!**/*.md",
         "$TURBO_ROOT$/mise.toml",
-        "$TURBO_ROOT$/apps/admin-api-ts/wrangler.toml",
         "$TURBO_ROOT$/libs/infra-shared-ts/tofu/**",
         "$TURBO_ROOT$/libs/infra-shared-ts/policy/**",
         "$TURBO_ROOT$/.github/workflows/**"
@@ -83,7 +81,6 @@
       "passThroughEnv": ["*"]
     },
     "apply:fleet": {
-      "dependsOn": ["@apps/auth-relay-ts#deploy", "@apps/storybook-ts#deploy"],
       "cache": false,
       "passThroughEnv": ["*"]
     }

@@ -22,7 +22,6 @@ test('branch cleanup archives idle unmerged work before deleting it and keeps op
     'orphan',
     'moved',
     'recent',
-    'archive',
   ];
   const port: BranchCleanupPort = {
     async branches() {
@@ -87,7 +86,7 @@ test('branch cleanup archives idle unmerged work before deleting it and keeps op
       return name === 'moved' ? 'new-work' : name;
     },
     async committedAt(sha) {
-      return sha === 'recent' ? now - day : now - 10 * day;
+      return sha === 'recent' ? now - day / 2 : now - 10 * day;
     },
     async archive(name, sha) {
       expect(sha).toBe(name);
@@ -112,12 +111,11 @@ test('branch cleanup archives idle unmerged work before deleting it and keeps op
   expect(preview.eligible).toEqual(swept);
   expect(preview.removed).toEqual([]);
   expect(preview.retained).toEqual([
-    { branch: 'main', reason: 'protected, default or archive branch' },
-    { branch: 'protected', reason: 'protected, default or archive branch' },
+    { branch: 'main', reason: 'protected or default branch' },
+    { branch: 'protected', reason: 'protected or default branch' },
     { branch: 'open', reason: 'open PR' },
     { branch: 'moved', reason: 'head advanced during inventory' },
-    { branch: 'recent', reason: 'unmerged, no open PR, active within 3 days' },
-    { branch: 'archive', reason: 'protected, default or archive branch' },
+    { branch: 'recent', reason: 'unmerged, no open PR, active within 1 day' },
   ]);
   expect(removed).toEqual([]);
   expect(archived).toEqual([]);

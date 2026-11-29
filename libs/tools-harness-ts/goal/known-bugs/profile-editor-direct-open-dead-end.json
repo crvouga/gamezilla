@@ -1,0 +1,4 @@
+{
+  "summary": "Opening the avatar or username editor by its address, or reloading on it, left Back and Cancel doing nothing: they only popped history the app had pushed, and a direct open has none.",
+  "regressionTest": "libs/profile-harness-ts/tests/profile-editor-direct-open.test.ts"
+}

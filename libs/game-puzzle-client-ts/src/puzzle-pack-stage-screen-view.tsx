@@ -85,6 +85,11 @@ export type PuzzlePackStageScreenViewProps = {
   readonly player?: JSX.Element;
   /** `attempt`: undo / redo and restart. */
   readonly controls?: JSX.Element;
+  /**
+   * `attempt`: once solved, straight onto the pack's next unfinished
+   * puzzle; the bar's one filled command when set.
+   */
+  readonly next?: JSX.Element;
   /** `attempt`: the player's quieter aids, under its commands. */
   readonly support?: JSX.Element;
   /**
@@ -212,11 +217,13 @@ function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
  */
 function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
+  // With the next puzzle in the bar, the progress stays the quiet way on.
+  const lead = () => props.complete && props.next === undefined;
   return (
     <Button
-      title={props.complete ? t`Solved: what next` : t`Progress`}
-      intent={props.complete ? 'primary' : 'neutral'}
-      variant={props.complete ? 'solid' : 'outline'}
+      title={lead() ? t`Solved: what next` : t`Progress`}
+      intent={lead() ? 'primary' : 'neutral'}
+      variant={lead() ? 'solid' : 'outline'}
       size="sm"
       onClick={() => props.onOpen({ screen: 'progress' })}
       dataSet={{
@@ -289,6 +296,7 @@ function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
           <>
             {props.controls}
             <OpenProgress {...props} />
+            {props.next}
           </>
         }
       >

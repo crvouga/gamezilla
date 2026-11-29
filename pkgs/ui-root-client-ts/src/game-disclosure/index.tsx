@@ -44,7 +44,7 @@ export function GameDisclosure(props: {
           <ChevronDownIcon size={18} />
         </span>
       </CollapsibleTrigger>
-      <CollapsiblePanel class={styles['disclosureBody']}>
+      <CollapsiblePanel class={`${styles['disclosureBody']} disclosurePanel`}>
         {props.children}
       </CollapsiblePanel>
     </Disclosure>

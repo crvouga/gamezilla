@@ -16,9 +16,9 @@ export type ContentJourneyBoard = {
 type Place = {
   /** The stage's root: every one of its small screens carries it. */
   readonly root: string;
-  /** The hub's handle: visible while the stage is on its home. */
+  /** The stage's home handle: visible while the stage is on its home. */
   readonly home: string;
-  /** The hub row (or the stage's one control onward) that opens the place. */
+  /** The home's control (or the stage's one control onward) that opens the place. */
   readonly row: string;
   /** A handle only the place itself has. */
   readonly mark: string;
@@ -26,13 +26,35 @@ type Place = {
   readonly saved?: readonly [id: string, text: string];
 };
 
+/** One of the game's puzzle choices: playing, building, or looking back. */
+export type ContentJourneySection = 'play' | 'build' | 'history';
+
+/** Each section's menu choice and its own list, by their handles. */
+const SECTIONS: Record<
+  ContentJourneySection,
+  { readonly choice: string; readonly mark: string }
+> = {
+  play: {
+    choice: Handles.gameChoice('puzzle-library'),
+    mark: 'content-play-packs',
+  },
+  build: {
+    choice: Handles.gameChoice('puzzle-build'),
+    mark: 'content-library-mine',
+  },
+  history: {
+    choice: Handles.gameChoice('puzzle-history'),
+    mark: 'content-library-history',
+  },
+};
+
 const LIBRARY = {
   root: 'content-library',
-  home: 'content-library-tab-continue',
+  home: SECTIONS.build.mark,
 };
 const BUILDER = {
   root: 'content-author',
-  home: 'content-author-steps',
+  home: 'content-author-stage',
   saved: ['content-draft-save-status', 'Saved on this device.'],
 } as const;
 const ATTEMPT = {
@@ -41,28 +63,8 @@ const ATTEMPT = {
   saved: ['content-position-save-status', 'Progress saved on this device.'],
 } as const;
 
-/** The small screens of the puzzle library template a journey can ask for. */
+/** The small screens of the puzzle template a journey can ask for. */
 const PLACES = {
-  continue: {
-    ...LIBRARY,
-    row: 'content-library-tab-continue',
-    mark: 'content-library-continue',
-  },
-  solved: {
-    ...LIBRARY,
-    row: 'content-library-tab-solved',
-    mark: 'content-library-solved',
-  },
-  browse: {
-    ...LIBRARY,
-    row: 'content-library-tab-browse',
-    mark: 'content-library-browse',
-  },
-  mine: {
-    ...LIBRARY,
-    row: 'content-library-tab-mine',
-    mark: 'content-library-mine',
-  },
   playtests: {
     ...LIBRARY,
     row: 'content-library-tab-playtests',
@@ -70,13 +72,13 @@ const PLACES = {
   },
   details: {
     ...BUILDER,
-    row: 'content-author-details-toggle',
+    row: 'content-author-open-details',
     mark: 'content-author-details',
   },
   board: {
     ...BUILDER,
-    row: 'content-open-board',
-    mark: 'content-author-stage',
+    row: BUILDER.home,
+    mark: BUILDER.home,
   },
   preview: {
     ...BUILDER,
@@ -109,8 +111,6 @@ export type ContentJourneyPlace = keyof typeof PLACES;
  * game's own board).
  */
 const HELD: readonly (readonly [RegExp, ContentJourneyPlace])[] = [
-  [/^content-(published-|more-published$)/, 'browse'],
-  [/^content-draft-(?!save-status$)/, 'mine'],
   [/^content-(title|description|difficulty|details-done)$/, 'details'],
   [
     /^content-(add-puzzle-|pack-item-|create-in-pack$|open-pack-puzzle$|pack-order$|pack-menu$|pack-up$|pack-down$|pack-remove$|undo-draft-edit$|redo-draft-edit$)/,
@@ -127,8 +127,19 @@ const HELD: readonly (readonly [RegExp, ContentJourneyPlace])[] = [
     'progress',
   ],
   [/^content-position-(?!save-status$|confirm$|dismiss$)/, 'progress'],
-  [/^content-attempt-(?!rules-changed$)/, 'continue'],
 ];
+
+/** The section whose list holds a row, by the row's handle. */
+const SECTION_HELD: readonly (readonly [RegExp, ContentJourneySection])[] = [
+  [/^content-(published-|more-published$|bundled-)/, 'play'],
+  [/^content-(draft-(?!save-status$)|create-puzzle$|create-pack$)/, 'build'],
+  [/^content-library-tab-playtests$/, 'build'],
+  [/^content-attempt-(?!rules-changed$|complete$|solved-before$)/, 'history'],
+];
+
+export function contentSectionOf(id: string): ContentJourneySection | null {
+  return SECTION_HELD.find(([shape]) => shape.test(id))?.[1] ?? null;
+}
 
 export function contentPlaceOf(id: string): ContentJourneyPlace | null {
   return HELD.find(([shape]) => shape.test(id))?.[1] ?? null;
@@ -154,17 +165,16 @@ async function waitUntilSaved(
   await device.ui.get(id).expect.text(text, { ...device, exact: false });
 }
 
-/** The hub (the attempt's board) that holds a control, by the control's handle. */
+/** The home (a builder's or an attempt's board) that holds a control, by its handle. */
 const HUB_HELD: readonly (readonly [RegExp, Stage])[] = [
   [
-    /^content-(library-tab-|bundled-|create-puzzle$|create-pack$|open-created-draft$)/,
-    LIBRARY,
-  ],
-  [
-    /^content-(author-details-toggle|author-next|open-board|preview|open-publish|open-copies)$/,
+    /^content-(author-open-details|author-next|author-leave|open-waiting|preview|open-publish|open-copies|view-publication)$/,
     BUILDER,
   ],
-  [/^content-(undo|redo|restart|open-restart|open-progress)$/, ATTEMPT],
+  [
+    /^content-(undo|redo|restart|open-restart|open-progress|board-next-puzzle)$/,
+    ATTEMPT,
+  ],
 ];
 
 /** Back until `stage`'s hub shows; nothing happens when it already does. */
@@ -183,11 +193,53 @@ async function showHub(
   await ui.get(stage.home).expect.visible(device);
 }
 
+/** The roots of the template's screens, once each has drawn. */
+const SETTLED = [
+  'content-library',
+  'content-author',
+  'content-attempt',
+  'content-edition',
+];
+
+/** Back toward the game's choices is at most this many steps from anywhere. */
+const SECTION_STEPS = 8;
+
 /**
- * Open one of the template's small screens the way a person does: from the
- * hub, by its row; from another small screen of the same stage, Back to the
- * hub first. Waits for the stage itself (a builder, an attempt, the
- * library) to be there.
+ * Open one of the game's puzzle choices the way a person does: Back until
+ * the game's choices show (letting a save in flight settle first), then the
+ * choice. Nothing happens when its list already shows.
+ */
+export async function openContentSection(
+  device: ContentJourneyDevice,
+  section: ContentJourneySection
+): Promise<void> {
+  const ui = device.ui;
+  const { choice, mark } = SECTIONS[section];
+  for (let steps = 0; steps < SECTION_STEPS; steps += 1) {
+    await ui
+      .get(mark)
+      .wait('visible', { ...device, visibleOr: [choice, ...SETTLED] })
+      .catch(() => undefined);
+    if (await ui.get(mark).isVisible()) return;
+    if (await ui.get(choice).isVisible()) {
+      await ui.get(choice).tap(device);
+      await ui.get(mark).expect.visible(device);
+      return;
+    }
+    for (const stage of [BUILDER, ATTEMPT])
+      if (await ui.get(stage.root).isVisible())
+        await waitUntilSaved(device, stage);
+    await ui.get(Handles.navBack).wait('enabled', device);
+    await ui.get(Handles.navBack).tap(device);
+  }
+  await ui.get(mark).expect.visible(device);
+}
+
+/**
+ * Open one of the template's small screens the way a person does: from its
+ * stage's home, by its control; from another small screen of the same
+ * stage, Back to the home first. Waits for the stage itself (a builder, an
+ * attempt, Build's list) to be there.
  */
 export async function openContentPlace(
   device: ContentJourneyDevice,
@@ -196,9 +248,11 @@ export async function openContentPlace(
   const held: Place = PLACES[place];
   const { root, row, mark } = held;
   const ui = device.ui;
+  if (root === LIBRARY.root) await openContentSection(device, 'build');
   await ui.get(root).expect.visible(device);
   if (await ui.get(mark).isVisible()) return;
   await showHub(device, held);
+  if (row === mark) return;
   await ui.get(row).wait('enabled', device);
   await ui.get(row).tap(device);
   await ui.get(mark).expect.visible(device);
@@ -213,7 +267,7 @@ export async function openContentPlace(
 export async function showContentHome(
   device: ContentJourneyDevice
 ): Promise<void> {
-  for (const stage of [BUILDER, ATTEMPT, LIBRARY]) {
+  for (const stage of [BUILDER, ATTEMPT]) {
     if (!(await device.ui.get(stage.root).isVisible())) continue;
     await showHub(device, stage);
     return;
@@ -221,9 +275,10 @@ export async function showContentHome(
 }
 
 /**
- * Leave what is open as a person does from its hub: first back to the hub
- * (the attempt's board) when a small screen is shown, then one Back, which
- * leads to the library (from an edition opened from its pack, to the pack).
+ * Leave what is open as a person does from its home: first back to the
+ * home (a board) when a small screen is shown, then one Back, which leads
+ * to what it was opened from (a puzzle to its pack, a playtest to its
+ * builder, else the section's list).
  */
 export async function leaveContentStage(
   device: ContentJourneyDevice
@@ -253,15 +308,29 @@ async function showHubControl(
 
 /**
  * Brings the control `id` into view: opens the small screen that holds it
- * (`place`, else the one its handle says). A library row waits for the
- * library to be there or the row to be on screen already; a control no
- * place is known for is left where it is.
+ * (`place`, else the one its handle says). A section's row opens that
+ * section unless the row is on screen already; a control no place is known
+ * for is left where it is.
  */
 export async function showContentControl(
   device: ContentJourneyDevice,
   id: string,
   place: ContentJourneyPlace | null = contentPlaceOf(id)
 ): Promise<void> {
+  const section = place === null ? contentSectionOf(id) : null;
+  if (section !== null) {
+    if (await device.ui.get(id).isVisible()) return;
+    await openContentSection(device, section);
+    if (id === PLACES.playtests.row) return;
+    if (section === 'history' && !(await device.ui.get(id).isVisible())) {
+      // A playtest is on Build's own list of them.
+      await device.ui
+        .get(id)
+        .wait('visible', device)
+        .catch(() => openContentPlace(device, 'playtests'));
+    }
+    return;
+  }
   if (place === null) {
     await showHubControl(device, id);
     return;

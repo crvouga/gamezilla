@@ -12,7 +12,6 @@ import {
 } from '@libs/game-puzzle-harness-ts/content-journey-playing';
 import { withdrawJourneyPublications } from '@libs/game-puzzle-harness-ts/content-journey-withdraw';
 import { SOKOBAN_JOURNEY_BOARD } from '@libs/sokoban-harness-ts/sokoban-journey-board';
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { endActiveSpace, hostSpace, JOURNEY_WAIT_MS } from './journey-gestures';
 import { hostDeferringEnd } from './journey-space';
@@ -42,20 +41,20 @@ export async function keepSokobanWorkOffline(
     await withdrawJourneyPublications({
       device: device(ui),
       documentIds: owned,
-      backId: Handles.navBack,
     });
   });
   await hostDeferringEnd({ journey: host });
-  await host.act('openSokobanBeforeDisconnecting', openSokobanLibrary);
+  await host.act('openSokobanBeforeDisconnecting', (ui) =>
+    openSokobanLibrary(ui, 'build')
+  );
   await host.openPeer('anonymous');
   host.defer('sokoban-offline-guest-space', async () => {
     await host.peerDevice.online();
     await host.actAsGuest('endSokobanOfflineGuestSpace', endActiveSpace);
   });
   await host.actAsGuest('hostSokobanOfflineGuestSpace', hostSpace);
-  await host.actAsGuest(
-    'openSokobanStarterBeforeDisconnecting',
-    openSokobanLibrary
+  await host.actAsGuest('openSokobanStarterBeforeDisconnecting', (ui) =>
+    openSokobanLibrary(ui, 'play')
   );
   await host.offline();
   await host.peerDevice.offline();
@@ -71,8 +70,9 @@ export async function keepSokobanWorkOffline(
     await contentTap(device(ui), 'content-open-playtest');
     await SOKOBAN_JOURNEY_BOARD.solve(device(ui));
     await expectJourneyCompletion(device(ui), 'Playtest solved');
+    // Back from the playtest returns to its builder.
     await leaveContentStage(device(ui));
-    await contentTap(device(ui), `content-draft-${documentId}`);
+    await ui.get('content-author').expect.visible(device(ui));
   });
   await host.actAsGuest('playSokobanStarterWithoutConnection', async (ui) => {
     await ui.get('content-offline').expect.visible(device(ui));
@@ -141,8 +141,14 @@ export async function observeReconnectedSokoban(
       { ui, timeoutMs: JOURNEY_WAIT_MS },
       kept.revisionId
     );
-    await ui
-      .get('content-edition')
-      .expect.text(kept.title, { ...device(ui), exact: false });
+    // A published puzzle opens straight onto its own board.
+    if (
+      (await contentAttribute(
+        device(ui),
+        'content-attempt',
+        'data-sourceid'
+      )) !== kept.revisionId
+    )
+      throw new Error(`Discovering ${kept.title} did not open its board`);
   });
 }

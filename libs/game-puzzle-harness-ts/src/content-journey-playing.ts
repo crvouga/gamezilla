@@ -6,28 +6,29 @@ import {
   showContentHome,
 } from './content-journey-device';
 
+/**
+ * The attempt a pack's tile, its next puzzle or a published puzzle's row
+ * just opened; on a published puzzle's own page, a new one started there.
+ */
 export async function startJourneyAttempt(
   device: ContentJourneyDevice
 ): Promise<string> {
-  await contentTap(device, 'content-start-attempt');
-  await contentTap(device, 'content-continue-attempt');
+  await device.ui
+    .get('content-attempt')
+    .wait('visible', { ...device, visibleOr: ['content-start-attempt'] });
+  if (!(await device.ui.get('content-attempt').isVisible())) {
+    await contentTap(device, 'content-start-attempt');
+    await contentTap(device, 'content-continue-attempt');
+  }
   return contentAttribute(device, 'content-attempt', 'data-attemptid');
 }
 
-/**
- * Reopens a saved attempt from the library: one to continue from its
- * Continue screen, a `solved` one from its Solved screen.
- */
+/** Reopens a saved attempt from History and stats, unfinished or solved. */
 export async function openJourneyAttempt(
   device: ContentJourneyDevice,
-  id: string,
-  list: 'unfinished' | 'solved' = 'unfinished'
+  id: string
 ): Promise<void> {
-  await contentTap(
-    device,
-    `content-attempt-${id}`,
-    list === 'solved' ? 'solved' : 'continue'
-  );
+  await contentTap(device, `content-attempt-${id}`);
   if (
     (await contentAttribute(device, 'content-attempt', 'data-attemptid')) !== id
   )

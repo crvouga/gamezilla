@@ -247,7 +247,6 @@ export async function executeShard(
       for (const suffix of ['.tar.zst', '-meta.json'])
         rmSync(join(cacheDir, `${task.hash}${suffix}`), { force: true });
   const deadline = resolveRunDeadlineSeconds(env, {
-    isDeploy: false,
     slowRunner: true,
   });
   const started = process.hrtime.bigint();

@@ -29,7 +29,7 @@ import { AppProvidersOuter, AppProvidersSession } from './app-providers';
 import { useAppSubs } from './app-subs-context';
 import { AppThemeProvider } from './app-theme-provider';
 import { BootLoadingShell } from './boot-loading-shell';
-import { OpeningContent } from './browser-opening';
+import { OpeningContent, useBrowserOpening } from './browser-opening';
 import { ConnectionNotice } from './connection-notice';
 import { EmbeddedHrefPersistence } from './embedded-href-persistence';
 import { originAvailabilityFor } from './origin-availability-for-env';
@@ -52,6 +52,23 @@ function AppStatus(): JSX.Element {
       <ConnectionNotice />
     </StackHorizontal>
   );
+}
+
+/**
+ * The opening carries only what the first screen needs; each sub loads the
+ * rest once the app is on screen, before a person reaches it.
+ */
+function PrefetchAfterOpening(): JSX.Element {
+  const subs = useAppSubs();
+  const opening = useBrowserOpening();
+  onSettled(() => {
+    const start = (): void => {
+      void subs.prefetch();
+    };
+    if (opening === null) start();
+    else opening.afterReveal(start);
+  });
+  return null;
 }
 
 export function ProductApp(props: ProductAppProps): JSX.Element {
@@ -103,7 +120,10 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
                         <AppProvidersSession>
                           {/* Lazy routes load their chunk behind one loading state. */}
                           <Loading fallback={<BootLoadingShell />}>
-                            <OpeningContent>{props.children}</OpeningContent>
+                            <OpeningContent>
+                              <PrefetchAfterOpening />
+                              {props.children}
+                            </OpeningContent>
                           </Loading>
                         </AppProvidersSession>
                       </AppFrame>

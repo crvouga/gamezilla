@@ -13,8 +13,6 @@ import { IDP_PROVIDER_LABEL } from '@pkgs/auth-inhouse-shared-ts/provider-label'
 import type { AuthProviderEnv } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import { AuthProviderConfigError } from '@pkgs/auth-root-shared-ts/auth-provider-module';
 import type { AppleProviderConfig } from './apple-oauth';
-import type { OauthCallbackRelay } from './oauth-callback-relay';
-import { STATE_TAG_PATTERN } from './oauth-callback-relay';
 import type { OauthProvidersConfig } from './registry';
 import type { SyntheticMonitorConfig } from './synthetic-monitor';
 
@@ -45,13 +43,13 @@ export const INHOUSE_AUTH_SECRET = {
    */
   syntheticMonitorToken: 'SYNTHETIC_MONITOR_TOKEN',
   /**
-   * Shared provider callback (see `oauth-callback-relay.ts`): the relay's
-   * origin, whose callback is registered with providers, and this
-   * deployment's state tag. Both or neither; unset means providers call this
-   * deployment back directly.
+   * Origin whose `…/auth/callback/<provider>` is registered with providers,
+   * when it is not this deployment's API origin (production's
+   * `auth.<domain>`, a custom domain on the same Worker, or another
+   * deployment that shares its database). Unset means
+   * providers call this deployment back on its API origin.
    */
   oauthCallbackOrigin: 'OAUTH_CALLBACK_ORIGIN',
-  oauthStateTag: 'OAUTH_STATE_TAG',
 } as const;
 
 /** Shorter tokens are refused: the route is reachable from the internet. */
@@ -61,7 +59,7 @@ export type InhouseAuthConfig = {
   readonly secret: string;
   readonly providers: OauthProvidersConfig;
   readonly syntheticMonitor?: SyntheticMonitorConfig;
-  readonly callbackRelay?: OauthCallbackRelay;
+  readonly callbackOrigin?: string;
 };
 
 function configError(message: string): AuthProviderConfigError {
@@ -202,28 +200,13 @@ function httpOrigin(raw: string, name: string): string {
   return url.origin;
 }
 
-async function readCallbackRelay(
+async function readCallbackOrigin(
   env: AuthProviderEnv
-): Promise<OauthCallbackRelay | undefined> {
-  const [origin, tag] = await Promise.all([
-    env.readSecret(INHOUSE_AUTH_SECRET.oauthCallbackOrigin),
-    env.readSecret(INHOUSE_AUTH_SECRET.oauthStateTag),
-  ]);
-  if (origin === null && tag === null) return undefined;
-  if (origin === null || tag === null) {
-    throw configError(
-      `${INHOUSE_AUTH_SECRET.oauthCallbackOrigin} and ${INHOUSE_AUTH_SECRET.oauthStateTag} go together`
-    );
-  }
-  if (!STATE_TAG_PATTERN.test(tag)) {
-    throw configError(
-      `${INHOUSE_AUTH_SECRET.oauthStateTag}: "${tag}" must be a slug`
-    );
-  }
-  return {
-    callbackOrigin: httpOrigin(origin, INHOUSE_AUTH_SECRET.oauthCallbackOrigin),
-    stateTag: tag,
-  };
+): Promise<string | undefined> {
+  const origin = await env.readSecret(INHOUSE_AUTH_SECRET.oauthCallbackOrigin);
+  return origin === null
+    ? undefined
+    : httpOrigin(origin, INHOUSE_AUTH_SECRET.oauthCallbackOrigin);
 }
 
 export async function readInhouseAuthConfig(
@@ -233,11 +216,11 @@ export async function readInhouseAuthConfig(
   if (secret === null) {
     throw configError(`${INHOUSE_AUTH_SECRET.secret} is required`);
   }
-  const [google, apple, syntheticMonitor, callbackRelay] = await Promise.all([
+  const [google, apple, syntheticMonitor, callbackOrigin] = await Promise.all([
     readGoogle(env),
     readApple(env),
     readSyntheticMonitor(env),
-    readCallbackRelay(env),
+    readCallbackOrigin(env),
   ]);
   return {
     secret,
@@ -246,6 +229,6 @@ export async function readInhouseAuthConfig(
       ...(apple === undefined ? {} : { apple }),
     },
     ...(syntheticMonitor === undefined ? {} : { syntheticMonitor }),
-    ...(callbackRelay === undefined ? {} : { callbackRelay }),
+    ...(callbackOrigin === undefined ? {} : { callbackOrigin }),
   };
 }

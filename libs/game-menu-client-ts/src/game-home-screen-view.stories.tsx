@@ -136,7 +136,7 @@ export const ManyPlayers: Story = {
   },
 };
 
-/** A puzzle-only game: the puzzle library is the primary control, with a direct route to its lesson. */
+/** A puzzle-only game: playing, building and its history are separate choices, with a direct route to its lesson. */
 export const OwnChoicesOnly: Story = {
   args: {
     title: 'Numberlink',
@@ -146,8 +146,18 @@ export const OwnChoicesOnly: Story = {
     choices: [
       {
         screen: 'puzzle-library',
-        title: 'Puzzles and packs',
-        caption: 'Play, continue saved attempts, or create your own',
+        title: 'Play puzzles',
+        caption: 'Choose a pack, then a puzzle',
+      },
+      {
+        screen: 'puzzle-build',
+        title: 'Build puzzles',
+        caption: 'Make your own puzzles and packs',
+      },
+      {
+        screen: 'puzzle-history',
+        title: 'History and stats',
+        caption: 'Puzzles you solved and left unfinished',
       },
     ],
   },

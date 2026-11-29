@@ -19,8 +19,9 @@ export async function createJourneyDraft(
   kind: 'puzzle' | 'pack',
   title: string
 ): Promise<string> {
+  // A draft made opens on its board straight away.
   await contentTap(device, `content-create-${kind}`);
-  await contentTap(device, 'content-open-created-draft');
+  await device.ui.get('content-author').expect.visible(device);
   const id = await contentAttribute(
     device,
     'content-author',
@@ -30,7 +31,7 @@ export async function createJourneyDraft(
   return id;
 }
 
-/** Fills the builder's details screen, then returns to its hub. */
+/** Fills the builder's details screen, then returns to its board. */
 export async function editJourneyMetadata(
   device: ContentJourneyDevice,
   kind: 'puzzle' | 'pack',
@@ -106,7 +107,8 @@ export async function authorJourneyPuzzle(args: {
     'content-attempt-complete',
     'Playtest solved'
   );
+  // Back from the playtest returns to the builder it was started from.
   await leaveContentStage(args.device);
-  await contentTap(args.device, `content-draft-${id}`);
+  await args.device.ui.get('content-author').expect.visible(args.device);
   return publishJourneyDraft(args.device, args.title);
 }

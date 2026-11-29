@@ -270,12 +270,11 @@ function workflow(name: string): Record<string, PolicyJob> {
   ).jobs;
 }
 
-test('CI applies repository policy before deployment and checks drift without applying', () => {
-  const release = workflow('deploy.yml');
-  const apply = release['deploy-repository-policy'];
+test('CI applies repository policy before production infrastructure and checks drift without applying', () => {
+  const infra = workflow('infra.yml');
+  const apply = infra['infra-repository-policy'];
   const drift = workflow('health.yml')['health-repository-policy'];
-  expect(apply?.needs).toBe('deploy-verify');
-  expect(release['deploy-prd']?.needs).toContain('deploy-repository-policy');
+  expect(infra['infra-production']?.needs).toContain('infra-repository-policy');
   for (const job of [apply, drift]) {
     expect(job?.environment).toBe('production');
     expect(job?.if).toContain("github.ref == 'refs/heads/main'");
@@ -325,67 +324,51 @@ test('the real required-check registry expression evaluates under OpenTofu', () 
 });
 
 // regression: tofu-plan-abandoned-lock
-test('abandoned-lock recovery shares the policy lock and requires an explicit rehearsal input', () => {
-  const preview = workflow('deploy.yml')['deploy-rehearsal'];
-  expect(preview?.if).toContain('inputs.rehearsal');
-  expect(preview?.concurrency?.group).toBe(
-    "${{ (inputs.abandoned-bootstrap-lock != '' || inputs.abandoned-foundation-lock != '') && 'repository-policy' || format('rehearsal-plan-{0}', github.run_id) }}"
+test('abandoned bootstrap lock recovery shares the policy lock and requires an explicit input', () => {
+  const apply = workflow('infra.yml')['infra-repository-policy'];
+  expect(apply?.concurrency?.group).toBe('repository-policy');
+  const steps = apply?.steps ?? [];
+  const unlockAt = steps.findIndex(
+    (step) =>
+      step.run?.includes('#unlock:repository-policy') &&
+      step.if === "${{ inputs.abandoned-bootstrap-lock != '' }}"
   );
+  const applyAt = steps.findIndex((step) =>
+    step.run?.includes('#apply:repository-policy')
+  );
+  expect(unlockAt).toBeGreaterThan(-1);
+  expect(applyAt).toBeGreaterThan(unlockAt);
   const text = readFileSync(
-    join(TOFU, '../../../.github/workflows/deploy.yml'),
+    join(TOFU, '../../../.github/workflows/infra.yml'),
     'utf8'
   );
-  expect(text).toContain("if: ${{ inputs.abandoned-bootstrap-lock != '' }}");
   expect(text).toContain(
     'TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-bootstrap-lock }}'
   );
-  expect(
-    preview?.steps?.some((step) =>
-      step.run?.includes('#unlock:repository-policy')
-    )
-  ).toBe(true);
 });
 
 // regression: tofu-foundation-abandoned-lock
-test('abandoned foundation lock recovery is an explicit rehearsal input before the foundation plan', () => {
-  const preview = workflow('deploy.yml')['deploy-rehearsal'];
-  const text = readFileSync(
-    join(TOFU, '../../../.github/workflows/deploy.yml'),
-    'utf8'
+test('abandoned foundation lock recovery is an explicit input before the foundation apply', () => {
+  const steps = workflow('infra.yml')['infra-production']?.steps ?? [];
+  const unlockAt = steps.findIndex(
+    (step) =>
+      step.run?.includes('#unlock:foundation') &&
+      step.if?.includes('abandoned-foundation-lock')
   );
-  expect(text).toContain("if: ${{ inputs.abandoned-foundation-lock != '' }}");
-  expect(text).toContain(
-    'TOFU_ABANDONED_LOCK_ID: ${{ inputs.abandoned-foundation-lock }}'
-  );
-  const steps = preview?.steps ?? [];
-  const unlockAt = steps.findIndex((step) =>
-    step.run?.includes('#unlock:foundation')
-  );
-  const foundationPlanAt = steps.findIndex((step) =>
-    step.run?.includes('@libs/infra-server-ts plan:found' + 'ation')
+  const applyAt = steps.findIndex((step) =>
+    step.run?.includes('#apply:foundation')
   );
   expect(unlockAt).toBeGreaterThan(-1);
-  expect(foundationPlanAt).toBeGreaterThan(unlockAt);
+  expect(applyAt).toBeGreaterThan(unlockAt);
 });
 
-// regression: tofu-foundation-abandoned-lock
-test('abandoned foundation lock recovery also runs on the development release job', () => {
-  const release = workflow('deploy.yml')['deploy-dev'];
-  expect(
-    release?.steps?.some(
-      (step) =>
-        step.run?.includes('#unlock:foundation') &&
-        step.if?.includes('abandoned-foundation-lock')
-    )
-  ).toBe(true);
-});
-
-test('release tags cannot be moved or deleted, and fixed labels are declared one file each', () => {
+// regression: recovery-tag-protection-drift
+test('release and recovery tags cannot be moved or deleted, and fixed labels are declared one file each', () => {
   expect(repository).toMatch(
     /resource "github_repository_ruleset" "release_tags" \{[\s\S]*?target\s*=\s*"tag"[\s\S]*?include\s*=\s*\["refs\/tags\/release-\*"\][\s\S]*?deletion\s*=\s*true[\s\S]*?update\s*=\s*true/
   );
   expect(repository).toMatch(
-    /resource "github_repository_ruleset" "archive" \{[\s\S]*?include\s*=\s*\["refs\/heads\/archive"\][\s\S]*?deletion\s*=\s*true[\s\S]*?non_fast_forward\s*=\s*true/
+    /resource "github_repository_ruleset" "archive" \{[\s\S]*?target\s*=\s*"tag"[\s\S]*?include\s*=\s*\["refs\/tags\/recovery\/\*"\][\s\S]*?deletion\s*=\s*true[\s\S]*?update\s*=\s*true/
   );
   const directory = join(TOFU, 'modules/repository/labels');
   const labels = readdirSync(directory).map(

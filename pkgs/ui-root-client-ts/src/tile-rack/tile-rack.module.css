@@ -95,7 +95,7 @@
   .tile::before,
   .letter,
   .points {
-    transition: transform 120ms ease;
+    transition: transform var(--ui-duration-fast) var(--ui-easing-spring);
   }
 }
 

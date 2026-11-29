@@ -94,7 +94,7 @@ function StepperButton(props: {
       render={(part) => <button {...part} aria-controls={props.controlId} />}
       class={[
         'clickable clickableTint size-11 shrink-0 items-center justify-center rounded-full border border-outline text-text',
-        { 'cursor-not-allowed': props.disabled },
+        { 'opacity-disabled cursor-not-allowed': props.disabled },
       ]}
       data-component="NumberStepperButton"
       data-testid={props.testId}

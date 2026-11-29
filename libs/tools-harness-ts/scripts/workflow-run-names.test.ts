@@ -47,20 +47,18 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'verify-full.yml': { name: 'Verify Full', jobs: 'verify' },
   'verify-pr.yml': { name: 'Verify PR', jobs: 'verify' },
   'deploy.yml': { name: 'Release', jobs: 'deploy' },
+  'infra.yml': { name: 'Infra', jobs: 'infra' },
   'health.yml': { name: 'Health', jobs: 'health' },
 };
 
-/** Release names explain the release sequence on the run page. */
-const DEPLOY_JOBS: Record<string, string> = {
-  'deploy-verify': 'Verify commit',
-  'deploy-rehearsal': 'Preview infrastructure changes',
-  'deploy-repository-policy': 'Enforce repository policy',
-  'deploy-fleet': 'Release shared services',
-  'deploy-storybook': 'Release the Storybook site',
-  'deploy-dev': 'Release development',
-  'deploy-prd': 'Release production',
-  'deploy-await-health': 'Wait for a running Health check',
-  'deploy-verdict': 'Release verdict',
+/** Release and Infra names explain what each job changes on the run page. */
+const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
+  'deploy.yml': { 'deploy-prd': 'Release production' },
+  'infra.yml': {
+    'infra-repository-policy': 'Repository policy and alerting',
+    'infra-fleet': 'Shared services',
+    'infra-production': 'Production foundation and edge',
+  },
 };
 
 /** A job fanned out over the env files renders as `<prefix>:<env>`. */
@@ -77,7 +75,7 @@ const workflows = readdirSync(WORKFLOWS_DIR)
 
 // regression: ci-provider-native-workflows-missing-auth
 // regression: ci-provider-migration-workflow-on-feature-branch
-test('Verify PR, Verify Nightly, Release and Health have one native workflow source', () => {
+test('Verify PR, Verify Nightly, Release, Infra and Health have one native workflow source', () => {
   expect(workflows.map(({ file }) => file)).not.toContain(
     'temporary-ci-migration.yml'
   );
@@ -116,8 +114,9 @@ describe.each(workflows)('$file', ({ file, workflow }) => {
   test('jobs are named `<prefix>[:<stage>]` after their id, `<prefix>:<env>` per env, or with their shard', () => {
     const prefix = WORKFLOWS[file]!.jobs;
     for (const [id, job] of Object.entries(workflow.jobs)) {
-      if (file === 'deploy.yml') {
-        expect(job.name).toBe(DEPLOY_JOBS[id]);
+      const described = DESCRIBED_JOBS[file];
+      if (described !== undefined) {
+        expect(job.name).toBe(described[id]);
         continue;
       }
       const perEnv = job.strategy?.matrix?.env !== undefined;

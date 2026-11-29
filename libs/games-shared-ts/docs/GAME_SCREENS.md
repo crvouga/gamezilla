@@ -36,14 +36,14 @@ place keys, story titles and story ids:
 | Matchmaking stage | `MatchmakingStageView` | `matchmaking-stage` | `stage` | `Screens/Space/Matchmaking/Stage` |
 | Puzzles home | `PuzzlesHomeView` | `puzzles-home` | `feed` | `Screens/Space/Puzzles/Home` |
 | Puzzle stage | `PuzzleStageScreenView` | `puzzle-stage` | `play` | `Screens/Space/Puzzles/Stage` |
-| Puzzle packs home | `PuzzlePacksHomeScreenView` | `puzzle-packs-home` / `…-<list>` | `library` | `Screens/Space/Puzzle packs/Home` |
+| Puzzle packs home | `PuzzlePacksHomeScreenView` | `puzzle-packs-home-<list>` | `packs`, `creations`, `history` | `Screens/Space/Puzzle packs/Home` |
 | Puzzle pack stage | `PuzzlePackStageScreenView` | `puzzle-pack-stage` | `attempt` | `Screens/Space/Puzzle packs/Stage` |
 | History home | `GameHistoryHomeScreenView` | `game-history-home` | — | `Screens/Space/History/Home` |
 
 The space-wide game screen (`useGameScreen`, `GamesRoomAttr.screen`) is
 synced room state that every device in a space reads, so its values
 (`choices`, `game-session`, `multiplayer`, `puzzle`, `puzzle-library`,
-`history`, …) never change; only their names in code
+`puzzle-build`, `puzzle-history`, `history`, …) never change; only their names in code
 (`GAME_HOME_SCREEN`, `SHARED_GAME_SCREEN.vsHuman`, …) follow the
 scheme. Places are device-local and in memory, so their keys follow it
 directly.
@@ -238,32 +238,37 @@ The stats (`puzzle-stats-places`), and the review:
 | | `log` | Hub | Every puzzle played, each opening its review |
 | (`stats-review`) | review | Stage | Step through a played puzzle; back to the log |
 
-### Puzzles and packs (`puzzle-library`)
+### Play puzzles, Build puzzles, and History and stats (`puzzle-library`, `puzzle-build`, `puzzle-history`)
+
+A game with puzzle content offers three separate choices; playing and
+building never share a screen. Each opens the same template on its own
+section's list, and Back from that list returns to the game's choices.
 
 | Stage | Place | Kind | Job |
 | --- | --- | --- | --- |
-| library | `library` | Hub | Continue, solved, browse, my creations and playtests by their counts; the starter packs; a row each to create a puzzle or a pack |
-| | `continue`, `solved`, `browse`, `mine`, `playtests` | Hub | One list each, with its own empty state and its own "load more" |
-| builder | `builder` | Hub | The draft's steps and where each stands; the one next step as its filled command |
+| play | `packs` | Hub | The named packs with solved over total, the game's own first, then what others published (a pack opens its grid, a puzzle on its own its board) |
+| build | `creations` | Hub | Create a puzzle or a pack (the draft opens on its board), then the person's drafts |
+| | `playtests` | Hub | The practice runs of the person's drafts |
+| history | `history` | Hub | Solved, in progress and packs completed; what is unfinished and what is solved |
+| builder | `board` | Stage | The builder itself, laid out as play is: the game's editor (a pack: its puzzles), then a bar with undo, redo, preview, copies and the one next step |
 | | `details` | Form | Title, description, difficulty |
-| | `board` | Stage | The game's editor (a pack: its puzzles), undo and redo |
 | | `preview` (a pack's puzzle) | Stage | The draft as a solver sees it |
 | | `publish` | Hub | Playtest, validate, publish; why not yet; view and withdraw |
 | | `copies` | Choice | The kept draft copies |
-| edition | `edition` | Hub | A published puzzle or pack: start, continue, edit |
-| attempt | `attempt` | Stage | Solve it: the board, its save line, undo, redo and restart, one control onward |
+| edition | `edition` | Hub | A pack's grid of numbered puzzles, each tile straight to its board; a puzzle: start, continue, edit |
+| attempt | `attempt` | Stage | Solve it: the board, its save line, undo, redo and restart; once solved, the next puzzle |
 | | `progress` | Hub | The pack place and next puzzle, figures, the completion, saved positions |
 
-Here the stage is what the person has open (`ContentSubject`: the library,
-one document's builder, one edition, one attempt), so opening anything
-lands on its home, also another thing of the same kind. Solved attempts and
-playtests are lists of their own (`solved`, `playtests`) so that no list
-screen holds two. The builder's shell (the draft's title, its save line, a
-failed save, a conflicting copy, a refused publication, the confirmation
-dialogs) shows on every builder place. The story ids are
-`screens-puzzle-packs-<stage>` for a home and
-`screens-puzzle-packs-<stage>-<place>` otherwise (the library is the packs'
-`home`, an attempt their `stage`).
+The section's list is the stage while nothing is open; otherwise the stage
+is what the person has open (`ContentSubject`: one document's builder, one
+edition, one attempt), and opening anything lands on its home. Back returns
+to what the open thing was opened from (a puzzle to its pack, a playtest to
+its builder), and the next puzzle replaces the board it was opened from.
+The builder's shell (the draft's title, its save line, a failed save, a
+conflicting copy, a refused publication, the confirmation dialogs) shows on
+every builder place. The story ids are `screens-puzzle-packs-<stage>` for a
+home and `screens-puzzle-packs-<stage>-<place>` otherwise (Play's packs are
+the packs' `home`, an attempt their `stage`).
 
 ### A game's home (`menu`)
 
@@ -315,7 +320,7 @@ lands on the hub, and one that does not returns to `source` beside its
 retry. The hub's one command and why it is unavailable are derived from
 those three (`catalogueLoadCommand`). A game feeds the template with a hook
 of facts and commands and a few words (`CatalogueLoadClient`); the
-admin site mounts the loader on its own page.
+app mounts the loader on its own administration page (`/admin/puzzles`).
 Story ids: `screens-puzzles-import`, `-source`, `-status` and
 `-routed`.
 

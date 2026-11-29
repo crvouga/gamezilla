@@ -1,7 +1,11 @@
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import { createSyncEnginePool } from '@pkgs/sync-engine-client-ts/sync-engine-pool';
 import { traceBrowserStartup } from './browser-boundaries';
-import { createAppLocalSyncEngine } from './create-local-sync-engine';
-/** One local engine per identity-scoped database; code is imported eagerly. */
+/**
+ * One local engine per identity-scoped database. The engine's code (its
+ * SQL capture, merge and upload) is not part of the opening: it starts
+ * loading when the pool is created, alongside the database it opens.
+ */
 
 import type { SyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-port';
 import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-types';
@@ -21,6 +25,8 @@ export type AppSyncEnginePool = {
   /** Soft-stop all engines and close each SqlClient (releases web OPFS). */
   readonly releaseAll: () => Promise<void>;
 };
+
+const LOCAL_ENGINE = deferredModule(() => import('./create-local-sync-engine'));
 
 function once<T>(load: () => Promise<T>): () => Promise<T> {
   let pending: Promise<T> | null = null;
@@ -46,12 +52,18 @@ export function createAppSyncEnginePool(options: {
   const loadMutations = once(() =>
     traceBrowserStartup('client.boot.registry', options.loadMutations)
   );
+  // Needed as soon as an identity is bound: fetched now, in parallel with
+  // the database, rather than after it. A failure is retried on first use.
+  LOCAL_ENGINE.load().catch(() => undefined);
   return {
     getOrCreate: async (args) => {
       return traceBrowserStartup('client.boot.pool', () =>
         pool.getOrCreate(args.databaseName, async () => {
-          const mutations = await loadMutations();
-          return createAppLocalSyncEngine({
+          const [mutations, engine] = await Promise.all([
+            loadMutations(),
+            LOCAL_ENGINE.load(),
+          ]);
+          return engine.createAppLocalSyncEngine({
             ...args,
             mutationRegistry: mutations,
           });

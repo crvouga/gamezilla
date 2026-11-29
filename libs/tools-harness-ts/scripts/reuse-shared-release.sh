@@ -30,8 +30,8 @@ while read -r id sha status attempt created conclusion; do
   [[ "$results" != 'skipped skipped' ]] || continue
   [[ "$results" == 'success success' ]]
   git merge-base --is-ancestor "$sha" HEAD
-  # Only paths disjoint from shared infrastructure, the auth relay, shared
-  # credentials and its toolchain are allowed. Inspect both sides of renames.
+  # Only paths disjoint from shared infrastructure, shared credentials and
+  # its toolchain are allowed. Inspect both sides of renames.
   git diff --quiet --no-renames "$sha" HEAD -- . \
     ':(exclude)README.md' \
     ':(exclude).github/workflows/verify-nightly.yml' \

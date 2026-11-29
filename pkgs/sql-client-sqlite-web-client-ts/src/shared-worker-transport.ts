@@ -357,3 +357,24 @@ export function createSharedWorkerTransport(args: {
 }): WebSqlTransport {
   return new SharedWorkerTransport(args);
 }
+
+/**
+ * Start the SharedWorker database host before the first {@link
+ * WebSqlTransport.connect}, so its script is running when that connect
+ * arrives. The probe port closes at once; the broker only routes ports that
+ * sent `connect`.
+ */
+export function warmSharedWorkerHost(
+  workerUrl: string,
+  protocolVersion: number = SQL_DB_HOST_PROTOCOL_VERSION
+): void {
+  if (typeof SharedWorker === 'undefined') return;
+  try {
+    new SharedWorker(workerUrl, {
+      name: sqlDbHostSharedWorkerName(protocolVersion),
+      type: 'module',
+    }).port.close();
+  } catch {
+    // connect() reports the failure and falls back to leader election.
+  }
+}

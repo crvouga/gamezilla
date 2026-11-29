@@ -222,6 +222,27 @@ describe('FloatingMenu', () => {
     expect(trigger).toHaveFocus();
   });
 
+  // regression: menu-close-steals-focus-from-action
+  test('an item that moves focus elsewhere keeps it after the menu closes', async () => {
+    const user = userEvent.setup();
+    renderUi(() => (
+      <>
+        <input aria-label="Elsewhere" />
+        <Harness
+          onSettings={() => screen.getByLabelText('Elsewhere').focus()}
+          onSignOut={() => {}}
+        />
+      </>
+    ));
+    const trigger = screen.getByTestId('trigger');
+    trigger.focus();
+    fireEvent.click(trigger);
+    expect(screen.getByRole('menuitem', { name: 'Settings' })).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.getByLabelText('Elsewhere')).toHaveFocus();
+  });
+
   test('Escape and outside click close the menu', async () => {
     const user = userEvent.setup();
     const onClose = mock();

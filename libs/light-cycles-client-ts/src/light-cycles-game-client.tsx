@@ -6,12 +6,17 @@ import {
   lightCyclesTrioShared,
 } from '@libs/light-cycles-shared-ts/light-cycles-game';
 import { t } from '@lingui/core/macro';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
-import { LightCyclesBoard } from './light-cycles-board';
 import { decodeLightCycles } from './light-cycles-board-view';
 import { lightCyclesFrame } from './light-cycles-frame';
 import { lightCyclesLesson } from './light-cycles-lesson';
 import { riderName } from './light-cycles-view';
+
+const LightCyclesBoard = deferredComponent(
+  () => import('./light-cycles-board'),
+  'LightCyclesBoard'
+);
 
 /** The round limit reached with the lead shared: the rules' only draw. */
 function sharedLead(position: string): string | undefined {

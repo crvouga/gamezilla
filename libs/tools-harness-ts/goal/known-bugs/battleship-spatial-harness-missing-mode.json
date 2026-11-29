@@ -1,0 +1,4 @@
+{
+  "summary": "The Battleship disconnected-fleet regression omitted the required play mode in its create command.",
+  "regressionTest": "libs/battleship-harness-ts/tests/battleship-spatial-input.test.ts"
+}

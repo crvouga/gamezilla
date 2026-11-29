@@ -4,7 +4,6 @@ import {
   contentPlaceOffered,
   openContentPlace,
   openLibraryEntry,
-  pressContentBack,
 } from './content-screen-places';
 import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
@@ -13,8 +12,8 @@ import { movePackRowUp } from './pack-row-menu';
 
 /**
  * Literal race: request the preview at once while the second item moves
- * up. The preview is a row of the builder's hub, so the person goes Back
- * from the pack's puzzles and presses it while the change is still kept.
+ * up. The preview is a command of the bar under the pack's puzzles, so the
+ * person presses it while the change is still kept.
  */
 export const previewDuringPackReorder = defineAction({
   name: 'previewDuringPackReorder',
@@ -36,7 +35,6 @@ export const previewDuringPackReorder = defineAction({
       const row = view.getByTestId(`content-pack-item-${puzzleId}`);
       movePackRowUp(view, row);
       // At once, before the change settles: no wait between the two presses.
-      pressContentBack(view);
       s.notices.set(
         'pack-preview-pending',
         String(contentPlaceOffered(view, 'preview') === false)

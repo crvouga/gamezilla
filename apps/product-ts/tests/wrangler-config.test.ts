@@ -9,9 +9,9 @@ import {
   readDeploymentProtection,
 } from '@libs/app-root-shared-ts/env';
 import {
-  authRelayOrigin,
   envOrigins,
   isProductionEnv,
+  oauthCallbackOrigin,
   parseEnvFile,
 } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
@@ -59,7 +59,6 @@ describe('wrangler.toml', () => {
             ...ENV_FILES['dev'],
             hosts: {
               apex: `${label}.example.test`,
-              admin: `admin-${label}.example.test`,
               web: `web-${label}.example.test`,
               api: `api-${label}.example.test`,
               broker: `broker-${label}.example.test`,
@@ -298,7 +297,7 @@ describe('wrangler.toml', () => {
     ).toThrow(/production" or "standard/);
   });
 
-  test('boots every environment with its web origin and the shared OAuth relay', () => {
+  test('boots every environment with its web origin and its OAuth callback origin', () => {
     for (const env of Object.values(ENV_FILES)) {
       const vars = renderWranglerConfig(base, env)['vars'] as Record<
         string,
@@ -307,9 +306,8 @@ describe('wrangler.toml', () => {
       expect(vars[WEB_CLIENT_ORIGIN_BINDING]).toBe(envOrigins(env).web);
       expect(vars[BILLING_PROVIDER_BINDING]).toBe(env.billing.provider);
       expect(vars[INHOUSE_AUTH_SECRET.oauthCallbackOrigin]).toBe(
-        authRelayOrigin()
+        oauthCallbackOrigin(env)
       );
-      expect(vars[INHOUSE_AUTH_SECRET.oauthStateTag]).toBe(env.env);
     }
   });
 

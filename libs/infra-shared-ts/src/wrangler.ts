@@ -13,13 +13,7 @@
 
 import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/identity-placeholders';
 import type { EnvFile } from './env-file';
-import {
-  adminStateTag,
-  apiWorkerVars,
-  authRelayTargets,
-  envOrigins,
-} from './env-file';
-import { ENV_FILES } from './envs';
+import { apiWorkerVars } from './env-file';
 import { GLOBAL } from './global';
 import type { RoomMigration } from './worker-lifecycle';
 
@@ -166,70 +160,4 @@ export function renderWranglerConfig(
     );
   }
   return rendered;
-}
-
-export function renderAdminWranglerConfig(
-  committed: WranglerConfig,
-  env: EnvFile,
-  hyperdriveId: string
-): WranglerConfig {
-  const config = renderWranglerConfig(committed, env, { hyperdriveId });
-  const origin = envOrigins(env).admin;
-  return {
-    ...config,
-    name: env.worker.admin_name,
-    vars: {
-      ...(config['vars'] as Record<string, string>),
-      API_URL: origin,
-      WEB_CLIENT_ORIGIN: origin,
-      WEB_CLIENT_APEX_ORIGIN: origin,
-      OAUTH_STATE_TAG: adminStateTag(env),
-      ADMIN_ACCOUNT_IDS: JSON.stringify(env.worker.admin_account_ids),
-    },
-  };
-}
-
-/**
- * The global OAuth callback relay (`apps/auth-relay-ts`): one Worker for every
- * environment, named in `global.tfvars.json`, forwarding to every env file.
- */
-export function renderAuthRelayWranglerConfig(
-  committed: WranglerConfig
-): WranglerConfig {
-  const base = resolveIdentityPlaceholders(committed);
-  assertEnvAgnostic(base);
-  const rendered: WranglerConfig = {
-    ...base,
-    name: GLOBAL.auth_relay.worker,
-    vars: {
-      ...((base['vars'] as Record<string, string> | undefined) ?? {}),
-      OAUTH_RELAY_TARGETS: JSON.stringify(
-        authRelayTargets(Object.values(ENV_FILES))
-      ),
-    },
-  };
-  if (typeof base['main'] === 'string') rendered['main'] = reroot(base['main']);
-  return rendered;
-}
-
-/**
- * The static Storybook site (`apps/storybook-ts`): one assets-only Worker,
- * named in `global.tfvars.json`, serving the canonical Storybook build.
- * The fleet stack binds its hostname.
- */
-export function renderStorybookWranglerConfig(
-  committed: WranglerConfig
-): WranglerConfig {
-  const base = resolveIdentityPlaceholders(committed);
-  assertEnvAgnostic(base);
-  if ('main' in base) {
-    throw new Error(
-      'The Storybook site is assets-only: its wrangler.toml must not set main.'
-    );
-  }
-  return {
-    ...base,
-    name: GLOBAL.storybook.worker,
-    assets: rerootedAssets(base['assets']),
-  };
 }

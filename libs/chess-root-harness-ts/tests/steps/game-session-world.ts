@@ -138,7 +138,7 @@ export async function customDefault(
   host: string
 ): Promise<void> {
   await customSpace(w, host, host === 'bob' ? ['alice'] : ['bob']);
-  await customFact(w, host, { operation: 'create' });
+  await customFact(w, host, { operation: 'create', mode: 'vs-human' });
 }
 export async function customHumans(
   w: CustomWorld,
@@ -148,7 +148,7 @@ export async function customHumans(
   await customSpace(w, host, [
     ...new Set([white, black].filter((actor) => actor !== host)),
   ]);
-  await customFact(w, host, { operation: 'create' });
+  await customFact(w, host, { operation: 'create', mode: 'vs-human' });
   await customFact(w, host, { operation: 'open', side: 'white' });
   for (const [side, actor] of [
     ['white', white],

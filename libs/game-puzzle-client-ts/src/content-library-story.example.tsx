@@ -12,18 +12,19 @@ import type {
   PuzzlePacksHomeScreenViewProps,
 } from './puzzle-packs-home-screen-view';
 
-const BUNDLED: readonly ContentLibraryEdition[] = [
-  {
-    id: 'bundled-counting-starter-r1',
-    document_id: 'bundled-counting-starter',
-    kind: 'pack',
-    title: 'Counting starter pack',
-    description: 'Five short counts to learn the rules.',
-    difficulty: '',
-    preview: 'target:5',
-    progress: { completed: 2, total: 5 },
-  },
-];
+/** The game's own pack the stories open. */
+export const COUNTING_STARTER: ContentLibraryEdition = {
+  id: 'bundled-counting-starter-r1',
+  document_id: 'bundled-counting-starter',
+  kind: 'pack',
+  title: 'Counting starter pack',
+  description: 'Five short counts to learn the rules.',
+  difficulty: '',
+  preview: 'target:5',
+  progress: { completed: 2, total: 5 },
+};
+
+const BUNDLED: readonly ContentLibraryEdition[] = [COUNTING_STARTER];
 
 /** A published puzzle the stories open and stretch. */
 export const COUNT_TO_SEVEN: ContentLibraryEdition = {
@@ -80,7 +81,7 @@ export const CREATE_DENIAL = {
 /** A returning author's library: packs, drafts, attempts, publications. */
 export const LIBRARY_STORY_ARGS = {
   status: 'ready',
-  place: { screen: 'library' },
+  place: { screen: 'packs' },
   onOpen: fn(),
   title: 'Counting',
   create: { status: 'idle' },
@@ -156,6 +157,7 @@ export const LIBRARY_STORY_ARGS = {
   published: PUBLISHED,
   more: { owned: false, attempts: false, published: true },
   onOpenEdition: fn(),
+  onPlay: fn(),
   onOpenDraft: fn(),
   onOpenAttempt: fn(),
   onMoreOwned: fn(),

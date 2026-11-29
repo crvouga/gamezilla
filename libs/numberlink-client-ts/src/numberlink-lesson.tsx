@@ -9,7 +9,12 @@ import {
 } from '@libs/numberlink-shared-ts/numberlink-state';
 import type { NumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-types';
 import { t } from '@lingui/core/macro';
-import { NumberlinkPlayer } from './numberlink-player';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
+
+const NumberlinkPlayer = deferredComponent(
+  () => import('./numberlink-player'),
+  'NumberlinkPlayer'
+);
 
 const board: NumberlinkDefinition = {
   format: 1,

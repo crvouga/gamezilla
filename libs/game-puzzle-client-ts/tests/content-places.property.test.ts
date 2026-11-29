@@ -2,10 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import {
   CONTENT_PLACES,
   type ContentPlace,
+  type ContentSection,
   type ContentStage,
   type ContentSubject,
   contentPlaceOf,
-  contentStageOf,
+  openContentSubject,
+  contentStageOf as stageOf,
 } from '@libs/game-puzzle-client-ts/content-places';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
@@ -15,6 +17,13 @@ import {
   stageShows,
 } from '@pkgs/turn-game-client-ts/screen-places';
 import fc from 'fast-check';
+
+/** Every property walks one section; play is the busiest. */
+const SECTIONS: readonly ContentSection[] = ['play', 'build', 'history'];
+const contentStageOf = (
+  open: ContentSubject,
+  section: ContentSection = 'play'
+) => stageOf(open, section);
 
 const subject = fc.oneof(
   fc.constant<ContentSubject>({ kind: 'library' }),
@@ -37,13 +46,10 @@ const subject = fc.oneof(
 
 const place = fc.oneof(
   fc.constantFrom<ContentPlace>(
-    { screen: 'library' },
-    { screen: 'continue' },
-    { screen: 'solved' },
-    { screen: 'browse' },
-    { screen: 'mine' },
+    { screen: 'packs' },
+    { screen: 'creations' },
     { screen: 'playtests' },
-    { screen: 'builder' },
+    { screen: 'history' },
     { screen: 'details' },
     { screen: 'board' },
     { screen: 'publish' },
@@ -188,7 +194,69 @@ describe('puzzle library places', () => {
     );
   });
 
-  test("a pack's previewed puzzle leads back to the pack's preview, then the hub", () => {
+  test("every section opens on its own list, never another section's", () => {
+    for (const section of SECTIONS) {
+      const stage = stageOf({ kind: 'library' }, section);
+      expect(stage).toBe(section);
+      expect(
+        stageShows(CONTENT_PLACES, stage, CONTENT_PLACES.home[stage])
+      ).toBe(true);
+      for (const other of SECTIONS.filter((entry) => entry !== section))
+        expect(
+          stageShows(CONTENT_PLACES, stage, CONTENT_PLACES.home[other])
+        ).toBe(false);
+    }
+  });
+
+  test('Back retraces what was opened: a puzzle to its pack, then the list', () => {
+    assertProperty(
+      'the trail opens over and returns to what was open',
+      fc.property(fc.array(subject, { maxLength: 20 }), (opened) => {
+        let trail: readonly ContentSubject[] = [{ kind: 'library' }];
+        for (const next of opened) {
+          trail = openContentSubject(trail, next);
+          // The section's list is always where the trail starts.
+          expect(trail[0]).toEqual({ kind: 'library' });
+          // What was opened is what shows.
+          expect(trail.at(-1)).toEqual(next);
+          // Nothing shows twice, and two boards never stack.
+          const keys = trail.map((entry) => JSON.stringify(entry));
+          expect(trail.filter((entry) => entry.kind === 'library').length).toBe(
+            1
+          );
+          for (let index = 1; index < trail.length; index += 1)
+            expect(
+              trail[index - 1]?.kind === 'attempt' &&
+                trail[index]?.kind === 'attempt'
+            ).toBe(false);
+          expect(keys.length).toBeLessThanOrEqual(opened.length + 1);
+        }
+      })
+    );
+  });
+
+  test('the next puzzle replaces the board it was opened from', () => {
+    const pack: ContentSubject = {
+      kind: 'edition',
+      revisionId: 'pack-a',
+      packRevisionId: null,
+    };
+    const first: ContentSubject = { kind: 'attempt', attemptId: 'attempt-a' };
+    const second: ContentSubject = { kind: 'attempt', attemptId: 'attempt-b' };
+    let trail = openContentSubject([{ kind: 'library' }], pack);
+    trail = openContentSubject(trail, first);
+    trail = openContentSubject(trail, second);
+    expect(trail).toEqual([{ kind: 'library' }, pack, second]);
+    expect(openContentSubject(trail, pack)).toEqual([
+      { kind: 'library' },
+      pack,
+    ]);
+    expect(openContentSubject(trail, { kind: 'library' })).toEqual([
+      { kind: 'library' },
+    ]);
+  });
+
+  test("a pack's previewed puzzle leads back to the pack's preview, then the board", () => {
     const puzzle: ContentPlace = { screen: 'preview', puzzleId: 'puzzle-a' };
     expect(placeBehind(CONTENT_PLACES, 'builder', puzzle)).toEqual({
       screen: 'preview',
@@ -199,26 +267,19 @@ describe('puzzle library places', () => {
         screen: 'preview',
         puzzleId: null,
       })
-    ).toEqual({ screen: 'builder' });
+    ).toEqual({ screen: 'board' });
     expect(
-      placeBehind(CONTENT_PLACES, 'builder', { screen: 'builder' })
+      placeBehind(CONTENT_PLACES, 'builder', { screen: 'board' })
     ).toBeNull();
-    for (const screen of ['details', 'board', 'publish', 'copies'] as const)
+    for (const screen of ['details', 'publish', 'copies'] as const)
       expect(placeBehind(CONTENT_PLACES, 'builder', { screen })).toEqual({
-        screen: 'builder',
+        screen: 'board',
       });
     expect(
       placeBehind(CONTENT_PLACES, 'attempt', { screen: 'progress' })
     ).toEqual({ screen: 'attempt' });
-    for (const screen of [
-      'continue',
-      'solved',
-      'browse',
-      'mine',
-      'playtests',
-    ] as const)
-      expect(placeBehind(CONTENT_PLACES, 'library', { screen })).toEqual({
-        screen: 'library',
-      });
+    expect(
+      placeBehind(CONTENT_PLACES, 'build', { screen: 'playtests' })
+    ).toEqual({ screen: 'creations' });
   });
 });

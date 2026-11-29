@@ -280,6 +280,19 @@ export async function prepareMultiplayerPair(host: JourneyHost): Promise<void> {
   );
 }
 
+/**
+ * A guest's search outlives the run like any other: left waiting, it is the
+ * next person's opponent at that clock choice, and that game is aborted when
+ * nobody plays its first move.
+ */
+export async function prepareMultiplayerGuest(
+  host: JourneyHost
+): Promise<void> {
+  await host.open('anonymous');
+  // regression: abandoned-journey-search-takes-next-match
+  host.defer('multiplayer-host-space', endMultiplayerSpace);
+}
+
 export async function prepareUnfinishedMultiplayerGame(
   host: JourneyHost
 ): Promise<void> {

@@ -1,0 +1,4 @@
+{
+  "summary": "Imported competitor screenshots used uppercase PNG extensions, failing the root naming gate. The canonical naming fixer lowercases all fifteen extensions and rewrites Storybook references without changing image bytes.",
+  "regressionTest": "libs/tools-harness-ts/scripts/verify-naming.test.ts"
+}

@@ -1,6 +1,6 @@
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { GamesArt } from '@pkgs/ui-root-client-ts/illustration';
 import SessionProvider from './session-provider';
-import SpaceScreen from './space';
 import { SpaceMiniplayer } from './space-miniplayer';
 import SpacesScreen from './spaces';
 /** @jsxImportSource @solidjs/web */
@@ -34,6 +34,9 @@ function spacesTabLabel(): string {
  * The composition root injects the game-plugin registry: games depend
  * on spaces, so spaces cannot import them.
  */
+/** The space itself; the lobby is the opening. */
+const SpaceScreen = deferredComponent(() => import('./space'));
+
 export function createSpacesClient(options: {
   readonly registry: GameRegistry;
 }): SubClient {

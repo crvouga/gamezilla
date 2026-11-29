@@ -74,13 +74,13 @@ export function CommandPaletteRow(props: CommandPaletteRowProps): JSX.Element {
         'clickable clickableTint py-2 px-3 gap-1 text-left border-l-3 border-l-transparent',
         {
           'bg-tint-subtle border-l-tint': props.selected,
+          'opacity-disabled': !enabled(),
         },
       ]}
       data-component="CommandPaletteRow"
       type="button"
       style={{
         'min-height': cssPx(COMMAND_PALETTE_ROW_MIN_HEIGHT),
-        opacity: enabled() ? 1 : 0.45,
       }}
       id={props.id}
       role="option"

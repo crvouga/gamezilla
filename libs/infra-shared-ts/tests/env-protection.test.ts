@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import {
   apiWorkerVars,
-  authRelayTargets,
   isProductionEnv,
   parseEnvFile,
   productionEnvNames,
@@ -24,12 +23,11 @@ function syntheticEnv(
       env: name,
       display_name: `Synthetic ${name}`,
       suffix: `${name}-synthetic`,
-      worker: { name: `app-${name}`, admin_name: `admin-${name}` },
+      worker: { name: `app-${name}` },
       protection,
       cloudflare: { account_id: 'acct', zone_name: 'example.test' },
       hosts: {
         apex: `${name}.example.test`,
-        admin: `admin-${name}.example.test`,
         web: `www-${name}.example.test`,
         api: `api-${name}.example.test`,
         broker: `emqx-${name}.example.test`,
@@ -60,13 +58,12 @@ describe('environment protection', () => {
     );
   });
 
-  test('a new env file is reachable through the OAuth relay and shares no identity', () => {
-    expect(authRelayTargets(envs)['staging']).toBe(
+  test('a new env file signs in on its own API host and shares no identity', () => {
+    expect(apiWorkerVars(staging)['OAUTH_CALLBACK_ORIGIN']).toBe(
       'https://api-staging.example.test'
     );
     expect(sharedIdentities(envs)).toEqual([]);
-    expect(apiWorkerVars(staging)['OAUTH_STATE_TAG']).toBe('staging');
-    expect(apiWorkerVars(staging)['ADMIN_ACCOUNT_IDS']).toBeUndefined();
+    expect(apiWorkerVars(staging)['ADMIN_ACCOUNT_IDS']).toBe('[]');
   });
 
   test('every rendered Worker carries its env file protection', () => {

@@ -12,12 +12,19 @@ import type {
 import { createOwnerRuntime } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
 import { DEFAULT_DB_HOST_SHARED_WORKER_URL } from '@pkgs/sql-client-sqlite-web-client-ts/recover-in-process';
 import type { WebSqlTransport } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
-import { createSharedWorkerTransport } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
+import {
+  createSharedWorkerTransport,
+  warmSharedWorkerHost,
+} from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
 import type { DbChangedNotify } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import { serializeSql } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 import type { SqlOwner } from '@pkgs/sql-client-sqlite-web-shared-ts/sql-owner';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import { createLeaderTransport } from './db-host-leader';
+import {
+  discardWarmSqliteWorker,
+  warmSqliteWorker,
+} from './spawn-sqlite-worker';
 
 export type WebSqlClientOptions = {
   readonly timers: Timers;
@@ -55,6 +62,16 @@ export type WebSqlClient = SqlClient & {
   importBytes: (bytes: Uint8Array) => Promise<void>;
   onChanged: (listener: (notify: DbChangedNotify) => void) => () => void;
 };
+
+/**
+ * Boot the default database host and sqlite-wasm worker while the
+ * application is still loading. The first owner open adopts the warm worker;
+ * a page that ends up a proxy frees it after its first connect.
+ */
+export function warmWebSqlClient(): void {
+  warmSharedWorkerHost(DEFAULT_DB_HOST_SHARED_WORKER_URL);
+  warmSqliteWorker();
+}
 
 let tabSeq = 0;
 function newTabId(): string {
@@ -307,7 +324,10 @@ export function createWebSqlClient(
   const ensureConnected = async () => {
     disconnected = false;
     if (connectPromise === null) {
-      connectPromise = transport.connect().then(() => undefined);
+      connectPromise = transport
+        .connect()
+        .then(() => undefined)
+        .finally(discardWarmSqliteWorker);
     }
     await connectPromise;
   };

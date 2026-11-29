@@ -119,7 +119,7 @@ Given("Hearts is the game of {actor}'s space", async (w, actor: string) => {
   await w.s.apply(signInWithGoogle, actor);
   await w.s.apply(createSpace, actor);
   await w.s.apply(pickGame, actor, 'hearts');
-  await w.s.apply(openGameChoice, actor, 'game-session');
+  await w.s.apply(openGameChoice, actor, 'vs-human');
 });
 
 When('{actor} starts the game session', async (w, actor: string) => {
@@ -192,7 +192,7 @@ Then('the second deal is dealt, passing to the right', async (w) => {
   for (const side of SIDES) expect(cardsHeldBy(view, side)).toBe(13);
 });
 Then('{actor} is offered game sessions of Hearts', async (w, actor: string) => {
-  expect(await w.s.read(offeredGameChoices, actor)).toContain('game-session');
+  expect(await w.s.read(offeredGameChoices, actor)).toContain('vs-human');
 });
 Then('pairing people up is not offered for Hearts', async (w) => {
   expect(await w.s.read(offeredGameChoices, 'alice')).not.toContain(

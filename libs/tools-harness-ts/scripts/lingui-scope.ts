@@ -12,7 +12,6 @@
  * places instead of all appending to the same line.
  */
 export const LINGUI_CATALOG_SOURCES = [
-  'apps/admin-client-ts/src',
   'libs/account-privacy-client-ts/src',
   'libs/app-config-client-ts/src',
   'libs/app-env-client-ts/src',
@@ -43,6 +42,7 @@ export const LINGUI_CATALOG_SOURCES = [
   'libs/synthetic-population-client-ts/src',
   'libs/word-tiles-client-ts/src',
   'pkgs/chess-board-root-client-ts/src',
+  'pkgs/ui-catalog-client-ts/src',
   'pkgs/ui-devtools-client-ts/src',
   'pkgs/ui-root-client-ts/src',
 ] as const;

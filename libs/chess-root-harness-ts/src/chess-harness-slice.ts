@@ -19,7 +19,7 @@ export const CHESS_HARNESS_SLICE: HarnessSlice = {
   sub: CHESS_SUB,
   client: {
     name: 'chess',
-    routes: [{ path: '/puzzles', component: PuzzleManagementScreen }],
+    routes: [{ path: '/admin/puzzles', component: PuzzleManagementScreen }],
   },
   server: () => createChessAdminServer(),
   seedServer: seedChessPuzzlesForHarness,

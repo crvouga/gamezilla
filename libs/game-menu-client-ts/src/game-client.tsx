@@ -1,6 +1,5 @@
 import type { GamePuzzlesClient } from '@libs/game-puzzle-client-ts/puzzle-client';
 import type { PuzzleContentClient } from '@libs/game-puzzle-client-ts/puzzle-content-client';
-import { PuzzleSessionEffects } from '@libs/game-puzzle-client-ts/puzzle-frame';
 import type {
   AnyGameRegistration,
   GameRegistration,
@@ -10,14 +9,24 @@ import type {
   GameClientDefinition,
   GameClientMode,
 } from '@libs/spaces-shared-ts/game';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { GamePresentation } from '@pkgs/turn-game-shared-ts/game-presentation';
 import { gameFamily, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { GameTileMotif } from '@pkgs/ui-root-client-ts/game-tile';
 import type { JSX } from '@solidjs/web';
 import { assertContentFrame, assertFrame } from './game-frame-contract';
 import type { GameLesson } from './game-lesson';
-import { GameMenu } from './game-menu';
 import { assertGameSettings, type GameSettings } from './game-settings';
+
+/**
+ * The shared game screens load after the opening: the registry itself only
+ * carries what the game choice lists.
+ */
+const GameMenu = deferredComponent(() => import('./game-menu'), 'GameMenu');
+const PuzzleSessionEffects = deferredComponent(
+  () => import('@libs/game-puzzle-client-ts/puzzle-frame'),
+  'PuzzleSessionEffects'
+);
 
 /** How the shared screens show the game: its board, side names and endings. */
 export type GameClientPresentation = Omit<GamePresentation<JSX.Element>, 'id'>;

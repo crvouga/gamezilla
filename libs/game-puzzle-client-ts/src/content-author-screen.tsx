@@ -214,6 +214,7 @@ function AuthorWorkspaceScreen(props: {
       onOpenWaiting={workspace.publication.openWaiting}
       onViewPublication={workspace.publication.viewPublication}
       onReturnToLibrary={props.onReturnToLibrary}
+      onLeave={game.back}
     />
   );
 }
@@ -286,6 +287,7 @@ export function ContentAuthorScreen(props: {
           onChangeBody={() => undefined}
           onSaveAgain={() => undefined}
           onReturnToLibrary={onReturnToLibrary}
+          onLeave={game.back}
         />
       }
     >

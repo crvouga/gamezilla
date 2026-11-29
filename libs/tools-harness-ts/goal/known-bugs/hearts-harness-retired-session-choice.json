@@ -1,0 +1,4 @@
+{
+  "summary": "Hearts seating scenarios opened and asserted the retired game-session choice instead of the people mode.",
+  "regressionTest": "libs/hearts-harness-ts/tests/hearts-people-mode.test.ts"
+}

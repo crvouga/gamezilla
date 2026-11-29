@@ -12,11 +12,13 @@ export function RemoveSpacePersonModal(props: {
   readonly spaceId: string;
   readonly person: SpacePerson;
   readonly onClose: () => void;
+  /** False while it fades out for the person it was opened for. */
+  readonly visible?: boolean | undefined;
 }): JSX.Element {
   const remove = useRemoveSpaceUser();
   return (
     <MutationModal
-      visible
+      visible={props.visible ?? true}
       stackId="remove-space-person"
       {...removeSpacePersonCopy({
         get name() {

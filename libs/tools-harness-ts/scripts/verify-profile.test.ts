@@ -157,10 +157,7 @@ describe('verification profiles', () => {
   test('every nightly suite task is a declared Turbo task', () => {
     const tasks = readTurboTasks(ROOT);
     for (const suite of Object.keys(NIGHTLY_SUITES))
-      for (const task of flattenVerifyAggregators(
-        [`verify-nightly:${suite}`],
-        {}
-      ))
+      for (const task of flattenVerifyAggregators([`verify-nightly:${suite}`]))
         expect(Object.hasOwn(tasks, task), task).toBe(true);
   });
 
@@ -303,6 +300,14 @@ describe('Verify Nightly workflow', () => {
     expect(inputs['browser-partition']?.default).toBe('');
   });
 
+  // regression: nightly-visual-sibling-cancelled
+  // Visual shards are disjoint partitions; a failing shard must not cancel the
+  // shard it shares a matrix with, or the group never reports a full verdict.
+  const FAIL_FAST: Readonly<Record<string, boolean | string>> = {
+    browser: "${{ inputs.browser-journey != 'game-table' }}",
+    visual: false,
+  };
+
   // regression: nightly-visual-single-runner-timeout
   test('a suite spreads over as many shards as its profile names, each taking its share', () => {
     for (const [suite, config] of Object.entries(NIGHTLY_SUITES)) {
@@ -327,9 +332,7 @@ describe('Verify Nightly workflow', () => {
             ? '${{ matrix.shard }}/8'
             : '${{ matrix.shard }}/${{ strategy.job-total }}';
         expect(job.strategy?.['fail-fast'], suite).toBe(
-          suite === 'browser'
-            ? "${{ inputs.browser-journey != 'game-table' }}"
-            : true
+          FAIL_FAST[suite] ?? true
         );
         expect(job.name).toBe(`verify-nightly:${suite} (${place})`);
         expect(job.env, suite).toEqual(

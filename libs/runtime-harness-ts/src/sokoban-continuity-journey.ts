@@ -64,7 +64,7 @@ export async function continueSokobanOnOtherDevice(
   kept: SokobanContinuity
 ): Promise<void> {
   await host.peerDevice.anotherSignedInDevice();
-  await openContentSpace(guest(host), kept.link, 'sokoban');
+  await openContentSpace(guest(host), kept.link, 'sokoban', 'history');
   await host.actAsGuest('openSokobanAttemptOnOtherDevice', (ui) =>
     openJourneyAttempt(device(ui), kept.attemptId)
   );

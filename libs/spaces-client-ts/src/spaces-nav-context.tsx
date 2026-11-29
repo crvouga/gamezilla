@@ -98,6 +98,9 @@ export function SpacesNavProvider(props: SpacesNavProviderProps): JSX.Element {
   const current = createMemo<SpacesNavBackHandler | null>(
     () => top()?.handler ?? null
   );
+  // The phone's Back is the bar's Back: up one screen while a screen offers
+  // one, and out of the space only from the screen that offers none.
+  useDeviceBack(() => current() ?? undefined, '/');
 
   const value: SpacesNavContextValue = {
     get current() {
@@ -176,7 +179,6 @@ export function DefineSpaceTitle(props: { readonly title: string }): null {
 }
 
 export type DefineBackButtonProps = {
-  readonly deviceBack?: boolean;
   /** Invoked when the user taps the chrome-rendered back button. */
   onPress: () => void;
   /**
@@ -210,10 +212,6 @@ export function DefineBackButton(props: DefineBackButtonProps): null {
   const { setHandler } = nav;
   const confirmNavigation = useConfirmNavigation();
   const id = createUniqueId();
-  useDeviceBack(
-    () => (props.deviceBack ? (nav.current ?? undefined) : undefined),
-    '/'
-  );
 
   createEffect(
     () => props.label,

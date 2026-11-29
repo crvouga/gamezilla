@@ -1,0 +1,4 @@
+{
+  "summary": "Closing a FloatingMenu always moved focus back to its trigger, even when the chosen item had already moved focus elsewhere. Once menus fade out (#966), the closing menu outlived the action, so reopening or splitting a WindowManager panel from its menu focused the new tab and then lost it to the trigger; when the trigger was the 'Open a panel' button, which unmounts once nothing is closed, focus fell to the page. The menu now returns focus to the trigger only when focus is still inside the menu or nowhere.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/floating-menu.test.tsx"
+}

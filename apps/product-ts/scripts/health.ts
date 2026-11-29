@@ -17,8 +17,8 @@
  * `tests/openslo/index.ts`) for that environment, recording `release`
  * evidence in `.cache/health-objectives-report/evidence/`. Objectives are
  * measured over weeks, so a run of them never gates a deploy: the Health
- * workflow runs them after the environments' checks, and a plain `health`
- * (what `//#deploy` depends on) never runs them.
+ * workflow runs them after the environment's checks, and a plain `health`
+ * never runs them.
  *
  * The environment picks the scenarios: `HOST_LIMITS` names the features and
  * scenarios an environment cannot run. Specs never say where they run
@@ -305,6 +305,12 @@ export const HOST_LIMITS: readonly HostLimit[] = [
     feature: 'specs/profile/finding-a-person.feature',
     needs: 'observability',
     why: 'with OBSERVABILITY_ENABLED=0 the environment keeps no trail of what happened to a person',
+  },
+  {
+    feature: 'specs/auth/sign-in.feature',
+    scenario: 'Google agrees to send people back after they sign in',
+    needs: 'production',
+    why: "only production's callback host (env-file hosts.auth) is registered with Google",
   },
   {
     feature: 'specs/auth/sign-in.feature',

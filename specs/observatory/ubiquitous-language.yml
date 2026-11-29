@@ -6,10 +6,11 @@ purpose: >-
 terms:
   - term: administration site
     definition: >-
-      The separate place where a person signed in with an account marked as
-      an administrator can use the dashboard, observe activity, manage
-      Synthetic Users and load chess puzzles. These controls are absent
-      from the app where people play.
+      The administration pages inside the app, where a person signed in
+      with an account marked as an administrator can use the dashboard,
+      observe activity, manage Synthetic Users and load chess puzzles.
+      Anyone else who opens them is told that administrator permission is
+      required.
   - term: User Observatory
     definition: >-
       Where authorized people see whoever is online now, each with its
