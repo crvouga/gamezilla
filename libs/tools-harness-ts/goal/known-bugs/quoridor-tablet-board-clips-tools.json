@@ -1,4 +1,4 @@
 {
-  "summary": "At 768x1024 the fixed stage sized the Quoridor board for its tool rows as 44px controls less half a rem, but each row also takes the 4px gap above it: with the picker open and a wall proposed, three rows drew 144px under a board budgeted 124px, so the board's box scrolled 20px and the board was cut at its top (place-a-wall, four-player-round).",
+  "summary": "At 768x1024 the Quoridor wall-commit control ended at 960.09375px while its scrolling region ended at 960px. Round the board fit down to the existing spacing grid so fractional layout cannot clip its confirmation controls.",
   "regressionTest": "pkgs/ui-root-harness-ts/tests/quoridor-tool-room.test.ts"
 }
