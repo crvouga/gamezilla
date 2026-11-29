@@ -1,9 +1,9 @@
 /** @jsxImportSource @solidjs/web */
 
 import { describe, expect, mock, test } from 'bun:test';
-import { CatalogDetail } from '@pkgs/ui-root-client-ts/catalog-detail';
-import { CatalogDetailNav } from '@pkgs/ui-root-client-ts/catalog-detail-nav';
-import { CatalogList } from '@pkgs/ui-root-client-ts/catalog-list';
+import { CatalogDetail } from '@pkgs/ui-catalog-client-ts/catalog-detail';
+import { CatalogDetailNav } from '@pkgs/ui-catalog-client-ts/catalog-detail-nav';
+import { CatalogList } from '@pkgs/ui-catalog-client-ts/catalog-list';
 import { ContentEdgePaddingProvider } from '@pkgs/ui-root-client-ts/content-edge-padding';
 import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';
 import { fireEvent, screen } from '@solidjs/testing-library';

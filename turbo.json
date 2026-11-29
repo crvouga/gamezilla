@@ -1857,6 +1857,7 @@
         "libs/synthetic-population-client-ts/src/**/*.{ts,tsx}",
         "libs/word-tiles-client-ts/src/**/*.{ts,tsx}",
         "pkgs/chess-board-root-client-ts/src/**/*.{ts,tsx}",
+        "pkgs/ui-catalog-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-devtools-client-ts/src/**/*.{ts,tsx}",
         "pkgs/ui-root-client-ts/src/**/*.{ts,tsx}",
         "lingui.config.ts",
