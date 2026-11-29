@@ -8,6 +8,7 @@
  */
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { PROBE_ENVIRONMENT } from '@pkgs/observability-root-shared-ts/deployment-environment';
+import { readEnvironmentSpanSources } from './app-trace-probe';
 
 export type TrailAccess = {
   readonly tempoUrl: string;
@@ -122,11 +123,18 @@ export async function trailEnvironmentSources(
     query: `{ resource.deployment.environment.name = ${JSON.stringify(input.environment)} }`,
     window: input,
   });
-  return traces.slice(0, 3).map((trace) => ({
-    traceId: trace.traceID,
-    service: trace.rootServiceName,
-    operation: trace.rootTraceName,
-  }));
+  const found = await Promise.all(
+    traces.slice(0, 3).map(async (trace) => {
+      if (trace.traceID === undefined) return [];
+      return readEnvironmentSpanSources(http, {
+        ...access,
+        nowMs: input.nowMs,
+        environment: input.environment,
+        traceId: trace.traceID,
+      });
+    })
+  );
+  return found.flat();
 }
 
 /**
