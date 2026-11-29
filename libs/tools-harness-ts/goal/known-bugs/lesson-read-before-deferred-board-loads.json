@@ -1,0 +1,4 @@
+{
+  "summary": "After the opening started deferring each game's lesson board (deferredComponent, #958), opening How to play holds the game menu until the board's module loads. The lesson test read the practice prompt straight after the tap, so on a cold module cache it found no prompt ('Element not found: testId(\"practice-prompt\")') for whichever games had not loaded yet — Numberlink and Sokoban in Verify Nightly, every game on a slower machine. The test now waits for the lesson to appear, as a person does.",
+  "regressionTest": "libs/games-harness-ts/tests/game-lessons.test.tsx"
+}

@@ -85,6 +85,8 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
       await ui.get('game-choice-how-to-play').tap();
       const actions = practiceControls[id];
       expect(actions?.length).toBe(game.lesson?.length);
+      // regression: lesson-read-before-deferred-board-loads
+      await ui.get('practice-prompt').wait('visible');
       const first = await ui.get('practice-prompt').text();
       expect(first).toBeTruthy();
       for (const action of actions!) {
