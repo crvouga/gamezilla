@@ -52,6 +52,7 @@ Feature: Review earlier positions in a matched game
       Then Alice is told she is reviewing an earlier position
       And both people see the two moves played
 
+    @regression:move-list-reread-after-observation
     Scenario: A move accepted while a person reviews an earlier position joins the move list and leaves their board where it was
       Given Bob is reviewing the earlier position after the first move
       When Alice makes her move
