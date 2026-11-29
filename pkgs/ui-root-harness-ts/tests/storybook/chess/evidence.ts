@@ -44,7 +44,7 @@ export async function openChessStory(
 }
 
 /** The first square and each ancestor's box, padding and overflow. */
-async function boardGeometry(page: Page) {
+export async function boardGeometry(page: Page) {
   return page.evaluate(() => {
     const root = document.querySelector('#storybook-root');
     const square = document.querySelector<HTMLElement>('button[data-square]');
@@ -64,6 +64,9 @@ async function boardGeometry(page: Page) {
         padding: style.padding,
         border: style.borderWidth,
         overflow: `${style.overflowX}/${style.overflowY}`,
+        room: style.getPropertyValue('--game-board-room'),
+        stageRoom: style.getPropertyValue('--game-stage-room'),
+        fit: style.getPropertyValue('--game-board-fit'),
         scroll: [node.scrollWidth, node.scrollHeight, node.clientWidth],
       });
     }

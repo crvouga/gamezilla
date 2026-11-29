@@ -4,6 +4,7 @@ import {
   capturePromotion,
 } from './assistive-evidence';
 import {
+  boardGeometry,
   captureChessState,
   measureChessInput,
   openChessStory,
@@ -263,7 +264,14 @@ test('the offline phone board accepts taps on all four corners above its command
   });
   for (const corner of ['a1', 'h1', 'a8', 'h8']) {
     const square = page.locator(`[data-square="${corner}"]`);
-    await expect(square).toBeInViewport({ ratio: 1 });
+    await expect(square)
+      .toBeInViewport({ ratio: 1 })
+      .catch(async (cause) => {
+        throw new Error(
+          `chess-geometry ${JSON.stringify(await boardGeometry(page))}`,
+          { cause }
+        );
+      });
     await expect
       .poll(() =>
         square.evaluate((element) => {
