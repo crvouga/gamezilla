@@ -224,9 +224,8 @@ export async function smokeCheck(
   ports: ReleasePorts,
   urls: readonly string[]
 ): Promise<readonly string[]> {
-  const failed: string[] = [];
-  for (const url of urls) if (!(await healthy(ports, url))) failed.push(url);
-  return failed;
+  const results = await Promise.all(urls.map((url) => healthy(ports, url)));
+  return urls.filter((_, index) => !results[index]);
 }
 
 /** Uploads, deploys at 100%, smoke-checks, and rolls back on failure. */

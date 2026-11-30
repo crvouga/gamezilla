@@ -248,6 +248,21 @@
   stroke-width: 0.5;
 }
 
+/* Quoridor's artwork is a finished app icon rather than a tilted miniature. */
+.tile[data-motif="walls"] {
+  background: transparent;
+  box-shadow: none;
+}
+.tile[data-motif="walls"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: 22%;
+  box-shadow: var(--ui-elev-piece);
+}
+.tile[data-motif="walls"] .miniature::before {
+  display: none;
+}
+
 /* Connect Four is a full rounded-square app icon, in the rack's own resin. */
 .tile[data-motif="discs"] {
   background: var(--ui-color-game-connect-four-canvas);
@@ -283,4 +298,40 @@
 .tile[data-motif="crates"] .miniature::after {
   background: var(--ui-finish-piece);
   box-shadow: var(--ui-elev-bevel);
+}
+
+.walls-icon {
+  color: var(--ui-color-game-quoridor-ink);
+}
+.walls-well,
+.walls-shadow {
+  fill: var(--ui-color-game-quoridor-ink);
+}
+.walls-shadow {
+  opacity: 0.4;
+}
+.walls-inlay {
+  stroke: var(--ui-color-game-quoridor-muted);
+  stroke-width: 0.3;
+}
+.walls-barriers {
+  filter: var(--ui-drop-piece);
+}
+.walls-edge {
+  fill: none;
+  stroke: var(--ui-color-game-quoridor-surface);
+  stroke-opacity: 0.65;
+  stroke-width: 0.5;
+  stroke-linecap: round;
+}
+.walls-red {
+  fill: var(--ui-color-game-quoridor-one);
+}
+.walls-gold {
+  fill: var(--ui-color-game-quoridor-two);
+}
+.walls-rim {
+  stroke: var(--ui-color-game-quoridor-canvas);
+  stroke-opacity: 0.5;
+  stroke-width: 0.5;
 }
