@@ -126,6 +126,11 @@ export const GRAFANA_KINDS: Readonly<Record<string, Kind>> = {
     links: (c) =>
       link('Checks', grafana(c, '/a/grafana-synthetic-monitoring-app/checks')),
   },
+  grafana_cloud_access_policies: {
+    title: 'Access policy lookup',
+    logo: 'grafana',
+    category: 'Plumbing',
+  },
   grafana_synthetic_monitoring_probes: {
     title: 'Synthetic Monitoring probes lookup',
     logo: 'grafana',
