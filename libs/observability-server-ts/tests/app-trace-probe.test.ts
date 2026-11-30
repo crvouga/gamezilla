@@ -87,18 +87,24 @@ test('the database request carries the investigation id to a route that opens th
   ).toBe(false);
 });
 
-test("the time to reach the database is the connection step of the request's own record", async () => {
-  const http = recordOf({
+// regression: workers-logs-nests-dotted-step-names
+test("the time to reach the database is the connection step of the request's own record, as Workers Logs keeps it", async () => {
+  const kept = recordOf({
     traceId: probe.traceId,
-    steps: { 'db.open': 40, 'http.server.request': 90 },
+    steps: { db: { open: 40, query: 5 }, http: { server: { request: 90 } } },
   });
-  expect(await readDatabaseOpenMs(lookup(http))).toBe(40);
+  expect(await readDatabaseOpenMs(lookup(kept))).toBe(40);
+  const flat = recordOf({
+    traceId: probe.traceId,
+    steps: { 'db.open': 41, 'http.server.request': 90 },
+  });
+  expect(await readDatabaseOpenMs(lookup(flat))).toBe(41);
 });
 
 test('a record without the connection step, or no record, has no time to reach the database', async () => {
   const noConnection = recordOf({
     traceId: probe.traceId,
-    steps: { 'http.server.request': 90 },
+    steps: { http: { server: { request: 90 } } },
   });
   expect(await readDatabaseOpenMs(lookup(noConnection))).toBeNull();
   expect(await readDatabaseOpenMs(lookup(workersLogs(() => ({}))))).toBeNull();
