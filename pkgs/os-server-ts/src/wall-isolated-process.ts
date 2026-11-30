@@ -24,7 +24,10 @@ export function createIsolatedProcess(moduleUrl: URL): IsolatedWorker {
     },
     onError: (listener) => {
       const error = (cause: Error) => listener(cause.message);
-      const exit = () => listener('The isolated process exited');
+      const exit = (code: number | null, signal: string | null) =>
+        listener(
+          `The isolated process exited (code=${String(code)}, signal=${signal ?? 'none'})`
+        );
       child.on('error', error);
       child.on('exit', exit);
       return () => {
