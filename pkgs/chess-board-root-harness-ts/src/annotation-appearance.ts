@@ -1,3 +1,4 @@
+import { defaultBoardTheme } from '@pkgs/chess-board-root-shared-ts/board-theme';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { readAnnotations } from './annotation-reads';
 import type { BoardWorld } from './board-world';
@@ -45,12 +46,15 @@ export const supplyFeedbackMarks = defineAction({
     w.app.configure({ cellHighlights: {}, cellFeedback: marks });
   },
 });
+// Colors are named by the role the board theme gives them, never by their
+// current paint, so a palette change in the design does not rename them.
+const roles = defaultBoardTheme().arrows;
 const COLORS: Readonly<Record<string, string>> = {
-  '#3ddba4': 'green',
+  [roles.primary.toLowerCase()]: 'green',
   green: 'green',
-  '#ff6b6b': 'red',
+  [roles.danger.toLowerCase()]: 'red',
   red: 'red',
-  '#4db8ff': 'blue',
+  [roles.secondary.toLowerCase()]: 'blue',
   blue: 'blue',
   '#00ff00': 'bright green',
   gold: 'gold',
