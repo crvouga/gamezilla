@@ -1,5 +1,10 @@
 // @io-wall-ok
 
+import { cliCreateId, cliHttp } from './cli-io';
+import {
+  exchangeUnissuedGoogleCode,
+  googleRedirectUri,
+} from './google-oauth-client';
 import type { SecretInput } from './secret';
 import { requireNonEmpty, Secret } from './secret';
 
@@ -31,8 +36,31 @@ async function validateGoogleClientId(input: SecretInput): Promise<void> {
   requireNonEmpty(input.secretValue, 'WEB_CLIENT_GOOGLE_CLIENT_ID');
 }
 
+/**
+ * Google must accept the secret with the stored client id at the Worker's
+ * callback. Until the client id is stored there is nothing to pair it with.
+ */
 async function validateGoogleClientSecret(input: SecretInput): Promise<void> {
-  requireNonEmpty(input.secretValue, 'WEB_CLIENT_GOOGLE_CLIENT_SECRET');
+  const clientSecret = input.secretValue.trim();
+  requireNonEmpty(clientSecret, 'WEB_CLIENT_GOOGLE_CLIENT_SECRET');
+  const clientId =
+    input.secrets.get(WEB_CLIENT_GOOGLE_CLIENT_ID.name)?.trim() ?? '';
+  if (clientId.length === 0) return;
+  let verdict: Awaited<ReturnType<typeof exchangeUnissuedGoogleCode>>;
+  try {
+    verdict = await exchangeUnissuedGoogleCode({
+      http: cliHttp,
+      clientId,
+      clientSecret,
+      redirectUri: googleRedirectUri(input.env),
+      code: `unissued-${cliCreateId()}`,
+    });
+  } catch (e) {
+    throw new Error(
+      `Google unreachable: ${e instanceof Error ? e.message : String(e)}`
+    );
+  }
+  if (!verdict.recognised) throw new Error(verdict.reason);
 }
 
 export const AUTH_SECRET = new Secret({

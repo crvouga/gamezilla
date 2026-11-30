@@ -18,7 +18,7 @@ function recorded(): string[] {
   const counts: string[] = [];
   release = installExperience(
     createExperienceRecorder({
-      platform: 'web',
+      os: 'desktop',
       now: () => 0,
       metric: (_value, dimensions) => {
         counts.push(

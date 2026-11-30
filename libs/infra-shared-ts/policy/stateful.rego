@@ -85,6 +85,22 @@ retired := {
 	"module.database.planetscale_neki_role.obs_read",
 }
 
+# The restore drill's branch is a disposable copy: it is restored from a
+# production backup, read once to prove the backup holds what production
+# holds, and destroyed by the same Infra job. Deleting it loses nothing the
+# backup and production do not still hold. Only these root addresses, and
+# only in a plan tofu.ts marks as the drill's; production's branch lives at
+# `module.database.…` in the foundation stack and stays protected.
+disposable_copy := {
+	"planetscale_postgres_branch.drill[0]",
+	"planetscale_postgres_branch_role.drill_read[0]",
+}
+
+drill_copy(rc) if {
+	input.restore_drill == true
+	rc.address in disposable_copy
+}
+
 # An array, not a set: two identical change objects are still two changes.
 managed_changes := [rc | some rc in input.resource_changes; rc.mode == "managed"]
 
@@ -100,6 +116,7 @@ deny contains msg if {
 	deletes(rc)
 	not rc.type in deletable
 	not rc.address in retired
+	not drill_copy(rc)
 	msg := sprintf(
 		"%s: refusing to %s a %s — it may hold data. Use a `removed { lifecycle { destroy = false } }` block to stop managing it.",
 		[rc.address, verb(rc), rc.type],
@@ -107,6 +124,13 @@ deny contains msg if {
 }
 
 protection := input.variables.protection.value
+
+# Types retired on purpose, every instance at once, by a `removed` block with
+# `destroy = true`. Each is in `deletable`, so deleting it loses no data; the
+# brake below would otherwise read the intended removal as a truncated plan.
+# Hosted Grafana SLOs: dashboards only, retired so the generated alert rules
+# fit Grafana's rule cap. Drop the entry once production has applied it.
+retired_types := {"grafana_slo"}
 
 # A delete with no matching create: the configuration no longer declares it.
 drops(rc) if {
@@ -121,6 +145,7 @@ drops(rc) if {
 deny contains msg if {
 	protection == "production"
 	some type in {rc.type | some rc in managed_changes}
+	not type in retired_types
 
 	# Retired addresses are an intentional one-off delete, not a truncated plan.
 	instances := [rc | some rc in managed_changes; rc.type == type; not rc.address in retired]

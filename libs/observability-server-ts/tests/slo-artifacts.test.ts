@@ -3,7 +3,10 @@ import { describe, expect, test } from 'bun:test';
 import { ENVIRONMENT_PLACEHOLDER } from '@libs/observability-server-ts/alert-links';
 import type { AlertRule } from '@libs/observability-server-ts/alert-rule';
 import { ruleKey } from '@libs/observability-server-ts/alert-rule';
-import { failureCountRules } from '@libs/observability-server-ts/companion-alerts';
+import {
+  budgetSpentRules,
+  failureCountRules,
+} from '@libs/observability-server-ts/companion-alerts';
 import {
   generateAlertRules,
   renderAlertRules,
@@ -203,6 +206,28 @@ describe('the failure-count rules', () => {
       // A healthy majority cannot hide a real failure.
       expect(rule.expr).not.toContain('and on()');
       expect(rule.for).toBe('0s');
+    }
+  });
+});
+
+describe('the budget-spent rules', () => {
+  // regression: low-traffic-objectives-never-alert-on-drift
+  test("judge every budgeted objective of people's events over its whole window, at any volume", () => {
+    const budgeted = slos().filter(
+      (slo) =>
+        metricIndicatorOf(slo).evidence === 'people' &&
+        alertedObjective(slo).target < 1
+    );
+    const rules = budgetSpentRules(docs());
+    expect(rules.map((r) => r.covers).sort()).toEqual(
+      budgeted.map((s) => s.name).sort()
+    );
+    expect(rules.map((r) => r.covers)).toContain('the-app-starts-quickly');
+    expect(rules.map((r) => r.covers)).not.toContain('no-change-is-lost');
+    for (const rule of rules) {
+      expect(rule.expr).toContain('[7d]');
+      expect(rule.expr).toEndWith('< 0)');
+      expect(rule.route).toBe('push');
     }
   });
 });

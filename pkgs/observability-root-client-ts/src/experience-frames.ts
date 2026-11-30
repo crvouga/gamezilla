@@ -1,4 +1,4 @@
-// @io-wall-ok — observes the browser's long animation frames, display frames, heap size and input for idle and resize measurements.
+// @io-wall-ok — observes the browser's long animation frames (or a timer heartbeat), display frames, heap size and input for idle and resize measurements.
 /**
  * Two measurements of the device's frames: how much of each idle minute the
  * app kept the main thread busy (and how much memory it holds after five idle
@@ -9,11 +9,14 @@
 import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import {
   busyShare,
+  createHeartbeat,
   createIdleWatch,
   createResizeFrames,
 } from './experience-rules';
 
 const IDLE_CHECK_MS = 10_000;
+/** The heartbeat's period, the length of the shortest long task. */
+const HEARTBEAT_MS = 50;
 /** Long frames older than this cannot overlap an idle minute still to report. */
 const LONG_FRAME_KEEP_MS = 180_000;
 const ACTIVITY = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
@@ -55,8 +58,9 @@ function observeLongFrames(
 /**
  * The heap the page holds. Chromium's `performance.memory` answers at once;
  * a cross-origin isolated page can ask for the full measurement instead.
- * Other browsers have neither, and then nothing is recorded: an unknown
- * reading would count every Safari and Firefox idle spell as over budget.
+ * WebKit and Gecko expose neither, nor any other reading of the memory a
+ * page holds, so there nothing is recorded: an unknown reading would count
+ * every Safari and Firefox idle spell as over budget.
  */
 function readMemory(
   window: BrowserWindow,
@@ -80,6 +84,35 @@ function readMemory(
   if (typeof used === 'number' && Number.isFinite(used)) record(used);
 }
 
+/**
+ * Where the browser reports neither long animation frames nor long tasks
+ * (Safari, Firefox), a heartbeat every 50 ms while the app is on screen:
+ * each beat's lateness is busy time.
+ */
+function createBusyHeartbeat(
+  args: { readonly now: () => number; readonly timers: IntervalTimers },
+  seen: (span: Span) => void
+) {
+  const heartbeat = createHeartbeat(HEARTBEAT_MS);
+  let interval: unknown = null;
+  const stop = (): void => {
+    if (interval !== null) args.timers.clearInterval(interval);
+    interval = null;
+    heartbeat.stop();
+  };
+  return {
+    shown(): void {
+      if (interval !== null) return;
+      heartbeat.beat(args.now());
+      interval = args.timers.setInterval(() => {
+        const span = heartbeat.beat(args.now());
+        if (span !== null) seen(span);
+      }, HEARTBEAT_MS);
+    },
+    hidden: stop,
+  };
+}
+
 /** Idle minutes and idle memory; returns the release. */
 export function installIdleExperience(args: {
   readonly window: BrowserWindow;
@@ -90,17 +123,25 @@ export function installIdleExperience(args: {
   const idle = createIdleWatch();
   let frames: Span[] = [];
   const observer = observeLongFrames(window, (span) => frames.push(span));
+  const heartbeat =
+    observer === null
+      ? createBusyHeartbeat(args, (span) => frames.push(span))
+      : null;
   const active = (): void => idle.active(args.now());
   const visibility = (): void => {
-    if (window.document.visibilityState === 'hidden') idle.hidden();
-    else active();
+    if (window.document.visibilityState === 'hidden') {
+      idle.hidden();
+      heartbeat?.hidden();
+    } else {
+      active();
+      heartbeat?.shown();
+    }
   };
   const check = (): void => {
     const at = args.now();
     const due = idle.due(at);
-    if (observer !== null)
-      for (const [start, end] of due.minutes)
-        recordExperience('idle-busy', busyShare(frames, start, end));
+    for (const [start, end] of due.minutes)
+      recordExperience('idle-busy', busyShare(frames, start, end));
     frames = frames.filter(
       (span) => span.startTime + span.duration > at - LONG_FRAME_KEEP_MS
     );
@@ -115,6 +156,7 @@ export function installIdleExperience(args: {
   return () => {
     args.timers.clearInterval(interval);
     observer?.disconnect();
+    heartbeat?.hidden();
     for (const type of ACTIVITY)
       window.removeEventListener(type, active, options);
     window.document.removeEventListener('visibilitychange', visibility);

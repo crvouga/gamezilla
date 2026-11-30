@@ -105,7 +105,7 @@ describe('delivery', () => {
       )) {
         const task = m[1] as string;
         expect(
-          `${file}: ${task} → ${/--stack\s+(\w+)/.exec(INFRA_SCRIPTS[task] ?? '')?.[1]}`
+          `${file}: ${task} → ${/--stack\s+([\w-]+)/.exec(INFRA_SCRIPTS[task] ?? '')?.[1]}`
         ).not.toEndWith('undefined');
       }
     }
@@ -120,6 +120,7 @@ describe('delivery', () => {
       'fleet',
       'foundation',
       'edge',
+      'restore-drill',
       'worker',
     ]) {
       expect(targets).toContain(stack);

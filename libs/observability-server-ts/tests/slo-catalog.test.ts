@@ -15,8 +15,8 @@ import {
   indicatorFor,
 } from '@libs/observability-server-ts/slo-indicators';
 import {
+  RECORDED_CHECKS,
   SYNTHETIC_CHECK_DIMENSION,
-  SYNTHETIC_CHECKS,
 } from '@libs/observability-server-ts/synthetic-checks';
 import { objectiveFiles } from './specs';
 
@@ -215,7 +215,7 @@ describe('the team checks from outside', () => {
 
   test('are each counted by exactly one indicator, so none goes unjudged', () => {
     const counted = INDICATORS.flatMap(checksOf).sort();
-    expect(counted).toEqual([...SYNTHETIC_CHECKS].sort());
+    expect(counted).toEqual([...RECORDED_CHECKS].sort());
   });
 
   test('are judged in time slices and every judged objective has a tier', () => {
