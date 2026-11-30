@@ -23,18 +23,18 @@
   .wellTrack,
   [data-variant="pill"] > [role="tablist"] {
     background-image: var(--ui-finish-slot);
-    box-shadow: var(--ui-depth-slot);
+    box-shadow: var(--ui-elev-slot);
   }
 
   .artMount,
   .avatarMedallion:not([data-kind="emptySeat"]) {
     background-image: var(--ui-finish-piece);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
   }
 
   .artMount.bg-surface {
     background-image: var(--ui-finish-slot);
-    box-shadow: var(--ui-depth-slot);
+    box-shadow: var(--ui-elev-slot);
   }
 
   .themeHost {
@@ -112,12 +112,12 @@
     [data-face="danger"],
     [data-face^="feedback-"]
   ) {
-    background-image: var(--ui-finish-action);
-    box-shadow: var(--ui-depth-control);
+    background-image: var(--ui-finish-action-primary);
+    box-shadow: var(--ui-elev-button);
   }
 
   .clickable.fab[data-face]:not([data-face="disabled"]) {
-    box-shadow: var(--ui-depth-control), var(--ui-depth-overlay);
+    box-shadow: var(--ui-elev-button), var(--ui-elev-overlay);
   }
 
   :is(.clickable.btn, .clickable.fab):enabled:active:is(
@@ -126,7 +126,7 @@
     [data-face="danger"],
     [data-face^="feedback-"]
   ) {
-    box-shadow: var(--ui-depth-pressed);
+    box-shadow: var(--ui-elev-button-pressed);
   }
 
   /* Under a precise pointer a filled key rises a hair toward the light;
@@ -333,8 +333,8 @@
     padding-right: var(--ui-space-md);
     border-radius: var(--ui-radius-control);
     border: 1px solid var(--ui-color-outline);
-    background: var(--ui-finish-action) var(--ui-color-surface);
-    box-shadow: var(--ui-depth-control);
+    background: var(--ui-finish-action-primary) var(--ui-color-surface);
+    box-shadow: var(--ui-elev-button);
     color: var(--ui-color-text);
     font-family: var(--ui-font-sans);
     font-size: var(--ui-font-size-sm);
@@ -366,7 +366,7 @@
 
   .clickable.chip:enabled:active,
   .clickable.chip:is([aria-pressed="true"], [aria-checked="true"]) {
-    box-shadow: var(--ui-depth-pressed);
+    box-shadow: var(--ui-elev-button-pressed);
   }
 
   .chip:disabled {
@@ -428,7 +428,7 @@
 
   .badge[data-intent="reward"][data-tone="solid"] {
     background: var(--ui-finish-piece) var(--ui-color-reward);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
     color: var(--ui-color-on-primary);
   }
 
@@ -474,7 +474,7 @@
 
   .switchTrack {
     background-image: var(--ui-finish-slot);
-    box-shadow: var(--ui-depth-slot);
+    box-shadow: var(--ui-elev-slot);
     box-sizing: border-box;
     padding: calc(var(--ui-space-hairline) * 2);
   }
@@ -482,7 +482,7 @@
   /* Tailwind v4 moves the thumb with `translate`, not `transform`. */
   .switchTrack > .switchThumb {
     background-image: var(--ui-finish-piece);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
     transition:
       translate var(--ui-duration-normal) var(--ui-easing-spring),
       background-color var(--ui-duration-normal) var(--ui-easing-standard);
@@ -500,7 +500,7 @@
   .checkboxBox {
     border: calc(var(--ui-space-hairline) * 2) solid var(--ui-color-outline);
     background: var(--ui-finish-slot) var(--ui-color-surface-muted);
-    box-shadow: var(--ui-depth-slot);
+    box-shadow: var(--ui-elev-slot);
     color: var(--ui-color-on-primary-soft);
     transition:
       background-color var(--ui-duration-fast) var(--ui-easing-standard),
@@ -510,7 +510,7 @@
   .checkboxBox[data-filled="true"] {
     border-color: var(--ui-color-primary-strong);
     background: var(--ui-finish-piece) var(--ui-color-tint-subtle);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -524,14 +524,14 @@
   [data-variant="pill"] > [role="tablist"] > [aria-selected="true"],
   .segmentIndicator {
     background-image: var(--ui-finish-piece);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
   }
 
   .clickable:enabled:active > .switchTrack > .switchThumb,
   .clickable:enabled:active > .checkboxBox,
   .clickable:enabled:active > .radioMark,
   [data-variant="pill"] > [role="tablist"] > [role="tab"]:enabled:active {
-    box-shadow: var(--ui-depth-pressed);
+    box-shadow: var(--ui-elev-button-pressed);
   }
 
   /* The selected segment slides on the compositor (`transform`, never

@@ -46,7 +46,7 @@
   border-radius: var(--ui-radius-card);
   background: var(--ui-color-surface-elevated);
   background-image: var(--ui-finish-surface);
-  box-shadow: var(--ui-depth-overlay);
+  box-shadow: var(--ui-elev-overlay);
 }
 .card[data-tone="won"] {
   border-top-color: var(--ui-color-reward);

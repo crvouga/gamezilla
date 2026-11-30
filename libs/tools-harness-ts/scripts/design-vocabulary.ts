@@ -201,7 +201,7 @@ const DRAWN_GRADIENTS: Readonly<Record<string, readonly string[]>> = {
 
 const GRADIENT = /(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
 const CANVAS_OWNERS = new Set(['html', 'html[data-app-shell]', '.themeHost']);
-const DEPTH = /^var\(--ui-(?:depth-[a-z]+|shadow-float)\)$/;
+const DEPTH = /^var\(--ui-(?:elev-[a-z-]+|shadow-float)\)$/;
 // A hard-edged ring with no offset or blur can mark focus, selection or a scrim.
 const RING =
   /^(?:inset )?0 0 0 (?:\d+(?:px|vmax)|var\(--ui-space-[\w-]+\)) (?:var\(--[\w-]+\)|currentColor)$/;
@@ -240,8 +240,8 @@ function materialIssue(
       .every((owner) => CANVAS_OWNERS.has(owner.trim()))
   )
     return 'page gradient on a nested surface — leave the layout transparent or use its own surface finish';
-  if (/^--ui-(depth|finish)-/.test(property))
-    return 'local material definition — define the finish or depth in the shared token generator';
+  if (/^--ui-(elev|finish)-/.test(property))
+    return 'local material definition — define the finish or elevation in the shared token generator';
   if (
     GRADIENT.test(value) &&
     !/^(?:-webkit-)?mask(?:-image)?$/.test(property)
@@ -265,7 +265,7 @@ function materialIssue(
           !(DEPTH.test(layer) || RING.test(layer) || ACCENT_STRIPES.has(layer))
       )
     ) {
-      return 'local surface shadow — use a material depth (`var(--ui-depth-*)`)';
+      return 'local surface shadow — use a material elevation (`var(--ui-elev-*)`)';
     }
   }
   if (/\bdrop-shadow\(/i.test(value)) {
@@ -274,7 +274,7 @@ function materialIssue(
       selectorAt(code, offset) === '.window' &&
       value === 'drop-shadow(0 0 1px var(--ui-color-board-card-ink))';
     if (!windowOutline)
-      return 'local drop shadow — use a material depth (`var(--ui-depth-*)`)';
+      return 'local drop shadow — use a material elevation (`var(--ui-elev-*)`)';
   }
   return undefined;
 }
@@ -298,7 +298,7 @@ function stylesheetViolations(
     }
   }
   if (
-    !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(depth|finish)-[\w-]+\s*:/i.test(
+    !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish)-[\w-]+\s*:/i.test(
       code
     )
   )

@@ -84,15 +84,16 @@ const PAIRS: readonly Pair[] = [
   ]),
   ['onLive', 'live', TEXT],
   ['reward', 'rewardSurface', TEXT],
-  ['onPrimary', 'reward', TEXT],
+  ['onAmber', 'reward', TEXT],
   ['reward', 'surfaceElevated', TEXT],
   ['onPrimarySoft', 'tintSubtle', TEXT],
   ['text', 'tintSubtle', TEXT],
   ['boardCardInk', 'boardCardFace', TEXT],
   ['boardCardInkRed', 'boardCardFace', TEXT],
   ['onPrimary', 'tintActive', TEXT],
-  // The switch thumb on its off track.
-  ['onPrimary', 'outline', GLYPH],
+  // The switch knob on its off and on tracks.
+  ['onPrimary', 'surfaceMuted', GLYPH],
+  ['onPrimary', 'toggleOn', GLYPH],
   ['onDestructive', 'destructiveActive', TEXT],
   ['onSuccess', 'success', TEXT],
   ['onWarning', 'warning', TEXT],
@@ -142,7 +143,16 @@ describe('player colors', () => {
 
 /** Composite the possible endpoint colors back to front, including overlapping highlights. */
 function faceColors(
-  finish: 'action' | 'slot' | 'piece' | 'surface',
+  finish:
+    | 'action-primary'
+    | 'action-amber'
+    | 'action-secondary'
+    | 'action-danger'
+    | 'action-success'
+    | 'slot'
+    | 'piece'
+    | 'surface'
+    | 'raised',
   substrate: ColorTokenName
 ) {
   const recipe = new Map<string, string>(materialVariables()).get(
@@ -170,15 +180,16 @@ function faceColors(
 
 describe('palette contrast', () => {
   test('every endpoint of a filled control holds AA', () => {
-    for (const [label, substrate] of [
-      ['onPrimary', 'tintActive'],
-      ['text', 'surfaceElevated'],
-      ['onDestructive', 'destructiveActive'],
-      ['onSuccess', 'success'],
+    for (const [label, finish, substrate] of [
+      ['onPrimary', 'action-primary', 'tintActive'],
+      ['onAmber', 'action-amber', 'amber'],
+      ['text', 'action-secondary', 'surfaceElevated'],
+      ['onDestructive', 'action-danger', 'destructiveActive'],
+      ['onSuccess', 'action-success', 'success'],
     ] as const) {
       const ink = parseColor(COLOR_PALETTE[label]);
       if (!ink) throw new Error(`Invalid label: ${label}`);
-      for (const face of faceColors('action', substrate)) {
+      for (const face of faceColors(finish, substrate)) {
         expect(
           contrastRatio(ink, face),
           `${label} on ${substrate}`
@@ -195,7 +206,10 @@ describe('palette contrast', () => {
       'surfaceElevated',
       'surfaceOverlay',
     ] as const) {
-      for (const face of faceColors('surface', base)) {
+      for (const face of [
+        ...faceColors('surface', base),
+        ...faceColors('raised', base),
+      ]) {
         expect(contrastRatio(ink, face), base).toBeGreaterThanOrEqual(TEXT);
       }
     }
@@ -203,7 +217,7 @@ describe('palette contrast', () => {
 
   test('the switch thumb remains distinct from the well in either state', () => {
     for (const thumb of faceColors('piece', 'onPrimary')) {
-      for (const track of ['tintActive', 'outline'] as const) {
+      for (const track of ['toggleOn', 'surfaceMuted'] as const) {
         for (const surface of faceColors('slot', track)) {
           expect(contrastRatio(thumb, surface), track).toBeGreaterThanOrEqual(
             GLYPH
@@ -224,8 +238,11 @@ describe('palette contrast', () => {
   });
 });
 
-/** Neutral chrome includes the surface and lettering of selected rows. */
-const NEUTRALS = [
+/**
+ * Chrome is one violet plastic: the canvas, panels, wells, inks and edges
+ * share a hue, so nothing in the frame competes with a board.
+ */
+const CHROME = [
   'background',
   'surface',
   'surfaceMuted',
@@ -234,12 +251,13 @@ const NEUTRALS = [
   'text',
   'textSecondary',
   'icon',
-  'border',
   'outline',
   'disabled',
-  'tintSubtle',
   'onPrimarySoft',
 ] as const satisfies readonly ColorTokenName[];
+
+/** Chrome roles stay within this many degrees of one hue. */
+const CHROME_HUE_SPAN = 8;
 
 /** The one accent: links, the primary fill, selection and focus. */
 const ACCENT = [
@@ -250,8 +268,6 @@ const ACCENT = [
   'focusRing',
 ] as const satisfies readonly ColorTokenName[];
 
-/** Neutrals may carry a subtle tint: max channel spread out of 255. */
-const NEUTRAL_SPREAD = 8;
 /** Accent roles stay within this many degrees of one hue. */
 const ACCENT_HUE_SPAN = 12;
 
@@ -272,15 +288,21 @@ function hue(color: string): number {
 }
 
 describe('application palette', () => {
-  test(`chrome neutrals stay quiet`, () => {
-    const loud = NEUTRALS.flatMap((name) => {
-      const rgb = parseColor(COLOR_PALETTE[name]);
-      if (rgb === null) return [`${name}: unparseable`];
-      const spread =
-        Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b);
-      return spread <= NEUTRAL_SPREAD ? [] : [`${name}: spread ${spread}`];
-    });
-    expect(loud).toEqual([]);
+  test(`chrome is one plastic, stepping up in light toward the viewer`, () => {
+    const hues = CHROME.map((name) => hue(COLOR_PALETTE[name]));
+    expect(hues.every(Number.isFinite)).toBe(true);
+    expect(Math.max(...hues) - Math.min(...hues)).toBeLessThanOrEqual(
+      CHROME_HUE_SPAN
+    );
+    const stack = [
+      'surfaceMuted',
+      'background',
+      'surface',
+      'surfaceElevated',
+      'surfaceOverlay',
+    ] as const;
+    const steps = stack.map((name) => lightness(COLOR_PALETTE[name]));
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
   });
 
   test(`chrome has exactly one accent hue`, () => {

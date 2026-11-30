@@ -107,13 +107,13 @@
     height: var(--ui-space-2);
     border-radius: var(--ui-radius-full);
     background: var(--ui-finish-slot) var(--ui-color-outline);
-    box-shadow: var(--ui-depth-slot);
+    box-shadow: var(--ui-elev-slot);
   }
   .horizontal::-moz-range-track {
     height: var(--ui-space-2);
     border-radius: var(--ui-radius-full);
     background: var(--ui-finish-slot) var(--ui-color-outline);
-    box-shadow: var(--ui-depth-slot);
+    box-shadow: var(--ui-elev-slot);
   }
   .horizontal::-webkit-slider-thumb {
     appearance: none;
@@ -124,7 +124,7 @@
     border: var(--ui-space-hairline) solid var(--ui-color-primary-strong);
     border-radius: var(--ui-radius-full);
     background: var(--ui-finish-piece) var(--ui-color-tint-active);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
   }
   .horizontal::-moz-range-thumb {
     box-sizing: border-box;
@@ -133,7 +133,7 @@
     border: var(--ui-space-hairline) solid var(--ui-color-primary-strong);
     border-radius: var(--ui-radius-full);
     background: var(--ui-finish-piece) var(--ui-color-tint-active);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
   }
 }
 .horizontal:enabled {
@@ -141,10 +141,10 @@
 }
 @media (forced-colors: none) {
   .horizontal:enabled:active::-webkit-slider-thumb {
-    box-shadow: var(--ui-depth-pressed);
+    box-shadow: var(--ui-elev-button-pressed);
   }
   .horizontal:enabled:active::-moz-range-thumb {
-    box-shadow: var(--ui-depth-pressed);
+    box-shadow: var(--ui-elev-button-pressed);
   }
 }
 .horizontal:focus-visible {

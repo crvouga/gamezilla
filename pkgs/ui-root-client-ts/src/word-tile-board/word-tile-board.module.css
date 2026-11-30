@@ -56,7 +56,7 @@
   padding: var(--ui-space-1);
   border-radius: var(--ui-radius-card);
   background: var(--ui-finish-surface) var(--ui-color-background);
-  box-shadow: var(--ui-depth-raised);
+  box-shadow: var(--ui-elev-card);
   color: var(--ui-color-text);
   container-type: inline-size;
 }
@@ -130,7 +130,7 @@
   color: var(--ui-color-board-card-ink);
   border-color: var(--ui-color-game-word-tiles-muted);
   border-radius: min(15%, var(--ui-radius-sm));
-  box-shadow: var(--ui-depth-piece);
+  box-shadow: var(--ui-elev-piece);
 }
 .cell[data-state="recent"] {
   outline: 2px solid var(--ui-color-board-card-ink);

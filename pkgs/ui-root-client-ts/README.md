@@ -123,7 +123,7 @@ preserve its interactive target when changing the size of its glyph.
    panel. Recess typed values and tracks into it. Mold a lower wall on a
    filled key and compress it when pressed. A movable counter catches light
    along its crown, a socket holds shadow along its upper lip. In a component
-   stylesheet pair a `--ui-finish-*` with its `--ui-depth-*` recipe.
+   stylesheet pair a `--ui-finish-*` with its `--ui-elev-*` recipe.
    Piece, slot and action finishes layer over the underlying seat or intent
    color. Overlay depth separates a sheet from the table.
 7. **One navigation surface.** Wide layouts navigate from the sidebar

@@ -63,7 +63,7 @@
   border-radius: var(--ui-radius-card);
   background: var(--ui-color-surface);
   background-image: var(--ui-finish-surface);
-  box-shadow: var(--ui-depth-control);
+  box-shadow: var(--ui-elev-button);
   color: inherit;
   font: inherit;
   text-align: start;
@@ -79,7 +79,7 @@
 }
 /* A press settles the card onto its lower edge. */
 .tile:not([aria-disabled="true"]):active {
-  box-shadow: var(--ui-depth-pressed);
+  box-shadow: var(--ui-elev-button-pressed);
   transform: translateY(var(--ui-space-hairline));
 }
 .tile:focus-visible {

@@ -2,14 +2,15 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GAME_SEAT_PAWN_INKS } from '@pkgs/ui-root-client-ts/game-seat-swatch';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-type Color = { readonly $value: { readonly hex: string } };
-const tokens = JSON.parse(
-  read('pkgs/ui-root-shared-ts/src/design-tokens.json')
-) as { color: Record<string, Color> };
+/** A palette color as opaque `#rrggbb`, every alias resolved. */
+function tokenHex(name: string): string {
+  return (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? '';
+}
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
@@ -38,7 +39,7 @@ test('a pawn seat chip draws its mark in the pawn ink on the board square, reada
     const ground = new RegExp(`'${paint}': '(bg-[a-z-]+)'`).exec(swatch)?.[1];
     expect(ground).toBe('bg-game-quoridor-surface');
     const hex = (utility: string) =>
-      tokens.color[token(utility)]?.$value.hex ?? '';
+      tokenHex(token(utility));
     expect(hex(ink)).toMatch(/^#[0-9a-f]{6}$/);
     expect(contrast(hex(ink), hex(ground ?? '')), paint).toBeGreaterThanOrEqual(
       3

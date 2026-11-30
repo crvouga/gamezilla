@@ -25,7 +25,7 @@ html {
 
 .startup-shell {
   box-sizing: border-box;
-  font-family: var(--ui-font-sans, Manrope, system-ui, sans-serif);
+  font-family: var(--ui-font-sans, "Nunito Sans Variable", system-ui, sans-serif);
   font-size: var(--ui-text-body-size, 15px);
   font-weight: var(--ui-font-weight-regular);
   line-height: var(--ui-text-body-leading, 22px);
@@ -104,7 +104,7 @@ html {
   background: var(--ui-finish-surface) var(--ui-color-surface);
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-control, 12px);
-  box-shadow: var(--ui-depth-raised);
+  box-shadow: var(--ui-elev-card);
   margin: 16px;
   padding: 8px 12px;
 }
@@ -125,7 +125,7 @@ html {
   background: var(--ui-finish-well) var(--ui-color-surface-muted);
   border: 1px solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
-  box-shadow: var(--ui-depth-well);
+  box-shadow: var(--ui-elev-inset);
   color: var(--ui-color-text);
   font: inherit;
   min-height: 44px;
@@ -145,7 +145,7 @@ html {
 
 .startup-shell nav a[aria-current] .opening-art {
   background: var(--ui-finish-piece) var(--ui-color-tint-subtle);
-  box-shadow: var(--ui-depth-piece);
+  box-shadow: var(--ui-elev-piece);
 }
 
 .startup-shell-failed {
@@ -232,10 +232,10 @@ html {
 
 .startup-shell [data-startup-create],
 .startup-shell-reload {
-  background: var(--ui-finish-action) var(--ui-color-tint-active);
+  background: var(--ui-finish-action-primary) var(--ui-color-tint-active);
   border: 0;
   border-radius: var(--ui-radius-control, 12px);
-  box-shadow: var(--ui-depth-control);
+  box-shadow: var(--ui-elev-button);
   color: var(--ui-color-on-primary);
   cursor: pointer;
   font: inherit;
@@ -246,12 +246,12 @@ html {
 }
 
 .startup-shell [data-startup-create] {
-  box-shadow: var(--ui-depth-control), var(--ui-depth-overlay);
+  box-shadow: var(--ui-elev-button), var(--ui-elev-overlay);
 }
 
 .startup-shell [data-startup-create]:active,
 .startup-shell-reload:active {
-  box-shadow: var(--ui-depth-pressed);
+  box-shadow: var(--ui-elev-button-pressed);
 }
 
 @media (min-width: 1024px) {
@@ -307,7 +307,7 @@ html {
     border-radius: var(--ui-radius-control, 12px);
     height: 40px;
     width: 40px;
-    box-shadow: var(--ui-depth-slot);
+    box-shadow: var(--ui-elev-slot);
   }
 
   .startup-shell nav a[aria-current] {
@@ -318,6 +318,6 @@ html {
 
   .startup-shell nav a[aria-current] .opening-art {
     background: var(--ui-finish-piece) var(--ui-color-tint-active);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
   }
 }

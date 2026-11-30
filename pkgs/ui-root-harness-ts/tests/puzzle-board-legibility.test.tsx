@@ -8,12 +8,9 @@ import { PathGridBoard } from '@pkgs/ui-root-client-ts/path-grid-board';
 import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
 import { renderUi } from './render';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 
 const UI_SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
-const TOKENS = join(
-  import.meta.dirname,
-  '../../ui-root-shared-ts/src/design-tokens.json'
-);
 
 /** The body of the first rule whose selector is exactly `selector`. */
 function rule(file: string, selector: string): string {
@@ -31,13 +28,15 @@ function declared(body: string, property: string): string {
   return match[1].trim();
 }
 
+/** A palette color as opaque `#rrggbb`, every alias resolved. */
+function tokenHex(name: string): string {
+  return (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? '';
+}
+
 /** A Sokoban board colour, by its token name. */
 function sokoban(name: string): string {
-  const tokens = JSON.parse(readFileSync(TOKENS, 'utf8')) as {
-    color: Record<string, { $value: { hex: string } }>;
-  };
-  const value = tokens.color[name]?.$value.hex;
-  if (value === undefined) throw new Error(name);
+  const value = tokenHex(name);
+  if (value === '') throw new Error(name);
   return value;
 }
 

@@ -1,17 +1,14 @@
 import { afterEach, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { cleanup, render } from '@solidjs/testing-library';
 import { GameSeatSwatch } from '../src/game-seat-swatch/index';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 
 afterEach(cleanup);
 
-type Hex = { $value: { hex: string } };
-const tokens = JSON.parse(
-  readFileSync(
-    new URL('../../ui-root-shared-ts/src/design-tokens.json', import.meta.url),
-    'utf8'
-  )
-) as { color: Record<string, Hex> };
+/** A palette color as opaque `#rrggbb`, every alias resolved. */
+function tokenHex(name: string): string {
+  return (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? '';
+}
 
 /** `text-game-connect-four-ink` / `bg-game-connect-four-one` → token name. */
 function tokenOf(utility: string, prefix: 'text-' | 'bg-'): string {
@@ -54,9 +51,8 @@ test('disc seat chips draw their mark at 3:1 or more on the chip', () => {
     );
     expect(paint).toBeDefined();
     expect(inks).toHaveLength(1);
-    const palette = tokens.color;
-    const chipHex = palette[tokenOf(paint ?? '', 'bg-')]?.$value.hex ?? '';
-    const inkHex = palette[tokenOf(inks[0] ?? '', 'text-')]?.$value.hex ?? '';
+    const chipHex = tokenHex(tokenOf(paint ?? '', 'bg-'));
+    const inkHex = tokenHex(tokenOf(inks[0] ?? '', 'text-'));
     expect(ratio(inkHex, chipHex)).toBeGreaterThanOrEqual(3);
     cleanup();
   }

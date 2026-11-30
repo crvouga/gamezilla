@@ -5,7 +5,7 @@ import { withDocumentPalette } from '@pkgs/ui-root-shared-ts/document-palette';
 // regression: startup-metrics-shift
 test('opening typography, radius and materials resolve before the application stylesheet arrives', () => {
   const css =
-    'button{background:var(--ui-finish-action);box-shadow:var(--ui-depth-control)}aside{background:var(--ui-finish-slot);box-shadow:var(--ui-depth-slot)}h1{font-weight:var(--ui-text-display-weight);font-size:var(--ui-text-display-size,26px)}main{font-family:var(--ui-font-sans);line-height:var(--ui-text-body-leading,22px);border-radius:var(--ui-radius-control,12px)}';
+    'button{background:var(--ui-finish-action-primary);box-shadow:var(--ui-elev-button)}aside{background:var(--ui-finish-slot);box-shadow:var(--ui-elev-slot)}h1{font-weight:var(--ui-text-display-weight);font-size:var(--ui-text-display-size,26px)}main{font-family:var(--ui-font-sans);line-height:var(--ui-text-body-leading,22px);border-radius:var(--ui-radius-control,12px)}';
   const opening = withDocumentPalette(css);
   const full = renderTokensCss();
   const definitions = (source: string) =>
@@ -31,16 +31,17 @@ test('opening typography, radius and materials resolve before the application st
     '--ui-text-display-weight',
     '--ui-text-body-leading',
     '--ui-radius-control',
-    '--ui-finish-action',
-    '--ui-depth-control',
+    '--ui-finish-action-primary',
+    '--ui-elev-button',
     '--ui-finish-slot',
-    '--ui-depth-slot',
+    '--ui-elev-slot',
   ]) {
     expect(initial.has(name)).toBe(true);
     expect(initial.get(name)).toBe(resolve(final, name));
   }
   for (const value of initial.values()) {
-    for (const alias of value?.matchAll(/var\((--[\w-]+)/g) ?? []) {
+    // `var(--ui-lip, …)` is a slot a variant fills; its fallback is checked.
+    for (const alias of value?.matchAll(/var\((--[\w-]+)\)/g) ?? []) {
       expect(initial.has(alias[1])).toBe(true);
       expect(initial.get(alias[1])).toBe(final.get(alias[1]));
     }

@@ -2,7 +2,7 @@
 [data-hearts-table] [data-table-felt] {
   isolation: isolate;
   background: var(--ui-finish-piece) var(--ui-color-game-hearts-canvas);
-  box-shadow: var(--ui-depth-raised);
+  box-shadow: var(--ui-elev-card);
   border-color: var(--ui-color-game-hearts-muted);
 }
 [data-hearts-table] [data-table-felt]::before {
@@ -13,7 +13,7 @@
   inset: var(--ui-space-1);
   border-radius: 50%;
   background: var(--ui-finish-slot) var(--ui-color-game-hearts-surface);
-  box-shadow: var(--ui-depth-slot);
+  box-shadow: var(--ui-elev-slot);
   border: 1px solid var(--ui-color-game-hearts-muted);
 }
 [data-hearts-table] section[data-position] {

@@ -61,7 +61,7 @@
   overflow-wrap: anywhere;
   color: var(--ui-color-text);
   font-size: var(--ui-font-size-base);
-  font-weight: var(--ui-font-weight-medium);
+  font-weight: var(--ui-font-weight-semibold);
   line-height: var(--ui-leading-base);
 }
 /* Names and states start after a reserved 20px column, where a waiting

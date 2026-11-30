@@ -89,7 +89,7 @@
   inset: 0;
   border-radius: inherit;
   background: var(--ui-finish-slot);
-  box-shadow: var(--ui-depth-slot);
+  box-shadow: var(--ui-elev-slot);
   pointer-events: none;
   will-change: transform;
 }

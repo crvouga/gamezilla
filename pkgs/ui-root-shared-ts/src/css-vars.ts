@@ -5,6 +5,7 @@ import { COLOR_PALETTE } from './color-palette';
 import type { ColorTokens } from './colors-types';
 import {
   COLOR_TOKEN_NAMES,
+  colorValue,
   colorVar,
   kebab,
   materialVariables,
@@ -45,7 +46,7 @@ function paletteLines(): string[] {
   const elevation = makeElevation(COLOR_PALETTE);
   const lines = ['  color-scheme: dark;'];
   for (const name of COLOR_TOKEN_NAMES) {
-    lines.push(`  --ui-color-${kebab(name)}: ${COLOR_PALETTE[name]};`);
+    lines.push(`  --ui-color-${kebab(name)}: ${colorValue(name)};`);
   }
   for (const [name, value] of materialVariables()) {
     lines.push(`  ${name}: ${value};`);
@@ -55,7 +56,7 @@ function paletteLines(): string[] {
       `  --ui-elevation-${level}: ${elevation(level).backgroundColor};`
     );
   }
-  lines.push('  --ui-shadow-float: var(--ui-depth-overlay);');
+  lines.push('  --ui-shadow-float: var(--ui-elev-overlay);');
   // Default on-color cascade for icons/text outside an OnColorProvider.
   lines.push('  --ui-on-fg: var(--ui-color-text);');
   lines.push('  --ui-on-fg-muted: var(--ui-color-text-secondary);');

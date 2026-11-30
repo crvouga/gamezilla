@@ -28,7 +28,7 @@ html {
 .activity-socket {
   border-radius: var(--ui-radius-full);
   background-image: var(--ui-finish-slot);
-  box-shadow: var(--ui-depth-slot);
+  box-shadow: var(--ui-elev-slot);
   display: grid;
 }
 
@@ -66,8 +66,8 @@ html {
 }
 
 .startup-shell-reload {
-  background: var(--ui-finish-action) var(--ui-color-tint-active);
-  box-shadow: var(--ui-depth-control);
+  background: var(--ui-finish-action-primary) var(--ui-color-tint-active);
+  box-shadow: var(--ui-elev-button);
   border: 0;
   border-radius: var(--ui-radius-control);
   color: var(--ui-color-on-primary);
@@ -80,7 +80,7 @@ html {
 }
 
 .startup-shell-reload:active {
-  box-shadow: var(--ui-depth-pressed);
+  box-shadow: var(--ui-elev-button-pressed);
 }
 
 @keyframes activity-step {

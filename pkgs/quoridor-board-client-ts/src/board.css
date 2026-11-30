@@ -1,7 +1,7 @@
 /* The tiles sit in a sand tray. Each pawn casts a short, fixed relief shadow. */
 [data-board-theme="quoridor"][data-fill] {
   background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-depth-raised);
+  box-shadow: var(--ui-elev-card);
 }
 [data-board-theme="quoridor"][data-fill] [data-tone="occupied"] > span {
   text-shadow:

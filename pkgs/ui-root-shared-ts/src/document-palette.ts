@@ -1,8 +1,8 @@
-import { COLOR_PALETTE } from './color-palette.ts';
+import { COLOR_PALETTE, COLOR_REFERENCES } from './color-palette.ts';
 import type { ColorTokenName } from './colors-types';
 
 import { documentMetrics } from './document-metrics.ts';
-import { renderDepths } from './shadows.ts';
+import { renderElevations } from './shadows.ts';
 
 export const COLOR_TOKEN_NAMES = Object.keys(COLOR_PALETTE) as ColorTokenName[];
 
@@ -14,28 +14,59 @@ export function colorVar(name: ColorTokenName): string {
   return `var(--ui-color-${kebab(name)})`;
 }
 
-/** Called at build time by the stylesheet and first-paint generators. */
+/** `55%` for the fraction `0.55`, without binary-float noise. */
+function percent(fraction: number): string {
+  return `${Math.round(fraction * 1000) / 10}%`;
+}
+
+/**
+ * A role that aliases a primitive reads the primitive's variable, so
+ * overriding one primitive (`--ui-color-primary`) repaints every role
+ * derived from it; a wash is the primitive at its opacity.
+ */
+export function colorValue(name: ColorTokenName): string {
+  const reference = COLOR_REFERENCES[name];
+  if (reference === undefined) return COLOR_PALETTE[name];
+  const primitive = colorVar(reference.primitive);
+  if (reference.alpha === undefined) return primitive;
+  return `color-mix(in srgb, ${primitive} ${percent(reference.alpha)}, transparent)`;
+}
+
+/**
+ * Material finishes, called at build time by the stylesheet and first-paint
+ * generators. One light sits at the upper left: plastic is lit along its
+ * crown and shaded toward its base, wells hold shadow under their upper lip.
+ * A key face is a vertical gradient from its lit stop to its shaded stop;
+ * its lip and cast shadow are the `--ui-elev-button` composite.
+ */
 export function materialVariables() {
-  // Faces share an upper-left light. Sockets reverse the direction of the shading.
-  const direction = 'to bottom right';
-  const lit = colorVar('materialGlint');
-  const shade = colorVar('actionShade');
-  const bounce = colorVar('interactiveHover');
+  const v = colorVar;
+  const vertical = (top: ColorTokenName, bottom: ColorTokenName) =>
+    `linear-gradient(180deg, ${v(top)}, ${v(bottom)})`;
   const finishes = {
-    canvas: `linear-gradient(${direction}, ${colorVar('surfaceElevated')}, ${colorVar('surface')} 30%, ${colorVar('background')} 76%)`,
-    surface: `linear-gradient(155deg, ${colorVar('interactivePress')}, ${bounce} 21%, transparent 57%, ${shade})`,
-    well: `linear-gradient(${direction}, ${colorVar('surfaceMuted')}, ${colorVar('background')} 68%, ${colorVar('surface')})`,
-    action: `radial-gradient(ellipse at 32% 0%, ${lit}, transparent 68%), linear-gradient(176deg, ${bounce}, transparent 38%, transparent 65%, ${shade})`,
-    piece: `radial-gradient(ellipse at 32% 21%, ${colorVar('interactivePress')}, transparent 53%), radial-gradient(ellipse at 40% 30%, transparent 48%, ${shade} 80%, ${colorVar('onTintScrim')})`,
-    slot: `linear-gradient(150deg, ${shade}, transparent 44%, transparent 72%, ${bounce})`,
+    canvas: `radial-gradient(120% 90% at 18% 0%, ${v('surface')}, ${v('background')} 62%)`,
+    surface: vertical('surfaceElevated', 'surface'),
+    raised: vertical('surfaceOverlay', 'surfaceElevated'),
+    well: `linear-gradient(180deg, ${v('shadowInner')}, transparent 45%)`,
+    'action-primary': vertical('primaryFace', 'primaryDeep'),
+    'action-amber': vertical('amberTop', 'amberBottom'),
+    'action-secondary': vertical('surfaceOverlay', 'surfaceElevated'),
+    'action-danger': vertical('coralTop', 'coral'),
+    'action-success': vertical('mintTop', 'mint'),
+    // A specular spot on the upper-left shoulder, clear of the center where a
+    // piece carries its mark, over a gentle sheen and a shaded base.
+    piece: `radial-gradient(circle at 30% 24%, ${v('highlight')}, transparent 22%), radial-gradient(circle at 36% 30%, ${v('sheen')}, transparent 64%), radial-gradient(circle at 50% 120%, ${v('shadowInner')}, transparent 62%)`,
+    slot: `linear-gradient(180deg, ${v('shadowInner')}, transparent 55%)`,
+    gloss: `linear-gradient(180deg, ${v('highlight')}, transparent 55%)`,
+    avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
   };
 
   return [
     ...Object.entries(finishes).map(
       ([name, value]) => [`--ui-finish-${name}`, value] as const
     ),
-    ...Object.entries(renderDepths()).map(
-      ([name, value]) => [`--ui-depth-${name}`, value] as const
+    ...Object.entries(renderElevations()).map(
+      ([name, value]) => [`--ui-elev-${kebab(name)}`, value] as const
     ),
   ];
 }
@@ -45,9 +76,17 @@ export function withDocumentPalette(css: string): string {
   const materials = materialVariables()
     .filter(([name]) => css.includes(`var(${name})`))
     .map(([name, value]) => `${name}:${value}`);
-  const needed = [css, ...materials].join('');
-  const colors = COLOR_TOKEN_NAMES.filter((name) =>
-    needed.includes(colorVar(name))
-  ).map((name) => `--ui-color-${kebab(name)}:${COLOR_PALETTE[name]}`);
+  const needed = new Set(
+    COLOR_TOKEN_NAMES.filter((name) =>
+      [css, ...materials].join('').includes(colorVar(name))
+    )
+  );
+  for (const name of [...needed]) {
+    const primitive = COLOR_REFERENCES[name]?.primitive;
+    if (primitive !== undefined) needed.add(primitive);
+  }
+  const colors = [...needed].map(
+    (name) => `--ui-color-${kebab(name)}:${colorValue(name)}`
+  );
   return `:root{color-scheme:dark;${[...colors, ...materials].join(';')}}\n${documentMetrics(css)}\n${css}`;
 }

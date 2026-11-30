@@ -73,7 +73,7 @@
   margin-inline: auto;
   border-radius: var(--ui-radius-card);
   background: var(--ui-finish-slot) var(--color-surface-muted);
-  box-shadow: var(--ui-depth-raised);
+  box-shadow: var(--ui-elev-card);
   overflow: hidden;
   user-select: none;
 }
@@ -164,7 +164,7 @@
 }
 .token {
   background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-depth-piece);
+  box-shadow: var(--ui-elev-piece);
   display: grid;
   place-items: center;
   box-sizing: border-box;

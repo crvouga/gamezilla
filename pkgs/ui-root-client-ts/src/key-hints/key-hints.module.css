@@ -31,6 +31,6 @@
   color: var(--ui-color-text);
   font-family: var(--ui-font-sans);
   font-size: var(--ui-font-size-sm);
-  font-weight: var(--ui-font-weight-medium);
+  font-weight: var(--ui-font-weight-semibold);
   line-height: var(--ui-leading-sm);
 }
