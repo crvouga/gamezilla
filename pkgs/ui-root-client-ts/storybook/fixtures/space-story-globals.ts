@@ -74,20 +74,29 @@ export const SPACE_STORY_PLAY_FIXTURE: Readonly<
   'word-tiles': 'wordTiles',
 };
 
-/** Check the role's controls before interacting with the stage. */
+/**
+ * Check the role's controls before interacting with the stage: every action
+ * in sight, and the destructive one (End or Leave) last, after Minimize.
+ */
 export async function expectSpaceBarActions(
   canvasElement: HTMLElement,
   role: SpaceRole
 ): Promise<void> {
   const bar = within(within(canvasElement).getByRole('banner'));
+  const destructive = role === 'host' ? 'End space' : 'Leave space';
   const names = [
     'People in this space',
-    ...(role === 'host' ? ['Space settings', 'End space'] : ['Leave space']),
+    ...(role === 'host' ? ['Space settings'] : []),
     'Minimize space',
+    destructive,
   ];
   for (const name of names)
     await expect(bar.getByRole('button', { name })).toBeVisible();
-  await expect(bar.getAllByRole('button').at(-1)).toBe(
+  const buttons = bar.getAllByRole('button');
+  await expect(buttons.at(-1)).toBe(
+    bar.getByRole('button', { name: destructive })
+  );
+  await expect(buttons.at(-2)).toBe(
     bar.getByRole('button', { name: 'Minimize space' })
   );
 }
