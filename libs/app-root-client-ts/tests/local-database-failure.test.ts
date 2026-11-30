@@ -92,6 +92,8 @@ function world(
       moderation: shippedModerationRules(),
       mutationRegistry: {},
       openSqlClient,
+      // No live-update address is synced here: the engine stays poll-only.
+      createPubSub: () => null,
       ...overrides,
     },
   };

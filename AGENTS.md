@@ -62,7 +62,7 @@ Keep living competitor research with its product area. Follow the [market resear
 
 - **Never patch dependencies.** No `bun patch`, `patch-package`, `pnpm patch`, `patches/` directory, or `patchedDependencies` / `resolutions` field. Work around a third-party bug in our code or accept it.
 
-- **Infrastructure is code, zero-ops, and web scale; environments are cattle, data is never lost by accident.** Every deployed resource is declared in `libs/infra-shared-ts/tofu` (env-agnostic modules and stacks; per-environment values only in `libs/infra-shared-ts/tofu/envs/<env>.tfvars.json`), so any environment rebuilds from its env file alone. Never create, change or delete infrastructure from TypeScript, a script or a console (`no-infra-outside-tofu.grit`); OpenTofu applies only in the Infra workflow (`infra.yml`). `libs/infra-shared-ts/policy/stateful.rego` allow-lists the only types an ordinary apply may delete (add one only if losing it loses no data); retire a stateful resource with `removed { lifecycle { destroy = false } }`. The one destroy path is `bun run infra:destroy` for a `protection: "standard"` environment; production and the global stateful resources (`prevent_destroy`) can never be torn down. Resources and why: [`README.md`](README.md#infrastructure).
+- **Infrastructure is code, zero-ops, and web scale; environments are cattle, data is never lost by accident.** Every deployed resource is declared in `libs/infra-shared-ts/tofu` (env-agnostic modules and stacks; per-environment values only in `libs/infra-shared-ts/tofu/envs/<env>.tfvars.json`), so any environment rebuilds from its env file alone. Never create, change or delete infrastructure from TypeScript, a script or a console (`no-infra-outside-tofu.grit`); OpenTofu applies only in the Infra workflow (`infra.yml`). `libs/infra-shared-ts/policy/stateful.rego` allow-lists the only types an ordinary apply may delete (add one only if losing it loses no data); retire a stateful resource with `removed { lifecycle { destroy = false } }`. No workflow or script tears an environment down; production and the global stateful resources (`prevent_destroy`) can never be destroyed. Resources and why: [`README.md`](README.md#infrastructure).
 
 - **Never disable structural size limits.** The Tiger-Style caps in [`biome.json`](biome.json) (`noExcessiveLinesPerFile`, `noExcessiveLinesPerFunction`, `useMaxParams`, `noExcessiveNestedCallbacks`, `noExcessiveCognitiveComplexity`, `noExcessiveClassesPerFile`) are load-bearing: no new `'off'` overrides, no `biome-ignore` for them. Refactor instead — extract components, hooks or pure helpers.
 
@@ -94,6 +94,10 @@ workspace writes its `/graphify` (Claude Code) / `$graphify` (Codex) skill
   for one concept. Read raw files only for the lines the graph located.
 - Never run `graphify hook install` or any Graphify git hook (no git hooks, below).
 - Exclusions live in [`.graphifyignore`](.graphifyignore).
+
+For infrastructure, review the generated map rather than reading every
+stack: `bun run infra:map`, then read `libs/infra-shared-ts/.cache/infra-map.html`
+([`README.md`](README.md#map)).
 
 ## Semantic code tools
 
@@ -317,9 +321,11 @@ Five workflows, one contract each. Details:
   supersedes an older pending one without cancelling an active deployment.
   There is one environment, production (`{namespace}-prod`), and no dev. Release
   never waits for nightly and never re-verifies. Roll back with
-  `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`, which runs
-  `wrangler versions deploy <id>@100%`; the version ids are in each Release's
-  job summary. `bun health` and `bun deploy` dispatch their workflows and block
+  `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`: one
+  Cloudflare API call that needs nothing on `main` to build, never queued
+  behind a release (`libs/infra-server-ts/scripts/rollback.ts`); the version
+  ids are in each Release's job summary. Keep the rollback job free of the
+  workspace: no setup action, no install. `bun health` and `bun deploy` dispatch their workflows and block
   on the verdict; `bun health:local` and `bun deploy:local` run that work on
   this machine.
 - **Five workflow entry points**: Verify PR, Verify Nightly, Release, Infra and Health. Prove a change to deploy, infra,
@@ -358,9 +364,9 @@ Setup and server startup are separate stages. Never copy credentials from anothe
 
 ## Local development
 
-- **`bun run dev`** — the localhost stack: Mockingbird Postgres, Mockingbird S3, Aedes
-  MQTT, simulated Google, Apple and Stripe, and N Bun API instances running
-  the production Worker handler behind a load balancer, with the product web
+- **`bun run dev`** — the localhost stack: Mockingbird Postgres, Mockingbird S3,
+  simulated Google, Apple and Stripe, and N Bun API instances running
+  the production Worker handler (live-update hub included) behind a load balancer, with the product web
   app in front (`/`, `/simulator`). `bun run stack` is the same
   command. Each process is its own Turborepo task (`@apps/product-ts#dev:*`).
   Tasks, ports and flags: [`README.md`](README.md#laptop).
@@ -374,8 +380,8 @@ Setup and server startup are separate stages. Never copy credentials from anothe
 Production-likeness comes from port contract suites (mem engines vs live
 Postgres, Kv, ObjectStore, PubSub, billing / TTS / LLM stubs) and
 the live-browser runs `HARNESS_MODE=real` (`bun run --filter @apps/product-ts
-test:max`: sidecars from `@pkgs/postgres-mockingbird-server-ts`, `@pkgs/s3-server-ts`,
-`@pkgs/aedes-server-ts`, `@pkgs/emqx-server-ts`) and `HARNESS_MODE=stack`
+test:max`: sidecars from `@pkgs/postgres-mockingbird-server-ts` and
+`@pkgs/s3-server-ts`) and `HARNESS_MODE=stack`
 (`test:stack`). The harness migrates each composition once into
 `<package>/.cache/harness-seed-<composition>.pgmm.json` and clones it per
 `openHarness` ([`libs/harness-ts/README.md`](libs/harness-ts/README.md)).
@@ -475,7 +481,7 @@ game; shared code suites live in `libs/games-harness-ts/tests/conformance/<area>
 **Billing providers** each export one `MembershipProviderModule`;
 `@pkgs/billing-providers-server-ts` is the single list composition roots iterate —
 never name a provider elsewhere (`import-billing-vendor.grit`).
-**Runtime client config** (EMQX URL, observability backend) is synced
+**Runtime client config** (live-update socket URL, observability backend) is synced
 `@libs/client-config`, not `VITE_*` build env.
 
 <!-- BEGIN:turborepo-agent-rules -->

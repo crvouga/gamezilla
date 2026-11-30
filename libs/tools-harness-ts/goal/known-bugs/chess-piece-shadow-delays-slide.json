@@ -1,0 +1,4 @@
+{
+  "summary": "The premium table theme (#1102) gave every chess piece `filter: drop-shadow(...)`. With the design tokens loaded, 25 of 120 hosted capture presses had not started moving toward the target two frames after input (at most 5 may lag), breaking the 50ms first-visible-response contract. The same gate without the per-piece filter passed (Verify Nightly runs 46369092472 vs 46377150315). Pieces carry no per-piece filter.",
+  "regressionTest": "pkgs/chess-board-root-harness-ts/tests/browser/performance.contract.test.ts"
+}

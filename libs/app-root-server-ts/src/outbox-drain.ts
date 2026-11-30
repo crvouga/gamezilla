@@ -1,6 +1,6 @@
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import { accountMutationEnv } from '@libs/auth-shared-ts/account-mutation-env';
-import { HttpPubSubFromSecretStore } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
+import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import { SpanStatusCode } from '@opentelemetry/api';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
@@ -283,14 +283,7 @@ async function notifyCommittedPass(
   });
   if (plan.topics.length === 0) return;
   const pubsub =
-    args.pubsub ??
-    (store === undefined
-      ? undefined
-      : await new HttpPubSubFromSecretStore(
-          store.secretStore,
-          args.clock.now,
-          store.http
-        ).get());
+    args.pubsub ?? (store === undefined ? undefined : serverPubSub());
   if (pubsub == null) {
     return;
   }

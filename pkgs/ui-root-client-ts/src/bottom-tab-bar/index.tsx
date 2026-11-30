@@ -5,9 +5,9 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, Show } from 'solid-js';
+import styles from '../app-bar/bar-surface.module.css';
+import { BarSurface } from '../app-bar/index';
 import { Badge } from '../badge/index';
-import styles from '../bar-surface/bar-surface.module.css';
-import { BarSurface } from '../bar-surface/index';
 import type { IconComponent } from '../create-icon/index';
 import { LinkHost } from '../link-host';
 

@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { createUniqueId, For, Show } from 'solid-js';
 import type { AvatarSeatColor } from '../avatar/index';
 import {
   type CourtControls,
@@ -78,13 +78,6 @@ export type PaddleCourtProps = CourtControls & {
 
 const SIDES: readonly CourtSide[] = ['first', 'second'];
 
-/**
- * The scoreboard over the court, outside the play, so the ball never runs
- * under it: each side's points, large and bright, at its own end, with who
- * plays it (`You` in the person's own half, the other player's name in
- * theirs) small beside them. Drawn for the eye only: the host says the
- * score to a listener.
- */
 function Scoreboard(props: PaddleCourtProps): JSX.Element {
   return (
     <Show when={props.score}>
@@ -126,13 +119,6 @@ function Scoreboard(props: PaddleCourtProps): JSX.Element {
 /** The share of the court's width a thumb's drag lane takes at the least. */
 const LANE_SHARE = 1 / 6;
 
-/**
- * Where a person's thumb drags their paddle: a thumb-wide lane along the
- * outer edge of each half this device controls (a sixth of the court, and
- * at least as far in as the paddle), so a thumb there moves the paddle
- * without covering most of the ball's path. A drag anywhere in the half
- * still moves it; the lane shows where it is best.
- */
 function DragLanes(props: PaddleCourtProps): JSX.Element {
   const lane = (side: CourtSide): number => {
     const paddle = props.paddles.find((one) => one.side === side);
@@ -259,7 +245,7 @@ function ArcadeMarkings(): JSX.Element {
       <path class={styles['net']} d="M300 16 V160 M300 240 V384" />
       <path
         class={styles['service']}
-        d="M288 164 H312 L336 188 V212 L312 236 H288 L264 212 V188 Z"
+        d="M300 164 A36 36 0 1 1 300 236 A36 36 0 1 1 300 164"
       />
       <path
         class={styles['ticks']}
@@ -270,6 +256,7 @@ function ArcadeMarkings(): JSX.Element {
 }
 
 function CourtDrawing(props: PaddleCourtProps): JSX.Element {
+  const finish = createUniqueId();
   return (
     <svg
       class={styles['drawing']}
@@ -277,12 +264,18 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
       viewBox={`0 0 ${props.width} ${props.height}`}
       aria-hidden="true"
     >
+      <PieceFinishes id={finish} />
       <DragLanes {...props} />
       <ArcadeMarkings />
       <For keyed={false} each={props.paddles}>
         {(paddle) => (
           <rect
             class={styles['paddle']}
+            style={{
+              fill: paddle().color
+                ? `url(#${finish}-${paddle().color})`
+                : undefined,
+            }}
             rx={paddle().width / 3}
             data-side={paddle().side}
             data-color={paddle().color}
@@ -297,6 +290,7 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
       </For>
       <circle
         class={styles['ball']}
+        style={{ fill: `url(#${finish}-ball)` }}
         data-testid={`${props.testId}-ball`}
         // The ball as the game plays it (court units), apart from how
         // large it is drawn: what a reader of the court relies on.
@@ -314,9 +308,9 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
 /**
  * Geometric play surface under its scoreboard (each side's points large
  * at its own end, `score`, with who plays it beside them, `sideLabels`):
- * the centre line and circle, a thumb-wide drag lane along the outer edge of each half this
- * device controls while it can move, the paddles and the ball, and over
- * each such half its own slider (`halfControl`).
+ * the centre line and circle, a thumb-wide drag lane along the outer edge
+ * of each half this device controls while it can move, the paddles and the
+ * ball, and over each such half its own slider (`halfControl`).
  * Resizing changes its viewBox projection, never the court coordinates.
  */
 export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
@@ -380,5 +374,29 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
         <HalfControls {...props} />
       </div>
     </div>
+  );
+}
+
+const COLORS = ['player1', 'player2', 'player3', 'player4'] as const;
+
+function PieceFinishes(props: { readonly id: string }): JSX.Element {
+  return (
+    <defs>
+      <For each={COLORS}>
+        {(color) => (
+          <linearGradient id={`${props.id}-${color}`} x2="1" y2="0.25">
+            <stop stop-color="var(--ui-color-game-pong-ink)" />
+            <stop offset="0.2" stop-color={`var(--ui-color-${color})`} />
+            <stop offset="0.65" stop-color={`var(--ui-color-${color})`} />
+            <stop offset="1" stop-color="var(--ui-color-game-pong-canvas)" />
+          </linearGradient>
+        )}
+      </For>
+      <radialGradient id={`${props.id}-ball`} cx="0.3" cy="0.25" r="0.8">
+        <stop stop-color="var(--ui-color-highlight)" />
+        <stop offset="0.5" stop-color="var(--ui-color-game-pong-ink)" />
+        <stop offset="1" stop-color="var(--ui-color-game-pong-muted)" />
+      </radialGradient>
+    </defs>
   );
 }

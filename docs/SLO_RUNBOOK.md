@@ -79,6 +79,16 @@ pushes; three in five minutes page. One failed scheduled Health check notifies
 at the next evaluation. Start with the alert's exact window and command.
 A large healthy denominator must not suppress an individual failure.
 
+### Error budget spent
+
+`<objective>: error budget spent over 7d` pushes when the bad events over the
+objective's whole seven-day window already exceed what its target allows,
+slice by slice. It needs no traffic floor, so it is the alert that fires when
+too few people used the app for a burn rate to mean anything: at 95% with
+twenty cold launches in a week, the second slow one. It resolves as the bad
+events age out of the window or good ones outnumber them. Start with the
+alert's slice and the objective's section below.
+
 ### Integrity violations
 
 A 100% objective has no error budget. Any observed violation pages without a
@@ -188,15 +198,22 @@ measurements are not the reliability requirement.
 
 **Breach means.** A step of signing in with Google that the team can follow
 from outside (offered, handed to Google with the way back, Google agreeing to
-send people back, the person told whether it worked) failed in at least two
-runs in a row (the page) or in more than 3% of the week's runs (the ticket).
-The check never enters a real password, so it cannot see a failure after
-Google's own page.
+send people back, Google accepting the app's client id and secret where a
+sign-in finishes, the person told whether it worked, the team's own account
+signed in and still signed in when it comes back) failed in at least two runs
+in a row (the page) or in more than 3% of the week's runs (the ticket). The
+check never enters a real password: Google's acceptance is proven by redeeming
+a code Google never issued (only `invalid_grant` passes), and the finished
+sign-in uses the synthetic-monitor account's code in place of Google's answer,
+then the web app's own client, cross-origin from the web origin.
 
-**First steps.** Google's sign-in is outside the app: check the
-`runtime.connected-services` check of the same run first. Then
-`bun obs last --errors --source prod` for `/api/auth` failures, and the
-session route group in "Signing in is quick".
+**First steps.** The failing scenario names the cause. `invalid_client`,
+`unauthorized_client` or `redirect_uri_mismatch` means Google refuses the
+OAuth client: compare `WEB_CLIENT_GOOGLE_CLIENT_ID` / `_SECRET` with the
+Google Cloud console, then the same run's `runtime.connected-services` check.
+A refused preflight, origin or hidden `set-auth-token` is the API's CORS. Then
+`bun obs last --errors --source prod` for `/api/auth` and `/api/identity`
+failures, and the session route group in "Signing in is quick".
 
 ## people-can-host-and-join-spaces
 
@@ -227,7 +244,7 @@ measurements are not the reliability requirement.
 **Breach means.** Moves and changes do not reach other players live (they
 may arrive on refresh), or do not persist.
 
-**First steps.** "Live updates can connect" first (the broker itself), then
+**First steps.** "Live updates can connect" first (the Worker's live-update gateway), then
 the `runtime.connected-services` check of the same run, then the Worker's
 publishing errors in the logs. How long a move takes to reach the other
 player has no measurement of its own yet (see the gaps in SLO_COVERAGE.md).
@@ -235,9 +252,10 @@ player has no measurement of its own yet (see the gaps in SLO_COVERAGE.md).
 ## live-updates-can-connect
 
 **Measures.** Every ten minutes in production (hourly elsewhere) Synthetic
-Monitoring asks the broker (`https://<broker host>/mqtt`) for the answer a
-browser gets just before upgrading to live updates (426, "requires use of
-the Websockets protocol"): DNS, TLS and the broker are up.
+Monitoring (job `broker-<env>`) asks the API's live-update socket
+(`https://<api host>/api/pubsub`) for the answer an app gets before it says
+who it is (401, an `auth` error): DNS, TLS, the Worker and the pub/sub
+gateway are up.
 
 **Target and window:** [live-updates-can-connect](../specs/spaces/spaces-and-live-updates.openslo.yaml).
 Use the declared objective and generated alert thresholds; historical baseline
@@ -246,10 +264,11 @@ measurements are not the reliability requirement.
 **Breach means.** People's apps cannot connect for live updates: nobody sees
 anyone else's moves until they refresh, and maybe not then.
 
-**First steps.** The broker is AWS IoT Core: its custom domain, certificate
-and authorizer are in `libs/infra-shared-ts/tofu` (`modules/pubsub`). Check
-the AWS Health dashboard for IoT Core in the region, then the custom domain's
-certificate.
+**First steps.** Live updates are the product Worker's own pub/sub hub
+(`/api/pubsub`, the `PubSubHubDurableObject` Durable Object): check the
+Worker's errors for `/api/pubsub` and `/api/pubsub/health`, then the latest
+Release. A rollback (`deploy.yml` with `rollback=true`) rolls the hub back
+with the Worker.
 
 ## people-can-play-games-end-to-end
 
@@ -416,6 +435,47 @@ paid for.
 
 **First steps.** The README's "Billing provider callbacks are being
 refused"; the Stripe dashboard's webhook deliveries.
+
+## a-fresh-copy-is-always-kept
+
+**Measures.** The Health run's `runtime.data-copies` check: PlanetScale lists
+a backup of production's `main` branch in state `success` that started within
+the last 26 hours (PlanetScale backs a Postgres database up every 12 hours by
+default; two missed backups in a row still leave one inside the window).
+
+**Target and window:**
+[a-fresh-copy-is-always-kept](../specs/runtime/data-copies.openslo.yaml).
+
+**Breach means.** If the database were lost now, more than a day of people's
+accounts, games and progress could not be brought back.
+
+**First steps.** The database's Backups page in PlanetScale: a failed or
+missing scheduled backup, a changed backup policy, or an exhausted plan. Then
+the check's own failure in the Health run (`bun alerts`): a refused
+PlanetScale token reads as a failed check too.
+
+## the-latest-copy-can-be-brought-back
+
+**Measures.** The Infra workflow's `infra-restore-drill` job, Mondays and
+Thursdays: OpenTofu's `restore-drill` stack restores the newest successful
+production backup to a separate branch, the drill compares it with
+production (`libs/infra-server-ts/src/restore-drill.ts`), the branch is
+destroyed whatever the verdict, and one `runtime.restoring-a-copy` result is
+recorded.
+
+**Target and window:**
+[the-latest-copy-can-be-brought-back](../specs/runtime/data-copies.openslo.yaml).
+
+**Breach means.** A backup exists but could not be shown to come back whole,
+so it cannot be relied on in a disaster.
+
+**First steps.** The failed run (`gh run list --workflow infra.yml --branch
+main`): the restore step (the PlanetScale token lacks
+`restore_production_branch_backup`, or the restore timed out), the check
+step's list of problems (a missing table, a core table empty or larger than
+production), or a "Remove the copy" step that failed, which leaves a branch
+to delete. A silent drill (no result for five days) pushes through the
+`restore-drills` evidence source.
 
 ## bug-reports-reach-the-team
 

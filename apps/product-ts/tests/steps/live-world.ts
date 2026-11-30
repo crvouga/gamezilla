@@ -84,6 +84,8 @@ export type LiveWorld = JourneyWorld & {
   readonly http: HttpClient;
   /** Values a step hands to a later step. */
   readonly memo: Map<string, unknown>;
+  /** Undo what a step left behind (a session) once the scenario ends, pass or fail. */
+  readonly afterwards: (cleanup: () => Promise<void>) => void;
 };
 
 /** A secret from the run's environment; fails the step when missing. */
@@ -409,7 +411,27 @@ function browsing(
   };
 }
 
-type LiveScenario = LiveWorld & { readonly browsing: Browsing };
+type LiveScenario = LiveWorld & {
+  readonly browsing: Browsing;
+  readonly cleanups: (() => Promise<void>)[];
+};
+
+/** Close the browser, then undo each step's leftovers, newest first. */
+async function disposeScenario(w: LiveScenario): Promise<void> {
+  let failure: unknown = null;
+  try {
+    await w.browsing.close();
+  } finally {
+    for (const cleanup of w.cleanups.reverse()) {
+      try {
+        await cleanup();
+      } catch (error) {
+        failure ??= error;
+      }
+    }
+  }
+  if (failure !== null) throw failure;
+}
 
 /**
  * The browser-free health lane runs beside the journeys (`LIVE_BROWSER=0`,
@@ -459,6 +481,7 @@ export function useLiveWorld(target?: LiveTarget): void {
         ctx.testId,
         store
       );
+      const cleanups: (() => Promise<void>)[] = [];
       return Promise.resolve({
         ctx,
         hostView: scenario.hostView,
@@ -466,6 +489,10 @@ export function useLiveWorld(target?: LiveTarget): void {
         origins,
         http,
         memo: new Map(),
+        cleanups,
+        afterwards: (cleanup) => {
+          cleanups.push(cleanup);
+        },
         journey:
           process.env['LIVE_BROWSER'] === '0'
             ? browserFreeJourney()
@@ -480,6 +507,6 @@ export function useLiveWorld(target?: LiveTarget): void {
     ...(store === null
       ? {}
       : { record: (w, step, run) => w.browsing.record(step, run) }),
-    dispose: (w) => w.browsing.close(),
+    dispose: disposeScenario,
   });
 }

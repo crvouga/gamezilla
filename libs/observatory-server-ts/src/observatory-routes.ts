@@ -14,9 +14,6 @@ import { UserObservatory } from './user-observatory';
 export type ObservatoryRouteDeps = {
   readonly getDb: () => SqlClient;
   readonly ports: ObservatoryPorts;
-  readonly subscriptionCredentials: (
-    actorId: string
-  ) => Promise<{ username: string; password: string; expiresAt: number }>;
   /** The authorized actor's id; throws when the permission is denied. */
   readonly authorize: (
     request: Request,
@@ -36,13 +33,6 @@ export function createObservatoryRoutes(deps: ObservatoryRouteDeps) {
   const observatory = () => new UserObservatory(deps.getDb(), deps.ports);
   return new Hono()
     .use('*', bodyLimit({ maxSize: 16_384 }))
-    .get('/subscription', async (c) => {
-      const actorId = await deps.authorize(
-        c.req.raw,
-        PERMISSION.observatoryView
-      );
-      return c.json(await deps.subscriptionCredentials(actorId));
-    })
     .get('/live', zValidator('query', onlineNowQuery), async (c) => {
       await deps.authorize(c.req.raw, PERMISSION.observatoryView);
       return c.json({

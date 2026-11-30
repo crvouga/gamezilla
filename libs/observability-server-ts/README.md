@@ -67,86 +67,19 @@ account; it does not mean onboarding or activation completed.
 
 ## Grafana infrastructure and operations
 
-[Dashboard sources](../infra-shared-ts/tofu/modules/observability-views/main.tf) provide
-engineering, executive, product, multiplayer, revenue reconciliation, customer
-experience and pipeline views. Panels query actual emitted records/instruments;
-there are no fake values or empty placeholders. The revenue view shows reconciliation
-health and records, not MRR/ARR. Loki queries use OTLP structured metadata and stable
-log bodies; product counts require `event_synthetic="false"` and deduplicate event IDs.
-Long windows with many logical IDs can reach Loki query series limits; use bounded
-windows and authoritative reporting rather than interpreting a failed query as zero.
-
-Every alert rule is generated, not typed: see
-[Service level objectives](#service-level-objectives). Delivery goes through the
-stack-wide notification policy and Grafana IRM integration in
-`libs/infra-shared-ts/tofu/modules/alert-routing`, off until configured.
+The Grafana dashboards, alert rules and alert delivery OpenTofu managed are
+retired with Grafana Cloud: OpenTofu forgot them and deletes nothing (README.md,
+"Infrastructure"). Health judges every objective: see
+[Service level objectives](#service-level-objectives).
 `sync_query_truncations_total` counts query snapshots clipped to their row limit
 (query name in the warning log, never row content); it has no alert.
 
-OpenTofu foundation manages per-environment writer/read policies, dashboard folders,
-service accounts and alerts. Workers receive ingestion credentials only. Browser exports persist redacted OTLP trace and log batches in the injected local object store before acknowledging the SDK. Delivery uses the injected offline-aware HTTP and timers, retries after outages and reopening, and keeps a complete batch on partial rejection. Pending batches expire after 30 days. Browser persistence is not a guarantee against a hard page termination before the local write finishes. Browser logs
+The per-environment ingestion and read credentials stay in the secret store,
+no longer managed by OpenTofu. Workers receive ingestion credentials only. Browser exports persist redacted OTLP trace and log batches in the injected local object store before acknowledging the SDK. Delivery uses the injected offline-aware HTTP and timers, retries after outages and reopening, and keeps a complete batch on partial rejection. Pending batches expire after 30 days. Browser persistence is not a guarantee against a hard page termination before the local write finishes. Browser logs
 are proxied with server credentials; resource identity is forced, business claims and
 private bodies are stripped, and only diagnostic attributes or scalar Web Vitals pass.
 Browser sync cumulative metrics use a fresh opaque page instance resource, validated at ingress, so independent writers cannot overwrite one shared counter. This adds per-page resource cardinality; measure collector costs before broad rollout. Arbitrary resource identities and person identifiers are rejected. Server metrics
 have one writer per environment: see [One metrics writer](#one-metrics-writer).
-
-### One metrics writer
-
-A Worker isolate lives for minutes and there are hundreds an hour. If each
-exported its own cumulative series (one `service.instance.id` per isolate),
-stored series would grow with isolate churn: 22,249 server series were measured
-over three hours against a backend limit of 10,000, which is how Health check
-results came to be dropped. Sharing one identity between independent
-cumulative counters would make them overwrite each other, and the backend
-refuses delta temporality.
-
-So isolates do not export metrics. Each environment's Worker has one Durable
-Object, `MetricAggregateDurableObject` (binding `METRIC_AGGREGATE`), that is its
-only metrics writer:
-
-- **Hand-off.** When an isolate flushes (after the response, as before), its
-  exporter collects what it counted since its last flush (counter growth,
-  histogram bucket, count and sum growth, a gauge's latest reading) and posts it
-  to the aggregate. Each hand-off is named by the isolate's id and a sequence
-  number, and the aggregate stores the increments and the highest sequence it
-  added for that isolate in one atomic write, so a hand-off delivered again
-  after a lost answer is recognized and added once.
-- **Totals.** The aggregate keeps running totals in its storage, each with the
-  time it began, and exports all of them once a minute from its alarm as
-  cumulative points under one identity (`service.instance.id="aggregate"`, the
-  service's name, the environment). Spans and logs keep the isolate's identity.
-  Metric points carry no `service.version`: totals continue across deploys.
-- **Never backwards.** The aggregate changes what it holds only after storage
-  accepted the write, and counts an export as told only after the backend
-  acknowledged it; a refused export is stated again a minute later with totals
-  at least as large. A recycled isolate changes nothing: its replacement hands
-  off its own growth to the same totals.
-- **Zero first.** A series the backend has not seen is stated as zero, and what
-  it counted follows a minute later, so its first count is growth a query can
-  see. After more than 2.5 minutes without an acknowledged export every total
-  begins again from zero with a new start time, and what was handed over
-  meanwhile follows; this keeps the first-value term of the counter query from
-  ever reading a lifetime total.
-- **Bounds.** A hand-off is added only from the API or the room server, only
-  with labels in `METRIC_DIMENSION_KEYS`, at most `SERIES_BUDGET` label
-  combinations per metric and 2,048 series in all; what is left out is counted
-  in the answer and logged by the isolate. A series nobody added to for a day is
-  forgotten, and an isolate's sequence an hour after its last hand-off.
-- **Failure.** If the aggregate cannot be reached, the isolate keeps what it
-  counted (bounded by the label vocabulary) and delivers it with its next flush;
-  the request is never delayed or failed. One flush delivers at a time and none
-  waits for another invocation's I/O: a flush that finds one delivering leaves
-  its increments for that flush, or the isolate's next, to take along. What an isolate still holds when it is
-  recycled is lost, as is a hand-off that stayed undeliverable for 30 minutes
-  (logged). If storage refuses the write that records an acknowledged export and
-  no export is acknowledged in the next 2.5 minutes, the growth of that one
-  export is stated twice.
-
-A gauge is exported once per reading, at the time it was read, and not restated.
-The localhost stack has no binding: its API processes are long-lived, are one
-writer each already, and export directly. Composition:
-`apps/product-api-ts/src/worker-telemetry.ts` (bound in `room.ts`); mechanism:
-`@pkgs/observability-aggregate-server-ts`.
 
 Schema/privacy, cardinality, delivery, correlation, analytical calculations, financial
 reconciliation and dashboard structural checks run in existing package gates. Full
@@ -169,7 +102,7 @@ objective is in [`docs/SLO_RUNBOOK.md`](../../docs/SLO_RUNBOOK.md).
 | --- | --- | --- |
 | `counter-ratio`, `histogram-under` | the server's own request, save and drain instruments (`emitted-metrics.ts`) | Occurrences |
 | `sample-share` on `synthetic.check.result` | one sample per live feature per Health run, recorded by `apps/product-ts/scripts/health-check-results.ts` (`synthetic-checks.ts` names the checks) | Timeslices (1 h) |
-| `sample-share` on `probe_success` | Grafana Synthetic Monitoring: the app shell and API readiness (which reads the database) every minute, the broker every ten (`synthetic-monitoring.ts` names the checks; they are in `libs/infra-shared-ts/tofu/modules/synthetic-monitoring`) | Timeslices (1 min, 10 min) |
+| `sample-share` on `probe_success` | Grafana Synthetic Monitoring: the app shell and API readiness (which reads the database) every minute, the broker every ten (`synthetic-monitoring.ts` names the checks; OpenTofu no longer manages them) | Timeslices (1 min, 10 min) |
 | `sample-under` on `probe_duration_seconds` | the same minute checks, by how long each took end to end | Timeslices (1 min) |
 
 "People's requests" are the route groups in `route-groups.ts` that people cause
@@ -210,13 +143,14 @@ cadence allows (`slo-alerts.ts`, `tiersFor`):
 The page tiers are the fast burn, the ticket tiers the slow burn. No
 tier asks for more than three quarters of the fastest burn the target allows. A
 policy fires when all its windows burn at least that fast and the longest window
-saw enough traffic to judge (`minimumEventsPerHour`). The policies are written as
-OpenSLO (`slo-alert-policies.openslo.yaml`): OpenSLO lets a policy name one
+saw enough traffic to judge (`minimumEventsPerHour`). The policies are
+OpenSLO (`sloAlertBundle` in `slo-alerts.ts`): OpenSLO lets a policy name one
 condition, so the short window is named in its
 `openslo-alerting/and-conditions` annotation.
 
-OpenSLO's conditions are burn rates only, so companions are generated from
-the same files (`companion-alerts.ts`):
+OpenSLO's conditions are burn rates only. The companions below were Grafana
+alert rules and are retired with Grafana Cloud; their rules stay documented
+here until Health judges each of them:
 
 - **People's silence never alerts; the team's does**: every indicator
   declares where its events come from (`evidence` in `slo-indicators.ts`).
@@ -243,33 +177,16 @@ the same files (`companion-alerts.ts`):
 - **Certificates**: the certificate the checks are shown, 14 days (push) and 3
   days (page) before it expires.
 
-**Routing.** Every rule carries `route`, `tier`, `capability` and (for an
-objective) `slo` labels, and annotations with the budget spent and remaining,
-the burn rate, the environment's dashboard folder, Explore already scoped to the environment's
-error logs and failed traces, the runbook section and the `bun obs` command.
-`route` is decided by `routeOf`: a critical alert on a objective
-pages (Grafana IRM's paging chain); any other critical alert and every
-warning pushes through IRM, including tier 2. Only production notifies: an
-alert from dev opens an IRM alert group that tells nobody. The one notification policy and IRM integration for the
-stack are in `libs/infra-shared-ts/tofu/modules/alert-routing`, applied by the
-bootstrap stack once `alerting` in `global.tfvars.json` names the responder's
-IRM username (the provider reaches IRM through the
-instance itself); until then alerts keep the stack's existing policy. OpenTofu also provisions
-the responder's normal and Important mobile notification steps. A registered
-device with OS notification permission is still required. Rules use
-a threshold condition, so each slice of a split rule is its own alert instance.
-
-An alert reaches a person by two paths from the same policies:
-
-1. **Health job.** The daily `health:objectives` job on `main` measures each
-   environment through `OBS_PROMETHEUS_URL`, `OBS_PROMETHEUS_USER` and the read
-   token `OBS_TEMPO_TOKEN`, judges the 7-day objective (in time slices for the
-   checks) and every policy, and fails with the owner, runbook, burn rate,
-   remaining budget and command when one fires. No data, an unreachable backend
-   or missing credentials fail it with the reason; they never pass.
-2. **Grafana.** While the instance is active, OpenTofu creates the rules in
-   `alert-rules.generated.json` in
-   `libs/infra-shared-ts/tofu/modules/observability-views`.
+**Routing.** `routeOf` decides whether a failing policy pages or pushes. The
+Grafana alert rules, IRM integrations and notification policy that delivered
+them are retired with Grafana Cloud (README.md, "Infrastructure"). A failing
+policy reaches a person through the **Health job**: the daily
+`health:objectives` job on `main` measures each environment through
+`OBS_PROMETHEUS_URL`, `OBS_PROMETHEUS_USER` and the read token
+`OBS_TEMPO_TOKEN`, judges the 7-day objective (in time slices for the checks)
+and every policy, and fails with the owner, runbook, burn rate, remaining
+budget and command when one fires. No data, an unreachable backend or missing
+credentials fail it with the reason; they never pass.
 
 **Every context is watched.** `src/spec-coverage.ts` names, for each bounded
 context in `specs/` with behavior, the live Health checks that exercise it in
@@ -284,15 +201,13 @@ no alert does not yet mean those contexts work.
 commit) with a `tier` label, add one entry to `INDICATORS` in
 `slo-indicators.ts`, add `apps/product-ts/tests/openslo/<stem>.binding.ts`
 (`liveMetricBinding`), add its section to `docs/SLO_RUNBOOK.md` and its row to
-`docs/SLO_COVERAGE.md`, then run
-`bun run libs/observability-server-ts/scripts/slo-generate.ts` and commit the
-generated files. A new live feature also needs its name in
+`docs/SLO_COVERAGE.md`. A new live feature also needs its name in
 `SYNTHETIC_CHECKS` and an indicator that counts it. The checks follow: every live
 indicator is bound and every binding used; every check is counted by exactly one
 indicator; instruments, labels and values exist; a latency bound is a histogram
 bucket edge; every judged objective has a tier and the right budgeting; rules
 carry owner, severity, route, runbook, command and select their environment;
-generated files equal their generator; every objective has a runbook section.
+every objective has a runbook section.
 
 Metric names are derived from the instrument contracts (`emitted-metrics.ts`,
 `prometheusSeries`), never typed.
@@ -323,8 +238,8 @@ store starts there: `bun alerts`, `bun alerts --env prd`, `bun alerts --json`.
 
 ## Alert runbooks
 
-These rules are pipeline alerts in `src/pipeline-alerts.ts`, generated with the
-rest. Their counters carry `deployment_environment_name` on each point, because a
+These were pipeline alerts, Grafana alert rules retired with Grafana Cloud.
+Their counters carry `deployment_environment_name` on each point, because a
 Worker isolate's resource information goes stale soon after the isolate ends.
 Inspect production read-only (`bun obs … --source prod`, `OBS_READONLY_DATABASE_URL`);
 never write to a production database by hand. Each alert clears on its own once
@@ -414,8 +329,8 @@ fixed.
 
 ### An important CI workflow is failing on main
 
-`ci_workflow_result` (`src/ci-workflow-results.ts`, rule in
-`src/ci-workflow-alerts.ts`) is 0 for the latest Release, Health or Verify Nightly
+`ci_workflow_result` (`src/ci-workflow-results.ts`; its Grafana rule is
+retired with Grafana Cloud) is 0 for the latest Release, Health or Verify Nightly
 run on `main` in the last 26 hours; the `slice` names the workflow. That run's
 last job (`libs/tools-harness-ts/scripts/ci-workflow-alert.ts`) recorded the
 sample in every environment and opened or rewrote the GitHub issue

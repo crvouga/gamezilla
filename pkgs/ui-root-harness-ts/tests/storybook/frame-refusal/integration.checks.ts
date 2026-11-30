@@ -81,6 +81,7 @@ async function expectDismissibleRefusal(
 }
 
 // regression: frame-refusal-shifts-board
+// regression: game-commands-overflow-phone
 test('storybook integration: a refused choice clears without moving the board at 390', async ({
   page,
 }) => {

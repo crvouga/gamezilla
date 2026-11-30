@@ -284,11 +284,6 @@ test('no administrative RPC reads the inbox, whatever the operator may do', asyn
     const admin = createSyntheticPopulationRoutes({
       getDb: () => f.db,
       ports: f.ports,
-      subscriptionCredentials: async () => ({
-        username: 'jwt',
-        password: 'scoped',
-        expiresAt: f.clock.now(),
-      }),
       authorize: async () => f.createId(),
     });
     const base = `/users/${assignment.lease.userId}`;

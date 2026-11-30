@@ -25,8 +25,8 @@ before merging, dispatch the whole gate on the branch: `gh workflow run verify-n
 | --- | --- |
 | Verify PR: pull request to main | One job, `verify:end`, runs the affected PR checks. New pushes cancel superseded runs. |
 | Verify Full: reusable call from Nightly | Plan uncached tasks, execute shards and aggregate their verdicts for the requested stage. |
-| Release: main push or manual dispatch | One job: build the production Worker, run the expand-only migration and release data steps, `wrangler versions upload`, `wrangler versions deploy <id>@100%`, smoke-check `/api/health` on the apex and API hosts, and on failure redeploy the previous version and fail. A `rollback` dispatch only redeploys a version. Keep the newest pending run; never cancel an active migration or deploy. |
-| Infra: main push touching `libs/infra-shared-ts/tofu/**` or the plan policy, or manual dispatch | Repository policy and alerting, the shared fleet, then production's foundation, edge and worker retirement, each through `scripts/tofu.ts` (plan, policy, backup, apply). |
+| Release: main push or manual dispatch | Release job: build and `wrangler versions upload` beside the expand-only schema migration and release data steps, then `wrangler versions deploy <id>@100%`, smoke-check `/api/health` on the apex and API hosts, and on failure redeploy the previous version and fail; index reconcile runs beside go-live. A `rollback` dispatch runs a separate job (own concurrency group, no workspace install) that only redeploys a version. Keep the newest pending run; never cancel an active migration or deploy. |
+| Infra: main push touching `libs/infra-shared-ts/tofu/**` or the plan policy, or manual dispatch | Repository policy, the shared fleet, then production's foundation, edge and worker retirement, each through `scripts/tofu.ts` (plan, policy, backup, apply). |
 | Verify Nightly: daily at 10:23 UTC or manual dispatch | Complete catalog at nightly depth plus random, browser, visual, coverage and performance groups. Groups run independently. Manual `all` gives a complete verdict; individual groups give diagnostic verdicts. |
 | Health: daily at 06:41 UTC or manual dispatch | Live probes, critical journeys, infrastructure/repository drift and historical SLO checks. Releases nothing. Historical SLO debt cannot block a corrective release. |
 
@@ -93,10 +93,11 @@ new privileged trigger. The existing remote-cache credential is trusted reposito
 infrastructure, shared with authorized contributors; this change does not extend its
 trust to fork artifacts. Keep its scope restricted and rotate it through existing tools.
 
-Rollback is `wrangler versions deploy <id>@100%`: Release runs it automatically
+Rollback sends all traffic to an earlier version: Release does it automatically
 when the smoke check fails, and `gh workflow run deploy.yml -f rollback=true
-[-f version_id=<id>]` runs it by hand (empty `version_id` is the version live
-before the current one). Each Release writes the released and previous version
+[-f version_id=<id>]` does it by hand with one Cloudflare API call from a job
+that installs nothing from the workspace and has its own concurrency group
+(empty `version_id` is the newest earlier version no rollback moved away from). Each Release writes the released and previous version
 ids to its job summary. Migrations are expand-only, so an earlier version runs
 against the newer schema; never reverse a migration or delete state to roll
 back code. A fix still lands as a reviewed revert or fix PR.

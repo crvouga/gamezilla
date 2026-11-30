@@ -55,8 +55,6 @@ libs/chess/.cache/
 # Legacy Lichess cache location (kept ignored so old checkouts that still
 # have files under apps/api/.cache don't dirty the tree).
 apps/api/.cache/
-apps/emqx/.cache/
-apps/emqx/data/
 apps/postgres/data/
 
 # Legacy local PostgreSQL cluster paths (kept ignored so old checkouts don't dirty the tree)
@@ -233,5 +231,4 @@ apps/product-client-swift/src/assets.xcassets/table-*.colorset/Contents.json
 /apps/product-client-ts/src/splash-icon.png
 /apps/product-ts/public/.well-known/security.txt
 /apps/product-ts/public/favicon.ico
-/libs/infra-shared-ts/tofu/modules/observability-views/alert-rules.generated.json
 /libs/product-identity/product-identity.json

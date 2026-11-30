@@ -5,14 +5,14 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
+import barStyles from '../app-bar/bar-surface.module.css';
+import { type BarAccent, BarSurface } from '../app-bar/index';
 import {
   runShellTransition,
   useAppFrameGlobalStatus,
   useAppFrameNotifications,
 } from '../app-frame-chrome/index';
 import { BackIconButton } from '../back-icon-button/index';
-import barStyles from '../bar-surface/bar-surface.module.css';
-import { type BarAccent, BarSurface } from '../bar-surface/index';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';

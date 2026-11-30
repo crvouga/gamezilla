@@ -9,7 +9,8 @@ import type {
 } from '@pkgs/harness-root-shared-ts/runtime-types';
 import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
-import { createAedesPubSub } from '@pkgs/pubsub-aedes-shared-ts/create-aedes-pubsub';
+import { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';
+import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import type { HarnessComposition } from './composition';
 import type { ProductExtra } from './ports';
 import { ensureRealStack } from './real-stack';
@@ -100,20 +101,13 @@ async function openStackExtra(
     join(addresses.dataDir, 'room-service.token'),
     'utf8'
   );
-  // The spec worker's MQTT client is its browser build (the runner resolves
-  // `browser` exports), which cannot open the broker's TCP port: it closed
-  // at once, forever, and every fixture that announced a change waited out
-  // the scenario. It speaks WebSocket, as the apps do.
-  if (addresses.mqttWssUrl === null)
-    throw new Error('Stack fixtures require the stack broker');
-  // Every world on the stack shares one broker. Seeded ids repeat from one
-  // world to the next, and a second client with the same id takes the
-  // first one's session over, so the client id carries the run's tag.
+  // Fixtures hear and announce every topic through the stack's hub, on a
+  // service connection its room-service token admits.
   const accountTag = crypto.randomUUID().slice(0, 8);
-  const serverEvents = createAedesPubSub({
-    url: addresses.mqttWssUrl,
-    auth: () => Promise.resolve({ username: 'stack', password: 'stack' }),
-    clientIdPrefix: `harness-fixtures-${accountTag}`,
+  const serverEvents = createWebSocketPubSub({
+    url: `${addresses.apiOrigin.replace(/^http/, 'ws')}/__pubsub-hub/service`,
+    credentials: () => Promise.resolve({ serviceToken: roomToken.trim() }),
+    openSocket: platformSocket(WebSocket),
     timers: session.ports.timers,
     random: session.ports.random,
     logger: createLogger({

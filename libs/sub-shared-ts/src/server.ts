@@ -33,9 +33,18 @@ export type SubServerCtx = {
 };
 
 /** Who the subscription is for. */
+/**
+ * Who is opening a live-update connection, as the pub/sub gateway resolved
+ * them from their session, and when. A topic behind a permission is granted
+ * only when `@libs/permissions` decides so for this identity.
+ */
 export type PubSubTopicCtx = {
   readonly actorId: string;
+  /** The install, and the account when the session resolved one. */
+  readonly deviceId: string;
+  readonly accountId: string | null;
   readonly db: SqlClient;
+  readonly nowMs: number;
 };
 
 /**

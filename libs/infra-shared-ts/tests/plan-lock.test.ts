@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { DRIFT_STOP_SIGNALS } from '@libs/infra-shared-ts/drift-process-policy';
-import { grafanaRetirementArgs } from '@libs/infra-shared-ts/grafana-retirement';
+import { retirementPlanArgs } from '@libs/infra-shared-ts/retirement';
 import { planArgs } from '@libs/infra-shared-ts/tofu-command';
 
 const paths = { tofuDir: '/tofu', cacheDir: '/cache' };
@@ -13,11 +13,11 @@ test('read-only plans refuse the remote state lock so a killed runner cannot aba
     '-lock=false'
   );
   expect(planArgs(paths, foundation)).not.toContain('-lock=false');
-  expect(grafanaRetirementArgs(paths, foundation, { lock: false })).toContain(
-    '-lock=false'
-  );
   expect(
-    grafanaRetirementArgs(paths, foundation, { lock: true })
+    retirementPlanArgs(paths, foundation, ['module.a'], { lock: false })
+  ).toContain('-lock=false');
+  expect(
+    retirementPlanArgs(paths, foundation, ['module.a'], { lock: true })
   ).not.toContain('-lock=false');
 });
 

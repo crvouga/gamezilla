@@ -35,14 +35,11 @@ test('only a device runtime with metrics records what people experience', async 
   const server = createSignals({ ...options, metricExporter }, true);
   expect(experienceEnabled()).toBe(false);
   await server.shutdown();
-  const traceOnly = createSignals(
-    { ...options, experiencePlatform: 'android' },
-    true
-  );
+  const traceOnly = createSignals({ ...options, deviceOs: 'android' }, true);
   expect(experienceEnabled()).toBe(false);
   await traceOnly.shutdown();
   const device = createSignals(
-    { ...options, metricExporter, experiencePlatform: 'web' },
+    { ...options, metricExporter, deviceOs: 'desktop' },
     true
   );
   expect(experienceEnabled()).toBe(true);

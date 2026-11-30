@@ -63,7 +63,7 @@ its well to AA.
 | – | `BarSurface` surface primitive, `runShellTransition` |
 
 To hold the design system at its 475-file cache-hygiene cap, the shell
-family shares one stylesheet (`bar-surface/bar-surface.module.css`),
+family shares one stylesheet (`app-bar/bar-surface.module.css`),
 `LiveSpacePill` is exported from `@pkgs/ui-root-client-ts/app-bar`,
 `SpaceBar` from `…/space-shell` and `runShellTransition` from
 `…/app-frame-chrome`.

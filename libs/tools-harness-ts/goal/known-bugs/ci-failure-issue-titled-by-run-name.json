@@ -1,0 +1,4 @@
+{
+  "summary": "The CI failure reporter titled issues with the run's display title (\"Health · manual\", \"Verify Nightly · diagnostic storybook\") instead of the workflow's name, so every trigger opened its own issue and failures on main never reached \"Health is failing on main\" or \"Verify Nightly is failing on main\".",
+  "regressionTest": "libs/tools-harness-ts/scripts/ci-failure-issues.test.ts"
+}

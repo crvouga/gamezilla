@@ -16,9 +16,6 @@ test('each User Observatory RPC rejects denied actors before reading anything', 
           throw new Error('Denied RPC reached the database');
         },
         ports: f.ports,
-        subscriptionCredentials: () => {
-          throw new Error('Denied RPC minted a subscription');
-        },
         authorize: async (_request, permission) => {
           checked.push(permission);
           throw new HTTPException(403);
@@ -26,7 +23,6 @@ test('each User Observatory RPC rejects denied actors before reading anything', 
       })
     );
     const requests = [
-      { path: '/subscription', permission: PERMISSION.observatoryView },
       { path: '/live', permission: PERMISSION.observatoryView },
       {
         path: `/live/${f.createId()}/watch`,

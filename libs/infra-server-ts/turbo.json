@@ -34,18 +34,6 @@
       "outputLogs": "errors-only",
       "outputs": []
     },
-    "plan:alerting": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
-    "apply:alerting": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
-    "drift:alerting": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
     "unlock:foundation": {
       "cache": false,
       "passThroughEnv": ["*"]
@@ -81,6 +69,14 @@
       "passThroughEnv": ["*"]
     },
     "apply:fleet": {
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
+    "apply:restore-drill": {
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
+    "verify:restore-drill": {
       "cache": false,
       "passThroughEnv": ["*"]
     }

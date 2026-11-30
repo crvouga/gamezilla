@@ -206,7 +206,12 @@ test('the explorer renders every path color and its disabled state', () => {
   const [disabled, setDisabled] = createSignal(false);
   const view = render(() => <PathGridBoardExample disabled={disabled()} />);
   const root = view.getByRole('group', { name: 'Labeled path colors' });
-  expect(root.querySelectorAll('polyline').length).toBe(6);
+  // Each path is one cable line (its seat and glint are finish layers), so
+  // six lines in six distinct tones are every path color.
+  const lines = [...root.querySelectorAll('polyline[data-path]')];
+  expect(lines.length).toBe(6);
+  const tones = new Set(lines.map((line) => line.getAttribute('data-tone')));
+  expect(tones.size).toBe(6);
   setDisabled(true);
   flush();
   expect(root.querySelector('button')?.getAttribute('aria-disabled')).toBe(

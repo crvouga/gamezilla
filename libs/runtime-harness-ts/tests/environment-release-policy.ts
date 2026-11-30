@@ -45,6 +45,7 @@ type Workflow = {
 };
 
 const MAIN = 'refs/heads/main';
+const RELEASE_JOB = 'deploy-prd';
 const REPOSITORY = `${ROOT}/libs/infra-shared-ts/tofu/modules/repository`;
 
 function keepsActiveRun(owner: {
@@ -130,9 +131,13 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
   const checkIsPerChange = group(check).includes(
     'github.event.pull_request.number'
   );
+  // The release job holds the release lock; a rollback is its own job with
+  // its own lock, so it never waits behind (or replaces) a release.
+  const release = deploy.jobs[RELEASE_JOB];
   const activeReleaseIsProtected =
-    typeof deploy.concurrency === 'object' &&
-    deploy.concurrency['cancel-in-progress'] === false;
+    release !== undefined &&
+    typeof release.concurrency === 'object' &&
+    release.concurrency['cancel-in-progress'] === false;
   return {
     shipNeedsPassingCheck:
       shipsOnlyMain(deploy) && releaseCheckIsRequired && guarded,
@@ -144,12 +149,19 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
     releaseCheckIsNotReplaced:
       activeReleaseIsProtected &&
       checkIsPerChange &&
-      group(check) !== group(deploy) &&
+      release !== undefined &&
+      group(check) !== group(release) &&
       Object.values(check.jobs).every(keepsActiveRun) &&
       Object.values(deploy.jobs).every(keepsActiveRun),
     underwayIsNotCancelled: activeReleaseIsProtected,
+    // Cancelling a release never runs a rollback: the rollback job runs only
+    // when someone dispatches one, never on a cancelled or failed release.
     noUndoOfStartedRelease:
       activeReleaseIsProtected &&
-      !Object.keys(deploy.jobs).some((name) => name.includes('rollback')),
+      Object.values(deploy.jobs).every(
+        (job) =>
+          !/\b(cancelled|failure|always)\(\)/.test(job.if ?? '') &&
+          (job === release || (job.if?.includes('inputs.rollback') ?? false))
+      ),
   };
 }

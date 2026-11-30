@@ -210,12 +210,6 @@ describe('infrastructure map model', () => {
       f.edges.some((e) => e.from === from && e.to === to);
     expect(
       has(
-        'module.pubsub.aws_iam_role.authorizer',
-        'module.pubsub.aws_lambda_function.authorizer'
-      )
-    ).toBe(true);
-    expect(
-      has(
         'module.database.planetscale_postgres_branch_role.migrate',
         'module.secrets.infisical_secret.managed'
       )
@@ -240,8 +234,14 @@ describe('infrastructure map model', () => {
 
   test('forgotten resources are listed as retired', () => {
     const removed = stack(env('prd'), 'foundation').removed;
-    expect(removed.some((r) => r.address.includes('neon_branch'))).toBe(true);
-    expect(removed.every((r) => r.destroy === false)).toBe(true);
+    expect(
+      removed.some((r) => r.address.includes('planetscale_neki_branch'))
+    ).toBe(true);
+    expect(removed.some((r) => r.address === 'module.observability')).toBe(
+      true
+    );
+    // A retired foundation object is only ever forgotten, never destroyed.
+    expect(removed.filter((r) => r.destroy)).toEqual([]);
   });
 });
 
@@ -269,7 +269,6 @@ describe('infrastructure map page', () => {
     expect(HTML).toContain(
       `https://github.com/${PRODUCT.external.sourceRepository}/settings/rules`
     );
-    expect(HTML).toContain('https://shortawning2091.grafana.net');
     expect(HTML).toContain(
       `app.planetscale.com/${PRODUCT.external.planetscaleOrganization}/${production}`
     );
@@ -279,11 +278,9 @@ describe('infrastructure map page', () => {
     for (const id of [
       'cloudflare',
       'aws',
-      'grafana',
       'planetscale',
       'infisical',
       'github',
-      'railway',
     ]) {
       expect(HTML).toContain(`<symbol id="logo-${id}"`);
       expect(HTML).toContain(`href="#logo-${id}"`);

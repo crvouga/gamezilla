@@ -49,14 +49,32 @@ test('storybook integration: game frame 320 keeps its latest move whole on the l
     )
       if (getComputedStyle(node).overflowX !== 'visible')
         seen = node.getBoundingClientRect();
+    // Each corner is probed 2px inside the move's own rounded shape: past
+    // a corner's curve the move takes no hit, so a probe there finds what
+    // lies under the move, not what lies over it.
+    const style = getComputedStyle(latest);
+    const inset = (radius: string) =>
+      2 +
+      Math.min(
+        Number.parseFloat(radius) || 0,
+        Math.min(move.width, move.height) / 2
+      ) *
+        (1 - Math.SQRT1_2);
+    const topLeft = inset(style.borderTopLeftRadius);
+    const topRight = inset(style.borderTopRightRadius);
+    const bottomLeft = inset(style.borderBottomLeftRadius);
+    const bottomRight = inset(style.borderBottomRightRadius);
     const covered = [
-      [move.left + 2, move.top + 2],
-      [move.right - 2, move.top + 2],
-      [move.left + 2, move.bottom - 2],
-      [move.right - 2, move.bottom - 2],
-    ].some(([x, y]) => {
+      [move.left + topLeft, move.top + topLeft],
+      [move.right - topRight, move.top + topRight],
+      [move.left + bottomLeft, move.bottom - bottomLeft],
+      [move.right - bottomRight, move.bottom - bottomRight],
+    ].flatMap(([x, y]) => {
       const hit = document.elementFromPoint(x ?? 0, y ?? 0);
-      return hit === null || !latest.contains(hit);
+      if (hit !== null && latest.contains(hit)) return [];
+      return [
+        `${x},${y}: ${hit === null ? 'nothing' : hit.outerHTML.slice(0, 200)}`,
+      ];
     });
     return {
       count: moves.length,
@@ -74,6 +92,6 @@ test('storybook integration: game frame 320 keeps its latest move whole on the l
   expect(edges.lineBottom).toBeLessThanOrEqual(edges.stageTop);
   expect(edges.moveLeft).toBeGreaterThanOrEqual(edges.seenLeft);
   expect(edges.moveRight).toBeLessThanOrEqual(edges.seenRight);
-  expect(edges.covered).toBe(false);
+  expect(edges.covered).toEqual([]);
   expect(edges.lineRight).toBeLessThanOrEqual(320);
 });
