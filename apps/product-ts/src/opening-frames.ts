@@ -64,12 +64,24 @@ function observeOpening(
     spinnerAtMs: number | null;
     spinnerFrames: number;
     runtimeSettingsVisible: boolean;
+    layoutShift: number;
   } = {
     settingsAtMs: null,
     spinnerAtMs: null,
     spinnerFrames: 0,
     runtimeSettingsVisible: false,
+    layoutShift: 0,
   };
+  // A shift right after a person's own input is the answer to it, not the app moving.
+  new PerformanceObserver((entries) => {
+    for (const entry of entries.getEntries()) {
+      const shift = entry as PerformanceEntry & {
+        readonly value: number;
+        readonly hadRecentInput: boolean;
+      };
+      if (!shift.hadRecentInput) result.layoutShift += shift.value;
+    }
+  }).observe({ type: 'layout-shift', buffered: true });
   let settingsOnPreviousFrame = false;
   let runtimeOnPreviousFrame = false;
   let target: { id: string; x: number; y: number } | null = null;

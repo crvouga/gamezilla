@@ -1,0 +1,4 @@
+{
+  "summary": "Production boot first painted a hand-written HTML imitation of the app (plain brand name, a Settings link, Reading your spaces and New space pinned to the far right) whose desktop layout had drifted from the real shell, so every opening flashed a different layout before the app replaced it. The opening document is now an empty canvas and the app appears in one frame once its first route has settled and its fonts have loaded.",
+  "regressionTest": "apps/product-client-ts/tests/startup-shell.test.ts"
+}
