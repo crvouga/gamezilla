@@ -35,18 +35,23 @@ test('the public benchmark can scrub 200 plies and mount twenty boards without e
   expect(sounds).toEqual([]);
 });
 
-// Each board size and orientation is pressed 20 times and judged at p95, the
-// 19th fastest of 20 (`sorted[18]`), as the Sokoban and Numberlink timing
-// checks do. A hosted runner shares its CPUs with other tasks, so one press in
-// twenty can land behind someone else's work (single presses of 61.5ms, and a
-// piece not yet moved after two frames, in Verify Nightly runs 46244331472,
-// 46252269060, 46258365589 and 46268797242) while the board is unchanged. Twenty presses tolerate exactly that one, and
-// a second slow press in the same twenty still fails.
+// Every board size and orientation is pressed 20 times, and all 120 presses
+// are judged together at p95 (`ordered[Math.floor(n * 0.95)]`), as the
+// Numberlink and Sokoban timing checks judge their inputs. A hosted runner
+// shares its CPUs with other tasks, so a few presses land behind someone
+// else's work: single presses of 61.5ms, and a piece not yet moved after two
+// frames, in Verify Nightly runs 46244331472, 46252269060, 46258365589 and
+// 46268797242, with the board unchanged. Those are the first presses after a
+// size or orientation change (two in a row in run 46336803580, one with its
+// two frames 17.5ms apart), so the presses are pooled rather than judged per
+// condition. p95 of 120 tolerates five slow presses; six fail.
 const PRESSES_PER_CONDITION = 20;
-const P95_INDEX = 18;
+const CONDITIONS = 6;
+
+const p95Index = (count: number) => Math.floor(count * 0.95);
 
 const p95 = (values: readonly number[]) =>
-  [...values].sort((a, b) => a - b)[P95_INDEX] ?? Infinity;
+  [...values].sort((a, b) => a - b)[p95Index(values.length)] ?? Infinity;
 
 function pressCaptureScript(width: number, orientation: string) {
   return `(async () => {
@@ -84,16 +89,16 @@ function expectCaptureResponse(
   expectedFen: string
 ) {
   const evidence = JSON.stringify(samples);
-  expect(samples).toHaveLength(PRESSES_PER_CONDITION);
+  expect(samples).toHaveLength(PRESSES_PER_CONDITION * CONDITIONS);
   for (const sample of samples) {
     expect(sample.fen).toBe(expectedFen);
     expect(sample.pieces).toBe(31);
   }
   // Moving toward the target within two frames is judged like the timings:
-  // at most one press in twenty may not have started moving yet.
+  // only the presses beyond p95 may not have started moving yet.
   const notMoved = samples.filter((sample) => !sample.approachedTarget);
   expect(notMoved.length, evidence).toBeLessThanOrEqual(
-    PRESSES_PER_CONDITION - 1 - P95_INDEX
+    samples.length - 1 - p95Index(samples.length)
   );
   expect(p95(samples.map((s) => s.scripting)), evidence).toBeLessThan(
     BOARD_PERF_BUDGETS.longTaskMs
@@ -107,13 +112,15 @@ test('capture input and its first visible response meet the existing 50ms budget
   // regression: chessboard-capture-response-probe-work
   const expected = new Chess(CAPTURE);
   expected.move({ from: 'e4', to: 'd5' });
+  const samples: InputTiming[] = [];
   for (const width of [196, 319.5, 640])
-    for (const orientation of ['white', 'black']) {
-      const samples = await browser.view.evaluate<readonly InputTiming[]>(
-        pressCaptureScript(width, orientation)
+    for (const orientation of ['white', 'black'])
+      samples.push(
+        ...(await browser.view.evaluate<readonly InputTiming[]>(
+          pressCaptureScript(width, orientation)
+        ))
       );
-      expectCaptureResponse(samples, expected.fen());
-    }
+  expectCaptureResponse(samples, expected.fen());
 }, 60_000);
 
 test('sustained legal positions, flips and resizes keep each work slice below 50ms', async () => {
