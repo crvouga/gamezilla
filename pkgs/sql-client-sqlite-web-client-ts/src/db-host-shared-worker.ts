@@ -8,11 +8,20 @@ declare const self: SharedWorkerGlobalScope;
 
 let nextPortId = 0;
 
-const broker = createBrokerCore({
-  setTimeout: (fn, ms) => self.setTimeout(fn, ms),
-  clearTimeout: (id) => self.clearTimeout(id as number),
-  now: () => Date.now(),
-});
+const broker = createBrokerCore(
+  {
+    setTimeout: (fn, ms) => self.setTimeout(fn, ms),
+    clearTimeout: (id) => self.clearTimeout(id as number),
+    now: () => Date.now(),
+  },
+  (lock, gone) => {
+    const locks = self.navigator.locks;
+    if (locks === undefined) return false;
+    // Granted only once the page has released it: closed, crashed or left.
+    void locks.request(lock, () => gone());
+    return true;
+  }
+);
 
 self.setInterval(() => {
   broker.tickHeartbeatReaper();
