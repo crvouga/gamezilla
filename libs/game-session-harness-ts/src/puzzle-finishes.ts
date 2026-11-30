@@ -28,6 +28,7 @@ import {
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import { turnHarnessGameOf } from './harness-game-of';
 import { sleepUntilNextUtcDay } from './puzzle-allowance';
+import { puzzleClosingTransport } from './puzzle-closing-transport';
 import {
   knownPuzzle,
   playWrongMoveHere,
@@ -168,30 +169,19 @@ export const finishGamePuzzleAsAppCloses = scenarioAction({
     const puzzleId = await readPuzzleOnBoard(s, actor);
     if (!spaceId || !identity || puzzleId === null)
       throw new Error(`${actor} has no account, space or puzzle`);
-    const state = s.harness.roomNode.inspect(
-      `space:${spaceId}`
-    )?.committedState;
-    if (state === undefined) throw new Error('The space has no puzzle');
+    const state = await s.harness.roomNode.services.read(`space:${spaceId}`);
     const commands = finishCommands(s, { gameId, puzzleId, state }, finish);
-    const env = await s.harness.client(actor);
     const frames: unknown[] = [];
-    const transport = s.harness.roomNode.createTransport({
-      topic: `space:${spaceId}`,
-      module: 'space',
-      apiUrl: '',
-      identity,
-      installId: `${actor}-finish`,
-      clientId: `${actor}-finish`,
-      getSessionToken: () => null,
-      clock: env.clock,
-      timers: env.timers,
-      random: env.random,
-    });
+    const transport = await puzzleClosingTransport(s, actor, spaceId, identity);
     const unsubscribe = transport.subscribe((raw) => {
       frames.push(typeof raw === 'string' ? JSON.parse(raw) : raw);
     });
     try {
       await transport.connect();
+      await pollUntil(s, () => Promise.resolve(transport.isConnected || null), {
+        maxMs: WAIT_MS,
+        description: 'the puzzle finish connection to open before closing',
+      });
       await Promise.resolve(closePuzzleApp.act(s, actor));
       for (const payload of commands)
         await deliver(s, (wire) => transport.sendJson(wire), frames, payload);

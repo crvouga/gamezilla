@@ -1,0 +1,4 @@
+{
+  "summary": "The puzzle finish-while-closing fixture inspected and connected to the in-process room node even on a separately hosted stack, so it reported no puzzle. Read the injected authoritative room service and retain an authenticated stack WebSocket using the actual device's session and install id.",
+  "regressionTest": "libs/game-session-harness-ts/tests/puzzle-closing-transport.test.ts"
+}
