@@ -98,6 +98,7 @@ async function measure(
     spinnerAtMs: null,
     spinnerFrames: 0,
     runtimeSettingsVisible: false,
+    layoutShift: 0,
   };
   while (monotonicClock.now() < deadline) {
     const frame = await readFrame(view);

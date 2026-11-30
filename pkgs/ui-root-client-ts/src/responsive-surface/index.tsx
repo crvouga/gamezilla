@@ -21,8 +21,9 @@ import {
 } from '../pending-navigation';
 import { ResponsiveSurfaceHeader } from '../responsive-surface-header/index';
 import { ScrollView } from '../scroll-view/index';
-import type { ResponsiveSurfacePresentation } from '../should-use-mobile-sheet';
 import { useLayoutMode } from '../use-layout-mode';
+
+type ResponsiveSurfacePresentation = 'responsive' | 'modal';
 
 export type ResponsiveSurfaceProps = {
   visible: boolean;

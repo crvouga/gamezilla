@@ -10,3 +10,4 @@ Feature: Using the app on a device that has opened the app before
       Given the app has been opened on a fresh device
       When they open the app and choose Settings
       Then they can open Settings in under one second without seeing an opening screen
+      And nothing on screen moved while the app opened

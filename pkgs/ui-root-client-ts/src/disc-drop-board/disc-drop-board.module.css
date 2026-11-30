@@ -39,6 +39,10 @@
   --color-on-warning: var(--ui-color-on-warning);
   --ui-color-on-info: var(--ui-color-game-connect-four-canvas);
   --color-on-info: var(--ui-color-on-info);
+  --ui-color-on-primary: var(--ui-color-game-connect-four-canvas);
+  --color-on-primary: var(--ui-color-on-primary);
+  --ui-color-on-success: var(--ui-color-game-connect-four-canvas);
+  --color-on-success: var(--ui-color-on-success);
 }
 .board {
   position: relative;
@@ -49,8 +53,8 @@
   gap: var(--ui-space-hairline);
   padding: var(--ui-space-2);
   border-radius: var(--ui-radius-sheet);
-  background: var(--ui-finish-surface) var(--ui-color-surface-muted);
-  box-shadow: var(--ui-elev-card);
+  background: var(--ui-finish-connect-four-rack);
+  box-shadow: var(--ui-elev-bevel), var(--ui-elev-card);
   color: var(--ui-color-text);
   overflow: hidden;
 }
@@ -209,7 +213,7 @@
      empty one. */
   min-height: 0;
   border-radius: 50%;
-  background: var(--ui-finish-slot) var(--disc-hole);
+  background: var(--ui-finish-connect-four-hole);
   /* The slot shadow softens the upper lip while the lower edge catches light. */
   box-shadow:
     var(--ui-elev-slot),
@@ -232,7 +236,7 @@
 .cell[data-disc="1"] .disc,
 .cell[data-disc="2"] .disc {
   position: relative;
-  background-image: var(--ui-finish-piece);
+  background-image: var(--ui-finish-connect-four-disc);
   box-shadow:
     inset 0 0 0 var(--ui-space-hairline) var(--ui-color-text-secondary),
     var(--ui-elev-piece);
@@ -331,7 +335,7 @@
 .cell:not([data-disc="0"]) .disc::before {
   content: "";
   position: absolute;
-  inset: 15%;
+  inset: 16%;
   border-radius: inherit;
   box-shadow: var(--ui-elev-slot);
 }

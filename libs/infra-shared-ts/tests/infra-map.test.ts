@@ -12,6 +12,7 @@ import { renderInfraMap } from '@libs/infra-shared-ts/infra-render';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import { systemOf } from './infra-system-sources';
 
 /**
  * The infrastructure map is derived from the OpenTofu source, so these tests
@@ -43,7 +44,8 @@ const STACKS: readonly StackModel[] = [
   ...MODEL.globals,
   ...MODEL.envs.flatMap((e) => e.stacks),
 ];
-const HTML = renderInfraMap(MODEL, { digest: 'test' });
+const SYSTEM = systemOf(MODEL);
+const HTML = renderInfraMap(MODEL, { digest: 'test', system: SYSTEM });
 
 /** Module directories a stack reaches, by following `source = "../…"`. */
 function reachableDirs(dir: string, into: Set<string>): void {
@@ -245,7 +247,9 @@ describe('infrastructure map model', () => {
 
 describe('infrastructure map page', () => {
   test('is deterministic', () => {
-    expect(renderInfraMap(MODEL, { digest: 'test' })).toBe(HTML);
+    expect(
+      renderInfraMap(MODEL, { digest: 'test', system: systemOf(MODEL) })
+    ).toBe(HTML);
   });
 
   test('is one self-contained document', () => {

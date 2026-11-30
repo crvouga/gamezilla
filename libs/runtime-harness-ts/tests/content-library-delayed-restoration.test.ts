@@ -50,6 +50,7 @@ function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
       text: unused,
       isVisible: async () => shown(id),
       wait: async (_state, options) => {
+        if (screen === 'loading') await visible(options);
         if (shown(id) || options?.visibleOr?.some(shown)) return;
         throw new Error('No navigation destination');
       },

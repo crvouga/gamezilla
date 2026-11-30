@@ -40,6 +40,8 @@ export type OpeningResult =
       readonly spinnerFrames: number;
       readonly spinnerAtMs: number | null;
       readonly runtimeSettingsVisible: boolean;
+      /** Chrome's cumulative layout shift from navigation, input-led shifts excluded. */
+      readonly layoutShift: number;
     };
 
 /** Gestures against the app, driven by `data-testid` as a person would. */

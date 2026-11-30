@@ -10,12 +10,11 @@ import {
 } from 'solid-js';
 
 import { finishOpeningAfterFonts } from './finish-opening-after-fonts';
-import { restoreOpeningSearch } from './restore-opening-search';
 
 type Opening = {
   readonly ready: () => void | (() => void);
   readonly quietActivity: () => boolean;
-  /** Runs `callback` once the app has replaced the opening (now, if it has). */
+  /** Runs `callback` once the app is on screen (now, if it is). */
   readonly afterReveal: (callback: () => void) => void;
 };
 
@@ -23,31 +22,16 @@ const OpeningContext = createContext<Opening | null>(null);
 export const useBrowserOpening = (): Opening | null =>
   useContext(OpeningContext);
 
-function transferFocus(root: HTMLElement, id: string | null): void {
-  const match =
-    id === null
-      ? null
-      : root.querySelector<HTMLElement>(`[data-testid="${CSS.escape(id)}"]`);
-  match?.focus({ preventScroll: true });
-  if (match !== null && root.ownerDocument.activeElement === match) return;
-  const heading = root.querySelector<HTMLElement>('h1, [role="heading"]');
-  if (heading !== null) {
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-    if (root.ownerDocument.activeElement === heading) return;
-  }
-  root
-    .querySelector<HTMLElement>('button:not([disabled]), a[href]')
-    ?.focus({ preventScroll: true });
-}
-
-/** The document remains the only interactive surface until the route or recovery commits. */
+/**
+ * The document shows only the app's canvas. The app stays hidden until its
+ * first route or recovery has settled and its fonts have loaded, then appears
+ * in one frame: no interim layout is ever drawn, so nothing can shift.
+ */
 export function BrowserOpening(props: {
   readonly root: HTMLElement;
   readonly children: JSX.Element;
 }): JSX.Element {
   const root = untrack(() => props.root);
-  // The inline opening document can be followed by its own inline script.
   let opening = root.ownerDocument.querySelector<HTMLElement>(
     '[data-startup-shell]'
   );
@@ -60,29 +44,14 @@ export function BrowserOpening(props: {
   const resumeActivity = (): void => interactions.abort();
   const reveal = (): void => {
     if (opening === null) return;
-    const previous = opening;
+    opening.remove();
     opening = null;
-    const focused = document.activeElement;
-    const restore = previous.contains(focused);
-    const id =
-      focused?.getAttribute('data-startup-focus') ??
-      focused?.getAttribute('data-testid') ??
-      null;
-    const createRequested = previous.querySelector(
-      '[data-startup-create]:disabled'
-    );
-    previous.remove();
-    if (!restoreOpeningSearch(previous, root, focused) && restore)
-      transferFocus(root, id);
     // Initial data can still be arriving. Give explicit actions their normal
     // progress feedback without turning those outstanding reads into spinners.
     const options = { capture: true, signal: interactions.signal };
     root.addEventListener('click', resumeActivity, options);
     root.addEventListener('keydown', resumeActivity, options);
     window?.addEventListener('popstate', resumeActivity, options);
-    if (createRequested && window?.location.pathname === '/') {
-      root.querySelector<HTMLElement>('[data-testid="space-create"]')?.click();
-    }
     for (const callback of revealed.splice(0)) callback();
   };
   return (
@@ -92,7 +61,6 @@ export function BrowserOpening(props: {
           opening === null
             ? undefined
             : finishOpeningAfterFonts({
-                opening,
                 fonts: document.fonts,
                 finish: reveal,
               }),
@@ -108,7 +76,7 @@ export function BrowserOpening(props: {
   );
 }
 
-/** Inside the loading boundary so a suspended route keeps the document in charge. */
+/** Inside the loading boundary so a suspended route keeps the app hidden. */
 export function OpeningContent(props: {
   readonly children: JSX.Element;
 }): JSX.Element {

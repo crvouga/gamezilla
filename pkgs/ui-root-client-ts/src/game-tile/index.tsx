@@ -3,8 +3,9 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { createUniqueId, Match, Show, Switch } from 'solid-js';
 import styles from './game-tile.module.css';
+import { Crates } from './sokoban-art';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -85,25 +86,120 @@ function Checkered(): JSX.Element {
   );
 }
 
-const DISCS: readonly (readonly string[])[] = [
-  ['c4', 'c4', 'c4'],
-  ['c4', 'c2', 'c4'],
-  ['c1', 'c2', 'c1'],
-];
+function IconPaints(props: { id: string }): JSX.Element {
+  return (
+    <defs>
+      <linearGradient id={`${props.id}-rack`} x2="0.75" y2="1">
+        <stop stop-color="var(--ui-color-game-connect-four-muted)" />
+        <stop
+          offset="0.35"
+          stop-color="var(--ui-color-game-connect-four-surface)"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+        />
+      </linearGradient>
+      <radialGradient id={`${props.id}-hole`} cx="0.65" cy="0.85">
+        <stop stop-color="var(--ui-color-game-connect-four-surface)" />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+        />
+      </radialGradient>
+      <linearGradient id={`${props.id}-gloss`} x2="0.7" y2="1">
+        <stop
+          stop-color="var(--ui-color-game-connect-four-ink)"
+          stop-opacity="0.6"
+        />
+        <stop
+          offset="0.45"
+          stop-color="var(--ui-color-game-connect-four-ink)"
+          stop-opacity="0"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+          stop-opacity="0.5"
+        />
+      </linearGradient>
+    </defs>
+  );
+}
 
-function Discs(): JSX.Element {
+function IconSocket(props: {
+  row: number;
+  column: number;
+  paint: (name: string) => string;
+}): JSX.Element {
+  const filled = () =>
+    props.row >= 2 || (props.row === 1 && props.column === 2);
+  const red = () => props.row === 3 || props.column === 2;
+  return (
+    <g
+      transform={`translate(${6.5 + props.column * 9} ${6.5 + props.row * 9})`}
+    >
+      <circle cy="0.5" r="3.7" fill={props.paint('hole')} />
+      <Show when={filled()}>
+        <circle
+          r="3.25"
+          fill={
+            red()
+              ? 'var(--ui-color-game-connect-four-one)'
+              : 'var(--ui-color-game-connect-four-two)'
+          }
+        />
+        <circle r="3.25" fill={props.paint('gloss')} />
+        <circle
+          r="2.3"
+          fill="none"
+          stroke="var(--ui-color-game-connect-four-canvas)"
+          stroke-opacity="0.35"
+          stroke-width="0.5"
+        />
+        <Show
+          when={red()}
+          fallback={
+            <path
+              d="M0-1.2 1.2 0 0 1.2-1.2 0Z"
+              fill="var(--ui-color-game-connect-four-canvas)"
+            />
+          }
+        >
+          <circle r="0.8" fill="var(--ui-color-game-connect-four-ink)" />
+        </Show>
+      </Show>
+      <path
+        d="M-2.8 1.8a3.4 3.4 0 0 0 5.6 0"
+        fill="none"
+        stroke="var(--ui-color-game-connect-four-muted)"
+        stroke-width="0.5"
+      />
+    </g>
+  );
+}
+
+/** Cobalt molded rack and stamped counters, lit from the upper left. */
+function DiscsIcon(): JSX.Element {
+  const id = createUniqueId();
+  const paint = (name: string) => `url(#${id}-${name})`;
   return (
     <>
-      {DISCS.flatMap((row, r) =>
-        row.map((tone, c) => (
-          <g transform={`translate(${8 + c * 12} ${8 + r * 12})`}>
-            <circle class={styles['shade']} cy="1" r="5.25" />
-            <circle class={styles[tone]} r="4.75" />
-            <path
-              class={tone === 'c4' ? styles['socket'] : styles['glintLine']}
-              d="M-3 .2a3.2 3.2 0 0 1 3.2-3.2"
-            />
-          </g>
+      <IconPaints id={id} />
+      <rect width="40" height="40" rx="8" fill={paint('rack')} />
+      <rect
+        x="1"
+        y="1"
+        width="38"
+        height="37"
+        rx="7"
+        fill="none"
+        stroke="var(--ui-color-game-connect-four-muted)"
+        stroke-width="0.6"
+      />
+      {[0, 1, 2, 3].flatMap((row) =>
+        [0, 1, 2, 3].map((column) => (
+          <IconSocket row={row} column={column} paint={paint} />
         ))
       )}
     </>
@@ -240,31 +336,6 @@ function Letters(): JSX.Element {
   );
 }
 
-function Crates(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['line']}
-        d="M0 10h40M0 20h40M0 30h40M10 0v10M30 0v10M20 10v10M10 20v10M30 20v10M20 30v10"
-        fill="none"
-        stroke-width="1"
-      />
-      <path class={styles['c3']} d="m8 14 7-6h16l-5 6z" />
-      <path class={styles['glint']} d="m8 14 7-6h16l-5 6z" />
-      <path class={styles['c3']} d="m26 14 5-6v17l-5 7z" />
-      <path class={styles['shade']} d="m26 14 5-6v17l-5 7z" />
-      <rect class={styles['c3']} x="8" y="14" width="18" height="18" rx="1" />
-      <path
-        class={styles['cut']}
-        d="M11 17l12 12M23 17L11 29"
-        fill="none"
-        stroke-width="2"
-        stroke-linecap="round"
-      />
-    </>
-  );
-}
-
 function Paths(): JSX.Element {
   return (
     <>
@@ -371,7 +442,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Checkered />
             </Match>
             <Match when={props.motif === 'discs'}>
-              <Discs />
+              <DiscsIcon />
             </Match>
             <Match when={props.motif === 'fleet'}>
               <Fleet />

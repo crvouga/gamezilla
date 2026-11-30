@@ -9,18 +9,23 @@ import { COLOR_TOKEN_NAMES, colorValue } from './document-palette';
 const COLOR =
   /#[0-9a-fA-F]{3,8}\b|color-mix\((?:[^()]|\([^()]*\))*\)|(?:rgba?|hsla?|oklch)\([^)]*\)/g;
 
-/** The product opens on navigation. The separate developer console uses an indicator. */
+/**
+ * The product opening is an empty canvas: anything it drew would have to
+ * match the app pixel for pixel or shift when the app replaced it. The
+ * separate developer console uses an indicator.
+ */
 export function startupShellIssues(
   html: string,
   surface: 'product' | 'harness'
 ): readonly string[] {
   const issues: string[] = [];
   if (surface === 'product') {
-    if (!/<nav\b[^>]*>[\s\S]*?<a\b[^>]*href=/i.test(html)) {
-      issues.push('the opening document has no navigation');
-    }
-    if (/activity-indicator|role="progressbar"|aria-busy="true"/.test(html)) {
-      issues.push('the opening document shows a loading indicator');
+    const shell =
+      /<div\b[^>]*\bdata-startup-shell\b[^>]*>([\s\S]*?)<\/div>/i.exec(html);
+    if (shell === null) {
+      issues.push('the opening document has no startup shell');
+    } else if ((shell[1] ?? '').trim() !== '') {
+      issues.push('the opening document draws content before the app');
     }
   } else {
     const step = `${ACTIVITY_REVOLUTION_MS}ms steps(${ACTIVITY_PETALS}, end)`;

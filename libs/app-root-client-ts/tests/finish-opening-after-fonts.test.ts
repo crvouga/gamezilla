@@ -11,7 +11,6 @@ test('an already-resolved fonts.ready does not reveal before explicit faces load
   const requested: string[] = [];
   let revealed = false;
   const stop = finishOpeningAfterFonts({
-    opening: document.createElement('div'),
     fonts: {
       ready: Promise.resolve(document.fonts),
       load: (font) => {
@@ -40,7 +39,6 @@ test('a cancelled handoff cannot reveal a disposed route after fonts arrive', as
   const held = Promise.withResolvers<FontFace[]>();
   let revealed = false;
   const stop = finishOpeningAfterFonts({
-    opening: document.createElement('div'),
     fonts: { ready: Promise.resolve(document.fonts), load: () => held.promise },
     finish: () => {
       revealed = true;
@@ -55,7 +53,6 @@ test('a cancelled handoff cannot reveal a disposed route after fonts arrive', as
 test('failed font requests reveal the app with fallback text', async () => {
   let revealed = false;
   const stop = finishOpeningAfterFonts({
-    opening: document.createElement('div'),
     fonts: {
       ready: Promise.resolve(document.fonts),
       load: () => Promise.reject(new Error('font unavailable')),

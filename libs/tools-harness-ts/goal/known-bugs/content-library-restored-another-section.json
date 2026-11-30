@@ -1,0 +1,4 @@
+{
+  "summary": "Opening a puzzle section after space navigation failed when hydration restored a different section than the one requested (History, left open on another device of the same account, replacing the choices while Play was tapped). The harness only waited for the requested section, so the Numberlink offline journey timed out; it now accepts any restored puzzle screen and navigates Back from there to the requested section.",
+  "regressionTest": "libs/runtime-harness-ts/tests/content-library-restored-section.test.ts"
+}

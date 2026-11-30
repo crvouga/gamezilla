@@ -1,0 +1,4 @@
+{
+  "summary": "Chrome keeps a page whose renderer crashed attached and answers none of its commands, and Bun.WebView settles pending calls only when the target detaches. An opener page call made after a renderer crash therefore hung until the 15s browser deadline and reported only that the isolated browser did not answer, which is how Google sign-in failed in Verify Nightly 46358541083, 46323152661, 46319631999 and 46334866389 (the provider page reached DOMContentLoaded, then its load event and title never arrived). Opener page calls now fail as soon as Chrome reports Inspector.targetCrashed, naming the crash.",
+  "regressionTest": "pkgs/ui-testing-bun-webview-server-ts/tests/chrome-renderer-crash.test.ts"
+}

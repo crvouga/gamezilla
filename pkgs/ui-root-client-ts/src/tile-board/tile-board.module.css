@@ -41,6 +41,10 @@
   --color-on-warning: var(--ui-color-on-warning);
   --ui-color-on-info: var(--ui-color-game-sokoban-canvas);
   --color-on-info: var(--ui-color-on-info);
+  --ui-color-on-primary: var(--ui-color-game-sokoban-canvas);
+  --color-on-primary: var(--ui-color-on-primary);
+  --ui-color-on-success: var(--ui-color-game-sokoban-canvas);
+  --color-on-success: var(--ui-color-on-success);
 }
 .board {
   /* Figure over ground: raised slate masonry, a slate floor lit from the
@@ -126,7 +130,7 @@
   /* A wall is one block to its square: a raised slate fill with its mortar on the
      square's own edges, where the floor's grout runs, so every wall sits on
      the board's grid and a run of walls reads as blocks laid side by side. */
-  background: var(--tile-board-wall);
+  background: var(--ui-finish-piece) var(--tile-board-wall);
   border: max(1px, calc(2cqw / var(--tile-board-columns))) solid
     var(--tile-board-wall-edge);
 }

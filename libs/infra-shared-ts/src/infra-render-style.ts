@@ -46,7 +46,7 @@ a.endpoint:hover{border-color:var(--accent)}
 .stack-facts{color:var(--muted);font-size:12.5px}
 .desc{color:var(--muted);margin:8px 0;max-width:90ch}
 .graph-scroll{overflow-x:auto;padding:6px 0 12px}
-svg.graph{display:block;max-width:none}
+svg.graph{display:block;max-width:100%;height:auto}
 .edge{fill:none;stroke:var(--edge);stroke-width:1.4}
 .edge.back{stroke-dasharray:5 4}
 .arrow{fill:var(--edge)}

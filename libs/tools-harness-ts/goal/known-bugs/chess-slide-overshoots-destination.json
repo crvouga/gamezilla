@@ -1,0 +1,4 @@
+{
+  "summary": "A sliding chess piece used the design system's spring curve, which overshoots about 8%: every knight, castle, en passant and promotion slide passed its destination square mid-flight, and a capturing piece backed away from its target as it settled. The board slides with the standard ease-out curve, which approaches the destination monotonically and stops on it.",
+  "regressionTest": "pkgs/chess-board-root-harness-ts/tests/browser/special-frames.contract.test.ts"
+}

@@ -371,8 +371,9 @@ The rules are enforced, so the easy path is the right one:
 - `palette-contrast.test.ts` fails a palette that drops below AA;
   `theme-artifacts.test.ts` fails a theme that drifts from the tokens; each
   app's `startup-shell.test.ts` checks its first paint against the tokens.
-  The product's opening document supplies navigation and device appearance
-  controls before the app bundle loads.
+  The product's opening document paints only the canvas: the app stays hidden
+  until its first route has settled and its fonts have loaded, then appears in
+  one frame, so nothing drawn before it can shift.
 
 ## A new screen
 
