@@ -1,0 +1,4 @@
+{
+  "summary": "A wide subscreen whose trail is in the app bar labelled its plain container with aria-labelledby, which a generic element may not carry (axe aria-prohibited-attr, seen on the friend profile at 1440px).",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/app-bar-breadcrumbs.test.tsx"
+}

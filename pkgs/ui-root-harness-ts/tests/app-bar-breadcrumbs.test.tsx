@@ -106,6 +106,26 @@ test('a subscreen’s breadcrumbs replace the destinations and give them back wh
   expect(screen.getByRole('button', { name: 'Profile tab' })).toBeTruthy();
 });
 
+// regression: shell-breadcrumb-label-without-role
+test('a subscreen named by the bar’s heading is a region with that name', () => {
+  renderUi(
+    () => (
+      <Shell>
+        <Screen
+          breadcrumbs={[
+            { name: 'Friends', onClick: () => {} },
+            { name: 'Ada' },
+          ]}
+        />
+      </Shell>
+    ),
+    WIDE
+  );
+  for (const named of document.querySelectorAll('[aria-labelledby]'))
+    expect(named.getAttribute('role')).not.toBeNull();
+  expect(screen.getByRole('region', { name: 'Ada' })).toBeTruthy();
+});
+
 // regression: shell-breadcrumb-second-heading
 test('a subscreen whose content holds its title keeps one page heading', () => {
   renderUi(
