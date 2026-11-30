@@ -72,6 +72,7 @@ function useSyncBootAttempt(args: {
       timers: env.timers,
       createId: env.createId,
       random: env.random,
+      network: env.network,
       moderation: env.moderation,
       getFreshAuthToken,
       databaseName: databaseName(),
