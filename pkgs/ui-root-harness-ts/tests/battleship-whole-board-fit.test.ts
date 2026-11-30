@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import {
   createWholeBoardFit,
+  smallestWholeBoard,
   wholeBoardFit,
 } from '@pkgs/ui-root-client-ts/battleship-target-layout/whole-board-fit';
 import { createRoot, flush } from 'solid-js';
@@ -37,6 +38,12 @@ function fixedStage() {
     );
   const drawn = () => width() + 0.125 + 108;
   whole.getBoundingClientRect = () => box(width(), width() + 0.125);
+  // Ten cells across, inside 28px of coordinates and edges.
+  const aim = document.createElement('button');
+  aim.setAttribute('data-cell', 'A1');
+  aim.getBoundingClientRect = () =>
+    box((width() - 28) / 10, (width() - 28) / 10);
+  whole.append(aim);
   content.getBoundingClientRect = () => box(1180, drawn());
   Object.defineProperty(content, 'scrollHeight', {
     get: () => Math.ceil(drawn()),
@@ -97,4 +104,19 @@ test('spare room grows the board, overflow shrinks it, never below readable', ()
   expect(
     wholeBoardFit({ boardWidth: 0, contentHeight: 500, roomHeight: 534 })
   ).toBeUndefined();
+});
+
+test('a whole board never narrows its cells below aiming size to fit a short room', () => {
+  // 1280×800: the room fits a board of 30.6px cells; aiming needs 32px.
+  const smallest = smallestWholeBoard({ boardWidth: 400, cellWidth: 37.2 });
+  expect(smallest).toBe(349);
+  expect(
+    wholeBoardFit({
+      boardWidth: 400,
+      contentHeight: 556,
+      roomHeight: 490,
+      smallest,
+    })
+  ).toBe(349);
+  expect(smallestWholeBoard({ boardWidth: 400, cellWidth: 0 })).toBe(160);
 });

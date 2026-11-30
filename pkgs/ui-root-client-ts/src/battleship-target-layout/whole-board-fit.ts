@@ -4,6 +4,29 @@ import { createFrameResizeObserver } from '../observe-element-resize';
 /** Below this a whole board is too small to read; the stage scrolls instead. */
 const SMALLEST_WHOLE_BOARD = 160;
 
+/** A whole board is ten cells across. */
+const COLUMNS = 10;
+
+/** Narrower cells are too small to aim at; the stage scrolls instead. */
+const SMALLEST_CELL = 32;
+
+/**
+ * The narrowest whole board whose cells are still large enough to aim at:
+ * its coordinates and edges as drawn, plus ten of the smallest cells.
+ */
+export function smallestWholeBoard(measured: {
+  boardWidth: number;
+  /** One cell's drawn width, if the board draws any. */
+  cellWidth: number;
+}): number {
+  if (measured.cellWidth <= 0) return SMALLEST_WHOLE_BOARD;
+  const edges = measured.boardWidth - COLUMNS * measured.cellWidth;
+  return Math.max(
+    SMALLEST_WHOLE_BOARD,
+    Math.ceil(edges + COLUMNS * SMALLEST_CELL) + 1
+  );
+}
+
 /**
  * The widest a whole board may be so that everything drawn with it (its
  * key above, Fire, the switch under it) fits the room its stage holds:
@@ -18,12 +41,14 @@ export function wholeBoardFit(measured: {
   contentHeight: number;
   /** The height the stage holds for its board content. */
   roomHeight: number;
+  /** The narrowest the board may be (`smallestWholeBoard`). */
+  smallest?: number | undefined;
 }): number | undefined {
   if (measured.boardWidth <= 0 || measured.roomHeight <= 0) return undefined;
   const overflow =
     Math.ceil(measured.contentHeight) - Math.floor(measured.roomHeight);
   return Math.max(
-    SMALLEST_WHOLE_BOARD,
+    measured.smallest ?? SMALLEST_WHOLE_BOARD,
     Math.floor(measured.boardWidth) - overflow
   );
 }
@@ -88,6 +113,12 @@ export function createWholeBoardFit(
             room.region.clientHeight,
             room.region.getBoundingClientRect().height
           ),
+          smallest: smallestWholeBoard({
+            boardWidth: width,
+            cellWidth:
+              whole.querySelector('[data-cell]')?.getBoundingClientRect()
+                .width ?? 0,
+          }),
         });
         // Growing a pixel never starts another pass; shrinking always fits.
         setFit((last) =>
