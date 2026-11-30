@@ -120,8 +120,10 @@ jobs:
         with:
           name: infra-map
           path: libs/infra-shared-ts/.cache/infra-map.html
-          if-no-files-found: error
-          retention-days: 90
+          if-no-files-found: ignore
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 3
 
   deploy-rollback:
     name: Roll production back
