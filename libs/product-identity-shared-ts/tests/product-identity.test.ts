@@ -65,3 +65,23 @@ describe('the product identity', () => {
     ).toThrow('brand.domain');
   });
 });
+
+// regression: identity-svg-trailing-newline-blocks-ci
+test('a logo read from an SVG file preserves its final newline', () => {
+  const markSvg =
+    '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>\n';
+  const input = { ...PRODUCT, brand: { ...PRODUCT.brand, markSvg } };
+  expect(parseProductIdentity(input).brand.markSvg).toBe(markSvg);
+});
+
+test('logo whitespace acceptance still rejects content outside the SVG document', () => {
+  for (const markSvg of [
+    'not an svg',
+    '<svg></svg>unexpected',
+    'unexpected<svg></svg>',
+  ]) {
+    expect(() =>
+      parseProductIdentity({ ...PRODUCT, brand: { ...PRODUCT.brand, markSvg } })
+    ).toThrow('brand.markSvg');
+  }
+});
