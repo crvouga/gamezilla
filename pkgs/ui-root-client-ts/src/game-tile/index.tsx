@@ -4,8 +4,9 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Match, Show, Switch } from 'solid-js';
+import { TrailIcon } from '../trail-arena-parts';
 import styles from './game-tile.module.css';
-import { Crates } from './sokoban-art';
+import warehouseStyles from './sokoban-art.module.css';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -61,27 +62,45 @@ const CELLS = [0, 1, 2, 3] as const;
 function Checkered(): JSX.Element {
   return (
     <>
-      {CELLS.flatMap((row) =>
-        CELLS.map((col) => (
-          <rect
-            class={(row + col) % 2 === 0 ? styles['c1'] : styles['c2']}
-            x={col * 10}
-            y={row * 10}
-            width="10"
-            height="10"
-          />
-        ))
-      )}
-      <ellipse class={styles['shade']} cx="27" cy="23" rx="7" ry="1.8" />
-      <g class={styles['c4']}>
-        <path d="M20 8h3v2h2V8h3v2h2V8h3v5l-2.5 2 .5 5 2 1v2H20v-2l2-1 .5-5-2.5-2z" />
-        <path class={styles['glint']} d="M21 9h1v3h-1zm3 6h1l-.5 4H23z" />
+      <rect class={styles['c2']} width="40" height="40" />
+      <g transform="translate(3 3) scale(.85)">
+        {CELLS.flatMap((row) =>
+          CELLS.map((col) => (
+            <rect
+              class={(row + col) % 2 === 0 ? styles['c1'] : styles['c2']}
+              x={col * 10}
+              y={row * 10}
+              width="10"
+              height="10"
+            />
+          ))
+        )}
       </g>
-      <ellipse class={styles['shade']} cx="13" cy="33" rx="7" ry="1.8" />
-      <g class={styles['c3']}>
-        <circle cx="12" cy="21" r="3.9" />
-        <path d="M9.5 24h5l-1 1.8c0 2 1.2 3.4 3 4l1.2 1v2H6.3v-2l1.2-1c1.8-.6 3-2 3-4z" />
-      </g>
+      <path class={styles['glintLine']} d="M4 36V4h32" />
+      <ellipse class={styles['shade']} cx="28" cy="27" rx="9" ry="3" />
+      <path
+        class={styles['c4']}
+        stroke="var(--tile-1)"
+        stroke-width=".6"
+        stroke-linejoin="round"
+        d="M21 25q0-5 5-8l1-3-5 3-3-1 1-3 4-5V5l3 3 3-1 1 3q6 3 5 15l2 3H19v-2z"
+      />
+      <path class={styles['glintLine']} d="M30 12q4 4 3 10M23 26h11" />
+      <ellipse class={styles['shade']} cx="15" cy="34" rx="11" ry="3" />
+      <path
+        class={styles['c3']}
+        stroke="var(--tile-2)"
+        stroke-width=".7"
+        stroke-linejoin="round"
+        d="M13 9h4v4h4v4h-4v3q5-4 8 0 3 5-5 8v2l5 3v3H5v-3l5-3v-2q-8-3-5-8 3-4 8 0v-3H9v-4h4z"
+      />
+      <path
+        class={styles['line']}
+        fill="none"
+        stroke-width=".8"
+        d="M10 27q5 2 10 0M10 31h10M8 34h14"
+      />
+      <path class={styles['glintLine']} d="M7 23q-1-3 3-2M14 11v4" />
     </>
   );
 }
@@ -228,111 +247,194 @@ function Fleet(): JSX.Element {
   );
 }
 
+/** A heart-led paper fan seated in the same padded green felt as the table. */
 function Cards(): JSX.Element {
   return (
     <>
       <rect
-        class={styles['underCard']}
-        x="5"
-        y="9"
-        width="15"
-        height="21"
-        rx="2"
-        transform="rotate(-14 16.5 19.5)"
-      />
-      <path class={styles['c1']} d="m10 14 2.5-3 2.5 3-2.5 3z" />
-      <rect
-        class={styles['shade']}
-        x="16"
-        y="12"
-        width="16"
-        height="22"
-        rx="2"
-        transform="rotate(10 24.5 20.5)"
+        class={styles['cardsRail']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="9"
       />
       <rect
-        class={styles['c3']}
-        x="17"
-        y="10"
-        width="15"
-        height="21"
-        rx="2"
-        transform="rotate(10 24.5 20.5)"
+        class={styles['cardsFelt']}
+        x="4"
+        y="4"
+        width="32"
+        height="32"
+        rx="7"
       />
-      <path
-        class={styles['c1']}
-        d="M24.6 25.2c-3.6-2.5-5.6-4.4-5.6-6.6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.4 1.3.6-.8 1.5-1.3 2.4-1.3 1.4 0 2.5 1.1 2.5 2.6 0 2.2-2 4.1-5.6 6.6z"
-        transform="rotate(10 24.5 20.5)"
-      />
+      <g transform="rotate(-20 20 23)">
+        <rect
+          class={styles['cardsPaper']}
+          x="7"
+          y="8"
+          width="18"
+          height="25"
+          rx="2"
+        />
+        <path
+          class={styles['cardsBlack']}
+          d="m12 11 2 3-2 3-2-3zm6 7c-5 4-5 7-2 7l-1 2h5l-1-2c3 0 3-3-1-7z"
+        />
+      </g>
+      <g transform="rotate(12 24 22)">
+        <rect
+          class={styles['cardsPaper']}
+          x="16"
+          y="8"
+          width="18"
+          height="25"
+          rx="2"
+        />
+        <path
+          class={styles['c1']}
+          d="M25 26c-7-5-8-8-5-10 2-1 4 0 5 2 1-2 3-3 5-2 3 2 2 5-5 10zM20 14c-3-2-3-3-2-4 1 0 2 0 2 1 1-1 2-1 3-1 1 1 0 2-3 4z"
+        />
+        <path class={styles['cardsEdge']} d="M18 30h14M18 10v18" />
+      </g>
     </>
   );
 }
 
+/** Sand inlays, timber barriers and turned pawns share the playing board's finish. */
 function Walls(): JSX.Element {
+  const id = createUniqueId();
+  const paint = (name: string) => `url(#${id}-${name})`;
   return (
-    <>
+    <g class={styles['walls-icon']}>
+      <defs>
+        <linearGradient id={`${id}-wood`} x2=".8" y2="1">
+          <stop stop-color="var(--ui-color-game-quoridor-muted)" />
+          <stop offset="1" stop-color="var(--ui-color-game-quoridor-ink)" />
+        </linearGradient>
+        <linearGradient id={`${id}-sand`} x2=".6" y2="1">
+          <stop stop-color="var(--ui-color-game-quoridor-surface)" />
+          <stop offset="1" stop-color="var(--ui-color-game-quoridor-canvas)" />
+        </linearGradient>
+        <radialGradient id={`${id}-light`} cx=".28" cy=".18" r=".8">
+          <stop
+            stop-color="var(--ui-color-game-quoridor-surface)"
+            stop-opacity=".8"
+          />
+          <stop offset=".45" stop-color="currentColor" stop-opacity="0" />
+          <stop
+            offset="1"
+            stop-color="var(--ui-color-game-quoridor-ink)"
+            stop-opacity=".6"
+          />
+        </radialGradient>
+      </defs>
+      <rect width="40" height="40" rx="9" fill={paint('wood')} />
+      <rect
+        x="3"
+        y="3"
+        width="34"
+        height="34"
+        rx="6"
+        class={styles['walls-well']}
+      />
       {[0, 1, 2].flatMap((row) =>
         [0, 1, 2].map((col) => (
           <rect
-            class={styles['c3']}
             x={4 + col * 11}
             y={4 + row * 11}
             width="10"
             height="10"
             rx="1.5"
+            fill={paint('sand')}
+            class={styles['walls-inlay']}
           />
         ))
       )}
-      <rect class={styles['c4']} x="3" y="14" width="22" height="2" rx="1" />
-      <rect class={styles['c4']} x="25" y="14" width="2" height="22" rx="1" />
-      <circle class={styles['c1']} cx="9" cy="31" r="3.5" />
-      <circle class={styles['c2']} cx="20" cy="9" r="3.5" />
-    </>
+      <g fill={paint('wood')} class={styles['walls-barriers']}>
+        <rect x="3" y="13" width="22" height="3" rx="1" />
+        <rect x="24" y="15" width="3" height="22" rx="1" />
+      </g>
+      <path d="M4 13.5h20M24.5 16v19" class={styles['walls-edge']} />
+      <g class={styles['walls-red']} transform="translate(10 28)">
+        <ellipse cy="5" rx="5.5" ry="2" class={styles['walls-shadow']} />
+        <path d="M-4 3q3-2 2-6h4Q1 1 4 3v2h-8z" />
+        <circle cy="-4" r="3.5" />
+        <path d="M-2-5q0-1 2-1M-2 3h3" class={styles['walls-edge']} />
+      </g>
+      <g class={styles['walls-gold']} transform="translate(30 8)">
+        <ellipse cy="4" rx="4" ry="1.5" class={styles['walls-shadow']} />
+        <path d="m0-4 4 4-4 4-4-4z" />
+        <path d="m-2 0 2-2" class={styles['walls-edge']} />
+      </g>
+      <rect
+        x=".5"
+        y=".5"
+        width="39"
+        height="39"
+        rx="8.5"
+        fill={paint('light')}
+        class={styles['walls-rim']}
+      />
+    </g>
   );
 }
 
-function Letters(): JSX.Element {
+/** Amber cargo on a slate loading bay, with the board's raised masonry. */
+function Crates(): JSX.Element {
   return (
-    <>
-      <rect
-        class={styles['shade']}
-        x="4"
-        y="15"
-        width="14"
-        height="14"
-        rx="2"
+    <g class={warehouseStyles['sokobanWarehouse']}>
+      <path class={warehouseStyles['sokobanFloor']} d="M0 0h40v40H0z" />
+      <path
+        class={warehouseStyles['sokobanJoints']}
+        d="M0 13h40M0 26h40M13 0v40M26 0v40"
+      />
+      <g class={warehouseStyles['sokobanMasonry']}>
+        <rect x="2" y="2" width="11" height="7" rx="1" />
+        <rect x="15" y="2" width="11" height="7" rx="1" />
+        <rect x="28" y="2" width="10" height="7" rx="1" />
+        <rect x="2" y="11" width="7" height="11" rx="1" />
+      </g>
+      <path
+        class={warehouseStyles['sokobanCrown']}
+        d="M3 8V3h9m4 5V3h9m4 5V3h8M3 21v-9h5"
       />
       <rect
-        class={styles['shade']}
-        x="22"
-        y="15"
-        width="14"
-        height="14"
+        class={warehouseStyles['sokobanGoal']}
+        x="27"
+        y="27"
+        width="10"
+        height="10"
         rx="2"
       />
-      <rect class={styles['c3']} x="4" y="13" width="14" height="14" rx="2" />
-      <rect class={styles['c3']} x="22" y="13" width="14" height="14" rx="2" />
-      <rect class={styles['c1']} x="13" y="4" width="14" height="5" rx="1.5" />
-      <rect class={styles['c2']} x="13" y="31" width="14" height="5" rx="1.5" />
-      <text
-        class={styles['glyph']}
-        x="11"
-        y="24.5"
-        font-size="10"
-        text-anchor="middle"
-      >
-        A
-      </text>
-      <text
-        class={styles['glyph']}
-        x="29"
-        y="24.5"
-        font-size="10"
-        text-anchor="middle"
-      >
-        Z
-      </text>
-    </>
+      <circle class={warehouseStyles['sokobanGoalDot']} cx="32" cy="32" r="2" />
+      <path
+        class={warehouseStyles['sokobanShadow']}
+        d="m10 18 9-7 13 7v17H10z"
+      />
+      <path class={warehouseStyles['sokobanTop']} d="m10 18 7-7h14l-7 7z" />
+      <path class={warehouseStyles['sokobanSide']} d="m24 18 7-7v17l-7 7z" />
+      <rect
+        class={warehouseStyles['sokobanCargo']}
+        x="10"
+        y="18"
+        width="14"
+        height="17"
+        rx="1"
+      />
+      <path
+        class={warehouseStyles['sokobanGrain']}
+        d="M12 24h10m-10 5h10m-3-16h9"
+      />
+      <path class={warehouseStyles['sokobanBrace']} d="m12 32 10-12" />
+      <path
+        class={warehouseStyles['sokobanEdge']}
+        d="M11 34V19h12m-12-1 6-6h13"
+      />
+      <g class={warehouseStyles['sokobanNails']}>
+        <circle cx="13" cy="31" r=".8" />
+        <circle cx="21" cy="22" r=".8" />
+      </g>
+    </g>
   );
 }
 
@@ -377,32 +479,6 @@ function Court(): JSX.Element {
       <rect class={styles['c2']} x="31" y="19" width="4" height="12" rx="2" />
       <ellipse class={styles['shade']} cx="26.5" cy="18.5" rx="3.5" ry="1.5" />
       <circle class={styles['c3']} cx="25" cy="15" r="3" />
-    </>
-  );
-}
-
-function Trails(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['s1']}
-        d="M5 33V21h14V8"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <path
-        class={styles['s2']}
-        d="M35 7v14H26v12"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-dasharray="5 2.5"
-      />
-      <circle class={styles['c1']} cx="19" cy="8" r="3" />
-      <circle class={styles['c2']} cx="26" cy="33" r="3" />
     </>
   );
 }
@@ -466,7 +542,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Court />
             </Match>
             <Match when={props.motif === 'trails'}>
-              <Trails />
+              <TrailIcon />
             </Match>
           </Switch>
         </svg>
@@ -493,5 +569,115 @@ export function GameTitleLockup(props: {
       {props.tile}
       <span class={styles['lockupName']}>{props.children}</span>
     </span>
+  );
+}
+
+/** A cream letter cross seated in the same garden-green tray as the board. */
+function Letters(): JSX.Element {
+  const faceId = createUniqueId();
+  const trayId = createUniqueId();
+  return (
+    <g>
+      <defs>
+        <linearGradient id={faceId} x1="0" y1="0" x2="1" y2="1">
+          <stop class={styles['letter-cream']} offset="0" />
+          <stop class={styles['letter-honey']} offset="1" />
+        </linearGradient>
+        <linearGradient id={trayId} x1="0" y1="0" x2="1" y2="1">
+          <stop class={styles['letter-sage']} offset="0" />
+          <stop class={styles['letter-green']} offset="1" />
+        </linearGradient>
+      </defs>
+      <rect
+        fill={`url(#${trayId})`}
+        class={styles['letter-rim']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="8"
+      />
+      <rect
+        class={styles['letter-well']}
+        x="4"
+        y="4"
+        width="32"
+        height="32"
+        rx="5"
+      />
+      <path
+        class={styles['letter-grid']}
+        d="M4 14h32M4 25h32M14 4v32M25 4v32"
+      />
+      <rect
+        class={styles['letter-coral']}
+        x="5"
+        y="5"
+        width="8"
+        height="8"
+        rx="1"
+      />
+      <rect
+        class={styles['letter-blue']}
+        x="27"
+        y="27"
+        width="8"
+        height="8"
+        rx="1"
+      />
+      <LetterPiece
+        faceId={faceId}
+        transform="translate(5 13) rotate(-9 9 11)"
+        letter="A"
+        points="1"
+      />
+      <LetterPiece
+        faceId={faceId}
+        transform="translate(18 5) rotate(8 9 10)"
+        letter="Z"
+        points="10"
+      />
+    </g>
+  );
+}
+
+function LetterPiece(props: {
+  faceId: string;
+  transform: string;
+  letter: string;
+  points: string;
+}): JSX.Element {
+  return (
+    <g transform={props.transform}>
+      <rect
+        class={styles['letter-shadow']}
+        x="0"
+        y="2"
+        width="17"
+        height="19"
+        rx="3"
+      />
+      <rect class={styles['letter-edge']} width="17" height="19" rx="3" />
+      <rect
+        fill={`url(#${props.faceId})`}
+        class={styles['letter-face']}
+        width="17"
+        height="17"
+        rx="3"
+      />
+      <path class={styles['letter-light']} d="M3 1h11q2 0 2 2" />
+      <text
+        class={styles['letter-glyph']}
+        x="8"
+        y="13"
+        font-size="13"
+        text-anchor="middle"
+      >
+        {props.letter}
+      </text>
+      <text class={styles['letter-glyph']} x="12" y="15" font-size="4">
+        {props.points}
+      </text>
+    </g>
   );
 }
