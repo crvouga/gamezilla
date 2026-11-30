@@ -39,6 +39,10 @@
   --color-on-warning: var(--ui-color-on-warning);
   --ui-color-on-info: var(--ui-color-game-connect-four-canvas);
   --color-on-info: var(--ui-color-on-info);
+  --ui-color-on-primary: var(--ui-color-game-connect-four-canvas);
+  --color-on-primary: var(--ui-color-on-primary);
+  --ui-color-on-success: var(--ui-color-game-connect-four-canvas);
+  --color-on-success: var(--ui-color-on-success);
 }
 .board {
   position: relative;
