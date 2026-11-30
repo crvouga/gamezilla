@@ -3,8 +3,10 @@ import { resolveAvatarSeed } from '@libs/profile-shared-ts/avatar-config';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { AvatarHero } from '@pkgs/ui-root-client-ts/avatar-hero';
+import { Card } from '@pkgs/ui-root-client-ts/card';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
+import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
@@ -129,17 +131,17 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
     options: props.draft.options,
   }));
   return (
-    <StackVertical gap="sm" paddingBottom="lg">
-      <AvatarHero size={HERO_SIZE}>
-        <AvatarPreviewSlot
-          ready={props.status === 'ready'}
-          config={heroConfig()}
-          seedFallback={props.seedFallback}
-        />
-      </AvatarHero>
-      {props.notice}
-      <Show when={props.status === 'ready'}>
-        <StackVertical gap="sm">
+    <Grid columns={{ base: 1, lg: 2 }} align="start" gap="lg">
+      <Card>
+        <AvatarHero size={HERO_SIZE}>
+          <AvatarPreviewSlot
+            ready={props.status === 'ready'}
+            config={heroConfig()}
+            seedFallback={props.seedFallback}
+          />
+        </AvatarHero>
+        {props.notice}
+        <Show when={props.status === 'ready'}>
           <AvatarEditorSeedField
             seed={props.draft.seed}
             onSeedChange={(seed) =>
@@ -149,10 +151,14 @@ function EditorContent(props: AvatarEditorScreenViewProps): JSX.Element {
             onCopy={() => props.onCopySeed()}
             copied={props.seedCopied}
           />
+        </Show>
+      </Card>
+      <Show when={props.status === 'ready'}>
+        <StackVertical gap="md">
           <StyleAndTraits {...props} />
         </StackVertical>
       </Show>
-    </StackVertical>
+    </Grid>
   );
 }
 

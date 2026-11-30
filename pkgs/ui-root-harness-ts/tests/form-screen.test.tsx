@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Trans } from '@pkgs/lingui-solid-client-ts/runtime';
 import { FormScreen } from '@pkgs/ui-root-client-ts/form-screen';
+import { SCREEN_MAX_WIDTH } from '@pkgs/ui-root-client-ts/screen-measure';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import { fireEvent } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
@@ -119,4 +120,33 @@ test('native validity and a disabled save action guard programmatic submissions'
   fireEvent.submit(form);
   await Promise.resolve();
   expect(calls).toBe(1);
+});
+
+test('a short desktop editor keeps its field and save actions at the reading measure', () => {
+  const view = renderUi(
+    () => (
+      <FormScreen
+        screenId="short-editor"
+        breadcrumbs={[{ name: 'Username' }]}
+        width="prose"
+        submit={{ label: 'Save', operation: () => Promise.resolve() }}
+      >
+        <TextInput
+          value="Avery"
+          label="Username"
+          onChangeText={() => undefined}
+        />
+      </FormScreen>
+    ),
+    { width: 1440 }
+  );
+  for (const part of [
+    view.getByRole('textbox'),
+    view.getByRole('button', { name: 'Save' }),
+  ]) {
+    expect(
+      part.closest<HTMLElement>('[data-component="ScreenColumn"]')?.style
+        .maxWidth
+    ).toBe(SCREEN_MAX_WIDTH.prose);
+  }
 });
