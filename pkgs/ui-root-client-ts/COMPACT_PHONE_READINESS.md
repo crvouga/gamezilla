@@ -27,3 +27,12 @@ Story IDs use `screens-games-hearts-board`, `screens-game-sessions-stage`
 Browser results belong to hosted Verify Nightly diagnostics, not local viewing.
 These fixtures do not establish transport, persistence or asset availability.
 No new recovery or mutation path is introduced.
+
+Shared hosted run `46432783663`
+completed with 37 passing checks and five failures in the compact Hearts coverage.
+The lobby reachability, normal play and draw-response checks passed, so the old
+lobby/draw limitations are not reproduced by these fixtures. Hearts facts still
+overflowed because the wrapping selector's CSS-module class was absent from each
+fact. The follow-up attaches that class and opens the existing table disclosure
+with Enter before checking passing seats on the smallest phone. A replacement
+hosted verdict is required to confirm the correction.
