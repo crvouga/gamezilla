@@ -26,7 +26,8 @@ const HELPERS = `
       else if (c===',' && depth===0) { out.push(value.slice(start,i).trim()); start=i+1; } }
     out.push(value.slice(start).trim()); return out.filter(Boolean); };
   const blur = layer => { const px=[...layer.replace(/rgba?\\([^)]*\\)/g,'').matchAll(/(-?[\\d.]+)px/g)].map(m=>Number(m[1])); return px[2] ?? 0; };
-  const background = () => [...document.querySelector('[data-testid="browser-board"]').querySelectorAll('*')]
+  let found;
+  const background = () => found ??= [...document.querySelector('[data-testid="browser-board"]').querySelectorAll('*')]
     .find(el => getComputedStyle(el).backgroundImage.includes('conic'));
   const apply = (name) => {
     const el = background(); el.removeAttribute('style');
