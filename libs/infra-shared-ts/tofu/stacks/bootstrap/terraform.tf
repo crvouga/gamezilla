@@ -51,12 +51,11 @@ terraform {
   }
 }
 
-# CLOUDFLARE_API_TOKEN and GITHUB_TOKEN (a
+# CLOUDFLARE_API_TOKEN, GRAFANA_CLOUD_ACCESS_POLICY_TOKEN and GITHUB_TOKEN (a
 # repository admin token) arrive from
 # `secrets-run`; see ../infra-server-ts/scripts/tofu.ts.
 provider "cloudflare" {}
 
-# Only for forgetting the retired Grafana objects (retired-grafana.tf).
 provider "grafana" {}
 
 provider "github" {

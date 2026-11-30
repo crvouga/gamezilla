@@ -54,13 +54,11 @@ test_production_mass_delete_denied if {
 	count(deny) == 1 with input as plan(changes, "production")
 }
 
-test_forget_of_any_type_allowed_in_bulk if {
+test_production_retired_type_mass_delete_allowed if {
 	changes := [
-		change("grafana_cloud_stack", ["forget"]),
-		change("grafana_rule_group", ["forget"]),
-		change("grafana_rule_group", ["forget"]),
-		change("infisical_secret", ["forget"]),
-		change("infisical_secret", ["forget"]),
+		change("grafana_slo", ["delete"]),
+		change("grafana_slo", ["delete"]),
+		change("grafana_slo", ["delete"]),
 	]
 	count(deny) == 0 with input as plan(changes, "production")
 }

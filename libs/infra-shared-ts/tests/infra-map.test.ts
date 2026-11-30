@@ -237,11 +237,11 @@ describe('infrastructure map model', () => {
     expect(
       removed.some((r) => r.address.includes('planetscale_neki_branch'))
     ).toBe(true);
-    expect(removed.some((r) => r.address === 'module.observability')).toBe(
-      true
-    );
-    // A retired foundation object is only ever forgotten, never destroyed.
-    expect(removed.filter((r) => r.destroy)).toEqual([]);
+    // Only a type the plan policy lets an apply delete is ever destroyed on
+    // removal: the retired hosted Grafana SLOs.
+    expect(
+      removed.filter((r) => r.destroy).map((r) => r.address.split('.').at(-2))
+    ).toEqual(['grafana_slo']);
   });
 });
 
@@ -269,6 +269,7 @@ describe('infrastructure map page', () => {
     expect(HTML).toContain(
       `https://github.com/${PRODUCT.external.sourceRepository}/settings/rules`
     );
+    expect(HTML).toContain('https://shortawning2091.grafana.net');
     expect(HTML).toContain(
       `app.planetscale.com/${PRODUCT.external.planetscaleOrganization}/${production}`
     );
@@ -279,7 +280,13 @@ describe('infrastructure map page', () => {
   });
 
   test('draws a logo for every provider it uses', () => {
-    for (const id of ['cloudflare', 'planetscale', 'infisical', 'github']) {
+    for (const id of [
+      'cloudflare',
+      'grafana',
+      'planetscale',
+      'infisical',
+      'github',
+    ]) {
       expect(HTML).toContain(`<symbol id="logo-${id}"`);
       expect(HTML).toContain(`href="#logo-${id}"`);
     }

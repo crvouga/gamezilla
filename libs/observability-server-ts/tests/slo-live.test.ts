@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { integrityRules } from '@libs/observability-server-ts/integrity-alerts';
 import { alertingBinding } from '@libs/observability-server-ts/slo-alerts';
 import {
   metricMeasures,
@@ -398,6 +399,17 @@ describe("the team's checks from outside", () => {
     ]);
     expect(elsewhere.met).toBe(true);
   });
+
+  test('page on the first failed check, sliced by check, with no budget to wait on', () => {
+    const parsed = parseOpenSlo(SIGN_IN);
+    if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
+    const rule = integrityRules([parsed.doc]).find(
+      (r) => r.covers === 'people-can-sign-in'
+    );
+    expect(rule?.route).toBe('page');
+    expect(rule?.slice_label).toBe('app_synthetic_check');
+    expect(rule?.expr).toEndWith('> 0');
+  });
 });
 
 // regression: one-broken-game-never-pages
@@ -456,7 +468,7 @@ describe('one broken game among the journeys', () => {
     expect(checked.results[0]?.evaluation.met).toBe(false);
   });
 
-  test('breaks the promise though fifteen of sixteen checks still pass', async () => {
+  test('breaks the promise, and pages for that game alone, though fifteen of sixteen checks still pass', async () => {
     const judged = (brokenFor: number) =>
       checkObjectiveSpec({
         text: JOURNEYS,
@@ -474,6 +486,11 @@ describe('one broken game among the journeys', () => {
     // Pooled, one game in sixteen is 6.25% of samples. Judged by run, every
     // run since it broke is bad, and no failed run is allowed.
     expect((await judged(1)).results[0]?.evaluation.met).toBe(false);
+    const parsed = parseOpenSlo(JOURNEYS);
+    if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
+    const rule = integrityRules([parsed.doc])[0];
+    expect(rule?.route).toBe('page');
+    expect(rule?.slice_label).toBe('app_synthetic_check');
   });
 });
 

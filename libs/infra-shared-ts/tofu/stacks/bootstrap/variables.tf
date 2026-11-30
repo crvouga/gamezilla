@@ -4,9 +4,14 @@ variable "project" {
   type = string
 }
 
+variable "brand_name" {
+  type        = string
+  description = "The name people see (global.tfvars.json `{brand}`): alert routing and the app-shell check."
+}
+
 variable "envs" {
   type        = any
-  description = "Every env file by name, resolved (envs.tfvars.json, written by libs/infra-server-ts/scripts/tofu.ts). Unused here."
+  description = "Every env file by name, resolved (envs.tfvars.json, written by libs/infra-server-ts/scripts/tofu.ts)."
 }
 
 variable "state" {
@@ -22,6 +27,13 @@ variable "infisical" {
     project_id   = string
     project_slug = string
     shared_env   = string
+  })
+}
+
+variable "grafana" {
+  type = object({
+    stack_slug = string
+    region     = string
   })
 }
 
@@ -54,6 +66,7 @@ variable "global_imports" {
     infisical_environments = optional(map(string), {})
     github_repository      = optional(string)
     github_variables       = optional(list(string), [])
+    grafana_stack          = optional(string)
   })
   default = {}
 }
@@ -71,4 +84,12 @@ variable "infisical_token" {
 # The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
+}
+
+variable "alerting" {
+  description = "Stack-wide alerting (stacks/bootstrap/alerting.tf). Routing stays off until the responder is configured."
+  type = object({
+    probes        = list(string)
+    irm_responder = optional(string)
+  })
 }

@@ -3,7 +3,7 @@
 #
 # Deletion is ALLOW-LISTED: only the resource types in `deletable` may ever be
 # deleted or replaced. Everything else — buckets, Postgres branches and roles,
-# generated secrets, and any type added in the future —
+# the Grafana stack, generated secrets, and any type added in the future —
 # is protected by default, so forgetting to classify a new stateful resource
 # cannot lose data. Retire such a resource with a
 # `removed { lifecycle { destroy = false } }` block (a "forget", not a delete),
@@ -22,8 +22,26 @@ deletable := {
 	"cloudflare_r2_custom_domain",
 	"cloudflare_workers_custom_domain",
 	"github_actions_variable",
-	# Delivery configuration only; the workflow runs it reported remain.
+	# Delivery configuration only; workflow runs and IRM incidents remain.
 	"github_repository_webhook",
+	"grafana_cloud_access_policy",
+	"grafana_cloud_access_policy_token",
+	# Only managed definitions/credentials; telemetry storage is not deleted.
+	"grafana_cloud_stack_service_account",
+	"grafana_cloud_stack_service_account_token",
+	# Alerting definitions: history stays in Grafana and IRM, results and
+	# source metrics in the metrics backend. Not the IRM integration (its
+	# address is in every alert sent so far) nor the Synthetic Monitoring
+	# installation (the stack's tenant).
+	"grafana_contact_point",
+	"grafana_notification_policy",
+	"grafana_oncall_escalation",
+	"grafana_oncall_escalation_chain",
+	"grafana_oncall_route",
+	# Personal delivery definitions contain no alert history or product data.
+	"grafana_oncall_user_notification_rule",
+	"grafana_slo",
+	"grafana_synthetic_monitoring_check",
 	"infisical_secret",
 	"infisical_secret_import",
 	"terraform_data",
@@ -100,6 +118,13 @@ deny contains msg if {
 
 protection := input.variables.protection.value
 
+# Types retired on purpose, every instance at once, by a `removed` block with
+# `destroy = true`. Each is in `deletable`, so deleting it loses no data; the
+# brake below would otherwise read the intended removal as a truncated plan.
+# Hosted Grafana SLOs: dashboards only, retired so the generated alert rules
+# fit Grafana's rule cap. Drop the entry once production has applied it.
+retired_types := {"grafana_slo"}
+
 # A delete with no matching create: the configuration no longer declares it.
 drops(rc) if {
 	deletes(rc)
@@ -113,6 +138,7 @@ drops(rc) if {
 deny contains msg if {
 	protection == "production"
 	some type in {rc.type | some rc in managed_changes}
+	not type in retired_types
 
 	# Retired addresses are an intentional one-off delete, not a truncated plan.
 	instances := [rc | some rc in managed_changes; rc.type == type; not retired_address(rc)]

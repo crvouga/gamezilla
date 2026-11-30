@@ -13,6 +13,7 @@ terraform {
     planetscale = { source = "planetscale/planetscale", version = "~> 1.11" }
     infisical   = { source = "infisical/infisical", version = "~> 0.19" }
     random      = { source = "hashicorp/random", version = "~> 3.9" }
+    http        = { source = "hashicorp/http", version = "~> 3.5" }
   }
 
   backend "s3" {
@@ -50,10 +51,10 @@ terraform {
 }
 
 # Credentials arrive as environment variables injected by `secrets-run`:
-# CLOUDFLARE_API_TOKEN, PLANETSCALE_SERVICE_TOKEN_ID, PLANETSCALE_SERVICE_TOKEN.
+# CLOUDFLARE_API_TOKEN, PLANETSCALE_SERVICE_TOKEN_ID, PLANETSCALE_SERVICE_TOKEN,
+# GRAFANA_CLOUD_ACCESS_POLICY_TOKEN.
 provider "cloudflare" {}
 
-# Only for forgetting the retired Grafana objects (retired-grafana.tf).
 provider "grafana" {}
 
 provider "planetscale" {}
