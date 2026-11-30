@@ -199,3 +199,19 @@
 .lockupName {
   min-width: 0;
 }
+
+.tile[data-motif="court"] {
+  background: transparent;
+  box-shadow: none;
+}
+.tile[data-motif="court"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: 24%;
+  background: var(--ui-color-game-pong-surface);
+  box-shadow: var(--ui-elev-piece);
+}
+.tile[data-motif="court"] .miniature::before,
+.tile[data-motif="court"] .miniature::after {
+  content: none;
+}

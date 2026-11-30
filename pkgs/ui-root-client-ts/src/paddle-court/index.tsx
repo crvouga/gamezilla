@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { For, Show } from 'solid-js';
+import { createUniqueId, For, Show } from 'solid-js';
 import type { AvatarSeatColor } from '../avatar/index';
 import {
   type CourtControls,
@@ -12,6 +12,7 @@ import {
 } from '../paddle-court-input';
 import { CourtInspection } from './inspection';
 import styles from './paddle-court.module.css';
+import { PieceFinishes } from './piece-finishes';
 
 export type { CourtSide } from '../paddle-court-input';
 
@@ -259,7 +260,7 @@ function ArcadeMarkings(): JSX.Element {
       <path class={styles['net']} d="M300 16 V160 M300 240 V384" />
       <path
         class={styles['service']}
-        d="M288 164 H312 L336 188 V212 L312 236 H288 L264 212 V188 Z"
+        d="M300 164 A36 36 0 1 1 300 236 A36 36 0 1 1 300 164"
       />
       <path
         class={styles['ticks']}
@@ -270,6 +271,7 @@ function ArcadeMarkings(): JSX.Element {
 }
 
 function CourtDrawing(props: PaddleCourtProps): JSX.Element {
+  const finish = createUniqueId();
   return (
     <svg
       class={styles['drawing']}
@@ -277,12 +279,18 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
       viewBox={`0 0 ${props.width} ${props.height}`}
       aria-hidden="true"
     >
+      <PieceFinishes id={finish} />
       <DragLanes {...props} />
       <ArcadeMarkings />
       <For keyed={false} each={props.paddles}>
         {(paddle) => (
           <rect
             class={styles['paddle']}
+            style={{
+              fill: paddle().color
+                ? `url(#${finish}-${paddle().color})`
+                : undefined,
+            }}
             rx={paddle().width / 3}
             data-side={paddle().side}
             data-color={paddle().color}
@@ -297,6 +305,7 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
       </For>
       <circle
         class={styles['ball']}
+        style={{ fill: `url(#${finish}-ball)` }}
         data-testid={`${props.testId}-ball`}
         // The ball as the game plays it (court units), apart from how
         // large it is drawn: what a reader of the court relies on.

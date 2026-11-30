@@ -15,3 +15,11 @@ export const Motifs: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
+
+export const PongAppIcon: StoryObj = {
+  tags: ['viewport-responsive'],
+  render: () => <GameTile motif="court" size="hero" />,
+};
+export const PongRowIcon: StoryObj = {
+  render: () => <GameTile motif="court" size="md" />,
+};

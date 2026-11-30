@@ -4,6 +4,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
+import { CourtArtwork } from './court-artwork';
 import styles from './game-tile.module.css';
 
 /**
@@ -292,24 +293,6 @@ function Paths(): JSX.Element {
   );
 }
 
-function Court(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['line']}
-        d="M20 3v34"
-        fill="none"
-        stroke-width="1.5"
-        stroke-dasharray="3 3"
-      />
-      <rect class={styles['c1']} x="5" y="8" width="4" height="12" rx="2" />
-      <rect class={styles['c2']} x="31" y="19" width="4" height="12" rx="2" />
-      <ellipse class={styles['shade']} cx="26.5" cy="18.5" rx="3.5" ry="1.5" />
-      <circle class={styles['c3']} cx="25" cy="15" r="3" />
-    </>
-  );
-}
-
 function Trails(): JSX.Element {
   return (
     <>
@@ -392,7 +375,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Paths />
             </Match>
             <Match when={props.motif === 'court'}>
-              <Court />
+              <CourtArtwork />
             </Match>
             <Match when={props.motif === 'trails'}>
               <Trails />
