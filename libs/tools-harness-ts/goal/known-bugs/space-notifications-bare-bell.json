@@ -1,0 +1,4 @@
+{
+  "summary": "Space toolbar displayed notifications as an unlabeled floating bell beside labeled desktop tools.",
+  "regressionTest": "libs/app-root-client-ts/tests/space-bar-destinations.test.tsx"
+}
