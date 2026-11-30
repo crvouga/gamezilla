@@ -7,9 +7,9 @@ Feature: An interrupted preference stays saved
   Rule: Closing the app before a preference is chosen keeps the saved preference
     No counter-example: a preference that was chosen is kept after the app closes, which Settings already promises.
 
-    Scenario: Closing Sound without changing it keeps sounds off
+    Scenario: Closing Settings without changing sounds keeps sounds off
       Given Alice has turned sounds off
-      And Alice has opened Sound without changing it
+      And Alice has opened Settings
       When Alice closes and reopens the app
       Then Alice's sounds are off
 

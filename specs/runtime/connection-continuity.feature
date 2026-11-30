@@ -68,7 +68,7 @@ Feature: Keep using the app while a connection is missing
     Scenario: A local preference still changes with no connection
       Given Alice has turned sounds off
       And Alice is offline
-      And Alice has opened Sound without changing it
+      And Alice has opened Settings
       When Alice turns sounds back on
       Then Alice's sounds are on
       And Alice is not asked to wait for a connection

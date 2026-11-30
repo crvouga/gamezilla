@@ -589,7 +589,6 @@
       "Opens billing plans": "user",
       "Opens connected sign-in methods": "user",
       "Opens puzzle import": "user",
-      "Opens sound preferences": "user",
       "Returns to Settings": "user",
       "Cancels connecting a method": "user",
       "Cancels method removal": "user",
@@ -2709,8 +2708,8 @@
                         "hints": ["App address: /more"]
                       },
                       "on": {
-                        "Opens sound preferences": {
-                          "target": "#Settings: Sounds"
+                        "Changes the sound preference": {
+                          "target": "#Settings: Settings home"
                         },
                         "Opens About": {
                           "target": "#Settings: About"
@@ -2723,30 +2722,6 @@
                         },
                         "Opens connected sign-in methods": {
                           "target": "#App: Sign-in methods"
-                        }
-                      }
-                    },
-                    "Settings: Sounds": {
-                      "id": "Settings: Sounds",
-                      "meta": {
-                        "routes": ["/more/sound"],
-                        "description": "Sound choices apply on this device and survive closing the app.",
-                        "snapshot": "Sound choices apply on this device and survive closing the app.",
-                        "confidence": "assumed",
-                        "source": [
-                          "specs/runtime/accessibility.feature",
-                          "specs/runtime/device-layouts.feature",
-                          "specs/runtime/settings.feature"
-                        ],
-                        "events": [],
-                        "hints": ["App address: /more/sound"]
-                      },
-                      "on": {
-                        "Changes the sound preference": {
-                          "target": "#Settings: Sounds"
-                        },
-                        "Returns to Settings": {
-                          "target": "#Settings: Settings home"
                         }
                       }
                     },
