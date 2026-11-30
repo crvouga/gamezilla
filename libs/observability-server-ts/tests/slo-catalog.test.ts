@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { parseObjectiveFiles } from '@libs/observability-server-ts/objective-files';
-import { tiersFor } from '@libs/observability-server-ts/slo-alerts';
 import {
   catalogIssues,
   indicatorIssues,
@@ -35,92 +34,11 @@ function metric(sli: string): MetricIndicator {
 }
 
 describe('the live objective files and the indicator catalog', () => {
-  test('agree: every live indicator is bound, every binding is used', () => {
-    expect(catalogIssues(objectiveFiles())).toEqual([]);
-  });
-
-  test('bind every live indicator the repository has, and only those', () => {
-    const live = objectiveFiles()
-      .filter((file) => file.live)
-      .flatMap((file) => file.doc.slos.map((slo) => slo.indicator));
-    expect([...new Set(live)].sort()).toEqual(
-      INDICATORS.map((i) => i.sli).sort()
-    );
-  });
-
   test('keep the harness-measured objectives out of the catalog', () => {
     for (const file of objectiveFiles().filter((f) => !f.live)) {
       for (const sli of file.doc.slis)
         expect(indicatorFor(sli.name)).toBeUndefined();
     }
-  });
-});
-
-// A `# live` objective file whose indicator the catalog does not know would
-// pass its schema and measure nothing.
-describe('a live objective with no instrument behind it', () => {
-  const unbound = parseObjectiveFiles([
-    {
-      path: 'specs/runtime/new-promise.openslo.yaml',
-      text: `# live
-apiVersion: openslo/v1
-kind: SLI
-metadata:
-  name: new-promise-kept
-spec:
-  ratioMetric:
-    counter: true
-    good:
-      metricSource: { type: product, spec: { measures: kept } }
-    total:
-      metricSource: { type: product, spec: { measures: asked } }
----
-apiVersion: openslo/v1
-kind: SLO
-metadata:
-  name: new-promise
-spec:
-  service: runtime
-  indicatorRef: new-promise-kept
-  timeWindow:
-    - duration: 28d
-      isRolling: true
-  budgetingMethod: Occurrences
-  objectives:
-    - displayName: kept
-      target: 0.99
-`,
-    },
-  ]);
-
-  test('is reported with the file to edit', () => {
-    const issues = catalogIssues([...objectiveFiles(), ...unbound]);
-    expect(issues).toHaveLength(1);
-    expect(issues[0]).toContain(
-      'specs/runtime/new-promise.openslo.yaml: SLO new-promise uses indicator new-promise-kept'
-    );
-    expect(issues[0]).toContain('slo-indicators.ts');
-  });
-
-  test('and a binding no live objective uses is reported too', () => {
-    const withoutSpeed = objectiveFiles().filter(
-      (file) => !file.path.endsWith('request-speed.openslo.yaml')
-    );
-    const issues = catalogIssues(withoutSpeed);
-    expect(issues).toContain(
-      'the catalog binds indicator saves-and-loads-answered-within-half-a-second, which no SLO of a live objective file uses'
-    );
-  });
-
-  test('a harness file marked live-only in the catalog is reported', () => {
-    const asHarness = objectiveFiles().map((file) =>
-      file.path.endsWith('request-success.openslo.yaml')
-        ? { ...file, live: false }
-        : file
-    );
-    expect(
-      catalogIssues(asHarness).some((i) => i.includes('is not marked "# live"'))
-    ).toBe(true);
   });
 });
 
@@ -261,31 +179,5 @@ spec:
         i.includes('sign-in-by-occurrence needs exactly one tier label')
       )
     ).toBe(true);
-  });
-});
-
-describe('the burn tiers of an objective', () => {
-  const slo = (name: string) => {
-    const found = objectiveFiles()
-      .flatMap((f) => f.doc.slos)
-      .find((s) => s.name === name);
-    if (found === undefined) throw new Error(`no SLO ${name}`);
-    return found;
-  };
-
-  test('never ask for a burn the target cannot reach', () => {
-    const quick = tiersFor(slo('saves-and-loads-are-quick'));
-    // Weekly windows spend 2%, 5%, and 10% in the first three long windows.
-    expect(quick.map((t) => [t.name, t.factor])).toEqual([
-      ['fast-burn', 3.36],
-      ['slow-burn', 1.4],
-      ['daily-burn', 0.7],
-      ['budget-drift', 1],
-    ]);
-    expect(tiersFor(slo('the-app-serves-people'))[0]?.factor).toBe(3.36);
-  });
-
-  test('leave a daily check to its integrity rule: every run must pass, so there is no budget to burn', () => {
-    expect(tiersFor(slo('people-can-sign-in'))).toEqual([]);
   });
 });

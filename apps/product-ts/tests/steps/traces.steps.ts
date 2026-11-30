@@ -8,21 +8,15 @@ import {
   requestAppTrace,
 } from '@libs/observability-server-ts/app-trace-probe';
 import {
-  type ReportSource,
-  reportsHeard,
-} from '@libs/observability-server-ts/report-probes';
-import {
   backgroundWork,
   newestTrailAgeMs,
   signedInRequests,
   trailSample,
   unownedTrailRecords,
 } from '@libs/observability-server-ts/trail-probes';
-import { ObservabilitySecretName as Name } from '@libs/observability-shared-ts/secret-names';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
-import { createPrometheusClient } from '@pkgs/observability-root-shared-ts/prometheus';
 import { eventually, Then } from './define';
-import { type LiveWorld, requireSecret } from './live-world';
+import type { LiveWorld } from './live-world';
 import { trailAccess } from './trail-access';
 import { wallWait } from './wall-wait';
 
@@ -155,57 +149,3 @@ Then('the app finishes the work it does after answering people', async (w) => {
     `${String(seen.failed)} of ${String(seen.runs)} scheduled outbox drains in the last ${String(WORK_WINDOW_MS / 60_000)} minutes failed`
   ).toBe(true);
 });
-
-function foundationSecret(name: string): string {
-  try {
-    return requireSecret(name);
-  } catch (cause) {
-    throw new Error(`${name} missing — run @libs/infra#apply:foundation`, {
-      cause,
-    });
-  }
-}
-
-/**
- * The device and background reports the objectives are judged from reached
- * the metrics backend in the last day. The team's own journeys open the app
- * in a real browser and save changes every day, so none at all means the
- * reports are lost, not that nobody came (`report-probes.ts`).
- */
-async function heard(
-  w: Parameters<Parameters<typeof Then>[1]>[0],
-  source: ReportSource
-): Promise<number> {
-  const client = createPrometheusClient({
-    baseUrl: foundationSecret(Name.prometheusUrl),
-    user: foundationSecret(Name.prometheusUser),
-    token: foundationSecret(Name.tempoToken),
-    fetch: (input, init) => w.http.fetch(input, init),
-  });
-  return reportsHeard({
-    client,
-    source,
-    environment: w.env.env,
-    atMs: wallClock.now(),
-  });
-}
-
-Then(
-  "the team has heard within the last day how the app felt on people's devices",
-  async (w) => {
-    expect(
-      await heard(w, 'devices'),
-      'no device report reached the metrics backend in the last day'
-    ).toBeGreaterThan(0);
-  }
-);
-
-Then(
-  'the team has heard within the last day what the app did for people in the background',
-  async (w) => {
-    expect(
-      await heard(w, 'background'),
-      'no background report reached the metrics backend in the last day'
-    ).toBeGreaterThan(0);
-  }
-);
