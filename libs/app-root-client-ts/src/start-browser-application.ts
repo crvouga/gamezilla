@@ -65,6 +65,13 @@ export function showBrowserStartupFailure(args: {
   readonly reference: string;
   readonly error?: unknown;
 }): void {
+  // The feedback recorder is installed before the application import. Keep the
+  // displayed reference there even when telemetry or the opening shell is absent.
+  args.document.dispatchEvent(
+    new CustomEvent('product-crash', {
+      detail: `App startup failed. Reference: ${args.reference}`,
+    })
+  );
   const shell = args.document.querySelector<HTMLElement>(
     '[data-startup-shell]'
   );

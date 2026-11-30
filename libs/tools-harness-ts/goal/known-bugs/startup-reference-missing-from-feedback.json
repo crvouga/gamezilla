@@ -1,0 +1,4 @@
+{
+  "summary": "The startup failure reference was displayed but never entered the feedback trail installed before application imports. Emit only the displayed reference and a fixed startup classification through the existing product-crash event so the existing feedback storage keeps it without telemetry or private exception details.",
+  "regressionTest": "libs/app-root-client-ts/tests/start-browser-application.test.ts"
+}
