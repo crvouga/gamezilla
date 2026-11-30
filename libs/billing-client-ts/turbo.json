@@ -17,6 +17,7 @@
         "@pkgs/async-root-client-ts#src",
         "@pkgs/billing-root-shared-ts#src",
         "@pkgs/clock-client-ts#src",
+        "@pkgs/feedback-client-ts#src",
         "@pkgs/http-client-client-ts#src",
         "@pkgs/keyword-shared-ts#src",
         "@pkgs/kv-root-client-ts#src",

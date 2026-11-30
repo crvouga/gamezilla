@@ -17,6 +17,12 @@ export const Motifs: StoryObj = {
   render: () => <Example />,
 };
 
+/** Battleship's full icon composition at row and menu sizes. */
+export const FleetIcon: StoryObj = {
+  tags: ['viewport-responsive'],
+  args: { motif: 'fleet', size: 'hero' },
+};
+
 /** The paper fan stays readable beside a title and above the game menu. */
 export const HeartsIcon: StoryObj<typeof meta> = {
   args: { motif: 'cards', size: 'hero' },
@@ -72,4 +78,22 @@ export const LightCyclesArtwork: StoryObj<typeof meta> = {
       <GameTile motif="trails" size="hero" />
     </StackHorizontal>
   ),
+};
+
+/** Matching slate and cable artwork at navigation and menu sizes. */
+export const LinkedPaths: StoryObj = {
+  render: () => (
+    <>
+      <GameTile motif="paths" size="md" />
+      <GameTile motif="paths" size="hero" />
+    </>
+  ),
+};
+
+export const PongAppIcon: StoryObj = {
+  tags: ['viewport-responsive'],
+  render: () => <GameTile motif="court" size="hero" />,
+};
+export const PongRowIcon: StoryObj = {
+  render: () => <GameTile motif="court" size="md" />,
 };

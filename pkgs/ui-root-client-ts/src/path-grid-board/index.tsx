@@ -127,7 +127,12 @@ function NumberlinkCable(props: {
     props.line.connected ? undefined : props.line.cells.at(-1)
   );
   return (
-    <g data-tone={props.line.tone} data-stitch={props.line.stitch}>
+    <g
+      data-tone={props.line.tone}
+      data-stitch={props.line.stitch}
+      data-provisional={String(props.line.provisional === true)}
+    >
+      <polyline class={styles['cable-seat']} points={points()} />
       <polyline
         class={styles['line']}
         data-path={props.line.id}
@@ -136,6 +141,7 @@ function NumberlinkCable(props: {
         data-provisional={String(props.line.provisional === true)}
         points={points()}
       />
+      <polyline class={styles['cable-glint']} points={points()} />
       <Show when={props.line.cells.length > 1}>
         <path class={styles['thread']} d={`M${points()}`} />
       </Show>

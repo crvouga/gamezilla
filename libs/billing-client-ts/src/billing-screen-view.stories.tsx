@@ -240,3 +240,36 @@ export const CheckoutProviderUnavailable: Story = {
     ).toBeVisible();
   },
 };
+
+/** A lost connection has a full-screen explanation and recovery actions. */
+export const CheckoutUnexpectedFailure: Story = {
+  ...CheckoutProviderUnavailable,
+  args: {
+    actions: {
+      ...CheckoutProviderUnavailable.args?.actions,
+      subscribe: fn(async () => {
+        throw new Error('Connection lost');
+      }),
+      manage: fn(async () => undefined),
+      unlock: fn(),
+      checkAgain: fn(),
+    },
+  },
+};
+
+/** The whole app is covered while checkout is being prepared. */
+export const OpeningCheckout: Story = {
+  args: {
+    actions: {
+      subscribe: fn(() => Promise.withResolvers<void>().promise),
+      manage: fn(async () => undefined),
+      unlock: fn(),
+      checkAgain: fn(),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    await userEvent.click(
+      await within(canvasElement).findByTestId(Handles.billingSubscribe)
+    );
+  },
+};
