@@ -48,9 +48,10 @@ export function mountBrowserTelemetryIngress(
       metrics: env.observabilityMetricsUrl,
     };
     const endpoint = endpoints[signal]?.trim();
-    if (endpoint === undefined || endpoint.length === 0) {
-      return c.json({ error: 'observability_unavailable' }, 503);
-    }
+    // Nothing collects this signal here (a deployed Worker keeps only its
+    // own trail, in Workers Logs). The batch is acknowledged and discarded:
+    // refusing it would keep it on the device, retried for a month.
+    if (endpoint === undefined || endpoint.length === 0) return c.json({});
     const denied = preflightDenied(c, env, signal);
     if (denied !== undefined) return denied;
     const contentType = c.req.header('content-type')?.toLowerCase() ?? '';
