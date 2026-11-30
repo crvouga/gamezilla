@@ -31,7 +31,9 @@ artwork identifies people, destinations and modes. The board is the
 colorful hero, and each game has its own material.
 
 The shell's bars float over the table in its own violet plastic, 58px tall
-with an 18px radius, inset from the window's edges and never full-bleed:
+with an 18px radius, inset from the window's edges and never full-bleed (on
+a phone a space's bars float one 4px step from the edges and around their
+44px keys, so the stage keeps the room):
 the panel finish (`--ui-finish-surface`) on a deeper floating shadow
 (`--ui-elev-bar`). `BarSurface` is the only way to draw one, and text, icons
 and focus keep the app's roles on it. A space's bar is the lighter raised
