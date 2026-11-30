@@ -10,7 +10,7 @@ import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { reachAccountMenu } from '@libs/harness-ts/driver-gestures';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
-import { partitioned } from '@libs/harness-ts/observations';
+import { partitioned, serverIds } from '@libs/harness-ts/observations';
 import {
   HARNESS_FIRST_BILLING_PROVIDER,
   HARNESS_SERVER_URL,
@@ -109,6 +109,10 @@ export const releasePaymentConfirmations = scenarioAction({
     for (const [provider, app] of confirmationLinks(s)) {
       s.session.network.heal(provider, app);
       s.harness.heal(provider, app);
+      for (const server of serverIds(s)) {
+        s.session.network.heal(server, provider);
+        s.harness.heal(server, provider);
+      }
     }
     await s.session.waitForIdle();
   },
