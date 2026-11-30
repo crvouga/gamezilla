@@ -6,7 +6,8 @@ import type { JSX } from '@solidjs/web';
 import { createUniqueId, Match, Show, Switch } from 'solid-js';
 import { TrailIcon } from '../trail-arena-parts';
 import styles from './game-tile.module.css';
-import { Crates, Letters, Paths, Walls } from './puzzle-art';
+import { CourtArtwork, Crates, Letters, Paths, Walls } from './puzzle-art';
+import artworkStyles from './puzzle-art.module.css';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -300,24 +301,6 @@ function Cards(): JSX.Element {
   );
 }
 
-function Court(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['line']}
-        d="M20 3v34"
-        fill="none"
-        stroke-width="1.5"
-        stroke-dasharray="3 3"
-      />
-      <rect class={styles['c1']} x="5" y="8" width="4" height="12" rx="2" />
-      <rect class={styles['c2']} x="31" y="19" width="4" height="12" rx="2" />
-      <ellipse class={styles['shade']} cx="26.5" cy="18.5" rx="3.5" ry="1.5" />
-      <circle class={styles['c3']} cx="25" cy="15" r="3" />
-    </>
-  );
-}
-
 /**
  * `GameTile` -- a game's small square picture, beside its name wherever a
  * game is picked: a miniature of its playing surface in that surface's own
@@ -336,6 +319,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
     <span
       class={[
         `${styles['tile']}`,
+        props.motif === 'court' ? artworkStyles['courtTile'] : undefined,
         {
           'rounded-control': size() === 'md' || size() === 'lg',
           'rounded-card': size() === 'xl' || size() === 'hero',
@@ -374,7 +358,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Paths />
             </Match>
             <Match when={props.motif === 'court'}>
-              <Court />
+              <CourtArtwork />
             </Match>
             <Match when={props.motif === 'trails'}>
               <TrailIcon />
