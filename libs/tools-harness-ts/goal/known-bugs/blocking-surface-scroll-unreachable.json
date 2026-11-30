@@ -1,0 +1,4 @@
+{
+  "summary": "The BlockingSurface used for checkout and billing portal handoffs scrolled its content in an overflow-auto container that could not take focus. While it showed only a loading state there was nothing focusable inside, so a keyboard user could not scroll it (axe scrollable-region-focusable, serious, in the loading story at 390 and 1440). The scroller now takes keyboard focus, as ScrollView's does.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/blocking-surface.test.tsx"
+}
