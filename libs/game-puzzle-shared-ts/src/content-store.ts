@@ -8,7 +8,6 @@ import type {
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import type { PuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-content-catalog';
-import { findBundledContent } from './bundled-content';
 import type {
   ContentDocument,
   ContentDocumentRow,
@@ -102,26 +101,14 @@ export async function readEdition(
   ctx: ContentMutationCtx,
   id: string
 ): Promise<ContentRevision | null> {
-  return (
-    (await readContentRevision(ctx.tx, id)) ??
-    findBundledContent(ctx.puzzleContents, id)?.revisions.find(
-      (edition) => edition.id === id
-    ) ??
-    null
-  );
+  return readContentRevision(ctx.tx, id);
 }
 
 export async function readEditionDocument(
   ctx: ContentMutationCtx,
   id: string
 ): Promise<ContentDocument | null> {
-  return (
-    (await readContentDocument(ctx.tx, id)) ??
-    findBundledContent(ctx.puzzleContents, id)?.documents.find(
-      (doc) => doc.id === id
-    ) ??
-    null
-  );
+  return readContentDocument(ctx.tx, id);
 }
 
 export function requireDraftOf(

@@ -20,6 +20,7 @@
         "@libs/auth-shared-ts#src",
         "@libs/billing-shared-ts#src",
         "@libs/game-puzzle-client-ts#src",
+        "@libs/game-puzzle-server-ts#src",
         "@libs/game-puzzle-shared-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/permissions-harness-ts#src",

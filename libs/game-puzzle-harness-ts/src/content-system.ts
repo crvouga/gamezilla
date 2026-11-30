@@ -1,7 +1,9 @@
 import type { PuzzleContentClient } from '@libs/game-puzzle-client-ts/puzzle-content-client';
+import { SeedPlatformPacks } from '@libs/game-puzzle-server-ts/seed-platform-packs';
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
+import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import type { SyncApp } from '@pkgs/sync-engine-harness-ts/scenario-app';
 import {
   createSyncHarness,
@@ -9,7 +11,10 @@ import {
 } from '@pkgs/sync-engine-harness-ts/scenario-boot';
 import type { SyncHarness } from '@pkgs/sync-engine-harness-ts/scenario-system';
 import type { MutateResult } from '@pkgs/sync-engine-shared-ts/mutations-types';
-import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
+import type {
+  BundledPuzzlePack,
+  PuzzleContent,
+} from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { ATTEMPT_ACTIONS } from './attempt-actions';
 import { ATTEMPT_FIXTURES } from './attempt-fixtures';
 import { ATTEMPT_LIFECYCLE_ACTIONS } from './attempt-lifecycle-actions';
@@ -71,6 +76,8 @@ export type ContentHarnessGame = {
   readonly client: PuzzleContentClient;
   readonly content: (rules: ExampleRules) => PuzzleContent;
   readonly app: (content: PuzzleContent) => SyncApp;
+
+  readonly packs?: (content: PuzzleContent) => readonly BundledPuzzlePack[];
 };
 
 export const COUNTING_GAME: ContentHarnessGame = {
@@ -185,6 +192,18 @@ export async function createContentWorld(
     liveResendOnReconnect: false,
     bufferOutboundLive: false,
   });
+  if (game.packs !== undefined)
+    await new SeedPlatformPacks(sync.server.db, {
+      clock: session.ports.clock,
+      logger: createNoopLogger(),
+      pubsub: null,
+    }).run([
+      {
+        gameId: game.id,
+        rulesVersion: content.rulesVersion,
+        packs: game.packs(content),
+      },
+    ]);
   for (const id of ['alice:phone', 'alice:tablet', 'bob:phone', 'bob:tablet'])
     await sync.addClient({
       id,

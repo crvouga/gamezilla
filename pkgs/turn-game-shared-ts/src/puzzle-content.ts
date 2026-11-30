@@ -106,28 +106,33 @@ export type PuzzleContent = {
     evidence?: PuzzleEvidence
   ) => PuzzleValidation;
   readonly statistics?: (definition: string, state: string) => PuzzleStatistics;
-  readonly bundledPacks?: readonly BundledPuzzlePack[];
+
   readonly starter?: BundledPuzzlePack;
 };
 
-function assertBundledPacks(id: string, content: PuzzleContent): void {
+function assertPackIds(id: string, packs: readonly BundledPuzzlePack[]): void {
   const ids = new Set<string>();
   const claim = (entry: string): void => {
     if (ids.has(entry))
-      throw new Error(`${id}: bundled content id ${entry} is used twice`);
+      throw new Error(`${id}: seeded content id ${entry} is used twice`);
     ids.add(entry);
   };
-  for (const pack of content.bundledPacks ?? []) {
+  for (const pack of packs) {
     claim(pack.id);
     if (pack.puzzles.length === 0)
-      throw new Error(`${id}: bundled pack ${pack.id} has no puzzles`);
+      throw new Error(`${id}: seeded pack ${pack.id} has no puzzles`);
     for (const puzzle of pack.puzzles) claim(puzzle.id);
   }
 }
 
-export function assertPuzzleContent(id: string, content: PuzzleContent): void {
+export function assertPuzzleContent(
+  id: string,
+  content: PuzzleContent,
+  packs: readonly BundledPuzzlePack[] = []
+): void {
   assertPuzzleContentRegistration(id, content);
-  for (const pack of content.bundledPacks ?? []) {
+  assertPackIds(id, packs);
+  for (const pack of packs) {
     for (const puzzle of pack.puzzles) {
       const replay = replayPuzzleEvidence(
         content.rules,
@@ -139,7 +144,7 @@ export function assertPuzzleContent(id: string, content: PuzzleContent): void {
         !content.rules.complete(puzzle.definition, replay.evidence.state)
       )
         throw new Error(
-          `${id}: bundled puzzle ${puzzle.id} needs a witness that completes it`
+          `${id}: seeded puzzle ${puzzle.id} needs a witness that completes it`
         );
     }
   }
@@ -172,7 +177,6 @@ export function assertPuzzleContentRegistration(
     throw new Error(`${id}: puzzle history must use snapshots`);
   if (!Number.isInteger(content.rulesVersion) || content.rulesVersion < 1)
     throw new Error(`${id}: puzzle rulesVersion must be a positive integer`);
-  assertBundledPacks(id, content);
   assertStarterContent(id, content);
 }
 

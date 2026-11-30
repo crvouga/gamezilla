@@ -15,6 +15,7 @@ import { appSubServers } from '@libs/runtime-server-ts/app-sub-servers';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
 import { SEARCH_HARNESS_ACTIONS } from '@libs/search-harness-ts/search-actions';
 import { searchDoesNotHang } from '@libs/search-harness-ts/search-properties';
+import { seedSokobanJourneyPacks } from '@libs/sokoban-harness-ts/sokoban-journey-packs';
 import { createInProcessRoomNode } from '@libs/spaces-harness-ts/in-process-room-node';
 import { SPACES_HARNESS_ACTIONS } from '@libs/spaces-harness-ts/space-actions';
 import { changeAvailableSpace, saveLayoutPreferences } from './device-layout';
@@ -40,7 +41,11 @@ export const APP_COMPOSITION: HarnessComposition = {
   migrateFingerprint: 'libs/runtime reconcilePostgres',
   roomNode: (env, gateway) =>
     createInProcessRoomNode(env, { games: GAME_DEFINITIONS, gateway }),
-  seedServer: seedChessPuzzlesForHarness,
+  seedServer: async (sqlClient) => {
+    await seedChessPuzzlesForHarness(sqlClient);
+
+    await seedSokobanJourneyPacks(sqlClient);
+  },
   billingOffer: PLUS_MEMBERSHIP_OFFER,
   properties: [searchDoesNotHang, nextPuzzleDifferent],
   actions: [

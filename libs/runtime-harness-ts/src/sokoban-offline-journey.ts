@@ -51,9 +51,13 @@ export async function keepSokobanWorkOffline(
     await host.actAsGuest('endSokobanOfflineGuestSpace', endActiveSpace);
   });
   await host.actAsGuest('hostSokobanOfflineGuestSpace', hostSpace);
-  await host.actAsGuest('openSokobanStarterBeforeDisconnecting', (ui) =>
-    openSokobanLibrary(ui, 'play')
-  );
+
+  await host.actAsGuest('openSokobanStarterBeforeDisconnecting', async (ui) => {
+    await openSokobanLibrary(ui, 'play');
+    await contentTap(device(ui), STARTER_PACK);
+    await ui.get('content-pack-next').expect.visible(device(ui));
+    await openSokobanLibrary(ui, 'play');
+  });
   await host.offline();
   await host.peerDevice.offline();
   const title = `Cellar ${host.runId}`;

@@ -25,7 +25,10 @@
     "@pkgs/object-store-root-shared-ts": "workspace:*",
     "@pkgs/outbox-shared-ts": "workspace:*",
     "@pkgs/sql-client-root-shared-ts": "workspace:*",
+    "@pkgs/logger-shared-ts": "workspace:*",
+    "@pkgs/pubsub-root-shared-ts": "workspace:*",
     "@pkgs/sql-root-shared-ts": "workspace:*",
+    "@pkgs/sync-engine-server-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "csv-parse": "catalog:",
     "hono": "catalog:"
