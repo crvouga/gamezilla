@@ -1,0 +1,4 @@
+{
+  "summary": "The catalogue administration route used a bare lazy import on the opening path, so the shell did not prefetch its code and the opening import contract failed.",
+  "regressionTest": "apps/product-client-ts/scripts/client-critical-path-imports.test.ts"
+}

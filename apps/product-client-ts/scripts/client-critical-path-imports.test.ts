@@ -146,6 +146,7 @@ const CRITICAL_PATH_WALK_TIMEOUT_MS = 30_000;
 // regression: checkpoint-inline-type-import-critical-path
 // Failing input: postgresRowValues returned readonly import('./types').SqlDumpValue[].
 test(
+  // regression: puzzle-catalogue-load-outside-prefetch
   'the opening defers code only through declared deferrals and excludes the harness',
   () => {
     const found = criticalPathViolations().map(
