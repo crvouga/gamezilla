@@ -89,6 +89,7 @@ import { restoreGrafana } from './grafana-restore';
 import { planGrafanaScope, retireArchivedGrafana } from './grafana-retirement';
 import { resolveInfisicalToken } from './infisical-token';
 import { infraOperation } from './infra-operation';
+import { forgetRetiredRemotes } from './retired-remote';
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofuInit } from './tofu-process';
 import { writeResolvedVarFiles } from './tofu-var-files';
@@ -302,26 +303,38 @@ const APPLY_ATTEMPTS = 3;
 const APPLY_RETRY_WAIT_MS = 30_000;
 
 /**
- * Plan, policy, backup, apply. An apply that fails on a transient provider
- * error returns `retry`: the saved plan is stale once part of it ran, so the
- * caller plans again against what the failed call left behind.
+ * State-only foundation steps that must precede the fully refreshed plan:
+ * forget deleted remote objects, then retire or restore Grafana views.
+ * Returns `done` when a preview or drift stops before that plan.
  */
-async function runOnce(
+async function prepareFoundation(
   cli: Cli,
   target: Target,
-  firstRun: boolean
-): Promise<'done' | 'retry'> {
+  initialEnv: Record<string, string>,
+  label: string
+): Promise<Record<string, string> | 'done'> {
   const { command } = cli;
-  let env = await toolEnvironment(target, cli);
-  const label = `${target.stack}/${target.env ?? cli.env ?? 'global'}`;
-  const teardown = teardownOf(target, cli);
-  if (planOptionsFor(cli).lock && !firstRun)
-    await releaseAbandonedLock({ paths: PATHS, target, env, now: new Date() });
+  let env = initialEnv;
+  if (target.stack !== 'foundation' || command === 'destroy') return env;
+  if (
+    await forgetRetiredRemotes({
+      paths: PATHS,
+      target,
+      env,
+      policyDir: POLICY_DIR,
+      lock: planOptionsFor(cli).lock,
+      preview: command !== 'apply',
+    })
+  ) {
+    if (command === 'drift')
+      fail(`${label}: deleted remote objects still need forgetting`);
+    return 'done';
+  }
   if (cli.exclusions.length > 0) {
     console.log(
       '[infra] Grafana views are reconciled by a full foundation apply.'
     );
-  } else if (target.stack === 'foundation' && command !== 'destroy') {
+  } else {
     const lock = planOptionsFor(cli).lock;
     const scope = await planGrafanaScope({ paths: PATHS, target, env, lock });
     const previewed = await retireArchivedGrafana({
@@ -356,6 +369,28 @@ async function runOnce(
       return 'done';
     }
   }
+  return env;
+}
+
+/**
+ * Plan, policy, backup, apply. An apply that fails on a transient provider
+ * error returns `retry`: the saved plan is stale once part of it ran, so the
+ * caller plans again against what the failed call left behind.
+ */
+async function runOnce(
+  cli: Cli,
+  target: Target,
+  firstRun: boolean
+): Promise<'done' | 'retry'> {
+  const { command } = cli;
+  let env = await toolEnvironment(target, cli);
+  const label = `${target.stack}/${target.env ?? cli.env ?? 'global'}`;
+  const teardown = teardownOf(target, cli);
+  if (planOptionsFor(cli).lock && !firstRun)
+    await releaseAbandonedLock({ paths: PATHS, target, env, now: new Date() });
+  const prepared = await prepareFoundation(cli, target, env, label);
+  if (prepared === 'done') return 'done';
+  env = prepared;
   const status = await planTarget(target, env, cli);
   checkPolicy(target, env, teardown, cli);
   if (status === 0) {

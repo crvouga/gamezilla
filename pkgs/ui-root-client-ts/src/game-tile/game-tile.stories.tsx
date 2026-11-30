@@ -25,3 +25,10 @@ export const HeartsIcon: StoryObj<typeof meta> = {
 export const HeartsRowIcon: StoryObj<typeof meta> = {
   args: { motif: 'cards', size: 'md' },
 };
+
+/** Sokoban's loading-bay icon at its smallest and menu sizes. */
+export const Sokoban: StoryObj = {
+  tags: ['viewport-responsive'],
+  args: { motif: 'crates', size: 'hero' },
+  render: (args) => <GameTile {...args} motif="crates" />,
+};
