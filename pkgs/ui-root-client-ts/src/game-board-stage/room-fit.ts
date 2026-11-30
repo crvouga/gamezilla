@@ -143,6 +143,14 @@ function wholeHeight(
   return exact > 0 ? round(exact) : fallback;
 }
 
+/** Content can overflow a flex wrapper that has shrunk to the region's height. */
+function boardContentHeight(surface: HTMLElement): number {
+  return Math.max(
+    wholeHeight(surface, Math.ceil, surface.offsetHeight),
+    surface.scrollHeight
+  );
+}
+
 /**
  * The board's height at `width`, laid out and read before the next paint
  * and then put back, so nobody sees the try.
@@ -154,7 +162,7 @@ function heightAt(
 ): number {
   const prior = stage.style.getPropertyValue('--game-board-room');
   stage.style.setProperty('--game-board-room', `${width}px`);
-  const height = wholeHeight(surface, Math.ceil, surface.offsetHeight);
+  const height = boardContentHeight(surface);
   if (prior === '') stage.style.removeProperty('--game-board-room');
   else stage.style.setProperty('--game-board-room', prior);
   return height;
@@ -258,7 +266,7 @@ function createRoomFitRead(
           wholeHeight(stage, Math.ceil, stage.offsetHeight) -
           wholeHeight(box, Math.floor, box.offsetHeight),
         boardWidth: drawnBoardWidth(surface),
-        boardHeight: wholeHeight(surface, Math.ceil, surface.offsetHeight),
+        boardHeight: boardContentHeight(surface),
         smallest: smallestIn(style),
         heightAt: (width) => heightAt(stage, surface, width),
       })
