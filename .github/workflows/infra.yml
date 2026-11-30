@@ -66,7 +66,8 @@ jobs:
     name: Repository policy and alerting
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The alerting apply plans and applies each of its stages in turn.
+    timeout-minutes: 30
     environment: production
     permissions:
       contents: read # check out the reviewed repository configuration

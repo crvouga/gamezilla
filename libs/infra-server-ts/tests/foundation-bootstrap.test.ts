@@ -7,7 +7,6 @@ import {
   movedSources,
   RETIREMENT_FILE,
 } from '@libs/infra-shared-ts/retirement';
-import { CREDENTIAL_ENV } from '@libs/infra-shared-ts/tofu-command';
 
 const FOUNDATION = join(
   import.meta.dirname,
