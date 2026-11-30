@@ -1,0 +1,4 @@
+{
+  "summary": "Release moved its concurrency from the workflow onto each job and added a dispatch-only rollback job (#1230); the runtime policy reader still read workflow-level concurrency and treated any rollback-named job as undoing a stopped release, so four release scenarios failed although Release still never cancels a running release or shares the Verify PR group.",
+  "regressionTest": "libs/runtime-harness-ts/tests/environment-release-policy.test.ts"
+}
