@@ -3,6 +3,7 @@ import type { ColorTokenName } from './colors-types';
 
 import { documentMetrics } from './document-metrics.ts';
 import { renderElevations } from './shadows.ts';
+import { svgToDataUri } from './svg-data-uri.ts';
 
 export const COLOR_TOKEN_NAMES = Object.keys(COLOR_PALETTE) as ColorTokenName[];
 
@@ -31,6 +32,14 @@ export function colorValue(name: ColorTokenName): string {
   if (reference.alpha === undefined) return primitive;
   return `color-mix(in srgb, ${primitive} ${percent(reference.alpha)}, transparent)`;
 }
+
+/**
+ * Paper's fiber: fractal noise at 9% opacity, tiled. Its own color is
+ * neutral, so it reads on whichever paper the palette names.
+ */
+const PAPER_GRAIN = svgToDataUri(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>'
+);
 
 /**
  * Material finishes, called at build time by the stylesheet and first-paint
@@ -70,6 +79,13 @@ export function materialVariables() {
     'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${v('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${v('shadowInner')})`,
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
     'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
+    // Paper: the cream sheet the floating bars are cut from, under a fine
+    // grain, and the keys printed on it. A destructive paper key is washed
+    // with coral, never filled with it.
+    paper: vertical('paper', 'paperShade'),
+    'paper-grain': `url("${PAPER_GRAIN}")`,
+    'paper-key': vertical('paperTop', 'paperShade'),
+    'paper-key-danger': `linear-gradient(180deg, color-mix(in srgb, ${v('coral')} 10%, ${v('paperTop')}), color-mix(in srgb, ${v('coral')} 20%, ${v('paperShade')}))`,
   };
 
   return [

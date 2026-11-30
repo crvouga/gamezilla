@@ -27,7 +27,13 @@ import {
   spaceSize,
   spacing,
 } from './scale';
-import { controlSize, iconSize, maxWidth, toggleSize } from './sizes';
+import {
+  barSize,
+  controlSize,
+  iconSize,
+  maxWidth,
+  toggleSize,
+} from './sizes';
 import { textStyleCssLines } from './typography';
 
 /** Palette-shaped map whose values are CSS variable references. */
@@ -127,6 +133,7 @@ function semanticScaleLines(): string[] {
     ...px('control-size', controlSize),
     ...px('max-width', maxWidth),
     ...px('toggle', toggleSize),
+    ...px('bar', barSize),
     ...px('breakpoint', breakpoint),
     ...Object.entries(layer).map(
       ([key, value]) => `  --ui-layer-${key}: ${value};`

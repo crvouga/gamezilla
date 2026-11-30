@@ -228,6 +228,87 @@
         "hex": "#14102a"
       }
     },
+    "paper": {
+      "$description": "Paper: the cream sheet the app and space bars are cut from (`--paper`).",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9529, 0.9255, 0.8667],
+        "alpha": 1,
+        "hex": "#f3ecdd"
+      }
+    },
+    "paperTop": {
+      "$description": "Lit stop of a paper key.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9843, 0.9686, 0.9333],
+        "alpha": 1,
+        "hex": "#fbf7ee"
+      }
+    },
+    "paperShade": {
+      "$description": "Shaded stop of a paper sheet or key (`--paper-shade`).",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.9137, 0.8745, 0.7843],
+        "alpha": 1,
+        "hex": "#e9dfc8"
+      }
+    },
+    "paperEdge": {
+      "$description": "The pressed lower edge of a paper sheet (`--paper-edge`).",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.851, 0.8039, 0.7059],
+        "alpha": 1,
+        "hex": "#d9cdb4"
+      }
+    },
+    "paperLip": {
+      "$description": "Lower wall of a paper key.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8039, 0.749, 0.6235],
+        "alpha": 1,
+        "hex": "#cdbf9f"
+      }
+    },
+    "ink": {
+      "$description": "Text and icons printed on paper (`--ink`).",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.1647, 0.1451, 0.251],
+        "alpha": 1,
+        "hex": "#2a2540"
+      }
+    },
+    "inkMuted": {
+      "$description": "Secondary text and icons on paper (`--ink-muted`).",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.4196, 0.3922, 0.5333],
+        "alpha": 1,
+        "hex": "#6b6488"
+      }
+    },
+    "paperGloss": {
+      "$description": "The lit top edge of paper.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [1.0, 1.0, 1.0],
+        "alpha": 0.8,
+        "hex": "#ffffff"
+      }
+    },
+    "shadowContact": {
+      "$description": "A sheet's tight contact shadow on the table.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.0, 0.0, 0.0],
+        "alpha": 0.35,
+        "hex": "#000000"
+      }
+    },
     "avatarTop": {
       "$description": "Lit stop of the default avatar.",
       "$value": {
@@ -1898,6 +1979,12 @@
           "unit": "px"
         }
       },
+      "xl": {
+        "$value": {
+          "value": 18,
+          "unit": "px"
+        }
+      },
       "full": {
         "$value": {
           "value": 999,
@@ -1921,6 +2008,10 @@
       },
       "sheet": {
         "$value": "{radius.scale.lg}"
+      },
+      "bar": {
+        "$description": "The floating app and space bars.",
+        "$value": "{radius.scale.xl}"
       },
       "full": {
         "$value": "{radius.scale.full}"
@@ -2093,6 +2184,22 @@
           "value": 376,
           "unit": "px"
         }
+      }
+    },
+    "bar": {
+      "$description": "The floating paper bars: the app bar, a space's bar and the phone's tab bar.",
+      "height": {
+        "$value": {
+            "value": 58,
+            "unit": "px"
+          }
+      },
+      "tape": {
+        "$description": "Length of the strip of tape on a space's bar.",
+        "$value": {
+            "value": 72,
+            "unit": "px"
+          }
       }
     },
     "toggle": {
@@ -2602,6 +2709,198 @@
           },
           "blur": {
             "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          },
+          "inset": true
+        }
+      ]
+    },
+    "paper": {
+      "$description": "A paper sheet floating over the table (`--elev-paper`): a long cast shadow, a tight contact shadow, a lit top edge and its pressed lower edge.",
+      "$value": [
+        {
+          "color": "{color.shadowColor}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 12,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 24,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.shadowContact}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 2,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 4,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.paperGloss}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          },
+          "inset": true
+        },
+        {
+          "color": "{color.paperEdge}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": -2,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          },
+          "inset": true
+        }
+      ]
+    },
+    "paperKey": {
+      "$description": "A paper key resting on its 2px lip.",
+      "$value": [
+        {
+          "color": "{color.paperLip}",
+          "$lip": true,
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 2,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.shadowInner}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 3,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 6,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.paperGloss}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 1,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          },
+          "inset": true
+        }
+      ]
+    },
+    "paperKeyPressed": {
+      "$description": "A paper key pressed onto its lip.",
+      "$value": [
+        {
+          "color": "{color.paperLip}",
+          "$lip": true,
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.shadowInner}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 2,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 4,
             "unit": "px"
           },
           "spread": {
