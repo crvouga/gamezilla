@@ -254,6 +254,7 @@ function createState(
     status,
     isOnline: () => options.lifecycle?.isOnline() ?? true,
     now: options.now,
+    timers: options.timers,
     ...createOnlineOnlyRefusal(options, bus, engineError(stateRef)),
   });
   status.patch({ online: options.lifecycle?.isOnline() ?? true });
@@ -432,6 +433,7 @@ async function connectState(state: LocalEngineState): Promise<void> {
 
 async function stopSyncWork(state: LocalEngineState): Promise<void> {
   state.recovery.cancel();
+  state.reachability.stop();
   state.disposeConnectivity?.();
   state.disposeConnectivity = null;
   state.connected = false;

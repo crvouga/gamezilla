@@ -8,7 +8,7 @@
  * An expression carries `__ENVIRONMENT__`, which OpenTofu replaces with the
  * environment it is applying, so one file serves every environment that
  * shares the metrics stack. Links are paths on the Grafana instance; OpenTofu
- * prefixes its URL and, for an objective, the address of its Grafana SLO.
+ * prefixes its URL.
  *
  * Three kinds of rule:
  *
@@ -61,7 +61,6 @@ import {
   sliceLabel,
   windowQueries,
 } from './slo-promql';
-import { syncPerformanceAlerts } from './sync-performance-alerts';
 
 export type AlertRuleGroup = {
   /** `fast` is evaluated every minute, `slow` every five. */
@@ -178,7 +177,6 @@ export function generateAlertRules(
     ...PIPELINE_ALERTS,
     ...ciWorkflowAlerts(),
     ...integrityRules(docs),
-    ...syncPerformanceAlerts(),
     ...certificateRules(),
     ...failureCountRules(docs),
     ...evidenceFreshnessRules(docs),

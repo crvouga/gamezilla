@@ -7,6 +7,7 @@ export const SYNC_ENGINE_WRITE_REJECTIONS = 'sync_engine_write_rejections';
 export const SYNC_ENGINE_SCOPE_META = 'sync_engine_scope_meta';
 export const SYNC_ENGINE_PUSH_APPLIED = 'sync_engine_push_applied';
 export const SYNC_ENGINE_TOPIC_SEQ = 'sync_engine_topic_seq';
+export const SYNC_ENGINE_RECEIPT_CHECKS = 'sync_engine_receipt_checks';
 export const SYNC_ENGINE_OBSERVABILITY_EVENTS =
   'sync_engine_observability_events';
 /** Client-only: peer rows applied from optimistic MQTT (healed on snapshot). */
@@ -24,7 +25,8 @@ export const syncEngineMutationsApplied = defineTable({
     status: 'text',
   },
   uniqueIndexes: ['mutation_id'],
-  indexes: [['client_id', 'seq']],
+  // created_at: the reconciliation pass reads receipts in the order they came.
+  indexes: [['client_id', 'seq'], 'created_at'],
 });
 
 /** Server + client audit of permanent mutation rejections. */
@@ -40,6 +42,20 @@ export const syncEngineWriteRejections = defineTable({
     acknowledged: 'integer',
   },
   indexes: ['client_id', 'mutation_id'],
+});
+
+/**
+ * How far the server's reconciliation of confirmed changes has read the
+ * receipts, so each is checked once: the last receipt checked, by its
+ * creation time and id. One row per check — `id` names it.
+ */
+export const syncEngineReceiptChecks = defineTable({
+  domain: 'sync_engine',
+  name: 'sync_engine_receipt_checks',
+  columns: {
+    checked_through_at: 'timestamp',
+    checked_through_id: 'text',
+  },
 });
 
 /** Server monotonic pushSeq allocator — `id` equals `topic`. */
@@ -135,6 +151,7 @@ export const syncEngineServerSchema = registerTables([
   syncEngineWriteRejections,
   syncEngineTopicSeq,
   syncEngineObservabilityEvents,
+  syncEngineReceiptChecks,
 ]);
 export const syncEngineLocalSchema = registerTables([
   syncEngineMutations,

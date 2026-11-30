@@ -1,11 +1,13 @@
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import { billingNotConfigured } from '@libs/billing-shared-ts/billing-route-deps';
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
+import { schedulePaymentAccessCheck } from '@libs/billing-shared-ts/payment-access';
 import { recordPaymentEvidence } from '@libs/billing-shared-ts/payment-evidence';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import type { BillingCallbackOutcome } from '@pkgs/observability-root-shared-ts/billing-metrics';
 import { BILLING_CALLBACKS_METRIC } from '@pkgs/observability-root-shared-ts/billing-metrics';
+import { createServiceRecorder } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import statement from '@pkgs/sql-root-shared-ts/sql';
@@ -22,6 +24,14 @@ import { settleDeletedAccountPayments } from './settle-deleted-payments';
  */
 function countCallback(outcome: BillingCallbackOutcome): void {
   createMetric(BILLING_CALLBACKS_METRIC)(1, { 'app.outcome': outcome });
+  // A callback to a provider this app does not run is no provider's
+  // confirmation; every other one was handled (taken in, or rightly refused
+  // as not genuine) or not.
+  if (outcome !== 'unknown_provider')
+    createServiceRecorder().record(
+      'payment-confirmation',
+      outcome !== 'failed'
+    );
 }
 
 async function settleIfClosed(
@@ -97,12 +107,20 @@ async function handleBillingCallback(
     const payments = await provider.readPayments(result.customerId);
     if (await settleIfClosed(sql, deps, result.customerId))
       return c.json({ received: true }, 200);
-    await sql.transaction((tx) =>
-      recordPaymentEvidence(tx, accountId, provider.provider, {
+    await sql.transaction(async (tx) => {
+      const nowMs = deps.clock.now();
+      await recordPaymentEvidence(tx, accountId, provider.provider, {
         payments,
-        nowMs: deps.clock.now(),
-      })
-    );
+        nowMs,
+      });
+      await schedulePaymentAccessCheck(tx, {
+        provider: provider.provider,
+        customerId: result.customerId,
+        accountId,
+        paidAtMs: result.paidAtMs,
+        nowMs,
+      });
+    });
     return c.json({ received: true }, 200);
   }
   // Asked again after writing: a reading that lands after a newer one is

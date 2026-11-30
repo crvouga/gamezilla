@@ -45,6 +45,7 @@ test('a partial or pending refund does not complete withdrawal', async () => {
         kind: 'payments',
         provider: 'stub',
         customerId: 'cus_alice',
+        paidAtMs: Date.parse(confirmed),
       }),
       closeCheckouts: async () => null,
       readPayments: async () => [

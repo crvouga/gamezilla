@@ -281,7 +281,12 @@ export class StripeMembershipBilling implements MembershipBilling {
       const customerId = charge === null ? null : readId(charge, 'customer');
       return customerId === null
         ? { kind: 'ignored' }
-        : { kind: 'payments', provider: this.provider, customerId };
+        : {
+            kind: 'payments',
+            provider: this.provider,
+            customerId,
+            paidAtMs: event.created * 1000,
+          };
     }
     const id = await this.subscriptionIdOf(event);
     if (id === null) return { kind: 'ignored' };

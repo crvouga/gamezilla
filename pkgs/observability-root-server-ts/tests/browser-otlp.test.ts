@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { sanitizeBrowserOtlp } from '@pkgs/observability-root-shared-ts/browser-otlp';
+import { sanitizeBrowserOtlp } from '@pkgs/observability-root-server-ts/browser-otlp';
 
 const identity = { serviceName: 'example-client', environment: 'test' };
 

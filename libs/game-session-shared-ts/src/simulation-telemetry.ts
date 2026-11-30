@@ -1,4 +1,5 @@
 import type { SimulationReplicaSample } from '@libs/game-simulation-shared-ts/simulation-replica';
+import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
 
 const dimensions = { 'game.mode': ['room', 'matched', 'local'] } as const;
@@ -168,6 +169,8 @@ export function simulationReplicaMeasures(mode: 'room' | 'matched' | 'local') {
 export function simulationFrameMeasures(mode: 'room' | 'matched' | 'local') {
   const attributes = { 'game.mode': mode };
   return (intervalMs: number): void => {
+    // Every court drawn while a game that moves on its own is shown.
+    recordExperience('play-frame', intervalMs);
     frameInterval(intervalMs / 1000, attributes);
     frames(1, attributes);
     if (intervalMs > DROPPED_FRAME_MS) droppedFrames(1, attributes);

@@ -36,6 +36,7 @@ import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { KvImplWeb } from '@pkgs/kv-web-client-ts/impl-kv-web';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createBrowserObjectStore } from '@pkgs/object-store-opfs-client-ts/wall-browser-fs';
+import { measureApiRequests } from '@pkgs/observability-root-client-ts/experience-requests';
 import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
@@ -130,9 +131,24 @@ export function warmLocalDatabase(): void {
   warmWebSqlClient();
 }
 
+/**
+ * The tab's HTTP, counting each request to the app's own API as answered or
+ * not. The device is offline when the person chose to work offline or the
+ * browser has no network; failures then are not counted.
+ */
+function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
+  return measureApiRequests(
+    createWallOfflineHttp(args.offline, args.http).fetch,
+    {
+      apiOrigin: new URL(serverUrl).origin,
+      online: () => !args.offline.isOffline() && navigator.onLine,
+    }
+  );
+}
+
 export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const serverUrl = args.serverUrl ?? getServerBaseUrl();
-  const innerFetch = createWallOfflineHttp(args.offline, args.http).fetch;
+  const innerFetch = measuredApiFetch(args, serverUrl);
   const availability = createHealthOriginAvailability({
     healthUrl: apiHealthUrl(serverUrl),
     fetch: innerFetch,

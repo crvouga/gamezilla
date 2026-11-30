@@ -10,6 +10,7 @@ import type {
 import type { Attributes } from '@pkgs/observability-root-shared-ts/attributes';
 import type { TelemetryEnvironment } from '@pkgs/observability-root-shared-ts/deployment-environment';
 import type { EventContract } from '@pkgs/observability-root-shared-ts/event-contract';
+import type { ExperiencePlatform } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import type { IdentitySource } from '@pkgs/observability-root-shared-ts/identity';
 import type {
   MeasurementTimers,
@@ -22,6 +23,12 @@ export type TelemetryOptions = {
   readonly monotonicNow?: () => number;
   readonly performanceTimers?: MeasurementTimers;
   readonly syncCohort?: () => SyncCohort;
+  /**
+   * The device platform a person's app runs on. Set only by device
+   * composition roots: with metrics on, it installs the experience recorder
+   * (`app.experience.target`) on `monotonicNow` and `performanceTimers`.
+   */
+  readonly experiencePlatform?: ExperiencePlatform;
   readonly serviceName: string;
   readonly serviceVersion: string;
   readonly environment: TelemetryEnvironment;
