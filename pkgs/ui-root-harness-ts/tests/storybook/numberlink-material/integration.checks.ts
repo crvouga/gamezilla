@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { capture, openStory } from '../numberlink-board/evidence';
+import { verifyStoryScenario } from '../verify-story-scenario';
 
 for (const width of [390, 1440]) {
   test(`storybook integration: numberlink-material icon and slate ${width}`, async ({
@@ -31,5 +32,28 @@ for (const width of [390, 1440]) {
     await expect(first).toHaveAttribute('data-connected', 'true');
     await expect(page.locator('[data-path]')).toHaveCount(6);
     await capture(page, info, 'slate-connected-endpoints');
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`storybook integration: numberlink-material comparable framing ${width}`, async ({
+    page,
+  }, info) => {
+    for (const story of [
+      'screens-games-numberlink-puzzle--in-progress',
+      'games-shared-game-tile--motifs',
+    ]) {
+      await verifyStoryScenario(page, story, {
+        width,
+        height: width === 390 ? 844 : 800,
+        globals: {},
+        suffix: '',
+      });
+      await page.screenshot({
+        path: info.outputPath(`${story}--${width}-dark.png`),
+        fullPage: story === 'games-shared-game-tile--motifs',
+        animations: 'disabled',
+      });
+    }
   });
 }
