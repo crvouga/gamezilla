@@ -8,9 +8,7 @@
  * runs only the `@synthetic` features. `--release` (`health:release`, the
  * last step of every deploy) runs the release probes and critical journeys; the Health
  * workflow's schedule runs everything. Every decided scenario is recorded as `release`
- * evidence in `.cache/health-report/evidence/`, and each feature's verdict
- * as one sample of the team's checks for the objectives
- * (`health-check-results.ts`).
+ * evidence in `.cache/health-report/evidence/`.
  *
  * `--objectives` (`health:objectives`) instead checks every service level
  * objective of those domains (`*.openslo.yaml`, through
@@ -47,24 +45,12 @@ import { join, relative, resolve } from 'node:path';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
 import { envFile } from '@libs/infra-shared-ts/envs';
 import { exportSecretsMapLive } from '@libs/secrets-server-ts/secrets-io';
-import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
-import { readEvidence } from '@pkgs/conformance-server-ts/evidence-store';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { stubFileName, stubSource } from '@pkgs/gherkin-shared-ts/stubs';
 import { isSyntheticFeatureSource } from '@pkgs/gherkin-shared-ts/tags';
-import { createDeadlineFetch } from '@pkgs/http-client-shared-ts/deadline-fetch';
-import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
-import { createPrometheusClient } from '@pkgs/observability-root-shared-ts/prometheus';
-import { readFailures } from '@pkgs/openslo-server-ts/failures';
 import { isLiveObjectiveSource } from '@pkgs/openslo-shared-ts/live';
 import { sloStubFileName, sloStubSource } from '@pkgs/openslo-shared-ts/stubs';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import type { ConfirmOutcome } from './health-check-results';
-import {
-  confirmCheckResults,
-  featureVerdicts,
-  recordCheckResults,
-} from './health-check-results';
 
 const PACKAGE_DIR = resolve(import.meta.dir, '..');
 const REPO_ROOT = resolve(PACKAGE_DIR, '../..');
@@ -493,31 +479,6 @@ export function writeSloStubs(
   });
 }
 
-/**
- * Where an objectives run leaves its environment's failures for the Health
- * workflow's evidence step (`libs/observability-server-ts/scripts/health-alerts.ts`):
- * one file per environment, so a run over every environment keeps them all.
- */
-export const ALERT_FAILURES_DIR = join(REPO_ROOT, '.cache/health-alerts');
-
-export function alertFailuresFile(environment: string): string {
-  return join(ALERT_FAILURES_DIR, `failures-${environment}.json`);
-}
-
-function keepObjectiveFailures(environment: string): void {
-  const failures = readFailures(OBJECTIVE_DIRS.reportDir);
-  mkdirSync(ALERT_FAILURES_DIR, { recursive: true });
-  writeFileSync(
-    alertFailuresFile(environment),
-    `${JSON.stringify(failures, null, 2)}\n`
-  );
-  if (failures.length > 0) {
-    console.log(
-      `health objectives: ${String(failures.length)} failed checks in ${environment} kept in ${slashPath(relative(REPO_ROOT, alertFailuresFile(environment)))}`
-    );
-  }
-}
-
 function environmentOffers(): {
   readonly name: string;
   readonly offers: Environment;
@@ -572,98 +533,6 @@ function writeStubs(
       .map((path) => slashPath(relative(REPO_ROOT, path)))
       .filter((uri) => !hostSkips(offers, uri).wholeFeature),
   };
-}
-
-/**
- * A run of whole features is the team's checks from outside: record each
- * feature's verdict for the objectives. A run narrowed by tags decides only
- * some scenarios, so it is not a check and records nothing.
- */
-async function recordChecks(input: {
-  readonly cli: Cli;
-  readonly environment: string;
-  readonly features: readonly string[];
-  readonly secrets: ReadonlyMap<string, string>;
-}): Promise<boolean> {
-  if (input.cli.objectives || input.cli.tags !== undefined) return true;
-  const version = process.env['GITHUB_SHA']?.trim() || 'local';
-  const outcome = await recordCheckResults({
-    verdicts: featureVerdicts({
-      featureUris: input.features,
-      records: readEvidence(FEATURE_DIRS.reportDir).records,
-    }),
-    environment: input.environment,
-    version,
-    secrets: input.secrets,
-    fetch: createDeadlineFetch({
-      fetch: createGlobalHttpClient().fetch,
-      timers: wallTimers,
-      timeoutMs: 15_000,
-    }),
-    nowMs: wallClock.now(),
-  });
-  if (!outcome.recorded) {
-    console.error(`health: check results not recorded: ${outcome.reason}`);
-    return false;
-  }
-  console.log(
-    `health: recorded ${String(outcome.checks)} check results for the objectives`
-  );
-  // Release has the probe verdicts and the metrics write acknowledgement.
-  // Hourly Health checks that the metrics backend has indexed its samples.
-  if (input.cli.release) return true;
-  const confirmed = await confirmRecorded({
-    names: outcome.names,
-    environment: input.environment,
-    version,
-    secrets: input.secrets,
-  });
-  if (!confirmed.confirmed) {
-    console.error(`health: check results not stored: ${confirmed.reason}`);
-    return false;
-  }
-  console.log('health: every recorded check result is queryable');
-  return true;
-}
-
-async function confirmRecorded(input: {
-  readonly names: readonly string[];
-  readonly environment: string;
-  readonly version: string;
-  readonly secrets: ReadonlyMap<string, string>;
-}): Promise<ConfirmOutcome> {
-  const read = (key: string) => input.secrets.get(key)?.trim() ?? '';
-  const [url, user, token] = [
-    read('OBS_PROMETHEUS_URL'),
-    read('OBS_PROMETHEUS_USER'),
-    read('OBS_TEMPO_TOKEN'),
-  ];
-  if (url === '' || user === '' || token === '')
-    return {
-      confirmed: false,
-      reason:
-        "OBS_PROMETHEUS_URL, OBS_PROMETHEUS_USER and OBS_TEMPO_TOKEN must be set in the environment's secrets to read the results back",
-    };
-  return confirmCheckResults({
-    checks: input.names,
-    environment: input.environment,
-    version: input.version,
-    prometheus: createPrometheusClient({
-      baseUrl: url,
-      user,
-      token,
-      fetch: createDeadlineFetch({
-        fetch: createGlobalHttpClient().fetch,
-        timers: wallTimers,
-        timeoutMs: 15_000,
-      }),
-    }),
-    now: () => wallClock.now(),
-    wait: (ms) =>
-      new Promise<void>((resolve) => {
-        wallTimers.setTimeout(resolve, ms);
-      }),
-  });
 }
 
 function applyTarget(target: string | undefined): void {
@@ -794,7 +663,7 @@ if (import.meta.main) {
   console.log(
     `${label}${cli.objectives ? ' objectives' : ''}: ${name}${missing.length > 0 ? ` — without ${missing.join(', ')}` : ''}${tags.length > 0 ? ` — ${tags}` : ''}`
   );
-  const { lanes, features } = writeStubs(cli, { name, offers });
+  const { lanes } = writeStubs(cli, { name, offers });
   if (lanes.browser.length + lanes.browserFree.length === 0) {
     console.error('health: nothing to run');
     process.exit(1);
@@ -806,14 +675,5 @@ if (import.meta.main) {
     vars: process.env,
     secrets,
   });
-  // The objectives are judged from these results, so a run whose evidence
-  // did not land fails: otherwise they go quiet and nothing alerts.
-  const evidenceLanded = await recordChecks({
-    cli,
-    environment: name,
-    features,
-    secrets,
-  });
-  if (cli.objectives) keepObjectiveFailures(name);
-  process.exit(lanesStatus(statuses) || (evidenceLanded ? 0 : 1));
+  process.exit(lanesStatus(statuses));
 }

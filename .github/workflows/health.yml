@@ -9,41 +9,13 @@ run-name: "Health · ${{ github.event_name == 'schedule' && 'schedule' || 'manua
 # Each job runs `bun run health:local` (`@apps/product-ts#health`, turbo
 # `health` with `--only`, so nothing is deployed):
 # every Gherkin scenario in specs/health/ and specs/journeys/ against
-# production — Postgres, R2, Grafana Cloud, vendor credentials, the
+# production — Postgres, R2, the Worker's trail in Workers Logs, vendor credentials, the
 # Worker, DNS and TLS — plus the critical user journeys, driven in a real
 # browser (the runner's preinstalled Chrome) against the production web
 # client. Release only smoke-checks `/api/health`; this suite catches what
 # that cannot, and drift in between (expired tokens, revoked keys, a dead
 # synthetic population process). On `main` it runs in the GitHub `production` environment
 # and keeps its critical-journey evidence on failure.
-#
-# Every health run records each live feature's verdict as one sample of
-# synthetic.check.result in Grafana Cloud (apps/product-ts/scripts/health.ts),
-# so the team's checks are objectives' evidence wherever they run.
-#
-# On main, health:objectives checks each environment's service level objectives
-# (the `# live` files in specs/, `health:objectives` in @apps/product-ts): that the
-# team's checks (these runs and Grafana Synthetic Monitoring's every minute) find
-# the app answering, and that the requests people really make succeed and are
-# answered quickly, all read from Grafana Cloud's Prometheus API with the
-# environment's read secrets. Each objective is judged over its last
-# 7 days and by its burn-rate alert policies; a policy that fires fails this
-# job with the environment, objective file, owner, runbook and `bun obs`
-# command in the log, which is how an alert reaches people while no Grafana
-# instance is active
-# (libs/observability-server-ts/README.md, "Service level objectives"). Objectives
-# never run inside `health`, which gates every deploy: a bad month must not
-# block a fix. Branch Health runs verify current probes without attaching that
-# historical deficit to the fix's PR. Scheduled and manual main runs retain the
-# objective.
-#
-# Then health:objectives turns every failing objective into one work item per
-# environment (libs/observability-server-ts/scripts/health-alerts.ts): the
-# numbers, the objective file, the runbook, and the evidence its `bun obs`
-# query finds with this job's credentials. They go to the job summary, the
-# job log (where `bun alerts` reads them with nothing but gh) and the CI
-# artifact `health-alerts-<run id>`. That step never decides the job: the
-# objectives step does.
 
 # Least privilege: read the code and run metadata. Jobs that read secrets
 # add the OIDC token the secret store trusts.
@@ -53,9 +25,7 @@ permissions:
 
 on:
   schedule:
-    # Daily (was hourly). Uptime monitoring should move to an external
-    # monitor (Grafana Synthetic Monitoring already probes every minute), not
-    # an Actions cron: hourly runs here were flagged as Actions abuse.
+    # Daily (was hourly): hourly runs here were flagged as Actions abuse.
     - cron: '41 6 * * *'
   workflow_dispatch:
     inputs:
@@ -279,71 +249,14 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
 
-  # Runs after the checks (whatever their result) so this run's checks count too.
-  health-objectives:
-    name: health:objectives
-    needs: [health-prd]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      actions: read # measure workflow creation to verdict
-      contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical trusts
-    env:
-      SECRETS_ENV: prd
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
-    steps:
-      - *budget
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: ./.github/actions/setup
-        timeout-minutes: ${{ fromJSON(steps.budget.outputs.minutes) }}
-        with:
-          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
-          product-identity-mode: configured
-
-      - name: health:objectives
-        run: bun run --filter @apps/product-ts health:objectives
-
-      - name: Check CI stage duration ceilings
-        if: ${{ !cancelled() }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 libs/tools-harness-ts/scripts/ci-duration.py
-
-      # One work item per failing objective per environment, with the evidence
-      # its read-only `bun obs` query finds. Never decides the job.
-      - name: Collect alert evidence
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        timeout-minutes: 8
-        run: bun run libs/observability-server-ts/scripts/health-alerts.ts
-
-      - name: Upload alert work items
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: health-alerts-${{ github.run_id }}
-          path: .cache/health-alerts
-          retention-days: 3
-          overwrite: true
-          include-hidden-files: true
-          if-no-files-found: ignore
-
-  # The run's verdict where people look: the job summary, the one open
+  # The run's verdict where people look: the job summary and the one open
   # "Health is failing on main" issue (opened on the first red run, closed by
-  # the next green one), and `ci.workflow.result` in production's
-  # Grafana, whose alert pages until Health on main is green again
-  # (libs/tools-harness-ts/scripts/ci-workflow-alert.ts). A run that yielded
-  # to a Release under way skipped its checks, which is not red.
+  # the next green one; libs/tools-harness-ts/scripts/ci-workflow-alert.ts).
+  # A run that yielded to a Release under way skipped its checks, which is
+  # not red.
   health-verdict:
     name: health:verdict
-    needs: [health-repository-policy, health-idle, health-prd, health-objectives]
+    needs: [health-repository-policy, health-idle, health-prd]
     if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -351,13 +264,11 @@ jobs:
       actions: read # read workflow creation time
       contents: read # check out the code
       issues: write # open, update or close the Health issue
-      id-token: write # mint the OIDC token Infisical trusts (Grafana metrics credentials)
     env:
       CI_WORKFLOW: Health
       CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
       GH_TOKEN: ${{ github.token }}
       NEEDS: ${{ toJSON(needs) }}
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
     steps:
       - *budget
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -368,15 +279,9 @@ jobs:
         with:
           product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
           product-identity-mode: configured
-          tools: bun gh infisical
+          tools: bun gh
       - name: File the Health issue
-        id: verdict
         run: bun run libs/tools-harness-ts/scripts/ci-workflow-alert.ts
-      # A run that yielded to a Release checked nothing: no sample.
-      - name: Record the verdict in Grafana
-        if: ${{ needs.health-idle.outputs.idle == 'true' }}
-        env:
-          PASSED: ${{ steps.verdict.outputs.passed }}
-        run: >-
-          bun run apps/product-ts/scripts/ci-workflow-result.ts --workflow health
-          --passed "$PASSED" --envs '["prd"]'
+      - name: Check CI stage duration ceilings
+        if: ${{ !cancelled() }}
+        run: python3 libs/tools-harness-ts/scripts/ci-duration.py
