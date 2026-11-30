@@ -3,6 +3,7 @@ import {
   checkReplacement,
   preparationOutcome,
   releaseAfterCheck,
+  startedReleaseAfterCancel,
 } from '@libs/runtime-server-ts/environment-release';
 import {
   readPreparationPolicy,
@@ -28,4 +29,11 @@ test('Release ships only changes whose Verify PR check passed', async () => {
   expect(releaseAfterCheck(policy, 'passed')).toBe('finished');
   expect(releaseAfterCheck(policy, 'failed')).toBe('refused');
   expect(checkReplacement(policy, 'proposal')).toBe('replaced');
+});
+
+// regression: release-policy-reads-workflow-concurrency
+test('Release keeps a started release and its check when each job owns its concurrency', async () => {
+  const policy = await readReleasePolicy();
+  expect(checkReplacement(policy, 'release')).toBe('kept');
+  expect(startedReleaseAfterCancel(policy)).toBe('unfinished');
 });

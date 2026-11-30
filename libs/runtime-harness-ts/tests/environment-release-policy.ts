@@ -36,6 +36,7 @@ type Concurrency =
 type Job = {
   readonly name?: string;
   readonly if?: string;
+  readonly needs?: string | readonly string[];
   readonly concurrency?: Concurrency;
 };
 type Workflow = {
@@ -60,6 +61,29 @@ function keepsActiveRun(owner: {
 function group(owner: { readonly concurrency?: Concurrency }): string {
   const setting = owner.concurrency;
   return (typeof setting === 'object' ? setting.group : setting) ?? '';
+}
+
+/** The job runs only on a rollback dispatch, never on a pushed release. */
+function onlyRollsBack(job: Job): boolean {
+  return /(?<!!)\binputs\.rollback\b/.test(job.if ?? '');
+}
+
+/** A job that would run because a release was stopped or failed. */
+function runsAfterStop(job: Job): boolean {
+  return /\b(?:always|cancelled|failure)\(\)/.test(job.if ?? '');
+}
+
+/**
+ * The concurrency each release job runs under: its own, or the workflow's
+ * when it declares none.
+ */
+function releaseSlots(deploy: Workflow): readonly Job[] {
+  return Object.values(deploy.jobs)
+    .filter((job) => !onlyRollsBack(job))
+    .map((job) => {
+      const concurrency = job.concurrency ?? deploy.concurrency;
+      return concurrency === undefined ? {} : { concurrency };
+    });
 }
 
 async function workflow(file: string): Promise<Workflow> {
@@ -130,9 +154,14 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
   const checkIsPerChange = group(check).includes(
     'github.event.pull_request.number'
   );
+  const slots = releaseSlots(deploy);
   const activeReleaseIsProtected =
-    typeof deploy.concurrency === 'object' &&
-    deploy.concurrency['cancel-in-progress'] === false;
+    slots.length > 0 &&
+    slots.every(
+      (slot) =>
+        typeof slot.concurrency === 'object' &&
+        slot.concurrency['cancel-in-progress'] === false
+    );
   return {
     shipNeedsPassingCheck:
       shipsOnlyMain(deploy) && releaseCheckIsRequired && guarded,
@@ -144,12 +173,17 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
     releaseCheckIsNotReplaced:
       activeReleaseIsProtected &&
       checkIsPerChange &&
-      group(check) !== group(deploy) &&
+      slots.every((slot) => group(slot) !== group(check)) &&
       Object.values(check.jobs).every(keepsActiveRun) &&
       Object.values(deploy.jobs).every(keepsActiveRun),
     underwayIsNotCancelled: activeReleaseIsProtected,
     noUndoOfStartedRelease:
       activeReleaseIsProtected &&
-      !Object.keys(deploy.jobs).some((name) => name.includes('rollback')),
+      !Object.values(deploy.jobs).some(runsAfterStop) &&
+      Object.entries(deploy.jobs).every(
+        ([name, job]) =>
+          !name.includes('rollback') ||
+          (onlyRollsBack(job) && job.needs === undefined)
+      ),
   };
 }
