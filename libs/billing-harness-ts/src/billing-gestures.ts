@@ -6,7 +6,9 @@
 
 import { actorUi, pollUntil } from '@libs/harness-ts/actor-ui';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
+import { partitioned, serverIds } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { billingProviders } from './billing-provider-driver';
 import { billingButtonEnabled } from './billing-reads';
 
 export const BILLING_WAIT_MS = 20_000;
@@ -108,6 +110,18 @@ export async function pressBillingButton(
     await waitForBillingOrigin(s, actorId, http.billingOrigin);
 }
 
+/** Keep a slow provider unconfirmed through the app's return-time lookup too. */
+function holdConfirmationLookups(s: ProductHarness): void {
+  const cut = new Set(partitioned(s));
+  for (const provider of billingProviders(s).all()) {
+    if (!cut.has(`${provider.netNode}|${s.harness.loadBalancer.id}`)) continue;
+    for (const server of serverIds(s)) {
+      s.session.network.partition(server, provider.netNode);
+      s.harness.partition(server, provider.netNode);
+    }
+  }
+}
+
 /** On the provider's open checkout: type the working card and pay. */
 export async function payOnCheckoutPage(
   s: ProductHarness,
@@ -120,5 +134,6 @@ export async function payOnCheckoutPage(
   await ui.get(STRIPE_PAGE.checkoutExpiry).input(TEST_CARD.expiry);
   await ui.get(STRIPE_PAGE.checkoutCvc).input(TEST_CARD.cvc);
   await ui.get(STRIPE_PAGE.checkoutZip).input(TEST_CARD.zip);
+  holdConfirmationLookups(s);
   await ui.get(STRIPE_PAGE.checkoutPay).tap({ timeoutMs: BILLING_WAIT_MS });
 }
