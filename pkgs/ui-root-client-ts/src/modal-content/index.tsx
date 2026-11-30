@@ -33,6 +33,8 @@ export type ModalContentProps = {
    * narrow layouts so it reads as its own, narrower dialog. Default `false`.
    */
   inset?: boolean | undefined;
+  /** Content-sized by default; stable reserves the size bucket across tab changes. */
+  height?: 'content' | 'stable' | undefined;
   /** Optional max height in px (e.g. tall inspector modals). */
   maxHeight?: number | undefined;
   /**
@@ -100,7 +102,10 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
           ...props.dataSet,
         })}
         style={{
-          height: `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`,
+          height:
+            props.height === 'stable'
+              ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
+              : undefined,
           'max-width': `${maxWidthPx()}px`,
           'max-height': `${maxHeightPx()}px`,
         }}

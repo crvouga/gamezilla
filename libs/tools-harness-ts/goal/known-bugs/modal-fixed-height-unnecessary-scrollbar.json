@@ -1,0 +1,4 @@
+{
+  "summary": "The shared fixed 360px medium modal forced the Signed in success body and Done action to scroll despite available viewport space. Fit ordinary dialogs to content and reserve stable frames for tabbed settings.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/modal-overflow/integration.checks.ts"
+}

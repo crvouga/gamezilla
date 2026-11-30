@@ -40,6 +40,8 @@ export type ResponsiveSurfaceProps = {
    * use the full width inside the 16px backdrop margin, unless `inset`.
    */
   size?: ModalSize | undefined;
+  /** Content-sized by default; stable keeps a tabbed surface's frame in place. */
+  height?: 'content' | 'stable' | undefined;
   /**
    * Confirmations only: on compact layouts keep the `size` bucket with a
    * further inset, so stacked over a surface it reads as its own dialog.
@@ -216,6 +218,7 @@ function CenteredModal(props: ResponsiveSurfaceProps): JSX.Element {
       >
         <ModalContent
           size={props.size ?? 'medium'}
+          height={props.height}
           inset={props.inset}
           padded={false}
           maxHeight={props.maxHeight}
