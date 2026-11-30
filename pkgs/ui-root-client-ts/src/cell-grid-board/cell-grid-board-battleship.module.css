@@ -19,7 +19,7 @@
 @container game-column (max-width: 879px) {
   .board[data-fill="true"][data-board-theme="battleship"] {
     grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr));
-    gap: 1px;
+    gap: var(--ui-space-hairline);
     padding: var(--ui-space-1);
   }
 }

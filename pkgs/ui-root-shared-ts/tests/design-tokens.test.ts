@@ -194,12 +194,14 @@ describe('values derived from the tokens', () => {
     });
   });
 
-  test('feedback is 120ms, state 250ms, surfaces 320ms; only a game event celebrates longer', () => {
+  test('feedback is 120ms, state 250ms, surfaces 320ms; a refusal wobbles once, idle loops breathe, only a game event celebrates longer', () => {
     expect(duration).toEqual({
       instant: 0,
       fast: 120,
       normal: 250,
       slow: 320,
+      wobble: 400,
+      breathe: 1400,
       celebrate: 900,
     });
   });

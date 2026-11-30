@@ -176,7 +176,7 @@ export function RiderHead(props: {
           transform={`rotate(${headingRotation(props.rider.next ?? props.rider.heading)})`}
         />
       </Show>
-      <text class={styles['mark']} dy="0.07">
+      <text class={styles['mark']} dy="0.07" font-size="1.3">
         {props.rider.mark}
       </text>
     </g>

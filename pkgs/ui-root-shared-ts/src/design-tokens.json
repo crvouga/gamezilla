@@ -1955,6 +1955,20 @@
           "unit": "ms"
         }
       },
+      "wobble": {
+        "$description": "A refused move shakes its square or piece once, then rests.",
+        "$value": {
+          "value": 400,
+          "unit": "ms"
+        }
+      },
+      "breathe": {
+        "$description": "One cycle of a calm idle loop: a thinking opponent, a reconnecting light.",
+        "$value": {
+          "value": 1400,
+          "unit": "ms"
+        }
+      },
       "celebrate": {
         "$description": "A game event worth a moment (a win, a solved puzzle): one burst that plays once and never blocks a control.",
         "$value": {

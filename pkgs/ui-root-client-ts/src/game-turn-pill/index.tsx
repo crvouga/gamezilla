@@ -9,8 +9,12 @@ import styles from '../game-ui.module.css';
 /** The outcome mark: a plain line, a good result, or something to act on. */
 export type GameTurnPillTone = 'neutral' | 'success' | 'warning';
 
-/** `yours`: the viewer is to move. `neutral`: anyone else, or nobody. */
-export type GameTurnPillEmphasis = 'yours' | 'neutral';
+/**
+ * `yours`: the viewer is to move. `thinking`: the viewer plays and another
+ * seat is to move, so the line breathes a friendly "thinking" mark beside
+ * its words. `neutral`: nobody, or the viewer only watches.
+ */
+export type GameTurnPillEmphasis = 'yours' | 'thinking' | 'neutral';
 
 export type GameTurnPillProps = {
   title: JSX.Element;
@@ -152,6 +156,24 @@ function SpokenPill(props: GameTurnPillProps): JSX.Element {
   );
 }
 
+/**
+ * Three dots that take turns rising while another seat thinks. Decoration:
+ * the words say whose turn it is, and reduced motion holds the dots still.
+ */
+function ThinkingMark(): JSX.Element {
+  return (
+    <span
+      class={styles['thinking']}
+      aria-hidden="true"
+      {...dataAttrs({ component: 'GameTurnThinking' })}
+    >
+      <span />
+      <span />
+      <span />
+    </span>
+  );
+}
+
 function ShownPill(props: GameTurnPillProps): JSX.Element {
   const yours = (): boolean => props.emphasis === 'yours';
   const plain = (): boolean => props.look === 'plain';
@@ -160,7 +182,7 @@ function ShownPill(props: GameTurnPillProps): JSX.Element {
     <div
       class={`${styles['turn']} box flex-row flex-wrap items-center justify-between gap-2 min-w-0`}
       data-tone={tone()}
-      data-emphasis={yours() ? 'yours' : 'neutral'}
+      data-emphasis={props.emphasis ?? 'neutral'}
       data-look={plain() ? 'plain' : 'pill'}
       {...dataAttrs({ component: 'GameTurnPill' })}
     >
@@ -194,6 +216,9 @@ function ShownPill(props: GameTurnPillProps): JSX.Element {
           <PillWords {...props} yours={yours()} />
           <Show when={props.note}>{props.note}</Show>
         </div>
+        <Show when={props.emphasis === 'thinking' && tone() === 'neutral'}>
+          <ThinkingMark />
+        </Show>
       </div>
       <Show when={props.trailing}>
         <div class={styles['playerTrailing']}>{props.trailing}</div>

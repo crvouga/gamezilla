@@ -237,11 +237,10 @@ describe('panels', () => {
   test("a panel's end rows round their corners with the card", () => {
     const first = rule('hosts.css', '  .panelItem:first-child > .clickable');
     const last = rule('hosts.css', '  .panelItem:last-child > .clickable');
-    expect(declared(first, 'border-start-start-radius')).toBe(
-      'calc(var(--ui-radius-card) - 1px)'
-    );
-    expect(declared(last, 'border-end-end-radius')).toBe(
-      'calc(var(--ui-radius-card) - 1px)'
-    );
+    // The card's radius less its one-hairline edge.
+    const inner =
+      /^calc\(\s*var\(--ui-radius-card\)\s*-\s*var\(--ui-space-hairline\)\s*\)$/;
+    expect(declared(first, 'border-start-start-radius')).toMatch(inner);
+    expect(declared(last, 'border-end-end-radius')).toMatch(inner);
   });
 });

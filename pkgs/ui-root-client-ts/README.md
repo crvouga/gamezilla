@@ -354,13 +354,15 @@ The rules are enforced, so the easy path is the right one:
   consoles) may not write a DOM element or a `class` / `classList` / `style`
   attribute at all (`design-composition.ts`): a screen is a composition of
   these components, and a look it needs is a variant here.
-- A component or product package that keeps a stylesheet (a game board, a
-  console) reads type, radius, spacing and motion from the tokens too:
+- Every stylesheet, the design system's own included (only the generated
+  `tokens.css` defines values), reads type, radius, spacing and motion from
+  the tokens:
   `design-literals.ts` rejects a raw `font-size`, `font-weight`,
   `font-family`, `font` shorthand, `border-radius`, `padding` / `margin` /
   `gap` length, or a `transition` / `animation` duration or easing. Zero,
-  `50%` circles, unitless leading, custom-property definitions and a
-  `steps()` activity indicator pass. Every rule here runs in each UI
+  `50%` circles, `em` ratios, unitless leading, custom-property definitions,
+  `@font-face` descriptors and a `steps()` activity indicator pass; text in a
+  scaled SVG drawing takes its size as an attribute in the drawing's units. Every rule here runs in each UI
   package's `lint`, which Verify PR runs for every affected package.
 - Retheme by editing primitives: `bun run tokens:generate` rewrites
   `tokens.css`, and every role, finish and elevation follows. At run time,

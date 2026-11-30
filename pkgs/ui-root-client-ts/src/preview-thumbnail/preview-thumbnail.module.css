@@ -58,7 +58,7 @@
   background: var(--ui-color-surface-muted);
 }
 .thumbnail[data-stacked="true"] > .frame {
-  margin: 0.25rem 0.25rem 0 0;
+  margin: var(--ui-space-1) var(--ui-space-1) 0 0;
 }
 .frame {
   position: relative;

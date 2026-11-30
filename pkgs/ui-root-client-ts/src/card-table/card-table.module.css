@@ -101,7 +101,7 @@
   justify-content: center;
   column-gap: var(--ui-space-2);
   color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-xs, 0.75rem);
+  font-size: var(--ui-font-size-xs);
   text-align: center;
 }
 .fact {
@@ -130,7 +130,7 @@
 }
 .passLabel {
   color: var(--ui-color-text-secondary);
-  font-size: var(--ui-font-size-xs, 0.75rem);
+  font-size: var(--ui-font-size-xs);
   font-weight: var(--ui-font-weight-semibold);
   white-space: nowrap;
 }
@@ -292,7 +292,7 @@
 .index::after {
   content: var(--pip);
   margin-top: var(--ui-space-hairline);
-  font-size: var(--ui-font-size-xs, 0.75rem);
+  font-size: var(--ui-font-size-xs);
   line-height: 1;
 }
 /* A trick's small card: its rank and large pip say it all. */

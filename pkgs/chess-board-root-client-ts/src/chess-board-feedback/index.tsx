@@ -60,57 +60,61 @@ function FeedbackMark(props: {
       opacity={opacity()}
       transform={`translate(${fmtUnits(props.badge.cx)} ${fmtUnits(props.badge.cy)})`}
     >
-      <PaintToken
-        kind="feedback"
-        detail={props.badge.feedback.kind}
-        at={props.badge.square}
-      />
-      <circle
-        r={BADGE_RADIUS}
-        fill={color()}
-        stroke={props.theme.lightSquare}
-        stroke-width={BADGE_RING_WIDTH}
-      />
-      <Show when={path()}>
-        {(d) => (
-          <path
-            d={d()}
-            transform={`translate(${-BADGE_RADIUS} ${-BADGE_RADIUS}) scale(${scale})`}
-            fill={
-              glyphStyle(props.badge.feedback.kind) === 'fill'
-                ? props.theme.lightSquare
-                : 'none'
-            }
-            stroke={
-              glyphStyle(props.badge.feedback.kind) === 'stroke'
-                ? props.theme.lightSquare
-                : 'none'
-            }
-            stroke-width={10}
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          />
-        )}
-      </Show>
-      <Show when={text()}>
-        {(label) => (
-          <text
-            text-anchor="middle"
-            dominant-baseline="central"
-            fill={props.theme.lightSquare}
-            font-size={String(BADGE_FONT_SIZE)}
-            font-weight={700}
-            textLength={
-              props.badge.feedback.label === undefined
-                ? undefined
-                : BADGE_RADIUS * 1.6
-            }
-            lengthAdjust="spacingAndGlyphs"
-          >
-            {label()}
-          </text>
-        )}
-      </Show>
+      {/* An inner group carries the wobble, so its animated transform never
+          replaces the badge's placement on the outer group. */}
+      <g class={styles['badgeMotion']} data-kind={props.badge.feedback.kind}>
+        <PaintToken
+          kind="feedback"
+          detail={props.badge.feedback.kind}
+          at={props.badge.square}
+        />
+        <circle
+          r={BADGE_RADIUS}
+          fill={color()}
+          stroke={props.theme.lightSquare}
+          stroke-width={BADGE_RING_WIDTH}
+        />
+        <Show when={path()}>
+          {(d) => (
+            <path
+              d={d()}
+              transform={`translate(${-BADGE_RADIUS} ${-BADGE_RADIUS}) scale(${scale})`}
+              fill={
+                glyphStyle(props.badge.feedback.kind) === 'fill'
+                  ? props.theme.lightSquare
+                  : 'none'
+              }
+              stroke={
+                glyphStyle(props.badge.feedback.kind) === 'stroke'
+                  ? props.theme.lightSquare
+                  : 'none'
+              }
+              stroke-width={10}
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          )}
+        </Show>
+        <Show when={text()}>
+          {(label) => (
+            <text
+              text-anchor="middle"
+              dominant-baseline="central"
+              fill={props.theme.lightSquare}
+              font-size={String(BADGE_FONT_SIZE)}
+              font-weight={700}
+              textLength={
+                props.badge.feedback.label === undefined
+                  ? undefined
+                  : BADGE_RADIUS * 1.6
+              }
+              lengthAdjust="spacingAndGlyphs"
+            >
+              {label()}
+            </text>
+          )}
+        </Show>
+      </g>
     </g>
   );
 }

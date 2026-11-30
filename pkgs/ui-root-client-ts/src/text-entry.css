@@ -36,6 +36,6 @@
   textarea,
   select,
   [contenteditable]:not([contenteditable="false"]) {
-    font-size: max(16px, 1em);
+    font-size: max(var(--ui-font-size-base), 1em);
   }
 }

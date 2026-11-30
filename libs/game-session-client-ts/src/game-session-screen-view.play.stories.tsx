@@ -64,14 +64,14 @@ export const NoMovesYet: Story = {
   render: (args) => onBoard([])(args),
 };
 
-/** The opponent's turn: the turn line is neutral and their strip is the active one. */
+/** The opponent's turn: the turn line breathes while they think, and their strip is the active one. */
 export const OpponentsTurn: Story = {
   render: (args) => onBoard(OPPONENT_TURN_MOVES)(args),
   args: {
     record: record(MID_GAME_RECORD.slice(0, 7)),
     status: status({
       description: 'Yellow diamond to move.',
-      emphasis: 'neutral',
+      emphasis: 'thinking',
     }),
     table: {
       shape: 'strip',

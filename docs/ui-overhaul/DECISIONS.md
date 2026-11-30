@@ -226,7 +226,16 @@ Calls made where the brief could not be met to the letter:
 8. **Battleship's grid frame is #284A7A.** The brief's #1F3A63 / #10233F
    pair is 1.38:1, below the 1.55:1 the washed-out-grid regression holds;
    the water gradient keeps the exact pair.
-9. **Card padding stays per component.** Rows, menus and forms keep the
-   insets their layout tests hold; the 10px `--ui-space-card` token is
-   available to cards that own their padding.
+9. **Every card takes the 10px card inset** (`--ui-space-card` on the
+   `.card` host), at every width; rows and menus inside panels keep their
+   own row insets.
+10. **Playful states are design-system components.** A win showers
+    `Confetti`; a refused move wobbles once (`--ui-duration-wobble`, 400ms); another seat to
+    move shows `GameTurnPill emphasis="thinking"` (three breathing dots);
+    status lights are glossy beads whose shape also carries the state
+    (offline hollow, pending breathing). Reduced motion keeps all of it
+    still, and the words beside each say what it means.
+11. **No stylesheet writes a type, radius, spacing or motion literal**, the
+    design system's included; text in a scaled SVG drawing takes its size
+    as an attribute in the drawing's own units.
 

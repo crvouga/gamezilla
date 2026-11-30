@@ -164,7 +164,11 @@
    cards, which have a seat above and below them; under a phone's side
    cards and over a wide table's. */
 .won {
-  --won-gap: calc(5px + var(--ui-space-1));
+  --won-gap: calc(
+    var(--ui-space-1) +
+    var(--ui-space-hairline) +
+    var(--ui-space-1)
+  );
   position: absolute;
   top: calc(100% + var(--won-gap));
   left: 50%;
@@ -187,7 +191,8 @@
     margin-block-end: calc(
       1.4 *
       var(--ui-font-size-xs) +
-      5px +
+      var(--ui-space-1) +
+      var(--ui-space-hairline) +
       var(--ui-space-1)
     );
   }

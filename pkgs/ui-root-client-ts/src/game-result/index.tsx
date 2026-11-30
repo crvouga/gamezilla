@@ -217,7 +217,7 @@ export function GameStatTiles(props: {
       <For each={props.tiles}>
         {(tile) => (
           <li
-            class="card p-4 min-w-0"
+            class="card min-w-0"
             data-stat={tile.id}
             {...dataAttrs(tile.dataSet)}
           >

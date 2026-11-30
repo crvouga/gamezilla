@@ -51,7 +51,16 @@ describe('stylesheet literals outside the design system', () => {
     ).toEqual([]);
   });
 
-  test('the design system spends the tokens it defines', () => {
-    expect(board('.a { font-size: 14px; }', 'design-system')).toEqual([]);
+  test('the design system reads its own tokens too', () => {
+    expect(board('.a { font-size: 14px; }', 'design-system')).toHaveLength(1);
+  });
+
+  test('font files, relative em and zero are not literals', () => {
+    expect(
+      board(`
+        @font-face { font-family: "Google Sans"; font-weight: 500; }
+        .a { font-size: max(var(--ui-font-size-base), 1em); margin: 0; }
+      `)
+    ).toEqual([]);
   });
 });

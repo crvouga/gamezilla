@@ -198,7 +198,7 @@ describe('game surfaces', () => {
     expect(grid).toContain(
       'grid-template-columns: repeat(var(--cell-grid-columns), minmax(0, 1fr))'
     );
-    expect(grid).toContain('gap: 1px');
+    expect(grid).toContain('gap: var(--ui-space-hairline)');
     expect(grid).toContain('padding: var(--ui-space-1)');
   });
 

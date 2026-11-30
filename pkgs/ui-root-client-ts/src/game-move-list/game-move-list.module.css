@@ -124,7 +124,7 @@
   white-space: nowrap;
 }
 .list[data-layout="table"] .heading {
-  padding-inline-start: calc(32px + var(--ui-space-2));
+  padding-inline-start: calc(var(--ui-space-8) + var(--ui-space-2));
 }
 /* The line's own key (`Moves`) shows only where the table is one line. */
 .stripWord {

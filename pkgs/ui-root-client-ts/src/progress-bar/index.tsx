@@ -4,7 +4,7 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Progress, ProgressIndicator } from '@ui-sdk/solid/progress';
+import { Progress } from '@ui-sdk/solid/progress';
 import { Show } from 'solid-js';
 import { spaced } from '../layout-classes';
 import styles from './progress-bar.module.css';
@@ -70,12 +70,21 @@ function ProgressTrack(props: {
       aria-label={props.label}
       aria-busy={props.known ? undefined : 'true'}
     >
-      <ProgressIndicator
+      {/* Our own fill, not the primitive's indicator: it spans the track
+          and scales to the value, so a change is a compositor transform
+          rather than a width that relayouts the bar. */}
+      <span
+        aria-hidden="true"
         class={spaced([
           'box h-full rounded-full',
           TONE[props.tone],
           props.known ? styles['fill'] : styles['sweep'],
         ])}
+        style={
+          props.known
+            ? { transform: `scaleX(${Math.min(1, Math.max(0, props.value))})` }
+            : undefined
+        }
       />
     </Progress>
   );

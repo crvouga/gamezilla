@@ -17,7 +17,8 @@ export type CardProps = {
 
 /**
  * `Card` -- a raised (`surface`) box inside one hairline that holds one
- * self-contained unit of content (a form step, a summary, a settings group).
+ * self-contained unit of content (a form step, a summary, a settings group),
+ * at the one card inset (`--ui-space-card`, 10px) on every screen width.
  * The lower edge separates its contents from the canvas.
  *
  * Pick the host element for the landmark the card is: `as="main"` for the
@@ -37,7 +38,7 @@ export function Card(props: CardProps): JSX.Element {
     <Tag
       id={props.id}
       tabindex={props.tabIndex}
-      class="card gap-4 px-5 py-6 outline-none sm:px-8 sm:pt-8 sm:pb-7"
+      class="card gap-4 outline-none"
       {...dataAttrs({ component: 'Card', ...props.dataSet })}
     >
       {props.children}

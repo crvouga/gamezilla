@@ -156,11 +156,12 @@
 }
 
 /* Skeleton (`skeleton.tsx`): a subtle opacity pulse on the `surface-muted`
-   placeholder. 1.2s, the standard curve; reduced motion holds it still. */
+   placeholder. Half a breath, the standard curve; reduced motion holds it
+   still. */
 @layer components {
   .skeleton {
-    animation: ui-skeleton-pulse 1.2s var(--ui-easing-standard) infinite
-      alternate;
+    animation: ui-skeleton-pulse calc(var(--ui-duration-breathe) / 2)
+      var(--ui-easing-standard) infinite alternate;
   }
 
   @keyframes ui-skeleton-pulse {
@@ -176,6 +177,24 @@
   @media (prefers-reduced-motion: reduce) {
     .skeleton {
       animation: none;
+    }
+  }
+}
+
+/* An idle wait breathes (a reconnecting status light in `skin.css`).
+   Opacity and scale only; reduced motion stops it where it is used. Module
+   stylesheets keep their own keyframes, since CSS modules scope animation
+   names. */
+@layer components {
+  @keyframes ui-breathe {
+    0%,
+    100% {
+      opacity: var(--ui-opacity-muted);
+      transform: scale(0.85);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1);
     }
   }
 }

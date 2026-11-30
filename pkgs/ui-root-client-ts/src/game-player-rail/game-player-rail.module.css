@@ -36,7 +36,7 @@
    two players' bars and one under a bigger table's chips start at the same
    height. */
 .playerRail .chipFrame {
-  padding-block: calc(var(--ui-space-1) - 1px);
+  padding-block: calc(var(--ui-space-1) - var(--ui-space-hairline));
 }
 
 /* One line, so the rail keeps its height and a name never breaks mid-word;
@@ -111,7 +111,7 @@
   }
   .playerRail:has(> :nth-child(3)) .chipFrame {
     gap: var(--ui-space-1);
-    padding-inline: 6px;
+    padding-inline: calc(var(--ui-space-1) + var(--ui-space-hairline) * 2);
   }
   .playerRail:has(> :nth-child(3)) .chipAvatar {
     display: none;

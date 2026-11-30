@@ -125,7 +125,6 @@
 .glyph {
   fill: var(--tile-bg);
   font-family: var(--ui-text-label-family);
-  font-size: 10px;
   font-weight: var(--ui-font-weight-bold);
 }
 

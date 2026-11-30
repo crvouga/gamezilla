@@ -28,6 +28,6 @@ test("a stacked thumbnail keeps a single thumbnail's square", () => {
     /inset:\s*0 0 0\.25rem 0\.25rem;/
   );
   expect(rule('.thumbnail[data-stacked="true"] > .frame')).toMatch(
-    /margin:\s*0\.25rem 0\.25rem 0 0;/
+    /margin:\s*var\(--ui-space-1\) var\(--ui-space-1\) 0 0;/
   );
 });
