@@ -10,7 +10,7 @@ export async function readPreparationPolicy(): Promise<PreparationPolicy> {
   const preparation = await Bun.file(`${workspace}/setup.sh`).text();
   const opening = await Bun.file(`${workspace}/prepare.sh`).text();
   const reportsFailure =
-    preparation.includes('if ! workspace_system; then') &&
+    /if ! workspace_system(?: "[^"\n]+")?; then/.test(preparation) &&
     preparation.includes('!!! mise install failed');
   // Opening a workspace is prepare.sh's contract. Run may repair dependencies
   // later without making a failed preparation close the editor environment.
