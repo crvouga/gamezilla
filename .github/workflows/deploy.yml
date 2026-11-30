@@ -6,23 +6,30 @@ name: Release
 run-name: "Release · ${{ inputs.rollback && 'rollback' || github.event_name == 'push' && 'push' || 'manual' }}"
 
 # Ships main to production, the one Worker `{namespace}-prod`. Verify PR is the
-# gate: Release does not verify the commit again. One job:
+# gate: Release does not verify the commit again.
 #
-#   1. builds the application Worker (Turbo, cached),
-#   2. runs the expand-only database migration and the release data steps
-#      (puzzle catalog, permission policy, billing offer),
-#   3. uploads one Worker version (`wrangler versions upload`, config from
-#      render-wrangler) and deploys it at 100%: assets, API, Durable Objects
-#      and cron switch together,
-#   4. smoke-checks `/api/health` on the apex and API hosts, and on failure
-#      redeploys the version that was live before and fails.
+# deploy-prd releases. Turbo runs, side by side where it can:
 #
-# The released and previous version ids are in the job summary. Rolling back
-# is `wrangler versions deploy <id>@100%`: dispatch this workflow with
-# `rollback` (and optionally `version_id`; empty means the version live before
-# the current one). Infrastructure (OpenTofu) is infra.yml's.
+#   1. the build, then `wrangler versions upload` (the version takes no
+#      traffic), beside the expand-only schema migration and the release data
+#      steps (puzzle catalog, permission policy, billing offer);
+#   2. go-live: `wrangler versions deploy <id>@100%` (assets, API, Durable
+#      Objects and cron switch together) and a smoke check of `/api/health`
+#      on the apex and API hosts; on failure it redeploys the version that was
+#      live before and fails;
+#   3. the workload index reconcile, beside go-live (indexes change speed,
+#      not correctness).
 #
-# apps/product-ts/scripts/deploy.ts, libs/infra-server-ts/src/worker-release.ts
+# deploy-rollback rolls back: one Cloudflare API call sends all traffic to an
+# earlier version (`version_id`, or the newest earlier version no rollback
+# moved away from). It checks out two files and installs only Node, so it
+# works when main itself cannot build, and it has its own concurrency group,
+# so it never waits behind a release and a pushed release never replaces it.
+# A release that finds production moved during its run (a rollback) does not
+# release over it.
+#
+# apps/product-ts/scripts/deploy.ts, libs/infra-server-ts/src/worker-release.ts,
+# libs/infra-server-ts/scripts/rollback.ts
 
 permissions:
   contents: read # check out the code
@@ -38,18 +45,13 @@ on:
         required: false
         default: false
       version_id:
-        description: With rollback, the Worker version to redeploy (empty is the version live before the current one)
+        description: With rollback, the Worker version to redeploy (empty is the newest earlier version no rollback moved away from)
         type: string
         required: false
         default: ''
 
 env:
   TURBO_UI: stream
-
-# One release at a time; never interrupt an active migration or deploy.
-concurrency:
-  group: deploy-main
-  cancel-in-progress: false
 
 defaults:
   run:
@@ -58,10 +60,14 @@ defaults:
 jobs:
   deploy-prd:
     name: Release production
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !inputs.rollback
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
+    # One release at a time; never interrupt an active migration or deploy.
+    concurrency:
+      group: deploy-main
+      cancel-in-progress: false
     permissions:
       contents: read # check out the code
       actions: read # read the workflow creation time
@@ -100,17 +106,59 @@ jobs:
             exit 1
           fi
       - name: Build, migrate, release and smoke-check production
-        if: ${{ !inputs.rollback }}
         env:
           # Turbo's product build embeds this commit, so the bundle the
           # release uploads is the one built for it.
           VITE_COMMIT_HASH: ${{ github.sha }}
         run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local
-      - name: Roll production back
-        if: ${{ inputs.rollback }}
+
+  deploy-rollback:
+    name: Roll production back
+    if: github.ref == 'refs/heads/main' && inputs.rollback
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    environment: production
+    # Never queued behind a release, never replaced by a pushed one.
+    concurrency:
+      group: deploy-rollback
+      cancel-in-progress: false
+    permissions:
+      contents: read # check out the rollback script
+      id-token: write # mint the OIDC token the secret store trusts
+    steps:
+      # Only the script and the env file it reads: nothing else on main has
+      # to build, install or even parse for a rollback to work.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            mise.toml
+            libs/infra-server-ts/scripts/rollback.ts
+            libs/infra-shared-ts/tofu/envs/prd.tfvars.json
+      - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+        with:
+          version: 2026.9.13
+          install_args: node
+          cache_key_prefix: mise-rollback-v1
+      - name: Prepare OIDC request URL
+        run: |  # zizmor: ignore[github-env] -- runner value only
+          if [[ "$ACTIONS_ID_TOKEN_REQUEST_URL" != *\?* ]]; then
+            printf 'ACTIONS_ID_TOKEN_REQUEST_URL=%s?\n' "$ACTIONS_ID_TOKEN_REQUEST_URL" >> "$GITHUB_ENV"
+          fi
+      - name: Fetch the Cloudflare credential
+        uses: Infisical/secrets-action@d2e351f16c6ca20d17c85e6c992e04bdeb64e87d # v1.0.18
+        with:
+          method: oidc
+          oidc-audience: https://github.com/${{ github.repository_owner }}
+          identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          project-slug: ${{ vars.SECRETS_PROJECT_ID }}
+          env-slug: prd
+          domain: https://app.infisical.com
+      - name: Send all traffic to the earlier version
         env:
           VERSION_ID: ${{ inputs.version_id }}
-        run: >-
-          timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))"
-          bun run libs/secrets-server-ts/scripts/secrets-run.ts --
-          bun run apps/product-ts/scripts/rollback.ts "$VERSION_ID"
+          PRODUCT_IDENTITY_JSON: ${{ vars.PRODUCT_IDENTITY_JSON }}
+        run: node libs/infra-server-ts/scripts/rollback.ts

@@ -15,7 +15,7 @@
     },
     "publish:permission-policy": {
       "cache": false,
-      "dependsOn": ["@libs/runtime-server-ts#migrate"],
+      "dependsOn": ["@libs/runtime-server-ts#migrate:schema"],
       "passThroughEnv": ["*"]
     },
     "migrate": {

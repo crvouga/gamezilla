@@ -317,9 +317,11 @@ Five workflows, one contract each. Details:
   supersedes an older pending one without cancelling an active deployment.
   There is one environment, production (`{namespace}-prod`), and no dev. Release
   never waits for nightly and never re-verifies. Roll back with
-  `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`, which runs
-  `wrangler versions deploy <id>@100%`; the version ids are in each Release's
-  job summary. `bun health` and `bun deploy` dispatch their workflows and block
+  `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`: one
+  Cloudflare API call that needs nothing on `main` to build, never queued
+  behind a release (`libs/infra-server-ts/scripts/rollback.ts`); the version
+  ids are in each Release's job summary. Keep the rollback job free of the
+  workspace: no setup action, no install. `bun health` and `bun deploy` dispatch their workflows and block
   on the verdict; `bun health:local` and `bun deploy:local` run that work on
   this machine.
 - **Five workflow entry points**: Verify PR, Verify Nightly, Release, Infra and Health. Prove a change to deploy, infra,

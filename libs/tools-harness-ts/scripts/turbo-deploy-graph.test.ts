@@ -402,7 +402,7 @@ describe('turbo verify/deploy graph invariants', () => {
         `VERIFY_PROFILE=${profile} bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture --isolated -- bun run libs/tools-harness-ts/scripts/verify-local.ts`
       );
     expect(scripts['deploy:local']).toBe(
-      'bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @apps/product-ts#deploy'
+      'bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @apps/product-ts#deploy @libs/runtime-server-ts#migrate:indexes'
     );
     expect(turboCiRunTaskArgs(scripts['health:local'] ?? '')).toEqual([
       'health',
@@ -461,22 +461,35 @@ describe('turbo verify/deploy graph invariants', () => {
   // apps/product-ts/dist/assets/src-C2k0tIiA.js, a parallel Verify build emptied
   // dist and replaced the content-hashed asset before an upload stream read it.
   // The release now builds and ships alone, after the data steps.
-  test('one application release follows its build and the database migration', () => {
+  test('one application release goes live after its upload and the schema migration', () => {
     const tasks = loadTasks();
-    expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
+    // The upload follows the build and overlaps the migration.
+    expect(tasks['@apps/product-ts#release:upload']?.dependsOn).toEqual([
       'build',
-      '@libs/runtime-server-ts#migrate',
+    ]);
+    expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
+      'release:upload',
+      '@libs/runtime-server-ts#migrate:schema',
       '@libs/chess-puzzle-server-ts#initialize:catalog',
       '@apps/product-api-ts#publish:permission-policy',
       '@libs/billing-server-ts#billing:sync',
     ]);
     expect(
       tasks['@apps/product-api-ts#publish:permission-policy']?.dependsOn
-    ).toEqual(['@libs/runtime-server-ts#migrate']);
+    ).toEqual(['@libs/runtime-server-ts#migrate:schema']);
+    // Indexes change speed, not correctness: they reconcile beside go-live.
+    expect(tasks['@libs/runtime-server-ts#migrate:indexes']?.dependsOn).toEqual(
+      ['migrate:schema']
+    );
+    expect(tasks['@apps/product-ts#deploy']?.dependsOn).not.toContain(
+      '@libs/runtime-server-ts#migrate:indexes'
+    );
     expect(tasks).not.toHaveProperty('//#deploy');
     expect(tasks).not.toHaveProperty('@apps/product-api-ts#deploy');
     // Infrastructure is infra.yml's: the release applies no stack.
-    expect(tasks['@libs/runtime-server-ts#migrate']?.dependsOn).toBeUndefined();
+    expect(
+      tasks['@libs/runtime-server-ts#migrate:schema']?.dependsOn
+    ).toBeUndefined();
     expect(
       tasks['@libs/infra-server-ts#apply:edge']?.dependsOn
     ).toBeUndefined();

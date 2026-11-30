@@ -1,0 +1,4 @@
+{
+  "summary": "A rollback dispatch ran the full setup (dependency install, identity export) on main's code, so a merge that broke setup also broke rollback (Release run 46373908461 failed in setup); it also shared the release's concurrency group, so it queued behind a release and a pushed release could replace it.",
+  "regressionTest": "libs/tools-harness-ts/scripts/workflow-remote.test.ts"
+}
