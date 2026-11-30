@@ -20,6 +20,7 @@ import type {
 import { fitUploadBatch, oversizedVerdict } from './mutation-upload-batch';
 import { clearOptimisticRowsForMutation } from './optimistic-own-rows';
 import { raceUntilAborted } from './race-until-aborted';
+import { createPendingChangeTiming } from './sync-experience';
 import { SyncHttpPayloadTooLargeError } from './sync-http-payload-too-large-error';
 import { parseRateLimitRetryMs } from './sync-http-rate-limit-error';
 import type { TableChangeBus } from './table-change-bus';
@@ -268,11 +269,13 @@ export class MutationUploadQueue {
   private readonly timers: Timers;
   private readonly now: () => number;
   private readonly random: () => number;
+  private readonly waited: ReturnType<typeof createPendingChangeTiming>;
 
   constructor(private readonly options: MutationUploadQueueOptions) {
     this.timers = options.timers;
     this.now = options.now;
     this.random = options.random ?? (() => 0);
+    this.waited = createPendingChangeTiming(options.now);
   }
 
   start(): void {
@@ -280,6 +283,8 @@ export class MutationUploadQueue {
     this.running = true;
     this.availabilityAbort = new AbortController();
     this.online = this.options.lifecycle?.isOnline() ?? true;
+    // What an earlier visit left unsent has waited since this one started.
+    if (this.online) this.waited.sendable();
     this.disposeLifecycle =
       this.options.lifecycle?.subscribe((event) => {
         if (event === 'online' || event === 'offline')
@@ -308,6 +313,8 @@ export class MutationUploadQueue {
     if (this.online === value) return;
     this.online = value;
     this.errorAttempts = 0;
+    if (value) this.waited.sendable();
+    else this.waited.blocked();
     if (!value) {
       this.availabilityAbort?.abort();
       this.availabilityAbort = new AbortController();
@@ -394,12 +401,14 @@ export class MutationUploadQueue {
       queued.length <= BATCH_LIMIT,
       'pending mutation batch read bound'
     );
+    if (queued.length === 0) this.waited.drained();
     if (!this.running || queued.length === 0) return false;
     const wire = fitUploadBatch(queued.map(toWireRow));
     if (wire.length === 0) return this.refuseTooLarge(queued.slice(0, 1));
     const pending = queued.slice(0, wire.length);
     await this.options.waitUntilAvailable?.(signal);
     if (!this.running || !this.online || signal?.aborted === true) return false;
+    this.waited.sending(pending);
     const links = pending.flatMap((row) => {
       if (row.origin_traceparent === null) return [];
       const link = mutationOriginLink(
@@ -424,6 +433,7 @@ export class MutationUploadQueue {
         if (result === 'too_large') return this.refuseTooLarge(pending);
         if (result === null || !this.running) return false;
         await applyUploadResult(this.options, pending, result, this.now);
+        this.waited.acknowledged(result.verdicts.map((v) => v.mutationId));
         events.syncClockSkewObserved(span, result.serverTimeMs - this.now());
         for (const verdict of result.verdicts) {
           events.mutationAcked(span, verdict.mutationId);
@@ -464,8 +474,10 @@ export class MutationUploadQueue {
   }
 
   private async waitForOriginRecovery(): Promise<boolean> {
+    this.waited.blocked();
     try {
       await this.options.waitUntilAvailable?.(this.availabilityAbort?.signal);
+      if (this.online) this.waited.sendable();
       return this.running;
     } catch (error) {
       // The availability owner stops before the engine drains during disposal.

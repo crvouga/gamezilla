@@ -1,5 +1,7 @@
+import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error';
 import type { LocalSyncStatusStore } from './local-sync-status';
+import { createReconnectOutcome } from './sync-experience';
 import { SyncApiAuthError } from './sync-http-client';
 
 function isHttpNetworkError(error: unknown): boolean {
@@ -30,12 +32,16 @@ export type SyncReachability = {
   readonly answered: () => void;
   /** A sync request failed (not an expired or revoked session). */
   readonly failed: (error: unknown) => void;
+  /** The engine stopped syncing. */
+  readonly stop: () => void;
 };
 
 export function createSyncReachability(args: {
   readonly status: LocalSyncStatusStore;
   readonly isOnline: () => boolean;
   readonly now: () => number;
+  /** Absent: a lost connection's outcome is not measured. */
+  readonly timers?: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
   /**
    * The trouble began: the first request since the server last answered
    * that did not reach it. What is taken from then on is taken while the
@@ -46,6 +52,13 @@ export function createSyncReachability(args: {
   readonly lost: () => void;
 }): SyncReachability {
   let unanswered = 0;
+  const reconnect =
+    args.timers === undefined
+      ? null
+      : createReconnectOutcome({
+          timers: args.timers,
+          isOnline: args.isOnline,
+        });
   const unreachable = (error: unknown): boolean => {
     if (!isHttpNetworkError(error)) return false;
     if (unanswered === 0) args.troubleBegan();
@@ -55,6 +68,7 @@ export function createSyncReachability(args: {
   return {
     synced: () => {
       unanswered = 0;
+      reconnect?.inStep();
       args.status.patch({
         connection: 'connected',
         online: args.isOnline(),
@@ -78,7 +92,11 @@ export function createSyncReachability(args: {
         ...(upgradeRequired || lost ? { online: false } : {}),
         ...(upgradeRequired ? { upgradeRequired: true } : {}),
       });
-      if (lost) args.lost();
+      if (lost) {
+        reconnect?.lost();
+        args.lost();
+      }
     },
+    stop: () => reconnect?.stop(),
   };
 }

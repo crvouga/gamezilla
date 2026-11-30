@@ -1,7 +1,5 @@
 // @io-wall-ok — reads the generated build artifacts, OpenTofu sources and docs.
 import { describe, expect, test } from 'bun:test';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
 import { ENVIRONMENT_PLACEHOLDER } from '@libs/observability-server-ts/alert-links';
 import type { AlertRule } from '@libs/observability-server-ts/alert-rule';
 import { ruleKey } from '@libs/observability-server-ts/alert-rule';
@@ -16,22 +14,17 @@ import {
   README_URL,
   runbookFor,
   sloAlertBundle,
+  tierOf,
   tiersFor,
 } from '@libs/observability-server-ts/slo-alerts';
 import { ruleIssues } from '@libs/observability-server-ts/slo-checks';
-import {
-  generateGrafanaSlos,
-  renderGrafanaSlos,
-} from '@libs/observability-server-ts/slo-grafana';
 import { alertedObjective } from '@pkgs/openslo-shared-ts/alert-policy';
 import { renderAlertDocuments } from '@pkgs/openslo-shared-ts/alert-yaml';
 import { parseOpenSlo } from '@pkgs/openslo-shared-ts/parse';
-import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import { objectiveFiles, REPO_ROOT, readRepoFile } from './specs';
+import { objectiveFiles, readRepoFile } from './specs';
 
 const MODULE = 'libs/infra-shared-ts/tofu/modules/observability-views';
 const RULES_FILE = `${MODULE}/alert-rules.generated.json`;
-const SLOS_FILE = `${MODULE}/grafana-slos.generated.json`;
 const POLICIES_FILE =
   'libs/observability-server-ts/slo-alert-policies.openslo.yaml';
 const FIX = 'bun run libs/observability-server-ts/scripts/slo-generate.ts';
@@ -47,9 +40,6 @@ describe('the generated artifacts', () => {
     expect(readRepoFile(RULES_FILE)).toBe(
       renderAlertRules(generateAlertRules(docs()))
     );
-    expect(readRepoFile(SLOS_FILE)).toBe(
-      renderGrafanaSlos(generateGrafanaSlos(docs()))
-    );
     expect(readRepoFile(POLICIES_FILE)).toBe(
       renderAlertDocuments(sloAlertBundle(docs()))
     );
@@ -58,9 +48,6 @@ describe('the generated artifacts', () => {
   test('are the same bytes however often they are generated', () => {
     expect(renderAlertRules(generateAlertRules(docs()))).toBe(
       renderAlertRules(generateAlertRules(docs()))
-    );
-    expect(renderGrafanaSlos(generateGrafanaSlos(docs()))).toBe(
-      renderGrafanaSlos(generateGrafanaSlos(docs()))
     );
   });
 
@@ -87,69 +74,20 @@ describe('the generated artifacts', () => {
   });
 });
 
-describe('every Grafana SLO', () => {
-  const generated = () => generateGrafanaSlos(docs()).slos;
-
+describe('every objective', () => {
   // regression: zero-budget-opening-objectives
-  test('every objective has a budget dashboard or a direct violation page', () => {
-    const objectives = slos();
-    const budgeted = objectives.filter(
-      (slo) => alertedObjective(slo).target < 1
-    );
-    const strict = objectives.filter(
+  test('with no error budget alerts directly on a violation: a page, or a push for tier 2', () => {
+    for (const slo of slos().filter(
       (slo) => alertedObjective(slo).target === 1
-    );
-    expect(generated().map((slo) => slo.key)).toEqual(
-      budgeted.map((slo) => slo.name)
-    );
-    for (const slo of strict) {
+    )) {
       expect(rules()).toContainEqual(
         expect.objectContaining({
           covers: slo.name,
           name: `${slo.displayName ?? slo.name}: integrity violation`,
-          route: 'page',
+          route: tierOf(slo) <= 1 ? 'page' : 'push',
           for: '0s',
         })
       );
-    }
-  });
-
-  test('is never declared by hand in OpenTofu', () => {
-    const tofu = join(REPO_ROOT, 'libs/infra-shared-ts/tofu');
-    const files: string[] = [];
-    const walk = (dir: string) => {
-      for (const name of readdirSync(dir)) {
-        const path = join(dir, name);
-        if (statSync(path).isDirectory()) {
-          if (!name.startsWith('.')) walk(path);
-        } else if (name.endsWith('.tf')) files.push(path);
-      }
-    };
-    walk(tofu);
-    const declared = files.flatMap((file) =>
-      [
-        ...readFileSync(file, 'utf8').matchAll(
-          /resource\s+"grafana_slo"\s+"([^"]+)"/g
-        ),
-      ].map(
-        ([, name]) => `${slashPath(relative(REPO_ROOT, file))}:${name ?? ''}`
-      )
-    );
-    expect(declared).toEqual([`${MODULE}/slos.tf:objectives`]);
-    const tf = readRepoFile(`${MODULE}/slos.tf`);
-    expect(tf).toContain(
-      'jsondecode(file("${path.module}/grafana-slos.generated.json"))'
-    );
-    expect(tf).not.toMatch(/\bquery\s*=\s*"/);
-  });
-
-  test('fits Grafana: a rolling window it accepts, a target below 1, its environment and tier', () => {
-    for (const slo of generated()) {
-      expect(slo.window).toBe('7d');
-      expect(slo.objective).toBeLessThan(1);
-      expect(slo.query).toContain(ENVIRONMENT_PLACEHOLDER);
-      expect(slo.query).toContain('$__rate_interval');
-      expect(['0', '1', '2']).toContain(slo.labels['tier'] ?? '');
     }
   });
 

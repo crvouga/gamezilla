@@ -11,7 +11,6 @@ test('deployment identity and every branded build artifact are ignored and untra
   const paths = [
     'libs/product-identity/product-identity.json',
     'libs/infra-shared-ts/tofu/modules/observability-views/alert-rules.generated.json',
-    'libs/infra-shared-ts/tofu/modules/observability-views/grafana-slos.generated.json',
     ...BRAND_ARTIFACTS.map(({ path }) => path),
     ...BRAND_IMAGE_ARTIFACTS.map(({ path }) => path),
   ];
