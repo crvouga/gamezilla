@@ -24,11 +24,7 @@ function declaredNames(): [ResourceKind, string][] {
       ['cloudflare-worker', resources.worker],
       ['cloudflare-r2-bucket', resources.bucket],
       ['cloudflare-hyperdrive', resources.hyperdrive],
-      ['dns-label', resources.s3_token],
-      ...env.worker.retire.map((name): [ResourceKind, string] => [
-        'cloudflare-worker',
-        name,
-      ])
+      ['dns-label', resources.s3_token]
     );
     if (env.worker.transfer_rooms_from !== undefined)
       names.push(['cloudflare-worker', env.worker.transfer_rooms_from]);

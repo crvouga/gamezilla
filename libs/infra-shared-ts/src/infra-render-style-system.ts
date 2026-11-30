@@ -36,8 +36,7 @@ a:hover .sys-box{stroke:var(--accent)}
 .chip text{fill:var(--c);font:600 11px ${FONT}}
 .chip-apply{--c:var(--accent)}
 .chip-release{--c:var(--ok)}
-.chip-rollback,.chip-retire{--c:var(--warn)}
-.chip-destroy{--c:var(--bad)}
+.chip-rollback{--c:var(--warn)}
 .chip-check{--c:var(--muted)}
 .env:has(:target){display:block}
 `;

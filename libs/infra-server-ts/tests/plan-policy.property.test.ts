@@ -130,18 +130,10 @@ const deletes = (c: Change): boolean => c.change.actions.includes('delete');
 const drops = (c: Change): boolean =>
   deletes(c) && !c.change.actions.includes('create');
 
-type Teardown = 'production' | 'standard' | null;
-
 /** Independent model of policy/stateful.rego. */
-function modelDenies(
-  changes: readonly Change[],
-  protection: string,
-  teardown: Teardown
-): boolean {
-  if (teardown === 'production') return true;
+function modelDenies(changes: readonly Change[], protection: string): boolean {
   const managed = changes.filter((c) => c.mode === 'managed');
   if (
-    teardown !== 'standard' &&
     managed.some(
       (c) => deletes(c) && !DELETABLE.has(c.type) && !RETIRED.has(c.address)
     )
@@ -164,28 +156,22 @@ describe('policy/stateful.rego', () => {
       fc.property(
         fc.array(arbChange, { maxLength: 8 }),
         fc.constantFrom('production', 'standard'),
-        fc.constantFrom<Teardown>(null, 'standard', 'production'),
-        (changes, protection, teardown) => {
+        (changes, protection) => {
           const verdict = evaluatePlanPolicy(
             {
               resource_changes: changes,
               variables: { protection: { value: protection } },
-              ...(teardown === null
-                ? {}
-                : { teardown: { protection: teardown } }),
             },
             POLICY,
             conftest
           );
-          expect(!verdict.allowed).toBe(
-            modelDenies(changes, protection, teardown)
-          );
+          expect(!verdict.allowed).toBe(modelDenies(changes, protection));
         }
       )
     );
   }, 120_000);
 
-  test('never allows deleting or replacing a protected type outside a standard teardown', () => {
+  test('never allows deleting or replacing a protected type', () => {
     assertProperty(
       'protected types are never deleted',
       fc.property(
