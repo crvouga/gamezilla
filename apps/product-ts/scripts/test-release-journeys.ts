@@ -12,6 +12,7 @@ import { brokerVerdict } from './broker-denials';
 import type { DatabaseLink } from './database-link';
 import {
   DOCUMENT_CACHE_CONTROL,
+  HASHED_ASSET_CACHE_CONTROL,
   SQLITE_WEB_COEP,
   SQLITE_WEB_COOP,
 } from './dist-headers';
@@ -107,10 +108,12 @@ function serveRelease(origin: string): ReturnType<typeof Bun.serve> {
             : file.contentType,
           'Cross-Origin-Opener-Policy': SQLITE_WEB_COOP,
           'Cross-Origin-Embedder-Policy': SQLITE_WEB_COEP,
-          // As production serves documents (`dist-headers.ts`).
+          // As production serves documents and hashed assets (`dist-headers.ts`).
           ...(file.contentType.startsWith('text/html')
             ? { 'Cache-Control': DOCUMENT_CACHE_CONTROL }
-            : {}),
+            : path.startsWith('assets/')
+              ? { 'Cache-Control': HASHED_ASSET_CACHE_CONTROL }
+              : {}),
         },
       });
     },

@@ -19,6 +19,17 @@ export const SQLITE_WEB_COEP = 'require-corp';
  */
 export const DOCUMENT_CACHE_CONTROL = 'no-store';
 
+/**
+ * Vite names everything under `assets/` by its content hash, so a name never
+ * changes meaning: a browser keeps it for a year and never asks again. A warm
+ * open then reads the opening's scripts and styles from its own cache instead
+ * of revalidating each one (Cloudflare's default is `max-age=0,
+ * must-revalidate`). Unhashed files (`sql-workers/`, icons) keep that default.
+ */
+export const HASHED_ASSET_CACHE_CONTROL = 'public, max-age=31536000, immutable';
+
+const HASHED_ASSET_DIRECTORY = 'assets';
+
 function isDocument(path: string): boolean {
   return path.endsWith('.html');
 }
@@ -26,7 +37,8 @@ function isDocument(path: string): boolean {
 /**
  * The `_headers` file for a built `dist` whose files are `files` (paths
  * relative to it, `/`-separated). Every path is isolated and a document;
- * a top-level file or directory with no HTML in it detaches `Cache-Control`.
+ * a top-level file or directory with no HTML in it detaches `Cache-Control`,
+ * and `assets/` replaces it with {@link HASHED_ASSET_CACHE_CONTROL}.
  */
 export function distHeadersFile(files: readonly string[]): string {
   const directories = new Map<string, boolean>();
@@ -41,9 +53,12 @@ export function distHeadersFile(files: readonly string[]): string {
     const top = file.slice(0, slash);
     directories.set(top, (directories.get(top) ?? false) || isDocument(file));
   }
+  const hashed = directories.get(HASHED_ASSET_DIRECTORY) === false;
   const detached = [
     ...[...directories]
-      .filter(([, hasDocument]) => !hasDocument)
+      .filter(
+        ([name, hasDocument]) => !hasDocument && name !== HASHED_ASSET_DIRECTORY
+      )
       .map(([name]) => `/${name}/*`),
     ...plainFiles.map((name) => `/${name}`),
   ].sort();
@@ -56,6 +71,15 @@ export function distHeadersFile(files: readonly string[]): string {
     '/sso-callback',
     '\tCross-Origin-Opener-Policy: same-origin-allow-popups',
     '',
+    // After `/*`: a detach removes only what an earlier rule added.
+    ...(hashed
+      ? [
+          `/${HASHED_ASSET_DIRECTORY}/*`,
+          '\t! Cache-Control',
+          `\tCache-Control: ${HASHED_ASSET_CACHE_CONTROL}`,
+          '',
+        ]
+      : []),
     ...detached.flatMap((path) => [path, '\t! Cache-Control', '']),
   ].join('\n');
 }
