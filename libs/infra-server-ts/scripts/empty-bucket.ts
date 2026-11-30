@@ -13,6 +13,7 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { envFile } from '@libs/infra-shared-ts/envs';
+import { envResourceNames } from '@libs/infra-shared-ts/naming';
 import { fail } from './tofu-process';
 
 function required(name: string): string {
@@ -32,6 +33,9 @@ const bucket = (process.env['S3_BUCKET'] ?? '').trim();
 if (bucket.length === 0) {
   console.log(`[infra] ${env.env}: no S3_BUCKET — bucket already gone`);
   process.exit(0);
+}
+if (bucket !== envResourceNames(env).bucket) {
+  fail(`Refusing to empty ${bucket}: expected ${envResourceNames(env).bucket}`);
 }
 const client = new S3Client({
   region: (process.env['S3_REGION'] ?? '').trim() || 'auto',
