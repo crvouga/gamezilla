@@ -333,3 +333,21 @@ terms:
     from: puzzles
   - term: pack
     from: puzzles
+
+  - term: privacy policy
+    definition: >-
+      The app's public explanation of what personal data it uses, why it
+      uses it, who receives it, how long it keeps it and the person's choices.
+    forms: [Privacy Policy]
+
+  - term: terms of service
+    definition: >-
+      The public rules for using the app, including acceptable conduct,
+      paid membership and the person's and the team's responsibilities.
+    forms: [Terms of Service]
+
+  - term: legal documents
+    definition: >-
+      The privacy policy and terms of service that anyone can read from
+      About in Settings, including a guest or a person without a connection.
+    forms: [legal document]
