@@ -118,7 +118,7 @@ function ShellSections(): JSX.Element {
     <>
       <ExampleSection title="State A: the app bar">
         <AppBar
-          leading={<AppLogo name="Gamezilla" size={32} />}
+          leading={<AppLogo name="acme" size={32} />}
           items={NAV}
           trailing={<P variant="bodyBold">{'CV'}</P>}
         />
@@ -136,7 +136,7 @@ function ShellSections(): JSX.Element {
       </ExampleSection>
       <ExampleSection title="State C: the app bar with a minimized space's live pill">
         <AppBar
-          leading={<AppLogo name="Gamezilla" size={32} />}
+          leading={<AppLogo name="acme" size={32} />}
           items={NAV}
           live={
             <LiveSpacePill
