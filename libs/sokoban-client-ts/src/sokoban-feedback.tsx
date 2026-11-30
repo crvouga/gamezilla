@@ -178,7 +178,7 @@ export function SokobanStatus(props: {
         </Text>
       </P>
       <SokobanRefusal feedback={props.feedback} />
-      <StackVertical minHeight="control">
+      <StackVertical minHeight="row">
         <Show
           when={props.feedback?.kind === 'refusal' ? null : props.feedback}
           fallback={
