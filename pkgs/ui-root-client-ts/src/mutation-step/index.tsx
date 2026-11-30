@@ -19,6 +19,7 @@ import {
   MutationSuccess,
 } from '../mutation-modal-parts/index';
 import { useSlowLoading } from '../use-slow-loading';
+import { MutationPhaseFrame } from './phase-frame';
 
 export type MutationStepProps = {
   /** Closes the step (Cancel, Close while pending, Done after success). */
@@ -161,49 +162,54 @@ function MutationStepBody(props: {
   dismissSuccess: () => void;
 }): JSX.Element {
   const close = (): void => props.step.onClose();
+  // A quick run never shows its loading body: the confirm stays on screen.
+  const face = (): string =>
+    props.phase === 'loading' && !props.slow ? 'idle' : props.phase;
   return (
     <div
       class="box"
       data-component="MutationStateTransition"
       data-phase={props.phase}
     >
-      <Switch
-        fallback={
-          <MutationIdle
-            labels={props.labels}
-            ids={props.ids}
-            message={props.step.message}
-            subject={props.step.subject}
-            destructive={props.step.variant === 'destructive'}
-            submitDisabled={props.step.submitDisabled ?? false}
-            onRun={props.run}
-            onClose={close}
-          >
-            {props.step.children}
-          </MutationIdle>
-        }
-      >
-        <Match when={props.phase === 'loading' && props.slow}>
-          <MutationLoading labels={props.labels} onClose={close} />
-        </Match>
-        <Match when={props.phase === 'success'}>
-          <MutationSuccess
-            labels={props.labels}
-            ids={props.ids}
-            onDismiss={props.dismissSuccess}
-          />
-        </Match>
-        <Match when={props.phase === 'error'}>
-          <MutationError
-            ids={props.ids}
-            labels={props.labels}
-            error={props.error}
-            form={props.step.children}
-            onRetry={props.run}
-            onClose={close}
-          />
-        </Match>
-      </Switch>
+      <MutationPhaseFrame face={face()}>
+        <Switch
+          fallback={
+            <MutationIdle
+              labels={props.labels}
+              ids={props.ids}
+              message={props.step.message}
+              subject={props.step.subject}
+              destructive={props.step.variant === 'destructive'}
+              submitDisabled={props.step.submitDisabled ?? false}
+              onRun={props.run}
+              onClose={close}
+            >
+              {props.step.children}
+            </MutationIdle>
+          }
+        >
+          <Match when={props.phase === 'loading' && props.slow}>
+            <MutationLoading labels={props.labels} onClose={close} />
+          </Match>
+          <Match when={props.phase === 'success'}>
+            <MutationSuccess
+              labels={props.labels}
+              ids={props.ids}
+              onDismiss={props.dismissSuccess}
+            />
+          </Match>
+          <Match when={props.phase === 'error'}>
+            <MutationError
+              ids={props.ids}
+              labels={props.labels}
+              error={props.error}
+              form={props.step.children}
+              onRetry={props.run}
+              onClose={close}
+            />
+          </Match>
+        </Switch>
+      </MutationPhaseFrame>
     </div>
   );
 }

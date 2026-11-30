@@ -11,7 +11,7 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { LOADING_FACE_DELAY_MS } from '@pkgs/ui-root-client-ts/use-slow-loading';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
-import { Show } from 'solid-js';
+import { flush, Show } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
 function mount(args: {
@@ -124,6 +124,68 @@ describe('MutationModal', () => {
     expect(await screen.findByTestId('success')).toBeInTheDocument();
     observer.disconnect();
     expect(seen.has('loading')).toBe(false);
+  });
+
+  test('the outcome fades in and the frame glides to its measured height', async () => {
+    const observed: { target: Element; callback: () => void }[] = [];
+    const original = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      readonly #callback: () => void;
+      constructor(callback: () => void) {
+        this.#callback = callback;
+      }
+      observe(target: Element): void {
+        observed.push({ target, callback: this.#callback });
+      }
+      unobserve(): void {}
+      disconnect(): void {}
+    } as unknown as typeof ResizeObserver;
+    try {
+      const r = mount({
+        operation: () =>
+          new Promise<void>((resolve) => {
+            r.timers.setTimeout(resolve, LOADING_FACE_DELAY_MS - 100);
+          }),
+      });
+      const face = mustQuery('[data-component="FadeSwitch"]');
+      const frame = face.parentElement?.parentElement;
+      const content = face.parentElement;
+      if (!(frame instanceof HTMLElement) || !(content instanceof HTMLElement))
+        throw new Error('phase frame missing');
+      const measure = (px: number): void => {
+        Object.defineProperty(content, 'offsetHeight', {
+          configurable: true,
+          value: px,
+        });
+        for (const entry of observed) {
+          if (entry.target === content) entry.callback();
+        }
+        flush();
+      };
+      measure(120);
+      expect(
+        await screen.findByText('Everyone will leave.')
+      ).toBeInTheDocument();
+      expect(frame.style.height).toBe('120px');
+      expect(face).toHaveAttribute('data-state-key', 'idle');
+      expect(face).not.toHaveAttribute('data-swap');
+
+      fireEvent.click(screen.getByTestId('submit'));
+      // A quick run keeps the confirm face: nothing swaps yet.
+      expect(face).toHaveAttribute('data-state-key', 'idle');
+      r.clock.advance(LOADING_FACE_DELAY_MS - 100);
+      expect(await screen.findByTestId('success')).toBeInTheDocument();
+      expect(face).toHaveAttribute('data-state-key', 'success');
+      expect(face).toHaveAttribute('data-swap', 'odd');
+      expect(frame).toHaveAttribute('data-face', 'success');
+
+      measure(264);
+      expect(frame.style.height).toBe('264px');
+      // No transition runs in the test DOM, so nothing is left clipped.
+      expect(frame).not.toHaveAttribute('data-resizing');
+    } finally {
+      globalThis.ResizeObserver = original;
+    }
   });
 
   test('error phase is retryable and cancel closes', async () => {
