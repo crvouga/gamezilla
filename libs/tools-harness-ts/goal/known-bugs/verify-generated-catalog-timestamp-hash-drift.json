@@ -1,0 +1,4 @@
+{
+  "summary": "Generated Lingui catalog creation timestamps changed verification hashes between planning and isolated shards, preventing brand and translation checks from starting.",
+  "regressionTest": "libs/tools-harness-ts/scripts/verify-generated-catalog-hash.test.ts"
+}

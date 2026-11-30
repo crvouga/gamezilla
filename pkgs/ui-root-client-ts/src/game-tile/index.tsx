@@ -3,8 +3,8 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createUniqueId, Match, Switch } from 'solid-js';
-import { TrailMaterial } from '../trail-arena-parts';
+import { createUniqueId, Match, Show, Switch } from 'solid-js';
+import { TrailIcon } from '../trail-arena-parts';
 import styles from './game-tile.module.css';
 import { Crates } from './sokoban-art';
 
@@ -87,25 +87,120 @@ function Checkered(): JSX.Element {
   );
 }
 
-const DISCS: readonly (readonly string[])[] = [
-  ['c4', 'c4', 'c4'],
-  ['c4', 'c2', 'c4'],
-  ['c1', 'c2', 'c1'],
-];
+function IconPaints(props: { id: string }): JSX.Element {
+  return (
+    <defs>
+      <linearGradient id={`${props.id}-rack`} x2="0.75" y2="1">
+        <stop stop-color="var(--ui-color-game-connect-four-muted)" />
+        <stop
+          offset="0.35"
+          stop-color="var(--ui-color-game-connect-four-surface)"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+        />
+      </linearGradient>
+      <radialGradient id={`${props.id}-hole`} cx="0.65" cy="0.85">
+        <stop stop-color="var(--ui-color-game-connect-four-surface)" />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+        />
+      </radialGradient>
+      <linearGradient id={`${props.id}-gloss`} x2="0.7" y2="1">
+        <stop
+          stop-color="var(--ui-color-game-connect-four-ink)"
+          stop-opacity="0.6"
+        />
+        <stop
+          offset="0.45"
+          stop-color="var(--ui-color-game-connect-four-ink)"
+          stop-opacity="0"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+          stop-opacity="0.5"
+        />
+      </linearGradient>
+    </defs>
+  );
+}
 
-function Discs(): JSX.Element {
+function IconSocket(props: {
+  row: number;
+  column: number;
+  paint: (name: string) => string;
+}): JSX.Element {
+  const filled = () =>
+    props.row >= 2 || (props.row === 1 && props.column === 2);
+  const red = () => props.row === 3 || props.column === 2;
+  return (
+    <g
+      transform={`translate(${6.5 + props.column * 9} ${6.5 + props.row * 9})`}
+    >
+      <circle cy="0.5" r="3.7" fill={props.paint('hole')} />
+      <Show when={filled()}>
+        <circle
+          r="3.25"
+          fill={
+            red()
+              ? 'var(--ui-color-game-connect-four-one)'
+              : 'var(--ui-color-game-connect-four-two)'
+          }
+        />
+        <circle r="3.25" fill={props.paint('gloss')} />
+        <circle
+          r="2.3"
+          fill="none"
+          stroke="var(--ui-color-game-connect-four-canvas)"
+          stroke-opacity="0.35"
+          stroke-width="0.5"
+        />
+        <Show
+          when={red()}
+          fallback={
+            <path
+              d="M0-1.2 1.2 0 0 1.2-1.2 0Z"
+              fill="var(--ui-color-game-connect-four-canvas)"
+            />
+          }
+        >
+          <circle r="0.8" fill="var(--ui-color-game-connect-four-ink)" />
+        </Show>
+      </Show>
+      <path
+        d="M-2.8 1.8a3.4 3.4 0 0 0 5.6 0"
+        fill="none"
+        stroke="var(--ui-color-game-connect-four-muted)"
+        stroke-width="0.5"
+      />
+    </g>
+  );
+}
+
+/** Cobalt molded rack and stamped counters, lit from the upper left. */
+function DiscsIcon(): JSX.Element {
+  const id = createUniqueId();
+  const paint = (name: string) => `url(#${id}-${name})`;
   return (
     <>
-      {DISCS.flatMap((row, r) =>
-        row.map((tone, c) => (
-          <g transform={`translate(${8 + c * 12} ${8 + r * 12})`}>
-            <circle class={styles['shade']} cy="1" r="5.25" />
-            <circle class={styles[tone]} r="4.75" />
-            <path
-              class={tone === 'c4' ? styles['socket'] : styles['glintLine']}
-              d="M-3 .2a3.2 3.2 0 0 1 3.2-3.2"
-            />
-          </g>
+      <IconPaints id={id} />
+      <rect width="40" height="40" rx="8" fill={paint('rack')} />
+      <rect
+        x="1"
+        y="1"
+        width="38"
+        height="37"
+        rx="7"
+        fill="none"
+        stroke="var(--ui-color-game-connect-four-muted)"
+        stroke-width="0.6"
+      />
+      {[0, 1, 2, 3].flatMap((row) =>
+        [0, 1, 2, 3].map((column) => (
+          <IconSocket row={row} column={column} paint={paint} />
         ))
       )}
     </>
@@ -322,7 +417,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Checkered />
             </Match>
             <Match when={props.motif === 'discs'}>
-              <Discs />
+              <DiscsIcon />
             </Match>
             <Match when={props.motif === 'fleet'}>
               <Fleet />
@@ -346,7 +441,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Court />
             </Match>
             <Match when={props.motif === 'trails'}>
-              <Trails />
+              <TrailIcon />
             </Match>
           </Switch>
         </svg>
@@ -373,107 +468,5 @@ export function GameTitleLockup(props: {
       {props.tile}
       <span class={styles['lockupName']}>{props.children}</span>
     </span>
-  );
-}
-
-/** Two enamel cycles turning across a recessed arena, composed for an app icon. */
-function Trails(): JSX.Element {
-  const id = `trail-icon-${createUniqueId()}`;
-  return (
-    <g class={styles['trailsIcon']}>
-      <defs>
-        <TrailMaterial id={id} />
-        <pattern
-          id={`${id}-grid`}
-          width="4"
-          height="4"
-          patternUnits="userSpaceOnUse"
-        >
-          <path class={styles['trailsGrid']} d="M0 4V0H4" />
-        </pattern>
-        <pattern
-          id={`${id}-stripe`}
-          width="3"
-          height="3"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <rect class={styles['trailsEmber']} width="3" height="3" />
-          <path class={styles['trailsStripe']} d="M0 0V3" />
-        </pattern>
-      </defs>
-      <rect
-        class={styles['trailsBase']}
-        x="1"
-        y="1"
-        width="38"
-        height="38"
-        rx="9"
-      />
-      <rect
-        x="1"
-        y="1"
-        width="38"
-        height="36"
-        rx="9"
-        fill={`url(#${id}-rim)`}
-      />
-      <rect
-        x="3"
-        y="3"
-        width="34"
-        height="32"
-        rx="7"
-        fill={`url(#${id}-deck)`}
-      />
-      <rect
-        class={styles['trailsWell']}
-        x="5"
-        y="5"
-        width="30"
-        height="28"
-        rx="5"
-      />
-      <rect
-        x="5"
-        y="5"
-        width="30"
-        height="28"
-        rx="5"
-        fill={`url(#${id}-grid)`}
-      />
-      <g fill="none" stroke-linejoin="round" stroke-linecap="square">
-        <path
-          class={styles['trailsContact']}
-          d="M9 30V17H19V9M31 9V23H25V30"
-          transform="translate(0 0.8)"
-        />
-        <path class={styles['trailsCometTrail']} d="M9 30V17H19V9" />
-        <path
-          d="M31 9V23H25V30"
-          stroke={`url(#${id}-stripe)`}
-          stroke-width="3"
-        />
-        <path class={styles['trailsShine']} d="M8 29V16H18V9M30 9V22H24V29" />
-      </g>
-      <g transform="translate(19 9)">
-        <path
-          class={styles['trailsContactPiece']}
-          d="M0 -4L2.5 -1V3H-2.5V-1Z"
-        />
-        <path class={styles['trailsComet']} d="M0 -4L2.5 -1V2H-2.5V-1Z" />
-        <path class={styles['trailsVisor']} d="M-1 -0.5L0 -1.5L1 -0.5" />
-        <path d="M0 -4L2.5 -1V2H-2.5V-1Z" fill={`url(#${id}-bevel)`} />
-      </g>
-      <g transform="translate(25 30) rotate(180)">
-        <path
-          class={styles['trailsContactPiece']}
-          d="M0 -4L2.5 -1V3H-2.5V-1Z"
-        />
-        <path class={styles['trailsEmber']} d="M0 -4L2.5 -1V2H-2.5V-1Z" />
-        <path class={styles['trailsVisor']} d="M-1 -0.5L0 -1.5L1 -0.5" />
-      </g>
-      <path class={styles['trailsEdge']} d="M3 12V10A7 7 0 0 1 10 3H28" />
-    </g>
   );
 }
