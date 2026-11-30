@@ -12,8 +12,7 @@ run-name: "Infra · ${{ github.event_name == 'push' && 'push' || 'manual' }}"
 #
 #   repository policy and alert delivery   stacks/bootstrap (shared secrets)
 #   shared services                        stacks/fleet
-#   production                             stacks/foundation, stacks/edge,
-#                                          then worker retirement
+#   production                             stacks/foundation, stacks/edge
 #
 # Releasing the application Worker is deploy.yml's; nothing here builds it.
 
@@ -29,10 +28,6 @@ on:
       - '.github/workflows/infra.yml'
   workflow_dispatch:
     inputs:
-      retire-development:
-        description: Permanently delete the development deployment and legacy preview Worker
-        type: boolean
-        default: false
       abandoned-bootstrap-lock:
         description: Exact lock UUID from a completed runner; confirm no bootstrap operation is active before recovery
         type: string
@@ -57,7 +52,7 @@ defaults:
 jobs:
   infra-repository-policy:
     name: Repository policy and alerting
-    if: github.ref == 'refs/heads/main' && !inputs.retire-development
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
@@ -103,7 +98,7 @@ jobs:
   # environment's secrets environment.
   infra-fleet:
     name: Shared services
-    if: github.ref == 'refs/heads/main' && !inputs.retire-development
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -134,12 +129,11 @@ jobs:
       - name: Prune secrets that shadow shared ones
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts prune
 
-  # Production's own resources, then the custom domains on its Worker, then
-  # the superseded Workers it lists in `worker.retire` (tofu/envs/prd.tfvars.json).
+  # Production's own resources, then the custom domains on its Worker.
   infra-production:
     name: Production foundation and edge
     needs: [infra-repository-policy, infra-fleet]
-    if: github.ref == 'refs/heads/main' && !inputs.retire-development
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: production
@@ -172,34 +166,4 @@ jobs:
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:foundation
       - name: Apply the edge stack
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:edge
-      - name: Retire superseded Workers
-        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-shared-ts#retire:workers
 
-  infra-retire-development:
-    name: Retire development deployment
-    if: github.ref == 'refs/heads/main' && inputs.retire-development
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    environment: production
-    permissions:
-      contents: read # check out the code
-      id-token: write # mint the OIDC token the secret store and AWS trust
-    env:
-      SECRETS_ENV: dev
-      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
-      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: bun node gh opentofu conftest infisical
-          tofu-providers: 'true'
-          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
-          product-identity-mode: configured
-          secrets-environment: dev
-          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
-          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
-      - name: Destroy development runtime and preserve verification credentials
-        run: bun run infra:destroy -- --env dev --confirm dev --keep-fleet
