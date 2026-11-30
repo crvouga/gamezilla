@@ -2,10 +2,8 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { governingRow } from '@libs/billing-shared-ts/governing-row';
 import type { MembershipRow } from '@libs/billing-shared-ts/membership-row';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 
 export type MyMembershipRow = {

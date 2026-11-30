@@ -1,7 +1,7 @@
 import { inboxUnreadCountSql } from '@libs/notifications-shared-ts/notifications-queries';
 import { useCan } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import { useNotificationsShell } from './notifications-provider-registry';
 

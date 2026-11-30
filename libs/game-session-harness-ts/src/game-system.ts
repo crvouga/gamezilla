@@ -36,6 +36,7 @@ import { spacesHarnessSlice } from '@libs/spaces-harness-ts/spaces-harness-slice
 import {
   createTurnGames,
   prepareTurnGames,
+  type TurnGames,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { GAME_SESSION_HARNESS_ACTIONS } from './game-session-actions';
 import { gameSessionBotRoomNode } from './game-session-bots';
@@ -138,19 +139,7 @@ export function gameSystem(
         },
       })
     ),
-    ...catalogueLoadServers(turnGames).map(
-      (server): HarnessSlice => ({
-        name: 'puzzle-catalogue',
-        sub: PUZZLE_CATALOGUE_SUB,
-        client: createPuzzleCatalogueClient({
-          path: PUZZLE_CATALOGUE_PATH,
-          administration: ADMINISTRATION_PATH,
-          turnGames,
-          clients: games.map((game) => game.client),
-        }),
-        server: () => server,
-      })
-    ),
+    catalogueSlice(turnGames, games),
     BILLING_HARNESS_SLICE,
     ...(options.beside ?? []),
   ]);
@@ -172,6 +161,28 @@ export function gameSystem(
         ?.fixtures.knownDeal?.hidden
   );
   return defineProductSystem(composition, options.product);
+}
+
+/**
+ * Loading puzzle catalogues, as production composes it: the choice of game
+ * always, and the loader's server for the games offering a puzzle file.
+ */
+function catalogueSlice(
+  turnGames: TurnGames,
+  games: readonly HarnessGame[]
+): HarnessSlice {
+  const [server] = catalogueLoadServers(turnGames);
+  return {
+    name: 'puzzle-catalogue',
+    sub: PUZZLE_CATALOGUE_SUB,
+    client: createPuzzleCatalogueClient({
+      path: PUZZLE_CATALOGUE_PATH,
+      administration: ADMINISTRATION_PATH,
+      turnGames,
+      clients: games.map((game) => game.client),
+    }),
+    ...(server === undefined ? {} : { server: () => server }),
+  };
 }
 
 /** Open a world of `system`, ending any search a scenario left waiting. */

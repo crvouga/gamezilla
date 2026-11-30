@@ -33,8 +33,6 @@ import { createSpace } from '@libs/spaces-harness-ts/space-actions';
 import { activeSpaceVisible } from '@libs/spaces-harness-ts/spaces-ui-reads';
 
 export const SECOND_MS = 1_000;
-/** Memo key: the puzzles a scenario's pool can serve. */
-export const SERVABLE_KEY = 'servablePuzzles';
 /** Where a step remembers the move a person last tried on a board. */
 export function lastMoveKey(actor: string): string {
   return `lastMove:${actor}`;

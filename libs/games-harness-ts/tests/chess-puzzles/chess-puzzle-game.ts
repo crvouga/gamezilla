@@ -6,7 +6,7 @@
  * oracle; everything every game's puzzles share runs per game in
  * `tests/conformance/puzzles`.
  */
-import { chessTurnGame } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessTurnGame } from '@libs/chess-game-shared-ts/chess-game';
 import type { PuzzleGame } from '@libs/game-puzzle-shared-ts/puzzle-setup';
 
 const puzzles = chessTurnGame.capabilities.puzzles;

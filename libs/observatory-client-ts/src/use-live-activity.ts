@@ -5,7 +5,7 @@ import type {
 } from '@libs/observatory-shared-ts/live-session';
 import { placeOfRoute } from '@libs/observatory-shared-ts/live-session';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import {
   useGamePresentation,
   useTurnGames,

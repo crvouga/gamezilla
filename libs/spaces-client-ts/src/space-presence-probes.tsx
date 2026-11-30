@@ -9,7 +9,7 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import type { RoomActor, RoomState } from '@pkgs/room-root-shared-ts/types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal } from 'solid-js';
 

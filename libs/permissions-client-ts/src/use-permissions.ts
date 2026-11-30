@@ -27,8 +27,8 @@ import type {
 } from '@pkgs/permissions-shared-ts/policy';
 import { policyVersionOf } from '@pkgs/permissions-shared-ts/policy';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { usePermissionInputs } from './use-permission-subject';
 import { usePrivacyDecision } from './use-privacy-decision';

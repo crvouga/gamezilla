@@ -19,9 +19,10 @@
     "validate:puzzles": "bun run scripts/validate-chess-puzzles.ts"
   },
   "dependencies": {
+    "@libs/chess-game-shared-ts": "workspace:*",
     "@libs/chess-puzzle-shared-ts": "workspace:*",
-    "@libs/chess-sub-shared-ts": "workspace:*",
     "@libs/db-shared-ts": "workspace:*",
+    "@libs/game-puzzle-catalogue-shared-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
     "@libs/infra-shared-ts": "workspace:*",
     "@libs/secrets-server-ts": "workspace:*",

@@ -3,10 +3,8 @@ import { canonicalUserPair } from '@libs/friends-shared-ts/canonical-pair';
 import type { FriendshipStatus } from '@libs/friends-shared-ts/friends-types';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 
 type StatusRow = { readonly status: FriendshipStatus };

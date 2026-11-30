@@ -952,6 +952,112 @@ terms:
       from it.
     forms: [pool]
 
+  - term: puzzle file
+    definition: >-
+      A file of the game's puzzles that the team chooses and saves once, so
+      every environment can add those puzzles without anyone providing them
+      again. Only some games offer one, and each such game says what makes a
+      file its puzzle file. A file becomes the saved puzzle file only once
+      saving it finishes.
+    forms:
+      - puzzle files
+      - saved puzzle file
+      - saves a puzzle file
+      - saved a puzzle file
+      - provide a puzzle file
+      - save another puzzle file
+      - offers a puzzle file
+      - offers no puzzle file
+      - the game's puzzle file
+    published: true
+
+  - term: add puzzles
+    definition: >-
+      The team putting puzzles of the game from its puzzle file into an
+      environment's puzzle pool, updating puzzles already there instead of
+      adding extra copies. Only good puzzles get in; broken ones are turned
+      away. The team can follow its outcome or stop adding more while keeping
+      the puzzles already added.
+    forms:
+      - adds puzzles
+      - added puzzles
+      - adding puzzles
+      - started adding puzzles
+      - finishes adding puzzles
+      - finished adding puzzles
+      - fails to add puzzles
+      - failed to add puzzles
+      - tries to add puzzles
+      - offered to add puzzles
+      - can add puzzles
+      - allowed to add puzzles
+      - puzzles were added
+      - puzzles added
+      - adds these puzzles again
+      - updated puzzles
+      - puzzles updated
+      - puzzles were updated
+      - follows adding puzzles
+      - stops adding puzzles
+      - stopped adding puzzles
+      - stop adding puzzles
+      - adds some of the puzzles
+    avoid: [import, ingest, catalogue load]
+    published: true
+
+  - term: broken puzzle
+    definition: >-
+      A puzzle the team adds that cannot go in the pool: its line breaks the
+      game's rules, it starts from a position that could never happen in the
+      game, or it copies another puzzle already in the pool. Each game says
+      what breaks its own puzzles. It never reaches anyone.
+    forms: [broken puzzles, broken]
+    avoid: [rejected puzzle, invalid puzzle, malformed]
+
+  - term: publish a file
+    definition: >-
+      Make the completed saved puzzle file available to be used.
+    forms: [publishes]
+
+  - term: puzzle addition
+    definition: >-
+      One time the team adds puzzles to an environment, from its start until
+      it finishes, fails or is stopped. While it is ongoing it carries on by
+      itself, even when the team leaves.
+    forms: [addition, additions, ongoing addition, the addition continues]
+
+  - term: save the puzzle file
+    definition: >-
+      The team keeping a file it chose as the game's puzzle file, for every
+      environment to add puzzles from. While the file is being saved, no
+      environment can use it and the team can stop saving it; it becomes the
+      saved puzzle file only when saving finishes.
+    forms:
+      - save
+      - saves
+      - saving
+      - saved
+      - been saved
+      - being saved
+      - starts saving
+      - started saving
+      - finished saving
+      - saves the chosen file
+      - puzzle file save
+
+  - term: check for the saved puzzle file
+    definition: >-
+      The team finding out whether the game's puzzle file has already been
+      saved. Until checking finishes, nobody is asked to provide a file.
+    forms:
+      - check
+      - checks
+      - checking
+      - checked
+      - checks for the saved puzzle file
+      - checking for the saved puzzle file
+      - puzzle file check
+
   - term: puzzle feed
     definition: >-
       The endless run of puzzles of the game a solver plays in their space:
@@ -1509,6 +1615,9 @@ terms:
     from: kernel
 
   - term: connection
+    from: kernel
+
+  - term: environment
     from: kernel
 
   - term: progress

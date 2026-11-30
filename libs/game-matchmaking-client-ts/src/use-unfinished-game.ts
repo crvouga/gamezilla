@@ -8,7 +8,7 @@ import {
 import { isDailyTimeControl } from '@libs/game-matchmaking-shared-ts/time-control';
 import { spaceDetailHref } from '@libs/spaces-client-ts/space-routes';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import {
   useGamePresentation,
   useTurnGames,

@@ -9,10 +9,8 @@ import type {
 } from '@libs/spaces-shared-ts/resolve-space-join-snapshot';
 import { resolveSpaceJoinSnapshot } from '@libs/spaces-shared-ts/resolve-space-join-snapshot';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 import { useIsFriendOfHostLocal } from './use-is-friend-of-host-local';
 import { useHasSpaceUserLocal } from './use-space-join-access-flags';

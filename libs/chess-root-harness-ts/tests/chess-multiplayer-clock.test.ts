@@ -4,7 +4,7 @@
  * material decides a timeout. White, to move, is out of time.
  */
 import { describe, expect, test } from 'bun:test';
-import { chessTurnGame } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessTurnGame } from '@libs/chess-game-shared-ts/chess-game';
 
 const { canWin } = chessTurnGame.rules;
 const blackCanWin = (position: string) => canWin(position, 'black');

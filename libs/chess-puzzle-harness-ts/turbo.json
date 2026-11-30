@@ -4,9 +4,9 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@libs/chess-game-shared-ts#src",
         "@libs/chess-puzzle-server-ts#src",
         "@libs/chess-puzzle-shared-ts#src",
-        "@libs/chess-sub-shared-ts#src",
         "@libs/game-puzzle-shared-ts#src",
         "@libs/game-session-harness-ts#src",
         "@libs/harness-ts#src",

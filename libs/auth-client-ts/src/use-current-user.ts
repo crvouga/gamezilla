@@ -2,7 +2,7 @@ import { BILLING_CUSTOMER_LINK_PREFIX } from '@libs/auth-shared-ts/external-acco
 import { parseMetadataEmail } from '@libs/auth-shared-ts/linked-account-providers';
 import { resolveMyId } from '@libs/auth-shared-ts/resolve-client-identity';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import { useHasAuthSession } from './access-facts';
 import { useAuthClientPort } from './auth-client-provider';

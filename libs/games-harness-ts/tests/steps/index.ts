@@ -7,6 +7,7 @@
 
 import '@libs/harness-ts/platform';
 import '@libs/harness-ts/sounds.steps';
+import '@libs/game-session-harness-ts/puzzle-file.steps';
 import '@libs/game-matchmaking-harness-ts/matched-game-app.steps';
 import '@libs/friends-harness-ts/spaces.steps';
 import '@libs/friends-harness-ts/space-offline.steps';

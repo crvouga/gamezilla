@@ -2,11 +2,9 @@ import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
 import { closeEndedOpenSessionsMutation } from '@libs/spaces-shared-ts/close-ended-open-sessions-mutation';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import {
-  createQuery,
-  useSyncEngine,
-} from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createEffect } from 'solid-js';
 
 type EndedSessionRow = {

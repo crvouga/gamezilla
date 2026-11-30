@@ -17,7 +17,7 @@
   "dependencies": {
     "@libs/chess-puzzle-server-ts": "workspace:*",
     "@libs/chess-puzzle-shared-ts": "workspace:*",
-    "@libs/chess-sub-shared-ts": "workspace:*",
+    "@libs/chess-game-shared-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
     "@libs/game-session-harness-ts": "workspace:*",
     "@libs/harness-ts": "workspace:*",

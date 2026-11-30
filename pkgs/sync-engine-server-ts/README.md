@@ -118,7 +118,7 @@ Deep imports under `src/` are **not** public. `package.json` `exports`:
 | `@pkgs/sync-engine/server` | `createSyncApp` (`POST /query`, `POST /mutations`), `notifyChannels({ pubsub, sql, topics, … })` (allocates pushSeqs, then fire-and-forget publish), `isAuthErrorBody`, `SyncAppAuth`, `pruneMutationArtifacts` |
 | `@pkgs/sync-engine/shared` | `defineQuery` / `defineMutation`, registries, `MutationError`, `LIVE_ROW_SQL`, `softDeleteById`, `defineTopicMap`, protocol v3 types + `MAX_*`, opaque framework migrate, `assertChannelExhaustiveness`, `assertDomainTablesAvoidFrameworkNames` |
 | `@pkgs/sync-engine/harness` | `createInMemorySyncEngine`, `SCHEMA_EPOCH`, `createControllableLifecycle`, `withFrameworkMutations` (escape hatch), the example app and `exampleSystem` |
-| `@pkgs/sync-engine/solid` | `SyncEngineProvider`, `createQuery`, `useSyncEngine`, `MutationClientProvider` / `useMutationClient` (hook-only importers may use `./solid/mutation-client`) |
+| `@pkgs/sync-engine/solid` | `SyncEngineProvider`, `createQuery` (`create-query`), `useSyncEngine`, `MutationClientProvider` / `useMutationClient` (hook-only importers may use `./solid/mutation-client`) |
 
 Checked-in symbol lists: [`api-reports/`](./api-reports/); the wire shape
 hash is `api-reports/protocol-v2.sha256`. To change a freeze deliberately,

@@ -27,12 +27,6 @@ const LOAD_FILE_KEY = 'chess-puzzles.harness.csv';
  */
 export const HARNESS_CHESS_FEED_POOL_KEY = 'chess-puzzles-pool.harness.csv';
 
-/** The feed pool's puzzle ids, `pool01` … `pool32`. */
-export const HARNESS_CHESS_FEED_POOL_IDS: readonly string[] = Array.from(
-  { length: 32 },
-  (_, index) => `pool${String(index + 1).padStart(2, '0')}`
-);
-
 /** Fixed seed clock so rebuild dumps stay byte-stable. */
 const HARNESS_CHESS_SEED_NOW_MS = 1_700_000_000_000;
 

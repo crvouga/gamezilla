@@ -1,5 +1,5 @@
+import { CHESS_TURN_GAMES } from '@libs/chess-game-shared-ts/chess-game';
 import type { Puzzle } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
-import { CHESS_TURN_GAMES } from '@libs/chess-sub-shared-ts/chess-game';
 import type { CatalogueRow } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import { admitCataloguePuzzle } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 

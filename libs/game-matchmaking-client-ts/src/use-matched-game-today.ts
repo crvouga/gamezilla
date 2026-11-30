@@ -1,7 +1,7 @@
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { begunGamesSql } from '@libs/game-matchmaking-shared-ts/game-repository';
 import { useMatchedGameAllowance } from '@libs/permissions-client-ts/use-can';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 
 /**
  * Today's matched game allowance from this device's synced copy of the

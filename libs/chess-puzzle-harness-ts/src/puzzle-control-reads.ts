@@ -4,7 +4,7 @@
  * move of the line examined and the help on show.
  */
 
-import { chessGameShared } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
 import {
   readPuzzleView as readGamePuzzleView,
   readPuzzleProbe,

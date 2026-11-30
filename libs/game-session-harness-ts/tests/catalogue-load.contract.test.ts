@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test';
 import { catalogueSourcePartKey } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load';
+import {
+  readCatalogueLoadProgress,
+  recordCatalogueLoadProgress,
+} from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-progress';
 import { catalogueLoadQuery } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-query';
 import { PUZZLE_CATALOGUE_SUB } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-sub';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
@@ -222,4 +226,30 @@ test('finished, stopped and failed loads retain the shared sources for other env
   expect(await host.job()).toMatchObject({ status: 'failed' });
   expect(await host.store.head(partKey('failed', 0))).toBe(true);
   expect(await host.store.head(partKey('unrelated', 0))).toBe(true);
+}, 30_000);
+
+test("a game's own tooling resumes from the progress it recorded for that game alone", async () => {
+  await using host = await openCatalogueLoadHost();
+  const namespace = PILE_OFFER.namespace;
+  expect(await readCatalogueLoadProgress(host.db, namespace)).toBeNull();
+  await recordCatalogueLoadProgress(host.db, {
+    namespace,
+    progress: { sourceEtag: 'v1', cursor: 'pile/one', finishedAt: null },
+    at: '2026-10-14T12:00:00.000Z',
+  });
+  await recordCatalogueLoadProgress(host.db, {
+    namespace,
+    progress: {
+      sourceEtag: 'v1',
+      cursor: 'pile/two',
+      finishedAt: '2026-10-14T12:05:00.000Z',
+    },
+    at: '2026-10-14T12:05:00.000Z',
+  });
+  expect(await readCatalogueLoadProgress(host.db, namespace)).toEqual({
+    sourceEtag: 'v1',
+    cursor: 'pile/two',
+    finishedAt: '2026-10-14T12:05:00.000Z',
+  });
+  expect(await readCatalogueLoadProgress(host.db, '')).toBeNull();
 }, 30_000);

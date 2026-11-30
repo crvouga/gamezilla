@@ -18,8 +18,8 @@ import { usernamePrefix } from '@libs/user-search-shared-ts/username-prefix';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import {
-  createQuery,
   useSyncEngine,
   useSyncEngineInstance,
 } from '@pkgs/sync-engine-client-ts/sync-engine-context';

@@ -7,7 +7,7 @@ import {
   buildExhaustedPuzzleCandidatesSql,
   buildPuzzleCandidatesSql,
 } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import type { Accessor } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 

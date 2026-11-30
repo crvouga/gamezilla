@@ -7,11 +7,14 @@ import { catalogueLoadClient } from './catalogue-load';
 import type { CatalogueLoadCopy } from './catalogue-load-client';
 import { CatalogueLoadScreen } from './catalogue-load-screen';
 
-/** The loader of a game's catalogue file, as a page under administration. */
+/**
+ * The loader of a game's catalogue file, as a page under the choice of
+ * game (`catalogues`).
+ */
 export function CatalogueLoadRoute(props: {
   readonly offer: CatalogueSourceOffer;
   readonly copy: CatalogueLoadCopy;
-  readonly administration: Href;
+  readonly catalogues: Href;
 }): JSX.Element {
   // One game's loader for the life of the page.
   const client = untrack(() => catalogueLoadClient(props.offer, props.copy));
@@ -21,8 +24,8 @@ export function CatalogueLoadRoute(props: {
       frame={{
         kind: 'route',
         parent: {
-          name: <Trans>Administration</Trans>,
-          href: props.administration,
+          name: <Trans>Puzzle catalogues</Trans>,
+          href: props.catalogues,
         },
       }}
     />
