@@ -121,8 +121,9 @@ variable "secrets" {
 variable "imports" {
   type = object({
     foundation = optional(object({
-      r2_bucket = optional(string)
-      secrets   = optional(list(string), [])
+      r2_bucket               = optional(string)
+      secrets                 = optional(list(string), [])
+      grafana_access_policies = optional(bool, false)
     }), {})
     edge = optional(any)
   })

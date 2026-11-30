@@ -32,7 +32,12 @@ resource "grafana_cloud_access_policy" "synthetic_monitoring" {
 resource "grafana_cloud_access_policy_token" "synthetic_monitoring" {
   region           = var.grafana.region
   access_policy_id = grafana_cloud_access_policy.synthetic_monitoring.policy_id
-  name             = "${var.project}-synthetic-monitoring-token"
+  name             = "${var.project}-synthetic-monitoring-token-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
+
+  # Tokens cannot be imported: each new one gets a name of its own.
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 # STATEFUL in Grafana's sense (the stack's Synthetic Monitoring tenant):
@@ -81,7 +86,11 @@ resource "grafana_cloud_access_policy" "alerting_management" {
 resource "grafana_cloud_access_policy_token" "alerting_management" {
   region           = var.grafana.region
   access_policy_id = grafana_cloud_access_policy.alerting_management.policy_id
-  name             = "${var.project}-alerting-management-token"
+  name             = "${var.project}-alerting-management-token-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
+
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 provider "grafana" {
@@ -104,8 +113,12 @@ resource "grafana_cloud_stack_service_account_token" "alerting" {
 
   provider           = grafana.alerting_management
   stack_slug         = var.grafana.stack_slug
-  name               = "${var.project}-alerting"
+  name               = "${var.project}-alerting-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
   service_account_id = grafana_cloud_stack_service_account.alerting[0].id
+
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 provider "grafana" {

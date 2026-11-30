@@ -84,6 +84,8 @@ export const globalFileSchema = z
         github_repository: id.optional(),
         github_variables: z.array(id).optional(),
         grafana_stack: id.optional(),
+        /** Adopt the stack-wide objects Grafana kept (bootstrap grafana-adoption.tf). */
+        grafana_objects: z.boolean().optional(),
       })
       .strict()
       .optional(),

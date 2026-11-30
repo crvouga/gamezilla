@@ -68,7 +68,11 @@ export const envFileSchema = z
     imports: z
       .object({
         foundation: z
-          .object({ secrets: z.array(z.string()).optional() })
+          .object({
+            secrets: z.array(z.string()).optional(),
+            /** Adopt the Grafana access policies Grafana kept (grafana-adoption.tf). */
+            grafana_access_policies: z.boolean().optional(),
+          })
           .catchall(id)
           .optional(),
         edge: z

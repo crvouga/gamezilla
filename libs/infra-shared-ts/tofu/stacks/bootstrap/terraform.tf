@@ -15,6 +15,7 @@ terraform {
     infisical  = { source = "infisical/infisical", version = "~> 0.19" }
     github     = { source = "integrations/github", version = "~> 6.0" }
     grafana    = { source = "grafana/grafana", version = "~> 4.46" }
+    http       = { source = "hashicorp/http", version = "~> 3.5" }
   }
 
   backend "s3" {

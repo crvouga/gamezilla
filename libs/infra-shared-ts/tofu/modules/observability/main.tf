@@ -65,16 +65,26 @@ resource "grafana_cloud_access_policy" "read" {
   }
 }
 
+# Tokens cannot be imported: one Grafana kept when OpenTofu forgot it is never
+# read back, so each new token gets a name of its own, kept as created.
 resource "grafana_cloud_access_policy_token" "write" {
   region           = var.region
   access_policy_id = grafana_cloud_access_policy.write.policy_id
-  name             = "${var.write_policy_name}-token"
+  name             = "${var.write_policy_name}-token-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
+
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 resource "grafana_cloud_access_policy_token" "read" {
   region           = var.region
   access_policy_id = grafana_cloud_access_policy.read.policy_id
-  name             = "${var.read_policy_name}-token"
+  name             = "${var.read_policy_name}-token-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
+
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 locals {
@@ -150,7 +160,11 @@ resource "grafana_cloud_access_policy" "management" {
 resource "grafana_cloud_access_policy_token" "management" {
   region           = var.region
   access_policy_id = grafana_cloud_access_policy.management.policy_id
-  name             = "${var.write_policy_name}-management-token"
+  name             = "${var.write_policy_name}-management-token-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
+
+  lifecycle {
+    ignore_changes = [name]
+  }
 }
 
 output "management_token" {
