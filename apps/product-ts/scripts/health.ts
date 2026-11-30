@@ -10,14 +10,6 @@
  * workflow's schedule runs everything. Every decided scenario is recorded as `release`
  * evidence in `.cache/health-report/evidence/`.
  *
- * `--objectives` (`health:objectives`) instead checks every service level
- * objective of those domains (`*.openslo.yaml`, through
- * `tests/openslo/index.ts`) for that environment, recording `release`
- * evidence in `.cache/health-objectives-report/evidence/`. Objectives are
- * measured over weeks, so a run of them never gates a deploy: the Health
- * workflow runs them after the environment's checks, and a plain `health`
- * never runs them.
- *
  * The environment picks the scenarios: `HOST_LIMITS` names the features and
  * scenarios an environment cannot run. Specs never say where they run
  * (specs/README.md D1), so that knowledge lives here, beside the
@@ -29,8 +21,6 @@
  *   health --target production                          same, with SECRETS_ENV=prd
  *   health specs/auth/sign-in.feature                   one feature (repo-relative)
  *   health --tags '@domain:journeys'                    features narrowed by tags
- *   health --objectives                                 every live objective file
- *   health --objectives specs/runtime/availability.openslo.yaml   one objective
  */
 
 import { spawn } from 'node:child_process';
@@ -48,37 +38,27 @@ import { exportSecretsMapLive } from '@libs/secrets-server-ts/secrets-io';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { stubFileName, stubSource } from '@pkgs/gherkin-shared-ts/stubs';
 import { isSyntheticFeatureSource } from '@pkgs/gherkin-shared-ts/tags';
-import { isLiveObjectiveSource } from '@pkgs/openslo-shared-ts/live';
-import { sloStubFileName, sloStubSource } from '@pkgs/openslo-shared-ts/stubs';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 const PACKAGE_DIR = resolve(import.meta.dir, '..');
 const REPO_ROOT = resolve(PACKAGE_DIR, '../..');
 const STEPS_ENTRY = join(PACKAGE_DIR, 'tests/steps/live-index.ts');
-const SLO_ENTRY = join(PACKAGE_DIR, 'tests/openslo/index.ts');
 const FEATURE_SUFFIX = '.feature';
-const SLO_SUFFIX = '.openslo.yaml';
 /** Per scenario: a deployment built from scratch gets ten minutes to come up. */
 const SCENARIO_TIMEOUT_MS = 15 * 60 * 1000;
 
-/** Where a run of each kind writes its stubs and its report bucket. */
+/** Where a run writes its stubs and its report bucket. */
 type RunDirs = { readonly stubDir: string; readonly reportDir: string };
 
 const FEATURE_DIRS: RunDirs = {
   stubDir: join(PACKAGE_DIR, '.cache/spec-live'),
   reportDir: join(PACKAGE_DIR, '.cache/health-report'),
 };
-const OBJECTIVE_DIRS: RunDirs = {
-  stubDir: join(PACKAGE_DIR, '.cache/spec-live-objectives'),
-  reportDir: join(PACKAGE_DIR, '.cache/health-objectives-report'),
-};
 
 type Cli = {
-  /** `.feature` and `.openslo.yaml` paths, as given. */
+  /** `.feature` paths, as given. */
   readonly specPaths: readonly string[];
   readonly tags: string | undefined;
-  /** `--objectives`: run the objective files instead of the features. */
-  readonly objectives: boolean;
   /** `--synthetic`: `@synthetic` features only, not the critical journeys. */
   readonly synthetic: boolean;
   /** `--release`: the release probes and critical journeys. */
@@ -92,25 +72,22 @@ export function parseCli(argv: readonly string[]): Cli {
   const specPaths: string[] = [];
   const bunArgs: string[] = [];
   let tags: string | undefined;
-  let objectives = false;
   let synthetic = false;
   let release = false;
   let target: string | undefined;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? '';
-    if (arg === '--objectives') objectives = true;
-    else if (arg === '--synthetic') synthetic = true;
+    if (arg === '--synthetic') synthetic = true;
     else if (arg === '--release') release = true;
     else if (arg === '--tags') tags = argv[++i];
     else if (arg.startsWith('--tags=')) tags = arg.slice('--tags='.length);
     else if (arg === '--target') target = argv[++i];
     else if (arg.startsWith('--target='))
       target = arg.slice('--target='.length);
-    else if (arg.endsWith(FEATURE_SUFFIX) || arg.endsWith(SLO_SUFFIX))
-      specPaths.push(arg);
+    else if (arg.endsWith(FEATURE_SUFFIX)) specPaths.push(arg);
     else bunArgs.push(arg);
   }
-  return { specPaths, tags, objectives, synthetic, release, target, bunArgs };
+  return { specPaths, tags, synthetic, release, target, bunArgs };
 }
 
 /** `dev` and `prd` are the environments. `test` and `production` are aliases. */
@@ -144,20 +121,19 @@ function specsWhere(
     .sort();
 }
 
-/** Journeys, every `@synthetic` feature, and every `# live` objective. */
+/** Journeys and every `@synthetic` feature. */
 export function allSpecs(): readonly string[] {
   const fromDomains = liveDomains().flatMap((domain) => {
     const dir = join(REPO_ROOT, 'specs', domain);
     if (!existsSync(dir)) return [];
-    return [`*${FEATURE_SUFFIX}`, `*${SLO_SUFFIX}`]
-      .flatMap((glob) => [...new Bun.Glob(glob).scanSync({ cwd: dir })])
-      .map((file) => join(dir, file));
+    return [
+      ...new Bun.Glob(`*${FEATURE_SUFFIX}`).scanSync({ cwd: dir }),
+    ].map((file) => join(dir, file));
   });
   return [
     ...new Set([
       ...fromDomains,
       ...specsWhere(FEATURE_SUFFIX, isSyntheticFeatureSource),
-      ...specsWhere(SLO_SUFFIX, isLiveObjectiveSource),
     ]),
   ].sort();
 }
@@ -201,9 +177,8 @@ export type Selection =
   | { readonly ok: false; readonly error: string };
 
 /**
- * What a run checks. A plain run checks features, `--objectives` objective
- * files, never both: the specs named (each of the run's kind and in a live
- * domain), else every one of the kind. Objectives carry no tags.
+ * What a run checks: the features named (each in a live domain), else every
+ * one.
  */
 export function selectSpecs(input: {
   /** Every spec of the live domains, absolute. */
@@ -211,27 +186,17 @@ export function selectSpecs(input: {
   readonly cli: Cli;
 }): Selection {
   const { all, cli } = input;
-  const suffix = cli.objectives ? SLO_SUFFIX : FEATURE_SUFFIX;
-  if (cli.objectives && cli.tags !== undefined) {
-    return {
-      ok: false,
-      error: '--objectives takes no --tags (objectives carry no tags)',
-    };
-  }
   if (cli.specPaths.length === 0) {
-    return { ok: true, specs: all.filter((path) => path.endsWith(suffix)) };
+    return {
+      ok: true,
+      specs: all.filter((path) => path.endsWith(FEATURE_SUFFIX)),
+    };
   }
   const specs: string[] = [];
   for (const given of cli.specPaths) {
     const abs = resolve(REPO_ROOT, given);
     if (!all.includes(abs)) {
       return { ok: false, error: `${given} is not a spec of liveDomains` };
-    }
-    if (!abs.endsWith(suffix)) {
-      const error = cli.objectives
-        ? `${given} is not an objective file`
-        : `${given} is an objective file: run it with --objectives`;
-      return { ok: false, error };
     }
     specs.push(abs);
   }
@@ -443,42 +408,6 @@ export function writeFeatureStubs(
   });
 }
 
-export function writeSloStubs(
-  objectives: readonly string[],
-  dirs: RunDirs,
-  environment?: string
-): readonly string[] {
-  if (objectives.length === 0) return [];
-  if (!existsSync(SLO_ENTRY)) {
-    console.error(
-      `health: ${slashPath(relative(PACKAGE_DIR, SLO_ENTRY))} is missing — liveDomains hold OpenSLO objectives, so an entry must import one tests/openslo/<stem>.binding.ts per objective file (each with spec: '<stem>')`
-    );
-    process.exit(1);
-  }
-  const { stubDir, reportDir } = dirs;
-  const bridge = Bun.resolveSync(
-    '@pkgs/openslo-server-ts/bun-test',
-    import.meta.dir
-  );
-  return objectives.map((specPath) => {
-    const specUri = slashPath(relative(REPO_ROOT, specPath));
-    const file = join(stubDir, sloStubFileName(specUri));
-    writeFileSync(
-      file,
-      sloStubSource({
-        packageName: '@apps/product-ts',
-        specPath,
-        specUri,
-        entry: SLO_ENTRY,
-        bridge,
-        reportDir,
-        ...(environment === undefined ? {} : { environment }),
-      })
-    );
-    return `./${slashPath(relative(PACKAGE_DIR, file))}`;
-  });
-}
-
 function environmentOffers(): {
   readonly name: string;
   readonly offers: Environment;
@@ -495,10 +424,7 @@ function environmentOffers(): {
   };
 }
 
-/**
- * The stubs to run, by lane, and the repo-relative features they run. An
- * objectives run opens no browser, so its stubs are one lane.
- */
+/** The stubs to run, by lane, and the repo-relative features they run. */
 function writeStubs(
   cli: Cli,
   environment: { readonly name: string; readonly offers: Environment }
@@ -509,20 +435,7 @@ function writeStubs(
     console.error(`health: ${selection.error} (${liveDomains().join(', ')})`);
     process.exit(1);
   }
-  freshDirs(cli.objectives ? OBJECTIVE_DIRS : FEATURE_DIRS);
-  if (cli.objectives) {
-    return {
-      lanes: {
-        browser: writeSloStubs(
-          selection.specs,
-          OBJECTIVE_DIRS,
-          environment.name
-        ),
-        browserFree: [],
-      },
-      features: [],
-    };
-  }
+  freshDirs(FEATURE_DIRS);
   const lanes = healthLanes(selection.specs);
   return {
     lanes: {
@@ -645,10 +558,6 @@ if (import.meta.main) {
     ...process.argv.slice(2),
     ...(feature ? [feature] : []),
   ]);
-  if ((cli.synthetic || cli.release) && cli.objectives) {
-    console.error('health: --synthetic and --release do not run objectives');
-    process.exit(1);
-  }
   applyTarget(cli.target);
   const { name, offers } = environmentOffers();
   const tags = cli.tags ?? '';
@@ -661,7 +570,7 @@ if (import.meta.main) {
       ? 'synthetic'
       : 'health';
   console.log(
-    `${label}${cli.objectives ? ' objectives' : ''}: ${name}${missing.length > 0 ? ` — without ${missing.join(', ')}` : ''}${tags.length > 0 ? ` — ${tags}` : ''}`
+    `${label}: ${name}${missing.length > 0 ? ` — without ${missing.join(', ')}` : ''}${tags.length > 0 ? ` — ${tags}` : ''}`
   );
   const { lanes } = writeStubs(cli, { name, offers });
   if (lanes.browser.length + lanes.browserFree.length === 0) {

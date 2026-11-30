@@ -5,11 +5,9 @@ import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { reportBuckets } from './conformance-report-buckets';
 
-test('conformance discovers live objective evidence beside feature and gate evidence', () => {
-  // regression: conformance-live-objectives-undiscovered
-  const root = mkdtempSync(join(tmpdir(), 'conformance-objectives-'));
+test('conformance discovers live feature evidence beside gate evidence', () => {
+  const root = mkdtempSync(join(tmpdir(), 'conformance-buckets-'));
   const buckets = [
-    'apps/product-ts/.cache/health-objectives-report',
     'apps/product-ts/.cache/health-report',
     'libs/chess-root-harness-ts/.cache/harness-report/part-0',
     'libs/chess-root-harness-ts/.cache/harness-report/models',

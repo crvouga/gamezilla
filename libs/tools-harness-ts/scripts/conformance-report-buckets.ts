@@ -35,7 +35,6 @@ export function reportBuckets(repoRoot: string): readonly string[] {
           /^(part-\d+|models)$/.test(lastSegment(bucket))
         ),
         ...withEvidence(join(pkg, '.cache/health-report'), 2),
-        ...withEvidence(join(pkg, '.cache/health-objectives-report'), 2),
       ])
     ),
   ];

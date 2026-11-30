@@ -122,10 +122,6 @@
       "cache": false,
       "outputLogs": "full"
     },
-    "health:objectives": {
-      "cache": false,
-      "outputs": []
-    },
     "test:stack": {
       "cache": false,
       "env": ["JOURNEY_CAPTURE_STEPS"],

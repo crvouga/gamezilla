@@ -9,10 +9,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
-import {
-  writeFeatureStubs,
-  writeSloStubs,
-} from '@apps/product-ts/scripts/health';
+import { writeFeatureStubs } from '@apps/product-ts/scripts/health';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { parseFeature } from '@pkgs/gherkin-shared-ts/parse';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -217,7 +214,7 @@ test('health uses the post-foundation database and monitor credentials', () => {
 });
 
 // regression: health-stale-spec-bridge-paths
-test('health generates feature and objective stubs with resolvable declared bridges', () => {
+test('health generates feature stubs with a resolvable declared bridge', () => {
   const stubDir = mkdtempSync(join(tmpdir(), 'health-spec-bridges-'));
   const dirs = { stubDir, reportDir: join(stubDir, 'report') };
   try {
@@ -226,37 +223,21 @@ test('health generates feature and objective stubs with resolvable declared brid
       [join(REPO_ROOT, 'specs/runtime/serving-people.feature')],
       dirs
     );
-    const objectiveStubs = writeSloStubs(
-      [join(REPO_ROOT, 'specs/runtime/availability.openslo.yaml')],
-      dirs,
-      'prd'
-    );
-    // regression: objective-failures-unnamed-environment
-    expect(
-      readFileSync(
-        resolve(import.meta.dir, '..', objectiveStubs[0] ?? ''),
-        'utf8'
-      )
-    ).toContain('environment: "prd"');
     const manifest = JSON.parse(
       readFileSync(join(import.meta.dir, '../package.json'), 'utf8')
     ) as { readonly devDependencies: Readonly<Record<string, string>> };
-    for (const [stubs, packageName] of [
-      [featureStubs, '@pkgs/gherkin-server-ts'],
-      [objectiveStubs, '@pkgs/openslo-server-ts'],
-    ] as const) {
-      expect(stubs).toHaveLength(1);
-      const source = readFileSync(
-        resolve(import.meta.dir, '..', stubs[0] ?? ''),
-        'utf8'
-      );
-      expect(source).toContain(
-        JSON.stringify(
-          Bun.resolveSync(`${packageName}/bun-test`, import.meta.dir)
-        )
-      );
-      expect(manifest.devDependencies[packageName]).toBe('workspace:*');
-    }
+    const packageName = '@pkgs/gherkin-server-ts';
+    expect(featureStubs).toHaveLength(1);
+    const source = readFileSync(
+      resolve(import.meta.dir, '..', featureStubs[0] ?? ''),
+      'utf8'
+    );
+    expect(source).toContain(
+      JSON.stringify(
+        Bun.resolveSync(`${packageName}/bun-test`, import.meta.dir)
+      )
+    );
+    expect(manifest.devDependencies[packageName]).toBe('workspace:*');
   } finally {
     removeTree(stubDir, { whenLocked: 'leave' });
   }
@@ -474,46 +455,24 @@ describe('health host limits', () => {
   });
 });
 
-describe('health runs features, health --objectives runs objectives', () => {
-  const [feature, objective, journeys] = [
+describe('health runs features', () => {
+  const [feature, journeys] = [
     'specs/runtime/serving-people.feature',
-    'specs/runtime/availability.openslo.yaml',
     'specs/journeys/critical-journeys.feature',
-  ].map((path) => join(REPO_ROOT, path)) as [string, string, string];
-  const all = [feature, objective, journeys];
+  ].map((path) => join(REPO_ROOT, path)) as [string, string];
+  const all = [feature, journeys];
   const select = (argv: readonly string[]) =>
     selectSpecs({ all, cli: parseCli(argv) });
 
-  test('a plain run checks every feature and no objective', () => {
-    expect(select([])).toEqual({
+  test('a plain run checks every feature', () => {
+    expect(select([])).toEqual({ ok: true, specs: [feature, journeys] });
+  });
+
+  test('named specs must be live', () => {
+    expect(select(['specs/runtime/serving-people.feature'])).toEqual({
       ok: true,
-      specs: [feature, journeys],
+      specs: [feature],
     });
-  });
-
-  test('an objectives run checks every objective and no feature', () => {
-    expect(select(['--objectives'])).toEqual({ ok: true, specs: [objective] });
-  });
-
-  test("a named spec must be of the run's kind", () => {
-    expect(select(['specs/runtime/availability.openslo.yaml'])).toEqual({
-      ok: false,
-      error:
-        'specs/runtime/availability.openslo.yaml is an objective file: run it with --objectives',
-    });
-    expect(
-      select(['--objectives', 'specs/runtime/serving-people.feature'])
-    ).toEqual({
-      ok: false,
-      error: 'specs/runtime/serving-people.feature is not an objective file',
-    });
-    expect(
-      select(['--objectives', 'specs/runtime/availability.openslo.yaml'])
-    ).toEqual({ ok: true, specs: [objective] });
-  });
-
-  test('objectives take no tags, and named specs must be live', () => {
-    expect(select(['--objectives', '--tags', '@synthetic']).ok).toBe(false);
     expect(select(['specs/games/puzzle-play.feature']).ok).toBe(false);
   });
 });
@@ -532,11 +491,10 @@ describe('synthetic discovery', () => {
     expect(specs.some((path) => path.startsWith('specs/health/'))).toBe(false);
   });
 
-  test('--synthetic keeps tagged features and drops journeys and objectives', () => {
+  test('--synthetic keeps tagged features and drops journeys', () => {
     const specs = scopedSpecs(parseCli(['--synthetic'])).map(uri);
     expect(specs).toContain('specs/runtime/serving-people.feature');
     expect(specs).not.toContain('specs/journeys/critical-journeys.feature');
-    expect(specs).not.toContain('specs/runtime/availability.openslo.yaml');
     expect(specs.every((path) => path.endsWith('.feature'))).toBe(true);
   });
 
@@ -571,7 +529,6 @@ describe('synthetic discovery', () => {
     expect(targetEnv('staging')).toBeNull();
     expect(parseCli(['--synthetic', '--target', 'production'])).toMatchObject({
       synthetic: true,
-      objectives: false,
       target: 'production',
     });
     expect(parseCli(['--target=test']).target).toBe('test');

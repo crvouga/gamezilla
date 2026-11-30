@@ -145,8 +145,6 @@
     "@pkgs/object-store-s3-server-ts": "workspace:*",
     "@pkgs/object-store-s3-shared-ts": "workspace:*",
     "@pkgs/observability-cli-shared-ts": "workspace:*",
-    "@pkgs/openslo-server-ts": "workspace:*",
-    "@pkgs/openslo-shared-ts": "workspace:*",
     "@pkgs/os-server-ts": "workspace:*",
     "@pkgs/os-shared-ts": "workspace:*",
     "@pkgs/outbox-shared-ts": "workspace:*",
