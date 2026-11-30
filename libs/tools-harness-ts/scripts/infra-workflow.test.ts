@@ -26,8 +26,7 @@ function read(file: string): { source: string; workflow: Workflow } {
   return { source, workflow: Bun.YAML.parse(source) as Workflow };
 }
 
-const TOFU_TASK =
-  /#(apply|plan|drift|unlock):|scripts\/tofu\.ts|#retire:workers/;
+const TOFU_TASK = /#(apply|plan|drift|unlock):|scripts\/tofu\.ts/;
 
 test('OpenTofu applies when the stacks or the plan policy change, or on dispatch', () => {
   const { workflow } = read('infra.yml');
@@ -39,17 +38,15 @@ test('OpenTofu applies when the stacks or the plan policy change, or on dispatch
   expect(workflow.on.workflow_dispatch).toBeDefined();
 });
 
-test('production applies its foundation, then its edge, then retires superseded Workers', () => {
+test('production applies its foundation, then its edge', () => {
   const { workflow } = read('infra.yml');
   const production = workflow.jobs['infra-production'];
   expect(production?.needs).toEqual(['infra-repository-policy', 'infra-fleet']);
   const order = (production?.steps ?? []).flatMap((step) => {
-    const task = /#(apply:foundation|apply:edge|retire:workers)\b/.exec(
-      step.run ?? ''
-    )?.[1];
+    const task = /#(apply:foundation|apply:edge)\b/.exec(step.run ?? '')?.[1];
     return task === undefined ? [] : [task];
   });
-  expect(order).toEqual(['apply:foundation', 'apply:edge', 'retire:workers']);
+  expect(order).toEqual(['apply:foundation', 'apply:edge']);
 });
 
 test('only the Infra and Health workflows run OpenTofu', () => {

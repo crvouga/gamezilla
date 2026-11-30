@@ -194,6 +194,14 @@
   min-width: max-content;
   white-space: nowrap;
 }
+/* On a phone the game's commands (Offer draw, Resign, Game menu) share
+   the one row whole: the table theme's wider key would push the last one
+   past the screen's edge, so here a key keeps a tighter inline padding. */
+@container game-column (max-width: 30rem) {
+  .commands [data-component="GameActionBar"] > button {
+    padding-inline: var(--ui-space-3);
+  }
+}
 @media (min-width: 360px) {
   .stage
     [data-board-workspace]:has([data-measure="compact"])

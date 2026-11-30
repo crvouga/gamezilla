@@ -1,11 +1,11 @@
 /** @jsxImportSource @solidjs/web */
 
 import { describe, expect, mock, test } from 'bun:test';
-import { MascotSource } from '@pkgs/ui-root-client-ts/app-logo';
 import { AVATAR_SIZES, Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { AvatarHero } from '@pkgs/ui-root-client-ts/avatar-hero';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
+import { AutomationArt } from '@pkgs/ui-root-client-ts/illustration';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
 import { MenuList } from '@pkgs/ui-root-client-ts/menu-list';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
@@ -227,20 +227,21 @@ describe('SpeakingAvatar', () => {
     expect(root).toHaveTextContent('Your move');
     expect(root.querySelector('button')).toBeNull();
     const head = root.querySelector('img');
-    expect(head?.getAttribute('src')).toMatch(/^data:image\/svg\+xml[;,]/);
+    expect(head?.getAttribute('src')).toMatch(/^data:image\/webp;base64,/);
     expect(root).toHaveTextContent('Coach');
     expect(head).toHaveAttribute('width', '32');
   });
 
-  test('the opponent and coach both use the configured product mark', () => {
-    const mark = '/configured-portrait.svg';
+  test('the opponent and coach both use robot artwork', () => {
     renderUi(() => (
-      <MascotSource value={mark}>
+      <>
+        <AutomationArt dataSet={{ testid: 'robot-reference' }} />
         <Avatar kind="bot" />
         <SpeakingAvatar message="Your move" />
-      </MascotSource>
+      </>
     ));
     const bot = screen.getByRole('img', { name: 'Bot' });
+    const mark = screen.getByTestId('robot-reference').getAttribute('src');
     expect(bot.querySelector('img')).toHaveAttribute('src', mark);
     expect(byComponent('SpeakingAvatar').querySelector('img')).toHaveAttribute(
       'src',

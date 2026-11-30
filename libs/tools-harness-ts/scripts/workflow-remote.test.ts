@@ -25,7 +25,8 @@ describe('WORKFLOW_DISPATCH', () => {
     const deploy = readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8');
     expect(health).toContain('run: bun run health:local');
     expect(health).not.toContain('run: bun run health\n');
-    expect(deploy).toContain('run: bun run deploy:local');
+    // Release runs the local runner under its deadline (`timeout …`).
+    expect(deploy).toMatch(/^\s+run: (timeout .* )?bun run deploy:local$/m);
     expect(deploy).not.toContain('run: bun run deploy\n');
   });
 
@@ -35,22 +36,34 @@ describe('WORKFLOW_DISPATCH', () => {
       readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8')
     ) as {
       on: Record<string, unknown>;
-      concurrency: Record<string, unknown>;
-      jobs: Record<string, { environment?: string; uses?: string }>;
+      concurrency?: unknown;
+      jobs: Record<
+        string,
+        { environment?: string; uses?: string; concurrency?: unknown }
+      >;
     };
     expect(Object.keys(deploy.on)).toEqual(['push', 'workflow_dispatch']);
     expect(deploy.on['push']).toEqual({ branches: ['main'] });
-    expect(deploy.concurrency).toEqual({
+    // Concurrency is per job, so a rollback never queues behind a release.
+    expect(deploy.concurrency).toBeUndefined();
+    expect(Object.keys(deploy.jobs)).toEqual(['deploy-prd', 'deploy-rollback']);
+    expect(deploy.jobs['deploy-prd']!.concurrency).toEqual({
       group: 'deploy-main',
       'cancel-in-progress': false,
     });
-    // Verify PR is the gate: Release ships production in one job.
-    expect(Object.keys(deploy.jobs)).toEqual(['deploy-prd']);
-    expect(deploy.jobs['deploy-prd']!.environment).toBe('production');
-    expect(deploy.jobs['deploy-prd']!.uses).toBeUndefined();
+    expect(deploy.jobs['deploy-rollback']!.concurrency).toEqual({
+      group: 'deploy-rollback',
+      'cancel-in-progress': false,
+    });
+    for (const job of Object.values(deploy.jobs)) {
+      expect(job.environment).toBe('production');
+      expect(job.uses).toBeUndefined();
+    }
   });
 
-  test('a dispatch rolls back only when asked, to a named or the previous version', () => {
+  // regression: rollback-needs-a-working-main — the rollback ran through the
+  // full setup on main's code, so a merge that broke setup broke rollback.
+  test('a dispatch rolls back without installing or building main', () => {
     const deploy = Bun.YAML.parse(
       readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8')
     ) as {
@@ -62,7 +75,15 @@ describe('WORKFLOW_DISPATCH', () => {
       };
       jobs: Record<
         string,
-        { steps: { if?: string; run?: string; env?: Record<string, string> }[] }
+        {
+          if?: string;
+          steps: {
+            uses?: string;
+            run?: string;
+            with?: Record<string, string>;
+            env?: Record<string, string>;
+          }[];
+        }
       >;
     };
     const { inputs } = deploy.on.workflow_dispatch;
@@ -71,12 +92,27 @@ describe('WORKFLOW_DISPATCH', () => {
       default: false,
     });
     expect(inputs['version_id']).toMatchObject({ type: 'string', default: '' });
-    const steps = deploy.jobs['deploy-prd']!.steps;
-    const release = steps.find((step) => step.run === 'bun run deploy:local');
-    const rollback = steps.find((step) => step.run?.includes('rollback.ts'));
-    expect(release?.if).toBe('${{ !inputs.rollback }}');
-    expect(rollback?.if).toBe('${{ inputs.rollback }}');
-    expect(rollback?.env?.['VERSION_ID']).toBe('${{ inputs.version_id }}');
+    expect(deploy.jobs['deploy-prd']!.if).toContain('!inputs.rollback');
+    const rollback = deploy.jobs['deploy-rollback']!;
+    expect(rollback.if).toBe(
+      "github.ref == 'refs/heads/main' && inputs.rollback"
+    );
+    const uses = rollback.steps.map((step) => step.uses ?? '');
+    expect(uses.some((u) => u.startsWith('./'))).toBe(false);
+    expect(rollback.steps.some((step) => /\bbun\b/.test(step.run ?? ''))).toBe(
+      false
+    );
+    const checkout = rollback.steps.find((step) =>
+      step.uses?.startsWith('actions/checkout@')
+    );
+    expect(checkout?.with?.['sparse-checkout']).toContain(
+      'libs/infra-server-ts/scripts/rollback.ts'
+    );
+    const run = rollback.steps.find((step) =>
+      step.run?.includes('rollback.ts')
+    );
+    expect(run?.run).toBe('node libs/infra-server-ts/scripts/rollback.ts');
+    expect(run?.env?.['VERSION_ID']).toBe('${{ inputs.version_id }}');
     expect(deploy['run-name']).toStartWith(
       "Release · ${{ inputs.rollback && 'rollback' || "
     );

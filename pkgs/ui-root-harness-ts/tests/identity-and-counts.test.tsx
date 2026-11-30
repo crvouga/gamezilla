@@ -11,6 +11,7 @@ import {
 } from '@pkgs/ui-root-client-ts/badge';
 import { BadgedIcon } from '@pkgs/ui-root-client-ts/badged-icon';
 import { UserPlusIcon } from '@pkgs/ui-root-client-ts/icons';
+import { AutomationArt } from '@pkgs/ui-root-client-ts/illustration';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
 import { MenuRow, MenuRowActionMark } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
@@ -35,6 +36,7 @@ describe('Avatar kinds', () => {
   test('a bot is the bot glyph and is announced as a bot', () => {
     renderUi(() => (
       <>
+        <AutomationArt dataSet={{ testid: 'robot-reference' }} />
         <Avatar kind="bot" dataSet={{ component: 'Bot' }} />
         <Avatar kind="bot" alt="Stockfish" dataSet={{ component: 'Named' }} />
       </>
@@ -43,9 +45,11 @@ describe('Avatar kinds', () => {
     expect(screen.getByRole('img', { name: 'Bot' })).toBe(bot);
     expect(bot).toHaveAttribute('data-kind', 'bot');
     expect(bot).not.toHaveAttribute('data-placeholder');
-    expect(
-      bot.querySelector('img[data-component="MascotPortrait"]')
-    ).toHaveAttribute('alt', '');
+    // regression: bot-art-inherited-brand-mark
+    expect(inside(bot, 'img').getAttribute('src')).toBe(
+      screen.getByTestId('robot-reference').getAttribute('src')
+    );
+    expect(inside(bot, 'img')).toHaveAttribute('alt', '');
     expect(bot.querySelector('svg[viewBox="0 0 40 40"]')).toBeNull();
     expect(screen.getByRole('img', { name: 'Stockfish, bot' })).toBe(
       avatar('Named')

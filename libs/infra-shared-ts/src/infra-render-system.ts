@@ -174,7 +174,6 @@ const LEGEND: readonly { cls: string; text: string }[] = [
   { cls: 'chip-apply', text: 'a workflow applies it with OpenTofu' },
   { cls: 'chip-release', text: 'a workflow ships it with wrangler' },
   { cls: 'chip-check', text: 'a workflow checks it for drift or health' },
-  { cls: 'chip-destroy', text: 'a workflow destroys or retires it' },
   { cls: 'link', text: 'click a panel or row to open its detail below' },
 ];
 
@@ -235,8 +234,6 @@ const VERB_LINE: Readonly<Record<string, string>> = {
   apply: 'applies',
   release: 'releases',
   rollback: 'can roll back',
-  destroy: 'can destroy',
-  retire: 'retires superseded',
   check: 'checks',
 };
 

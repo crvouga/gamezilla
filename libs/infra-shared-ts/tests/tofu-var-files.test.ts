@@ -63,18 +63,11 @@ describe('resolved OpenTofu var files', () => {
     });
   });
 
-  test('dev: its Worker and retired Workers follow the namespace, its hosts the domain', () => {
+  test('dev: its Worker follows the namespace, its hosts the domain', () => {
     expect(parsed(FILES, 'envs/dev.tfvars.json')).toMatchObject({
       worker: {
         name: technicalName(['dev']),
         transfer_rooms_from: technicalName(['room', 'development']),
-        retire: [
-          technicalName(['preview']),
-          technicalName(['admin', 'dev']),
-          technicalName(['api', 'development']),
-          technicalName(['client', 'development']),
-          technicalName(['room', 'development']),
-        ],
       },
       cloudflare: { account_id: ACCOUNT, zone_name: brandHost() },
       hosts: {
@@ -86,19 +79,11 @@ describe('resolved OpenTofu var files', () => {
     });
   });
 
-  test('prd: its Worker, retired Workers and adopted bucket follow the namespace, its hosts the domain', () => {
+  test('prd: its Worker and adopted bucket follow the namespace, its hosts the domain', () => {
     expect(parsed(FILES, 'envs/prd.tfvars.json')).toMatchObject({
       worker: {
         name: technicalName(['prod']),
         transfer_rooms_from: technicalName(['room', 'production']),
-        retire: [
-          technicalName(['admin', 'prod']),
-          technicalName(['api', 'production']),
-          technicalName(['client', 'production']),
-          technicalName(['room', 'production']),
-          technicalName(['storybook']),
-          technicalName(['auth', 'relay']),
-        ],
       },
       cloudflare: { account_id: ACCOUNT, zone_name: brandHost() },
       hosts: {

@@ -28,7 +28,6 @@ export const envFileSchema = z
           .object({ source_id: id, target_id: id })
           .strict()
           .optional(),
-        retire: z.array(slug).default([]),
         admin_account_ids: z.array(id).default([]),
       })
       .strict(),

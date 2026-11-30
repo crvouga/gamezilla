@@ -359,6 +359,25 @@ MQTT carries invalidation. Postgres is the record. A missed message is recovered
 
 ### Map
 
+The diagram follows a device through one deployed environment. After a change, the Worker publishes an invalidation and the device fetches fresh rows through the API.
+
+```mermaid
+flowchart TD
+    accTitle: Application infrastructure in one environment
+    accDescr: Devices use the product Worker for API requests and AWS IoT Core for change notifications. The Worker accesses Postgres through Hyperdrive, stores uploads in R2 and connects live rooms to Durable Objects.
+    device["Device · local SQLite"]
+    device -->|HTTPS| edge["Product hostnames"]
+    subgraph cf["Cloudflare"]
+        edge --> worker["Product Worker · API and client assets"]
+        worker -->|SQL| pool["Hyperdrive"]
+        worker -->|Uploads| files["R2 object storage"]
+        worker -->|Live rooms| rooms["Durable Objects"]
+    end
+    pool --> db["PlanetScale Postgres"]
+    worker -->|Publish invalidation| broker["AWS IoT Core"]
+    broker -->|MQTT over WebSocket| device
+```
+
 `bun run infra:map` writes `libs/infra-shared-ts/.cache/infra-map.html`. It opens on a **system overview**, one picture of everything: the GitHub Actions workflows and what each applies, releases, checks or destroys; the global stacks; and each environment from foundation through the Worker (its assets, Durable Objects, schedule and telemetry from `apps/product-ts/wrangler.toml`) and edge to the hostnames people reach. Below it are every stack, module and resource, the topology between them, and a logo and console link for each, per environment. It is evaluated from `libs/infra-shared-ts/tofu`, `policy/stateful.rego`, `.github/workflows`, the Worker's wrangler file and the `apply:`/`drift:` task table in `libs/infra-server-ts/package.json` alone (no credentials, state or network), so it cannot drift and the same sources produce the same bytes: `bun install` regenerates it, `libs/infra-shared-ts/tests/infra-map.test.ts` fails when a declared resource is missing from it or a resource type has no title, logo or console link (add the type to `src/infra-kinds-<provider>.ts`), and `tests/infra-system.test.ts` fails when a workflow's infra task, a stack or a Durable Object binding is missing from the overview.
 
 ### Global, once (bootstrap)
@@ -463,7 +482,7 @@ Synthetic users run only in local development and automated tests. Fleet retires
 
 ### Each environment (foundation, then edge)
 
-Production is `<namespace>-production`, the only environment. `envs/dev.tfvars.json` remains only so `bun run infra:destroy` can tear dev down; no workflow deploys or probes it.
+Production is `<namespace>-production`, the only deployed environment. `envs/dev.tfvars.json` declares only the non-production `dev` secrets environment that local development and Verify read; nothing deploys or probes it.
 
 | Resource | Why |
 | --- | --- |
@@ -515,27 +534,26 @@ write-only secrets forgotten by the earlier deployment. Imported tokens retain
 their matching saved S3 credential; missing or mismatched credentials fail the
 plan. Clear the flag after adoption; fresh installations leave it false.
 
-```sh
-bun run infra:destroy -- --env <env> --confirm <env>
-```
+No workflow or script tears an environment down. Deleting an env file deletes nothing: the plan policy refuses to delete its secrets environment, bucket or database.
 
-That refuses `protection: "production"`. It runs deploy in reverse: edge domains, delete the product Worker and any superseded scripts, empty the bucket, then foundation (that database, Hyperdrive, bucket, IoT, trace tokens, secrets), then that env's fleet entries. The env file stays until a pull request deletes it with its `envs.ts` entry. Deleting the env file alone deletes nothing.
-
-Two workflows change production, each one job wide:
+Two workflows change production:
 
 ```text
 Release  (deploy.yml, every push to main)
-  build (Turbo, cached) -> migrate (expand-only) -> puzzle catalog, permission
-  policy, billing offer -> wrangler versions upload -> wrangler versions deploy
-  <id>@100% -> smoke-check https://<apex>/api/health and https://api.<domain>/api/health
-  -> on failure: wrangler versions deploy <previous>@100%, and fail
+  build (Turbo, cached) -> wrangler versions upload (no traffic yet)
+     || migrate schema (expand-only) -> puzzle catalog, permission policy, billing offer
+  -> go-live: wrangler versions deploy <id>@100% -> smoke-check
+     https://<apex>/api/health and https://api.<domain>/api/health
+     -> on failure: wrangler versions deploy <previous>@100%, and fail
+     || migrate indexes (workload autoidx; speed only, never blocks traffic)
+  rollback dispatch: one Cloudflare API call, <id>@100%; no install, no build
 
 Infra    (infra.yml, pushes touching tofu/** or the plan policy, or dispatch)
   repository policy + alerting   fleet: shared secrets -> fleet stack
-  -> production: foundation -> edge -> retire superseded Workers (worker.retire)
+  -> production: foundation -> edge
 ```
 
-Verify PR is the only gate: Release does not verify the commit again. Its job summary names the released and previous Worker versions. Roll back with `gh workflow run deploy.yml -f rollback=true` (the version live before the current one) or `-f version_id=<id>`; that runs `wrangler versions deploy <id>@100%` and nothing else. Migrations are expand-only, so an earlier version runs against the newer schema. Infra and Release run independently: a change that needs a new resource before code uses it lands the resource first.
+Verify PR is the only gate: Release does not verify the commit again. Its job summary names the released and previous Worker versions. Roll back with `gh workflow run deploy.yml -f rollback=true` (the newest earlier version that no rollback moved away from, so a second rollback never returns to a failed version) or `-f version_id=<id>`. The rollback job checks out only `libs/infra-server-ts/scripts/rollback.ts` and the env file, installs only Node, and makes one Cloudflare API call, so it works when `main` cannot build; it has its own concurrency group, so it never waits behind a release. A release that finds production moved during its run refuses to release over the rollback. Without GitHub, run the same script from a laptop: `CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… PRODUCT_IDENTITY_JSON=… node libs/infra-server-ts/scripts/rollback.ts [<id>]`. A rollback cannot cross a release that added a Durable Object migration (Cloudflare refuses it); keep those migrations additive and rare. Migrations are expand-only, so an earlier version runs against the newer schema. Infra and Release run independently: a change that needs a new resource before code uses it lands the resource first.
 
 Read-only `plan` and `drift` run with `-lock=false` so a hard-killed Health runner cannot abandon remote state. Apply and destroy still take the lock. If a completed runner nevertheless leaves an OpenTofu bootstrap or foundation lock, first confirm that no matching operation is active. Dispatch Infra with `abandoned-bootstrap-lock` or `abandoned-foundation-lock` set to the exact UUID in the lock error. The recovery calls `tofu force-unlock` for that UUID before applying; it never disables locking or changes infrastructure. Timed-out read commands receive `SIGINT` so OpenTofu can release its lock.
 
@@ -666,7 +684,7 @@ A green pull request is meant to predict a green Release. Each step of Release, 
 
 Infra applies the stacks separately: `tofu validate`, tflint and the plan policy (`@libs/infra-server-ts#lint`) prove a change first, and each apply refuses a plan the policy denies. Health runs the journeys, the live probes and the placement check (`specs/runtime/serving-people.feature`) against production every day. A provider outage (Grafana, PlanetScale) can still fail Infra or Health whatever the change.
 
-Release (`.github/workflows/deploy.yml`) is the only path to production code: on every push to `main` it ships that exact commit, and by hand through `bun deploy`. Merges start a release; pending releases queue without replacing an active one. It is one job: build, migrate, `wrangler versions upload`, `wrangler versions deploy <id>@100%`, smoke check, automatic rollback on failure. Its job summary records the released and previous version. Infra (`.github/workflows/infra.yml`) applies the OpenTofu stacks when they or the plan policy change on `main`, or on dispatch. Health (`.github/workflows/health.yml`) runs daily, deploys nothing, and probes production. A scheduled Health check yields to a Release under way (its `health:idle` job reads the Release runs). A manual Health dispatch always runs. `bun health` git-syncs, including `main`, and dispatches Health. `bun deploy` does not commit: it fast-forwards local `main` and dispatches Release on `origin/main`. Cancelling Release does not undo a migration that already ran; roll the Worker back with `gh workflow run deploy.yml -f rollback=true`. Every Verify workflow gate is a cacheable task owned by its package and runs through Turbo. The required gate is `verify:end`, and the gate's jobs keep the `verify:` prefix wherever it runs. The ruleset on `main` blocks deletion and a force-push. There are no git hooks. Pull requests merge with a merge commit.
+Release (`.github/workflows/deploy.yml`) is the only path to production code: on every push to `main` it ships that exact commit, and by hand through `bun deploy`. Merges start a release; pending releases queue without replacing an active one. The release job uploads the version while the schema migrates, then `wrangler versions deploy <id>@100%`, smoke check, automatic rollback on failure; index reconcile runs beside go-live. Its job summary records the released and previous version. Infra (`.github/workflows/infra.yml`) applies the OpenTofu stacks when they or the plan policy change on `main`, or on dispatch. Health (`.github/workflows/health.yml`) runs daily, deploys nothing, and probes production. A scheduled Health check yields to a Release under way (its `health:idle` job reads the Release runs). A manual Health dispatch always runs. `bun health` git-syncs, including `main`, and dispatches Health. `bun deploy` does not commit: it fast-forwards local `main` and dispatches Release on `origin/main`. Cancelling Release does not undo a migration that already ran; roll the Worker back with `gh workflow run deploy.yml -f rollback=true`. Every Verify workflow gate is a cacheable task owned by its package and runs through Turbo. The required gate is `verify:end`, and the gate's jobs keep the `verify:` prefix wherever it runs. The ruleset on `main` blocks deletion and a force-push. There are no git hooks. Pull requests merge with a merge commit.
 
 Verify Nightly (`.github/workflows/verify-nightly.yml`, `SECRETS_ENV=dev`) runs on the newest `main` every night and by hand. It never gates a merge or a deploy, and it deploys nothing. It is the same tests at another profile, never a second implementation: `verify-profile.ts` selects the tasks, their depth, their budgets and whether reports are kept, and a workflow only names a profile. Its groups run independently, so a red one never hides another:
 
@@ -685,11 +703,11 @@ Manual debugging can select a group with `gh workflow run verify-nightly.yml --r
 
 If Verify PR terminates before Turbo returns a task verdict, the shard retains that task's exact planned hash as a failure. Missing verdicts never supply a passing result or a measured duration.
 
-The required `verify:end` status is green only when every sharded Turbo task passes. `bun branches:cleanup` previews the removal of unused branches; `--apply` performs it, and hourly Health runs it with `--apply`.
+The required `verify:end` status is green only when every sharded Turbo task passes. `bun branches:cleanup` previews the removal of unused branches; `--apply` performs it, and daily Health runs it with `--apply`.
 
 Standing live checks are Gherkin features tagged exactly `@synthetic` on the feature line, after `@domain:`, in the context that owns the promise. The environment is where the runner points. A `.feature` has no schedule. The harness does not run `@synthetic`. `specs/journeys/` stays untagged: those journeys run on the harness in `bun verify` and live on Health. Tagging them `@synthetic` would take them out of the harness.
 
-Tagged: `specs/runtime/reaching-the-app.feature`, `serving-people.feature`, `declared-environment.feature`, `connected-services.feature`, `stored-files.feature`, `request-records.feature`; `specs/auth/sign-in.feature`; `specs/billing/payments.feature` (production checks that the keys are real and charges nobody); `specs/spaces/spaces.feature`, `live-updates.feature`; `specs/profile/finding-a-person.feature`. The `# live` objectives (`specs/<context>/*.openslo.yaml`) do not gate a deploy. Some count these checks (each health run records one sample per feature), some Grafana Synthetic Monitoring's checks every minute, the rest the requests people really make, all judged over 7 days with burn-rate alerts generated from them ([Service level objectives](libs/observability-server-ts/README.md#service-level-objectives), [`docs/SLO_COVERAGE.md`](docs/SLO_COVERAGE.md)).
+Tagged: `specs/runtime/reaching-the-app.feature`, `serving-people.feature`, `declared-environment.feature`, `connected-services.feature`, `stored-files.feature`, `request-records.feature`; `specs/auth/sign-in.feature`; `specs/billing/payments.feature` (production checks that the keys are real and charges nobody); `specs/spaces/spaces.feature`, `live-updates.feature`; `specs/profile/finding-a-person.feature`. The `# live` objectives (`specs/<context>/*.openslo.yaml`) do not gate a deploy. Some count these checks (each daily Health run records one sample per feature, and every check must pass), some Grafana Synthetic Monitoring's checks every minute, some what people's own devices measure, the rest the requests and background work the server sees, all judged over 7 days with alerts generated from them ([Service level objectives](libs/observability-server-ts/README.md#service-level-objectives), [`docs/SLO_COVERAGE.md`](docs/SLO_COVERAGE.md)).
 
 | Command | What it checks | Where |
 | --- | --- | --- |

@@ -27,13 +27,32 @@
   inset: 0;
   pointer-events: none;
   background-color: var(--chess-sq-light);
-  background-image: repeating-conic-gradient(
-    var(--chess-sq-dark) 0% 25%,
-    var(--chess-sq-light) 0% 50%
-  );
-  background-size: 25% 25%;
+  background-image:
+    linear-gradient(
+      135deg,
+      var(--ui-color-highlight),
+      transparent 46%,
+      var(--ui-color-on-tint-scrim)
+    ),
+    repeating-linear-gradient(
+      92deg,
+      transparent 0 12px,
+      var(--ui-color-highlight-faint) 12px 13px,
+      transparent 13px 28px
+    ),
+    repeating-conic-gradient(
+      var(--chess-sq-dark) 0% 25%,
+      var(--chess-sq-light) 0% 50%
+    );
+  background-size:
+    100% 100%,
+    25% 100%,
+    25% 25%;
   border-radius: var(--ui-radius-sm);
-  box-shadow: var(--ui-elev-inset);
+  box-shadow:
+    var(--ui-elev-inset),
+    0 0 0 2px var(--chess-border),
+    var(--ui-elev-card);
 }
 
 .layer {
@@ -82,8 +101,8 @@
   z-index: 2;
   /* A fixed-size leaf: its style, layout and paint never reach past it. */
   contain: strict;
-  /* A weighted piece casts a soft shadow toward the lower right. */
-  filter: var(--ui-drop-piece);
+  /* No per-piece `filter`: a drop shadow on all 32 pieces held a capture's
+     slide off screen past its second frame on a hosted two-core runner. */
   background-size: 84% 84%;
   background-position: center;
   background-repeat: no-repeat;

@@ -1,0 +1,4 @@
+{
+  "summary": "Bots and coaches inherited dinosaur app branding instead of using robot artwork.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/identity-and-counts.test.tsx"
+}

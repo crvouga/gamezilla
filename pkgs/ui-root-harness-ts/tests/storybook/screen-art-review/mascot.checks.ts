@@ -3,14 +3,12 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
-const portraitFile = new URL(
-  '../../../../ui-root-client-ts/assets/mascot/portrait.svg',
-  import.meta.url
-);
-const silhouette = /<path[^>]+ d="([^"]+)"/.exec(
-  readFileSync(portraitFile, 'utf8')
-)?.[1];
-if (!silhouette) throw new Error('Missing mascot silhouette');
+const robotSource = `data:image/webp;base64,${readFileSync(
+  new URL(
+    '../../../../ui-root-client-ts/assets/fluent-emoji/robot.webp',
+    import.meta.url
+  )
+).toString('base64')}`;
 
 const screens = [
   'space-person-menu--add-bot',
@@ -38,18 +36,10 @@ for (const id of screens) {
       } finally {
         await page.screenshot({ path: info.outputPath(`${id}--${width}.png`) });
       }
-      const images = page.locator('#storybook-root img:visible');
-      const index = await images.evaluateAll(async (nodes, outline) => {
-        for (const [i, node] of nodes.entries()) {
-          const image = node as HTMLImageElement;
-          await image.decode();
-          const source = await (await fetch(image.currentSrc)).text();
-          if (source.includes(outline)) return i;
-        }
-        return -1;
-      }, silhouette);
-      expect(index).toBeGreaterThanOrEqual(0);
-      const portrait = images.nth(index);
+      const portrait = page
+        .locator(`#storybook-root img[src="${robotSource}"]:visible`)
+        .first();
+      await expect(portrait).toBeVisible();
       if (id === 'screens-game-sessions-stage--against-bot') {
         const bars = page.getByTestId(/^game-session-(white|black)$/);
         for (const [index, bar] of (await bars.all()).entries()) {

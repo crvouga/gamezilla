@@ -36,7 +36,10 @@ import { resolveSecretsScope } from '@pkgs/secrets-config-server-ts/secrets-scop
 import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { pingPostgres } from '@pkgs/sql-client-postgres-server-ts/ping';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
-import { reconcilePostgres } from './reconcile-postgres';
+import {
+  reconcilePostgres,
+  reconcileWorkloadIndexes,
+} from './reconcile-postgres';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const configStore = createRepoTreeObjectStore({ rootDir: REPO_ROOT });
@@ -51,9 +54,18 @@ const MIGRATE_RETRY_DELAYS_MS = [
 const WAIT_FOR_POSTGRES_MS = 60_000;
 const WAIT_FOR_POSTGRES_RETRY_MS = 1_000;
 
+/**
+ * What a migrate reconciles. A release migrates the `schema` (and starter
+ * content) before the new version takes traffic and the workload `indexes`
+ * beside go-live: an index only changes speed, so traffic never waits on it.
+ */
+export type MigratePhase = 'all' | 'schema' | 'indexes';
+
 export type MigratePostgresAppOptions = {
   /** Wait until DATABASE_URL accepts connections (local embedded boot). */
   readonly wait?: boolean;
+  /** Defaults to `all`. */
+  readonly phase?: MigratePhase;
   /** Override URL resolution (env → Infisical dev → `.dev.vars`). */
   readonly databaseUrl?: string;
 };
@@ -173,7 +185,10 @@ async function waitForPostgresReachable(
   });
 }
 
-async function runMigrateOnce(databaseUrl: string): Promise<void> {
+async function runMigrateOnce(
+  databaseUrl: string,
+  phase: MigratePhase
+): Promise<void> {
   await assertMigrateDatabasePolicy(databaseUrl);
   const dbScope = appPostgresDbScope();
   const { pool, sqlClient } = createPgPool({
@@ -182,23 +197,31 @@ async function runMigrateOnce(databaseUrl: string): Promise<void> {
     max: 1,
   });
   const log = createLogger({ name: 'api:db:migrate', now });
+  const deps = { sqlClient, logger: log, dbScope, clock: wallClock };
   try {
+    if (phase === 'indexes') {
+      await reconcileWorkloadIndexes(deps);
+      log.info('postgres workload indexes reconciled');
+      return;
+    }
     await reconcilePostgres({
-      sqlClient,
-      logger: log,
-      dbScope,
-      clock: wallClock,
+      ...deps,
+      skipIndexReconcile: phase === 'schema',
     });
     // The games' starter puzzles: proven, then published once, never edited.
     await prepareTurnGames(TURN_GAMES);
     await sqlClient.transaction((tx) =>
       seedStarterContent(tx, GAME_DEFINITIONS, wallClock.now())
     );
+    const done =
+      phase === 'schema'
+        ? 'schema + kv + IdP; autoidx runs as its own phase'
+        : 'schema + kv + IdP + autoidx';
     log.info(
-      'postgres reconciled (schema + kv + IdP + autoidx; matchmaking reconciles on first request)'
+      `postgres reconciled (${done}; matchmaking reconciles on first request)`
     );
     process.stdout.write(
-      '[api:db:migrate] reconciled (schema + kv + IdP + autoidx; matchmaking reconciles on first request)\n'
+      `[api:db:migrate] reconciled (${done}; matchmaking reconciles on first request)\n`
     );
   } finally {
     await pool.end();
@@ -229,7 +252,7 @@ export async function migratePostgresApp(
       await sleep(delayMs);
     }
     try {
-      await runMigrateOnce(databaseUrl);
+      await runMigrateOnce(databaseUrl, options.phase ?? 'all');
       return;
     } catch (error: unknown) {
       lastError = error;

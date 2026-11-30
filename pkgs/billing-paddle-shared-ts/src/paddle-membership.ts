@@ -452,6 +452,7 @@ export class PaddleMembershipBilling implements MembershipBilling {
             kind: 'payments',
             provider: this.provider,
             customerId,
+            paidAtMs: Date.parse(event.occurred_at),
           };
     }
     if (PADDLE_MEMBERSHIP_CALLBACK_EVENTS[event.event_type] !== true) {

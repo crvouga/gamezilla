@@ -175,10 +175,10 @@ test('the arena has one frame: its walls, flush with the column', () => {
     return css.slice(open + 1, css.indexOf('}', open));
   };
   expect(css).toMatch(/\.arena \{[^}]*background:\s*none;/);
-  expect(rule('.ground')).toMatch(/fill:\s*var\(--ui-color-background\);/);
   expect(rule('.drawing')).toMatch(/width:\s*100%;/);
   const [ground, , wall] = drawing.querySelectorAll(':scope > rect');
   expect(ground).toBeDefined();
+  expect(ground?.getAttribute('fill')).toMatch(/^url\(#trail-arena-.+-deck\)$/);
   expect(wall).toBeDefined();
   for (const attribute of ['x', 'y', 'width', 'height', 'rx'])
     expect(wall?.getAttribute(attribute)).toBe(ground?.getAttribute(attribute));

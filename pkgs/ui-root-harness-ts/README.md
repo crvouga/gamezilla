@@ -286,7 +286,9 @@ DOM test. `storybook:coverage` refuses a committed reference image, and
 For retained Ubuntu evidence, dispatch the focused diagnostic with
 `gh workflow run verify-nightly.yml --ref <branch> -f group=storybook`; add
 `-f storybook-pattern=screens-shell-header-island` to run one story family.
-Comparison reports remain in the CI artifacts.
+Comparison reports remain in the CI artifacts. For retained screenshots of one space
+story at phone and desktop widths, use a pattern such as
+`space-evidence.*space-choosing--screen`; `space-evidence` captures the whole space catalogue.
 
 When local artifact credentials are unavailable, an explicit evidence-only
 diagnostic can relay an exact retained run through encrypted job logs. Generate

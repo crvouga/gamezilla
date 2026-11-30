@@ -1,10 +1,12 @@
 /**
- * Ships one Worker as an immutable version and makes it live atomically:
+ * Ships one Worker as an immutable version and makes it live atomically, in
+ * two phases so the upload overlaps the database migration:
  *
- *   wrangler versions upload   the bundle, assets, bindings and secrets
- *   wrangler versions deploy   <id>@100%: assets, API, Durable Objects and
- *                              cron handlers switch together
- *   smoke check                each health URL answers `{ status: "ok" }`
+ *   uploadVersion   wrangler versions upload: the bundle, assets, bindings
+ *                   and secrets, taking no traffic
+ *   goLive          wrangler versions deploy <id>@100%: assets, API, Durable
+ *                   Objects and cron handlers switch together; then each
+ *                   health URL must answer `{ status: "ok" }`
  *
  * A failed smoke check redeploys the version that was live before, then
  * fails. A version that carries a new Durable Object migration cannot be
@@ -48,9 +50,9 @@ export type ReleaseResult = {
   readonly mode: 'version' | 'migration';
 };
 
-/** Probes per URL, `SMOKE_INTERVAL_MS` apart: about a minute in all. */
-export const SMOKE_ATTEMPTS = 12;
-export const SMOKE_INTERVAL_MS = 5000;
+/** Probes per URL, `SMOKE_INTERVAL_MS` apart: at most 40 seconds before a rollback. */
+export const SMOKE_ATTEMPTS = 20;
+export const SMOKE_INTERVAL_MS = 2000;
 
 const PENDING_MIGRATION = /pending Durable Object migration/i;
 const VERSION_ID =
@@ -107,31 +109,6 @@ export async function currentVersionId(
   return liveVersion(parseJson('deployments status', result.stdout));
 }
 
-/** The version that was live before the current one. */
-export async function previousVersionId(
-  ports: ReleasePorts,
-  workerName: string
-): Promise<string> {
-  const result = await wranglerOk(ports, 'deployments list', [
-    'deployments',
-    'list',
-    '--name',
-    workerName,
-    '--json',
-  ]);
-  const deployments = parseJson<readonly Deployment[]>(
-    'deployments list',
-    result.stdout
-  );
-  const live = deployments.map(liveVersion);
-  const current = live.at(-1);
-  const previous = live.findLast((id) => id !== undefined && id !== current);
-  if (previous === undefined) {
-    throw new Error(`${workerName} has no earlier version to roll back to`);
-  }
-  return previous;
-}
-
 function outputVersionId(
   result: WranglerResult,
   type: 'version-upload' | 'deploy'
@@ -172,43 +149,75 @@ function secretsArgs(request: ReleaseRequest): readonly string[] {
     : ['--secrets-file', request.secretsFile];
 }
 
-async function ship(
+/**
+ * What `uploadVersion` left for `goLive`: a version ready to take traffic, or
+ * a Durable Object migration that only `wrangler deploy` can ship.
+ */
+export type Upload =
+  | { readonly mode: 'version'; readonly versionId: string }
+  | { readonly mode: 'migration' };
+
+/**
+ * Uploads the bundle, assets, bindings and secrets as a version that takes no
+ * traffic yet, so it can run while the database migrates.
+ */
+export async function uploadVersion(
   ports: ReleasePorts,
   request: ReleaseRequest
-): Promise<{ versionId: string; mode: ReleaseResult['mode'] }> {
-  const config = ['--config', request.config];
-  const message = ['--message', request.message];
+): Promise<Upload> {
   const upload = await ports.wrangler([
     'versions',
     'upload',
-    ...config,
+    '--config',
+    request.config,
     ...secretsArgs(request),
-    ...message,
+    '--message',
+    request.message,
   ]);
   if (upload.exitCode === 0) {
-    const versionId = outputVersionId(upload, 'version-upload');
-    await deployVersion(ports, request.workerName, versionId, request.message);
+    return {
+      mode: 'version',
+      versionId: outputVersionId(upload, 'version-upload'),
+    };
+  }
+  if (!PENDING_MIGRATION.test(`${upload.stderr}\n${upload.stdout}`)) {
+    throw failure('versions upload', upload);
+  }
+  ports.log(
+    'This release adds a Durable Object migration: it ships with `wrangler deploy`.'
+  );
+  return { mode: 'migration' };
+}
+
+async function ship(
+  ports: ReleasePorts,
+  request: ReleaseRequest,
+  upload: Upload
+): Promise<string> {
+  const config = ['--config', request.config];
+  if (upload.mode === 'version') {
+    await deployVersion(
+      ports,
+      request.workerName,
+      upload.versionId,
+      request.message
+    );
     // Cron schedules belong to the Worker, not a version.
     await wranglerOk(ports, 'triggers deploy', [
       'triggers',
       'deploy',
       ...config,
     ]);
-    return { versionId, mode: 'version' };
+    return upload.versionId;
   }
-  if (!PENDING_MIGRATION.test(`${upload.stderr}\n${upload.stdout}`)) {
-    throw failure('versions upload', upload);
-  }
-  ports.log(
-    'This release adds a Durable Object migration: deploying it with `wrangler deploy`.'
-  );
   const deployed = await wranglerOk(ports, 'deploy', [
     'deploy',
     ...config,
     ...secretsArgs(request),
-    ...message,
+    '--message',
+    request.message,
   ]);
-  return { versionId: outputVersionId(deployed, 'deploy'), mode: 'migration' };
+  return outputVersionId(deployed, 'deploy');
 }
 
 async function healthy(ports: ReleasePorts, url: string): Promise<boolean> {
@@ -224,22 +233,33 @@ export async function smokeCheck(
   ports: ReleasePorts,
   urls: readonly string[]
 ): Promise<readonly string[]> {
-  const failed: string[] = [];
-  for (const url of urls) if (!(await healthy(ports, url))) failed.push(url);
-  return failed;
+  const results = await Promise.all(urls.map((url) => healthy(ports, url)));
+  return urls.filter((_, index) => !results[index]);
 }
 
-/** Uploads, deploys at 100%, smoke-checks, and rolls back on failure. */
-export async function releaseWorker(
+/**
+ * Sends all traffic to the uploaded version, smoke-checks it, and redeploys
+ * `previous` if it does not answer. Refuses to move traffic when production
+ * is no longer on `previous`: someone rolled back while this release ran, and
+ * the rollback wins.
+ */
+export async function goLive(
   ports: ReleasePorts,
-  request: ReleaseRequest
+  request: ReleaseRequest,
+  upload: Upload,
+  previous: string | undefined
 ): Promise<ReleaseResult> {
-  const previous = await currentVersionId(ports, request.workerName);
-  const { versionId, mode } = await ship(ports, request);
+  const live = await currentVersionId(ports, request.workerName);
+  if (live !== previous) {
+    throw new Error(
+      `${request.workerName} moved from ${previous ?? 'none'} to ${live ?? 'none'} during this release (a rollback?); not releasing over it`
+    );
+  }
+  const versionId = await ship(ports, request, upload);
   ports.log(`Version ${versionId} is live; smoke-checking.`);
   const failed = await smokeCheck(ports, request.healthUrls);
   if (failed.length === 0) {
-    return { versionId, previousVersionId: previous, mode };
+    return { versionId, previousVersionId: previous, mode: upload.mode };
   }
   if (previous === undefined) {
     throw new Error(
@@ -255,4 +275,14 @@ export async function releaseWorker(
   throw new Error(
     `${failed.join(', ')} did not answer ok after version ${versionId}; rolled back to ${previous}`
   );
+}
+
+/** Uploads, deploys at 100%, smoke-checks, and rolls back on failure. */
+export async function releaseWorker(
+  ports: ReleasePorts,
+  request: ReleaseRequest
+): Promise<ReleaseResult> {
+  const previous = await currentVersionId(ports, request.workerName);
+  const upload = await uploadVersion(ports, request);
+  return goLive(ports, request, upload, previous);
 }

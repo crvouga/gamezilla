@@ -97,6 +97,12 @@ function originTraceId(traceparent: string | null): string | null {
     : (trace.getSpanContext(origin)?.traceId ?? null);
 }
 
+/** The replay log's record of each decided replay, by its outcome. */
+export const REPLAY_LOG_EVENTS = {
+  persisted: EVENT.MUTATION_PERSISTED,
+  rejected: EVENT.MUTATION_REJECTED,
+} as const;
+
 async function appendObservabilityEvent(args: {
   readonly txc: Pick<SqlClient, 'run'>;
   readonly deps: Pick<ReplayMutationDeps, 'now' | 'createId' | 'auth'>;
@@ -202,7 +208,7 @@ async function applyReplayMutationInTxn(args: {
     txc,
     deps,
     m,
-    eventName: EVENT.MUTATION_PERSISTED,
+    eventName: REPLAY_LOG_EVENTS.persisted,
   });
   return { status: 'applied' as const, capture: wrapped.getCapture() };
 }
@@ -386,7 +392,7 @@ async function recordRejectedInTxn(args: {
     txc: args.txc,
     deps: args.deps,
     m: args.m,
-    eventName: EVENT.MUTATION_REJECTED,
+    eventName: REPLAY_LOG_EVENTS.rejected,
   });
 
   await args.txc.run(sql`

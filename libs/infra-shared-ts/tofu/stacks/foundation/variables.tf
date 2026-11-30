@@ -98,7 +98,6 @@ variable "worker" {
       source_id = string
       target_id = string
     }))
-    retire            = optional(list(string), [])
     admin_account_ids = optional(list(string), [])
   })
 }
@@ -164,7 +163,7 @@ variable "imports" {
 variable "grafana_restore" {
   type        = string
   default     = ""
-  description = "Set only by the release wrapper while a Grafana instance returns from archive: \"account\" adopts the kept service account, \"views\" adopts the kept folder, dashboards, rule groups and SLOs (observability-views.tf)."
+  description = "Set only by the release wrapper while a Grafana instance returns from archive: \"account\" adopts the kept service account, \"views\" adopts the kept folder, dashboards and rule groups (observability-views.tf)."
   validation {
     condition     = contains(["", "account", "views"], var.grafana_restore)
     error_message = "grafana_restore is \"\", \"account\" or \"views\"."

@@ -27,7 +27,7 @@ import {
   PuzzleReadinessProbe,
   type PuzzleReadinessTiming,
   timeNextPuzzle,
-  usePuzzleTestTiming,
+  usePuzzleReadinessTiming,
 } from './puzzle-readiness-timing';
 import { PuzzleRecommendationLegend } from './puzzle-recommendation-legend';
 import { PuzzleResultAnnouncement } from './puzzle-result-announcement';
@@ -369,7 +369,13 @@ export function PuzzlePlayScreen(): JSX.Element {
     startDenial,
   } = usePuzzlePlayScreenState();
 
-  const timing = usePuzzleTestTiming();
+  const timing = usePuzzleReadinessTiming();
+  // Pressed or automatic, every move on starts the wait for the next puzzle.
+  const moveOn = (): void => {
+    const from = activePuzzleId();
+    if (from !== null) timing.moveOn(from);
+    onRequestNext();
+  };
   const testPickStatus = (
     <>
       <PuzzleTestLoadingStatus {...testLoadingStatus()} />
@@ -398,7 +404,7 @@ export function PuzzlePlayScreen(): JSX.Element {
         playGeneration={attemptSeed()}
         readyGeneration={readyGeneration()}
         startNonce={startNonce()}
-        onRequestNext={onRequestNext}
+        onRequestNext={moveOn}
         onFeedConfigApplied={reselectActivePuzzleFromFeed}
         probe={testPickStatus}
       />

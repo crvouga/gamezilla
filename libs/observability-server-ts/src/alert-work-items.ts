@@ -16,6 +16,7 @@ import type {
   ObjectiveFailure,
 } from '@pkgs/openslo-shared-ts/failure';
 import { failureId } from '@pkgs/openslo-shared-ts/failure';
+import { failingSpanSite, type SiteSpan } from './failing-span-site';
 
 /** A trace a `bun obs --json` search lists (its wire shape). */
 export type TraceRef = {
@@ -27,8 +28,7 @@ export type TraceRef = {
 };
 
 /** A span of a `bun obs trace --json` answer, as far as messages need it. */
-type ObsSpan = {
-  readonly name: string;
+type ObsSpan = SiteSpan & {
   readonly status: string;
   readonly statusMessage?: string;
   readonly events?: readonly {
@@ -118,7 +118,8 @@ export type WorkItemsDocument = {
 /** Commands the evidence step may run: read-only `bun obs` searches. */
 const READ_ONLY_COMMANDS = new Set(['errors', 'slow', 'last']);
 const EXAMPLE_TRACES = 5;
-const MESSAGE_CHARS = 300;
+/** A message and the site of its span, which names the failing statement. */
+const MESSAGE_CHARS = 500;
 const SEVERITY_RANK: Readonly<Record<string, number>> = { page: 0, ticket: 1 };
 
 /** Failures grouped into work-item ids, in first-seen order. */
@@ -266,11 +267,13 @@ function spanMessage(span: ObsSpan): string {
   return `${span.name} failed`;
 }
 
-/** Error messages of the opened traces' failing spans. */
+/** Error messages of the opened traces' failing spans, each with its site. */
 export function traceMessages(traceOutputs: readonly string[]): string[] {
   return traceOutputs.flatMap((stdout) => {
     const spans = parseJson<ObsJson<TraceData>>(stdout)?.data?.spans ?? [];
-    return spans.filter((s) => s.status === 'error').map(spanMessage);
+    return spans
+      .filter((s) => s.status === 'error')
+      .map((s) => `${spanMessage(s)} — at ${failingSpanSite(s, spans)}`);
   });
 }
 

@@ -27,9 +27,6 @@
       "outputLogs": "errors-only",
       "outputs": []
     },
-    "retire:workers": {
-      "cache": false
-    },
     "generate:infra-map": {
       "inputs": [
         "src/**",
