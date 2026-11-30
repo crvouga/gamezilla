@@ -177,13 +177,14 @@ function WideShell(
     />
   );
   const titleId = createUniqueId();
+  const titleInContent = () => props.titlePlacement === 'content';
+  // On a subscreen the app bar draws the trail, the page heading included,
+  // unless the screen's content holds its heading.
   const shellNavigation = usePublishScreenNavigation(
     () => props.breadcrumbs,
-    titleId
+    titleInContent() ? undefined : titleId
   );
-  // On a subscreen the app bar draws the trail, the page heading included.
   const trailInBar = () => shellNavigation() && props.breadcrumbs.length > 1;
-  const titleInContent = () => props.titlePlacement === 'content';
   const hasLocalActions = () =>
     (props.actions?.length ?? 0) > 0 ||
     props.leading !== undefined ||

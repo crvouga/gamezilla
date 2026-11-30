@@ -13,9 +13,12 @@ import {
 
 import type { ScreenBaseBreadcrumb } from '../screen-base-types';
 
-/** A wide screen's breadcrumbs and the id of its one page heading. */
+/**
+ * A wide screen's breadcrumbs and the id of its one page heading, or none
+ * when the screen draws its heading in its own content.
+ */
 type ScreenNavigation = {
-  readonly titleId: string;
+  readonly titleId: string | undefined;
   readonly breadcrumbs: Accessor<readonly ScreenBaseBreadcrumb[]>;
 };
 
@@ -135,11 +138,13 @@ export function usePublishLiveSpace(node: JSX.Element): void {
  * Publish the calling wide screen's breadcrumbs to the app bar for its
  * lifetime. Returns whether the bar is showing them (screen navigation is
  * on and no screen has replaced the bar), so the screen leaves its own
- * trail out; on a subscreen the bar then holds the page heading (`titleId`).
+ * trail out; on a subscreen the bar then holds the page heading (`titleId`),
+ * unless the screen keeps its heading in its content (`titleId` undefined):
+ * a page has one heading.
  */
 export function usePublishScreenNavigation(
   breadcrumbs: Accessor<readonly ScreenBaseBreadcrumb[]>,
-  titleId: string
+  titleId: string | undefined
 ): Accessor<boolean> {
   const ctx = useContext(AppFrameChromeContext);
   if (ctx === null) return () => false;

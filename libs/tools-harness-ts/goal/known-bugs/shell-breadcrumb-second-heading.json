@@ -1,0 +1,4 @@
+{
+  "summary": "On a wide subscreen whose content draws its own title (titlePlacement content, such as the space-ended screen), the app bar's current breadcrumb was a second h1 beside the content's heading.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/app-bar-breadcrumbs.test.tsx"
+}
