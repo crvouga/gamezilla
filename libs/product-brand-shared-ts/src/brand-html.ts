@@ -3,11 +3,19 @@ import {
   type ProductIdentity,
 } from '@libs/product-identity-shared-ts/product-identity';
 
+export function productDescription(name: string): string {
+  return `${name} is a place to play board and puzzle games with friends, including chess, in the browser.`;
+}
+
 export function renderBrandHtml(
   html: string,
   identity: ProductIdentity = PRODUCT
 ): string {
-  return html.replaceAll('%BRAND_NAME%', escapeHtml(identity.brand.name));
+  const name = escapeHtml(identity.brand.name);
+  return html
+    .replaceAll('%BRAND_NAME%', name)
+    .replaceAll('%BRAND_DESCRIPTION%', productDescription(name))
+    .replaceAll('%PRODUCT_DOMAIN%', escapeHtml(identity.brand.domain));
 }
 
 export function brandHtmlPlugin(identity: ProductIdentity = PRODUCT): {

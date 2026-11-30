@@ -4,7 +4,7 @@ import {
   createWholeBoardFit,
   smallestWholeBoard,
   wholeBoardFit,
-} from '@pkgs/ui-root-client-ts/battleship-target-layout/whole-board-fit';
+} from '@pkgs/ui-root-client-ts/battleship-target-layout';
 import { createRoot, flush } from 'solid-js';
 
 function box(width: number, height: number): DOMRect {

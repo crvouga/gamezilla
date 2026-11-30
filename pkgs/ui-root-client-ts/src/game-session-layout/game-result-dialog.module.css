@@ -82,7 +82,7 @@
   }
 }
 :global([data-component="GameResultDialog"])
-:global([data-component="ModalContent"]) {
+  :global([data-component="ModalContent"]) {
   position: relative;
 }
 :global([data-component="GameResultDialog"])
