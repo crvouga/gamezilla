@@ -4,15 +4,6 @@ import { compareCodeUnit } from './code-unit-order';
 /** Sync entity type for a Lichess puzzle row (static reference data). */
 export const CHESS_PUZZLE_ENTITY_TYPE = 'chess.puzzle';
 
-/**
- * Singleton progress row for the Lichess puzzle CSV loader (`entityId` =
- * {@link CHESS_PUZZLE_LOAD_ENTITY_ID}).
- */
-export const CHESS_PUZZLE_LOAD_ENTITY_TYPE = 'chess.puzzle.load';
-
-/** Fixed entity id for {@link CHESS_PUZZLE_LOAD_ENTITY_TYPE} progress snapshot. */
-export const CHESS_PUZZLE_LOAD_ENTITY_ID = 'dataset';
-
 function readString(v: unknown): string {
   return typeof v === 'string' ? v : '';
 }
@@ -86,20 +77,4 @@ export const ChessPuzzleAttr = {
   themes: chessPuzzleNs.array('themes', readStringArray),
   gameUrl: chessPuzzleNs.urlOrNull('game-url', readTrimmedNullableString),
   openingTags: chessPuzzleNs.array('opening-tags', readStringArray),
-} as const;
-
-/** Loader progress fields use the same `chess.puzzle/` attribute namespace. */
-export const ChessPuzzleLoadAttr = {
-  /** HTTP `ETag` of the consumed `.csv.zst` (or empty when unknown). */
-  sourceEtag: chessPuzzleNs.textOrNull(
-    'load-source-etag',
-    readTrimmedNullableString
-  ),
-  /** Last successfully written Lichess `PuzzleId` (lexicographic resume cursor). */
-  cursor: chessPuzzleNs.textOrNull('load-cursor', readTrimmedNullableString),
-  /** ISO timestamp when a full pass finished for this ETag. */
-  finishedAt: chessPuzzleNs.timestampOrNull(
-    'load-finished-at',
-    readTrimmedNullableString
-  ),
 } as const;
