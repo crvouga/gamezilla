@@ -256,6 +256,35 @@
     --ui-on-fg-muted: var(--ui-color-text-secondary);
   }
 
+  /* On a bar (the app's, a space's, a game's commands) a neutral outlined
+     key is molded in the secondary plastic, like the bars' own keys; a
+     destructive one keeps its coral outline. */
+  :where([data-bar]) .clickable.btn[data-face="neutral-outline"] {
+    border-color: transparent;
+    background-color: var(--ui-color-surface-elevated);
+    background-image: var(--ui-finish-action-secondary);
+    box-shadow: var(--ui-elev-button);
+    --ui-lip: var(--ui-color-secondary-lip);
+  }
+
+  :where([data-bar])
+    .clickable.btn[data-face="neutral-outline"]:enabled:active {
+    box-shadow: var(--ui-elev-button-pressed);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @media (hover: hover) and (pointer: fine) {
+      :where([data-bar])
+        .btn[data-face="neutral-outline"]:enabled:hover:not(:active) {
+        transform: translateY(calc(var(--ui-space-hairline) * -1));
+      }
+    }
+
+    :where([data-bar]) .btn[data-face="neutral-outline"]:enabled:active {
+      transform: translateY(calc(var(--ui-space-hairline) * 3));
+    }
+  }
+
   /* Locked: waits on an earlier step. No edge or fill, the label in the
      secondary ink behind its lock; it still presses (and says why). */
   .btn[data-face="locked"] {

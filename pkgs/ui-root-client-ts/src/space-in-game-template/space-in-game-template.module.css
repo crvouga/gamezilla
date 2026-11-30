@@ -65,17 +65,28 @@
      above and below is at least that bleed whichever bound is tight. */
   margin-block: auto;
 }
-/* The action bar: always there, always this height, above the home
-   indicator. */
+/* The action bar: always there, floating above the home indicator. */
 .bar {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--ui-space-2);
-  height: calc(88px + env(safe-area-inset-bottom, 0px));
-  padding: var(--ui-space-3) var(--ui-space-4)
-    calc(var(--ui-space-5) + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--ui-color-border);
+  min-height: var(--ui-bar-height);
+  /* A floating bar like the space's own bar above: the table's plastic on
+     the bar elevation, inset and clear of the home indicator. */
+  margin: var(--ui-space-sm) var(--ui-space-sm)
+    calc(var(--ui-space-sm) + env(safe-area-inset-bottom, 0px));
+  padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
+  border-radius: var(--ui-radius-bar);
+  /* The same plate as the space's bar above it: the raised plastic
+     washed with the space's accent. */
+  background-color: var(--ui-color-surface-elevated);
+  background-image: var(--ui-finish-bar-accent);
+  box-shadow: var(--ui-elev-bar);
+}
+:global([data-component="AppFrame"][data-mode="wide"]) .bar {
+  margin-inline: var(--ui-space-none);
+  margin-block-end: var(--ui-space-none);
 }
 .bar > * {
   flex: 1 1 0;

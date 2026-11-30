@@ -57,6 +57,7 @@ export function BarSurface(props: BarSurfaceProps): JSX.Element {
   return (
     <Host
       class={styles['surface']}
+      data-bar=""
       data-shape={props.shape}
       data-accent={props.accent ?? (props.tape ? 'primary' : undefined)}
       aria-label={props.label}
