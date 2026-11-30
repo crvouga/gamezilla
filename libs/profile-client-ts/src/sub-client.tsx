@@ -1,7 +1,7 @@
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { ProfileArt } from '@pkgs/ui-root-client-ts/illustration';
 import { prefetchAvatarStyles } from './avatar-style';
-import ProfileScreen from './profile';
+import { ProfileScreen } from './profile-screen';
 import SessionProvider from './session-provider';
 /** @jsxImportSource @solidjs/web */
 /**

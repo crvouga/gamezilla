@@ -56,7 +56,7 @@ not-found route `/*all`. Tab roots (`tab: true`) nest under `TabsLayout`
 | `/` (tab) | `SpacesScreen` `libs/spaces-client-ts/src/spaces.tsx` → `spaces-screen.tsx` | CollectionScreen |
 | `/space/:id` | `SpaceScreen` `libs/spaces-client-ts/src/space.tsx` → `space-detail-screen.tsx` → `active-space.tsx` / `space-active-layout.tsx` | Custom chrome: `TopBar` (compact) or `AppHeaderIsland` (wide), hosting in-space EmbeddedScreens (§1b). States: `space-join-prompt.tsx`, `space-ended-screen.tsx`, `space-reachability.tsx` → ContentScreen |
 | `/search` (tab) | `libs/search-client-ts/src/search.tsx` → `search-screen-view.tsx` | CollectionScreen |
-| `/profile` (tab) | `libs/profile-client-ts/src/profile.tsx` → `profile-screen.tsx` | ProfileScreenLayout |
+| `/profile` (tab) | `libs/profile-client-ts/src/profile-screen.tsx` | ProfileScreenLayout |
 | `/profile/edit` | `profile-edit.tsx` → `profile-edit-screen.tsx` | MenuScreen |
 | `/profile/handle` | `profile-handle.tsx` → `profile-handle-screen.tsx` | FormScreen |
 | `/profile/avatar` | `profile-avatar.tsx` → `avatar-editor-screen.tsx` | FormScreen |

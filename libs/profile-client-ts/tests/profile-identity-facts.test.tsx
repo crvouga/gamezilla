@@ -58,6 +58,7 @@ function mountProfile(friends: boolean): HTMLElement {
                       <span data-testid={Handles.profileFriendsCount}>11</span>
                     ) : undefined
                   }
+                  onChangeAvatar={() => undefined}
                   onEditProfile={() => undefined}
                   onOpenSettings={() => undefined}
                   onChooseUsername={() => undefined}

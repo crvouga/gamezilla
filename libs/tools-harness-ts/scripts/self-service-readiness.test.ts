@@ -95,6 +95,51 @@ describe('self-service readiness gate', () => {
     ]);
   });
 
+  // regression: readiness-legal-rights-contact
+  test('the published privacy notice can identify the contact for international transfer safeguards', () => {
+    const files = {
+      ...VALID,
+      [PRODUCT_CATALOG]: `#: libs/app-root-client-ts/src/privacy-policy.tsx
+msgid "Providers may process information outside your country. Where applicable law requires safeguards for international transfers, we use the safeguards that law requires. Contact us to ask about the providers or safeguards relevant to your information."
+msgstr "Providers may process information outside your country. Where applicable law requires safeguards for international transfers, we use the safeguards that law requires. Contact us to ask about the providers or safeguards relevant to your information."`,
+    };
+    expect(validateReadiness(inputs(files, ['open-bug-one']))).toEqual([]);
+  });
+
+  test('only exclusively legal references allow contact about rights; support referrals still fail there', () => {
+    const privacy = 'libs/app-root-client-ts/src/privacy-policy.tsx';
+    const terms = 'libs/app-root-client-ts/src/terms-of-service.tsx';
+    const product = 'libs/app-root-client-ts/src/settings.tsx';
+    const plainContact = 'msgid "Contact us."';
+    const staffedSupport = 'msgstr "Contact our support team."';
+    const catalog = [
+      `#: ${privacy}:4
+#: ${terms}:9
+msgid "Contact us about a legal right."
+${staffedSupport}`,
+      `#: ${terms} ${product}
+${plainContact}
+msgstr ""`,
+      `#: ${privacy}
+#: ${product}
+${plainContact}
+msgstr ""`,
+      `#: ${terms}
+msgid "Contact us about rights."
+msgstr ""`,
+      `${plainContact}
+msgstr ""`,
+    ].join('\n\n');
+    const errors = validateReadiness(
+      inputs({ ...VALID, [PRODUCT_CATALOG]: catalog }, ['open-bug-one'])
+    );
+    expect(errors).toEqual(
+      [staffedSupport, plainContact, plainContact, plainContact].map(
+        (line) => `product copy depends on a support desk: ${line}`
+      )
+    );
+  });
+
   test('scenario titles are read from the journeys feature', () => {
     expect(scenarioTitles(JOURNEYS)).toEqual(['The app opens']);
   });

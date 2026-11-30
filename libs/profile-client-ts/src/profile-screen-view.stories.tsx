@@ -38,6 +38,7 @@ const meta = {
     identity: STORY_IDENTITY,
     standInName: null,
     usernameChange: null,
+    onChangeAvatar: fn(),
     onEditProfile: fn(),
     onOpenSettings: fn(),
     onChooseUsername: fn(),
@@ -181,7 +182,19 @@ export const LongName: Story = {
   ),
 };
 
-/** Edit profile opens the editor menu; nothing else on the tab navigates. */
+export const QuickActions: Story = {
+  play: async ({ args, canvasElement }) => {
+    const page = within(canvasElement);
+    // regression: profile-quick-actions-space-navigation
+    await expect(
+      page.queryByRole('button', { name: 'Browse spaces' })
+    ).not.toBeInTheDocument();
+    await userEvent.click(page.getByRole('button', { name: 'Change avatar' }));
+    await expect(args.onChangeAvatar).toHaveBeenCalledOnce();
+  },
+};
+
+/** Edit profile opens the editor menu. */
 export const OpenEditProfile: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);

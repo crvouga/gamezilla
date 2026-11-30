@@ -406,7 +406,7 @@ the visibility, homepage, enabled Issues, disabled Projects/Wiki/Discussions,
 and existing environment names (`allow_forking` is not sent for a user-owned
 repository). Publishing the repository is the one edit `visibility` →
 `public`; the same apply turns on secret scanning and push protection.
-The ruleset requires `verify:end` before a PR merges, over the checks a pull request runs (`PR_TASKS` in `ci-stage.ts`). That is the only gate: Release ships the merge commit without verifying it again.
+The ruleset requires `verify:end` before a PR merges, over the checks a pull request runs (`PR_TASKS` in `ci-stage.ts`). The current Release ships the merge commit without testing it again. This is an unresolved gap under the [mandatory delivery practices](docs/CD_PRACTICES.md).
 No merge queue is added.
 
 To review drift from the repository root:
@@ -565,7 +565,7 @@ Infra    (infra.yml, Mondays and Thursdays, or dispatch with restore-drill)
   (always) -> record runtime.restoring-a-copy
 ```
 
-Verify PR is the only gate: Release does not verify the commit again. Its job summary names the released and previous Worker versions. Roll back with `gh workflow run deploy.yml -f rollback=true` (the newest earlier version that no rollback moved away from, so a second rollback never returns to a failed version) or `-f version_id=<id>`. The rollback job checks out only `libs/infra-server-ts/scripts/rollback.ts` and the env file, installs only Node, and makes one Cloudflare API call, so it works when `main` cannot build; it has its own concurrency group, so it never waits behind a release. A release that finds production moved during its run refuses to release over the rollback. Without GitHub, run the same script from a laptop: `CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… PRODUCT_IDENTITY_JSON=… node libs/infra-server-ts/scripts/rollback.ts [<id>]`. A rollback cannot cross a release that added a Durable Object migration (Cloudflare refuses it); keep those migrations additive and rare. Migrations are expand-only, so an earlier version runs against the newer schema. Infra and Release run independently: a change that needs a new resource before code uses it lands the resource first.
+Verify PR is the only gate: Release does not verify the commit again. Its job summary names the released and previous Worker versions. Roll back with `gh workflow run deploy.yml -f rollback=true` (the newest earlier version that no rollback moved away from, so a second rollback never returns to a failed version) or `-f version_id=<id>`. The rollback job checks out `libs/infra-server-ts/scripts/rollback.ts`, its dependency-free helpers, and the env file, installs only Node, and changes traffic with one Cloudflare API call before checking both hosts, so it works when `main` cannot build; it has its own concurrency group, so it never waits behind a release. A release that finds production moved during its run refuses to release over the rollback. Application release and rollback entrypoints require the main-only Release workflow; direct local execution is refused. A rollback cannot cross a release that added a Durable Object migration (Cloudflare refuses it); keep those migrations additive and rare. Migrations are expand-only, so an earlier version runs against the newer schema. Infra and Release run independently: a change that needs a new resource before code uses it lands the resource first.
 
 Read-only `plan` and `drift` run with `-lock=false` so a hard-killed Health runner cannot abandon remote state. Apply and destroy still take the lock. If a completed runner nevertheless leaves an OpenTofu bootstrap or foundation lock, first confirm that no matching operation is active. Dispatch Infra with `abandoned-bootstrap-lock` or `abandoned-foundation-lock` set to the exact UUID in the lock error. The recovery calls `tofu force-unlock` for that UUID before applying; it never disables locking or changes infrastructure. Timed-out read commands receive `SIGINT` so OpenTofu can release its lock.
 
@@ -658,14 +658,14 @@ New behavior is a property or a model. `assertProperty` from `@pkgs/property-sha
 
 Gates that enforce this: `behavior-tests.ts`, `no-skipped-tests.grit`, `no-unpinned-property.grit`, `no-wall-time-in-tests.grit`, `test-scripts.ts`, `tc-scope.ts`, `@libs/tools-harness-ts#ci:goals`, `verify-worker-bundle.ts`, `verify-worker-retirement.ts`, `no-ci-verdict.grit`, `no-bare-io.grit`, `verify-budget.ts`. Local `bun verify` and `bun verify-nightly` set `VERIFY_TIME_LIMITS=off`: the full run, executed tasks and model solvers may finish without computation time cutoffs. All assertions, proof bounds, model properties and product timing rules remain enabled. Cancellation still stops the owned process tree. The limit mode participates in every task's cache key, so unlimited local results cannot satisfy a bounded CI run. Set `VERIFY_TIME_LIMITS=on` to run locally with the bounded allowances: 10 min for the whole run and 300 s per task. A Verify shard stays 20 min; CI doubles per-task allowances. Release has no run deadline: its job timeout is the only limit. A task budget is raised only after the task is made faster, with the measurement in the commit body. The nightly profile widens bounded allowances in `verify-profile.ts` (a task four times, a shard 38 min, each nightly suite runner 38 min, no Verify Nightly job over 45 min). `VERIFY_DEADLINE_SECONDS` overrides one bounded run.
 
-Continuous integration and delivery use risk-based stages. [CI stage policy](docs/CI_STAGE_POLICY.md) defines the blocking safeguards, nightly coverage, cache trust and failure ownership. Verify PR is the only gate. Release ships the merge commit without checking it again and smoke-checks the live Worker; comprehensive behavioral verification belongs to nightly:
+Continuous integration and delivery must satisfy the [mandatory delivery practices](docs/CD_PRACTICES.md) without exceptions. [CI stage policy](docs/CI_STAGE_POLICY.md) records the current checks, cache trust, and failure ownership. The audit identifies the missing pre-production evidence. Current commands:
 
 | Command | Question |
 | --- | --- |
 | `bun verify` | Complete deterministic local verification at release depth. Hosted PR CI selects the smaller safety gate from this catalog. Keeps no test report. |
 | `bun verify-nightly` | Comprehensive verification and exploration: the same tasks at the nightly depth plus the nightly suites. `bun verify-nightly <group>` runs one group (`gate`, `random`, `browser`, `visual`, `coverage`, `performance`). Verify Nightly runs it on `main` every night and owns the retained evidence. |
 | `bun health` | Dispatch Health. Local forms are `bun health:local` and `bun health:prd`. |
-| `bun deploy` | Release `main` by hand, as the push to main does. Local forms are `bun deploy:local` and `bun deploy:prd`. Roll back with `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`. |
+| `bun deploy` | Release `main` by hand, as the push to main does. The workflow uses `bun deploy:local` internally; it refuses direct local deployment. Roll back with `gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]`. |
 
 Every Turbo run, local and CI, shares one remote cache: Vercel Remote Cache, team `crvougas-projects` (`remoteCache` in `turbo.json`). On a laptop, `turbo login` once per machine is enough: every checkout and worktree of this repo then reads and writes it, and their local caches are shared too (Turbo's shared worktree cache). In CI, `.github/actions/setup` runs the frozen install before injecting secrets. Generation uses a separate GitHub cache; subsequent verification uses the remote cache. `TURBO_TOKEN` is a Vercel access token for that team; without it a local run uses its local cache only, and CI and deploy refuse to start. `bun run secrets:turbo-token` creates one with the Vercel CLI, writes it to Infisical, revokes the one it replaces, refreshes the local secrets cache and runs `turbo login`; rerun it to rotate the token. A CLI signed in with "Sign in with Vercel" cannot create tokens: create one at https://vercel.com/account/tokens scoped to the team and pipe it in with `--stdin`. `bun run check:turborepo-remote-caching` checks the whole setup under the injected secrets: the token, no env `TURBO_TEAM` / `TURBO_API` overriding `turbo.json`, a write and read back on the remote cache, and a `turbo` dry run that must not report the remote cache disabled.
 
@@ -832,17 +832,17 @@ Feature titles, one line each, so a session can route without listing the tree. 
 
 All changes to `main` go through a pull request. The OpenTofu repository ruleset
 requires the repository-owned `verify:end` check and resolved review conversations.
-GitHub CodeQL default setup is disabled. A branch need not be up to date with `main` to merge: many
-concurrent agent branches made that a constant update-and-rerun loop. Verify PR checks
-the merge commit at push time; that is the only check before Release ships it.
+GitHub CodeQL default setup is disabled. The declared ruleset requires a PR to
+include current `main` before it merges, so concurrent integrations invalidate
+stale verdicts. The missing post-merge and artifact verification is tracked in
+the [delivery audit](docs/CD_PRACTICES.md).
 A push dismisses stale approvals. Dynamic shards are enforced
 by the aggregate verdict, including missing or failed shard evidence. Agents enable
 auto-merge on eligible PRs under the [merge hold policy](#merge-holds). It waits for the same required
 checks and resolved conversations. Squash is the only merge method and `main` requires
 linear history, so each PR is one commit titled by the PR title. GitHub deletes merged
-head branches automatically. The one bypass actor is the repository admin role, through a
-pull request only: the maintainer can merge a red PR in an emergency but can never push to
-`main`. Release tags (`release-*`) cannot be moved or deleted. Actions are limited to
+head branches automatically. The main ruleset has no bypass actors, including administrators.
+No actor may merge a red PR or push directly to `main`. Release tags (`release-*`) cannot be moved or deleted. Actions are limited to
 GitHub-authored actions, verified creators and the allowlist in
 `libs/infra-shared-ts/tofu/modules/repository/actions.tf`, pinned to a commit SHA. Labels
 are declared one file each in `libs/infra-shared-ts/tofu/modules/repository/labels/`.
@@ -867,7 +867,7 @@ changes outside that allowlist, deletion, replacement and a first bootstrap.
 The ordinary deletion policy and encrypted state backup still run. This requires
 no Cloudflare credential or full bootstrap apply. CI never
 creates the initial backend or changes unrelated global infrastructure.
-The Rego gate refuses a missing `verify:end` requirement, weakened PR requirements, nonlinear history, any bypass actor beyond admin pull requests, merge methods other than squash, disabled automatic
+The Rego gate refuses a missing `verify:end` requirement, weakened PR requirements, nonlinear history, any main bypass actor, stale-trunk verification, merge methods other than squash, disabled automatic
 branch deletion, or disabled public-repository secret scanning/push protection.
 
 Workspace setup installs repository-local Git defaults: prune remote references
