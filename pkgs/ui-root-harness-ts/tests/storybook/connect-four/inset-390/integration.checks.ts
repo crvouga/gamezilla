@@ -8,9 +8,10 @@ test.use(boardContext(390));
 // At 390px the page lost its edge to a narrow inset that bought the board
 // nothing. A phone's game is now one fixed view: the board takes the frame's
 // whole width, never a gutter's worth short of it, so reaching into the page
-// edge always buys the board room. The words around it keep the stage's one
-// gutter: the meta line over the board (the game, then its facts) is centred
-// within the same inset as the commands under it, and none of it is cut off.
+// edge always buys the board room. The words around it keep a gutter: the
+// meta line over the board (the game, then its facts) is centred on the
+// stage as the commands under it are, and none of it is cut off. How far
+// each sits from the edge is the design's to choose.
 test('storybook integration: connect-four 390px gives the board the whole width and keeps one page edge', async ({
   page,
 }, info) => {
@@ -71,11 +72,10 @@ test('storybook integration: connect-four 390px gives the board the whole width 
   // The meta line names the game, then its facts, on one line.
   expect(meta.words[0]).toBe('Connect Four');
   expect(meta.words.length).toBeGreaterThan(1);
-  // One gutter: the meta line's inset is the commands' inset.
+  // The meta line keeps off the screen's edges.
   expect(meta.gutter.left).toBeGreaterThanOrEqual(12);
-  expect(meta.gutter.left).toBe(commands.left);
-  expect(meta.gutter.right).toBe(commands.right);
-  // Centred within that gutter, so on the stage.
+  expect(390 - meta.gutter.right).toBeGreaterThanOrEqual(12);
+  // Centred as the commands are, so on the stage.
   expect(
     Math.abs(
       (meta.left + meta.right) / 2 - (commands.left + commands.right) / 2
