@@ -12,7 +12,7 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
-import { deliveryOf } from '../src/infra-delivery';
+import { deliveryOf, scriptsOf } from '../src/infra-delivery';
 import { buildInfraModel } from '../src/infra-model';
 import { renderInfraMap } from '../src/infra-render';
 import { systemOverview } from '../src/infra-system';
@@ -78,7 +78,7 @@ const workflows = deliveryOf(
       file: path.slice(WORKFLOWS.length + 1),
       doc: Bun.YAML.parse(text),
     })),
-  JSON.parse(repo.get(INFRA_TASKS) ?? '{}').scripts ?? {}
+  scriptsOf(JSON.parse(repo.get(INFRA_TASKS) ?? '{}'))
 );
 const app = workerAppOf(WRANGLER, Bun.TOML.parse(repo.get(WRANGLER) ?? ''));
 const model = buildInfraModel(sources);

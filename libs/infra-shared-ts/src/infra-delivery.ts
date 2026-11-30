@@ -54,6 +54,15 @@ const Job = z.looseObject({
   env: z.record(z.string(), z.unknown()).optional(),
   steps: z.array(Step).optional(),
 });
+const On = z.looseObject({
+  push: z
+    .looseObject({
+      branches: z.array(z.string()).optional(),
+      paths: z.array(z.string()).optional(),
+    })
+    .nullish(),
+  schedule: z.array(z.looseObject({ cron: z.string() })).nullish(),
+});
 const Workflow = z.looseObject({
   name: z.string().optional(),
   on: z.unknown().optional(),
@@ -111,15 +120,15 @@ function triggersOf(on: unknown): string[] {
         : on !== null && typeof on === 'object'
           ? Object.keys(on)
           : [];
-  const record = (on ?? {}) as Record<string, unknown>;
+  const record = On.safeParse(on).data ?? {};
   return keys.map((key) => {
     if (key === 'push') {
-      const push = record.push as { branches?: string[]; paths?: string[] };
+      const push = record.push;
       const to = push?.branches ? ` to ${push.branches.join(', ')}` : '';
       return `push${to}${push?.paths ? ' (infra files)' : ''}`;
     }
     if (key === 'schedule') {
-      const crons = (record.schedule as { cron: string }[] | null) ?? [];
+      const crons = record.schedule ?? [];
       return crons.map((c) => cronText(c.cron)).join(', ');
     }
     return TRIGGER_LABELS[key] ?? key.replace(/_/g, ' ');
@@ -137,7 +146,8 @@ export function cronText(cron: string): string {
     if (min === '*' && hour === '*') return 'every minute';
     const every = /^\*\/(\d+)$/.exec(min ?? '');
     if (every && hour === '*') return `every ${every[1]} minutes`;
-    if (num.test(min ?? '') && hour === '*') return `hourly at :${pad(min ?? '')}`;
+    if (num.test(min ?? '') && hour === '*')
+      return `hourly at :${pad(min ?? '')}`;
     if (num.test(min ?? '') && num.test(hour ?? '')) {
       return `daily ${pad(hour ?? '')}:${pad(min ?? '')} UTC`;
     }
@@ -156,9 +166,7 @@ const TRIGGER_LABELS: Readonly<Record<string, string>> = {
 function onRequest(condition: string | boolean | undefined): boolean {
   if (typeof condition !== 'string') return false;
   const bare = condition.replace(/^\s*\$\{\{|\}\}\s*$/g, '');
-  return bare
-    .split('&&')
-    .some((part) => /^inputs\.[\w-]+$/.test(part.trim()));
+  return bare.split('&&').some((part) => /^inputs\.[\w-]+$/.test(part.trim()));
 }
 
 function jobActions(
@@ -166,28 +174,49 @@ function jobActions(
   stackOf: (task: string) => string | null
 ): DeliveryAction[] {
   const secretsEnv =
-    typeof job.env?.SECRETS_ENV === 'string' ? job.env.SECRETS_ENV : null;
-  const out: DeliveryAction[] = [];
-  const seen = new Set<string>();
-  for (const step of job.steps ?? []) {
+    typeof job.env?.['SECRETS_ENV'] === 'string'
+      ? job.env['SECRETS_ENV']
+      : null;
+  const envOf = (target: string): string | null =>
+    GLOBAL.has(target) || secretsEnv === 'shared' ? null : secretsEnv;
+  const all = (job.steps ?? []).flatMap((step) => {
     const manual = onRequest(job.if) || onRequest(step.if);
-    for (const rule of RULES) {
-      for (const match of (step.run ?? '').matchAll(rule.pattern)) {
-        const found = rule.action(match, stackOf);
-        if (found === null) continue;
-        const env =
-          found.env ??
-          (GLOBAL.has(found.target) || secretsEnv === 'shared'
-            ? null
-            : secretsEnv);
-        const key = `${found.verb}\u0000${found.target}\u0000${env}`;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        out.push({ verb: found.verb, target: found.target, env, manual });
-      }
-    }
-  }
-  return out;
+    return stepFindings(step.run ?? '', stackOf).map((found) => ({
+      verb: found.verb,
+      target: found.target,
+      env: found.env ?? envOf(found.target),
+      manual,
+    }));
+  });
+  const seen = new Set<string>();
+  return all.filter((a) => {
+    const key = `${a.verb}\u0000${a.target}\u0000${a.env}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+type Finding = { verb: Verb; target: string; env?: string };
+
+function stepFindings(
+  run: string,
+  stackOf: (task: string) => string | null
+): Finding[] {
+  return RULES.flatMap((rule) =>
+    [...run.matchAll(rule.pattern)]
+      .map((match) => rule.action(match, stackOf))
+      .filter((found): found is Finding => found !== null)
+  );
+}
+
+const PackageScripts = z.looseObject({
+  scripts: z.record(z.string(), z.string()).default({}),
+});
+
+/** The script table of a parsed `package.json`. */
+export function scriptsOf(manifest: unknown): Record<string, string> {
+  return PackageScripts.parse(manifest).scripts;
 }
 
 /**

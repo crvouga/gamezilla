@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DeliveryWorkflow } from '@libs/infra-shared-ts/infra-delivery';
-import { deliveryOf } from '@libs/infra-shared-ts/infra-delivery';
+import { deliveryOf, scriptsOf } from '@libs/infra-shared-ts/infra-delivery';
 import type { InfraModel } from '@libs/infra-shared-ts/infra-model-types';
 import type { SystemOverview } from '@libs/infra-shared-ts/infra-system';
 import { systemOverview } from '@libs/infra-shared-ts/infra-system';
@@ -20,9 +20,11 @@ export const WORKFLOW_TEXTS: ReadonlyMap<string, string> = new Map(
     .map((name) => [name, readFileSync(join(WORKFLOW_DIR, name), 'utf8')])
 );
 
-export const INFRA_SCRIPTS: Readonly<Record<string, string>> = JSON.parse(
-  readFileSync(join(ROOT, 'libs/infra-server-ts/package.json'), 'utf8')
-).scripts;
+export const INFRA_SCRIPTS: Readonly<Record<string, string>> = scriptsOf(
+  JSON.parse(
+    readFileSync(join(ROOT, 'libs/infra-server-ts/package.json'), 'utf8')
+  )
+);
 
 export const WRANGLER_DOC: unknown = Bun.TOML.parse(
   readFileSync(join(ROOT, WRANGLER), 'utf8')

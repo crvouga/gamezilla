@@ -7,19 +7,15 @@
  */
 
 import { compareText } from './hcl-value';
-import type {
-  DeliveryAction,
-  DeliveryWorkflow,
-  Verb,
-} from './infra-delivery';
+import type { DeliveryAction, DeliveryWorkflow, Verb } from './infra-delivery';
 import { deliveryActions } from './infra-delivery';
-import { nodeLabel } from './infra-render-cards';
 import type {
   EnvModel,
   InfraModel,
   NodeModel,
   StackModel,
 } from './infra-model-types';
+import { nodeLabel } from './infra-render-cards';
 import { moduleAnchor, stackAnchor } from './infra-render-text';
 import type { WorkerApp } from './infra-worker-app';
 
@@ -210,7 +206,10 @@ function facts(stack: StackModel): string {
 function stackPanel(
   env: string | null,
   stack: StackModel,
-  context: { workflows: readonly DeliveryWorkflow[]; globals: readonly StackModel[] }
+  context: {
+    workflows: readonly DeliveryWorkflow[];
+    globals: readonly StackModel[];
+  }
 ): SystemPanel {
   const rows = stackRows(env, stack);
   return {
@@ -294,13 +293,16 @@ function envLane(
   const edge = stack('edge');
   const panels: SystemPanel[] = [];
   const links: { from: number; label: string }[] = [];
-  if (foundation !== undefined) panels.push(stackPanel(env.env, foundation, context));
+  if (foundation !== undefined)
+    panels.push(stackPanel(env.env, foundation, context));
   if (env.worker !== null) {
-    if (panels.length > 0) links.push({ from: panels.length - 1, label: 'secrets' });
+    if (panels.length > 0)
+      links.push({ from: panels.length - 1, label: 'secrets' });
     panels.push(workerPanel(env, context.app, context.workflows));
   }
   if (edge !== undefined) {
-    if (env.worker !== null) links.push({ from: panels.length - 1, label: 'domains' });
+    if (env.worker !== null)
+      links.push({ from: panels.length - 1, label: 'domains' });
     panels.push(stackPanel(env.env, edge, context));
   }
   links.push({ from: panels.length - 1, label: 'serves' });

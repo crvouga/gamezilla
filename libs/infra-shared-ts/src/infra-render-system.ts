@@ -41,7 +41,7 @@ function glyphEm(c: string): number {
   return 0.52;
 }
 
-export function textWidth(text: string, size: number): number {
+function textWidth(text: string, size: number): number {
   let em = 0;
   for (const c of text) em += glyphEm(c);
   return em * size;
@@ -83,7 +83,10 @@ function placeChips(
   let x = 0;
   let y = 0;
   for (const chip of chips) {
-    const w = Math.min(width, Math.round(20 + textWidth(chip.label, 11 * 1.06)));
+    const w = Math.min(
+      width,
+      Math.round(20 + textWidth(chip.label, 11 * 1.06))
+    );
     if (x > 0 && x + w > width) {
       x = 0;
       y += CHIP_H + 6;
@@ -147,7 +150,10 @@ function panelSvg(panel: SystemPanel, x: number, y: number): string {
   return `<g class="sys-panel ${panel.tone}"><rect class="sys-box" x="${x}" y="${y}" width="${COL_W}" height="${h}" rx="12"/>${linked}<line class="sys-rule" x1="${x + 12}" x2="${x + COL_W - 12}" y1="${y + HEAD}" y2="${y + HEAD}"/>${rows}${chips}${uses}</g>`;
 }
 
-function laneHead(lane: { title: string; note: string; chips: readonly SystemChip[] }, y: number): string {
+function laneHead(
+  lane: { title: string; note: string; chips: readonly SystemChip[] },
+  y: number
+): string {
   const title = `<text class="lane-title" x="${PAD}" y="${y + 26}">${esc(lane.title)}<tspan class="lane-note" dx="10">${esc(lane.note)}</tspan></text>`;
   const { placed } = placeChips(lane.chips, W / 2);
   const width = placed.reduce((m, p) => Math.max(m, p.x + p.w), 0);
@@ -202,7 +208,11 @@ function laneSvg(lane: SystemLane, y: number): { svg: string; height: number } {
   const panels = lane.panels.map((p, i) => panelSvg(p, colX(i), top)).join('');
   const links = lane.links.map((l) => arrowSvg(l.from, l.label, top)).join('');
   const key = legend
-    ? legendSvg(colX(lane.panels.length), top, W - PAD - colX(lane.panels.length))
+    ? legendSvg(
+        colX(lane.panels.length),
+        top,
+        W - PAD - colX(lane.panels.length)
+      )
     : '';
   const svg = `<g class="lane" id="lane-${esc(lane.id)}"><rect class="lane-box" x="0" y="${y}" width="${W}" height="${height}" rx="16"/>${laneHead({ ...lane, chips: lane.chips }, y)}${links}${panels}${key}</g>`;
   return { svg, height };
@@ -253,7 +263,12 @@ function workflowLines(w: DeliveryWorkflow): string[] {
   return actions.length > 0 ? actions : ['changes no infrastructure'];
 }
 
-function workflowCard(w: DeliveryWorkflow, x: number, y: number, h: number): string {
+function workflowCard(
+  w: DeliveryWorkflow,
+  x: number,
+  y: number,
+  h: number
+): string {
   const active = w.jobs.some((j) => j.actions.length > 0);
   const lines = workflowLines(w)
     .map(
@@ -261,12 +276,19 @@ function workflowCard(w: DeliveryWorkflow, x: number, y: number, h: number): str
         `<text class="${active ? 'sys-act' : 'sys-sub'}" x="${x + 14}" y="${y + HEAD + 20 + i * LINE}">${esc(l)}</text>`
     )
     .join('');
-  const triggers = fit(`on ${w.triggers.join(' · ')}`, COL_W - 66, ADVANCE.small);
+  const triggers = fit(
+    `on ${w.triggers.join(' · ')}`,
+    COL_W - 66,
+    ADVANCE.small
+  );
   const jobs = `${w.jobs.length} job${w.jobs.length === 1 ? '' : 's'}`;
   return `<g class="sys-panel workflow${active ? ' active' : ''}"><title>${esc(`.github/workflows/${w.file}`)}</title><rect class="sys-box" x="${x}" y="${y}" width="${COL_W}" height="${h}" rx="12"/><rect class="sys-tile" x="${x + 12}" y="${y + 12}" width="32" height="32" rx="8"/>${logoSvg('github-actions', x + 18, y + 18, 20)}<text class="sys-title" x="${x + 54}" y="${y + 27}">${esc(fit(w.name, COL_W - 110, ADVANCE.title))}</text><text class="sys-count" x="${x + COL_W - 14}" y="${y + 27}" text-anchor="end">${jobs}</text><text class="sys-sub" x="${x + 54}" y="${y + 44}">${esc(triggers)}</text><line class="sys-rule" x1="${x + 12}" x2="${x + COL_W - 12}" y1="${y + HEAD}" y2="${y + HEAD}"/>${lines}</g>`;
 }
 
-function deliverySvg(workflows: readonly DeliveryWorkflow[]): { svg: string; height: number } {
+function deliverySvg(workflows: readonly DeliveryWorkflow[]): {
+  svg: string;
+  height: number;
+} {
   const sorted = [...workflows].sort((a, b) => triggerRank(a) - triggerRank(b));
   const rows: DeliveryWorkflow[][] = [];
   sorted.forEach((w, i) => {
@@ -276,13 +298,19 @@ function deliverySvg(workflows: readonly DeliveryWorkflow[]): { svg: string; hei
   let y = LANE_HEAD;
   const cards: string[] = [];
   for (const row of rows) {
-    const h = Math.max(...row.map((w) => HEAD + 14 + workflowLines(w).length * LINE));
+    const h = Math.max(
+      ...row.map((w) => HEAD + 14 + workflowLines(w).length * LINE)
+    );
     row.forEach((w, i) => cards.push(workflowCard(w, colX(i), y, h)));
     y += h + 14;
   }
   const height = y - 14 + PAD;
   const head = laneHead(
-    { title: 'Delivery', note: 'GitHub Actions — what starts each workflow and what it changes', chips: [] },
+    {
+      title: 'Delivery',
+      note: 'GitHub Actions — what starts each workflow and what it changes',
+      chips: [],
+    },
     0
   );
   return {

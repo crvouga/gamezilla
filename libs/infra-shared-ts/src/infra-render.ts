@@ -18,8 +18,8 @@ import {
 import { PAGE_STYLE } from './infra-render-style';
 import { SYSTEM_STYLE } from './infra-render-style-system';
 import { renderSystem } from './infra-render-system';
-import type { SystemOverview } from './infra-system';
 import { esc, plural, slug } from './infra-render-text';
+import type { SystemOverview } from './infra-system';
 
 export type RenderOptions = {
   /** A digest of the OpenTofu sources, shown so a stale page is visible. */
