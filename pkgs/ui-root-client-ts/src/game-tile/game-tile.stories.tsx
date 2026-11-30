@@ -18,6 +18,7 @@ export const Motifs: StoryObj = {
 
 /** Battleship's full icon composition at row and menu sizes. */
 export const FleetIcon: StoryObj = {
+  tags: ['viewport-responsive'],
   args: { motif: 'fleet', size: 'hero' },
 }
 
