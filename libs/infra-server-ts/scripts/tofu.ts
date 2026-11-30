@@ -29,11 +29,11 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';
 import {
-  alertingDeploymentDenials,
-  alertingDeploymentEnvironment,
   ALERTING_SCOPE,
   ALERTING_STAGES,
   type AlertingStage,
+  alertingDeploymentDenials,
+  alertingDeploymentEnvironment,
   alertingDeploymentPlanArgs,
   validateAlertingDeployment,
 } from '@libs/infra-shared-ts/alerting-deployment';

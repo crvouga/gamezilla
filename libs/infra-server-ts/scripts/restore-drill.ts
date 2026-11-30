@@ -16,6 +16,7 @@
  * Runs under `secrets-run` with `SECRETS_ENV` set to the environment.
  */
 import { join } from 'node:path';
+import { copyIntegrityProblems } from '@libs/infra-server-ts/restore-copy-integrity';
 import {
   CORE_TABLES,
   type DatabaseSnapshot,
@@ -27,6 +28,7 @@ import { envFile } from '@libs/infra-shared-ts/envs';
 import {
   branchReady,
   databaseOf,
+  freshBackup,
   type ServiceToken,
 } from '@libs/infra-shared-ts/planetscale-backups';
 import {
@@ -134,7 +136,12 @@ async function snapshot(
   url: string,
   before: string
 ): Promise<DatabaseSnapshot> {
-  const sql = new SQL(url);
+  const sql = new SQL(url, {
+    connection: {
+      default_transaction_read_only: 'on',
+      statement_timeout: 30000,
+    },
+  });
   try {
     const listed = (await sql.unsafe(
       `SELECT table_name FROM information_schema.tables WHERE table_schema = $1 AND table_type = 'BASE TABLE'`,
@@ -153,6 +160,7 @@ async function snapshot(
 }
 
 async function main(): Promise<void> {
+  const verificationStartedAt = Date.now();
   const env = required('SECRETS_ENV');
   const target: Target = { stack: 'restore-drill', env };
   const token = {
@@ -161,6 +169,23 @@ async function main(): Promise<void> {
   };
   const productionUrl = required('OBS_READONLY_DATABASE_URL');
   const drill = await drillOutputs(target);
+  const backupStartedAtMs = Date.parse(drill.backupStartedAt);
+  if (
+    !Number.isFinite(backupStartedAtMs) ||
+    freshBackup(
+      [
+        {
+          id: drill.backupId,
+          state: 'success',
+          startedAtMs: backupStartedAtMs,
+        },
+      ],
+      verificationStartedAt
+    ) === null
+  )
+    fail(
+      'restore-drill: backup is outside the current recovery-point freshness window'
+    );
   console.log(
     `[drill] ${drill.branch}: restored backup ${drill.backupId}, started ${drill.backupStartedAt}`
   );
@@ -175,7 +200,21 @@ async function main(): Promise<void> {
       `[drill] ${table}: copy ${String(copy?.total ?? '-')} rows; production ${String(live?.total ?? '-')} now, ${String(live?.createdBefore ?? '-')} created before the backup`
     );
   }
-  const problems = restoreProblems({ production, restored });
+  const copySql = new SQL(drill.readUrl, {
+    connection: {
+      default_transaction_read_only: 'on',
+      statement_timeout: 30000,
+    },
+  });
+  let integrity: readonly string[];
+  try {
+    integrity = await copyIntegrityProblems(
+      async (query) => (await copySql.unsafe(query)) as { violations: string }[]
+    );
+  } finally {
+    await copySql.close();
+  }
+  const problems = [...restoreProblems({ production, restored }), ...integrity];
   if (problems.length > 0) {
     for (const problem of problems) console.error(`  ✗ ${problem}`);
     fail(
@@ -183,7 +222,7 @@ async function main(): Promise<void> {
     );
   }
   console.log(
-    `[drill] the copy holds what production held at ${drill.backupStartedAt}: ${String(restored.tables.length)} tables`
+    `[drill] isolated backup structural checks passed: ${String(restored.tables.length)} tables; recovery point ${drill.backupStartedAt}; backup age at verification ${String(verificationStartedAt - backupStartedAtMs)}ms; verification duration ${String(Date.now() - verificationStartedAt)}ms (excludes provisioning, cleanup and cutover)`
   );
 }
 
