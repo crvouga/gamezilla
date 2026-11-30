@@ -69,6 +69,7 @@ describe('resolved OpenTofu var files', () => {
         name: technicalName(['dev']),
         transfer_rooms_from: technicalName(['room', 'development']),
         retire: [
+          technicalName(['preview']),
           technicalName(['admin', 'dev']),
           technicalName(['api', 'development']),
           technicalName(['client', 'development']),
