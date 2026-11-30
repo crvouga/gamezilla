@@ -80,7 +80,6 @@ export function replayPuzzleEvidence(
     : { valid: false, issues: change.issues };
 }
 
-/** One immutable puzzle edition the platform publishes rather than an author. */
 export type BundledPuzzle = {
   readonly id: string;
   readonly title: string;
@@ -90,7 +89,6 @@ export type BundledPuzzle = {
   readonly witness: readonly string[];
 };
 
-/** An ordered pack edition the platform publishes for a game, written to the database by the pack seeder. */
 export type BundledPuzzlePack = {
   readonly id: string;
   readonly title: string;
@@ -108,7 +106,7 @@ export type PuzzleContent = {
     evidence?: PuzzleEvidence
   ) => PuzzleValidation;
   readonly statistics?: (definition: string, state: string) => PuzzleStatistics;
-  /** Original puzzles published once by the platform at database preparation. */
+
   readonly starter?: BundledPuzzlePack;
 };
 
@@ -127,11 +125,6 @@ function assertPackIds(id: string, packs: readonly BundledPuzzlePack[]): void {
   }
 }
 
-/**
- * Verify the packs the database seeder writes for a game before release,
- * outside application startup: every id is used once and every witness
- * completes its puzzle under the game's rules.
- */
 export function assertPuzzleContent(
   id: string,
   content: PuzzleContent,

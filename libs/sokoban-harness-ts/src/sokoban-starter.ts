@@ -30,7 +30,6 @@ export async function starterEditions(s: SokobanHarness, clientId: string) {
   return pack.items;
 }
 
-/** How many puzzles the starter pack holds, known once its pack synced. */
 export async function starterCount(
   s: SokobanHarness,
   clientId: string
@@ -44,7 +43,6 @@ export async function starterCount(
   return pack?.total ?? 0;
 }
 
-/** The pack's edition, once the platform's packs have synced to the device. */
 async function waitForPack(s: SokobanHarness, clientId: string, title: string) {
   await waitFor(s, async () =>
     (await shippedEditions(s, clientId)).revisions.some(
@@ -58,7 +56,6 @@ async function waitForPack(s: SokobanHarness, clientId: string, title: string) {
   return pack;
 }
 
-/** Waits until every puzzle of an opened pack is on the device. */
 async function waitForPackPuzzles(
   s: SokobanHarness,
   clientId: string,
@@ -83,15 +80,11 @@ async function openPack(
     `content-bundled-${pack.document_id}`
   );
   await waitFor(s, () => view.queryByTestId('content-pack-puzzles') !== null);
-  // A pack's puzzles reach the device when it is opened.
+
   await waitForPackPuzzles(s, clientId, title);
   return view;
 }
 
-/**
- * A device holds a pack's puzzles for offline play once it has opened the
- * pack while connected: it opens every pack the platform published.
- */
 async function syncShippedPacks(
   s: SokobanHarness,
   clientId: string
@@ -104,7 +97,6 @@ async function syncShippedPacks(
   }
 }
 
-/** The phone loses its connection after it has synced the packs, as one that was online first. */
 export const takeShippedPacksOffline = defineAction({
   name: 'takeShippedPacksOffline',
   act: async (s: SokobanHarness, clientId: string) => {
@@ -113,7 +105,6 @@ export const takeShippedPacksOffline = defineAction({
   },
 });
 
-/** A pack's tile or its next puzzle opens the board: its saved attempt, or a new one. */
 async function enterAttempt(
   s: SokobanHarness,
   clientId: string,
@@ -199,7 +190,6 @@ export async function offeredStarter(
   );
 }
 
-/** The pack positions whose puzzle this device records as completed. */
 export async function completedStarters(
   s: SokobanHarness,
   clientId: string

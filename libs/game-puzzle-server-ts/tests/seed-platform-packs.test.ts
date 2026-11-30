@@ -18,8 +18,6 @@ import { syncEngineTopicSeq } from '@pkgs/sync-engine-shared-ts/tables';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import type { BundledPuzzlePack } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-// Every test opens a fresh schema on the portable SQLite client, which a busy
-// host takes several seconds to build.
 setDefaultTimeout(60_000);
 
 const puzzle = (id: string, definition: string, witness: string[]) => ({
@@ -31,7 +29,6 @@ const puzzle = (id: string, definition: string, witness: string[]) => ({
   witness,
 });
 
-/** Two packs, so catalog order is observable. */
 function packs(first = 'pile:2:white'): readonly BundledPuzzlePack[] {
   return [
     {
@@ -155,7 +152,7 @@ test('a changed puzzle moves its head to the new revision and keeps the old one'
     const oldRevision = old.revisions.find((r) => r.title === 'Puzzle a1');
     const oldPack = old.revisions.find((r) => r.title === 'Alpha');
     const summary = await seeder(db, 60_000).run(SET(packs('pile:4:white')));
-    // The edited puzzle and the pack that lists it; Beta is untouched.
+
     expect(summary).toEqual([
       { gameId: 'pile', packs: 1, puzzles: 1, replaced: 2 },
     ]);

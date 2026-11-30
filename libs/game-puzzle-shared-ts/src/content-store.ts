@@ -97,7 +97,6 @@ export async function readContentRevision(
   return rows[0] ?? null;
 }
 
-/** An edition from storage: a person's or one the platform published. */
 export async function readEdition(
   ctx: ContentMutationCtx,
   id: string

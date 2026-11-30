@@ -7,20 +7,14 @@ import {
   squareAt,
 } from './sokoban-types';
 
-/**
- * Proof tooling for imported catalogs, never run during play. It searches over
- * pushes (not steps), so it reaches the deeper puzzles a move-by-move search
- * cannot, and it returns the same lowercase move string a catalog entry ships.
- */
 export type SokobanPushSolverOptions = {
-  /** The most search nodes expanded before the search gives up. */
   readonly maxExpansions: number;
 };
 
 export type SokobanPushSolution =
   | {
       readonly status: 'solved';
-      /** One lowercase `l`, `r`, `u` or `d` per step, pushes included. */
+
       readonly moves: string;
       readonly pushes: number;
     }
@@ -38,7 +32,7 @@ type Grid = {
   readonly height: number;
   readonly walkable: readonly boolean[];
   readonly goal: readonly boolean[];
-  /** Fewest pushes from each square to some goal; `Infinity` for dead squares. */
+
   readonly distance: readonly number[];
 };
 
@@ -46,7 +40,7 @@ type Node = {
   readonly crates: readonly number[];
   readonly worker: number;
   readonly parent: Node | null;
-  /** The push that made this node: the crate square before it and the direction. */
+
   readonly from: number;
   readonly direction: SokobanDirection;
   readonly pushes: number;
@@ -118,7 +112,6 @@ function gridOf(board: SokobanBoard): Grid {
   return { ...base, distance: pushDistances(base) };
 }
 
-/** Squares the worker can reach without pushing; also names the region. */
 function reach(
   grid: Grid,
   crates: ReadonlySet<number>,
@@ -142,7 +135,6 @@ function reach(
   return queue;
 }
 
-/** A 2x2 block of walls and crates that holds a crate off its goal can never move. */
 function frozenSquare(
   grid: Grid,
   crates: ReadonlySet<number>,
@@ -255,7 +247,6 @@ function successors(grid: Grid, node: Node): Node[] {
   return next;
 }
 
-/** Shortest walk between squares with the crates where they stand. */
 function walk(
   grid: Grid,
   crates: ReadonlySet<number>,
@@ -309,11 +300,6 @@ function movesOf(grid: Grid, start: SokobanBoard, goal: Node): string {
   return moves.map((direction) => SOKOBAN_ACTIONS[direction]).join('');
 }
 
-/**
- * A* over pushes, guided by the sum of each crate's fewest pushes to a goal.
- * The search is deterministic and bounded by expansions, never by time, so a
- * host cannot change the answer. It claims a solution, never a shortest one.
- */
 export function solveSokobanByPushes(
   board: SokobanBoard,
   options: SokobanPushSolverOptions

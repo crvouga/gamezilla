@@ -27,7 +27,6 @@ export type TsunagiCatalogPack = {
   }[];
 };
 
-/** `numberlink-tsunagi-catalog.json`: the packs and exactly which upstream bytes they came from. */
 export type TsunagiCatalogFile = {
   readonly format: 1;
   readonly source: typeof TSUNAGI_SOURCE & {
@@ -42,7 +41,6 @@ export type TsunagiCatalogFile = {
   readonly packs: readonly TsunagiCatalogPack[];
 };
 
-/** Small boards are cheap to search; one that offers a second answer is not "one answer". */
 const UNIQUENESS_CELLS = 49;
 
 function hasSecondAnswer(level: ImportedLevel, cells: number): boolean {
@@ -56,11 +54,6 @@ function hasSecondAnswer(level: ImportedLevel, cells: number): boolean {
   return result.status === 'solved' && result.uniqueness === 'multiple';
 }
 
-/**
- * Build the whole catalog from the pinned files' text. `taken` holds the
- * symmetry keys of boards other packs already ship, which are never repeated.
- * Pure and deterministic: the same files give the same catalog byte for byte.
- */
 export function buildTsunagiCatalog(
   texts: ReadonlyMap<string, string>,
   taken: ReadonlySet<string>

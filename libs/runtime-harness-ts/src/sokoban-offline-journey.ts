@@ -51,8 +51,7 @@ export async function keepSokobanWorkOffline(
     await host.actAsGuest('endSokobanOfflineGuestSpace', endActiveSpace);
   });
   await host.actAsGuest('hostSokobanOfflineGuestSpace', hostSpace);
-  // Bob opens the starter pack while connected: its puzzles reach his phone
-  // when it is opened, and he plays them from the phone without a connection.
+
   await host.actAsGuest('openSokobanStarterBeforeDisconnecting', async (ui) => {
     await openSokobanLibrary(ui, 'play');
     await contentTap(device(ui), STARTER_PACK);

@@ -34,11 +34,6 @@ function firstPuzzles(pack: BundledPuzzlePack): BundledPuzzlePack {
   return { ...pack, puzzles: pack.puzzles.slice(0, FIXTURE_PUZZLES) };
 }
 
-/**
- * The packs a run's platform publishes, seeded into the server's database as
- * a release seeds production: the starter pack and a few puzzles of the first
- * warehouse pack. A small fixture, never the full catalog.
- */
 function shippedPacks(): readonly BundledPuzzlePack[] {
   const warehouse = sokobanWarehousePacks[0];
   return [
@@ -82,7 +77,6 @@ function sokobanSystemOf(name: string, game: ContentHarnessGame) {
 
 export const sokobanSystem = sokobanSystemOf('sokoban', SOKOBAN_GAME);
 
-/** The models' world: their examples use three starter puzzles. */
 export const sokobanModelSystem = sokobanSystemOf('sokoban-models', {
   ...SOKOBAN_GAME,
   packs: () => [firstPuzzles(sokobanStarterPack)],

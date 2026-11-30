@@ -1,9 +1,3 @@
-/**
- * The Tsunagi levels the imported catalog is built from, pinned so a rebuild
- * reads the same bytes every time: a commit of the upstream repository and
- * the SHA-256 of each level file taken from it. Rights and attribution are
- * in `docs/NUMBERLINK_SOURCES.md`.
- */
 export const TSUNAGI_SOURCE = {
   name: 'Tsunagi',
   repository: 'https://github.com/johnmorrisdotca/tsunagi',
@@ -12,9 +6,8 @@ export const TSUNAGI_SOURCE = {
 } as const;
 
 export type TsunagiSize = {
-  /** Cells on each side of the square board. */
   readonly size: number;
-  /** Path of the level file inside the upstream repository. */
+
   readonly path: string;
   readonly sha256: string;
   readonly difficulty: string;

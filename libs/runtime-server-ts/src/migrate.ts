@@ -44,14 +44,6 @@ const MIGRATE_RETRY_DELAYS_MS = [
 const WAIT_FOR_POSTGRES_MS = 60_000;
 const WAIT_FOR_POSTGRES_RETRY_MS = 1_000;
 
-/**
- * What a migrate reconciles. A release migrates the `schema` (and starter
- * content) before the new version takes traffic and the workload `indexes`
- * beside go-live: an index only changes speed, so traffic never waits on it.
- * The platform's `packs` (every game's published puzzle packs) are written by
- * their own phase, never by `all`: a database that only needs a schema, such
- * as a test's, does not carry thousands of puzzles.
- */
 export type MigratePhase = 'all' | 'schema' | 'indexes' | 'packs';
 
 export type MigratePostgresAppOptions = {
@@ -169,7 +161,6 @@ async function waitForPostgresReachable(
   });
 }
 
-/** Every game's published packs, written once and then only what changed. */
 async function seedPlatformPacks(
   sqlClient: SqlClient,
   logger: Logger
@@ -177,7 +168,7 @@ async function seedPlatformPacks(
   const summaries = await new SeedPlatformPacks(sqlClient, {
     clock: wallClock,
     logger,
-    // A release script cannot reach the live-update hub; clients repair by reading.
+
     pubsub: null,
   }).run(
     GAME_PUZZLE_PACKS.map(({ gameId, packs }) => {

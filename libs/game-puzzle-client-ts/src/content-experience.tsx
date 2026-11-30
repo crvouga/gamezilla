@@ -68,7 +68,6 @@ function ContentScreen(props: { subject: ContentSubject }): JSX.Element {
   );
 }
 
-/** Back from the library's hub names the game's choices it returns to. */
 function ContentBack(props: {
   onPress: () => void;
   atLibrary: boolean;

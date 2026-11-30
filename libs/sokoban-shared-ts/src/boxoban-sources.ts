@@ -1,9 +1,3 @@
-/**
- * The Boxoban levels the catalog is built from, pinned so a rebuild reads the
- * same bytes every time: a commit of the upstream repository and the SHA-256
- * of each file taken from it. Rights and attribution are in
- * `docs/SOKOBAN_SOURCES.md`.
- */
 export const BOXOBAN_SOURCE = {
   name: 'Boxoban levels',
   repository: 'https://github.com/google-deepmind/boxoban-levels',
@@ -12,20 +6,18 @@ export const BOXOBAN_SOURCE = {
 } as const;
 
 export type BoxobanSet = {
-  /** Path of the file inside the upstream repository. */
   readonly path: string;
   readonly sha256: string;
-  /** Names the pack ids, and the titles its puzzles carry. */
+
   readonly key: 'unfiltered' | 'medium' | 'hard';
   readonly title: string;
   readonly description: string;
-  /** The difficulty of each pack, easiest first: one pack per entry. */
+
   readonly difficulties: readonly string[];
 };
 
 export const BOXOBAN_PACK_SIZE = 64;
 
-/** Every level of a file is examined; the proven ones are ranked and spread across the packs. */
 export const BOXOBAN_SCAN = {
   examine: 1000,
   maxExpansions: 200_000,

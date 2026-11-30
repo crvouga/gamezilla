@@ -8,13 +8,11 @@ import {
 import { numberlinkPuzzleContent } from './numberlink-puzzle-content';
 import { numberlinkSymmetryKey } from './numberlink-symmetry';
 
-/** One Tsunagi level: its layout (a letter for each stone, `.` for empty) and its one answer. */
 export type TsunagiLevel = {
   readonly layout: string;
   readonly answer: string;
 };
 
-/** A level as the catalog ships it: board in NL1 and the solved rows. */
 export type ImportedLevel = {
   readonly board: string;
   readonly solution: string;
@@ -22,7 +20,6 @@ export type ImportedLevel = {
 
 const LEVEL_ROW = /\[\s*"([^"]*)"\s*,\s*"([^"]*)"\s*\]/gu;
 
-/** Every level a Tsunagi `size<N>.data.ts` file lists, in file order (easiest first). */
 export function parseTsunagiLevels(source: string): TsunagiLevel[] {
   return [...source.matchAll(LEVEL_ROW)].map((match) => ({
     layout: match[1]!,
@@ -30,11 +27,6 @@ export function parseTsunagiLevels(source: string): TsunagiLevel[] {
   }));
 }
 
-/**
- * Re-spell a plain level (no bridges, walls or portals) in NL1, with letters
- * in reading order as the notation requires, or `null` when the level is not
- * a plain full-coverage board of `size` by `size` cells.
- */
 export function importTsunagiLevel(
   size: number,
   level: TsunagiLevel
@@ -73,7 +65,6 @@ export function importTsunagiLevel(
   return { board: notation, solution: rows(solved).join('/') };
 }
 
-/** Whether the solved rows are a complete, legal drawing of the board under the game's rules. */
 export function importedLevelSolves(level: ImportedLevel): boolean {
   const rules = numberlinkPuzzleContent.rules;
   if (!rules.validateDefinition(level.board).valid) return false;
@@ -85,13 +76,11 @@ export function importedLevelSolves(level: ImportedLevel): boolean {
   return replay.valid && rules.complete(level.board, replay.evidence.state);
 }
 
-/** The symmetry key of an NL1 board, or `null` when it cannot be read. */
 export function boardSymmetryKey(board: string): string | null {
   const parsed = parseNumberlinkNotation(board);
   return parsed.valid ? numberlinkSymmetryKey(parsed.value) : null;
 }
 
-/** `count` entries spread evenly across `ranked`, easiest to hardest. */
 export function spreadEvenly<T>(ranked: readonly T[], count: number): T[] {
   if (count >= ranked.length) return [...ranked];
   return Array.from(
@@ -100,11 +89,6 @@ export function spreadEvenly<T>(ranked: readonly T[], count: number): T[] {
   );
 }
 
-/**
- * A board whose notation happens to spell a word the repository's text lint
- * bans (an endpoint, a run of two, an endpoint, spelled in capitals) would fail
- * that lint wherever it is written, so the importer leaves it out.
- */
 const BANNED_SPELLING =
   /(?<![0-9A-Za-z])[eE]2[eE](?![0-9a-f])|(?<=[a-z])E2[Ee](?![0-9a-z])/u;
 

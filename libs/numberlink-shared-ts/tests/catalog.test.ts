@@ -17,7 +17,7 @@ import { assertPuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { z } from 'zod';
 
 const puzzles = numberlinkCatalogPacks.flatMap((pack) => pack.puzzles);
-// Registering replays every shipped witness, so the limit scales with the packs.
+
 const REPLAY_EVERY_SHIPPED_WITNESS_MS = 60_000;
 const DIFFICULTIES = ['Beginner', 'Easy', 'Medium', 'Hard', 'Expert', 'Master'];
 

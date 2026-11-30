@@ -25,7 +25,6 @@ export type BoxobanCatalogPack = {
   }[];
 };
 
-/** `catalog/boxoban.json`: the packs and exactly which upstream bytes they came from. */
 export type BoxobanCatalogFile = {
   readonly format: 1;
   readonly source: typeof BOXOBAN_SOURCE & {
@@ -67,11 +66,6 @@ function packsOf(
   });
 }
 
-/**
- * Build the whole catalog from the pinned files' text. `taken` holds boards
- * other packs already ship, which are never repeated. Pure and deterministic:
- * the same files give the same catalog byte for byte.
- */
 export function buildBoxobanCatalog(
   texts: ReadonlyMap<string, string>,
   taken: ReadonlySet<string>

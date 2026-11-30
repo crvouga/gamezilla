@@ -34,13 +34,7 @@ function packOf(pack: CatalogPack): BundledPuzzlePack {
 export const sokobanWarehousePacks: readonly BundledPuzzlePack[] =
   warehouses.map(packOf);
 
-/** The imported file as it ships, with the pinned source it was built from. */
 export const sokobanBoxobanSource: typeof boxoban = boxoban;
 
-/**
- * Levels imported from the pinned Boxoban collection, built by
- * `bun run import:boxoban` (see `docs/SOKOBAN_SOURCES.md`). They follow the
- * first-party warehouses and never repeat one.
- */
 export const sokobanBoxobanPacks: readonly BundledPuzzlePack[] =
   boxoban.packs.map(packOf);

@@ -76,11 +76,7 @@ export type ContentHarnessGame = {
   readonly client: PuzzleContentClient;
   readonly content: (rules: ExampleRules) => PuzzleContent;
   readonly app: (content: PuzzleContent) => SyncApp;
-  /**
-   * The packs the platform publishes for this game in a run: seeded into the
-   * server's database before any device connects, as a release seeds
-   * production, and delivered to every device by sync.
-   */
+
   readonly packs?: (content: PuzzleContent) => readonly BundledPuzzlePack[];
 };
 

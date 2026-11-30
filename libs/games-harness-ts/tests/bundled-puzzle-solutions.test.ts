@@ -3,7 +3,6 @@ import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
 import { GAME_PUZZLE_PACKS } from '@libs/games-shared-ts/game-puzzle-packs';
 import { assertPuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-// Every seeded witness is replayed, so the limit scales with the packs.
 const REPLAY_EVERY_SEEDED_WITNESS_MS = 60_000;
 
 for (const { gameId, packs } of GAME_PUZZLE_PACKS) {

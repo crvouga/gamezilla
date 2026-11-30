@@ -38,6 +38,7 @@ test.each([
   }
 );
 
+// regression: platform-packs-inline-query-limit
 test('puzzleContentPlatformPacks lists no more packs than a library holds, however many the platform published', async () => {
   await withContentQueryFixture(async (fixture) => {
     const stamp = '2026-01-01T00:00:00.000Z';
@@ -68,7 +69,13 @@ test('puzzleContentPlatformPacks lists no more packs than a library holds, howev
     )?.limit;
     if (budget === undefined)
       throw new Error('A page must declare its row budget');
-    expect(Math.max(...reads)).toBe(PLATFORM_PACK_LIMIT);
+    if (result.status !== 'ok') throw new Error('Platform packs did not load');
+    expect(result.tables['puzzle_content_publications']).toHaveLength(
+      PLATFORM_PACK_LIMIT
+    );
+    expect(result.tables['puzzle_content_revisions']).toHaveLength(
+      PLATFORM_PACK_LIMIT
+    );
     expect(Math.max(...reads)).toBeLessThanOrEqual(budget + 1);
   });
 });

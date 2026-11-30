@@ -1,14 +1,5 @@
 // @io-wall-ok
-/**
- * Rebuild `src/catalog/boxoban.json` from the pinned Boxoban files.
- *
- *   bun run import:boxoban            download, verify, write the catalog
- *   bun run import:boxoban -- --check download, verify, fail if the catalog differs
- *
- * Every download is checked against the SHA-256 pinned in `boxoban-sources.ts`
- * before it is read, so a changed upstream file stops the run instead of
- * changing the catalog.
- */
+
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';

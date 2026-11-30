@@ -45,7 +45,6 @@ function unlabelled(
   });
 }
 
-// Every seeded puzzle is played through its solution, so the limit scales with the packs.
 const PLAY_EVERY_SEEDED_SOLUTION_MS = 60_000;
 
 test(

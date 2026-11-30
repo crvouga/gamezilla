@@ -51,7 +51,6 @@ const first = editions.revisions.find(
   (edition) => edition.title === 'Two stones'
 );
 
-/** What the pack seeder leaves in the database, written directly. */
 async function publishPlatformEditions(f: ContentFixture): Promise<void> {
   const at = '2026-01-01T00:00:00.000Z';
   for (const r of editions.revisions)

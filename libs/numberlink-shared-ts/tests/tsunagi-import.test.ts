@@ -19,7 +19,6 @@ import {
   TSUNAGI_SOURCE,
 } from '@libs/numberlink-shared-ts/tsunagi-sources';
 
-// Two lines of a Tsunagi level file, as upstream writes them.
 const SAMPLE = `export const TSUNAGI_4: readonly (readonly [string, string])[] = [
   ["AB..B.CDEF.....A..E.C..DF", "ABBBBACDEFACDEFACDEFCCDDF"],
   ["ZY..Y.XWVU.....Z..V.X..WU", "ZYYYYZXWVUZXWVUZXWVUXXWWU"],
@@ -46,7 +45,7 @@ test('a plain level becomes NL1 with letters in reading order and still solves',
     solution: 'ABBBB/ACDEF/ACDEF/ACDEF/CCDDF',
   });
   expect(importedLevelSolves(imported!)).toBe(true);
-  // The same level lettered backwards is the same board once relettered.
+
   expect(importTsunagiLevel(5, second!)).toEqual(imported);
 });
 
@@ -65,7 +64,7 @@ test('levels that are not plain full-coverage boards of the size are refused', (
       answer: level!.answer.replace('A', '.'),
     })
   ).toBeNull();
-  // Cell C1 belongs to the second line; marking it as the first line's breaks that path.
+
   const wrong = {
     ...level!,
     answer: `${level!.answer.slice(0, 2)}A${level!.answer.slice(3)}`,
@@ -153,7 +152,7 @@ test('a board that spells a word the repository bans is left out', () => {
   expect(spellsBannedWord({ board: 'NL1:A1AB/C1D1/2B1/C2D', solution })).toBe(
     false
   );
-  // Neither a chess move spelling nor a longer word is the banned one.
+
   expect(spellsBannedWord({ board: 'NL1:A1/e2e4', solution })).toBe(false);
 });
 

@@ -5,11 +5,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import type { ContentDocument, ContentRevision } from './content-types';
 
-/**
- * Editions the platform publishes for a game are published by no person. The
- * pack seeder writes them to the database; the sync engine delivers them like
- * any other published edition, and nothing in a client bundle carries them.
- */
 export const BUNDLED_OWNER_ID = 'bundled';
 const PREFIX = 'bundled:';
 
@@ -99,11 +94,6 @@ export type PlatformEditions = {
   readonly revisions: readonly ContentRevision[];
 };
 
-/**
- * Every document and revision of a game's platform packs, with the identities
- * a shipped edition has always had: any change to an edition, or to the
- * game's rules version, gives it another revision id.
- */
 export function platformEditions(
   gameId: string,
   game: Pick<PuzzleContent, 'rulesVersion'>,
@@ -116,7 +106,6 @@ export function platformEditions(
   };
 }
 
-/** Whether an id names a platform edition rather than a person's content. */
 export function isBundledContent(id: string): boolean {
   return id.startsWith(PREFIX);
 }

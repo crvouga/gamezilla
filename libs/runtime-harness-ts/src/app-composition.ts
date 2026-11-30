@@ -43,7 +43,7 @@ export const APP_COMPOSITION: HarnessComposition = {
     createInProcessRoomNode(env, { games: GAME_DEFINITIONS, gateway }),
   seedServer: async (sqlClient) => {
     await seedChessPuzzlesForHarness(sqlClient);
-    // The packs a journey plays reach every device by sync, as in production.
+
     await seedSokobanJourneyPacks(sqlClient);
   },
   billingOffer: PLUS_MEMBERSHIP_OFFER,

@@ -1,6 +1,5 @@
 import type { NumberlinkNotation } from './numberlink-notation';
 
-/** The same board under each of the eight symmetries, relettered, has one key. */
 export function numberlinkSymmetryKey(notation: NumberlinkNotation): string {
   const keys = Array.from({ length: 8 }, (_, turn) => {
     const swap = turn >= 4;

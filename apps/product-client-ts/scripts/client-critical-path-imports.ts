@@ -51,14 +51,6 @@ export function loadPathAliases(tsconfigAbs: string): PathAlias[] {
 
 const EAGER_AVATAR_ART = '@dicebear/collection';
 
-/**
- * The platform's puzzle packs reach a device only through the sync engine,
- * written to the database by the pack seeder: a catalog (thousands of boards
- * and their solutions) in any client graph would ship it in the bundle again.
- * Named by the last segment of the specifier, so a relative, aliased or
- * extensioned import is caught alike. The one-pack inline starters
- * (`sokoban-starter-pack`) stay allowed: a lesson teaches from one.
- */
 const SEEDED_CATALOG_MODULES: ReadonlySet<string> = new Set([
   'game-puzzle-packs',
   'sokoban-catalog',
@@ -70,7 +62,6 @@ const SEEDED_CATALOG_MODULES: ReadonlySet<string> = new Set([
 
 const SEED_PACKS_SUFFIX = '-seed-packs';
 
-/** Whether a specifier names a puzzle-pack seed list or catalog. */
 export function isSeededCatalogSpecifier(specifier: string): boolean {
   const last = specifier.split('/').at(-1) ?? '';
   const name = last.replace(/\.(?:[cm]?[jt]sx?)$/, '');

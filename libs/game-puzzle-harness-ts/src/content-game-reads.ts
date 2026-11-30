@@ -96,10 +96,6 @@ export async function packProgressOnDevice(
       });
 }
 
-/**
- * The packs the platform published for this game, as one device holds them
- * after sync: pack editions first, each pack's puzzles after it.
- */
 export async function shippedEditions(s: ContentHarness, clientId: string) {
   const library = await contentOnDevice(s, clientId);
   return {
@@ -110,11 +106,6 @@ export async function shippedEditions(s: ContentHarness, clientId: string) {
   };
 }
 
-/**
- * Which puzzles of a pack this device holds a completion for, in pack order.
- * It reads the pack's own list, so a device that never opened the pack (and
- * holds none of its puzzles) answers as soon as the pack has synced.
- */
 export async function packCompletionsOnDevice(
   s: ContentHarness,
   clientId: string,

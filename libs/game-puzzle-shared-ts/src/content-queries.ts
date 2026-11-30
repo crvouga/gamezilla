@@ -77,15 +77,8 @@ export const puzzleContentPublished = defineQuery({
   },
 });
 
-/** More packs than any game publishes; the seeder refuses to write beyond it. */
 export const PLATFORM_PACK_LIMIT = CONTENT_PAGE_SIZE * 2;
 
-/**
- * The packs the platform publishes for a game, in the order it published
- * them, with their current editions. A pack's puzzles load only when it is
- * opened (`puzzleContentEditions`), so a game with thousands of platform
- * puzzles syncs a few dozen rows to open its library.
- */
 export const puzzleContentPlatformPacks = defineQuery({
   name: 'puzzleContentPlatformPacks',
   params: z.object({ gameId: contentId }).strict(),
@@ -94,12 +87,14 @@ export const puzzleContentPlatformPacks = defineQuery({
   authorize: queryRequires(PERMISSION.puzzlesPlay),
   entryChannel: () => [puzzleContentTopic],
   async run(ctx, params) {
-    const publications = await ctx.db.query(sql`
+    const publications = (
+      await ctx.db.query(sql`
       SELECT * FROM puzzle_content_publications
       WHERE game_id = ${params.gameId} AND kind = 'pack'
         AND owner_id = ${BUNDLED_OWNER_ID} AND published_revision_id IS NOT NULL
-      ORDER BY published_at, id LIMIT ${PLATFORM_PACK_LIMIT}
-    `);
+      ORDER BY published_at, id
+    `)
+    ).slice(0, PLATFORM_PACK_LIMIT);
     const editions = publications.map((row) =>
       String(row['published_revision_id'])
     );

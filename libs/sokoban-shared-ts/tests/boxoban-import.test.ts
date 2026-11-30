@@ -25,7 +25,6 @@ import {
 import { solveSokobanByPushes } from '@libs/sokoban-shared-ts/sokoban-push-solver';
 import { sokobanSeedPacks } from '@libs/sokoban-shared-ts/sokoban-seed-packs';
 
-// The first two levels of the upstream `hard/000.txt`, as written there.
 const FILE = `; 0
 ##########
 ######## #

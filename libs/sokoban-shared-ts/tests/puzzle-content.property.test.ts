@@ -31,8 +31,6 @@ import {
 
 const { rules } = sokobanPuzzleContent;
 
-// Registering replays every shipped witness (about 55,000 moves), and the
-// time scales with the packs, so the limit is stated rather than defaulted.
 const REPLAY_EVERY_SHIPPED_WITNESS_MS = 60_000;
 
 test(

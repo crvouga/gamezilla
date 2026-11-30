@@ -453,7 +453,7 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks['@apps/product-ts#deploy']?.dependsOn).not.toContain(
       '@libs/runtime-server-ts#migrate:indexes'
     );
-    // The platform's puzzle packs are written after the schema, before go-live.
+
     expect(tasks['@libs/runtime-server-ts#migrate:packs']?.dependsOn).toEqual([
       'migrate:schema',
     ]);

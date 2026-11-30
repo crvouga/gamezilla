@@ -26,7 +26,7 @@ import { fireEvent } from '@solidjs/testing-library';
 
 const BOB = 'bob:phone';
 const PACK = 'First threads';
-/** The platform publishes a bounded slice of the catalog in this run: its first pack. */
+
 const SHIPPED_PACKS = numberlinkSeedPacks.slice(0, 1);
 const client = numberlinkGameClient.puzzleContent;
 if (client === undefined) throw new Error('Numberlink has no puzzle client');
@@ -83,7 +83,6 @@ async function draw(
   fireEvent.click(cell(cells.length - 1));
 }
 
-/** The pack's edition once the packs reached the device by sync. */
 async function syncedPack(s: ContentHarness) {
   await waitForContent(s, async () =>
     (await shippedEditions(s, BOB)).revisions.some(
@@ -97,7 +96,6 @@ async function syncedPack(s: ContentHarness) {
   return pack;
 }
 
-/** From the library: opens the shipped pack, whose puzzles then reach the device. */
 async function openShipped(s: ContentHarness): Promise<View> {
   const pack = await syncedPack(s);
   const view = await mountContentExample(s, BOB);
@@ -110,7 +108,6 @@ async function openShipped(s: ContentHarness): Promise<View> {
   return view;
 }
 
-/** A person who opened the pack while connected holds its puzzles for later. */
 const syncShippedPack = defineAction({
   name: 'syncShippedPack',
   act: async (s: ContentHarness) => {
@@ -118,7 +115,6 @@ const syncShippedPack = defineAction({
   },
 });
 
-/** From the library: the shipped pack, its puzzle, a new attempt, every path drawn. */
 const playShippedPuzzle = defineAction({
   name: 'playShippedPuzzle',
   act: async (s: ContentHarness, title: string) => {
@@ -131,7 +127,7 @@ const playShippedPuzzle = defineAction({
       (entry) => entry.title === title
     );
     if (!item) throw new Error(`${title} is not in the pack`);
-    // A pack's tile opens the puzzle's board in one press.
+
     await click(s, view, `content-pack-puzzle-${item.revisionId}`);
     await waitForContent(
       s,
@@ -184,7 +180,6 @@ const openNewPack = defineAction({
 
 const catalogSystem = defineSystem<ContentHarness>({
   name: 'numberlink-catalog',
-  args: {},
   actions: [
     syncShippedPack,
     playShippedPuzzle,

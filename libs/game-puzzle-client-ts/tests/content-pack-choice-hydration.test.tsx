@@ -57,7 +57,7 @@ test('a published or platform pack uses its cached edition without derived membe
   for (const listener of listeners) listener();
   flush();
   expect(ready()).toBe(false);
-  // A platform pack waits for its row like any other: nothing ships in code.
+
   setPack('bundled:sokoban:starter:edition');
   flush();
   expect(ready()).toBe(false);

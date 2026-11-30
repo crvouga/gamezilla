@@ -24,7 +24,7 @@ type World = Parameters<Parameters<typeof Given>[1]>[0];
 const ORDINAL: Readonly<Record<string, number>> = { first: 0, second: 1 };
 
 Given('Bob is a guest', () => undefined);
-// The phone was online first: it holds the packs it plays without a connection.
+
 Given("Bob's phone has no connection", (w) =>
   w.run.apply(takeShippedPacksOffline, BOB)
 );
