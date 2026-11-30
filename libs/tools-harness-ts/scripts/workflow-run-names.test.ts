@@ -15,6 +15,7 @@ const SEPARATOR = ' · ';
 
 /** The `<trigger>` label each event renders as. */
 const TRIGGER_LABELS: Record<string, string> = {
+  workflow_run: 'completed',
   pull_request: "format('pr #{0}', github.event.pull_request.number)",
   push: "'push'",
   schedule: "'schedule'",
@@ -45,6 +46,7 @@ type Workflow = {
 const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'verify-nightly.yml': { name: 'Verify Nightly', jobs: 'verify-nightly' },
   'verify-full.yml': { name: 'Verify Full', jobs: 'verify' },
+  'ci-failure-issues.yml': { name: 'CI Failure Issues', jobs: 'ci-failure-issues' },
   'verify-pr.yml': { name: 'Verify PR', jobs: 'verify' },
   'deploy.yml': { name: 'Release', jobs: 'deploy' },
   'infra.yml': { name: 'Infra', jobs: 'infra' },
