@@ -1,21 +1,30 @@
 #!/usr/bin/env bun
 // @io-wall-ok — CLI entry: reads the OpenTofu source tree, writes the page.
 /**
- * Writes `libs/infra-shared-ts/.cache/infra-map.html`: the infrastructure map, derived entirely from `libs/infra-shared-ts/tofu` (and the deletion
- * allow-list beside it). Needs no credentials, no state and no network.
+ * Writes `libs/infra-shared-ts/.cache/infra-map.html`: the infrastructure
+ * map, derived entirely from `libs/infra-shared-ts/tofu` (and the deletion
+ * allow-list beside it), the GitHub Actions workflows that apply it and the
+ * Worker's wrangler file. Needs no credentials, no state and no network, and
+ * the same sources always produce the same bytes.
  *
  *   bun run infra:map
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
+import { deliveryOf } from '../src/infra-delivery';
 import { buildInfraModel } from '../src/infra-model';
 import { renderInfraMap } from '../src/infra-render';
+import { systemOverview } from '../src/infra-system';
+import { workerAppOf } from '../src/infra-worker-app';
 
 const PKG_DIR = join(import.meta.dirname, '..');
 const REPO_ROOT = join(PKG_DIR, '..', '..');
 const OUT_DIR = join(PKG_DIR, '.cache');
 const OUT_HTML = join(OUT_DIR, 'infra-map.html');
+const WORKFLOWS = '.github/workflows';
+const WRANGLER = 'apps/product-ts/wrangler.toml';
+const INFRA_TASKS = 'libs/infra-server-ts/package.json';
 
 /** Files the map reads: configuration, tfvars, templates, lock files, policy. */
 const SOURCE = /(\.tf|\.json|\.tftpl|\.hcl|\.rego)$/;
@@ -32,10 +41,27 @@ function collect(dir: string, into: Map<string, string>): void {
   }
 }
 
-function digestOf(sources: ReadonlyMap<string, string>): string {
+const readRepo = (path: string): string =>
+  readFileSync(join(REPO_ROOT, path), 'utf8');
+
+/** Repository-relative path → text, for everything outside the package. */
+function repoSources(): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const name of readdirSync(join(REPO_ROOT, WORKFLOWS)).sort()) {
+    if (/\.ya?ml$/.test(name)) {
+      files.set(`${WORKFLOWS}/${name}`, readRepo(`${WORKFLOWS}/${name}`));
+    }
+  }
+  files.set(WRANGLER, readRepo(WRANGLER));
+  files.set(INFRA_TASKS, readRepo(INFRA_TASKS));
+  return files;
+}
+
+function digestOf(sources: readonly ReadonlyMap<string, string>[]): string {
   const hasher = new Bun.CryptoHasher('sha256');
-  for (const path of [...sources.keys()].sort()) {
-    hasher.update(`${path}\u0000${sources.get(path)}\u0000`);
+  const all = new Map(sources.flatMap((s) => [...s]));
+  for (const path of [...all.keys()].sort()) {
+    hasher.update(`${path}\u0000${all.get(path)}\u0000`);
   }
   return `sha256:${hasher.digest('hex').slice(0, 16)}`;
 }
@@ -43,9 +69,23 @@ function digestOf(sources: ReadonlyMap<string, string>): string {
 const sources = new Map<string, string>();
 collect(join(PKG_DIR, 'tofu'), sources);
 collect(join(PKG_DIR, 'policy'), sources);
+const repo = repoSources();
 
-const html = renderInfraMap(buildInfraModel(sources), {
-  digest: digestOf(sources),
+const workflows = deliveryOf(
+  [...repo]
+    .filter(([path]) => path.startsWith(`${WORKFLOWS}/`))
+    .map(([path, text]) => ({
+      file: path.slice(WORKFLOWS.length + 1),
+      doc: Bun.YAML.parse(text),
+    })),
+  JSON.parse(repo.get(INFRA_TASKS) ?? '{}').scripts ?? {}
+);
+const app = workerAppOf(WRANGLER, Bun.TOML.parse(repo.get(WRANGLER) ?? ''));
+const model = buildInfraModel(sources);
+
+const html = renderInfraMap(model, {
+  digest: digestOf([sources, repo]),
+  system: systemOverview(model, workflows, app),
 });
 
 mkdirSync(OUT_DIR, { recursive: true });
