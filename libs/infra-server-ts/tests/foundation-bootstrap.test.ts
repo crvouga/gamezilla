@@ -29,7 +29,10 @@ const HEALTH_WORKFLOW = join(
   import.meta.dirname,
   '../../../.github/workflows/health.yml'
 );
-const STACKS = join(import.meta.dirname, '../../infra-shared-ts/tofu/stacks');
+const RETIRED_GRAFANA = join(
+  import.meta.dirname,
+  '../../infra-shared-ts/tofu/stacks/foundation/retired-grafana.tf'
+);
 const SECRETS = join(
   import.meta.dirname,
   '../../infra-shared-ts/tofu/stacks/foundation/secrets.json'
@@ -81,32 +84,30 @@ describe('foundation bootstrap', () => {
     }
   });
 
-  test('no stack declares Grafana, its provider or its credential, and its secrets stay out of OpenTofu', () => {
-    const secrets = JSON.parse(readFileSync(SECRETS, 'utf8')) as Record<
-      string,
-      string[]
-    >;
+  test('Grafana objects are forgotten, and the secrets the Worker still reads keep their values', () => {
+    const retired = readFileSync(RETIRED_GRAFANA, 'utf8');
+    const main = readFileSync(FOUNDATION_MAIN, 'utf8');
+    const derived = (
+      JSON.parse(readFileSync(SECRETS, 'utf8')) as { derived: string[] }
+    ).derived;
 
-    for (const stack of readdirSync(STACKS)) {
-      for (const file of readdirSync(join(STACKS, stack))) {
-        expect(file).not.toBe('retired-grafana.tf');
-        if (file.endsWith('.tf') || file === '.terraform.lock.hcl')
-          expect(
-            readFileSync(join(STACKS, stack, file), 'utf8').toLowerCase()
-          ).not.toContain('grafana');
-      }
+    expect(main).not.toContain('module.observability');
+    const removed = retired.split('removed {').slice(1);
+    expect(removed.length).toBeGreaterThan(0);
+    for (const block of removed) expect(block).toContain('destroy = false');
+    const moved = [
+      ...retired.matchAll(
+        /from = module\.secrets\.infisical_secret\.managed\["([A-Z_]+)"\]\n\s*to\s*= infisical_secret\.retired_grafana\["\1"\]/g
+      ),
+    ].map((match) => match[1]);
+    expect(moved).toContain('OBSERVABILITY_COLLECTOR_TOKEN');
+    for (const name of moved) {
+      expect(derived).not.toContain(name);
+      expect(retired).toContain(
+        `from = module.secrets.terraform_data.version["${name}"]`
+      );
     }
-    for (const mapping of Object.values(CREDENTIAL_ENV))
-      expect(Object.values(mapping)).not.toContain('GRAFANA_CLOUD_API_TOKEN');
-    expect(
-      Object.values(secrets)
-        .flat()
-        .filter((name) =>
-          /^(?:GRAFANA_|OBSERVABILITY_|OBS_(?:TEMPO|LOKI|PROMETHEUS)_)/.test(
-            name
-          )
-        )
-    ).toEqual([]);
+    expect(retired).toContain('from = infisical_secret.retired_grafana\n');
   });
 
   // regression: neki-aws-region-name-is-not-region-slug
