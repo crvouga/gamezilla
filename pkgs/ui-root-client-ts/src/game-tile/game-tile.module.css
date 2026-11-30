@@ -200,6 +200,29 @@
   min-width: 0;
 }
 
+/* Chess is an upright lacquered app icon, at every presentation size. */
+.tile[data-motif="checkered"] {
+  --tile-3: var(--ui-color-board-card-face);
+  --tile-4: var(--ui-color-board-card-ink);
+  background: var(--ui-color-board-dark);
+  box-shadow: var(--ui-elev-piece);
+  overflow: hidden;
+  border-radius: var(--ui-radius-card);
+}
+.tile[data-motif="checkered"] .miniature {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border-radius: inherit;
+}
+.tile[data-motif="checkered"] .miniature::before {
+  display: none;
+}
+.tile[data-motif="checkered"] .miniature::after {
+  background-image: var(--ui-finish-piece);
+  box-shadow: var(--ui-elev-piece);
+}
+
 /* Quoridor's artwork is a finished app icon rather than a tilted miniature. */
 .tile[data-motif="walls"] {
   background: transparent;
@@ -252,6 +275,83 @@
   box-shadow: var(--ui-elev-bevel);
 }
 
+.tile[data-motif="letters"] {
+  border-radius: var(--ui-radius-card);
+  background: var(--ui-finish-surface) var(--ui-color-game-word-tiles-canvas);
+  box-shadow: var(--ui-elev-piece);
+  overflow: hidden;
+}
+.tile[data-motif="letters"] .miniature {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  transform: none;
+  box-shadow: none;
+}
+.tile[data-motif="letters"] .miniature::before {
+  display: none;
+}
+.tile[data-motif="letters"] .miniature::after {
+  background-image: none;
+  box-shadow: var(--ui-elev-piece);
+}
+
+.letter-rim {
+  stroke: var(--ui-color-game-word-tiles-canvas);
+  stroke-width: 1;
+}
+.letter-well {
+  fill: var(--ui-color-game-word-tiles-canvas);
+  stroke: var(--ui-color-on-tint-scrim);
+  stroke-width: 1;
+}
+.letter-grid {
+  fill: none;
+  stroke: var(--ui-color-game-word-tiles-muted);
+  stroke-width: 0.4;
+  opacity: 0.5;
+}
+.letter-coral {
+  fill: var(--ui-color-game-word-tiles-one);
+}
+.letter-blue {
+  fill: var(--ui-color-game-word-tiles-two);
+}
+.letter-shadow {
+  fill: var(--ui-color-on-tint-scrim);
+}
+.letter-edge {
+  fill: var(--ui-color-game-word-tiles-accent);
+}
+.letter-face {
+  stroke: var(--ui-color-game-word-tiles-accent);
+  stroke-width: 0.5;
+}
+.letter-light {
+  fill: none;
+  stroke: var(--ui-color-highlight);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+.letter-glyph {
+  fill: var(--ui-color-board-card-ink);
+  font-family: var(--ui-text-label-family);
+  font-weight: var(--ui-font-weight-bold);
+}
+
+.letter-cream {
+  stop-color: var(--ui-color-game-word-tiles-ink);
+}
+.letter-honey {
+  stop-color: var(--ui-color-game-word-tiles-accent);
+}
+.letter-sage {
+  stop-color: var(--ui-color-game-word-tiles-muted);
+}
+.letter-green {
+  stop-color: var(--ui-color-game-word-tiles-canvas);
+}
+
 .walls-icon {
   color: var(--ui-color-game-quoridor-ink);
 }
@@ -286,6 +386,80 @@
   stroke: var(--ui-color-game-quoridor-canvas);
   stroke-opacity: 0.5;
   stroke-width: 0.5;
+}
+
+.tile[data-motif="trails"] {
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.tile[data-motif="trails"] .miniature {
+  height: 100%;
+  max-width: 100%;
+  transform: none;
+  background: none;
+  box-shadow: none;
+  filter: var(--ui-drop-piece);
+}
+.tile[data-motif="trails"] .miniature::before,
+.tile[data-motif="trails"] .miniature::after {
+  display: none;
+}
+.tile[data-motif="trails"] .art {
+  background: none;
+  border-radius: 0;
+}
+
+.trailsIcon {
+  --comet: var(--ui-color-game-light-cycles-accent);
+  --ember: var(--ui-color-game-light-cycles-one);
+}
+.trailsBase,
+.trailsContactPiece {
+  fill: var(--ui-color-game-light-cycles-canvas);
+}
+.trailsWell {
+  fill: var(--ui-color-game-light-cycles-canvas);
+  stroke: var(--ui-color-game-light-cycles-surface);
+  stroke-width: 0.5;
+}
+.trailsGrid {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-surface);
+  stroke-width: 0.2;
+}
+.trailsComet {
+  fill: var(--comet);
+}
+.trailsEmber {
+  fill: var(--ember);
+}
+.trailsStripe {
+  stroke: var(--ui-color-game-light-cycles-canvas);
+  stroke-width: 0.8;
+  stroke-opacity: 0.64;
+}
+.trailsContact {
+  stroke: var(--ui-color-game-light-cycles-canvas);
+  stroke-width: 4;
+}
+.trailsCometTrail {
+  stroke: var(--comet);
+  stroke-width: 3;
+}
+.trailsShine,
+.trailsEdge {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-ink);
+  stroke-width: 0.4;
+  stroke-opacity: 0.48;
+  stroke-linecap: round;
+}
+.trailsVisor {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-canvas);
+  stroke-width: 0.8;
+  stroke-linecap: round;
 }
 
 .tile[data-motif="paths"] {

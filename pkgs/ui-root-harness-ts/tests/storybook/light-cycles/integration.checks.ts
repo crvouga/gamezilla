@@ -1,6 +1,7 @@
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import axe from 'axe-core';
 import { verifySharedSwipeCapture } from '../light-cycles-pointer';
+import { verifyStoryScenario } from '../verify-story-scenario';
 import { contrastStacks } from './contrast';
 import { measureSteering, STEERING_TRIALS } from './measure';
 import { measureMotion } from './motion';
@@ -310,4 +311,49 @@ for (const variant of ['trio', 'quad']) {
     await profileMotion(page, cdp, info, 60);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
+}
+
+for (const screen of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 800 },
+]) {
+  for (const story of [
+    'screens-games-light-cycles-stage-variants--duel-riding',
+    'screens-games-light-cycles-stage-variants--duel-watching',
+    'games-shared-game-tile--light-cycles-artwork',
+  ]) {
+    test(`storybook integration: light-cycles artwork review ${story} ${screen.width}`, async ({
+      page,
+    }, info) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await verifyStoryScenario(page, story, {
+        ...screen,
+        globals: {},
+        suffix: '',
+      });
+      const board = page.locator('[data-component="TrailArena"]');
+      if (story.startsWith('screens-games-')) {
+        await expect(board).toBeInViewport({ ratio: 1 });
+        const drawing = board.locator(':scope > svg');
+        await expect(drawing).toBeVisible();
+        await drawing.screenshot({ path: info.outputPath('arena.png') });
+      } else {
+        const icons = page.locator(
+          '[data-component="GameTile"][data-motif="trails"]'
+        );
+        await expect(icons).toHaveCount(4);
+        for (const icon of await icons.all()) {
+          await expect(icon).toBeInViewport({ ratio: 1 });
+          const size = await icon.getAttribute('data-size');
+          await icon.screenshot({ path: info.outputPath(`icon-${size}.png`) });
+        }
+      }
+      expect(
+        await page
+          .locator('#storybook-root')
+          .evaluate((root) => root.scrollWidth)
+      ).toBeLessThanOrEqual(screen.width);
+      await capture(page, info, 'light-cycles-artwork-review');
+    });
+  }
 }
