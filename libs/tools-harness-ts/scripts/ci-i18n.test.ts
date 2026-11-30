@@ -34,9 +34,20 @@ describe('lingui catalog scope', () => {
     ).toEqual(['apps/product-api-ts/src/untranslated.tsx']);
   });
 
+  // regression: practice-tour-catalog-registration
   test('the catalog sources are sorted, so new packages do not all append to one line', () => {
     expect([...LINGUI_CATALOG_SOURCES]).toEqual(
       [...LINGUI_CATALOG_SOURCES].sort()
+    );
+  });
+
+  // regression: practice-tour-catalog-registration
+  test('practice tour source changes invalidate translation verification', () => {
+    const source = 'libs/how-to-play-client-ts/src';
+    expect(LINGUI_CATALOG_SOURCES).toContain(source);
+    const tasks = readTurboTasks(REPO_ROOT);
+    expect(tasks['@libs/tools-harness-ts#ci:i18n']?.inputs).toContain(
+      `$TURBO_ROOT$/${source}/**/*.{ts,tsx}`
     );
   });
 

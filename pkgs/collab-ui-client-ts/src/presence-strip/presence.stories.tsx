@@ -1,9 +1,9 @@
-import { assignParticipantColors } from '@pkgs/collab-root-shared-ts/participant-color';
 import type { PresenceStripProps } from '@pkgs/collab-ui-client-ts/presence-strip';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { CSS_VAR_COLORS } from '@pkgs/ui-root-shared-ts/css-vars';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { ParticipantDot } from '../participant-dot/index';
 import { PresenceRosterList } from '../presence-roster-list/index';
@@ -13,9 +13,18 @@ const clients = Array.from({ length: 8 }, (_, n) => ({
   id: `person-${n}`,
   clientId: `tab-${n}`,
 }));
-const colors = assignParticipantColors(clients.map((client) => client.id));
+const palette = [
+  CSS_VAR_COLORS.sky,
+  CSS_VAR_COLORS.coral,
+  CSS_VAR_COLORS.mint,
+  CSS_VAR_COLORS.primary,
+  CSS_VAR_COLORS.amber,
+];
+const colors = new Map(
+  clients.map((client, index) => [client.id, palette[index % palette.length]])
+);
 const color = ((id: string) =>
-  colors.get(id)?.css ??
+  colors.get(id) ??
   'var(--ui-color-tint)') satisfies PresenceStripProps['colorForParticipant'];
 const avatar = (_actor: { id: string }, size: number) => (
   <Avatar size={size} kind="person" />

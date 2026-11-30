@@ -367,6 +367,7 @@ test('cache-hygiene.json explains every exception it holds', () => {
 });
 
 // regression: sync-client-receive-cap-hub-size
+// regression: presence-ui-color-model-cache-hub
 test('the workspace has no cache hygiene violation', () => {
   expect(
     cacheHygieneViolations().map((v) => `[${v.rule}] ${v.message}`)
