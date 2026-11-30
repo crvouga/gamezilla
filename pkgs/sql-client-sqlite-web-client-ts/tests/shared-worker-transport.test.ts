@@ -386,7 +386,7 @@ describe('shared-worker transport across page loads', () => {
     expect(first.storeReleased()).toBe(true);
   });
 
-  // regression: sqlite-throttled-owner-reaped — a Gamezilla tab left in the
+  // regression: sqlite-throttled-owner-reaped — an app tab left in the
   // background stopped heartbeating (hidden-tab timers run about once a
   // minute), the broker reaped it while its worker still held the OPFS
   // files, and every new tab was made owner and failed to open the database.
