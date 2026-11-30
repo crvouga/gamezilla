@@ -8,11 +8,6 @@ variable "project" {
   type = string
 }
 
-variable "brand_name" {
-  type        = string
-  description = "Read by the bootstrap stack (stacks/bootstrap/alerting.tf)."
-}
-
 variable "state" {
   type = object({
     account_id = string
@@ -131,13 +126,6 @@ variable "billing" {
   description = "Read by TypeScript only: rendered into the API Worker (BILLING_PROVIDER)."
 }
 
-variable "grafana" {
-  type = object({
-    stack_slug = string
-    region     = string
-  })
-}
-
 variable "secrets" {
   type = object({
     regenerate = optional(list(string), [])
@@ -158,22 +146,6 @@ variable "imports" {
   description = "Existing resource ids to adopt (import) instead of creating. Removed once adopted."
 }
 
-variable "grafana_restore" {
-  type        = string
-  default     = ""
-  description = "Set only by the release wrapper while a Grafana instance returns from archive: \"account\" adopts the kept service account, \"views\" adopts the kept folder, dashboards and rule groups (observability-views.tf)."
-  validation {
-    condition     = contains(["", "account", "views"], var.grafana_restore)
-    error_message = "grafana_restore is \"\", \"account\" or \"views\"."
-  }
-}
-
-variable "grafana_adopt" {
-  type        = list(string)
-  default     = []
-  description = "Set only by the release wrapper for the \"views\" restore pass: the view addresses not yet in state, which the pass imports when Grafana still holds them (observability-views.tf)."
-}
-
 variable "state_passphrase" {
   type      = string
   sensitive = true
@@ -188,14 +160,3 @@ variable "infisical_token" {
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }
-
-variable "alerting" {
-  type        = any
-  description = "Read by the bootstrap stack (stacks/bootstrap/alerting.tf)."
-}
-
-variable "synthetic_monitoring" {
-  type        = any
-  description = "Read by the bootstrap stack from every env file (modules/synthetic-monitoring)."
-}
-

@@ -31,14 +31,6 @@ output "s3_token" {
   value = local.names.s3_token
 }
 
-output "traces_write_policy" {
-  value = local.names.traces_write_policy
-}
-
-output "traces_read_policy" {
-  value = local.names.traces_read_policy
-}
-
 output "hyperdrive" {
   value = local.names.hyperdrive
 }

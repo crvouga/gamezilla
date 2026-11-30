@@ -9,7 +9,6 @@ import {
   sharedIdentities,
 } from '@libs/infra-shared-ts/env-file';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
-import { GLOBAL } from '@libs/infra-shared-ts/global';
 import { envResourceNames } from '@libs/infra-shared-ts/naming';
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
 
@@ -93,11 +92,5 @@ describe('environment files', () => {
       technicalName(['room', 'production'])
     );
     expect(names.bucket).toBe(technicalName(['production']));
-  });
-
-  // regression: grafana-stack-in-foreign-org
-  test('the shared Grafana stack is the one the token org owns, adopted not created', () => {
-    expect(GLOBAL.grafana.stack_slug).toBe('shortawning2091');
-    expect(GLOBAL.global_imports?.grafana_stack).toBe('shortawning2091');
   });
 });
