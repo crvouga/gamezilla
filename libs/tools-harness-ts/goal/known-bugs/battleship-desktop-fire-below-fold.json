@@ -1,4 +1,4 @@
 {
-  "summary": "With moves on the record, Fire extended below the first view of a 1440×844 Battleship table. The target grid, Fire and Cancel must remain fully visible above the game commands while aiming.",
-  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/battleship/input/desktop/integration.checks.ts"
+  "summary": "With moves on the record, Fire extended below the first view of a 1440×844 Battleship table. The whole board was sized from the window (100dvh less a 25rem guess at the chrome around it), which the floating shell made wrong: the panels drew 552px in a 534px stage room. The board is now sized from the room its fixed game stage measures, so the target grid, Fire and Cancel remain fully visible above the game commands while aiming.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/battleship-whole-board-fit.test.ts"
 }

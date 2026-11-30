@@ -155,12 +155,17 @@
   }
 }
 
-/* The window's height, less the key above and Fire, the switch and the
-   own seat below, bounds a whole board; a phone's width bounds it first. */
+/* A fixed game stage measures the room it holds for the board
+   (`--whole-board-fit`). Elsewhere, and before that first measure, the
+   window's height, less the key above and Fire, the switch and the own
+   seat below, bounds a whole board; a phone's width bounds it first. */
 .whole {
   width: 100%;
   --whole-board-room: 25rem;
-  max-inline-size: min(100%, calc(100dvh - var(--whole-board-room)));
+  max-inline-size: min(
+    100%,
+    var(--whole-board-fit, calc(100dvh - var(--whole-board-room)))
+  );
   margin-inline: auto;
 }
 .whole[data-finished="true"] {
@@ -170,7 +175,10 @@
   .whole {
     max-inline-size: min(
       calc(100% - 2 * var(--ui-space-3)),
-      max(10rem, calc(100dvh - var(--whole-board-room) - 3rem))
+      var(
+        --whole-board-fit,
+        max(10rem, calc(100dvh - var(--whole-board-room) - 3rem))
+      )
     );
   }
 }
