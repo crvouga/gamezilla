@@ -1,0 +1,4 @@
+{
+  "summary": "The direct Connect Four menu integration check still expected Matchmaking, Play a Friend and Play Bots after the existing destinations were renamed, failing all three viewport cases before geometry and artwork verification ran.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/game-home/integration.checks.ts"
+}

@@ -1,0 +1,4 @@
+{
+  "summary": "The provider restore drill passed a copy with zero puzzle_content_positions even when production had a saved position before the backup. Its core table list covered accounts and catalog but omitted saved attempts, positions, completions and deletion journals. Include those tables in the existing read-only count and presence checks.",
+  "regressionTest": "libs/infra-server-ts/tests/restore-drill.test.ts"
+}
