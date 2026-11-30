@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
 import {
   aggregateMetricExporter,
+  isDeployed,
+  localCollector,
   ROOM_SERVICE_NAME,
 } from '@apps/product-api-ts/worker-telemetry';
 import { SERVER_SERVICE_NAME } from '@libs/observability-shared-ts/service-names';
@@ -59,6 +61,25 @@ test('without the aggregate binding or a metrics backend, an isolate has no hand
       ports
     )
   ).toEqual({});
+});
+
+test('a deployed Worker hands its metrics to no collector, whatever addresses it is given', () => {
+  const { namespace } = binding();
+  const deployed = {
+    METRIC_AGGREGATE: namespace,
+    OBSERVABILITY_METRICS_URL: METRICS_URL,
+    DEPLOYMENT_PROTECTION: 'production',
+  };
+  expect(isDeployed(deployed)).toBe(true);
+  expect(localCollector(deployed, METRICS_URL)).toBeUndefined();
+  expect(
+    aggregateMetricExporter(
+      deployed,
+      { id: 'isolate-1', service: SERVER_SERVICE_NAME },
+      ports
+    )
+  ).toEqual({});
+  expect(localCollector({}, ` ${METRICS_URL} `)).toBe(METRICS_URL);
 });
 
 test('with the binding, an isolate hands what it counted to the aggregate under its own service and id', async () => {
