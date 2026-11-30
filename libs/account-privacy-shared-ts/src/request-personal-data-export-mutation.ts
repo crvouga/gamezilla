@@ -19,13 +19,12 @@ export const requestPersonalDataExportMutation = defineMutation({
       VALUES (${ctx.env.actorId}, ${ctx.env.actorId}, ${'Preparing'}, ${now}, ${null}, ${null})
       ON CONFLICT (owner_id) DO UPDATE SET export_status = ${'Preparing'}, requested_at = ${now}, ready_at = ${null}, export_detail = ${null}, export_summary = ${null}
     `);
-    const eventId = ctx.env.createId();
     await new Outbox(ctx).send({
-      id: eventId,
+      id: ctx.env.createId(),
       message: prepareExport({ accountId: ctx.env.actorId }),
+      availableAt: new Date(
+        (ctx.env.serverNow ?? ctx.env.now)().getTime() + 1_000
+      ),
     });
-    await ctx.tx.run(
-      sql`UPDATE outbox_events SET available_at = ${new Date((ctx.env.serverNow ?? ctx.env.now)().getTime() + 1_000).toISOString()} WHERE id = ${eventId}`
-    );
   },
 });

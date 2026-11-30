@@ -33,13 +33,10 @@ export const confirmAccountDeletionMutation = defineMutation({
       id: ctx.env.createId(),
       message: withdrawAccount({ accountId: ctx.env.actorId }),
     });
-    const erasureId = ctx.env.createId();
     await outbox.send({
-      id: erasureId,
+      id: ctx.env.createId(),
       message: eraseAccount({ accountId: ctx.env.actorId }),
+      availableAt: new Date(eraseBy),
     });
-    await ctx.tx.run(
-      sql`UPDATE outbox_events SET available_at = ${eraseBy} WHERE id = ${erasureId}`
-    );
   },
 });

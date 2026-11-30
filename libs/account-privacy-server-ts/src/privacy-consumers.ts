@@ -82,14 +82,11 @@ async function generateExport(
     await ctx.tx.run(
       sql`UPDATE profile_account_privacy SET export_status = ${'Ready'}, ready_at = ${new Date(ctx.clock.now()).toISOString()}, export_detail = ${detail}, export_summary = ${summary} WHERE owner_id = ${accountId} AND deletion_at IS NULL`
     );
-    const eventId = ctx.createId();
     await new Outbox(accountContext(ctx, accountId)).send({
-      id: eventId,
+      id: ctx.createId(),
       message: expireExport({ accountId }),
+      availableAt: new Date(ctx.clock.now() + 7 * 86_400_000),
     });
-    await ctx.tx.run(
-      sql`UPDATE outbox_events SET available_at = ${new Date(ctx.clock.now() + 7 * 86_400_000).toISOString()} WHERE id = ${eventId}`
-    );
   } catch {
     await ctx.tx.run(
       sql`UPDATE profile_account_privacy SET export_status = ${'ExportFailed'}, export_detail = ${null}, export_summary = ${null} WHERE owner_id = ${accountId} AND deletion_at IS NULL`

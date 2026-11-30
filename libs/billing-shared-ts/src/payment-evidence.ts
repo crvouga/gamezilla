@@ -60,10 +60,8 @@ export async function recordPaymentEvidence(
     }).send({
       id: eventId,
       message: paymentRetentionEnded({ paymentId: payment.id }),
+      availableAt: new Date(eraseBy),
     });
-    await tx.run(
-      sql`UPDATE outbox_events SET available_at = ${eraseBy} WHERE id = ${eventId}`
-    );
     await recordPaymentTelemetry(tx, provider, payment, nowMs);
   }
 }
