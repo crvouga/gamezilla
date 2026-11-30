@@ -46,11 +46,7 @@ function flag(name: string): string | null {
 }
 
 /** Runs `cmd` with `secretsEnv`'s secrets injected; fails the teardown on error. */
-function step(
-  label: string,
-  secretsEnv: string,
-  cmd: readonly string[]
-): void {
+function step(label: string, secretsEnv: string, cmd: readonly string[]): void {
   console.log(`\n[infra:destroy] ${label}`);
   const result = Bun.spawnSync(['bun', 'run', SECRETS_RUN, '--', ...cmd], {
     cwd: PKG_DIR,
