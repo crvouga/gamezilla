@@ -82,8 +82,6 @@ export const PROVIDER_RULES = {
     lowercase: false,
     globallyUnique: false,
   },
-  /** Railway project, environment or service. */
-  'railway-name': DNS_LABEL,
 } as const satisfies Record<string, ProviderRule>;
 
 export type ResourceKind = keyof typeof PROVIDER_RULES;

@@ -10,7 +10,9 @@
  * Room sockets are the one exception to round-robin. A room is a
  * single-threaded authority keyed by topic, so every socket for a topic must
  * land on the same instance — the balancer hashes the topic, which is what
- * `idFromName(topic)` does in production.
+ * `idFromName(topic)` does in production. The pub/sub hub is one such
+ * authority for the whole stack: its sockets and the publishes every
+ * instance hands it all land on one instance.
  */
 
 import type { EdgeLatency, Lagged } from './edge-latency';
@@ -45,6 +47,18 @@ type SocketPair = {
   readonly toBackend: Lagged;
   readonly toPerson: Lagged;
 };
+
+/** The key that picks a stateful request's instance; null for round-robin. */
+function authorityKey(url: URL, isUpgrade: boolean): string | null {
+  if (
+    url.pathname === '/api/pubsub' ||
+    url.pathname.startsWith('/__pubsub-hub')
+  )
+    return 'pubsub-hub';
+  if (isUpgrade || url.pathname === '/__room-service')
+    return url.searchParams.get('topic') ?? '';
+  return null;
+}
 
 function forwardUrl(backend: Backend, request: Request): string {
   const url = new URL(request.url);
@@ -158,7 +172,7 @@ export function startLoadBalancer(args: {
       const isUpgrade =
         (request.headers.get('upgrade') ?? '').toLowerCase() === 'websocket';
       if (isUpgrade) {
-        const backend = picker.forTopic(url.searchParams.get('topic') ?? '');
+        const backend = picker.forTopic(authorityKey(url, true) ?? '');
         await lag.after();
         const pair: SocketPair = {
           target: forwardUrl(backend, request),
@@ -177,10 +191,8 @@ export function startLoadBalancer(args: {
         }
         return new Response('upgrade failed', { status: 400 });
       }
-      const backend =
-        url.pathname === '/__room-service'
-          ? picker.forTopic(url.searchParams.get('topic') ?? '')
-          : picker.next();
+      const key = authorityKey(url, false);
+      const backend = key === null ? picker.next() : picker.forTopic(key);
       const forwarded = new Request(forwardUrl(backend, request), request);
       forwarded.headers.set('x-lb-backend', backend.id);
       await lag.after();

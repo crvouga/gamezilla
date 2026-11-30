@@ -17,11 +17,12 @@ section in [`SLO_RUNBOOK.md`](SLO_RUNBOOK.md).
 | Evidence | Counted by | Metric | Budgeted by | Silence |
 | --- | --- | --- | --- | --- |
 | **Server** | the API Worker, for people's own requests and saves | `http.server.*`, `sync.mutation.replays`, `feedback.bug_report.*` | Occurrences | expected: few people use the app at a time |
-| **Device** | each person's app, judging every launch, tap, screen, frame, visit, reconnection and waiting change against its target where it happens | `app.experience.target`, `sync.work.target` (cohort `foreground`) | Occurrences, sliced by platform (`web`, `ios`, `android`) | expected |
+| **Device** | each person's app, judging every launch, tap, screen, frame, visit, reconnection and waiting change against its target where it happens | `app.experience.target`, `sync.work.target` (cohort `foreground`) | Occurrences, sliced by operating system family (`desktop`, `ios`, `android`) | expected |
 | **Service** | the server, judging background work, notices, payments, privacy requests and the reconciliation of saved changes when they happen | `app.service.target`, `sync.work.target` (cohort `server`) | Occurrences | expected |
 | **Probes** | Grafana Synthetic Monitoring: the app shell and API readiness once a minute, taking turns between two probe locations; the live-updates broker every ten minutes | `probe_success`, `probe_duration_seconds` | Timeslices (1 min, 10 min) | alerts (10 / 20 min, broker 40 / 90 min) |
 | **Checks** | the Health workflow, once a day: every `@synthetic` feature and the critical journeys, one sample per check | `synthetic.check.result` | Timeslices; every check must pass | alerts (26 h / 50 h) |
 | **Scheduled work** | the server's outbox drain, every minute | `outbox.drain.runs` | Occurrences | alerts (10 / 20 min) |
+| **Restore drills** | the Infra workflow, Mondays and Thursdays: the newest production backup restored to a separate branch and compared with production | `synthetic.check.result` (check `runtime.restoring-a-copy`) | Timeslices; every drill must succeed | alerts (5 d / 8 d) |
 
 A device or service outcome is `good`, `bad` or `unknown`. Unknown evidence
 (a measurement the device could not take) counts as bad, and an operation
@@ -53,6 +54,7 @@ supports the team. All windows are 7 days.
 | Outside services and stored files | [`specs/runtime/outside-services.openslo.yaml`](../specs/runtime/outside-services.openslo.yaml) | every check passes | checks | 1 |
 | Paying | [`specs/billing/payments.openslo.yaml`](../specs/billing/payments.openslo.yaml) | every check passes; payment confirmations handled 99.99%; access 99.9% ≤ 30 s after paying | checks, service | 1 |
 | Privacy requests | [`specs/profile/privacy-requests.openslo.yaml`](../specs/profile/privacy-requests.openslo.yaml) | every deletion and data copy finished by its promised time (100%) | service | 1 |
+| Copies of the data | [`specs/runtime/data-copies.openslo.yaml`](../specs/runtime/data-copies.openslo.yaml) | a backup taken within the last day, every check; the latest backup brought back whole, every drill | checks, restore drills | 1 |
 | Bug reports reaching the team | [`specs/feedback/receiving-bug-reports.openslo.yaml`](../specs/feedback/receiving-bug-reports.openslo.yaml) | every check passes | checks | 1 |
 | Sending a bug report | [`specs/feedback/sending-bug-reports.openslo.yaml`](../specs/feedback/sending-bug-reports.openslo.yaml) | decided 99.9%; answered 95% ≤ 5 s, 99% ≤ 10 s | server | 1 |
 | Team tools | [`specs/runtime/team-tools.openslo.yaml`](../specs/runtime/team-tools.openslo.yaml) | every check passes | checks | 2 |
@@ -81,13 +83,9 @@ objectives above.
   requests, reconnections, waiting changes) and what the server judges in the
   background is what notices a broken release. Every device objective is
   sliced by platform, so one broken platform pages on its own.
-- **The free Grafana plan stays.** It caps alert and recording rules at 1,000
-  for the stack. A hosted Grafana SLO costs 13 recording rules per
-  environment, which the comprehensive catalog cannot afford, so hosted
-  Grafana SLOs are not used. The generated burn-rate, failure-count,
-  integrity and silence rules alert, and the daily `health:objectives` job
-  judges every objective (`bun alerts` prints the result).
-  `grafana-alert-rule-capacity.test.ts` holds the total under the cap.
+- **Grafana Cloud is retired.** Its alert rules, hosted SLOs and alert
+  routing are gone; the daily `health:objectives` job judges every objective
+  (`bun alerts` prints the result).
 - **Device metrics stay coarse.** The device metric is one counter of target
   × platform × outcome (207 combinations), never a histogram per screen or
   game, so it fits the per-instrument series budget and the plan's active
@@ -114,6 +112,11 @@ objectives above.
   30 for device targets, 5 for service targets). Below that, **failure
   counts** act: one failed request pushes and three in five minutes page;
   three bad device or service outcomes in fifteen minutes push and six page.
+- **Budget spent** judges every budgeted objective of people's events over
+  its whole seven-day window with no traffic floor, and pushes once the bad
+  events exceed what the target allows. With few people a drift below a 95%
+  target is noticed at its second bad event in a sparse week, not at the
+  next daily judgement.
 - An objective of 100% (every check, no lost change, no given-up delivery,
   privacy deadlines) has no budget: one observed violation pages.
 - Every rule of a sliced indicator burns per slice (route group, check, probe
@@ -124,30 +127,40 @@ objectives above.
 
 ## Residual gaps
 
-What people could still meet while every objective is green.
+What people could still meet while every objective is green, and why each
+is left.
 
-1. **Low traffic.** Production sees a few requests an hour, so most ratios
-   never reach their burn floor and the failure counts do the alerting. A
-   slow drift below a 95% target with few events is seen by the daily
-   `health:objectives` judgement, not by a page.
-2. **Journeys are daily.** A failure that only a full journey reveals (a
+1. **Journeys are daily.** A failure that only a full journey reveals (a
    game that cannot finish, a payment flow) and that no person meets is
-   found at the next daily run, up to a day later.
-3. **Sign-in stops at the provider's page.** The live checks cannot type a
-   real Google password, so a failure after it is seen only through people's
-   session requests (`signing-in-*`, `the-app-serves-people`) and device
-   request outcomes.
-4. **Backups and restores have no objective.** The database's backups are
-   PlanetScale's managed policy; no automated restore exercise exists to
-   measure, and one cannot run from CI without production credentials and a
-   scratch database. Until it exists, "data can be restored" is not promised
-   by any objective.
-5. **Device coverage is best effort.** A device that never loads the app's
-   code (a blocked network, a broken HTML shell) reports nothing; the minute
-   probes and the opening journeys stand in for it. Memory is measured only
-   where the browser exposes it; elsewhere it is `unknown` and counts as bad,
-   so the slice shows it.
-6. **Unverified until applied.** The probe name `NorthVirginia` and the new
-   device and service metrics have not yet been seen in the metrics backend;
-   the silence rules and `health:objectives` (no samples is a failure) fail
-   if any is wrong.
+   found at the next daily run, up to a day later. GitHub refuses an hourly
+   Actions schedule, and the owner keeps one Worker and no other runner.
+   Whatever people do meet between runs is caught by their own devices'
+   reports, the failure counts and the budget-spent rule.
+2. **Google's own page.** The sign-in check proves that Google accepts the
+   app's credentials (a made-up code is refused only as `invalid_grant`) and
+   that a finished sign-in signs the team's own account in and keeps it
+   signed in. Only the page where a person types their Google password is
+   Google's and is not exercised; a failure there is Google's outage.
+3. **Two measurements need Chromium.** WebKit (Safari, and every browser on
+   iOS) and Gecko (Firefox) expose no Layout Instability API and no reading
+   of the memory a page holds, so `nothing-jumps-while-loading` and
+   `the-app-stays-small-when-idle` are judged from Chromium-based browsers
+   only (Chrome and Edge on desktop and Android). Every other device
+   objective is measured in every engine: tap response falls back to the
+   next frame after the event, and idle CPU to a 50 ms heartbeat's lateness.
+4. **A device that never runs the app's code reports nothing.** A blocked
+   network or a broken HTML shell is seen by the minute probes and the
+   opening journeys instead.
+5. **Restoring needs PlanetScale's restore access.** The drill uses the
+   shared PlanetScale service token; if PlanetScale refuses it the restore,
+   the drill fails and pages, which is the intended signal.
+
+### Verified in production
+
+- The second probe location, `NorthVirginia`, resolved in Grafana's public
+  probe list and the opening checks were updated to it by the bootstrap
+  apply of 2026-11-30 (Infra run 46370021818).
+- Device and background reports reaching the metrics backend are checked
+  daily by `runtime.request-records` (`report-probes.ts`), so a lost report
+  fails a check instead of leaving the device and service objectives quietly
+  unjudged.

@@ -14,6 +14,12 @@ export type PlanJson = {
     readonly action_reason?: string;
   }[];
   readonly variables?: Record<string, { readonly value: unknown }>;
+  /**
+   * Set only on a plan of the `restore-drill` stack: its branch and role are
+   * a disposable copy of a backup, which the policy lets that stack delete.
+   * Not part of `tofu show` output.
+   */
+  readonly restore_drill?: true;
 };
 
 export type ConftestRunner = (input: {

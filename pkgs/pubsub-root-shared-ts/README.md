@@ -1,12 +1,12 @@
 # `@pkgs/pubsub-root-shared-ts`
 
-Application-agnostic **topic pub/sub port**. One interface (`PubSub`) for every adapter (in-memory tests, EMQX MQTT/HTTP, future Durable Objects). Zero app knowledge — no imports from `libs/*`, sync-engine, mutations, or queries.
+Application-agnostic **topic pub/sub port**. One interface (`PubSub`) for every adapter (in-memory tests, the WebSocket client and hub in `@pkgs/pubsub-websocket-*`). Zero app knowledge — no imports from `libs/*`, sync-engine, mutations, or queries.
 
 ## Semantics contract
 
-- **Best-effort live push**: delivery to currently-connected subscribers. Adapters may drain a **short** broker offline session queue on reconnect (QoS ≥ 1 + persistent session) — not a full event stream / offset replay. No retained messages, no receipts, no cross-topic ordering.
+- **Best-effort live push**: delivery to currently-connected subscribers. Adapters may drain a **short** offline queue on reconnect — not a full event stream / offset replay. No retained messages, no receipts, no cross-topic ordering.
 - **Payloads**: opaque JSON-serializable values, ≤32KB serialized, moved through shared `encodePayload` / `decodePayload`. Malformed inbound frames are dropped with a warn, never thrown.
-- **Topics**: `/^[a-z0-9_-]+(:[A-Za-z0-9_-]+)*$/`, ≤128 chars. **No wildcards** in the port API (`+`, `#`, `*`) and no `/` — MQTT hierarchy/wildcards are rejected so every adapter (including future DO) can implement the same topic space.
+- **Topics**: `/^[a-z0-9_-]+(:[A-Za-z0-9_-]+)*$/`, ≤128 chars. **No wildcards** in the port API (`+`, `#`, `*`) and no `/` — hierarchies and wildcards are rejected so every adapter can implement the same topic space.
 
 Topic names are the consumer's; over-nudging is fine, under-nudging is a
 latency bug, not a correctness bug.
@@ -18,7 +18,7 @@ latency bug, not a correctness bug.
 
 ## Publish-only instances
 
-Stateless environments (e.g. Cloudflare Workers HTTP → EMQX) return the **same** `PubSub` type with degenerate capabilities:
+Stateless environments (e.g. a Worker publishing to the hub Durable Object) return the **same** `PubSub` type with degenerate capabilities:
 
 - `subscribe()` throws `PubSubNotSupportedError` immediately (programming error — fail loud).
 - `status()` returns `'connected'` while open (HTTP is connectionless); `onStatus` never fires.
@@ -61,4 +61,4 @@ runPubSubContractTests('my-adapter', async () => ({
 3. Full-duplex adapters own reconnect. Prefer a stable client id + short broker session so offline messages can drain; still re-SUBSCRIBE the desired topic set so app and broker stay aligned. Domain sync remains the repair backstop.
 4. Never issue wildcard subscriptions, even internally.
 
-See `@pkgs/pubsub-emqx` for a reference adapter.
+See `@pkgs/pubsub-websocket-shared-ts` (client) and `@pkgs/pubsub-websocket-server-ts` (hub, publisher) for a reference adapter.

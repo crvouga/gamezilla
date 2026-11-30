@@ -15,7 +15,7 @@ function recorded(now: () => number): string[] {
   const outcomes: string[] = [];
   release = installExperience(
     createExperienceRecorder({
-      platform: 'web',
+      os: 'desktop',
       now,
       metric: (_value, dimensions) => {
         outcomes.push(dimensions['app.outcome'] ?? '');

@@ -349,14 +349,6 @@
       ]
     },
     {
-      "path": "./libs/tools-harness-ts/biome-plugins/no-pubsub-emqx-imports.grit",
-      "includes": [
-        "**/apps/**/*.{ts,tsx}",
-        "**/libs/**/*.{ts,tsx}",
-        "**/pkgs/**/*.{ts,tsx}"
-      ]
-    },
-    {
       "path": "./libs/tools-harness-ts/biome-plugins/no-heavy-client-imports.grit",
       "includes": [
         "**/libs/**/*.{ts,tsx}",

@@ -2,6 +2,7 @@ import type { JSX } from '@solidjs/web';
 import { createUniqueId } from 'solid-js';
 import styles from './puzzle-art.module.css';
 
+/** Sand inlays, timber barriers and turned pawns share the playing board's finish. */
 export function Walls(): JSX.Element {
   const id = createUniqueId();
   const paint = (name: string) => `url(#${id}-${name})`;
@@ -80,6 +81,7 @@ export function Walls(): JSX.Element {
   );
 }
 
+/** Amber cargo on a slate loading bay, with the board's raised masonry. */
 export function Crates(): JSX.Element {
   return (
     <g class={styles['sokobanWarehouse']}>
@@ -129,6 +131,10 @@ export function Crates(): JSX.Element {
   );
 }
 
+/**
+ * Orange and purple cables routed between their sockets across a recessed
+ * slate grid, matching the Numberlink board's raised, patterned cables.
+ */
 export function Paths(): JSX.Element {
   const slateId = createUniqueId();
   return (
@@ -182,8 +188,6 @@ export function Paths(): JSX.Element {
     </g>
   );
 }
-
-/** A cream letter cross seated in the same garden-green tray as the board. */
 
 /** A cream letter cross seated in the same garden-green tray as the board. */
 export function Letters(): JSX.Element {
@@ -295,6 +299,10 @@ function LetterPiece(props: {
   );
 }
 
+/**
+ * A recessed violet court with its dashed markings and centre circle, the
+ * same tabletop finish as the Pong board, at app-icon size.
+ */
 export function CourtArtwork(): JSX.Element {
   const id = createUniqueId();
   return (

@@ -6,7 +6,7 @@ import type {
 import type { BunWebviewRuntimeOptions } from './bun-webview';
 import type { ProductExtra } from './ports';
 
-/** The web bundle cannot host Bun.WebView or sidecar Postgres / Mockingbird S3 / EMQX. */
+/** The web bundle cannot host Bun.WebView or sidecar Postgres / Mockingbird S3. */
 export function bunWebviewRuntime(
   _opts: BunWebviewRuntimeOptions
 ): Runtime<Ports & ProductExtra> {

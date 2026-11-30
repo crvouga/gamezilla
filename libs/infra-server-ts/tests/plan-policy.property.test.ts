@@ -48,8 +48,6 @@ const DELETABLE: ReadonlySet<string> = new Set(
  * DELETABLE or PROTECTED, so adding a resource forces a decision.
  */
 const PROTECTED: ReadonlySet<string> = new Set([
-  'railway_project',
-  'railway_environment',
   'cloudflare_r2_bucket',
   'github_branch_default',
   'github_repository_ruleset',
@@ -63,18 +61,6 @@ const PROTECTED: ReadonlySet<string> = new Set([
   'github_repository_vulnerability_alerts',
   'github_repository_dependabot_security_updates',
   'github_repository',
-  'grafana_cloud_stack',
-  // These Grafana resources hold views that cannot be reconstructed from telemetry.
-  'grafana_folder',
-  'grafana_dashboard',
-  'grafana_rule_group',
-  'grafana_folder',
-  'grafana_dashboard',
-  'grafana_rule_group',
-  // The IRM integration's address is in every alert sent so far; the
-  // Synthetic Monitoring installation is the stack's tenant.
-  'grafana_oncall_integration',
-  'grafana_synthetic_monitoring_installation',
   'infisical_identity',
   'infisical_identity_oidc_auth',
   // Replacing the GitHub OIDC provider would strand every deploy.
@@ -93,15 +79,18 @@ const PROTECTED: ReadonlySet<string> = new Set([
  * excluded from deletion protection and the production mass-delete brake.
  */
 const RETIRED: ReadonlySet<string> = new Set([
-  'railway_project.this',
-  'railway_environment.this["dev"]',
-  'railway_environment.this["prd"]',
-  'module.secrets.random_password.generated_value["POPULATION_WORKER_TOKEN"]',
   'module.report_access.cloudflare_account_token.read',
   'module.report_access.cloudflare_account_token.write',
-  'module.population_service.railway_project.worker',
   'module.secrets.random_password.generated_value["POPULATION_CREDENTIAL_SECRET"]',
+  'module.secrets.random_password.generated_value["EMQX_JWT_SECRET"]',
 ]);
+
+/** Modules retired whole (policy `retired_modules`). */
+const RETIRED_MODULES: readonly string[] = ['module.pubsub'];
+
+const isRetired = (address: string): boolean =>
+  RETIRED.has(address) ||
+  RETIRED_MODULES.some((module) => address.startsWith(`${module}.`));
 
 const ACTIONS = [
   ['no-op'],
@@ -119,7 +108,12 @@ type Change = NonNullable<PlanJson['resource_changes']>[number];
 const arbChange: fc.Arbitrary<Change> = fc.record({
   address: fc.oneof(
     fc.uuid().map((id) => `module.m.r.x["${id}"]`),
-    fc.constantFrom(...RETIRED)
+    fc.constantFrom(...RETIRED),
+    fc.constantFrom(
+      'module.pubsub.cloudflare_dns_record.broker',
+      'module.pubsub.aws_iam_user.publisher',
+      'module.pubsubx.cloudflare_dns_record.broker'
+    )
   ),
   mode: fc.constantFrom('managed' as const, 'data' as const),
   type: fc.constantFrom(
@@ -142,14 +136,14 @@ function modelDenies(changes: readonly Change[], protection: string): boolean {
   const managed = changes.filter((c) => c.mode === 'managed');
   if (
     managed.some(
-      (c) => deletes(c) && !DELETABLE.has(c.type) && !RETIRED.has(c.address)
+      (c) => deletes(c) && !DELETABLE.has(c.type) && !isRetired(c.address)
     )
   )
     return true;
   if (protection !== 'production') return false;
   return [...new Set(managed.map((c) => c.type))].some((type) => {
     const counted = managed.filter(
-      (c) => c.type === type && !RETIRED.has(c.address)
+      (c) => c.type === type && !isRetired(c.address)
     );
     const removed = counted.filter(drops).length;
     return removed >= 2 && removed * 2 > counted.length;
@@ -233,34 +227,36 @@ describe('policy/stateful.rego', () => {
     expect(verdict.allowed).toBe(true);
   });
 
-  test('only the retired disposable Railway projects may be deleted', () => {
-    for (const address of [
-      'module.population_service.railway_project.worker',
-      'railway_project.this',
-      'railway_project.some_other_project',
-    ]) {
-      const verdict = evaluatePlanPolicy(
-        {
-          resource_changes: [
-            {
-              address,
-              mode: 'managed',
-              type: 'railway_project',
-              change: { actions: ['delete'] },
-            },
-          ],
-          variables: { protection: { value: 'production' } },
-        },
-        POLICY,
-        conftest
-      );
-      expect(verdict.allowed).toBe(
-        address !== 'railway_project.some_other_project'
-      );
-    }
+  test('the retired AWS IoT broker may be deleted whole in production', () => {
+    const records = [
+      'module.pubsub.cloudflare_dns_record.broker',
+      'module.pubsub.cloudflare_dns_record.cert_validation["emqx.example.test"]',
+    ];
+    const verdict = evaluatePlanPolicy(
+      {
+        resource_changes: [
+          ...records.map((address) => ({
+            address,
+            mode: 'managed' as const,
+            type: 'cloudflare_dns_record',
+            change: { actions: ['delete'] },
+          })),
+          {
+            address: 'module.pubsub.aws_iot_domain_configuration.broker',
+            mode: 'managed',
+            type: 'aws_iot_domain_configuration',
+            change: { actions: ['delete'] },
+          },
+        ],
+        variables: { protection: { value: 'production' } },
+      },
+      POLICY,
+      conftest
+    );
+    expect(verdict.allowed).toBe(true);
   });
 
-  test('only the retired generated secret may be deleted; every other one is kept', () => {
+  test('only the retired generated secrets may be deleted; every other one is kept', () => {
     const verdictFor = (name: string, protection: string) =>
       evaluatePlanPolicy(
         {
@@ -281,10 +277,8 @@ describe('policy/stateful.rego', () => {
       expect(
         verdictFor('POPULATION_CREDENTIAL_SECRET', protection).allowed
       ).toBe(true);
-      expect(verdictFor('POPULATION_WORKER_TOKEN', protection).allowed).toBe(
-        true
-      );
-      for (const name of ['AUTH_SECRET', 'EMQX_JWT_SECRET'])
+      expect(verdictFor('EMQX_JWT_SECRET', protection).allowed).toBe(true);
+      for (const name of ['AUTH_SECRET', 'SYNTHETIC_MONITOR_TOKEN'])
         expect(verdictFor(name, protection).allowed).toBe(false);
     }
   });

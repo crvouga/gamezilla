@@ -21,7 +21,6 @@ import {
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
 import { STACK_BILLING_TEST_KEY } from '@libs/sub-shared-ts/harness-constants';
-import type { Denial } from '@pkgs/aedes-server-ts/start';
 import { MEMBERSHIP_PROVIDER_MODULES } from '@pkgs/billing-providers-server-ts/billing-providers';
 import { membershipCallbackPath } from '@pkgs/billing-root-shared-ts/providers';
 import { STRIPE_MEMBERSHIP_PROVIDER } from '@pkgs/billing-stripe-server-ts/provider-module';
@@ -83,8 +82,6 @@ export type LocalhostStack = {
   readonly manifestPath: string;
   /** What the API's requests asked of the database; null when it had a direct address. */
   readonly databaseLink: DatabaseLink | null;
-  /** What the broker refused browsers, as AWS IoT would. */
-  brokerDenials(): readonly Denial[];
   stop(): Promise<void>;
 };
 
@@ -502,8 +499,6 @@ function backingServiceManifest(infra: InfraHandles) {
   return {
     databaseUrl: infra.databaseUrl,
     s3Endpoint: infra.s3Endpoint,
-    mqttWssUrl: infra.mqttWssUrl,
-    mqttUrl: infra.mqttUrl,
     observabilityCollectorUrl: infra.observabilityCollectorUrl,
     observabilityTraceDir: infra.observabilityTraceDir,
     observabilityTempoUrl: infra.observabilityTempoUrl,
@@ -571,10 +566,9 @@ async function startIngress(
 /** What a run reads back from the backing services once it is over. */
 function stackProbes(
   infra: InfraHandles
-): Pick<LocalhostStack, 'databaseLink' | 'brokerDenials'> {
+): Pick<LocalhostStack, 'databaseLink'> {
   return {
     databaseLink: infra.databaseLink,
-    brokerDenials: infra.brokerDenials,
   };
 }
 

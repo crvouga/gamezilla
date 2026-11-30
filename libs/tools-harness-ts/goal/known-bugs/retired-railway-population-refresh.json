@@ -1,4 +1,0 @@
-{
-  "summary": "Infra 46357145523 and Health 46362435041 failed planning production foundation after #1117: fleet deleted the Railway project, but the refreshed plan still read module.population_service before its removed block forgot it, and Railway answered \"Not Authorized\". A targeted state-only forget without refresh permits only forget actions and precedes the ordinary fully refreshed foundation plan.",
-  "regressionTest": "libs/infra-shared-ts/tests/retired-remote.test.ts"
-}

@@ -51,7 +51,6 @@ function withOptionalRouter(
   const Shell = parameters['productShell'] as
     | ((props: {
         story: () => JSX.Element;
-        asRail: boolean;
         id: string;
         route: unknown;
       }) => JSX.Element)
@@ -61,12 +60,7 @@ function withOptionalRouter(
     <StaticAppRouterProvider router={createStoryRouter()}>
       <Show when={parameters['appFrame'] !== false} fallback={story()}>
         <div class="box h-dvh min-h-0" data-component="StoryAppViewport">
-          <Shell
-            story={story}
-            asRail={parameters['appFrame'] === 'rail'}
-            id={id}
-            route={parameters['storyRoute']}
-          />
+          <Shell story={story} id={id} route={parameters['storyRoute']} />
         </div>
       </Show>
     </StaticAppRouterProvider>

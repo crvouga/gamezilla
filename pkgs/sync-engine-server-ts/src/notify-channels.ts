@@ -6,7 +6,12 @@ import type { PushMessage, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { allocateTopicPushSeqs } from './allocate-topic-push-seq';
 
 export type NotifyChannelsOptions = {
-  readonly pubsub: PubSub;
+  /**
+   * Null for a writer that cannot reach the transport (a release script):
+   * the pushSeqs are still allocated, so subscribers see the gap at the next
+   * push and repair by reading.
+   */
+  readonly pubsub: PubSub | null;
   /** Allocates strictly monotonic per-topic pushSeqs (hosts never touch sequences). */
   readonly sql: SqlClient;
   readonly topics: readonly Topic[];
@@ -44,6 +49,7 @@ export async function notifyChannels(
       options.topics,
       options.now
     );
+    if (options.pubsub === null) return;
     await publishPushMessages({
       pubsub: options.pubsub,
       pushSeqs,

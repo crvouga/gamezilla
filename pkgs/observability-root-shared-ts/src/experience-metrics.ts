@@ -3,7 +3,7 @@
  * in the background, judged where it happens against the thresholds the
  * live objectives in `specs/` name. Each event is counted once per target of
  * its stage as `good`, `bad` or `unknown`, so the stored series stay a small
- * fixed vocabulary (target × platform × outcome) however many people use the
+ * fixed vocabulary (target × operating system × outcome) however many people use the
  * app, and an objective is the share of good among good and bad.
  *
  * Unknown evidence never counts as good: a measurement the device could not
@@ -147,14 +147,15 @@ export const SERVICE_TARGETS = [
 export type ServiceStage = (typeof SERVICE_TARGETS)[number]['stage'];
 export type ServiceTargetId = (typeof SERVICE_TARGETS)[number]['id'];
 
-export const EXPERIENCE_PLATFORMS = ['web', 'ios', 'android'] as const;
-export type ExperiencePlatform = (typeof EXPERIENCE_PLATFORMS)[number];
+/** The device's operating system family: phones and tablets by maker, everything else a desktop. */
+export const EXPERIENCE_OS_FAMILIES = ['desktop', 'ios', 'android'] as const;
+export type ExperienceOsFamily = (typeof EXPERIENCE_OS_FAMILIES)[number];
 
 const OUTCOMES = ['good', 'bad', 'unknown'] as const;
 type Outcome = (typeof OUTCOMES)[number];
 
 export const EXPERIENCE_TARGET_DIMENSION = 'app.experience.target';
-export const EXPERIENCE_PLATFORM_DIMENSION = 'app.platform';
+export const EXPERIENCE_OS_DIMENSION = 'app.platform';
 export const SERVICE_TARGET_DIMENSION = 'app.service.target';
 
 export const EXPERIENCE_TARGET_METRIC: MetricContract = {
@@ -166,7 +167,7 @@ export const EXPERIENCE_TARGET_METRIC: MetricContract = {
   environmentScoped: true,
   dimensions: {
     [EXPERIENCE_TARGET_DIMENSION]: EXPERIENCE_TARGETS.map((t) => t.id),
-    [EXPERIENCE_PLATFORM_DIMENSION]: EXPERIENCE_PLATFORMS,
+    [EXPERIENCE_OS_DIMENSION]: EXPERIENCE_OS_FAMILIES,
     'app.outcome': OUTCOMES,
   },
 };
@@ -214,7 +215,7 @@ function targetsOf<T extends { readonly stage: string }>(
 
 /**
  * The device recorder. A telemetry composition root installs it once with
- * the platform it runs on and an injected monotonic clock; until then every
+ * the device's operating system family and an injected monotonic clock; until then every
  * call records nothing.
  */
 export type ExperienceRecorder = {
@@ -288,7 +289,7 @@ function createTimedRecorder<Stage extends string>(args: {
 let experience: ExperienceRecorder | undefined;
 
 export function createExperienceRecorder(args: {
-  readonly platform: ExperiencePlatform;
+  readonly os: ExperienceOsFamily;
   readonly now: () => number;
   readonly timers?: Timers;
   readonly metric?: Record;
@@ -301,7 +302,7 @@ export function createExperienceRecorder(args: {
     count: (target, outcome) =>
       metric(1, {
         [EXPERIENCE_TARGET_DIMENSION]: target.id,
-        [EXPERIENCE_PLATFORM_DIMENSION]: args.platform,
+        [EXPERIENCE_OS_DIMENSION]: args.os,
         'app.outcome': outcome,
       }),
   });

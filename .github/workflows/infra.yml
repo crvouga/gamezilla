@@ -3,16 +3,20 @@ name: Infra
 # Run title, identical shape in every workflow (enforced by
 # libs/tools-harness-ts/scripts/workflow-run-names.test.ts):
 #   <Workflow> · <trigger>
-run-name: "Infra · ${{ github.event_name == 'push' && 'push' || 'manual' }}"
+run-name: "Infra · ${{ github.event_name == 'push' && 'push' || github.event_name == 'schedule' && 'schedule' || 'manual' }}"
 
 # Applies the OpenTofu stacks in libs/infra-shared-ts/tofu when they or the
 # plan policy change on main, or on dispatch. Every apply goes through
 # libs/infra-server-ts/scripts/tofu.ts: plan to a file, refuse it if
 # policy/stateful.rego denies it, back the state up, apply that plan.
 #
-#   repository policy and alert delivery   stacks/bootstrap (shared secrets)
+#   repository policy                      stacks/bootstrap (shared secrets)
 #   shared services                        stacks/fleet
 #   production                             stacks/foundation, stacks/edge
+#   restore drill (schedule, or dispatch   stacks/restore-drill: restore the
+#   with restore-drill)                    newest backup apart from the live
+#                                          database, check it, remove it,
+#                                          record the result
 #
 # Releasing the application Worker is deploy.yml's; nothing here builds it.
 
@@ -26,8 +30,16 @@ on:
       - 'libs/infra-shared-ts/tofu/**'
       - 'libs/infra-shared-ts/policy/**'
       - '.github/workflows/infra.yml'
+  # The restore drill, twice a week (Mondays and Thursdays). A scheduled run
+  # runs only the drill: every other job needs a push or a dispatch.
+  schedule:
+    - cron: '17 9 * * 1,4'
   workflow_dispatch:
     inputs:
+      restore-drill:
+        description: Run only the restore drill (restore the newest production backup, check it, remove it)
+        type: boolean
+        default: false
       abandoned-bootstrap-lock:
         description: Exact lock UUID from a completed runner; confirm no bootstrap operation is active before recovery
         type: string
@@ -51,8 +63,8 @@ defaults:
 
 jobs:
   infra-repository-policy:
-    name: Repository policy and alerting
-    if: github.ref == 'refs/heads/main'
+    name: Repository policy
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
@@ -91,14 +103,12 @@ jobs:
         run: bunx turbo run @libs/infra-server-ts#unlock:repository-policy
       - name: Apply reviewed repository configuration
         run: bunx turbo run @libs/infra-server-ts#apply:repository-policy
-      - name: Apply reviewed alert delivery and independent probes
-        run: bunx turbo run @libs/infra-server-ts#apply:alerting
 
   # What every environment shares (stacks/fleet): the shared secrets and each
   # environment's secrets environment.
   infra-fleet:
     name: Shared services
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
@@ -133,7 +143,7 @@ jobs:
   infra-production:
     name: Production foundation and edge
     needs: [infra-repository-policy, infra-fleet]
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: production
@@ -167,3 +177,57 @@ jobs:
       - name: Apply the edge stack
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:edge
 
+  # Twice a week, prove the newest backup of production's database can be
+  # brought back: restore it into its own branch apart from the live one
+  # (stacks/restore-drill, through the same plan → policy → apply path),
+  # check the copy holds what production held when the backup started
+  # (libs/infra-server-ts/scripts/restore-drill.ts), and always remove the
+  # copy again. The verdict is one `synthetic.check.result` sample with check
+  # `runtime.restoring-a-copy`, recorded with the Health workflow's exporter,
+  # which specs/runtime/data-copies.openslo.yaml reads.
+  infra-restore-drill:
+    name: Restore drill
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.restore-drill)
+    runs-on: ubuntu-24.04
+    # Restoring a small database takes minutes; the check waits at most 40.
+    timeout-minutes: 75
+    environment: production
+    permissions:
+      contents: read # check out the code
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node gh opentofu conftest infisical
+          tofu-providers: 'true'
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      - name: Restore the newest production backup into its own branch
+        id: restore
+        env:
+          TF_VAR_copy: 'true'
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:restore-drill
+      - name: Check the copy holds what production held
+        id: check
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#verify:restore-drill
+      # Even when the restore or the check failed: a copy left behind is billed.
+      - name: Remove the copy
+        if: always()
+        env:
+          TF_VAR_copy: 'false'
+        run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:restore-drill
+      # A drill that never reached its check failed: 0, never silence.
+      - name: Record the drill in Grafana
+        if: ${{ !cancelled() }}
+        env:
+          PASSED: ${{ steps.check.outcome == 'success' }}
+        run: bun run apps/product-ts/scripts/restore-drill-result.ts --env prd --passed "$PASSED"

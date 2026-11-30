@@ -63,7 +63,7 @@ const ALLOWED: Readonly<Record<Category, readonly Category[]>> = {
 const CLIENT_ONLY =
   /^(solid-js|@solidjs\/|prosemirror-|web-vitals|workbox-window|happy-dom|@happy-dom\/|@testing-library\/)/;
 const SERVER_ONLY =
-  /^(node:|bun$|bun:sqlite|pg$|better-sqlite3|hono|@hono\/|stripe$|@aws-sdk\/|embedded-postgres|aedes|ffmpeg-static|sharp$|onnxruntime-node|cloudflare:)/;
+  /^(node:|bun$|bun:sqlite|pg$|better-sqlite3|hono|@hono\/|stripe$|@aws-sdk\/|embedded-postgres|ffmpeg-static|sharp$|onnxruntime-node|cloudflare:)/;
 
 /**
  * Cross-cutting families every app needs whatever it was composed from:

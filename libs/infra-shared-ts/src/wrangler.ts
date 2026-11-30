@@ -15,7 +15,10 @@ import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/id
 import type { EnvFile } from './env-file';
 import { apiWorkerVars } from './env-file';
 import { GLOBAL } from './global';
-import type { RoomMigration } from './worker-lifecycle';
+import {
+  DISPOSABLE_DURABLE_OBJECT_CLASSES,
+  type RoomMigration,
+} from './worker-lifecycle';
 
 export type WranglerConfig = Record<string, unknown>;
 
@@ -55,14 +58,16 @@ function rerootedAssets(assets: unknown): unknown {
 }
 
 /**
- * Durable Object migrations may add or rename classes, never delete one: a
- * deleted class takes every object's storage with it.
+ * Durable Object migrations may add or rename classes, and delete only a
+ * disposable one: a deleted class takes every object's storage with it.
  */
 export function deletedDurableObjectClasses(
   base: WranglerConfig
 ): readonly string[] {
   const migrations = (base['migrations'] ?? []) as readonly Migration[];
-  return migrations.flatMap((m) => m.deleted_classes ?? []);
+  return migrations
+    .flatMap((m) => m.deleted_classes ?? [])
+    .filter((name) => !DISPOSABLE_DURABLE_OBJECT_CLASSES.has(name));
 }
 
 /**

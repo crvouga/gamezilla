@@ -6,19 +6,3 @@ import {
   to       = infisical_project_environment.this[each.key]
   id       = each.value
 }
-
-# The shared Railway EMQX project used to live here. It is deleted.
-# Forget the addresses so an apply does not recreate the broker (README.md).
-removed {
-  from = module.pubsub_project.railway_project.this
-  lifecycle {
-    destroy = false
-  }
-}
-
-removed {
-  from = module.pubsub_project.railway_service.emqx
-  lifecycle {
-    destroy = false
-  }
-}

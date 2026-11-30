@@ -15,4 +15,6 @@ export type ApiWorkerBindings = {
   API_URL?: string;
   DATABASE_URL?: string;
   ROOM?: RoomNamespace;
+  /** The pub/sub hub Durable Object (same shape as a room namespace). */
+  PUBSUB_HUB?: RoomNamespace;
 };

@@ -1,57 +1,6 @@
-// @io-wall-ok — reads the committed dashboard sources.
 import { describe, expect, test } from 'bun:test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expressionIssues } from '@libs/observability-server-ts/slo-checks';
 import { SERVER_SERVICE_NAME } from '@libs/observability-shared-ts/service-names';
-import { REPO_ROOT } from './specs';
-
-const DASHBOARDS = join(
-  REPO_ROOT,
-  'libs/infra-shared-ts/tofu/modules/observability-views/dashboards'
-);
-
-type Panel = {
-  title: string;
-  targets: { expr: string; datasource: { uid: string } }[];
-};
-
-describe('every dashboard query on metrics', () => {
-  for (const file of readdirSync(DASHBOARDS).filter((name) =>
-    name.endsWith('.json.tftpl')
-  )) {
-    test(`${file} selects only series the server emits, with labels they carry`, () => {
-      const rendered = readFileSync(join(DASHBOARDS, file), 'utf8')
-        .replaceAll('${environment}', 'example')
-        .replaceAll('${metrics_uid}', 'metrics')
-        .replaceAll('${logs_uid}', 'logs');
-      const { panels } = JSON.parse(rendered) as { panels: Panel[] };
-      const metricTargets = panels.flatMap((panel) =>
-        panel.targets
-          .filter((target) => target.datasource.uid === 'metrics')
-          .map((target) => ({ panel: panel.title, expr: target.expr }))
-      );
-      const issues = metricTargets.flatMap(({ panel, expr }) =>
-        expressionIssues(expr).map((issue) => `${file} / ${panel}: ${issue}`)
-      );
-      expect(issues).toEqual([]);
-    });
-
-    // regression: target-info-join-drops-ended-isolates
-    test(`${file} never joins target_info, which drops every isolate that has ended`, () => {
-      const source = readFileSync(join(DASHBOARDS, file), 'utf8');
-      expect(source).not.toContain('target_info');
-    });
-  }
-
-  test('are not vacuous: the engineering dashboard really queries request metrics', () => {
-    const source = readFileSync(
-      join(DASHBOARDS, 'engineering.json.tftpl'),
-      'utf8'
-    );
-    expect(source).toContain('http_server_requests_total');
-  });
-});
 
 describe('a PromQL expression that drifted from the emitted metrics', () => {
   test.each([

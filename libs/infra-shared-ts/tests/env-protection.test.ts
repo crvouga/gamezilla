@@ -30,7 +30,6 @@ function syntheticEnv(
         apex: `${name}.example.test`,
         web: `www-${name}.example.test`,
         api: `api-${name}.example.test`,
-        broker: `emqx-${name}.example.test`,
       },
       billing: { provider: 'stripe' },
     },

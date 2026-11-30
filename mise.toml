@@ -109,22 +109,6 @@ windows-x64 = { url = "https://storage.googleapis.com/chrome-for-testing-public/
 version = "0.44.3"
 platforms= { macos-arm64 = { asset_pattern = "cli_{{ version }}_darwin_arm64.tar.gz" }, macos-x64 = { asset_pattern = "cli_{{ version }}_darwin_amd64.tar.gz" }, linux-arm64 = { asset_pattern = "cli_{{ version }}_linux_arm64.tar.gz" }, linux-x64 = { asset_pattern = "cli_{{ version }}_linux_amd64.tar.gz" }, windows-x64 = { asset_pattern = "cli_{{ version }}_windows_amd64.zip" }, windows-arm64 = { asset_pattern = "cli_{{ version }}_windows_arm64.zip" } }
 
-# Local MQTT broker for `@pkgs/emqx-server-ts` (fidelity-max harnesses and the
-# broker contract, which is `test:posix`: EMQX 5 publishes no Windows build, so
-# no CI job needs it and Windows skips it).
-# Keep in step with the version pin in libs/pubsub-shared-ts/emqx-deploy/Dockerfile.
-[tools."github:emqx/emqx"]
-version = "5.8.6"
-bin_path = "bin"
-os = ["linux", "macos"]
-
-# Checksums are EMQX's published `<asset>.sha256` files for this version.
-[tools."github:emqx/emqx".platforms]
-macos-arm64 = { asset_pattern = "emqx-*-macos14-arm64.zip", checksum = "sha256:1c0c7abc2231567bec07653a877d3966ac0ff947f82cc03615916f9603156539" }
-macos-x64 = { asset_pattern = "emqx-*-macos13-amd64.zip", checksum = "sha256:4330af979586d890242ae2f95523b6490578e9f07a5fad3472e1c3890f1d173e" }
-linux-arm64 = { asset_pattern = "emqx-*-ubuntu22.04-arm64.tar.gz", checksum = "sha256:7c9e58b6b5d3b55b5dac3b14be0371ccbffd867a3b97b3d3e70930a80cddd9b2" }
-linux-x64 = { asset_pattern = "emqx-*-ubuntu22.04-amd64.tar.gz", checksum = "sha256:cda8ca0c44e403de7284d7a4e65101cdaee428385a3ebdb1e34355c46b98eeb8" }
-
 # Apple toolchain. mise cannot install Xcode, so these are read, not
 # installed: the Apple task wrappers (`libs/tools-harness-ts/scripts/xcode-task.ts`) find
 # this Xcode (`DEVELOPER_DIR`, the active one, or `/Applications/Xcode*.app`)

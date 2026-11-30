@@ -1,15 +1,20 @@
 // @io-wall-ok — live health: Google OAuth client configuration.
 /**
- * `specs/auth/sign-in.feature`. Asks Google's authorize endpoint
- * directly (no Worker, no sign-in): a registered redirect_uri is answered
- * with the sign-in page; an unregistered one with Google's error page
- * carrying `redirect_uri_mismatch`.
+ * `specs/auth/sign-in.feature`. Asks Google directly (no Worker, no sign-in).
+ * Its authorize endpoint answers a registered redirect_uri with the sign-in
+ * page and an unregistered one with an error page carrying
+ * `redirect_uri_mismatch`. Its token endpoint refuses a code it never issued
+ * as `invalid_grant` only once the client, its secret and the callback pass.
  */
 
 import { expect } from 'bun:test';
-import { oauthCallbackOrigin } from '@libs/infra-shared-ts/env-file';
+import {
+  exchangeUnissuedGoogleCode,
+  googleRedirectUri,
+} from '@libs/secrets-shared-ts/google-oauth-client';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { Then } from './define';
+import { liveSecret } from './live-secrets';
 import { requireSecret } from './live-world';
 
 type Verdict =
@@ -55,7 +60,7 @@ async function authorize(
 Then(
   'Google agrees to send people back to the app after they sign in',
   async (w) => {
-    const callback = `${oauthCallbackOrigin(w.env)}/api/auth/callback/google`;
+    const callback = googleRedirectUri(w.env);
     const verdict = await authorize(
       w.http,
       requireSecret('WEB_CLIENT_GOOGLE_CLIENT_ID'),
@@ -67,5 +72,27 @@ Then(
         ? `Add "${callback}" to the OAuth client's Authorized redirect URIs: https://console.cloud.google.com/apis/credentials`
         : `Google rejected the OAuth client (${verdict})`
     ).toBe('accepted');
+  }
+);
+
+/**
+ * The Worker redeems a sign-in's code with the client id and secret it was
+ * deployed with (the secret store's current values) at the registered
+ * callback; this redeems a code Google never issued the same way.
+ */
+Then(
+  'Google recognises the app when it finishes signing a person in',
+  async (w) => {
+    const verdict = await exchangeUnissuedGoogleCode({
+      http: w.http,
+      clientId: await liveSecret(w, 'WEB_CLIENT_GOOGLE_CLIENT_ID'),
+      clientSecret: await liveSecret(w, 'WEB_CLIENT_GOOGLE_CLIENT_SECRET'),
+      redirectUri: googleRedirectUri(w.env),
+      code: `unissued-${crypto.randomUUID()}`,
+    });
+    expect(
+      verdict.recognised ? null : verdict.reason,
+      'Google refused the OAuth client finishing a sign-in'
+    ).toBeNull();
   }
 );

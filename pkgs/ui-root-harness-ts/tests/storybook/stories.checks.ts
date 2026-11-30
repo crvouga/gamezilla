@@ -60,7 +60,7 @@ test('screens-puzzles-import--open-source dark-1440', async ({ page }) => {
     1440
   );
   await expect(page.getByTestId('puzzle-source-saved')).toBeVisible();
-  await expect(page.locator('[data-region="rail"]')).toHaveCount(0);
+  await expect(page.locator('[data-component="AppBar"]')).toHaveCount(0);
 });
 
 // regression: matchmaking-result-story-closed-record

@@ -208,7 +208,7 @@ async function main(): Promise<void> {
   const commitDate = resolveViteCommitDate();
   const testHooksFlag = trimStringOrNull(process.env['VITE_TEST_HOOKS']);
 
-  // Runtime knobs (EMQX / observability backend) come from synced
+  // Runtime knobs (live-update URL / observability backend) come from synced
   // `client_config`, not build env — do not write them here.
   let body =
     `VITE_API_URL=${JSON.stringify(origin)}\n` +

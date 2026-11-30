@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import {
   busyShare,
+  createHeartbeat,
   createIdleWatch,
   createResizeFrames,
   createScreenTiming,
-  experiencePlatformOf,
+  inputDelay,
   launchStage,
+  osFamilyOf,
   requestOutcome,
   startupCodeBytes,
   unreportedInputs,
@@ -118,14 +120,119 @@ test('only a device that has never opened the app launches cold', () => {
   expect(launchStage({ restored: true, openedBefore: false })).toBe('relaunch');
 });
 
-test('the platform is the native shell when Capacitor names one', () => {
-  expect(experiencePlatformOf(undefined)).toBe('web');
-  expect(experiencePlatformOf({ getPlatform: () => 'ios' })).toBe('ios');
-  expect(experiencePlatformOf({ getPlatform: () => 'android' })).toBe(
-    'android'
-  );
-  expect(experiencePlatformOf({ getPlatform: () => 'web' })).toBe('web');
-  expect(experiencePlatformOf({})).toBe('web');
+const SAFARI_MAC =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15';
+const ANDROID_CHROME =
+  'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const WINDOWS_CHROME =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+test.each([
+  {
+    device: 'iPhone Safari',
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+    maxTouchPoints: 5,
+    os: 'ios',
+  },
+  {
+    device: 'iPad Safari',
+    userAgent:
+      'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+    maxTouchPoints: 5,
+    os: 'ios',
+  },
+  {
+    device: 'iPadOS Safari asking for desktop sites',
+    userAgent: SAFARI_MAC,
+    maxTouchPoints: 5,
+    os: 'ios',
+  },
+  {
+    device: 'Android Chrome with its client hint',
+    platform: 'Android',
+    userAgent: ANDROID_CHROME,
+    maxTouchPoints: 5,
+    os: 'android',
+  },
+  {
+    device: 'Android Chrome without a client hint',
+    platform: '',
+    userAgent: ANDROID_CHROME,
+    maxTouchPoints: 5,
+    os: 'android',
+  },
+  {
+    device: 'Windows Chrome on a touch screen',
+    platform: 'Windows',
+    userAgent: WINDOWS_CHROME,
+    maxTouchPoints: 10,
+    os: 'desktop',
+  },
+  {
+    device: 'macOS Safari',
+    userAgent: SAFARI_MAC,
+    maxTouchPoints: 0,
+    os: 'desktop',
+  },
+  {
+    device: 'macOS Chrome with its client hint',
+    platform: 'macOS',
+    userAgent:
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+    maxTouchPoints: 0,
+    os: 'desktop',
+  },
+  {
+    device: 'Linux Firefox',
+    userAgent:
+      'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0',
+    maxTouchPoints: 0,
+    os: 'desktop',
+  },
+] as const)('$device runs $os', ({ os, ...device }) => {
+  expect(osFamilyOf(device)).toBe(os);
+});
+
+describe('heartbeat', () => {
+  test('a beat late beyond its period shows the span just before it busy', () => {
+    const heartbeat = createHeartbeat(50);
+    expect(heartbeat.beat(1_000)).toBeNull();
+    expect(heartbeat.beat(1_050)).toBeNull();
+    expect(heartbeat.beat(1_249)).toEqual({ startTime: 1_100, duration: 149 });
+    expect(heartbeat.beat(1_290)).toBeNull();
+  });
+
+  test('ordinary timer jitter is not busy work', () => {
+    const heartbeat = createHeartbeat(50);
+    heartbeat.beat(0);
+    expect(heartbeat.beat(51)).toBeNull();
+    expect(heartbeat.beat(150)).toBeNull();
+  });
+
+  test('a stopped heartbeat starts afresh, so time off screen is not busy', () => {
+    const heartbeat = createHeartbeat(50);
+    heartbeat.beat(0);
+    heartbeat.stop();
+    expect(heartbeat.beat(90_000)).toBeNull();
+    expect(heartbeat.beat(90_060)).toBeNull();
+    expect(heartbeat.beat(90_170)).toEqual({ startTime: 90_110, duration: 60 });
+  });
+
+  test('its spans share an idle minute the way long frames do', () => {
+    const heartbeat = createHeartbeat(50);
+    const spans = [0, 50, 100, 400, 450, 1_050]
+      .map((at) => heartbeat.beat(at))
+      .filter((span) => span !== null);
+    expect(busyShare(spans, 0, 60_000)).toBe((250 + 550) / 60_000);
+  });
+});
+
+test('input to paint runs from the event to the paint, unless their clocks differ', () => {
+  expect(inputDelay(1_000.5, 1_042)).toBe(41.5);
+  expect(inputDelay(1_000, 1_000)).toBe(0);
+  expect(inputDelay(1_717_171_717_171, 1_042)).toBeNull();
+  expect(inputDelay(Number.NaN, 1_042)).toBeNull();
 });
 
 describe('busy share', () => {

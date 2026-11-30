@@ -4,16 +4,13 @@
 import { expect } from 'bun:test';
 import { resolve4, resolve6 } from 'node:dns/promises';
 import { connect } from 'node:tls';
-import {
-  envHostnames,
-  oauthCallbackOrigin,
-} from '@libs/infra-shared-ts/env-file';
+import { envHostnames } from '@libs/infra-shared-ts/env-file';
 import { waitForHttp } from '@libs/secrets-server-ts/wait-for-http';
+import { googleRedirectUri } from '@libs/secrets-shared-ts/google-oauth-client';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { Then, WARMUP_MS, When } from './define';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const GOOGLE_CALLBACK_PATH = '/api/auth/callback/google';
 const SIGN_IN_ANSWER = 'sign-in-answer';
 
 async function addresses(host: string): Promise<string[]> {
@@ -148,7 +145,7 @@ Then(
     const authorize = new URL(result.location ?? '');
     expect(authorize.hostname).toBe('accounts.google.com');
     expect(authorize.searchParams.get('redirect_uri')).toBe(
-      `${oauthCallbackOrigin(w.env)}${GOOGLE_CALLBACK_PATH}`
+      googleRedirectUri(w.env)
     );
   }
 );

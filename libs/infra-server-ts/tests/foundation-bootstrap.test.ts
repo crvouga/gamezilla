@@ -27,21 +27,13 @@ const HEALTH_WORKFLOW = join(
   import.meta.dirname,
   '../../../.github/workflows/health.yml'
 );
-const OBSERVABILITY_VIEWS = join(
+const RETIRED_GRAFANA = join(
   import.meta.dirname,
-  '../../infra-shared-ts/tofu/modules/observability-views/main.tf'
+  '../../infra-shared-ts/tofu/stacks/foundation/retired-grafana.tf'
 );
-const OBSERVABILITY_ALERTS = join(
+const SECRETS = join(
   import.meta.dirname,
-  '../../infra-shared-ts/tofu/modules/observability-views/alerts.tf'
-);
-const OBSERVABILITY_WIRING = join(
-  import.meta.dirname,
-  '../../infra-shared-ts/tofu/stacks/foundation/observability-views.tf'
-);
-const OBSERVABILITY = join(
-  import.meta.dirname,
-  '../../infra-shared-ts/tofu/modules/observability/main.tf'
+  '../../infra-shared-ts/tofu/stacks/foundation/secrets.json'
 );
 const FOUNDATION_MAIN = join(
   import.meta.dirname,
@@ -58,19 +50,6 @@ describe('foundation bootstrap', () => {
     expect(foundation).not.toContain('cyrilgdn/postgresql');
     expect(database).not.toContain('postgresql_extension');
     expect(database).not.toContain('output "connection"');
-  });
-
-  test('retired Neon and Railway resources are forgotten without deletion', () => {
-    const imports = readFileSync(IMPORTS, 'utf8');
-    expect(imports).toContain('from = module.database.neon_branch.this');
-    expect(imports).toContain(
-      'from = module.database.postgresql_extension.pg_stat_statements'
-    );
-    expect(imports).toContain('from = module.pubsub.railway_project.this');
-    expect(imports).toContain(
-      'from = module.secrets.random_password.generated'
-    );
-    expect(imports.match(/destroy = false/g)?.length).toBe(18);
   });
 
   // regression: neki-role-drop-blocks-postgres
@@ -103,70 +82,30 @@ describe('foundation bootstrap', () => {
     }
   });
 
-  // regression: grafana-views-read-before-token
-  test('the first foundation plan does not read Grafana with the token it is creating', () => {
-    const views = readFileSync(OBSERVABILITY_VIEWS, 'utf8');
-    const alerts = readFileSync(OBSERVABILITY_ALERTS, 'utf8');
-    const wiring = readFileSync(OBSERVABILITY_WIRING, 'utf8');
+  test('Grafana objects are forgotten, and the secrets the Worker still reads keep their values', () => {
+    const retired = readFileSync(RETIRED_GRAFANA, 'utf8');
+    const main = readFileSync(FOUNDATION_MAIN, 'utf8');
+    const derived = (
+      JSON.parse(readFileSync(SECRETS, 'utf8')) as { derived: string[] }
+    ).derived;
 
-    expect(views).not.toContain('data "grafana_data_source"');
-    expect(alerts).not.toContain('data.grafana_data_source');
-    expect(views).toContain('metrics_uid = "grafanacloud-prom"');
-    expect(views).toContain('logs_uid    = "grafanacloud-logs"');
-    expect(wiring).toContain(
-      'grafana_cloud_stack_service_account_token.views[0].key'
-    );
-    expect(wiring).not.toContain('data "grafana_data_source"');
-  });
-
-  // regression: grafana-archived-instance-health
-  // regression: grafana-quota-bootstrap-gate-count
-  test('dashboards are created only while the Grafana instance is active', () => {
-    const module = readFileSync(OBSERVABILITY, 'utf8');
-    const wiring = readFileSync(OBSERVABILITY_WIRING, 'utf8');
-
-    expect(module).toContain(
-      'value = data.grafana_cloud_stack.this.status == "active"'
-    );
-    for (const declaration of [
-      'resource "grafana_cloud_stack_service_account" "views"',
-      'resource "grafana_cloud_stack_service_account_token" "views"',
-      'module "observability_views"',
-    ]) {
-      const block = wiring.split(`${declaration} {`)[1]?.split('\n}')[0];
-      expect(block).toMatch(
-        /count\s*=\s*module\.observability\.grafana_instance_ready \? 1 : 0/
+    expect(main).not.toContain('module.observability');
+    const removed = retired.split('removed {').slice(1);
+    expect(removed.length).toBeGreaterThan(0);
+    for (const block of removed) expect(block).toContain('destroy = false');
+    const moved = [
+      ...retired.matchAll(
+        /from = module\.secrets\.infisical_secret\.managed\["([A-Z_]+)"\]\n\s*to\s*= infisical_secret\.retired_grafana\["\1"\]/g
+      ),
+    ].map((match) => match[1]);
+    expect(moved).toContain('OBSERVABILITY_COLLECTOR_TOKEN');
+    for (const name of moved) {
+      expect(derived).not.toContain(name);
+      expect(retired).toContain(
+        `from = module.secrets.terraform_data.version["${name}"]`
       );
     }
-    expect(wiring).toContain('"instance-not-active"');
-    expect(wiring).not.toContain('data "grafana_data_source"');
-  });
-
-  // regression: archived-grafana-orphan-refresh
-  test('archived views and credentials are retained instead of deleted', () => {
-    const files = [
-      OBSERVABILITY_VIEWS,
-      OBSERVABILITY_ALERTS,
-      OBSERVABILITY_WIRING,
-      join(
-        import.meta.dirname,
-        '../../infra-shared-ts/tofu/modules/observability-views/slos.tf'
-      ),
-    ];
-    let resources = 0;
-    for (const file of files) {
-      const source = readFileSync(file, 'utf8');
-      const blocks = source.split(/resource "grafana[^\n]+\{\n/).slice(1);
-      for (const block of blocks) {
-        // Comments may explain the block, and the lifecycle may ignore
-        // more, but it opens the resource and keeps it when destroyed.
-        expect(block).toMatch(
-          /^(?:\s*#[^\n]*\n)*\s*lifecycle\s*\{[^}]*\bdestroy\s*=\s*false\b[^}]*\}/
-        );
-        resources += 1;
-      }
-    }
-    expect(resources).toBe(6);
+    expect(retired).toContain('from = infisical_secret.retired_grafana\n');
   });
 
   // regression: neki-aws-region-name-is-not-region-slug

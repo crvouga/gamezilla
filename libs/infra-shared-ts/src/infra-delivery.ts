@@ -214,7 +214,7 @@ export function deliveryOf(
   scripts: Readonly<Record<string, string>>
 ): DeliveryWorkflow[] {
   const stackOf = (task: string): string | null =>
-    /--stack\s+(\w+)/.exec(scripts[task] ?? '')?.[1] ?? null;
+    /--stack\s+([\w-]+)/.exec(scripts[task] ?? '')?.[1] ?? null;
   return [...sources]
     .sort((a, b) => compareText(a.file, b.file))
     .map((source) => {

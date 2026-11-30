@@ -305,6 +305,14 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
   );
 }
 
+/**
+ * Geometric play surface under its scoreboard (each side's points large
+ * at its own end, `score`, with who plays it beside them, `sideLabels`):
+ * the centre line and circle, a thumb-wide drag lane along the outer edge
+ * of each half this device controls while it can move, the paddles and the
+ * ball, and over each such half its own slider (`halfControl`).
+ * Resizing changes its viewBox projection, never the court coordinates.
+ */
 export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
   const input = paddleCourtInput(props);
   let court: HTMLDivElement | undefined;

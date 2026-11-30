@@ -12,16 +12,14 @@
     ]
   },
   "scripts": {
-    "apply:alerting": "bun run scripts/tofu.ts apply --stack bootstrap --alerting",
     "apply:bootstrap": "bun run scripts/tofu.ts apply --stack bootstrap",
     "apply:edge": "bun run scripts/tofu.ts apply --stack edge",
     "apply:fleet": "bun run scripts/tofu.ts apply --stack fleet",
     "apply:foundation": "bun run scripts/tofu.ts apply --stack foundation",
     "apply:repository-policy": "bun run scripts/tofu.ts apply --stack bootstrap --repository-policy",
-    "drift:alerting": "bun run scripts/tofu.ts drift --stack bootstrap --alerting",
+    "apply:restore-drill": "bun run scripts/tofu.ts apply --stack restore-drill",
     "drift:repository-policy": "bun run scripts/tofu.ts drift --stack bootstrap --repository-policy",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
-    "plan:alerting": "bun run scripts/tofu.ts plan --stack bootstrap --alerting",
     "plan:bootstrap": "bun run scripts/tofu.ts plan --stack bootstrap",
     "plan:edge": "bun run scripts/tofu.ts plan --stack edge",
     "plan:fleet": "bun run scripts/tofu.ts plan --stack fleet",
@@ -31,7 +29,8 @@
     "test": "bun test tests",
     "unlock:foundation": "bun run scripts/unlock-foundation.ts",
     "unlock:repository-policy": "bun run scripts/unlock-repository-policy.ts",
-    "verify:repository-policy": "bun run scripts/verify-repository-policy.ts"
+    "verify:repository-policy": "bun run scripts/verify-repository-policy.ts",
+    "verify:restore-drill": "bun run scripts/restore-drill.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "catalog:",
@@ -41,7 +40,6 @@
   "devDependencies": {
     "@libs/infra-shared-ts": "workspace:*",
     "@pkgs/clock-shared-ts": "workspace:*",
-    "@pkgs/emqx-shared-ts": "workspace:*",
     "@pkgs/fs-server-ts": "workspace:*",
     "@pkgs/object-store-node-fs-server-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",

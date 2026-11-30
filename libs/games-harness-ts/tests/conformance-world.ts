@@ -4,7 +4,7 @@
  * game beside them. Each is held to exactly what it offers.
  */
 
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import {
   gameSystem,
   openGameHarness,
@@ -26,7 +26,9 @@ import {
   resolveHarnessMode,
 } from '@libs/harness-ts/mode';
 import type { OpenHarness } from '@libs/harness-ts/open-harness';
+import { packageSpecs } from '@libs/harness-ts/spec-sources';
 import { recordVariantRequirements } from '@pkgs/conformance-server-ts/evidence-store';
+import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { SOLO_COUNT_GAME } from './probes/solo-count-game';
 import { COUNTING_RACE_GAME } from './reference-game/counting-race-game';
 import { SECRET_PICK_GAME } from './reference-game/secret-pick-game';
@@ -60,17 +62,19 @@ export function turnGamesHeldTo(specUri: string): readonly TurnHarnessGame[] {
   });
 }
 
-const SHARED_SPECS = join(import.meta.dir, '../../../specs/games');
+const ROOT = join(import.meta.dir, '../../..');
 
-/** Every spec of `specs/games/` a game is held to (the glossary and events are not). */
+/**
+ * Every spec of `specs/games/` a game is held to: the specs this package's
+ * spec run executes, so a `# live` objective, measured only against a
+ * deployment, binds no game (the glossary and events do not either).
+ */
 export function sharedSpecifications(): readonly string[] {
-  return [...new Bun.Glob('*').scanSync(SHARED_SPECS)]
-    .filter((file) =>
-      SHARED_SPECIFICATION_KINDS.some((kind) => file.endsWith(kind))
-    )
-    .filter((file) => file !== 'events.qnt')
-    .sort()
-    .map((file) => `specs/games/${file}`);
+  return packageSpecs(join(import.meta.dir, '..'), ROOT)
+    .map((path) => slashPath(relative(ROOT, path)))
+    .filter((uri) =>
+      SHARED_SPECIFICATION_KINDS.some((kind) => uri.endsWith(kind))
+    );
 }
 
 /**

@@ -1,122 +1,102 @@
+import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
-import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
-import {
-  MiniPlayerBar,
-  MiniPlayerDock,
-} from '@pkgs/ui-root-client-ts/mini-player';
-import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
-import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
+import { usePublishLiveSpace } from '@pkgs/ui-root-client-ts/app-frame-chrome';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js';
+import { createEffect, createMemo, createSignal, Show } from 'solid-js';
 import { ActiveSpacesSheet } from './active-spaces-sheet';
 import { useRequestEndSpace } from './end-space-modal-provider';
 import { useRequestLeaveSpace } from './leave-space-modal-provider';
-import { MiniplayerLiveBadge } from './miniplayer-live-badge';
-import { SpaceHostAvatar } from './space-host-avatar';
-import { SpaceMiniplayerCard } from './space-miniplayer-card';
+import { SpaceLivePill } from './space-live-pill';
 import { resolveMiniplayerMode } from './space-miniplayer-layout';
 import { useSpaceMiniplayerVisibleSpaceIds } from './use-space-miniplayer-visible-space-ids';
 
-const AVATAR_SIZE = 40;
-const AVATAR_MAX = 3;
+type Placement = 'bar' | 'dock';
 
-/** Multi-space: one full-bleed surface bar (no deck stack). Opens the picker. */
-function MultiSpaceDock(props: {
-  spaceIds: readonly string[];
-  onPressOpenPicker: () => void;
+/** The pill for what is minimized: one space, or a count of several. */
+function LivePill(props: {
+  readonly placement: Placement;
+  readonly single: string | null;
+  readonly count: number;
+  readonly onOpenPicker: () => void;
 }): JSX.Element {
   const { t } = useLingui();
-  const count = createMemo(() => props.spaceIds.length);
-  const visible = createMemo(() => props.spaceIds.slice(0, AVATAR_MAX));
-
   return (
-    <MiniPlayerBar>
-      <Pressable
-        grow
-        self="stretch"
-        direction="horizontal"
-        align="center"
-        gap="md"
-        paddingX="md"
-        onPress={props.onPressOpenPicker}
-        aria-label={t`Show your live spaces`}
-      >
-        <AvatarGroup size={AVATAR_SIZE} maxVisible={AVATAR_MAX} overlap={14}>
-          <For each={visible()}>
-            {(spaceId) => (
-              <SpaceHostAvatar
-                spaceId={spaceId}
-                size={AVATAR_SIZE}
-                vividBackdrop
-              />
-            )}
-          </For>
-        </AvatarGroup>
-        <StackVertical grow>
-          <P variant="bodyBold" lines={1}>
-            {t`${count()} live spaces`}
-          </P>
-        </StackVertical>
-        <MiniplayerLiveBadge />
-      </Pressable>
-    </MiniPlayerBar>
+    <Show
+      when={props.single}
+      keyed
+      fallback={
+        <LiveSpacePill
+          title={t`${props.count} live spaces`}
+          label={t`Show your ${props.count} live spaces`}
+          placement={props.placement}
+          testId={Handles.spaceMiniplayer}
+          onOpen={props.onOpenPicker}
+        />
+      }
+    >
+      {(spaceId) => (
+        <SpaceLivePill spaceId={spaceId} placement={props.placement} />
+      )}
+    </Show>
   );
 }
 
+/** Hands the pill to the wide app bar for as long as it is mounted. */
+function PublishToAppBar(props: { readonly pill: JSX.Element }): JSX.Element {
+  usePublishLiveSpace(props.pill);
+  return null;
+}
+
 /**
- * Bottom-pinned dock: spans the AppFrame column (same width as the header).
- * The dock owns its geometry per layout mode (see `MiniPlayerDock`).
+ * The spaces still running while a person is elsewhere in the app (state C):
+ * a `LiveSpacePill` set into the wide app bar, or docked above a phone's
+ * tab bar. One space's pill reopens it; several give a count that opens
+ * the picker sheet.
  */
 export function SpaceMiniplayer(): JSX.Element {
   const { paintReady } = useSyncEngine();
+  const layout = useLayoutMode();
   const spaceIds = useSpaceMiniplayerVisibleSpaceIds();
   const [sheetOpen, setSheetOpen] = createSignal(false);
   const requestEndSpace = useRequestEndSpace();
   const requestLeaveSpace = useRequestLeaveSpace();
   const mode = createMemo(() => resolveMiniplayerMode(spaceIds()));
-  const singleSpaceId = createMemo(() => {
+  const single = createMemo(() => {
     const current = mode();
     return current.mode === 'single' ? current.primarySpaceId : null;
   });
 
   createEffect(
     () => mode().mode !== 'stack',
-    (single) => {
-      if (single) setSheetOpen(false);
+    (one) => {
+      if (one) setSheetOpen(false);
     }
+  );
+
+  const pill = (placement: Placement): JSX.Element => (
+    <LivePill
+      placement={placement}
+      single={single()}
+      count={spaceIds().length}
+      onOpenPicker={() => setSheetOpen(true)}
+    />
   );
 
   return (
     <Show when={paintReady() && mode().mode !== 'hidden'}>
-      <MiniPlayerDock>
-        <Show
-          when={singleSpaceId()}
-          keyed
-          fallback={
-            <MultiSpaceDock
-              spaceIds={spaceIds()}
-              onPressOpenPicker={() => setSheetOpen(true)}
-            />
-          }
-        >
-          {(spaceId) => (
-            <SpaceMiniplayerCard
-              spaceId={spaceId}
-              requestEndSpace={requestEndSpace}
-              requestLeaveSpace={requestLeaveSpace}
-            />
-          )}
-        </Show>
-        <ActiveSpacesSheet
-          spaceIds={spaceIds()}
-          visible={sheetOpen()}
-          onClose={() => setSheetOpen(false)}
-          requestEndSpace={requestEndSpace}
-          requestLeaveSpace={requestLeaveSpace}
-        />
-      </MiniPlayerDock>
+      <Show when={layout() === 'wide'} fallback={pill('dock')}>
+        <PublishToAppBar pill={pill('bar')} />
+      </Show>
+      <ActiveSpacesSheet
+        spaceIds={spaceIds()}
+        visible={sheetOpen()}
+        onClose={() => setSheetOpen(false)}
+        requestEndSpace={requestEndSpace}
+        requestLeaveSpace={requestLeaveSpace}
+      />
     </Show>
   );
 }

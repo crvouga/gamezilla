@@ -36,8 +36,6 @@ export type StackPlan = {
     readonly postgres: number;
     readonly openAi: number;
     readonly s3: number;
-    readonly mqtt: number;
-    readonly mqttWs: number;
     readonly observability: {
       readonly collector: number;
       readonly tempo: number;
@@ -83,8 +81,6 @@ export async function createStackPlan(
       postgres: take(),
       openAi: take(),
       s3: take(),
-      mqtt: take(),
-      mqttWs: take(),
       observability: { collector: take(), tempo: take(), grafana: take() },
       apiNodes: Array.from({ length: options.apiNodes }, () => take()),
       population: Array.from(

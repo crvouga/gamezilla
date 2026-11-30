@@ -99,6 +99,7 @@ export function FixedGameSession(props: FixedGameSessionProps): JSX.Element {
         class={styles['commands']}
         data-game-slot="controls"
         data-component="GameControls"
+        data-bar=""
       >
         <Show when={!dialog.open()}>
           <GameActions>{actions()}</GameActions>

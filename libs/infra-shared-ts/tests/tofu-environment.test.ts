@@ -17,7 +17,6 @@ function baseSecrets(): Record<string, string> {
     PLANETSCALE_SERVICE_TOKEN_ID: 'ps-id',
     PLANETSCALE_SERVICE_TOKEN: 'ps-token',
     GRAFANA_CLOUD_API_TOKEN: 'graf',
-    RAILWAY_TOKEN: 'railway',
   };
 }
 
@@ -104,19 +103,13 @@ describe('tofuEnvironment', () => {
     expect(env['TF_VAR_aws_session_token']).toBe('account-token');
   });
 
-  test('fleet receives Railway credentials without requiring AWS provider credentials', () => {
+  test('fleet needs no AWS provider credentials', () => {
     const { env, missing } = tofuEnvironment(baseSecrets(), PATHS, {
       stack: 'fleet',
       env: null,
     });
     expect(missing).toEqual([]);
-    expect(env['RAILWAY_TOKEN']).toBe('railway');
     expect(env['TF_VAR_aws_access_key_id']).toBeUndefined();
-    const secrets = baseSecrets();
-    delete secrets['RAILWAY_TOKEN'];
-    expect(
-      tofuEnvironment(secrets, PATHS, { stack: 'fleet', env: null }).missing
-    ).toEqual(['RAILWAY_TOKEN']);
   });
 
   test('does not ask edge for AWS credentials', () => {

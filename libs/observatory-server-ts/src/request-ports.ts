@@ -7,19 +7,14 @@ import {
   OBSERVATORY_EVENT_PROTOCOL,
   OBSERVATORY_TOPIC,
 } from '@libs/observatory-shared-ts/live-session';
-import { HttpPubSubFromSecretStore } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
+import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { SubServerCtx } from '@libs/sub-shared-ts/server';
 import type { ObservatoryPorts, SyntheticPopulationPortFactory } from './ports';
 
 async function publishObservatory(
   message: Readonly<Record<string, unknown>>
 ): Promise<void> {
-  const store = requireRequestStore();
-  const pubsub = await new HttpPubSubFromSecretStore(
-    store.secretStore,
-    store.clock.now,
-    store.http
-  ).get();
+  const pubsub = serverPubSub();
   if (pubsub === undefined) return;
   await pubsub.publish(OBSERVATORY_TOPIC, {
     ...message,

@@ -1,26 +1,14 @@
 import { requireRequestStore } from '@libs/app-root-shared-ts/request-scope';
-import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import { OBSERVATORY_TOPIC } from '@libs/observatory-shared-ts/live-session';
+import { decideGrantsOnServer } from '@libs/permissions-server-ts/decide-on-server';
+import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { requirePermission } from '@libs/permissions-shared-ts/require-permission';
-import { mintPubSubToken } from '@libs/pubsub-server-ts/mint-pubsub-token';
-import { PubsubSecretName } from '@libs/pubsub-shared-ts/secret-names';
 import { defineSubServer, type SubServer } from '@libs/sub-shared-ts/server';
 import { Hono } from 'hono';
 import { createObservatoryRoutes } from './observatory-routes';
 import type { SyntheticPopulationPortFactory } from './ports';
 
 import { authContext, observatoryPorts } from './request-ports';
-
-async function pubsubSecret(): Promise<string> {
-  const value = (
-    await requireRequestStore().secretStore.getOptional(
-      PubsubSecretName.jwtSecret
-    )
-  )?.readSecretValue();
-  if (value === undefined || value.length < 32)
-    throw new UnauthorizedError('Live updates are not configured');
-  return value;
-}
 
 /**
  * The User Observatory's server: every app's live-session reports, and the
@@ -32,6 +20,17 @@ export function createObservatoryAdminServer(
 ): SubServer {
   return defineSubServer({
     name: 'observatory',
+    // Live notices reach whoever may view the Observatory.
+    pubsubTopics: async (ctx) =>
+      (
+        await decideGrantsOnServer(ctx.db, {
+          actor: ctx,
+          keys: [PERMISSION.observatoryView],
+          nowMs: ctx.nowMs,
+        })
+      ).includes(PERMISSION.observatoryView)
+        ? [OBSERVATORY_TOPIC]
+        : [],
     routes: (ctx) => {
       const ports = observatoryPorts(ctx, population);
       return new Hono().route(
@@ -39,19 +38,6 @@ export function createObservatoryAdminServer(
         createObservatoryRoutes({
           getDb: ctx.getSqlClient,
           ports,
-          subscriptionCredentials: async (actorId) => {
-            const value = await mintPubSubToken({
-              secret: await pubsubSecret(),
-              actorId,
-              featureTopics: [OBSERVATORY_TOPIC],
-              now: ctx.clock.now,
-            });
-            return {
-              username: 'jwt',
-              password: value.token,
-              expiresAt: value.expiresAt,
-            };
-          },
           authorize: async (request, permission) => {
             const store = requireRequestStore();
             const auth = await authContext(request);

@@ -15,7 +15,6 @@ terraform {
     archive     = { source = "hashicorp/archive", version = "~> 2.7" }
     infisical   = { source = "infisical/infisical", version = "~> 0.19" }
     random      = { source = "hashicorp/random", version = "~> 3.9" }
-    http        = { source = "hashicorp/http", version = "~> 3.5" }
   }
 
   backend "s3" {
@@ -53,13 +52,14 @@ terraform {
 }
 
 # Credentials arrive as environment variables injected by `secrets-run`:
-# CLOUDFLARE_API_TOKEN, PLANETSCALE_SERVICE_TOKEN_ID, PLANETSCALE_SERVICE_TOKEN,
-# GRAFANA_CLOUD_ACCESS_POLICY_TOKEN. The AWS provider does not read
+# CLOUDFLARE_API_TOKEN, PLANETSCALE_SERVICE_TOKEN_ID, PLANETSCALE_SERVICE_TOKEN.
+# The AWS provider does not read
 # AWS_ACCESS_KEY_ID: that name is the R2 state credential in this process
 # (see ../infra-server-ts/scripts/tofu.ts). GitHub Actions assumes AWS_ROLE_ARN; the wrapper
 # passes that session as TF_VAR_aws_*. A laptop uses the AWS CLI the same way.
 provider "cloudflare" {}
 
+# Only for forgetting the retired Grafana objects (retired-grafana.tf).
 provider "grafana" {}
 
 provider "planetscale" {}

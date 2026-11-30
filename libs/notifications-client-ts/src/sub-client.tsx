@@ -36,6 +36,7 @@ export const NOTIFICATIONS_CLIENT = defineSubClient({
       label: notificationsTabLabel,
       Icon: NotificationsTabIcon,
       testID: Handles.tabNotifications,
+      showInSpaceBar: true,
     },
   ],
   chrome: NotificationsUnreadCountRoot,

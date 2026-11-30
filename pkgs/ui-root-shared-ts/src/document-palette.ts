@@ -32,6 +32,9 @@ export function colorValue(name: ColorTokenName): string {
   return `color-mix(in srgb, ${primitive} ${percent(reference.alpha)}, transparent)`;
 }
 
+/** The accent a space wears; `data-accent` elements set `--ui-accent`. */
+const ACCENT = `var(--ui-accent, ${colorVar('primary')})`;
+
 /**
  * Material finishes, called at build time by the stylesheet and first-paint
  * generators. One light sits at the upper left: plastic is lit along its
@@ -71,6 +74,10 @@ export function materialVariables() {
     'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${v('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${v('shadowInner')})`,
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
     'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
+    // A space's bar is the raised plastic washed with the space's accent
+    // (`--ui-accent`, set per space with `data-accent`), and taped.
+    'bar-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 16%, transparent), transparent 75%), ${vertical('surfaceOverlay', 'surfaceElevated')}`,
+    tape: `linear-gradient(180deg, ${v('highlightFaint')}, transparent), linear-gradient(color-mix(in srgb, ${ACCENT} 82%, transparent), color-mix(in srgb, ${ACCENT} 82%, transparent))`,
   };
 
   return [

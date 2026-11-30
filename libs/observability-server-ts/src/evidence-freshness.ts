@@ -37,6 +37,7 @@ import type { Matcher, MetricIndicator } from './slo-indicators';
 import { metricIndicators } from './slo-indicators';
 import { scopeClauses } from './slo-promql';
 import {
+  RESTORE_DRILL_CHECK,
   SYNTHETIC_CHECK_DIMENSION,
   SYNTHETIC_CHECK_METRIC,
 } from './synthetic-checks';
@@ -62,6 +63,11 @@ export type EvidenceSource = {
   readonly scope: readonly Matcher[];
   /** The dimension each slice is named by, or `null` for one stream. */
   readonly sliceBy: string | null;
+  /**
+   * How far back a slice must have reported to count as one the environment
+   * runs; longer than `page`. Three days when unset.
+   */
+  readonly seenWithin?: string;
   /** Quiet this long pushes. */
   readonly push: string;
   /** Quiet this long pages. */
@@ -82,7 +88,13 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
     what: "The Health workflow's checks of every live feature",
     metric: SYNTHETIC_CHECK_METRIC.name,
     alsoWrites: [],
-    scope: [],
+    scope: [
+      {
+        dimension: SYNTHETIC_CHECK_DIMENSION,
+        op: 'is-not',
+        values: [RESTORE_DRILL_CHECK],
+      },
+    ],
     sliceBy: SYNTHETIC_CHECK_DIMENSION,
     // Scheduled once a day (`health.yml`: hourly Actions crons were flagged
     // as abuse). GitHub delays schedules by hours and a check yields to a
@@ -95,6 +107,28 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
     firstLook:
       "the Health workflow's latest runs on main (`gh run list --workflow health.yml --branch main`): an Actions budget, a disabled schedule, a run that never reached its record step",
     investigate: 'bun obs last --window 2d --source prod',
+  },
+  {
+    key: 'restore-drills',
+    what: "The Infra workflow's twice-weekly drill that brings the latest copy of the data back",
+    metric: SYNTHETIC_CHECK_METRIC.name,
+    alsoWrites: [],
+    scope: [
+      {
+        dimension: SYNTHETIC_CHECK_DIMENSION,
+        op: 'is',
+        values: [RESTORE_DRILL_CHECK],
+      },
+    ],
+    sliceBy: null,
+    // Twice a week (Monday and Thursday): four days apart at most.
+    seenWithin: '14d',
+    push: '5d',
+    page: '8d',
+    owner: 'runtime',
+    firstLook:
+      "the Infra workflow's latest `infra-restore-drill` runs on main (`gh run list --workflow infra.yml --branch main`): a disabled schedule, a PlanetScale token without restore access, or a drill that never reached its record step",
+    investigate: 'bun obs last --window 8d --source prod',
   },
   {
     key: 'opening-probes',
@@ -168,7 +202,7 @@ export function quietExpression(
   const by = labelOf(source.sliceBy);
   const seen = (range: string) =>
     `count by (${by})(count_over_time(${picked}[${range}]))`;
-  return `((${seen(SEEN_WITHIN)} unless ${seen(window)}) or ${nothing})`;
+  return `((${seen(source.seenWithin ?? SEEN_WITHIN)} unless ${seen(window)}) or ${nothing})`;
 }
 
 /** Whether `source` carries the events `indicator` is judged by. */
@@ -178,13 +212,15 @@ export function sourceCovers(
 ): boolean {
   if (![source.metric, ...source.alsoWrites].includes(indicator.metric))
     return false;
-  const jobs = source.scope.find((m) => m.dimension === 'job');
-  if (jobs === undefined) return true;
-  const wanted = indicator.scope.find((m) => m.dimension === 'job');
-  return (
-    wanted !== undefined &&
-    wanted.values.every((value) => jobs.values.includes(value))
-  );
+  return source.scope.every((limit) => {
+    const wanted = indicator.scope.find(
+      (m) => m.dimension === limit.dimension && m.op === 'is'
+    );
+    if (wanted === undefined) return false;
+    return limit.op === 'is'
+      ? wanted.values.every((value) => limit.values.includes(value))
+      : wanted.values.every((value) => !limit.values.includes(value));
+  });
 }
 
 /**

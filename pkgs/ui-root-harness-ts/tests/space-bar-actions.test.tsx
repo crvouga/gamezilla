@@ -14,7 +14,7 @@ test.each([
   { game: 'Pong', width: 390, role: 'guest' },
   { game: 'Quoridor', width: 1440, role: 'host' },
 ] as const)(
-  '$game at $width exposes every $role action with Minimize last',
+  '$game at $width exposes every $role action, the destructive one last',
   ({ game, width, role }) => {
     const minimize = mock();
     const leave = mock();
@@ -42,8 +42,9 @@ test.each([
     expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
       'Back to spaces',
       'People in this space',
-      ...(role === 'host' ? ['Space settings', 'End space'] : ['Leave space']),
+      ...(role === 'host' ? ['Space settings'] : []),
       'Minimize space',
+      role === 'host' ? 'End space' : 'Leave space',
     ]);
     fireEvent.click(
       within(bar).getByRole('button', { name: 'Minimize space' })
@@ -54,7 +55,7 @@ test.each([
   }
 );
 
-test('permission changes update the bar while Minimize stays last', () => {
+test('permission changes update the bar; Minimize stays, before any destructive action', () => {
   const press = mock();
   const [grants, setGrants] = createSignal({
     settings: false,
@@ -97,8 +98,17 @@ test('permission changes update the bar while Minimize stays last', () => {
         expect(bar.queryByRole('button', { name: 'End space' }) !== null).toBe(
           next.end
         );
-        expect(bar.getAllByRole('button').at(-1)).toBe(
-          bar.getByRole('button', { name: 'Minimize space' })
+        const labels = bar
+          .getAllByRole('button')
+          .map((button) => button.getAttribute('aria-label'));
+        const minimize = labels.indexOf('Minimize space');
+        expect(minimize).toBeGreaterThan(0);
+        const destructive = labels.findIndex(
+          (label) => label === 'Leave space' || label === 'End space'
+        );
+        if (destructive !== -1) expect(destructive).toBeGreaterThan(minimize);
+        expect(labels.length - 1).toBe(
+          destructive === -1 ? minimize : destructive
         );
       }
     )

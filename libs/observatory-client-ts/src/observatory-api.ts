@@ -35,11 +35,6 @@ export function useObservatoryApi() {
     clientAuthHeaders(auth, { requireAccountIdForBearer: true })
   );
   return {
-    async subscriptionCredentials() {
-      const response = await rpc.subscription.$get();
-      if (!response.ok) throw new Error('Observation permission is required.');
-      return response.json();
-    },
     async onlineNow(filter: OnlineNowFilter) {
       const response = await rpc.live.$get({ query: { filter } });
       if (!response.ok) throw new Error('Online now is unavailable.');

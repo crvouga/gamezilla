@@ -84,7 +84,7 @@ are enforced in `queryRegistry()` / AST capture — not duplicated in the harnes
 **Anti-goal:** cargo-cult Zig (no static-allocation requirement in TS). Hot paths
 use `hotAssert()` when per-call validation would dominate.
 
-**Anti-goals:** sub-50ms multi-device domain edits via MQTT (use Room DO);
+**Anti-goals:** sub-50ms multi-device domain edits via pubsub (use Room DO);
 perfect GC of every row the moment it leaves a query; zero stale locals;
 custom per-sub REST sync; peer mutation replay.
 
@@ -99,7 +99,7 @@ custom per-sub REST sync; peer mutation replay.
 | Framework tables + DDL | Topic naming (`user:`, `room:`, …) |
 | `createSyncApp` Hono routes | Auth resolution, Postgres client |
 | Client engine + Solid hooks | Session query list, paint gate wiring |
-| Push apply / optimistic fanout | MQTT/EMQX pubsub adapter |
+| Push apply / optimistic fanout | Pubsub transport adapter |
 | Deterministic harness + scenarios | Product REST exceptions |
 
 **Tier rule:** this is a flat `pkgs/` package — **no** product imports
@@ -167,11 +167,11 @@ every package's `lint`.
 ┌─────────────────────────────────────────────────────────────┐
 │ client host (libs/client-app)                                │
 │  createAppLocalSyncEngine → createLocalSyncEngine            │
-│  sessionQueries + MQTT pushes (rowImageFanout: true)         │
+│  sessionQueries + pubsub pushes (rowImageFanout: true)       │
 │  useQuery / useMutationClient / SyncEnginePaintGateContext   │
 └───────────────────────────┬─────────────────────────────────┘
                             │ POST /api/query, POST /api/mutations
-                            │ MQTT pushes (EMQX)
+                            │ pubsub pushes (WebSocket)
 ┌───────────────────────────▼─────────────────────────────────┐
 │ API host (libs/server-app)  createSyncApp (/query, /mutations)│
 │  runQuery / processMutationsBatch / notifyChannels           │
@@ -287,7 +287,7 @@ Rules:
    `SCHEMA_EPOCH`)
 2. `SubscriptionRuntime` — coalesce → `POST /query` → merge
 3. `MutationUploadQueue` — drain `sync_engine_mutations` → `POST /mutations`
-4. Optional `attachPush` — MQTT topics from held-row topic-map ∪ entryChannel
+4. Optional `attachPush` — pubsub topics from held-row topic-map ∪ entryChannel
 5. Table-change bus + `watch` / Solid `useQuery`
 
 **Injected ports** (product or harness): `db`, `postQueries`, `postMutations`,
@@ -450,7 +450,7 @@ later writes behind it.
 
 `pushSeq` is required and monotonic per topic. Optional `rows` are
 server-authored post-replay images (incl. `deleted_at`) — a **lossy
-optimization**. `optimistic: true` is a **client-local** MQTT hint before
+optimization**. `optimistic: true` is a **client-local** pubsub hint before
 server replay (`pushSeq: '0'`); apply rows without advancing `sync_engine_push_applied`.
 Any dropped, reordered, duplicated, or ignored fanout must degrade to
 push → refetch. Snapshots alone define correctness.
@@ -463,7 +463,7 @@ push → refetch. Snapshots alone define correctness.
 5. Contiguous next + rows → `applyRowImages` + record seq; else wake refetch
    (pending seq committed after successful sweep)
 
-**Removed forever (unless redesign):** peer **mutation** fanout / MQTT as a
+**Removed forever (unless redesign):** peer **mutation** fanout / pubsub as a
 mutation log. Peer-executed mutations diverge under state skew, and
 `lastHash`-based `not_modified` cannot detect or repair peer-local divergence.
 Row-image fanout is different: peers upsert server facts, never execute.
@@ -514,7 +514,7 @@ in-flight pre-replay query sweeps (reject-only batches do not fence).
 - Topics from active query `channels(ctx)`
 - **Initial attach** remakes pubsub once (topics subscribed at birth)
 - **Membership / topic churn** syncs incrementally (subscribe add / unsubscribe
-  remove) — does **not** `close()` the MQTT session (avoids sessionExpiry-0
+  remove) — does **not** `close()` the pubsub connection (avoids
   queue wipe during create-after-end peer fanout)
 - Topic sync **waits until local `sync_engine_mutations` drain** (membership pending gate)
 - After incremental topic add/remove → `wakeAll()` once (restoreNetwork subscribe races)
@@ -590,7 +590,7 @@ soft-ack + generation fence); see
 ### Explicitly rejected for now
 
 - Bringing back `_row_scopes` “just in case”
-- MQTT as a mutation log / CRDT
+- Pubsub as a mutation log / CRDT
 - Optimistic-only overlays that never write domain tables (would break local
   SQL watches unless rebuilt)
 - Per-sub sync engines
@@ -610,7 +610,7 @@ Ordered by leverage for **simplicity + reliability** (not raw speed):
 3. **Full snapshot cost** — large catalog / interactions payloads.
    `not_modified` helps when unchanged; first fetch / rating band change is
    heavy. Deltas are a last resort after measuring.
-4. **Membership topic sync** — incremental subscribe/unsubscribe (no MQTT
+4. **Membership topic sync** — incremental subscribe/unsubscribe (no pubsub
    remake). Waits for pending `sync_engine_mutations` drain; tiny subscribe-race window
    healed by `wakeAll`; true dispose still closes with sessionExpiry 0.
 5. **Product paint is local-open** — `waitForFirstSync` still waits on all
@@ -754,7 +754,7 @@ loosen `observe`.
 seed gives one timeline: a seeded RNG drives a virtual clock, scheduler and
 network (delay, loss, reorder, replay, partition) between a harness server
 (`:memory:` SQLite + framework DDL), a pubsub broker and real
-`createLocalSyncEngine` clients. Not simulated: disk bitflips, real EMQX, the
+`createLocalSyncEngine` clients. Not simulated: disk bitflips, a real transport, the
 Worker runtime; the harness server uses the SQLite dialect.
 
 The action pool (`harness/scenario/`) covers domain and server-side writes,
@@ -854,7 +854,7 @@ delta mode “for completeness,” raise in-flight polls without evidence.
 | Tombstone | Domain row with `deleted_at` set; still synced |
 | Push | Pubsub message that wakes overlapping query scopes (formerly 'nudge') |
 | Row-image fanout | Lossy optional `rows` on push; snapshots remain truth |
-| Optimistic fanout | Client MQTT hint (`optimistic: true`) before server replay |
+| Optimistic fanout | Client pubsub hint (`optimistic: true`) before server replay |
 | Replay | Server re-executes mutation SQL idempotently |
 | Rebase | Client re-runs pending mutation SQL after a merge |
 | Durable / cache | Local tables that survive vs wipe on epoch/cache clear |

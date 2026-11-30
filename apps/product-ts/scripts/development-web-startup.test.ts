@@ -32,7 +32,6 @@ test('the front door retains web and diagnostics when other services fail', asyn
     postgres: null,
     openai: null,
     s3: null,
-    mqtt: null,
     idp: null,
     billing: null,
     server: null,

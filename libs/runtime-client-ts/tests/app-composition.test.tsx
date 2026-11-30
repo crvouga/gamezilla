@@ -131,9 +131,7 @@ describe('app composition', () => {
     await waitForScreen('spaces');
 
     expect(screen.queryByText('App crashed!')).toBeNull();
-    expect(
-      document.querySelector('[data-component="AppHeaderIsland"]')
-    ).not.toBeNull();
+    expect(document.querySelector('[data-component="AppBar"]')).not.toBeNull();
     expect(
       document.querySelector('[data-component="AppFrame"]')
     ).toHaveAttribute('data-mode', 'wide');

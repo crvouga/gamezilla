@@ -51,5 +51,5 @@ must decide before merging.
 - [ ] Any new secret is registered in `@libs/secrets` and either seeded for every environment or written by OpenTofu (`libs/infra-shared-ts/tofu/stacks/foundation/secrets.json`).
 - [ ] Person-facing changes meet the definition of done in `docs/SELF_SERVICE_READINESS.md` and update its matrix row; no copy sends a person to support.
 - [ ] Docs updated wherever behavior, conventions, or operations changed.
-- [ ] No long-running local process still holds a machine-wide singleton port (EMQX `1883`/`8083`/`18083`, wrangler `8788`).
+- [ ] No long-running local process still holds a machine-wide singleton port (wrangler `8788`).
 - [ ] Auto-merge (`gh pr merge --auto --squash`) is on, unless the merge hold policy in README.md applies; never `--admin`. The title is the squash commit subject. Merging releases.

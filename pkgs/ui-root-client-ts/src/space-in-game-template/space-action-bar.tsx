@@ -100,6 +100,7 @@ export function SpaceActionBar(props: SpaceActionBarProps): JSX.Element {
   return (
     <div
       class={styles['bar']}
+      data-bar=""
       role="group"
       aria-label={t`Game actions`}
       {...dataAttrs({ component: 'SpaceActionBar' })}
