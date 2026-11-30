@@ -1829,6 +1829,7 @@
         "libs/friends-client-ts/src/**/*.{ts,tsx}",
         "libs/game-matchmaking-client-ts/src/**/*.{ts,tsx}",
         "libs/game-menu-client-ts/src/**/*.{ts,tsx}",
+        "libs/how-to-play-client-ts/src/**/*.{ts,tsx}",
         "libs/game-puzzle-client-ts/src/**/*.{ts,tsx}",
         "libs/game-session-client-ts/src/**/*.{ts,tsx}",
         "libs/hearts-client-ts/src/**/*.{ts,tsx}",

@@ -1,8 +1,8 @@
+import type { PuzzlePlayerProps } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import {
   type GameLesson,
   puzzleLessonStep,
-} from '@libs/game-menu-client-ts/game-lesson';
-import type { PuzzlePlayerProps } from '@libs/game-puzzle-client-ts/puzzle-content-client';
+} from '@libs/how-to-play-client-ts/lesson';
 import { DEFAULT_LEXICON_KEY } from '@libs/word-tiles-shared-ts/word-tiles-lexicon';
 import {
   INITIAL_WORD_TILES_PUZZLE_STATE,
@@ -30,30 +30,32 @@ function Placement(props: PuzzlePlayerProps & { onLeave: () => void }) {
   );
 }
 const rules = wordTilesPuzzleContent.rules;
-function placement(id: string, prompt: () => string, success: () => string) {
+function placement(
+  id: string,
+  copy: Pick<GameLesson[number], 'title' | 'prompt' | 'success'>
+) {
   const puzzle = WORD_TILES_STARTER.puzzles.find((entry) => entry.id === id);
   if (!puzzle) throw new Error(`Unknown starter puzzle: ${id}`);
   const definition = puzzle.definition;
   return puzzleLessonStep(rules, Placement, {
     definition,
-    prompt,
-    success,
+    ...copy,
     initial: () => INITIAL_WORD_TILES_PUZZLE_STATE,
     reachedGoal: (state) => rules.complete(definition, state),
   });
 }
 export const wordTilesLesson: GameLesson = [
-  placement(
-    'first-word',
-    () =>
+  placement('first-word', {
+    title: () => t`Cross the centre star`,
+    prompt: () =>
       t`Make a word worth 10 across the star. Try C on G8, A on H8 and T on I8, then choose Play word.`,
-    () => t`The centre doubled your opening word's score.`
-  ),
-  placement(
-    'make-it-longer',
-    () =>
+    success: () => t`The centre doubled your opening word's score.`,
+  }),
+  placement('make-it-longer', {
+    title: () => t`Extend a word`,
+    prompt: () =>
       t`Extend CAT for at least 8 points. Try S on J8, then play your word.`,
-    () =>
-      t`Your new tile joined the word already on the board. Only newly covered bonus squares count.`
-  ),
+    success: () =>
+      t`Your new tile joined the word already on the board. Only newly covered bonus squares count.`,
+  }),
 ];

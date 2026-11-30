@@ -5,6 +5,7 @@
     "src": {
       "dependsOn": [
         "@libs/game-menu-client-ts#src",
+        "@libs/how-to-play-client-ts#src",
         "@libs/light-cycles-shared-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",

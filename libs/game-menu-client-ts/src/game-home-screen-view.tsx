@@ -1,3 +1,5 @@
+import type { GameLesson } from '@libs/how-to-play-client-ts/lesson';
+import { GameHowToPlayView } from '@libs/how-to-play-client-ts/tour';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
@@ -20,8 +22,6 @@ import {
 } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
-import { GameHowToPlayView } from './game-how-to-play-view';
-import type { GameLesson } from './game-lesson';
 import type { GameMenuPlace } from './game-menu-places';
 import { SHARED_GAME_SCREEN } from './shared-game-screens';
 

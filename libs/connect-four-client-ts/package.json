@@ -16,6 +16,7 @@
   "dependencies": {
     "@libs/connect-four-shared-ts": "workspace:*",
     "@libs/game-menu-client-ts": "workspace:*",
+    "@libs/how-to-play-client-ts": "workspace:*",
     "@lingui/core": "catalog:",
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",

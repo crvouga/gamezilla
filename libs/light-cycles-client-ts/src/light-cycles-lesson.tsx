@@ -1,7 +1,7 @@
 import {
   type GameLesson,
   practiceBoard,
-} from '@libs/game-menu-client-ts/game-lesson';
+} from '@libs/how-to-play-client-ts/lesson';
 import {
   type LightCyclesRiderCount,
   lightCyclesConfig,
@@ -55,6 +55,7 @@ export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
       initial,
       play: (position, action) =>
         action === 'up' ? turn(position, 'up') : null,
+      title: () => t`Leave a trail`,
       prompt: () =>
         t`Comet is riding right. Turn up with the direction pad or the Up arrow while the arena has focus.`,
       success: () =>
@@ -65,6 +66,7 @@ export function lightCyclesLesson(count: LightCyclesRiderCount): GameLesson {
       initial: () => turn(initial(), 'up'),
       play: (position, action) =>
         action === 'right' ? turn(position, 'right') : null,
+      title: () => t`Stay in open space`,
       prompt: () =>
         t`You cannot reverse into your own trail. Turn right into open ground.`,
       success: () => t`You stayed clear. The last rider moving wins the round.`,

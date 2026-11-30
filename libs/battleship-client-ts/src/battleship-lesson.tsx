@@ -5,7 +5,7 @@ import {
 import {
   type GameLesson,
   practiceBoard,
-} from '@libs/game-menu-client-ts/game-lesson';
+} from '@libs/how-to-play-client-ts/lesson';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
@@ -35,6 +35,7 @@ export const battleshipLesson: GameLesson = [
     Board,
     initial: battleshipRules.initial,
     play: shoot('f10'),
+    title: () => t`Find a ship`,
     prompt: () =>
       t`Aim at F10 in opposing waters, then choose Fire to reveal what is there.`,
     success: () =>
@@ -44,6 +45,7 @@ export const battleshipLesson: GameLesson = [
     Board,
     initial: () => battleshipRules.replay(['f10:hit', 'a2:miss'], 2),
     play: shoot('g10'),
+    title: () => t`Sink the destroyer`,
     prompt: () => t`Your opponent missed. Try G10 beside your hit, then fire.`,
     success: () =>
       t`You hit both squares of the destroyer and sank it. Sink the whole fleet to win.`,

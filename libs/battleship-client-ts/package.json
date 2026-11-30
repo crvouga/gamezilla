@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/battleship-shared-ts": "workspace:*",
     "@libs/game-menu-client-ts": "workspace:*",
+    "@libs/how-to-play-client-ts": "workspace:*",
     "@lingui/core": "catalog:",
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/battleship-board-client-ts": "workspace:*",

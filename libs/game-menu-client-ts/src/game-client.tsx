@@ -5,6 +5,7 @@ import type {
   GameRegistration,
 } from '@libs/game-session-shared-ts/game-definition';
 import { assertGameDefinitions } from '@libs/game-session-shared-ts/game-definition';
+import type { GameLesson } from '@libs/how-to-play-client-ts/lesson';
 import type {
   GameClientDefinition,
   GameClientMode,
@@ -15,7 +16,6 @@ import { gameFamily, gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { GameTileMotif } from '@pkgs/ui-root-client-ts/game-tile';
 import type { JSX } from '@solidjs/web';
 import { assertContentFrame, assertFrame } from './game-frame-contract';
-import type { GameLesson } from './game-lesson';
 import { assertGameSettings, type GameSettings } from './game-settings';
 
 /**

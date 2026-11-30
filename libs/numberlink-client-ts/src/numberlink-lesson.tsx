@@ -1,7 +1,7 @@
 import {
   type GameLesson,
   puzzleLessonStep,
-} from '@libs/game-menu-client-ts/game-lesson';
+} from '@libs/how-to-play-client-ts/lesson';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
 import {
   connectedPairs,
@@ -55,6 +55,7 @@ const rules = numberlinkPuzzleContent.rules;
 export const numberlinkLesson: GameLesson = [
   puzzleLessonStep(rules, NumberlinkPlayer, {
     definition,
+    title: () => t`Join matching numbers`,
     prompt: () =>
       t`Join the 1s across the top row. Drag between them, or press Enter at a 1, use the arrows and press Enter again.`,
     success: () =>
@@ -69,6 +70,7 @@ export const numberlinkLesson: GameLesson = [
   puzzleLessonStep(rules, NumberlinkPlayer, {
     definition,
     before: [topRow],
+    title: () => t`Fill the board`,
     prompt: () =>
       t`Connect the 2s through the remaining cells in the bottom row.`,
     success: () => t`Both pairs are joined and every cell is covered.`,

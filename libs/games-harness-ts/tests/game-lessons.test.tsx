@@ -96,6 +96,7 @@ test.each(GAME_CLIENT_DEFINITIONS.map((game) => [game.id, game] as const))(
       }
       expect(await ui.get('practice-prompt').text()).toBe(first);
       expect(await ui.get('practice-next').isVisible()).toBe(false);
+      await ui.get('practice-options').tap();
       await ui.get('practice-leave').key('enter');
       expect(await ui.get('game-choice-how-to-play').isVisible()).toBe(true);
     } finally {
@@ -117,6 +118,7 @@ test('retrying a Quoridor wall discards the preview and lets the player place it
     await ui.get('practice-next').tap();
     await previewWallWithKeyboard(ui);
     expect(await ui.get('practice-board-wall-commit').isVisible()).toBe(true);
+    await ui.get('practice-options').tap();
     await ui.get('practice-retry').tap();
     expect(await ui.get('practice-board-wall-commit').isVisible()).toBe(false);
     expect(await ui.get('practice-prompt').text()).toContain(

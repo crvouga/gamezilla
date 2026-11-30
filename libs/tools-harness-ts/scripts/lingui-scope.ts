@@ -25,6 +25,7 @@ export const LINGUI_CATALOG_SOURCES = [
   'libs/friends-client-ts/src',
   'libs/game-matchmaking-client-ts/src',
   'libs/game-menu-client-ts/src',
+  'libs/how-to-play-client-ts/src',
   'libs/game-puzzle-client-ts/src',
   'libs/game-session-client-ts/src',
   'libs/hearts-client-ts/src',

@@ -1837,6 +1837,7 @@
         "**/libs/game-session-*/src/**/*.{ts,tsx}",
         "**/libs/game-matchmaking-*/src/**/*.{ts,tsx}",
         "**/libs/game-menu-client-ts/src/**/*.{ts,tsx}",
+        "**/libs/how-to-play-client-ts/src/**/*.{ts,tsx}",
         "**/libs/spaces-*/src/**/*.{ts,tsx}",
         "**/libs/synthetic-population-shared-ts/src/**/*.{ts,tsx}",
         "**/libs/synthetic-population-behavior-shared-ts/src/**/*.{ts,tsx}",

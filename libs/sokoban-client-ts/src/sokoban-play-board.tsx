@@ -29,7 +29,7 @@ import { useSokobanWords } from './use-sokoban-words';
 type Props = {
   readonly board: SokobanBoard;
   readonly position: SokobanPosition;
-  readonly describedBy: string;
+  readonly describedBy: string | undefined;
   readonly onDirection: (direction: TileBoardDirection) => void;
   readonly onTile: (index: number) => void;
 };

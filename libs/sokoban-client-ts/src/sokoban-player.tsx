@@ -24,11 +24,16 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, Match, Show, Switch } from 'solid-js';
 import { createSokobanSteering } from './create-sokoban-steering';
 import { createSokobanTiles, sokobanPieces } from './sokoban-board-view';
-import { type SokobanFeedback, SokobanStatus } from './sokoban-feedback';
+import {
+  type SokobanFeedback,
+  SokobanRefusal,
+  SokobanStatus,
+} from './sokoban-feedback';
 import { SokobanPlayBoard } from './sokoban-play-board';
 import { useSokobanWords } from './use-sokoban-words';
 
 function Steering(props: {
+  tour: boolean;
   board: SokobanBoard;
   position: SokobanPosition;
   disabled: boolean;
@@ -58,34 +63,39 @@ function Steering(props: {
       <SokobanPlayBoard
         board={props.board}
         position={props.position}
-        describedBy={help}
+        describedBy={props.tour ? undefined : help}
         onDirection={steering.steer}
         onTile={steering.tap}
       />
-      <StackHorizontal gap="md" align="start" justify="between">
-        <SokobanStatus
-          position={props.position}
-          help={help}
-          wide={mode() === 'wide'}
-          feedback={feedback()}
-          onReturnToLibrary={props.onReturnToLibrary}
-        />
-        {/* Screen width does not tell us whether a keyboard is available. */}
-        <DirectionPad
-          size="sm"
-          layout="arrows"
-          labels={{
-            up: t`Move up`,
-            right: t`Move right`,
-            down: t`Move down`,
-            left: t`Move left`,
-          }}
-          // Presses while a move is being kept queue, as keys do.
-          disabled={false}
-          testId="sokoban-move"
-          onDirection={(heading) => steering.steer(heading)}
-        />
-      </StackHorizontal>
+      <Show
+        when={!props.tour}
+        fallback={<SokobanRefusal feedback={feedback()} />}
+      >
+        <StackHorizontal gap="md" align="start" justify="between">
+          <SokobanStatus
+            position={props.position}
+            help={help}
+            wide={mode() === 'wide'}
+            feedback={feedback()}
+            onReturnToLibrary={props.onReturnToLibrary}
+          />
+          {/* Screen width does not tell us whether a keyboard is available. */}
+          <DirectionPad
+            size="sm"
+            layout="arrows"
+            labels={{
+              up: t`Move up`,
+              right: t`Move right`,
+              down: t`Move down`,
+              left: t`Move left`,
+            }}
+            // Presses while a move is being kept queue, as keys do.
+            disabled={false}
+            testId="sokoban-move"
+            onDirection={(heading) => steering.steer(heading)}
+          />
+        </StackHorizontal>
+      </Show>
     </StackVertical>
   );
 }
@@ -99,6 +109,7 @@ export function SokobanPlayer(props: PuzzlePlayerProps): JSX.Element {
 /** Board presentation; navigation is supplied by the production player container. */
 export function SokobanPlayerView(
   props: PuzzlePlayerProps & {
+    readonly tour?: boolean;
     readonly onReturnToLibrary: () => void;
   }
 ): JSX.Element {
@@ -147,6 +158,7 @@ export function SokobanPlayerView(
     >
       {(value) => (
         <Steering
+          tour={props.tour === true}
           board={value().board}
           position={value().position}
           disabled={props.disabled}
