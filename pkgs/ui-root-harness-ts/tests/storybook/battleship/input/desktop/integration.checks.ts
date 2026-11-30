@@ -31,6 +31,22 @@ test('storybook integration: battleship desktop first view fits target and confi
   const corner = page.getByTestId('game-session-board-target-j10');
   const fire = page.getByTestId('game-session-board-fire');
   const cancel = page.getByTestId('game-session-board-cancel-aim');
+  // Measurements first, so a hosted failure shows by how much and what
+  // stands between the board and Fire.
+  await retainEvidence(info, 'desktop-first-view-geometry.json', {
+    body: JSON.stringify({
+      viewport: page.viewportSize(),
+      document: await page.evaluate(() => ({
+        scrollHeight: document.documentElement.scrollHeight,
+        clientHeight: document.documentElement.clientHeight,
+      })),
+      grid: await grid.boundingBox(),
+      fire: await fire.boundingBox(),
+      seat: await page.getByTestId('game-session-seat-near').boundingBox(),
+      controls: await page.locator('[data-game-slot="controls"]').boundingBox(),
+    }),
+    contentType: 'application/json',
+  });
   await expect(grid).toBeInViewport({ ratio: 1 });
   await expect(fire).toBeInViewport({ ratio: 1 });
   await expect(page.getByTestId('game-session-seat-near')).toBeInViewport({
