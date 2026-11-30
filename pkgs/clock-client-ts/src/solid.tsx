@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { JSX } from '@solidjs/web';
@@ -25,7 +23,6 @@ export type ClockProviderProps = ParentProps<ClockContextValue>;
  * Both are required — construct wall/harness clocks at a composition root.
  */
 export function ClockProvider(props: ClockProviderProps): JSX.Element {
-  // Services are stable handles; the props object itself is the context value.
   return (
     <ClockContext.Provider value={props}>
       {props.children}
@@ -45,12 +42,6 @@ export function useTimers(): Timers {
   return ClockContext.use().timers;
 }
 
-/**
- * A reactive value that depends on the time. `compute` reads the clock fresh
- * whenever its own inputs change, and `changesAt` names the next instant the
- * value would change with nothing else changing; a single timer re-reads it
- * then. No polling: a value time never changes costs no timer at all.
- */
 export function createTimedValue<T>(
   compute: (nowMs: number) => T,
   changesAt: (value: T, nowMs: number) => number | null

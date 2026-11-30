@@ -9,7 +9,6 @@ import {
   storyResult,
 } from './search-screen-view.example';
 
-/** Everyone whose username starts with "jor", in the order search lists them. */
 const RESULTS = [
   storyResult('10', 'jordan'),
   storyResult('02', 'jordan_plays'),
@@ -112,7 +111,6 @@ export const Failed: Story = {
 /** A long query stays in its field; the empty heading stays short on a phone. */
 export const LongQuery: Story = {
   args: { query: 'a_really_long_username_that_keeps_going_and_going' },
-  // regression: search-long-query-empty-heading-overflow
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(

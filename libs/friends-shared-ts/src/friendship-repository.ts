@@ -54,7 +54,6 @@ export class FriendshipRepository {
     `);
   }
 
-  /** Soft-delete and bump updated_at (server block path). */
   async delete(userA: string, userB: string, now: string): Promise<void> {
     const { userLow, userHigh } = canonicalUserPair(userA, userB);
     await this.tx.run(sql<void>`

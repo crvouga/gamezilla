@@ -1,34 +1,9 @@
-/**
- * A snapshot of persisted state (a Postgres or SQLite database, projected by
- * a product adapter into atoms and relations) as an Alloy predicate that
- * pins every sig and every field of the model to exactly the snapshot. The
- * predicate is appended to the model's own text, so every fact and field
- * multiplicity applies: Alloy finds an instance iff the snapshot is a legal
- * world of the model. Alloy is the oracle; nothing here evaluates the logic.
- *
- * ```alloy
- * pred snapshot_0 {
- *   some disj atom_alice, atom_bob: Person, disj atom_s1: Space |
- *     Person = atom_alice + atom_bob
- *     and Space = atom_s1
- *     and host = atom_s1->atom_alice
- *     and members = atom_s1->atom_alice + atom_s1->atom_bob
- * }
- * run snapshot_0 for exactly 2 Person, exactly 1 Space
- * ```
- */
-
 import { alloyAtomId } from './atom-id';
 import type { FieldInfo } from './receipt';
 import type { SigInfo } from './sigs';
 import type { Snapshot } from './world';
 import { isSubsetSig, resolveWorld } from './world';
 
-/**
- * What in the model keeps any snapshot from being pinned: `var` sigs and
- * fields (a snapshot is one state, the model a trace) and Int-valued fields
- * (a count is not an atom; model it as a sig, or keep it out of the model).
- */
 export function modelProblems(sigs: readonly SigInfo[]): readonly string[] {
   const problems: string[] = [];
   for (const sig of sigs) {
@@ -50,7 +25,6 @@ export function modelProblems(sigs: readonly SigInfo[]): readonly string[] {
   return problems;
 }
 
-/** Everything that keeps the snapshot from being a world of the model at all. */
 export function snapshotProblems(
   snapshot: Snapshot,
   sigs: readonly SigInfo[]
@@ -97,12 +71,6 @@ function quantifier(
   return groups.length === 0 ? null : `some ${groups.join(', ')} |`;
 }
 
-/**
- * The predicate `snapshot_<index>` pinning the model to the snapshot, and
- * the `run` that asks Alloy for it with every non-subset sig scoped to
- * exactly its atoms. Throws on {@link modelProblems} or
- * {@link snapshotProblems}.
- */
 export function snapshotPredicate(
   snapshot: Snapshot,
   sigs: readonly SigInfo[],
@@ -150,7 +118,6 @@ export function snapshotPredicate(
   ].join('\n');
 }
 
-/** The snapshot as a report shows it: one line per sig and per relation. */
 export function renderSnapshot(snapshot: Snapshot): string {
   const atoms = Object.entries(snapshot.atoms).map(
     ([sig, ids]) => `${sig} = ${ids.length === 0 ? 'none' : ids.join(', ')}`

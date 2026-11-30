@@ -56,7 +56,6 @@ async function deliveryOutcomes(deviceSkewMs: number): Promise<string[]> {
       on: Moved,
       handler: async () => undefined,
     });
-    // A replayed mutation: `now` is the device's clock, `serverNow` the server's.
     await new Outbox({
       tx: db,
       env: {

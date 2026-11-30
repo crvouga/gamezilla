@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import { joinSpaceFromLink } from '@libs/spaces-harness-ts/space-link';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/** A guest's device shows one frame per poll, on each side of their Join tap. */
 function invitation(
   actor: string,
   before: readonly string[],

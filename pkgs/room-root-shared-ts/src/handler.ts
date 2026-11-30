@@ -7,7 +7,6 @@ export type RoomEffectContext = {
   readonly topic: string;
   readonly clock: Clock;
   readonly now: number;
-  /** Fire a command through the host handle/commit (server) or dispatch (client). */
   readonly injectCommand: (args: {
     readonly id: string;
     readonly payload: Message;
@@ -15,10 +14,6 @@ export type RoomEffectContext = {
   }) => void | Promise<void>;
 };
 
-/**
- * Applies one effect after a successful handle. Return `true` when this
- * handler claimed the effect. Unknown effects with no claim fail loudly.
- */
 export type RoomEffectHandler = {
   readonly apply: (
     effect: RoomEffect,

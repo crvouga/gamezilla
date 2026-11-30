@@ -6,20 +6,15 @@ import { bringToFront } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { showGameSessionHome } from './game-session-places';
 
-/** What each shared screen shows first, so a person can tell it is open. */
 export const SHARED_SCREEN_MARK = {
   'vs-human': 'game-session-content',
   'vs-bot': 'game-session-content',
-  // regression: puzzle-stats-unreachable-from-a-finished-matched-game
-  // Finding an opponent is a set of small places; the result after a game
-  // carries no Find control, only the mark every place shares.
   multiplayer: MULTIPLAYER_SCREEN,
   history: 'game-history-statistics',
 } as const;
 
 export type SharedGameScreen = keyof typeof SHARED_SCREEN_MARK;
 
-/** The shared choices every game offers, by the screen each opens. */
 export const SHARED_GAME_CHOICES: readonly SharedGameScreen[] = [
   'vs-human',
   'vs-bot',
@@ -27,7 +22,6 @@ export const SHARED_GAME_CHOICES: readonly SharedGameScreen[] = [
   'history',
 ];
 
-/** The host picks `gameId` for the space from the game choice. */
 export const pickGame = scenarioAction({
   name: 'pickGame',
   act: async (s, actor: string, gameId: string) => {
@@ -39,7 +33,6 @@ export const pickGame = scenarioAction({
   },
 });
 
-/** Open one of the selected game's choices, as anyone in the space can. */
 export const openGameChoice = scenarioAction({
   name: 'openGameChoice',
   act: async (s, actor: string, screen: string) => {
@@ -50,7 +43,6 @@ export const openGameChoice = scenarioAction({
   },
 });
 
-/** Go back from a game's screen, as the chrome's back control does. */
 export const goBackInGame = scenarioAction({
   name: 'goBackInGame',
   act: async (s, actor: string) => {
@@ -60,11 +52,6 @@ export const goBackInGame = scenarioAction({
   },
 });
 
-/**
- * `actor` goes back from the game's board (a game session's or the matched
- * game's) to the game's choices: from a game session's inner place first to
- * its home, then Back.
- */
 export const goBackFromBoard = scenarioAction({
   name: 'goBackFromBoard',
   act: async (s, actor: string) => {
@@ -75,14 +62,12 @@ export const goBackFromBoard = scenarioAction({
   },
 });
 
-/** The puzzle choices a game offering puzzles adds, by the screen each opens. */
 export const PUZZLE_GAME_CHOICES = ['puzzle', 'stats'] as const;
 
 export type GameChoiceScreen =
   | SharedGameScreen
   | (typeof PUZZLE_GAME_CHOICES)[number];
 
-/** Which of the platform's choices `actor` is offered right now, in order. */
 export async function offeredGameChoices(
   s: ProductHarness,
   actor: string
@@ -96,7 +81,6 @@ export async function offeredGameChoices(
   return offered;
 }
 
-/** Whether `actor` is shown the shared `screen` (or the choices, `null`). */
 export async function showsGameScreen(
   s: ProductHarness,
   actor: string,
@@ -111,24 +95,14 @@ export async function showsGameScreen(
 
 type Node = ReturnType<Awaited<ReturnType<typeof actorUi>>['get']>;
 
-/**
- * Tap `node`, unless it goes before the tap lands: the space's screen moves
- * on by itself (the host's chosen game arrives, the menu settles), and the
- * caller looks again at what shows instead.
- */
 async function tapWhileShown(node: Node): Promise<void> {
   try {
     await node.tap();
   } catch (error) {
-    // regression: space-menu-moves-on-before-tap
     if (await node.isVisible()) throw error;
   }
 }
 
-/**
- * Bring `actor` to the selected game's game sessions: the space may already
- * show them, else the host picks the game and anyone opens the choice.
- */
 export async function showGameSessions(
   s: ProductHarness,
   actor: string,
@@ -146,7 +120,6 @@ export async function showGameSessions(
         const tile = ui.get(gameTile(s, gameId));
         if (await choice.isVisible()) await tapWhileShown(choice);
         else if (await tile.isVisible()) await tapWhileShown(tile);
-        // A browser tap can settle after the space has already opened the game.
         if (!(await content.isVisible())) return null;
       }
       return (await chooseGameMode(ui, gameId)) ? null : true;
@@ -160,11 +133,6 @@ export async function showGameSessions(
   );
 }
 
-/**
- * Wait until `actor` is shown somewhere to play `gameId` in the space — the
- * game choice, its shared choices or its game sessions — or is told the host
- * is offline instead.
- */
 export async function waitGameSessionAvailability(
   s: ProductHarness,
   actor: string,
@@ -193,13 +161,11 @@ export async function waitGameSessionAvailability(
   );
 }
 
-/** `actor` opens the selected game's game sessions, as {@link showGameSessions}. */
 export const openGameSessions = scenarioAction({
   name: 'openGameSessions',
   act: showGameSessions,
 });
 
-/** The host takes the space from its current game to `gameId`'s game sessions. */
 export const switchSpaceGame = scenarioAction({
   name: 'switchSpaceGame',
   act: async (s, host: string, gameId: string) => {

@@ -1,13 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Square layer over the checker background: translucent washes (selection,
- * check, premoves, last move), legal-move hints, parent cell highlights and
- * the edge coordinates. Only squares that show something get a node — a
- * handful of one-cell boxes instead of 64 reactive cells — and a node is
- * keyed by what it paints, so a selection change only touches the squares
- * that changed.
- */
-
 import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import { chessBoardLayerTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type {
@@ -41,10 +31,6 @@ export type SquareWashInput = {
   readonly premoveSquares: readonly Square[];
 };
 
-/**
- * The one wash each square shows (selection > check > premove > last move),
- * as `kind@square` keys in a stable order.
- */
 export function squareWashes(input: SquareWashInput): readonly string[] {
   const washes = new Map<Square, SquareWashKind>();
   const put = (square: Square | null, kind: SquareWashKind): void => {
@@ -151,21 +137,10 @@ function CellHighlightBox(props: {
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
 const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'] as const;
 
-/**
- * Labels aim for {@link LABEL_TARGET_PX} on screen, so a desktop board (a
- * 67px square) reads them at about 11px. A smaller board's labels grow in
- * board units toward {@link LABEL_MAX_UNITS}, the most a square's outer
- * corner holds beside a piece's figure (84% of its square, centred), so a
- * phone-wide board's labels stay as large as that corner allows. Sizes are
- * board units (100 per square).
- */
 const LABEL_TARGET_PX = 11;
-/** The largest label any piece's figure leaves room for, on every edge square. */
 const LABEL_MAX_UNITS = 20;
-/** A huge board's labels stop shrinking here, so they stay in proportion. */
 const LABEL_MIN_UNITS = 12;
 
-/** Label size for a board drawn `boardPx` wide; an unmeasured board gets the largest. */
 export function coordinateLabelUnits(boardPx: number): number {
   if (!(boardPx > 0)) return LABEL_MAX_UNITS;
   const units = (LABEL_TARGET_PX * BOARD_UNITS) / boardPx;
@@ -174,14 +149,6 @@ export function coordinateLabelUnits(boardPx: number): number {
   );
 }
 
-/**
- * Where a label sits in its square, for a label `size` units tall: a file
- * label's right edge and baseline (room left under it for a `g`'s
- * descender), a rank label's left edge and baseline (its cap tight to the
- * corner), so each label keeps to its corner, clear of the piece's figure.
- * The insets keep a glyph's overhang and descent inside the square on
- * every platform.
- */
 function labelPlacement(size: number) {
   return {
     fileInset: 8,
@@ -191,12 +158,6 @@ function labelPlacement(size: number) {
   };
 }
 
-/**
- * Edge labels inside the corner squares, chess.com-style: on a light square
- * a deep walnut darker than the board's border, on a dark square a cream
- * lighter than the light square, so each label contrasts with the square it
- * sits on.
- */
 function Coordinates(props: {
   readonly orientation: BoardOrientation;
   readonly boardPx: number;
@@ -206,7 +167,6 @@ function Coordinates(props: {
   const ranks = () => (white() ? [...RANKS].reverse() : [...RANKS]);
   const size = () => coordinateLabelUnits(props.boardPx);
   const at = () => labelPlacement(size());
-  // Display cell (col, row) is light when col + row is even.
   const ink = (col: number, row: number) =>
     (col + row) % 2 === 0 ? 'on-light' : 'on-dark';
   return (
@@ -214,11 +174,6 @@ function Coordinates(props: {
       class={`${styles['layer']} ${styles['svgLayer']} ${styles['coords']}`}
       viewBox={BOARD_VIEW_BOX}
     >
-      {/* Each label hugs its square's outer corner, below and beside where
-          a piece's figure reaches, so it never sits under a piece. A file
-          label's right inset absorbs a glyph's overhang past its advance
-          (`f`) plus a device pixel of snapping at half scale on the smallest
-          board, so the label never leaves its square. */}
       <For each={files()}>
         {(file, col) => (
           <text
@@ -248,6 +203,7 @@ function Coordinates(props: {
   );
 }
 
+/** Show coordinates, selection, check, premoves, the last move, legal destinations and custom square highlights. */
 export function ChessBoardSquares(props: ChessBoardSquaresProps): JSX.Element {
   bumpChessBoardRender('squares');
   const hints = createMemo((): readonly string[] => {

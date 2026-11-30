@@ -1,12 +1,4 @@
-/**
- * Online step: export Infisical secrets for every environment (one per
- * `libs/infra-shared-ts/tofu/envs/<env>.tfvars.json`) into `.cache/secrets/` so
- * `bun verify` can run offline-first.
- *
- * Usage: `bun run secrets:pull`
- */
-
-// @io-wall-ok — composition root
+// @io-wall-ok
 import { join } from 'node:path';
 import { REPO_SECRETS_ENVS } from '@libs/secrets-shared-ts/secrets-envs';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

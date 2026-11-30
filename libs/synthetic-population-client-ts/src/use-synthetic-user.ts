@@ -5,11 +5,6 @@ import { type Accessor, createMemo } from 'solid-js';
 import { useSyntheticPopulationApi } from './synthetic-population-api';
 import { useSyntheticPopulationUpdates } from './use-synthetic-population-updates';
 
-/**
- * One Synthetic User, read again on every live update. `shown` keeps the
- * last read of the Synthetic User on screen while a later read runs or
- * fails, and is cleared when the route names another one.
- */
 export function useSyntheticUser(id: Accessor<string>) {
   const api = useSyntheticPopulationApi();
   const createId = useCreateId();
@@ -50,7 +45,6 @@ export function useSyntheticUser(id: Accessor<string>) {
   };
 }
 
-/** One Synthetic User's recorded events, read again on every live update. */
 export function useSyntheticUserEvents(id: Accessor<string>) {
   const api = useSyntheticPopulationApi();
   const events = createLiveRead(

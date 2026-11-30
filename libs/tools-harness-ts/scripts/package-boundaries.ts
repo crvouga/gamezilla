@@ -1,38 +1,4 @@
-// @io-wall-ok — package boundary rules, run by lint-package.ts (scripts/**).
-/**
- * The boundaries that decide what reruns, and where code may run.
- *
- * Turbo builds its graph from `package.json` dependencies, so a package's
- * declared dependencies *are* its blast radius. If the app shell declares a
- * sub, every sub lands in every sub's test closure and
- * per-sub caching quietly stops working — the tests still pass, they just
- * all run, every time, and nobody notices for months. That is why this is a
- * gate and not a convention.
- *
- * Every package declares a `category` — where its source runs:
- *
- * | category     | name ends in | may depend on                      |
- * | ------------ | ------------ | ---------------------------------- |
- * | `isomorphic` | `-shared`    | isomorphic                         |
- * | `client`     | `-client`    | client, isomorphic                 |
- * | `server`     | `-server`    | server, isomorphic                 |
- * | `harness`    | `-harness`   | anything                           |
- *
- * Nothing but a harness depends on a harness. `devDependencies` (tests,
- * scripts, build config) may name any non-harness package. Isomorphic source
- * imports no client-only or server-only runtime module.
- *
- * The category is spelled in the package name (held by `package-names.ts`,
- * the `ci:package-names` gate), so a dependency's category is read from its
- * name and each rule reads only its own package — which is what lets it run
- * inside that package's cached `lint`.
- *
- * Every package also declares its `language` (`languages.ts`). A production dependency
- * stays inside one language or reaches a language-neutral package; the
- * native manifests (`Package.swift`, the Xcode project) name exactly the
- * workspace packages `package.json` does, so Turborepo's graph and the
- * native one never disagree.
- */
+// @io-wall-ok
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { isBuiltin } from 'node:module';
@@ -59,19 +25,13 @@ const ALLOWED: Readonly<Record<Category, readonly Category[]>> = {
   harness: ['harness', 'client', 'server', 'isomorphic'],
 };
 
-/** Runtime modules isomorphic source may not load. Type-only imports are fine. */
 const CLIENT_ONLY =
   /^(solid-js|@solidjs\/|prosemirror-|web-vitals|workbox-window|happy-dom|@happy-dom\/|@testing-library\/)/;
 const SERVER_ONLY =
   /^(node:|bun$|bun:sqlite|pg$|better-sqlite3|hono|@hono\/|stripe$|@aws-sdk\/|embedded-postgres|ffmpeg-static|sharp$|onnxruntime-node|cloudflare:)/;
 
-/**
- * Cross-cutting families every app needs whatever it was composed from:
- * identity, permission policy, runtime config and the shared test-id constants.
- */
 const PLATFORM = ['auth', 'app-config', 'permissions', 'test-ids'] as const;
 
-/** Product subs. One of these in the shell's graph is the bug. */
 const SUBS = [
   'billing',
   'chess',
@@ -84,13 +44,8 @@ const SUBS = [
   'user-search',
 ] as const;
 
-/** The one family allowed to know every sub. */
 const COMPOSITION_ROOT = 'runtime';
 
-/**
- * Families that must stay composable from any subset of subs: the app
- * shell, and the harness a sub's own spec boots them through.
- */
 const SHELLS = ['app', 'harness'] as const;
 
 const FAMILIES = [
@@ -101,7 +56,6 @@ const FAMILIES = [
   'sub',
 ].sort((a, b) => b.length - a.length);
 
-/** `@libs/chess-puzzle-client-ts` -> `chess`; undefined outside `@libs/`. */
 export function familyOf(name: string): string | undefined {
   if (!name.startsWith('@libs/')) return undefined;
   const rest = name.slice('@libs/'.length);
@@ -135,7 +89,6 @@ const RULES: ReadonlyMap<string, Rule> = new Map([
   ],
 ]);
 
-/** Whether `family` may depend on `dependency`, from the shipped rules. */
 export function familyMayDependOn(family: string, dependency: string): boolean {
   const rule = RULES.get(family);
   if (rule === undefined) return true;
@@ -145,21 +98,11 @@ export function familyMayDependOn(family: string, dependency: string): boolean {
 type Manifest = WorkspaceExports & {
   readonly name?: string;
   readonly category?: string;
-  /** `languages.ts`: the implementation language, or `neutral`. */
   readonly language?: string;
-  /** `package-hosts.ts`: what the package builds for. */
   readonly platforms?: unknown;
-  /** The one game this package implements (`chess`, `connect-four`, …). */
   readonly game?: string;
-  /** This package composes concrete games: a game registry or composition root. */
   readonly gameRegistry?: boolean;
-  /** This package is a plugin list: the one place games are named one by one. */
   readonly gamePlugins?: boolean;
-  /**
-   * A game framework package's public modules: the `src/<module>` files a
-   * game package may import. Every other module is the framework's own
-   * implementation.
-   */
   readonly gameApi?: readonly string[];
   readonly dependencies?: Record<string, string>;
   readonly devDependencies?: Record<string, string>;
@@ -180,7 +123,6 @@ function sourceImportViolation(
   const depCategory = dep === undefined ? undefined : categoryOfName(dep);
   if (dep && rule?.forbidden.has(familyOf(dep) ?? ''))
     return `${path} imports ${dep}: ${rule.why}`;
-  // Hono RPC clients infer contracts from server routes through erased imports.
   const rpcType =
     reference.typeOnly && category === 'client' && depCategory === 'server';
   if (depCategory && !ALLOWED[category].includes(depCategory) && !rpcType)
@@ -196,7 +138,6 @@ function sourceImportViolation(
   return undefined;
 }
 
-/** Category rules for one manifest, given its source texts. Pure, for tests. */
 export function categoryViolations(
   manifest: Manifest,
   options: {
@@ -205,11 +146,6 @@ export function categoryViolations(
       readonly path: string;
       readonly text: string;
     }[];
-    /**
-     * Workspace packages declaring `"language": "neutral"`: data and
-     * contracts that run nowhere, so their names spell no category and any
-     * package may read them (docs/POLYGLOT.md).
-     */
     readonly neutral?: ReadonlySet<string>;
   }
 ): readonly string[] {
@@ -226,7 +162,6 @@ export function categoryViolations(
       if (rule?.forbidden.has(familyOf(dep) ?? ''))
         out.push(`package.json declares ${dep}: ${rule.why}`);
       if (!version.startsWith('workspace:')) continue;
-      // External workspaces keep their upstream naming and release policy.
       if (!/^@(apps|libs|pkgs)\//.test(dep)) continue;
       const depCategory = categoryOfName(dep);
       if (depCategory === undefined && options.neutral?.has(dep)) continue;
@@ -279,16 +214,6 @@ export function categoryViolations(
   return out;
 }
 
-/**
- * Games are isolated by construction. A game package (`"game": "<id>"`)
- * depends on no other game; a package that is not a game depends on a game
- * only when it declares itself a game registry (`"gameRegistry": true`) — the
- * few composition roots that list every game. A registry composes every
- * game, so depending on one makes a package a registry too, and a game is
- * never one: no game reaches its siblings through a registry. A package
- * named for a game (`@libs/<id>-…`) declares that game, so a new package
- * cannot slip past.
- */
 export function gameViolations(
   manifest: Manifest,
   workspace: ReadonlyMap<string, Manifest>
@@ -342,14 +267,6 @@ export function gameViolations(
   return out;
 }
 
-/**
- * A game depends on what the framework promises, never on how it is built.
- * A framework package declares its public modules (`"gameApi"`); a game
- * package — its source, tests and steps alike — imports only those from it.
- * Framework packages keep using each other's modules freely; the list
- * binds games alone. A framework package lists only modules it has, and is
- * never a game itself.
- */
 export function gameApiViolations(
   manifest: Manifest,
   options: {
@@ -393,16 +310,8 @@ export function gameApiViolations(
   return out;
 }
 
-/** A game's id in a platform package's own source: the line marks a durable name. */
 const DURABLE_NAME = '@durable-name';
 
-/**
- * Platform source never spells a game: outside a game's own packages and
- * the registries, no string literal equals a registered game id, so no
- * shared code can branch on, route to or special-case one game. A durable
- * stored name that predates the platform is declared once, on a line marked
- * `@durable-name`. Comments are not code and do not count.
- */
 export function gameIdentityViolations(
   manifest: Manifest,
   options: {
@@ -451,7 +360,6 @@ function stringLiterals(
   return out;
 }
 
-/** The modules that create a domain, and what each one creates. */
 const DOMAIN_MODULES: readonly (readonly [RegExp, string])[] = [
   [/^@pkgs\/sync-engine-shared-ts\/define-mutation$/, 'a mutation'],
   [/^@pkgs\/sync-engine-shared-ts\/define-query$/, 'a query'],
@@ -470,14 +378,6 @@ const DOMAIN_MODULES: readonly (readonly [RegExp, string])[] = [
   ],
 ];
 
-/**
- * A game owns no domain. It supplies contracts — `defineGame`,
- * `defineGameClient`, capabilities — and the framework packages run the
- * domain for every game: sessions, matchmaking, puzzles, catalogues. So a
- * game's source never imports what creates one: mutations, queries, topic
- * maps, tables, subs, outbox consumers, HTTP routes or its own reads and
- * writes.
- */
 export function gameDomainViolations(
   manifest: Manifest,
   options: {
@@ -502,13 +402,6 @@ export function gameDomainViolations(
   return out;
 }
 
-/**
- * Only plugin lists name games. A library that is neither a game nor a
- * harness depends on a game package only when it declares `"gamePlugins":
- * true` — the lists that build `GAME_DEFINITIONS` and
- * `GAME_CLIENT_DEFINITIONS`. Every other composition root reaches games
- * through those lists. A plugin list composes games, so it is a registry.
- */
 export function gamePluginViolations(
   manifest: Manifest,
   workspace: ReadonlyMap<string, Manifest>
@@ -536,7 +429,6 @@ export function gamePluginViolations(
   return out;
 }
 
-/** Every workspace manifest by name, and each package's name by directory. */
 function workspaceManifests(pkgDir: string): {
   readonly byName: ReadonlyMap<string, Manifest>;
   readonly byDir: ReadonlyMap<string, string>;
@@ -559,7 +451,6 @@ function workspaceManifests(pkgDir: string): {
   return { byName, byDir };
 }
 
-/** Build output and editor state, never a package's own files. */
 const NOT_OWNED = new Set([
   'node_modules',
   '.cache',
@@ -598,10 +489,6 @@ function languageAndNativeViolations(
   ];
 }
 
-/**
- * Every boundary the package at `pkgDir` breaks, as printable lines. Empty for
- * a package that keeps them all.
- */
 export function packageBoundaryViolations(
   pkgDir: string,
   modules: readonly { readonly path: string; readonly text: string }[]

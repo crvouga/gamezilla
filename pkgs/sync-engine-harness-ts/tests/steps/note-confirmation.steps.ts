@@ -1,5 +1,3 @@
-/** Wait for the answer to the actual save, including when its first answer was lost. */
-
 import {
   connect,
   nudge,

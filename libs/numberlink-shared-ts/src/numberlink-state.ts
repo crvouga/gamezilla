@@ -118,7 +118,6 @@ export function numberlinkComplete(
   );
 }
 
-/** Reject a whole invalid gesture without changing any other path. */
 export function applyNumberlinkAction(
   definition: NumberlinkDefinition,
   state: NumberlinkState,

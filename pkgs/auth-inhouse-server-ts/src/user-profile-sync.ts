@@ -1,10 +1,3 @@
-/**
- * A user's profile is derived from their identities: the address is the
- * first *verified, non-relay* one (falling back to any address, so an
- * Apple-relay-only user still has one), and a name or photo, once known, is
- * kept — Apple only ever sends the name once.
- */
-
 import type { IdentityRepository } from './identity-repository';
 import type { IdpRepository } from './idp-repository';
 

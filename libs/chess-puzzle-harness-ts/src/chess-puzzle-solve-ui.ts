@@ -1,9 +1,3 @@
-/**
- * Solve-flow stimuli and reads (§5 / §6 / §3): board probe, arbitrary move
- * input, the promotion picker, "Show solution", haptics, and an app restart
- * that keeps the device.
- */
-
 import { showPuzzleBoard } from '@libs/game-session-harness-ts/puzzle-screen';
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -34,10 +28,6 @@ async function puzzleBoard(
   return new ChessBoardFlows(ui, Handles.chessPuzzleBoard);
 }
 
-/**
- * The board, for a move on it: from the line's own place (where the board
- * takes none) the solver goes back to the board first.
- */
 async function puzzleBoardForMove(
   s: ProductHarness,
   actorId: string
@@ -46,7 +36,6 @@ async function puzzleBoardForMove(
   return puzzleBoard(s, actorId);
 }
 
-/** What the puzzle board renders right now (FEN, orientation, picker, …). */
 export async function readPuzzleBoardProbe(
   s: ProductHarness,
   actorId: string
@@ -61,7 +50,6 @@ export async function readPuzzleBoardProbe(
   }
 }
 
-/** The position on the board, or `null` before the first paint. */
 export async function readPuzzleBoardFen(
   s: ProductHarness,
   actorId: string
@@ -69,7 +57,6 @@ export async function readPuzzleBoardFen(
   return (await readPuzzleBoardProbe(s, actorId))?.fen ?? null;
 }
 
-/** The piece on `square` of the puzzle board (`wp`, `bk`, …), or null. */
 export async function readPuzzleBoardPieceAt(
   s: ProductHarness,
   actorId: string,
@@ -81,7 +68,6 @@ export async function readPuzzleBoardPieceAt(
   return piece ? `${piece.color}${piece.type}` : null;
 }
 
-/** True while the board accepts solver input (unlocked, solver to move). */
 export async function isPuzzleBoardInteractive(
   s: ProductHarness,
   actorId: string
@@ -89,7 +75,6 @@ export async function isPuzzleBoardInteractive(
   return (await readPuzzleBoardProbe(s, actorId))?.interactive ?? false;
 }
 
-/** Board orientation as painted (`white` faces White at the bottom). */
 export async function readPuzzleBoardOrientationProbe(
   s: ProductHarness,
   actorId: string
@@ -97,7 +82,6 @@ export async function readPuzzleBoardOrientationProbe(
   return (await readPuzzleBoardProbe(s, actorId))?.orientation ?? null;
 }
 
-/** Drag `uci`'s from → to square (promotion resolves through the picker). */
 export async function dragPuzzleUci(
   s: ProductHarness,
   actorId: string,
@@ -108,7 +92,6 @@ export async function dragPuzzleUci(
   await board.drag(squares.from, squares.to);
 }
 
-/** Tap `from`, then `to` (the no-drag input path). */
 export async function tapPuzzleUci(
   s: ProductHarness,
   actorId: string,
@@ -120,7 +103,6 @@ export async function tapPuzzleUci(
   await board.tapSquare(squares.to);
 }
 
-/** Pick up the piece on `square` (tap it) without moving it. */
 export async function pickUpPuzzlePieceAt(
   s: ProductHarness,
   actorId: string,
@@ -130,10 +112,6 @@ export async function pickUpPuzzlePieceAt(
   await board.tapSquare(square);
 }
 
-/**
- * The squares the board marks as where the picked-up piece can go (a dot on
- * an empty square, a ring on a capture), sorted.
- */
 export async function readPuzzleBoardDestinations(
   s: ProductHarness,
   actorId: string
@@ -151,7 +129,6 @@ export async function readPuzzleBoardDestinations(
     .sort();
 }
 
-/** The promotion picker's pending move, or null when it is closed. */
 export async function readPuzzlePromotionPending(
   s: ProductHarness,
   actorId: string
@@ -160,7 +137,6 @@ export async function readPuzzlePromotionPending(
   return probe?.promotion ?? null;
 }
 
-/** Choose a promotion piece from the picker (`q` / `r` / `b` / `n`). */
 export async function pickPuzzlePromotion(
   s: ProductHarness,
   actorId: string,

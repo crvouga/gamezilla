@@ -6,7 +6,6 @@ export const contentBodySchema = z
     title: z.string().max(160),
     description: z.string().max(4_000),
     difficulty: z.string().max(80),
-    /** A game-owned definition, or the shared pack definition. Never a solved state. */
     definition: z.string().max(65_536),
   })
   .strict();
@@ -23,15 +22,12 @@ export type ContentDocument = {
   readonly published_revision_id: string | null;
   readonly publication_count: number;
   readonly status: 'draft' | 'published' | 'withdrawn';
-  /** From the public head: when the current edition became public. */
   readonly published_at: string | null;
   readonly deleted_at: string | null;
 };
 
-/** A private document row; its publication time lives on the public head. */
 export type ContentDocumentRow = Omit<ContentDocument, 'published_at'>;
 
-/** The public head carries no working-copy identity or private edit timestamp. */
 export type ContentPublication = Omit<
   ContentDocument,
   'working_draft_id' | 'published_revision_id' | 'status' | 'published_at'

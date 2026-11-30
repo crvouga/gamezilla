@@ -19,16 +19,8 @@ import {
   timeControlOf,
 } from './time-control';
 
-/**
- * Each participant has this long for their first move. A daily game gives
- * each the time control's days instead.
- */
 export const FIRST_MOVE_MS = 30_000;
 
-/**
- * Both sides of a game with private setups have this long from the start to
- * choose them; a daily game gives its time control's days instead.
- */
 export const SETUP_MS = 120_000;
 
 type ClockFields = Pick<
@@ -72,20 +64,14 @@ function daily(game: Pick<MultiplayerGame, 'time_control'>): boolean {
   return isDailyTimeControl(game.time_control);
 }
 
-/** How long the side to move has for a first move. */
 function firstMoveMs(game: Pick<MultiplayerGame, 'time_control'>): number {
   return daily(game) ? startingMs(game.time_control) : FIRST_MOVE_MS;
 }
 
-/** How long both sides have to choose their private setups. */
 function setupMs(game: Pick<MultiplayerGame, 'time_control'>): number {
   return daily(game) ? startingMs(game.time_control) : SETUP_MS;
 }
 
-/**
- * Whether the side to move is spending time right now. A daily game's clock
- * runs from the start; any other waits until both people have moved.
- */
 export function clockRunning(game: ClockFields): boolean {
   return (
     game.outcome === 'ongoing' &&
@@ -96,7 +82,6 @@ export function clockRunning(game: ClockFields): boolean {
   );
 }
 
-/** Time left on one side's multiplayer clock at `nowMs`, never below zero. */
 export function clockLeftMs(
   game: ClockFields,
   side: MultiplayerSide,
@@ -115,10 +100,6 @@ export function clockLeftMs(
   return Math.max(0, stored - (at - (game.clock_at_ms ?? at)));
 }
 
-/**
- * When the unfinished game ends by itself unless someone moves: a missed
- * first move, or the side to move running out of time.
- */
 export function multiplayerDeadlineMs(game: ClockFields): number | null {
   if (game.outcome !== 'ongoing' || game.paused_at_ms !== null || !timed(game))
     return null;
@@ -139,11 +120,6 @@ const LOW_ON_TIME_MS: Readonly<Record<Exclude<ClockSpeed, 'daily'>, number>> = {
   classical: 60_000,
 };
 
-/**
- * The time left at or below which a running clock is low on time: seconds by
- * speed, and in a daily game six hours at one day per move, else one day.
- * Zero for a time control nobody offers.
- */
 export function lowOnTimeLimitMs(
   timeControl: string | null | undefined
 ): number {
@@ -154,10 +130,6 @@ export function lowOnTimeLimitMs(
   return control.daysPerMove === 1 ? 6 * HOUR_MS : DAY_MS;
 }
 
-/**
- * Whether one side's clock is low on time at `nowMs`: it is running, that
- * side is to move, and no more than the time control's limit is left.
- */
 export function clockLowOnTime(
   game: ClockFields,
   side: MultiplayerSide,
@@ -170,10 +142,6 @@ export function clockLowOnTime(
   );
 }
 
-/**
- * When the running clock becomes low on time unless its side moves first;
- * null while no clock is running.
- */
 export function lowOnTimeAtMs(game: ClockFields): number | null {
   const deadline = clockRunning(game) ? multiplayerDeadlineMs(game) : null;
   return deadline === null
@@ -181,11 +149,6 @@ export function lowOnTimeAtMs(game: ClockFields): number | null {
     : deadline - lowOnTimeLimitMs(game.time_control);
 }
 
-/**
- * Expiry draws a group. In a pair, a missed first move aborts the game;
- * later expiry loses for the side to move, or draws when the other side
- * cannot win. Pure, so every reader decides alike.
- */
 export function settleMultiplayerClock(
   game: MultiplayerGame,
   nowMs: number,
@@ -217,12 +180,6 @@ export function settleMultiplayerClock(
   );
 }
 
-/**
- * A game that ended while a clock was running keeps what that clock had
- * left at `nowMs`: resigning, aborting or agreeing a draw stops the clock
- * where it stood, and a missed first move in a daily game leaves it at
- * zero. A move that ended the game has already settled its own clock.
- */
 export function stopMultiplayerClock(
   before: MultiplayerGame,
   after: MultiplayerGame,
@@ -242,11 +199,6 @@ export function stopMultiplayerClock(
   return withMultiplayerClock(after, side, left);
 }
 
-/**
- * The clocks after a legal move at `nowMs`: the mover's time spent, with the
- * increment once both have moved. A daily game instead hands the full days
- * to the other person and saves up none of the mover's.
- */
 export function spendMultiplayerClock(
   game: MultiplayerGame,
   nowMs: number

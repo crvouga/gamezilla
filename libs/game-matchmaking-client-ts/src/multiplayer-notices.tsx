@@ -32,12 +32,9 @@ export function MultiplayerNotices(props: {
 }): JSX.Element {
   return (
     <>
-      {/* On the home the dock says why, over its way forward. */}
       <Show when={props.docked === true ? undefined : props.denial}>
         {(denied) => <DenialSurfaceView denial={denied()} />}
       </Show>
-      {/* A refusal stands where the command is; what comes and goes (a
-          refused command, no connection) floats over the screen. */}
       <ToastStack>
         <Show when={props.error}>
           {(error) => (

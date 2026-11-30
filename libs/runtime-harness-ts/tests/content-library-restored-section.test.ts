@@ -6,7 +6,6 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** What each screen shows; History is the section another device left open. */
 const SCREENS: Record<string, readonly string[]> = {
   choices: [Handles.gameChoices, Handles.gameChoice('puzzle-library')],
   history: ['content-library', 'content-library-history', Handles.navBack],
@@ -47,7 +46,6 @@ function restoringHistory() {
       tap: async () => {
         taps.push(id);
         if (!restored) {
-          // Hydration restores History while the Play choice is being tapped.
           restored = true;
           screen = 'history';
           throw new Error('the element is gone');

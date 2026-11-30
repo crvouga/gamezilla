@@ -13,7 +13,6 @@ export function openNumberlinkLibrary(
   return openContentLibrary(ui, 'numberlink', section);
 }
 
-/** Open saved work after the space's restored game choice has settled. */
 export function openNumberlinkSpace(
   host: Pick<JourneyHost, 'openLink' | 'act'>,
   link: string,

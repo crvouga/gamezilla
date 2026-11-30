@@ -69,21 +69,12 @@ function departingGameSession(
       );
 }
 
-/**
- * Whether nobody seated in the space is here. The room counts nobody as
- * present while the host, who keeps it, is away, so the space waits.
- */
 function spaceWaiting(state: RoomState): boolean {
   const seats = spaceSeatMemberIds(state);
   const away = SpaceMembersRoomAttr.away.from(state);
   return seats.length > 0 && seats.every((id) => Object.hasOwn(away, id));
 }
 
-/**
- * While the space waits for its host, nobody's time away counts: it stops
- * when the host leaves and resumes when they are back, as across an outage
- * of the room itself (which keeps its own pause until the room returns).
- */
 function hostAbsenceChange(state: RoomState, now: number) {
   const pausedAt = GameSessionAbsenceAttr.from(state).pausedAt;
   const waiting = spaceWaiting(state);

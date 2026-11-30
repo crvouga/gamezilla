@@ -1,5 +1,3 @@
-/** The page stylesheet: neutral surfaces, one blue accent, light and dark. */
-
 export const PAGE_STYLE = `
 :root{--bg:#f6f7f9;--panel:#fff;--text:#0f1419;--muted:#5b6672;--border:#e1e5ea;--accent:#1d9bf0;--edge:#9aa5b1;--code:#eef1f4;--radius:12px}
 @media (prefers-color-scheme:dark){:root{--bg:#0b0e11;--panel:#14181d;--text:#e7e9ea;--muted:#8b98a5;--border:#2a3139;--edge:#56626e;--code:#1c2127}}

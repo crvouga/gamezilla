@@ -16,14 +16,12 @@ import { ratingEventDelta } from './rating-event';
 export type PuzzleStats = {
   readonly currentRating: number;
   readonly ratingDeviation: number;
-  /** §8 "?" marker: the rating is still too uncertain to show plainly. */
   readonly provisional: boolean;
   readonly totalPlayed: number;
   readonly totalSolved: number;
   readonly accuracy: number;
   readonly currentStreak: number;
   readonly bestStreak: number;
-  /** Rating after each rated attempt, oldest first, seeded with the start. */
   readonly ratingSeries: readonly number[];
 };
 
@@ -34,12 +32,10 @@ export type PuzzleGameLogEntry = {
   readonly ratingBefore: number;
   readonly ratingAfter: number;
   readonly delta: number;
-  /** False for a repeat of a puzzle that already moved the rating (§8). */
   readonly rated: boolean;
   readonly at: string;
 };
 
-/** Rating events oldest first — the order the server applied them in. */
 export function sortRatingEventsAscending(
   events: readonly PuzzleRatingEvent[]
 ): readonly PuzzleRatingEvent[] {
@@ -61,7 +57,6 @@ function deriveBestStreak(events: readonly PuzzleRatingEvent[]): number {
 }
 
 export type PuzzleStatsInput = {
-  /** The synced profile row (server-authoritative once it lands). */
   readonly profileRating: number;
   readonly profileRatingDeviation: number;
   readonly ratingEvents: readonly PuzzleRatingEvent[];
@@ -96,10 +91,6 @@ export function derivePuzzleStats(args: PuzzleStatsInput): PuzzleStats {
   };
 }
 
-/**
- * Repeats of puzzles the ledger already rated: every later play's first
- * outcome, unrated (§8 a puzzle moves the rating once, ever).
- */
 function unratedRepeats(
   ratedAt: ReadonlyMap<string, string>,
   interactions: readonly PuzzleInteractionRow[]
@@ -136,7 +127,6 @@ function unratedRepeats(
   return repeats;
 }
 
-/** Every finished puzzle newest first: rated ones and unrated repeats. */
 export function derivePuzzleGameLog(
   ratingEvents: readonly PuzzleRatingEvent[],
   interactions: readonly PuzzleInteractionRow[]

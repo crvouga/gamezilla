@@ -2,10 +2,6 @@ export type NetEffect = Disposable & {
   readonly restore: () => void;
 };
 
-/**
- * Tiny apply/restore helper for network topology effects.
- * `apply` runs once at construction; `restore` / dispose are idempotent.
- */
 export function createNetEffect(
   apply: () => void,
   restore: () => void

@@ -32,7 +32,6 @@ async function firstMove(
   await page.screenshot({ path: info.outputPath('3-first-move.png') });
 }
 
-// regression: ready-game-board-covered
 test('storybook integration: ready game against a bot takes the first move', async ({
   page,
 }, info) => {

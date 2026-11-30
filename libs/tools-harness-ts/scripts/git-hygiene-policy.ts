@@ -11,33 +11,19 @@ export type HygieneBranch = {
   worktree: string | null;
   pulls: readonly HygienePull[];
   mergeIncluded: boolean;
-  /**
-   * True when `sha` is an ancestor of `origin/main`, or every commit
-   * reachable from `sha` but not from `origin/main` is already on
-   * `origin/main` (`git cherry` reports no unique patches).
-   */
   integrated: boolean;
-  /** True when `sha` is already reachable from a recovery tag. */
   archived: boolean;
-  /** True when the tip was committed at least `IDLE_DAYS` ago. */
   idle: boolean;
   remoteSha: string | null;
 };
 
-/** Matches remote maintenance: unmerged work newer than this stays. */
 export const IDLE_DAYS = 1;
 
 export type HygieneDecision = {
-  /** Why the branch stays. Null means delete it. */
   reason: string | null;
-  /**
-   * Safe for `git branch -D`: the tip is on main, a merged PR at this exact
-   * head is on main, or the idle tip is already under a recovery tag.
-   */
   force: boolean;
 };
 
-/** A merged PR must account for exactly the current local head. */
 export function hygieneDecision(branch: HygieneBranch): HygieneDecision {
   const keep = (reason: string): HygieneDecision => ({
     reason,
@@ -50,11 +36,7 @@ export function hygieneDecision(branch: HygieneBranch): HygieneDecision {
     return keep('open PR');
   if (branch.remoteSha !== null && branch.remoteSha !== branch.sha)
     return keep('local and remote heads differ');
-  // Squash merges do not keep the pre-merge head. Integration is enough:
-  // a closed PR for that same head is the merged record, not abandoned work.
   if (branch.integrated) return { reason: null, force: true };
-  // A tip under a recovery tag is reachable after the local ref goes, once
-  // nobody has committed to it inside the idle window.
   if (branch.archived && branch.idle) return { reason: null, force: true };
   if (branch.pulls.some((pull) => pull.state === 'CLOSED'))
     return keep('closed unmerged PR; explicit abandonment required');
@@ -71,7 +53,6 @@ export function hygieneDecision(branch: HygieneBranch): HygieneDecision {
   return { reason: null, force: true };
 }
 
-/** A merged PR must account for exactly the current local head. */
 export function retentionReason(branch: HygieneBranch): string | null {
   return hygieneDecision(branch).reason;
 }

@@ -33,11 +33,9 @@ export const multiplayerSessionQuery = defineQuery({
     const ratings = await ctx.db.query(
       sql`SELECT * FROM chess_multiplayer_ratings WHERE owner_id = ${ctx.env.actorId}`
     );
-    // A person's own private setups, and nobody else's.
     const setups = await ctx.db.query(
       sql`SELECT * FROM chess_multiplayer_setups WHERE owner_id = ${ctx.env.actorId}`
     );
-    // A person's own dealt hands, and nobody else's; never the hidden state.
     const hands = await ctx.db.query(
       sql`SELECT * FROM chess_multiplayer_hands WHERE owner_id = ${ctx.env.actorId}`
     );

@@ -22,10 +22,8 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 
-/** The custom target moves in steps of this many rating points. */
 const CUSTOM_RATING_STEP = 50;
 
-/** How the target is found: from the player's rating, or fixed. */
 function TargetMode(props: PuzzleStageScreenViewProps): JSX.Element {
   const rating = (): string =>
     props.feed.profileRating > 0 ? String(props.feed.profileRating) : '—';
@@ -52,10 +50,6 @@ function TargetMode(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The stepper of the chosen mode. Each branch is its own `<Show>` child, so
- * changing the mode swaps the stepper live.
- */
 function TargetStepper(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Show

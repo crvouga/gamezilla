@@ -24,7 +24,6 @@ export function mutationCorrelationIdentity(): typeof mutationIdentity {
   return mutationIdentity;
 }
 
-/** Browser host bridge: expose a synchronous delegated interaction to writes. */
 export function setPendingInteractionCorrelation(
   interaction: PendingInteraction
 ): void {
@@ -35,7 +34,6 @@ export function clearPendingInteractionCorrelation(traceparent: string): void {
   if (pending?.traceparent === traceparent) pending = null;
 }
 
-/** Called synchronously when mutate() is invoked, before its async tail. */
 export function mutationOriginTraceparent(): string | undefined {
   const current = pending;
   if (current === null) return undefined;
@@ -43,13 +41,11 @@ export function mutationOriginTraceparent(): string | undefined {
   return current.traceparent;
 }
 
-/** Called by the browser HTTP boundary before starting an application fetch. */
 export function pendingInteractionRequestTraceparent(): string | undefined {
   pending?.markOutcome('request');
   return pending?.traceparent;
 }
 
-/** Browser runtime bridge; keeps OpenTelemetry out of the sync client graph. */
 export function setInteractionRequestRunner(
   runner: InteractionRequestRunner | null
 ): void {

@@ -1,10 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
-/**
- * Lints `.github/workflows/**` (actionlint, which also runs shellcheck on
- * `run:`). Workspace/CI setup installs the tools pinned in `mise.toml`.
- * Resolve the executable explicitly: PATH may shadow it inside `mise exec`.
- */
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { isAbsolute, join } from 'node:path';
@@ -15,9 +10,6 @@ const workflows = readdirSync(join(REPO_ROOT, '.github/workflows'))
   .filter((file) => /\.ya?ml$/.test(file))
   .map((file) => `.github/workflows/${file}`);
 if (workflows.length === 0) throw new Error('No native CI workflows found');
-// actionlint 1.7.12 predates GitHub's concurrency.queue. Validate that field
-// here before excluding only its exact unknown-key diagnostic below. Remove
-// this compatibility check when the pinned actionlint supports queue.
 function verifyQueue(concurrency: unknown, location: string): void {
   if (typeof concurrency !== 'object' || concurrency === null) return;
   const settings = concurrency as Record<string, unknown>;

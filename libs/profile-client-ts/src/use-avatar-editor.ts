@@ -45,7 +45,6 @@ function usePersistedConfig() {
 
 const COPIED_HOLD_MS = 2000;
 
-/** The copy button's confirmation, held for a moment after each copy. */
 function useSeedCopy(seed: Accessor<string>) {
   const timers = useTimers();
   const [copied, setCopied] = createSignal(false);
@@ -85,11 +84,6 @@ function useDiscardActions(dirty: Accessor<boolean>) {
   };
 }
 
-/**
- * The avatar editor's state and effects as `AvatarEditorScreenView` props:
- * the draft seeded from the saved avatar, the discard guard, the seed
- * clipboard, and the patch-avatar mutation. `notice` is left to the screen.
- */
 export function useAvatarEditor(): Omit<AvatarEditorScreenViewProps, 'notice'> {
   const { seedFallback, profileId, persisted, ready } = usePersistedConfig();
   const mutationClient = useMutationClient();

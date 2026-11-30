@@ -11,13 +11,10 @@ export type LiveReportOptions = {
   readonly baseUrl: string;
   readonly fetch: HttpFetch;
   readonly headers: () => Record<string, string>;
-  /** Credentials to blank out of any picture of the screen. */
   readonly secrets: () => readonly string[];
-  /** The element the app draws itself in; its whole document otherwise. */
   readonly root?: () => Element | undefined;
 };
 
-/** What the screen shows now, sanitized; `null` without a document. */
 function captureScreen(
   options: LiveReportOptions,
   capturedAtMs: number
@@ -31,11 +28,6 @@ function captureScreen(
   };
 }
 
-/**
- * The app's side of the live-session telemetry. Every call is best effort:
- * a report that cannot be delivered is dropped, and the next heartbeat
- * says the same again.
- */
 export function createLiveReport(options: LiveReportOptions) {
   const rpc = hc<LiveReportRPC>(
     `${options.baseUrl.replace(/\/$/, '')}/api/observatory-live`,
@@ -63,9 +55,7 @@ export function createLiveReport(options: LiveReportOptions) {
     async end(): Promise<void> {
       try {
         await rpc.end.$post();
-      } catch {
-        // Not online now any more either way: the heartbeat stops.
-      }
+      } catch {}
     },
   };
 }

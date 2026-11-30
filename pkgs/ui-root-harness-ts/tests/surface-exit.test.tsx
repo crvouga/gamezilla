@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
 import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
@@ -13,10 +11,6 @@ import { screen } from '@solidjs/testing-library';
 import { createSignal, flush, Show } from 'solid-js';
 import { renderUi } from './render';
 
-/**
- * A browser runs the exit keyframes; the test DOM runs none. Stand in one
- * running animation per surface that ends only when the test says so.
- */
 type Exit = { finish: () => void };
 
 const original = HTMLElement.prototype.getAnimations;

@@ -11,10 +11,6 @@ import {
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openHarness } from './open-profile-harness';
 
-/**
- * A profile editor opened by its address (a pasted link, a reload) has no
- * screen behind it in the app. Each way out still has to leave.
- */
 const WAYS_OUT = [
   { address: '/profile/avatar', control: Handles.navBack },
   { address: '/profile/avatar', control: Handles.profileAvatarCancel },

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
 import type {
   ColorTone,

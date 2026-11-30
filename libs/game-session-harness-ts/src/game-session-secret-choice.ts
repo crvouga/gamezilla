@@ -1,10 +1,3 @@
-/**
- * A person's secret choice (private commitment) in a game session whose
- * sides all choose in secret before play goes on: made as a person makes
- * it, on the game's own board while it takes their choice, and read as
- * their screen shows it — their own, never another side's.
- */
-
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { GAME_SESSION_BOARD } from './game-session-moves';
@@ -13,12 +6,6 @@ import { readGameSessionProbe } from './game-session-probe';
 import { chooseGameSession, waitGameSessionSettled } from './game-session-ui';
 import { turnHarnessGameOf } from './harness-game-of';
 
-/**
- * `actor` makes `commitment` their secret choice in the round that opened
- * after `ply` moves: with the game's board gesture when their board takes
- * it (a round open and theirs to choose in, connected), otherwise as a
- * modified device would send it, so any refusal is the product's.
- */
 export const makeGameSessionSecretChoice = scenarioAction({
   name: 'makeGameSessionSecretChoice',
   act: async (
@@ -57,12 +44,10 @@ export const makeGameSessionSecretChoice = scenarioAction({
   },
 });
 
-/** The person's own secret choice in the open round on the screen `probe` read, `null` while they have made none. */
 export function secretChoiceOnScreen(probe: GameSessionProbe): string | null {
   return probe.ownCommitment;
 }
 
-/** `actor`'s own secret choice in the open round as their screen shows it. */
 export async function ownGameSessionSecretChoiceShown(
   s: ProductHarness,
   actor: string

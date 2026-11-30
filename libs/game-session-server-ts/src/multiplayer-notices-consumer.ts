@@ -32,10 +32,6 @@ import {
   sendTurnNotice,
 } from './multiplayer-turn-notice';
 
-/**
- * The person to move has one turn notice. A new turn brings it back unread;
- * the same turn delivered twice leaves it as the person left it.
- */
 async function reconcileTurnNotice(r: NoticeReconcile): Promise<void> {
   if (r.person.turn) {
     await sendTurnNotice(r, null);
@@ -47,7 +43,6 @@ async function reconcileTurnNotice(r: NoticeReconcile): Promise<void> {
   });
 }
 
-/** Both people keep a result notice until each dismisses their own. */
 async function reconcileResultNotice(r: NoticeReconcile): Promise<void> {
   if (r.person.result === null) return;
   await r.notifications.send({
@@ -81,7 +76,6 @@ async function reconcileResultNotice(r: NoticeReconcile): Promise<void> {
   });
 }
 
-/** Brings both people's inboxes in line with their daily game as it stands. */
 export function createMultiplayerNoticesConsumer(rules: TurnGames) {
   return defineOutboxConsumer({
     id: 'chess.multiplayer-notices',
@@ -92,7 +86,6 @@ export function createMultiplayerNoticesConsumer(rules: TurnGames) {
       const notifications = new Notifications({ tx, clock, createId });
       const profiles = new ProfileReadRepository(tx);
       for (const person of multiplayerNotices(game)) {
-        // A deleted account has no inbox to write to.
         if ((await profiles.readCardById(person.userId)) === null) continue;
         const opponent = await noticeOpponent(profiles, person);
         const reconcile = {
@@ -113,10 +106,6 @@ export function createMultiplayerNoticesConsumer(rules: TurnGames) {
   });
 }
 
-/**
- * Dismiss on a result notice's inbox card runs the same decision the
- * multiplayer command does, as the person answering.
- */
 export function registerMultiplayerNoticeActions(): void {
   registerNotificationActionHandler(
     MULTIPLAYER_NOTICE_NAMESPACE,

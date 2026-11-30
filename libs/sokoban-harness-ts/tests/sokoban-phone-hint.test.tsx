@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { SokobanPlayerView as SokobanPlayer } from '@libs/sokoban-client-ts/sokoban-player';
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
@@ -10,10 +8,7 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 
 const CORRIDOR = JSON.stringify({ format: 1, rows: ['#@$ .'] });
 
-// regression: sokoban-phone-hint-three-lines — on a phone the hint beside
-// the pad read "Swipe the board, tap a square beside the worker, or use
-// the pad.", three lines in the narrow column beside the pad, which made
-// the puzzle screen taller. It now says the same in one short sentence.
+// regression: sokoban-phone-hint-three-lines
 test("on a phone the board's hint is one short sentence", () => {
   const start = sokobanPuzzleContent.rules.initial(CORRIDOR);
   if (!start.accepted) throw new Error('corridor refused');

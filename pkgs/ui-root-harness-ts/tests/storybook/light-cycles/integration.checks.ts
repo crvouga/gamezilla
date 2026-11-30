@@ -21,12 +21,6 @@ const screens = [
 ] as const;
 const variants = ['duel-steering', 'steer-up', 'quad-steering'] as const;
 
-// Evidence runs with motion as a person without a reduced-motion preference
-// sees it: the config defaults every page to reduced motion for stable
-// screenshots, and each story URL sets the `motion` global to `system`.
-// Storybook's highlight addon is harness, not product: on every DOM change
-// it rescans every element's computed style, so it is kept from starting
-// and its cost never counts as the board's.
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
@@ -125,8 +119,6 @@ for (const screen of screens) {
       expect(arena.y + arena.height).toBeLessThanOrEqual(screen.height);
       const measurements = await measureSteering(page, cpuRate);
       expect(measurements.inputToPaintMs).toHaveLength(6 * STEERING_TRIALS);
-      // regression: player-chip-grows-when-a-badge-appears — a seat going
-      // Out during play must not move the arena.
       const settled = await page
         .getByTestId('game-session-board-arena')
         .boundingBox();
@@ -181,7 +173,6 @@ for (const state of [
   'resumed-steering',
   'shared-keyboard',
 ]) {
-  // The phone size keeps its original title; tablet and desktop add theirs.
   for (const screen of [null, screens[1], screens[2]]) {
     const size = screen === null ? '' : ` ${screen.width}`;
     test(`storybook integration: light-cycles evidence ${state} dark${size}`, async ({

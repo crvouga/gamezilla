@@ -4,7 +4,6 @@ import { requestMethod, requestPath } from './http-request';
 type Outcome = 'hold' | 'fail';
 type Pending = { readonly finish: (failed: boolean) => void };
 
-/** Script unfinished and failed requests at the injected HTTP boundary. */
 export function createHttpRequestControls() {
   const rules = new Map<string, Outcome>();
   const rewrites = new Map<string, (request: Request) => Promise<Request>>();

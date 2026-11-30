@@ -1,12 +1,6 @@
 import type { RunResult } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { SerializedError, SqlWire } from './rpc';
 
-/**
- * Wire protocol between the owner tab and its dedicated SQLite worker.
- *
- * Every request carries a caller-minted `id`; the worker answers with exactly
- * one response of the same `id`. All payloads are structured-clone safe.
- */
 export type SqliteWorkerOp = keyof SqliteWorkerOps;
 
 export type SqliteWorkerOps = {
@@ -41,7 +35,6 @@ export type SqliteWorkerOps = {
 };
 
 export type SqliteWorkerOpenResult = {
-  /** True when bytes live in OPFS (survive reloads); false for memory fallback. */
   readonly persistent: boolean;
   readonly vfs: string;
 };
@@ -64,7 +57,6 @@ export type SqliteWorkerResponse<O extends SqliteWorkerOp = SqliteWorkerOp> =
       readonly error: SerializedError;
     };
 
-/** Minimal `MessagePort` / `Worker` shape shared by both ends. */
 export type SqliteWorkerPort = {
   postMessage: (message: unknown) => void;
   onmessage: ((event: MessageEvent) => void) | null;

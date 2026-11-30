@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   type ComponentDataSet,
@@ -19,7 +17,6 @@ import { Maximize2Icon } from '../icons';
 import { BreadcrumbPills } from '../screen-breadcrumb-trail/pills';
 import styles from './bar-surface.module.css';
 
-/** The accent a space wears on its bar: a faint wash. */
 export type BarAccent = 'primary' | 'amber' | 'coral' | 'mint' | 'sky';
 
 export type BarSurfaceProps = {
@@ -67,14 +64,12 @@ export function BarSurface(props: BarSurfaceProps): JSX.Element {
   );
 }
 
-/** One primary destination in the app bar or the phone's tab bar. */
 export type AppNavItem = {
   readonly id: string;
   readonly label: string;
   readonly icon: IconComponent;
   readonly active: boolean;
   readonly onClick: () => void;
-  /** DOM `data-*` identifiers for the destination. */
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
@@ -115,8 +110,6 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
           color={props.item.active ? 'onPrimary' : 'textSecondary'}
         />
       </span>
-      {/* Current or not, the label is the same face and weight, so
-          selecting a destination never moves the row. */}
       <span
         class={styles['appBarItemLabel']}
         data-slot="label"

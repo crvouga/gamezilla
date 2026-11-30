@@ -65,7 +65,6 @@ test('a matched checkpoint queued before a turn cannot restore its earlier comma
   }
 });
 
-// regression: hybrid-match-move-bypasses-live-authority
 test('a matched turn is decided once against live mechanics and returns a retryable receipt', async () => {
   const rig = await liveSessionRoom(false, hybridRaceGame, true);
   try {

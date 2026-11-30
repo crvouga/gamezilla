@@ -16,7 +16,6 @@ import {
   streamOf,
 } from './ndjson-frame-arbitraries';
 
-/** What a collector fed `frames` for an `expected`-slot batch must do. */
 type Outcome =
   | { readonly kind: 'push-throws'; readonly at: number }
   | { readonly kind: 'stream-error'; readonly first: NdjsonErrorFrame }
@@ -24,13 +23,6 @@ type Outcome =
   | { readonly kind: 'omitted'; readonly index: number }
   | { readonly kind: 'ok'; readonly results: unknown[] };
 
-/**
- * Reference model of the wire contract, stated over the whole sequence:
- * a frame after `end` or a result outside [0, expected) is a protocol
- * violation at that frame; otherwise the first error wins, then a missing
- * `end`, then the lowest empty slot; a later result for a slot replaces an
- * earlier one.
- */
 function model(expected: number, frames: NdjsonFrame[]): Outcome {
   const firstEnd = frames.findIndex((f) => f.frame === 'end');
   const violation = frames.findIndex(
@@ -97,15 +89,10 @@ function expectOutcome(run: () => unknown[], outcome: Outcome): void {
   }
 }
 
-/** Batch sizes under test; arbitraries are built once, outside `chain`. */
 const MAX_EXPECTED = 5;
 const arbValue = arbJsonValue(2);
 const arbAnyFrame = arbNdjsonFrame(MAX_EXPECTED);
 
-/**
- * A well-formed batch: every slot once in a shuffled order (plus a couple of
- * earlier results a later frame overwrites), then `end`.
- */
 const arbCompleteBatch = fc
   .integer({ min: 0, max: MAX_EXPECTED })
   .chain((expected) =>
@@ -136,10 +123,6 @@ const arbCompleteBatch = fc
     ],
   ]);
 
-/**
- * Anything a producer might send, including protocol violations: indices run
- * to {@link MAX_EXPECTED}, so they fall on both sides of a smaller batch.
- */
 const arbAnyBatch = fc.tuple(
   fc.integer({ min: 0, max: MAX_EXPECTED - 1 }),
   fc.array(arbAnyFrame, { maxLength: 8 })

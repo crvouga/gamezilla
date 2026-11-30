@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { browserDetails } from '@pkgs/feedback-client-ts/browser-details';
 import { mountBugReports } from '@pkgs/feedback-client-ts/mount-bug-reports';
 import type { BrowserPort } from '@pkgs/feedback-client-ts/ports';
@@ -25,7 +24,6 @@ export type ApplicationCondition =
 
 export const EXAMPLE_VERSION = 'example-1.4.0';
 export const EXAMPLE_TROUBLE = 'The hint could not be shown';
-/** The account Alice has once she signs in, and the id her app has with or without one. */
 export const EXAMPLE_ACCOUNT = 'account-alice';
 const EXAMPLE_LOCAL_ID = 'local-alice';
 const TROUBLE_EVENT = 'example-trouble';
@@ -34,11 +32,9 @@ const FAILURES: Partial<Record<ApplicationCondition, string>> = {
   'cannot-sign-in': 'Signing in failed',
 };
 
-/** Where the next thing the app shows is laid out, in CSS px. */
 let nextRow = 0;
 const ROW_PX = 48;
 
-/** Lays a thing out on its own row, as a browser would, so each has a box of its own. */
 function placed<T extends HTMLElement>(node: T): T {
   const box = new DOMRect(16, 16 + nextRow * ROW_PX, 240, 40);
   nextRow += 1;
@@ -53,7 +49,6 @@ function control(tag: string, testid: string, text: string): HTMLElement {
   return node;
 }
 
-/** What Alice's browser does from its own right-click menu, kept so nothing leaves the example. */
 const exampleBrowser: BrowserPort = {
   writeText: () => Promise.resolve(true),
   readText: () => Promise.resolve(null),
@@ -72,7 +67,6 @@ const exampleBrowser: BrowserPort = {
   pageUrl: () => `${EXAMPLE_ORIGIN}/`,
 };
 
-/** The app's own offer to report a bug. */
 function reportOffer(): HTMLElement {
   const button = control('button', 'example-report-bug', 'Report a bug');
   button.addEventListener('click', () => requestBugReport(document));
@@ -102,22 +96,15 @@ function workingScreen(): HTMLElement[] {
   ];
 }
 
-/**
- * A small app with bug reporting mounted beside it the way a real app
- * mounts it: first, and apart, so the app failing is itself reportable.
- */
 export function createExampleApp(session: Session) {
   const { clock, timers, createId } = session.ports;
   let device = new ObjectStoreImplInMemory();
   const team = createExampleTeam(clock);
   const phone = createExamplePhone(session);
   let condition: ApplicationCondition = 'working';
-  // A person is a guest until they sign in.
   let guest = true;
   let mounted: ReturnType<typeof mountBugReports> | null = null;
   let nodes: HTMLElement[] = [];
-  // Who is using the app reaches a bug report the way a real app says it:
-  // every visit has an id of its own, and only a signed-in person an account.
   const forgetVisit = registerFeedbackContext({
     name: 'session',
     collect: () => ({ sessionId: 'example-visit', userId: EXAMPLE_LOCAL_ID }),
@@ -196,15 +183,12 @@ export function createExampleApp(session: Session) {
       forgetAccount();
     },
     reopen: () => boot(),
-    /** The app as it is on the screen, crashed or not: where Alice's fingers land. */
     surface(): HTMLElement {
       const main = nodes[1];
       if (!main) throw new Error('The app is not open');
       return main;
     },
-    /** The draft this device holds, as bug reporting itself keeps it. */
     draft: () => new BugReportStorage(device, () => '').loadDraft(),
-    /** Alice picks up another device of hers: nothing of the first one is on it. */
     useAnotherDevice(): Promise<void> {
       device = new ObjectStoreImplInMemory();
       return boot();

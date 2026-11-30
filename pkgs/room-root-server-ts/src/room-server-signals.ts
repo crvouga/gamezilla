@@ -18,7 +18,6 @@ import {
 import { broadcastToConnections } from './room-server-fanout';
 import { sessionDenial, sessionGrantValid } from './session-grant';
 
-/** Reuses room admission and authorization; never touches command verdict storage. */
 export async function receiveRoomSignal<Identity>(args: {
   readonly connections: Map<string, RoomConnection>;
   readonly connection: RoomConnection;
@@ -30,10 +29,6 @@ export async function receiveRoomSignal<Identity>(args: {
     grants: readonly string[]
   ) => Promise<RoomError | null>;
   readonly handler: RoomSignalHandler<Identity> | undefined;
-  /**
-   * The room runs a live session itself: anyone reading the room may signal
-   * it, whether or not the authority their writes depend on is present.
-   */
   readonly live?: boolean;
 }): Promise<void> {
   const connection = args.connection;
@@ -42,7 +37,6 @@ export async function receiveRoomSignal<Identity>(args: {
   if (args.connections.get(connection.id) !== connection) return;
   if (refuse(connection, args.connections, args.command.id)) return;
   const denied = await args.authorize(args.command, connection.grants);
-  // Authorization can yield while the transport is being replaced or removed.
   if (args.connections.get(connection.id) !== connection) return;
   if (refuse(connection, args.connections, args.command.id)) return;
   const refusal = sessionDenial(denied, connection.grants, args.now());
@@ -57,7 +51,6 @@ export async function receiveRoomSignal<Identity>(args: {
   if (error !== null) connection.send(rejectedFrame(args.command.id, error));
 }
 
-/** One serialization/fanout per snapshot, optionally restricted to an explicit audience. */
 export function publishRoomSignal(args: {
   readonly connections: Map<string, RoomConnection>;
   readonly payload: RoomCommandPayload;

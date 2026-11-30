@@ -39,7 +39,6 @@ function createStatusStore(): {
     if (next.hasSynced) {
       hasEverSynced = true;
     }
-    // No server answers an in-memory engine, so nothing confirms its rows.
     status = { ...next, hasEverSynced, lastSyncedAtMs: null };
     for (const listener of listeners) {
       listener(status);
@@ -70,10 +69,6 @@ async function migrateTables(
   });
 }
 
-/**
- * Event-driven watchSql for the in-memory engine: refreshes on write
- * notifications, never polls.
- */
 function createEventDrivenWatchSql(
   db: SqlClient,
   query: Sql<Record<string, unknown>>,
@@ -227,7 +222,6 @@ export async function createInMemorySyncEngine(
     ),
     status,
     mutationOutcome: async () => 'confirmed',
-    // This engine applies writes immediately and has no upload queue.
     mutationFeedback: () =>
       watchRegistry.watch(
         sql<MutationFeedback>`SELECT NULL AS "mutationId" WHERE false`
@@ -240,7 +234,6 @@ export async function createInMemorySyncEngine(
     pendingMutationCount: async () => 0,
     wakeUploads: () => undefined,
     notifyLocalMutation: () => undefined,
-    // Harness mutations are awaited by the harness scheduler; nothing to drain.
     registerMutationDrain: () => () => undefined,
     ensurePush: () => undefined,
   };

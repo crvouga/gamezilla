@@ -1,12 +1,3 @@
-import { createWallPerfSampler } from './wall';
-/** @jsxImportSource @solidjs/web */
-/**
- * Wires preference + sampler under the app shell. The HUD banner portals into
- * `AppFrame`'s `DismissibleBannerPortalProvider` (full-bleed hosts) so it
- * stays in-flow. The sampler defaults to the browser wall adapter on the
- * injected timers; tests and harnesses pass their own.
- */
-
 import type { PerfSampler } from '@libs/app-root-shared-ts/types';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { JSX } from '@solidjs/web';
@@ -16,6 +7,7 @@ import {
   usePerfHudPreference,
 } from './perf-hud-preference';
 import { PerfSamplerProvider } from './perf-sampler-context';
+import { createWallPerfSampler } from './wall';
 
 function PerfHudGate(props: {
   readonly sampler: PerfSampler;
@@ -35,7 +27,6 @@ export function PerfRoot(props: {
   readonly sampler?: PerfSampler | undefined;
 }): JSX.Element {
   const timers = useTimers();
-  // Composition-root configuration: read once, not tracked.
   const sampler =
     untrack(() => props.sampler) ?? createWallPerfSampler({ timers });
   return (

@@ -62,9 +62,7 @@ export function bootSimIfNeeded(
 export function openSimulatorApp(): void {
   try {
     execFileSync('open', ['-a', 'Simulator'], { stdio: 'inherit' });
-  } catch {
-    // Non-fatal — Simulator.app may already be running.
-  }
+  } catch {}
 }
 
 export function openUrlOnSim(udid: string, url: string): void {

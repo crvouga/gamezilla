@@ -2,7 +2,6 @@ import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { PuzzleGrid, type PuzzleGridTile } from './index';
 
-/** `count` numbered tiles: the first `solved` solved, the next one current. */
 export function sequenceTiles(
   count: number,
   solved: number,
@@ -29,7 +28,6 @@ export function sequenceTiles(
   });
 }
 
-/** A pack of thirty with three solved and the fourth next. */
 export default function PuzzleGridExample(): JSX.Element {
   return (
     <ExampleRoot>

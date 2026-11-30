@@ -9,11 +9,6 @@ const returnBodySchema = z.object({
   sessionId: z.string().min(1).max(255),
 });
 
-/**
- * A person back from a paid checkout asks the app to read that checkout now.
- * The membership is projected before the answer, so the next sync shows Plus
- * without waiting for the provider's news.
- */
 export class BillingCheckoutReturnRoutes {
   constructor(private readonly deps: BillingRouteDeps) {}
 

@@ -129,7 +129,6 @@ describe('postgres index-only planner', () => {
       )
       .map((o) => o.name);
     expect(drops).toContain(staleIndex);
-    // A catalog index flagged invalid is dropped even when its name is declared.
     expect(drops).toContain(declaredIndex);
 
     const creates = plan.operations
@@ -141,8 +140,6 @@ describe('postgres index-only planner', () => {
     expect(creates).toContain(declaredIndex);
     expect(creates).not.toContain(staleIndex);
 
-    // The invalid index still occupies its name, so its drop must come before
-    // the create that reclaims the name.
     const order = plan.operations.map(
       (o) => `${o.kind}:${'name' in o ? o.name : o.table}`
     );

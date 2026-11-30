@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { Collapsible } from '@pkgs/ui-root-client-ts/collapsible';
 import { ScreenLargeTitle } from '@pkgs/ui-root-client-ts/screen-large-title';

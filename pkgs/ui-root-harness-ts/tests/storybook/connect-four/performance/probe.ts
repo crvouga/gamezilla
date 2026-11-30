@@ -1,4 +1,4 @@
-// @io-wall-ok — evidence adapter owns retained files and browser CPU profiling.
+// @io-wall-ok
 import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, type TestInfo, test } from '@playwright/test';
 import { measureDrop, openBoard } from '../capture';
@@ -22,7 +22,6 @@ export function defineProfiles(recorded: boolean) {
     for (let epoch = 0; epoch < 3; epoch++) {
       await openBoard(page, 'drop-a-disc');
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-      // Two real moves warm the interaction path; retain every subsequent sample.
       await page.getByTestId('game-session-board-column-1').click();
       await page.getByTestId('game-session-board-column-2').click();
       await startTiming(page);

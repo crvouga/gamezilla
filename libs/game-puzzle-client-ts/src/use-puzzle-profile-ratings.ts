@@ -14,10 +14,6 @@ type PuzzleProfileRatingsRow = {
   readonly rating_deviation: number | null;
 };
 
-/**
- * The player's §8 rating state from the synced profile row. Before the first
- * rated attempt there is no row: that is the 1500 / RD 350 provisional start.
- */
 export function usePuzzleProfileRatings(myId: Accessor<string>): {
   readonly profileRating: Accessor<number>;
   readonly profileRd: Accessor<number>;

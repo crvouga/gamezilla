@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Slots for `BottomActionBar`: tab-style icon+caption action and a contained
- * `Button`.
- */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -24,8 +18,6 @@ export function BottomActionBarAction(props: {
   const disabled = (): boolean => props.item.disabled === true;
   const selected = (): boolean => props.item.selected === true;
   const ItemIcon = dynamic(() => props.item.icon);
-  // An enabled action reads in full ink; a disabled one steps down to the
-  // secondary ink, never faded, so it still reads at text contrast.
   const iconColor = (): string => {
     if (selected()) return 'tint';
     return disabled() ? 'icon' : 'text';
@@ -87,8 +79,6 @@ export function BottomActionBarButton(props: {
         loading={props.item.loading}
         startIcon={props.item.startIcon}
         endIcon={props.item.endIcon}
-        // testids must live on the clickable control — driver `tap` targets
-        // the matched node, and a wrapper Box would swallow the click.
         dataSet={props.item.dataSet}
       />
     </div>

@@ -7,11 +7,6 @@ import {
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { reconcileMutationReceipts } from '@pkgs/sync-engine-server-ts/reconcile-mutation-receipts';
 
-/**
- * One scheduled pass over recently confirmed changes: each is counted as kept
- * exactly once and in order, or not. A pass that fails is logged and reports
- * nothing; the next one starts where the last that succeeded stopped.
- */
 export async function reconcileConfirmedChanges(args: {
   readonly db: Pick<SqlClient, 'query' | 'run'>;
   readonly clock: Clock;

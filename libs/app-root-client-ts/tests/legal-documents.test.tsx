@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { LegalScreenView } from '@libs/app-root-client-ts/legal-screen-view';
 import { PRIVACY_POLICY } from '@libs/app-root-client-ts/privacy-policy';

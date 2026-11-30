@@ -97,7 +97,6 @@ export const RetryWordList: Story = {
   ...WordListUnavailable,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The word list's state floats in a toast, outside the story's canvas.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(
       await page.findByRole('button', { name: 'Retry word list' })
@@ -182,21 +181,18 @@ export const ReachTarget: Story = {
     const canvas = within(canvasElement);
     await viewPrecisionRegion(canvasElement, 'View a1 to e5');
     await assertClear(canvas.getByTestId('word-tiles-puzzle-cell-a1'));
-    // Try a disconnected tile, then recover using the player's own recall action.
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-rack-0'));
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-cell-a1'));
     await expect(canvas.getByTestId('word-tiles-puzzle-submit')).toBeDisabled();
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-recall'));
     await viewPrecisionRegion(canvasElement, 'View f6 to j10');
     await assertClear(canvas.getByTestId('word-tiles-puzzle-cell-j8'));
-    // Extend CAT to CATS on the triple-letter square at j8.
     await userEvent.click(
       canvas.getByTestId(
         `word-tiles-puzzle-rack-${rackTileIds(PUZZLE.rack)[2]}`
       )
     );
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-cell-j8'));
-    // regression: word-tiles-puzzle-retry-keeps-draft
     await expect(canvas.getByTestId('word-tiles-puzzle-submit')).toBeDisabled();
     await userEvent.click(
       within(canvasElement.ownerDocument.body).getByRole('button', {
@@ -211,7 +207,6 @@ export const ReachTarget: Story = {
     await expect(
       canvas.getByTestId('word-tiles-puzzle-score')
     ).toHaveTextContent('8 of 6');
-    // regression: word-tiles-puzzle-completion-remains-editable
     await expect(
       canvas.getByTestId('word-tiles-puzzle-complete')
     ).toHaveTextContent('Puzzle solved');
@@ -223,9 +218,6 @@ export const ReachTarget: Story = {
     ).toHaveAccessibleName(/committed/);
     const next = canvas.getByRole('button', { name: 'Puzzle library' });
     await expect(next).toBeVisible();
-    // regression: word-tiles-puzzle-board-offset — the fitted board sat
-    // centred, right of the target and controls, with its tile values
-    // hidden, and Puzzle library sat under the notice's icon.
     const left = canvas
       .getByTestId('word-tiles-puzzle-target')
       .getBoundingClientRect().left;
@@ -241,7 +233,6 @@ export const ReachTarget: Story = {
     }
     await userEvent.click(next);
     await expect(args.onReturnToLibrary).toHaveBeenCalledOnce();
-    // The library opens elsewhere: the solved screen rests without a ring.
     next.blur();
   },
 };
@@ -250,7 +241,6 @@ export const ReachTarget: Story = {
 export const EnlargedBlank: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // Check initial controls before userEvent can scroll to its first target.
     await expectPuzzlePlacementContext(canvasElement);
     await enlargeBoard(canvasElement);
     await expectPuzzlePlacementContext(canvasElement);
@@ -261,17 +251,14 @@ export const EnlargedBlank: Story = {
     );
     await assertClear(canvas.getByTestId('word-tiles-puzzle-cell-j8'));
     await userEvent.click(canvas.getByTestId('word-tiles-puzzle-cell-j8'));
-    // Assignment is modal: assert its real board/target context and all letters before input.
     await expectBlankTargets(canvasElement, 'word-tiles-puzzle');
     await expect(canvas.getByTestId('word-tiles-puzzle-blank-A')).toHaveFocus();
-    // regression: word-tiles-blank-direct-letter-entry
     await userEvent.keyboard('s');
     await expect(canvas.getByTestId('word-tiles-puzzle-cell-j8')).toHaveFocus();
     await expect(
       canvas.getByTestId('word-tiles-puzzle-cell-j8')
     ).toHaveAccessibleName(/blank as S/);
     await expect(canvas.getByTestId('word-tiles-puzzle-submit')).toBeEnabled();
-    // regression: word-tiles-puzzle-preview-shortfall
     await expect(
       canvas.getByTestId('word-tiles-puzzle-shortfall')
     ).toHaveTextContent('15 more points');

@@ -1,9 +1,3 @@
-/**
- * Chess's live region: the moves the board shows, said in words for someone
- * listening to the app — the setup move and whose move it is, each opponent
- * reply and the piece a hint picks. The results are the platform's region.
- */
-
 import {
   type PuzzleAnnouncementPart,
   type PuzzleSide,

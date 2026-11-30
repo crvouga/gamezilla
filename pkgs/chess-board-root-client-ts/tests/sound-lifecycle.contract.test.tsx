@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { createChessBoardSounds } from '@pkgs/chess-board-root-client-ts/chess-board-sounds';
@@ -58,7 +57,6 @@ function scope(port: AudioPlaybackPort, initially = true) {
   };
 }
 test('disabling and re-enabling during a blocked seek never resurrects old sound', async () => {
-  // regression: chessboard-sound-authority
   const audio = deferredAudio();
   const board = scope(audio.port);
   board.player.playCapture();

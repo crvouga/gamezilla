@@ -2,14 +2,8 @@ import { cliHttp } from './cli-io';
 import type { SecretInput } from './secret';
 import { requireNonEmpty, Secret } from './secret';
 
-/** Vercel Remote Cache API origin (no trailing slash). */
 export const TURBO_API = 'https://api.vercel.com';
 
-/**
- * Vercel team slug that owns the Remote Cache. A constant, not a secret:
- * every secret value is masked in GitHub Actions logs, and the slug is not
- * sensitive. Also `remoteCache.teamSlug` in the root `turbo.json`.
- */
 export const TURBO_TEAM = 'crvougas-projects';
 
 async function validateTurboToken(input: SecretInput): Promise<void> {
@@ -30,7 +24,6 @@ async function validateTurboToken(input: SecretInput): Promise<void> {
   } catch (e) {
     if (e instanceof Error && e.message.startsWith('Vercel')) throw e;
     if (e instanceof Error && e.message.startsWith('TURBO_TOKEN')) throw e;
-    // Network blip — don't fail secret validation on transient errors.
   }
 }
 

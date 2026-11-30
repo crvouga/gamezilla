@@ -31,7 +31,6 @@ import {
   simulationMeasures,
 } from './simulation-telemetry';
 
-/** One room lifetime owns either shared execution or forwarding from its local creator. */
 export function createRoomSimulationRuntime(
   ports: RoomRuntimePorts<Message>,
   rules: TurnGames
@@ -80,7 +79,6 @@ export function createRoomSimulationRuntime(
     project: (state) => shared.project(state),
     receive: (command, identity, actor) => {
       if (relay.active) return relay.receive(command, identity, actor);
-      // One device steers a person's seats; another of theirs claims it to take over.
       if (ClaimSimulationControl.is(command.payload)) {
         if (steering.claim(actor, people())) publishSteering();
         return null;

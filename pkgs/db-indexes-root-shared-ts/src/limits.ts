@@ -1,5 +1,3 @@
-/** Hard bounds — exceed at ingest = throw, never silent truncate. */
-
 export const LIMITS = Object.freeze({
   maxStatements: 4096,
   maxTablesPerStatement: 16,
@@ -34,9 +32,6 @@ export class LimitExceededError extends Error {
   }
 }
 
-/**
- * Boundary check — throws {@link LimitExceededError} (catchable), not assert crash.
- */
 export function assertWithinLimit(
   value: number,
   limit: number,

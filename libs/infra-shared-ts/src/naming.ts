@@ -1,7 +1,3 @@
-/**
- * Physical resource names — the same patterns the OpenTofu `naming` module
- * reads, so a Worker's name here and in state can never diverge.
- */
 import patterns from '../tofu/modules/naming/patterns.json';
 import type { EnvFile } from './env-file';
 import { GLOBAL } from './global';
@@ -10,7 +6,6 @@ export type ResourceNames = Readonly<
   Record<keyof typeof patterns | 'worker', string>
 >;
 
-/** Names of one environment's resources. */
 export function envResourceNames(env: EnvFile): ResourceNames {
   return {
     ...resourceNames(GLOBAL.project, env.suffix),

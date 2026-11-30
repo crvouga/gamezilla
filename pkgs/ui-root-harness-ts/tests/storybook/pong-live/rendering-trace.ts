@@ -1,4 +1,4 @@
-// @io-wall-ok — hosted renderer diagnostics through the browser's CDP port.
+// @io-wall-ok
 import type { CDPSession, Page } from '@playwright/test';
 
 async function readTrace(cdp: CDPSession): Promise<string> {
@@ -24,7 +24,6 @@ async function readTrace(cdp: CDPSession): Promise<string> {
   }
 }
 
-/** Capture rendering work as well as script work; no timing assertion changes. */
 export async function startRenderingTrace(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Tracing.start', {

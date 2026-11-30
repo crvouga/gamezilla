@@ -1,8 +1,3 @@
-/*
-select distinct theme_row.value as theme
-from chess_puzzle,
-     json_each(themes) as theme_row
-*/
 export const CHESS_PUZZLE_THEMES = [
   'advancedPawn',
   'advantage',
@@ -89,7 +84,6 @@ export function isChessPuzzleTheme(s: string): s is ChessPuzzleTheme {
   return (CHESS_PUZZLE_THEME_SET as ReadonlySet<string>).has(s);
 }
 
-/** The stored feed themes chess knows, in order. */
 export function chessPuzzleThemesOf(
   themes: readonly string[]
 ): readonly ChessPuzzleTheme[] {

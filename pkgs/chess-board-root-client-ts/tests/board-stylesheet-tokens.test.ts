@@ -1,9 +1,3 @@
-/**
- * The board's stylesheet paints app chrome (the keyboard focus ring) only
- * with design-system color tokens that exist, so the ring follows the app's
- * light and dark schemes instead of a hard-coded fallback.
- */
-
 import { expect, test } from 'bun:test';
 import { renderTokensCss } from '@pkgs/ui-root-shared-ts/css-vars';
 
@@ -38,7 +32,6 @@ test('last-move wash has a board-ink perimeter in addition to its yellow fill', 
   expect(rule).toContain('inset');
 });
 
-// regression: chess-focus-ring-low-contrast-on-walnut
 test('the focus ring pairs the app ring with the board-derived contrast band', () => {
   const board = [...document.head.querySelectorAll('style')]
     .map((style) => style.textContent)
@@ -49,7 +42,6 @@ test('the focus ring pairs the app ring with the board-derived contrast band', (
   expect(rule).toContain('inset');
 });
 
-// regression: chess-puzzle-guidance-below-short-landscape-fold
 test('open keyboard help floats over the board in a short landscape window', () => {
   const board = [...document.head.querySelectorAll('style')]
     .map((style) => style.textContent)

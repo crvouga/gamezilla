@@ -31,9 +31,6 @@ describe('sqlite rebuild recovery', () => {
       { name: 'old_field', type: 'text', note: 'no longer used' },
     ]);
 
-    // The emitted rebuild has rename, create, copy, and drop stages. Stop
-    // immediately after each prefix (except the completed prefix) to model a
-    // process crash after that statement committed.
     const probeDb = new Database(':memory:');
     const probeClient = new SqlClientImplBunSqlite(probeDb);
     await sqlite(v1, probeClient).reconcile();
@@ -107,7 +104,6 @@ describe('sqlite rebuild recovery', () => {
     const db = new Database(':memory:');
     const client = new SqlClientImplBunSqlite(db);
     await sqlite(v1, client).reconcile();
-    // A host table referencing notes, exactly as an existing database has it.
     await client.run(
       raw(
         `CREATE TABLE legacy_notes (id TEXT PRIMARY KEY, note_id TEXT REFERENCES notes (id)) STRICT`
@@ -122,8 +118,6 @@ describe('sqlite rebuild recovery', () => {
       raw(`INSERT INTO legacy_notes (id, note_id) VALUES ('l1', 'n1')`)
     );
 
-    // Reach the crash state: the staging rename, new create, and copy all
-    // committed, so `_old_notes` holds the pre-rebuild rows.
     const catalog = await readSqliteCatalog(client);
     const plan = planClient(v2._declared, catalog, {
       ownership: 'declared-only',
@@ -136,12 +130,6 @@ describe('sqlite rebuild recovery', () => {
       throw new Error('expected rebuild_table operation');
     }
     const statements = emitClientOperation(op, v2._declared);
-    // Crash *inside* the driver's pragma bracket. `runRebuild` always renames
-    // with `legacy_alter_table` ON precisely so a child table's REFERENCES is
-    // never repointed at the staging name, so a real crash cannot leave that
-    // state. Replaying the statements bare invents one the driver can't
-    // produce — and whether it does depends on how the platform's SQLite was
-    // built, which is why this passed on macOS and failed on Linux.
     await client.run(raw('PRAGMA foreign_keys = OFF'));
     await client.run(raw('PRAGMA legacy_alter_table = ON'));
     for (const statement of statements.slice(0, 3)) {
@@ -149,7 +137,6 @@ describe('sqlite rebuild recovery', () => {
     }
     await client.run(raw('PRAGMA legacy_alter_table = OFF'));
 
-    // Real client connections run with foreign_keys ON.
     await client.run(raw('PRAGMA foreign_keys = ON'));
     await expect(sqlite(v2, client).reconcile()).resolves.toBeUndefined();
 

@@ -2,28 +2,16 @@ import { encodePayload } from '@pkgs/pubsub-root-shared-ts/payload';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import { assertValidTopic } from '@pkgs/pubsub-root-shared-ts/topic';
 
-/**
- * The hub's own HTTP surface, reached only through its namespace binding
- * (never from the internet): a WebSocket upgrade admits a socket the
- * gateway has already authorized, a `POST /publish` fans a message out.
- */
 export const HUB_PUBLISH_PATH = '/publish';
 
-/**
- * The topics the gateway admitted a connection with, JSON (`null`: every
- * topic, for a service connection). Only the gateway sets it: a value a
- * client sent is always replaced.
- */
 export const HUB_GRANTS_HEADER = 'x-pubsub-grants';
 
-/** The hub every connection and publish goes to. */
 export const PUBSUB_HUB_NAME = 'hub';
 
 export function encodeHubGrants(grants: readonly Topic[] | null): string {
   return JSON.stringify(grants);
 }
 
-/** The grants header, or undefined when it is missing or malformed. */
 export function decodeHubGrants(
   raw: string | null
 ): readonly Topic[] | null | undefined {
@@ -34,9 +22,7 @@ export function decodeHubGrants(
     if (Array.isArray(value) && value.every((t) => typeof t === 'string')) {
       return value;
     }
-  } catch {
-    // fall through
-  }
+  } catch {}
   return undefined;
 }
 
@@ -52,7 +38,6 @@ export function hubPublishRequest(topic: Topic, data: unknown): Request {
   });
 }
 
-/** The publish a request carries, or null when it is not a valid one. */
 export async function readHubPublish(
   request: Request
 ): Promise<HubPublishBody | null> {

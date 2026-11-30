@@ -1,15 +1,3 @@
-/**
- * Provider protocol contract of the example app: every way Google or Apple
- * can fail to vouch for someone — a failing token or userinfo endpoint, an
- * unrecognised client, an id_token signed with an unknown key, stale, or
- * issued too far ahead — ends signing in with `provider_failed`, signs
- * nobody in and records no account, and signing in works once the fault
- * clears. Sound but unusual answers (string booleans, a clock two minutes
- * ahead, rotated signing keys) still sign in. The spec states the rule
- * people see ("while Google or Apple is having trouble, signing in fails
- * plainly and changes nothing"); this table is the protocol behind it.
- */
-
 import { describe, expect, test } from 'bun:test';
 import type { ProviderStepArgs } from '@pkgs/auth-root-harness-ts/actions';
 import {
@@ -31,7 +19,6 @@ import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 
-/** Booting the example app with its two providers costs ~0.3 s idle. */
 const BOOT_TIMEOUT_MS = 30_000;
 const DEVICE = 'c0';
 
@@ -55,7 +42,6 @@ async function open(seed: string): Promise<Run<AuthSurface>> {
   });
 }
 
-/** Each fault that stops a provider vouching for anyone, by its provider. */
 const FAILURES: readonly (readonly [string, OauthProviderId])[] = [
   ['google.token-500', 'google'],
   ['google.invalid-client', 'google'],
@@ -67,7 +53,6 @@ const FAILURES: readonly (readonly [string, OauthProviderId])[] = [
   ['apple.clock-ahead-10m', 'apple'],
 ];
 
-/** Unusual answers a provider gives that are still sound. */
 const SOUND_QUIRKS: readonly string[] = [
   'apple.string-booleans',
   'apple.clock-ahead-2m',

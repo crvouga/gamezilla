@@ -46,8 +46,6 @@ export const supplyFeedbackMarks = defineAction({
     w.app.configure({ cellHighlights: {}, cellFeedback: marks });
   },
 });
-// Colors are named by the role the board theme gives them, never by their
-// current paint, so a palette change in the design does not rename them.
 const roles = defaultBoardTheme().arrows;
 const COLORS: Readonly<Record<string, string>> = {
   [roles.primary.toLowerCase()]: 'green',

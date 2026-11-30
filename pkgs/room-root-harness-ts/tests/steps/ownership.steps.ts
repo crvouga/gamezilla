@@ -1,8 +1,3 @@
-/**
- * Steps for owning the game room: claiming it, turning someone away, and
- * what each person is told when the room refuses them.
- */
-
 import { expect } from 'bun:test';
 import {
   ClaimRoom,

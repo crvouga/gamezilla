@@ -14,7 +14,6 @@ export type CuratedSound = {
 
 const KENNEY = 'https://kenney.nl';
 
-/** Resolve a source file relative to `.cache/kenney/staging/`. */
 export function resolveStagingSource(relativePath: string): string {
   return path.join(
     import.meta.dir,
@@ -27,7 +26,6 @@ export function resolveStagingSource(relativePath: string): string {
 }
 
 export const CURATED_SOUNDS: readonly CuratedSound[] = [
-  // Navigation
   {
     id: 'navigation.click',
     category: 'navigation',
@@ -252,7 +250,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Accordion collapse',
   },
 
-  // Feedback
   {
     id: 'feedback.success',
     category: 'feedback',
@@ -375,7 +372,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Retry after error',
   },
 
-  // Notifications
   {
     id: 'notifications.notification',
     category: 'notifications',
@@ -488,7 +484,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Level up',
   },
 
-  // Social
   {
     id: 'social.friendRequestReceived',
     category: 'social',
@@ -644,7 +639,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'User blocked',
   },
 
-  // Multiplayer
   {
     id: 'multiplayer.matchmakingFound',
     category: 'multiplayer',
@@ -778,7 +772,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Host changed',
   },
 
-  // Chat
   {
     id: 'chat.send',
     category: 'chat',
@@ -857,7 +850,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Message deleted',
   },
 
-  // Game lobby
   {
     id: 'lobby.ready',
     category: 'lobby',
@@ -958,7 +950,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Lobby countdown start',
   },
 
-  // Gameplay
   {
     id: 'gameplay.turnStart',
     category: 'gameplay',
@@ -1161,7 +1152,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Illegal move / action',
   },
 
-  // Forms
   {
     id: 'forms.checkboxOn',
     category: 'forms',
@@ -1319,7 +1309,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Stepper decrement',
   },
 
-  // Commerce
   {
     id: 'commerce.purchase',
     category: 'commerce',
@@ -1398,7 +1387,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Item removed from inventory',
   },
 
-  // Voice
   {
     id: 'voice.micEnabled',
     category: 'voice',
@@ -1488,7 +1476,6 @@ export const CURATED_SOUNDS: readonly CuratedSound[] = [
     intendedUsage: 'Push-to-talk released',
   },
 
-  // Misc
   {
     id: 'misc.loadingComplete',
     category: 'misc',

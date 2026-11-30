@@ -1,21 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — verification CLI entry (scripts/**).
-/**
- * `verify:worker-bundle`: bundle this package's Cloudflare Worker exactly as
- * release ships it (`wrangler deploy --dry-run`; `wrangler.toml` is env-agnostic,
- * libs/infra only renames it per environment) and hold the
- * result under the platform's size limit.
- *
- * Without it `bun verify` never bundles a Worker — `build` is a no-op for the
- * Worker apps and only release runs wrangler — so an import the Workers runtime
- * cannot resolve, or a bundle past the upload limit, passed the gate and
- * failed the release. Offline (no Cloudflare credentials), ~3 s, and cached
- * per package like every other verification.
- *
- * It first holds `wrangler.toml`'s `compatibility_date` at or below what the
- * pinned workerd supports (see `worker-compat-date.ts`): the dry-run bundles
- * a Worker whose date the runtime would refuse to boot.
- */
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -29,15 +13,10 @@ import {
   readWorkerdSupportedDate,
 } from './worker-compat-date';
 
-/**
- * Cloudflare's Workers Free upload limit (compressed). Paid allows 10 MiB;
- * staying under the lower bar keeps cold starts cheap and leaves headroom.
- */
 const WORKER_GZIP_LIMIT_BYTES = 3 * 1024 * 1024;
 
 const pkgDir = process.cwd();
 
-// workerd is wrangler's dependency, so resolve it from wrangler's location.
 const wranglerPkg = createRequire(join(pkgDir, 'package.json')).resolve(
   'wrangler/package.json'
 );
@@ -60,16 +39,11 @@ if (dateProblem !== null) {
 const outDir = join(pkgDir, '.cache/worker-bundle');
 removeTree(outDir);
 
-/** A path relative to the package, seen from one directory below it. */
 function reRoot(path: unknown): unknown {
   if (typeof path !== 'string' || path.startsWith('/')) return path;
   return `../${path.replace(/^\.\//, '')}`;
 }
 
-// `wrangler.toml` spells identity placeholders (`{namespace}`), which Release
-// resolves before wrangler reads it (docs/BRANDING.md): bundle that same
-// config. It is written one directory below the package, so its relative
-// paths are re-rooted by one level.
 const committed = resolveIdentityPlaceholders(
   Bun.TOML.parse(readFileSync(join(pkgDir, 'wrangler.toml'), 'utf8')) as Record<
     string,

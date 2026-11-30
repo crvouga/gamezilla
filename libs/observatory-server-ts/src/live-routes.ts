@@ -14,15 +14,9 @@ import { UserObservatory } from './user-observatory';
 export type LiveReportRouteDeps = {
   readonly getDb: () => SqlClient;
   readonly ports: ObservatoryPorts;
-  /** The app's own account and device, from its authenticated request. */
   readonly identify: (request: Request) => Promise<LiveDevice | null>;
 };
 
-/**
- * Telemetry ingestion from every open app: its heartbeat, its closing, and,
- * only while it is watched live, sanitized pictures of its screen. Each app
- * reports only about itself; the server decides who it is.
- */
 export function createLiveReportRoutes(deps: LiveReportRouteDeps) {
   const live = () => new UserObservatory(deps.getDb(), deps.ports);
   const device = async (request: Request) => deps.identify(request);

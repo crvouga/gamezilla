@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   applyWindowLayoutCommand,
   pruneWindowLayout,
@@ -78,7 +76,6 @@ function sameLayout(a: WindowLayout, b: WindowLayout): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** The panel whose tab takes focus once `command` has been applied. */
 function focusAfter(
   next: WindowLayout,
   command: WindowLayoutCommand

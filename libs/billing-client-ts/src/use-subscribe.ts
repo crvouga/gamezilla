@@ -8,10 +8,6 @@ export type SubscribeArgs = {
   readonly returnUrl: string;
 };
 
-/**
- * Starts a checkout session and returns the provider URL to open. A refusal
- * throws a `BillingRequestError` saying why.
- */
 export function useSubscribe(): (args: SubscribeArgs) => Promise<string> {
   const config = useConfigService();
   const auth = useClientRequestAuth();

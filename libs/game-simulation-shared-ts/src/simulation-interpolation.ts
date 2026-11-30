@@ -6,11 +6,6 @@ export type InterpolationFrame<S> = {
   readonly state: S;
 };
 
-/**
- * Renderer-independent, bounded presentation history. Sample at the authority's
- * estimated tick minus a jitter buffer. No extrapolation changes scores or
- * physics when a packet is late; presentation holds the last received state.
- */
 export class SnapshotInterpolation<S> {
   private frames: InterpolationFrame<S>[] = [];
 
@@ -55,32 +50,13 @@ export class SnapshotInterpolation<S> {
   }
 }
 
-/** Arrivals remembered to judge the authority's clock and how unevenly its courts arrive. */
 const WINDOW = 32;
-/** The most delayed arrivals left out as outliers when judging jitter (~6%). */
 const JITTER_OUTLIERS = 2;
-/** A display frame's worth of slack: courts are sampled at the display's own moments. */
 const FRAME_SLACK_MS = 8;
-/** The most the playback clock speeds up or slows down to converge, as a share. */
 const MAX_DRIFT = 0.1;
-/** A gap without courts this long means the authority's clock is judged afresh. */
 const STALE_MS = 1000;
-/** Ticks over which a playback error is worked off by drifting. */
 const CONVERGE_TICKS = 20;
 
-/**
- * The playback clock for interpolated presentation: which authority tick
- * the display shows now. It advances with the device's own clock every
- * frame and converges gently on a target a little behind the authority —
- * one publication interval plus the observed arrival jitter — so a late or
- * early court never freezes or jumps the picture. It jumps only when it has
- * fallen further behind than two publications (`snaps()` counts those);
- * running ahead slows it down instead, so the picture never stops or goes
- * back. After a long silence it judges the authority's clock afresh.
- *
- * The authority's clock is seen through the least delayed of the recent
- * arrivals; nothing is allocated per frame or per arrival.
- */
 export function createPlaybackClock(timing: {
   readonly tickRate: number;
   readonly snapshotRate: number;
@@ -121,7 +97,6 @@ export function createPlaybackClock(timing: {
     clock.tick += (elapsed / intervalMs) * (1 + drift);
   };
   return {
-    /** A court for `tick` arrived at `atMs`. */
     arrive(tick: number, atMs: number): void {
       if (atMs - clock.arrivedAt > STALE_MS) {
         clock.count = 0;
@@ -139,11 +114,8 @@ export function createPlaybackClock(timing: {
       clock.jitterMs =
         window[Math.max(0, clock.count - 1 - JITTER_OUTLIERS)]! - clock.baseMs;
     },
-    /** Whether any court has arrived since the clock began or was reset. */
     started: (): boolean => clock.count > 0,
-    /** The authority tick the device estimates is current at `nowMs`. */
     authorityTick,
-    /** The tick to show at `nowMs`: monotonic, and never beyond the latest court. */
     sample(nowMs: number): number {
       if (clock.count === 0) return clock.tick;
       const target = authorityTick(nowMs) - bufferMs() / intervalMs;
@@ -153,12 +125,10 @@ export function createPlaybackClock(timing: {
       clock.tick = Math.min(clock.tick, clock.latestTick);
       return clock.tick;
     },
-    /** Milliseconds between the authority now and the tick last shown. */
     delayMs: (nowMs: number): number =>
       Number.isFinite(clock.tick)
         ? Math.max(0, (authorityTick(nowMs) - clock.tick) * intervalMs)
         : 0,
-    /** Times the clock jumped instead of converging. */
     snaps: (): number => clock.snapped,
     reset(): void {
       clock.count = 0;

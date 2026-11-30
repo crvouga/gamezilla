@@ -1,8 +1,3 @@
-/**
- * Stable, fast, non-cryptographic key for a piece of text (cyrb53, 53 bits,
- * base-36). Dynamic verdicts are stored under it so identical text shared by
- * many rows is judged once, and a changed text is judged afresh.
- */
 export function contentKey(text: string): string {
   let h1 = 0xdeadbeef;
   let h2 = 0x41c6ce57;

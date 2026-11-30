@@ -67,13 +67,6 @@ function useTopologyRows(session: () => ProductHarnessSession) {
   });
 }
 
-/**
- * Add and remove clients and API instances while the harness runs, down to
- * none of either. With no client, the harness's own app is all there is to
- * show. With no API instance the balancer has nothing behind it, and every
- * client's request fails as one to a server that is not there, until an
- * instance is added. The balancer and pub/sub are one of each and stay.
- */
 export function ProductHarnessTopologySurface(props: {
   readonly session: ProductHarnessSession;
   readonly open: boolean;

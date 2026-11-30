@@ -1,12 +1,3 @@
-/**
- * The rules of the test-only private-setup consumer: each side hides a
- * number from two to nine (so a first guess of one never wins at once), then the sides take turns guessing the other's.
- * A guess is proposed as `g<n>`; the authority answers it with both hidden
- * numbers as `g<n>:higher`, `g<n>:lower` or `g<n>:found`, and finding the
- * number wins. A position (`pick:` and the answered guesses) holds no hidden
- * number. Written only for the shared suites, never shipped.
- */
-
 import type {
   GameBots,
   GameRecordMetadata,
@@ -91,7 +82,6 @@ export const SECRET_PICK_RULES: GameRules = {
   replay,
   legal,
   canWin: (position) => !over(actionsOf(position) ?? []),
-  // The position holds every guess so far, as a matched game's list reads it.
   moves: (position, _history, actions) => {
     const played = actionsOf(position) ?? actions;
     return played.map((action, i) => ({
@@ -115,7 +105,6 @@ export const SECRET_PICK_RULES: GameRules = {
   },
 };
 
-/** A guess the public answers so far still allow, else any untried one. */
 function narrowed(position: string): readonly string[] {
   const actions = actionsOf(position) ?? [];
   const mine = actions.filter((_, i) => moverAt(i) === moverAt(actions.length));
@@ -144,7 +133,6 @@ export const SECRET_PICK_BOTS: GameBots = {
   },
 };
 
-/** The downloadable record: both people, the result, the clock and each answered guess. */
 export function secretPickRecord(
   position: string,
   _history: string,

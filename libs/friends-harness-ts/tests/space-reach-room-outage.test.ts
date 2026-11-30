@@ -12,7 +12,6 @@ import {
 } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { openHarness } from './open-friends-harness';
 
-/** Longer than the wait before a device asks after its space, several times over. */
 const OUTAGE_MS = 45_000;
 const STEP_MS = 5_000;
 

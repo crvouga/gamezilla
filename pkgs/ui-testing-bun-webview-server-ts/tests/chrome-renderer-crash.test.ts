@@ -4,7 +4,6 @@ import { browserCallDiagnostics } from '@pkgs/ui-testing-bun-webview-server-ts/b
 import { chromeDocumentVisibility } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-document-visibility';
 import { crashAwareView } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-renderer-crash';
 
-/** Chrome's view of a page whose renderer died: attached, but no command is ever answered. */
 function crashingView() {
   const events = new EventTarget();
   const sent: string[] = [];

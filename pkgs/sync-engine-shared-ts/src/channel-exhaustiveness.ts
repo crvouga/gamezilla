@@ -14,13 +14,6 @@ function entryChannelEmpty(query: QueryDef<unknown>): boolean {
   return query.entryChannel({} as never, { actorId: 'actor_x' }).length === 0;
 }
 
-/**
- * Static join: every hydrated table must have a topic map entry (or the query
- * is reconcile-only with empty/false entryChannel — allowed).
- * Tables listed as reconcileOnly are skipped.
- *
- * Resolves `hydrates` via {@link resolveQueryHydrates} when not yet filled.
- */
 export async function findChannelExhaustivenessGaps(
   topicMap: TopicMap,
   queries: readonly QueryDef<unknown>[],
@@ -40,7 +33,6 @@ export async function findChannelExhaustivenessGaps(
         entryEmpty &&
         hydrates.every((t) => reconcile.has(t) || topicMap[t] === undefined)
       ) {
-        // reconcile-only query (empty entryChannel, no topicMap tables)
         continue;
       }
       if (topicMap[table] === undefined) {

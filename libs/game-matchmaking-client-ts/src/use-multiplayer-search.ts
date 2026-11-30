@@ -12,10 +12,6 @@ import { timeControlText } from './time-control-name';
 import type { MultiplayerSearchRow } from './use-multiplayer-data';
 import { useOfflineSince } from './use-offline-since';
 
-/**
- * The search under way as `MultiplayerWaiting` shows it, ticking each
- * second it looks; `null` while there is no waiting search.
- */
 export function useMultiplayerSearch(
   search: Accessor<MultiplayerSearchRow | null>,
   motif: Accessor<GameTileMotif>

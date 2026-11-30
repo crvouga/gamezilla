@@ -10,5 +10,4 @@ test('the pinned nightly Word Tiles bot corpus keeps every move legal', async ()
     numRuns: 200,
   }))
     law.check();
-  // Keep the same deadline as the shared bot-law runner.
 }, 60_000);

@@ -1,8 +1,3 @@
-/**
- * Sharing a puzzle link: copies the stable link to the puzzle on the
- * board, finished or not, so someone else can try exactly that puzzle.
- */
-
 import { puzzleLink } from '@libs/game-puzzle-shared-ts/puzzle-link';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useClipboard } from '@pkgs/device-client-ts/solid';
@@ -15,10 +10,8 @@ import type {
 } from './puzzle-play-screen-model';
 import { PuzzleShareLabel } from './puzzle-share-label';
 
-/** How long "Puzzle link copied" stays before the control resets. */
 const COPIED_RESET_MS = 2000;
 
-/** The app's own origin, when it has one (a browser). */
 function appOrigin(): string | null {
   const location = (globalThis as { location?: { origin?: unknown } }).location;
   const origin = location?.origin;
@@ -27,11 +20,6 @@ function appOrigin(): string | null {
     : null;
 }
 
-/**
- * Sharing the puzzle `puzzleId` names: null while there is none. Copying
- * says how it went on the control for a moment, then the control resets; a
- * failed copy can be tried again at once.
- */
 export function usePuzzleShare(
   puzzleId: Accessor<string | null>
 ): Accessor<PuzzleShareModel | null> {

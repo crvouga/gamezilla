@@ -9,11 +9,6 @@ export type ReadySyncEngine = {
   readonly registry: MutationRegistry;
 };
 
-/**
- * One attempt at opening the engine. The promise sits behind a field because
- * a computation that returns a promise is read as its resolved value, and
- * this boot reports its own loading and error phases.
- */
 export type SyncEngineBootAttempt = {
   readonly ready: Promise<ReadySyncEngine>;
 };
@@ -31,12 +26,6 @@ function initialBootState(warm: ReadySyncEngine | null): SyncEngineBootState {
   return warm !== null ? { phase: 'ready', ready: warm } : { phase: 'loading' };
 }
 
-/**
- * Tracks the identity-scoped sync engine boot for local reads as soon as
- * SQLite is open. Does **not** wait for network first-sync — session queries
- * continue in the background after `connect()`. A new `boot` attempt
- * (identity switch) resets the phase; a stale resolution is ignored.
- */
 export function createSyncEngineBootState(args: {
   readonly boot: Accessor<SyncEngineBootAttempt>;
   readonly warm: Accessor<ReadySyncEngine | null>;

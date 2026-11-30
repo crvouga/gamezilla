@@ -53,10 +53,6 @@ import {
   S3_SECRET_ACCESS_KEY,
 } from './s3-credentials';
 
-/**
- * Exhaustive registry of every secret. Keys in the store that are not listed
- * are reported, never deleted (a human-entered value cannot be recovered).
- */
 export const SECRETS: readonly Secret[] = [
   PRODUCT_IDENTITY_JSON,
   CLOUDFLARE_API_TOKEN,
@@ -115,7 +111,6 @@ export function getApiWorkerSecrets(): readonly Secret[] {
   return SECRETS.filter((s) => s.pushToApiWorker);
 }
 
-/** Secrets OpenTofu writes (`libs/infra-shared-ts/tofu/stacks/foundation/secrets.json`). */
 export function getTofuManagedSecrets(): readonly Secret[] {
   return SECRETS.filter((s) => s.managedBy === 'tofu');
 }

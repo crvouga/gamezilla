@@ -2,7 +2,6 @@ import { sendFriendRequestMutation } from '@libs/friends-shared-ts/send-friend-r
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 
-/** A refused request, with the server's reason code (e.g. `FRIENDS_COOLDOWN`). */
 export class SendFriendRequestError extends Error {
   readonly code: string;
 

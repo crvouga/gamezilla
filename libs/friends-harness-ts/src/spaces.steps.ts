@@ -1,9 +1,3 @@
-/**
- * Spaces steps (`specs/spaces/`), hosted here because friends is the lowest
- * package whose harness composes spaces with everything it needs (see
- * tests/harness/open-friends-harness.ts). Chess reuses them.
- */
-
 import { expect } from 'bun:test';
 
 import {
@@ -67,9 +61,7 @@ import {
 
 const SECOND_MS = 1_000;
 const MINUTE_MS = 60 * SECOND_MS;
-/** Lobby cards and presence settle on the same virtual budget. */
 const PRESENCE_SETTLES_MS = 20 * SECOND_MS;
-/** A link to a space that was never created. */
 const NO_SUCH_SPACE_LINK = '/space/no-such-space';
 const SPACE_LINK = 'spaceLink';
 
@@ -79,7 +71,6 @@ export function rememberedSpaceLink(w: HarnessWorld): string {
 const SPACE_HOST = 'spaceHost';
 const SPACE_GUESTS = 'spaceGuests';
 
-/** The guests an earlier step had join the host's space, in order. */
 export function rememberedSpaceGuests(w: HarnessWorld): readonly Actor[] {
   return (w.memo.get(SPACE_GUESTS) as readonly Actor[] | undefined) ?? [];
 }
@@ -97,11 +88,6 @@ async function spaceLinkForHost(w: HarnessWorld, host: Actor): Promise<string> {
   return link;
 }
 
-/**
- * Into `host`'s live space from `actor`'s lobby card, once it lists it.
- * An ended space is not listed: the same join then has nothing to open,
- * and the scenario says whether a join was offered.
- */
 async function joinHostFromLobby(
   w: HarnessWorld,
   actor: Actor,
@@ -112,7 +98,6 @@ async function joinHostFromLobby(
   await w.s.apply(joinFromLobby, actor, host);
 }
 
-/** The card has the presence window to sync. Absence after that is final. */
 async function hostCardListed(
   w: HarnessWorld,
   actor: Actor,
@@ -144,7 +129,6 @@ async function shareLink(w: HarnessWorld, host: Actor): Promise<string> {
   return remember(w, SPACE_LINK, link);
 }
 
-/** Open `actor`'s members sheet until it counts `count` people. */
 async function untilPresence(
   w: HarnessWorld,
   actor: Actor,
@@ -165,24 +149,18 @@ async function untilPresence(
   await w.s.apply(closeSpaceMembers, actor);
 }
 
-/** `host` creates a space; its link is kept for anyone who joins from it. */
 async function hostSpace(w: HarnessWorld, host: Actor): Promise<void> {
   await w.s.apply(focusActor, host);
   await w.s.apply(createSpace, host);
   await shareLink(w, host);
 }
 
-// ------------------------------------------------------------------- host
-
-// A Plus membership lifts the hosting limit.
 Given('{actor} is a Plus member', async (w, actor: Actor) => {
   await w.s.apply(signInWithGoogle, actor);
   await w.s.apply(openBilling, actor);
   await w.s.apply(subscribeToPlus, actor);
 });
 
-// A state, not an event: someone the scenario already gave a space is
-// hosting it, and is taken back into it rather than refused a second one.
 Given('{actor} is hosting a space', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
   await w.s.apply(openSpacesTab, actor);
@@ -216,7 +194,6 @@ Given('{actor} has hosted a space and ended it', async (w, actor: Actor) => {
   await w.s.apply(endSpace, actor);
 });
 
-/** The invite can land on the device that tried to host, or on the phone. */
 async function hostingInviteVisible(
   s: Parameters<typeof hostingLimitShown>[0],
   actor: Actor
@@ -240,7 +217,6 @@ Then('{actor} is not invited to get Plus', async (w, actor: Actor) => {
   expect(await w.s.read(hostingLimitShown, actor)).toBe(false);
 });
 
-// The Spaces screen says how many live spaces the host has.
 Then('{actor} hosts {int} space(s)', async (w, actor: Actor, count: number) => {
   await w.s.apply(openSpacesTab, actor);
   await w.s.until((surf) => hostedSpaceCount(surf, actor), {
@@ -311,13 +287,10 @@ Given('{actor} has ended the space', async (w, actor: Actor) => {
   await w.s.apply(endSpace, actor);
 });
 
-// ------------------------------------------------------------------ joining
-
 Given("{actor} has opened {actor}'s space link", async (w, actor: Actor) => {
   await w.s.apply(openSpaceLink, actor, recall(w, SPACE_LINK) as string);
 });
 
-/** `actor` opens the shared space link and joins when it offers to. */
 export async function joinSpaceFromLink(
   w: HarnessWorld,
   actor: Actor
@@ -374,7 +347,6 @@ Given(
     await w.s.apply(createSpace, host);
     await w.s.apply(joinViaLink, guest, await shareLink(w, host));
     rememberSpaceGuest(w, guest);
-    // Precondition: both are there before the scenario acts.
     await untilPresence(w, host, 2, PRESENCE_SETTLES_MS);
   }
 );
@@ -420,8 +392,6 @@ Given(
   }
 );
 
-// ---------------------------------------------------------------- in space
-
 Then('{actor} is in the space', async (w, actor: Actor) => {
   expect(await w.s.read(activeSpaceVisible, actor)).toBe(true);
 });
@@ -452,8 +422,6 @@ Then(
 Then('{actor} is not offered to join', async (w, actor: Actor) => {
   expect(await w.s.read(joinOffered, actor)).toBe(false);
 });
-
-// ------------------------------------------------------------------ rename
 
 When('{actor} clears the space name', async (w, actor: Actor) => {
   await w.s.apply(renameSpace, actor, '');

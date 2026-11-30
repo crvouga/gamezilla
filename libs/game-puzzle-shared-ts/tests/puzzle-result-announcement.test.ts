@@ -52,7 +52,6 @@ describe("what someone listening hears of a puzzle's results, in any game", () =
     ).toEqual([{ kind: 'solved' }, { kind: 'unrated' }]);
   });
 
-  // regression: puzzle-failed-summary-contradicts-itself
   test('a line finished after the attempt failed is heard as solved and as failed', () => {
     expect(
       puzzleResultAnnouncement({

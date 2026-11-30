@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import {
@@ -48,8 +46,6 @@ function BodyInner(props: {
       step={SCREEN_BODY_PADDING_STEP}
       bottomStep={SCREEN_BODY_PADDING_STEP}
     >
-      {/* 16px page edge (`CONTENT_EDGE_PADDING_STEP`), 12px between
-          sections; a large title brings its own top space. */}
       <div
         class={[
           'box gap-3 px-4 pb-4',
@@ -66,7 +62,6 @@ function BodyInner(props: {
   );
 }
 
-/** Bottom-pinned footer (no surface fill, no hairline). */
 function PinnedFooter(props: {
   children: JSX.Element;
   safeBottom: boolean;
@@ -97,7 +92,6 @@ function FloatingActionHost(props: {
   );
 }
 
-/** Zero-height spacer that pads scroll content by the bottom safe-area inset. */
 function SafeBottomSpacer(): JSX.Element {
   return <div class={['box', { safeBottom: true }]} aria-hidden="true" />;
 }
@@ -160,14 +154,10 @@ function ScrollableBody(
 export function ScreenBaseCompactBody(
   props: ScreenBaseCompactBodyProps
 ): JSX.Element {
-  // Each slot is resolved once: reading the prop again would build its
-  // nodes a second time and pull them out of the place they render in.
   const footer = createScreenSlot(() => props.footer);
   const bottomBar = createScreenSlot(() => props.bottomBar);
   return (
     <div class="box flex-1 min-h-0 relative">
-      {/* Scrollers in the body end with room the FAB covers, so the last
-          row always scrolls clear of it. */}
       <FloatingActionClearanceProvider
         clearance={
           primaryActionVisible(props.primary)

@@ -26,9 +26,6 @@ export function FriendRequestNotificationCard(
     profileFromFriendRequestNotification(props.interaction)
   );
 
-  // Modal open state lives above the virtualized row when a provider is
-  // present: row content remounts on data change (mark-read flips) and would
-  // otherwise close the modal from under the user.
   const isOpen = (): boolean =>
     decision !== null
       ? decision.openId() === props.interaction.id

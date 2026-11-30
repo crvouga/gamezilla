@@ -63,7 +63,6 @@ test(
       Array.from({ length: 4 }, () => boards[0]!.gameId)
     );
     // regression: multiplayer-row-fanout-repeats-owner-lookups
-    // One fresh batch per captured table preserves each row's destinations.
     expect(lookups.length).toBeLessThanOrEqual(3);
     const formationAt = statements.findIndex((statement) =>
       /SELECT DISTINCT w\.partition_signature/i.test(statement.text)
@@ -75,7 +74,6 @@ test(
     );
     expect(completedAt).toBeGreaterThanOrEqual(0);
     // regression: match-formation-per-person-round-trips
-    // Eligibility, ratings and roster writes can each resolve the whole pair.
     expect(formation.slice(0, completedAt).length).toBeLessThanOrEqual(27);
   },
   PRODUCT_HARNESS_TIMEOUT_MS

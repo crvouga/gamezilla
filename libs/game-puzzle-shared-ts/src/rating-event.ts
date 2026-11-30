@@ -1,17 +1,7 @@
-/**
- * §8 rating ledger: one row per puzzle a player's rating has ever moved for.
- *
- * The row id is `<ownerId>|<puzzleId>`, so the primary key *is* the "one
- * rating change per puzzle, ever" invariant: a repeat attempt, a duplicated
- * upload and an out-of-order replay all collide on the same id and are
- * dropped. It doubles as the §8 `P1` rating history the stats graphs read.
- */
-
 import type { PuzzleOutcomeKind } from './interaction-entities';
 
 export const PUZZLE_RATING_EVENT_ID_SEPARATOR = '|';
 
-/** Deterministic id: the same attempt always addresses the same row. */
 export function puzzleRatingEventId(ownerId: string, puzzleId: string): string {
   return `${ownerId}${PUZZLE_RATING_EVENT_ID_SEPARATOR}${puzzleId}`;
 }
@@ -65,7 +55,6 @@ export function ratingEventFromSql(
   };
 }
 
-/** Rating change of one event (always `after − before`). */
 export function ratingEventDelta(event: PuzzleRatingEvent): number {
   return event.ratingAfter - event.ratingBefore;
 }

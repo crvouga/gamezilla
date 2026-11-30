@@ -1,19 +1,3 @@
-/**
- * Product screens are compositions of `@pkgs/ui-root-client-ts` components.
- * Read by `design-vocabulary.ts` for the `product` profile.
- *
- * A screen that writes `<div>`, `<button>` or `<p>` re-implements a layout
- * box, a control or a text role, and a screen that passes `class` or
- * `style` restyles one. Both drift from every other screen,
- * so neither is something product code may write: layout is `Stack*` /
- * `Grid` props, text is `P` / `Text` / `H1`–`H6`, painting is `Surface` or a
- * component variant. A need the components cannot express becomes a new
- * component (or variant) in the design system.
- *
- * Parsed with the TypeScript compiler, so generics (`createSignal<string>`)
- * and text that merely looks like markup are never mistaken for elements.
- */
-
 import ts from 'typescript';
 
 export type CompositionSource = {
@@ -21,14 +5,12 @@ export type CompositionSource = {
   readonly text: string;
 };
 
-/** Attributes that restyle a component from the outside. */
 const RESTYLING_ATTRIBUTES = new Set(['class', 'style']);
 
 function tagName(node: ts.JsxTagNameExpression): string | undefined {
   return ts.isIdentifier(node) ? node.text : undefined;
 }
 
-/** `div`, `button`, `svg`: lower-case names are DOM elements in Solid. */
 function isIntrinsic(name: string): boolean {
   return /^[a-z]/.test(name);
 }
@@ -69,7 +51,6 @@ function elementViolations(
   return [...out, ...attributeViolations(source, path, node.attributes)];
 }
 
-/** Every raw element and restyling attribute in one TSX source. */
 export function compositionViolations(
   file: CompositionSource
 ): readonly string[] {

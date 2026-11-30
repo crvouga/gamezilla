@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { HeartsBoard } from '@libs/hearts-client-ts/hearts-board';
 import { heartsGameClient } from '@libs/hearts-client-ts/hearts-game-client';
@@ -21,7 +20,6 @@ import { createSignal, flush } from 'solid-js';
 import { byTestId, renderBoard } from './render';
 
 const CLUBS = '2C3C4C5C6C7C8C9CTCJCQCKCAC';
-/** South holds every club; the first trick of a deal without passing. */
 const HOLD_START = encodeHearts({
   deal: 4,
   phase: 'play',
@@ -74,7 +72,7 @@ test('the viewer sits nearest, named as their own seat, with every seat around t
 
 test("a watcher sees the table, every seat's hand size and score, and no hand", () => {
   board({ hand: null, position: HOLD_START, interactive: false });
-  // regression: hearts-empty-hand-toolbar — no cards, no empty "Your hand".
+  // regression: hearts-empty-hand-toolbar
   expect(document.querySelector('[data-testid="hearts-hand"]')).toBeNull();
   expect(byTestId('hearts-seat-white').getAttribute('aria-label')).toBe(
     'South'
@@ -162,7 +160,6 @@ test('the game automation passes three dealt cards once the hand becomes interac
       ),
     },
   });
-  // The registry's board loads after the opening, as the app prefetches it.
   await prefetchDeferred();
   await driver.launch();
   expect(await driver.get('board-card-4C').attribute('aria-disabled')).toBe(

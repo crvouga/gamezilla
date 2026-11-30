@@ -1,20 +1,3 @@
-/**
- * The verdict of the conformance pipeline from recorded evidence — pure, so
- * the report script only gathers files and the rules here are unit-tested.
- *
- * Evidence is fresh when it was produced from the spec's current text
- * (`specSha256`); a spec whose only evidence is from another text is stale,
- * and a spec with none is missing — both fail. Fresh records of one spec from
- * several report buckets are merged; when two disagree on one obligation the
- * failure wins, since nothing records which ran last.
- *
- * A spec its host runs once per variant (a shared game specification, once
- * per game) is held to a verdict of its own for every variant the host
- * declared it needs (`variant-evidence.ts`): one variant's verdict never
- * decides another's, and a variant verdict without a declaration decides
- * nothing.
- */
-
 import type {
   EvidenceRecord,
   Layer,
@@ -37,15 +20,12 @@ export type ReportSpec = {
   readonly path: string;
   readonly context: string;
   readonly kind: SpecKind;
-  /** sha256 of the spec's current text. */
   readonly sha256: string;
   readonly bound: boolean;
   readonly harness: boolean;
   readonly live: boolean;
   readonly accessibility: boolean;
-  /** Behavior: the scenario names of the current text. */
   readonly scenarios: readonly string[];
-  /** Dynamics: every public temporal property in the current model text. */
   readonly temporalProperties: readonly string[];
 };
 
@@ -57,18 +37,14 @@ export type TaskVerdict = {
 export type ReportInput = {
   readonly specs: readonly ReportSpec[];
   readonly records: readonly EvidenceRecord[];
-  /** Evidence files that did not parse. */
   readonly malformed: readonly string[];
-  /** Spec path → the variants its host declared it needs, for a varied spec. */
   readonly variants: ReadonlyMap<string, SpecVariants>;
-  /** What `@libs/tools-harness-ts#ci:conformance` finds wrong (empty: the world is closed). */
   readonly closure: readonly string[];
   readonly capabilities: readonly {
     readonly id: string;
     readonly decision: string;
     readonly specUri: string;
   }[];
-  /** The release gates' verifications, and what the build cache says of each. */
   readonly gateTasks: readonly string[];
   readonly gates: ReadonlyMap<string, TaskVerdict>;
 };
@@ -84,7 +60,6 @@ export type LineResult = {
 };
 
 type SpecEvidence = VariantEvidence & {
-  /** `<layer>\n<id>` → the merged obligation; null when nothing is fresh. */
   readonly fresh: ReadonlyMap<string, Obligation> | null;
   readonly stale: number;
 };
@@ -97,7 +72,6 @@ function merge(into: Map<string, Obligation>, obligation: Obligation): void {
   }
 }
 
-/** Every spec's evidence, fresh records merged. */
 export function indexEvidence(
   specs: readonly ReportSpec[],
   records: readonly EvidenceRecord[]
@@ -124,11 +98,6 @@ export function indexEvidence(
 
 type Index = ReadonlyMap<string, SpecEvidence>;
 
-/**
- * Why scenario `name` of an unvaried spec is undecided, or null when it has
- * its verdict. Verdicts per variant decide it only through the variants its
- * host declared (`variant-evidence.ts`), never on their own.
- */
 function undecided(
   path: string,
   fresh: ReadonlyMap<string, Obligation>,
@@ -170,7 +139,6 @@ function selects(rule: EvidenceRule, spec: ReportSpec): boolean {
   return true;
 }
 
-/** The spec's per-variant problems for `rule`, or null when it runs once. */
 function variedProblems(
   rule: EvidenceRule,
   spec: ReportSpec,
@@ -189,11 +157,6 @@ function variedProblems(
   });
 }
 
-/**
- * What the spec's evidence leaves undecided: a varied spec's cells, or every
- * scenario of an unvaried feature.
- */
-/** An obligation recorded for one variant (`trace:3 [chess]`). */
 const VARIANT_TAG = / \[[^\]]+\]$/;
 
 function coverageProblems(
@@ -374,7 +337,6 @@ function verificationsLine(input: ReportInput, index: Index): Tally {
         .map((o) => failure(spec.path, o));
     })
   );
-  // A malformed file is evidence nobody can read: the line fails on it.
   return {
     ...result,
     problems: [
@@ -408,7 +370,6 @@ function ruleTally(rule: Rule, input: ReportInput, index: Index): Tally {
   return verificationsLine(input, index);
 }
 
-/** Every pipeline line, in order. A line with nothing to verify fails. */
 export function evaluateLines(input: ReportInput): readonly LineResult[] {
   const index = indexEvidence(input.specs, input.records);
   return (Object.keys(LINES) as LineId[]).map((id) => {
@@ -430,7 +391,6 @@ export function evaluateLines(input: ReportInput): readonly LineResult[] {
   });
 }
 
-/** Every cell of every varied spec, for the report and its log. */
 export function evaluateVariantCells(
   input: ReportInput
 ): readonly VariantCell[] {

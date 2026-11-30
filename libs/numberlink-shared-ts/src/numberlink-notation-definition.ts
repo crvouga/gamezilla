@@ -20,7 +20,6 @@ const MECHANICS: Readonly<Record<NumberlinkRecord['kind'], string>> = {
   unknown: 'a rule',
 };
 
-/** A board in notation becomes playable only when every record it carries is a rule this version plays. */
 export function definitionOfNotation(
   notation: NumberlinkNotation
 ): Validation<NumberlinkDefinition> {
@@ -44,7 +43,6 @@ export function definitionOfNotation(
       coverage: notation.records.some((record) => record.kind === 'cover')
         ? 'pairs'
         : 'all',
-      // Pairs are numbered in letter order and take the palette in turn.
       pairs: notation.pairs.map((pair, index) => ({
         id: pair.letter,
         label: String(index + 1),
@@ -59,11 +57,6 @@ function readingOrder(a: Cell, b: Cell): number {
   return a.y - b.y || a.x - b.x;
 }
 
-/**
- * The notation of a valid JSON definition, for exchanging and comparing
- * boards. Labels, colors and pair ids are not part of a board's notation,
- * so they are renamed in reading order.
- */
 export function notationOfDefinition(
   definition: NumberlinkDefinition
 ): Validation<NumberlinkNotation> {

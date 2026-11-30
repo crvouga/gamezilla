@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
@@ -212,7 +210,6 @@ describe('Compact counts', () => {
     expect(tiles).toHaveLength(2);
     expect(tiles[0]).toHaveAttribute('data-tone', 'neutral');
     expect(tiles[1]).toHaveAttribute('data-tone', 'primary');
-    // Decorative: the row it ends is the control, named by its own words.
     for (const tile of tiles) {
       expect(tile).toHaveAttribute('aria-hidden', 'true');
       expect(tile.querySelector('button, a')).toBeNull();
@@ -261,8 +258,6 @@ describe('Rows and panels', () => {
       expect(title.className).toMatch(/\bline-clamp-1\b/);
       const column = title.closest('.panelRule');
       expect(column).not.toBeNull();
-      // The avatar sits before the text column, so the column's hairline
-      // starts past it.
       expect(
         column?.parentElement?.querySelector('[data-component="Avatar"]')
       ).not.toBeNull();

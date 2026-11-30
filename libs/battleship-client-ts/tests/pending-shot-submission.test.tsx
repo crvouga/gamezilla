@@ -8,10 +8,7 @@ import { byTestId, renderBoard } from './render';
 const fleet =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
 
-// regression: battleship-submitting-shot-loses-feedback — the frame makes the
-// board non-interactive while a move is submitting (gameSessionCanMove), which
-// hid the busy "Firing at J10" control and relabelled the cells for a
-// spectator ("Inspect cells").
+// regression: battleship-submitting-shot-loses-feedback
 test('while the frame submits J10 the busy Fire stays and the cells are not offered for inspection', () => {
   const [interactive, setInteractive] = createSignal(true);
   const [syncKey, reset] = createSignal(0);
@@ -42,7 +39,6 @@ test('while the frame submits J10 the busy Fire stays and the cells are not offe
   expect(fire.getAttribute('aria-busy')).toBe('true');
   expect(fire.textContent).toContain('Firing at J10');
   expect(byTestId('sending-target-tools').textContent).not.toContain('Inspect');
-  // A refusal resets the aim through the existing resync; play resumes.
   setInteractive(true);
   reset(1);
   flush();
@@ -67,7 +63,6 @@ test('a viewer who cannot act, with no shot pending, still inspects', () => {
     />
   ));
   fireEvent.click(byTestId('waiting-view-target'));
-  // Inspecting is the whole board, never the aiming workbench.
   expect(document.querySelector('[data-testid="waiting-area-0"]')).toBeNull();
   expect(
     byTestId('waiting-target-grid').querySelectorAll('[data-cell]')

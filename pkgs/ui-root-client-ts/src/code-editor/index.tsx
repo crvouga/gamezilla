@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { HighlightSegment } from '@pkgs/ui-root-shared-ts/code-editor-highlight';
 import {
   buildHighlightSegments,
@@ -44,7 +42,6 @@ function layerStyle(mono: string): JSX.CSSProperties {
     'padding-top': `${pad}px`,
     'padding-bottom': `${pad}px`,
     'font-family': mono,
-    // The size a phone does not zoom into, where one is set (text-entry.css).
     'font-size': `var(--ui-input-min-font-size, ${CODE_EDITOR_FONT_SIZE}px)`,
     'line-height': `${CODE_EDITOR_LINE_HEIGHT}px`,
   };
@@ -82,7 +79,6 @@ type FieldProps = Pick<
   | 'aria-label'
   | 'ref'
 > & {
-  /** `CodeEditorProps.autoFocus`. */
   focusOnMount: boolean | undefined;
   style: JSX.CSSProperties;
   onFocusChange: (focused: boolean) => void;

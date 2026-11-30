@@ -1,18 +1,4 @@
-// @io-wall-ok — locates the pinned native toolchains for the Swift task wrappers.
-/**
- * The Swift and Xcode toolchains, exactly as `mise.toml` pins them, or an
- * error that says how to get them. Never a different compiler.
- *
- * - **Linux:** `swift` is a lazy, Linux-only mise tool. `mise exec` installs
- *   it the first time a Swift task runs, so a runner or laptop that never
- *   builds Swift never downloads it.
- * - **macOS:** Swift is the one inside Xcode — Apple's SDKs, simulator and
- *   `xcodebuild` come only with Xcode — so the pin is Xcode's version
- *   (`[vars] xcode_version`), and its Swift must equal the Linux pin. An
- *   explicit `DEVELOPER_DIR` is used as given; otherwise the active developer
- *   directory, or else the installed `/Applications/Xcode*.app` whose version
- *   matches, is handed to every child process as `DEVELOPER_DIR`.
- */
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,7 +18,6 @@ type MiseToml = {
   readonly vars?: Readonly<Record<string, unknown>>;
 };
 
-/** The native pins in `mise.toml` text. Pure, for tests. */
 export function parsePins(text: string): ToolchainPins {
   const config = Bun.TOML.parse(text) as MiseToml;
   const vars = config.vars ?? {};
@@ -59,21 +44,14 @@ export function readPins(root: string = REPO_ROOT): ToolchainPins {
   return parsePins(readFileSync(join(root, 'mise.toml'), 'utf8'));
 }
 
-/** A missing or mismatched toolchain: the message is the fix. */
 export class ToolchainError extends Error {}
 
-/** `6.4` → `6.4.0`, so a short and a long spelling compare equal. */
 export function normalizeVersion(version: string): string {
   const parts = version.split('.');
   while (parts.length < 3) parts.push('0');
   return parts.join('.');
 }
 
-/**
- * The compiler version `swift --version` reports. Apple's toolchain prints
- * its marketing version plus the exact `swiftlang-X.Y.Z…` tag; Linux prints
- * `Swift version X.Y.Z`.
- */
 export function parseSwiftVersion(output: string): string | undefined {
   const apple = /swiftlang-(\d+\.\d+\.\d+)/.exec(output)?.[1];
   if (apple !== undefined) return apple;
@@ -81,7 +59,6 @@ export function parseSwiftVersion(output: string): string | undefined {
   return plain === undefined ? undefined : normalizeVersion(plain);
 }
 
-/** `Xcode 27.1\nBuild version 27A9275` → `27.1`. */
 export function parseXcodeVersion(output: string): string | undefined {
   return /^Xcode (\d+(?:\.\d+)*)/m.exec(output)?.[1];
 }
@@ -117,7 +94,6 @@ function installedXcodes(): readonly string[] {
     .map((entry) => join(applications, entry, 'Contents', 'Developer'));
 }
 
-/** The developer directory of the pinned Xcode. */
 export function resolveDeveloperDir(
   pins: ToolchainPins = readPins(),
   env: NodeJS.ProcessEnv = process.env
@@ -152,7 +128,6 @@ export function resolveDeveloperDir(
   );
 }
 
-/** How to run `swift` on this host, after checking it is the pinned one. */
 export type SwiftInvocation = {
   readonly command: string;
   readonly prefix: readonly string[];
@@ -199,7 +174,6 @@ export function resolveSwift(
   return invocation;
 }
 
-/** The pinned simulator's runtime and device type identifiers. */
 export function resolveSimulator(
   developerDir: string,
   pins: ToolchainPins = readPins()
@@ -247,7 +221,6 @@ export function resolveSimulator(
   return { runtime: runtime.identifier, deviceType: device.identifier };
 }
 
-/** Run a toolchain step, printing a `ToolchainError` as the fix it is. */
 export async function withToolchain(
   label: string,
   body: () => Promise<number> | number

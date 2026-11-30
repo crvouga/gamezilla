@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Solid context for the injected {@link PerfSampler}. The provider starts /
- * stops sampling with `active`; `createPerfSnapshot` bridges the sampler's
- * listener API into a tracked signal.
- */
-
 import type { PerfSampler, PerfSnapshot } from '@libs/app-root-shared-ts/types';
 import {
   createNoopPerfSampler,
@@ -26,7 +19,6 @@ export type PerfSamplerProviderProps = {
 export function PerfSamplerProvider(
   props: PerfSamplerProviderProps
 ): JSX.Element {
-  // Composition-root configuration: read once, not tracked.
   const sampler = untrack(() => props.sampler);
   createEffect(
     () => props.active(),
@@ -46,15 +38,10 @@ export function PerfSamplerProvider(
   );
 }
 
-/** Ambient sampler; a no-op sampler when no provider is mounted. */
 export function usePerfSampler(): PerfSampler {
   return PerfSamplerContext.useOptional() ?? createNoopPerfSampler();
 }
 
-/**
- * Tracked latest {@link PerfSnapshot}. Subscribes only while `enabled` is
- * true so a hidden HUD costs nothing.
- */
 export function createPerfSnapshot(
   enabled: Accessor<boolean>
 ): Accessor<PerfSnapshot> {

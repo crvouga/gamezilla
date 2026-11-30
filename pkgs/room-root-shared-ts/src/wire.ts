@@ -10,13 +10,6 @@ import { ROOM_ERROR_TYPE, ROOM_ERROR_TYPES } from './types';
 
 export const WIRE_VERSION = 1 as const;
 
-/**
- * Wire `kind` discriminators. The wire protocol is a **static contract**:
- * the set of envelope kinds is fixed and versioned via {@link WIRE_VERSION},
- * not extended at runtime. So this is just a frozen string-literal map and a
- * rigid discriminated union — no {@link Keyword}/attribute machinery, which
- * is reserved for dynamic app state and message types.
- */
 export const ROOM_WIRE_KIND = {
   command: 'command',
   sync: 'sync',
@@ -25,9 +18,7 @@ export const ROOM_WIRE_KIND = {
   welcome: 'welcome',
   committed: 'committed',
   rejected: 'rejected',
-  /** Ephemeral connected-client snapshot; not part of the committed log. */
   roster: 'roster',
-  /** Typed transient traffic over the existing authenticated connection. */
   signal: 'signal',
 } as const;
 
@@ -121,9 +112,6 @@ function isRoomErrorWire(value: unknown): value is RoomError {
   if (value['code'] !== undefined && typeof value['code'] !== 'string')
     return false;
   if (t === ROOM_ERROR_TYPE.rateLimited) return true;
-  // All other variants carry a `reason` (required for invalid-command,
-  // unauthorized, conflict; optional for internal). Be strict on the wire:
-  // any non-rate-limited tag must carry a string reason if present.
   const reason = value['reason'];
   if (reason === undefined) return t === ROOM_ERROR_TYPE.internal;
   return typeof reason === 'string';
@@ -167,9 +155,6 @@ function parseClientCommand(
   const ts = raw['ts'];
   if (!isNonEmptyString(id) || !isFiniteNumber(ts)) return null;
   if (!('payload' in raw)) return null;
-  // Note: payload envelope is intentionally not validated here so the server
-  // can echo a `rejected` frame to the client when malformed; see
-  // `RoomServer.handleParsedCommand`.
   return {
     v: WIRE_VERSION,
     kind:

@@ -14,11 +14,6 @@ type PuzzleReadinessReading = {
   readonly readyMs: number | null;
 };
 
-/**
- * Next and the board share the device clock, including during a player
- * remount. Each move on, pressed or automatic, is also the device's
- * `next-puzzle` measurement, finished when the next puzzle takes moves.
- */
 export function createPuzzleReadinessTiming(now: () => number) {
   let request: { from: string; at: number } | undefined;
   let ready: ((success: boolean) => void) | null = null;
@@ -28,7 +23,6 @@ export function createPuzzleReadinessTiming(now: () => number) {
   return {
     reading,
     moveOn(from: string) {
-      // The press and the move it requests report the same move on.
       if (ready !== null && request?.from === from) return;
       request = { from, at: now() };
       ready = beginExperience('next-puzzle');
@@ -79,7 +73,6 @@ export function timeNextPuzzle(
   };
 }
 
-/** Observe a rendered board only while it has a position and is open for play. */
 export function observePuzzleBoard(
   timing: PuzzleReadinessTiming | undefined,
   board: () => { id: string | null; interactive: boolean }

@@ -21,7 +21,6 @@ function requireLocalStorage(): Storage {
   return globalThis.localStorage;
 }
 
-/** Transaction view for {@link KvImplWebNamespaced}; nested tx is rejected. */
 export class KvImplWebNamespacedTx implements Kv {
   constructor(private readonly namespace: string) {}
 

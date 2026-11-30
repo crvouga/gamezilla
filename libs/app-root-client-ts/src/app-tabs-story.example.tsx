@@ -1,8 +1,3 @@
-/**
- * Story-only tab specs: the four tabs the full product composes, with their
- * shipped hrefs, icons and test ids, so shell chrome stories match the app.
- */
-
 import {
   GamesArt,
   NotificationsArt,
@@ -44,7 +39,6 @@ export const STORY_APP_TABS: readonly AppTabSpec[] = [
   },
 ];
 
-/** The same tabs with labels as long as a verbose locale might make them. */
 export const STORY_LONG_APP_TABS: readonly AppTabSpec[] = STORY_APP_TABS.map(
   (tab) => ({ ...tab, label: `${tab.label} and everything else` })
 );

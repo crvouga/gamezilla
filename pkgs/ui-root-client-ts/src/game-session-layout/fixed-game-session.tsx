@@ -22,7 +22,6 @@ export type GameSessionAllMoves = {
   readonly testId: string;
 };
 
-/** The board renders the information between its players and its playing surface. */
 export type FixedGameSessionProps = {
   readonly children: (information: JSX.Element) => JSX.Element;
   readonly status?: JSX.Element;

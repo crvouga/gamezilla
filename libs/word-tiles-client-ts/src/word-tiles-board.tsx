@@ -9,17 +9,12 @@ import {
   WordTilesBoardView,
 } from './word-tiles-board-view';
 
-/** The word list the position in `props` pins, loaded when first needed. */
 function usePinnedLexicon(props: GameBoardProps) {
   return useWordTilesLexicon(
     () => decodePosition(props.position)?.lexicon ?? ''
   );
 }
 
-/**
- * One seat's Word Tiles session for the frame: the session with the word
- * list its position pins and the app's shuffle.
- */
 export function createWordTilesBoard(
   props: GameBoardProps
 ): Required<GameFrameBoardSession<JSX.Element>> {

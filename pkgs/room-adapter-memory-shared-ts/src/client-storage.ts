@@ -10,13 +10,6 @@ import {
 } from '@pkgs/room-root-shared-ts/live-checkpoint';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * Volatile per-process {@link ClientRoomStorage} for tests and the loopback
- * testkit. Not safe across reloads or app restarts.
- *
- * Every operation is O(what changed); loads hand out copies so the engine's
- * in-place mutation never aliases the "durable" arrays.
- */
 export class InMemoryClientStorage implements ClientRoomStorage {
   private entries: LogEntry[] = [];
   private queue: readonly QueuedCommand[] = [];

@@ -10,7 +10,6 @@ async function box(locator: Locator): Promise<Box> {
   return value;
 }
 
-/** Whether two boxes share no area. */
 function apart(a: Box, b: Box): boolean {
   return (
     a.x + a.width <= b.x ||
@@ -29,7 +28,6 @@ async function open(page: Page, story: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Where the board stage and the board itself lie once the story is ready. */
 async function boardPlace(page: Page, story: string) {
   await open(page, story);
   const stage = await box(
@@ -39,7 +37,6 @@ async function boardPlace(page: Page, story: string) {
   return { stage, board };
 }
 
-/** A refused choice can be dismissed without moving the board or its commands. */
 async function expectDismissibleRefusal(
   page: Page,
   viewport: { width: number; height: number }
@@ -54,17 +51,13 @@ async function expectDismissibleRefusal(
     page,
     'screens-game-sessions-stage--choice-refused'
   );
-  // The board is where it is once the choice is retried, to the pixel:
-  // the refusal never takes a row of its own.
   expect(refused).toEqual(retried);
-  // The refusal is shown and announced, in words.
   const alert = page.getByTestId('game-session-error');
   await expect(alert).toBeVisible();
   await expect(alert).toHaveAttribute('role', 'alert');
   await expect(alert).toContainText('That move is not legal in this position.');
   await expect(alert).toBeInViewport({ ratio: 1 });
   const shown = await box(alert);
-  // The game's commands stay where they were, uncovered and usable.
   const commands = page.locator(
     '[data-component="GameActionBar"] button:visible'
   );

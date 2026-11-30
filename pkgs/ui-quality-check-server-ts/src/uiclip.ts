@@ -81,7 +81,6 @@ export class UIClipDetector implements QualityDetector {
             logSeverityLevel: 3,
           }
         );
-        // Availability is insufficient: run a batched smoke check before selecting an EP.
         await candidate.run({
           pixel_values: new ort.Tensor(
             'float32',

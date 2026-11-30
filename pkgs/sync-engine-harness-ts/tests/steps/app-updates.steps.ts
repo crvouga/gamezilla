@@ -1,9 +1,3 @@
-/**
- * App updates and connections: people using the app, slow connections, the
- * app moving to another version (a local schema variant, kept on disk), and
- * how quickly a note arrives.
- */
-
 import { expect } from 'bun:test';
 import { notesAllWithColorQuery } from '@pkgs/sync-engine-harness-ts/hardening-fixtures';
 import {
@@ -22,7 +16,6 @@ import { SETTLE_MS, writeNote } from './note-writes';
 import type { Device, SyncWorld } from './world';
 import { app, clientId, ensureDevice, Given, Then, When } from './world';
 
-/** Slow but lossless: 60 ms ± 40 ms each way on every channel. */
 const SLOW = {
   latencyMeanMs: 60,
   latencyJitterMs: 40,
@@ -33,11 +26,9 @@ const SLOW = {
   healProbability: 0,
 } as const;
 
-/** "Within a quarter of a second", checked every few milliseconds of the run's clock. */
 const QUARTER_SECOND_MS = 250;
 const FIFTH_OF_A_SECOND_MS = 200;
 const QUICK_STEP_MS = 5;
-/** Past this a note has not arrived at all (not merely late). */
 const ARRIVAL_GIVE_UP_MS = 2_000;
 
 Given('{actor} and {actor} use the app', async (w, a: string, b: string) => {
@@ -105,11 +96,6 @@ Given('{device} has gone back to the earlier version', (w, device: Device) =>
   moveTo(w, device, 'baseline')
 );
 
-/**
- * One after another: each note is written once the one before has reached
- * everyone else in the writer's shared space, and how long each took to
- * reach each of them is noted for the `Then`.
- */
 When(
   '{actor} writes {int} notes one after another',
   async (w, actor: string, count: number) => {
@@ -137,14 +123,11 @@ Then(
   (w, least: number, count: number, actor: string) => {
     const arrivals = w.arrivalsMs.get(actor) ?? [];
     expect(arrivals).toHaveLength(count);
-    // Not vacuous: the slow connections did slow something down.
     expect(arrivals.some((ms) => ms > 0)).toBe(true);
     const quick = arrivals.filter((ms) => ms <= FIFTH_OF_A_SECOND_MS);
     expect(quick.length).toBeGreaterThanOrEqual(least);
   }
 );
-
-// --- colours and tags a newer version gives notes --------------------------
 
 Given('{device} is on a version without colours', async (w, device: Device) => {
   await ensureDevice(w, device);
@@ -170,7 +153,6 @@ Given(
   }
 );
 
-/** The team runs the version with colours, and colours the note there. */
 Given(
   'the team has given the note {string} the colour {word}',
   async (w, title: string, colour: string) => {
@@ -179,7 +161,6 @@ Given(
   }
 );
 
-/** The version with colours also fetches them. */
 When(
   '{device} updates to a version that gives notes a colour',
   async (w, device: Device) => {

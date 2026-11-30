@@ -1,9 +1,3 @@
-/**
- * Solid bindings for Lingui: the provider, the `<Trans>` runtime and the
- * `useLingui` hook that the macros in `./macro` compile to
- * (`runtimeConfigModule` in `lingui.solid.config.ts`).
- */
-
 import type { I18n, MessageOptions } from '@lingui/core';
 import type { JSX } from '@solidjs/web';
 import {
@@ -20,7 +14,6 @@ import {
 } from 'solid-js';
 
 export type I18nContext = {
-  /** The active instance; re-read by every subscriber when the locale or catalog changes. */
   i18n: Accessor<I18n>;
   _: I18n['_'];
 };
@@ -63,7 +56,6 @@ export function I18nProvider(props: I18nProviderProps): JSX.Element {
       const unsubscribe = instance.on('change', () => {
         setChanges((count) => count + 1);
       });
-      // A locale activated between the first render and this subscription.
       if (instance.locale !== renderedLocale) setChanges((count) => count + 1);
       return unsubscribe;
     }
@@ -83,7 +75,6 @@ const TAG =
 
 type Components = NonNullable<TransProps['components']>;
 
-/** `Hello <0>world</0>` → text and the declared components, in order. */
 function formatElements(value: string, components: Components): JSX.Element {
   const parts = value.split(TAG);
   if (parts.length === 1) return value;
@@ -103,7 +94,6 @@ function formatElements(value: string, components: Components): JSX.Element {
   return tree.length === 1 ? tree[0] : tree;
 }
 
-/** Element values become indexed components so the message stays a string. */
 function interpolation(message: Pick<TransProps, 'values' | 'components'>): {
   values: Record<string, unknown> | undefined;
   components: Components;

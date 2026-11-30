@@ -1,12 +1,3 @@
-/**
- * Finishing a puzzle of any game offering puzzles, every way a solver can:
- * on the board as a person does (a clean solve, a hint then a solve, a
- * wrong move retried then solved, the shown solution, a skip), as the app
- * closes (the finish already sent reaches the room after the app is gone),
- * on two devices of one account acting apart, won another way on each, and
- * day after day. Every move is the game's known puzzle's.
- */
-
 import { partition, restoreActorConnection } from '@libs/harness-ts/actions';
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -60,7 +51,6 @@ const WAIT_MS = 15_000;
 const SETTLE_MS = 20_000;
 const COUNTED_MS = 30_000;
 
-/** Finish the puzzle on the board the way `finish` names, as a person does. */
 export const finishGamePuzzleBy = scenarioAction({
   name: 'finishGamePuzzleBy',
   act: async (s, actorId: string, gameId: string, finish: PuzzleFinishName) => {
@@ -79,7 +69,6 @@ export const finishGamePuzzleBy = scenarioAction({
   },
 });
 
-/** The session commands a solver's app sends to finish the way `finish` names. */
 function finishCommands(
   s: ProductHarness,
   on: {
@@ -155,11 +144,6 @@ async function deliver(
   );
 }
 
-/**
- * The solver's finish, already on its way, reaches the room after their
- * app has closed: the commands go out on the connection the app had, and
- * the app is gone before the result comes back.
- */
 export const finishGamePuzzleAsAppCloses = scenarioAction({
   name: 'finishGamePuzzleAsAppCloses',
   act: async (s, actor: string, gameId: string, finish: PuzzleFinishName) => {
@@ -192,11 +176,6 @@ export const finishGamePuzzleAsAppCloses = scenarioAction({
   },
 });
 
-/**
- * `other` (another device of `actor`'s account) opens the space `actor`'s
- * account hosts and has the same puzzle on its board; then both lose the
- * connection, each with its own copy. The puzzle.
- */
 async function copiesApart(
   s: ProductHarness,
   actor: string,
@@ -225,12 +204,6 @@ async function copiesApart(
   return puzzle;
 }
 
-/**
- * Two devices of one account finish the same puzzle apart, `first` on
- * `actor`'s and `second` on `other`'s; `actor`'s comes back first and its
- * result is counted, and with `reconnectOther` the other comes back after
- * and receives it.
- */
 export const finishGamePuzzleOnTwoDevices = scenarioAction({
   name: 'finishGamePuzzleOnTwoDevices',
   act: async (
@@ -277,10 +250,6 @@ export const finishGamePuzzleOnTwoDevices = scenarioAction({
   },
 });
 
-/**
- * Two devices of one account win the same puzzle apart, each its own way:
- * `actor`'s off the line, `other`'s along it.
- */
 export const winGamePuzzleApartBothWays = scenarioAction({
   name: 'winGamePuzzleApartBothWays',
   act: async (s, actor: string, other: string, gameId: string) => {
@@ -298,10 +267,6 @@ export const winGamePuzzleApartBothWays = scenarioAction({
   },
 });
 
-/**
- * `perDay` puzzles solved one after another on each of `days` days, moving
- * on after each, the night between days slept through.
- */
 export const solveGamePuzzlesDaily = scenarioAction({
   name: 'solveGamePuzzlesDaily',
   act: async (

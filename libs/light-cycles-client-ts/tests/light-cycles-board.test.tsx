@@ -93,13 +93,10 @@ test('a steered rider hears its free cells ahead and to each side before a wall 
   expect(text).toContain(
     `Arena ${state.width} columns by ${state.height} rows.`
   );
-  // Comet faces right along row 7, where Nova's trail starts at column 31;
-  // walls bound its left (up) and right (down).
   expect(text).toContain(`Nova: column 31, row ${comet.y + 1}`);
   expect(text).toContain(
     `Comet: column 10, row 7, heading right. Free cells: 20 ahead, ${comet.y} to the left, ${state.height - comet.y - 1} to the right.`
   );
-  // Only riders steered here are given their room; others keep positions.
   expect(text).toContain('Ember: column 31, row 22, heading left. Nova');
 });
 
@@ -143,8 +140,6 @@ test('a crashed rider, a round result and a lost connection each refuse steering
   const view = board([seat], crashed);
   expect(view.getByTestId('arena-status').dataset['steering']).toBe('crashed');
   // regression: light-cycles-crash-pad-and-obscured-result
-  // A crashed rider's pad offers nothing: it keeps its room (so the arena
-  // never moves), shown to no one and steering nothing.
   const pad = view.getByTestId(`arena-${seat}-pad`);
   expect(pad.dataset['concealed']).toBe('true');
   expect(pad.getAttribute('aria-hidden')).toBe('true');
@@ -208,8 +203,6 @@ test('a watcher sees every rider and no steering control', () => {
 
 test('a finished game tells its riders it is finished, not that they watch', () => {
   // regression: light-cycles-finished-game-says-watching
-  // A finished game session hands its board no steering controls at all, so
-  // the reason must come from the game itself.
   const start = lightCyclesStart(3, 1);
   const finished = until(
     running(start),
@@ -273,7 +266,6 @@ test("a person's other device says it does not steer their rider and offers to r
     'elsewhere'
   );
   expect(view.queryByTestId('arena-white-pad-up')).toBeNull();
-  // Riding from this device is one of the stage's commands, in its bar.
   createRoot((dispose) => {
     const session = lightCyclesFrame(3).createBoard({
       position,

@@ -1,17 +1,3 @@
-/**
- * Reference rewriting for the naming codemod — pure, no I/O.
- *
- * Finds every occurrence of a renamed segment name in a file, grows it to the
- * enclosing path-like token (`../old_dir/clock`, `docs/old-doc.md`,
- * `@pkgs/x/shared/old_name`), resolves that token against the OLD tree the way
- * the consuming tool would (relative → package root → repo root, or a
- * workspace alias), and rewrites it to point at the NEW path in the same
- * style (extension / `index` omitted or not, `./` kept).
- *
- * Tokens that mention a renamed name but do not resolve fall back to a
- * segment-level heuristic only when the name is unambiguous and path-shaped;
- * everything else is reported for manual review — never guessed.
- */
 import { posix } from 'node:path';
 
 import type { RenamePlan } from './rename-plan';
@@ -38,18 +24,12 @@ const TRAILING_PUNCT = /[.,:;]+$/;
 
 export interface RewriteContext {
   readonly plan: RenamePlan;
-  /** Old-tree file paths. */
   readonly files: ReadonlySet<string>;
-  /** Old-tree directory paths. */
   readonly dirs: ReadonlySet<string>;
-  /** Directories holding a package.json (excluding the repo root). */
   readonly packageRoots: ReadonlySet<string>;
   readonly aliases: readonly AliasRule[];
-  /** Old segment name → new, only when every occurrence in the tree maps the same way. */
   readonly uniqueNames: ReadonlyMap<string, string>;
-  /** Old segment name → old path prefixes ending in that renamed segment. */
   readonly homes: ReadonlyMap<string, ReadonlySet<string>>;
-  /** Every old segment name that changes. */
   readonly oldNames: ReadonlySet<string>;
   readonly needles: RegExp;
 }
@@ -70,7 +50,6 @@ export interface RewriteResult {
 
 const IMPORT_EXT = /\.(d\.ts|ts|tsx|js|jsx|mjs|cjs|json)$/;
 
-/** Name an import specifier would use for a file (extension dropped for code). */
 function importStem(name: string): string {
   return name.replace(IMPORT_EXT, '');
 }
@@ -87,11 +66,8 @@ function addName(
 }
 
 interface RenamedNames {
-  /** Whole segment name → every new name it takes (plus itself where it survives). */
   readonly segments: Map<string, Set<string>>;
-  /** Whole segment name → old path prefixes ending in that renamed segment. */
   readonly homes: Map<string, Set<string>>;
-  /** Extensionless code file names (`foo_bar` for `foo_bar.ts`). */
   readonly importStems: Set<string>;
 }
 
@@ -160,7 +136,6 @@ export function buildRewriteContext(
     if (tos.size === 1 && only !== undefined) uniqueNames.set(from, only);
   }
   const needles = new Set([...names.segments.keys(), ...names.importStems]);
-  // Regex-shaped config (`llm\.md$` in .gitleaks.toml) spells dots escaped.
   for (const n of [...needles]) {
     if (n.includes('.')) needles.add(n.replaceAll('.', '\\.'));
   }
@@ -193,7 +168,6 @@ function joinRel(dir: string, rel: string): string | null {
 
 interface Probe {
   readonly old: string;
-  /** Suffix the specifier omitted (`.ts`, `/index.ts`), '' when written in full. */
   readonly tail: string;
 }
 
@@ -250,10 +224,6 @@ function viaAlias(
   return undefined;
 }
 
-/**
- * New spelling for a path core, `undefined` when it resolves nowhere,
- * `null` when it resolves but cannot be re-expressed.
- */
 function rewriteCore(
   ctx: RewriteContext,
   file: string,
@@ -292,12 +262,6 @@ function isRealSegment(seg: string | undefined): seg is string {
   return seg !== undefined && seg !== '' && seg !== '.' && seg !== '..';
 }
 
-/**
- * Does the token's neighbourhood match a real renamed path? The segment before
- * must be that path's parent name, and the segment after must exist under it —
- * so `kenney_pack/Audio/x.ogg` (an external download) never matches an
- * in-repo `other/Audio/`.
- */
 function matchesHome(
   ctx: RewriteContext,
   segs: readonly string[],
@@ -319,13 +283,6 @@ function matchesHome(
   return false;
 }
 
-/**
- * Unresolved token: rename a segment only when the token is unmistakably a
- * path to it — the token has a `/` (and its neighbouring segments match the
- * real renamed path), or the segment is a whole file name with an extension.
- * Bare words (`foo_bar` identifiers, `goal` in prose) are never touched and
- * not even reported.
- */
 function heuristic(ctx: RewriteContext, token: string): TokenOutcome {
   const segs = token.split('/');
   const pathShaped = segs.length > 1;
@@ -345,7 +302,6 @@ function heuristic(ctx: RewriteContext, token: string): TokenOutcome {
   return { kind: mentions ? 'manual' : 'none' };
 }
 
-/** Tokens written as regex source (`docs/llm\.md`) are resolved unescaped, then re-escaped. */
 function rewriteToken(
   ctx: RewriteContext,
   file: string,

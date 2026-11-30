@@ -1,11 +1,3 @@
-/**
- * Wire-shaped representation of a {@link DistanceFormula}. The HTTP / RPC
- * boundary cannot carry `AttributeTag` (which holds parser functions), so
- * wire-shaped formulas reference attribute keys as plain strings. The
- * SQL-side matching helpers consume exactly this shape; everything in JS
- * that needs to cross a network or be stored as JSON TEXT goes through here.
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { AttributeState } from '@pkgs/attribute-shared-ts/attribute';
 import type { DistanceFormula, RadiusOptions } from './types';
@@ -20,12 +12,6 @@ export type CategoricalTermWire = {
 };
 export type PartitionTermWire = { readonly path: string };
 
-/**
- * Per-formula expanding-radius override carried on the wire. Same shape
- * as `RadiusOptions`. When set on a formula, SQL `matchmaking_pair_match`
- * uses these values instead of the function-arg defaults; when absent,
- * the global radius applies.
- */
 export type RadiusOptionsWire = {
   readonly baseRadius: number;
   readonly radiusGrowthPerSecond: number;

@@ -16,10 +16,6 @@ import {
   puzzleNamespaceCondition,
 } from './puzzle-namespace';
 
-/**
- * Which game's puzzles: its namespace, the durable game's `''` when left
- * out (so a device that never names one reads chess's catalogue as before).
- */
 const namespaceParam = z
   .string()
   .refine(isPuzzleNamespace, 'not a puzzle namespace')
@@ -75,11 +71,6 @@ export const chessPuzzlePool = defineQuery({
   },
 });
 
-/**
- * §9 the servable puzzles nearest a rating, wherever they sit: what the feed
- * falls back to when the rating bands around the target hold no unplayed
- * puzzle (a target at the rating floor or ceiling of a sparse catalog).
- */
 export const chessPuzzleNearest = defineQuery({
   name: 'chessPuzzleNearest',
   params: z.object({

@@ -13,26 +13,15 @@ import {
   useCurrentAccountId,
 } from './use-current-account-id';
 
-/**
- * Sign-in state, as access input. Only `@libs/permissions` imports this
- * module (the `import-access-facts` lint rule): everything else asks the
- * permission system what the caller may do and never learns whether they are
- * signed in.
- */
-
 function readIsAnonFlag(value: unknown): boolean {
   return value === true || value === 1 || value === '1' || value === 't';
 }
 
-/**
- * `true` when bound to a non-anon user with a session token.
- */
 export function useIsSignedIn(): Accessor<boolean> {
   const state = useSignInState();
   return () => state() === true;
 }
 
-/** Null until both local identity keys have answered, including absent keys. */
 export function useSignInState(): Accessor<boolean | null> {
   const account = useAccountIdRead();
   const token = createSecureStorageItem(SESSION_TOKEN_KEY);
@@ -43,10 +32,6 @@ export function useSignInState(): Accessor<boolean | null> {
   });
 }
 
-/**
- * Local-first provider session: hydrated secure storage has a bearer.
- * Does not wait on IdP `useSession`.
- */
 export function useHasAuthSession(): Accessor<boolean> {
   const item = createSecureStorageItem(SESSION_TOKEN_KEY);
   return createMemo(() => {
@@ -59,9 +44,6 @@ export function useHasAuthSession(): Accessor<boolean> {
   });
 }
 
-/**
- * `true` when the active `users` row is anon (no provider session / link).
- */
 export function useIsAnon(): Accessor<boolean> {
   const hasSession = useHasAuthSession();
   const accountId = useCurrentAccountId();

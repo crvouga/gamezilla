@@ -15,7 +15,6 @@ test('last errors queries errors directly and reads counts from the full trace',
       const url = new URL(input);
       if (url.pathname === '/api/search') {
         expect(url.searchParams.get('q')).toBe('{ status = error }');
-        // This is Tempo's search shape: it has neither errorCount nor spanCount.
         return Response.json({
           traces: [
             {
@@ -68,10 +67,6 @@ function traceName(index: number): string {
   return index.toString(16).padStart(32, '0');
 }
 
-/**
- * Tempo during a busy hour: 130 quiet traces and one newer error trace. A
- * search returns the first page of what matched, oldest first, as Tempo may.
- */
 function busyTempo(): TempoTraceStore {
   const quiet = Array.from({ length: 130 }, (_, index) => ({
     id: traceName(index + 1),

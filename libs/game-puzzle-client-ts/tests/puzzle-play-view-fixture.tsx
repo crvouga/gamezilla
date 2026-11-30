@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** A puzzle play view mounted for layout tests: time stands still. */
-
 import type { PuzzlePlayPlace } from '@libs/game-puzzle-client-ts/puzzle-play-places';
 import type {
   PuzzleFeedSettingsModel,
@@ -14,7 +11,6 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 
 export const none = (): void => undefined;
 
-/** What the view was asked to do, in order. */
 export type ViewCalls = string[];
 
 export const FEED: PuzzleFeedSettingsModel = {
@@ -45,7 +41,6 @@ export const VIEW: PuzzleStageScreenViewProps = {
   place: { screen: 'play' },
   onOpen: none,
   onBack: none,
-  // A width-driven board draws without a measured room to fit.
   boardSizing: 'width',
   statusKind: 'started',
   solverSide: 'White',
@@ -88,7 +83,6 @@ export const VIEW: PuzzleStageScreenViewProps = {
   board: () => <p data-testid="board">board</p>,
 };
 
-/** A finished, solved puzzle with its rated outcome. */
 export const SOLVED: Partial<PuzzleStageScreenViewProps> = {
   stage: 'finished',
   place: { screen: 'result' },
@@ -112,7 +106,6 @@ export const SOLVED: Partial<PuzzleStageScreenViewProps> = {
   },
 };
 
-/** Time stands still: the layout is all these tests read. */
 const STILL = {
   clock: { now: () => 0 },
   timers: {
@@ -123,7 +116,6 @@ const STILL = {
   },
 };
 
-/** Mount the view at `width` px on `place`, with `overrides`. */
 export function mountPlay(
   place: PuzzlePlayPlace['screen'],
   overrides: Partial<PuzzleStageScreenViewProps> = {},
@@ -142,14 +134,12 @@ export function mountPlay(
   ));
 }
 
-/** Every `data-testid` on the page, sorted. */
 export function shownIds(): readonly string[] {
   return [...document.querySelectorAll('[data-testid]')]
     .map((node) => node.getAttribute('data-testid') ?? '')
     .sort();
 }
 
-/** The filled (primary, solid) buttons on the page, by their words. */
 export function filledCommands(): readonly string[] {
   return [
     ...document.querySelectorAll(

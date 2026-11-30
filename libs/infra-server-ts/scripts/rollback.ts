@@ -1,16 +1,4 @@
-// @io-wall-ok — rollback entry; no installed dependencies.
-/**
- * Sends all of production's traffic back to an earlier Worker version with
- * one Cloudflare traffic-change API call, then checks both production hosts.
- * The sparse checkout includes dependency-free helpers and the env file.
- * Node runs it without installing or building the application.
- *
- *   gh workflow run deploy.yml -f rollback=true [-f version_id=<id>]
- *
- * With no id it picks the newest earlier version that was never itself rolled
- * back: a version followed by a `rollback` deployment failed, so two rollbacks
- * in a row never land on the version the first one left.
- */
+// @io-wall-ok
 import { appendFileSync, readFileSync } from 'node:fs';
 import { requireReleaseWorkflow } from '../src/release-context.ts';
 import { SMOKE_PROBE_TIMEOUT_MS, smokeCheck } from '../src/release-health.ts';
@@ -29,28 +17,21 @@ export type Deployment = {
   readonly annotations?: Readonly<Record<string, string>>;
 };
 
-/** One Cloudflare API request; returns the response's `result`. */
 export type CloudflareCall = (
   method: 'GET' | 'POST',
   path: string,
   body?: unknown
 ) => Promise<unknown>;
 
-/** The version serving most of `deployment`'s traffic. */
 export function liveVersion(deployment: Deployment): string | undefined {
   return [...deployment.versions].sort((a, b) => b.percentage - a.percentage)[0]
     ?.version_id;
 }
 
-/** True for a deployment a rollback made, by hand or after a failed smoke check. */
 export function isRollback(deployment: Deployment): boolean {
   return /^rollback\b/i.test(deployment.annotations?.[MESSAGE] ?? '');
 }
 
-/**
- * The version to roll back to: the newest one other than the live version
- * that no rollback ever moved away from. `undefined` when there is none.
- */
 export function rollbackTarget(
   deployments: readonly Deployment[]
 ): string | undefined {
@@ -73,7 +54,6 @@ export type RollbackResult = {
   readonly to: string;
 };
 
-/** Deploys `versionId` (or the computed target) at 100%, atomically. */
 export async function rollback(options: {
   readonly call: CloudflareCall;
   readonly accountId: string;
@@ -109,7 +89,6 @@ export async function rollback(options: {
   return { from, to };
 }
 
-/** Expands `{namespace}` and `{domain}` from the product identity. */
 export function productTargets(
   envFileJson: string,
   identityJson: string

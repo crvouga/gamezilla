@@ -1,28 +1,12 @@
-/**
- * Declarative pairing of a competitor screenshot with the Storybook story
- * that shows our equivalent screen.
- *
- * Add a screenshot under `docs/competitor-ui-catalog/` (kebab-case `.png`),
- * then add one entry here. `story` is the CSF id (`<meta.id>--<export>`),
- * the same id Storybook uses in `?path=/story/<id>`.
- *
- * A shot with no equivalent screen stays in the catalog and out of this list.
- */
-
 export type CompetitorScreen = {
-  /** File name inside `docs/competitor-ui-catalog/`. */
   readonly screenshot: string;
-  /** What the competitor screen is, for the comparison caption. */
   readonly label: string;
-  /** CSF story id of our screen. */
   readonly story: string;
-  /** Sidebar title of that story, so a review can find it without the id. */
   readonly storyTitle: string;
 };
 
 export const COMPETITOR_CATALOG = 'docs/competitor-ui-catalog';
 
-/** Phone viewport the screen stories are reviewed at. */
 export const COMPARISON_VIEWPORT = { width: 390, height: 844 } as const;
 
 export const competitorScreens: readonly CompetitorScreen[] = [

@@ -1,5 +1,3 @@
-/** The puzzle feed's place machine, walked as a device walks it. */
-
 import { describe, expect, test } from 'bun:test';
 import {
   isPuzzleFeedPlace,
@@ -77,10 +75,6 @@ type Seen = {
   readonly place: PuzzlePlayPlace;
 };
 
-/**
- * A device walking the machine as `useScreenPlace` does: a stage is
- * entered on its home, whatever was opened in it before.
- */
 function walk(steps: readonly Step[]): Seen[] {
   let at: PuzzlePlayStage = 'loading';
   let opened: OpenedPlace<PuzzlePlayStage, PuzzlePlayPlace> | null = null;
@@ -104,7 +98,6 @@ function walk(steps: readonly Step[]): Seen[] {
   return seen;
 }
 
-/** Backs from `from` until the stage's home; the places passed through. */
 function backToHome(at: PuzzlePlayStage, from: PuzzlePlayPlace): string[] {
   const path: string[] = [];
   let current: PuzzlePlayPlace | null = from;

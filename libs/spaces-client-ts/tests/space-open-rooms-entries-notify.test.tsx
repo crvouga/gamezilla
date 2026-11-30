@@ -1,9 +1,3 @@
-/**
- * Regression: open-rooms registry commit must notify Solid consumers.
- * A stable dispatch API alone caused detail UI to keep rooms=null →
- * permanent Connecting… / dead Chess.
- */
-
 import { describe, expect, it } from 'bun:test';
 import type { SpaceOpenRoomEntry } from '@libs/spaces-client-ts/space-open-rooms-store';
 import {
@@ -86,7 +80,6 @@ function mount(node: () => JSX.Element): () => void {
   return () => view.unmount();
 }
 
-/** Solid commits synchronously; drain the microtasks its effects queue. */
 async function flush(): Promise<void> {
   for (let i = 0; i < 10; i++) await Promise.resolve();
 }

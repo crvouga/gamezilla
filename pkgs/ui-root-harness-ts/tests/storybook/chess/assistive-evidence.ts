@@ -1,7 +1,6 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { captureChessState, openChessStory, squareCenter } from './evidence';
 
-/** Records the same click-only gesture on baseline and candidate without hiding failures. */
 export async function captureAssistiveActivation(page: Page, info: TestInfo) {
   await openChessStory(page, 'product-chessboard--initial');
   await page.locator('[data-square="e2"]').evaluate((node) => {
@@ -52,7 +51,6 @@ export async function capturePromotion(page: Page, info: TestInfo) {
     }),
     contentType: 'application/json',
   });
-  // Resume from a named choice even when the baseline lets Tab escape.
   await page.getByRole('button', { name: 'Queen', exact: true }).focus();
   await page.keyboard.press('Escape');
   await expect(

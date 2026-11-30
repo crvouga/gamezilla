@@ -15,20 +15,15 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 export type DraftScreenshot = {
   readonly id: string;
   readonly contentType: string;
-  /** Taken by the app when the bug report opened, not added by the person. */
   readonly auto: boolean;
 };
 
 export type Draft = {
-  /** Fixed before sending, so a report sent twice is still one report. */
   readonly reportId: string;
   description: string;
   screenshots: DraftScreenshot[];
-  /** The person removed a screenshot: opening the bug report again takes no new one. */
   screenshotRemoved?: boolean;
-  /** The debug info kept before the bug report was opened. */
   events: readonly DebugEvent[];
-  /** The one thing on the screen it is about, when the person reported a bug about one. */
   subject?: BugReportSubject;
 };
 
@@ -40,14 +35,8 @@ export type KeptBugReport = {
 export type ShakePreference = 'on' | 'off';
 
 const JSON_TYPE = 'application/json';
-/** Wide enough that the order kept bug reports were sent in is the order of their names. */
 const TURN_DIGITS = 12;
 
-/**
- * Everything bug reporting keeps on the device: the draft, bug reports
- * waiting to be sent, and the debug info of the last visit. Reading never
- * fails: a device that lost or cannot keep any of it starts afresh.
- */
 export class BugReportStorage {
   constructor(
     private readonly store: ObjectStore,
@@ -91,7 +80,6 @@ export class BugReportStorage {
     return this.writeJson('draft.json', draft).catch(() => undefined);
   }
 
-  /** Forgets the draft and its pictures; the next bug report starts empty. */
   async clearDraft(draft: Draft): Promise<Draft> {
     await this.store
       .deleteMany([
@@ -124,7 +112,6 @@ export class BugReportStorage {
     return bytes ? { contentType: screenshot.contentType, bytes } : null;
   }
 
-  /** Keeps a bug report that could not be sent, to send it later, after those kept before it. */
   async keep(kept: KeptBugReport): Promise<void> {
     const last = (await this.waitingIds()).at(-1);
     const turn = last === undefined ? 1 : Number.parseInt(last, 10) + 1;
@@ -135,11 +122,9 @@ export class BugReportStorage {
         picture.bytes,
         picture.contentType
       );
-    // Written last: a bug report is waiting only once all of it is kept.
     await this.writeJson(`${folder}/report.json`, kept.submission);
   }
 
-  /** The bug reports kept to send, in the order they were sent. */
   async waitingIds(): Promise<readonly string[]> {
     const keys = await this.store.listKeys('waiting/').catch(() => []);
     return keys

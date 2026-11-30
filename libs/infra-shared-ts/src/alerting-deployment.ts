@@ -3,7 +3,6 @@ import type { PlanOptions, Stack, TofuPaths } from './tofu-command';
 import { planArgs, tofuCredentialEnvironment } from './tofu-command';
 
 const TARGET = { stack: 'bootstrap' as const, env: null };
-/** Grafana credentials the bootstrap credential alone can adopt or mint. */
 const CREDENTIALS = [
   'grafana_cloud_access_policy.alerting_management',
   'grafana_cloud_access_policy_token.alerting_management',
@@ -11,14 +10,12 @@ const CREDENTIALS = [
   'grafana_cloud_access_policy_token.synthetic_monitoring',
   'grafana_synthetic_monitoring_installation.this',
 ] as const;
-/** Read with the alerting-management token and the installation's token. */
 const ACCOUNTS = [
   'grafana_cloud_stack_service_account.alerting',
   'grafana_cloud_stack_service_account_token.alerting',
   'grafana_cloud_stack_service_account.alerting_provisioner',
   'grafana_cloud_stack_service_account_token.alerting_provisioner',
 ] as const;
-/** Read with the provisioner's token. */
 const ROUTING = ['github_repository_webhook.ci_alerts'] as const;
 const RESOURCES = [...ROUTING, ...CREDENTIALS, ...ACCOUNTS] as const;
 const MODULES = [
@@ -26,17 +23,6 @@ const MODULES = [
   'module.synthetic_monitoring',
 ] as const;
 
-/**
- * The alerting apply runs in stages, each one a plan, policy check and apply
- * of the addresses listed. A Grafana object OpenTofu forgot while Grafana
- * kept it (#1249) is adopted by an `import` whose id is looked up with a
- * credential an earlier stage put in state
- * (`stacks/bootstrap/grafana-adoption.tf`). A lookup that needs a credential
- * this same plan creates has no id until apply, and OpenTofu refuses an
- * import it cannot name. `-target` leaves out the imports of every address it
- * does not plan, so each stage names only what its credentials can already
- * read. Once every object is in state the first stages plan nothing.
- */
 export const ALERTING_STAGES = [
   { name: 'credentials', addresses: [...CREDENTIALS] },
   {
@@ -51,7 +37,6 @@ export const ALERTING_STAGES = [
 
 export type AlertingStage = (typeof ALERTING_STAGES)[number];
 
-/** Plan and drift read the whole scope: the last stage. */
 export const ALERTING_SCOPE: AlertingStage = ALERTING_STAGES[2];
 
 export function validateAlertingDeployment(
@@ -73,7 +58,6 @@ export function alertingDeploymentPlanArgs(
   ];
 }
 
-/** Grafana, the CI notification webhook and encrypted state only. */
 export function alertingDeploymentEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths
@@ -101,8 +85,6 @@ function inScope(address: string): boolean {
   );
 }
 
-// Only the obsolete delivery resources may be deleted; retained alert history,
-// integrations and credentials remain protected from replacement or deletion.
 const RETIRED_DELIVERY = new Set(
   [
     ...['page', 'push', 'ci'].map((name) => `grafana_oncall_route.${name}`),
@@ -120,7 +102,6 @@ const RETIRED_DELIVERY = new Set(
   ].map((name) => `module.alert_routing[0].${name}`)
 );
 
-/** A dependency refresh may appear in the plan, but may never change the stack. */
 export function alertingDeploymentDenials(plan: PlanJson): readonly string[] {
   return (plan.resource_changes ?? []).flatMap((resource) => {
     if (resource.mode !== 'managed') return [];

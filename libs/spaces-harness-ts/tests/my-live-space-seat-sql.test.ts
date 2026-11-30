@@ -19,7 +19,6 @@ const ACCOUNT_ID = 'account-bbbbbbbb-1111';
 const OTHER_ACCOUNT = 'account-other-cccc-2222';
 const FRIEND_GUEST = 'account-friend-guest-3333';
 
-/** Mirrors @libs/friends schema (spaces→friends would cycle). */
 const friendsFriendships = defineTable({
   domain: 'friends',
   name: 'friends_friendships',
@@ -101,7 +100,6 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
     await migrate(db);
   });
 
-  // regression: hosted-space-moves-at-boot
   test('the first lobby result places a hosted space in its own group', async () => {
     await seedSpace(db, {
       id: HOST_SPACE,

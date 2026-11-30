@@ -1,9 +1,4 @@
-// @io-wall-ok — browser composition root
-/**
- * Web entry: builds the wall `ClientEnv` from browser APIs, creates the
- * client and mounts `client.App`. The harness is not part of the
- * application: it is a site of its own (`apps/harness-ts`).
- */
+// @io-wall-ok
 
 import { bootBrowserObservability } from '@libs/app-root-client-ts/boot-browser-observability';
 import { BrowserOpening } from '@libs/app-root-client-ts/browser-opening';

@@ -1,4 +1,4 @@
-// @io-wall-ok — release publishes the deployment admin roster after migration, before the product Worker deploys.
+// @io-wall-ok
 import { assertNonProdDatabaseUrlForTooling } from '@libs/db-server-ts/database-url-policy-tooling';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { activeEnvFile } from '@libs/infra-server-ts/worker-deploy';
@@ -25,8 +25,6 @@ const { pool, sqlClient } = createPgPool({
   max: 1,
 });
 try {
-  // Live updates run inside the Worker, which this script cannot reach:
-  // devices take the new policy from their next read.
   await publishDeploymentPolicy(
     sqlClient,
     wallClock,

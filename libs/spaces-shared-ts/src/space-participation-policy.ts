@@ -17,18 +17,12 @@ export type SpaceAccessInput = {
   readonly viewerAccountId: string | null;
   readonly viewerDeviceId: string;
   readonly viewerMemberId: string;
-  /** Viewer already has a spaces_users ACL row. */
   readonly hasSpaceUser: boolean;
-  /** Viewer is friends with the space host. */
   readonly isFriendOfHost: boolean;
 };
 
 export type PresenceRole = 'host' | 'guest';
 
-/**
- * Canonical member id for writes / room / game identity.
- * Same as {@link resolveSpaceMemberId}.
- */
 export function resolveMemberId(accountId: string): string {
   return resolveSpaceMemberId(accountId);
 }
@@ -46,11 +40,6 @@ function nonEmptyEqual(a: string, b: string): boolean {
   return a.length > 0 && b.length > 0 && a === b;
 }
 
-/**
- * Whether the actor may act as space owner (join/end/rename), including
- * identity-drift cases where only `host_id` or `host_account_id` still match.
- * Distinct from {@link isHostMember}, which is for roster/presence role.
- */
 export function isSpaceHostActor(args: {
   readonly hostId: string;
   readonly hostMemberId: string;
@@ -86,14 +75,6 @@ function decideJoinVisibility(input: SpaceAccessInput): SpaceAccessDecision {
   return { allowed: false, code: 'SPACE_VISIBILITY_DENIED' };
 }
 
-/**
- * Whether the viewer may open a live space.
- *
- * Space owners (member / creating device / host account) may always reopen.
- * Existing ACL (`spaces_users`) may reopen. Public is open to anyone
- * (self-grant on join). Private requires an ACL row, friendship with the host,
- * or host identity.
- */
 export function decideJoin(input: SpaceAccessInput): SpaceAccessDecision {
   if (
     isSpaceHostActor({
@@ -120,7 +101,6 @@ export function resolvePresenceRole(args: {
   return isHostMember(args) ? 'host' : 'guest';
 }
 
-/** Room / game actor id is the member (account) id. */
 export function resolveRoomActorId(accountId: string): string {
   return resolveMemberId(accountId);
 }

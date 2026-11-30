@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { JSX } from '@solidjs/web';
@@ -10,7 +9,6 @@ export type SqlClientProviderProps = ParentProps<{
   readonly value: SqlClient;
 }>;
 
-/** Mounts the local {@link SqlClient} for the Solid tree. */
 export const SqlClientProvider: (props: SqlClientProviderProps) => JSX.Element =
   SqlClientContext.Provider;
 

@@ -1,9 +1,3 @@
-/**
- * One OAuth round trip from the client's side: open the provider (from the
- * user's gesture, before any await), wait for the app callback, and read the
- * one thing it carries — a code to exchange, an error, or a pending link.
- */
-
 import type { BearerTokenStore } from '@pkgs/auth-inhouse-shared-ts/bearer-token-store';
 import type { SignInOptions } from '@pkgs/auth-root-shared-ts/auth-client-port';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
@@ -39,15 +33,8 @@ export type AuthClientAdapterConfig = {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly fetch: HttpFetch;
-  /** Where the session's bearer token lives (`createBearerTokenStore`). */
   readonly bearerStore: BearerTokenStore;
-  /** Required for OAuth providers; unused only when every strategy is stubbed. */
   readonly openAuthSession?: OpenAuthSession;
-  /**
-   * Absolute client callback URL: same-origin on the web
-   * (`https://app.example/sso-callback`), the deep link natively
-   * (`myapp://sso-callback`; see `oauthClientCallbackUrl`).
-   */
   readonly callbackUrl: string;
 };
 
@@ -65,9 +52,7 @@ async function signInHttpFailureMessage(res: Response): Promise<string> {
     if (text.length > 0) {
       detail = text.length > 200 ? `${text.slice(0, 200)}…` : text;
     }
-  } catch {
-    // ignore body read failures
-  }
+  } catch {}
   if (detail.length > 0) {
     return `${AUTH_NETWORK_ERROR} (${String(res.status)}: ${detail})`;
   }
@@ -106,10 +91,6 @@ function blockedAware(err: unknown): never {
   throw err;
 }
 
-/**
- * Open the provider and wait for the app callback. `beforeWait` runs after
- * the popup is open (so it may await) and before the result is awaited.
- */
 export async function runOauthSession(
   ctx: SignInCtx,
   launchUrl: string,
@@ -119,7 +100,6 @@ export async function runOauthSession(
   if (open === undefined) {
     throw new Error('openAuthSession is required for OAuth sign-in');
   }
-  // Open the auth session synchronously from the user gesture — no await first.
   let sessionPromise: Promise<OpenAuthSessionResult>;
   try {
     sessionPromise = open(launchUrl, ctx.callbackUrl);
@@ -138,11 +118,6 @@ export async function runOauthSession(
   return readCallbackOutcome(result.url);
 }
 
-/**
- * The callback's verdict as a thrown error, unless it carried a code. A
- * provider-side cancel keeps the historical "cancelled" message the sign-in
- * modal already recognises.
- */
 export function codeOrThrow(outcome: CallbackOutcome): string {
   if (outcome.kind === 'code') return outcome.code;
   if (outcome.kind === 'none') throw new Error(AUTH_SSO_CANCELLED_ERROR);

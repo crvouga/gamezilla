@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import {
   CardTable,
@@ -27,7 +25,6 @@ const HAND: readonly CardTableCard[] = [
   card('KH', 'K', 'hearts', 'King of hearts'),
 ];
 
-/** Selecting three cards, then confirming them, and a table mid-trick. */
 export default function CardTableExample(): JSX.Element {
   return (
     <ExampleRoot>
@@ -37,7 +34,6 @@ export default function CardTableExample(): JSX.Element {
   );
 }
 
-/** Choosing three cards, a card the rules refuse, then a pass sent and awaited. */
 function PassingTable(): JSX.Element {
   const [selected, setSelected] = createSignal<readonly string[]>([]);
   const [sent, setSent] = createSignal(false);
@@ -122,7 +118,6 @@ function PassingTable(): JSX.Element {
   );
 }
 
-/** Playing a card at once: it leaves the hand, and a card the rules refuse says why. */
 function PlayingTable(): JSX.Element {
   const [played, setPlayed] = createSignal<readonly string[]>([]);
   const hand = (): readonly CardTableHandCard[] =>

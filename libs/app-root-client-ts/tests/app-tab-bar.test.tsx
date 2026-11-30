@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The tab bar as a listener hears it. */
-
 import { describe, expect, test } from 'bun:test';
 import { AppCompositionProvider } from '@libs/app-root-client-ts/app-subs-context';
 import { AppTabBar } from '@libs/app-root-client-ts/app-tab-bar';
@@ -73,7 +70,6 @@ describe('app tab bar', () => {
         .getByRole('button', { name: 'Spaces' })
         .getAttribute('aria-current')
     ).toBe('page');
-    // Journeys drive the tabs by test id, in the subs' declared order.
     const order = Array.from(
       screen.getByRole('navigation').querySelectorAll('[data-testid]')
     ).map((tab) => tab.getAttribute('data-testid'));

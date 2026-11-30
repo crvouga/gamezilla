@@ -11,7 +11,6 @@ import { For, Show } from 'solid-js';
 import { ContinueWithEmailButton } from './continue-with-email-button';
 import { useSignInCapabilities } from './sign-in-capabilities-context';
 
-/** The sign-in button test id for a provider. */
 export function signInMethodTestId(provider: OauthProviderId): string {
   return provider === 'apple'
     ? Handles.authMethodApple
@@ -29,7 +28,6 @@ export function SignInModalBody(props: {
   const capabilities = useSignInCapabilities();
   const methodsLoading = () => props.methodsLoading === true;
   const anyProvider = () => !methodsLoading() && props.providers.length > 0;
-  // Email is the device's own capability: it never waits on synced config.
   const anyMethod = () => capabilities.email || anyProvider();
 
   return (

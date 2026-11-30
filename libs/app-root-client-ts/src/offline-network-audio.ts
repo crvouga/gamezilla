@@ -16,7 +16,6 @@ function localAudioSource(source: unknown): boolean {
   return typeof uri === 'string' && /^(blob:|data:)/i.test(uri);
 }
 
-/** Media elements fetch independently of HTTP; detach their remote sources offline. */
 export function createOfflineAudioPlayback(
   offline: OfflineNetworkController,
   audio: AudioPlaybackPort

@@ -1,6 +1,5 @@
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 
-/** VOPR-style network fault knobs derived from a seed stream. */
 export type HarnessFaultOptions = {
   readonly latencyMeanMs: number;
   readonly latencyJitterMs: number;
@@ -21,11 +20,6 @@ export const RELIABLE_FAULTS: HarnessFaultOptions = {
   healProbability: 0,
 };
 
-/**
- * Mild fixed faults for system scenarios that should exercise reorder/loss
- * without sampling (still fully deterministic for a given seed stream on
- * delay draws). Prefer {@link sampleFaultOptions} for fuzz corpora.
- */
 export const DST_FAULTS: HarnessFaultOptions = {
   latencyMeanMs: 5,
   latencyJitterMs: 5,
@@ -36,7 +30,6 @@ export const DST_FAULTS: HarnessFaultOptions = {
   healProbability: 0.05,
 };
 
-/** Sample fault options from RNG (bounded ranges suitable for sync tests). */
 export function sampleFaultOptions(rng: SeededRng): HarnessFaultOptions {
   return {
     latencyMeanMs: rng.int(80),

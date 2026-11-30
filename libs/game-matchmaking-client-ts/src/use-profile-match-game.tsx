@@ -5,7 +5,6 @@ import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { GAME_TILE_MOTIFS } from '@pkgs/ui-root-client-ts/game-tile';
 
-/** Resolve a historical match from its game choice, or its position for older records. */
 export function useProfileMatchGame() {
   const rules = useTurnGames();
   const clients = new Map(useGamesRegistry().map((game) => [game.id, game]));

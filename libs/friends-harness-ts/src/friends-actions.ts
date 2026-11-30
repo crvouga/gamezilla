@@ -105,7 +105,6 @@ export const removeFriend = scenarioAction({
     await ui.get(remove).tap({ timeoutMs: WAIT_MS });
     const confirm = Handles.friendRemoveConfirm(actorUsername(s, username));
     await ui.get(confirm).tap({ timeoutMs: WAIT_MS });
-    // regression: friend-danger-harness-vacuous-success
     await ui
       .get(Handles.friendRemoveSuccess(actorUsername(s, username)))
       .expect.visible({ timeoutMs: WAIT_MS });
@@ -152,10 +151,6 @@ export const unblockFriend = scenarioAction({
   },
 });
 
-/**
- * A friend request opened from the inbox covers the tab bar, as a dialog
- * does; a person closes it before going anywhere else.
- */
 async function closeShownRequest(
   s: Parameters<typeof actorUi>[0],
   actorId: string
@@ -193,15 +188,11 @@ export const openFriendsList = scenarioAction({
   },
 });
 
-/** After `searchUsername`: the result row's Add pill (friends fills search's slot). */
 export const addFriend = scenarioAction({
   name: 'addFriend',
   act: async (s, actorId: string, username: string) => {
     const ui = await actorUi(s, actorId);
     const add = Handles.friendAdd(actorUsername(s, username));
-    // The search screen can still be settling when this starts. A wall-clock
-    // wait does not fire the debounce timer, so keep virtual time moving
-    // until Add is actually painted.
     await pollUntil(
       s,
       async () => ((await ui.get(add).isVisible()) ? true : null),
@@ -215,7 +206,6 @@ export const addFriend = scenarioAction({
   },
 });
 
-/** On the friends list: tap a friend's live-space badge; lands on the join prompt. */
 export const openFriendLiveSpace = scenarioAction({
   name: 'openFriendLiveSpace',
   act: async (s, actorId: string, hostAccountId: string) => {
@@ -225,10 +215,6 @@ export const openFriendLiveSpace = scenarioAction({
   },
 });
 
-/**
- * Search for `username` again and again until their row offers Add — what a
- * person does after a decline or cancel reaches them. Fails after `maxMs`.
- */
 export const searchUntilAddOffered = scenarioAction({
   name: 'searchUntilAddOffered',
   act: async (s, actorId: string, username: string, maxMs: number) => {

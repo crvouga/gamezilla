@@ -1,15 +1,3 @@
-/**
- * Probe: a puzzle-first experience.
- *
- * Supported (executable): a game offering puzzles and nothing else is
- * defined, adapted and held to every law through the public contracts, is
- * offered exactly Puzzle and Puzzle stats in a space, and plays a known
- * puzzle to its solve through the platform's shared puzzle screen.
- *
- * A solver-only game is checked without inventing an opponent or a setup
- * move; its first line action is the person's first move.
- */
-
 import { expect, test } from 'bun:test';
 import { offeredGameChoices } from '@libs/game-session-harness-ts/game-navigation';
 import {

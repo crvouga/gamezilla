@@ -1,11 +1,3 @@
-/**
- * Brand marks drawn on the infrastructure map. Inline data, so the generated
- * page needs no network. Trademarks belong to their owners; the artwork is
- * from CC0 / CC BY icon sets (see `source` and `license`).
- *
- * `color` is the fill for single-colour marks; `null` means the body
- * carries its own fills.
- */
 export type Logo = {
   readonly id: string;
   readonly title: string;

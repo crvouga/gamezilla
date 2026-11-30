@@ -7,10 +7,6 @@ export type LiveSpaceIdRow = {
   readonly hosted_by_viewer: number;
 };
 
-/**
- * Shared lobby live ids: host of the space, spaces_users ACL, a friend's live
- * space, or a live friend who is a member of the space.
- */
 export function sharedLiveSpaceIdsSql(args: {
   readonly memberId: string;
   readonly deviceId: string;

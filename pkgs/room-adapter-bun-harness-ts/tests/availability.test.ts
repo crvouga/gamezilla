@@ -10,7 +10,6 @@ import {
 import type { RoomServiceReceipt } from '@pkgs/room-root-shared-ts/room-service';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 
-// regression: room-clock-charges-shared-outage
 test('the private host boundary pauses and resumes the retained match clock', async () => {
   // regression: room-host-service-tests-stale-send-status
   const { clock, timers } = createHarnessClock();

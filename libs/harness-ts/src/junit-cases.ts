@@ -1,17 +1,8 @@
-/**
- * The `<testcase>` elements of the JUnit XML `bun test` writes, read without
- * an XML library. A case inherits `file` from the nearest suite that names
- * one, and fails when it holds a `<failure>` or an `<error>`.
- */
-
 export type JunitCase = {
-  /** The case's `file` attribute, else its suite's, else empty. */
   readonly file: string;
   readonly name: string;
-  /** 1-based line of the test declaration, when the runner emits it. */
   readonly line: number | null;
   readonly status: 'passed' | 'failed' | 'skipped';
-  /** The failure's text (else its `message`, else `failed`), or null. */
   readonly failure: string | null;
 };
 
@@ -80,7 +71,6 @@ function caseOf(
   };
 }
 
-/** Every `<testcase>` in document order, whatever the nesting of its suites. */
 export function parseJunit(xml: string): JunitCase[] {
   const cases: JunitCase[] = [];
   const files: string[] = [];

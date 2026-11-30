@@ -11,10 +11,6 @@ import type { RoomApp } from '@pkgs/room-root-harness-ts/scenario-app';
 
 const ChessModule = createChessModule(() => 0);
 
-/**
- * Minimal RoomApp for scripted chess puzzle pins. Domain arbs are empty —
- * pins add clients and dispatch module commands directly.
- */
 export const chessApp: RoomApp = {
   module: ChessModule,
   domainOpArbs: () => [],
@@ -23,7 +19,6 @@ export const chessApp: RoomApp = {
   },
 };
 
-/** Chess puzzle room system: server + `clientCount` clients. */
 export const chessSystem = defineSystem<RoomHarness, RoomArgs>({
   name: 'chess.puzzle',
   args: ROOM_ARGS,

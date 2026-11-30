@@ -120,7 +120,6 @@ test('an unrelated game uses the same configuration, bot turns, completion and r
   change({ operation: 'start' });
   for (let ply = 0; ply < 4; ply++) {
     const game = GameSessionsAttr.from(state).current!;
-    // Alice plays the first side; the bot takes every other turn.
     if (game.turn === 'white') {
       change({ operation: 'move', uci: 'advance-token', ply });
       continue;
@@ -150,12 +149,6 @@ test('an unrelated game uses the same configuration, bot turns, completion and r
   expect(GameSessionsAttr.from(state).history).toEqual([game]);
 });
 
-/**
- * The rules name the winner (`PlayedPosition.winner`), and a move may lose
- * for the side that made it: in this misère race, counting to four loses.
- * Matched games and puzzles already credited the rules' winner; custom
- * games credited the mover.
- */
 test('a game session credits the side the rules name as winner, not the mover', () => {
   // regression: game-session-mover-credited-win
   const misere: GameRules = {
@@ -195,7 +188,6 @@ test('a game session credits the side the rules name as winner, not the mover', 
   change({ operation: 'start' });
   for (let ply = 0; ply < 4; ply++) {
     const game = GameSessionsAttr.from(state).current!;
-    // Alice plays the first side; the bot takes every other turn.
     if (game.turn === 'white') {
       change({ operation: 'move', uci: 'advance-token', ply });
       continue;
@@ -216,17 +208,9 @@ test('a game session credits the side the rules name as winner, not the mover', 
   }
   const game = GameSessionsAttr.from(state).current!;
   expect(game.status).toBe('completed');
-  // Black made the last count, and lost by it.
   expect(game.outcome).toBe('white wins by black counted to four');
 });
 
-/**
- * Game history lists each finished game once (`useGameRecords` lists the
- * room's history beside matched games without merging by id). A finished
- * game leaves `current` for the history in the one transition that
- * replaces it; a repeated or competing request for a new game finds the
- * new one in place and is refused, so nothing is appended twice.
- */
 test('a finished game enters the history once, however often a new game is asked for', () => {
   const room = raceRoom({ 'vs-human': {}, 'vs-bot': { bots } });
   const module = room.module;
@@ -258,7 +242,6 @@ test('a finished game enters the history once, however often a new game is asked
   expect(first.status).toBe('cancelled');
 
   expect(send('rematch-1', { operation: 'rematch' })).toBe(true);
-  // The same request again, and a competing one, both find the new game.
   expect(send('rematch-1', { operation: 'rematch' })).toBe(false);
   expect(send('create-2', { operation: 'create', mode: 'vs-human' })).toBe(
     false

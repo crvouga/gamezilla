@@ -1,8 +1,3 @@
-/**
- * Integrate {@link createPremoveQueue} with a single-premove-compatible
- * snapshot surface for gradual adoption.
- */
-
 import type { PremoveQueue, QueuedPremove } from './premove-queue';
 import { createPremoveQueue } from './premove-queue';
 
@@ -15,7 +10,6 @@ export type PremoveController = {
   readonly shift: () => QueuedPremove | null;
 };
 
-/** Facade: `current` is the head of the queue (chess.com-style first premove). */
 export function createPremoveController(max = 5): PremoveController {
   const queue = createPremoveQueue(max);
   return {

@@ -1,14 +1,3 @@
-/**
- * The harness's email-link actions against its own reference model, on the
- * paths around the ones `specs/auth/sign-in-link.feature` and
- * `specs/auth/sign-in-links.qnt` bind (asking, opening, opening twice,
- * lapsing, whether a sign-in link is offered): every step below is predicted
- * by the model and checked against the example app (`invariantViolations`
- * lists any disagreement) for an address the app does not serve, asking too
- * often, asking and opening while the environment has no way to send mail,
- * and a link meeting the account-matching policy.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { AUTH_EMAIL_LINK_THROTTLED_ERROR } from '@pkgs/auth-inhouse-client-ts/email-link-auth-client';
 import type { ProviderStepArgs } from '@pkgs/auth-root-harness-ts/actions';
@@ -49,9 +38,7 @@ const BOOT_TIMEOUT_MS = 30_000;
 const PHONE = 'c0';
 const LAPTOP = 'c1';
 const ALICE = 'alice@example.com';
-/** Held at Google with a verified address, and at Apple. */
 const VERIFIED_AT_GOOGLE = 'chris@gmail.com';
-/** Held at Google, which does not vouch for the address. */
 const UNVERIFIED_AT_GOOGLE = 'uma@unverified.test';
 const MINUTE_MS = 60_000;
 
@@ -129,7 +116,6 @@ describe('the email-link actions agree with the reference model', () => {
       await s.apply(openEmailLink, { clientId: PHONE, email: ALICE });
       expect(await s.read(signedInUser, PHONE)).toBeNull();
       expect(await s.read(emailLinksMailed)).toHaveLength(1);
-      // Social sign-in is untouched, and the link works once mail is back.
       await s.apply(signIn, google(LAPTOP, VERIFIED_AT_GOOGLE));
       expect(await s.read(signedInUser, LAPTOP)).not.toBeNull();
       await s.apply(setMailAvailable, true);
@@ -156,7 +142,6 @@ describe('the email-link actions agree with the reference model', () => {
       });
       expect(await s.read(signedInUser, LAPTOP)).toBe(account);
       expect(await s.read(emailAccount, VERIFIED_AT_GOOGLE)).toBe(account);
-      // With two ways in, the mailbox can be removed; the last one cannot.
       await s.apply(unlinkProvider, { clientId: LAPTOP, provider: 'email' });
       expect(await s.read(lastOutcome, LAPTOP)).toEqual({ kind: 'ok' });
       await s.apply(unlinkProvider, { clientId: LAPTOP, provider: 'google' });
@@ -191,8 +176,6 @@ describe('the email-link actions agree with the reference model', () => {
         expect(await s.read(awaitingProof, device)).toBe(true);
         expect(await s.read(signedInUser, device)).toBeNull();
       }
-      // The phone proves the Google account, so the mailbox joins it — and
-      // the laptop, declining afterwards, lands in the account it joined.
       await s.apply(confirmPendingLink, google(PHONE, UNVERIFIED_AT_GOOGLE));
       expect(await s.read(signedInUser, PHONE)).toBe(account);
       expect(await s.read(emailAccount, UNVERIFIED_AT_GOOGLE)).toBe(account);

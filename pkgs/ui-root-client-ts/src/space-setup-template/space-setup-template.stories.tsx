@@ -15,7 +15,6 @@ import SpaceSetupTemplateExample, {
 } from './space-setup-template.example';
 
 type Args = Omit<SpaceSetupTemplateExampleProps, 'game' | 'role' | 'ready'> & {
-  /** Whether ana said she is ready; unset, she is ready for the host only. */
   ready?: boolean | undefined;
 };
 

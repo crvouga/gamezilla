@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
@@ -77,7 +75,6 @@ describe('ModalRoot', () => {
     fireEvent.click(trigger);
     const dialog = screen.getByRole('dialog', { name: 'Settings' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
-    // Focus opens on the dialog, which a listener hears by its name.
     expect(dialog).toHaveFocus();
     expect(
       dialog.closest('[data-component="SurfaceStackHost"]')
@@ -104,7 +101,6 @@ describe('ModalRoot', () => {
     ));
     fireEvent.click(mustQuery('[data-component="ModalScrim"]'));
     expect(onClose).toHaveBeenCalledTimes(1);
-    // Clicking inside the content never dismisses.
     fireEvent.click(mustQuery('[data-component="ModalContent"]'));
     expect(onClose).toHaveBeenCalledTimes(1);
     setDismiss(false);
@@ -147,7 +143,6 @@ describe('ModalRoot', () => {
   });
 
   test('throws when a visible modal has no SurfaceStackProvider', () => {
-    // An error nothing catches stops Solid for good, so a boundary takes it.
     const thrown: { message: string | null } = { message: null };
     renderUi(() => (
       <Errored
@@ -179,7 +174,6 @@ describe('ModalContent', () => {
     );
     expect(cssOf(screen.getByTestId('s'))).toContain('max-width:360px');
     expect(cssOf(screen.getByTestId('m'))).toContain('max-width:440px');
-    // large (720) clamps to 600 - 2 * 16 margin.
     expect(cssOf(screen.getByTestId('l'))).toContain('max-width:568px');
     expect(cssOf(screen.getByTestId('f'))).toContain('max-width:568px');
     expect(cssOf(screen.getByTestId('m'))).toContain('max-height:468px');
@@ -209,7 +203,6 @@ describe('ModalContent', () => {
     expect(screen.getByTestId('footer').className).toMatch(/\bitems-stretch\b/);
     compact.unmount();
     renderUi(footer, { width: 1200, height: 800 });
-    // Primary first in tab order, drawn rightmost.
     expect(screen.getByTestId('footer').className).toMatch(
       /\bflex-row-reverse\b/
     );
@@ -279,7 +272,6 @@ describe('ConfirmationModal', () => {
     flush();
     expect(confirm).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-    // Escape is swallowed while submitting.
     await user.keyboard('{Escape}');
     expect(onCancel).toHaveBeenCalledTimes(1);
 

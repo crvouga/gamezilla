@@ -1,4 +1,4 @@
-// @io-wall-ok — record trusted board input before the next render opportunity.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { retainEvidence } from '../word-tiles/retained-evidence';
 

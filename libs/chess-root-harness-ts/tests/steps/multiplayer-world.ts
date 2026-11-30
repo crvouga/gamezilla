@@ -1,9 +1,3 @@
-/**
- * Chess's matched games: the shared matched-game world
- * (`@libs/game-matchmaking-harness-ts/matched-game-world`) with chess's own
- * people, its time controls and its moves.
- */
-
 import { playMultiplayerMove } from '@libs/chess-root-harness-ts/chess-multiplayer-board';
 import {
   acceptedMoves,
@@ -15,7 +9,6 @@ import {
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { multiplayerPeople } from './multiplayer-people';
 
-/** A new game with the named colours: both searched at one time control, then paired. */
 export function givenGame(
   w: HarnessWorld,
   white = 'alice',
@@ -30,10 +23,6 @@ export function givenGame(
   });
 }
 
-/**
- * The person plays a move on the board their device shows: while they
- * review an earlier position that board is all their hand can reach.
- */
 export async function playOnOwnBoard(
   w: HarnessWorld,
   actor: string,
@@ -49,7 +38,6 @@ export async function playOnOwnBoard(
   });
 }
 
-/** A game in which both people have made their first move (e4 and e5). */
 export async function givenBegunGame(
   w: HarnessWorld,
   white = 'alice',
@@ -60,7 +48,6 @@ export async function givenBegunGame(
   await acceptedMoves(w, ['e2e4', 'e7e5']);
 }
 
-/** A finished game: both moved, then Black resigned, so White won. */
 export async function givenOverGame(
   w: HarnessWorld,
   white = 'alice',

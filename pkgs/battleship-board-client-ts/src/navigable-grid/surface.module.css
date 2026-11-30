@@ -20,7 +20,6 @@
 .plane {
   transform-origin: top left;
 }
-/* A control in flow would recenter the stage between the two pointer moves. */
 .fitControl {
   position: absolute;
   inset-block-start: 0;

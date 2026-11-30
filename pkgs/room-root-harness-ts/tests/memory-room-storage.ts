@@ -11,7 +11,6 @@ import type {
 } from '@pkgs/room-root-shared-ts/server-core-storage';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 
-/** Minimal in-memory server storage for engine tests / benchmarks. */
 export class MemoryRoomStorage implements RoomStorage {
   entries: LogEntry[] = [];
   dedup = new Map<string, CommandDedupOutcome>();

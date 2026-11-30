@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import {
@@ -22,7 +20,6 @@ test('a section of cards: a named list, each card one button with its picture hi
   const picture = card.querySelector('[data-component="PreviewThumbnail"]');
   expect(picture?.getAttribute('aria-hidden')).toBe('true');
   expect(picture?.getAttribute('data-size')).toBe('fill');
-  // The whole title, never clamped, then the caption and the meta line.
   expect(card.textContent).toContain(
     'Around the pillar and back to the door without a step wasted'
   );

@@ -85,7 +85,6 @@ describe('platforms and dependencies', () => {
           '@pkgs/game-protocol': 'workspace:*',
           '@pkgs/value-shared': 'workspace:*',
         },
-        // Tooling may cross: a generator written in TypeScript.
         devDependencies: { '@pkgs/value-shared': 'workspace:*' },
       })
     ).toEqual([

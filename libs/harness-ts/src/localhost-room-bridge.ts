@@ -4,7 +4,6 @@ import type { Harness } from './create-harness';
 
 export const ROOM_UPGRADE_HEADER = 'x-harness-room-upgrade';
 
-/** A wire adapter for the existing harness authority, behind the real gateway. */
 export function localhostRoomBridge(harness: Harness) {
   const pending = new Map<string, ClientTransport>();
   const live = new Set<ClientTransport>();

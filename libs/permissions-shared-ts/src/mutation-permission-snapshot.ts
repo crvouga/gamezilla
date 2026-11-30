@@ -9,16 +9,10 @@ import { readAccess } from './read-access';
 
 const evaluate = Symbol('mutationPermissionSnapshot');
 
-/** A read-only permission view for consecutive grant checks before any writes. */
 export type MutationPermissionSnapshot = {
   readonly [evaluate]: (key: AppGrantKey, scope?: AccessScope) => Decision;
 };
 
-/**
- * Capture policy, facts and time once. Callers pass the snapshot explicitly and
- * discard it before writes; a later phase or transaction reads its own snapshot.
- * The value retains no database reader and exposes no mutable policy or facts.
- */
 export async function readMutationPermissionSnapshot(
   ctx: MutationCtx
 ): Promise<MutationPermissionSnapshot> {

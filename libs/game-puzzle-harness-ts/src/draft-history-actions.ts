@@ -34,7 +34,6 @@ type Editing = {
   readonly documentId: string;
 };
 
-/** Open the builder, do `work` in it, then continue from the copy it kept. */
 async function inDraftEditor(
   s: ContentHarness,
   clientId: string,
@@ -56,7 +55,6 @@ function settle(
   return waitForEditorAt(editing.s, editing, editing.documentId, accept);
 }
 
-/** Show one of the open builder's small screens, as a person opens it. */
 function show(editing: Editing, place: ContentScreenPlace): Promise<void> {
   return openContentPlace(contentWait(editing.s), editing.view, place);
 }
@@ -71,7 +69,6 @@ async function typeTitle(editing: Editing, title: string): Promise<void> {
 
 async function typeDetails(editing: Editing, valid: boolean): Promise<void> {
   const definition = valid ? 'target:2' : 'target:';
-  // The counting game's editor is the builder's board.
   await show(editing, 'board');
   fireEvent.input(editing.view.getByLabelText('Target'), {
     target: { value: definition.slice(7) },
@@ -83,7 +80,6 @@ function packItemTitle(library: ContentLibrary, puzzleId: string): string {
   return workingContentDraft(library, puzzleId)?.title ?? '';
 }
 
-/** The pack's puzzles in their working order, by title, with their ids. */
 async function packOrder(
   editing: Editing
 ): Promise<readonly { readonly id: string; readonly title: string }[]> {
@@ -99,7 +95,6 @@ async function packOrder(
   );
 }
 
-/** Press "move up" on the pack row titled `title` and wait for the kept copy. */
 async function moveUp(editing: Editing, title: string): Promise<void> {
   const order = await packOrder(editing);
   const index = order.findIndex((item) => item.title === title);
@@ -155,7 +150,6 @@ export const movePackPuzzleThroughScreen = defineAction({
     }),
 });
 
-/** Bring the open draft to these details through the builder, one control at a time. */
 export const saveEditingDraftThroughScreen = defineAction({
   name: 'saveEditingDraftThroughScreen',
   act: (
@@ -184,7 +178,6 @@ async function pressHistory(editing: Editing, testId: string): Promise<void> {
     editing.clientId,
     editing.documentId
   );
-  // Undo and redo head the board they act on.
   await show(editing, 'board');
   if (controlOffered(editing.view, testId) !== true)
     throw new Error(`The builder does not offer ${testId}`);
@@ -208,7 +201,6 @@ export const redoDraftEditThroughScreen = defineAction({
     ),
 });
 
-/** Alice owns the puzzle or pack draft "River" on her phone. */
 export const setupDraftEditing = defineAction({
   name: 'setupDraftEditing',
   act: async (s: ContentHarness, kind: 'puzzle' | 'pack') => {

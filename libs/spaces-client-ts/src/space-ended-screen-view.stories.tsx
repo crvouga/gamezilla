@@ -33,7 +33,6 @@ export const LongContent: Story = {
       'The extremely long and very descriptive name of a space about board games',
     hostName: LONG_NAME.name,
   },
-  // regression: space-recovery-off-center
   play: async ({ canvasElement }) => {
     const title = await within(canvasElement).findByRole('heading', {
       level: 1,

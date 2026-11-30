@@ -17,11 +17,9 @@ import {
   TOKEN,
 } from './synthetic-monitor-fixture';
 
-/** Migrated IdP per draw; retain headroom under the full gate's load. */
 const ROUND_TRIP_TIMEOUT_MS = 30_000;
 
 describe('synthetic-monitor sign-in', () => {
-  // Decided wire shape: an unconfigured deployment hides the route entirely.
   test('answers 404 when no token is configured', async () => {
     const booted = await boot(null);
     expect((await postCode(booted, TOKEN, CALLBACK)).status).toBe(404);

@@ -1,20 +1,11 @@
-/**
- * Renderer-agnostic arrow geometry for board annotations. Produces polylines
- * (shaft) and a triangle (head) in board pixels; renderers turn them into
- * SVG `d` strings ({@link arrowSvgPaths}) or canvas paths.
- */
-
 import { isKnightJump, squareCenter } from './geometry';
 import type { BoardArrow, BoardOrientation, Square } from './types';
 
 export type Point = { readonly x: number; readonly y: number };
 
 export type ArrowGeometry = {
-  /** Polyline from the origin center to the head base (2 or 3 points). */
   readonly shaft: readonly Point[];
-  /** Triangle: tip, then the two base corners. */
   readonly head: readonly [Point, Point, Point];
-  /** Stroke width in board pixels. */
   readonly thickness: number;
 };
 
@@ -22,7 +13,6 @@ export const ARROW_DEFAULT_THICKNESS_FRACTION = 0.14;
 export const ARROW_DEFAULT_OPACITY = 0.85;
 const ARROW_MIN_THICKNESS_PX = 3;
 
-/** Stroke width in pixels from a cell size and a fraction-of-cell thickness. */
 export function arrowThicknessPx(cellPx: number, fraction?: number): number {
   return Math.max(
     ARROW_MIN_THICKNESS_PX,
@@ -40,7 +30,6 @@ function headDimensions(thickness: number): {
   };
 }
 
-/** Knight elbow: travel along the longer leg first (lichess convention). */
 export function knightCorner(a: Point, b: Point): Point {
   const verticalLeg = Math.abs(a.y - b.y) > Math.abs(a.x - b.x);
   return verticalLeg ? { x: a.x, y: b.y } : { x: b.x, y: a.y };
@@ -70,10 +59,6 @@ function arrowHead(
   };
 }
 
-/**
- * Shaft + head for `from → to`. The shaft stops at the head base so the
- * tip sits flush with the destination center. Knight jumps bend into an L.
- */
 export function arrowGeometry(args: {
   from: Square;
   to: Square;
@@ -95,7 +80,6 @@ export function arrowGeometry(args: {
   return { shaft: [a, base], head, thickness };
 }
 
-/** Geometry for a {@link BoardArrow} using its own thickness / knight hints. */
 export function boardArrowGeometry(
   arrow: BoardArrow,
   boardPx: number,
@@ -115,7 +99,6 @@ function fmt(n: number): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 
-/** SVG path `d` strings: open polyline for the shaft, closed triangle for the head. */
 export function arrowSvgPaths(g: ArrowGeometry): {
   shaftD: string;
   headD: string;
@@ -128,7 +111,6 @@ export function arrowSvgPaths(g: ArrowGeometry): {
   return { shaftD, headD };
 }
 
-/** Dash pattern matching the RN board (`[1.6t, 1.2t]`). */
 export function arrowDashArray(thickness: number): readonly [number, number] {
   return [thickness * 1.6, thickness * 1.2];
 }

@@ -1,10 +1,3 @@
-/**
- * Probe: a result the mover does not win. Two sides count on by one or two;
- * whoever counts to seven loses, so the move that ends the game is a loss
- * for the side that made it (`PlayedPosition.winner` is the other side).
- * Offers game sessions only.
- */
-
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { GameFixtures } from '@libs/game-session-harness-ts/harness-game';
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
@@ -37,7 +30,6 @@ const SHARED = defineGame({
   turnAutomation: probeAutomation(MISERE_TALLY_RULES),
 });
 
-/** The first side wins when the second is left to count from six to seven. */
 const FIXTURES: GameFixtures<typeof CAPABILITIES> = {
   firstSideVictory: ['two', 'two', 'two', 'one'],
   firstSideVictoryLabels: ['two to 2', 'two to 4', 'two to 6', 'one to 7'],

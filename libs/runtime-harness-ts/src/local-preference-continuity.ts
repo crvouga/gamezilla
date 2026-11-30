@@ -2,7 +2,6 @@ import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/** Choose on the already open screen, without any extra navigation. */
 export const turnSoundsOnInPlace = scenarioAction({
   name: 'turnSoundsOnInPlace',
   act: async (s, actorId: string) => {
@@ -12,7 +11,6 @@ export const turnSoundsOnInPlace = scenarioAction({
   },
 });
 
-/** The sound controls remain in front of the person rather than a boot wait. */
 export async function localSoundChoiceUsable(
   s: ProductHarness,
   actorId: string

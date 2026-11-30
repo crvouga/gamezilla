@@ -1,4 +1,4 @@
-// @io-wall-ok — Storybook build composition root
+// @io-wall-ok
 
 import { resolve } from 'node:path';
 import { getConfig } from '@lingui/conf';
@@ -6,8 +6,6 @@ import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macr
 import solid from '@solidjs/vite-plugin';
 import { defineConfig } from 'vite';
 
-// The framework detects Solid in this base config before it adds its default compiler.
-// Lingui must see the original JSX before Solid lowers component references.
 export default defineConfig({
   plugins: [
     linguiMacro({

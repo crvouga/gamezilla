@@ -4,18 +4,8 @@ import type {
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { MULTI_APP_ACTOR_FRAME } from '@pkgs/ui-testing-solid-dom-shared-ts/snapshot-frame';
 
-/**
- * Dispatched on an element after {@link ensureElementLayout} installs a
- * synthesized `getBoundingClientRect`. Components that measure themselves
- * via ResizeObserver / an initial rect read (which stays 0 in happy-dom)
- * should re-measure on this event so probe size / fit layout can advance.
- */
 export const ELEMENT_LAYOUT_EVENT = 'ui-testing:element-layout';
 
-/**
- * Resolve an element's box when the host cannot lay out (happy-dom rects are
- * all zero). Return `null` to fall back to the built-in synthesis.
- */
 export type LayoutProvider = (element: Element) => ElementLayout | null;
 
 function rectLayout(element: Element): ElementLayout | null {
@@ -31,7 +21,6 @@ function parsePx(value: string): number | undefined {
   return parsed > 0 ? parsed : undefined;
 }
 
-/** Inline `width` / `height` in px (how `sx` sizes fixed boards). */
 export function readInlineSize(
   element: Element
 ): { width: number; height: number } | null {
@@ -43,7 +32,6 @@ export function readInlineSize(
   return null;
 }
 
-/** Default synthesis: inline px size, else a square of the actor frame width. */
 export const synthesizeLayout: LayoutProvider = (element) => {
   const size = readInlineSize(element);
   const width = size?.width ?? MULTI_APP_ACTOR_FRAME.width;
@@ -53,7 +41,6 @@ export const synthesizeLayout: LayoutProvider = (element) => {
 
 const installedLayouts = new WeakMap<Element, ElementLayout>();
 
-/** Publish changed geometry once, as a browser's measurement observer does. */
 export function installElementLayout(
   element: Element,
   layout: ElementLayout
@@ -87,12 +74,6 @@ export function installElementLayout(
   element.dispatchEvent(new EventCtor(ELEMENT_LAYOUT_EVENT));
 }
 
-/**
- * Ensure the element has a measurable box: a real rect when the host has
- * one, else `provider` / {@link synthesizeLayout}. The synthesized rect is
- * installed on the element so components that measure themselves
- * (`getBoundingClientRect`) see the same box the driver taps against.
- */
 export function ensureElementLayout(
   element: Element,
   provider: LayoutProvider
@@ -103,7 +84,6 @@ export function ensureElementLayout(
     throw new Error('solid-dom: layout synthesis returned null');
   }
   const inline = readInlineSize(element);
-  // Prefer explicit inline px when present (tree layout may have stubbed size).
   if (inline !== null) {
     const layout: ElementLayout = {
       x: measured?.x ?? syn.x,
@@ -122,7 +102,6 @@ export function ensureElementLayout(
   return syn;
 }
 
-/** Client-space point for a relative position inside `layout`. */
 export function pointFromRatio(
   layout: ElementLayout,
   position: TapPosition

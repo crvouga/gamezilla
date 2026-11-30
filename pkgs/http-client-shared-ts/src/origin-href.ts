@@ -1,4 +1,3 @@
-/** Absolute href for a `fetch` input; relative strings are returned as-is. */
 export function requestHref(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return input.href;

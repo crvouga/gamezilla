@@ -1,4 +1,3 @@
-/** A Chrome compositor frame and its presentation time in epoch seconds. */
 export type ScreencastFrame = {
   readonly timestamp: number;
   readonly jpeg: string;
@@ -24,7 +23,6 @@ function serializeCommands(view: Pick<Bun.WebView, 'cdp'>): Bun.WebView['cdp'] {
   };
 }
 
-/** Subscribe only while recording. Encoding the review video happens after the timed run. */
 export function chromeScreencast(
   view: EventTarget & Pick<Bun.WebView, 'cdp'>
 ): Screencast & Pick<Bun.WebView, 'cdp'> {

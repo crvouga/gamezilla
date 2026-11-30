@@ -13,7 +13,6 @@ export type RecordingMeta = {
 export type Recording = {
   readonly version: typeof RECORDING_VERSION;
   readonly seed: number | string;
-  /** Typed system args supplied to create (JSON-projected). */
   readonly args: unknown;
   readonly steps: readonly Step[];
   readonly meta: RecordingMeta;

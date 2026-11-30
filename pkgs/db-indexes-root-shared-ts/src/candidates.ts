@@ -104,10 +104,6 @@ export type CandidateGenResult = {
   readonly skipped: readonly SkippedItem[];
 };
 
-/**
- * Generate candidates from a parsed statement's access paths.
- * Bounded by maxCandidatesPerStatement.
- */
 export function generateCandidates(
   parsed: ParsedStatement,
   args: {

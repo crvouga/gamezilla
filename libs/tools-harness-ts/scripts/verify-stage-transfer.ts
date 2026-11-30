@@ -1,4 +1,4 @@
-// @io-wall-ok — restore the plan and the prerequisite cache artifacts a shard needs.
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

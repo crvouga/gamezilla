@@ -37,11 +37,6 @@ import {
   storeMutationChoice,
 } from './store-mutation-choice';
 
-/**
- * The write capture (and its SQL parser) is not needed to read: it loads
- * with the local engine, which merges through it, before a first mutation
- * can run.
- */
 const WRITE_CAPTURE = deferredModule(
   () => import('@pkgs/sync-engine-shared-ts/wrap-mutation-db')
 );
@@ -57,12 +52,6 @@ export type MutationConnectivity = {
 export type MutationClient = {
   readonly query: SqlClient['query'];
   readonly mutate: <A>(m: Mutation<A>, args: A) => Promise<MutateResult>;
-  /**
-   * Resolves once every mutation queued so far has finished its local apply.
-   * Hosts await this before closing the SQL client so teardown can never write
-   * to a closed database (fire-and-forget bootstrap mutations outlive the
-   * component tree).
-   */
   readonly drain: () => Promise<void>;
 };
 
@@ -72,28 +61,15 @@ export type CreateMutationClientOptions = {
   readonly env: MutationEnv;
   readonly ids: MutationClientIds;
   readonly connectivity: MutationConnectivity;
-  /** Fired after a mutation is durably queued for upload. */
   readonly onQueued?: (info: {
     readonly mutation: Mutation<unknown>;
     readonly args: unknown;
     readonly capture: WriteCaptureSnapshot;
   }) => void;
-  /** Id mint for queued mutation rows (wall or harness). */
   readonly createId: CreateId;
-  /**
-   * Resolves once the server has applied or rejected `mutationId`. With it,
-   * `mutate()` of a `pendingUx: 'pending'` mutation reports the server's
-   * verdict instead of the local apply's (see {@link Mutation.pendingUx}).
-   */
   readonly awaitVerdict?: (mutationId: string) => Promise<MutationVerdict>;
 };
 
-/**
- * A `pending` mutation's result is the server's: a local apply can pass a
- * rule the device cannot fully check (uniqueness against rows outside its
- * sync scope). Waits outside the mutation tail, so later writes are not
- * held behind the round trip.
- */
 async function withServerVerdict<A>(
   m: Mutation<A>,
   local: MutateResult,
@@ -135,9 +111,6 @@ async function nextUniqueMutationId(
   createId: CreateId,
   nowMs: number
 ): Promise<string> {
-  // Seeded harness streams can reset while `sync_engine_mutations` still holds
-  // earlier mints (env remount). Skip forward past collisions; fail fast if
-  // `createId` itself is stuck returning the same value.
   const seen = new Set<string>();
   for (let attempt = 0; attempt < 4096; attempt += 1) {
     const mutationId = createUuidV7(nowMs, createId());
@@ -326,10 +299,6 @@ function snapshotMutationEnv(env: MutationEnv): MutationEnv {
   return { ...snapshot, serverNow: env.serverNow };
 }
 
-/**
- * THE client write API. Exposes read-only `query`, `mutate`, and teardown
- * `drain` only — never a writable transaction outside a mutation's `run`.
- */
 export function createMutationClient(
   options: CreateMutationClientOptions
 ): MutationClient {
@@ -340,9 +309,6 @@ export function createMutationClient(
     drain: () => mutationTail,
 
     async mutate<A>(m: Mutation<A>, args: A): Promise<MutateResult> {
-      // Capture synchronously at the interaction boundary. Browser context
-      // cannot survive the queued Promise tail, and offline upload may happen
-      // hours after the originating span ended.
       const originTraceparent =
         mutationOriginTraceparent() ?? serializeTraceContext() ?? null;
       const correlationIdentity = mutationCorrelationIdentity();

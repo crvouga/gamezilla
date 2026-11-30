@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -89,7 +87,6 @@ describe('sounds solid bindings', () => {
     const playersBefore = port.players().length;
     expect(playersBefore).toBeGreaterThan(0);
     mute.click();
-    // Muted engine never creates players for new plays.
     const created = port.players().length;
     play.click();
     expect(port.players().length).toBe(created);

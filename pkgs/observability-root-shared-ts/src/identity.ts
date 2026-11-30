@@ -6,7 +6,6 @@ export type ObservabilityIdentity = {
   readonly userId?: string;
   readonly sessionId?: string;
   readonly deviceId?: string;
-  /** IANA zone of the person's own clock, such as America/Phoenix. */
   readonly deviceTimeZone?: string;
   readonly buildSha?: string;
 };

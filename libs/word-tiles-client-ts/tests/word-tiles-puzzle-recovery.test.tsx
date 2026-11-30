@@ -27,8 +27,6 @@ test('the unavailable puzzle offers recovery and reports loading after retry', (
       </ThemeProvider>
     );
   });
-  // The word list's state floats in a toast, outside the render's container,
-  // mounted once the render settles.
   flush();
   fireEvent.click(screen.getByRole('button', { name: 'Retry word list' }));
   flush();

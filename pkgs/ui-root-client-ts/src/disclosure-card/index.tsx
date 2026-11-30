@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -36,7 +34,6 @@ export type DisclosureCardProps = {
  * work itself is what fills the screen.
  */
 export function DisclosureCard(props: DisclosureCardProps): JSX.Element {
-  // `defaultOpen` seeds the state once; the card owns it from then on.
   const [open, setOpen] = createSignal(
     untrack(() => props.defaultOpen === true)
   );

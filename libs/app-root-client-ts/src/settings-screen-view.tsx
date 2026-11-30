@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {

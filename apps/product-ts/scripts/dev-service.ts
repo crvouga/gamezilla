@@ -1,17 +1,6 @@
 #!/usr/bin/env bun
 
-// @io-wall-ok — tools composition root.
-
-/**
- * One process of the `bun dev` stack, in the foreground.
- *
- * `dev-service.ts <service>` is the Turborepo task `dev:<service>`: it starts
- * that service on its planned port, publishes it for the services that depend
- * on it, and holds until the task is stopped. `dev-service.ts ready` is the
- * `dev` task, the stack's front door: it waits for every service and
- * publishes the manifest, the address book every consumer (tests, a browser,
- * another agent) reads rather than assuming a port.
- */
+// @io-wall-ok
 
 import { existsSync } from 'node:fs';
 import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
@@ -53,7 +42,6 @@ function say(name: string, message: string): void {
   process.stdout.write(`[${name}] ${message}\n`);
 }
 
-/** Hold the process open until Turborepo (or a terminal) stops the task. */
 function holdUntilStopped(stop: () => Promise<void>): Promise<never> {
   let stopping = false;
   const onSignal = (): void => {
@@ -63,9 +51,7 @@ function holdUntilStopped(stop: () => Promise<void>): Promise<never> {
   };
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const)
     process.on(signal, onSignal);
-  return new Promise<never>(() => {
-    // held open by the signal handlers above
-  });
+  return new Promise<never>(() => {});
 }
 
 async function runService<K extends ServiceName>(
@@ -108,8 +94,6 @@ async function runService<K extends ServiceName>(
   const stop = async (): Promise<void> => {
     stopped = true;
     withdrawService(plan, name);
-    // Turborepo gives a stopping task only so long before it kills the task
-    // and leaves its processes behind: end one that is still draining.
     await Promise.race([service.stop(), Bun.sleep(STOP_GRACE_MS)]);
     for (const child of service.children ?? []) {
       if (child.exitCode === null && child.signalCode === null) {
@@ -118,7 +102,6 @@ async function runService<K extends ServiceName>(
       }
     }
   };
-  // A service whose process died is no longer serving, whatever it published.
   for (const child of service.children ?? []) {
     child.once('exit', (code, signal) => {
       if (stopped) return;
@@ -145,7 +128,6 @@ async function runFrontDoor(plan: StackPlan): Promise<never> {
   say('stack', `addresses — ${manifestPath}`);
   if (services.web !== null) say('stack', `app: ${services.web.origin}/`);
   say('stack', 'Ctrl-C to stop');
-  // A manifest must not point at processes that are gone.
   process.on('exit', () => {
     removeManifest(REPO_ROOT, plan.options.instanceId);
   });

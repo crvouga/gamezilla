@@ -1,27 +1,10 @@
-/**
- * BDD smells: patterns that usually mean a scenario is a script, a bundle of
- * rules, or a test of internals rather than one example of one behavior.
- * Unlike the spec check these are judgment calls, so they are warnings; the
- * caller decides whether to fail on them (`spec:verify --strict-smells`).
- */
-
 import type { SpecFeature, SpecScenario } from './parse';
 import { domainOf } from './tags';
 
 export type SmellOptions = {
-  /** More steps than this and the scenario is probably a script. */
   readonly maxSteps: number;
-  /** More `When`s than this and the scenario is probably several rules. */
   readonly maxActions: number;
-  /**
-   * Domains whose scenarios are journeys: a `When` after a `Then` is the
-   * journey itself there, not a bundle of rules.
-   */
   readonly journeyDomains: ReadonlySet<string>;
-  /**
-   * Words that are usually architecture rather than behavior but can be
-   * legitimate product language, so they warn instead of fail.
-   */
   readonly suspectWords: readonly string[];
 };
 
@@ -68,10 +51,6 @@ function scenarioSmells(
   return smells;
 }
 
-/**
- * Every smell in `features`, deterministic order, each once (an outline's
- * rows share their steps' smells).
- */
 export function specSmells(
   features: readonly SpecFeature[],
   opts: SmellOptions

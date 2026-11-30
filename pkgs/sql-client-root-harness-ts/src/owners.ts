@@ -11,10 +11,6 @@ type SnapshottingClient = SqlClient & {
   importDatabaseBytes?: (bytes: Uint8Array) => void;
 };
 
-/**
- * Durable bytes live on the shared store, not on a tab, so whichever tab the
- * broker elects next restores the same database.
- */
 export function persistImage(
   state: SqlClientWebState,
   client: SqlClient
@@ -24,7 +20,6 @@ export function persistImage(
   requireStore(state).image = snapshotting.exportDatabaseBytes();
 }
 
-/** `mockingbird-sqlite` backend: no pool model, but the same durable-image semantics. */
 function memoryBackedOwner(store: HarnessOpfsStore): SqlOwner {
   const inner = createMemorySqlOwner({ dbName: HARNESS_DB_NAME });
   return {
@@ -46,10 +41,6 @@ function memoryBackedOwner(store: HarnessOpfsStore): SqlOwner {
   };
 }
 
-/**
- * Backing owner for one tab. Any wipe — explicit or via in-process recovery —
- * clears the harness belief about durable rows so invariants stay exact.
- */
 export function createTabOwner(state: SqlClientWebState): SqlOwner {
   const store = requireStore(state);
   const inner =
@@ -62,7 +53,6 @@ export function createTabOwner(state: SqlClientWebState): SqlOwner {
     release: () => inner.release(),
     resetStore: async () => {
       state.wipes += 1;
-      // Only an unreadable store may be erased; a full one keeps its rows.
       if (!store.corrupt) state.readableWipes += 1;
       state.expected.clear();
       state.appliedEpoch = 0;

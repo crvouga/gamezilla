@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import type { TableColumn } from '@pkgs/ui-root-client-ts/table';
 import { Table } from '@pkgs/ui-root-client-ts/table';
@@ -56,7 +54,6 @@ describe('Table', () => {
     ).toEqual(['Ada', '34']);
     expect(headers[1]?.className).toMatch(/\btext-end\b/);
     expect(screen.getByTestId('games-g2').textContent).toBe('Grace51');
-    // Not pressable: rows are not tab stops.
     expect(rows[1]).not.toHaveAttribute('tabindex');
   });
 
@@ -173,7 +170,6 @@ describe('Table', () => {
     );
     const list = screen.getByRole('list', { name: 'Games' });
     const first = nth(within(list).getAllByRole('listitem'), 0);
-    // The primary column is the card's heading, not a label / value pair.
     expect(
       within(first)
         .getAllByRole('term')

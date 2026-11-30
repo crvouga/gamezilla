@@ -16,7 +16,6 @@ import fc from 'fast-check';
 
 const KIWIPETE =
   'r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1';
-/** Fixed seed: the property runs are deterministic simulations (spec §0.1). */
 const SEED = 20260919;
 
 function kingSquare(fen: string, color: 'w' | 'b'): string | null {
@@ -29,7 +28,6 @@ function kingSquare(fen: string, color: 'w' | 'b'): string | null {
   return null;
 }
 
-/** Walks `picks` through legal moves, checking invariants at every ply. */
 function walk(startFen: string, picks: readonly number[]): void {
   let fen = startFen;
   for (const pick of picks) {
@@ -46,7 +44,6 @@ function walk(startFen: string, picks: readonly number[]): void {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.san).toBe(move.san);
-    // Legality: the side that just moved is never left in check.
     const king = kingSquare(result.fen, mover);
     expect(king).not.toBeNull();
     expect(

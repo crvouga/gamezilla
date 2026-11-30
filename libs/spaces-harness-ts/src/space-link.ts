@@ -9,7 +9,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { describeSpaceLinkOpening } from './space-link-diagnosis';
 import { SPACE_LINK_RECOVERY, SPACE_WAIT_MS } from './space-ui';
 
-/** Opens the link and waits out the app's startup; returns that startup's wall time. */
 export async function openSpaceLinkOnDevice(
   s: ProductHarness,
   actorId: string,
@@ -21,9 +20,7 @@ export async function openSpaceLinkOnDevice(
     return 0;
   }
   await actor.openLink(link);
-  // A parked actor has no visible screen until its driver brings it forward.
   await actor.ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
-  // regression: space-link-startup-counted-as-opening
   return waitForActorRestart(s, actor);
 }
 
@@ -38,8 +35,6 @@ async function waitForLink(
   const { phase, goal, link, startupMs } = options;
   const ui = await actorUi(s, actor);
   const opening = phase === 'opening the link';
-  // A connection notice can coexist with an offered Join. After the tap,
-  // the same button stays mounted while the device waits for confirmation.
   const next = opening
     ? [Handles.spaceActive, Handles.spaceJoin]
     : [Handles.spaceActive];
@@ -86,8 +81,6 @@ async function waitForLink(
   );
 }
 
-/** Open once and tap Join once if offered. An entry prerequisite waits for
- * the joined space. An attempt can also settle on the invitation's refusal. */
 export async function joinSpaceFromLink(
   s: ProductHarness,
   actor: string,
@@ -95,7 +88,6 @@ export async function joinSpaceFromLink(
   goal: JoinGoal
 ): Promise<{ opened: string; afterJoin?: string }> {
   const startupMs = await openSpaceLinkOnDevice(s, actor, link);
-  // regression: space-link-join-skipped-mid-opening
   const opened = await waitForLink(s, actor, {
     phase: 'opening the link',
     goal,

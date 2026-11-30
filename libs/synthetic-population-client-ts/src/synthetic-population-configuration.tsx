@@ -17,14 +17,11 @@ const numericFields = [
   'actionIntervalMs',
   'sessionMs',
 ] as const;
-/** One editable configuration field. */
 export type ConfigurationField =
   | (typeof numericFields)[number]
   | 'preferredVersion';
-/** The configuration form as typed: every field is still text. */
 export type ConfigurationDraft = Record<ConfigurationField, string>;
 
-/** A saved configuration as form text. */
 export function toConfigurationDraft(
   config: SyntheticPopulationConfig
 ): ConfigurationDraft {
@@ -38,7 +35,6 @@ export function toConfigurationDraft(
   };
 }
 
-/** The configuration draft: seeded once from the server, then edited locally. */
 export function useSyntheticPopulationConfiguration() {
   const [fields, setFields] = createSignal(
     toConfigurationDraft(DEFAULT_SYNTHETIC_POPULATION_CONFIG)

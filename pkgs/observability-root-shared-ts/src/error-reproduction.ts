@@ -3,7 +3,6 @@ import { createAllowlistRedactor } from './redaction';
 
 export type ErrorReproduction = {
   readonly format: string;
-  /** An immutable JSON value, supplied explicitly by the failing operation. */
   readonly value: unknown;
 };
 
@@ -25,7 +24,6 @@ const CREDENTIAL_KEYS = new Set([
   'privatekey',
 ]);
 
-/** Never export a truncated, coerced or credential-redacted record as a replay. */
 export function errorReproduction(reproduction: ErrorReproduction): Attributes {
   let encoded: string;
   try {
@@ -65,9 +63,7 @@ function rejectionReason(
       (error.message === 'too_large' || error.message === 'redacted')
     )
       return error.message;
-  } catch {
-    /* A hostile thrown value cannot replace the original product failure. */
-  }
+  } catch {}
   return 'unsupported';
 }
 

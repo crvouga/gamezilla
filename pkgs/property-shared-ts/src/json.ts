@@ -1,6 +1,5 @@
 import fc from 'fast-check';
 
-/** A JSON value as `JSON.parse` returns it. */
 export type JsonValue =
   | null
   | boolean
@@ -9,7 +8,6 @@ export type JsonValue =
   | JsonValue[]
   | { readonly [k: string]: JsonValue };
 
-/** Finite JSON numbers (no NaN / ±Infinity / -0 — JSON.stringify collapses -0 to 0). */
 export const arbFiniteNumber = (): fc.Arbitrary<number> =>
   fc
     .double({
@@ -20,10 +18,6 @@ export const arbFiniteNumber = (): fc.Arbitrary<number> =>
     })
     .filter((n) => !Object.is(n, -0));
 
-/**
- * Object keys biased toward the JS integer-index gotcha
- * (`"10"` sorts before `"2"` under `Object.keys` numeric ordering).
- */
 export const arbJsonKey = (): fc.Arbitrary<string> =>
   fc.oneof(
     { arbitrary: fc.stringMatching(/^[a-z][a-z0-9_]{0,8}$/), weight: 5 },
@@ -39,7 +33,6 @@ const arbJsonLeaf = (): fc.Arbitrary<JsonValue> =>
     fc.string({ maxLength: 24 })
   );
 
-/** JSON values nested at most `maxDepth` containers deep (0 = leaves only). */
 export const arbJsonValue = (maxDepth = 3): fc.Arbitrary<JsonValue> => {
   if (maxDepth <= 0) return arbJsonLeaf();
   const inner = arbJsonValue(maxDepth - 1);

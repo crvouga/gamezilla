@@ -1,11 +1,4 @@
 // regression: space-hosting-limit-unenforced
-/**
- * Guests had no hosting limit (`null`) and nothing decided the free one, so
- * anyone could host any number of spaces. The literal cases: holding one live
- * space, a guest or a free account is refused a second with `limit_reached`
- * and an invitation to Plus; a Plus member is not; an ended space (0 held)
- * frees the place.
- */
 import { describe, expect, test } from 'bun:test';
 
 import { LIMIT } from '@libs/permissions-shared-ts/permission-catalog';

@@ -6,7 +6,6 @@ import {
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import type { ClientTransportHandlers } from '@pkgs/room-root-shared-ts/transport';
 
-// regression: space-link-preview-orphaned-after-leave
 test('a server close reconnects and a stale close cannot drop its replacement', async () => {
   const { clock, timers } = createHarnessClock({ startMs: 0 });
   const closeSockets: (() => void)[] = [];

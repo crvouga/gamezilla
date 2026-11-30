@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { initialNumberlinkDefinition } from '@libs/numberlink-client-ts/numberlink-editor-actions';
 import {
@@ -34,11 +32,7 @@ function mount(width: number) {
   ));
 }
 
-// regression: numberlink-key-instructions-paragraph — wide, how to draw by
-// keyboard was a dense two-line paragraph under the board ("…or press
-// Enter on a number, draw with the arrow keys and press Enter again.
-// Escape cancels; Delete removes a path."). It is now one compact hint:
-// the pointer's way in words, then each key cap beside what it does.
+// regression: numberlink-key-instructions-paragraph
 test('wide, the keyboard hint is key caps beside short labels, not a paragraph', () => {
   const view = mount(1440);
   try {
@@ -63,10 +57,7 @@ test('wide, the keyboard hint is key caps beside short labels, not a paragraph',
   }
 });
 
-// regression: numberlink-hint-wording-differs — wide, the hint read "Drag a
-// number to its match." while a phone said "Drag from a number to its match
-// to draw a path.": two wordings for one gesture. Both now say "Drag from a
-// number to its match.". The visible keyboard entry cue also stays identical.
+// regression: numberlink-hint-wording-differs
 test('phone and wide layouts use the same compact drawing instruction', () => {
   const view = mount(390);
   try {

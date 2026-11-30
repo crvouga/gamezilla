@@ -106,8 +106,6 @@ test('storybook integration: the applicable legal purpose remains beside the com
   await expect(page.getByTestId('privacy-legal-obligation')).toHaveCount(1);
 });
 
-// A prior device receipt must not suppress another current account's legitimate actions.
-// Current permission decisions, independent of that receipt, own action availability.
 test('storybook integration: a retained device receipt does not infer current-account permissions', async ({
   page,
 }) => {
@@ -153,7 +151,6 @@ test('storybook integration: receiving a deletion receipt preserves confirm-firs
   await expect(page.getByTestId('privacy-export-request')).toHaveCount(0);
 });
 
-// regression: privacy-current-access-obsolete-actions
 for (const width of [390, 768, 1440]) {
   for (const state of [
     'receipt-with-unavailable-actions',

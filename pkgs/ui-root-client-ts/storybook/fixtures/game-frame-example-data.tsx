@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Sample tables for the game frame examples: up to eight seats of people,
- * bots, guests and open seats, with long names to exercise truncation.
- * Illustrative only; no game or product dependency.
- */
-
 import {
   AVATAR_SEAT_COLORS,
   Avatar,
@@ -47,17 +40,14 @@ function seatAt(
   };
 }
 
-/** The first `count` seats (1–8), each with its own color and mark. */
 export function exampleSeats(count: number): readonly ExampleSeat[] {
   return PEOPLE.slice(0, count).map(seatAt);
 }
 
-/** Seat `index` (0–7) of the full table. */
 export function exampleSeat(index: number): ExampleSeat {
   return seatAt(PEOPLE[index] ?? { name: 'Erin', kind: 'person' }, index);
 }
 
-/** The seat's avatar at `size`. */
 export function exampleAvatar(seat: ExampleSeat, size: number): JSX.Element {
   return <Avatar kind={seat.kind} alt={seat.name} size={size} />;
 }

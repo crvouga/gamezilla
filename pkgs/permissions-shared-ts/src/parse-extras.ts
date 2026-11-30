@@ -215,7 +215,6 @@ function readEnumRecord<T extends string>(
   });
 }
 
-/** Parses the non-role fields of one policy version. */
 export function readPolicyMeta(
   raw: Record<string, unknown>,
   issues: string[]

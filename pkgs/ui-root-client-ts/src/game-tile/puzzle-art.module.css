@@ -253,7 +253,6 @@
   stop-color: var(--slate);
 }
 
-/* Shared vector paints and Battleship chart materials. */
 .c1 {
   fill: var(--tile-1);
 }

@@ -6,7 +6,6 @@ import type {
 } from '@opentelemetry/sdk-logs';
 import { FlushExportQueue } from './flush-export-queue';
 
-/** Log emission never creates a timer or performs I/O on a Worker request. */
 export class FlushLogProcessor implements LogRecordProcessor {
   private readonly queue: FlushExportQueue<ReadableLogRecord>;
   constructor(exporter: LogRecordExporter) {

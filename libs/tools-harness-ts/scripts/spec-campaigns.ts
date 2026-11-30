@@ -1,4 +1,4 @@
-// @io-wall-ok — spec discovery reads package manifests and campaign inputs.
+// @io-wall-ok
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -37,7 +37,6 @@ type CampaignTurbo = { readonly tasks?: CampaignTasks['tasks'] };
 
 const CONTRACT_PART = /^test:contract:\d+$/;
 
-/** Numbered product contract tasks, in script-name order. */
 export function contractPartNames(
   scripts: Readonly<Record<string, string>>
 ): readonly string[] {
@@ -46,7 +45,6 @@ export function contractPartNames(
     .sort();
 }
 
-/** The monolith or every numbered part is in the release gate. */
 export function contractGateCovered(
   packageName: string,
   scripts: Readonly<Record<string, string>>,
@@ -84,7 +82,6 @@ function campaignInputLists(
   return parts.map((name) => tasks[name]?.inputs);
 }
 
-/** Preserve simulation, fault sensitivity, symbolic verifications and cache invalidation. */
 export function campaignTaskProblems(input: CampaignTasks): readonly string[] {
   const problems: string[] = [];
   const verifications = {
@@ -113,7 +110,6 @@ export function campaignTaskProblems(input: CampaignTasks): readonly string[] {
   return problems;
 }
 
-/** Composed interpretations run as campaigns rather than aggregate bindings. */
 export function specCampaigns(root: string): readonly SpecCampaign[] {
   return ['apps', 'libs', 'pkgs'].flatMap((tier) =>
     Array.from(
@@ -133,7 +129,6 @@ export function specCampaigns(root: string): readonly SpecCampaign[] {
   );
 }
 
-/** Both cached Verify leaves must run and hash every campaign's source set. */
 export function campaignProblems(
   root: string,
   campaigns: readonly SpecCampaign[]

@@ -1,13 +1,4 @@
-/** @jsxImportSource @solidjs/web */
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
-import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-
-/**
- * Option list for {@link Combobox}: a windowed {@link VirtualList} exposed as
- * `role="listbox"` whose rows are `role="option"` buttons with
- * `aria-selected`. The highlighted row (keyboard) is tinted and kept in view.
- */
-
 import { isValueSelected } from '@pkgs/ui-root-shared-ts/combobox-selection';
 import type {
   ComboboxOption,
@@ -15,6 +6,7 @@ import type {
   ComboboxValue,
 } from '@pkgs/ui-root-shared-ts/combobox-types';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { VirtualListViewport } from '@pkgs/ui-root-shared-ts/virtual-list-types';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -22,9 +14,7 @@ import { createEffect, Show, untrack } from 'solid-js';
 import { CheckIcon } from '../icons';
 import { VirtualList } from '../virtual-list/index';
 
-/** Every option row is at least this tall (pointer target). */
 export const COMBOBOX_OPTION_MIN_HEIGHT = 44;
-/** Estimated row height handed to the virtualizer. */
 export const COMBOBOX_OPTION_ESTIMATE = 50;
 
 export function comboboxOptionId(listboxId: string, index: number): string {
@@ -76,7 +66,6 @@ function DefaultOptionRow<T extends ComboboxValue>(props: {
   );
 }
 
-/** Keep the highlighted row visible; falls back to estimated offsets for rows the virtualizer has not rendered. */
 function scrollHighlightedIntoView(
   scroller: HTMLElement | undefined,
   rowId: string,
@@ -91,7 +80,6 @@ function scrollHighlightedIntoView(
   scroller.scrollTop = index * COMBOBOX_OPTION_ESTIMATE;
 }
 
-/** One option: the caller's rendering inside the option host, or the default row. */
 function ComboboxRow<T extends ComboboxValue>(props: {
   list: ComboboxListProps<T>;
   option: ComboboxOption<T>;
@@ -134,13 +122,17 @@ function ComboboxRow<T extends ComboboxValue>(props: {
   );
 }
 
+/**
+ * Option list for {@link Combobox}: a windowed {@link VirtualList} exposed as
+ * `role="listbox"` whose rows are `role="option"` buttons with
+ * `aria-selected`. The highlighted row (keyboard) is tinted and kept in view.
+ */
 export function ComboboxList<T extends ComboboxValue>(
   props: ComboboxListProps<T>
 ): JSX.Element {
   let scroller: HTMLDivElement | undefined;
   createEffect(
     () => {
-      // Only a move of the highlight scrolls; the list is read as it stands.
       const index = props.highlightedIndex;
       return untrack(() => ({
         index,

@@ -1,9 +1,3 @@
-/**
- * Open a mockingbird-postgres DB from a post-migrate PGMM seed.
- * Kept separate from {@link ./boot-harness-mockingbird-postgres.ts} so the browser
- * can restore seeds without bundling `node:crypto`.
- */
-
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import {
   adaptMockingbirdPostgresAsPool,
@@ -26,7 +20,6 @@ export type HarnessMockingbirdPostgresSqlBundle = {
   importBytes(bytes: Uint8Array): void;
 };
 
-/** Open a fresh mockingbird-postgres DB restored from a post-migrate seed envelope. */
 export function openHarnessMockingbirdPostgresFromSeed(
   args: OpenHarnessMockingbirdPostgresFromSeedArgs
 ): HarnessMockingbirdPostgresSqlBundle {
@@ -34,7 +27,6 @@ export function openHarnessMockingbirdPostgresFromSeed(
     seed: 1,
     now: () => new Date(args.clock.now()),
     dbScope: createPostgresDbScope('public'),
-    // Seed already includes JSON1 shims from migrate-time open.
     installSqliteCompat: false,
   });
   client.importDatabaseBytes(args.seedBytes);

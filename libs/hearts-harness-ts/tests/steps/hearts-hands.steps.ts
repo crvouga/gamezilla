@@ -1,8 +1,3 @@
-/**
- * Hands only their own player sees: what each player and watcher is shown
- * of the hands and passes, whenever they arrive or come back.
- */
-
 import { expect } from 'bun:test';
 import { openGameSessions } from '@libs/game-session-harness-ts/game-navigation';
 import { partition } from '@libs/harness-ts/actions';
@@ -39,19 +34,16 @@ import {
   trick,
 } from './hearts-world';
 
-/** The cards in the trick `view` shows. */
 function trickCards(view: HeartsView): readonly string[] {
   return Object.values(trick(view));
 }
 
-/** `view` shows how many cards each seat holds, and no card but those in the trick and `own`. */
 function seesOnlyCounts(view: HeartsView, own: readonly string[] = []): void {
   for (const side of SIDES) expect(cardsHeldBy(view, side)).toBeGreaterThan(0);
   for (const card of view.cardsOnPage)
     expect([...trickCards(view), ...own]).toContain(card);
 }
 
-/** `actor` sees the scores everyone sees, one for each seat. */
 async function seesEveryScore(w: HeartsWorld, actor: string, view: HeartsView) {
   const host = await sees(
     w,

@@ -8,7 +8,6 @@ import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** A committed pause or resume updates the clock without replacing the board. */
 function clockTransition(
   before: GameSession | null | undefined,
   after: GameSession | null
@@ -23,7 +22,6 @@ function clockTransition(
   );
 }
 
-/** Keep the received outcome separate from the board the guest was showing. */
 export function useVisibleGameSessions(received: Accessor<GameSessions>) {
   const connection = useSpaceHostConnection();
   const engine = useSyncEngine();

@@ -52,7 +52,6 @@ export const TWO_ROWS_SOLUTION: NumberlinkState = {
   ],
 };
 
-/** Every row is an independent known solution, regardless of width or height. */
 export function rowBoard(
   width: number,
   height: number
@@ -86,7 +85,6 @@ export function rowBoard(
   };
 }
 
-/** Independent small-board enumerator: no product traversal or validation. */
 export function oracleSolutions(definition: NumberlinkDefinition): number {
   let count = 0;
   const area = definition.width * definition.height;

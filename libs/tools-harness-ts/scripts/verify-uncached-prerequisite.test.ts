@@ -56,7 +56,6 @@ function assertSharedCheckerStaysWithConsumers(tasks: VerifyTask[]) {
   expect(
     plan.shards.flatMap((shard) => publishedTasks(plan, shard))
   ).not.toContainEqual(coverage);
-  // No fictitious cache archive is needed to transfer this owner's verdict.
   expect(stageCachePaths(plan, owner, '.', false)).toEqual([]);
 }
 

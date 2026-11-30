@@ -1,4 +1,4 @@
-// @io-wall-ok — run the deployment plan in the planner's checkout.
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

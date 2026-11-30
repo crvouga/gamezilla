@@ -1,8 +1,3 @@
-/**
- * A slice registers every `count`-th scenario from `index`, so the slices of
- * one feature — each its own test file — run each scenario exactly once.
- */
-
 import { expect, test } from 'bun:test';
 
 import { runFeature } from '@pkgs/gherkin-server-ts/bun-test';
@@ -37,7 +32,6 @@ for (const index of [0, 1]) {
   });
 }
 
-// Registered last, so it runs after both slices' scenarios.
 test('the two slices ran every scenario once', () => {
   expect(seen).toEqual(['a', 'c', 'e', 'b', 'd']);
 });

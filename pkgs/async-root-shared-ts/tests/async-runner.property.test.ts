@@ -14,15 +14,12 @@ type Outcome =
 
 type Op = {
   readonly key: string;
-  /** The model's request id at launch; stamped by {@link RunCommand}. */
   requestId: number;
   readonly settle: (o: Outcome) => void;
   readonly promise: Promise<number>;
-  /** What `runner.run` returned for this op (settles after the runner's bookkeeping). */
   runnerPromise: Promise<number> | null;
 };
 
-/** Operations ignore the abort signal and settle only when a command says so. */
 type Real = {
   readonly runner: AsyncRunner<number, [string]>;
   readonly ops: Op[];
@@ -35,7 +32,6 @@ type Model = {
   error: string | null;
   latestRequestId: number;
   live: boolean;
-  /** key → index into `real.ops` of the in-flight op the runner dedupes to. */
   readonly inFlight: Map<string, number>;
   opCount: number;
 };
@@ -219,7 +215,6 @@ const arbOutcome: fc.Arbitrary<Outcome> = fc.oneof(
 
 type Cmd = fc.AsyncCommand<Model, Real>;
 
-/** Weighted toward run/settle so stale settles race newer runs of the same key. */
 const arbCommand: fc.Arbitrary<Cmd> = fc.oneof(
   {
     arbitrary: fc.constantFrom('a', 'a', 'b').map((k): Cmd => runCommand(k)),

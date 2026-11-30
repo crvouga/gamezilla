@@ -1,22 +1,14 @@
-/**
- * Browser {@link NetworkStatePort} over an injected event target so it is
- * testable without a DOM. {@link ./wall-web-device.ts} binds the real
- * `window` / `navigator`.
- */
-
 import type {
   NetworkState,
   NetworkStatePort,
   NetworkStateType,
 } from './network-state';
 
-/** Subset of `navigator` (+ Network Information API when present). */
 export type WebNavigatorLike = {
   readonly onLine?: boolean;
   readonly connection?: { readonly type?: string } | undefined;
 };
 
-/** Subset of `window` used for `online` / `offline` events. */
 export type WebEventTargetLike = {
   addEventListener(type: 'online' | 'offline', listener: () => void): void;
   removeEventListener(type: 'online' | 'offline', listener: () => void): void;
@@ -44,7 +36,6 @@ export function readWebNetworkState(nav: WebNavigatorLike): NetworkState {
   return {
     type,
     isConnected: online,
-    // Browsers only expose link state; reachability is unknown while online.
     isInternetReachable: online ? null : false,
   };
 }

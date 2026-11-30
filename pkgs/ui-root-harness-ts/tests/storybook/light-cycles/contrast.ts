@@ -1,11 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { AxeResults } from 'axe-core';
 
-/**
- * Why axe could not decide contrast: for the first nodes it left
- * incomplete, what lies at each node's centre, top first (six deep), so a
- * covering layer can be named instead of guessed. Diagnostic only.
- */
 export async function contrastStacks(page: Page, results: AxeResults) {
   const targets = results.incomplete
     .filter((item) => item.id === 'color-contrast')

@@ -10,7 +10,6 @@ import fc from 'fast-check';
 beforeAll(() => GlobalRegistrator.register());
 afterAll(() => GlobalRegistrator.unregister());
 
-/** A page with a sticky footer, and the browser's nearest / centre scroll geometry. */
 async function pressBelowFooter(
   height: number,
   footer: number

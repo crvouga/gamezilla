@@ -5,10 +5,6 @@ import { lightCyclesObserver, startedLightCycles } from './light-cycles-lineup';
 
 const SHOWN_MS = 2000;
 
-/**
- * Round `round` has just ended, drawn, every rider crashed where it was:
- * the game resumes from its saved live state at that round's result.
- */
 export const endRoundDrawn = scenarioAction({
   name: 'endRoundDrawn',
   act: async (s, round: number) => {

@@ -1,11 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The plan card's actions: the one that moves the membership forward, the
- * billing portal, a "check again" after a paid checkout that has not shown,
- * and — when opening checkout or the portal fails — what happened and
- * whether anything was charged.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -29,9 +21,7 @@ import type { BillingView } from './billing-view-model';
 export type BillingActions = {
   readonly subscribe: (allowDeparture: () => void) => Promise<void>;
   readonly manage: (allowDeparture: () => void) => Promise<void>;
-  /** Runs the subscribe denial's unlock (the permission system's CTA). */
   readonly unlock: () => void;
-  /** Look again for the membership a paid checkout should have made. */
   readonly checkAgain: () => void;
 };
 

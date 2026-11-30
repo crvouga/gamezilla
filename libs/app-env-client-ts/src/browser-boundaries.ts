@@ -30,7 +30,6 @@ type InteractionOutcome = 'navigation' | 'mutation' | 'request' | 'no_op';
 
 let flushTraces: (() => Promise<void>) | undefined;
 
-/** The browser batch exporter. A crash must flush before the page goes away. */
 export function setBrowserTraceFlush(flush: () => Promise<void>): void {
   flushTraces = flush;
 }
@@ -65,13 +64,10 @@ function reportError(error: unknown, source: string): string | undefined {
   return traceId;
 }
 
-/** `db.system.name` of the durable browser database. */
 export const LOCAL_DATABASE = {
-  /** SQLite in a worker, kept in the origin private file system. */
   worker: 'sqlite.opfs',
 } as const;
 
-/** Time the awaited startup work, separately from the selected-backend report. */
 export function traceBrowserStartup<T>(
   name: BrowserStartupStage,
   work: () => Promise<T>
@@ -87,10 +83,6 @@ export function traceBrowserStartup<T>(
 
 let startupDatabaseCounted = false;
 
-/**
- * Records the durable database open and any failure. The page's first open
- * is the startup's: whether the person's things on this device are in reach.
- */
 export function recordLocalDatabaseOpen(
   system: (typeof LOCAL_DATABASE)[keyof typeof LOCAL_DATABASE],
   failure?: unknown
@@ -116,16 +108,10 @@ export function recordLocalDatabaseOpen(
   span.end();
 }
 
-/** The app's own tabs answer a tap: the launch being measured is usable. */
 export function reportAppUsable(): void {
   markAppUsable();
 }
 
-/**
- * Times screen changes: `leaving` when the app starts to move away from a
- * screen, `shown` once the next one has rendered. The first screen belongs
- * to the launch.
- */
 export function createScreenExperience(now: () => number) {
   const screens = createScreenTiming(now);
   return {
@@ -233,7 +219,6 @@ function interactionTargetName(target: EventTarget | null): string | null {
   return stableTarget(target);
 }
 
-/** Install the browser error sinks, click breadcrumbs, and input timing. */
 export function installBrowserObservabilityBoundaries(args: {
   readonly timeOriginMs: number;
 }): () => void {

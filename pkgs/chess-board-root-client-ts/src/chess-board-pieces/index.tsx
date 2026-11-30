@@ -1,13 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Piece layer: one HTML box per piece, placed by `transform` through the
- * {@link PieceAnimator}. Rows keep their identity across plies
- * (`createPieceRowsTracker`), so `<For>` keeps each piece's node and a move
- * only re-places the pieces whose square changed — everything else is
- * untouched. Ghosts (capture, premove) are static boxes; a dragged piece
- * stays here faded while its avatar follows the pointer (`piece-drag.ts`).
- */
-
 import type { CaptureGhost } from '@pkgs/chess-board-core-shared-ts/capture-ghost';
 import type { ChessPieceRow } from '@pkgs/chess-board-core-shared-ts/piece-rows';
 import { chessBoardLayerTestId } from '@pkgs/chess-board-core-shared-ts/probe';
@@ -64,9 +54,6 @@ function Piece(props: {
   readonly replacement: () => boolean;
 }): JSX.Element {
   let el: HTMLDivElement | undefined;
-  // The tracker reuses (mutates) a surviving row so `<For>` keeps its node;
-  // `rows()` is the signal that a row moved / promoted. The memos narrow it
-  // to *this* piece, so an unmoved piece does no work on a move.
   const square = createMemo(() => {
     props.rows();
     return props.row.square;
@@ -79,8 +66,6 @@ function Piece(props: {
     () => ({
       sq: square(),
       o: props.orientation(),
-      // Only a new square or a flip re-places the piece; the rest is read
-      // as it stands then.
       policy: untrack(props.motion),
       rows: untrack(props.rows),
       replacement: untrack(props.replacement),
@@ -88,7 +73,6 @@ function Piece(props: {
     ({ sq, o, policy, rows, replacement }, prev) => {
       const node = el;
       if (node === undefined) return;
-      // Flipping the board re-seats every piece at once: no slide.
       const slide = prev?.o === o && policy.slides;
       props.animator.place(node, cellTransform(sq, o), {
         slide,
@@ -136,8 +120,6 @@ function StaticPiece(props: {
 
 export function ChessBoardPieces(props: ChessBoardPiecesProps): JSX.Element {
   bumpChessBoardRender('pieces');
-  // A position that re-places no piece (one only appears or leaves) is still
-  // an arrival: it too must settle the slides it interrupts.
   createEffect(
     () => ({ rows: props.rows(), replacement: untrack(props.replacement) }),
     (arrival) => {

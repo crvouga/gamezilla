@@ -3,7 +3,6 @@ import {
   parseProductIdentity,
 } from '@libs/product-identity-shared-ts/identity-schema';
 
-/** Parse required deployment input without loading any verification data. */
 export function identityInput(value: string | undefined): ProductIdentity {
   if (value === undefined || value.trim() === '')
     throw new Error(
@@ -18,7 +17,6 @@ export function identityInput(value: string | undefined): ProductIdentity {
   return parseProductIdentity(parsed);
 }
 
-/** Deploying stale or fixture artifacts must stop before any external write. */
 export function requireConfiguredIdentity(
   value: string | undefined,
   loaded: ProductIdentity
@@ -30,7 +28,6 @@ export function requireConfiguredIdentity(
     );
 }
 
-/** Explicit environment injection wins; an invalid override must never be hidden. */
 export function configuredIdentity(
   injected: string | undefined,
   repository: () => string | undefined

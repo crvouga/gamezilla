@@ -11,7 +11,6 @@ import { For, Match, Switch } from 'solid-js';
 
 import type { SchemaIndex } from './use-schema-index';
 
-/** Collapsible table / column list under the notebook; a press inserts. */
 export function SqlSchemaDrawer(props: {
   readonly schema: SchemaIndex;
   readonly onInsertTable: (table: string) => void;

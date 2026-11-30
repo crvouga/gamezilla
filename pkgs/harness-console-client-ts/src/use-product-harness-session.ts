@@ -43,7 +43,6 @@ async function bootSession(args: {
   }
 }
 
-/** Serialize teardown and boot so SQLite handles never overlap. */
 export function useProductHarnessSession(
   bootProductHarness: (
     opts?: BootProductHarnessOptions

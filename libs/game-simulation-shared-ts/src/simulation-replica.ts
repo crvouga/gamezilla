@@ -22,25 +22,17 @@ import { InputPrediction } from './simulation-prediction';
 type LocalControl = {
   prediction: InputPrediction<unknown, unknown>;
   tick: number;
-  /** When this side's latest input left the device, and what it held. */
   submittedAt: number;
   submitted: unknown;
-  /** The predicted entity just before the latest input's tick, where its motion starts. */
   base: unknown;
 };
 
-/** What a replica reports: on each court it receives, and once a second. */
 export type SimulationReplicaSample = {
   readonly snapshotAgeMs: number;
-  /** Authority now to the court shown, for interpolated play; null otherwise. */
   readonly presentationDelayMs: number | null;
-  /** Since the previous court of the same running game, on a court's arrival. */
   readonly arrivalIntervalMs: number | null;
-  /** Times the playback clock jumped since this replica began. */
   readonly playbackSnaps: number;
-  /** Times this replica re-read the authority since it began. */
   readonly resyncs: number;
-  /** A changed local control to the first frame that showed it, since the last sample. */
   readonly inputRenderMs: readonly number[];
   readonly pendingInputs: number;
   readonly reconciled: boolean;
@@ -48,7 +40,6 @@ export type SimulationReplicaSample = {
   readonly predictionErrors: readonly number[];
 };
 
-/** Presentation-only replica: scores and remote entities always come from the room authority. */
 export class SimulationReplica {
   private latest: SimulationSnapshotPayload | null = null;
   private receivedAt = 0;
@@ -57,7 +48,6 @@ export class SimulationReplica {
   private measuredAt = -Infinity;
   private presentationTick = -Infinity;
   private resynchronized = 0;
-  /** When each side's control last changed, until a frame shows it. */
   private readonly changedAt = new Map<GameSide, number>();
   private inputRenderMs: number[] = [];
   private readonly playback: PlaybackClock;
@@ -65,9 +55,7 @@ export class SimulationReplica {
   private readonly interpolation;
   private readonly controls = new Map<GameSide, LocalControl>();
   private readonly held = new Map<GameSide, unknown>();
-  /** Sides whose held control changed since it last left the device. */
   private readonly changed = new Set<GameSide>();
-  /** The court a held control was chosen on, kept while a refresh re-reads it. */
   private heldOn: { readonly epoch: string; readonly paused: boolean } | null =
     null;
   private readonly commands: SimulationCommandOutbox | null;
@@ -208,7 +196,6 @@ export class SimulationReplica {
       : null;
   }
 
-  /** A held control is coalesced for `pump`; a command is sent once, now. */
   control(side: GameSide, input: unknown): boolean {
     const value = this.options.simulation.parseInput(input);
     if (value === null || this.latest === null || this.latest.paused)
@@ -216,7 +203,6 @@ export class SimulationReplica {
     if (this.commands !== null) return this.command(side, value);
     const previous = this.held.get(side);
     this.held.set(side, value);
-    // A changed control leaves now, not at the next periodic refresh.
     if (
       previous === undefined ||
       JSON.stringify(previous) !== JSON.stringify(value)
@@ -252,12 +238,6 @@ export class SimulationReplica {
     return true;
   }
 
-  /**
-   * Coalesces raw device events; periodic held input also bounds the game's
-   * input lease. A changed control leaves at once, unless another change
-   * left within the refresh interval (a drag changes it every event), when it
-   * leaves with the next refresh.
-   */
   pump(): void {
     const snapshot = this.latest;
     const now = this.options.clock.now();
@@ -270,14 +250,11 @@ export class SimulationReplica {
       snapshot === null ||
       snapshot.paused ||
       now - this.receivedAt > 1000 ||
-      // A frame's rounding must not push a refresh to the frame after.
       (!immediate && now - this.lastSentAt < refreshMs - 1)
     )
       return;
     this.lastSentAt = now;
     if (this.changed.size > 0) this.lastChangeSentAt = now;
-    // The authority's tick now, from its smoothed clock: consecutive inputs
-    // are as many ticks apart as the time between them.
     const current = this.playback.started()
       ? Math.max(snapshot.tick, Math.ceil(this.playback.authorityTick(now)))
       : snapshot.tick +
@@ -314,8 +291,6 @@ export class SimulationReplica {
             acknowledged: snapshot.acknowledged[side] ?? 0,
             state,
           },
-          // The authority applies an input from its own tick on; until
-          // then the control in force moves the entity.
           (previous, input, fromTick, inForce) => {
             if (project === undefined) return previous;
             const tickMs = 1000 / this.options.simulation.timing.tickRate;
@@ -333,8 +308,6 @@ export class SimulationReplica {
       };
       this.controls.set(side, control);
     }
-    // A change in the tick an input already took supersedes it there, so it
-    // starts when it was made; an unchanged refresh waits for the next tick.
     const supersedes =
       changed && tick <= control.tick && control.tick > snapshot.tick;
     if (!supersedes && tick <= control.tick) return;
@@ -367,9 +340,6 @@ export class SimulationReplica {
       this.measure(false);
     }
     if (this.commands !== null || snapshot.paused) {
-      // A player chooses each discrete command from the frame shown: a
-      // playback buffer behind the authority would land every command a
-      // step late. A paused court holds its latest frame.
       const age = Math.max(0, now - this.receivedAt);
       const tick =
         snapshot.tick +
@@ -400,12 +370,6 @@ export class SimulationReplica {
     return state;
   }
 
-  /**
-   * The local entity this frame: from where the latest input's tick starts
-   * it, carried on by that input for the time since it left (at most one
-   * refresh). A person's own paddle so moves every frame at its own speed,
-   * from the frame after they press, and stops where they let go.
-   */
   private local(control: LocalControl, side: GameSide) {
     const predicted = control.prediction.state();
     const predict = this.options.simulation.presentation?.predict;
@@ -445,10 +409,6 @@ export class SimulationReplica {
     this.heldOn = null;
   }
 
-  /**
-   * Re-reads the authority without letting go of a control the player still
-   * holds: it resumes on the same court, and a new or paused court drops it.
-   */
   resynchronize(): void {
     this.resynchronized++;
     if (this.latest !== null)

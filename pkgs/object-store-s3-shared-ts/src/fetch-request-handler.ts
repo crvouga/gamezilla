@@ -1,9 +1,3 @@
-/**
- * AWS SDK v3 request handler that sends every S3 call through an injected
- * {@link HttpClient} — the wall client in the Worker, a mockingbird S3 fetch
- * handler in tests / harnesses. Replaces the SDK's implicit global transport.
- */
-
 import type { S3ClientConfig } from '@aws-sdk/client-s3';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
@@ -30,7 +24,6 @@ function requestUrl(request: SdkHttpRequest): string {
     else if (typeof value === 'string') params.append(key, value);
     else for (const item of value) params.append(key, item);
   }
-  // S3 SigV4 signs `%20`, never `+`.
   const query = params.toString().replace(/\+/g, '%20');
   const port = request.port === undefined ? '' : `:${String(request.port)}`;
   const base = `${request.protocol}//${request.hostname}${port}${request.path}`;

@@ -1,4 +1,4 @@
-// @io-wall-ok — validate bytes emitted by the owned browser recording adapter.
+// @io-wall-ok
 import { readFile } from 'node:fs/promises';
 import {
   type Browser,
@@ -7,7 +7,6 @@ import {
   type TestInfo,
 } from '@playwright/test';
 
-/** Inspect the actual encoded WebM, not a copy of the requested configuration. */
 export async function verifyRecordingCanvas(
   browser: Browser,
   page: Page,

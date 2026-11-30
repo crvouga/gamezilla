@@ -1,9 +1,3 @@
-/**
- * Private setups in a game session: readiness confirms one, a ready person
- * or a game under way keeps it, a rematch starts with none, a bot's is drawn
- * at the start, and a move against a bot made with no connection waits.
- */
-
 import { expect } from 'bun:test';
 import {
   arrangeGameSessionPrivateSetup,
@@ -23,7 +17,6 @@ Given(
   async (w, host: string) =>
     setupGameSession(w, { ...settingUp(host, 'bot'), ready: true })
 );
-// The rematch's people arrange their setups afresh: nobody has one yet.
 Given(
   '{actor} has asked for a rematch of her finished game session with {actor}',
   async (w, host: string, other: string) => {
@@ -71,7 +64,6 @@ Then(
     });
   }
 );
-// While she has no connection her move is not played yet: nothing shows it.
 Then(
   "{actor}'s move shows no result until the connection comes back",
   async (w, actor: string) => {

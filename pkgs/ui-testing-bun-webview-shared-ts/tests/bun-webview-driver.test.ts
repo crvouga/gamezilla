@@ -3,7 +3,6 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-host';
 
-/** Popup-load timeouts only; the fake view settles first, so none fire. */
 const timers = createHarnessClock().timers;
 
 type PointerCounts = { down: number; up: number; click?: number };
@@ -17,7 +16,6 @@ function createFakeView(): BunWebView & {
   screenshot: ReturnType<typeof mock>;
   close: ReturnType<typeof mock>;
 } {
-  // Native clicks reach the page as trusted pointerdown + pointerup the driver counts.
   const pointer: PointerCounts = { down: 0, up: 0, click: 0 };
   return {
     pointer,
@@ -33,7 +31,6 @@ function createFakeView(): BunWebView & {
       if (script.includes('__uiTestingPointerCounts')) {
         return [pointer.down, pointer.up, pointer.click ?? 0, 1, true];
       }
-      // Before `getComputedStyle`: the text read uses it to skip hidden branches.
       if (script.includes('visibleText') || script.includes('.value')) {
         return 'typed';
       }
@@ -386,8 +383,6 @@ describe('BunWebviewDriver', () => {
 
   it('completes a press whose pointerup WebKit turned into a pointermove', async () => {
     const view = createFakeView();
-    // A physical button held elsewhere: down lands, up does not; after the
-    // release the re-send's mousedown is a chorded pointermove + pointerup.
     const deliveries: PointerCounts[] = [
       { down: 1, up: 0 },
       { down: 0, up: 1 },
@@ -405,8 +400,6 @@ describe('BunWebviewDriver', () => {
 
   it('re-sends until a stale pressed pointer yields a whole tap', async () => {
     const view = createFakeView();
-    // Pointer still "pressed" from an earlier lost pointerup: the first click
-    // only releases it; the next lands as pointerdown + pointerup.
     const deliveries: PointerCounts[] = [
       { down: 0, up: 0 },
       { down: 0, up: 1 },

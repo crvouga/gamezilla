@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** What a screen-reader user hears after a move played on the board. */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import type { MountedBoard } from './board-fixture';
@@ -13,7 +10,6 @@ afterEach(() => {
   mounted = undefined;
 });
 
-/** Clicks `from` then `to` on a board showing `fen`; returns what is spoken. */
 function spokenAfter(fen: string, from: Square, to: Square): string {
   const board = mountBoard({ fen, autoPromoteQueen: true });
   mounted = board;

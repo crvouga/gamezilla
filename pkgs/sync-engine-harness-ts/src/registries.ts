@@ -50,7 +50,6 @@ import {
   ownProfileQuery,
 } from './queries';
 
-/** Product-only registry; createLocalSyncEngine / createSyncApp merge framework mutations. */
 export const exampleMutationRegistry = mutationRegistry([
   setFolder,
   deleteFolder,

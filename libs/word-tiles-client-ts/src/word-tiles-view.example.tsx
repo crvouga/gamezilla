@@ -1,13 +1,11 @@
 import { expect, userEvent, within } from 'storybook/test';
 import { assertClear } from './word-tiles-geometry.example';
 
-/** Queries bound to one element, with the default query set. */
 function queriesOf(element: HTMLElement) {
   return within(element);
 }
 type Queries = ReturnType<typeof queriesOf>;
 
-/** The board's Board tools button: a phone keeps its view tools behind it. */
 export function boardViewButton(
   canvasElement: HTMLElement
 ): HTMLElement | null {
@@ -16,10 +14,6 @@ export function boardViewButton(
   });
 }
 
-/**
- * Where the board's view tools are: beside the board on a wide screen, or in
- * the Board tools dialog on a phone, which this opens from its button.
- */
 export async function boardViewTools(
   canvasElement: HTMLElement
 ): Promise<Queries> {
@@ -34,7 +28,6 @@ export async function boardViewTools(
   return queriesOf(dialog);
 }
 
-/** Close the Board tools dialog, if it is open, and return focus to its button. */
 export async function closeBoardView(
   canvasElement: HTMLElement
 ): Promise<void> {
@@ -47,7 +40,6 @@ export async function closeBoardView(
   await expect(boardViewButton(canvasElement)).toHaveFocus();
 }
 
-/** Enlarge the board through its own Enlarge control, wherever it is. */
 export async function enlargeBoard(canvasElement: HTMLElement): Promise<void> {
   const tools = await boardViewTools(canvasElement);
   const enlarge = tools.getByRole('button', { name: 'Enlarge board' });

@@ -38,7 +38,6 @@ describe('resourceName', () => {
           try {
             name = resourceName(kind, parts, { uniqueIn });
           } catch (error) {
-            // Only input with nothing the provider accepts may be refused.
             expect(String(error)).toContain(kind);
             return;
           }
@@ -60,7 +59,6 @@ describe('resourceName', () => {
     const name = resourceName('grafana-uid', long);
     expect(name.length).toBeLessThanOrEqual(40);
     expect(name.endsWith(`-${stableHash(long.join('-'))}`)).toBe(true);
-    // Two long names with the same prefix stay distinct.
     expect(resourceName('grafana-uid', [...long.slice(0, 4), 'us'])).not.toBe(
       name
     );
@@ -81,7 +79,6 @@ describe('resourceName', () => {
 
 describe('stableHash', () => {
   test('is FNV-1a 64 over UTF-8, first eight hex digits', () => {
-    // Published FNV-1a 64 test vectors: "" and "a".
     expect(stableHash('')).toBe('cbf29ce4');
     expect(stableHash('a')).toBe('af63dc4c');
   });

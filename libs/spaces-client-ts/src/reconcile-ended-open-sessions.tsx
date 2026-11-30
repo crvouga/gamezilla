@@ -11,10 +11,6 @@ type EndedSessionRow = {
   readonly space_id: string;
 };
 
-/**
- * When sync delivers `ended_at` for a still-open session, delete the
- * session row so rooms/miniplayer drop.
- */
 export function ReconcileEndedOpenSessions(): null {
   const { paintReady } = useSyncEngine();
   const deviceId = useDeviceId();

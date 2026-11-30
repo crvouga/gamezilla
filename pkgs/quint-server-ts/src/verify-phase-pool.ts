@@ -1,4 +1,3 @@
-/** Keep the existing two-phase ceiling; permit a caller to lower it. */
 export async function runVerifyPhaseGroup<P, T>(
   phases: readonly P[],
   runPhase: (phase: P) => Promise<T | undefined>,

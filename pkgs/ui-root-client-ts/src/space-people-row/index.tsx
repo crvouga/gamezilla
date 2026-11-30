@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -158,7 +156,6 @@ export function SpacePersonCell(props: SpacePersonCellProps): JSX.Element {
   );
 }
 
-/** The Invite cell at the end of the row: a secondary control, never primary. */
 function InviteCell(props: { onInvite: () => void }): JSX.Element {
   const { t } = useLingui();
   return (

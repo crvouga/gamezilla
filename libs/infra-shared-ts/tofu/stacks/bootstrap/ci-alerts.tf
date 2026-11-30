@@ -1,5 +1,3 @@
-# Secret-bearing IRM URL stays in encrypted OpenTofu state, never Actions
-# variables or workflow logs. GitHub itself delivers workflow results.
 resource "github_repository_webhook" "ci_alerts" {
   count      = local.routing_ready ? 1 : 0
   repository = var.github.repo

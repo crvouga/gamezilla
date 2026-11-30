@@ -3,10 +3,8 @@ import { useGamePresentation } from '@pkgs/turn-game-client-ts/turn-games-contex
 import { sideNames } from './side-names';
 import type { GameHistoryRecord } from './use-game-records';
 
-/** A finished game's result for one of its players. */
 export type GameRecordOutcome = 'won' | 'lost' | 'draw' | 'cancelled';
 
-/** `person`'s result in the game; `null` when they did not play in it. */
 export function recordOutcome(
   record: GameHistoryRecord,
   person: string
@@ -20,7 +18,6 @@ export function recordOutcome(
   return record.winners.includes(side) ? 'won' : 'lost';
 }
 
-/** Stored seat and result codes never become player-facing labels. */
 export function useGameRecordLabel(): (record: GameHistoryRecord) => string {
   const presentation = useGamePresentation();
   return (record) => {
@@ -37,7 +34,6 @@ export function useGameRecordLabel(): (record: GameHistoryRecord) => string {
   };
 }
 
-/** How the game ended, without who won ("By four in a row"), for a row that says the result. */
 export function useGameRecordEnding(): (record: GameHistoryRecord) => string {
   const presentation = useGamePresentation();
   return (record) => {

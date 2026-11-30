@@ -1,4 +1,4 @@
-// @io-wall-ok — composition-root wall FS via ObjectStore migration pending
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 const apiRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const DEV_VARS_PATH = join(apiRoot, '.dev.vars');
 
-/** Decode a value written by {@link encodeDevVarValue}. */
 export function decodeDevVarValue(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed.startsWith('"') || !trimmed.endsWith('"')) {
@@ -26,7 +25,6 @@ export function encodeDevVarValue(value: string): string {
     .replaceAll('\n', '\\n')}"`;
 }
 
-/** Reads a key from `.dev.vars` when present (local dev). */
 export function readDevVar(name: string): string | null {
   let content: string;
   try {
@@ -47,7 +45,6 @@ export function readDevVar(name: string): string | null {
   return null;
 }
 
-/** Reads `DATABASE_URL` from `.dev.vars` when present (local dev). */
 export function readDevVarsDatabaseUrl(): string | null {
   return readDevVar('DATABASE_URL');
 }

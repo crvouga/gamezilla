@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import { useObjectStore } from '@pkgs/object-store-root-client-ts/solid';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
@@ -40,17 +39,12 @@ export type TtsArgs = {
 export type TtsCurrent = { readonly text: string; readonly url: string };
 
 export type TtsApi = {
-  /** Resolve `args.text` to a synthesised audio URL (cache-aware). */
   readonly synthesize: (args: TtsArgs) => Promise<TtsSynthesizeResponse>;
-  /** Synthesise but don't play — primes the server cache for an upcoming `play`. */
   readonly prefetch: (args: TtsArgs) => Promise<TtsSynthesizeResponse>;
-  /** Synthesise (or cache-hit) then play through the audio port. */
   readonly play: (args: TtsArgs) => Promise<void>;
-  /** Stop playback if currently playing. */
   readonly stop: () => void;
   readonly isPlaying: Accessor<boolean>;
   readonly current: Accessor<TtsCurrent | null>;
-  /** Length of the loaded audio in ms, or `null` when not yet known. */
   readonly durationMs: Accessor<number | null>;
 };
 
@@ -72,7 +66,6 @@ export function TtsProvider(props: TtsProviderProps): JSX.Element {
   const objectStore = useObjectStore();
   const http = useHttpClient();
   const audio = useAudioPlaybackPort();
-  // Composition-root configuration: read once, not tracked.
   const client = untrack(
     () =>
       new TtsClient({
@@ -123,33 +116,19 @@ export function useTts(): TtsApi {
 }
 
 export type SpeakArgs = {
-  /** Text to speak. Empty / whitespace-only strings are skipped. */
   readonly text: string;
-  /** Identity of the position or document this utterance describes. */
   readonly contextKey?: string | undefined;
-  /** Voice to speak with. Defaults to {@link DEFAULT_TTS_VOICE}. */
   readonly voice?: Voice;
-  /** Audio container format. Defaults to `'mp3'`. */
   readonly format?: TtsAudioFormat;
-  /** When `false`, skips synthesis and playback entirely. Defaults to `true`. */
   readonly enabled?: boolean;
 };
 
 export type SpeakResult = {
-  /** Audio is being synthesised or loaded; nothing audible yet. */
   readonly isLoading: Accessor<boolean>;
-  /** Audio for `text` is currently playing through the provider. */
   readonly isSpeaking: Accessor<boolean>;
-  /** Audio length in ms, latched once playback starts; `null` otherwise. */
   readonly durationMs: Accessor<number | null>;
 };
 
-/**
- * Declarative TTS: speaks `args().text` whenever it changes. Each distinct
- * value is spoken exactly once; switching mid-utterance aborts the prior
- * synthesize fetch and stops audio already playing. Flipping `enabled` to
- * `false` interrupts playback.
- */
 export function createSpeak(args: Accessor<SpeakArgs>): SpeakResult {
   const tts = useTts();
   const text = createMemo(() => args().text);
@@ -174,8 +153,6 @@ export function createSpeak(args: Accessor<SpeakArgs>): SpeakResult {
       setIsLoading(true);
       setDurationMs(null);
       const controller = new AbortController();
-      // An utterance keeps the voice it started with: a later voice or
-      // format must not restart speech already under way.
       const spoken = untrack(args);
       void tts
         .play({
@@ -199,7 +176,6 @@ export function createSpeak(args: Accessor<SpeakArgs>): SpeakResult {
     () => tts.current()?.text === text() && tts.isPlaying()
   );
 
-  // Latch the duration exactly once at the leading edge of playback.
   createEffect(
     () =>
       isSpeaking() && isLoading() ? { durationMs: tts.durationMs() } : null,

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { SoundIndicator } from '@pkgs/ui-root-client-ts/sound-indicator';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';

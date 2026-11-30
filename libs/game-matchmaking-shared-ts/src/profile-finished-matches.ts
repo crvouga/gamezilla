@@ -8,7 +8,6 @@ export type ProfileFinishedMatch = MultiplayerRoster &
     readonly created_at: string;
   };
 
-/** Every finished match the viewer played, including the third and fourth seats. */
 export function profileFinishedMatchesSql(viewer: string) {
   return sql<ProfileFinishedMatch>`SELECT id, fen, time_control, outcome, created_at, white_id, black_id, red_id, blue_id
     FROM chess_multiplayer_games

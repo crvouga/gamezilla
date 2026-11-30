@@ -17,11 +17,6 @@ const APP = 'apps/product-client-swift';
 
 type DryTask = { taskId: string; hash: string; command: string };
 
-/**
- * A workspace holding the repo's real Turbo configuration for the Swift
- * library and the app that links it, beside an unrelated TypeScript
- * package, with stand-in sources.
- */
 function fixture(): string {
   const root = mkdtempSync(join(tmpdir(), 'native-cache-keys-'));
   const write = (path: string, text: string) => {
@@ -121,7 +116,6 @@ function hashes(root: string): Map<string, string> {
       env: { ...process.env, TURBO_TELEMETRY_DISABLED: '1' },
     }
   );
-  // A package without the script has a hash but no task to run.
   return new Map(
     (JSON.parse(json) as { tasks: DryTask[] }).tasks
       .filter((task) => task.command !== '<NONEXISTENT>')
@@ -144,8 +138,6 @@ test('a native library change reruns its app, a test change does not, and other 
   try {
     const base = hashes(root);
     expect(base.has('@apps/product-client-swift#test')).toBe(true);
-    // The unrelated TypeScript package is in the plan, so staying out of
-    // every `changed` list below means it stayed cached.
     expect(base.has('@pkgs/other-shared-ts#test')).toBe(true);
 
     writeFileSync(
@@ -187,7 +179,6 @@ test('a native verdict never answers for another host or toolchain', () => {
     );
     const host = hashes(root);
     expect(changed(base, host)).toEqual(native);
-    // Swift and Xcode are pinned in mise.toml, a global dependency.
     const mise = readFileSync(join(root, 'mise.toml'), 'utf8');
     writeFileSync(
       join(root, 'mise.toml'),

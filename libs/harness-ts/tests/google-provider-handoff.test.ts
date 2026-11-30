@@ -22,7 +22,6 @@ const browser = (url: string) => ({
 });
 
 // regression: global-menu-monitor-rejects-google-handoff
-// The retained native HTML pins provider port 44471; API port/state are fixture values.
 test('only the configured valid Google handoff exempts app chrome', async () => {
   expect(await atConfiguredGoogleHandoff(browser(authorize), http)).toBe(true);
   expect(

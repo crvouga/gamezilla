@@ -1,6 +1,3 @@
-// Legacy NOT NULL, int4, and managed defaults reconcile over the Postgres wire.
-// Mockingbird gaps are tracked in libs/tools-harness-ts/MOCKINGBIRD_MIGRATION.md.
-
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';

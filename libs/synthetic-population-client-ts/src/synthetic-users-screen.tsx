@@ -13,11 +13,6 @@ import { useSyntheticPopulationApi } from './synthetic-population-api';
 import { SyntheticUsersScreenView } from './synthetic-users-screen-view';
 import { useSyntheticPopulationOverview } from './use-synthetic-population-overview';
 
-/**
- * The directory's pages: one per search and cursor, read again whenever
- * the population changes. The cursors walked so far make Previous work;
- * the last page read stays in view while the next loads or fails.
- */
 function useDirectoryPages(revision: () => number) {
   const api = useSyntheticPopulationApi();
   const [search, setSearch] = createSignal('');

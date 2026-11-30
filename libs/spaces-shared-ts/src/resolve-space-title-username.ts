@@ -1,7 +1,3 @@
-/**
- * Prefer the host profile username; when that is empty and this device/account
- * hosts the space, fall back to the viewer's username.
- */
 export function resolveSpaceTitleUsername(args: {
   readonly hostUsername: string | null;
   readonly myUsername: string | null;

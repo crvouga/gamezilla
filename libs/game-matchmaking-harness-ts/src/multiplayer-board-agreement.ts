@@ -55,7 +55,6 @@ async function topicSequences(s: ProductHarness, actor: string) {
     .join(',');
 }
 
-/** Device SQL is the last pair actually compared. Read the other surfaces only after a failure. */
 export async function describeBoardAgreement(
   s: ProductHarness,
   actors: readonly [string, string],

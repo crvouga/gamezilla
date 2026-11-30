@@ -108,7 +108,6 @@ test('corrections list a missing worker, no crates, and unequal crates and goals
   expect(validateSokobanDefinition(rowsText('@*'))).toMatchObject({
     valid: true,
   });
-  // A goal under the worker still needs a crate of its own.
   expect(correctionCodes('+*')).toEqual(['crate_goal_mismatch']);
   expect(correctionCodes('+$*')).toEqual([]);
 });

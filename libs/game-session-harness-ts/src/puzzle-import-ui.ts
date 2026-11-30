@@ -15,10 +15,6 @@ import {
   surveyPuzzleSource,
 } from './puzzle-source-ui';
 
-/**
- * Open adding the puzzles of the game `gameId` (the run's game when
- * absent), as its loader's link does; the run adds that game's from here on.
- */
 export const followPuzzleImport = scenarioAction({
   name: 'followPuzzleImport',
   act: async (s, actor: string, gameId?: string) => {
@@ -39,10 +35,8 @@ export const startPuzzleLoading = scenarioAction({
   name: 'startPuzzleLoading',
   act: async (s, actor: string) => {
     const ui = await actorUi(s, actor);
-    // The denial surface, or a file still being saved, is the outcome.
     if (!(await showLoaderPlace(s, actor, 'load'))) return;
     const start = ui.get('puzzle-load-start');
-    // While puzzles are being added the hub's one command is Stop.
     if (!(await start.isVisible())) return;
     if (await ui.get('puzzle-load-offline').isVisible()) return;
     await pollUntil(
@@ -113,13 +107,6 @@ const STATUS_WORDS: Readonly<Record<string, string>> = {
   Stopped: 'stopped',
 };
 
-/**
- * What the loader's hub says: the latest load, the pool and its one
- * command. It never navigates: away from the hub (on the puzzle file's
- * place, for a person outside the team, or while the file is being saved)
- * the hub's controls read as not shown. `inspectPuzzleImport` opens the hub
- * first.
- */
 export async function readPuzzleImport(s: ProductHarness, actor = 'alice') {
   const ui = await actorUi(s, actor);
   const read = async (name: string) =>
@@ -128,7 +115,6 @@ export async function readPuzzleImport(s: ProductHarness, actor = 'alice') {
     (await ui.get(name).isVisible()) &&
     (await ui.get(name).attribute('disabled')) === null;
   const text = (await read('puzzle-load-status')) ?? 'Ready';
-  // Figures are shown with grouped digits (`1,198,400`).
   const number = async (name: string) =>
     Number(
       ((await read(name)) ?? '0').match(/\d[\d,]*/)?.[0]?.replaceAll(',', '') ??
@@ -153,13 +139,11 @@ export async function readPuzzleImport(s: ProductHarness, actor = 'alice') {
   };
 }
 
-/** The hub, opened first with an action, for a step or a model binding. */
 export async function inspectPuzzleImport(run: LoaderRunner, actor = 'alice') {
   await run.apply(openLoaderPlace, actor, 'load');
   return run.read(readPuzzleImport, actor);
 }
 
-/** Poll the hub, opened first with an action, until `options.pred` holds. */
 export async function untilPuzzleImport(
   run: Pick<OpenHarness, 'apply' | 'until'>,
   actor: string,

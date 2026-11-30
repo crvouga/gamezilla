@@ -1,9 +1,3 @@
-/**
- * Mutation tests (strategy § 21): a product broken the realistic ways — an
- * inverted permission, a limit off by one, a server that enforces nothing —
- * must make the comparison fail, on exactly the cases that show it.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

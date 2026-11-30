@@ -10,7 +10,6 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-/** White to move with `leftMs` on a clock that started at time zero. */
 function whiteToMove(
   timeControl: string,
   leftMs: number,

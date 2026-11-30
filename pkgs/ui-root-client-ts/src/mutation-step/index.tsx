@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Switch } from 'solid-js';
@@ -70,24 +68,14 @@ export type MutationStepProps = {
   dismissDataSet?: ComponentDataSet | undefined;
 };
 
-/** What a surface hosting a {@link useMutationStep} reads from it. */
 export type MutationStep = {
   readonly phase: () => MutationPhase;
-  /** The question, then the outcome once it is answered ("Space ended"). */
   readonly title: () => JSX.Element;
-  /** The surface's own close: dismisses a success, else closes. */
   readonly close: () => void;
-  /** Back to the confirm body (a reopened modal). */
   readonly reset: () => void;
-  /**
-   * The phase body: confirm or form, then loading / success / error. A
-   * component, rendered inside the hosting surface so it reads that
-   * surface's context (edge padding, pending-operation scope).
-   */
   readonly Body: () => JSX.Element;
 };
 
-/** Closing a pending operation does not pretend that its request was cancelled. */
 export function resolveMutationSurfaceClose(args: {
   phase: MutationPhase;
   onClose: () => void;
@@ -100,7 +88,6 @@ export function resolveMutationSurfaceClose(args: {
   args.onClose();
 }
 
-/** Getter-backed so phase bodies read the latest labels reactively. */
 function stepLabels(props: MutationStepProps): MutationModalLabels {
   return {
     get submitLabel() {
@@ -150,7 +137,6 @@ function stepIds(props: MutationStepProps): MutationModalIds {
   };
 }
 
-/** The last face a run settled on, held while a quick run is pending. */
 type SettledFace = {
   readonly phase: MutationPhase;
   readonly error: Error | null;
@@ -161,16 +147,12 @@ function MutationStepBody(props: {
   labels: MutationModalLabels;
   ids: MutationModalIds;
   phase: MutationPhase;
-  /** The run has outlasted `LOADING_FACE_DELAY_MS`; until then the last face stays. */
   slow: boolean;
   error: Error | null;
   run: () => void;
   dismissSuccess: () => void;
 }): JSX.Element {
   const close = (): void => props.step.onClose();
-  // A quick run never shows its loading body: the face it started from (the
-  // confirm, or the error a retry answers) stays, with its message, until
-  // the outcome arrives, so the dialog changes once instead of three times.
   const settled = createMemo(
     (prev: SettledFace | undefined): SettledFace =>
       props.phase === 'loading'
@@ -228,15 +210,6 @@ function MutationStepBody(props: {
   );
 }
 
-/**
- * `useMutationStep` -- one mutation's whole lifecycle as a step a surface
- * hosts: confirm (or form) -> loading -> success / error, in place. The
- * loading body waits out `LOADING_FACE_DELAY_MS`, so a quick answer goes
- * straight from the confirm to its outcome. It is
- * the body of `MutationModal`, and a surface that asks in its own panel
- * (Share's Remove person) swaps its title and content to it instead of
- * stacking a second dialog.
- */
 export function useMutationStep(props: MutationStepProps): MutationStep {
   const lifecycle = useMutationLifecycle({
     operation: () => props.operation(),

@@ -24,7 +24,6 @@ import { FriendsRefusedChangeNotice } from './friends-refused-change-notice';
 import { useFriendRequests } from './use-friend-requests';
 import { useFriends } from './use-friends';
 
-/** Navigation shared by the allowed and denied states of the screen. */
 function useFriendsListNavigation() {
   const router = useRouter();
   return {
@@ -47,17 +46,11 @@ function FriendsListContainer(): JSX.Element {
   const friendsState = useFriends();
   const navigation = useFriendsListNavigation();
   const live = useLiveSpacesByPerson();
-  // Who you can play with now leads the list, friends in one room side by
-  // side (its host first), then the rest in the list's own order.
   const ordered = createMemo(() =>
     liveFriendsFirst(friendsState.friends(), live())
   );
-  // The room each live friend is in, so their row names it by its tile.
   const rooms = usePlayingRooms(friendsState.friends);
   const roomOf = createMemo(() => roomsByFriend(rooms()));
-  // Beside the list on a desktop: who is waiting on an answer. Every Join
-  // is on its friend's row, so the column never repeats one. Built once
-  // per appearance: the column is read more than once per render.
   const requests = useFriendRequests();
   const waiting = createMemo(
     () => requests.incoming().length > 0 || requests.outgoing().length > 0

@@ -1,4 +1,3 @@
-/** One app-level command from one client, as the `domain` action's argument. */
 export type DomainOp = {
   readonly kind: 'domain';
   readonly clientId: string;

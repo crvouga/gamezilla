@@ -60,7 +60,6 @@ function pkg(
   };
 }
 
-/** `core` and `n` packages that depend on it. */
 function fan(n: number, core = pkg('core', [], [], 1)): GraphPackage[] {
   return [
     core,
@@ -83,10 +82,6 @@ function hubs(
   );
 }
 
-// ---------------------------------------------------------------- the graph
-
-// The import graph is keyed by `/` paths; Windows joins with `\`. A key that
-// does not match made every file look private and every hub incohesive.
 test('repository paths use / on every platform', () => {
   expect(
     toRepoPath(
@@ -116,7 +111,6 @@ test('an edit reruns the package, its src dependents, and whoever declares them'
     'tests-only',
     'top',
   ]);
-  // `tests-only` reruns its own tasks but passes the edit no further.
   expect([...(blast.get('base')?.srcHashes ?? [])].sort()).toEqual([
     'base',
     'middle',
@@ -124,8 +118,6 @@ test('an edit reruns the package, its src dependents, and whoever declares them'
   ]);
   expect([...(blast.get('unrelated')?.packages ?? [])]).toEqual(['unrelated']);
 });
-
-// ----------------------------------------------------------------- hubs
 
 test('a package that reruns few others is not a hub', () => {
   expect(hubs(fan(2))).toEqual([]);
@@ -201,8 +193,6 @@ test('files that reach few packages in a hub fail with the files named', () => {
   expect(hubs(packages, grandfathered, light)).toEqual([]);
 });
 
-// --------------------------------------------------------- broad inputs
-
 test('a glob over every package is broad; a list of named packages is not', () => {
   for (const broad of [
     '$TURBO_ROOT$/libs/*/package.json',
@@ -251,8 +241,6 @@ test('a task with a broad glob fails unless allowed, and only up to its count', 
   expect(again?.message).toContain('allows 1 (reads every manifest)');
 });
 
-// --------------------------------------------------------- missing inputs
-
 // regression: gate-inputs-name-missing-files
 test('an input naming a file that does not exist fails; globs and present files pass', () => {
   const task = {
@@ -286,8 +274,6 @@ test('an input naming a file that does not exist fails; globs and present files 
   );
 });
 
-// ---------------------------------------------------------- global inputs
-
 test('a new global dependency, a new global variable, or aliases in the base config fail', () => {
   const violations = globalInputViolations(
     {
@@ -315,8 +301,6 @@ test('a new global dependency, a new global variable, or aliases in the base con
     )
   ).toEqual([]);
 });
-
-// -------------------------------------------------------------- derived
 
 test('stale derived files are reported with the one command that fixes them', () => {
   expect(derivedViolations({ srcEdges: [], biomeSlices: [] })).toEqual([]);
@@ -353,8 +337,6 @@ test('every message names the problem, the cost and the fix', () => {
   }
 });
 
-// ---------------------------------------------------------------- repo
-
 test('cache-hygiene.json explains every exception it holds', () => {
   const policy = readPolicy();
   const reasons = [
@@ -374,8 +356,6 @@ test('the workspace has no cache hygiene violation', () => {
   ).toEqual([]);
 });
 
-// The rules are only as good as the graph they compute. Turborepo is the
-// authority: its dry run lists, for every task, the tasks it waits for.
 test('the blast radius computed here matches the packages Turborepo reruns', () => {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !key.startsWith('TURBO_'))
@@ -434,8 +414,6 @@ test('the blast radius computed here matches the packages Turborepo reruns', () 
   }
 }, 120_000);
 
-// The gate and the tests that run it read every directory a dependent can see.
-// A package that starts exporting another one has to be listed as an input.
 test('the gate and the tools tests hash every directory a package exports', () => {
   const tasks = readTurboTasks(ROOT);
   const inputsOf = (task: string): string[] =>

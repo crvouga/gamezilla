@@ -1,14 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI: `bun alerts`, reads Health's open alerts through gh.
-/**
- * The open alerts as work items, from the newest Health run on `main` that
- * left them (`src/open-alerts.ts`). Needs only an authenticated `gh`: no
- * secret store.
- *
- *   bun alerts                 every open work item and failing check job
- *   bun alerts --env prd       one environment's
- *   bun alerts --json          the same, as JSON
- */
+// @io-wall-ok
 
 import { spawnSync } from 'node:child_process';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

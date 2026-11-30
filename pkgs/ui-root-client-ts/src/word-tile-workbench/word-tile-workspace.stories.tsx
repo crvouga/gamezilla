@@ -20,7 +20,6 @@ const SQUARE_TEXT: Readonly<Record<WordTileSquare, string>> = {
   TW: '3W',
   start: '★',
 };
-/** CAT across the centre, its T the latest tile played. */
 const WORD: Readonly<Record<number, string>> = { 111: 'C', 112: 'A', 113: 'T' };
 
 function cells(): readonly WordTileBoardCell[] {
@@ -108,10 +107,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * The reading order, the same in either layout: the board first, then its
- * feedback, the rack and the actions under it.
- */
 async function assertReadingOrder(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
   const layout = canvasElement.querySelector<HTMLElement>(

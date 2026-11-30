@@ -6,7 +6,6 @@ import {
 import { parseHarnessSystemSnapshotJson } from '@pkgs/harness-console-shared-ts/system-snapshot-schema';
 
 test('portable snapshots retain live recovery bytes alongside events and retry outcomes', () => {
-  // regression: simulation-restart-loses-published-progress
   const snapshot: HarnessSystemSnapshot = {
     version: HARNESS_SYSTEM_SNAPSHOT_VERSION,
     localSchemaVersion: 1,

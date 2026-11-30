@@ -42,11 +42,9 @@ import {
 } from './hearts-pass-journey.example';
 import { renderHeartsTable } from './hearts-table.example';
 
-/** One fixed deal: every story sees the same thirteen cards per seat. */
 const DEAL = dealFrom(shufflerFrom([7, 11, 13, 17]));
 const LEADER = twoOfClubsSeat(DEAL);
 
-/** The cards `seat` holds in `hands`. */
 function heldBy(
   hands: readonly (readonly Card[])[],
   seat: number
@@ -54,10 +52,6 @@ function heldBy(
   return hands[seat] ?? [];
 }
 
-/**
- * The fourth deal (cards are held, nobody passes) after `count` cards, each
- * seat playing its first legal card, and what every seat still holds.
- */
 function playing(count: number): {
   readonly position: HeartsPosition;
   readonly hands: readonly (readonly Card[])[];
@@ -84,7 +78,6 @@ function playing(count: number): {
   return { position, hands };
 }
 
-/** The side to play in `table`, and the cards it holds. */
 function seatToMove(table: ReturnType<typeof playing>): {
   readonly side: GameSide;
   readonly hand: string;
@@ -97,10 +90,8 @@ function seatToMove(table: ReturnType<typeof playing>): {
   };
 }
 
-/** Mid-trick on the fifth trick: someone has led, two follow. */
 const MID_TRICK = playing(18);
 const TO_MOVE = seatToMove(MID_TRICK);
-/** The seat after the one to move: it waits its turn. */
 const WAITING = sideOfSeat(seatAfter(seatOfSide(TO_MOVE.side), 1));
 const TRICK_TAKEN = playing(20);
 const SOUTH_HAND = writeCards(heldBy(DEAL.hands, 0));
@@ -124,7 +115,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The first deal opens with every seat choosing three cards to pass left. */
-// regression: hearts-initial-deal-action-outside-viewport
 export const Passing: Story = {
   play: async ({ canvasElement }) => checkInitialHeartsDeal(canvasElement),
 };
@@ -146,8 +136,6 @@ export const YourTurnToPlay: Story = {
     hand: TO_MOVE.hand,
   },
   parameters: { table: { turn: TO_MOVE.side } satisfies GameTableStory },
-  // regression: hearts-phone-trick-seat-mismatch
-  // regression: hearts-legal-card-selection-emphasis
   play: async ({ canvasElement }) => {
     await canvasElement.ownerDocument.fonts.ready;
     checkHeartsSeatRows(canvasElement);
@@ -169,21 +157,15 @@ export const YourTurnToPlay: Story = {
       (card) => card.getAttribute('data-refused') === 'true'
     );
     if (!legal || !refused) throw new Error('Expected legal and refused cards');
-    // regression: hearts-unavailable-cards-subtle
     await expect(getComputedStyle(refused).boxShadow).toBe('none');
     await expect(getComputedStyle(legal).boxShadow).not.toBe('none');
     await expect(legal).not.toHaveAttribute('aria-pressed', 'true');
-    // regression: hearts-unavailable-cards-louder-than-legal — refused
-    // cards wore a ×, a dashed edge and a hatched foot, outshouting the
-    // playable ones. One quiet dim; the legal cards carry the strong edge.
     await expect(Number(getComputedStyle(refused).opacity)).toBeLessThan(1);
     await expect(getComputedStyle(refused).borderStyle).toBe('solid');
     await expect(refused.textContent).not.toContain('×');
     await expect(getComputedStyle(legal).borderColor).not.toBe(
       getComputedStyle(refused).borderColor
     );
-    // regression: hearts-trick-card-double-pip — a trick card's corner pip
-    // overlapped its large centre pip; the small card shows rank and one pip.
     const trickCard = canvasElement.querySelector('[data-testid$="-played"]');
     const rank = trickCard?.firstElementChild;
     if (!rank) throw new Error('Expected a card on the trick');
@@ -203,7 +185,6 @@ export const WaitingForTurn: Story = {
 };
 
 /** A trick has just been taken: who took it, and with which card, until the next lead. */
-// regression: hearts-phone-table-seats-overlap
 export const TrickTaken: Story = {
   args: {
     position: encodeHearts(TRICK_TAKEN.position),
@@ -217,13 +198,11 @@ export const TrickTaken: Story = {
 };
 
 /** A seated player whose cards have not arrived is told so, not shown an empty hand. */
-// regression: hearts-phone-side-name-fragments
 export const CardsOnTheirWay: Story = {
   args: { hand: null },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     for (const name of ['jordan_plays', 'robin_42']) {
-      // The space's people row names them too; this is the name beside the table.
       const [label, ...others] = (await canvas.findAllByText(name)).filter(
         (found) => found.getAttribute('aria-hidden') !== 'true'
       );
@@ -265,16 +244,13 @@ export const GameOver: Story = {
   parameters: {
     table: {
       ending: { winner: 'red', reason: 'lowest score' },
-      // A finished game keeps its record: the final deal's cards as played.
       moves: playing(52).position.plays.map(cardLabel),
     } satisfies GameTableStory,
   },
 };
 
-/** The three cards to pass, chosen in the story's hand. */
 const PASSED = heldBy(DEAL.hands, 0).slice(0, 3);
 
-/** Chooses the three cards to pass, as a person taps them. */
 async function chooseThree(canvasElement: HTMLElement): Promise<void> {
   await checkInitialHeartsDeal(canvasElement);
   const canvas = within(canvasElement);

@@ -12,7 +12,6 @@ function rider(
   return `<g class="head" data-rider="${index}" data-testid="${BOARD}-arena-rider-${index}" data-x="${x}" data-y="${y}" data-heading="${heading}" data-next="${heading}" data-alive="${alive}" data-controlled="${index === 0}" data-mark="${'CENV'[index]}" transform="translate(${x + 0.5} ${y + 0.5}) scale(1)"><title>Rider</title></g>`;
 }
 
-/** A Trio countdown as a native browser serializes it, one rider already crashed. */
 const TRIO_COUNTDOWN = [
   `<div class="arena" data-dimmed="false" data-round="1" data-rider-count="3" data-testid="${BOARD}-arena" aria-label="Arena &amp; &quot;riders&quot;">`,
   `<svg><path data-testid="${BOARD}-arena-trail-0" d="M9 6h2v1h-2z"></path>`,

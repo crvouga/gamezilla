@@ -1,27 +1,9 @@
 name: Infra
 
-# Run title, identical shape in every workflow (enforced by
-# libs/tools-harness-ts/scripts/workflow-run-names.test.ts):
-#   <Workflow> · <trigger>
 run-name: "Infra · ${{ github.event_name == 'push' && 'push' || github.event_name == 'schedule' && 'schedule' || 'manual' }}"
 
-# Applies the OpenTofu stacks in libs/infra-shared-ts/tofu when they or the
-# plan policy change on main, or on dispatch. Every apply goes through
-# libs/infra-server-ts/scripts/tofu.ts: plan to a file, refuse it if
-# policy/stateful.rego denies it, back the state up, apply that plan.
-#
-#   repository policy and alert delivery   stacks/bootstrap (shared secrets)
-#   shared services                        stacks/fleet
-#   production                             stacks/foundation, stacks/edge
-#   restore drill (schedule, or dispatch   stacks/restore-drill: restore the
-#   with restore-drill)                    newest backup apart from the live
-#                                          database, check it, remove it,
-#                                          record the result
-#
-# Releasing the application Worker is deploy.yml's; nothing here builds it.
-
 permissions:
-  contents: read # check out the code
+  contents: read
 
 on:
   push:
@@ -30,8 +12,6 @@ on:
       - 'libs/infra-shared-ts/tofu/**'
       - 'libs/infra-shared-ts/policy/**'
       - '.github/workflows/infra.yml'
-  # The restore drill, twice a week (Mondays and Thursdays). A scheduled run
-  # runs only the drill: every other job needs a push or a dispatch.
   schedule:
     - cron: '17 9 * * 1,4'
   workflow_dispatch:
@@ -52,7 +32,6 @@ on:
 env:
   TURBO_UI: stream
 
-# One apply at a time; never interrupt one.
 concurrency:
   group: infra-main
   cancel-in-progress: false
@@ -66,11 +45,10 @@ jobs:
     name: Repository policy and alerting
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
-    # The alerting apply plans and applies each of its stages in turn.
     timeout-minutes: 30
     environment: production
     permissions:
-      contents: read # check out the reviewed repository configuration
+      contents: read
       id-token: write # read administration and encrypted-state credentials through OIDC
     concurrency:
       group: repository-policy
@@ -107,15 +85,13 @@ jobs:
       - name: Apply reviewed alert delivery and independent probes
         run: bunx turbo run @libs/infra-server-ts#apply:alerting
 
-  # What every environment shares (stacks/fleet): the shared secrets and each
-  # environment's secrets environment.
   infra-fleet:
     name: Shared services
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: read # check out the code
+      contents: read
       id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: shared
@@ -133,16 +109,13 @@ jobs:
           secrets-environment: shared
           secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
           secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
-      # The fleet apply reads its state passphrase from shared.
       - name: Reconcile shared secrets
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts promote
       - name: Apply the fleet stack
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:fleet
-      # Every env imports shared: drop the copies that shadow it.
       - name: Prune secrets that shadow shared ones
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts prune
 
-  # Production's own resources, then the custom domains on its Worker.
   infra-production:
     name: Production foundation and edge
     needs: [infra-repository-policy, infra-fleet]
@@ -151,7 +124,7 @@ jobs:
     timeout-minutes: 30
     environment: production
     permissions:
-      contents: read # check out the code
+      contents: read
       id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
@@ -179,23 +152,14 @@ jobs:
       - name: Apply the edge stack
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:edge
 
-  # Twice a week, prove the newest backup of production's database can be
-  # brought back: restore it into its own branch apart from the live one
-  # (stacks/restore-drill, through the same plan → policy → apply path),
-  # check the copy holds what production held when the backup started
-  # (libs/infra-server-ts/scripts/restore-drill.ts), and always remove the
-  # copy again. The verdict is one `synthetic.check.result` sample with check
-  # `runtime.restoring-a-copy`, recorded with the Health workflow's exporter,
-  # which specs/runtime/data-copies.openslo.yaml reads.
   infra-restore-drill:
     name: Restore drill
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.restore-drill)
     runs-on: ubuntu-24.04
-    # Restoring a small database takes minutes; the check waits at most 40.
     timeout-minutes: 75
     environment: production
     permissions:
-      contents: read # check out the code
+      contents: read
       id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
@@ -221,13 +185,11 @@ jobs:
       - name: Check the copy holds what production held
         id: check
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#verify:restore-drill
-      # Even when the restore or the check failed: a copy left behind is billed.
       - name: Remove the copy
         if: always()
         env:
           TF_VAR_copy: 'false'
         run: bun run libs/secrets-server-ts/scripts/secrets-run.ts -- bunx turbo run @libs/infra-server-ts#apply:restore-drill
-      # A drill that never reached its check failed: 0, never silence.
       - name: Record the drill in Grafana
         if: ${{ !cancelled() }}
         env:

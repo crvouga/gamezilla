@@ -1,47 +1,19 @@
-// @io-wall-ok — reads the workspace graph (`verify-cache-hygiene.ts`).
-/**
- * The task graph Turborepo draws, as far as cache invalidation goes.
- *
- * `lint`, `tc` and `test` of a package depend on `^src`: the `src` hash of
- * every package it declares. A package's `src` depends on the `src` of the
- * packages its `turbo.json` lists (`src-task-edges.ts`), or of every declared
- * one when it lists none. So an edit to a file a dependent can see reruns:
- *
- * - the package itself,
- * - every package whose `src` inherits its `src`, transitively, and
- * - every package that declares one of those, for its own three tasks, and
- * - every package whose three tasks wait, through tasks of its own (such as
- *   Storybook's build), on the `src` of one of those.
- *
- * That count is the package's blast radius. It is what a cache-friendly
- * structure keeps small, and the one number every rule in
- * `cache-hygiene.ts` is a way of controlling.
- */
+// @io-wall-ok
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { productionFilesUnder } from './src-task-edges';
 
 export type GraphPackage = {
   readonly name: string;
-  /** Repo-relative directory: `pkgs/clock-shared-ts`. */
   readonly dir: string;
-  /** Workspace packages `package.json` declares, in any section. */
   readonly declared: ReadonlySet<string>;
-  /** Workspace packages its `src` hash inherits. */
   readonly srcEdges: ReadonlySet<string>;
-  /**
-   * Workspace packages whose `src` its `lint`, `tc` or `test` wait on through
-   * its own tasks' explicit `<package>#src` dependencies.
-   */
   readonly taskSrcEdges: ReadonlySet<string>;
-  /** Repo-relative non-test files under `src/`. */
   readonly srcFiles: readonly string[];
 };
 
 export type Blast = {
-  /** Packages whose `lint`, `tc` and `test` rerun, the package included. */
   readonly packages: ReadonlySet<string>;
-  /** Packages whose `src` hash changes, the package included. */
   readonly srcHashes: ReadonlySet<string>;
 };
 
@@ -83,7 +55,6 @@ export function blastRadii(
   return result;
 }
 
-/** Direct dependents of `name` through `src` edges, with the blast each adds. */
 export function srcDependents(
   packages: readonly GraphPackage[],
   name: string
@@ -96,7 +67,6 @@ export function srcDependents(
 
 const TIERS = ['apps', 'libs', 'pkgs'] as const;
 
-/** `file` relative to `root`, with `/` separators on every platform. */
 export function toRepoPath(root: string, file: string): string {
   return file.slice(root.length + 1).replaceAll('\\', '/');
 }
@@ -126,7 +96,6 @@ function turboTasks(root: string, dir: string): TurboTasks | undefined {
     .tasks;
 }
 
-/** `<package>#src` the three tasks wait on through the package's own tasks. */
 function taskSrcEdges(root: string, dir: string): Set<string> {
   const tasks = turboTasks(root, dir) ?? {};
   const edges = new Set<string>();

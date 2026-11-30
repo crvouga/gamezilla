@@ -1,13 +1,4 @@
-// @io-wall-ok — benchmark script (not a test): wall timers are the measurement.
-/**
- * Hot-path microbenchmarks for `@pkgs/room`, old engine vs current engine in
- * one process (same JIT). The previous implementation is imported from an
- * untracked snapshot; pass its path via `ROOM_OLD_SRC` (defaults to
- * `<repo>/.bench-old-room/src`). When the snapshot is absent, only the
- * current engine is measured.
- *
- * Run: `bun run --filter @pkgs/room-root-harness-ts bench`
- */
+// @io-wall-ok
 import { fileURLToPath } from 'node:url';
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
@@ -77,10 +68,6 @@ async function loadEngines(): Promise<Engine[]> {
   return engines;
 }
 
-// ---------------------------------------------------------------------------
-// Harness
-// ---------------------------------------------------------------------------
-
 type Result = { usPerOp: number };
 
 async function measure(
@@ -142,10 +129,6 @@ function print(engines: Engine[]): void {
   process.stdout.write('\n');
 }
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 const ACTOR = { id: 'alice', clientId: 'tab' };
 type AnyClient = RoomClient<RoomState, Message, Message, string>;
 type AnyServer = RoomServer<RoomState, Message, Message, string>;
@@ -183,7 +166,6 @@ function tallyEntry(seq: number, person: string, by: number) {
   return { seq, event: TallyChanged({ by }), actor, ts: seq };
 }
 
-/** Wire a client transport straight into a RoomServer (no network). */
 async function loopback(e: Engine, connections: number) {
   const ports = testPorts();
   const storage = new MemoryRoomStorage();
@@ -241,10 +223,6 @@ function bigState(): RoomState {
     };
   return state as RoomState;
 }
-
-// ---------------------------------------------------------------------------
-// Scenarios
-// ---------------------------------------------------------------------------
 
 const engines = await loadEngines();
 

@@ -1,10 +1,5 @@
 import type { RoomCommandPayload } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * Buffers room commands for a space while the local Room is still opening
- * (hydrate in flight). Flushed when the open-rooms registry commits a Room
- * so Games/Chess clicks during Connecting… are not silently dropped.
- */
 export type SpaceOpenRoomsPending = {
   readonly enqueue: (spaceId: string, payload: RoomCommandPayload) => void;
   readonly flush: (

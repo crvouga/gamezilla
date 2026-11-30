@@ -28,7 +28,6 @@ test('focusing an already visible precision cell keeps it under the pointer', ()
   fireEvent.click(view.getByRole('button', { name: 'Enlarge board' }));
   const viewport = view.getByRole('region', { name: 'Scrollable word board' });
   const target = view.getByTestId('stable-cell-a2');
-  // A visible 44px target, left of center in a 200px scroll viewport.
   viewport.getBoundingClientRect = () => new DOMRect(0, 0, 200, 200);
   target.getBoundingClientRect = () => new DOMRect(32, 64, 44, 44);
   viewport.scrollLeft = 80;

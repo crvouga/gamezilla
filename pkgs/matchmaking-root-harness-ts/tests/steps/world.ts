@@ -1,10 +1,3 @@
-/**
- * The world a matchmaking scenario runs in: the example app's lobby behind
- * three replicas sharing one store (the system checks they agree after every
- * step), opened for the scenario and disposed after its last step. People
- * wait under their own name.
- */
-
 import type { ScenarioContext } from '@pkgs/gherkin-shared-ts/registry';
 import {
   defineParameterType,
@@ -29,11 +22,6 @@ export type MatchmakingWorld = {
 
 export const { Given, When, Then, Step } = stepsFor<MatchmakingWorld>();
 
-/**
- * `{actor}` is a person, matching the spec gate's registry
- * (`SPEC_PARAMETER_TYPES` in `@libs/harness-ts`, which a `pkgs/` package
- * cannot import).
- */
 defineParameterType({
   name: 'actor',
   regexp: /Alice|Bob|Carol|Dave|Eve/,

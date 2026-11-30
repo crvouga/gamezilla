@@ -10,10 +10,6 @@ import {
 } from './puzzle-screen-story.example';
 import { PuzzleStageScreenView } from './puzzle-stage-screen-view';
 
-/**
- * The feed's `feed-history` place: which puzzles the feed draws from, by
- * whether the player has played them.
- */
 const meta = {
   id: 'screens-puzzles-home-history',
   title: 'Screens/Space/Puzzles/Home history',

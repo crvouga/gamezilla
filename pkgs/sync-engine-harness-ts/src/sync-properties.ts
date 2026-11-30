@@ -7,7 +7,6 @@ import {
   quiet,
 } from './sync-observations';
 
-/** always(invariants hold) — read-only kit.checkInvariants */
 export const invariantsHold = defineProperty({
   name: 'invariants',
   check: async (s: SyncHarness) => {
@@ -18,16 +17,10 @@ export const invariantsHold = defineProperty({
   },
 });
 
-/**
- * always(quiet ∧ healed ∧ every device connected ⇒ domain-agreed). Uses the pure `inSync`
- * read (no restoreNetwork / recoverAll side effects).
- */
 export const staysInSync = defineProperty({
   name: 'staysInSync',
   check: async (s: SyncHarness) => {
     if (!quiet(s) || partitioned(s).length > 0) return;
-    // A device taken offline (or signed out) has not healed: it is behind
-    // by design until it reconnects.
     for (const client of s.clients.values()) {
       if (client.connection() === 'disconnected') return;
     }
@@ -37,5 +30,4 @@ export const staysInSync = defineProperty({
   },
 });
 
-/** Standing properties registered on every sync system. */
 export const SYNC_PROPERTY_DEFS = [invariantsHold, staysInSync] as const;

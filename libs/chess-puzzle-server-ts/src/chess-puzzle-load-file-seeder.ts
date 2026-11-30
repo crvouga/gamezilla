@@ -1,10 +1,3 @@
-/**
- * Seeds `chess_puzzles` from a committed CSV (local sidecar boot, harnesses).
- * Accepts the load-file shape (`id,fen,moves,…`, JSON themes) and the raw
- * Lichess shape (`PuzzleId,FEN,Moves,…`); every record goes through the §23
- * validation pass and the same deduping bulk insert as the streaming seed.
- */
-
 import type { CatalogueRow } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type {
@@ -57,7 +50,6 @@ export class ChessPuzzleLoadFileSeeder implements DatabaseSeeder {
     });
   }
 
-  /** Validates, dedupes and inserts the file; returns per-reason counts. */
   async ingest(ctx: DatabaseSeederContext): Promise<PuzzleIngestSummary> {
     const text = await readUtf8(this.#loadFileStore, this.#loadFileKey);
     if (text === null) {

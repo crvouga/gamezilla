@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -117,7 +115,6 @@ describe('stage overlay motion', () => {
       '[aria-hidden="true"]:not([data-component="Confetti"]) > span'
     );
     expect(sparks.length).toBe(8);
-    // A docked win also showers confetti, hidden from a listener.
     const confetti = result.querySelector('[data-component="Confetti"]');
     expect(confetti?.getAttribute('aria-hidden')).toBe('true');
     const status = view.getByTestId('result').querySelector('[role="status"]');

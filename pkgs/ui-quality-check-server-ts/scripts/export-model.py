@@ -1,6 +1,3 @@
-# Development-only model preparation. Consumers use the TypeScript setup command.
-# Requires torch==2.4.0 transformers==4.57.6 onnx==1.20.1
-# onnxruntime==1.24.2 safetensors==0.8.0 numpy==1.26.4.
 import argparse
 import hashlib
 import json
@@ -26,7 +23,6 @@ torch.set_num_threads(4)
 model = CLIPModel.from_pretrained(args.checkpoint, local_files_only=True, attn_implementation="eager").eval()
 tokenizer = CLIPTokenizer.from_pretrained(args.tokenizer, local_files_only=True)
 
-
 class Vision(torch.nn.Module):
     def __init__(self):
         super().__init__()
@@ -35,7 +31,6 @@ class Vision(torch.nn.Module):
 
     def forward(self, pixel_values):
         return self.projection(self.vision(pixel_values=pixel_values).pooler_output)
-
 
 vision = Vision().eval()
 x = torch.linspace(-1, 1, 2 * 3 * 224 * 224).reshape(2, 3, 224, 224)

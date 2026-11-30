@@ -1,4 +1,4 @@
-// @io-wall-ok — browser page entry for the disposable OPFS sql-host iframe
+// @io-wall-ok
 
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -31,12 +31,6 @@ function makeSql(
   return new Sql(statement.split('?'), values as Value[]);
 }
 
-/**
- * Thin iframe facade over {@link createSqliteWorkerSqlOwner}. Destroying this
- * document terminates the dedicated sqlite-wasm worker and releases every OPFS
- * SyncAccessHandle — the same recovery primitive product uses via
- * `owner.close()` / worker `terminate()`.
- */
 function createSqlHost(): SqlHostApi {
   let owner: SqliteWorkerSqlOwner | null = null;
   let client: SqlClient | null = null;
@@ -85,7 +79,6 @@ function createSqlHost(): SqlHostApi {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var __sqlHost: SqlHostApi | undefined;
 }
 

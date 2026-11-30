@@ -1,11 +1,3 @@
-/**
- * Shared HTTP surface for any {@link Matchmaking} adapter.
- *
- * Routes call port methods only — never SQL or adapter internals.
- * Body validation uses `Assert.validation()` so failures throw
- * `ValidationError` and map to HTTP 400.
- */
-
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import { ValidationError } from '@pkgs/assert-root-shared-ts/validation-error';
 import type { AttributeState } from '@pkgs/attribute-shared-ts/attribute';
@@ -303,7 +295,6 @@ export type CreateMatchmakingAppOptions = {
   readonly matchmaking: Matchmaking;
   readonly requireAuth: MiddlewareHandler;
   readonly ownerId: (context: Context) => string;
-  /** Epoch ms — required for error logging (no wall fallback). */
   readonly now: () => number;
 };
 
@@ -353,10 +344,6 @@ export function createMatchmakingApp(opts: CreateMatchmakingAppOptions): Hono {
     return c.json(result);
   });
 
-  /**
-   * Runtime-driven match pass + sweep. Stateless workers may call this
-   * concurrently; correctness uses transactional pool and owner locks.
-   */
   app.post('/tick', async (c) => {
     const result = await matchmaking.tick();
     return c.json(result);

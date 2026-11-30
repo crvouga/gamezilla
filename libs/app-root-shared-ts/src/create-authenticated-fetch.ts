@@ -1,7 +1,6 @@
 import type { ClientRequestAuth } from '@libs/auth-shared-ts/client-request-auth';
 import { clientAuthHeaders } from '@libs/auth-shared-ts/client-request-auth';
 
-/** Adds current request identity without dropping caller headers or cancellation. */
 export function createAuthenticatedFetch(
   httpFetch: (
     input: RequestInfo | URL,

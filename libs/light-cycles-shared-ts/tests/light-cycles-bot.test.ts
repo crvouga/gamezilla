@@ -119,7 +119,6 @@ test('a bot only decides on the tick before a movement step', () => {
   expect(() => bot(countdown, 'red', 'hard', steady)).toThrow();
 });
 
-/** Movement steps each rider survived, per finished round, over a bounded match. */
 function survival(
   chosen: LightCyclesConfig,
   count: LightCyclesRiderCount,

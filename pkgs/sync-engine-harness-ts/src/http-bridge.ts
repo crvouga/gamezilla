@@ -62,7 +62,6 @@ export function bindHarnessHttpServer(args: {
   return () => args.network.unregister(args.serverId);
 }
 
-/** Round-robin ingress over independent server handlers sharing one DB. */
 export function bindHarnessHttpLoadBalancer(args: {
   readonly network: SyncNetwork;
   readonly balancerId: EndpointId;
@@ -100,7 +99,6 @@ export type HarnessHttpClient = {
   readonly postMutations: (
     mutations: readonly MutationUploadRow[]
   ) => Promise<MutationUploadResult>;
-  /** Reject in-flight RPCs without unregistering (disconnect / reconnect). */
   readonly abortPending: () => void;
   readonly dispose: () => void;
 };
@@ -126,7 +124,6 @@ function unwrapOk(
   return res.body;
 }
 
-/** Client-side HTTP over {@link SyncNetwork}. */
 export function createHarnessHttpClient(args: {
   readonly network: SyncNetwork;
   readonly clientId: EndpointId;
@@ -134,7 +131,6 @@ export function createHarnessHttpClient(args: {
   readonly createId: () => string;
   readonly scheduler: VirtualScheduler;
   readonly rpcTimeoutMs?: number;
-  /** Fired when a sync response is delivered to this client (before resolve). */
   readonly onSyncResponseDelivered?: () => void | Promise<void>;
 }): HarnessHttpClient {
   const timeoutMs = args.rpcTimeoutMs ?? DEFAULT_RPC_TIMEOUT_MS;
@@ -150,8 +146,6 @@ export function createHarnessHttpClient(args: {
     const finish = () => waiter.resolve(payload);
     finish();
     if (args.onSyncResponseDelivered !== undefined && nodeId !== undefined) {
-      // Resolve RPC before boundary crash hooks — crash dispose awaits
-      // stopAndDrain on the same in-flight query sweep.
       void Promise.resolve(args.onSyncResponseDelivered());
     }
   });

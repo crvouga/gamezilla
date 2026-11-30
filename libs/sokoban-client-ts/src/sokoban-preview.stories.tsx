@@ -10,7 +10,6 @@ const meta = {
   tags: ['autodocs'],
   parameters: { appRouter: true },
   args: { definition: TWO_CRATES },
-  // As a builder shows it: in the page's own gutter, not against the bar.
   render: (args) => (
     <StackVertical padding="md" align="start">
       <SokobanPreview {...args} />

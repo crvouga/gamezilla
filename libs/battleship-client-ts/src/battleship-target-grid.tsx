@@ -31,14 +31,12 @@ function regionDescriptions(cells: readonly CellGridCell[]): readonly string[] {
   );
 }
 
-/** The ten regions, two rows of five columns each, named by their corners. */
 const REGIONS = Array.from(
   { length: 10 },
   (_, n) =>
     `${n % 2 === 0 ? 'A' : 'F'}${Math.floor(n / 2) * 2 + 1}–${n % 2 === 0 ? 'E' : 'J'}${Math.floor(n / 2) * 2 + 2}`
 );
 
-/** The open region's columns, rows and cells, read from the board once per change. */
 function createRegionCells(
   all: () => readonly CellGridCell[],
   area: () => number
@@ -59,10 +57,6 @@ function createRegionCells(
   return { columns, rows, cells };
 }
 
-/**
- * The rival's waters as one board: aimed at directly where cells are large
- * (a wide screen), and looked at the same way by anyone who only inspects.
- */
 function WholeWaters(props: {
   label: string;
   testId: string;
@@ -133,9 +127,6 @@ export function BattleshipTargetGrid(props: {
   const workbench = () => mode() !== 'wide' && canAim();
   const regions = REGIONS;
   return (
-    // A phone's workbench keeps the page's gutter, like the seats above it
-    // (a tablet's stage has one already), and room under Fire before the
-    // board switch.
     <StackVertical
       gap="xs"
       width="full"
@@ -186,7 +177,6 @@ export function BattleshipTargetGrid(props: {
             />
           }
           controls={
-            // Fire under the cells carries the cell instruction.
             <StackVertical gap="xs" testId={`${props.testId}-target-tools`} />
           }
           working={

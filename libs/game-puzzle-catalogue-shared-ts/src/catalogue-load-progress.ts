@@ -1,33 +1,20 @@
-/**
- * A game's own catalogue tooling (a command-line seed of its source file)
- * keeps its place in the game's load row, so the next run resumes where the
- * last one stopped and skips a file it already finished. The row stays the
- * framework's: tooling reads and records progress only through here.
- */
-
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import { catalogueLoadId } from './catalogue-load';
 
-/** How far a game's catalogue load got through which file. */
 export type CatalogueLoadProgress = {
-  /** The loaded file's version (its `ETag`), when known. */
   readonly sourceEtag: string | null;
-  /** The last puzzle id written, in file order. */
   readonly cursor: string | null;
-  /** When a full pass over `sourceEtag` finished. */
   readonly finishedAt: string | null;
 };
 
 type ProgressRow = {
   readonly source_etag: string | null;
   readonly cursor: string | null;
-  /** Postgres hands a timestamp back as a `Date`. */
   readonly finished_at: string | Date | null;
 };
 
-/** The progress of the load of the game whose puzzles are in `namespace`. */
 export async function readCatalogueLoadProgress(
   db: Pick<SqlClient, 'query'>,
   namespace: string
@@ -50,13 +37,11 @@ export async function readCatalogueLoadProgress(
   };
 }
 
-/** Records `progress` on the load of the game whose puzzles are in `namespace`. */
 export async function recordCatalogueLoadProgress(
   db: Pick<SqlClient, 'run'>,
   args: {
     readonly namespace: string;
     readonly progress: CatalogueLoadProgress & { readonly sourceEtag: string };
-    /** ISO time of the write. */
     readonly at: string;
   }
 ): Promise<void> {

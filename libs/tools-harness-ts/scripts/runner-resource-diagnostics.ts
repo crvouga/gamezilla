@@ -16,7 +16,6 @@ function delta(
     : null;
 }
 
-/** Only fixed numeric fields reach the log; a reset counter has no meaningful delta. */
 export function resourceMetrics(
   current: RunnerResourceSample,
   previous?: RunnerResourceSample
@@ -40,7 +39,6 @@ export function resourceMetrics(
   };
 }
 
-/** Sampling failure must never change task execution or conceal its original timeout. */
 export function runnerResourceDiagnostics(ports: {
   readonly sample: () => RunnerResourceSample;
   readonly log: (line: string) => void;
@@ -55,12 +53,9 @@ export function runnerResourceDiagnostics(ports: {
         `Runner resources (${reason}): ${data}`.slice(0, RESOURCE_LOG_CHARS)
       );
     } catch {
-      // Fixed fallback: never print exception text, file paths or machine data.
       try {
         ports.log(`Runner resources (${reason}): {"available":0}`);
-      } catch {
-        /* Resource diagnostics cannot change a verification verdict. */
-      }
+      } catch {}
     }
   };
 }

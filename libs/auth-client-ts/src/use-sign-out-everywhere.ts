@@ -9,7 +9,6 @@ export type SignOutEverywhere = {
   readonly confirm: () => Promise<void>;
 };
 
-/** The sign-out-everywhere confirmation and the port call behind it. */
 export function useSignOutEverywhere(): SignOutEverywhere {
   const port = useAuthClientPort();
   const intent = useSignOutIntent();
@@ -18,7 +17,6 @@ export function useSignOutEverywhere(): SignOutEverywhere {
     confirming,
     open: () => setConfirming(true),
     close: () => setConfirming(false),
-    // This device asked: its own sign-out is no news to the person here.
     confirm: async () => {
       intent.expect();
       try {

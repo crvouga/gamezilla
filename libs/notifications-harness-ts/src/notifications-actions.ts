@@ -10,14 +10,11 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 const WAIT_MS = 10_000;
 
-/** Tap the inbox tab: the person's notifications (or what a guest gets). */
 export const openInbox = scenarioAction({
   name: 'openInbox',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
     await expectShellShown(ui, WAIT_MS);
-    // From inside a space, or a screen stacked over the tabs, as a person
-    // would: out of it first, to where the inbox tab is.
     if (!(await ui.get(Handles.tabNotifications).isVisible())) {
       if (await spaceBarShown(ui)) {
         await minimizeSpace(ui, WAIT_MS);
@@ -31,7 +28,6 @@ export const openInbox = scenarioAction({
   },
 });
 
-/** Close the sign-in invitation a guest's inbox opened, leaving the inbox. */
 export const dismissSignInInvitation = scenarioAction({
   name: 'dismissSignInInvitation',
   act: async (s, actorId: string) => {
@@ -42,7 +38,6 @@ export const dismissSignInInvitation = scenarioAction({
   },
 });
 
-/** The inbox itself asks its guest to sign in, whatever is open over it. */
 export async function inboxAsksToSignIn(
   s: ProductHarness,
   actorId: string

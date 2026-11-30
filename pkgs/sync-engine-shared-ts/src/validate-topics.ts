@@ -18,7 +18,6 @@ function assertTopics(label: string, topics: readonly Topic[]): void {
   }
 }
 
-/** Dev-mode / boot check: catch bad topic grammar at registry construction. */
 export function validateQueryChannels(q: QueryDef<unknown>): void {
   if (q.entryChannel === undefined || q.entryChannel === false) return;
   const entryChannel = q.entryChannel;

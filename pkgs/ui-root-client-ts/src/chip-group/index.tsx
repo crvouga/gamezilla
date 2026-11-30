@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -10,11 +8,8 @@ import { CHIP_CLASS, Chip, ChipFace } from '../chip/index';
 export type ChipGroupOption<K extends string = string> = {
   key: K;
   label: JSX.Element;
-  /** Optional leading icon inside the chip (caller-sized, 16px). */
   icon?: JSX.Element | undefined;
-  /** Disable this option only. */
   disabled?: boolean | undefined;
-  /** Call-site id for the chip, shipped as `data-testid`. */
   testid?: string | undefined;
 };
 
@@ -49,7 +44,6 @@ export type ChipGroupProps<K extends string = string> =
   | ChipGroupSingleProps<K>
   | ChipGroupMultipleProps<K>;
 
-/** `selected` with `key` toggled, in option order (pure). */
 export function toggleChipKey<K extends string>(
   options: readonly ChipGroupOption<K>[],
   selected: readonly K[],

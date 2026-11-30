@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
@@ -26,22 +24,18 @@ export type {
   DataTableSearch,
 } from './data-table-parts';
 
-/** A fact about the whole collection ("Desired 12"), above the rows. */
 export type DataTableFact = {
   readonly label: string;
   readonly value: string;
-  /** Rendered as the fact's `data-testid`. */
   readonly testId?: string | undefined;
 };
 
-/** The last read failed: what went wrong and how to read again. */
 export type DataTableFailure = {
   readonly title: string;
   readonly body: string;
   readonly onRetry: () => void;
 };
 
-/** What an empty collection says, and what will fill it. */
 export type DataTableEmpty = {
   readonly title: string;
   readonly body: string;

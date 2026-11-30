@@ -1,28 +1,4 @@
-// @io-wall-ok — reads the pull request's diff from git and the checkout's package directories.
-/**
- * What a pull request verifies (`VERIFY_CI_STAGE=pr`): the gate's
- * pull-request tasks (`PR_TASKS` in `ci-stage.ts`) that its own diff reaches,
- * and only those that fit inside its job.
- *
- * Reach is turbo's hash, limited to the diff. A task is reached when a path
- * the pull request changes is one of its inputs (`turbo run --dry=json` lists
- * every task's inputs), when its package lost a file or changed its
- * `turbo.json`, or when a task it depends on is reached (`^src` carries a
- * package's source change to every dependent). What main changed since the
- * branch point is Release's to verify, not this pull request's. The secret
- * scan reads the commit range itself, so every pull request runs it.
- *
- * The diff reaches every task when it changes what no task's inputs bound: a
- * root-level file other than Markdown (the workspace manifest, the lockfile,
- * turbo, Bun and TypeScript configuration, which tools in every package read),
- * a global turbo input, or a path deleted outside every package, which no
- * remaining task lists.
- *
- * A reached task still waits for Release when it cannot run straight from
- * source inside the job: a prerequisite does work (a build, a Storybook
- * bundle, generated assets), it drives a browser or the model-checking
- * solver, or it measured longer than {@link PR_TASK_SECONDS}.
- */
+// @io-wall-ok
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { capture } from '@pkgs/os-server-ts/command';
@@ -31,34 +7,20 @@ import type { DryRunTask, TurboDryRun } from './turbo-dry-run-projection';
 import { browserTask, solverTask } from './verify-browser-tasks';
 import type { TaskCosts } from './verify-task-costs';
 
-/**
- * The longest a task may have measured (`verify-task-costs.json`) and still
- * run on a pull request. The job has three minutes and spends about seventy
- * seconds before the gate starts (Verify PR run 45815900573).
- */
 export const PR_TASK_SECONDS = 60;
 
-/** A path the pull request adds, modifies or deletes, from the repository root. */
 export type Change = { readonly path: string; readonly deleted: boolean };
 
 export type PrSelection = {
-  /** The reached tasks the pull request runs, in dry-run order. */
   readonly tasks: readonly DryRunTask[];
-  /** Reached tasks left to Release, each with the reason. */
   readonly deferred: readonly (readonly [taskId: string, reason: string])[];
-  /** Why the diff reaches every task, or `null` when task inputs bound it. */
   readonly everything: string | null;
 };
 
 const NO_OP = '<NONEXISTENT>';
-/** Hashes `VERIFY_SECRETS_RANGE`, the commits the pull request adds. */
 const RANGE_TASK = '@libs/tools-harness-ts#verify:secrets';
 const WORKSPACE_TIERS = ['apps', 'libs', 'pkgs'];
 
-/**
- * `dryRun` is projected with the changed paths (`readsChange`); `packages`
- * holds the checkout's package directories (`packageDirectories`).
- */
 export function selectPrTasks(
   dryRun: TurboDryRun,
   changes: readonly Change[],
@@ -118,7 +80,6 @@ function reachedBy(
   return reached;
 }
 
-/** A deleted file is in no input listing, and `turbo.json` defines the tasks. */
 function ownsChange(task: DryRunTask, changes: readonly Change[]): boolean {
   if (task.directory === '') return false;
   const definitions = `${task.directory}/turbo.json`;
@@ -184,7 +145,6 @@ function dependencies(task: DryRunTask): readonly string[] {
     : [];
 }
 
-/** The paths a `<base>..<head>` commit range changes. A failed diff throws. */
 export function prChanges(range: string, cwd: string): readonly Change[] {
   const [base = '', head = ''] = range.split('..');
   const diff = capture(
@@ -204,7 +164,6 @@ export function prChanges(range: string, cwd: string): readonly Change[] {
   return changes;
 }
 
-/** `apps/<name>`, `libs/<name>` and `pkgs/<name>` directories with a manifest. */
 export function packageDirectories(root: string): ReadonlySet<string> {
   const directories = new Set<string>();
   for (const tier of WORKSPACE_TIERS) {
@@ -216,9 +175,6 @@ export function packageDirectories(root: string): ReadonlySet<string> {
   return directories;
 }
 
-/** Pack cold work after cache lookup. Reserve 40 seconds per available slot
- * for execution within the 120-second target and send overflow to Release.
- * Workflow syntax and the immutable credential scan always run when selected. */
 export function admitPrMisses(
   misses: readonly { readonly taskId: string }[],
   changes: readonly Change[],
@@ -240,8 +196,6 @@ export function admitPrMisses(
     .sort((a, b) => priority(a) - priority(b) || a.localeCompare(b));
   for (const id of ordered) {
     const remaining = Math.max(...lanes);
-    // Cold runs on the hosted runner took much longer than warm history.
-    // Charge a half-lane minimum even when a past unit suite took a second.
     const seconds = Math.max(priority(id) === 0 ? 1 : 25, costs[id] ?? 25);
     if (priority(id) > 0 && seconds > remaining) continue;
     lanes[lanes.indexOf(remaining)] = remaining - seconds;

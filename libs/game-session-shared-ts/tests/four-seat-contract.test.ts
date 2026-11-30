@@ -16,7 +16,6 @@ test('a noncreator cannot cancel a four-seat round before its first move and may
   expect(before.moves).toEqual([]);
   expect(room.send('bob', { operation: 'cancel' }).ok).toBe(false);
   expect(room.current()).toEqual(before);
-  // The rendered cancel affordance uses this same public permission predicate.
   expect(gameSessionCancelRefusal(before, 'bob')).toBe('only the creator');
   expect(room.send('bob', { operation: 'resign' }).ok).toBe(true);
   expect(room.current()).toMatchObject({

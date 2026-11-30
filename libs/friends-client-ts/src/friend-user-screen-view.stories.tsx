@@ -9,7 +9,6 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { FriendUserScreenView } from './friend-user-screen-view';
 import { FriendUserSuccessExample } from './friend-user-success.example';
 
-/** Morgan's id in the space fixtures (`spaces-story.example.tsx`): one face everywhere. */
 const MORGAN_ID = '5a1e0000-0000-4000-8000-000000000003';
 
 const PROFILE: FriendProfile = {
@@ -163,7 +162,6 @@ export const RefusedChange: Story = {
 };
 
 /** A valid maximum-length identity must remain readable on a phone. */
-// regression: friend-profile-valid-username-clipped
 export const LongName: Story = {
   args: {
     profile: {

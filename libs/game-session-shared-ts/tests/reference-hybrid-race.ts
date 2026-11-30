@@ -9,7 +9,6 @@ import {
   simulationOptions,
 } from './reference-simulation';
 
-/** The framework's counting race, with discrete token advances and live elapsed distance. */
 const schema = z
   .object({
     distance: z.number(),

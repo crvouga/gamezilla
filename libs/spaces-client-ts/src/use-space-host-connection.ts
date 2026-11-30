@@ -13,11 +13,6 @@ import {
 
 type HostLink = 'ready' | 'loading' | 'offline' | 'host-offline';
 
-/**
- * Guest link while this device or the room socket is down. Null when the
- * room is live. A socket drop is loading until it is confirmed, so a removed
- * person can reconnect and join again while the host is still there.
- */
 function guestLinkWhileDark(args: {
   online: boolean;
   inRoom: boolean;
@@ -29,7 +24,6 @@ function guestLinkWhileDark(args: {
   return args.dropConfirmed || args.hostWasGone ? 'host-offline' : 'loading';
 }
 
-/** A host uses their local space; guests wait for a current host connection. */
 export function useSpaceHostConnection(): Accessor<HostLink> {
   const myId = useMyId();
   const spaceId = useSpaceRoomSessionId();
@@ -44,7 +38,6 @@ export function useSpaceHostConnection(): Accessor<HostLink> {
     () => inRoom() && !roster().some((actor) => actor.id === host())
   );
   const confirmedAbsent = useConfirmedHostAbsence(absent);
-  // Once the host has been seen in the room, they stay seen.
   const sawHost = createMemo<boolean>(
     (seen) => seen === true || (inRoom() && !absent())
   );
@@ -63,7 +56,6 @@ export function useSpaceHostConnection(): Accessor<HostLink> {
       dropConfirmed: dropConfirmed(),
     });
     if (dark !== null) return dark;
-    // An absence still being confirmed is what this device last saw of the host.
     hostOfflineKnown = absent();
     if (hostOfflineKnown && !confirmedAbsent()) return 'loading';
     if (hostOfflineKnown) return 'host-offline';

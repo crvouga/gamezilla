@@ -1,11 +1,3 @@
-/**
- * Loading the puzzle catalogue from a game's file, below the loader's
- * screens: the people who manage puzzles, the worker taking the next part
- * (or failing on one), the saved file a scenario starts from and what the
- * catalogue then holds. Any game offering a catalogue file
- * (`PuzzlesCapability.source`) in the world `s` runs.
- */
-
 import { drainAndNotifyOutbox } from '@libs/app-root-server-ts/outbox-drain';
 import {
   CATALOGUE_SOURCES_ROUTE,
@@ -29,12 +21,10 @@ import { harnessTurnGames } from './harness-game-of';
 
 const teams = new WeakMap<ProductHarness, readonly string[]>();
 
-/** The people a scenario put on the team in the world `s` runs. */
 export function puzzleTeamOf(s: ProductHarness): readonly string[] {
   return teams.get(s) ?? [];
 }
 
-/** `actor` manages puzzles: an administrator, as the policy names them. */
 export const joinPuzzleTeam = scenarioAction({
   name: 'joinPuzzleTeam',
   act: async (s, actor: string) => {
@@ -75,7 +65,6 @@ async function addingLoad(s: ProductHarness): Promise<AddingLoad | undefined> {
   )[0];
 }
 
-/** The worker loads the next part of the load that is adding, if one is. */
 export const advanceCatalogueLoad = scenarioAction({
   name: 'advanceCatalogueLoad',
   act: async (s) => {
@@ -103,7 +92,6 @@ export const advanceCatalogueLoad = scenarioAction({
   },
 });
 
-/** The worker loads a file of two parts to the end. */
 export const finishCatalogueLoad = scenarioAction({
   name: 'finishCatalogueLoad',
   act: async (s) => {
@@ -112,10 +100,6 @@ export const finishCatalogueLoad = scenarioAction({
   },
 });
 
-/**
- * The next part is briefly unavailable as the worker reaches it: the load
- * fails, then the same saved bytes are there for a later load.
- */
 export const failCatalogueLoad = scenarioAction({
   name: 'failCatalogueLoad',
   act: async (s) => {
@@ -133,7 +117,6 @@ export const failCatalogueLoad = scenarioAction({
   },
 });
 
-/** The puzzles the catalogue holds, every game's. */
 export async function readCataloguePool(s: ProductHarness): Promise<number> {
   const rows = await s.harness.serverSql.sqlClient.query(
     sql<{
@@ -143,10 +126,6 @@ export async function readCataloguePool(s: ProductHarness): Promise<number> {
   return Number(rows[0]?.count ?? 0);
 }
 
-/**
- * Fixture input, not a second implementation of saving: `text` as the
- * saved file `source` names, in the parts an upload would have sent.
- */
 export async function seedSavedCatalogueFile(
   s: ProductHarness,
   source: PuzzleCatalogueSource,
@@ -176,7 +155,6 @@ export async function seedSavedCatalogueFile(
   );
 }
 
-/** No environment has saved `source`'s file yet. */
 export async function forgetSavedCatalogueFile(
   s: ProductHarness,
   source: Pick<PuzzleCatalogueSource, 'key'>
@@ -184,7 +162,6 @@ export async function forgetSavedCatalogueFile(
   await s.harness.server.blob.delete(savedCatalogueSourceKey(source.key));
 }
 
-/** The request a device makes for `source`'s saved file (a check, a save). */
 export function catalogueSourceRequestPath(
   source: Pick<PuzzleCatalogueSource, 'key'>
 ): string {

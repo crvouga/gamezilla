@@ -1,6 +1,5 @@
 import type { Capability, Ports, Runtime, Session } from './runtime-types';
 
-/** Package-internal kernel runtime factory. */
 export function createRuntime<P extends Ports>(def: {
   readonly caps: ReadonlySet<Capability> | readonly Capability[];
   readonly open: (seed: number | bigint | string) => Promise<Session<P>>;

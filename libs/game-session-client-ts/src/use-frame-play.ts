@@ -25,7 +25,6 @@ import { frameViewerHeld, usePersonName } from './game-session-status';
 import type { GameSessionReview } from './use-game-session-review';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/** The other participant, when they are a person who is away right now. */
 function awayOpponent(model: GameSessionScreenModel): string | null {
   const game = model.current();
   const side = model.mySide();
@@ -44,10 +43,6 @@ function awayOpponent(model: GameSessionScreenModel): string | null {
 const allPeople = (game: GameSession): boolean =>
   game.sides.every((side) => game[side].kind === 'person');
 
-/**
- * The draw offers a participant is told of and may make or answer. A game
- * whose frame offers no draws (`drawOffers`) never shows the offer.
- */
 function drawFacts(
   model: GameSessionScreenModel,
   game: GameSession,
@@ -66,7 +61,6 @@ function drawFacts(
   };
 }
 
-/** What a participant is told and may do while the game is set up or played. */
 export function useFramePlay(
   model: GameSessionScreenModel,
   board: FrameBoard
@@ -114,7 +108,6 @@ export function useFramePlay(
   });
 }
 
-/** What comes next once the game is over. */
 export function useFrameNext(
   model: GameSessionScreenModel
 ): Accessor<FrameNext> {
@@ -132,12 +125,6 @@ export function useFrameNext(
   });
 }
 
-/**
- * Who made each move of the shown game. Seats in rotation move in seat
- * order from the first; a game that names the next side itself (a trick's
- * winner leads) or deals hands names no mover, so its record numbers every
- * move alone.
- */
 function useRecordMovers(review: GameSessionReview) {
   const rules = useTurnGames();
   const presentation = useGamePresentation();
@@ -163,14 +150,12 @@ function useRecordMovers(review: GameSessionReview) {
   });
 }
 
-/** The game's record beside the board; `null` with no game. */
 export function useFrameRecord(
   model: GameSessionScreenModel,
   review: GameSessionReview
 ): Accessor<FrameRecord | null> {
   const rules = useTurnGames();
   const refusal = useRefusalText();
-  // By value: a move appended changes one label, not every row.
   const moves = createMemo(
     (): readonly string[] => review.game()?.moves.map((move) => move.san) ?? [],
     {
@@ -200,7 +185,6 @@ export function useFrameRecord(
   });
 }
 
-/** One public render snapshot, so automated observers never combine different turns. */
 export function useFrameBoardState(
   model: GameSessionScreenModel,
   review: GameSessionReview,

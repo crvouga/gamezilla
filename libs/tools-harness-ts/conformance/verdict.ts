@@ -1,21 +1,9 @@
-import { checkRelease } from '@pkgs/conformance-shared-ts/release-check';
-/**
- * The two verdicts of `bun run conformance` and how they are printed and
- * recorded (strategy §§ 13, 23.11, 25.3). Pure: `conformance-report.ts`
- * gathers the inputs.
- *
- * PRODUCT CONFORMANCE passes when every line outside RELEASE / LIVE passes —
- * what the harness suites can prove. PRODUCTION READINESS also needs every
- * RELEASE / LIVE line and every requirement the manifest's
- * `production readiness.require` lists, each decided by the report lines the
- * evidence map names for it. There is no third status.
- */
-
 import type {
   EvidenceRecord,
   Layer,
 } from '@pkgs/conformance-shared-ts/evidence';
 import type { ProofTable } from '@pkgs/conformance-shared-ts/proofs';
+import { checkRelease } from '@pkgs/conformance-shared-ts/release-check';
 
 import type { LineResult } from './evaluate';
 import type { VariantCell } from './variant-evidence';
@@ -70,7 +58,6 @@ function requirementResult(
 export function decideVerdict(input: {
   readonly edition: string;
   readonly lines: readonly LineResult[];
-  /** The manifest's `production readiness.require`; null when it did not parse. */
   readonly require: readonly string[] | null;
   readonly readiness: ProofTable;
 }): Verdict {
@@ -113,7 +100,6 @@ const SECTIONS: readonly (readonly [Layer, string])[] = [
 ];
 
 const WIDTH = 46;
-/** How many problems of one line are printed before "… and n more". */
 const SHOWN = 8;
 
 const word = (status: 'pass' | 'fail'): string => status.toUpperCase();
@@ -123,7 +109,6 @@ function lineText(line: LineResult): string {
   return `    ${line.label.padEnd(WIDTH)} ${word(line.status)}  ${counts}`;
 }
 
-/** The § 13 pipeline, then what failed and why. */
 export function renderVerdict(verdict: Verdict): string {
   const out: string[] = ['product verify', ''];
   for (const [index, [section, title]] of SECTIONS.entries()) {
@@ -154,7 +139,6 @@ export function renderVerdict(verdict: Verdict): string {
 }
 
 export type ConformanceReport = Verdict & {
-  /** sha256 over every file under `specs/`, path and text. */
   readonly specRevision: string;
   readonly artifact: { readonly commit: string; readonly dirty: boolean };
   readonly environment: {
@@ -164,11 +148,9 @@ export type ConformanceReport = Verdict & {
     readonly bun: string;
   };
   readonly evidence: readonly (EvidenceRecord & { readonly fresh: boolean })[];
-  /** Every variant cell of a spec run per variant: passed, failed, stale, missing or not applicable. */
   readonly variants: readonly VariantCell[];
 };
 
-/** The revision of a spec tree: its files' paths and hashes, in path order. */
 export function specRevision(
   files: readonly { readonly path: string; readonly sha256: string }[],
   hash: (text: string) => string

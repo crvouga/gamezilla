@@ -1,10 +1,3 @@
-/**
- * `useCommandPaletteShortcut` -- bind ⌘K / Ctrl+K (or custom specs) on
- * `document` to toggle the palette. Only needed when the provider was
- * mounted with `enableDefaultShortcuts={false}`; the default provider binds
- * the open shortcuts itself.
- */
-
 import type { Accessor } from 'solid-js';
 import { useCommandRegistry } from './command-registry-context/index';
 import {
@@ -14,7 +7,6 @@ import {
 import { useDocumentShortcuts } from './use-document-shortcuts';
 
 export type CommandPaletteShortcutOptions = {
-  /** Shortcut specs, e.g. `['mod+k']`. Defaults to `mod+k` / `mod+shift+p`. */
   keys?: readonly string[] | undefined;
   enabled?: Accessor<boolean> | undefined;
 };

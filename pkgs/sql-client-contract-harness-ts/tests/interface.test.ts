@@ -75,9 +75,7 @@ describe.each(implementations)('$name', ({ createClient }) => {
     if (client && available) {
       try {
         await client.disconnect();
-      } catch {
-        // already disconnected
-      }
+      } catch {}
     }
   });
 

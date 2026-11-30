@@ -1,13 +1,6 @@
-/**
- * Reads what one component module's markup says: the `data-component`
- * names it sets, its roles and ARIA attributes, the DOM events it handles,
- * the conditional `class` entries that are its states, the keys it compares
- * against, and the defaults it falls back to.
- */
 import ts from 'typescript';
 import type { AttributeFact, MarkupFact } from './inventory-types';
 
-/** `KeyboardEvent.key` values the components compare against. */
 export const KEY_NAMES: ReadonlySet<string> = new Set([
   'Enter',
   'Escape',
@@ -34,11 +27,6 @@ const EQUALITY = new Set([
   ts.SyntaxKind.ExclamationEqualsEqualsToken,
 ]);
 
-/**
- * A key name where a key is compared: `e.key === 'Enter'`, `case 'Home':`,
- * a list of keys, or a key map's property (`{ ArrowUp: … }`). A `' '`
- * passed to `join` is not a key.
- */
 export function keyAt(node: ts.Node): string | null {
   const parent = node.parent;
   if (parent === undefined) return null;
@@ -118,7 +106,6 @@ function attributeValue(node: ts.JsxAttribute): string {
   return oneLine(init.getText());
 }
 
-/** Every string literal inside an expression (class names in templates). */
 function stringsIn(node: ts.Node): string[] {
   const out: string[] = [];
   const visit = (n: ts.Node): void => {
@@ -139,7 +126,6 @@ function addClasses(into: Set<string>, texts: readonly string[]): void {
   }
 }
 
-/** The conditional entries of `class={{ … }}` or `class={[…, { … }]}`. */
 function classStates(node: ts.JsxAttribute): AttributeFact[] {
   const init = node.initializer;
   if (init === undefined || !ts.isJsxExpression(init)) return [];
@@ -160,7 +146,6 @@ function classStates(node: ts.JsxAttribute): AttributeFact[] {
   );
 }
 
-/** `dataSet={{ … }}` handed to a component. */
 function onDataSetAttribute(
   node: ts.JsxAttribute,
   element: string,
@@ -201,7 +186,6 @@ function onAttribute(node: ts.JsxAttribute, c: Collector): void {
   }
 }
 
-/** The JSX element a `{...dataAttrs(…)}` spread lands on. */
 function spreadTarget(node: ts.Node): string {
   const spread = node.parent;
   const owner = spread?.parent?.parent;
@@ -216,11 +200,6 @@ function spreadTarget(node: ts.Node): string {
   return '?';
 }
 
-/**
- * `{ intent: …, size: … }` handed to `dataAttrs` or a `dataSet` becomes
- * `data-intent` / `data-size`: the hooks the stylesheets select variants by.
- * `component` is the `data-component` name; `testid` is a test id.
- */
 function onDataSet(
   object: ts.ObjectLiteralExpression,
   element: string,
@@ -268,7 +247,6 @@ function onCall(node: ts.CallExpression, c: Collector): void {
   }
 }
 
-/** `props.size ?? 'md'` → `size: 'md'`. */
 function onBinary(node: ts.BinaryExpression, c: Collector): void {
   if (node.operatorToken.kind !== ts.SyntaxKind.QuestionQuestionToken) return;
   const left = node.left;
@@ -281,10 +259,6 @@ function onBinary(node: ts.BinaryExpression, c: Collector): void {
   }
 }
 
-/**
- * `component: 'EmptyState'` — in `dataAttrs({ … })` or a `dataSet={{ … }}`
- * handed to a primitive, the name lands on `data-component` either way.
- */
 function onProperty(node: ts.PropertyAssignment, c: Collector): void {
   if (
     node.name.getText() === 'component' &&
@@ -316,7 +290,6 @@ function visitNode(node: ts.Node, c: Collector): void {
 
 const sorted = (values: Iterable<string>): string[] => [...values].sort();
 
-/** What one module's markup says. */
 export function readMarkup(source: ts.SourceFile): MarkupFact {
   const c = emptyCollector();
   const syntax = ts.createSourceFile(
@@ -344,7 +317,6 @@ export function readMarkup(source: ts.SourceFile): MarkupFact {
   };
 }
 
-/** The key names a plain logic module compares against. */
 export function readKeys(source: ts.SourceFile): string[] {
   const keys = new Set<string>();
   const visit = (node: ts.Node): void => {

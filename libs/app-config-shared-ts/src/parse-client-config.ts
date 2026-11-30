@@ -29,7 +29,6 @@ export const DEFAULT_CLIENT_RUNTIME_CONFIG: ClientRuntimeConfig = {
   billing_grace_period_ms: DEFAULT_BILLING_GRACE_PERIOD_MS,
 };
 
-/** SQLite stores booleans as 0/1; Postgres returns real booleans. */
 function readBoolean(raw: unknown): boolean {
   return (
     raw === true || raw === 1 || raw === '1' || raw === 't' || raw === 'true'
@@ -37,8 +36,6 @@ function readBoolean(raw: unknown): boolean {
 }
 
 function isLiveRow(row: ClientConfigDbRow): boolean {
-  // Some drivers omit NULL columns as `undefined` instead of `null`.
-  // Client queries already filter `deleted_at IS NULL`; treat nullish as live.
   return row.deleted_at == null;
 }
 
@@ -79,10 +76,6 @@ function parseGracePeriodMs(raw: unknown): number {
   return DEFAULT_BILLING_GRACE_PERIOD_MS;
 }
 
-/**
- * Parse synced `client_config` rows into a typed runtime view.
- * Unknown / invalid rows are ignored; missing keys default to disabled / null / noop.
- */
 export function parseClientConfigRows(
   rows: readonly ClientConfigDbRow[]
 ): ClientRuntimeConfig {

@@ -25,7 +25,6 @@ type JsonSchema = {
   items?: JsonSchema;
 };
 
-/** The object shape of a schema: required keys and each property's shape. */
 function shape(schema: JsonSchema): unknown {
   if (schema.properties === undefined)
     return schema.items === undefined ? schema.type : [shape(schema.items)];
@@ -42,9 +41,6 @@ function shape(schema: JsonSchema): unknown {
 
 describe('the product identity', () => {
   test('the repository file satisfies the neutral schema the TypeScript reader enforces', () => {
-    // Both describe the same document: a field added to one and not the
-    // other fails here, so Swift or OpenTofu reading the schema and this
-    // reader never disagree.
     const fromZod = z.toJSONSchema(productIdentitySchema) as JsonSchema;
     expect(shape(fromZod)).toEqual(shape(SCHEMA));
     expect(parseProductIdentity(PRODUCT)).toEqual(PRODUCT);

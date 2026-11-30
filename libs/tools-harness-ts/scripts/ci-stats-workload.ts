@@ -1,9 +1,4 @@
-// @io-wall-ok — reads the workspace graph, the task-cost file and the workflow files.
-/**
- * The load the repository itself declares: what a cold gate costs, how the
- * `pr` profile splits from the `release` one, the longest indivisible tasks,
- * and what each workflow file asks of a runner. No network, no run history.
- */
+// @io-wall-ok
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { type LoadReport, loadReport, readLoadInput } from './ci-load';
@@ -66,7 +61,6 @@ export function readWorkload(root: string): Workload {
   };
 }
 
-/** Estimated leaf work by stage, excluding setup and prerequisite builds. */
 export function profileSplit(rows: readonly TaskRow[]): ProfileSplit {
   const release = deploymentTasks(MAIN_VERIFY_TASKS);
   const pr = rows.filter((row) => isBlockingCiTask(row.id, PR_TASKS));
@@ -99,7 +93,6 @@ function readWorkflows(dir: string): WorkflowDefinition[] {
     .map((file) => parseWorkflow(file, readFileSync(join(dir, file), 'utf8')));
 }
 
-/** A line scan, not a YAML parse: it reads only the keys named here. */
 export function parseWorkflow(file: string, text: string): WorkflowDefinition {
   const lines = text.split('\n');
   const jobs: { id: string; runsOn: string; timeoutMinutes?: number }[] = [];

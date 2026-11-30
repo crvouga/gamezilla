@@ -6,7 +6,6 @@ import {
   type QuintOpDef,
 } from '@informalsystems/quint';
 
-/** Distribute choices, omitting only unused draws from proven nonempty sets. */
 export function temporalStep(source: string, name: string): string | undefined {
   const parsed = parsePhase1fromText(newIdGenerator(), source, 'temporal');
   if (parsed.errors.length > 0) return undefined;
@@ -66,7 +65,6 @@ function literalNonemptySet(expression: QuintEx): boolean {
   );
 }
 
-/** Over-counting bound references is safe: it merely retains an unused draw. */
 function references(expression: QuintEx, name: string): boolean {
   if (expression.kind === 'name') return expression.name === name;
   if (expression.kind === 'app')

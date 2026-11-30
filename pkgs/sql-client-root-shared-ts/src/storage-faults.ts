@@ -1,9 +1,3 @@
-/**
- * Errors for tests that make a local database fail the way a browser's does:
- * the wording its SQLite stack, its file system and its worker really use.
- */
-
-/** Errors a browser SQLite stack raises when its storage is unusable. */
 export const STORAGE_FAULTS = {
   corrupt: () =>
     Object.assign(
@@ -42,13 +36,11 @@ export const STORAGE_FAULTS = {
       name: 'LeaderLostError',
       code: 'E_LEADER_LOST',
     }),
-  /** Worded like nothing the classifier knows: only the probe can tell. */
   unrecognised: () => new Error('worker exploded in an unforeseen way'),
 } as const;
 
 export type StorageFaultName = keyof typeof STORAGE_FAULTS;
 
-/** What the database answers when a statement is wrong or refused. */
 export const STATEMENT_ERRORS = {
   unique: 'SQLITE_CONSTRAINT_PRIMARYKEY: UNIQUE constraint failed: kv.k',
   noTable: 'SQLITE_ERROR: sqlite3 result code 1: no such table: missing',

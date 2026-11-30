@@ -28,15 +28,8 @@ import { deviceGeneration } from './light-cycles-quad';
 import { type TimerProbe, timerProbe } from './light-cycles-timer-probe';
 import { LightCyclesWireTap } from './light-cycles-wire-tap';
 
-/**
- * Ticks per movement step in the model's modes. A command takes effect at
- * the authority's next tick, and a step window can hold two waiting turns
- * for each of three riders: nine ticks between steps let every accepted turn
- * show before the step, which the product's three cannot.
- */
 export const MODEL_MOVEMENT_TICKS = 10;
 
-/** The model's arena: 4 columns by 3 rows, and the 3rd round is the last. */
 function modelMode(id: string, count: 2 | 3): LightCyclesMode {
   return {
     id,
@@ -58,7 +51,6 @@ const MODEL_GAMES = {
   trio: defineLightCyclesMode(MODEL_MODES.trio),
 } as const;
 
-/** Each rider's seat and the person who rides it. */
 export const MODEL_RIDERS = {
   comet: { seat: 'white', person: 'alice' },
   ember: { seat: 'black', person: 'bob' },
@@ -70,7 +62,6 @@ export const MODEL_RIDERS = {
 export type ModelRider = keyof typeof MODEL_RIDERS;
 export const MODEL_PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 export type ModelPerson = (typeof MODEL_PEOPLE)[number];
-/** Dave watches; the arena is read from what his device receives. */
 export const MODEL_WATCHER: ModelPerson = 'dave';
 
 export type ModelPeer = {
@@ -87,9 +78,7 @@ export type ModelArena = {
   readonly tap: LightCyclesWireTap;
   readonly host: TimerProbe;
   readonly peers: ReadonlyMap<ModelPerson, ModelPeer>;
-  /** The authority's arena as the watcher last received it. */
   arena: LightCyclesState;
-  /** Ticks the authority committed since the game was set up, by this binding's count. */
   ticks: number;
   forged: number;
   readonly problems: string[];
@@ -129,7 +118,6 @@ function addPeer(
   return peer;
 }
 
-/** The watcher's newest arena: its last snapshot, or the finished game's record. */
 export async function refreshModelArena(arena: ModelArena): Promise<void> {
   const room = arena.kit.clients.get(MODEL_WATCHER)!.room()!;
   if (simulationRoomGame(room.getSnapshot())?.status !== 'completed') {
@@ -139,7 +127,6 @@ export async function refreshModelArena(arena: ModelArena): Promise<void> {
   const finished =
     simulationRoomGame(room.getSnapshot())?.status === 'completed';
   if (finished) {
-    // A finished game stops its tick loop; its arena is the game's record.
     arena.arena = decode(
       arena,
       simulationRoomCourt(room.getSnapshot())!.position
@@ -155,7 +142,6 @@ export async function refreshModelArena(arena: ModelArena): Promise<void> {
   arena.arena = decode(arena, latest.state);
 }
 
-/** One authority tick: virtual time runs to the tick loop's next wake. */
 export async function tickModelArena(arena: ModelArena): Promise<void> {
   const due = arena.host.nextDueOf(TICK_MS);
   if (due === null) throw new Error('the arena has no running tick loop');
@@ -166,11 +152,6 @@ export async function tickModelArena(arena: ModelArena): Promise<void> {
   await arena.kit.drain();
 }
 
-/**
- * The real room server, clients, transport and session authority on virtual
- * time: Alice, Bob and Carol on their own devices, Dave watching, in a game
- * already under way at its first countdown.
- */
 export async function createModelArena(
   session: Session,
   args: { readonly game: ModelGame; readonly target: number }
@@ -228,7 +209,6 @@ export async function createModelArena(
     ...base,
     arena: lightCyclesStart(mode, args.target),
   };
-  // Every device asks for the current arena as its screen opens.
   for (const person of MODEL_PEOPLE)
     kit.clients
       .get(person)!
@@ -237,7 +217,6 @@ export async function createModelArena(
   await kit.drain();
   const latest = peers.get(MODEL_WATCHER)!.latest;
   if (latest === null) throw new Error('the watcher has no snapshot');
-  // Setting up may have let the countdown run a few ticks; nothing else.
   arena.ticks = latest.tick;
   await refreshModelArena(arena);
   return arena;

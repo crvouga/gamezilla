@@ -1,9 +1,3 @@
-/**
- * A daily game's result notices, whichever game it is: both people get one
- * saying whether it was won, lost, drawn or aborted for them and why; each
- * keeps theirs until they dismiss it, and opening it shows the daily game.
- */
-
 import { expect } from 'bun:test';
 import { closeApp } from '@libs/game-matchmaking-harness-ts/matched-game-app.steps';
 import {
@@ -29,10 +23,8 @@ import {
 } from './matched-game-notice-world';
 import { openOn } from './matched-game-shown.steps';
 
-/** The daily clock choice of a game the scenario does not name one for. */
 const UNNAMED_DAYS = 3;
 
-/** Reasons the platform itself ends a matched game with, not the game's rules. */
 const PLATFORM_REASONS = new Set([
   'resignation',
   'timeout',
@@ -42,11 +34,6 @@ const PLATFORM_REASONS = new Set([
   'account deletion',
 ]);
 
-/**
- * Why the scenario says the daily game ended, as the result notice carries
- * it. The game's own rules are whatever reason its finished board shows,
- * which is none of the platform's own.
- */
 async function reasonWanted(
   w: HarnessWorld,
   person: string,
@@ -126,7 +113,6 @@ Given(
       count: 1,
       seconds: 15,
     });
-    // Back from the inbox to the space the finished game was played in.
     await openOn(w, actor);
   }
 );
@@ -159,7 +145,6 @@ When('{actor} opens her/his result notice', (w, actor: string) =>
   openNotice(w, actor, 'result')
 );
 
-/** The second side resigns the begun daily game while the first is away. */
 async function resignedWhileAway(
   w: HarnessWorld,
   people: { readonly away: string; readonly resigner: string },

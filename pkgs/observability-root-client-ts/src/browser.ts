@@ -35,7 +35,6 @@ export type BrowserFetch = (
   init?: RequestInit
 ) => Promise<Response>;
 
-/** Testable fallback for hosts where fetch auto-instrumentation is unavailable. */
 export function instrumentFetch(fetchFn: BrowserFetch): BrowserFetch {
   return (input, init) =>
     withSpan(

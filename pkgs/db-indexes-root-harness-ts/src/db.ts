@@ -53,16 +53,11 @@ export type HarnessDbOptions = {
   readonly tables?: readonly HarnessTableSeed[];
   readonly indexes?: readonly HarnessIndexSeed[];
   readonly metas?: readonly OwnedMeta[];
-  /** Deterministic improvement override by candidate name. */
   readonly improvements?: ReadonlyMap<string, number>;
-  /** Default improvement when not overridden. */
   readonly defaultImprovement?: number;
   readonly faults?: readonly HarnessFault[];
 };
 
-/**
- * In-memory DbPort for DST. Deterministic given seed + fault schedule.
- */
 export class HarnessDb implements DbPort {
   private readonly clock: Clock;
   private tables: TableInfo[];
@@ -73,7 +68,6 @@ export class HarnessDb implements DbPort {
   private defaultImprovement: number;
   private faults: HarnessFault[];
   private callCount = 0;
-  /** External actor mutations recorded for invariant checks. */
   readonly externalMutations: string[] = [];
 
   constructor(opts: HarnessDbOptions) {
@@ -259,7 +253,6 @@ export class HarnessDb implements DbPort {
     }
   }
 
-  /** Test helper: inject an invalid owned index. */
   markInvalid(name: string): void {
     assert.ok(isOwnedName(name), 'markInvalid: owned');
     const idx = this.indexes.findIndex((i) => i.name === name);
@@ -268,7 +261,6 @@ export class HarnessDb implements DbPort {
     this.indexes[idx] = { ...ix, isValid: false };
   }
 
-  /** Concurrent external actor: add/drop non-owned or illegally owned. */
   externalAddIndex(info: IndexInfo): void {
     assertWithinLimit(
       this.indexes.length + 1,
@@ -305,10 +297,6 @@ export class HarnessDb implements DbPort {
       .map((i) => i.name);
   }
 
-  /**
-   * Deep-ish fork for crash-convergence: fault-free reconcile from a snapshot.
-   * Call count resets; fault schedule cleared.
-   */
   fork(clock: Clock = this.clock): HarnessDb {
     return new HarnessDb({
       clock,

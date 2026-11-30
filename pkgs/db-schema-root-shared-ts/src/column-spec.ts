@@ -30,8 +30,6 @@ const COLUMN_SPEC_KEYS = new Set([
   'backfill',
   'postgres',
   'sqlite',
-  // Already-parsed DeclaredColumn keys: `registerTables` re-validates the
-  // columns `defineTable` built, so both spellings must be accepted.
   'physicalPostgres',
   'physicalSqlite',
 ]);
@@ -205,10 +203,6 @@ function validateDeclaredColumnLifecycle(args: {
   }
 }
 
-/**
- * Validate lifecycle metadata against declared + retired columns.
- * Call after all columns and retiredColumns for a table are known.
- */
 export function validateColumnLifecycle(args: {
   readonly tableName: string;
   readonly columns: Record<string, DeclaredColumn>;
@@ -227,9 +221,6 @@ export function validateColumnLifecycle(args: {
   }
 }
 
-/**
- * Parse a column declaration (string token or object spec) into DeclaredColumn.
- */
 export function parseColumnSpec(
   tableName: string,
   colName: string,

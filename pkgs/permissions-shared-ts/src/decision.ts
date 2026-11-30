@@ -16,17 +16,12 @@ import {
 } from './resolve';
 import type { Subject } from './subject';
 
-/** The one answer every gate gets. Denials carry a reason, never a tier. */
 export type Decision = {
   readonly allowed: boolean;
   readonly reason?: DenialReason;
-  /** Units left after this decision (quotas only; absent = unlimited). */
   readonly remaining?: number;
-  /** Merged allowance (quotas only; absent = unlimited). */
   readonly limit?: number;
-  /** Epoch ms the window resets (calendar/rolling quotas only). */
   readonly resetsAtMs?: number;
-  /** Key into the policy's `unlockRefs` (`<action>#<reason>`). */
   readonly unlockRef?: string;
   readonly policyVersion: string;
 };
@@ -61,7 +56,6 @@ function notGranted(policy: PolicyVersion, action: string): Decision {
   return deny(policy, action, policy.denialReasons?.[action] ?? 'not_granted');
 }
 
-/** Resolves a decision's `unlockRef` to its config entry (undefined = none). */
 export function resolveUnlockRef(
   policy: PolicyVersion,
   unlockRef: string
@@ -73,7 +67,6 @@ export function resolveUnlockRef(
   return policy.unlockRefs?.[action]?.[reason];
 }
 
-/** Per-action UI treatment from config; `lock` for grants, `soft` for quotas. */
 export function treatmentOf(
   policy: PolicyVersion,
   action: string,
@@ -82,9 +75,6 @@ export function treatmentOf(
   return policy.treatments?.[action] ?? (kind === 'quota' ? 'soft' : 'lock');
 }
 
-/**
- * Boolean grant decision. Restrictions always win, and report their reason.
- */
 export function decide(
   policy: PolicyVersion,
   subject: Subject,
@@ -98,22 +88,13 @@ export function decide(
   return { allowed: true, policyVersion: policyVersionOf(policy) };
 }
 
-/** Input to a quota decision: units already consumed in the window. */
 export type QuotaUsage = {
-  /** Consumed units whose timestamps fall inside the window at `nowMs`. */
   readonly used: number;
   readonly nowMs: number;
-  /** IANA zone for `userLocalMidnight` quotas; null/absent → UTC. */
   readonly timeZone?: string | null;
-  /** Units this attempt would consume (default 1). */
   readonly amount?: number;
 };
 
-/**
- * Quota decision for consuming `amount` more units. `remaining` is what is
- * left after the attempt when allowed, or what is left now when denied.
- * An undeclared quota is not granted; `limit: null` is unlimited.
- */
 export function decideQuota(
   policy: PolicyVersion,
   subject: Subject,
@@ -156,12 +137,6 @@ export function decideQuota(
   };
 }
 
-/**
- * Counted-limit decision for holding one more of `limit` when `used` are held
- * now (e.g. live spaces hosted). An undeclared or `null` cap is unlimited;
- * reaching the cap denies with `limit_reached`, whose `unlockRef` (keyed by
- * the limit) names the way past it.
- */
 export function decideLimit(
   policy: PolicyVersion,
   subject: Subject,
@@ -188,7 +163,6 @@ export function decideLimit(
   };
 }
 
-/** Roles in the subject's closure that grant `action` directly (audit/UX). */
 export function grantedBy(
   policy: PolicyVersion,
   subject: Subject,
@@ -201,11 +175,6 @@ export function grantedBy(
   );
 }
 
-/**
- * The accounting window the subject's merged `quota` grant uses at `nowMs`,
- * so a caller can count consumed units inside it. Undefined when the quota is
- * not granted or unlimited (nothing to count).
- */
 export function quotaWindowOf(
   policy: PolicyVersion,
   subject: Subject,

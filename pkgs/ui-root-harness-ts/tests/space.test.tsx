@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import {
   type SpaceGameFit,
@@ -29,7 +27,6 @@ import type {
 import { fireEvent, screen, within } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
-/** A variable, not a literal: a literal `role` reads as an ARIA role to jsx-a11y. */
 const GUEST: SpaceRole = 'guest';
 const HOST_ROLE: SpaceRole = 'host';
 const ME: SpacePerson = { id: 'me', kind: 'person', name: 'ana', you: true };
@@ -43,7 +40,6 @@ const action = (
   emphasis?: 'primary'
 ): SpaceGameAction => ({ id, label: id, tone, emphasis, onPress: () => {} });
 
-/** Every optional action available, as a product that can do them all. */
 function spacePersonActions(
   input: SpacePersonActionsInput
 ): readonly SpacePersonActionEntry[] {
@@ -214,7 +210,6 @@ describe('spaceGameFit', () => {
       false
     );
     expect(spaceGameFitDimmed({ kind: 'needs', target: 4 })).toBe(true);
-    // More people than seats watch: neither a full game nor a solo one dims.
     expect(spaceGameFitDimmed({ kind: 'tooMany', max: 2 })).toBe(false);
     expect(spaceGameFitDimmed({ kind: 'solo' })).toBe(false);
   });

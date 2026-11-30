@@ -1,4 +1,3 @@
-/** Logical court units, independent of viewport pixels and display frequency. */
 export const PONG_CONFIG = Object.freeze({
   tickRate: 60,
   snapshotRate: 20,

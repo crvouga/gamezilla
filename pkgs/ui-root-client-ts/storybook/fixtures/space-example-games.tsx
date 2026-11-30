@@ -5,7 +5,6 @@ import { heartsSpaceExample } from './space-example-hearts';
 import { spaceExampleLightCycles } from './space-example-light-cycles';
 import { spaceExampleWordTiles } from './space-example-word-tiles';
 
-/** The reference games every space template is checked against. */
 export type SpaceExampleGameKey =
   | 'lightCycles'
   | 'chess'
@@ -13,7 +12,6 @@ export type SpaceExampleGameKey =
   | 'battleship'
   | 'wordTiles';
 
-/** The games whose board `@pkgs/ui` draws (Chess's lives in its own package). */
 export type SpaceExamplePlayKey = Exclude<SpaceExampleGameKey, 'chess'>;
 
 export const SPACE_EXAMPLE_GAME_KEYS: readonly SpaceExampleGameKey[] = [
@@ -31,15 +29,10 @@ export const SPACE_EXAMPLE_PLAY_KEYS: readonly SpaceExamplePlayKey[] = [
   'wordTiles',
 ];
 
-/** Bots seated by each game in the stories: Hearts fills two seats. */
 export function spaceExampleBots(key: SpaceExampleGameKey): number {
   return key === 'hearts' ? 2 : 0;
 }
 
-/**
- * One reference game as a `SpaceGame`, seen by `role`. Builds signals and
- * boards, so call it inside a render.
- */
 export function spaceExampleGame(
   key: SpaceExampleGameKey,
   role: SpaceRole,

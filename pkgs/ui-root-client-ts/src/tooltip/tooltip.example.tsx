@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import {
   BellIcon,

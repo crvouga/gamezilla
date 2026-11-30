@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { Checkbox } from '@pkgs/ui-root-client-ts/checkbox';
 import { Radio, RadioGroup } from '@pkgs/ui-root-client-ts/radio-group';

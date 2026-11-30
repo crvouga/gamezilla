@@ -1,13 +1,3 @@
-/**
- * {@link SqlClient} backed by `@crvouga/mockingbird-service-postgres` — pure TypeScript
- * in-memory PostgreSQL for hermetic harness / product-harness server DBs.
- *
- * Prefer this over mockingbird-sqlite for the **server** half of product harnesses so
- * dialect matches production Postgres. Clients stay on mockingbird-sqlite.
- *
- * Snapshots are PGMM blobs wrapped in a JSON envelope (not `pg_dump`).
- */
-
 import { Database, Snapshot } from '@crvouga/mockingbird-service-postgres';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { installMockingbirdPostgresSqliteCompat } from '@pkgs/postgres-sqlite-compat-shared-ts/install-mockingbird-postgres';
@@ -56,14 +46,12 @@ export type MockingbirdPostgresOpenOptions = {
   readonly now?: () => Date;
   readonly seed?: number | bigint;
   readonly dbScope?: PostgresDbScope;
-  /** When false, skip JSON1 LANGUAGE sql shims (tests). Default true. */
   readonly installSqliteCompat?: boolean;
 };
 
 export type MockingbirdPostgresSqlClientBundle = {
   readonly db: Database;
   readonly sqlClient: SqlClientImplMockingbirdPostgres;
-  /** Pool-shaped facade for Better Auth / Kysely migrate. */
   readonly pool: Pool;
 };
 
@@ -81,7 +69,6 @@ function toBinds(values: readonly Value[]): MockingbirdPostgresBind[] {
     ) {
       return v;
     }
-    // Objects / arrays → JSON text (Postgres text/jsonb bind surface).
     return JSON.stringify(v);
   });
 }
@@ -108,7 +95,6 @@ function execOnDb(
     return { rows: normalizePgInt8Rows(rows), rowCount: rows.length };
   }
   if (vals.length === 0 && /;\s*\S/.test(trimmed)) {
-    // Multi-statement DDL scripts (no binds) — mockingbird-postgres `exec`.
     db.exec(text);
     return { rows: [], rowCount: db.changes };
   }
@@ -118,10 +104,6 @@ function execOnDb(
   return { rows: [], rowCount: result.rowCount };
 }
 
-/**
- * Storage / UNLOGGED tweaks are real-Postgres only. Mirror mockingbird-postgres intercepts so
- * package migrates succeed on the dialect emulator.
- */
 function tryMockingbirdPostgresNoop(
   trimmed: string,
   db: Database,
@@ -137,7 +119,6 @@ function tryMockingbirdPostgresNoop(
     return { rows: [], rowCount: 0 };
   }
   if (/\brelpersistence\b/i.test(trimmed) && /\bpg_class\b/i.test(trimmed)) {
-    // Pretend already UNLOGGED so migrate skips SET UNLOGGED.
     return { rows: [{ relpersistence: 'u' }], rowCount: 1 };
   }
   if (/\bUNLOGGED\b/i.test(trimmed) && /^\s*CREATE\s+TABLE\b/i.test(trimmed)) {
@@ -148,10 +129,6 @@ function tryMockingbirdPostgresNoop(
   return null;
 }
 
-/**
- * mockingbird-postgres rejects PL/pgSQL `DO` blocks. Expand known migrate DO loops
- * (DROP DEFAULT / DROP NOT NULL) into plain ALTER statements.
- */
 function execDoBlock(
   db: Database,
   doSql: string
@@ -272,19 +249,13 @@ function createSessionClient(db: Database): SqlClient {
       } catch (e) {
         try {
           db.exec('ROLLBACK');
-        } catch {
-          // already aborted / closed
-        }
+        } catch {}
         throw e;
       }
     },
   };
 }
 
-/**
- * Minimal `pg.Pool` facade over a single mockingbird-postgres {@link Database}.
- * Enough for Better Auth Kysely migrate (`pool.query` / `pool.connect`).
- */
 export function adaptMockingbirdPostgresAsPool(getDb: () => Database): Pool {
   const runQuery = (text: string, values?: unknown[]): Promise<QueryResult> => {
     try {
@@ -401,7 +372,6 @@ export class SqlClientImplMockingbirdPostgres implements PostgresSqlClient {
     return this.db;
   }
 
-  /** Underlying engine — for Pool adapt / compat install. */
   get rawDb(): Database {
     return this.requireDb();
   }
@@ -503,18 +473,12 @@ export class SqlClientImplMockingbirdPostgres implements PostgresSqlClient {
     } catch (e) {
       try {
         db.exec('ROLLBACK');
-      } catch {
-        // ignore
-      }
+      } catch {}
       throw e;
     }
   }
 }
 
-/**
- * Mints a fresh in-memory Postgres and a {@link SqlClientImplMockingbirdPostgres} over it.
- * Call `sqlClient.disconnect()` when done.
- */
 export function createMockingbirdPostgresSqlClient(
   options?: MockingbirdPostgresOpenOptions
 ): MockingbirdPostgresSqlClientBundle {

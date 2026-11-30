@@ -13,7 +13,6 @@ import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 import type { GameCommandContext } from './game';
 import { isViewingSpaceClient } from './space-presence-client-id';
 
-/** Quiet this long, on every connected device that is in the space, is idle. */
 export const IDLE_AFTER_MS = 120_000;
 
 export type ActivityMap = Readonly<Record<string, number>>;
@@ -35,14 +34,12 @@ function parseActivity(value: unknown): ActivityMap {
 
 const activityNs = createAttrNamespace('space', 'activity');
 
-/** Last time each device did something in the space, in room time. */
 export const SpaceActivityAttr = {
   activity: activityNs.json('last', parseActivity),
 } as const;
 
 export const spaceActivityCmdNs = createMessageNamespace('space-activity-cmd');
 
-/** This device did something in the space at the supplied device time. */
 export const NoteActivity = spaceActivityCmdNs(
   'note-activity',
   (value): value is { readonly clientId: string; readonly at: number } =>
@@ -117,7 +114,6 @@ function clientQuiet(
   return nowMs - at >= IDLE_AFTER_MS;
 }
 
-/** A person is idle only when every device of theirs in the space is quiet. */
 export function idleMemberIds(input: {
   readonly roster: readonly RoomActor[];
   readonly activity: ActivityMap;
@@ -136,7 +132,6 @@ export function idleMemberIds(input: {
   return idle;
 }
 
-/** When the next person would become idle if nobody does anything. */
 export function nextIdleChangeAt(input: {
   readonly roster: readonly RoomActor[];
   readonly activity: ActivityMap;

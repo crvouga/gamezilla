@@ -49,7 +49,6 @@ function assertOptionalPersistedState(raw: LegacyPersisted): void {
   }
 }
 
-/** Normalize legacy single-blob KV value into events + dedup. */
 export function parseLegacyPersistedBlob(raw: unknown): LegacyPersisted {
   if (raw === undefined || raw === null || typeof raw !== 'object') {
     return emptyLegacy();
@@ -60,7 +59,6 @@ export function parseLegacyPersistedBlob(raw: unknown): LegacyPersisted {
   return { events, dedup: parseDedup(typed) };
 }
 
-/** Write entries as successive DO multi-puts (≤ 128 keys each). */
 export async function putEntriesBatched(
   kv: DurableObjectKvTransaction,
   entries: Record<string, unknown>
@@ -75,10 +73,6 @@ export async function putEntriesBatched(
   }
 }
 
-/**
- * Split a monolithic v2 blob into per-event / per-dedup keys + meta, then
- * delete the legacy blob so future writes stay under the 2 MB SQLite row cap.
- */
 export async function migrateLegacyBlobToV3(
   kv: DurableObjectKvStorage,
   ns: KeyNs

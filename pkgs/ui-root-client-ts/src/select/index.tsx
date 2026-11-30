@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -50,7 +48,6 @@ type SelectBodyProps<T extends SelectValue> = SelectProps<T> & {
   listboxLabel: string | undefined;
 };
 
-/** The filter box above the options; it takes focus when it appears. */
 function SelectSearch(props: {
   query: string;
   onQuery: (next: string) => void;
@@ -58,7 +55,6 @@ function SelectSearch(props: {
   listboxId: string;
 }): JSX.Element {
   let input: HTMLInputElement | undefined;
-  // The search box owns initial focus (after the surface's trap).
   onSettled(() => {
     input?.focus();
   });

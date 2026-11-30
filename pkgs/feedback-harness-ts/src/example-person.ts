@@ -32,19 +32,14 @@ const NOTICES: readonly BugReportNotice[] = [
   'too-large',
 ];
 const MEGABYTE = 1024 * 1024;
-/** More bug reports than any example keeps waiting. */
 const MOST_WAITING = 100;
-/** Where Alice's fingers rest on the app, in CSS px. */
 const FIRST_FINGER_X = 100;
 const FINGER_APART = 60;
 const FINGER_Y = 300;
-/** Everything said aloud as it changes. */
 const SAID = '[role="status"], [role="alert"], [aria-live]';
 
-/** Something Alice picks from her device to add to a bug report. */
 export type ExamplePicture = {
   readonly contentType: string;
-  /** Left out for the smallest picture there is. */
   readonly megabytes?: number;
 };
 
@@ -64,7 +59,6 @@ function must(testid: string): HTMLElement {
   return node;
 }
 
-/** The control inside a labelled wrapper, or the wrapper when it is the control. */
 function inner(testid: string, selector: string): HTMLElement {
   const node = must(testid);
   const control = node.matches(selector)
@@ -78,7 +72,6 @@ function descriptionField(): HTMLTextAreaElement {
   return inner('bug-report-description', 'textarea') as HTMLTextAreaElement;
 }
 
-/** The control the keyboard is on, or `null` when it is on none. */
 function keyboardOn(): HTMLElement | null {
   const active = document.activeElement;
   return active instanceof HTMLElement && active !== document.body
@@ -86,16 +79,13 @@ function keyboardOn(): HTMLElement | null {
     : null;
 }
 
-/** What is said aloud to someone listening, wherever it is on the page. */
 function said(): string[] {
   return [...document.querySelectorAll(SAID)]
     .filter((region) => !isHiddenFromAt(region))
     .map((region) => region.textContent.trim());
 }
 
-/** What Alice sees of bug reporting, read off the screen. */
 export const screen = {
-  /** The one thing in the app, outside bug reporting, that a listener hears called `name`. */
   named(name: string): HTMLElement {
     const things = [
       ...document.querySelectorAll<HTMLElement>('main button, main input'),
@@ -115,14 +105,12 @@ export const screen = {
   },
   toldAboutDebugInfo: (): boolean =>
     find('bug-report-debug-info')?.textContent.trim() === DEBUG_INFO_NOTE,
-  /** Whether the shake to report setting shows as on. */
   shakeToReport: (): boolean =>
     inner('shake-setting-switch', '[role="switch"]').getAttribute(
       'aria-checked'
     ) === 'true',
   toldToReportWithoutShaking: (): boolean =>
     find('shake-setting-refused')?.textContent.trim() === SHAKE_REFUSED,
-  /** How many bug reports the device says are waiting to be sent. */
   waiting(): number {
     const text = find('bug-report-waiting')?.textContent.trim();
     if (text === undefined) return 0;
@@ -137,15 +125,12 @@ export const screen = {
     find('bug-report')?.closest('[role="dialog"]')?.contains(keyboardOn()) ===
     true,
   keyboardOnDescription: (): boolean => keyboardOn() === descriptionField(),
-  /** Where the keyboard is, as a listener would hear it (`button "Report a bug"`). */
   keyboardPlace(): string | null {
     const control = keyboardOn();
     return control ? describeControl(control) : null;
   },
-  /** Every stop the keyboard should make in the bug report, in the order shown. */
   keyboardStops: (): string[] =>
     keyboardStops(must('bug-report')).map(describeControl),
-  /** Every control of the bug report as a listener hears it, and whatever is wrong with it. */
   heardControls() {
     const report = must('bug-report');
     return {
@@ -157,7 +142,6 @@ export const screen = {
     const heard = said();
     return NOTICES.find((notice) => heard.includes(noticeText(notice))) ?? null;
   },
-  /** How many screenshots a listener is told the bug report has. */
   heardScreenshots(): number | null {
     const heard = said();
     for (let count = 0; count <= MAX_SCREENSHOTS; count++)
@@ -166,13 +150,10 @@ export const screen = {
   },
 };
 
-/** Alice's hands: everything she does goes through what is on the screen. */
 export function createExamplePerson(session: Session, app: ExampleApp) {
-  /** Whether Alice uses the keyboard alone from now on. */
   let keyboardAlone = false;
   let keyboardBeforeOpening: string | null = null;
   let keyboardVisits: string[] = [];
-  /** What Alice has sent, oldest first. */
   const sent: string[] = [];
 
   function key(type: string, name: string): KeyboardEvent {
@@ -183,7 +164,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       cancelable: true,
     });
   }
-  /** One press of Tab, as a browser handles it. */
   async function pressTab(): Promise<void> {
     const from = keyboardOn() ?? document.body;
     if (from.dispatchEvent(key('keydown', 'Tab'))) {
@@ -194,7 +174,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     (keyboardOn() ?? document.body).dispatchEvent(key('keyup', 'Tab'));
     await app.settle();
   }
-  /** Tabs to a control, going round the page at most once. */
   async function tabTo(control: HTMLElement): Promise<void> {
     const lap = document.querySelectorAll('*').length;
     for (let press = 0; keyboardOn() !== control; press++) {
@@ -202,7 +181,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       await pressTab();
     }
   }
-  /** Chooses a control: a click, or Tab to it and Enter. */
   async function choose(control: HTMLElement): Promise<void> {
     if (keyboardAlone) {
       await tabTo(control);
@@ -213,7 +191,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     } else app.phone.duringPress(() => control.click());
     await app.settle();
   }
-  /** Writes into a field as far as the field lets anyone write. */
   async function write(
     field: HTMLInputElement | HTMLTextAreaElement,
     text: string
@@ -305,14 +282,12 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     note.dispatchEvent(new Event('change', { bubbles: true }));
     await app.settle();
   }
-  /** Leaves the shake to report switch on or off, pressing it only if it is not. */
   async function setShake(on: boolean): Promise<void> {
     const toggle = inner('shake-setting-switch', '[role="switch"]');
     if ((toggle.getAttribute('aria-checked') === 'true') !== on)
       await choose(toggle);
     await app.settle();
   }
-  /** Tells the app which fingers are on it, as a touch screen does. */
   function touch(type: string, on: Touch[], changed: Touch[]): void {
     app.surface().dispatchEvent(
       new TouchEvent(type, {
@@ -324,7 +299,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       })
     );
   }
-  /** Rests fingers on the app without moving them, one landing after another, then lifts them. */
   async function holdFingers(count: number, ms: number): Promise<void> {
     const target = app.surface();
     const fingers = Array.from(
@@ -344,7 +318,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       touch('touchend', fingers.slice(index + 1), [finger]);
     await app.settle();
   }
-  /** Right-clicks the thing the app calls `name` with a mouse, and reports a bug about it. */
   async function reportBugAbout(name: string): Promise<void> {
     const thing = screen.named(name);
     const box = thing.getBoundingClientRect();
@@ -370,7 +343,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     describe,
     send,
     sendSaying,
-    /** The bug reports Alice sent that her device says are still waiting, oldest first. */
     kept: (): readonly string[] =>
       screen.waiting() === 0 ? [] : sent.slice(-screen.waiting()),
     useKeyboardAlone(): void {
@@ -378,7 +350,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     },
     keyboardBeforeOpening: (): string | null => keyboardBeforeOpening,
     keyboardVisits: (): readonly string[] => keyboardVisits,
-    /** Tabs once round the bug report, telling the round from its first control. */
     async moveKeyboardThroughBugReport(): Promise<void> {
       const stops = screen.keyboardStops();
       const visits: string[] = [];
@@ -402,7 +373,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
       await press('bug-report-discard');
       await press('bug-report-discard-confirm');
     },
-    /** Puts the bug report away, and comes back to it later. */
     async comeBackAfter(ms: number): Promise<void> {
       if (screen.openBugReports() > 0) await press('bug-report-close');
       await session.advanceTime(ms);
@@ -412,7 +382,6 @@ export function createExamplePerson(session: Session, app: ExampleApp) {
     addPicture,
     type,
     setShake,
-    /** Answers her phone about shaking, having the app ask it where the app offers to. */
     async answerPhoneAboutShaking(allowed: boolean): Promise<void> {
       app.phone.answerMotion(allowed);
       await app.settle();

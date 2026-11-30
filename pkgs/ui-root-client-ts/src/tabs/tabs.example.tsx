@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { TabItem } from '@pkgs/ui-root-client-ts/tabs';
 import { Tabs } from '@pkgs/ui-root-client-ts/tabs';

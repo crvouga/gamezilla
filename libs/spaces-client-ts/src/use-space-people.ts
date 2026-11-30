@@ -4,10 +4,6 @@ import { useProfileColumn } from '@libs/profile-client-ts/use-profile-column';
 import { type Accessor, createMemo, mapArray } from 'solid-js';
 import type { SpacePerson } from './space-person-view';
 
-/**
- * One person as a {@link SpacePerson}, read from their synced profile and
- * shown as the moderation policy allows. Null while there is no id.
- */
 export function useSpacePerson(
   profileId: Accessor<string | null>
 ): Accessor<SpacePerson | null> {
@@ -28,7 +24,6 @@ export function useSpacePerson(
   });
 }
 
-/** {@link useSpacePerson} for each id, in order; unknown ids are dropped. */
 export function useSpacePeople(
   profileIds: Accessor<readonly string[]>
 ): Accessor<readonly SpacePerson[]> {

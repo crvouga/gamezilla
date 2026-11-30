@@ -380,7 +380,6 @@ test('snapshots include tracked inputs beyond the subprocess output buffer', asy
       cwd: source,
       input: paths.map((path) => `100644 ${blob}\t${path}\n`).join(''),
     });
-    // Missing tracked entries are valid dirty deletions; retain a real tail input.
     const tail = paths[8191] as string;
     writeFileSync(join(source, tail), 'last tracked input');
     run = await createVerifySnapshot(source);

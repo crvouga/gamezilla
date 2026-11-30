@@ -1,19 +1,8 @@
-/** @jsxImportSource @solidjs/web */
-
-import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-import { Button as SdkButton } from '@ui-sdk/solid/button';
-
-/**
- * Rectangular ActionBar control: icon/avatar + under-caption as one button.
- *
- * The media slot is always `buttonSize` tall so icon and avatar items share
- * the same footprint and under-captions line up in a row. The button is never
- * shorter than 44px (`minHeight`) so the target stays legal.
- */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { untrack } from 'solid-js';
 
 const MIN_HIT_TARGET = 44;

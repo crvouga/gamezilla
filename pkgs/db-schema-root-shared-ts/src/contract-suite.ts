@@ -5,7 +5,6 @@ import { defineTable } from './define-table';
 import { registerTables } from './register-tables';
 import type { Schema } from './types';
 
-/** One dialect the shared contract matrix runs against. */
 export type DbSchemaContractFactory = {
   readonly name: string;
   readonly dialect: 'postgres' | 'sqlite';
@@ -16,10 +15,6 @@ export type DbSchemaContractFactory = {
   }>;
 };
 
-/**
- * Shared contract suite for both dialects. Call from a `describe` block so a
- * behaviour is pinned once and asserted on Postgres and SQLite.
- */
 export function runDbSchemaContractTests(
   factory: DbSchemaContractFactory
 ): void {

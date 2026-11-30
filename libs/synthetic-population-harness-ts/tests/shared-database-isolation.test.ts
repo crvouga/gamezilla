@@ -15,10 +15,8 @@ import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-sha
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
-/** Every scenario of a run uses the same seed: its ids repeat run to run. */
 const SCENARIO_SEED = 1;
 
-/** One database serving every scenario, as a localhost stack's does. */
 async function stackDatabase() {
   const { clock } = createHarnessClock({ startMs: Date.UTC(2026, 0, 1) });
   const db = SqlClientImplMockingbirdSqlite.open({
@@ -29,7 +27,6 @@ async function stackDatabase() {
     db,
     registerTables([...SYNTHETIC_POPULATION_TABLES, ...PROFILE_TABLES])
   );
-  // The stack boots configured for its own workers' version.
   const ports = {
     clock,
     createId: createHarnessIds('stack').createId,
@@ -42,7 +39,6 @@ async function stackDatabase() {
   return { db, clock };
 }
 
-/** A scenario's fixtures on that database: the run's tag on every id. */
 function scenarioWorld(
   stack: Awaited<ReturnType<typeof stackDatabase>>,
   tag: string
@@ -63,7 +59,6 @@ function scenarioWorld(
 
 type World = ReturnType<typeof scenarioWorld>;
 
-/** What the leased-Synthetic-User fixture does: one more online, Cedar. */
 async function leaseCedar(world: World) {
   const config = await world.repo.config();
   await world.admin.configure(

@@ -15,8 +15,6 @@ const workflow = Bun.YAML.parse(
 
 function runsObjective(ref: string, cancelled = false) {
   const condition = workflow.jobs['health-objectives']!.if!;
-  // Evaluate the workflow's conjunction of these context predicates.
-  // Reject unfamiliar syntax so a workflow change cannot silently pass.
   const predicates: Record<string, boolean> = {
     '!cancelled()': !cancelled,
     "github.ref == 'refs/heads/main'": ref === 'refs/heads/main',

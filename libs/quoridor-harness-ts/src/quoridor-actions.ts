@@ -133,7 +133,6 @@ export const preferQuoridorReducedMotion = scenarioAction({
   act: (s, actor: string) => s.actors.get(actor)!.device.setReducedMotion(true),
 });
 
-/** The board's rendered pieces, boundaries, player names and wall status. */
 export async function quoridorView(s: ProductHarness, actor = 'alice') {
   const screen = await readGameSessionScreen(s, actor);
   if (screen?.current == null) throw new Error('No Quoridor board');
@@ -167,7 +166,6 @@ export async function quoridorWallEdges(s: ProductHarness, cell: string) {
   };
 }
 
-/** The rendered cells keep their namespace even when the action bar is absent. */
 export async function quoridorToolSuffix(
   isVisible: (testId: string) => Promise<boolean>
 ): Promise<string> {

@@ -1,10 +1,3 @@
-/**
- * CSS color string ↔ {@link @pkgs/colors-shared-ts} typed values.
- *
- * This is the only layer that speaks hex / `rgb()` / `hsl()` syntax.
- * Color math lives in `@pkgs/colors-shared-ts`.
- */
-
 import { hslaToRgba, rgbaToHsla } from '@pkgs/colors-shared-ts/convert';
 import type { Hsla, Rgba } from '@pkgs/colors-shared-ts/types';
 import { clamp01, rgba } from '@pkgs/colors-shared-ts/types';
@@ -66,7 +59,6 @@ function parseHsl(input: string): Rgba | null {
   });
 }
 
-/** Parse a CSS color string to typed RGBA (`[0, 1]` channels). */
 export function parseCssColor(input: string): Rgba | null {
   const trimmed = input.trim();
   return parseHex(trimmed) ?? parseRgb(trimmed) ?? parseHsl(trimmed);
@@ -77,7 +69,6 @@ function formatNumber(n: number, digits: number): string {
   return String(rounded);
 }
 
-/** Format a typed color as palette-style `hsla(h, s%, l%, a)`. */
 export function formatCssHsla(color: Rgba | Hsla): string {
   const hsla =
     'r' in color ? rgbaToHsla(color) : { ...color, a: clamp01(color.a) };
@@ -88,7 +79,6 @@ export function formatCssHsla(color: Rgba | Hsla): string {
   return `hsla(${h}, ${s}%, ${l}%, ${a})`;
 }
 
-/** 0–255 integer RGB used by legacy UI contrast helpers. */
 export type CssRgb8 = { r: number; g: number; b: number };
 
 export function rgbaToRgb8(c: Rgba): CssRgb8 {

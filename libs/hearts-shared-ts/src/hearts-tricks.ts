@@ -13,13 +13,11 @@ import {
   seatAfter,
 } from './hearts-position';
 
-/** One trick: who led it and the cards played to it, in order. */
 export type Trick = {
   readonly leader: Seat;
   readonly cards: readonly Card[];
 };
 
-/** The highest card of the led suit wins; its seat leads next. */
 export function trickWinner(trick: Trick): Seat {
   const led = suitOf(trick.cards[0]!);
   let best = 0;
@@ -29,7 +27,6 @@ export function trickWinner(trick: Trick): Seat {
   return seatAfter(trick.leader, best);
 }
 
-/** The deal's tricks so far, the last one possibly incomplete. */
 export function tricksOf(position: HeartsPosition): readonly Trick[] {
   if (position.lead === null) return [];
   const tricks: Trick[] = [];
@@ -42,20 +39,17 @@ export function tricksOf(position: HeartsPosition): readonly Trick[] {
   return tricks;
 }
 
-/** The seat that played each card of the deal, in play order. */
 export function seatsOfPlays(position: HeartsPosition): readonly Seat[] {
   return tricksOf(position).flatMap((trick) =>
     trick.cards.map((_, index) => seatAfter(trick.leader, index))
   );
 }
 
-/** The cards `seat` has played in this deal. */
 export function playedBy(position: HeartsPosition, seat: Seat): Card[] {
   const seats = seatsOfPlays(position);
   return position.plays.filter((_, index) => seats[index] === seat);
 }
 
-/** The seat to play, or `null` while passing or once the match is over. */
 export function seatToPlay(position: HeartsPosition): Seat | null {
   if (position.phase !== 'play' || position.lead === null) return null;
   const tricks = tricksOf(position);
@@ -66,12 +60,10 @@ export function seatToPlay(position: HeartsPosition): Seat | null {
     : seatAfter(last.leader, last.cards.length);
 }
 
-/** Whether a heart has been played in this deal (the queen of spades alone does not break hearts). */
 export function heartsBroken(position: HeartsPosition): boolean {
   return position.plays.some((card) => suitOf(card) === 'H');
 }
 
-/** The penalty points each seat has taken in this deal so far. */
 export function takenPoints(position: HeartsPosition): number[] {
   const taken = [0, 0, 0, 0];
   for (const trick of tricksOf(position))
@@ -83,11 +75,6 @@ export function takenPoints(position: HeartsPosition): number[] {
   return taken;
 }
 
-/**
- * What a complete deal adds to each score: its penalty points, unless one
- * seat took all twenty-six (shooting the moon), which adds nothing to that
- * seat and twenty-six to each other.
- */
 export function dealScores(taken: readonly number[]): number[] {
   const shooter = taken.indexOf(DEAL_POINTS);
   return shooter < 0
@@ -95,24 +82,15 @@ export function dealScores(taken: readonly number[]): number[] {
     : taken.map((_, seat) => (seat === shooter ? 0 : DEAL_POINTS));
 }
 
-/** Whether the match ends with these cumulative scores. */
 export function matchOver(scores: readonly number[]): boolean {
   return scores.some((score) => score >= MATCH_TARGET);
 }
 
-/** The seats sharing the lowest cumulative score: the joint winners. */
 export function lowestSeats(scores: readonly number[]): readonly Seat[] {
   const lowest = Math.min(...scores);
   return ([0, 1, 2, 3] as const).filter((seat) => scores[seat] === lowest);
 }
 
-/**
- * The cards `seat` may play from `hand`, its cards not yet played: the one
- * legality the authority, the table and the bots share. The two of clubs
- * leads the first trick; a player follows the led suit when they can; on the
- * first trick hearts and the queen of spades wait unless nothing else is
- * left; hearts are led only once broken, unless only hearts remain.
- */
 export function legalCards(
   position: HeartsPosition,
   seat: Seat,
@@ -138,7 +116,6 @@ export function legalCards(
   return safe.length > 0 ? safe : [...hand];
 }
 
-/** Why a card is refused, as a person is told it. */
 export type CardRefusal =
   | 'not your turn'
   | 'not your card'
@@ -147,10 +124,6 @@ export type CardRefusal =
   | 'no points on the first trick'
   | 'hearts not broken';
 
-/**
- * Why `seat` may not play `card` from `hand`, or `null` when it may: the
- * same rules as {@link legalCards}, explained.
- */
 export function cardRefusal(
   position: HeartsPosition,
   seat: Seat,

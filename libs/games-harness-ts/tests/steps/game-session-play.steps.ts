@@ -27,7 +27,6 @@ Then("the move list shows {actor}'s move", async (w, _mover: string) => {
   const earlier = before(w).current;
   if (earlier === null) throw new Error('No game session set up');
   const game = await current(w);
-  // The move made is the first the game's rules allow from where it stood.
   expect(game.moves.map((move) => move.uci)).toEqual([
     ...earlier.moves.map((move) => move.uci),
     recordedMove(
@@ -52,7 +51,6 @@ Then(
     });
     const moves = seen.current?.moves.map((move) => move.uci) ?? [];
     expect(moves).toHaveLength(2);
-    // The reply as recorded is a move the rules accept from where it was made.
     const rules = turnGameOf(w).shared.turnGame.rules;
     const before = positionAfter(w, moves, 1);
     expect(rules.play(before, moves[1]!, '', moves.slice(0, 1))).not.toBeNull();

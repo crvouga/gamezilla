@@ -29,7 +29,6 @@ async function applySchema(
   await reconcileSqliteSchema(client, schema);
 }
 
-/** Shared dump→load round-trip — run against every SqlClient adapter. */
 export function runSqlDataSnapshotContractTests(
   factory: () => SqlClient | Promise<SqlClient>
 ): void {
@@ -43,9 +42,7 @@ export function runSqlDataSnapshotContractTests(
   afterEach(async () => {
     try {
       await client.disconnect();
-    } catch {
-      // already disconnected
-    }
+    } catch {}
   });
 
   test('dumpData → loadData round-trip preserves rows', async () => {

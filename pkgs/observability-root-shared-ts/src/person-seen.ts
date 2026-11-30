@@ -3,13 +3,11 @@ import { localIso, utcIso } from './person-time';
 import type { SeenAt } from './person-types';
 import type { TimeRange, TraceRef, TraceStore } from './types';
 
-/** How far either side of the window a quiet account is looked for. */
 export const OUTWARD_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type Seen = { readonly last?: SeenAt; readonly next?: SeenAt };
 
 type Outward = {
-  /** Words that rebuild the question at another time. */
   readonly rerun: (atMs: number) => string;
   readonly instantMs: number;
   readonly nowMs: number;
@@ -17,10 +15,6 @@ type Outward = {
   readonly zone: PersonZone;
 };
 
-/**
- * Where else the accounts were seen, for a window with nothing in it: the
- * last trace before it and the first after it, a week out, never past now.
- */
 export async function lookOutward(
   store: TraceStore,
   userIds: readonly string[],

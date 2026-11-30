@@ -8,7 +8,6 @@ export type RecordingAudioPlaybackPort = AudioPlaybackPort & {
   readonly failures: () => number;
 };
 
-/** Records the actual device player; playback still goes through the supplied port. */
 export function recordAudioPlayback(
   base: AudioPlaybackPort
 ): RecordingAudioPlaybackPort {

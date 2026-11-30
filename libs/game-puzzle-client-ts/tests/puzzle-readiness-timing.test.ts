@@ -12,12 +12,12 @@ test('all twenty Next presses time the different playable board even when observ
   for (let index = 0; index < 20; index++) {
     const from = String(index);
     const to = String(index + 1);
-    now += 1050; // locating the control
+    now += 1050;
     const press = timeNextPuzzle(
       timing,
       () => from,
       () => {
-        now += 100; // work in the actual Next handler counts
+        now += 100;
         timing.board(from, true);
       }
     );
@@ -29,7 +29,7 @@ test('all twenty Next presses time the different playable board even when observ
     expect(timing.reading()?.readyMs).toBeNull();
     now += 730;
     timing.board(to, true);
-    now += 1100; // driver checkpoints before the read
+    now += 1100;
     timing.board(to, true);
     flush();
     expect(timing.reading()).toEqual({ from, to, shownMs: 100, readyMs: 830 });

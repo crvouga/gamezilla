@@ -6,7 +6,6 @@ export type OperationOptions = {
   readonly report: (message: string) => void;
 };
 
-/** A stalled read fails closed, with its operation named rather than a scenario timeout. */
 export async function boundedOperation<T>(
   run: (signal: AbortSignal) => Promise<T>,
   clock: Clock,

@@ -3,7 +3,6 @@ import { liveHostedSpacesCountSql } from '@libs/spaces-shared-ts/hosted-spaces-s
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** How many live spaces the viewer hosts (what the hosting limit counts). */
 export function useHostedSpaceCount(): {
   readonly count: Accessor<number>;
   readonly isLoading: Accessor<boolean>;

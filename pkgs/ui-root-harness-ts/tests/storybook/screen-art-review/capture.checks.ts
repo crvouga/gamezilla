@@ -1,4 +1,4 @@
-// @io-wall-ok — hosted evidence for every registered screen story family.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { supportsStoryViewport } from '../../../storybook/scenarios';

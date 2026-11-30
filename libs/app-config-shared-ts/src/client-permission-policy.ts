@@ -1,4 +1,3 @@
-/** A device needs its own policy predicates, never another account's roster entry. */
 export function clientPermissionPolicy(
   value: unknown,
   accountId: string | null

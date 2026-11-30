@@ -21,13 +21,11 @@ import type {
 } from '@pkgs/turn-game-shared-ts/simulation';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 
-/** One command a seat sends at a tick; the round defaults to the current one. */
 export type ScheduledTurn = {
   readonly seat: string;
   readonly heading: LightCyclesHeading;
   readonly round?: number;
 };
-/** Index t holds the commands applied at tick t + 1. */
 export type LightCyclesSchedule = readonly (readonly ScheduledTurn[])[];
 
 export function stepContext(
@@ -44,7 +42,6 @@ export function stepContext(
   };
 }
 
-/** Engine order: by player, then by sequence within a player. */
 export function scheduledInputs(
   state: LightCyclesState,
   turns: readonly ScheduledTurn[],
@@ -66,7 +63,6 @@ export function scheduledInputs(
     );
 }
 
-/** Every state from the initial one through the schedule's last tick. */
 export function playLightCycles(
   config: LightCyclesConfig,
   seats: readonly LightCyclesSeat[],
@@ -103,7 +99,6 @@ export function playFrom(
   return states;
 }
 
-/** A seeded schedule of random commands, `density` of them per tick on average. */
 export function randomSchedule(
   seed: number,
   ticks: number,
@@ -123,7 +118,6 @@ export function randomSchedule(
   });
 }
 
-/** Commands from bots for every seat, so rounds last and matches complete. */
 export function playBots(
   config: LightCyclesConfig,
   initial: LightCyclesState,
@@ -146,7 +140,6 @@ export function playBots(
   return states;
 }
 
-/** The state after the countdown, with nobody moved yet. */
 export function runningLightCycles(
   config: LightCyclesConfig,
   seats: readonly LightCyclesSeat[]

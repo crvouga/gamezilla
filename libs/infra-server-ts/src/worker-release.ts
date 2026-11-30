@@ -1,35 +1,14 @@
-/**
- * Ships one Worker as an immutable version and makes it live atomically, in
- * two phases so the upload overlaps the database migration:
- *
- *   uploadVersion   wrangler versions upload: the bundle, assets, bindings
- *                   and secrets, taking no traffic
- *   goLive          wrangler versions deploy <id>@100%: assets, API, Durable
- *                   Objects and cron handlers switch together; then each
- *                   health URL must answer `{ status: "ok" }`
- *
- * A failed smoke check redeploys the version that was live before, then
- * fails. A version that carries a new Durable Object migration cannot be
- * uploaded (Cloudflare applies migrations only on `wrangler deploy`), so that
- * one release uses `wrangler deploy`; it is just as atomic, but rolling back
- * past it keeps the migration.
- *
- * Every side effect goes through `ReleasePorts`; the wall adapter is
- * `scripts/worker-deploy.ts`.
- */
 import { smokeCheck } from './release-health';
 
 export type WranglerResult = {
   readonly exitCode: number;
   readonly stdout: string;
   readonly stderr: string;
-  /** Entries wrangler wrote to `WRANGLER_OUTPUT_FILE_PATH`. */
   readonly output: readonly Readonly<Record<string, unknown>>[];
 };
 
 export type ReleasePorts = {
   readonly wrangler: (args: readonly string[]) => Promise<WranglerResult>;
-  /** True when `url` answers 200 with `{ "status": "ok" }`. */
   readonly probe: (url: string) => Promise<boolean>;
   readonly sleep: (ms: number) => Promise<void>;
   readonly log: (line: string) => void;
@@ -37,10 +16,8 @@ export type ReleasePorts = {
 
 export type ReleaseRequest = {
   readonly workerName: string;
-  /** The rendered wrangler config (`render-wrangler`). */
   readonly config: string;
   readonly secretsFile?: string;
-  /** Recorded on the version and the deployment (the commit). */
   readonly message: string;
   readonly healthUrls: readonly string[];
 };
@@ -75,7 +52,6 @@ async function wranglerOk(
   return result;
 }
 
-/** The version serving all traffic in `deployment`. */
 function liveVersion(deployment: Deployment): string | undefined {
   const top = [...deployment.versions].sort(
     (a, b) => b.percentage - a.percentage
@@ -91,7 +67,6 @@ function parseJson<T>(label: string, text: string): T {
   }
 }
 
-/** The live version id, or `undefined` for a Worker never deployed. */
 export async function currentVersionId(
   ports: ReleasePorts,
   workerName: string
@@ -118,7 +93,6 @@ function outputVersionId(
   return id;
 }
 
-/** Only the version GET before Wrangler prints its current deployment is replayable. */
 function failedVersionRead(result: WranglerResult): boolean {
   const output = `${result.stdout}\n${result.stderr}`;
   return (
@@ -131,7 +105,6 @@ function failedVersionRead(result: WranglerResult): boolean {
   );
 }
 
-/** Sends all traffic to one version; recovers only failed reads before cutover. */
 export async function deployVersion(
   ports: ReleasePorts,
   deployment: {
@@ -192,18 +165,10 @@ function secretsArgs(request: ReleaseRequest): readonly string[] {
     : ['--secrets-file', request.secretsFile];
 }
 
-/**
- * What `uploadVersion` left for `goLive`: a version ready to take traffic, or
- * a Durable Object migration that only `wrangler deploy` can ship.
- */
 export type Upload =
   | { readonly mode: 'version'; readonly versionId: string }
   | { readonly mode: 'migration' };
 
-/**
- * Uploads the bundle, assets, bindings and secrets as a version that takes no
- * traffic yet, so it can run while the database migrates.
- */
 export async function uploadVersion(
   ports: ReleasePorts,
   request: ReleaseRequest
@@ -246,7 +211,6 @@ async function ship(
       message: request.message,
       previous,
     });
-    // Cron schedules belong to the Worker, not a version.
     await wranglerOk(ports, 'triggers deploy', [
       'triggers',
       'deploy',
@@ -264,12 +228,6 @@ async function ship(
   return outputVersionId(deployed, 'deploy');
 }
 
-/**
- * Sends all traffic to the uploaded version, smoke-checks it, and redeploys
- * `previous` if it does not answer. Refuses to move traffic when production
- * is no longer on `previous`: someone rolled back while this release ran, and
- * the rollback wins.
- */
 export async function goLive(
   ports: ReleasePorts,
   request: ReleaseRequest,
@@ -305,7 +263,6 @@ export async function goLive(
   );
 }
 
-/** Uploads, deploys at 100%, smoke-checks, and rolls back on failure. */
 export async function releaseWorker(
   ports: ReleasePorts,
   request: ReleaseRequest

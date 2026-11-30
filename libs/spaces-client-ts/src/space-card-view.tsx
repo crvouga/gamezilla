@@ -13,40 +13,23 @@ import { SpaceMarkView } from './space-mark';
 import type { SpacePerson } from './space-person-view';
 import { SpacePersonAvatar, SpacePersonName } from './space-person-view';
 
-/** The status tag on a space: open on this device, live, or none (ended). */
 export type SpaceCardBadge = 'current' | 'live' | 'none';
 
-/** What a space card shows about one space. */
 export type SpaceCardData = {
   readonly spaceId: string;
-  /** Custom title, or the localized "<host>'s space" fallback. */
   readonly title: string;
   readonly host: SpacePerson | null;
-  /** The host's stored username, for the card's test handle. */
   readonly hostUsername: string | null;
   readonly badge: SpaceCardBadge;
-  /** The viewer is in this space, so opening it returns to it. */
   readonly active: boolean;
-  /** The viewer hosts this space, so the lobby lists it under their own. */
   readonly hostedByViewer: boolean;
-  /** The viewer's own id: among the guests they read as "You". */
   readonly viewerId?: string | undefined;
-  /**
-   * The space counts its host as there, as far as this device can tell.
-   * False while the host is away, and while this device is not in touch
-   * with the space and so cannot say who is in it.
-   */
   readonly hostHere: boolean;
-  /**
-   * Everyone the space counts as there right now besides its host: the
-   * people its People list shows, never everyone who ever joined.
-   */
   readonly guests: readonly SpacePerson[];
 };
 
 const GUEST_AVATAR_SIZE = 24;
 const GUEST_AVATAR_MAX_VISIBLE = 6;
-/** Names spelled out under the faces; the rest are counted. */
 const GUEST_NAMES_SHOWN = 3;
 const ACTION_ICON_SIZE = 16;
 
@@ -97,13 +80,8 @@ export function SpaceSummaryView(props: {
   );
 }
 
-/**
- * The first few guests by name on one line, then how many more: a long name
- * ends in an ellipsis, and the count always shows after it.
- */
 function SpaceGuestNames(props: {
   readonly guests: readonly SpacePerson[];
-  /** Names spelled out before the count. Default three. */
   readonly shown?: number | undefined;
 }): JSX.Element {
   const { t } = useLingui();
@@ -167,22 +145,12 @@ export function SpaceGuestsView(props: {
   );
 }
 
-/** What pressing a lobby card does: go back in, open your own, or join. */
 export type SpaceCardAction = 'open' | 'join';
 
-/**
- * "Open" for a space the viewer already belongs to (their own, or the one
- * they are in), "Join" for someone else's: one word per action, the same
- * words a friend's row and the profile use.
- */
 export function spaceCardAction(space: SpaceCardData): SpaceCardAction {
   return space.active || space.hostedByViewer ? 'open' : 'join';
 }
 
-/**
- * The guests a card names and counts: everyone in the space but the
- * viewer, as Join counts them, so a card never lists the person reading it.
- */
 export function spaceCardOthers(space: SpaceCardData): readonly SpacePerson[] {
   return space.viewerId === undefined
     ? space.guests
@@ -203,8 +171,6 @@ export function SpaceHostPhrase(props: {
       when={!props.space.hostedByViewer}
       fallback={<Trans>Hosted by you</Trans>}
     >
-      {/* A one-line clamp ends a long name in an ellipsis; where the line
-          may wrap, the name breaks after its `_`, `.` or `-` first. */}
       <Show when={props.space.host} keyed>
         {(host) => {
           const hostName =
@@ -223,11 +189,6 @@ export function SpaceHostPhrase(props: {
   );
 }
 
-/**
- * A card can say who is in its space once it shows someone, or knows the
- * host is there with nobody else. Otherwise it says nothing: a device not
- * in touch with a space never claims the space is empty.
- */
 export function spaceCardKnowsWhoIsHere(space: SpaceCardData): boolean {
   return space.hostHere || spaceCardOthers(space).length > 0;
 }
@@ -242,8 +203,6 @@ export function SpaceGuestsPhrase(props: {
   readonly guests: readonly SpacePerson[];
 }): JSX.Element {
   const { t } = useLingui();
-  // Plain words, so the line's clamp ends a long name in an ellipsis
-  // instead of breaking it across lines.
   const nameOf = (person: SpacePerson | undefined): string =>
     person === undefined || person.name.trim() === '' ? t`Guest` : person.name;
   const others = (): number => Math.max(0, props.guests.length - 1);
@@ -264,15 +223,9 @@ export function SpaceGuestsPhrase(props: {
   );
 }
 
-/** The row's guest faces: small, a few at most, then a count. */
 const ROW_GUEST_FACE_SIZE = 20;
 const ROW_GUEST_FACES_SHOWN = 3;
 
-/**
- * Who is in the space, compactly, at the end of the card's second line:
- * their faces (a few, then "+N"), or "No one else here" when the host is
- * there alone. Nothing when the card cannot say who is there.
- */
 function SpaceCardGuests(props: {
   readonly space: SpaceCardData;
 }): JSX.Element {
@@ -301,19 +254,12 @@ function SpaceCardGuests(props: {
   );
 }
 
-/**
- * The card's second line: who hosts it, then, at the line's end, who else
- * is in it as a few faces ("Hosted by jordan_plays … [faces +2]"). Host and
- * guests are separate pieces, so a long host name ends in its own ellipsis
- * and the guests never vanish into one ("robin_42 and …").
- */
 function SpaceCardMetaLine(props: {
   readonly space: SpaceCardData;
 }): JSX.Element {
   return (
     <StackHorizontal align="center" justify="between" gap="sm">
       <StackVertical shrink>
-        {/* Up to two lines: a long host name stays readable on a phone. */}
         <P variant="caption" lines={2}>
           <SpaceHostPhrase space={props.space} />
         </P>
@@ -333,7 +279,6 @@ export function SpaceCardActionLabel(props: {
 }): JSX.Element {
   return (
     <StackHorizontal align="center" gap="xs">
-      {/* Medium, like the title: the verb never outweighs the space it opens. */}
       <Text variant="rowTitle" tone="tint">
         <Show when={props.action === 'open'} fallback={<Trans>Join</Trans>}>
           <Trans>Open</Trans>
@@ -344,7 +289,6 @@ export function SpaceCardActionLabel(props: {
   );
 }
 
-/** What pressing a space's card says it does, for assistive tech. */
 export function useSpaceCardLabel(space: () => SpaceCardData): () => string {
   const { t } = useLingui();
   return () => {
@@ -354,7 +298,6 @@ export function useSpaceCardLabel(space: () => SpaceCardData): () => string {
   };
 }
 
-/** The card's handle: by its host's username, once that is known. */
 export function spaceCardTestId(space: SpaceCardData): string | undefined {
   const host = space.hostUsername;
   return host !== null ? Handles.spaceCard(host) : undefined;
@@ -393,12 +336,8 @@ export function SpaceCardView(props: {
           title={props.space.title}
         />
         <StackVertical grow shrink gap="xs">
-          {/* The action shares the title's line, so the line under it can
-              run the card's full width and still name who is in it. */}
           <StackHorizontal align="center" justify="between" gap="sm">
             <StackVertical shrink>
-              {/* The list-row title: medium, as in every panel of rows. */}
-              {/* Two lines: the space's name is what a person looks for. */}
               <Text variant="rowTitle" lines={2}>
                 {props.space.title}
               </Text>

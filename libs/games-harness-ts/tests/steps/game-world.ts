@@ -26,7 +26,6 @@ import {
   turnConformanceGameOf,
 } from '../conformance-world';
 
-/** The game this run of the scenario is for. */
 export function gameOf(w: HarnessWorld): HarnessGame {
   return conformanceGameOf(w.ctx.variant, w.ctx.scenarioName);
 }
@@ -35,7 +34,6 @@ export function turnGameOf(w: HarnessWorld): TurnHarnessGame {
   return turnConformanceGameOf(w.ctx.variant, w.ctx.scenarioName);
 }
 
-/** Any other enrolled game offering `capability`. */
 export function anotherGame(
   w: HarnessWorld,
   capability: GameCapability
@@ -50,7 +48,6 @@ export function anotherGame(
   return other;
 }
 
-/** Another real turn game, for scenarios that review its recorded moves. */
 export function anotherTurnGame(
   w: HarnessWorld,
   capability: GameCapability
@@ -65,10 +62,6 @@ export function anotherTurnGame(
   return other;
 }
 
-/**
- * `person` is in `host`'s space: the host starts one if they are in none,
- * and anyone else not yet there joins it from its link.
- */
 export async function joinHostsSpace(
   w: HarnessWorld,
   host: string,
@@ -93,7 +86,6 @@ export async function view(w: HarnessWorld, actor = 'alice') {
 
 export type View = Awaited<ReturnType<typeof view>>;
 
-/** A game session of the run's game, remembered as it was before the act. */
 export async function setupGameSession(
   w: HarnessWorld,
   lineup: GameSessionLineup = {}
@@ -105,7 +97,6 @@ export async function setupGameSession(
   await rememberGameSession(w);
 }
 
-/** The link of the space the game session is in. */
 export async function spaceLinkOf(w: HarnessWorld): Promise<string> {
   const remembered = w.memo.get('game-session-link');
   if (typeof remembered === 'string') return remembered;
@@ -115,7 +106,6 @@ export async function spaceLinkOf(w: HarnessWorld): Promise<string> {
   return link;
 }
 
-/** `actor`, in the space but away from its game sessions, returns to them. */
 export async function backToGameSessions(
   w: HarnessWorld,
   actor: string
@@ -128,12 +118,10 @@ export async function backToGameSessions(
   );
 }
 
-/** The game session as it is now, remembered as it was before the act. */
 export async function rememberGameSession(w: HarnessWorld): Promise<void> {
   w.memo.set('game-session-before', await view(w, hostOf(w)));
 }
 
-/** The host whose space the game session is in. */
 export function hostOf(w: HarnessWorld): string {
   return String(w.memo.get('game-session-host') ?? 'alice');
 }
@@ -144,7 +132,6 @@ export function before(w: HarnessWorld): View {
   return remembered;
 }
 
-/** The side `actor` plays in what `seen` shows. */
 export async function sideOf(
   w: HarnessWorld,
   actor: string
@@ -156,7 +143,6 @@ export async function sideOf(
   throw new Error(`${actor} has no side`);
 }
 
-/** The game's own moves up to `ply`, as its rules replay them. */
 export function positionAfter(
   w: HarnessWorld,
   moves: readonly string[],

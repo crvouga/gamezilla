@@ -1,5 +1,3 @@
-# Graphify indexes the product, not the agent tooling that reads the graph.
-# Same syntax as .gitignore; .gitignore is honored too (graphify-out/, caches).
 .agents/
 .claude/
 .gemini/

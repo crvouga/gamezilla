@@ -4,7 +4,6 @@ import { maxWidth } from '@pkgs/ui-root-shared-ts/sizes';
 import { type Accessor, createEffect, createSignal } from 'solid-js';
 import { createFrameResizeObserver } from '../observe-element-resize';
 
-/** Scroll changes the view, not the stage's original height budget. */
 export function contentTop(stage: HTMLElement): number {
   let top = stage.getBoundingClientRect().top;
   for (let parent = stage.parentElement; parent; parent = parent.parentElement)
@@ -12,12 +11,6 @@ export function contentTop(stage: HTMLElement): number {
   return top;
 }
 
-/**
- * Rows the layout puts under the stage (a phone or tablet's action row:
- * Offer draw, Resign) belong in the first view too. A row beside the stage
- * (a wide rail, wherever its rows fall) shares none of its columns and is
- * not counted.
- */
 export function belowStage(stage: HTMLElement, rect: DOMRect): number {
   const cell = stage.parentElement;
   const layout = cell?.parentElement;
@@ -26,7 +19,6 @@ export function belowStage(stage: HTMLElement, rect: DOMRect): number {
   let below = 0;
   for (let row = cell.nextElementSibling; row; row = row.nextElementSibling) {
     const box = row.getBoundingClientRect();
-    // Under the stage: starts below it and shares its columns.
     const under =
       box.top >= rect.bottom - 1 &&
       box.left < rect.right &&
@@ -36,7 +28,6 @@ export function belowStage(stage: HTMLElement, rect: DOMRect): number {
   return below;
 }
 
-/** Ancestor/sibling resizes include banners and chrome preceding the stage. */
 export function layoutTargets(stage: HTMLElement): ReadonlySet<Element> {
   const targets = new Set<Element>();
   for (let node: Element | null = stage; node; node = node.parentElement) {
@@ -51,12 +42,6 @@ export function layoutTargets(stage: HTMLElement): ReadonlySet<Element> {
   return targets;
 }
 
-/**
- * Opt-in square content: subtract measured chrome from the viewport budget.
- * Width remains the parent's responsibility. Phone layouts retain their width;
- * a short viewport scrolls once the existing form measure is reached. No polling
- * or scroll listener: scrolling must never cause the board to grow or shrink.
- */
 export function createViewportSquareFit(
   root: Accessor<HTMLElement | undefined>,
   enabled: Accessor<boolean>,
@@ -79,9 +64,6 @@ export function createViewportSquareFit(
           setLimit(undefined);
           return;
         }
-        // The board's box may be held taller than the board it holds (a
-        // fixed region): the chrome is the stage less that box, with the
-        // board's own lines under its square (its height past its width).
         const box = regionBox?.offsetHeight ?? 0;
         const drawn = drawnBoard?.offsetHeight ?? 0;
         const chrome = Math.max(0, rect.height - box + drawn - rect.width);

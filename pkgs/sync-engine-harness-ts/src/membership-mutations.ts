@@ -33,7 +33,6 @@ async function openSession(
   `);
 }
 
-/** Create a space, join the actor, and open it on this device. */
 export const createSpace = defineMutation({
   name: 'createSpace',
   args: z.object({ id: z.string(), title: z.string().optional() }),
@@ -60,7 +59,6 @@ export const createSpace = defineMutation({
   },
 });
 
-/** Join an existing space (membership row only). */
 export const joinSpace = defineMutation({
   name: 'joinSpace',
   args: z.object({ spaceId: z.string() }),
@@ -87,7 +85,6 @@ export const joinSpace = defineMutation({
   },
 });
 
-/** Leave a space — soft-delete the actor's membership + this device session. */
 export const leaveSpace = defineMutation({
   name: 'leaveSpace',
   args: z.object({ spaceId: z.string() }),
@@ -108,7 +105,6 @@ export const leaveSpace = defineMutation({
   },
 });
 
-/** Soft-delete a space owned by the actor (drops live memberships). */
 export const endSpace = defineMutation({
   name: 'endSpace',
   args: z.object({ spaceId: z.string() }),
@@ -141,10 +137,8 @@ export const endSpace = defineMutation({
   },
 });
 
-/** Upsert a note scoped to a space (live fanout on room topic). */
 export const setSpaceNote = defineMutation({
   name: 'setSpaceNote',
-  // The server checks current membership. Publish the accepted row once.
   pendingUx: 'local',
   args: z.object({
     id: z.string(),

@@ -14,25 +14,11 @@ import {
 } from './catalog';
 import { emitServerOperation, isConcurrentlyUnsupportedError } from './emit';
 
-/** Rows per backfill batch (bounded row locks, cursor-monotone). */
 export const BACKFILL_BATCH_ROWS = 1000;
 
 export type PostgresDriverOptions = {
-  /**
-   * Skip the package session advisory lock when the caller already holds a
-   * migrate mutex (e.g. `pg_advisory_xact_lock` in api migrate).
-   */
   readonly skipAdvisoryLock?: boolean;
-  /**
-   * When true, run table DDL on the injected client without opening a nested
-   * transaction (caller already provides a transaction).
-   */
   readonly alreadyInTransaction?: boolean;
-  /**
-   * `inline` (default): reconcile tables and indexes here, CONCURRENTLY when
-   * not nested. `skip`: table DDL only — a separate phase owns indexes.
-   * `only`: index DDL only, always outside a transaction.
-   */
   readonly indexPhase?: 'inline' | 'skip' | 'only';
 };
 
@@ -71,14 +57,6 @@ async function runIndexOp(
   }
 }
 
-/**
- * Backfill in bounded PK-cursor batches. A full-table `UPDATE` holds a row lock
- * per matching row for the whole statement; batching keeps each lock window
- * small. The cursor is monotone on `id`, so an expression that yields NULL
- * still terminates instead of re-selecting the same rows forever. Each UPDATE
- * targets the batch's `id` range (two binds, a PK range scan) rather than an
- * `IN` list of every id.
- */
 async function runBatchedBackfill(
   client: SqlClient,
   table: string,
@@ -105,11 +83,6 @@ async function runBatchedBackfill(
   }
 }
 
-/**
- * Postgres schema reconciler. Non-destructive by construction: only create
- * table / add column / backfill / create|drop package-prefixed indexes.
- * Never DROP TABLE/COLUMN, ALTER TYPE, or RENAME.
- */
 export function postgres(
   schema: Schema,
   client: PostgresSqlClient,

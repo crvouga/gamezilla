@@ -29,10 +29,6 @@ export function spansInWindow(
   );
 }
 
-/**
- * Counts of what happened, from the spans that start inside the window.
- * The connection place and device clock come from the place selection.
- */
 export function summarize(
   spans: readonly NarrateSpan[],
   traces: number
@@ -59,7 +55,6 @@ export function summarize(
   };
 }
 
-/** One line per trace: its size and the time it spent in the database. */
 export function summarizeTraces(
   traces: readonly ActivityTrace[]
 ): PersonTraceSummary[] {

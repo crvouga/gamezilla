@@ -46,7 +46,6 @@ export const LongName: Story = {
 export const DrawOffered: Story = {
   render: (args) =>
     renderStory({
-      // One sentence, the one thing to answer, as the app says it.
       announcement: { title: 'Bob offered you a draw.', answer: true },
     })(args),
   args: { game: { ...STORY_GAME, draw: 'answer' } },
@@ -77,8 +76,6 @@ export const Watching: Story = {
 /** Offline: commands wait for the connection; an accepted game stays here. */
 export const Offline: Story = {
   args: { online: false },
-  // Moves wait for the connection: the board takes none, and the line says
-  // when the turn comes back.
   render: (args) =>
     renderStory({
       offline: true,

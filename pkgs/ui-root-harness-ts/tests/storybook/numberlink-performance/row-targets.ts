@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 
-/** Sample both endpoints before pickup, including what a native press will hit. */
 export function rowTargets(page: Page, row: number) {
   return page.getByTestId('numberlink-board').evaluate((board, y) => {
     function bounds(element: Element | null) {

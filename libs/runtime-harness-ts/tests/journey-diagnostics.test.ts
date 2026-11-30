@@ -68,7 +68,6 @@ test('journey diagnostics keep the failed readiness control and public refusal',
   expect(message).toContain('"role":"invited to black"');
   expect(message).toContain('"connectionNeeded":false');
   expect(message).toContain('Waiting for participants and readiness.');
-  // A choice that did not take is chosen again, a bounded number of times.
   expect(taps).toEqual([
     'game-session-black-accept',
     'game-session-black-accept',

@@ -32,7 +32,6 @@ import {
   squareText,
 } from './word-tiles-cells';
 
-/** A new one-move challenge: an empty board, a rack and a modest target. */
 export function initialWordTilesPuzzle(): string {
   return encodePuzzle({
     ruleset: RULESET.id,
@@ -43,7 +42,6 @@ export function initialWordTilesPuzzle(): string {
   });
 }
 
-/** What a tap on the board writes: a letter, a blank playing a letter, or nothing. */
 type Brush = { readonly letter: string; readonly blank: boolean } | null;
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
@@ -106,10 +104,6 @@ function Fields(props: {
   );
 }
 
-/**
- * A draft the editor cannot read: what to do about it, and the way to the
- * draft's kept copies to do it, when the builder offers one.
- */
 function UnreadableDraft(props: {
   onChooseCopy: (() => void) | undefined;
 }): JSX.Element {
@@ -118,7 +112,6 @@ function UnreadableDraft(props: {
       <P>{t`This draft cannot be opened. Choose an earlier saved copy to continue.`}</P>
       <Show when={props.onChooseCopy}>
         {(choose) => (
-          // A row of its own, so the button keeps its own width.
           <StackHorizontal>
             <Button
               title={t`Choose a saved copy`}
@@ -136,7 +129,6 @@ function UnreadableDraft(props: {
 
 /** The game's own builder tools, loading the word list board words are checked against. */
 export function WordTilesPuzzleEditor(props: PuzzleEditorProps): JSX.Element {
-  // Board words are checked against the pinned list, loaded here for the shell.
   useWordTilesLexicon(() => DEFAULT_LEXICON_KEY);
   return <WordTilesPuzzleEditorView {...props} />;
 }
@@ -152,8 +144,6 @@ export function WordTilesPuzzleEditorView(
   const puzzle = createMemo(() => readPuzzle(props.definition));
   const [brush, setBrush] = createSignal('clear');
   const change = (next: WordTilesPuzzle) => props.onChange(encodePuzzle(next));
-  // Memoized: each square reads the list, so computing it inline would
-  // rebuild the whole board once per square on every change.
   const cells = createMemo(() => {
     const read = puzzle();
     if (!read.valid) return [];

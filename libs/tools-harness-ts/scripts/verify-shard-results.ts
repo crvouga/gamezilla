@@ -12,21 +12,11 @@ export type Result = {
   milliseconds: number;
   exitCode: number;
   interrupted?: boolean;
-  /**
-   * How long an interrupted task had run when the shard was stopped: a lower
-   * bound on its cost, never a measured duration.
-   */
   ranForMs?: number;
 };
 
-/** A task the shard was still running when it stopped, and for how long. */
 export type RunningTask = { readonly taskId: string; readonly seconds: number };
 
-/**
- * A missing verdict is a failure, never proof of execution or a measured
- * duration. A task still running when the shard stopped records how long it
- * had run, so the next plan does not pack it by the estimate it outran.
- */
 export function completeResults(
   tasks: VerifyPlan['tasks'],
   results: readonly Result[],
@@ -74,7 +64,6 @@ export function collectResults(args: {
   needed: ReadonlySet<string>;
   status: number;
   env: NodeJS.ProcessEnv;
-  /** Tasks still running when the shard stopped. */
   running?: readonly RunningTask[];
 }): { results: Result[]; verdict: number; budgetOverruns: string } {
   const { plan, shard, summary, needed, status, env } = args;
@@ -103,7 +92,6 @@ export function collectResults(args: {
       : 0;
     const passed =
       task.cache.status === 'HIT' || task.execution?.exitCode === 0;
-    // Transit nodes have no command, output or verdict.
     if (!shard.tasks.some((expected) => expected.taskId === task.taskId)) {
       const external = plan.tasks.find(
         (expected) => expected.taskId === task.taskId
@@ -143,7 +131,6 @@ export function collectResults(args: {
   try {
     validateShardResult(shard, complete);
   } catch (error) {
-    // One line: the full explanation is the shard's diagnosis report.
     console.error(
       `Shard result check: ${error instanceof Error ? error.message : String(error)}`
     );

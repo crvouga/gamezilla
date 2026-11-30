@@ -1,10 +1,4 @@
-// @io-wall-ok — generator script (composition root); writes the generated token files
-/**
- * Projects `@pkgs/ui-root-shared-ts`'s `src/design-tokens.json` into CSS custom
- * properties, TypeScript token-name unions and a resolved `tokens.json` for
- * other clients and design tools. `--check` writes nothing and
- * fails when any projection is stale.
- */
+// @io-wall-ok
 import path from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';

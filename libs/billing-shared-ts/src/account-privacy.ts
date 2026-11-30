@@ -11,11 +11,6 @@ type CloseAccount = {
   readonly accountId: string;
   readonly provider: string;
   readonly subscriptionId: string;
-  /**
-   * The provider customer whose payments are settled after deletion; `null`
-   * when the account's link to it is missing. Cancelling still goes ahead;
-   * the payments cannot be checked, so the closure stays pending.
-   */
   readonly customerId: string | null;
 };
 export const closeAccountMembership = createMessageNamespace(
@@ -61,8 +56,6 @@ export const BILLING_PRIVACY: AccountPrivacyContribution = {
       }>`SELECT provider, provider_subscription_id FROM billing_subscriptions WHERE account_id = ${ctx.env.actorId} AND deleted_at IS NULL`
     );
     for (const row of rows) {
-      // A missing link never blocks deletion: the membership is still
-      // cancelled, and its closure stays pending (see the close consumer).
       const customerId = await new CustomerLinks(ctx.tx).customerOf(
         ctx.env.actorId,
         row.provider

@@ -1,12 +1,3 @@
-/**
- * snake_case grammar for schema identifiers:
- * - first char: lowercase letter
- * - rest: lowercase letters, digits, underscore
- * - no leading/trailing underscore
- * - no consecutive `__`
- * - ≤63 UTF-8 bytes (Postgres NAMEDATALEN-1)
- */
-
 type LowercaseLetter =
   | 'a'
   | 'b'
@@ -63,10 +54,6 @@ type RestOk<S extends string> = S extends `${infer C}${infer R}`
     : false
   : true;
 
-/**
- * Returns `S` when it matches snake_case; otherwise a branded error object
- * (so illegal keys fail assignability with a readable hover message).
- */
 export type AssertSnakeCase<S extends string> = S extends `${infer H}${infer R}`
   ? H extends LowercaseLetter
     ? RestOk<R> extends true
@@ -88,7 +75,6 @@ const SNAKE_CASE_RE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 const MAX_IDENT_BYTES = 63;
 const encoder = new TextEncoder();
 
-/** Reserved SQL keywords that must not be used as schema identifiers. */
 export const RESERVED_SCHEMA_KEYWORDS: ReadonlySet<string> = new Set([
   'all',
   'analyse',

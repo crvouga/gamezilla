@@ -1,6 +1,4 @@
 @import "@pkgs/tailwind-shared-ts/tailwind.css";
-/* The design tokens, as the app loads them: the board's motion, depth and
-   type read `--ui-*`, and an animation naming an undefined one never runs. */
 @import "@pkgs/ui-root-client-ts/tokens.css";
 @import "@pkgs/ui-root-client-ts/hosts.css";
 @source "../../**/*.{ts,tsx}";

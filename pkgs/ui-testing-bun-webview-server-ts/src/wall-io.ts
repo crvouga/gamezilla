@@ -1,4 +1,4 @@
-// @io-wall-ok — each device owns a process and therefore a Chrome profile.
+// @io-wall-ok
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createIsolatedProcess } from '@pkgs/os-server-ts/wall-isolated-process';
 import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
@@ -113,7 +113,6 @@ async function openBrowserTab<Open>(
   };
 }
 
-/** A short-lived deployed-app device owns its transport and tab together. */
 export function connectIsolatedBrowser<Open>(
   open: Open,
   process: IsolatedWorker
@@ -122,7 +121,6 @@ export function connectIsolatedBrowser<Open>(
   return openBrowserTab(channel, open, channel.close);
 }
 
-/** One device process survives app/tab restarts until its storage owner closes it. */
 export function createIsolatedBrowserProcess(
   spawn: () => IsolatedWorker = () =>
     createIsolatedProcess(new URL('./native-browser-boot.ts', import.meta.url))

@@ -1,25 +1,10 @@
-/**
- * A small, strict XML reader — enough for DMN files and nothing more: the XML
- * declaration, elements, attributes, text, CDATA, comments, the five named
- * entities and numeric character references. A DOCTYPE (and with it every
- * entity definition) is refused, as are processing instructions, so reading a
- * spec can never expand or fetch anything.
- *
- * Namespaces are not resolved: an element keeps its prefix and exposes its
- * `localName`, which is what DMN readers match on. Every error names the
- * line and column it was found at.
- */
-
 export type XmlElement = {
   readonly kind: 'element';
-  /** The name as written (`dmn:decision`). */
   readonly name: string;
   readonly prefix: string | null;
-  /** The name without its prefix (`decision`). */
   readonly localName: string;
   readonly attributes: ReadonlyMap<string, string>;
   readonly children: readonly XmlNode[];
-  /** Offset of the element's `<` in the source, for {@link locate}. */
   readonly offset: number;
 };
 
@@ -54,7 +39,6 @@ const NAMED_ENTITIES: Readonly<Record<string, string>> = {
 const NAME = /[A-Za-z_:\u00C0-\uFFFF][-A-Za-z0-9_:.\u00B7\u00C0-\uFFFF]*/y;
 const WHITESPACE = /[ \t\n]/;
 
-/** Line and column (both 1-based) of `offset` in `source`. */
 export function locate(source: string, offset: number): XmlLocation {
   const before = source.replace(/\r\n?/g, '\n').slice(0, offset);
   const lastBreak = before.lastIndexOf('\n');
@@ -64,7 +48,6 @@ export function locate(source: string, offset: number): XmlLocation {
   };
 }
 
-/** The document's root element. Throws {@link XmlError}. */
 export function parseXml(source: string): XmlElement {
   const src = source.replace(/\r\n?/g, '\n');
   const r: Reader = { src, pos: src.startsWith('\uFEFF') ? 1 : 0 };
@@ -79,7 +62,6 @@ export function parseXml(source: string): XmlElement {
   return root;
 }
 
-/** Text safe inside an element or a quoted attribute value. */
 export function escapeXml(text: string): string {
   return text.replace(/[&<>"'\t\n\r]/g, (ch) => {
     switch (ch) {
@@ -99,7 +81,6 @@ export function escapeXml(text: string): string {
   });
 }
 
-/** Direct child elements, optionally only those with this local name. */
 export function childElements(
   element: XmlElement,
   localName?: string
@@ -111,7 +92,6 @@ export function childElements(
   );
 }
 
-/** The element's own text (its direct text children, joined). */
 export function textOf(element: XmlElement): string {
   return element.children
     .map((child) => (child.kind === 'text' ? child.value : ''))
@@ -153,7 +133,6 @@ function readDeclaration(r: Reader): void {
   r.pos = end + 2;
 }
 
-/** Whitespace and comments between the declaration, the root and the end. */
 function readMisc(r: Reader): void {
   for (;;) {
     skipWhitespace(r);
@@ -259,10 +238,6 @@ function readEndTag(r: Reader, name: string): void {
   }
 }
 
-/**
- * Comments (as `''`) and CDATA sections (as their text) at `r.pos`; `null`
- * when an element starts there.
- */
 function readMarkup(r: Reader): string | null {
   if (r.src.startsWith('<!--', r.pos)) {
     readComment(r);
@@ -325,7 +300,6 @@ function resolveReference(r: Reader, ref: string, at: number): string {
   return String.fromCodePoint(code);
 }
 
-/** Offset of the first control character XML forbids, or -1. */
 function firstForbiddenChar(src: string): number {
   for (let i = 0; i < src.length; i += 1) {
     const code = src.charCodeAt(i);

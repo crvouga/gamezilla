@@ -57,7 +57,6 @@ export type SpecialFrame = {
   readonly squares: Readonly<Record<string, Point>>;
 };
 
-/** Actual painted bounds; no production coordinate helper participates. */
 export function specialFrameRead(
   moves: readonly { from: string; to: string }[]
 ) {

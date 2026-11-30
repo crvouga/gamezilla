@@ -54,7 +54,6 @@ export const readActivityMoves = (w: BoardWorld) =>
         >
       )[move.san ?? ''] ?? null,
   }));
-/** Read after delayed feedback has had time to finish, including its absence. */
 export const readCompletedFeedback = (w: BoardWorld) =>
   w.session.ports.clock.now() < w.app.feedbackReadyAt()
     ? null

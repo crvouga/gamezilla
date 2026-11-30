@@ -1,9 +1,3 @@
-/**
- * A paid return names the checkout the person finished. Read that checkout
- * at the provider and project the membership it created, so paid access does
- * not wait for the provider's news.
- */
-
 import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
 import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
 import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
@@ -12,19 +6,10 @@ import { applyCurrentMembership } from './apply-membership-change';
 
 export type ConfirmPaidCheckoutResult =
   | { readonly kind: 'confirmed' }
-  /** The provider does not know a paid checkout by that id. */
   | { readonly kind: 'unknown' }
-  /** The checkout belongs to another account. */
   | { readonly kind: 'taken' }
-  /** The provider could not be asked. */
   | { readonly kind: 'unavailable' };
 
-/**
- * Projects the live membership behind checkout `sessionId` for `accountId`.
- * A checkout that is not paid, or not live, is `unknown` so the screen keeps
- * waiting. The customer is linked when this return is the first time the
- * account is known at the provider.
- */
 export async function confirmPaidCheckout(args: {
   readonly deps: BillingRouteDeps;
   readonly provider: MembershipBilling;

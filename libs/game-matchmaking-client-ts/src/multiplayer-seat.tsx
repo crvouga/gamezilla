@@ -22,7 +22,6 @@ import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { MultiplayerClock } from './multiplayer-clocks';
 
-/** Who this device is in the game, and the opponent as they may be shown. */
 export type MultiplayerViewer = {
   readonly myId: string;
   readonly participant: boolean;
@@ -48,12 +47,6 @@ function SeatName(props: {
   );
 }
 
-/**
- * `You` on the person's own seat, after their name, the one mark every
- * game's own seat wears: filled, and never giving way to the seat's facts.
- * Their side is the swatch before the name; a listener (and a reader) hears
- * it in words, `You play Red`.
- */
 function OwnMark(props: {
   readonly position: string;
   readonly side: MultiplayerSide;
@@ -100,9 +93,6 @@ export function MultiplayerSeat(props: {
   const profileId = () => multiplayerOwner(props.game, props.side);
   return (
     <GamePlayerBar
-      // Offline, the person's own turn waits: no call to act, and an
-      // amber tag says why, matching the status line. A draw offered to
-      // the person keeps their seat to move: playing on declines it.
       active={
         props.game.outcome === 'ongoing' &&
         props.game.turn === profileId() &&
@@ -153,9 +143,6 @@ export function MultiplayerSeat(props: {
           </For>
         </>
       }
-      // The person's own turn is the status line's "Your turn." above the
-      // board; their seat marks it by its tint and edge alone, so the two
-      // never say it twice. Anyone else's seat says they are to move.
       turnLabel={
         <Show when={profileId() !== props.viewer.myId}>
           <Trans>To move</Trans>

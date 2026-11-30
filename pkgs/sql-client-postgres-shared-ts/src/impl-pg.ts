@@ -1,13 +1,3 @@
-/**
- * {@link SqlClient} backed by a `node-postgres` {@link Pool}.
- *
- * Works in Bun/Node and in Cloudflare Workers with `nodejs_compat` (TCP to
- * Postgres). Uses real `BEGIN`/`COMMIT` in {@link SqlClient#transaction}.
- *
- * For per-request TCP clients (one client per request, no module-scope pool),
- * prefer `SqlClientImplPgClient` from `./impl-pg-client`.
- */
-
 import type {
   PostgresSqlClient,
   PreparedStatement,

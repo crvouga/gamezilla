@@ -4,7 +4,6 @@ function taskFamily(id: string): string {
   return id.slice(id.indexOf('#') + 1).replace(/:\d+$/, '');
 }
 
-/** Index one report's immutable cost snapshot once, not once per task. */
 export function createTaskEstimator(costs: Readonly<Record<string, number>>) {
   const samples = new Map<string, number[]>();
   for (const [id, seconds] of Object.entries(costs)) {
@@ -31,7 +30,6 @@ export function createTaskEstimator(costs: Readonly<Record<string, number>>) {
   };
 }
 
-/** Task-family median transfers history across numbered spec leaves. */
 export function estimateTask(
   taskId: string,
   costs: Readonly<Record<string, number>>
@@ -50,16 +48,8 @@ export function estimateTask(
       seconds: samples[Math.floor(samples.length / 2)]!,
       durationSource: 'family' as const,
     };
-  // Unknown work is real work: reserve a modest minute until it is measured.
   return { seconds: 60, durationSource: 'fallback' as const };
 }
-/**
- * The scheduler's estimate. A task with no sample of its own takes the median
- * of its own package's measured tasks in the family before the whole
- * family's: one suite's spec parts cost alike, and suites differ by an order
- * of magnitude, so the family median packs the heavy suite's parts as if
- * they were light.
- */
 export function estimateScheduledTask(
   taskId: string,
   costs: Readonly<Record<string, number>>

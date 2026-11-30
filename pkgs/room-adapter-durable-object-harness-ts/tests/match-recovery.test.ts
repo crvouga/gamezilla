@@ -82,7 +82,6 @@ test.each([
     ).toBe(Math.max(0, 4 - outageSeconds));
     clock.advance(Math.max(0, 4 - outageSeconds) * 1000);
     await queue;
-    // A barrier waits for any scheduled authoritative command; no client remains.
     await returned.server.injectCommand({
       id: 'barrier',
       identity: 'observer',

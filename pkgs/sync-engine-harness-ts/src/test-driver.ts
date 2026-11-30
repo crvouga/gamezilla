@@ -16,7 +16,6 @@ export type HarnessTestDriver = {
   readonly dispose: () => Promise<void>;
 };
 
-/** Lightweight driver for unit tests that inject timers into runtime/push. */
 export async function createHarnessTestDriver(): Promise<HarnessTestDriver> {
   const session = await virtualTimeRuntime().open(0);
   const scheduler = session.scheduler.underlying;

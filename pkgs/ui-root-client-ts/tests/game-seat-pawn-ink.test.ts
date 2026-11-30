@@ -7,7 +7,6 @@ import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-/** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
   return (
     (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
@@ -27,7 +26,6 @@ function contrast(a: string, b: string): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
-/** `text-game-quoridor-one` → `gameQuoridorOne`, the token it reads. */
 function token(utility: string): string {
   return utility
     .replace(/^(bg|text)-/, '')

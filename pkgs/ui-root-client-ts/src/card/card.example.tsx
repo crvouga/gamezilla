@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Card } from '@pkgs/ui-root-client-ts/card';
 import type { JSX } from '@solidjs/web';

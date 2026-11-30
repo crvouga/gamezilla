@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { JsonView } from '@pkgs/ui-devtools-client-ts/json-view';
 import { fireEvent, screen } from '@solidjs/testing-library';
@@ -30,7 +28,6 @@ describe('JsonView', () => {
     expect(screen.getByRole('tree')).toBeInTheDocument();
     expect(screen.getByText('"name":')).toBeInTheDocument();
     expect(screen.getByText('"Ada"')).toBeInTheDocument();
-    // depth-1 containers are collapsed: summary visible, children hidden.
     expect(screen.getByText('2 items')).toBeInTheDocument();
     expect(screen.queryByText('"deep":')).toBeNull();
     const root = expandedButtons()[0];
@@ -79,7 +76,6 @@ describe('JsonView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
     expect(copy).toHaveBeenCalledWith(JSON.stringify(VALUE, null, 2));
     const rowCopies = screen.getAllByRole('button', { name: 'Copy value' });
-    // Row order: root, name, tags, nested → second button is the "name" leaf.
     fireEvent.click(nth(rowCopies, 1));
     expect(copy).toHaveBeenLastCalledWith('Ada');
   });

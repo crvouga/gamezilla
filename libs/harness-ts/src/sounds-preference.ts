@@ -3,7 +3,6 @@ import { actorUi, scenarioAction } from './actor-ui';
 import type { ProductHarness } from './harness';
 import { openSettings } from './shell-actions';
 
-/** Observe the saved sound choice on the device the scenario is driving. */
 export async function readSoundsOn(s: ProductHarness, actor: string) {
   const handle = s.actors.get(actor);
   if (handle === undefined) throw new Error('Missing sound preference actor');
@@ -11,10 +10,6 @@ export async function readSoundsOn(s: ProductHarness, actor: string) {
   return handle.device.soundsOn();
 }
 
-/**
- * Turn the app's sounds on or off through the real Settings switch, then
- * return to what the person was doing.
- */
 export const configureSounds = scenarioAction({
   name: 'configureSounds',
   async act(s, actor: string, on: boolean) {

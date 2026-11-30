@@ -59,7 +59,7 @@ describe('createWebAppLifecycle', () => {
 
     t.state.visibility = 'hidden';
     t.fire('visibilitychange');
-    t.fire('visibilitychange'); // duplicate — no change
+    t.fire('visibilitychange');
     t.state.visibility = 'visible';
     t.fire('visibilitychange');
     t.state.onLine = false;

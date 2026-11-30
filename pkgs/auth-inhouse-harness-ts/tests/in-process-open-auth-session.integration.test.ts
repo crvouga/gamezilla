@@ -18,7 +18,6 @@ const CALLBACK = 'myapp://sso-callback';
 const SECRET = 'auth-system-secret-0123456789abcdef';
 const CLIENT_ID = 'harness.apps.googleusercontent.com';
 const CLIENT_SECRET = 'harness-google-client-secret';
-/** 2026-01-01T00:00:00Z — every node shares one virtual clock. */
 const START_MS = 1_767_225_600_000;
 const REDIRECT_URI = `${BASE_URL}/api/auth/callback/google`;
 
@@ -27,10 +26,6 @@ type WireFetch = (
   init?: RequestInit
 ) => Promise<Response>;
 
-/**
- * Two nodes on one machine: the auth app and a simulated Google. The
- * headless session walks between them exactly as a browser would.
- */
 async function bootNodes(): Promise<{
   readonly wire: WireFetch;
   readonly harness: HarnessClockBundle;

@@ -1,23 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — git CLI entry
-/**
- * `/git-sync` (.agents/commands/git-sync.md): commit and push all local work
- * on the checked-out feature branch, merge the latest `origin/main` into that
- * same branch, push the merge, and fast-forward local `main` to `origin/main`
- * — so the branch, `origin/<branch>` and local `main` all end up current.
- *
- *   bun run git-sync --message "type(scope): description"
- *   bun run git-sync                 (dirty tree: commit message is generated)
- *   bun run git-sync --trunk-only    (only fast-forward local main)
- *   bun run git-sync --leave-conflicts   (keep a conflicted merge for resolving)
- *
- * On `main` itself it only fast-forwards the checkout. The script owns every
- * git step and every safeguard; the caller only writes the commit message. It
- * never pushes `main`, never force-pushes, never moves local `main` except by
- * fast-forward, and aborts a conflicted merge unless told to leave it. A merge
- * that conflicts only in generated files (`generated-conflicts.ts`) is finished
- * by rebuilding them instead.
- */
+// @io-wall-ok
 import { existsSync } from 'node:fs';
 
 import {
@@ -28,12 +10,10 @@ import {
 } from './generated-conflicts';
 import { isSpecFile } from './verify-spec-ownership';
 
-/** Conventional Commit header: `<type>(<scope>): <summary>`, same as a PR title. */
 const TITLE_PATTERN =
   /^(feat|fix|refactor|test|chore|docs|perf|ci|spec)(\([a-z0-9./-]+\))?!?: \S.*$/;
 const TITLE_MAX_LENGTH = 72;
 const BASE = 'main';
-/** Trunks git-sync refuses outright; `main` itself only gets fast-forwarded. */
 const OTHER_TRUNKS: ReadonlySet<string> = new Set(['master', 'dev']);
 const IN_PROGRESS = [
   ['MERGE_HEAD', 'merge'],
@@ -43,7 +23,6 @@ const IN_PROGRESS = [
   ['REVERT_HEAD', 'revert'],
 ] as const;
 
-/** Paths that must never be committed by an automated sync. */
 const SECRET_PATHS: readonly RegExp[] = [
   /(^|\/)\.env(\.(?!example$|sample$|template$)[^/]+)?$/u,
   /(^|\/)\.cache\/secrets\//u,
@@ -56,11 +35,8 @@ const SECRET_PATHS: readonly RegExp[] = [
 export class SyncError extends Error {}
 
 export type GitSyncOptions = {
-  /** Commit message for a dirty tree; `null` generates one from the changed paths. */
   readonly message: string | null;
-  /** Only fast-forward local `main`; never commit, push or merge. */
   readonly trunkOnly: boolean;
-  /** On a merge conflict, leave the merge in progress instead of aborting. */
   readonly leaveConflicts: boolean;
 };
 
@@ -82,7 +58,6 @@ function git(args: readonly string[]): Run {
   };
 }
 
-/** Runs git and fails loud with its own output on a non-zero exit. */
 function gitOk(args: readonly string[]): string {
   const result = git(args);
   if (result.code !== 0) {
@@ -96,7 +71,6 @@ function step(message: string): void {
   process.stdout.write(`git-sync: ${message}\n`);
 }
 
-/** Every reason `message` breaks the commitlint-style rules this repo uses. */
 export function validateCommitMessage(message: string): readonly string[] {
   const lines = message.replaceAll('\r\n', '\n').trimEnd().split('\n');
   const header = lines[0] ?? '';
@@ -121,14 +95,12 @@ export function validateCommitMessage(message: string): readonly string[] {
   return violations;
 }
 
-/** Changed paths that look like secrets or credentials. */
 export function secretLookingPaths(paths: readonly string[]): string[] {
   return paths.filter((path) =>
     SECRET_PATHS.some((pattern) => pattern.test(path))
   );
 }
 
-/** The worktree path that has `branch` checked out, from `git worktree list --porcelain`. */
 export function worktreeForBranch(
   porcelain: string,
   branch: string
@@ -141,7 +113,6 @@ export function worktreeForBranch(
   return null;
 }
 
-/** Paths from `git status --porcelain=v1 -z -uall`, rename sources included. */
 export function parsePorcelainPaths(output: string): string[] {
   const entries = output.split('\0').filter((entry) => entry.length > 0);
   const paths: string[] = [];
@@ -184,7 +155,6 @@ export function parseGitSyncArgs(argv: readonly string[]): GitSyncOptions {
   return { message, trunkOnly, leaveConflicts };
 }
 
-/** The checked-out branch (a feature branch or `main`), after every refuse-to-run verify. */
 function preflight(): string {
   const branch = git(['symbolic-ref', '--short', '-q', 'HEAD']);
   if (branch.code !== 0 || branch.out.length === 0) {
@@ -215,7 +185,6 @@ const ROOT_DIRS: ReadonlySet<string> = new Set([
   'packages',
 ]);
 
-/** The package or area a path belongs to: `libs/<x>/…` → `x`, `specs/<x>/…` → `x`. */
 function scopeOf(path: string): string | null {
   const [head, next] = path.split('/');
   if (next === undefined) return null;
@@ -239,7 +208,6 @@ function isCiPath(path: string): boolean {
   return path.startsWith('.github/') || path.startsWith('.github/');
 }
 
-/** A Conventional Commit header describing `paths`, derived from where they live. */
 export function generateCommitMessage(paths: readonly string[]): string {
   const unique = [...new Set(paths)].sort();
   const allSpecs = unique.every((path) => isSpecFile(path));
@@ -269,16 +237,10 @@ export function generateCommitMessage(paths: readonly string[]): string {
     : `${type}: update ${String(unique.length)} files`;
 }
 
-/** `:(literal)` pathspecs so a path is never read as a glob or an option. */
 function literal(paths: readonly string[]): string[] {
   return paths.map((path) => `:(literal)${path}`);
 }
 
-/**
- * Commits the dirty tree. Without a message one is generated per commit; a
- * tree that mixes specs with anything else becomes a `spec:` commit followed by
- * the rest, because a spec commit may change nothing but specs.
- */
 function commitPlan(
   paths: readonly string[],
   message: string | null
@@ -295,7 +257,6 @@ function commitPlan(
   ];
 }
 
-/** `git status -z` untrimmed: trimming would eat the first entry's leading space. */
 function dirtyStatus(): string {
   const result = Bun.spawnSync(
     ['git', 'status', '--porcelain=v1', '-z', '-uall'],
@@ -343,7 +304,6 @@ function commitWorkingTree(message: string | null): void {
   }
 }
 
-/** Runs gitleaks over the staged diff when it is installed; unstages on a hit. */
 function scanStagedForSecrets(): void {
   if (Bun.which('gitleaks') === null) return;
   const scan = Bun.spawnSync(
@@ -364,7 +324,6 @@ function remoteBranchExists(branch: string): boolean {
   throw new SyncError(`git ls-remote origin failed:\n${probe.err}`);
 }
 
-/** Fetches only `origin/main` and, when given and present, `origin/<branch>`. */
 function fetchScoped(branch: string | null, remoteExists: boolean): void {
   const refspecs = [`+refs/heads/${BASE}:refs/remotes/origin/${BASE}`];
   if (branch !== null && remoteExists) {
@@ -373,7 +332,6 @@ function fetchScoped(branch: string | null, remoteExists: boolean): void {
   gitOk(['fetch', '--quiet', '--no-tags', '--no-prune', 'origin', ...refspecs]);
 }
 
-/** Runs a rebuild command in the repository, streaming its output. */
 function runRebuild(command: readonly string[]): boolean {
   step(`rebuilding generated files: ${command.join(' ')}`);
   const result = Bun.spawnSync([...command], {
@@ -383,11 +341,6 @@ function runRebuild(command: readonly string[]): boolean {
   return result.exitCode === 0;
 }
 
-/**
- * Settles every generated file of a conflicted merge (trunk's copy, staged,
- * or out of the index) so only hand-written conflicts remain. Returns false
- * when git refuses a step.
- */
 function settleGenerated(plan: GeneratedPlan): boolean {
   for (const { path, rule } of plan.generated) {
     if (git(settleCommand(path, rule).slice(1)).code !== 0) return false;
@@ -397,12 +350,6 @@ function settleGenerated(plan: GeneratedPlan): boolean {
   return true;
 }
 
-/**
- * Finishes a merge whose only conflicts are generated files: settles each one
- * (trunk's copy, or out of the index), rebuilds them from the merged sources
- * and commits the merge. Returns false, leaving the merge as it was, when a
- * step fails.
- */
 function finishGeneratedMerge(plan: GeneratedPlan): boolean {
   if (!settleGenerated(plan)) return false;
   for (const command of plan.rebuilds) if (!runRebuild(command)) return false;
@@ -420,11 +367,6 @@ function finishGeneratedMerge(plan: GeneratedPlan): boolean {
   return true;
 }
 
-/**
- * Merges `ref` into HEAD with git's default message. A conflict only in
- * generated files is finished by rebuilding them. Any other conflict aborts,
- * or with `leaveConflicts` keeps the merge in progress for the caller.
- */
 function mergeOrAbort(ref: string, leaveConflicts: boolean): void {
   const merge = git(['merge', '--no-edit', '--quiet', ref]);
   if (merge.code === 0) return;
@@ -439,7 +381,6 @@ function mergeOrAbort(ref: string, leaveConflicts: boolean): void {
   )
     return;
   if (leaveConflicts) {
-    // Only hand-written files are left for the caller to resolve.
     const settled = plan.generated.length > 0 && settleGenerated(plan);
     const remaining = git(['diff', '--name-only', '--diff-filter=U']).out;
     const hint = generatedConflictHint(plan, settled);
@@ -460,7 +401,6 @@ function mergeOrAbort(ref: string, leaveConflicts: boolean): void {
   );
 }
 
-/** Brings local up to `origin/<branch>` when the remote moved ahead. */
 function catchUpWithRemote(branch: string, leaveConflicts: boolean): void {
   const counts = gitOk([
     'rev-list',
@@ -486,7 +426,6 @@ function pushBranch(branch: string, setUpstream: boolean): void {
   step(`pushed ${gitOk(['rev-parse', '--short', 'HEAD'])} → origin/${branch}.`);
 }
 
-/** Merges `origin/main` into the branch; returns false when already contained. */
 function mergeBase(leaveConflicts: boolean): boolean {
   const contained = git([
     'merge-base',
@@ -519,11 +458,6 @@ function verifySynced(branch: string): void {
   step(`done — ${branch} @ ${local.slice(0, 9)} matches origin, tree clean.`);
 }
 
-/**
- * Fast-forwards local `main` to the fetched `origin/main`. A checkout of
- * `main` (this one or another worktree) moves only when its tree is clean;
- * a local `main` with commits `origin/main` lacks is reported, never moved.
- */
 function fastForwardLocalMain(): void {
   const target = gitOk(['rev-parse', `refs/remotes/origin/${BASE}`]);
   const current = git(['rev-parse', '--verify', '-q', `refs/heads/${BASE}`]);
@@ -561,7 +495,6 @@ function fastForwardLocalMain(): void {
   step(`fast-forwarded local ${BASE} → ${target.slice(0, 9)}.`);
 }
 
-/** Runs the whole sync; returns the synced branch. */
 export function gitSync(options: GitSyncOptions): string {
   const branch = preflight();
   if (options.trunkOnly || branch === BASE) {

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { TextRole } from '@pkgs/ui-root-client-ts/text';
 import { Code, Em, P, Strong, Text, Time } from '@pkgs/ui-root-client-ts/text';

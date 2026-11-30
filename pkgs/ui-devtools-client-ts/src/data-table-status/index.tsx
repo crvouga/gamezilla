@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { PageView } from '@pkgs/ui-devtools-shared-ts/data-table-page-load';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';

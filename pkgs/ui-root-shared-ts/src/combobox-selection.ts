@@ -1,7 +1,3 @@
-/**
- * Framework-free selection helpers for {@link Combobox}.
- */
-
 import type {
   ComboboxMultipleProps,
   ComboboxOption,
@@ -15,7 +11,6 @@ export function isMultipleComboboxProps<T extends ComboboxValue>(
   return candidate.selectionMode === 'multiple';
 }
 
-/** Add `next` when absent, remove it when present (order preserved). */
 export function toggleSelectedValue<T extends ComboboxValue>(
   current: readonly T[],
   next: T
@@ -33,7 +28,6 @@ export function removeSelectedValue<T extends ComboboxValue>(
   return current.filter((v) => v !== value);
 }
 
-/** Options whose value is in `values`, in option order. */
 export function selectedOptionsFor<T extends ComboboxValue>(
   options: readonly ComboboxOption<T>[],
   values: readonly T[]

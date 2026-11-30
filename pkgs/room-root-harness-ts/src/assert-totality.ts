@@ -6,9 +6,6 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * M3: every (state, command, identity) yields ok+events or typed error — never throws.
- */
 export function assertTotality<
   S extends RoomState,
   C extends RoomCommandPayload,

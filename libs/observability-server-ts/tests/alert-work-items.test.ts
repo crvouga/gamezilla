@@ -93,8 +93,6 @@ const devPage = failure({
 const LEAKED = {
   url: 'postgresql://obs_read:hunter2-supersecret@db.example/neondb',
   bearer: 'Bearer abcdefghijklmnopqrstuvwxyz0123456789',
-  // Assembled at run time so the secret scanner never meets a
-  // credential-shaped literal in the source.
   jwt: ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0In0', 'c2lnbmF0dXJl'].join(
     '.'
   ),
@@ -157,7 +155,6 @@ function traceJson(message: string): string {
   });
 }
 
-/** A fake `bun obs`: the search, then each opened trace. */
 function fakeObs(
   calls: (readonly string[])[]
 ): (args: readonly string[]) => ObsOutcome {

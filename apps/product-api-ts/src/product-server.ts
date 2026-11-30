@@ -106,11 +106,6 @@ type BootState =
 let bootState: BootState = { kind: 'pending' };
 let fatalLogged = false;
 
-/**
- * Whether a 500 hides its trace id, as production does. Never throws — the
- * last-resort error path must answer even when misconfigured — and an
- * unreadable protection hides it too.
- */
 function hidesErrorDetail(env: ApiWorkerEnv): boolean {
   try {
     return readDeploymentProtection(env) === 'production';
@@ -135,10 +130,6 @@ function observedFetch(
   );
 }
 
-/**
- * Better Auth (and credentialed browser fetches) require a concrete
- * `Access-Control-Allow-Origin` + `Allow-Credentials` — `*` fails preflight.
- */
 function corsHeadersForRequest(request: Request): Record<string, string> {
   const origin = request.headers.get('Origin')?.trim() ?? '';
   if (origin.length > 0) {
@@ -168,11 +159,6 @@ function preflightResponse(request: Request): Response {
   });
 }
 
-/**
- * 503 for a Worker that cannot boot. The reason (which binding or secret is
- * wrong) is logged by `latchFatal`; production answers without it, as it hides
- * a 500's trace id, so the public learns nothing about its configuration.
- */
 function fatalConfigResponse(
   request: Request,
   env: ApiWorkerEnv,
@@ -199,12 +185,6 @@ function latchFatal(reason: string): void {
   }
 }
 
-/**
- * Every membership provider this worker is configured for, and the one new
- * checkouts go to. Providers are a list this root iterates, never names:
- * each builds itself from the worker's secrets and bindings, and the app
- * never learns which it holds.
- */
 async function createMembershipBilling(
   env: ApiWorkerEnv,
   secretStore: ReturnType<typeof createApiSecretStore>
@@ -344,10 +324,6 @@ function handleHealthRequest(
   return null;
 }
 
-/**
- * Relative OAuth `callbackURL`s resolve against the API host. Bounce the SPA
- * route to the web client so Google return never 404s on `:8788`.
- */
 function handleMisroutedSsoCallback(
   request: Request,
   env: ApiWorkerEnv
@@ -490,9 +466,6 @@ const workerImplementation = {
     const environment = deploymentTelemetryEnvironment(
       env.DEPLOYMENT_ENVIRONMENT
     );
-    // The heartbeat says only that the schedule fired and telemetry flows, so
-    // it stays ahead of the drain: a broken drain must not read as a broken
-    // pipeline. Whether the drain works is its own count, `outbox.drain.runs`.
     createMetric(pipelineHeartbeatContract(environment))(1, {
       [ATTR.DEPLOYMENT_ENVIRONMENT_NAME]: environment,
     });
@@ -501,7 +474,6 @@ const workerImplementation = {
         'outbox.drain',
         async () => {
           const processed = await observeScheduledOutboxDrain(async () => {
-            // A scheduled event may be this isolate's first invocation.
             if ((await ensureApp(env)) === null)
               throw new ConfigurationError(
                 'Cannot drain outbox: application boot failed'

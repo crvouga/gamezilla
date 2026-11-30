@@ -1,8 +1,3 @@
-# Object storage: one R2 bucket and an S3 credential scoped to it.
-#
-# STATEFUL: the bucket holds user data. `policy/stateful.rego` refuses any
-# plan that deletes or replaces it.
-
 terraform {
   required_providers {
     cloudflare = { source = "cloudflare/cloudflare" }
@@ -38,8 +33,6 @@ data "cloudflare_account_api_token_permission_groups_list" "bucket_item_write" {
   }
 }
 
-# Stateless: a credential. Replacing it only means a new value in the
-# secrets store and a Worker redeploy.
 resource "cloudflare_account_token" "s3" {
   account_id = var.account_id
   name       = var.token_name
@@ -69,7 +62,6 @@ output "access_key_id" {
   value = cloudflare_account_token.s3.id
 }
 
-# R2's S3 secret key is the SHA-256 of the API token value.
 output "secret_access_key" {
   value     = sha256(cloudflare_account_token.s3.value)
   sensitive = true

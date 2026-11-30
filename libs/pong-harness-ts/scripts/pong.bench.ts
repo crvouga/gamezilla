@@ -1,4 +1,4 @@
-// @io-wall-ok — bounded benchmark entry; wall time measures execution, virtual time drives gameplay.
+// @io-wall-ok
 import { join } from 'node:path';
 import { withSimulationBots } from '@libs/game-simulation-shared-ts/simulation-bots';
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
@@ -71,11 +71,6 @@ function mailboxBurst() {
   };
 }
 
-/**
- * One presented frame on a device: the replica samples its playback clock,
- * carries the held paddle on and the court is encoded for the board, with a
- * court arriving every third frame. Main-thread work per display refresh.
- */
 function presentationFrames() {
   const engine = new FixedStepSimulation(
     simulation.initialize('profile-frames'),

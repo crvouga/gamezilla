@@ -1,5 +1,3 @@
-/** GitHub resource kinds. */
-
 import type { Kind } from './infra-kind-helpers';
 import { gh, link, settings } from './infra-kind-helpers';
 

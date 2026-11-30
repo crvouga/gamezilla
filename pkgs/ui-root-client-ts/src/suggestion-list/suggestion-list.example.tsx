@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { SuggestionList } from '@pkgs/ui-root-client-ts/suggestion-list';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';

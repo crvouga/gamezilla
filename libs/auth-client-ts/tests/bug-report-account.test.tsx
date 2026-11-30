@@ -15,7 +15,6 @@ import { render } from '@solidjs/testing-library';
 
 const ALICE = '22222222-2222-4222-8222-222222222222';
 
-/** What a bug report sent now would say of the account, with this on the device. */
 async function named(stored: Record<string, string>): Promise<unknown> {
   const store = createSecureStorageStore(createInMemorySecureStorage());
   for (const [key, value] of Object.entries(stored))

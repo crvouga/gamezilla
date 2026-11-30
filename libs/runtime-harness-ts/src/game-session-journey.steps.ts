@@ -59,12 +59,10 @@ When('they start the game session', async (w) => {
   await w.journey.act('startGameSession', startGameSession);
 });
 
-/** This journey seats its host on White and invites the other person to Black. */
 function seatOf(actor: Actor): 'White' | 'Black' {
   return actor === 'alice' ? 'White' : 'Black';
 }
 
-/** What `read` finds on the device `act` drives. */
 async function readWith(
   act: JourneyHost['act'],
   name: string,
@@ -80,7 +78,6 @@ async function readWith(
 Given(
   '{actor} is hosting a space that {actor} joined from the link',
   async (w, host: Actor, guest: Actor) => {
-    // Precondition: the host and the guest are the journey's two devices.
     journeyDevice(w.journey, host);
     journeyDevice(w.journey, guest);
     await w.journey.open('anonymous');

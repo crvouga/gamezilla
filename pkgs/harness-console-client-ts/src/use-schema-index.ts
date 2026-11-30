@@ -32,8 +32,6 @@ export function useSchemaIndex(args: {
   readonly subscribeDomainWake?: Accessor<SchemaWakeSubscribe | undefined>;
 }): SchemaIndex {
   const { sqlClient, reloadToken, subscribeDomainWake } = args;
-  // A memo: a caller's `active` may be notified without having changed, and
-  // reading the whole schema again is too much work to do for nothing.
   const active = createMemo(() => args.active());
   const timers = useTimers();
   const [tables, setTables] = createSignal<readonly SchemaRow[]>([]);

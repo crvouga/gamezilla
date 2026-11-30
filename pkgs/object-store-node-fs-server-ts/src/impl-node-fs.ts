@@ -12,15 +12,8 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 const META_SUFFIX = '.meta.json';
 const DEFAULT_CONTENT_TYPE = 'application/octet-stream';
 
-/**
- * Same-directory tmp names so `rename` is atomic on POSIX. The pid keeps them
- * unique across processes: `bun test --parallel` workers write the same key
- * (a migrated harness seed) at once, and a per-process counter alone collides —
- * one worker's `rename` moves the other's tmp away and it fails `ENOENT`.
- */
 let tmpSeq = 0;
 
-/** A vanished parent between `mkdir` and `open` (parallel report writers). */
 function isEnoent(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -30,11 +23,6 @@ function isEnoent(error: unknown): boolean {
   );
 }
 
-/**
- * Windows refuses to replace a file while another process replaces or holds
- * it (`EPERM` / `EACCES` / `EBUSY`); the holder lets go within moments, so the
- * rename is tried again rather than failing a put that raced another writer.
- */
 const BUSY_CODES = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const RENAME_ATTEMPTS = 200;
 
@@ -55,16 +43,9 @@ function nextTmpPath(dest: string): string {
 export type ObjectStoreFsLayout = 'sidecar' | 'tree';
 
 export type NodeFsObjectStoreOptions = {
-  /** Absolute or relative directory root for all keys. */
   readonly rootDir: string;
-  /** Injected filesystem — composition roots pass {@link ./wall-node-fs.ts wallNodeFs()}. */
   readonly fs: NodeFs;
-  /**
-   * `sidecar` (default): blob cache with `.meta.json` content-type sidecars.
-   * `tree`: keys map 1:1 to relative paths; no sidecars (git trees / CI scans).
-   */
   readonly layout?: ObjectStoreFsLayout;
-  /** Directory basenames to skip when walking for `listKeys` (tree layout). */
   readonly skipDirNames?: ReadonlySet<string>;
 };
 
@@ -99,11 +80,6 @@ function guessContentType(key: string): string {
   return DEFAULT_CONTENT_TYPE;
 }
 
-/**
- * Node/Bun {@link ObjectStore} backed by the local filesystem.
- * Keys may include `/` (mapped to directories). Rejects `..` and absolute keys.
- * Wall `node:fs` is injected via {@link NodeFsObjectStoreOptions.fs}.
- */
 export class ObjectStoreImplNodeFs implements ObjectStore {
   private readonly rootDir: string;
   private readonly fs: NodeFs;
@@ -130,11 +106,6 @@ export class ObjectStoreImplNodeFs implements ObjectStore {
     return dataPath;
   }
 
-  /**
-   * Recreate the parent on each attempt. A parallel run can remove a report
-   * directory after `mkdir` returns and before `open` of the temp file; one
-   * ENOENT then used to fail a trace that had already written hundreds of frames.
-   */
   private async writeFileAtomic(
     dest: string,
     contents: Uint8Array | string

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { createContext, untrack, useContext } from 'solid-js';
 
@@ -19,12 +17,10 @@ export type ModalTitleIdProviderProps = {
 export function ModalTitleIdProvider(
   props: ModalTitleIdProviderProps
 ): JSX.Element {
-  // Ids are minted once per surface instance; never reactive.
   const id = untrack(() => props.id);
   return <ModalTitleIdContext value={id}>{props.children}</ModalTitleIdContext>;
 }
 
-/** Title element id for the nearest surface, or `undefined` outside one. */
 export function useModalTitleId(): string | undefined {
   return useContext(ModalTitleIdContext) ?? undefined;
 }

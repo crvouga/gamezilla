@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Selecting a navigation item never moves the row: in the app bar the
- * current label wears the same face and weight as the rest, and in the tab
- * bar every label box is held at its semibold width.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { AppBar, type AppNavItem } from '@pkgs/ui-root-client-ts/app-bar';
 import {
@@ -18,7 +11,6 @@ import { mustQuery, renderUi } from './render';
 const WIDE = { width: 1440, height: 900 };
 const COMPACT = { width: 390, height: 800 };
 
-/** The label boxes, in item order, as `[class, data-label]`. */
 function labelBoxes(root: Element): [string, string | null][] {
   return Array.from(root.querySelectorAll('[data-slot="label"]')).map((el) => [
     el.className,
@@ -32,7 +24,6 @@ function expectReservedWidths(root: Element, labels: readonly string[]): void {
   for (const [className] of boxes) {
     expect(className).toMatch(/\breserveBold\b/);
   }
-  // The box that sets the width is the same for the current item and the rest.
   expect(new Set(boxes.map(([className]) => className)).size).toBe(1);
 }
 

@@ -37,7 +37,6 @@ function loadRootScripts(): Readonly<Record<string, string>> {
 }
 
 test('spec ownership caches the exact commit range it verifies', () => {
-  // regression: spec-rulebook-commit-subject
   expect(
     loadTasks()['@libs/tools-harness-ts#ci:spec-ownership']?.env
   ).toContain(SECRETS_RANGE_ENV);
@@ -53,18 +52,16 @@ function turboCiRunTaskArgs(script: string): string[] {
     .split(/\s+/);
 }
 
-/** A suite's parts (`test-spec.ts --part k/n`); see `specPartProblems`. */
 const SPEC_PART_TASKS = Array.from(
   { length: MAX_SPEC_PARTS },
   (_, index) => `test:spec:${String(index)}`
 );
 
-// regression: friends-spec-task-budget — part 7 took 627s against its 600s cap.
+// regression: friends-spec-task-budget
 test('slow spec suites split into independently cached parts that all gate Verification', () => {
-  // regression: spec-task-batches-over-budget — friends 1,075s; sync 635s.
   expectSpecParts('libs/friends-harness-ts', 19, ['friends', 'spaces']);
   expectSpecParts('pkgs/sync-engine-harness-ts', 4, ['sync-engine']);
-  // regression: chess-spec-task-budget — parts 3, 7, and 9 hit 600s; part 5 took 593s.
+  // regression: chess-spec-task-budget
   expectSpecParts('libs/chess-root-harness-ts', 13, ['chess']);
   // regression: games-spec-parts-exceed-capacity-pole
   expectSpecParts('libs/games-harness-ts', 164, ['games']);
@@ -123,10 +120,6 @@ function expectSpecParts(
     ).toBe(true);
 }
 
-/**
- * The command's Turbo task list covers package verifications and explicitly scoped
- * repository verifications; there are no root verification tasks.
- */
 const VERIFY_LEAVES = [
   '@libs/tools-harness-ts#verify:root-lint',
   '@libs/tools-harness-ts#ci:syncpack',
@@ -177,7 +170,6 @@ const VERIFY_LEAVES = [
   'verify:board-contract',
 ];
 
-/** The config turbo applies to `task`: `pkg#name` if defined, else `name`. */
 function configFor(tasks: Tasks, task: string): TaskConfig | undefined {
   const bare = task.startsWith('^') ? task.slice(1) : task;
   if (tasks[bare] !== undefined) return tasks[bare];
@@ -185,7 +177,6 @@ function configFor(tasks: Tasks, task: string): TaskConfig | undefined {
   return hash > 0 ? tasks[bare.slice(hash + 1)] : undefined;
 }
 
-/** Every task `sharded Verify task list` can schedule, through `dependsOn` and `^deps`. */
 function reachableFromVerify(tasks: Tasks): ReadonlySet<string> {
   const seen = new Set<string>();
   const queue = [...VERIFY_LEAVES];
@@ -194,7 +185,6 @@ function reachableFromVerify(tasks: Tasks): ReadonlySet<string> {
     const bare = task.startsWith('^') ? task.slice(1) : task;
     if (seen.has(bare)) continue;
     seen.add(bare);
-    // Inside `<package>#<task>`, a bare dependency is that package's own task.
     const owner = bare.includes('#') ? bare.slice(0, bare.indexOf('#')) : '';
     queue.push(
       ...(configFor(tasks, bare)?.dependsOn ?? []).map((dep) =>
@@ -207,23 +197,11 @@ function reachableFromVerify(tasks: Tasks): ReadonlySet<string> {
   return seen;
 }
 
-/**
- * Verify tasks that run uncached on purpose. Storybook coverage gates with the
- * first browser part in its shard (`verify-storybook-stage.test.ts`).
- */
 const UNCACHED_VERIFY_TASKS: Readonly<Record<string, string>> = {
   '@pkgs/ui-root-harness-ts#storybook:coverage':
     'gates with the first Storybook part in its shard; verify-storybook-stage.test.ts',
 };
 
-/**
- * Cycles among declared root tasks. Inside a root task's `dependsOn`, a bare
- * `name` resolves to `//#name` whenever that root task is declared (the root
- * package runs its own `name` too), and `//#name` names it directly — so a
- * root aggregator that depends on the bare name of itself, or on a root task
- * that leads back to it, is a cycle turbo refuses to plan. Returns each
- * cycle as the path that closes it.
- */
 function rootTaskCycles(tasks: Tasks): string[][] {
   const roots = Object.keys(tasks).filter((task) => task.startsWith('//#'));
   const rootDeps = (task: string): string[] =>
@@ -276,8 +254,6 @@ describe('turbo verify/deploy graph invariants', () => {
   });
 
   test('each spec part caches only its own report bucket', () => {
-    // Two parts of one suite restore on the same machine; overlapping outputs
-    // would let one part's cache entry clobber the other's report.
     const tasks = loadTasks();
     for (const [index, task] of SPEC_PART_TASKS.entries()) {
       expect(tasks[task]?.outputs, task).toEqual([
@@ -344,8 +320,6 @@ describe('turbo verify/deploy graph invariants', () => {
   });
 
   test('package verify tasks hash every file in the package', () => {
-    // An enumerated input list is how a fixture or a tests/ tsconfig include
-    // silently falls out of the hash and a stale pass gets served.
     const tasks = loadTasks();
     for (const task of [
       'tc',
@@ -396,7 +370,6 @@ describe('turbo verify/deploy graph invariants', () => {
 
   test('local runners go through turbo-ci-run', () => {
     const scripts = loadRootScripts();
-    // One entry program; the profile is the only thing that differs.
     for (const profile of ['release', 'nightly'])
       expect(scripts[profile === 'release' ? 'verify' : 'verify-nightly']).toBe(
         `VERIFY_PROFILE=${profile} bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture --isolated -- bun run libs/tools-harness-ts/scripts/verify-local.ts`
@@ -421,7 +394,6 @@ describe('turbo verify/deploy graph invariants', () => {
     for (const retired of ['check', 'check-pr', 'check-nightly', 'check:local'])
       expect(scripts[retired]).toBeUndefined();
     for (const workflow of ['health', 'deploy']) {
-      // The command is a Turborepo run of the one task that dispatches.
       expect(scripts[workflow]).toBe(`turbo run //#task:${workflow} --`);
       expect(scripts[`task:${workflow}`]).toBe(
         `bun run ${dispatch} ${workflow}`
@@ -439,9 +411,7 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(flattenVerifyAggregators(['health'])).toEqual(['health']);
   });
 
-  // regression: deploy-health-self-cycle — `//#health` depended on bare
-  // `health`, which the root `health` script resolves back to `//#health`;
-  // turbo refused to plan the release ("//#health depends on itself").
+  // regression: deploy-health-self-cycle
   test('root tasks form no dependency cycle', () => {
     expect(rootTaskCycles(loadTasks())).toEqual([]);
   });
@@ -460,13 +430,9 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(deps).toContain('@libs/tools-harness-ts#install:cli');
   });
 
-  // regression: product-deploy-dist-race — while Wrangler uploaded
-  // apps/product-ts/dist/assets/src-C2k0tIiA.js, a parallel Verify build emptied
-  // dist and replaced the content-hashed asset before an upload stream read it.
-  // The release now builds and ships alone, after the data steps.
+  // regression: product-deploy-dist-race
   test('one application release goes live after its upload and the schema migration', () => {
     const tasks = loadTasks();
-    // The upload follows the build and overlaps the migration.
     expect(tasks['@apps/product-ts#release:upload']?.dependsOn).toEqual([
       'build',
     ]);
@@ -480,7 +446,6 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(
       tasks['@apps/product-api-ts#publish:permission-policy']?.dependsOn
     ).toEqual(['@libs/runtime-server-ts#migrate:schema']);
-    // Indexes change speed, not correctness: they reconcile beside go-live.
     expect(tasks['@libs/runtime-server-ts#migrate:indexes']?.dependsOn).toEqual(
       ['migrate:schema']
     );
@@ -489,7 +454,6 @@ describe('turbo verify/deploy graph invariants', () => {
     );
     expect(tasks).not.toHaveProperty('//#deploy');
     expect(tasks).not.toHaveProperty('@apps/product-api-ts#deploy');
-    // Infrastructure is infra.yml's: the release applies no stack.
     expect(
       tasks['@libs/runtime-server-ts#migrate:schema']?.dependsOn
     ).toBeUndefined();

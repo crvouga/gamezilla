@@ -1,5 +1,3 @@
-/* The document paints the app's canvas and nothing else until the app has
-   rendered its first settled frame, so nothing on screen ever moves. */
 .startup-shell,
 .startup-shell *,
 .startup-shell *::before,

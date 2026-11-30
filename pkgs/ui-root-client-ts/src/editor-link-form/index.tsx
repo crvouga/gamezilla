@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { createSignal, onSettled } from 'solid-js';
 import { Button } from '../button/index';

@@ -1,10 +1,3 @@
-/**
- * Paddle webhook signatures: `Paddle-Signature: ts=<unix s>;h1=<hex>`, where
- * `h1` is HMAC-SHA256 over `"<ts>:<raw body>"` keyed by the notification
- * destination's endpoint secret. Several `h1`s may appear while a secret
- * rotates. Pure and synchronous, so it runs on any runtime and under a
- * virtual clock.
- */
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
@@ -21,7 +14,6 @@ function digest(secret: string, timestampS: number, payload: string): string {
   );
 }
 
-/** Constant-time for equal lengths, so a mismatch leaks nothing positional. */
 function sameHex(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
@@ -31,7 +23,6 @@ function sameHex(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** The header Paddle would send for `payload` at `timestampS`. */
 export function signPaddlePayload(args: {
   readonly secret: string;
   readonly payload: string;
@@ -55,11 +46,6 @@ function parseHeader(
   return ts === null || h1.length === 0 ? null : { ts, h1 };
 }
 
-/**
- * True when some `h1` in `header` signs `payload` with `secret` and `ts` is
- * within the tolerance of `nowMs` — in either direction, so a replay from
- * the past and a forged future timestamp both fail.
- */
 export function verifyPaddleSignature(args: {
   readonly secret: string;
   readonly payload: string;

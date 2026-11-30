@@ -1,8 +1,3 @@
-/**
- * Install-local session capability in secure storage: bearer + expiry +
- * external user id. Steady-state chrome reads these; IdP only mints.
- */
-
 import type { SecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 
 import {
@@ -26,7 +21,6 @@ function readNonEmpty(store: SecureStorageStore, key: string): string | null {
 export class SessionCapabilityStore {
   constructor(private readonly store: SecureStorageStore) {}
 
-  /** Snapshot of the install session capability from secure storage. */
   read(): SessionCapability | null {
     const token = readNonEmpty(this.store, SESSION_TOKEN_KEY);
     if (token === null) return null;
@@ -49,7 +43,6 @@ export class SessionCapabilityStore {
     return readNonEmpty(this.store, SESSION_EXTERNAL_USER_ID_KEY);
   }
 
-  /** Persist bearer + optional session meta after mint / refresh. */
   async write(capability: SessionCapability): Promise<void> {
     await this.store.write(SESSION_TOKEN_KEY, capability.token);
     await this.store.write(SESSION_EXPIRES_AT_KEY, capability.expiresAt);
@@ -59,7 +52,6 @@ export class SessionCapabilityStore {
     );
   }
 
-  /** Clear bearer and session meta (sign-out / wipe / anon ensure). */
   async clear(): Promise<void> {
     await this.store.write(SESSION_TOKEN_KEY, null);
     await this.store.write(SESSION_EXPIRES_AT_KEY, null);
@@ -67,10 +59,6 @@ export class SessionCapabilityStore {
   }
 }
 
-/**
- * Local-first “has provider session”: hydrated storage + non-empty bearer.
- * Missing `auth_users` row must not flash guest while sync catches up.
- */
 export function resolveHasAuthSession(args: {
   readonly storageHydrated: boolean;
   readonly sessionToken: string | null;

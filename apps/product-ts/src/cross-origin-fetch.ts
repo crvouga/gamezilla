@@ -1,12 +1,3 @@
-/**
- * A fetch that sees the API the way a page on the web origin does. The web
- * app and its API live on different origins, so the browser asks before a
- * request it cannot send unannounced (a preflight), refuses an answer the API
- * did not allow for the page's origin, and hides every header the API did not
- * expose. A sign-in that works over plain HTTP but breaks any of those rules
- * leaves every person on the web signed out; this fails the same way instead.
- */
-
 import type { HttpClient, HttpFetch } from '@pkgs/http-client-shared-ts/types';
 
 const SIMPLE_METHODS = new Set(['GET', 'HEAD', 'POST']);
@@ -37,7 +28,6 @@ function listed(value: string | null): readonly string[] {
     .filter((part) => part.length > 0);
 }
 
-/** Request headers the page may not send without asking first. */
 function unsafeHeaders(headers: Headers): readonly string[] {
   const unsafe: string[] = [];
   headers.forEach((value, name) => {
@@ -91,7 +81,6 @@ async function preflight(args: {
     : `the preflight did not allow the ${refused.join(', ')} header`;
 }
 
-/** The answer with only the headers the page may read. */
 function asSeenByPage(res: Response): Response {
   const visible = new Headers();
   const exposed = [
@@ -109,7 +98,6 @@ function asSeenByPage(res: Response): Response {
   });
 }
 
-/** `http` as a page on `origin` sees it; a refused request throws as the browser's does. */
 export function crossOriginFetch(http: HttpClient, origin: string): HttpFetch {
   return async (input, init) => {
     const url = String(input instanceof Request ? input.url : input);

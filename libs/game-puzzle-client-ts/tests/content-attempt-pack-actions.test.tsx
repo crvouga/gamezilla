@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { PuzzlePackStageScreenView } from '@libs/game-puzzle-client-ts/puzzle-pack-stage-screen-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -7,10 +6,6 @@ import { cleanup, screen } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-// regression: puzzle-solved-way-on-moves-pack-card — a solved pack puzzle's
-// next puzzle joined the command row and moved Undo and Restart. The way on
-// sits in the pack card of the progress screen; the board's command row
-// keeps its commands and its one control onward, solved or not.
 test("a solved pack puzzle's way on sits in its pack card, not the command row", () => {
   const view = (place: 'attempt' | 'progress') =>
     renderWithI18n(() => (

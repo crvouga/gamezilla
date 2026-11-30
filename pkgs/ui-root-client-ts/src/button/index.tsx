@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -91,8 +89,6 @@ function buttonClass(args: {
   fullWidth: boolean;
 }): string {
   return [
-    // `hitTarget` grows a short (`sm`) control to 44px; it needs the button
-    // unclipped, so the label row clips its own overflow instead.
     'hitTarget max-w-full flex-row items-center justify-center select-none',
     args.fullWidth && 'self-stretch w-full',
     args.flex === 1 && 'flex-1',

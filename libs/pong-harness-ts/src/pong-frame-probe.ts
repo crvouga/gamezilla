@@ -30,9 +30,7 @@ import {
 const simulation = pongGameShared.registration.simulation!;
 const config = { tickRate: simulation.timing.tickRate };
 
-/** Who plays, on what device. */
 export type PongFrameProfile = RealtimeDeviceProfile & {
-  /** `bot`: one person against a bot, run on their own device. `two-devices`: two people, run by the room. */
   readonly play: 'bot' | 'two-devices';
 };
 
@@ -152,14 +150,8 @@ async function createFramePong(session: Session, profile: PongFrameProfile) {
 
 export type PongFrames = Awaited<ReturnType<typeof createFramePong>>;
 
-/** The least time a person keeps a key down or up before changing it again. */
 const REACTION_MS = 100;
 
-/**
- * A person playing on each device: they hold the direction toward the ball
- * and let go near it, as a person keeping a rally alive does, changing what
- * they hold no faster than a person reacts.
- */
 function steer(
   s: PongFrames,
   device: Device,
@@ -183,7 +175,6 @@ function steer(
   s.connections
     .get(device.id)!
     .replica.control(device.side, { kind: 'direction', direction });
-  // A press into the end of the court cannot move the paddle: it is no response to time.
   const reach = 800 / 2 - 72 - 1;
   const blocked =
     Math.abs(paddle.y - 400) >= reach && (paddle.y - 400) * direction > 0;
@@ -192,7 +183,6 @@ function steer(
     : { direction, y: paddle.y, at: s.now() };
 }
 
-/** What the people at the devices are doing, and how long their paddles took to answer. */
 type People = {
   readonly held: Map<string, -1 | 0 | 1>;
   readonly changedAt: Map<string, number>;
@@ -200,7 +190,6 @@ type People = {
   readonly responses: { atMs: number; value: number }[];
 };
 
-/** One device at one refresh: whether a press shows yet, what it shows, and what its person does next. */
 function watchDevice(
   s: PongFrames,
   people: People,
@@ -234,7 +223,6 @@ function watchDevice(
     });
 }
 
-/** Play for the profile's duration and read every frame each display showed. */
 export async function measurePongFrames(
   s: PongFrames
 ): Promise<PongFrameReport> {
@@ -262,11 +250,6 @@ export async function measurePongFrames(
   });
 }
 
-/**
- * The authority tick a shown court belongs to: where its ball lies between
- * two received courts of the same rally. Null while the ball rests or the
- * shown court matches none.
- */
 function displayedTick(device: Device, shown: PongState | null) {
   if (shown === null || shown.phase !== 'playing') return null;
   const received = device.received;

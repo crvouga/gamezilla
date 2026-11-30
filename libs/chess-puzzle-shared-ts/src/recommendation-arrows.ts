@@ -1,9 +1,3 @@
-/**
- * Chess's drawing of a puzzle's moves on its board: the solution move a
- * hint shows, and one arrow per watcher's suggestion in their colour. The
- * marks and suggestions themselves are the platform's.
- */
-
 import type {
   BoardArrow,
   Square,
@@ -11,14 +5,12 @@ import type {
 
 const SQUARE_PATTERN = /^[a-h][1-8]$/;
 
-/** Board coordinate guard (wire payloads carry unvalidated strings). */
 export function isBoardSquare(v: unknown): v is Square {
   return typeof v === 'string' && SQUARE_PATTERN.test(v);
 }
 
 export const PUZZLE_SOLUTION_ARROW_ID = 'puzzle-solution';
 
-/** The solution arrow, then each suggestion's (`rec:<member>`). */
 export function chessPuzzleArrows(args: {
   readonly solution: {
     readonly from: string | null;

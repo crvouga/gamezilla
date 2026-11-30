@@ -61,8 +61,7 @@ describe('createAsyncRunner', () => {
     expect(runner.getSnapshot().status).toBe('cancelled');
   });
 
-  // regression: stale-inflight-delete — a cancelled run settling late must not
-  // evict the newer in-flight entry for the same key, which broke de-dup.
+  // regression: stale-inflight-delete
   test('a cancelled run settling late keeps de-dup for the newer run', async () => {
     const ops: ReturnType<typeof deferred<number>>[] = [];
     const runner = createAsyncRunner<number, [string]>(

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';

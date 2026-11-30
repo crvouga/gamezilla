@@ -10,7 +10,6 @@ export type EvidenceVideo = {
 
 const pause = (page: Page, ms: number) => page.waitForTimeout(ms);
 
-/** A caption burned into the recording, so a clip explains itself. */
 async function caption(page: Page, text: string): Promise<void> {
   await page.evaluate((words) => {
     let note = document.getElementById('evidence-caption');
@@ -36,7 +35,6 @@ async function open(page: Page, base: string, story: string): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Moves the pointer onto a control and presses it slowly enough to see. */
 async function press(page: Page, name: string | RegExp): Promise<void> {
   const target = page
     .getByRole('button', { name })
@@ -54,7 +52,6 @@ async function press(page: Page, name: string | RegExp): Promise<void> {
   await pause(page, 500);
 }
 
-/** The primary and amber ramps of an alternative palette: tokens only. */
 const RETHEME: Readonly<Record<string, string>> = {
   '--ui-color-primary': '#1FB57A',
   '--ui-color-primary-top': '#3DDBA4',
@@ -80,7 +77,6 @@ async function retheme(page: Page, on: boolean): Promise<void> {
   );
 }
 
-/** The five clips the change is reviewed on. */
 export const EVIDENCE_VIDEOS: readonly EvidenceVideo[] = [
   {
     name: '1-buttons-and-toggle',

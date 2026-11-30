@@ -9,7 +9,6 @@ import {
   storyMoves,
 } from './matchmaking-screen-view.example';
 
-/** A compatible opponent is already waiting when the person seeks a match. */
 export function MatchmakingStartExample(
   props: MatchmakingScreenViewProps
 ): JSX.Element {

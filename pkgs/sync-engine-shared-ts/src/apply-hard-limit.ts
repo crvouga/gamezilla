@@ -1,6 +1,5 @@
 import type { QueryRow } from './v2';
 
-/** Clip snapshot tables to the query hard row budget (server + local hash). */
 export function applyHardLimit(
   tables: Readonly<Record<string, readonly QueryRow[]>>,
   limit: number

@@ -1,6 +1,5 @@
 import type { HarnessActor } from '@libs/harness-ts/harness';
 
-/** Closing the outcome returns the person to the final board and its space bar. */
 export async function dismissGameResult(
   ui: HarnessActor['ui'],
   timeoutMs: number
@@ -22,7 +21,6 @@ export async function tapSpaceBarControl(
   try {
     await control.tap({ timeoutMs });
   } catch (error) {
-    // A remote final move can put the result over the bar during the tap.
     if (!(await dismissGameResult(ui, timeoutMs))) throw error;
     await control.tap({ timeoutMs });
   }

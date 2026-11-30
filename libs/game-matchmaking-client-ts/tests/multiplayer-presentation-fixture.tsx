@@ -49,7 +49,6 @@ export const VIEWER = {
   opponentRating: '1500',
 };
 
-/** A string is a live name, null a tombstone, and undefined an unsynced profile. */
 type Profiles = Readonly<Record<string, string | null | undefined>>;
 
 const engine = (profiles: Profiles) =>
@@ -70,7 +69,6 @@ const engine = (profiles: Profiles) =>
       getHydrated: () => true,
       subscribe: () => () => undefined,
     }),
-    // A seat keeps its person's profile synced; the fixture already holds them.
     subscribeQuery: () => ({ unsubscribe: () => undefined }),
     status: {
       getSnapshot: () => INITIAL_SYNC_STATUS,

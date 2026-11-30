@@ -1,10 +1,3 @@
-/**
- * Steps for `specs/auth/`: people signing in, confirming matching accounts,
- * managing sign-in methods, stolen sign-ins, time passing, and what happens
- * at Google and Apple — each a harness action on the example app, each
- * outcome a read of what the device was told or is signed into.
- */
-
 import { expect } from 'bun:test';
 import {
   appleAccountDeleted,
@@ -50,7 +43,6 @@ import {
 } from './world';
 
 const MINUTE_MS = 60_000;
-/** The device key of "a shared device" / "that device". */
 const SHARED_DEVICE = 'shared device';
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
@@ -87,7 +79,6 @@ async function expectTold(
   });
 }
 
-/** Carol has a Google account at an unverified address, and signs in with Apple there. */
 async function askToConfirm(w: SignInWorld, actor: string): Promise<void> {
   await signInAs(w, actor, 'google');
   await w.s.apply(signOut, device(w, actor));
@@ -97,7 +88,6 @@ async function askToConfirm(w: SignInWorld, actor: string): Promise<void> {
   }
 }
 
-/** The providers of the account the person was last seen signed into. */
 async function methodsOf(w: SignInWorld, actor: string): Promise<string[]> {
   const accounts = await w.s.read(accountsOnRecord);
   const mine = accounts.find((row) => row.id === accountOf(w, actor));
@@ -112,8 +102,6 @@ async function methodOf(w: SignInWorld, actor: string, provider: string) {
   const methods = await w.s.read(identitiesOf, device(w, actor));
   return methods.find((row) => row.provider === provider);
 }
-
-// --- Signing in --------------------------------------------------------------
 
 Given(
   '{actor} is signed in with their {provider} account',
@@ -238,8 +226,6 @@ Then('{actor} is told signing in was cancelled', async (w, actor: string) => {
   await expectTold(w, actor, AUTH_ERROR.cancelled);
 });
 
-// --- Matching accounts -------------------------------------------------------
-
 Given(
   '{actor} is being asked to confirm the matching account with Google',
   async (w, actor: string) => {
@@ -299,8 +285,6 @@ Then(
     await expectTold(w, actor, AUTH_ERROR.expired);
   }
 );
-
-// --- Sign-in methods ---------------------------------------------------------
 
 Given(
   '{actor} has connected Apple to their account',
@@ -429,8 +413,6 @@ Then(
   }
 );
 
-// --- Connection and stolen sign-ins -------------------------------------------
-
 Given("{actor}'s device has lost its connection", async (w, actor: string) => {
   await w.s.apply(setOnline, { clientId: device(w, actor), online: false });
 });
@@ -465,13 +447,9 @@ Then(
   }
 );
 
-// --- Time --------------------------------------------------------------------
-
 When('{int} days pass', async (w, days: number) => {
   await w.s.advanceTime(days * DAY_MS);
 });
-
-// --- At Google and Apple ------------------------------------------------------
 
 Given('{actor} has deleted their Apple account', async (w, actor: string) => {
   await signInAs(w, actor, 'apple');
@@ -562,9 +540,6 @@ Then(
   }
 );
 
-// --- Google or Apple having trouble -----------------------------------------
-
-/** The provider fault that stops each provider telling the app who signs in. */
 const TROUBLE: Readonly<Record<OauthProviderId, string>> = {
   google: 'google.token-500',
   apple: 'apple.token-500',

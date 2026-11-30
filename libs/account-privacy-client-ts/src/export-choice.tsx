@@ -68,10 +68,6 @@ export type ExportChoiceProps = {
   readonly onCancelReplace: () => void;
 };
 
-/**
- * The export request: a button (confirm-first while a ready export would be
- * replaced), any refusal, and where the export stands.
- */
 function ExportRequestControl(props: {
   readonly choice: ExportChoiceProps;
   readonly request: ReturnType<typeof useMutationButton>;

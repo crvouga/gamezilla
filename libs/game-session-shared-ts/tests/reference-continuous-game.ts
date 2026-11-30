@@ -8,7 +8,6 @@ import {
   simulationOptions,
 } from './reference-simulation';
 
-/** Continuous motion of the same counting-race example, without a fabricated turn API. */
 const schema = z
   .object({
     distance: z.number(),

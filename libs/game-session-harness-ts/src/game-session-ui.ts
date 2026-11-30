@@ -19,22 +19,14 @@ export async function gameSessionReference(s: ProductHarness, actor: string) {
   };
 }
 
-/** How long a choice in a game played only online waits for the space to sync. */
 const SYNC_WAIT_MS = 2000;
 
-/**
- * A choice in a game session with private setups is made only online: give a
- * device that has just opened the space the moment it takes to sync. A device
- * that really is offline is still refused, as a person would be.
- */
 async function awaitOnlineSpace(
   s: ProductHarness,
   actor: string
 ): Promise<void> {
   const probe = await readGameSessionProbe(s, actor);
   if (probe?.current == null || probe.connected) return;
-  // A device cut off from the server is refused at once: waiting would only
-  // spend time on the clocks of everyone still playing.
   if (partitioned(s).some((pair) => pair.split('|').includes(actor))) return;
   const game = harnessGameAt(s, probe.current.fen);
   if (
@@ -49,7 +41,6 @@ async function awaitOnlineSpace(
   }
 }
 
-/** A modified device uses the same online-only, acknowledged client operation. */
 export async function sendGameSessionChoice(
   s: ProductHarness,
   actor: string,
@@ -62,13 +53,11 @@ export async function sendGameSessionChoice(
   const raw = JSON.stringify(choice);
   await ui.get('game-session-command-input').clear();
   await ui.get('game-session-command-input').input(raw);
-  // regression: native-conformance-command-not-clickable
   await ui.get('game-session-command-send').key('enter');
   for (let turn = 0; turn < 1_000; turn += 1) {
     const probe = await readGameSessionProbe(s, actor);
     if (probe?.receipt.request === raw && !probe.receipt.pending)
       return probe.receipt.reason;
-    // A move made with no connection waits for it, still unanswered.
     if (probe?.receipt.request === raw && probe.waiting) return '';
     await s.session.advanceTime(0);
     await s.harness.drainServerFetch();
@@ -78,13 +67,6 @@ export async function sendGameSessionChoice(
   );
 }
 
-/**
- * `input`, with the actor side's known private setup when they become ready
- * in a game that has one and the scenario names none: the setup a person
- * readies with is the game's own known one. A person arranging their own
- * (`keepOwnPrivateSetup`) readies with what their setup board holds, if
- * anything.
- */
 export async function withKnownSetup(
   s: ProductHarness,
   actor: string,
@@ -110,7 +92,6 @@ export async function chooseGameSession(
   });
 }
 
-/** Facts are acquired with real choices; a refused precondition cannot pass. */
 export async function configureGameSession(
   s: ProductHarness,
   actor: string,
@@ -129,7 +110,6 @@ export async function waitGameSessionSettled(
   for (let turn = 0; turn < 1_000; turn += 1) {
     const probe = await readGameSessionProbe(s, actor);
     if (probe !== null && probe.settled > before) return probe.error;
-    // A move made with no connection waits for it, still unanswered.
     if (probe?.waiting === true) return '';
     await s.session.advanceTime(0);
     await s.harness.drainServerFetch();
@@ -137,7 +117,6 @@ export async function waitGameSessionSettled(
   throw new Error(`${actor}'s game operation never settled`);
 }
 
-/** Attempt one choice as `actor`; a refusal shows as the probe's error. */
 export const attemptGameSession = scenarioAction({
   name: 'attemptGameSession',
   act: async (s, actor: string, input: GameSessionInput) => {
@@ -145,17 +124,11 @@ export const attemptGameSession = scenarioAction({
   },
 });
 
-/** A choice the scenario relies on; a refusal fails the precondition. */
 export const configureGameSessionChoice = scenarioAction({
   name: 'configureGameSessionChoice',
   act: configureGameSession,
 });
 
-/**
- * Send one exact choice (its own game and revision) as a modified device
- * could; becoming ready, it carries the actor side's known private setup
- * as {@link withKnownSetup} gives it, the setup a person readies with.
- */
 export const attemptGameSessionChoice = scenarioAction({
   name: 'attemptGameSessionChoice',
   act: async (s, actor: string, choice: GameSessionChoice) => {

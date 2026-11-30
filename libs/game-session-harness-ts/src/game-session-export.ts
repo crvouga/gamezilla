@@ -3,7 +3,6 @@ import type { GameSession } from '@libs/game-session-shared-ts/game-session-stat
 import { GAME_SESSION_PRIVACY } from '@libs/game-session-sub-shared-ts/account-privacy';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 
-/** Games offered in the proven person's readable and reusable export. */
 export async function readExportedGameSessions(
   s: ProductHarness,
   actor: string

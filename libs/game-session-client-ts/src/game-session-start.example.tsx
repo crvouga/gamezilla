@@ -13,7 +13,6 @@ import {
 } from './game-frame-story.example';
 import type { GameSessionScreenViewProps } from './game-session-screen-view';
 
-/** The host has a ready bot opponent. Starting and dropping the first disc update the same screen. */
 export function GameSessionStartExample(
   props: GameSessionScreenViewProps
 ): JSX.Element {

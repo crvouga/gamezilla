@@ -126,9 +126,7 @@ function pushBudgetIndexes(
       const ix = ownedInfo(d, true);
       out.indexes.push(ix);
       out.usage.push({ name: ix.name, scans: 0 });
-    } catch {
-      // skip if name too long
-    }
+    } catch {}
   }
 }
 
@@ -186,10 +184,6 @@ function buildDbState(
   return out;
 }
 
-/**
- * DB state: valid/invalid/deprecated owned, orphaned owned, unique imposters
- * named autoidx_*, missing desired, budget-exceeded tables.
- */
 export function genDbState(
   schema: GenSchema,
   now: number

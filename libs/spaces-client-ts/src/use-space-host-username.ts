@@ -2,7 +2,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** Host username for a space row, when synced locally. */
 export function useSpaceHostUsername(
   spaceId: string | Accessor<string>
 ): Accessor<string | null> {

@@ -4,7 +4,6 @@ import { captureLiveBoardGeometry } from './live-board-geometry';
 
 type Step = { readonly keyword: string; readonly text: string };
 
-/** Only the browser operations needed for an opt-in successful-step capture. */
 export type JourneyStepView = {
   evaluate(script: string): Promise<unknown>;
   screenshot(options: { encoding: 'buffer' }): Promise<Uint8Array>;
@@ -15,7 +14,6 @@ export type JourneyStepRecorder = <T>(
   run: () => Promise<T>
 ) => Promise<T>;
 
-/** Record successful steps in scenario order; disabled capture never touches the browser. */
 export function createJourneyStepRecorder(
   scenarioId: string,
   store: ObjectStore | null,
@@ -31,7 +29,6 @@ export function createJourneyStepRecorder(
     const screenshot = current === null ? null : `${key}.png`;
     let url: string | null = null;
     if (current !== null && screenshot !== null) {
-      // Keep the route without credentials, query tokens or fragment values.
       const location = new URL(String(await current.evaluate('location.href')));
       url = `${location.origin}${location.pathname}`;
       await store.put(
@@ -56,8 +53,6 @@ export function createJourneyStepRecorder(
   };
 }
 
-/** Long multiplayer steps can start and finish a match before the step screenshot.
- * Capture its first playable stage after a successful gesture on the active device. */
 export function createJourneyBoardCapture(
   scenarioId: string,
   store: ObjectStore

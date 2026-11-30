@@ -61,10 +61,8 @@ async function openScheduledOutbox() {
     advance: (ms: number) => {
       now += ms;
     },
-    /** An event appended by a mutation, which writes its deliveries with it. */
     send: (tx: SqlTx, id: string, n: number) =>
       new Outbox({ tx, env }).send({ id, message: Ping({ n }) }),
-    /** An event from before its consumer was subscribed: no delivery yet. */
     async sendUnsubscribed(id: string, n: number, createdAt: number) {
       const iso = new Date(createdAt).toISOString();
       await db.run(sql`INSERT INTO outbox_events
@@ -94,14 +92,6 @@ const isWrite = (query: Sql<unknown>) =>
 const readsEvents = (query: Sql<unknown>) =>
   /^\s*SELECT\b/i.test(query.text) && query.text.includes('outbox_events');
 
-/**
- * Production's fault: mutations append events every few milliseconds, and
- * request drains read the deliveries a round writes. Postgres SERIALIZABLE
- * then aborts any writing round transaction whose reads a concurrent event
- * append would have changed. Every writing transaction here meets such an
- * append just before it commits; an outbox_events read that the append changes
- * fails it with a serialization error, as on production.
- */
 function withConcurrentAppends(
   db: SqlClient,
   append: (tx: SqlTx, n: number) => Promise<void>

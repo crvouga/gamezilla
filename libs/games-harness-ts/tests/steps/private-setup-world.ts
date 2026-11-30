@@ -1,10 +1,3 @@
-/**
- * A person's private setup in the run's game, whichever game it is, in a
- * game session or a matched game: the side's known setup (`fixtures.setups`),
- * the one a scenario changed it to, and the people paired in a matched game
- * that still waits for both setups.
- */
-
 import { expect } from 'bun:test';
 import {
   inMatchedGame,
@@ -35,10 +28,8 @@ import { identityOf } from './game-session-set-up-world';
 import { before, sideOf, turnGameOf } from './game-world';
 import { readyPeople, timeControlFor } from './matched-game';
 
-/** What a person is told of a private setup that is not complete. */
 export const INCOMPLETE = 'Your private setup is incomplete.';
 
-/** The run's game's known setups, one for each side. */
 export function knownSetups(w: HarnessWorld): GameSetups {
   const setups = turnGameOf(w).fixtures.setups;
   if (setups === undefined)
@@ -46,7 +37,6 @@ export function knownSetups(w: HarnessWorld): GameSetups {
   return setups;
 }
 
-/** The side `actor` plays. */
 export async function sideOfPerson(
   w: HarnessWorld,
   actor: string
@@ -54,7 +44,6 @@ export async function sideOfPerson(
   if (!inMatchedGame(w)) {
     if ((await w.s.read(readGameSessionScreen, actor)) !== null)
       return sideOf(w, actor);
-    // Away from the game session (in its history): the side it was set up with.
     const id = await identityOf(w, actor);
     const game = before(w).current;
     if (game?.white.person === id) return 'white';
@@ -66,7 +55,6 @@ export async function sideOfPerson(
   return index === 0 ? 'white' : 'black';
 }
 
-/** The known setup of `actor`'s side. */
 export async function knownSetupOf(
   w: HarnessWorld,
   actor: string
@@ -76,17 +64,11 @@ export async function knownSetupOf(
 
 const heldKey = (actor: string) => `private-setup:held:${actor}`;
 
-/** `actor`'s private setup: the one the scenario changed it to, else their side's known one. */
 export async function setupOf(w: HarnessWorld, actor: string): Promise<string> {
   const held = w.memo.get(heldKey(actor));
   return typeof held === 'string' ? held : knownSetupOf(w, actor);
 }
 
-/**
- * The private setups of `actor` and of `other`, the two sides: `other`'s
- * side read where `other` looks, so `actor` may be elsewhere (in the game's
- * history).
- */
 export async function opposingSetups(
   w: HarnessWorld,
   actor: string,
@@ -103,12 +85,10 @@ export async function opposingSetups(
   ];
 }
 
-/** Remember that `actor` arranged `setup`. */
 export function rememberSetup(w: HarnessWorld, actor: string, setup: string) {
   w.memo.set(heldKey(actor), setup);
 }
 
-/** `actor` arranges their side's known setup on their setup board. */
 export async function arrangeKnownSetup(w: HarnessWorld, actor: string) {
   const setup = await knownSetupOf(w, actor);
   await w.s.apply(
@@ -121,7 +101,6 @@ export async function arrangeKnownSetup(w: HarnessWorld, actor: string) {
   rememberSetup(w, actor, setup);
 }
 
-/** What `actor` is told of their own private setup, if anything. */
 export async function setupStatusOf(
   w: HarnessWorld,
   actor: string
@@ -131,7 +110,6 @@ export async function setupStatusOf(
     : (await w.s.read(gameSessionPrivateSetupShown, actor)).status;
 }
 
-/** `actor` arranges nothing, so their private setup stays incomplete. */
 export async function leaveSetupIncomplete(w: HarnessWorld, actor: string) {
   await w.s.apply(
     inMatchedGame(w)
@@ -143,7 +121,6 @@ export async function leaveSetupIncomplete(w: HarnessWorld, actor: string) {
   expect(await setupStatusOf(w, actor)).toBe(INCOMPLETE);
 }
 
-/** `actor`'s device shows them ready in their matched game. */
 async function shownReady(w: HarnessWorld, actor: string) {
   const side = await sideOfPerson(w, actor);
   await w.s.until(async (s) => (await multiplayerView(s, actor)).game, {
@@ -151,18 +128,15 @@ async function shownReady(w: HarnessWorld, actor: string) {
   });
 }
 
-/** `actor` has arranged their known setup and chosen it in their matched game. */
 export async function chosenSetup(w: HarnessWorld, actor: string) {
   await arrangeKnownSetup(w, actor);
   await w.s.apply(chooseMatchedPrivateSetup, actor);
   await shownReady(w, actor);
-  // Their device reads their own chosen setup back, as their screen shows it.
   await w.s.until((world) => ownMatchedPrivateSetup(world, actor), {
     pred: (own) => own !== null,
   });
 }
 
-/** A new matched game of the run's game, its private setups still to choose. */
 export async function pairedChoosingSetups(
   w: HarnessWorld,
   first: string,
@@ -182,7 +156,6 @@ export async function pairedChoosingSetups(
   w.memo.set('multiplayer:pair', [first, second]);
 }
 
-/** The public position after the first `ply` moves of the game's known victory. */
 export function revealedAfter(w: HarnessWorld, ply: number): string {
   return playedRulesOf(turnGameOf(w)).replay(
     turnGameOf(w).fixtures.firstSideVictory,

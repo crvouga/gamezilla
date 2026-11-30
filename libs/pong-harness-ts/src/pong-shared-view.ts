@@ -32,7 +32,6 @@ export async function pongPaddlePlace(
   return top + height / 2 === courtHeight / 2 ? 'middle' : 'moving';
 }
 
-/** The court and ownership labels rendered on this person's device. */
 export async function pongSharedView(s: ProductHarness, actor = 'alice') {
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);
@@ -60,7 +59,6 @@ export async function pongSharedView(s: ProductHarness, actor = 'alice') {
   };
 }
 
-/** Model observations read every court without acting on play or connectivity. */
 export async function pongSharedCourts(s: ProductHarness) {
   const paddlePlace = new Map<string, Map<string, string>>();
   const controlledPaddles = new Map<string, Set<string>>();

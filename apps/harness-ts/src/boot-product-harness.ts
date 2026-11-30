@@ -25,11 +25,9 @@ export type ProductHarnessBootEnv = {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly snapshotStore: ObjectStore;
-  /** Gives the in-page emulators addresses a frame can load. */
   readonly openEmulatorGateway?: (
     emulators: () => readonly HarnessEmulator[]
   ) => EmulatorGateway;
-  /** Opens the screens that show what the emulators deliver to people. */
   readonly openNotifications?: (
     emulators: () => readonly HarnessEmulator[]
   ) => ProductHarnessEmulatorElement;
@@ -54,9 +52,7 @@ function startHarnessClockTick(
     const delta = now - lastWall;
     lastWall = now;
     if (delta > 0) {
-      void harness.scheduler.runFor(delta).catch(() => {
-        // ignore disposed harness
-      });
+      void harness.scheduler.runFor(delta).catch(() => {});
     }
   }, 16);
   return {
@@ -83,12 +79,6 @@ async function pinHarness(s: Run<ProductHarness>): Promise<ProductHarness> {
   return pinned;
 }
 
-/**
- * Boot the shared product System and adapt it to a ProductHarnessSession.
- * Default host `in-process` (Solid DOM). Optional `bun-webview`
- * embeds actor URLs against localhost when a web sidecar is up.
- * Console must not open a Session / createHarness itself.
- */
 export async function bootProductHarnessSession(
   env: ProductHarnessBootEnv,
   opts?: BootProductHarnessOptions

@@ -19,7 +19,6 @@ export function AccountScreen(props: AccountScreenProps): JSX.Element {
   const signOut = useSignOutModal();
   const methods = useSignInMethods(signedIn);
   const everywhere = useSignOutEverywhere();
-  // A guest has no devices to list: ask them to sign in, right there.
   const openDevices = () => {
     if (!signedIn()) {
       signIn.open();

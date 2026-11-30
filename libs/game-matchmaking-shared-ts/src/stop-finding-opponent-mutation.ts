@@ -37,8 +37,6 @@ export const stopFindingOpponentMutation = defineMutation({
       participantId: args.searchId,
     });
     if (!result.removed) {
-      // A retired queue entry can leave the synchronized search waiting.
-      // Repair only the search this device stopped, under the owner lock.
       const iso = new Date(now()).toISOString();
       const repaired = await ctx.tx.query(sql<{ id: string }>`
         UPDATE chess_opponent_searches SET standing = 'ended', updated_at = ${iso}

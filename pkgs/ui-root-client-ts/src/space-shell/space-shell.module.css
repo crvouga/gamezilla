@@ -1,5 +1,3 @@
-/* The stage fills the space below the space's bar. The whole shell is the
-   shared element that minimizes into the live pill. */
 .shell {
   container-type: inline-size;
   display: flex;
@@ -14,10 +12,6 @@
   view-transition-name: live-space;
 }
 
-/* On a phone the bar floats inset from the screen's edges, as on desktop
-   where the frame's column insets it, but close: the room is the stage's.
-   The inset, the gap under it and the bar around its 44px keys are each
-   one 4px step. */
 .shell[data-layout="compact"] {
   gap: var(--ui-space-xs);
 }
@@ -28,7 +22,6 @@
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
 }
 
-/* Row 2: the stage. Scrolls on its own unless its content owns the room. */
 .stage {
   position: relative;
   display: flex;

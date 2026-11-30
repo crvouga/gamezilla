@@ -4,7 +4,6 @@ import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzl
 const MAX_RECORD_CHARACTERS = 16_000;
 const ROWS_PER_PART = 250;
 
-/** CSV record boundaries, including quoted newlines and quotes split between chunks. */
 export async function* catalogueCsvRecords(
   stream: ReadableStream<Uint8Array>
 ): AsyncGenerator<string> {
@@ -43,10 +42,6 @@ function* consumeCsvText(state: CsvState, text: string): Generator<string> {
   }
 }
 
-/**
- * The file's records in parts, each led by its header, so memory and upload
- * requests stay bounded even for a whole puzzle database.
- */
 export async function* catalogueCsvParts(
   stream: ReadableStream<Uint8Array>,
   source: Pick<PuzzleCatalogueSource, 'name' | 'acceptsHeader'>

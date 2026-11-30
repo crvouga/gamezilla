@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { SyncEngineStatus } from '@pkgs/sync-engine-client-ts/sync-status';
 import { Button } from '@pkgs/ui-root-client-ts/button';

@@ -4,7 +4,6 @@ import type { ExecutionContext } from '@libs/app-root-shared-ts/worker-handler';
 import { runHttpInvocation } from '@pkgs/http-client-shared-ts/run-http-invocation';
 import type { createScopedHttpClient } from '@pkgs/http-client-shared-ts/scoped-http-client';
 
-/** Keep background ownership checks on the platform lifetime, after the reply. */
 export function runWorkerHttp<T>(
   http: ReturnType<typeof createScopedHttpClient>,
   env: ApiWorkerEnv,
@@ -20,7 +19,6 @@ export function runWorkerHttp<T>(
         waitUntil(work) {
           hasBackground = true;
           waitUntil(work);
-          // An error before the reply still fails the foreground invocation.
           void work.catch(foreground.reject);
         },
         passThroughOnException: () => ctx.passThroughOnException(),
@@ -38,7 +36,6 @@ export function runWorkerHttp<T>(
       throw error;
     }
   });
-  // The join still reports every background failure and unread HTTP body.
   ctx.waitUntil(completion);
   void completion.then(foreground.resolve, foreground.reject);
   return foreground.promise;

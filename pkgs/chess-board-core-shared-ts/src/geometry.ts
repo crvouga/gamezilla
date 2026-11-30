@@ -1,9 +1,3 @@
-/**
- * Board geometry: algebraic squares ↔ 0..63 indices ↔ pixel coordinates for
- * a square board of `boardPx` pixels with the given orientation.
- * Index 0 = a1, 63 = h8. Pixel space is top-left origin.
- */
-
 import type { BoardOrientation, Square } from './types';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] as const;
@@ -21,8 +15,8 @@ export function clamp(n: number, min: number, max: number): number {
 }
 
 export function indexFromSquare(square: Square): number {
-  const file = square.charCodeAt(0) - 97; // 'a'
-  const rank = square.charCodeAt(1) - 49; // '1'
+  const file = square.charCodeAt(0) - 97;
+  const rank = square.charCodeAt(1) - 49;
   return rank * 8 + file;
 }
 
@@ -33,7 +27,6 @@ export function squareFromIndex(index: number): Square {
   return `${file}${rank}` as Square;
 }
 
-/** Canvas row/col (top-left origin) → 0-based file/rank for the orientation. */
 export function toDisplayFileRank(
   orientation: BoardOrientation,
   row: number,
@@ -76,7 +69,6 @@ export function squareToXY(
   return { x: col * cell, y: row * cell, cell };
 }
 
-/** Geometric center of a square. */
 export function squareCenter(
   square: Square,
   boardPx: number,
@@ -86,7 +78,6 @@ export function squareCenter(
   return { x: x + cell / 2, y: y + cell / 2 };
 }
 
-/** True when from→to is a knight jump (used to auto-bend arrows). */
 export function isKnightJump(from: Square, to: Square): boolean {
   const df = Math.abs(from.charCodeAt(0) - to.charCodeAt(0));
   const dr = Math.abs(from.charCodeAt(1) - to.charCodeAt(1));

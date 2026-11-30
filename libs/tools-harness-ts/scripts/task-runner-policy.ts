@@ -1,25 +1,3 @@
-/**
- * Turborepo is the only task runner, run by lint-package.ts.
- *
- * One way to run anything: `bun run <command>` at the root is a Turborepo
- * run, and every edge between two tasks is in `turbo.json`. That is what makes
- * a command's output one pane per task, its steps cacheable, and its order
- * something `turbo.json` states instead of a script line.
- *
- * - A root script is a **launcher** (`turbo run <tasks>`, or one of the gate's
- *   entry programs, which run turbo themselves), an **alias** of a launcher,
- *   or the **body** of a root task declared in `turbo.json`. A command's own
- *   body is `task:<command>`.
- * - No script runs another script: not by name (`bun run build`), not in
- *   another package (`--filter`, `--cwd`), not through a `pre` / `post` hook,
- *   and not in the background (`&`). That is `dependsOn` and `with`.
- * - Only the root starts turbo.
- * - Every task says how it is cached: `cache: false` for one that acts on the
- *   world, `inputs` and `outputs` for one that is a function of files.
- *
- * Pure over manifests and `turbo.json`, so it runs inside the cached `lint`.
- */
-
 export type Scripts = Readonly<Record<string, string>>;
 export type TurboTask = {
   readonly cache?: boolean;
@@ -28,13 +6,6 @@ export type TurboTask = {
 };
 export type TurboTasks = Readonly<Record<string, TurboTask>>;
 
-/**
- * Root commands that cannot be a task, each for a property of Turborepo
- * itself. A task has no terminal of its own outside the UI (`interactive`
- * tasks refuse to run without it), so a command that reads one cannot be a
- * task. And turbo writes its own banner and summary to the stdout of a run,
- * so a command whose stdout is data for another program cannot be one either.
- */
 export const ROOT_TERMINAL_COMMANDS: Readonly<Record<string, string>> = {
   obs: 'its stdout is the data agents parse (`--json`)',
   own: 'supervises an arbitrary command it is handed',
@@ -46,17 +17,12 @@ export const ROOT_TERMINAL_COMMANDS: Readonly<Record<string, string>> = {
   'sims:open': 'an interactive simulator picker',
 };
 
-/** Programs a root launcher may start instead of `turbo`: each runs turbo. */
 export const TURBO_ENTRY_PROGRAMS = [
-  // Plans against the cache, then runs only the misses.
   'libs/tools-harness-ts/scripts/turbo-ci-run.ts',
-  // The same, in a private snapshot holding the machine-wide verification slot.
   'libs/tools-harness-ts/scripts/verify-local.ts',
-  // `turbo run @apps/product-ts#dev` as the checkout's one supervised boot.
   'apps/product-ts/scripts/dev-run.ts',
 ] as const;
 
-/** Wrappers a launcher may sit behind: they only prepare its environment. */
 const LAUNCHER_PREFIXES = [
   'bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture --isolated -- ',
   'bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture -- ',
@@ -64,10 +30,8 @@ const LAUNCHER_PREFIXES = [
   'bun run own -- ',
 ] as const;
 
-/** Named for what they collect; turbo-ci-run expands them, never runs them. */
 const AGGREGATORS = new Set(['//#verify']);
 
-/** Hooks the package manager runs itself; a script cannot depend on them. */
 const PACKAGE_MANAGER_HOOKS = new Set([
   'preinstall',
   'install',
@@ -93,7 +57,6 @@ function stripEnvironment(command: string): string {
   }
 }
 
-/** The script names a command runs through the package manager. */
 function scriptCalls(command: string, scripts: Scripts): readonly string[] {
   const calls: string[] = [];
   for (const match of command.matchAll(
@@ -139,9 +102,7 @@ function hookViolations(scripts: Scripts): readonly string[] {
   });
 }
 
-/** A workspace package's scripts: each one is the body of one task. */
 export function packageScriptViolations(args: {
-  /** Repo-relative package directory, e.g. `apps/product-ts`. */
   readonly pkg: string;
   readonly scripts: Scripts;
 }): readonly string[] {
@@ -207,7 +168,6 @@ function taskIsDeclared(id: string, tasks: TurboTasks): boolean {
   return !id.startsWith('//#') && Object.hasOwn(tasks, generic);
 }
 
-/** The root manifest: every command people type is a Turborepo run. */
 export function rootScriptViolations(args: {
   readonly scripts: Scripts;
   readonly tasks: TurboTasks;
@@ -276,7 +236,6 @@ export function rootScriptViolations(args: {
   return [...out, ...hookViolations(scripts)];
 }
 
-/** `turbo.json`: a task is cached on purpose or not at all. */
 export function taskCachingViolations(tasks: TurboTasks): readonly string[] {
   return Object.entries(tasks).flatMap(([id, task]) => {
     if (task.cache === false || AGGREGATORS.has(id)) return [];

@@ -1,9 +1,3 @@
-/**
- * The catalogue loader's machine, tested as a machine: whatever a device
- * opens and however loading moves, the place shown is one its stage shows,
- * Back reaches the stage's home, and the named states agree with the facts
- * they are read from.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   CATALOGUE_LOAD_PLACES,
@@ -78,7 +72,6 @@ const step = fc.oneof(
   stage.map((next): Step => ({ kind: 'stage', stage: next }))
 );
 
-/** A device walking the machine as `useScreenPlace` does. */
 function walk(steps: readonly Step[]): { stage: Stage; place: Place }[] {
   let at: Stage = 'ready';
   let opened: OpenedPlace<Stage, Place> | null = null;
@@ -139,7 +132,6 @@ describe('the catalogue loader places', () => {
         expect(
           placeIn(PLACES, 'saving', { stage: 'saving', place: opened })
         ).toEqual(SOURCE);
-        // From the one screen of either, Back leaves the loader.
         expect(placeBehind(PLACES, 'saving', SOURCE)).toBeNull();
         expect(placeBehind(PLACES, 'denied', STATUS)).toBeNull();
       })
@@ -209,7 +201,6 @@ describe('the shared source file status', () => {
     );
   });
 
-  // The seven named statuses, each from the facts that give it.
   test.each([
     [{ uploading: true }, 'uploading'],
     [{ checking: true, saved: true }, 'checking'],

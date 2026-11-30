@@ -1,7 +1,6 @@
 const GAME_SPEC = /^@libs\/games-harness-ts#test:spec:(\d+)$/;
 export const GAME_SPEC_NIGHTS = 4;
 
-/** A workflow retry takes the same turn even if runner admission crosses midnight. */
 export function nightlyGameSpecTurn(createdAt: string) {
   const day = Math.floor(Date.parse(createdAt) / 86_400_000);
   if (!Number.isSafeInteger(day) || day < 0)

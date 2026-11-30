@@ -19,7 +19,6 @@ import { isDailyTimeControl } from './time-control';
 
 const messages = createMessageNamespace(GAME_PLATFORM_NAMESPACE, 'outbox');
 
-/** A daily game's turn or result changed: its people's inboxes follow it. */
 export const MultiplayerNoticesDue = messages(
   'multiplayer-notices',
   (value: unknown): value is { readonly gameId: string } =>
@@ -28,10 +27,6 @@ export const MultiplayerNoticesDue = messages(
     value['gameId'].length > 0
 );
 
-/**
- * The clock of the person to move in a daily game becomes low on time at
- * this event's time, unless they move first: `revision` names that turn.
- */
 export const MultiplayerTurnReminderDue = messages(
   'multiplayer-turn-reminder',
   (
@@ -47,7 +42,6 @@ export const MultiplayerTurnReminderDue = messages(
 export const MULTIPLAYER_NOTICE_NAMESPACE = GAME_PLATFORM_NAMESPACE;
 export const MULTIPLAYER_TURN_NOTICE = 'multiplayer-turn';
 export const MULTIPLAYER_RESULT_NOTICE = 'multiplayer-result';
-/** The one thing a person can do to a result notice from its inbox card. */
 export const DISMISS_RESULT_NOTICE_ACTION = 'dismiss';
 
 export function multiplayerTurnNoticeSource(
@@ -70,15 +64,12 @@ export function multiplayerResultNoticeSource(
   };
 }
 
-/** How a daily game ended for one of its two people. */
 export type MultiplayerNoticeResult = 'won' | 'lost' | 'drawn' | 'aborted';
 
 export type MultiplayerNoticePerson = {
   readonly userId: string;
   readonly opponentId: string;
-  /** It is this person's turn in the unfinished game. */
   readonly turn: boolean;
-  /** How the game ended for this person; null while it is unfinished. */
   readonly result: MultiplayerNoticeResult | null;
 };
 
@@ -104,12 +95,6 @@ function resultFor(
   return game.outcome === side ? 'won' : 'lost';
 }
 
-/**
- * The notices a game's two people should have as it stands: a turn notice
- * for the person to move while it is unfinished, and each person's result
- * once it is over or aborted. Only a daily game brings any; nobody but its
- * two people is ever named.
- */
 export function multiplayerNotices(
   game: NoticeFields
 ): readonly MultiplayerNoticePerson[] {
@@ -121,7 +106,6 @@ export function multiplayerNotices(
   ): MultiplayerNoticePerson => ({
     userId,
     opponentId,
-    // Nobody's turn comes while a private setup is still being chosen.
     turn:
       game.outcome === 'ongoing' &&
       !awaitingSetups(game) &&
@@ -138,11 +122,6 @@ export function multiplayerNotices(
   });
 }
 
-/**
- * A turn of an unfinished daily game gets one turn reminder, due when the
- * clock of the person to move becomes low on time. The event is named after
- * the turn, so a replay never brings a second one.
- */
 async function scheduleTurnReminder(
   tx: SqlTx,
   game: MultiplayerGame,
@@ -161,12 +140,6 @@ async function scheduleTurnReminder(
   });
 }
 
-/**
- * Has the server bring both inboxes in line whenever a daily game starts or
- * its turn or result changes, and remind the person to move when their
- * clock becomes low on time. One delivery per state, so a replay is
- * harmless.
- */
 export async function scheduleMultiplayerNotices(
   tx: SqlTx,
   change: {

@@ -4,7 +4,6 @@ import {
   staticModuleClosure,
 } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 
-/** root.ts → feedback, env; main.tsx → env, app → screen; app defers space. */
 const GRAPH: Readonly<Record<string, readonly string[]>> = {
   '/src/root.ts': ['/feedback.ts', '/env.ts'],
   '/feedback.ts': ['/solid.js'],

@@ -9,24 +9,15 @@ import {
   shipLength,
 } from './battleship-board';
 
-/**
- * The public position is the versioned log of resolved shots,
- * `bs:1:<action>,<action>,…`, white's shots at even plies. A shot is
- * public once fired: `<cell>:miss`, `<cell>:hit` or `<cell>:sunk:<ship>`.
- * No fleet ever appears in a position.
- */
 export const BATTLESHIP_PREFIX = 'bs:1:';
 export const BATTLESHIP_REASON = 'fleet sunk';
-/** Each side shoots each of the 100 cells at most once. */
 const MAX_ACTIONS = 2 * CELLS.length;
 export type ShotOutcome = 'miss' | 'hit' | 'sunk';
 export type Shot = {
   readonly cell: string;
   readonly outcome: ShotOutcome;
-  /** The ship sunk by a `sunk` shot. */
   readonly ship?: ShipId;
 };
-/** The finite shot vocabulary, shared immutably across history replays. */
 const SHOTS = new Map<string, Shot>(
   CELLS.flatMap((cell) => {
     const shots: Shot[] = [
@@ -42,13 +33,10 @@ const SHOTS = new Map<string, Shot>(
 );
 export type BattleshipPosition = {
   readonly actions: readonly string[];
-  /** Each side's shots at the other side's board, in the order fired. */
   readonly shots: Readonly<Record<BattleshipSide, readonly Shot[]>>;
-  /** The side to move (white when the number of shots is even). */
   readonly turn: BattleshipSide;
   readonly winner: BattleshipSide | null;
 };
-/** What one side's shots have established so far. */
 type Volley = {
   readonly shots: Shot[];
   readonly targeted: Set<string>;
@@ -60,21 +48,14 @@ type Volley = {
 export function otherSide(side: BattleshipSide): BattleshipSide {
   return side === 'white' ? 'black' : 'white';
 }
-/** The shot one public action records, or `null` unless it is one. */
 export function parseShotAction(action: string): Shot | null {
   return SHOTS.get(action) ?? null;
 }
-/** The public action spelling `shot`. */
 export function shotAction(shot: Shot): string {
   return shot.outcome === 'sunk'
     ? `${shot.cell}:sunk:${shot.ship}`
     : `${shot.cell}:${shot.outcome}`;
 }
-/**
- * How a move list names `shot`: `E5 miss`, `E5 hit`, `E5 sunk`. Short like
- * its neighbours, so a phone's move strip holds a sinking on one line; the
- * ship is named by the turn line, the cell and the seat it sank.
- */
 export function shotLabel(shot: Shot): string {
   return `${cellLabel(shot.cell)} ${shot.outcome}`;
 }
@@ -87,11 +68,6 @@ function emptyVolley(): Volley {
     sunkLength: 0,
   };
 }
-/**
- * Whether `shot` can follow `volley` on some fleet: a fresh cell, each ship
- * sunk once, never more hits than the fleet's 17 cells, never more sunk
- * length than hits, and the 17th hit exactly when the fifth ship sinks.
- */
 function consistent(volley: Volley, shot: Shot): boolean {
   if (volley.targeted.has(shot.cell)) return false;
   if (shot.outcome === 'miss') return true;
@@ -133,7 +109,6 @@ function replayVolleys(actions: readonly string[]): Replayed | null {
   }
   return { volleys, winner };
 }
-/** The position after `actions`, or `null` when any of them is refused. */
 export function replayBattleship(
   actions: readonly string[]
 ): BattleshipPosition | null {
@@ -149,17 +124,14 @@ export function replayBattleship(
     winner: replayed.winner,
   };
 }
-/** The actions `position` spells, or `null` unless it is a Battleship position. */
 function positionActions(position: string): readonly string[] | null {
   if (!position.startsWith(BATTLESHIP_PREFIX)) return null;
   const body = position.slice(BATTLESHIP_PREFIX.length);
   return body === '' ? [] : body.split(',');
 }
-/** Repeated reads share validation; bound memory and freeze every shared array. */
 const READ_POSITIONS = new Map<string, BattleshipPosition>();
 const MAX_READ_POSITIONS = 256;
 
-/** The decoded `position`, or `null` unless it is a well-formed Battleship position. */
 export function readBattleshipPosition(
   position: string
 ): BattleshipPosition | null {
@@ -178,7 +150,6 @@ export function readBattleshipPosition(
   READ_POSITIONS.set(position, battle);
   return battle;
 }
-/** The decoded `position`; throws unless it is a well-formed Battleship position. */
 export function decodeBattleshipPosition(position: string): BattleshipPosition {
   const battle = readBattleshipPosition(position);
   if (battle === null) throw new Error('Invalid Battleship position');
@@ -187,7 +158,6 @@ export function decodeBattleshipPosition(position: string): BattleshipPosition {
 export function encodeBattleshipPosition(actions: readonly string[]): string {
   return BATTLESHIP_PREFIX + actions.join(',');
 }
-/** The cells the side to move has not shot yet, row-major; none once finished. */
 export function untargetedCells(battle: BattleshipPosition): readonly string[] {
   if (battle.winner !== null) return [];
   const targeted = new Set(battle.shots[battle.turn].map((shot) => shot.cell));

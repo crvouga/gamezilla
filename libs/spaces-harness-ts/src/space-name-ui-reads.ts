@@ -3,7 +3,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { SPACE_WAIT_MS, tapSpaceAction } from './space-ui';
 
-/** The saved name exposed in the host's rename dialog, without saving. */
 export async function readSavedSpaceName(
   s: ProductHarness,
   actorId: string

@@ -1,9 +1,3 @@
-/**
- * Random pages for the properties: a tree of elements, each with a tag, a
- * `tabindex`, maybe `disabled`, and maybe a way of being hidden. Rendered to
- * HTML with ids `n0…`, and modelled independently of the DOM.
- */
-
 import fc from 'fast-check';
 
 export const TAGS = [
@@ -55,7 +49,6 @@ const VOID_OR_LEAF = new Set<Tag>([
   'select',
 ]);
 
-/** Form controls hold no element children. */
 function prune(node: NodeSpec): NodeSpec {
   return {
     ...node,
@@ -89,7 +82,6 @@ function attributes(node: NodeSpec, id: string): [string, string][] {
   return out;
 }
 
-/** Pre-order: `visit` sees each node with its id and what its parent returned. */
 export function walk<C>(
   nodes: readonly NodeSpec[],
   context: C,
@@ -105,10 +97,6 @@ export function walk<C>(
   go(nodes, context);
 }
 
-/**
- * The page built element by element (ids in pre-order), so the tree is
- * exactly the description: no HTML parser re-parents nested links or buttons.
- */
 export function build(document: Document, nodes: readonly NodeSpec[]): void {
   walk<Element>(nodes, document.body, (node, id, parent) => {
     const element = document.createElement(open(node.tag).name);

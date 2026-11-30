@@ -67,7 +67,6 @@ export type CreateLocalSyncEngineOptions = {
   readonly mutationRegistry: MutationRegistry;
   readonly getMutationEnv: () => MutationEnv;
   readonly getClientId: () => string;
-  /** Session-scoped queries held for the engine lifetime (`waitForFirstSync`). */
   readonly sessionQueries: readonly QuerySubscriptionSpec[];
   readonly postQueries: (
     requests: readonly QueryRequest[]
@@ -77,53 +76,20 @@ export type CreateLocalSyncEngineOptions = {
   ) => Promise<MutationUploadResult>;
   readonly isAuthRevoked: (error: unknown) => boolean;
   readonly deleteDatabase: () => Promise<void>;
-  /**
-   * Optional pubsub push. When omitted the engine still hydrates at connect
-   * and refetches on the reconcile tick / reconnect / foreground wake —
-   * push is the fast path for peer awareness, not the only path.
-   */
   readonly push?: SyncEnginePushOptions;
   readonly lifecycle?: AppLifecycle;
-  /** Required nondeterminism ports (wall or harness). */
   readonly now: () => number;
   readonly timers: Timers;
   readonly createId: CreateId;
   readonly random?: () => number;
-  /**
-   * Safety-net refetch interval for missed notify / lost push
-   * (default 30s). `<= 0` disables. Harness uses a shorter interval.
-   */
   readonly reconcileIntervalMs?: number;
-  /**
-   * Override local schema epoch (default {@link SCHEMA_EPOCH}).
-   * Used by the deterministic harness for epoch-bump scenarios.
-   */
   readonly schemaEpoch?: number;
-  /**
-   * Park mutation uploads until the API origin is reachable. On
-   * HttpNetworkError, wait here instead of a timed hammer.
-   */
   readonly waitUntilAvailable?: (signal?: AbortSignal | null) => Promise<void>;
-  /**
-   * Boundary hook during local migrate (harness crash / fault injection).
-   * Phases: before → afterCacheWipe → afterEnsure → done.
-   */
   readonly onLocalMigratePhase?: (
     phase: LocalMigratePhase
   ) => void | Promise<void>;
-  /**
-   * Multi-tab web: subscribe to broker `db-changed` (and similar) so this
-   * tab's watches / upload queue wake when another tab committed writes.
-   */
   readonly subscribeExternalDbChanged?: (listener: () => void) => () => void;
-  /**
-   * When false, skip the mutation upload loop (sync-follower tabs). Default true.
-   */
   readonly enableMutationUpload?: boolean;
-  /**
-   * Scheduler for watch listener notification (default synchronous). A UI
-   * host may inject a deferred scheduler so input paint beats snapshot apply.
-   */
   readonly scheduleNotify?: ScheduleNotify;
 };
 
@@ -140,16 +106,13 @@ type LocalEngineState = {
   readonly sessionHandles: readonly QuerySubscription[];
   readonly outboundLive: OutboundLiveBuffer | null;
   connected: boolean;
-  /** A cache refresh may restart sync only until the owner stops this engine. */
   disconnectGeneration: number;
   revokePromise: Promise<void> | null;
   disposePush: (() => void) | null;
-  /** Remake entryChannel / held-row topics after identity switch wake. */
   refreshTopics: (() => void) | null;
   disposeExternalDbChanged: (() => void) | null;
   disposeConnectivity: (() => void) | null;
   pushPubSub: PubSub | null;
-  /** In-flight local mutation work (MutationClientProvider / harness clients). */
   readonly mutationDrains: Set<() => Promise<void>>;
 };
 
@@ -180,16 +143,12 @@ function handleError(state: LocalEngineState, error: unknown): void {
     void state.revokePromise;
     return;
   }
-  // Expired is refresh-and-retry only — never sticky lastError / offline.
   if (error instanceof SyncApiAuthError && error.reason === 'expired') {
     return;
   }
-  // A hiccup is not being offline: online-only actions stay available while
-  // the app retries; only a server it cannot reach takes them away.
   state.reachability.failed(error);
 }
 
-/** Reports an error from outside a call path to the engine. */
 function engineError(ref: LocalEngineStateRef) {
   return (error: unknown) => handleError(readState(ref), error);
 }
@@ -226,7 +185,6 @@ function createUploadQueue(
   });
 }
 
-/** Another tab / process changed the shared DB: re-run every local watch. */
 function relayExternalDbChanges(
   options: CreateLocalSyncEngineOptions,
   bus: ReturnType<typeof createTableChangeBus>
@@ -351,7 +309,6 @@ function notifyLocalMutation(
   _args: unknown,
   capture: WriteCaptureSnapshot
 ): void {
-  // A checked write belongs only to its author until the server accepts it.
   if (mutation.pendingUx === 'pending' || mutation.pendingUx === 'local')
     return;
   const push = state.options.push;
@@ -380,7 +337,6 @@ function notifyLocalMutation(
     .catch((error) => handleError(state, error));
 }
 
-/** A restarted device remembers when the server last answered it. */
 async function seedLastSyncedAt(state: LocalEngineState): Promise<void> {
   const stored = await readLastSyncedAtMs(state.options.db).catch(() => null);
   if (stored === null) return;
@@ -402,8 +358,6 @@ async function connectState(state: LocalEngineState): Promise<void> {
   );
   if (state.connected) {
     state.uploadQueue.wake();
-    // Identity may have switched while this engine stayed open (product-harness
-    // fixed DB name). Remake entryChannel topics before waking queries.
     state.refreshTopics?.();
     state.runtime.wakeAll();
     return;
@@ -438,7 +392,6 @@ async function stopSyncWork(state: LocalEngineState): Promise<void> {
   state.disposeConnectivity = null;
   state.connected = false;
   detachPush(state);
-  // Finish admitted writes and merges before the pool closes this account's database.
   await Promise.all([...state.mutationDrains].map((drain) => drain()));
   await state.runtime.stopAndDrain();
   await state.uploadQueue.stop();
@@ -476,7 +429,6 @@ async function clearState(
     try {
       await clearLocalCache(state.options.db, state.options.localSchema);
     } catch (error) {
-      // Revoke / dispose already closed the handle — cache is gone.
       if (isSqliteClosedError(error)) return;
       throw error;
     }
@@ -548,7 +500,6 @@ function toEngine(state: LocalEngineState): SyncEngine {
   };
 }
 
-/** Creates the migrated web-SQLite-backed local sync engine. */
 export async function createLocalSyncEngine(
   options: CreateLocalSyncEngineOptions
 ): Promise<SyncEngine> {

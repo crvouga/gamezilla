@@ -7,7 +7,6 @@ import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import { useUnfinishedGame } from './use-unfinished-game';
 
-/** The test id of what the game's choices say finding an opponent offers. */
 export const FIND_OPPONENT_OFFER = 'game-choice-multiplayer-offer';
 
 /**

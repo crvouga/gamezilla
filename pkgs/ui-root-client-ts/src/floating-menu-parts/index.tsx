@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -17,7 +15,6 @@ function isTexty(node: JSX.Element): node is string | number {
   return typeof node === 'string' || typeof node === 'number';
 }
 
-/** Prefer the authored label; never render a blank row. */
 function resolveItemLabel(row: FloatingMenuItemRow): JSX.Element {
   const label = row.label;
   if (typeof label === 'string') {
@@ -33,17 +30,11 @@ function resolveItemLabel(row: FloatingMenuItemRow): JSX.Element {
   return row.id;
 }
 
-/**
- * Only an authored `aria-label` overrides the row's text: otherwise the name
- * comes from what the row shows (label and subtitle), so a listener hears the
- * visible label (WCAG 2.5.3, ACT 2ee8b8).
- */
 function authoredAriaLabel(row: FloatingMenuItemRow): string | undefined {
   const aria = row['aria-label']?.trim();
   return aria !== undefined && aria.length > 0 ? aria : undefined;
 }
 
-/** Strings go through host text classes; component titles render as-is. */
 function HeaderLine(props: {
   value: JSX.Element;
   variant: TextVariant;

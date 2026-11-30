@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ChromeTitle } from '@pkgs/ui-root-client-ts/chrome-title';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import type { JSX } from '@solidjs/web';

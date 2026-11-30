@@ -1,4 +1,3 @@
-/** A SQLite connection executes one transaction at a time, even across awaits. */
 export function createTransactionChain(): <T>(
   fn: () => Promise<T>
 ) => Promise<T> {

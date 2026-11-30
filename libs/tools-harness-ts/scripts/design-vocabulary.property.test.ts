@@ -3,7 +3,6 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { designVocabularyViolations } from './design-vocabulary';
 
-/** Words a product screen may write: layout, type roles, color tokens. */
 const ALLOWED = [
   'box',
   'text',
@@ -37,7 +36,6 @@ const ALLOWED = [
   'border-border',
 ] as const;
 
-/** Words the design system owns, one per rule. */
 const BANNED = [
   'text-xs',
   'text-2xl',
@@ -65,7 +63,6 @@ const allowedClasses = fc.array(fc.constantFrom(...ALLOWED), {
   maxLength: 8,
 });
 
-/** A screen of `lines` class strings, optionally with filler code between. */
 const screen = fc.array(
   fc.record({
     classes: allowedClasses,

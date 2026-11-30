@@ -23,7 +23,6 @@ const middle = (a: Point, b: Point) => ({
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
 
-/** Offsets are fractions of the fitted box, so resize keeps each edge bounded. */
 function lens() {
   const [view, set] = createSignal<View>(fit);
   function move(rect: DOMRect, from: Point, to: Point, factor: number) {

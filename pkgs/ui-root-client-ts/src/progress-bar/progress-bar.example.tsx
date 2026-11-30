@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import type { JSX } from '@solidjs/web';

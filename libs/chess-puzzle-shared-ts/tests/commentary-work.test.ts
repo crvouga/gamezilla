@@ -19,7 +19,6 @@ test('a quiet wrong drop does not replay every legal move to look for mate', () 
       viewingHistory: false,
     });
     expect(result?.kind).toBe('wrong');
-    // One attempted move and the opponent's four knight continuations.
     expect(moves.mock.calls.length).toBeLessThanOrEqual(5);
   } finally {
     moves.mockRestore();

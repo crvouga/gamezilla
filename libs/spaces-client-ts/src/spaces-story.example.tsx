@@ -6,8 +6,6 @@ import type { SpaceMemberRow } from './space-member-roster-view';
 import type { SpacePerson } from './space-person-view';
 import type { SpacePresenceFace } from './space-presence-strip-view';
 
-/** Story-only fixtures for space screens: fixed ids, synced avatars. */
-
 function person(
   suffix: string,
   name: string,
@@ -30,7 +28,6 @@ export const ROBIN = person('04', 'robin_42');
 export const SAM = person('05', 'sam');
 export const PLAYBOT = person('06', 'helper_bot', { bot: true });
 export const UNSYNCED = person('07', '', { synced: false });
-/** As long as a username may be (32 characters, `USERNAME_MAX_LENGTH`). */
 export const LONG_NAME = person('08', 'a_really_long_username_that_goes');
 
 export const CASEY = person('09', 'casey');
@@ -58,7 +55,6 @@ function space(
   };
 }
 
-/** The viewer's own space, open on this device, with guests. */
 export const HOSTED_SPACE = space('01', AVERY, {
   title: 'Friday game night',
   badge: 'current',
@@ -66,24 +62,19 @@ export const HOSTED_SPACE = space('01', AVERY, {
   guests: [JORDAN, MORGAN],
 });
 
-/** A friend's live space with only its host in it. */
 export const FRIEND_SPACE = space('02', ROBIN);
 
-/** A live space the viewer was added to, crowded past the avatar stack. */
 export const JOINED_SPACE = space('03', SAM, {
   guests: [AVERY, JORDAN, MORGAN, ROBIN, PLAYBOT, LONG_NAME, UNSYNCED],
-  // The story's viewer is avery: among the guests they read as "You".
   viewerId: AVERY.id,
 });
 
-/** Long custom title and host name, to stress truncation. */
 export const LONG_SPACE = space('04', LONG_NAME, {
   title:
     'The extremely long and very descriptive name of a space about board games',
   guests: [LONG_NAME, JORDAN],
 });
 
-/** A second space the viewer hosts, kept after paid access ended. */
 export const SECOND_HOSTED_SPACE = space('05', AVERY, {
   title: 'Sunday puzzle club',
   guests: [ROBIN],
@@ -95,28 +86,21 @@ export const SPACES: readonly SpaceCardData[] = [
   JOINED_SPACE,
 ];
 
-/** A friend's chess night the viewer was invited to. */
 export const CHESS_NIGHT_SPACE = space('06', JORDAN, {
   title: 'Friday chess',
   guests: [ROBIN, CASEY],
 });
 
-/** A friend's quick game, filling up. */
 export const QUICK_GAME_SPACE = space('07', SAM, {
   title: 'Quick connect four',
   guests: [MORGAN, RILEY, TAYLOR, PLAYBOT],
 });
 
-/** A friend's word game with one guest so far. */
 export const WORD_GAME_SPACE = space('08', MORGAN, {
   title: 'Word tiles after work',
   guests: [CASEY],
 });
 
-/**
- * An active person's lobby: the two spaces they host (one open here), then
- * four shared with them, from empty to filling up.
- */
 export const LOBBY_SPACES: readonly SpaceCardData[] = [
   { ...HOSTED_SPACE, guests: [JORDAN, MORGAN, ROBIN] },
   { ...SECOND_HOSTED_SPACE, guests: [ROBIN, CASEY] },
@@ -126,7 +110,6 @@ export const LOBBY_SPACES: readonly SpaceCardData[] = [
   FRIEND_SPACE,
 ];
 
-/** One connected face per person, in roster order. */
 export function faces(people: readonly SpacePerson[]): SpacePresenceFace[] {
   return people.map((p, index) => ({
     actor: { id: p.id, clientId: `client-${String(index + 1)}` },
@@ -135,7 +118,6 @@ export function faces(people: readonly SpacePerson[]): SpacePresenceFace[] {
   }));
 }
 
-/** The members list as the host sees it, with an idle guest and a bot. */
 export const MEMBERS: readonly SpaceMemberRow[] = faces([
   AVERY,
   JORDAN,
@@ -149,11 +131,6 @@ export const MEMBERS: readonly SpaceMemberRow[] = faces([
   isHost: index === 0,
 }));
 
-/**
- * Games a space offers, as the composition root would register them: real
- * games' names and lines, so a story reads as the product does. Ids are
- * made up: platform code never spells a registered game's id.
- */
 export const GAMES: readonly SpaceHomeGame[] = [
   {
     id: 'example-board',

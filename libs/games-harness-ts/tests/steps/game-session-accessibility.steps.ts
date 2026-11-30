@@ -1,9 +1,3 @@
-/**
- * A game session with the keyboard alone and by listening. What a person
- * hears names each side as the game itself names it (its presentation's
- * side labels), so the same claim holds for every game.
- */
-
 import { expect } from 'bun:test';
 import {
   chooseGameSessionSideWithKeyboard,
@@ -19,7 +13,6 @@ import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { current, seatOf } from './game-session-set-up-world';
 import { gameOf } from './game-world';
 
-/** How the game names `side` to a person. */
 function sideName(w: HarnessWorld, side: GameSessionSide): string {
   const presentation = gameOf(w).client.presentation;
   if (presentation === undefined)
@@ -27,7 +20,6 @@ function sideName(w: HarnessWorld, side: GameSessionSide): string {
   return presentation.sideLabel(side);
 }
 
-/** What `actor` hears, with no accessibility failure on the screen. */
 async function heard(w: HarnessWorld, actor: string): Promise<string> {
   const { description, problems } = await w.s.read(readGameSessionHeard, actor);
   expect(problems).toEqual([]);

@@ -100,10 +100,6 @@ function buildDeviceUpdates(
   return updates;
 }
 
-/**
- * Ensures a `devices` row exists and refreshes last-seen + changed metadata.
- * Snapshot values are collected on the client (device platform); shared stays pure.
- */
 export class DeviceWriteRepository {
   constructor(private readonly db: SqlTx) {}
 

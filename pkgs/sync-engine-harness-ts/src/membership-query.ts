@@ -18,11 +18,6 @@ function dedupeSpacesById(rows: readonly SpaceRow[]): SpaceRow[] {
   );
 }
 
-/**
- * Membership-scoped hydrate — wakes follow live held rows via topic-map
- * plus host default entry (user topic). Also includes friend-owned spaces
- * so cold hydrate matches friend topic wakes on createSpace.
- */
 export const spaceMembershipQuery = defineQuery({
   name: 'spaceMembership',
   limit: 500,
@@ -100,10 +95,6 @@ export const SPACE_MEMBERSHIP_SESSION = {
   params: {},
 } as const;
 
-/**
- * Device-scoped open sessions. Peers on the same actor must not receive
- * another install's rows via user-topic fanout (see scenario test).
- */
 export const openSpaceSessionsQuery = defineQuery({
   name: 'openSpaceSessions',
   limit: 20,

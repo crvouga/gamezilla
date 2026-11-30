@@ -7,7 +7,6 @@ import { awaitRuntimeUsers } from './runtime-session';
 
 const PACKAGE = fileURLToPath(new URL('..', import.meta.url));
 
-/** The package's own `start` script, as a machine runs it: `bun <flags> <entry>`. */
 function startCommand(): readonly string[] {
   const manifest = JSON.parse(
     readFileSync(`${PACKAGE}package.json`, 'utf8')
@@ -48,7 +47,6 @@ test('the worker, started by its own start command, takes a Synthetic User throu
       backend,
       async () => {
         const events = await seen();
-        // Hosting a space is not enough: its screen must work for it to go on.
         return (
           events.includes('CreatedSpace') &&
           events.includes('EnteredMatchmaking')
@@ -65,7 +63,6 @@ test('the worker, started by its own start command, takes a Synthetic User throu
     expect(user?.last_error).toBeNull();
   } finally {
     worker.terminate();
-    // A worker that does not stop when asked is ended, never waited on.
     const forced = backend.wall.timers.setTimeout(() => worker.stop(), 5_000);
     await worker.completed;
     backend.wall.timers.clearTimeout(forced);

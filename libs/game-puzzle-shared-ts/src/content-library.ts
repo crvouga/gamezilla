@@ -11,7 +11,6 @@ import type {
 } from './content-types';
 import { contentDraftOf } from './content-types';
 
-/** A projection of already-authorized local SQLite rows, shared by all puzzle games. */
 export type ContentLibrary = {
   readonly documents: readonly ContentDocument[];
   readonly drafts: readonly ContentDraft[];

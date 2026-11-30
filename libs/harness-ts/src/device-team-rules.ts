@@ -4,7 +4,6 @@ import type {
 } from '@libs/moderation-shared-ts/moderation-rules';
 import { moderationRulesOver } from '@libs/moderation-shared-ts/moderation-rules';
 
-/** A release cannot install new naming rules on a disconnected device. */
 export function deviceTeamRules(args: {
   readonly source: TeamRuleSource;
   readonly reachable: () => boolean;

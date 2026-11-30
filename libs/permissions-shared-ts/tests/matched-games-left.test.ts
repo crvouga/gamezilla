@@ -20,7 +20,6 @@ const ACCOUNT = resolveSubject(POLICY, {
   membership: 'none',
 });
 
-/** `today` matched games begun today and `earlier` begun before today. */
 function begun(today: number, earlier: number): readonly string[] {
   return [
     ...Array.from({ length: today }, () => new Date(MIDNIGHT).toISOString()),
@@ -47,7 +46,6 @@ describe('matched games left today', () => {
         });
         const told = left >= 1 && left <= MATCHED_GAMES_LEFT_SHOWN_AT;
         expect(shown?.left ?? null).toBe(told ? left : null);
-        // Its way forward is the refusal past what is left: signing in.
         if (shown !== null)
           expect(shown.unlock).toMatchObject({
             allowed: false,

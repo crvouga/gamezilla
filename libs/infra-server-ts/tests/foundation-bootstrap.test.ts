@@ -130,7 +130,6 @@ describe('foundation bootstrap', () => {
     expect(wiring).not.toContain('data "grafana_data_source"');
   });
 
-  // regression: archived-grafana-orphan-refresh
   test('archived views and credentials are retained instead of deleted', () => {
     const files = [
       OBSERVABILITY_VIEWS,
@@ -142,8 +141,6 @@ describe('foundation bootstrap', () => {
       const source = readFileSync(file, 'utf8');
       const blocks = source.split(/resource "grafana[^\n]+\{\n/).slice(1);
       for (const block of blocks) {
-        // Comments may explain the block, and the lifecycle may ignore
-        // more, but it opens the resource and keeps it when destroyed.
         expect(block).toMatch(
           /^(?:\s*#[^\n]*\n)*\s*lifecycle\s*\{[^}]*\bdestroy\s*=\s*false\b[^}]*\}/
         );
@@ -197,8 +194,6 @@ test('Grafana adoption reads looked-up lists through try(), never a conditional'
     } catch {
       continue;
     }
-    // `cond ? jsondecode(...) : []` fails to plan: a decoded tuple of N
-    // elements and an empty tuple are different types.
     expect(source).not.toMatch(/\?\s*jsondecode\(/);
   }
 });

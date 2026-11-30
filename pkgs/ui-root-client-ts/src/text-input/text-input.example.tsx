@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';
 import type { JSX } from '@solidjs/web';

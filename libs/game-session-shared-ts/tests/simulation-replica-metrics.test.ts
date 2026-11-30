@@ -39,7 +39,6 @@ function errorsFor(
   expect(
     replica.receive(SimulationStateChanged(confirmed), initial.epoch)
   ).toBe(true);
-  // A same-tick revision and a later tick cannot measure the consumed projection again.
   replica.receive(
     SimulationStateChanged({ ...confirmed, revision: 3 }),
     initial.epoch

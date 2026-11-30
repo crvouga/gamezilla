@@ -1,9 +1,3 @@
-/**
- * Story-only: a game's puzzle editor where an author meets it, the board
- * screen of the shared puzzle builder (`ContentAuthorScreenView`), under
- * the draft's title and save line, headed by undo and redo. Production
- * never imports this module.
- */
 import type { JSX } from '@solidjs/web';
 import { fn } from 'storybook/test';
 import { ContentAuthorScreenView } from './content-author-screen-view';
@@ -14,14 +8,8 @@ export function StoryPuzzleBuilder(props: {
   readonly description: string;
   readonly difficulty: string;
   readonly definition: string;
-  /** The builder is saving: nothing in it can be used. */
   readonly disabled: boolean;
-  /**
-   * This session has edits to undo, as the production builder's history
-   * says; a draft just opened has none.
-   */
   readonly undoable?: boolean | undefined;
-  /** The game's own editor. */
   readonly stage: JSX.Element;
 }): JSX.Element {
   return (

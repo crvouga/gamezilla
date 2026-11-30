@@ -11,11 +11,6 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 
-/**
- * A person's own private setup in their matched game: the one this device
- * holds (only their own ever reaches it), the arrangement they are making,
- * and which sides are ready — public, while the setups are not.
- */
 export function useMultiplayerPrivateSetup(
   game: Accessor<MultiplayerGame | null>,
   myId: Accessor<string>
@@ -49,7 +44,6 @@ export function useMultiplayerPrivateSetup(
     side,
     own: ownSetup,
     draft,
-    /** Whether the person still has a setup to choose in an unfinished game. */
     choosing: (): boolean => {
       const current = game();
       const mine = side();

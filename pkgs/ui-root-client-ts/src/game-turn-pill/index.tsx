@@ -1,19 +1,11 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import styles from '../game-ui.module.css';
 
-/** The outcome mark: a plain line, a good result, or something to act on. */
 export type GameTurnPillTone = 'neutral' | 'success' | 'warning';
 
-/**
- * `yours`: the viewer is to move. `thinking`: the viewer plays and another
- * seat is to move, so the line breathes a friendly "thinking" mark beside
- * its words. `neutral`: nobody, or the viewer only watches.
- */
 export type GameTurnPillEmphasis = 'yours' | 'thinking' | 'neutral';
 
 export type GameTurnPillProps = {
@@ -118,11 +110,6 @@ export function GameTurnPill(props: GameTurnPillProps): JSX.Element {
   );
 }
 
-/**
- * Only a listener hears the words; anything beside them still shows. With
- * nothing beside them the line is out of the layout entirely (absolutely
- * positioned), so it adds no gap between the board and the seat.
- */
 function SpokenPill(props: GameTurnPillProps): JSX.Element {
   const words = (): JSX.Element => (
     <PillWords {...props} yours={props.emphasis === 'yours'} />
@@ -156,10 +143,6 @@ function SpokenPill(props: GameTurnPillProps): JSX.Element {
   );
 }
 
-/**
- * Three dots that take turns rising while another seat thinks. Decoration:
- * the words say whose turn it is, and reduced motion holds the dots still.
- */
 function ThinkingMark(): JSX.Element {
   return (
     <span
@@ -207,8 +190,6 @@ function ShownPill(props: GameTurnPillProps): JSX.Element {
             {props.mark}
           </span>
         </Show>
-        {/* A box keeps its width unless it says it may shrink: the words
-            wrap inside the pill instead of running out of it. */}
         <div
           class="box shrink min-w-0 gap-1"
           {...dataAttrs({ component: 'GameTurnPillBody' })}

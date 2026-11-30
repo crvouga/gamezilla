@@ -1,10 +1,3 @@
-/**
- * The auth system's stimuli. Each samples its own arguments from the live
- * surface, so a random walk covers every provider, every directory entry
- * (plus an address nobody holds), both consent answers, both email choices,
- * offline devices, provider-side account changes and provider faults.
- */
-
 import { AUTH_SESSION_TTL_MS } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import type {
   OauthProviderId,
@@ -50,10 +43,8 @@ import {
   setFaultsFlow,
 } from './world-flows';
 
-/** An address no directory holds: the provider refuses it. */
 export const GHOST_EMAIL = 'ghost@nowhere.test';
 
-/** Provider misbehaviour, by name, so recordings stay readable. */
 export const AUTH_FAULTS: Readonly<
   Record<string, { provider: OauthProviderId; patch: Partial<ProviderFaults> }>
 > = {
@@ -113,10 +104,6 @@ function arbProvider(): fc.Arbitrary<OauthProviderId> {
   return fc.constantFrom(...OAUTH_PROVIDER_IDS);
 }
 
-/**
- * Addresses held at both providers are where linking happens, so they are
- * drawn three times as often as the rest.
- */
 function arbEmail(
   s: AuthSurface,
   provider: OauthProviderId
@@ -175,7 +162,6 @@ function arbProviderStep(
     );
 }
 
-/** Account actions mostly come from signed-in devices (sometimes not). */
 function arbAccountClient(s: AuthSurface): fc.Arbitrary<string> {
   const signedIn = clientIds(s).filter(
     (id) => s.clients.get(id)?.bearer !== null
@@ -215,10 +201,6 @@ export const signIn = defineAction({
   },
 });
 
-/**
- * Mostly what the app suggests (a provider that can prove the account, as
- * that account), sometimes anything — which is how mismatches get tested.
- */
 function arbConfirmStep(s: AuthSurface): fc.Arbitrary<ProviderStepArgs> {
   const suggested = withPending(s).flatMap((clientId) => {
     const pending = s.clients.get(clientId)?.pendingLink;
@@ -284,11 +266,6 @@ export const linkProvider = defineAction({
   },
 });
 
-/**
- * The account screen mints a link ticket as it opens, long before any tap —
- * and may keep it while the device signs out and in as someone else. Linking
- * must never spend a ticket minted for a different session.
- */
 export const prepareLink = defineAction({
   name: 'prepareLink',
   enabled: (s: AuthSurface) => clientIds(s).length > 0,
@@ -449,7 +426,6 @@ export const advanceClock = defineAction({
   },
 });
 
-/** Re-run the schema migration against the live store (idempotence pin). */
 export const migrateSchema = defineAction({
   name: 'migrateSchema',
   weight: 0.2,
@@ -463,7 +439,6 @@ export type FetchAuthArgs = {
   readonly init?: RequestInit;
 };
 
-/** A raw request against the auth app (scenario tests only). */
 export const fetchAuth = defineAction({
   name: 'fetchAuth',
   pool: false,

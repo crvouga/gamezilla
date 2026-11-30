@@ -1,13 +1,3 @@
-/**
- * Stable piece identities across position changes so renderers can slide a
- * piece between squares instead of unmounting / remounting it.
- *
- * {@link createPieceRowsTracker} is the stateful entry point: feed it each
- * new position (+ the move that produced it when known) and it returns rows
- * whose `id`s (and object identity) survive moves, captures, castling,
- * promotions and resets — Solid `<For>` reconciles by reference.
- */
-
 import { squareFromIndex } from './geometry';
 import { inferLastMoveFromPositionDiff } from './infer-move';
 import { pieceCode } from './piece-code';
@@ -39,7 +29,6 @@ function scanRows(pos: Position, allocId: IdAllocator): ChessPieceRow[] {
   return rows;
 }
 
-/** Reuse the prior row object when the id survives; allocate only for new ids. */
 function adoptRow(
   prevById: Map<string, ChessPieceRow>,
   id: string,
@@ -148,18 +137,12 @@ function claimSquareMatches(
   return { matched, unmatched };
 }
 
-/** Squared distance between two squares, in cells. */
 function squareDistance(a: Square, b: Square): number {
   const files = a.charCodeAt(0) - b.charCodeAt(0);
   const ranks = a.charCodeAt(1) - b.charCodeAt(1);
   return files * files + ranks * ranks;
 }
 
-/**
- * The closest piece of the same kind that has not been claimed: it is the
- * one that slides there, so a replacement position moves each piece the
- * shortest way instead of sending pieces across each other.
- */
 function nearestUnused(
   square: Square,
   candidates: readonly ChessPieceRow[] | undefined,
@@ -208,10 +191,6 @@ function claimCodeFallback(
   return out;
 }
 
-/**
- * Rematch piece ids across a non-ply position swap (puzzle reset / fen jump)
- * so resting pieces keep identity and can slide instead of remounting.
- */
 export function rematchRows(
   prevRows: readonly ChessPieceRow[],
   position: Position,
@@ -233,15 +212,10 @@ export function rematchRows(
 }
 
 export type PieceRowsTracker = {
-  /** Rows for `position`; identical position returns the cached rows. */
   readonly next: (position: Position, lastMove: Move | null) => ChessPieceRow[];
   readonly current: () => readonly ChessPieceRow[];
 };
 
-/**
- * Stateful identity tracker. Ids are scoped to the tracker (`<prefix>-N`) so
- * two boards on one screen never collide.
- */
 export function createPieceRowsTracker(prefix = 'cp'): PieceRowsTracker {
   const allocId = createIdAllocator(prefix);
   let cache: { position: Position; rows: ChessPieceRow[] } | null = null;

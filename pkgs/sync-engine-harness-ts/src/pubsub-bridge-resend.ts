@@ -2,13 +2,10 @@ import type { EndpointId } from '@pkgs/harness-root-shared-ts/network-state';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { PubSubPeer } from './pubsub-peer';
 
-/** Cap buffered offline delivers per endpoint (Tiger bound). */
 const MAX_RESEND_BUFFER = 256;
 
 type OfflineBuffer = {
-  /** Topics the peer held when it disconnected / detached. */
   readonly topics: Set<Topic>;
-  /** Missed publishes for those topics, oldest first. */
   messages: Array<{ readonly topic: Topic; readonly data: unknown }>;
 };
 
@@ -60,10 +57,6 @@ function ensureOffline(
   return entry;
 }
 
-/**
- * Optional QoS-1-ish offline buffer for harness pubsub when
- * `liveResendOnReconnect` is enabled. No-ops when disabled.
- */
 export function createOfflineBuffers(resendOn: boolean): OfflineBuffers {
   const offline = new Map<EndpointId, OfflineBuffer>();
 

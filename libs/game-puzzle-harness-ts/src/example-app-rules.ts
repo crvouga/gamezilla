@@ -1,6 +1,5 @@
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-/** One non-grid reference puzzle: reach the target using steps of one or two. */
 const targetOf = (definition: string): number | null =>
   /^target:[1-9]$/.test(definition) ? Number(definition.slice(7)) : null;
 const positionOf = (state: string): number | null =>
@@ -52,7 +51,6 @@ const counting: Omit<PuzzleContent, 'rulesVersion'> = {
   }),
 };
 
-/** A harness run's game rules version: an app update may change it. */
 export type ExampleRules = { version: number };
 
 export function examplePuzzleContentFor(rules: ExampleRules): PuzzleContent {

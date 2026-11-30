@@ -35,18 +35,10 @@ import { SpeedName } from './speed-name';
 import { timeControlWords } from './time-control-name';
 import type { UnfinishedGame } from './use-unfinished-game';
 
-/** What a new search is for. */
 export type MultiplayerFindChoice = {
-  /** How many players a game seats, the person included. */
   readonly players: number;
-  /** The game offers clock choices. */
   readonly timed: boolean;
-  /** The time control this device chose for its next search. */
   readonly timeControl: string;
-  /**
-   * Nothing was ever sought from this space, so there is no game here to
-   * return to or watch: the hub says so before offering the first search.
-   */
   readonly fresh?: boolean | undefined;
 };
 
@@ -96,7 +88,6 @@ type FindProps = MultiplayerPlaceFrame & {
   readonly gamesLeft?: MatchedGamesLeftView | undefined;
 };
 
-/** Today's matched games left, and the way to play unlimited. */
 export type MatchedGamesLeftView = {
   readonly left: number;
   readonly action?:
@@ -104,7 +95,6 @@ export type MatchedGamesLeftView = {
     | undefined;
 };
 
-/** "2 free games left today", with the way to unlimited beside it. */
 function GamesLeftNotice(props: {
   readonly gamesLeft: MatchedGamesLeftView;
 }): JSX.Element {
@@ -136,18 +126,11 @@ function GamesLeftNotice(props: {
   );
 }
 
-/**
- * What the search plays for, in one line over the game's name, as a custom
- * game's lobby says it: ranked and rated, and untimed when the game has no
- * clock choices (a timed game's clock is the row below, said once).
- */
 function FindEyebrow(props: {
   readonly find: MultiplayerFindChoice;
 }): JSX.Element {
   return (
     <>
-      {/* A dot stays with the fact before it, so a wrapped line never
-          starts with one. */}
       <Trans>Ranked match</Trans>
       {'\u00a0· '}
       <Text variant="inherit" testId="multiplayer-find-rated">
@@ -163,7 +146,6 @@ function FindEyebrow(props: {
   );
 }
 
-/** How many players a bigger game finds; a two-player search needs no more said. */
 function PlayersNeeded(props: {
   readonly find: MultiplayerFindChoice;
 }): JSX.Element {
@@ -186,20 +168,12 @@ function PlayersNeeded(props: {
   );
 }
 
-/**
- * The rating a search at the chosen time control plays for: the game's one
- * rating, or the one of that time control's speed.
- */
 function ratingAtStake(props: FindProps): MultiplayerRatingView | undefined {
   if (!props.find.timed) return props.ratings[0];
   const speed = timeControlOf(props.find.timeControl)?.speed;
   return props.ratings.find((rating) => rating.pool === speed);
 }
 
-/**
- * The clock a search is for, as one tappable row: its words and speed.
- * It opens the time-control place, and choosing there returns here.
- */
 function TimeControlRow(props: FindProps): JSX.Element {
   const words = () => timeControlWords(props.find.timeControl);
   return (
@@ -219,11 +193,6 @@ function TimeControlRow(props: FindProps): JSX.Element {
   );
 }
 
-/**
- * The clock, directly over the search's command, so the two choices that
- * make a search (how long, then go) are one thumb's reach apart. A game
- * without clock choices has no row: it says it is untimed once, on the card.
- */
 function TimeControlChoice(props: FindProps): JSX.Element {
   return (
     <Show when={props.find.timed}>
@@ -234,11 +203,6 @@ function TimeControlChoice(props: FindProps): JSX.Element {
   );
 }
 
-/**
- * The match the search sets up, one row each: the rating it plays for and,
- * while an unfinished game takes the dock, the clock (otherwise the clock
- * is the row over the dock's command). Each row opens its own place.
- */
 function MatchRows(props: FindProps): JSX.Element {
   return (
     <MenuSection
@@ -269,10 +233,6 @@ function MatchRows(props: FindProps): JSX.Element {
   );
 }
 
-/**
- * What stands behind a search, kept under the choices: how matchmaking
- * works, one row away, and where the found game is played.
- */
 function FindAbout(props: Pick<FindProps, 'onOpen'>): JSX.Element {
   return (
     <MenuSection
@@ -295,10 +255,6 @@ function FindAbout(props: Pick<FindProps, 'onOpen'>): JSX.Element {
   );
 }
 
-/**
- * A refusal over the command that answers it: what happened, then why and
- * how to go on, the spec handles on the explanation (which names the way).
- */
 function DockDenial(props: { readonly denial: DenialView }): JSX.Element {
   const body = () => props.denial.body;
   return (
@@ -327,7 +283,6 @@ function DockDenial(props: { readonly denial: DenialView }): JSX.Element {
   );
 }
 
-/** The search's one command, held at the foot of the screen. */
 function FindDock(props: FindProps): JSX.Element {
   const many = () => props.find.players > 2;
   return (

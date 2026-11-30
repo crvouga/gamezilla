@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/** A bot, with its level when the game offers more than one. */
 export function botName(level: BotDifficulty | undefined): string {
   switch (level) {
     case 'easy':

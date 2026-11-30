@@ -34,7 +34,6 @@ export type SpaceSharingPanelProps = {
 
 function SpaceShareLinkSection(props: {
   readonly onCopyLink: () => Promise<void>;
-  /** The viewer hosts: the link works while they are online. */
   readonly youHost: boolean;
 }): JSX.Element {
   const { t } = useLingui();
@@ -77,7 +76,6 @@ function SpaceShareLinkSection(props: {
 function SpaceShareUserRow(props: {
   readonly person: SpacePerson;
   readonly trailing: JSX.Element | null;
-  /** The viewer's own row: "You", as People and Join say it. */
   readonly you?: boolean | undefined;
 }): JSX.Element {
   return (
@@ -196,7 +194,6 @@ function SpaceSharePeopleList(props: SpaceSharingPanelProps): JSX.Element {
           </For>
         </List>
       </Show>
-      {/* Only the host so far: their row stays, the invitation under it. */}
       <Show
         when={
           props.peopleStatus === 'ready' &&

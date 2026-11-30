@@ -4,7 +4,6 @@ import { StackVertical } from '../stack/index';
 import { TextInput } from '../text-input/index';
 import { DisclosureCard } from './index';
 
-/** A draft's details, closed to one row over the editor they describe. */
 export default function DisclosureCardExample(props: {
   defaultOpen?: boolean;
 }): JSX.Element {

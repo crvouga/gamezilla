@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';
 import { Textarea } from '@pkgs/ui-root-client-ts/textarea';
 import type { JSX } from '@solidjs/web';

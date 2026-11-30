@@ -1,9 +1,3 @@
-/**
- * Using the app without seeing it (listening) or without a mouse (the
- * keyboard alone): what every control says, the avatar's description, where
- * the keyboard goes.
- */
-
 import { expect } from 'bun:test';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
@@ -26,7 +20,6 @@ import {
 } from '../listener';
 import { keyboardBeforeSettings, keyboardVisits } from '../people';
 
-/** `data-screen` ids of the shell's destinations. */
 const SETTINGS = 'more';
 const NOTIFICATIONS = 'notifications';
 
@@ -51,7 +44,6 @@ Then(
 Then(
   '{actor} hears what every control in Settings does',
   async (w, actor: Actor) => {
-    // regression: offline-settings-menu-semantics
     await w.s.until((harness) => onScreen(harness, actor, SETTINGS));
     const heard = await w.s.read(pageHeard, actor);
     expect(heard.controls).not.toEqual([]);
@@ -80,7 +72,6 @@ Then(
 );
 
 Then('{actor} is on Notifications', async (w, actor: Actor) => {
-  // Look at the person's own device; bringing it into view must not move them.
   await w.s.apply(focusActor, actor);
   await w.s.until((harness) => onScreen(harness, actor, NOTIFICATIONS));
 });

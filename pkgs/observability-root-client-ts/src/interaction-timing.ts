@@ -2,8 +2,6 @@ import type { Attributes } from '@pkgs/observability-root-shared-ts/attributes';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { startSpan } from '@pkgs/observability-root-shared-ts/span';
 
-/** Discrete inputs whose felt duration we can attribute. Pointer moves are not
- * included: a drag would emit one span per event and hide the drop. */
 export const RECORDED_INTERACTION_TYPES = [
   'click',
   'pointerdown',
@@ -47,8 +45,6 @@ type ObserverCtor = new (
   callback: (list: { getEntries(): PerformanceEntry[] }) => void
 ) => EntryObserver;
 
-/** One span per slow input. Duration is the Event Timing duration, which
- * includes presentation, so `bun obs slow` ranks the lag a person felt. */
 export function recordInteractionTiming(args: {
   readonly inputs: readonly TimedInput[];
   readonly frames: readonly TimedFrame[];
@@ -59,11 +55,6 @@ export function recordInteractionTiming(args: {
   }
 }
 
-/**
- * Event Timing plus the long animation frame that overlapped it.
- * The frame observer is registered first and the flush waits one microtask
- * so both notifications from the same frame are visible before the span ends.
- */
 export function installInteractionTiming(args: {
   readonly timeOriginMs: number;
   readonly targetName: (target: EventTarget | null) => string | null;
@@ -270,9 +261,7 @@ function observeFirst(
         type === 'event' ? { type, durationThreshold: 16 } : { type };
       observer.observe(options);
       return observer;
-    } catch {
-      // This host has no entry of that type; try the next one.
-    }
+    } catch {}
   }
   return null;
 }

@@ -1,14 +1,3 @@
-/**
- * Token color utilities (`bg-surface-overlay`, …) only exist when `@theme` is
- * compiled inside the Tailwind entry. A separate Vite CSS import of theme.css
- * leaves raw `@theme` in the browser and generates nothing — menus/modals then
- * render with transparent backgrounds.
- *
- * Invokes the workspace `@tailwindcss/cli` binary directly. `bunx @tailwindcss/cli`
- * can hang indefinitely on cold resolve under disk pressure; the local package
- * path finishes the monorepo compile in ~2s.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -47,7 +36,5 @@ describe('token color utilities', () => {
     } finally {
       removeTree(scratch, { whenLocked: 'leave' });
     }
-    // Scans the whole monorepo: ~3 s alone, past bun's 5 s default under a
-    // parallel turbo run.
   }, 30_000);
 });

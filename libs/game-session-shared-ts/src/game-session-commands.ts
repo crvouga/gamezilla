@@ -22,10 +22,6 @@ const localChangeSchema = z
   .object({
     choice: gameSessionChoiceSchema,
     at: z.number().int().nonnegative(),
-    /**
-     * The draws a solo game with dealt hands deals from, drawn once on the
-     * creator's device, so every copy deals the same hands.
-     */
     draws: z.array(z.number().min(0).lt(1)).max(64).optional(),
   })
   .strict();
@@ -63,7 +59,6 @@ export const EndLocalGameSessionOnTime = gameSessionCmdNs(
   (p): p is z.infer<typeof localWakeSchema> =>
     localWakeSchema.safeParse(p).success
 );
-/** The room's wake once an away participant's grace period may have passed. */
 export const StandInGameSession = gameSessionCmdNs(
   'stand-in',
   (p): p is { readonly gameId: string } =>
@@ -86,7 +81,6 @@ const changedSchema = z
   .strict();
 export type GameSessionsChangedPayload = z.infer<typeof changedSchema>;
 export const gameSessionEvtNs = createMessageNamespace('chess-custom-evt');
-/** Payloads already found valid: an immutable event is checked once, not on every reading. */
 const VALID_CHANGES = new WeakSet<object>();
 export const GameSessionsChanged = gameSessionEvtNs(
   'changed',
@@ -103,11 +97,8 @@ const moveSchema = z
   .strict();
 const progressedSchema = z
   .object({
-    /** The game as the change left it, its moves left out (`moves: []`). */
     game: gameSessionSchema,
-    /** How many moves the game had before the change. */
     base: z.number().int().nonnegative(),
-    /** The moves the change appended, in order; at least one. */
     moves: z.array(moveSchema).min(1),
     commandId: z.string(),
     reason: z.string(),
@@ -115,12 +106,6 @@ const progressedSchema = z
   .strict();
 export type GameSessionProgressedPayload = z.infer<typeof progressedSchema>;
 const VALID_PROGRESS = new WeakSet<object>();
-/**
- * A change that appended moves to the current game and left the rest of the
- * game sessions alone, recorded as just what it added: a long game's log then
- * grows by each move, not by the whole game again, and so does what a
- * returning device downloads. Every other change is `GameSessionsChanged`.
- */
 export const GameSessionProgressed = gameSessionEvtNs(
   'progressed',
   (p): p is GameSessionProgressedPayload => {
@@ -132,7 +117,6 @@ export const GameSessionProgressed = gameSessionEvtNs(
   }
 );
 
-/** The command a change of the game sessions answers, and why, from either form of the change. */
 export function gameSessionChangeAnswer(
   event: Message
 ): { readonly commandId: string; readonly reason: string } | null {
@@ -155,11 +139,6 @@ export const GameSessionAvailabilityChanged = gameSessionEvtNs(
       .safeParse(p).success
 );
 
-/**
- * Time away stopped or resumed counting because the space's host left or
- * came back: only the absence bookkeeping changes, never the room's own
- * availability.
- */
 export const GameSessionAbsencePaused = gameSessionEvtNs(
   'absence-paused',
   (p): p is { readonly absence: z.infer<typeof gameSessionAbsenceSchema> } =>

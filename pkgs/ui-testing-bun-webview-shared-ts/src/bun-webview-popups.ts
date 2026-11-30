@@ -1,21 +1,4 @@
-// @io-wall-ok — test harness: opens real Bun.WebView windows for page popups.
-/**
- * `window.open` for a `Bun.WebView` page.
- *
- * `Bun.WebView` has no popups: `window.open` returns `null`, so a page that
- * signs in through a popup sees a blocked window. This module gives the page
- * the popup a browser would: `window.open` opens a second `Bun.WebView` at the
- * requested URL (with the requested window name), and returns a handle that
- * behaves like the `WindowProxy` a browser returns — `closed`, `close()`,
- * `focus()`, and a `location` that is readable only while the popup is on the
- * opener's origin (it throws a `SecurityError` while cross-origin, as a
- * browser's does).
- *
- * Separate `Bun.WebView`s share no storage and no `BroadcastChannel`, so the
- * popup's URL is mirrored into that handle on every {@link BunWebviewPopups.sync}
- * — which is how an opener that polls `popup.location.href` learns where the
- * popup landed.
- */
+// @io-wall-ok
 
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 
@@ -23,10 +6,8 @@ import type { BunWebView } from './bun-webview-host';
 
 const POPUP_SIZE = { width: 520, height: 680 } as const;
 
-/** A popup that closed itself never answers; don't wait on it forever. */
 const POPUP_CALL_MS = 10_000;
 
-/** What a popup window answered, or that it did not within {@link POPUP_CALL_MS}. */
 async function answerOf<T>(
   timers: Timers,
   work: Promise<T>
@@ -52,15 +33,12 @@ async function within<T>(
   return answer.value;
 }
 
-/** Options every popup window is created with (its opener's data store). */
 export type PopupViewOptions = {
   readonly dataStore?: 'ephemeral' | { readonly directory: string };
   readonly backend?: Bun.WebView.Backend;
-  /** Opens the window (a real `Bun.WebView` unless a test stands one in). */
   readonly createView?: (options: Bun.WebView.ConstructorOptions) => PopupView;
 };
 
-/** Installed into every document the opener loads (idempotent). */
 const OPENER_SHIM = `(function(){
   if (window.__bunWebviewPopups) return true;
   var popups = { next: 1, open: [] };
@@ -108,7 +86,6 @@ type OpenPopup = {
   readonly id: number;
   readonly name: string;
   readonly view: PopupView;
-  /** Whether the window name has been given to the loaded page yet. */
   named: boolean;
 };
 
@@ -122,16 +99,10 @@ export class BunWebviewPopups {
   constructor(
     private readonly timers: Timers,
     private readonly opener: BunWebView,
-    /** Runs after the shim lands in a fresh document (e.g. fetch wrappers). */
     private readonly onFreshDocument: () => Promise<void>,
-    /** A popup is a window of the same browser: it shares the opener's store. */
     private readonly viewOptions: PopupViewOptions = {}
   ) {}
 
-  /**
-   * Reconcile popup windows with the opener's `window.open` calls: open new
-   * ones, close the ones the opener closed, and mirror each popup's URL back.
-   */
   async sync(): Promise<void> {
     const alreadyInstalled = await this.opener.evaluate(OPENER_SHIM);
     if (alreadyInstalled !== true) await this.onFreshDocument();
@@ -143,11 +114,6 @@ export class BunWebviewPopups {
     for (const entry of entries) await this.reconcile(entry);
   }
 
-  /**
-   * The most recently opened popup, when it shows `selector`, else `null`. A popup that closed
-   * itself never answers: it is forgotten rather than waited on, so the call
-   * that asked goes on with the opener instead of hanging.
-   */
   async showing(selector: string): Promise<BunWebView | null> {
     let latest: OpenPopup | null = null;
     for (const popup of this.open.values())
@@ -183,8 +149,6 @@ export class BunWebviewPopups {
     const href = popup.view.url;
     if (typeof href !== 'string' || !href.startsWith('http')) return;
     if (!popup.named && popup.view.loading !== true) {
-      // The window name survives same-site navigations: a page that lands
-      // back on the opener's site can tell it is the popup it was opened as.
       const named = await within(
         this.timers,
         popup.view.evaluate(`window.name = ${JSON.stringify(popup.name)}`),
@@ -204,15 +168,12 @@ export class BunWebviewPopups {
     );
   }
 
-  /** Forget a popup window that no longer answers (it closed itself). */
   private drop(id: number): void {
     const popup = this.open.get(id);
     this.open.delete(id);
     try {
       popup?.view.close();
-    } catch {
-      // already gone
-    }
+    } catch {}
   }
 
   private async launch(entry: PopupEntry): Promise<void> {

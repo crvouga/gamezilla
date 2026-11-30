@@ -1,9 +1,3 @@
-/**
- * The shared history of a game played by more than two people records the
- * finished game once, with its result counted for every participant as the
- * game's own rules decided it.
- */
-
 import { expect, test } from 'bun:test';
 import {
   gameHistoryStatistics,
@@ -18,12 +12,9 @@ forEveryTurnGame(
   (game) => {
     test('a finished game of more than two people counts its result once for each of them', async () => {
       await using s = await openConformanceHarness();
-      // An earlier history through the room boundary: a game of many moves
-      // (a whole Hearts game) finishes in seconds.
       await s.apply(establishGameSession, game.shared.id, {
         history: game.fixtures.firstSideVictory,
       });
-      // The first side won its known victory; everyone else lost it.
       await s.apply(openGameHistory, 'alice');
       const winner = await s.read(gameHistoryStatistics, 'alice');
       expect([winner.wins, winner.losses, winner.draws]).toEqual([1, 0, 0]);

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -22,62 +20,37 @@ import { CardTableContext } from './table-context';
 export type CardSuit = 'clubs' | 'diamonds' | 'spades' | 'hearts';
 export type CardTablePosition = 'bottom' | 'left' | 'top' | 'right';
 
-/** A face-up card: its rank, its suit, and its full name for listeners. */
 export type CardTableCard = {
   readonly id: string;
   readonly rank: string;
   readonly suit: CardSuit;
-  /** The suit's name in the reader's language, shown under its symbol: `spades`. */
   readonly suitName: string;
-  /** Spoken and written name, `Queen of spades`. */
   readonly label: string;
 };
 
 export type CardTableSeat = {
   readonly position: CardTablePosition;
   readonly name: string;
-  /** Each fact its own tag: `12 cards`, `34 points`, `Passed`. */
   readonly facts: readonly string[];
-  /** Whether this seat decides now. */
   readonly active: boolean;
-  /** The card this seat put on the table in the trick under way. */
   readonly played: CardTableCard | null;
-  /**
-   * When this seat took the trick just completed: how that is said (`Took
-   * it`), shown on its card, in words as well as an outline, until the next
-   * card is played.
-   */
   readonly won?: string | undefined;
   readonly testId: string;
-  /**
-   * The person in the seat (`GameTableSeat`: avatar, name, tags), when the
-   * host knows them; the seat's `name` stays its accessible name.
-   */
   readonly player?: JSX.Element | undefined;
-  /**
-   * Where the seat is in the phase open now (`Choosing`, `Passed`): shown
-   * among its facts, or, with a `player` whose tags already say it, kept
-   * for a listener only.
-   */
   readonly status?: string | undefined;
 };
 
 export type CardTableHandCard = CardTableCard & {
   readonly points?: { mark: string; label: string } | undefined;
-  /** Whether the rules allow this card now. */
   readonly enabled: boolean;
-  /** Whether it is chosen, while cards are chosen (`null` when a card acts at once). */
   readonly selected: boolean | null;
-  /** Why the rules do not allow it, said when it is pressed anyway. */
   readonly refusal?: string | undefined;
 };
 
 export type CardTableAction = {
   readonly label: string;
-  /** Beside the action, how far the selection is (`2 of 3 chosen`). */
   readonly status?: string | undefined;
   readonly enabled: boolean;
-  /** Sent and awaiting the game: shown in progress, not pressable again. */
   readonly pending?: boolean | undefined;
   readonly testId: string;
   readonly onActivate: () => void;
@@ -132,7 +105,6 @@ export type CardTableProps = {
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
-/** The pass being chosen: where it goes, how many cards, and those chosen. */
 export type CardTablePass = {
   readonly label: string;
   readonly size: number;
@@ -146,26 +118,10 @@ const SYMBOLS: Readonly<Record<CardSuit, string>> = {
   hearts: '♥',
 };
 
-/**
- * What a card is called: the face as shown (`Q spades`), so a person who says
- * what they see names it, then its full name (`Queen of spades`).
- */
-/**
- * A card's spoken name: the rank and suit its face shows (so a voice command
- * naming what is seen finds it, WCAG 2.5.3), then the card in full.
- */
 function spokenName(card: CardTableCard): string {
   return `${card.rank} ${card.suitName}, ${card.label}`;
 }
 
-/**
- * A card's face as a real card prints it: the rank in the top corner with a
- * small suit pip under it (drawn by the stylesheet, so a listener and a
- * reader of the words meet the suit once) and a large pip in the middle, so
- * a suit is never told by colour alone. The suit's name is in the card's
- * words and its spoken name, not printed on the face: a phone's small card
- * has no room for a name that could be read.
- */
 function CardFace(props: { card: CardTableCard }): JSX.Element {
   return (
     <>
@@ -178,7 +134,6 @@ function CardFace(props: { card: CardTableCard }): JSX.Element {
   );
 }
 
-/** A seat's plate at the table's edge: who sits there and its facts. */
 function Seat(props: { seat: () => CardTableSeat; trick: boolean }) {
   const seat = () => props.seat();
   return (
@@ -223,11 +178,6 @@ function Seat(props: { seat: () => CardTableSeat; trick: boolean }) {
   );
 }
 
-/**
- * The trick in the middle of the table: each seat's card on the side of
- * the table it sits on, an empty place for a seat yet to play, so the
- * table reads as four players around one trick.
- */
 function Trick(props: {
   seats: readonly CardTableSeat[];
   trick: boolean;
@@ -286,21 +236,8 @@ const MOVES: Readonly<Record<string, (at: number, last: number) => number>> = {
   End: (_at, last) => last,
 };
 
-/**
- * On wider tables, cards beyond one readable row lie in two rows, the
- * shorter centred under the longer (half a step along when they are
- * equal). Cards never overlap, so every card shows its whole face;
- * thirteen cards on a 390px phone are about 46px wide each. Narrower
- * containers wrap into five-card rows in CSS to preserve touch targets.
- */
 const ONE_ROW_MAX = 7;
 
-/**
- * How many of a hand's cards lie in its upper row, given each card's suit
- * in order: all of them when one row holds them; else the suit boundary
- * nearest the middle whose two rows both fit, so a suit is read in one
- * row; else the middle (the upper row the longer).
- */
 export function handSplit(suits: readonly string[]): number {
   const count = suits.length;
   if (count <= ONE_ROW_MAX) return count;
@@ -314,7 +251,6 @@ export function handSplit(suits: readonly string[]): number {
   return boundaries[0] ?? middle;
 }
 
-/** Where a card sits in the hand: its row, and how far along, in steps. */
 export function handPlace(
   index: number,
   suits: readonly string[]
@@ -327,12 +263,10 @@ export function handPlace(
   return { row: 1, step: along + index - top };
 }
 
-/** How many steps the furthest card of the hand sits from the first. */
 export function handSpan(suits: readonly string[]): number {
   return Math.max(1, ...suits.map((_, at) => handPlace(at, suits).step));
 }
 
-/** Where a hand's card sits: its row, and its step along it. */
 function handCardStyle(
   index: number,
   suits: readonly string[]
@@ -363,7 +297,6 @@ function createHandFocus(
   ids: () => readonly string[],
   row: () => HTMLDivElement | undefined
 ) {
-  // The one card reached by Tab: the last one the person was on.
   const [current, setCurrent] = createSignal(0);
   const buttons = () =>
     row()?.querySelectorAll<HTMLButtonElement>('button') ?? [];
@@ -372,11 +305,8 @@ function createHandFocus(
     setCurrent(next);
     buttons()[next]?.focus();
   };
-  // A played card leaves the hand: focus moves to the card now in its place
-  // rather than falling out of the hand, unless it went elsewhere first.
   let played = false;
   createEffect(
-    // The hand alone starts this over; where the person was is only read.
     () => ({ last: ids().length - 1, was: untrack(current) }),
     ({ last, was }) => {
       const at = Math.min(was, Math.max(0, last));
@@ -410,12 +340,10 @@ function createHandFocus(
 function Hand(
   props: CardTableProps & {
     readonly onRefused: (reason: string) => void;
-    /** The one node describing why a card cannot be played now. */
     readonly reasonId: (reason: string) => string | undefined;
   }
 ): JSX.Element {
   let row: HTMLDivElement | undefined;
-  // Cards keyed by id: a change re-renders only the cards that changed.
   const ids = createMemo(() => props.hand.map((card) => card.id));
   const suits = createMemo(() => props.hand.map((card) => card.suit));
   const byId = createMemo(
@@ -481,11 +409,6 @@ function Hand(
   );
 }
 
-/**
- * While cards are chosen to pass, the middle of the table: where they go,
- * and a place for each, filled with the chosen cards in the order chosen.
- * The hand already says which are chosen, so this is drawn, not spoken.
- */
 function PassArea(props: { pass: CardTablePass }): JSX.Element {
   const places = createMemo((): readonly (CardTableCard | null)[] => {
     const cards = props.pass.cards;
@@ -518,12 +441,6 @@ function PassArea(props: { pass: CardTablePass }): JSX.Element {
   );
 }
 
-/**
- * The action under the hand: how far the selection is, in words, beside
- * the button that confirms it. Once sent the button goes quiet and says it
- * is on its way in ink, a status rather than a filled or link-coloured
- * button.
- */
 function ActionRow(props: { action: CardTableAction }): JSX.Element {
   const pending = (): boolean => props.action.pending === true;
   return (
@@ -533,8 +450,6 @@ function ActionRow(props: { action: CardTableAction }): JSX.Element {
       </p>
       <Button
         title={props.action.label}
-        // Not yet enabled, it is an outline on the page: its words keep
-        // full secondary contrast with no grey well behind them.
         variant={
           pending() ? 'ghost' : props.action.enabled ? 'solid' : 'outline'
         }
@@ -551,14 +466,9 @@ function ActionRow(props: { action: CardTableAction }): JSX.Element {
   );
 }
 
-/**
- * What is said once under the hand: the instruction, or why the hand waits,
- * or each rule refusing a card (every card it refuses points to it).
- */
 function HandGuidance(
   props: CardTableProps & {
     readonly reasons: readonly string[];
-    /** The reason last announced for a press, emphasised where it is shown. */
     readonly refusal: string;
   }
 ): JSX.Element {
@@ -584,7 +494,6 @@ function HandGuidance(
           </p>
         )}
       </Show>
-      {/* Each rule once: every card it refuses points here. */}
       <For each={props.reasons}>
         {(reason, index) => (
           <p
@@ -599,15 +508,8 @@ function HandGuidance(
   );
 }
 
-/**
- * Under the table: the hand, a refusal said aloud, the action, and the
- * guidance under them. It keeps one height in every phase, hand or none,
- * so the table, the hand and the action never move.
- */
 function HandTray(props: CardTableProps): JSX.Element {
-  // Why the last card pressed was refused, until the table moves on.
   const [refusal, setRefusal] = createSignal(() => {
-    // Read only so that a table that moves on starts over.
     void props.center;
     return '';
   });
@@ -624,12 +526,9 @@ function HandTray(props: CardTableProps): JSX.Element {
   };
   return (
     <div class={componentStyles['tray']}>
-      {/* No cards, no hand: a watcher and a finished game get no empty toolbar. */}
       <Show when={props.hand.length > 0}>
         <Hand {...props} onRefused={setRefusal} reasonId={reasonId} />
       </Show>
-      {/* A refused press is always announced, but a reason already shown
-          above the hand is emphasised there rather than printed twice. */}
       <p
         class={styles['refusal']}
         role="status"
@@ -643,8 +542,6 @@ function HandTray(props: CardTableProps): JSX.Element {
       <Show when={props.action}>
         {(action) => <ActionRow action={action()} />}
       </Show>
-      {/* Under the hand and its action, so the hand sits right under the
-          table and the room kept for guidance falls at the tray's foot. */}
       <div class={componentStyles['guide']}>
         <HandGuidance {...props} reasons={reasons()} refusal={refusal()} />
       </div>

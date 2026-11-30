@@ -29,7 +29,6 @@ export const ApplySpaceMembership = spaceServiceCmdNs(
     ['joined', 'left', 'ended'].includes(String(value['change']))
 );
 
-/** The friends context's blocks among the space's members, all of them. */
 export const ApplySpaceRestrictions = spaceServiceCmdNs(
   'apply-restrictions',
   (value): value is { blocks: readonly (readonly [string, string])[] } =>
@@ -43,7 +42,6 @@ export const ApplySpaceRestrictions = spaceServiceCmdNs(
     )
 );
 
-/** The room's live presence changed: who of the members is connected now. */
 export const ObserveSpacePresence = spaceServiceCmdNs(
   'observe-presence',
   (value): value is { present: readonly string[] } =>
@@ -52,7 +50,6 @@ export const ObserveSpacePresence = spaceServiceCmdNs(
     value['present'].every((id) => typeof id === 'string')
 );
 
-/** The presence command for the room engine, when presence changes who is away. */
 export function spacePresenceCommand(
   state: RoomState,
   present: readonly string[]

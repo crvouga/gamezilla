@@ -34,7 +34,6 @@ function expandRow(text: string): string | null {
   return row;
 }
 
-/** Read the base position and retain every required extension for interchange. */
 export function readSokobanNotation(text: string): Validation<SokobanNotation> {
   if (text.length > SOKOBAN_DEFINITION_TEXT_LIMIT)
     return { valid: false, issues: [TOO_LARGE] };
@@ -70,7 +69,6 @@ export function readSokobanNotation(text: string): Validation<SokobanNotation> {
   return { valid: true, value: { board: board.value, extensions } };
 }
 
-/** Canonical SK1 keeps runs of three or more and orders extensions by name. */
 export function writeSokobanNotation(position: SokobanNotation): string {
   const rows = sokobanBoardRows(position.board).map((row) =>
     row
@@ -92,7 +90,6 @@ export function writeSokobanNotation(position: SokobanNotation): string {
   return text;
 }
 
-/** Monospace diagram with all extension layers listed underneath. */
 export function drawSokobanNotation(position: SokobanNotation): string {
   return [
     ...sokobanBoardRows(position.board),

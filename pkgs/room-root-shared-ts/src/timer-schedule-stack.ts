@@ -16,16 +16,11 @@ export type TimerScheduleStack = {
   readonly dispose: () => void;
 };
 
-/**
- * Memory schedule runtime + timer wake + built-in Schedule handler.
- * Call {@link bindInject} once the host can inject commands (server/client).
- */
 export function createTimerScheduleStack(args: {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly createId: CreateId;
   readonly topic: string;
-  /** Optional: serialize wake work (e.g. harness serverQueue.enqueue). */
   readonly enqueueWake?: (work: () => Promise<void>) => void;
 }): TimerScheduleStack & {
   readonly bindInject: (

@@ -10,15 +10,9 @@ async function sleepMs(ms: number, timers: Timers): Promise<void> {
 }
 
 export type ResolveSessionBearerTokenOptions = {
-  /** Override retry cadence (tests). */
   readonly delaysMs?: readonly number[];
 };
 
-/**
- * Cookie sessions can hydrate before IdP captures `set-auth-token`.
- * Prefer the cached bearer, then force a get-session mint, with short retries
- * so AuthBridge does not permanently skip writing product `sessionToken`.
- */
 export class SessionBearerTokenResolver {
   constructor(private readonly timers: Timers) {}
 

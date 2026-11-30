@@ -10,7 +10,6 @@ import { publicationCopyLabel } from './content-publication-copy-view';
 
 type View = ContentAuthorScreenViewProps;
 
-/** Where checking and publishing stands, as its row's caption. */
 function useStandingValue(): (standing: ContentBuilderStanding) => string {
   const { t } = useLingui();
   return (standing) => {
@@ -33,7 +32,6 @@ function useStandingValue(): (standing: ContentBuilderStanding) => string {
   };
 }
 
-/** The next step's command: filled, and it leads to where the step is taken. */
 function NextButton(props: {
   title: string;
   testid: string;
@@ -51,10 +49,6 @@ function NextButton(props: {
   );
 }
 
-/**
- * A next step taken on the publish screen: its name, then that screen.
- * Quiet when nothing is ready to take there yet.
- */
 function PublishNext(props: {
   view: View;
   title: string;
@@ -83,12 +77,6 @@ function PublishNext(props: {
   );
 }
 
-/**
- * The one next step, the bar's only filled command: finish a pack's draft
- * puzzle, choose a draft copy, playtest, validate, publish, or view what is
- * published. A board to fix and a copy on its way lead to the publish
- * screen, where they are said.
- */
 function NextStep(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   const standing = () => props.view.standing;
@@ -108,7 +96,6 @@ function NextStep(props: { view: View }): JSX.Element {
     <Switch
       fallback={<PublishNext view={props.view} title={t`Publish`} quiet />}
     >
-      {/* A failed save leads with its own retry, in the notice above. */}
       <Match when={props.view.save.error !== null}>
         <PublishNext view={props.view} title={t`Publish`} quiet />
       </Match>
@@ -152,10 +139,6 @@ function NextStep(props: { view: View }): JSX.Element {
   );
 }
 
-/**
- * The next step is taken somewhere other than the publish screen: a pack's
- * draft puzzle, a draft copy to choose, or the published edition.
- */
 function leadsElsewhere(view: View): boolean {
   if (view.save.error !== null) return false;
   const standing = view.standing;
@@ -182,7 +165,6 @@ export function ContentAuthorActions(props: { view: View }): JSX.Element {
           intent="neutral"
           variant="outline"
           size="sm"
-          // A change still being kept would preview the copy before it.
           disabled={props.view.disabled || props.view.previewable === false}
           onClick={() =>
             props.view.onOpen({ screen: 'preview', puzzleId: null })
@@ -197,7 +179,6 @@ export function ContentAuthorActions(props: { view: View }): JSX.Element {
           onClick={() => props.view.onOpen({ screen: 'copies' })}
           dataSet={{ testid: 'content-open-copies' }}
         />
-        {/* A next step taken elsewhere keeps publishing a quiet press away. */}
         <Show when={leadsElsewhere(props.view)}>
           <PublishNext view={props.view} title={t`Publish`} quiet />
         </Show>

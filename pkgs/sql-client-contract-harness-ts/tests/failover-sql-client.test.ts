@@ -509,7 +509,6 @@ test('work after explicit disconnect never reopens the retired identity', async 
 test('an explicit reconnect binds statements to the new connection', async () => {
   const faulty = faultyMockingbird();
   const original = faulty.client;
-  // The browser can reconnect the same client object to a fresh SQL session.
   let session = 0;
   const w = await world({
     primary: {

@@ -1,4 +1,3 @@
-/** HTTP 429 with Retry-After semantics for upload backoff. */
 export class SyncHttpRateLimitError extends Error {
   override readonly name = 'SyncHttpRateLimitError';
   readonly retryAfterMs: number;

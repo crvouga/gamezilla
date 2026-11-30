@@ -24,10 +24,6 @@ const tmpPath = `${outPath}.${process.pid}.tmp`;
 
 const LOCAL_POSTGRES_DATABASE_URL = LOCAL_DATABASE_URL;
 
-/**
- * Worker secrets that enable optional cloud features. Missing values are skipped
- * so local boot can degrade those features instead of failing setup.
- */
 const OPTIONAL_FEATURE_WORKER_SECRETS: ReadonlySet<string> = new Set([
   'S3_ACCESS_KEY_ID',
   'S3_SECRET_ACCESS_KEY',
@@ -108,7 +104,6 @@ async function loadOptionalSecretsOverlay(): Promise<void> {
 async function main(): Promise<void> {
   const { env: secretsEnv } = await resolveSecretsScope(configStore);
   assertNonProductionSecretsEnv(secretsEnv, PRODUCTION_ENV_NAMES);
-  // Best-effort Infisical overlay; local Postgres always wins below.
   await loadOptionalSecretsOverlay();
 
   await assertNonProdDatabaseUrlForTooling(
@@ -130,8 +125,6 @@ async function main(): Promise<void> {
   lines.push(`AUTH_SECRET=${encodeDevVarValue(authSecret)}`);
   written.add('AUTH_SECRET');
 
-  // Only Worker-bound secrets belong in `.dev.vars`. Infra-only keys
-  // (CLOUDFLARE_*, TURBO_*, …) are skipped.
   for (const entry of getApiWorkerSecrets()) {
     if (written.has(entry.name)) continue;
     const value = (process.env[entry.name] ?? '').trim();

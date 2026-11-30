@@ -6,7 +6,6 @@ export type RoomArgs = {
   readonly mildFaults: boolean;
 };
 
-/** Default `defineSystem` args for every room system. */
 export const ROOM_ARGS: RoomArgs = { clientCount: 0, mildFaults: false };
 
 export function arbRoomArgs(): fc.Arbitrary<RoomArgs> {
@@ -16,7 +15,6 @@ export function arbRoomArgs(): fc.Arbitrary<RoomArgs> {
   });
 }
 
-/** `defineSystem` draw — one topology per explore episode. */
 export const ROOM_DRAW = () => gen(arbRoomArgs());
 
 export const arbSeed = (): fc.Arbitrary<number> =>

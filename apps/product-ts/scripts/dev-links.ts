@@ -1,16 +1,9 @@
 import { pathToFileURL } from 'node:url';
 
-/**
- * What `bun run dev` prints: the product app, Storybook and the one
- * file every process of the stack logs to. Each address comes from the record
- * its own process publishes once it can serve.
- */
-
 export function devLogPath(stackRootDir: string): string {
   return `${stackRootDir}/dev.log`;
 }
 
-/** The app's address, once a boot no older than `sinceMs` has published it. */
 export function appLink(
   manifest: {
     readonly webOrigin?: string | null;
@@ -23,7 +16,6 @@ export function appLink(
   return `${manifest.webOrigin}/`;
 }
 
-/** Storybook's address, once its live launcher reports it ready. */
 export function storybookLink(
   record: {
     readonly status?: string;
@@ -37,7 +29,6 @@ export function storybookLink(
   return `${record.localUrl}/`;
 }
 
-/** Plain URLs work in terminals that do not support OSC 8 hyperlinks. */
 export function devLinks(args: {
   logPath: string;
   storybook: string | null;

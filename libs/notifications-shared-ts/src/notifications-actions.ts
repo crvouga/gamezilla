@@ -8,7 +8,6 @@ export type NotificationsClientDeps = {
   readonly fetchFn: InboxApiFetch;
 };
 
-/** The inbox refused a choice and said why. Not a missing connection. */
 export class InboxRefusal extends Error {
   readonly status: number;
 
@@ -25,9 +24,7 @@ function explainedRefusal(body: string): string {
     if (typeof parsed.error === 'string' && parsed.error.length > 0) {
       return parsed.error;
     }
-  } catch {
-    // A body that is not the refusal envelope has nothing to show.
-  }
+  } catch {}
   return '';
 }
 

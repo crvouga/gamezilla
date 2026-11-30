@@ -6,7 +6,6 @@ export type SourceEdit = {
   readonly text: string;
 };
 
-/** Read each repeated field once, keeping the original lexical binding. */
 export function cacheRecordFields(input: {
   readonly body: QuintEx;
   readonly parameter: string;

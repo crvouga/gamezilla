@@ -5,7 +5,6 @@ import { bringToFront } from '@libs/harness-ts/observations';
 import { actorUsername } from '@libs/harness-ts/run-scope';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Follow the profile link already known on this device, including offline. */
 export async function showKnownPerson(
   s: ProductHarness,
   actorId: string,

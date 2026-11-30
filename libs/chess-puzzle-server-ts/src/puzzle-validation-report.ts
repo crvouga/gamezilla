@@ -1,9 +1,3 @@
-/**
- * Accumulates the §35 full-database validation result: every row goes through
- * the §23 validation pass; a row whose position + solution already appeared
- * under another id in the same source (file / table) counts as a
- * `duplicatePosition` failure.
- */
 import { validatePuzzleRecord } from '@libs/chess-puzzle-shared-ts/puzzle-records';
 import type { PuzzleRejectionReason } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
 import { PUZZLE_REJECTION_REASONS } from '@libs/chess-puzzle-shared-ts/puzzle-validation';
@@ -24,7 +18,6 @@ export type PuzzleValidationSummary = {
   readonly valid: number;
   readonly invalid: number;
   readonly byReason: Readonly<Record<PuzzleValidationFailureReason, number>>;
-  /** First failures, for the log (bounded). */
   readonly samples: readonly PuzzleValidationFailure[];
 };
 
@@ -42,7 +35,6 @@ export class PuzzleValidationReport {
     this.#maxSamples = maxSamples;
   }
 
-  /** Validates one CSV / stored record from `source` (file or table name). */
   add(source: string, record: Readonly<Record<string, unknown>>): void {
     this.#checked += 1;
     const result = validatePuzzleRecord(record);

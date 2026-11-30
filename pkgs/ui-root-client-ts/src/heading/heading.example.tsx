@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { HeadingSize } from '@pkgs/ui-root-client-ts/heading';
 import { H1, H2, H3, H4, H5, H6 } from '@pkgs/ui-root-client-ts/heading';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';

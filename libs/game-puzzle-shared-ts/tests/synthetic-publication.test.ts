@@ -18,7 +18,6 @@ import {
   withContentFixture,
 } from './content-fixture';
 
-/** 2026-11-13T00:00:00Z: when the server replays the publication. */
 const SERVER_MS = 1_794_528_000_000;
 
 function openContentDb(): Promise<SqlClient> {
@@ -54,7 +53,6 @@ async function expiries(db: SqlClient) {
   );
 }
 
-/** Publish `id` on the server's replay, as monitoring or as a person. */
 async function publishOnReplay(
   fixture: ContentFixture,
   id: string,
@@ -113,7 +111,6 @@ test("a person's publication, and an optimistic one, record no synthetic time an
       await publishOnReplay(fixture, 'person', false);
       await publishOnReplay(fixture, 'unknown', undefined);
       await createContentFixture(fixture, { id: 'optimistic', title: 'River' });
-      // Optimistic application has no server clock; provenance waits for replay.
       await publishContentFixture(
         { ...fixture, env: { ...fixture.env, synthetic: true } },
         'optimistic'

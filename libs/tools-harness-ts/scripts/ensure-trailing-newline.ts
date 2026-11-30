@@ -1,4 +1,4 @@
-// @io-wall-ok — composition root
+// @io-wall-ok
 import { readFileSync, writeFileSync } from 'node:fs';
 
 for (const path of process.argv.slice(2)) {

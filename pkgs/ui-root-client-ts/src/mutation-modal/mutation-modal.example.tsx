@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -116,7 +114,6 @@ export default function MutationModalExample(): JSX.Element {
   );
 }
 
-/** A real open dialog; only the operation outcome is simulated by the fixture. */
 export function MutationModalStateExample(props: {
   outcome: 'success' | 'retry';
   onOperation: (attempt: number) => void;

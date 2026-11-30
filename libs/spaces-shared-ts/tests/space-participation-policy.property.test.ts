@@ -1,10 +1,3 @@
-/**
- * `decideJoin` as a decision table: every input maps to exactly one row of
- * (host actor, ACL row, visibility, friendship). The oracle is written as
- * that table, independently of the policy's control flow, and ids are drawn
- * from a tiny pool (with `''`) so identity collisions and empty-id edge cases
- * are common.
- */
 import { describe, expect, test } from 'bun:test';
 import type {
   SpaceAccessDecision,
@@ -36,7 +29,6 @@ const arbInput: fc.Arbitrary<SpaceAccessInput> = fc.record({
   isFriendOfHost: fc.boolean(),
 });
 
-/** Same id, and a real one: an empty or missing id never proves identity. */
 function sameIdentity(a: string | null, b: string | null): boolean {
   return a !== null && b !== null && a !== '' && a === b;
 }
@@ -56,7 +48,6 @@ type Row = readonly [
   friend: boolean,
 ];
 
-/** A table row's condition: one cell per `Row` column, `null` is "any". */
 type Pattern = readonly [
   host: boolean | null,
   acl: boolean | null,
@@ -64,7 +55,6 @@ type Pattern = readonly [
   friend: boolean | null,
 ];
 
-/** The decision table, first matching row wins. */
 const TABLE: readonly (readonly [Pattern, SpaceAccessDecision])[] = [
   [[true, null, null, null], { allowed: true, reason: 'host' }],
   [[false, true, null, null], { allowed: true, reason: 'already' }],

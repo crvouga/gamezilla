@@ -9,7 +9,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 // regression: multiplayer-clock-fixture-room-stale
 test('an eleven-second clock fixture publishes its accepted position to the match room', async () => {
   const db = await openConformanceDb([...MULTIPLAYER_TABLES, ...OUTBOX_TABLES]);
-  // Any game's position after both first moves: publishing never reads it.
   const fen = 'opaque-position-after-two-moves';
   try {
     await db.run(sql`

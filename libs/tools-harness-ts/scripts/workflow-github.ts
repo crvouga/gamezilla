@@ -1,4 +1,3 @@
-/** GitHub Actions discovery and verdicts, with process I/O supplied by the CLI. */
 export type GitHubWorkflow = {
   readonly databaseId: number;
   readonly headSha: string;
@@ -19,7 +18,6 @@ export type GitHubTarget = {
   readonly workflow: string;
   readonly branch: string;
   readonly sha: string;
-  /** `workflow_dispatch` inputs, passed as `-f name=value`. */
   readonly inputs: Readonly<Record<string, string>>;
 };
 

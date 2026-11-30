@@ -1,6 +1,5 @@
 import { HttpAbortError } from '@pkgs/http-client-shared-ts/http-abort-error';
 
-/** Cancelling the caller's observation does not revoke work admitted by the server. */
 export function observeHttpResponse(
   work: Promise<Response>,
   signal: AbortSignal

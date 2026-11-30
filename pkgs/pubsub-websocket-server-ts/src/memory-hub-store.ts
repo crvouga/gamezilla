@@ -1,6 +1,5 @@
 import type { HubStore } from './hub';
 
-/** A hub store in memory: the localhost stack, and tests. */
 export function createMemoryHubStore(): HubStore {
   const entries = new Map<string, unknown>();
   return {

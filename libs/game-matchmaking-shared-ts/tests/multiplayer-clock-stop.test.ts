@@ -10,15 +10,10 @@ import {
 import { startingMs } from '@libs/game-matchmaking-shared-ts/time-control';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/**
- * No game's rules: a missed first move aborts without asking them, and no
- * case here reaches a flag fall, so stopping a clock needs no game at all.
- */
 const NO_GAMES = createTurnGames([]);
 
 const DAY = 86_400_000;
 
-/** A game started at time zero; positions are opaque to the clock. */
 function game(
   timeControl: string,
   position: { readonly fen: string; readonly revision: number }

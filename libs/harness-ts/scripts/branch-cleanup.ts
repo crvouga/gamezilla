@@ -13,9 +13,7 @@ export type BranchCleanupPort = {
   defaultBranch(): Promise<string>;
   compare(base: string, head: string): Promise<string>;
   head(branch: string): Promise<string>;
-  /** Committer time of `sha`, in epoch milliseconds. */
   committedAt(sha: string): Promise<number>;
-  /** Preserves `sha` under an immutable recovery tag before deletion. */
   archive(branch: string, sha: string): Promise<void>;
   remove(branch: string, expectedSha: string): Promise<void>;
   now(): number;
@@ -27,7 +25,6 @@ export type CleanupReport = {
   retained: { branch: string; reason: string }[];
 };
 
-/** Unmerged work with no open PR and no commit for this long is archived. */
 export const IDLE_DAYS = 1;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -75,11 +72,6 @@ async function disposition(
   return { kind: merged ? 'remove' : 'archive' };
 }
 
-/**
- * Inventory first. Integrated branches are deleted; idle unmerged branches
- * (closed PR, diverged after merge, or never opened) are archived, then deleted.
- * Nothing is deleted unless its tip is in `main` or under an immutable recovery tag.
- */
 export async function cleanupBranches(
   port: BranchCleanupPort,
   apply: boolean

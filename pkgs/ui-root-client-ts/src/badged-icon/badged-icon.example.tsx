@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { BadgedIcon } from '@pkgs/ui-root-client-ts/badged-icon';
 import { BellIcon, MailIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';

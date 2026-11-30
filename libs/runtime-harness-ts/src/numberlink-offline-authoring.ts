@@ -39,7 +39,6 @@ export async function reopenOfflineNumberlinkDraft(
   });
 }
 
-/** Publishing after reconnection proves the offline authoring reached another person's device. */
 export async function publishOfflineNumberlinkDraft(
   host: JourneyHost,
   draft: JourneyPackDraft

@@ -14,7 +14,6 @@ export function splitPlace(place: string): {
   return region === undefined ? { city } : { city, region };
 }
 
-/** A place matches when any word of it is the recorded city, region, or country. */
 export function placeMatches(asked: string, recorded: string): boolean {
   const want = tokens(asked);
   const have = new Set(tokens(recorded));
@@ -22,10 +21,6 @@ export function placeMatches(asked: string, recorded: string): boolean {
   return want.some((token) => have.has(token));
 }
 
-/**
- * 2 when the asked city itself was recorded, 1 when only a region or country
- * word matches, 0 otherwise. A city hit wins over a region-only hit.
- */
 export function placeFit(asked: string, recorded: string): 0 | 1 | 2 {
   if (!placeMatches(asked, recorded)) return 0;
   const city = new Set(tokens(splitPlace(asked).city));

@@ -1,12 +1,10 @@
-// @io-wall-ok — inspect SQL + every-env secret loading helpers.
+// @io-wall-ok
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
 import { createSecretAdminStore } from '@pkgs/secret-provider-server-ts/create-secret-admin-store';
 
-/** A secrets environment's name (`dev`, `prd`, `staging`, …; one per env file). */
 export type SecretsEnvName = string;
 
-/** SQL identifier form of an env name (`pg_<ident>`, `s3_<ident>`). */
 export function envIdent(envName: SecretsEnvName): string {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(envName)) {
     throw new Error(`inspect: ${JSON.stringify(envName)} is not an env slug`);
@@ -62,7 +60,6 @@ export function endpointUsesSsl(endpoint: string): boolean {
   }
 }
 
-/** DuckDB ENDPOINT is host[:port]; Infisical stores a full https URL. */
 export function toDuckdbS3Endpoint(endpoint: string): string {
   try {
     const url = new URL(endpoint);
@@ -113,7 +110,6 @@ export function parseDatabaseUrl(databaseUrl: string): PgVars {
   };
 }
 
-/** Every env var inspect hands duckdb starts with this. */
 export const INSPECT_ENV_PREFIX = 'INSPECT_';
 
 export function s3EnvPrefix(envName: SecretsEnvName): string {
@@ -124,7 +120,6 @@ export function pgEnvPrefix(envName: SecretsEnvName): string {
   return `${INSPECT_ENV_PREFIX}PG_${envVarSuffix(envName)}`;
 }
 
-/** Discrete PG_* fields for CREATE SECRET … getenv (ATTACH cannot take getenv). */
 export function pgChildEnv(
   envName: SecretsEnvName,
   vars: PgVars
@@ -182,7 +177,6 @@ async function loadOneEnv(
   };
 }
 
-/** Load every environment's secrets for one inspect session attaching them all. */
 export async function loadEnvs(
   repoRoot: string,
   envNames: readonly SecretsEnvName[]

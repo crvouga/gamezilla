@@ -3,7 +3,6 @@ import {
   sessionExpired,
 } from '@pkgs/room-root-shared-ts/types';
 
-/** A gateway may bound the lifetime of an admitted room connection. */
 export function sessionGrantValid(
   grants: readonly string[],
   nowMs: number

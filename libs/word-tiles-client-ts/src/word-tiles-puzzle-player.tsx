@@ -27,7 +27,6 @@ import {
   WordTilesPuzzlePlayerView,
 } from './word-tiles-puzzle-player-view';
 
-/** The challenge's status: the target, then what the last move scored. */
 export function wordTilesPuzzleStatus(
   definition: string,
   state: string

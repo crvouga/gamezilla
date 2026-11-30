@@ -1,7 +1,3 @@
-/**
- * Small filled circle in a participant's color (e.g. log-bar leading mark).
- */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 

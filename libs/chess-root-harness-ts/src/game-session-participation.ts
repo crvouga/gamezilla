@@ -14,10 +14,6 @@ import {
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { CHESS_GAME_ID } from './chess-playable';
 
-/**
- * The space `host` hosts, with its Game Session on screen: a new person who
- * signs in and starts it the first time.
- */
 async function hostGameSessionSpace(
   s: ProductHarness,
   host: string
@@ -32,7 +28,6 @@ async function hostGameSessionSpace(
   return link;
 }
 
-/** `host` sets up a game with people, playing Black; `actor` takes White. */
 async function startWithActorAsWhite(
   s: ProductHarness,
   host: string,
@@ -52,13 +47,6 @@ async function startWithActorAsWhite(
   await configureGameSession(s, host, { operation: 'start' });
 }
 
-/**
- * `actor` becomes White in an active Game Session with `host` in the space
- * `host` hosts, or, with `active` false, `host` cancels that game — through
- * the Game Session screen, as people would. The game is in another person's
- * space, so the space `actor`'s person hosts keeps showing what it showed.
- * A person already in the asked state changes nothing.
- */
 export const setGameSessionParticipation = scenarioAction({
   name: 'setGameSessionParticipation',
   act: async (s, actor: string, host: string, active: boolean) => {

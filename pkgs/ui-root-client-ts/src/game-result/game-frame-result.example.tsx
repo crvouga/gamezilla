@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   GameResultHeadline,
   type GameStandingRow,
@@ -17,7 +15,6 @@ import {
 
 const STANDING_AVATAR = 32;
 
-/** `count` players in seat order, the viewer second, every other one ready. */
 function standings(count: number): readonly GameStandingRow[] {
   return exampleSeats(count).map((seat, index) => ({
     id: seat.id,
@@ -87,7 +84,6 @@ function Solo(): JSX.Element {
   );
 }
 
-/** Game over: the headline, standings for 2 and 8 players, and solo tiles. */
 export default function GameFrameResultExample(): JSX.Element {
   return (
     <ExampleRoot>

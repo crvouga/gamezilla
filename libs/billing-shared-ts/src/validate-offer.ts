@@ -1,18 +1,3 @@
-/**
- * Static checks on the offer, with no provider and no credentials.
- *
- * The billing gate used to *reconcile* the offer onto the provider — the same call
- * `billing:sync` makes on deploy — which meant every pull request wrote the
- * live product catalogue, prices, portal configuration and webhook endpoint,
- * and needed production billing credentials to do it. That is a deploy action,
- * not a check, and it is why the gate could never be green without secrets.
- *
- * The reconcile still happens, on deploy, in `billing:sync`. What belongs in
- * the gate is this: the offer is the source of truth every provider is reconciled
- * *from*, so the things that would produce a broken catalogue are worth
- * catching before anyone deploys — and every one of them is decidable from the
- * value alone.
- */
 import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
 
 const CURRENCY = /^[a-z]{3}$/;
@@ -92,7 +77,6 @@ function checkPaths(offer: PlusMembershipOffer, out: string[]): void {
   }
 }
 
-/** Every problem with the offer, in report order. Empty means it is sound. */
 export function validatePlusMembershipOffer(
   offer: PlusMembershipOffer
 ): readonly string[] {

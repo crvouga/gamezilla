@@ -1,19 +1,9 @@
-/**
- * Canonical seeded PRNG for deterministic simulation.
- * Same seed ⇒ identical stream. Child streams via {@link SeededRng.fork}.
- */
-
 export type SeededRng = {
   readonly seed: bigint;
-  /** Uniform float in [0, 1). */
   readonly random: () => number;
-  /** Integer in [0, max) — max must be > 0. */
   readonly int: (max: number) => number;
-  /** True with probability p in [0, 1]. */
   readonly bool: (p: number) => boolean;
-  /** Pick one element; empty array throws. */
   readonly pick: <T>(items: readonly T[]) => T;
-  /** Independent child stream (derived seed). */
   readonly fork: (label: string) => SeededRng;
 };
 
@@ -43,7 +33,6 @@ function hashLabel(seed: bigint, label: string): bigint {
   return h === 0n ? 1n : h;
 }
 
-/** Mulberry32 over a 32-bit seed derived from the bigint seed. */
 export function createSeededRng(seed: number | bigint | string): SeededRng {
   const root = toSeedBigInt(seed);
   let state = Number(root & 0xffffffffn) >>> 0;

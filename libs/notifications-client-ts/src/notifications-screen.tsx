@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { NotificationFilter } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { InboxRefusal } from '@libs/notifications-shared-ts/notifications-actions';
@@ -25,25 +23,17 @@ export type NotificationsScreenProps = {
   readonly initialFilter?: NotificationFilter | undefined;
 };
 
-/**
- * Someone who may not have an inbox (a guest) is invited to unlock it when
- * they first arrive — signing in, right there — with the denial surface
- * behind the invitation instead of an empty inbox. Coming back to the tab
- * shows that surface, which still offers to sign in, with nothing over it.
- */
 function UnlockOnArrival(props: {
   readonly decision: ReturnType<typeof useDecision>;
 }): JSX.Element {
   const unlock = useUnlock();
   const invitation = useInboxInvitation();
   onSettled(() => {
-    // Arriving is the event: the invitation is for the denial met then.
     invitation.once(() => unlock.run(untrack(() => props.decision())));
   });
   return null;
 }
 
-/** A failed inbox choice says why by its outcome; success clears that. */
 function reportingActions(
   raw: NotificationCardActions,
   report: (failure: InboxChoiceFailure | null) => void,
@@ -58,8 +48,6 @@ function reportingActions(
         report(inboxChoiceFailure(error, online()));
       }
     );
-  // A refusal the server explained stays on the control. Calling it a
-  // missing connection would close the choice and hide the reason.
   const performAction = (id: string, actionId: string): Promise<void> =>
     raw.performAction(id, actionId).then(
       () => {
@@ -77,7 +65,6 @@ function reportingActions(
   };
 }
 
-/** Mark all read, and the failure it or any choice last left. */
 function useInboxChoices() {
   const sync = useSyncEngine();
   const rawActions = useNotificationsActions();
@@ -96,7 +83,6 @@ function useInboxChoices() {
       setMarking(false);
     }
   };
-  // Coming back online clears a "connection is missing" notice.
   let sawOffline = false;
   createEffect(
     () => sync.status().online,

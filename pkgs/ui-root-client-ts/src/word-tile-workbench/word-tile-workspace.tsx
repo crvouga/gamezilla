@@ -10,16 +10,8 @@ import {
 import { observeElementResize } from '../observe-element-resize';
 import styles from './word-tile-workbench.module.css';
 
-/** Wide enough for a 27rem board beside a tools column. */
 const WIDE_REM = 38;
 
-/**
- * The height of the board's box (`data-game-board`) the workspace sits in,
- * when its host holds that box still and scrolls what it holds
- * (`overflow-y: auto`: a fixed stage on a phone, the window's height left
- * beside a wide game's rail); `undefined` anywhere else, where the box is
- * as tall as the workspace.
- */
 function heldRoom(element: HTMLElement): number | undefined {
   const region = element.closest<HTMLElement>('[data-game-board]');
   const view = element.ownerDocument.defaultView;
@@ -30,11 +22,6 @@ function heldRoom(element: HTMLElement): number | undefined {
     : undefined;
 }
 
-/**
- * Whether the workspace is wide enough to set its board beside its tools,
- * and the held room it fills (`heldRoom`). Read before the first paint,
- * then whenever the workspace or its box changes size.
- */
 function createWorkspaceMeasure(root: () => HTMLElement | undefined): {
   wide: Accessor<boolean>;
   room: Accessor<number | undefined>;
@@ -88,7 +75,6 @@ export function WordTileWorkspace(props: {
 }): JSX.Element {
   let root: HTMLDivElement | undefined;
   const { wide, room } = createWorkspaceMeasure(() => root);
-  // Resolved once, so switching layouts moves the same nodes and keeps state.
   const notice = children(() => (
     <div class={styles['notice']}>{props.notice}</div>
   ));

@@ -207,7 +207,6 @@ describe('timeslices', () => {
     timeSliceTarget: 0.9,
     timeSliceWindow: '1h',
   });
-  /** `goods`/`total` events in the `slice`-th hour of the window. */
   const slice = (index: number, goods: number, total: number) =>
     Array.from({ length: total }, (_, i) => ({
       atMs: NOW - 4 * HOUR + index * HOUR + i * 1000,

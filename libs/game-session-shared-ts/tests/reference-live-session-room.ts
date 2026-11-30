@@ -132,7 +132,6 @@ export async function liveSessionRoom(
   const connect = async (
     identity: string,
     clientStorage: ClientRoomStorage = new InMemoryClientStorage(),
-    /** Another device of the same person connects under its own name. */
     device: string = identity
   ) => {
     const grants = [
@@ -202,7 +201,6 @@ export async function liveSessionRoom(
     connect,
     settle,
     advance,
-    /** Why a device's room last refused its command, as its snapshot says. */
     refusal: (snapshot: RoomState) =>
       String(RoomMetaAttr.lastError.from(snapshot)?.['reason'] ?? ''),
     current: () => GameSessionsAttr.from(server.getCommittedState()).current!,

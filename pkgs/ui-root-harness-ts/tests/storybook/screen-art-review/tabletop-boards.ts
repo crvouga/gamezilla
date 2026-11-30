@@ -1,4 +1,3 @@
-/** Each entry opens a production board inside the game or puzzle screen. */
 export const tabletopBoards: Readonly<Record<string, string>> = {
   'screens-games-chess-board--early-game': 'ChessBoard',
   'screens-games-chess-puzzle--solving': 'ChessBoard',

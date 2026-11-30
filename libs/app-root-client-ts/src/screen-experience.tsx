@@ -1,12 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Times every screen change: from the app starting to leave a screen until
- * the first frame after the router finished showing the next one (its lazy
- * code loaded and its content committed). A screen this page has shown
- * before is a return to it. Hosts without display frames (test DOMs) time
- * nothing.
- */
-
 import { createScreenExperience } from '@libs/app-env-client-ts/browser-boundaries';
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { useBeforeLeave, useIsRouting, useLocation } from '@solidjs/router';

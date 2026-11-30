@@ -6,11 +6,8 @@ import {
 } from '@pkgs/feedback-shared-ts/bug-report';
 import type { BugReportSubject } from '@pkgs/feedback-shared-ts/types';
 
-/** Where a page keeps the browser's own menu: its own right-click, or none of ours. */
 export const NATIVE_CONTEXT_MENU = '[data-native-context-menu]';
-/** The bug report itself, and anything an app marks private. */
 const PRIVATE = '[data-feedback-root], [data-feedback-private]';
-/** A thing a person points at on purpose: a control, a picture, or something the app named. */
 const THING =
   'button, a[href], summary, select, input, textarea, [contenteditable=""], [contenteditable="true"], img, [role="button"], [role="link"], [role="menuitem"], [role="tab"], [role="option"], [role="switch"], [role="checkbox"], [role="radio"], [role="slider"], [data-testid]';
 const FIELD =
@@ -19,16 +16,12 @@ const PRESSED_INPUT =
   /^(button|submit|reset|checkbox|radio|image|file|color|range)$/;
 const MAX_NAME = 200;
 
-/** What a right-click landed on, as far as the menu cares. */
 export type MenuTarget = {
-  /** What a bug report from this menu is about. */
   readonly subject: Element;
-  /** A field the person types in, with what they selected in it. */
   readonly field: {
     readonly element: Element;
     readonly selected: string;
   } | null;
-  /** Words selected on the page, outside any field. */
   readonly selection: string | null;
   readonly link: { readonly element: Element; readonly href: string } | null;
   readonly image: string | null;
@@ -42,7 +35,6 @@ function typedInto(element: Element): boolean {
   );
 }
 
-/** The field a person types in that holds `element`, if any. */
 export function fieldOf(element: Element): Element | null {
   const field = element.closest(FIELD);
   return field && typedInto(field) ? field : null;
@@ -58,13 +50,11 @@ function fieldSelection(field: Element): string {
   if (!('selectionStart' in field && 'value' in field))
     return field.ownerDocument.getSelection()?.toString() ?? '';
   const text = field as unknown as TextField;
-  // A field that keeps no selection (email, number) has nothing selected to copy.
   return text.selectionStart === null || text.selectionEnd === null
     ? ''
     : text.value.slice(text.selectionStart, text.selectionEnd);
 }
 
-/** Words selected on the page, never inside a field or anything private. */
 function pageSelection(document: Document): string | null {
   const selection = document.getSelection();
   if (!selection || selection.isCollapsed) return null;
@@ -81,11 +71,6 @@ function imageSource(image: Element | null): string | null {
   return currentSrc || src || null;
 }
 
-/**
- * Reads what is under a right-click, or under the focus when the keyboard
- * asked. `null` where the menu is not ours to show: inside the bug report,
- * or where the page keeps the browser's own menu.
- */
 export function readMenuTarget(target: Element): MenuTarget | null {
   if (target.closest(PRIVATE) || target.closest(NATIVE_CONTEXT_MENU))
     return null;
@@ -101,7 +86,6 @@ export function readMenuTarget(target: Element): MenuTarget | null {
   };
 }
 
-/** Every value typed into a field inside `element`, the field itself included. */
 function typedValues(element: Element): string[] {
   return [element, ...element.querySelectorAll(FIELD)]
     .filter(typedInto)
@@ -112,7 +96,6 @@ function typedValues(element: Element): string[] {
     .filter((value) => value !== '');
 }
 
-/** What a screen reader calls it, unless that would repeat what was typed. */
 function safeName(element: Element): string | null {
   const name = accessibleName(element).slice(0, MAX_NAME);
   if (name === '') return null;
@@ -134,10 +117,6 @@ function testIdsOf(element: Element): string[] {
 
 const round = (value: number): number => Math.round(value);
 
-/**
- * Names the thing a bug report is about the way the app does, with where
- * it was on the screen. What was typed into it is never part of it.
- */
 export function describeSubject(
   target: MenuTarget,
   pointer: { readonly x: number; readonly y: number } | null

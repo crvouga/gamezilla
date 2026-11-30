@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
 import type {
   SpaceGame,
@@ -18,22 +16,11 @@ import {
 import { WordTileWorkspace } from '@pkgs/ui-root-client-ts/word-tile-workbench';
 import type { JSX } from '@solidjs/web';
 
-/**
- * Which moment of a Word Tiles game the example shows: the viewer's turn
- * with ROTE placed but not yet played, or the opponent's turn right after
- * the viewer played it.
- */
 export type SpaceExampleWordTilesMoment = 'tilesPlaced' | 'waiting';
 
 export type SpaceExampleWordTilesOptions = {
-  /** Defaults to `tilesPlaced`. */
   moment?: SpaceExampleWordTilesMoment | undefined;
-  /**
-   * Who is looking: a guest sees the settings as text. The viewer is `bob`
-   * when hosting and `you` as a guest. Defaults to `guest`.
-   */
   role?: SpaceRole | undefined;
-  /** Called with the action's id whenever any action is pressed. */
   onAction?: ((id: string) => void) | undefined;
 };
 
@@ -65,7 +52,6 @@ const SQUARE_TEXT: Readonly<Record<WordTileSquare, string>> = {
   start: '★',
 };
 
-/** Bonus squares keyed `row,column`, zero-based. */
 const SQUARES: Readonly<Record<string, WordTileSquare>> = {
   '0,0': 'TW',
   '0,10': 'TW',
@@ -93,18 +79,15 @@ type Placement = {
   down: boolean;
 };
 
-/** Committed words, in play order: PLAYER (bob), ARENA (you), TREND (bob). */
 const PLAYED: readonly Placement[] = [
   { word: 'PLAYER', row: 5, column: 2, down: false },
   { word: 'ARENA', row: 5, column: 4, down: true },
   { word: 'TREND', row: 8, column: 1, down: false },
 ];
 
-/** The viewer's word: O, T and E hang down from PLAYER's R; 1 + 1 + 3 + 1 = 6. */
 const ROTE: Placement = { word: 'ROTE', row: 5, column: 7, down: true };
 
 const RACK_LETTERS = 'STORMEI'.split('');
-/** Rack slots whose tiles spell ROTE's O, T and E. */
 const ROTE_SLOTS: ReadonlySet<number> = new Set([2, 1, 5]);
 
 type Tile = { letter: string; state: 'committed' | 'tentative' | 'recent' };
@@ -124,7 +107,6 @@ function lay(
   }
 }
 
-/** Every tile on the board for a moment, keyed `row,column`. */
 function tilesFor(moment: SpaceExampleWordTilesMoment): Map<string, Tile> {
   const board = new Map<string, Tile>();
   const last = moment === 'tilesPlaced' ? PLAYED.length - 1 : -1;
@@ -192,7 +174,6 @@ function rackFor(moment: SpaceExampleWordTilesMoment): readonly TileRackTile[] {
   });
 }
 
-/** The shared board with the viewer's own rack beside it. */
 function WordTilesExampleBoard(props: {
   moment: SpaceExampleWordTilesMoment;
 }): JSX.Element {
@@ -232,12 +213,6 @@ function WordTilesExampleBoard(props: {
   );
 }
 
-/**
- * The two story people by id: `bob` (named bob) and `you` (named ana). The
- * viewer is `bob` when hosting and `you` as a guest; the other is the
- * opponent. Every lookup keys by `person.id`, never by the `you` / `host`
- * flags.
- */
 type Cast = { viewer: string; opponent: string; opponentName: string };
 
 function castFor(role: SpaceRole): Cast {
@@ -248,7 +223,6 @@ function castFor(role: SpaceRole): Cast {
 
 type SeatFacts = { color: AvatarSeatColor; before: number; after: number };
 
-/** Points before ROTE, and after it. */
 const VIEWER_SEAT: SeatFacts = { color: 'player2', before: 7, after: 13 };
 const OPPONENT_SEAT: SeatFacts = { color: 'player1', before: 24, after: 24 };
 
@@ -283,10 +257,6 @@ function action(
   return { id, label, emphasis, onPress: () => press(id) };
 }
 
-/**
- * On the viewer's turn: Swap and pass on the viewer, and a challenge on the
- * opponent, who played the last word (TREND). Nothing while waiting.
- */
 function personActionsFor(
   person: SpacePerson,
   moment: SpaceExampleWordTilesMoment,
@@ -304,11 +274,6 @@ function personActionsFor(
   return [];
 }
 
-/**
- * Word Tiles as a `SpaceGame`: 2 to 4 players on a shared board, each with
- * a private rack. Deterministic: the same moment always draws the same
- * board, rack, scores and actions.
- */
 export function spaceExampleWordTiles(
   options: SpaceExampleWordTilesOptions = {}
 ): SpaceGame {
@@ -357,7 +322,6 @@ export function spaceExampleWordTiles(
     play: {
       status: myTurn ? 'Your turn' : `${cast.opponentName}’s turn`,
       detail: 'Word Tiles · turn 4',
-      // Drawn when the template reads it, inside its render root.
       get board(): JSX.Element {
         return <WordTilesExampleBoard moment={moment} />;
       },

@@ -219,11 +219,6 @@ test('storybook integration: literal won Connect Four retains its move record', 
   await expectFinishedRecord(page);
 });
 
-/**
- * The finished game's record lists its moves through the last one played.
- * A long game lists only its latest moves and says how many earlier moves
- * it leaves out, so the record starts at move 1 or right after them.
- */
 async function expectFinishedRecord(page: Page) {
   const moves = page
     .getByTestId('game-session-record')

@@ -1,10 +1,3 @@
-/**
- * {@link RenderedApp} port over a Solid tree mounted in a DOM container.
- * Interactions go through `@testing-library/user-event` (click / type /
- * keyboard) and synthetic PointerEvents (coordinate taps, drags); layout is
- * synthesized when the host cannot measure.
- */
-
 import type { ScrollDirection } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { RenderedApp } from '@pkgs/ui-testing-root-shared-ts/render-adapter';
 import { userEventKeyFromDom } from '@pkgs/ui-testing-solid-dom-shared-ts/dom-keys';
@@ -31,22 +24,17 @@ export type UserEvent = ReturnType<typeof userEvent.setup>;
 
 export type SolidDomAppScope = {
   readonly document: Document;
-  /** Live actor container while mounted; `null` while parked. */
   readonly container: () => HTMLElement | null;
-  /** Make this actor the mounted one before interacting (multi-actor). */
   readonly activate?: (() => void | Promise<void>) | undefined;
   readonly unmount: () => void;
   readonly layoutProvider?: LayoutProvider | undefined;
-  /** Shared user-event instance; defaults to one bound to `document`. */
   readonly user?: UserEvent | undefined;
 };
 
-/** Bind user-event to a document with no wall delays between key strokes. */
 export function createDomUser(document: Document): UserEvent {
   return userEvent.setup({ document, delay: null });
 }
 
-/** Text field to type into: the node itself or its first `<input>` / `<textarea>`. */
 function findTextField(
   element: Element
 ): HTMLInputElement | HTMLTextAreaElement {
@@ -59,7 +47,6 @@ function findTextField(
 
 const SCROLL_HOST_COMPONENT = /(Scroll|ScrollView|VirtualList)$/;
 
-/** A design-system scroll host or anything with inline `overflow: auto|scroll`. */
 function isScroller(element: Element): boolean {
   const component = element.getAttribute('data-component');
   if (component !== null && SCROLL_HOST_COMPONENT.test(component)) return true;
@@ -70,10 +57,6 @@ function isScroller(element: Element): boolean {
   );
 }
 
-/**
- * Scroller for "scroll within (or toward) the element": the node itself, else
- * its first scroll host, else the nearest scrolling ancestor, else the node.
- */
 function findScroller(element: Element): Element {
   if (isScroller(element)) return element;
   for (const candidate of element.querySelectorAll('*')) {
@@ -103,11 +86,6 @@ function scrollBy(
   dispatchSettled(target, new Event('scroll', { bubbles: false }));
 }
 
-/**
- * Nodes that make up the actor's rendered UI: the container plus body-level
- * siblings that are not another actor's mount (Solid `<Portal>` defaults to
- * `document.body`).
- */
 export function collectActorNodes(
   document: Document,
   container: HTMLElement
@@ -131,13 +109,11 @@ export function snapshotActorHtml(
   return serializeDomHtml(collectActorNodes(document, container), options);
 }
 
-/** {@link RenderedApp} whose optional members are always present. */
 export type SolidDomRenderedApp = RenderedApp & {
   activate(): Promise<void>;
   snapshotHtml(options?: SerializeDomHtmlOptions): string | undefined;
 };
 
-/** Move focus into `element` (its text field when it wraps one). */
 function focusInto(element: Element): void {
   if (element.contains(element.ownerDocument.activeElement)) return;
   const focusable = fieldOf(element) ?? element;
@@ -145,10 +121,6 @@ function focusInto(element: Element): void {
   settle();
 }
 
-/**
- * Replace the field value in one `input` event. Typing a letter at a time
- * lets virtual time between keys run a people search for each prefix.
- */
 function writeFieldText(
   field: HTMLInputElement | HTMLTextAreaElement,
   text: string
@@ -210,7 +182,6 @@ export function createSolidDomRenderedApp(
   const queryTestId = (testId: string): Element | null => {
     settle();
     syncLayout();
-    // Size listeners answer the layout notifications with writes of their own.
     settle();
     return queryActorTestId(scope.document, scope.container(), testId);
   };
@@ -225,20 +196,15 @@ export function createSolidDomRenderedApp(
       const resolved = asElement(element);
       const path = elementTestIdPath(resolved, scope.container());
       syncLayout();
-      // Layout can remount a portaled row. Click the node that is on screen
-      // now, preserving the full parent/child path resolved by the driver.
       const live =
         queryActorTestIdPath(scope.document, scope.container(), path) ??
         resolved;
       const node = asElement(live);
       ensureElementLayout(node, provider);
-      // user-event's PointerEvent click does not reach a portaled option.
       if (node.getAttribute('role') === 'option' && node instanceof HTMLElement)
         node.click();
       else await user.click(node);
       settle();
-      // Menus measure the trigger on open; re-layout so remounted anchors and
-      // FloatingMenu listeners pick up trailing-edge boxes.
       syncLayout();
     },
     tapAt: (element, position, options) => {

@@ -5,10 +5,6 @@ import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-sha
 import { createOwnerRuntime } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * One device's database file holding a write that has not uploaded yet. The
- * store refuses `fullOpens` opens for lack of room, then has room again.
- */
 async function deviceWithUnsentWrite(fullOpens: number, message: string) {
   const file = SqlClientImplMockingbirdSqlite.open({ seed: 1 });
   await file.connect();
@@ -52,7 +48,6 @@ async function deviceWithUnsentWrite(fullOpens: number, message: string) {
   };
 }
 
-/** Opens until the store has room, failing each full attempt; returns failures. */
 async function openUntilRoom(
   runtime: ReturnType<typeof createOwnerRuntime>,
   attempts: number

@@ -36,7 +36,6 @@ async function browsePage(
   }));
 }
 
-/** The cursor the client sends for the page after `rows`. */
 function after(rows: readonly Row[]): PublishedPageCursor {
   const last = rows.at(-1);
   if (last?.published_at == null) throw new Error('A page ends on a row');

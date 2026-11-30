@@ -17,7 +17,6 @@ export const keepShownRequest = scenarioAction({
     await s.session.advanceTime(1_000);
     await s.session.waitForIdle();
     await s.harness.drainServerFetch();
-    // Delay updates to an already shown request while HTTP through the balancer remains available.
     s.harness.partition(`${actor}:events`, 'server-a');
   },
 });

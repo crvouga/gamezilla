@@ -1,8 +1,3 @@
-/**
- * In-process Postgres for `@pkgs/db-schema` integration tests (no Docker).
- * Uses mockingbird-postgres with pinned `dbScope` / `search_path`.
- */
-
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 import type {
   PostgresSqlClient,

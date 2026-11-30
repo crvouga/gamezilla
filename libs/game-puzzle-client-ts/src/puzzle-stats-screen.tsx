@@ -40,7 +40,6 @@ export function PuzzleStatsScreen(props: {
     puzzleStatsStageOf({ loading: history.loading() })
   );
   const nav = useScreenPlace(PUZZLE_STATS_PLACES, stage);
-  // Back from a review opened here: the log it was opened from.
   createEffect(stage, (current) => {
     if (current !== 'ready' || returning?.toLog !== true) return;
     returning.toLog = false;

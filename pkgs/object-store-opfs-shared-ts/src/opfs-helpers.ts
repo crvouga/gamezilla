@@ -1,5 +1,3 @@
-/** Low-level OPFS helpers shared by {@link ./impl-opfs.ts}. */
-
 import type { OpfsDirHandle, OpfsFileHandle } from './opfs';
 import { isNotFoundError } from './opfs';
 
@@ -56,7 +54,6 @@ export type OpfsSuffixes = {
   readonly bin: string;
 };
 
-/** Depth-first walk emitting logical keys (`.bin` files without the suffix). */
 export async function walkOpfsKeys(
   dir: OpfsDirHandle,
   relDir: string,
@@ -76,7 +73,6 @@ export async function walkOpfsKeys(
       keys.push(...(await walkOpfsKeys(child, childRel, suffixes)));
     } catch (err) {
       if (isNotFoundError(err)) continue;
-      // Not a directory — skip.
     }
   }
   return keys;

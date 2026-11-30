@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import { ToastStack } from '@pkgs/ui-root-client-ts/toast-stack';
@@ -7,9 +5,6 @@ import { fireEvent, screen } from '@solidjs/testing-library';
 import { createSignal, flush, Show } from 'solid-js';
 import { renderUi } from './render';
 
-// README rule 11: an alert that comes and goes floats over the screen, so
-// nothing in the page's flow moves when it appears or clears; its close puts
-// it away until the alert changes.
 test('an alert floats outside the page, never changes it, and closes until it changes', () => {
   const [away, setAway] = createSignal(false);
   renderUi(() => (

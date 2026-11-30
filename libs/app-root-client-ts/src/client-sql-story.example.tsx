@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Story-only SQL notebook: the production `SqlNotebookPane` over a fixed,
- * in-memory stand-in for this device's SQLite, so the inspector renders
- * without opening a real database.
- */
-
 import { NotebookStoreProvider } from '@pkgs/harness-console-client-ts/notebook-store-context';
 import { SqlNotebookPane } from '@pkgs/harness-console-client-ts/sql-notebook-pane';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
@@ -13,7 +6,6 @@ import { IdProvider } from '@pkgs/uuid-client-ts/solid';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 import type { JSX } from '@solidjs/web';
 
-/** Answers the schema listing with `tables`; every other read is empty. */
 function createStorySqlClient(tables: readonly string[]): SqlClient {
   const client: SqlClient = {
     connect: () => Promise.resolve(),
@@ -34,11 +26,9 @@ function createStorySqlClient(tables: readonly string[]): SqlClient {
   return client;
 }
 
-/** The production notebook over a stand-in database holding `tables`. */
 export function StorySqlNotebook(props: {
   readonly tables: readonly string[];
 }): JSX.Element {
-  // Seeded, so notebook cell ids and screenshots are the same every run.
   const ids = createHarnessIds('client-sql-story');
   return (
     <IdProvider createId={ids.createId} random={ids.random}>

@@ -52,7 +52,6 @@ function Result(props: GameStageOverlayExampleProps): JSX.Element {
   );
 }
 
-/** The board with its result and rematch action. */
 export default function GameStageOverlayExample(
   props: GameStageOverlayExampleProps
 ): JSX.Element {

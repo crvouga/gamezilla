@@ -3,16 +3,6 @@ import { lexiconIdentity } from './word-tiles-lexicon';
 import { RULESET, type WordTilesSeatCount } from './word-tiles-ruleset';
 import { TILE_COUNT } from './word-tiles-tiles';
 
-/**
- * The public position: everything every viewer may know. The board, each
- * seat's score and rack count, the bag count, the seat to move, the run of
- * zero-point turns and how the game ended. Never a rack's letters, the bag's
- * order or any random state — those are the authority's hidden state.
- *
- * Written `wt<seats>|<ruleset>|<lexicon>|<board>|<scores>|<racks>|<bag>|<turn>|<scoreless>|<end>`;
- * the board is 225 cells row by row, `.` for an empty cell, `A`–`Z` for a
- * tile and `a`–`z` for a blank played as that letter.
- */
 export type WordTilesEnding = 'out' | 'scoreless';
 
 export type WordTilesPosition = {
@@ -76,7 +66,6 @@ function count(text: string, max: number): number | null {
   return value <= max ? value : null;
 }
 
-/** The position `text` writes, or `null` when it is not a well-formed one. */
 export function decodePosition(text: string): WordTilesPosition | null {
   const parts = text.split('|');
   if (parts.length !== 10) return null;
@@ -128,13 +117,11 @@ export function decodePosition(text: string): WordTilesPosition | null {
   };
 }
 
-/** The seats sharing the highest score of an ended game. */
 export function leadingSeats(p: WordTilesPosition): readonly number[] {
   const best = Math.max(...p.scores);
   return p.scores.flatMap((score, seat) => (score === best ? [seat] : []));
 }
 
-/** The tiles on the board: letters of every occupied cell. */
 export function boardTileCount(board: string): number {
   let tiles = 0;
   for (const cell of board) if (cell !== '.') tiles++;

@@ -2,23 +2,18 @@ import { hslToRgb } from '@pkgs/colors-shared-ts/convert';
 import type { Hsla, Rgb } from '@pkgs/colors-shared-ts/types';
 import { hsla } from '@pkgs/colors-shared-ts/types';
 
-/**
- * Fixed, colorblind-considerate hue palette for collaborative participants.
- * Saturation/lightness chosen for readable rings on both light and dark surfaces.
- */
 export const PARTICIPANT_COLOR_PALETTE: readonly Hsla[] = [
-  hsla(210, 0.72, 0.52, 1), // blue
-  hsla(14, 0.78, 0.52, 1), // orange
-  hsla(152, 0.55, 0.4, 1), // green
-  hsla(330, 0.65, 0.52, 1), // magenta
-  hsla(45, 0.85, 0.48, 1), // gold
-  hsla(265, 0.55, 0.58, 1), // purple
-  hsla(185, 0.65, 0.42, 1), // teal
-  hsla(0, 0.7, 0.52, 1), // red
+  hsla(210, 0.72, 0.52, 1),
+  hsla(14, 0.78, 0.52, 1),
+  hsla(152, 0.55, 0.4, 1),
+  hsla(330, 0.65, 0.52, 1),
+  hsla(45, 0.85, 0.48, 1),
+  hsla(265, 0.55, 0.58, 1),
+  hsla(185, 0.65, 0.42, 1),
+  hsla(0, 0.7, 0.52, 1),
 ] as const;
 
 export type ParticipantColor = {
-  /** CSS color string for rings / borders. */
   readonly css: string;
   readonly hsla: Hsla;
   readonly rgb: Rgb;
@@ -26,7 +21,6 @@ export type ParticipantColor = {
 };
 
 function hashKey(key: string): number {
-  // FNV-1a 32-bit — stable across JS runtimes, good enough for palette pick.
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) {
     h ^= key.charCodeAt(i);
@@ -56,16 +50,10 @@ function colorAt(index: number): ParticipantColor {
   };
 }
 
-/** Deterministic color for a single participant key (ignores collisions). */
 export function resolveParticipantColor(key: string): ParticipantColor {
   return colorAt(hashKey(key));
 }
 
-/**
- * Assign colors to a set of participant keys, greedily de-colliding so no two
- * keys in the same room share a palette slot when the set is smaller than the
- * palette. Keys are sorted for stable assignment across clients.
- */
 export function assignParticipantColors(
   keys: readonly string[]
 ): ReadonlyMap<string, ParticipantColor> {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI composition root: Git and GitHub own repository I/O.
+// @io-wall-ok
 import {
   githubRepository,
   type HygienePull,
@@ -18,7 +18,6 @@ function command(program: string, args: string[]): string {
     throw new Error(
       `${program} ${args.join(' ')}: ${result.stderr.toString().trim()}`
     );
-  // Some CLIs write progress before JSON. Keep from the first JSON value.
   const jsonAt = stdout.search(/[[{]/u);
   return (jsonAt > 0 ? stdout.slice(jsonAt) : stdout).trim();
 }
@@ -58,7 +57,6 @@ function included(sha: string): boolean {
   return result.exitCode === 0;
 }
 
-/** True when no commit on `sha` is a patch `origin/main` lacks. */
 function patchEquivalent(sha: string): boolean {
   const result = Bun.spawnSync(['git', 'cherry', 'origin/main', sha], {
     stdout: 'pipe',
@@ -144,8 +142,6 @@ function auditBranch(
   )
     .split('\n')
     .some((sha) => sha !== '' && ancestorOf(branch.sha, sha));
-  // Already on main or a recovery tag: skip the per-branch pull query. An open PR
-  // is the only remaining hold, and the caller passes that set in one query.
   if (onMain || archived) {
     return hygieneDecision({
       ...branch,
@@ -214,7 +210,6 @@ function openPullHeads(repo: string): Set<string> {
 export function gitHygiene(apply: boolean): void {
   git('fetch', '--prune', 'origin');
   git('fetch', 'origin', 'refs/tags/recovery/*:refs/tags/recovery/*');
-  // Complete the inventory before mutating anything. Authentication failures fail closed.
   const repo = githubRepository(git('remote', 'get-url', 'origin'));
   const openHeads = openPullHeads(repo);
   const remotes = remoteHeads();
@@ -238,8 +233,6 @@ export function gitHygiene(apply: boolean): void {
     if (apply) {
       if (git('rev-parse', `refs/heads/${branch.name}`) !== branch.sha)
         throw new Error(`Branch advanced during cleanup: ${branch.name}`);
-      // `-d` refuses a squash-merged or archived head that is not an ancestor
-      // of HEAD. `-D` runs only after the tip is on origin/main or a recovery tag.
       const soft = Bun.spawnSync(['git', 'branch', '-d', branch.name], {
         stdout: 'pipe',
         stderr: 'pipe',
@@ -261,13 +254,10 @@ export function gitHygiene(apply: boolean): void {
   git('worktree', 'prune', ...(apply ? [] : ['--dry-run']), '--verbose');
   if (!apply) return;
   dropStaleBranchConfig();
-  // Reflog entries for deleted tips are unreachable. Drop those, then
-  // unreachable objects. Reachable reflogs stay so active worktrees can recover.
   git('reflog', 'expire', '--expire-unreachable=now', '--all');
   git('gc', '--prune=now');
 }
 
-/** Removes `branch.<name>.*` left behind after the ref is gone. */
 function dropBranchConfig(name: string): void {
   const result = Bun.spawnSync(
     ['git', 'config', '--local', '--remove-section', `branch.${name}`],
@@ -280,7 +270,6 @@ function dropBranchConfig(name: string): void {
     throw new Error(result.stderr.toString().trim());
 }
 
-/** Drops `branch.*` sections whose ref no longer exists. */
 function dropStaleBranchConfig(): void {
   const live = new Set(localBranches().map((branch) => branch.name));
   const listed = Bun.spawnSync(

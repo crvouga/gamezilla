@@ -6,7 +6,6 @@ import {
   useHarnessView,
 } from '../src/use-harness-view';
 
-/** A session whose nodes the test changes, and a host that keeps `show`. */
 function world(start: string | null = null) {
   const clients = new Map<string, unknown>([
     ['alice', {}],

@@ -1,16 +1,3 @@
-/**
- * Rules that accompany the objectives' burn rates, generated from the same
- * objective files and indicator catalog. OpenSLO's alert conditions are
- * burn rates only, so these are documented companions
- * (`libs/observability-server-ts/README.md`, "Service level objectives"):
- *
- * - **low traffic**: while too few events arrive for a burn rate, the bad
- *   ones are counted instead, so a person meeting a failure is never
- *   waiting for traffic to grow;
- * - **certificates**: the certificate the checks are shown, before it
- *   expires.
- */
-
 import { alertedObjective } from '@pkgs/openslo-shared-ts/alert-policy';
 import type { OpenSloDoc } from '@pkgs/openslo-shared-ts/model';
 import {
@@ -40,7 +27,6 @@ import {
 } from './slo-promql';
 import { PROBE_CERT_EXPIRY_METRIC, PROBE_CHECKS } from './synthetic-monitoring';
 
-/** What every rule about one objective (or none) leaves out of the generic shape. */
 function blank(): Pick<
   AlertRule,
   | 'slo'
@@ -60,10 +46,6 @@ function blank(): Pick<
   };
 }
 
-/**
- * Absolute bad-event counts notify at any traffic volume. Each slice is
- * judged independently, alongside the ratio-based burn policies.
- */
 export function failureCountRules(
   docs: readonly OpenSloDoc[]
 ): readonly AlertRule[] {
@@ -111,16 +93,6 @@ export function failureCountRules(
   });
 }
 
-/**
- * The objective's own judgement, live: the bad events in its whole window
- * already exceed what its target allows. A burn rate needs enough events an
- * hour to mean anything, and with few people most hours have too few, so
- * without this a slow drift below a 95% target would wait for the daily
- * `health:objectives` run. At any volume this pushes as soon as the budget is
- * spent (with 20 cold launches a week at 95%, the second slow one), slice by
- * slice. Only objectives with a budget: one of 100% already pages on its
- * first violation (`integrity-alerts.ts`).
- */
 export function budgetSpentRules(
   docs: readonly OpenSloDoc[]
 ): readonly AlertRule[] {
@@ -168,11 +140,6 @@ export function budgetSpentRules(
 
 const DAY_SECONDS = 86_400;
 
-/**
- * The certificate the checks are shown, before it expires: a push two
- * weeks out, a page three days out. An expired certificate is an outage for
- * everyone, and nothing else would see it coming.
- */
 export function certificateRules(): readonly AlertRule[] {
   const metric = emittedMetric(PROBE_CERT_EXPIRY_METRIC.name);
   if (metric.series.kind !== 'gauge')

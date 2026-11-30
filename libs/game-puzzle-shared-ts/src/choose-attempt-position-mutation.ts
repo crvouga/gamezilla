@@ -18,8 +18,6 @@ export const choosePuzzleContinuationMutation = defineMutation({
     const attempt = await requireAttemptPlayer(ctx, args.attemptId);
     const chosen = await readAttemptPosition(ctx.tx, attempt, args.positionId);
     await readAttemptPosition(ctx.tx, attempt, args.expectedPositionId);
-    // Every head has a fresh identity, including a deliberate return to a kept state.
-    // Replaying an older choice can then compare its parent without revisiting it.
     await saveAttemptPosition(ctx, {
       attempt,
       positionId: args.continuationId,

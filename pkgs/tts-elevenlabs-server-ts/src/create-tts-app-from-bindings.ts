@@ -20,7 +20,6 @@ export type CreateTtsAppFromBindingsOptions = {
     init?: RequestInit
   ) => Promise<Response>;
   readonly publicPathPrefix?: string;
-  /** When set, skips secret lookup and mounts a configured app. */
   readonly provider?: TtsProvider;
 };
 
@@ -39,11 +38,6 @@ function createUnconfiguredTtsApp(): Hono {
     );
 }
 
-/**
- * Pre-wired Hono sub-app: loads ElevenLabs credentials from the secret store.
- * When the key is missing, mounts a degraded surface that returns 503.
- * Pass {@link CreateTtsAppFromBindingsOptions.provider} to skip secrets.
- */
 export async function createTtsAppFromBindings(
   options: CreateTtsAppFromBindingsOptions
 ): Promise<CreateTtsAppFromBindingsResult> {
@@ -57,8 +51,6 @@ export async function createTtsAppFromBindings(
     configured: true,
     app: createTtsApp({
       provider,
-      // Store-host-mediated stores wrap methods in async scheduleCall, so withPrefix
-      // may return Promise<ObjectStore>. Promise.resolve is a no-op for sync stores.
       objectStore: await Promise.resolve(
         options.objectStore.withPrefix(ObjectStorePrefix.ttsAudio)
       ),

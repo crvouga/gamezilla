@@ -11,13 +11,6 @@ type ScheduledRoundArgs = Omit<
   'eventIds' | 'causationIds' | 'eventTypes'
 >;
 
-/**
- * One scheduled outbox round, unless another still holds the schedule. It
- * first records the consumers this release runs, so event writers create
- * their deliveries; the drain then only reconciles recent events. Last, it
- * checks the changes confirmed since the previous round: the round's hold
- * keeps that check to one at a time.
- */
 export async function runScheduledOutboxRound(
   args: ScheduledRoundArgs
 ): Promise<number> {

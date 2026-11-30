@@ -25,7 +25,6 @@ describe('people search result phase', () => {
     ).toBe('searching');
   });
 
-  // regression: offline-search-hides-known-people
   test('offline, a friend already on this device is still a result', () => {
     expect(
       searchResultPhase({

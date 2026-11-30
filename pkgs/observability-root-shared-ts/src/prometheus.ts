@@ -1,50 +1,28 @@
-/**
- * A read-only client for the Prometheus HTTP API (Grafana Mimir answers it
- * under `<origin>/api/prom`). It speaks instant queries: an instant vector,
- * or the raw samples of a range selector (`probe_success[7d]`).
- *
- * Every failure is a thrown {@link PrometheusQueryError} that says what to
- * fix; no answer is ever read as "zero". The transport is injected: the
- * caller passes a fetch that already owns the request deadline (a deadline
- * fetch over injected timers), and this client bounds the response size.
- */
-
 export type PrometheusFetch = (
   input: string,
   init?: RequestInit
 ) => Promise<Response>;
 
 export type PrometheusOptions = {
-  /** The Prometheus API origin, ending `/api/prom`. */
   readonly baseUrl: string;
-  /** Basic-auth user (the stack's metrics instance id). */
   readonly user: string;
-  /** A token allowed to read metrics. */
   readonly token: string;
   readonly fetch: PrometheusFetch;
-  /** Largest answer read, in bytes. Default 1 MiB. */
   readonly maxResponseBytes?: number;
 };
 
 export type InstantSample = {
   readonly labels: Readonly<Record<string, string>>;
-  /** `NaN` when the expression divided zero by zero. */
   readonly value: number;
 };
 
-/** One series of a range selector: every raw sample it holds in the range. */
 export type SampledSeries = {
   readonly labels: Readonly<Record<string, string>>;
   readonly points: readonly { readonly atMs: number; readonly value: number }[];
 };
 
 export type PrometheusClient = {
-  /** The expression evaluated at `atMs`; an empty list means no series matched. */
   instant(query: string, atMs: number): Promise<readonly InstantSample[]>;
-  /**
-   * A range selector (`x{…}[7d]`) evaluated at `atMs`: the samples each
-   * series holds in that range. An empty list means no series matched.
-   */
   series(query: string, atMs: number): Promise<readonly SampledSeries[]>;
 };
 
@@ -191,7 +169,6 @@ type Answer = {
   };
 };
 
-/** The answer's result list, once it is known to be a `resultType` answer. */
 function resultOf(text: string, resultType: 'vector' | 'matrix'): unknown[] {
   let answer: Answer;
   try {
@@ -264,7 +241,6 @@ function readSample(item: unknown): InstantSample {
   return { labels: entry.metric ?? {}, value: sampleNumber(raw) };
 }
 
-/** Prometheus spells infinities `+Inf` / `-Inf` and a missing ratio `NaN`. */
 function sampleNumber(raw: string): number {
   if (raw === '+Inf') return Number.POSITIVE_INFINITY;
   if (raw === '-Inf') return Number.NEGATIVE_INFINITY;

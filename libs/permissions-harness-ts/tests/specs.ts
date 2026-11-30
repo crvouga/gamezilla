@@ -1,9 +1,4 @@
-// @io-wall-ok — reads the manifest and decision tables from the repo's specs/.
-/**
- * The specs this package's closed-world and mutation tests hold the
- * permission system to: the conformance manifest's capabilities and every
- * decision table, read from the repository (turbo hashes them as inputs).
- */
+// @io-wall-ok
 
 import { join, resolve } from 'node:path';
 import type { DmnDecision } from '@pkgs/dmn-shared-ts/model';
@@ -22,7 +17,6 @@ type Manifest = {
   readonly product: { readonly capabilities: readonly ManifestCapability[] };
 };
 
-/** `product.capabilities` of `specs/conformance.yaml`. */
 export async function manifestCapabilities(): Promise<
   readonly ManifestCapability[]
 > {
@@ -31,7 +25,6 @@ export async function manifestCapabilities(): Promise<
   return manifest.product.capabilities;
 }
 
-/** Every decision of every `specs/<domain>/*.dmn`. */
 export async function allDecisions(): Promise<readonly DmnDecision[]> {
   const paths = [...new Bun.Glob('*/*.dmn').scanSync({ cwd: SPECS_DIR })];
   const decisions: DmnDecision[] = [];
@@ -43,7 +36,6 @@ export async function allDecisions(): Promise<readonly DmnDecision[]> {
   return decisions;
 }
 
-/** Decision `id` of `specs/<path>`. */
 export async function decisionAt(
   path: string,
   id: string

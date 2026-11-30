@@ -10,10 +10,6 @@ import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { gameOf } from './game-world';
 import { otherDevice, readyPeople, seenOn } from './matched-game';
 
-/**
- * Controls the person's finding an opponent does not offer, once it shows
- * their matched game (or, without one, the choices to seek one).
- */
 async function notOffered(
   w: HarnessWorld,
   actor: string,

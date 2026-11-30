@@ -24,7 +24,6 @@ type AnonEnsureBody = {
   userId?: string;
 };
 
-/** Writable device metadata columns accepted by `POST /identity/refresh`. */
 const DEVICE_SNAPSHOT_COLUMNS = new Set([
   'platform',
   'os_name',
@@ -37,11 +36,6 @@ const DEVICE_SNAPSHOT_COLUMNS = new Set([
   'user_agent',
 ]);
 
-/**
- * Keeps only known device column keys with non-empty string values. We
- * filter so a hostile or buggy client cannot smuggle unrelated columns
- * into the device row through this endpoint.
- */
 function parseDeviceAttributes(raw: unknown): Record<string, string | null> {
   if (raw === null || typeof raw !== 'object') return {};
   const out: Record<string, string | null> = {};
@@ -96,12 +90,6 @@ function requireBearerToken(header: string | null): string {
   return bearerToken;
 }
 
-/**
- * Domain identity routes (outside IdP’s `/api/auth/*` namespace):
- * - `POST /identity/anon/ensure` — mint/bind anon `users` row for the install
- * - `POST /identity/refresh` — upgrade-or-switch on provider sign-in
- * - `POST /identity/anon/synthetic` — monitoring marks its anon account synthetic
- */
 export class AuthApiRoutes {
   constructor(
     private readonly clock: Clock,
@@ -177,7 +165,6 @@ export class AuthApiRoutes {
         const authServer = c.get('authServer');
         const recognize =
           authServer.isSyntheticMonitorCredential?.bind(authServer);
-        // No monitor credential configured: as if the route did not exist.
         if (recognize === undefined) return c.json({ error: 'not_found' }, 404);
         const presented =
           c.req.header(SYNTHETIC_MONITOR_TOKEN_HEADER)?.trim() ?? '';

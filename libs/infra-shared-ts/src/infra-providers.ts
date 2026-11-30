@@ -1,8 +1,3 @@
-/**
- * Providers a stack pins: the constraint from `required_providers` and the
- * version the committed `.terraform.lock.hcl` resolved.
- */
-
 import { literalString } from './hcl-ast';
 import { parseConfig } from './hcl-parse';
 import { compareText } from './hcl-value';

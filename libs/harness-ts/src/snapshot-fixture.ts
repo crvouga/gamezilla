@@ -5,7 +5,6 @@ import { NAMESPACE } from '@libs/product-identity-shared-ts/product-identity';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import { parseHarnessSystemSnapshotJson } from '@pkgs/harness-console-shared-ts/system-snapshot-schema';
 
-/** Committed snapshots live with the package whose tests restore them. */
 const FIXTURES_DIR = join(process.cwd(), 'fixtures/snapshots');
 
 export function resolveHarnessSnapshotPath(id: string): string {
@@ -16,11 +15,6 @@ export function resolveHarnessSnapshotPath(id: string): string {
   return join(FIXTURES_DIR, `${safe}.json`);
 }
 
-/**
- * A committed fixture spells no identity value: technical keys
- * (`<namespace>.auth.bearer`) are stored as `{namespace}.…` and resolved
- * here on read (docs/BRANDING.md).
- */
 export function parseHarnessSnapshotFixture(
   text: string
 ): HarnessSystemSnapshot {
@@ -29,7 +23,6 @@ export function parseHarnessSnapshotFixture(
   );
 }
 
-/** The fixture text for a snapshot: technical keys back to `{namespace}`. */
 export function harnessSnapshotFixtureText(
   snapshot: HarnessSystemSnapshot
 ): string {

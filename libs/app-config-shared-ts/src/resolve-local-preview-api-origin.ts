@@ -10,10 +10,6 @@ function trimStringOrNull(v: string | undefined): string | null {
   return t.length > 0 ? t : null;
 }
 
-/**
- * Loopback API origin for local wrangler dev: `LOCAL_PREVIEW_API_ORIGIN` from
- * env or the secret store when set; otherwise {@link DEFAULT_LOCAL_PREVIEW_API_ORIGIN}.
- */
 export async function resolveLocalPreviewApiOrigin(): Promise<string> {
   const fromEnv = trimStringOrNull(process.env['LOCAL_PREVIEW_API_ORIGIN']);
   if (fromEnv !== null) return fromEnv;
@@ -26,10 +22,6 @@ export async function resolveLocalPreviewApiOrigin(): Promise<string> {
   return trimmed ?? DEFAULT_LOCAL_PREVIEW_API_ORIGIN;
 }
 
-/**
- * Synchronous mirror of {@link resolveLocalPreviewApiOrigin} for callers that
- * cannot use top-level `await` — notably the turbo preview readiness probe.
- */
 export function resolveLocalPreviewApiOriginSync(): string {
   const fromEnv = trimStringOrNull(process.env['LOCAL_PREVIEW_API_ORIGIN']);
   if (fromEnv !== null) return fromEnv;

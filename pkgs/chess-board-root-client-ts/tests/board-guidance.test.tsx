@@ -54,7 +54,6 @@ test('touch guidance keeps keyboard grammar behind a discoverable disclosure', (
   board.unmount();
 });
 
-// regression: chess-guidance-placement-contract-proof-missing
 test('before placement keeps keyboard guidance ahead of the same playable board', () => {
   const board = mountBoard({
     showGuidance: true,
@@ -80,7 +79,6 @@ test('before placement keeps keyboard guidance ahead of the same playable board'
   }
 });
 
-// regression: chess-guidance-detail-contract-proof-missing
 test('keyboard detail keeps only the keyboard disclosure, the coach says the rest', () => {
   const board = mountBoard({
     showGuidance: true,

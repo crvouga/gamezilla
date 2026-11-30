@@ -54,10 +54,8 @@ describe('the emitted metrics', () => {
     ]) {
       expect(labels.has(label)).toBe(true);
     }
-    // Grafana Cloud copies the resource's environment onto every point.
     expect(labels.has('deployment_environment_name')).toBe(true);
     expect(labels.has('user_id')).toBe(false);
-    // Synthetic Monitoring's environment is in its job name, never a label.
     expect([...labelsOf(emittedMetric('probe_success'))].sort()).toEqual([
       'instance',
       'job',

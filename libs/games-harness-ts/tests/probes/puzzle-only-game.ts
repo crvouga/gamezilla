@@ -1,10 +1,3 @@
-/**
- * Probe: a puzzle-first game, offering puzzles and nothing else — no custom
- * games, no finding an opponent, no history. It is the reference game's
- * rules, puzzles part and known puzzles under a definition offering only
- * puzzles, so what changes is exactly the capability set.
- */
-
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { defineGame } from '@libs/game-session-shared-ts/game-definition';

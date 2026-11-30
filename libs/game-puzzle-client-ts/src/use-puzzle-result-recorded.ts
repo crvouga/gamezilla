@@ -4,7 +4,6 @@ import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** A restored board must retain its result until the account has recorded it. */
 export function usePuzzleResultRecorded(puzzleId: Accessor<string | null>) {
   const myId = useMyId();
   const query = createQuery(

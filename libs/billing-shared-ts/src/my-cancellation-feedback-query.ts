@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 
-/** Includes tombstones; another person's feedback never enters this scope. */
 export const myCancellationFeedback = defineQuery({
   name: 'myCancellationFeedback',
   limit: 100,

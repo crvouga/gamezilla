@@ -1,9 +1,3 @@
-# Backend, state encryption and provider pins for the edge stack.
-#
-# State lives in an R2 bucket that a human created once (it cannot manage
-# itself); one object per environment, so one environment's plan can never
-# see or touch another's resources. Every state and plan file is encrypted.
-
 terraform {
   required_version = "~> 1.12"
 
@@ -45,5 +39,4 @@ terraform {
   }
 }
 
-# CLOUDFLARE_API_TOKEN arrives from `secrets-run` (see ../infra-server-ts/scripts/tofu.ts).
 provider "cloudflare" {}

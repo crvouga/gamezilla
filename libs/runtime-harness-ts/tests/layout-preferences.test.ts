@@ -9,8 +9,6 @@ import {
 import { openHarness } from './open-app-harness';
 
 // regression: wide-layout-preferences-compact-back
-// Match this package's full-composition integration timeout (the party review
-// contract); each UI operation still has its unchanged 15-second deadline.
 test('preference setup reaches Settings through wide subscreen chrome', async () => {
   await using s = await openHarness();
   await s.apply(changeAvailableSpace, 'alice', 1180, 820);

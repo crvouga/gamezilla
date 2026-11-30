@@ -12,7 +12,6 @@ export type MatchStanding = {
   readonly rank: number;
 };
 
-/** Competition ranking across the viewer's finished matches. Ties share a place. */
 export function matchLeaderboard(
   matches: readonly Pick<
     ProfileFinishedMatch,
@@ -49,7 +48,6 @@ export type GameMatchLeaderboard = {
   readonly entries: readonly MatchStanding[];
 };
 
-/** Unknown legacy games still count in All games. Each named board counts its own matches. */
 export function matchLeaderboards(
   matches: readonly ProfileFinishedMatch[],
   gameOf: (match: ProfileFinishedMatch) => {

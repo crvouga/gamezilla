@@ -2,8 +2,7 @@ import type { ContentRules } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
 export const USERNAME_MIN_LENGTH = 3;
 export const USERNAME_MAX_LENGTH = 32;
-// export const USERNAME_CHANGE_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-export const USERNAME_CHANGE_COOLDOWN_MS = 1000; // 1 second
+export const USERNAME_CHANGE_COOLDOWN_MS = 1000;
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]+$/;
 
@@ -18,7 +17,6 @@ export function normalizeUsername(raw: string): string {
   return raw.trim();
 }
 
-/** Why `raw` cannot be a username under the content `rules`, or `null`. */
 export function validateUsername(
   raw: string,
   rules: ContentRules

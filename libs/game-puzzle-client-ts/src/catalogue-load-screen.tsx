@@ -32,15 +32,10 @@ import type {
   CatalogueSourceView,
 } from './catalogue-load-view';
 
-/**
- * Where the loader is shown: inside a space, whose bar's Back leaves it
- * through `onLeave`; or on its own routed page under `parent`.
- */
 export type CatalogueLoadFrame =
   | {
       readonly kind: 'space';
       readonly onLeave: () => void;
-      /** Where leaving goes, for the bar's Back. */
       readonly leaveLabel?: string | undefined;
     }
   | {
@@ -57,12 +52,6 @@ function message(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
-/**
- * The shared file as the loader's screens show it, and saving it. A save
- * starts from the `source` place and ends on the home of the stage it ends
- * in: the hub once the file is saved, or back on `source`, beside its
- * reason and its retry, when it was not.
- */
 function useCatalogueSource(
   load: CatalogueLoad,
   nav: ScreenPlaceNavigation<CatalogueLoadPlace>
@@ -70,7 +59,6 @@ function useCatalogueSource(
   readonly source: Accessor<CatalogueSourceView>;
   readonly save: () => Promise<void>;
 } {
-  // Another file, or none (a saved one was found), is another attempt.
   const [saveError, setSaveError] = createSignal((): string | null => {
     load.chosenFile();
     return null;
@@ -98,8 +86,6 @@ function useCatalogueSource(
     setSaveError(null);
     try {
       const saving = load.save();
-      // Forget the opened place once the upload is under way, so the stage
-      // it ends in shows its home. The upload shows once this change lands.
       onFlush(() => {
         if (load.upload() !== null) nav.home();
       });
@@ -122,7 +108,6 @@ function useCatalogueSource(
 export function CatalogueLoadScreen(
   props: CatalogueLoadScreenProps
 ): JSX.Element {
-  // A game's load is one hook, read once for the life of the screen.
   const load = untrack(() => props.client.useLoad());
   const stage = createMemo(() =>
     catalogueLoadStage({
@@ -138,7 +123,6 @@ export function CatalogueLoadScreen(
     },
   });
   const file = useCatalogueSource(load, nav);
-  // Back names where it leaves to only from the stage's home.
   const leaves = createMemo(
     () => placeBehind(CATALOGUE_LOAD_PLACES, stage(), nav.place()) === null
   );

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { type Component, type ParentProps, Show, untrack } from 'solid-js';
 
@@ -16,8 +14,6 @@ type NestProps = ParentProps<{
 }>;
 
 function Nest(props: NestProps): JSX.Element {
-  // The provider list is static composition config (like a component tree shape);
-  // only `children` stays reactive.
   const providers = untrack(() => props.providers);
   const index = untrack(() => props.index);
   const Provider = providers[index];

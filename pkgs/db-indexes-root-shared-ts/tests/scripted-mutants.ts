@@ -1,10 +1,3 @@
-/**
- * Scripted invariant mutants — delete I1/I3 guards in a temp copy of plan.ts
- * logic and assert the suite oracle would catch them.
- *
- * Run: bun tests/scripted-mutants.ts
- * Not part of default `bun test` (documentation / local audit).
- */
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { isOwnedName } from '@pkgs/db-indexes-root-shared-ts/naming';
 
@@ -29,12 +22,10 @@ function checkI3(args: {
   return args.elapsed >= args.windowMs && args.usageUnchanged;
 }
 
-/** Mutant M1: drop I1 owned check — always "passes". */
 function mutantI1Disabled(_actions: readonly PlanAction[]): boolean {
   return true;
 }
 
-/** Mutant M3: drop usage-hold — always "passes". */
 function mutantI3Disabled(_args: {
   readonly elapsed: number;
   readonly windowMs: number;
@@ -48,7 +39,6 @@ function expectMutantKilled(
   mutantPasses: boolean,
   oracleFails: boolean
 ): void {
-  // Mutant is killed when mutant says ok but oracle rejects
   if (!(mutantPasses && oracleFails)) {
     throw new Error(`mutant ${label} was NOT killed — suite gap`);
   }

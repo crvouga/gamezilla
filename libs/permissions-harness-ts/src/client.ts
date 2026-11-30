@@ -1,17 +1,3 @@
-/**
- * Client gating, case by case: the product's own hooks mounted in a Solid
- * tree under the real providers a device has — secure storage holding the
- * install's user id (and a session token when signed in), a sync engine over
- * a local SQLite database holding the synced rows the case needs (the
- * account's anonymity, memberships, the billing switch, the policy row when a
- * test changes it, sub rows), a virtual clock, seeded ids and the
- * device's mutation client. The probe reads what the app would show or do
- * once every local query has loaded.
- *
- * For tests and spec bindings only (a `root/` export). Needs the Solid test
- * environment (`--conditions=browser`, the `@pkgs/bun-test-solid-client-ts` preload).
- */
-
 import { AuthClientProvider } from '@libs/auth-client-ts/auth-client-provider';
 import {
   DEVICE_ID_KEY,
@@ -64,28 +50,17 @@ import {
   createRoot,
 } from 'solid-js';
 
-/** What the probe hands back once mounted: how to read the case's answer. */
 export type ClientProbe = () => DecisionOutput | Promise<DecisionOutput>;
 
 export type ClientLayerOptions = {
-  /** Sub tables the hooks read (billing's included). */
   readonly tables: readonly TableDef[];
-  /** Sub rows the case needs, written as synced rows. */
   readonly seed?: (c: ServerCase) => Promise<void>;
-  /** Mutations the device may apply (for a gate that is a local apply). */
   readonly mutations?: MutationRegistry;
-  /** A changed policy, synced as the device's policy row. */
   readonly policy?: AppPolicy;
-  /** Which outputs the gate shows (default: the answer). */
   readonly observes?: readonly string[];
-  /**
-   * Runs inside the mounted tree (hooks allowed); returns how to read the
-   * answer after the device's queries have loaded.
-   */
   readonly probe: (input: CaseInput) => ClientProbe;
 };
 
-/** Every watch the tree opens, so the case waits until all have loaded. */
 type Watches = { readonly all: WatchSubscription<unknown>[] };
 
 function tracked(engine: SyncEngine, watches: Watches): SyncEngine {
@@ -106,7 +81,6 @@ async function openDevice(tables: readonly TableDef[]): Promise<SyncEngine> {
     cacheTableNames: all.map((table) => table.name),
   };
   const engine = await createInMemorySyncEngine({ schema });
-  // The framework's own tables (the mutation queue) on top of the domain.
   await migrateLocalSchema(engine.db, schema);
   return engine;
 }
@@ -143,7 +117,6 @@ async function secureStorageFor(c: ServerCase) {
   return store;
 }
 
-/** Let every pending microtask (local query results, memo updates) land. */
 async function flush(): Promise<void> {
   for (let i = 0; i < 20; i += 1) await Promise.resolve();
 }
@@ -180,7 +153,6 @@ function mount(
     return null;
   };
   const dispose = createRoot((disposeRoot) => {
-    // A provider renders what is under it only while its output is observed.
     const rendered = children(() =>
       createComponent(SecureStorageStoreProvider, {
         value: device.store,
@@ -258,7 +230,6 @@ async function answerCase(
   }
 }
 
-/** The client gating layer: what the device shows or does, per case. */
 export function clientGatingLayer(options: ClientLayerOptions): DecisionLayer {
   return {
     observes: options.observes ?? ['answer'],

@@ -10,17 +10,11 @@ import type { SyntheticPopulationPortFactory } from './ports';
 
 import { authContext, observatoryPorts } from './request-ports';
 
-/**
- * The User Observatory's server: every app's live-session reports, and the
- * authorized reads of who is online now and watching them live. The
- * Synthetic Population says which accounts are Synthetic Users.
- */
 export function createObservatoryAdminServer(
   population: SyntheticPopulationPortFactory
 ): SubServer {
   return defineSubServer({
     name: 'observatory',
-    // Live notices reach whoever may view the Observatory.
     pubsubTopics: async (ctx) =>
       (
         await decideGrantsOnServer(ctx.db, {

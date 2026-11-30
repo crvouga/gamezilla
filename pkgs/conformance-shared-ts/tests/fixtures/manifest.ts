@@ -1,5 +1,3 @@
-/** A small, valid conformance manifest as a plain object (JSON is YAML). */
-
 import {
   CONFORMANCE_KINDS,
   FAIL_STATES,
@@ -38,7 +36,6 @@ export function validManifest(): ManifestObject {
   };
 }
 
-/** `validManifest()` with `edit` applied to a deep copy. */
 export function manifestText(
   edit: (m: ManifestObject) => void = () => {}
 ): string {

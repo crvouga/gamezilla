@@ -11,13 +11,11 @@ import type { JourneyHost } from './journey-types';
 
 type BotGame = {
   readonly id: string;
-  /** The game's tile, for a mode other than the one its tile opens. */
   readonly family?: string;
   readonly seats: 2 | 3 | 4;
   readonly readyControl: string;
 };
 
-/** The named choices exercised by the start journeys, not a product registry. */
 const CHOICES: Readonly<Record<string, BotGame>> = {
   Battleship: {
     id: 'battleship',
@@ -72,7 +70,6 @@ function choice(name: string): BotGame {
   return game;
 }
 
-/** Choose the named game and its bot shortcut from a fresh guest's space. */
 export async function startBotGameJourney(
   host: JourneyHost,
   name: string
@@ -87,24 +84,19 @@ export async function startBotGameJourney(
       timeoutMs: JOURNEY_WAIT_MS,
     });
     if (game.id === 'battleship') {
-      // A fleet is arranged before the game starts, so its set-up opens
-      // first; getting ready with the fleet returns to Start.
       await tap(ui, 'game-session-create');
       await tap(ui, 'play-bots-setup-open');
       await tap(ui, 'game-session-setup-random');
       await tap(ui, 'game-session-ready');
     }
-    // One press: the game is created, its creator made ready, and started.
     await tap(ui, 'game-session-start');
   });
 }
 
-/** The playing surface is ready, with the declared other seats visibly held by bots. */
 async function observeStartedGame(ui: Driver, game: BotGame): Promise<void> {
   await ui
     .get(game.readyControl)
     .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
-  // A game under way offers its commands (resigning among them) by one control.
   await ui
     .get('game-session-commands')
     .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
@@ -129,7 +121,6 @@ async function observeStartedGame(ui: Driver, game: BotGame): Promise<void> {
     await ui.get(`game-session-${side}`).expect.hidden();
 }
 
-/** Observe the same named game's started state on the fresh guest's device. */
 export async function observeBotGameJourney(
   host: Pick<JourneyHost, 'act'>,
   name: string

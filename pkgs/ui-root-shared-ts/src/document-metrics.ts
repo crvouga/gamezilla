@@ -7,7 +7,6 @@ import {
   resolveTokenValue,
 } from './design-tokens.ts';
 
-/** Resolve first-paint metrics and their aliases from the same tokens as the app. */
 export function documentMetrics(css: string): string {
   const groups = [
     ['font', readGroup(tokens, tokens.font.family, readFontStack)],

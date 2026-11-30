@@ -51,10 +51,7 @@ const screens = [
 async function checkButtonPress(page: Page, info: TestInfo) {
   const button = page.getByRole('button', { name: 'Save' });
   await expect(button).toBeFocused();
-  // The focus ring shows; its style is the design's.
   await expect(button).not.toHaveCSS('outline-style', 'none');
-  // The hosted contexts request reduced motion. A press still changes the
-  // edge and keeps the surrounding layout steady.
   await expect(button).toHaveCSS('transition-duration', '0s');
   const resting = await visiblePaint(button);
   const bounds = await button.boundingBox();
@@ -88,8 +85,6 @@ for (const width of [390, 768, 1280]) {
   const height = width === 390 ? 844 : 800;
 
   for (const story of screens) {
-    // Game boards are exercised at both ends of the responsive range. The shell
-    // and control gallery also cover the tablet breakpoint.
     if (width === 768 && tabletopBoards[story]) continue;
     test(`tabletop-review ${story} ${width} dark`, async ({ page }, info) => {
       try {
@@ -107,8 +102,6 @@ for (const width of [390, 768, 1280]) {
             .first();
           await expect(surface).toBeInViewport();
           if (width === 1280) await checkWideDrawing(surface, board);
-          // A precision board pans inside a fixed window. Its drawing may
-          // extend off both edges while the player can reach every square.
           const window = canvas.getByRole('region', {
             name: 'Scrollable word board',
           });
@@ -124,7 +117,6 @@ for (const width of [390, 768, 1280]) {
           await checkButtonPress(page, info);
         }
         if (story === 'components-data-display-menurow--states') {
-          // Rows sit on their panel's finish rather than painting their own.
           await expect(
             canvas.locator('[data-component="MenuRow"]').first()
           ).toHaveCSS('background-image', 'none');

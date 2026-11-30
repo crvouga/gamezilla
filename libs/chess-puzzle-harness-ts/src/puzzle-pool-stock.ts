@@ -1,10 +1,3 @@
-/**
- * Stock the puzzle pool with puzzles a scenario describes by what matters to
- * it — rating, popularity, times played, themes — through the real load-file
- * seeder. Positions come from a bank of distinct, valid puzzles, so the
- * seeder's position dedupe never drops a stocked puzzle.
- */
-
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { ingestChessPuzzleCsv } from './chess-puzzle-data';
 import { POSITION_BANK_CSV } from './puzzle-fixtures';
@@ -16,7 +9,6 @@ export type StockedPuzzle = {
   readonly themes: readonly string[];
 };
 
-/** Above the quality bar, with no theme any named puzzle carries. */
 export const GOOD_PUZZLE: Omit<StockedPuzzle, 'rating'> = {
   popularity: 90,
   plays: 300,
@@ -26,7 +18,6 @@ export const GOOD_PUZZLE: Omit<StockedPuzzle, 'rating'> = {
 const HEADER =
   'id,fen,moves,rating,rating_deviation,popularity,nb_plays,themes,game_url,opening_tags';
 
-/** `[fen, moves]` of every bank puzzle, in file order. */
 const POSITIONS: readonly (readonly [string, string])[] =
   POSITION_BANK_CSV.split('\n')
     .slice(1)
@@ -36,7 +27,6 @@ const POSITIONS: readonly (readonly [string, string])[] =
       return [fen, moves] as const;
     });
 
-/** The id the `index`-th stocked puzzle of a scenario gets. */
 export function stockedPuzzleId(index: number): string {
   return `stk${String(index + 1).padStart(2, '0')}`;
 }
@@ -61,11 +51,6 @@ function stockedLine(puzzle: StockedPuzzle, index: number): string {
   ].join(',');
 }
 
-/**
- * Add `puzzles` to the pool in order, as {@link stockedPuzzleId} of
- * `firstIndex`, `firstIndex + 1`, … (a scenario stocking twice continues the
- * count, so ids and positions stay distinct).
- */
 export const stockPuzzles = scenarioAction({
   name: 'stockPuzzles',
   act: async (s, puzzles: readonly StockedPuzzle[], firstIndex: number) => {

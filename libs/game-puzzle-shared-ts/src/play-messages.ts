@@ -25,14 +25,12 @@ function validateStartPayload(
   );
 }
 
-/** The longest action a puzzle move may spell. */
 const MAX_ACTION_LENGTH = 64;
 
 function validateSubmitMovePayload(
   payload: unknown
 ): payload is { uci: string } {
   if (!isPlainRecord(payload)) return false;
-  // The action is the game's own spelling; only the game's rules judge it.
   const uci = payload['uci'];
   if (typeof uci !== 'string') return false;
   const t = uci.trim();
@@ -79,7 +77,6 @@ function validateMoveAcceptedPayload(payload: unknown): payload is {
   solveIdx: number;
   status: PuzzlePlayStatus;
   endedAtMs: number | null;
-  /** Line the room follows from here (rewritten on alternative mate / transposition). */
   moves: string;
 } {
   if (!isPlainRecord(payload)) return false;
@@ -202,32 +199,20 @@ function validateClearedPayload(payload: unknown): payload is { by: string } {
 
 export const puzzlePlayCmdNs = createMessageNamespace('chess-puzzle-play-cmd');
 
-/**
- * Begin a puzzle solving session. The dispatcher's identity is captured into
- * host identity on success — that identity is the only one allowed to
- * subsequently submit moves, reset, or clear.
- */
 export const StartPuzzlePlay = puzzlePlayCmdNs('start', validateStartPayload);
 
-/** Host attempts the next move in the solution line. */
 export const SubmitPuzzleMove = puzzlePlayCmdNs(
   'submit-move',
   validateSubmitMovePayload
 );
 
-/** Host rewinds to the post-opening position and clears `wrong` / `solved` status. */
 export const ResetPuzzlePlay = puzzlePlayCmdNs('reset', validateEmptyPayload);
 
-/** Host steps back one ply (player or opponent) along the reached line. */
 export const StepBackPuzzlePlay = puzzlePlayCmdNs(
   'step-back',
   validateEmptyPayload
 );
 
-/**
- * Host steps forward one ply along already-attempted solution plies (up to
- * `furthestSolveIdx`), including opponent replies.
- */
 export const StepForwardPuzzlePlay = puzzlePlayCmdNs(
   'step-forward',
   validateEmptyPayload
@@ -240,58 +225,37 @@ function validateSeekPayload(
   return isNonNegativeInteger(payload['solveIdx']);
 }
 
-/**
- * Host jumps to an already-reached solve index (move-list scrub). Clamped to
- * `[1, furthestSolveIdx]` by the router.
- */
 export const SeekPuzzlePlay = puzzlePlayCmdNs('seek', validateSeekPayload);
 
-/** Tear down the session entirely (returns all attrs to defaults). */
 export const ClearPuzzlePlay = puzzlePlayCmdNs('clear', validateEmptyPayload);
 
-/** Host requests a hint for the current expected move. */
 export const RequestPuzzleHint = puzzlePlayCmdNs(
   'request-hint',
   validateEmptyPayload
 );
 
-/** Host promotes a hint highlight into a full solution arrow (synced). */
 export const RevealPuzzleSolution = puzzlePlayCmdNs(
   'reveal-solution',
   validateEmptyPayload
 );
 
-/**
- * Take over an in-progress puzzle session when the recorded host identity is
- * stale (e.g. after sign-in changes replication id from device to account).
- */
 export const ReclaimPuzzlePlay = puzzlePlayCmdNs(
   'reclaim',
   validateEmptyPayload
 );
 
-/**
- * Host asks to see the solution (§6): the rest of the line is played out and
- * the attempt enters review (`revealed`, terminal).
- */
 export const ShowPuzzleSolution = puzzlePlayCmdNs(
   'show-solution',
   validateEmptyPayload
 );
 
-/** Host gives up on the current attempt without solving it (terminal). */
 export const SkipPuzzlePlay = puzzlePlayCmdNs('skip', validateEmptyPayload);
 
-/**
- * Any room member suggests a move for the live position. Suggestions are
- * annotations only — they never advance the puzzle.
- */
 export const RecommendPuzzleMove = puzzlePlayCmdNs(
   'recommend-move',
   validateRecommendMovePayload
 );
 
-/** A member withdraws their own suggestion. */
 export const ClearPuzzleRecommendation = puzzlePlayCmdNs(
   'clear-recommendation',
   validateEmptyPayload

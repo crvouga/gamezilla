@@ -1,8 +1,3 @@
-/**
- * One device signed into the account, as the devices screens show it: its
- * synced `auth_devices` columns plus what this install alone can know about
- * its own session.
- */
 export type AccountDeviceView = {
   readonly id: string;
   readonly createdAt: string | null;
@@ -17,18 +12,11 @@ export type AccountDeviceView = {
   readonly userAgent: string | null;
   readonly firstSeenAt: string | null;
   readonly lastSeenAt: string | null;
-  /** This is the install the person is using. */
   readonly current: boolean;
-  /**
-   * Active sessions. Only the current install's local session is
-   * observable, so this is 1 or 0.
-   */
   readonly activeSessions: number;
-  /** ISO expiry of the current install's session, else `null`. */
   readonly latestSessionExpiresAt: string | null;
 };
 
-/** The `auth_devices` columns the devices screens read. */
 export type AccountDeviceRow = {
   readonly id: string;
   readonly created_at: unknown;
@@ -45,7 +33,6 @@ export type AccountDeviceRow = {
   readonly last_seen_at: unknown;
 };
 
-/** What this install knows about its own session. */
 export type DeviceSessionFacts = {
   readonly currentDeviceId: string;
   readonly hasSession: boolean;
@@ -56,7 +43,6 @@ function text(value: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
-/** `row` as the devices screens show it, given this install's session. */
 export function accountDeviceViewOf(
   row: AccountDeviceRow,
   facts: DeviceSessionFacts

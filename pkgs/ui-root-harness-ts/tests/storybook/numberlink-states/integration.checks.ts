@@ -23,7 +23,6 @@ function routeKey(previous: number | undefined, current: number | undefined) {
   return key;
 }
 
-/** Each board cell's size and whether its endpoint label stays inside it. */
 function cellGeometry(page: Page) {
   return page.getByTestId('numberlink-board').evaluate((board) => {
     const context = document.createElement('canvas').getContext('2d');
@@ -34,10 +33,6 @@ function cellGeometry(page: Page) {
       right: number;
       bottom: number;
     }) => [r.left, r.top, r.right, r.bottom].map(round);
-    // Down, what must fit is the glyphs' ink. A text box also holds the
-    // font's empty ascent and descent, which differ from font to font, so
-    // the ink is found from the text box's first and last line and the
-    // font's own metrics (a label may wrap onto two lines).
     const inkOf = (
       label: HTMLElement,
       text: DOMRect,
@@ -62,16 +57,12 @@ function cellGeometry(page: Page) {
       const style = getComputedStyle(label);
       return {
         text,
-        // Inside the endpoint's own border, not merely inside the cell.
         ring: label.getBoundingClientRect(),
         border: Number.parseFloat(style.borderLeftWidth),
         fontSize: style.fontSize,
         ink: inkOf(label, text, style),
       };
     };
-    // Across: inside the endpoint's own border, where long labels touched
-    // it. Down: the glyphs inside that border too. Half a pixel absorbs
-    // sub-pixel layout rounding. And the endpoint inside its cell.
     const fits = (box: DOMRect, m: ReturnType<typeof measure>) => {
       const { text, ring, border, ink } = m;
       const inside = (outer: DOMRect, inner: DOMRect) =>
@@ -121,7 +112,6 @@ test('storybook integration: numberlink-states labels fit narrow cells', async (
   for (const story of ['dense-board', 'long-labels']) {
     await openBoard(page, `screens-games-numberlink-puzzle--${story}`);
     await capture(page, info, `${story}-narrow`);
-    // Measurements, not only names, so a hosted failure shows by how much.
     const overflowing = (await cellGeometry(page))
       .filter((cell) => !cell.labelFits)
       .map(

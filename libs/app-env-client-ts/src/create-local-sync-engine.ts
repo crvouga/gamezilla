@@ -1,9 +1,3 @@
-/**
- * Web port of the RN `sync/create-local-sync-engine.ts`: opens the identity
- * DB and builds the push-driven local sync engine. Framework-free — Solid
- * watch snapshots notify synchronously (no transition scheduling).
- */
-
 import { createAppSyncLifecycle } from '@libs/app-root-shared-ts/app-sync-lifecycle';
 import { pubsubUrlHolderFor } from '@libs/app-root-shared-ts/pubsub-url-holder';
 import { tryAcquireSyncOwnerLease } from '@libs/app-root-shared-ts/sync-owner-lock';
@@ -42,13 +36,6 @@ import type { SyncApiFetch } from './sync-api';
 import { postAppQueries, postMutationBatch } from './sync-api';
 
 export type CreateAppLocalSyncEngineArgs = {
-  /**
-   * Resolves the folded sub set this engine serves: its schema, its
-   * queries, its wake topics. The shell holds no product registry of its own,
-   * so the same factory builds the whole product's engine and a single
-   * sub's — and the fold loads here, with the engine, rather than on the
-   * entry chunk.
-   */
   readonly loadApp: () => Promise<ComposedSubs>;
   readonly config: ConfigService;
   readonly fetchFn: SyncApiFetch;
@@ -56,22 +43,15 @@ export type CreateAppLocalSyncEngineArgs = {
   readonly databaseName: string;
   readonly getFreshAuthToken: GetFreshAuthToken;
   readonly auth: SyncClientAuth;
-  /** Required nondeterminism ports from `ClientEnv`. */
   readonly clock: Clock;
   readonly timers: Timers;
   readonly createId: CreateId;
   readonly random: Random;
-  /** The device's network state: offline there is offline for the engine. */
   readonly network: NetworkStatePort;
-  /** The device's moderation: every write is judged by its current rules. */
   readonly moderation: ModerationRules;
-  /** Product mutation registry (loaded by the pool with this module). */
   readonly mutationRegistry: MutationRegistry;
-  /** Harness override; defaults to the OPFS broker client. */
   readonly openSqlClient?: OpenSqlClient | undefined;
-  /** `ClientEnv.createPubSub`: the wall's live-update socket, a harness's bus. */
   readonly createPubSub: (args: ClientPubSubArgs) => PubSub | null;
-  /** See `ClientEnv.canSubscribe`. */
   readonly canSubscribe?:
     | ((topic: Topic, ctx: ChannelsCtx) => boolean)
     | undefined;
@@ -80,7 +60,6 @@ export type CreateAppLocalSyncEngineArgs = {
     | undefined;
 };
 
-/** Pool callers omit `mutationRegistry` — the pool loads it with the engine. */
 export type CreateAppLocalSyncEnginePoolArgs = Omit<
   CreateAppLocalSyncEngineArgs,
   'mutationRegistry'
@@ -101,12 +80,10 @@ function mutationEnv(args: CreateAppLocalSyncEngineArgs, app: ComposedSubs) {
   };
 }
 
-/** What the composed subs asked to keep open for the session. */
 function sessionQuerySpecs(app: ComposedSubs) {
   return app.sessionQueries.map((name) => ({ name, params: {} }));
 }
 
-/** Identity-only ctx — room topics derive from held rows in attachPush. */
 function createMembershipChannels(args: {
   readonly auth: SyncClientAuth;
   readonly userId: string;
@@ -115,7 +92,6 @@ function createMembershipChannels(args: {
   readonly onBindTopicRefresh: (refresh: () => void) => void;
 } {
   return {
-    // Engine connect wake remakes topics via pkgs `state.refreshTopics`.
     onBindTopicRefresh: (_refresh) => undefined,
     getChannelsCtx: () => ({
       actorId: args.auth.getAccountId() ?? args.userId,
@@ -134,7 +110,6 @@ function pushOptions(
       queryRegistry: app.queries,
       createPubSub: () => {
         const url = pubsubUrlHolder.url?.trim() ?? '';
-        // Cold start: the env answers null until client_config hydrates the URL.
         return args.createPubSub({
           url,
           credentials: sessionPubSubCredentials({
@@ -246,11 +221,7 @@ function buildEngine(
   });
 }
 
-/** The tab that holds no lock still boots; it just syncs alone. */
 async function acquireSyncLease(args: CreateAppLocalSyncEngineArgs) {
-  // Injected openSqlClient = harness/product-harness isolated DB — never share OPFS, so
-  // skip Web Locks (a prior engine's unreleased lock would make reload a
-  // permanent non-owner with no upload/push).
   if (args.openSqlClient !== undefined) {
     return { isOwner: true as const, release: () => undefined };
   }
@@ -261,12 +232,10 @@ async function readPubSubUrl(db: SqlClient): Promise<string | null> {
   try {
     return await readPubSubUrlFromLocalDb(db);
   } catch {
-    // The broker address is cached data too; push waits for the next sync.
     return null;
   }
 }
 
-/** The file is damaged or is not a database: nothing on it can be read again. */
 const UNUSABLE_DEVICE_DATA =
   /SQLITE_(?:CORRUPT|NOTADB)|disk image is malformed|file is not a database/iu;
 
@@ -274,11 +243,6 @@ function isUnusableDeviceData(error: unknown): boolean {
   return error instanceof Error && UNUSABLE_DEVICE_DATA.test(error.message);
 }
 
-/**
- * Stands in for device data that can no longer be read, so the app still
- * opens. The damaged file is left as it is; this database keeps nothing and
- * the engine fetches what it shows.
- */
 async function openDisposableSqlClient(
   args: CreateAppLocalSyncEngineArgs,
   reason: unknown
@@ -296,12 +260,10 @@ type OpenedEngine = { readonly engine: SyncEngine; readonly db: SqlClient };
 
 type DurableOpen = {
   readonly result: PromiseSettledResult<SqlClient>;
-  /** The database to release if startup fails. */
   readonly held: { db?: SqlClient | undefined };
   readonly isOwner: boolean;
 };
 
-/** The engine on the durable database, unless its data is unusable. */
 async function buildOnUsableDb(
   args: CreateAppLocalSyncEngineArgs,
   app: ComposedSubs,
@@ -327,12 +289,10 @@ async function buildOnUsableDb(
     await held.db?.disconnect().catch(() => undefined);
     const db = await openDisposableSqlClient(args, error);
     held.db = db;
-    // A disposable database is private to this tab: nobody else uploads for it.
     return { engine: await buildEngine(args, app, db, true), db };
   }
 }
 
-/** Opens the identity DB and builds the push-driven local sync engine. */
 export async function createAppLocalSyncEngine(
   args: CreateAppLocalSyncEngineArgs
 ): Promise<SyncEngine> {
@@ -341,7 +301,6 @@ export async function createAppLocalSyncEngine(
   );
   const held: { db?: SqlClient | undefined } = {};
   try {
-    // Observe both outcomes: a failed module load must release an opened store.
     const [appResult, dbResult] = await Promise.allSettled([
       traceBrowserStartup('client.boot.app', args.loadApp),
       openAppLocalDb(args),

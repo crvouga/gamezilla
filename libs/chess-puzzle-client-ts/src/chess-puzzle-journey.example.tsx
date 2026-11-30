@@ -16,16 +16,10 @@ const STEPS = [
 
 const noop = (): void => {};
 
-/** The moves of the line reached after `step` solver moves and their replies. */
 function pliesAfter(step: number): number {
   return Math.min(6, 1 + step * 2);
 }
 
-/**
- * Deterministic screen fixture: accepted moves advance through the recorded
- * line, and the screen walks the feed's places as the app does: the board
- * while solving, the result once solved, the line from there.
- */
 export function ChessPuzzleJourney() {
   const [step, setStep] = createSignal(0);
   const [wrong, setWrong] = createSignal(false);

@@ -8,11 +8,9 @@ import {
 import { SpaceScreenFrame } from './space-screen-frame';
 import { AVERY, HOSTED_SPACE, JORDAN, MORGAN } from './spaces-story.example';
 
-/** Story-only: the host's own space as its chrome reads, with two guests. */
 export const STORY_SPACE_CHROME: SpaceScreenChromeValue = {
   spaceId: HOSTED_SPACE.spaceId,
   spaceName: HOSTED_SPACE.title,
-  // What a game's own screen is titled with in the top bar: the game.
   title: 'Chess',
   role: 'host',
   hostName: AVERY.name,
@@ -44,16 +42,10 @@ export const STORY_SPACE_CHROME: SpaceScreenChromeValue = {
   },
 };
 
-/**
- * Story-only: a screen inside the host's space, framed as the app frames
- * it (the default stage shell unless the screen claims its own).
- */
 export function StorySpaceFrame(props: {
-  /** The game the screen belongs to, as the top bar names it. */
   readonly guest?: boolean;
   readonly spaceName?: string;
   readonly title?: string | undefined;
-  /** What Minimize does; the story shell swaps to the lobby and its pill. */
   readonly onMinimize?: (() => void) | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {

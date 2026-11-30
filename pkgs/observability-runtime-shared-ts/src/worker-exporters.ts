@@ -14,14 +14,9 @@ import { type TrailRecord, TrailRecordExporter } from './trail-record-exporter';
 export type WorkerTelemetryOptions = TelemetryOptions & {
   readonly http?: HttpClient;
   readonly timers?: Timers;
-  /**
-   * Where one record per request or scheduled run goes: the Worker's
-   * structured log, which its log store keeps and searches.
-   */
   readonly trailRecords?: (record: TrailRecord) => void;
 };
 
-/** The trail records beside whatever else exports the spans. */
 function withTrailRecords(
   options: WorkerTelemetryOptions,
   exporter: SpanExporter | undefined
@@ -33,7 +28,6 @@ function withTrailRecords(
     : new TeeSpanExporter([exporter, trail]);
 }
 
-/** Only explicitly injected exporters or transports can perform Worker I/O. */
 export function workerExporterOptions(
   options: WorkerTelemetryOptions
 ): TelemetryOptions {

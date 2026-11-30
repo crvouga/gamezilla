@@ -58,7 +58,6 @@ const ADVANCE: readonly Choice<PuzzleAutoAdvance>[] = [
   },
 ];
 
-/** One short list: pressing a choice applies it and returns to the settings. */
 function ChoiceRows<Key extends string>(props: {
   readonly choices: readonly Choice<Key>[];
   readonly selected: Key;

@@ -1,12 +1,3 @@
-/**
- * The shared laws of what a game's screens and records say: a faulty copy
- * of the reference game losing its side names or ending descriptions,
- * giving its frame an empty turn line or a result out of step with the
- * winner, or writing a game record with the wrong people, result or game,
- * is refused by the law it breaks — and only that law — for the reason it
- * names.
- */
-
 import { expect, test } from 'bun:test';
 import type {
   ReadGameRecord,
@@ -45,7 +36,6 @@ test('a game whose ending has no description is refused', () => {
 });
 
 test('a game describing a reason it never gives is refused', () => {
-  // regression: game-session-ending-descriptions-lost
   const generic = definedWith(
     {},
     { presentation: { ...PRESENTATION, endingDescription: () => 'Game over.' } }
@@ -81,11 +71,6 @@ test('a game whose draw on time is not described is refused', () => {
   );
 });
 
-/**
- * The reference game's record when it also finds opponents: JSON naming
- * the people, the result, the clock choice and every move, as `read`
- * reads it back without the game's code.
- */
 type RaceRecord = {
   readonly first: string;
   readonly second: string;
@@ -110,7 +95,6 @@ const soundRecord: HistoryCapability['record'] = (
   JSON.stringify({
     first: metadata.participants[0]!.name,
     second: metadata.participants[1]!.name,
-    // The counting race always names one winner or a draw.
     result: String(metadata.outcome),
     clock: clockOf(metadata),
     moves: COUNTING_RACE_RULES.moves(position, history, []).map(
@@ -140,7 +124,6 @@ const notice = {
   ending: () => undefined,
 };
 
-/** The reference game finding opponents, its matched games recorded by `record`. */
 function matched(record: HistoryCapability['record']): TurnHarnessGame {
   return definedWith(
     {
@@ -229,7 +212,6 @@ test('a record giving the wrong result is refused', () => {
 });
 
 test('a record of a game other than the one played is refused', () => {
-  // Every record is of one finished race, whatever was played.
   const another = matched((_position, _history, metadata) =>
     soundRecord('race:7b', '', metadata)
   );

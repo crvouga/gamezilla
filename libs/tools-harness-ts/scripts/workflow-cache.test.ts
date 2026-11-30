@@ -108,7 +108,7 @@ test('a full Nightly leaves at least six account runners for Release and pull re
       NIGHTLY_SUITES.browser.shards,
       released.get('verify-nightly-browser')!
     ) +
-    1; // coverage
+    1;
   expect(maximum).toBeLessThanOrEqual(14);
   expect(jobs['verify-nightly-gate'].with).toMatchObject({
     concurrency: 3,
@@ -116,7 +116,6 @@ test('a full Nightly leaves at least six account runners for Release and pull re
   });
 });
 
-// regression: verify-cache-write-only-override
 test('Verification enforces read/write after secrets injection', () => {
   const workflow = readFileSync(
     join(root, '.github/workflows/verify-full.yml'),
@@ -153,14 +152,10 @@ test('workspace jobs install frozen dependencies and never archives the linked t
   expect(install).toBeGreaterThan(-1);
   expect(steps[install]!.if).toBe("inputs.workspace == 'true'");
   expect(source).toMatch(/uses: jdx\/mise-action@[0-9a-f]{40} # v5\./);
-  // No cache key depends on the ref.
   for (const step of steps)
     expect(step.with?.['key'] ?? '').not.toMatch(
       /github\.(ref|head_ref|base_ref)|GITHUB_REF/
     );
-  // bun links packages into node_modules; an archive of those links did not
-  // survive Windows (Git's tar restored them unreadable, EPERM), so no OS
-  // caches the trees and every run links them from bun's own cache.
   expect(
     steps.filter(
       (step) =>
@@ -183,7 +178,6 @@ test('setup never installs the laptop-only coding-agent tools or Swift', () => {
     'pipx:serena-agent',
     'swift',
   ]);
-  // Each names a tool mise.toml pins, quoted or bare.
   for (const tool of disabled!.split(','))
     expect(
       mise.includes(`"${tool}"`) || new RegExp(`^${tool} = `, 'm').test(mise)
@@ -221,15 +215,11 @@ test('setup installs with no secret in the environment, restoring generation fro
   const inject = steps.findIndex(
     (step) => step.uses === './.github/actions/secrets-auth'
   );
-  // Dependency install scripts and the postinstall generation run before any
-  // secret is in the environment, so they never see a credential; secrets
-  // come in only after the install.
   expect(inject).toBeGreaterThan(-1);
   expect(inject).toBeGreaterThan(save);
   expect(steps[inject]!.if).toBe(
     "inputs.workspace == 'true' && inputs.secrets-environment != ''"
   );
-  // Without TURBO_TOKEN the install's generation keeps the GitHub cache.
   expect(restore).toBeGreaterThan(-1);
   expect(restore).toBeLessThan(install);
   expect(save).toBeGreaterThan(install);
@@ -262,8 +252,6 @@ test('only main saves bun download cache, after the install', () => {
   const bunCache = steps.filter(
     (step) => step.with?.['path'] === '~/.bun/install/cache'
   );
-  // `actions/cache` saves in its post step on every ref, pull requests
-  // included, so the required check waits for a ~530 MB upload.
   expect(
     bunCache.map((step) => step.uses?.replace(/@.*/, '')).toSorted()
   ).toEqual(['actions/cache/restore', 'actions/cache/save']);
@@ -309,7 +297,6 @@ test('build hashes its toolchain, shared compiler configs and output-affecting e
   const build = tasks['build']!;
   const offlineShell = tasks['@apps/product-ts#verify:worker-retirement']!;
   expect(readRootTurbo(root).globalDependencies).toContain('mise.toml');
-  // Vite embeds the entire public env object for import.meta.env reads.
   for (const name of ['VITE_*', 'ANALYZE']) {
     expect(build.env).toContain(name);
   }
@@ -335,7 +322,6 @@ const WORKFLOW_FILES = [
   'verify-pr.yml',
 ];
 
-/** Every env name a task's `env` hashes, from the root and package configs. */
 function hashedEnvNames(): Set<string> {
   const names = new Set<string>();
   const configs = [
@@ -360,8 +346,6 @@ function hashedEnvNames(): Set<string> {
 test('no workflow bypasses, redirects or narrows the Turbo remote cache', () => {
   for (const file of WORKFLOW_FILES) {
     const text = readFileSync(join(root, '.github/workflows', file), 'utf8');
-    // `turbo-ci-run.ts` pins the Vercel remote and its team, and runs every
-    // task read-write: a workflow flag or variable would fork the cache.
     expect(text, file).not.toMatch(
       /--force|--no-cache|TURBO_FORCE|TURBO_API|TURBO_TEAM|TURBO_REMOTE_ONLY/
     );
@@ -370,10 +354,6 @@ test('no workflow bypasses, redirects or narrows the Turbo remote cache', () => 
   }
 });
 
-// A task hashes the env it names, so a variable one workflow sets and another
-// does not gives the same work two cache keys. The names below are the ones
-// that differ on purpose: the pull request's commit range and the profile
-// that sets the verification depth.
 test('a workflow sets no hashed env except the pull request range and the profile', () => {
   const hashed = [...hashedEnvNames()];
   const matches = (name: string) =>

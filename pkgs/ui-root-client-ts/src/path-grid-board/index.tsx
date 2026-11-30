@@ -35,11 +35,6 @@ export type {
   PathGridTraceCancellation,
 } from '../path-grid-pointer';
 
-/**
- * Splits a label into at most two balanced lines, so the longest allowed
- * label stays large enough to read inside one cell: at the space nearest
- * the middle, or mid-word with a hyphen so it still reads as one word.
- */
 export function endpointLines(label: string): readonly string[] {
   if (label.length <= 4) return [label];
   const middle = label.length / 2;
@@ -61,7 +56,6 @@ function PathCell(props: {
   onFocus: () => void;
   onKey: (event: KeyboardEvent) => void;
 }): JSX.Element {
-  // Only a cell whose description changed is rewritten during a drawing.
   const joined = createBoardArrival(() => props.endpoint?.connected === true);
   const label = createMemo(() => props.board.cellLabel(props.index));
   return (
@@ -168,7 +162,6 @@ function PathLines(props: { board: PathGridBoardProps }): JSX.Element {
       viewBox={`0 0 ${props.board.columns * 100} ${props.board.rows * 100}`}
       aria-hidden="true"
     >
-      {/* By position, so a growing path updates its node in place. */}
       <For keyed={false} each={props.board.lines}>
         {(line) => (
           <NumberlinkCable line={line()} columns={props.board.columns} />
@@ -240,7 +233,6 @@ function boardControls(
   };
 }
 
-/** A press on the board's own controls is not a stroke on the cell under it. */
 function onViewControl(event: Event) {
   return (
     event.target instanceof Element &&
@@ -248,10 +240,6 @@ function onViewControl(event: Event) {
   );
 }
 
-/**
- * The one visible way back to the whole board, shown only while it is
- * magnified: a pinch, a double tap and the 0 key are all invisible.
- */
 function FitControl(props: { testId: string; onFit: () => void }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -267,11 +255,6 @@ function FitControl(props: { testId: string; onFit: () => void }): JSX.Element {
   );
 }
 
-/**
- * Focus follows the view: a board magnified by a pinch or the wheel takes
- * focus, so the keys it advertises (0, + and −) reach it, and keeps focus
- * when fitting removes the control that held it.
- */
 function createViewFocus(
   controls: ReturnType<typeof boardControls>,
   focus: () => number
@@ -307,10 +290,6 @@ function createViewFocus(
   };
 }
 
-/**
- * A key on one cell: zoom keys, the consumer's own keys, then a step to
- * the neighbouring cell, which the board reveals and focuses.
- */
 function createCellKeys(
   props: PathGridBoardProps,
   controls: ReturnType<typeof boardControls>,
@@ -346,9 +325,6 @@ function createCellKeys(
  */
 export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
   const [focus, setFocus] = createSignal(0);
-  // Pointer drawing focuses its start cell from script (so Escape reaches
-  // it), which browsers treat as keyboard focus: show the ring only after
-  // a key press.
   const [input, setInput] = createSignal<'keyboard' | 'pointer'>('keyboard');
   const cells = createMemo(() =>
     Array.from({ length: props.columns * props.rows }, (_, index) => index)

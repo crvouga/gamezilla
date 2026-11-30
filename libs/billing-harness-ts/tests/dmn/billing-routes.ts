@@ -1,17 +1,3 @@
-/**
- * The billing routes as the access table's server operations for
- * "subscribe" and "use the billing portal": the app's own billing sub-app
- * (its request guard included), answering a request inside the request
- * scope the API sets up, against the case's server database. When payments
- * are offered the deployment has one membership provider (a stub that
- * answers every checkout and portal request); when they are not it has none,
- * exactly as `billing_enabled` is derived on a real server.
- *
- * What is simulated: the session's resolution of the request to a caller
- * (the case's person, as the auth context reports them) and the provider.
- * Everything from the request guard to the provider call is the product's.
- */
-
 import type { ApiRequestAsyncStore } from '@libs/app-root-shared-ts/request-scope';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import { AuthClaimAttr } from '@libs/auth-shared-ts/auth-context';
@@ -33,13 +19,10 @@ import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers
 import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import { Hono } from 'hono';
 
-/** Everything the billing routes and the access decision read and write. */
 export const BILLING_ROUTE_TABLES = [...BILLING_TABLES, ...AUTH_TABLES];
 
-/** The deployment's provider id (the one a Plus member's membership is at). */
 const PROVIDER = 'conformance';
 
-/** Statuses the billing routes refuse with (auth, no customer, a live membership, off). */
 const REFUSED = new Set([401, 404, 409, 503]);
 
 const stubProvider: MembershipBilling = {
@@ -68,7 +51,6 @@ function providersFor(c: ServerCase): MembershipProviders | null {
     : null;
 }
 
-/** The caller the session resolves the request to: the case's person. */
 function sessionFor(c: ServerCase): SessionAuth {
   const claims = {
     ...AuthClaimAttr.deviceId(c.env.deviceId),
@@ -90,7 +72,6 @@ function requestStore(c: ServerCase): ApiRequestAsyncStore {
   } as unknown as ApiRequestAsyncStore;
 }
 
-/** The API's error handler: an auth refusal is a 401. */
 function billingApp(c: ServerCase): Hono {
   return new Hono()
     .route(
@@ -124,17 +105,10 @@ function postRoute(path: string): ServerOperation {
   };
 }
 
-/** Starting a membership: `POST /billing/checkout`. */
 export const subscribe = postRoute('/billing/checkout');
 
-/** Opening the membership portal: `POST /billing/portal`. */
 export const openBillingPortal = postRoute('/billing/portal');
 
-/**
- * An account is already the provider's customer (it paid once), so the
- * portal has somewhere to go: the case is about access, not about an
- * account that never paid.
- */
 export async function seedBillingCustomer(c: ServerCase): Promise<void> {
   if (c.env.isAnon || c.env.accountId === null) return;
   await new ExternalAccountRepository(c.db).insertExternalAccountOrGet({

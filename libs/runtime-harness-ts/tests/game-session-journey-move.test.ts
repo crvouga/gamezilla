@@ -8,11 +8,6 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/**
- * A board that takes no move until it has been asked `ignoredPairs` times,
- * the way the shipped board ignores a person while their start choice still
- * waits for the room.
- */
 function boardIgnoring(ignoredPairs: number): {
   readonly ui: Driver;
   readonly pairs: () => number;

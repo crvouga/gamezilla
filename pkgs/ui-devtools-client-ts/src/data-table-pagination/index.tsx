@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { PaginationControls } from '@pkgs/ui-root-client-ts/pagination-controls';
 import type { JSX } from '@solidjs/web';

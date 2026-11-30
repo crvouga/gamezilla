@@ -33,18 +33,12 @@ import {
 
 const PAIRED_MS = 5000;
 
-/** `person` takes `rider` in the creator's game session, invited and accepting. */
 export const takeLightCyclesSeat = scenarioAction({
   name: 'takeLightCyclesSeat',
   act: (s, person: string, rider: LightCyclesRiderName) =>
     seatPerson(s, person, LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)),
 });
 
-/**
- * `actor` starts practice: Light Cycles on their own device with a bot of
- * `level` on every other rider. Practice already set up is started again,
- * as a person asking for it again would.
- */
 export const startPractice = scenarioAction({
   name: 'startPractice',
   act: async (
@@ -67,7 +61,6 @@ export const startPractice = scenarioAction({
   },
 });
 
-/** Practice on a person's device against bots of one level, started unless `start` is false. */
 export type LightCyclesPractice = {
   readonly actor: string;
   readonly count: LightCyclesCount;
@@ -102,7 +95,6 @@ export const establishPractice = scenarioAction({
   },
 });
 
-/** `actor` creates a space and `person` joins it from its link. */
 export const joinSpaceOf = scenarioAction({
   name: 'joinSpaceOf',
   act: async (s, person: string, host: string) => {
@@ -115,7 +107,6 @@ export const joinSpaceOf = scenarioAction({
   },
 });
 
-/** The host chooses the mode on the game session's setup. */
 export const pickLightCyclesMode = scenarioAction({
   name: 'pickLightCyclesMode',
   act: (s, host: string, count: LightCyclesCount) =>
@@ -136,7 +127,6 @@ export async function customModeChosen(
 
 const seekers = new WeakMap<ProductHarness, Map<string, LightCyclesCount>>();
 
-/** Each person finds players for the mode, from their own space. */
 export const findPlayers = scenarioAction({
   name: 'findPlayers',
   act: async (s, people: readonly string[], count: LightCyclesCount) => {
@@ -151,7 +141,6 @@ export const findPlayers = scenarioAction({
   },
 });
 
-/** Whether `person` is still waiting to be paired up. */
 export async function stillFindingPlayers(
   s: ProductHarness,
   person: string
@@ -159,11 +148,6 @@ export async function stillFindingPlayers(
   return (await opponentSearchView(s, person)).waiting;
 }
 
-/**
- * Matchmaking pairs up whoever it can. A whole mode's worth of people
- * finding players for it is shown its arena; the scenario then knows who
- * rides which rider by what each person's own board lets them steer.
- */
 export const pairPeopleUp = scenarioAction({
   name: 'pairPeopleUp',
   act: async (s) => {
@@ -209,7 +193,6 @@ export const pairPeopleUp = scenarioAction({
   },
 });
 
-/** The rider `person`'s own board lets them steer in a found game, if any. */
 export async function riderFoundFor(
   s: ProductHarness,
   person: string

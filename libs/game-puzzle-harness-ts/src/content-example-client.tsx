@@ -60,7 +60,6 @@ export const countingContentClient: PuzzleContentClient = {
   authoring: { initialDefinition: () => 'target:', Editor: CountingEditor },
 };
 
-/** The host's Back, as a space's bar draws it for whichever screen registered one. */
 function ExampleBack(): JSX.Element {
   const back = useSpacesNavBack();
   return (
@@ -74,7 +73,6 @@ function ExampleBack(): JSX.Element {
   );
 }
 
-/** The game's puzzle choices, each a screen of its own, as its menu offers them. */
 const SECTIONS: readonly {
   section: ContentSection;
   screen: string;
@@ -85,7 +83,6 @@ const SECTIONS: readonly {
   { section: 'history', screen: 'puzzle-history', title: 'History and stats' },
 ];
 
-/** The game's choices: one button per puzzle section, by the app's handles. */
 function ExampleChoices(props: {
   onChoose: (section: ContentSection) => void;
 }): JSX.Element {
@@ -104,11 +101,6 @@ function ExampleChoices(props: {
   );
 }
 
-/**
- * The shared content experience of one harness game, as the app offers it:
- * the game's choices (play, build, history), each opening its own section,
- * whose Back from its list returns to the choices.
- */
 export function ContentExampleClient(props: {
   gameId: string;
   title: string;

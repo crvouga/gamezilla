@@ -9,7 +9,6 @@ const SOURCE = `module counter {
   pure def shadow(state: { count: int }): int = state.count + state.count
 }`;
 
-// regression: product-symbolic-model-compilation-timeout
 test('operators share the same pre-state field without duplicating its projection', () => {
   const source = `module shared {
     var state: { count: int }
@@ -23,7 +22,6 @@ test('operators share the same pre-state field without duplicating its projectio
   expect(cacheValueParameters(cached)).toBe(cached);
 });
 
-// regression: product-symbolic-model-compilation-timeout
 test('repeated pre-state projections are shared without capturing shadowed parameters', () => {
   const cached = cacheValueParameters(SOURCE);
   expect(cached).toContain('val cached_state_');

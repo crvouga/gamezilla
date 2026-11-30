@@ -11,11 +11,6 @@ import {
   readHubPublish,
 } from './hub-http';
 
-/**
- * The Durable Object surface the hub uses. Declared structurally, as the
- * room adapter does, because `@cloudflare/workers-types` conflicts with the
- * DOM types the web build shares.
- */
 type HibernatableSocket = WebSocket & {
   serializeAttachment(value: unknown): void;
   deserializeAttachment(): unknown;
@@ -53,7 +48,6 @@ function durableStore(storage: DurableObjectStorage): HubStore {
     get: (key) => storage.get(key),
     put: (entries) => storage.put({ ...entries }),
     delete: async (keys) => {
-      // The storage API deletes at most 128 keys per call.
       for (let i = 0; i < keys.length; i += 128) {
         await storage.delete(keys.slice(i, i + 128));
       }
@@ -69,12 +63,6 @@ function connIdOf(ws: WebSocket): string | null {
   return typeof connId === 'string' ? connId : null;
 }
 
-/**
- * The pub/sub hub as a Durable Object class. Sockets are accepted through
- * the WebSocket Hibernation API and subscriptions live in the object's
- * storage, so an idle connection keeps nothing in memory and costs nothing
- * while it waits; the runtime answers keepalives without waking it.
- */
 export function createHubDurableObjectClass(config: HubDurableObjectConfig) {
   return class PubSubHubDurableObject {
     private readonly hub: PubSubHub;

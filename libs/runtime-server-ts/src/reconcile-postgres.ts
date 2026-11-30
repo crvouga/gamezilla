@@ -22,26 +22,12 @@ export type ReconcilePostgresDeps = {
   sqlClient: SqlClient;
   logger: Logger;
   dbScope: PostgresDbScope;
-  /**
-   * When true, skip `pg_advisory_xact_lock` + outer transaction (mockingbird-postgres /
-   * single-process harnesses cannot nest SET LOCAL with DDL on one adapter pool).
-   */
   skipAdvisoryLock?: boolean;
-  /**
-   * When true, skip PL/pgSQL sqlite-compat functions.
-   * Use when JSON1 shims are installed at SqlClient open time (mockingbird-postgres).
-   */
   skipSqliteCompat?: boolean;
-  /**
-   * When true, skip workload index reconcile.
-   * Defaults to true when `skipAdvisoryLock` (harness / mockingbird-postgres).
-   */
   skipIndexReconcile?: boolean;
-  /** Injected clock for index reconcile deadlines (required unless skipped). */
   clock?: Clock;
 };
 
-/** Bring the workload's indexes in line with the application's queries. */
 export async function reconcileWorkloadIndexes(
   deps: ReconcilePostgresDeps
 ): Promise<void> {
@@ -63,7 +49,6 @@ export async function reconcileWorkloadIndexes(
   });
 }
 
-/** Bring the application Postgres database in line with its declared schemas. */
 export async function reconcilePostgres(
   deps: ReconcilePostgresDeps
 ): Promise<void> {

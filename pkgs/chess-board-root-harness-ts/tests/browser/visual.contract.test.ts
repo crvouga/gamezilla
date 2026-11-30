@@ -70,7 +70,6 @@ test('real layout, piece centers and pointer targets agree after embedding and z
         expect(actual.squares).toHaveLength(64);
         expect(actual.misses).toEqual([]);
         for (const piece of actual.pieces) {
-          // Browser layout quantizes tracks to 1/64 CSS px. Two edges can differ by one unit.
           expect(
             Math.abs(piece.dx),
             JSON.stringify({ width, orientation, scale, piece })

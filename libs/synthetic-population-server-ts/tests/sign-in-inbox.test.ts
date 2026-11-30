@@ -89,7 +89,6 @@ test('only Synthetic User addresses are ever accepted for a sign-in link', async
     ]) {
       expect(mail.accepts(address)).toBe(false);
       expect(isSyntheticAddress(address)).toBe(false);
-      // Even a host that ignored `accepts` could not make the inbox keep it.
       await mail.deliver({
         email: address,
         link: link('person'),
@@ -140,7 +139,6 @@ test('the leased worker takes the newest link once and the row keeps no link', a
       link: link('newest'),
       expiresAt: f.clock.now() + LINK_TTL_MS,
     });
-    // The superseded mail is already unreadable, before anything is taken.
     expect((await storedMail(f)).map((row) => row.link)).toEqual([
       null,
       link('newest'),
@@ -202,7 +200,6 @@ test('a worker reads only the inbox of the Synthetic User it holds the lease for
       expiresAt: f.clock.now() + LINK_TTL_MS,
     });
     const app = workerRoutes(f, async () => undefined);
-    // Another worker naming Cedar, a stale generation, and its own lease.
     for (const lease of [
       { ...cedar.lease, workerId: birch.lease.workerId },
       { ...cedar.lease, generation: cedar.lease.generation + 1 },
@@ -215,7 +212,6 @@ test('a worker reads only the inbox of the Synthetic User it holds the lease for
     expect((await storedMail(f)).map((row) => row.link)).toEqual([
       link('cedar'),
     ]);
-    // A lease that ran out reads nothing, and the mail stays for the next owner.
     f.clock.advance(cedar.config.leaseMs);
     expect(await takeOver(app, cedar.lease)).toMatchObject({ status: 409 });
     expect((await storedMail(f)).map((row) => row.link)).toEqual([

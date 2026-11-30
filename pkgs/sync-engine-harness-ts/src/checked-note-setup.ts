@@ -6,7 +6,6 @@ import { requireClient } from './regression-support';
 import type { SyncHarness } from './scenario-system';
 import { rows } from './sync-observations';
 
-/** Existing accepted writing before either person starts a checked write. */
 export const prepareExistingCheckedNote = defineAction({
   name: 'prepareExistingCheckedNote',
   act: async (
@@ -24,7 +23,6 @@ export const prepareExistingCheckedNote = defineAction({
   },
 });
 
-/** Setup guard: the server has considered this checked write. */
 export async function checkedNoteConsidered(
   s: SyncHarness,
   mutationId: string

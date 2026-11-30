@@ -18,7 +18,6 @@ import { isoAt, jsonValue, personaOf } from './records';
 export const USER_COLUMNS =
   'id, account_id, username, region, paused, worker_id, generation, lease_until, activity, checkpoint, application_version, last_action, last_error, inspection_requested_at, inspection, personality, created_at, updated_at';
 
-/** A stored user row: the persona is still the raw column. */
 export type StoredUserRecord = Omit<UserRecord, 'persona'> & {
   personality: unknown;
 };
@@ -50,7 +49,6 @@ export class SyntheticPopulationRepository {
   }
 
   async users(): Promise<UserRecord[]> {
-    // Deliberately enumerate fields: an address and its mail never enter an administrative response.
     const rows = await this.tx.query(
       sql<StoredUserRecord>`SELECT ${raw(USER_COLUMNS)} FROM population_users WHERE deleted_at IS NULL ORDER BY username LIMIT 1000`
     );

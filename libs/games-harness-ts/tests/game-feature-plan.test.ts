@@ -57,8 +57,6 @@ test('the five features in release part 113 retain all 138 cases across bounded 
   }
   expect(previousCases).toBe(138);
   expect(previousCases).toBeGreaterThan(PART_LOAD);
-  // The suite's size changes with every spec; the release part count is what
-  // CI runs, so bound the parts it declares rather than a pinned total.
   const { specParts } = JSON.parse(
     readFileSync(join(PACKAGE, 'package.json'), 'utf8')
   ) as { readonly specParts: number };

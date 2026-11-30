@@ -29,7 +29,6 @@ describe('quotaWindowBounds', () => {
         resetsAtMs: Date.parse('2026-09-20T00:00:00Z'),
       }
     );
-    // 2026-09-19 is a Saturday.
     expect(
       bounds({ limit: 1, window: 'week' }, '2026-09-19T10:00:00Z')
     ).toEqual({

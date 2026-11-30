@@ -23,7 +23,6 @@ function parseQuiet(value: unknown): SpaceQuietMap {
   return out;
 }
 
-/** Per viewing client: quiet for two minutes. Keyed by room client id. */
 export const SpaceQuietRoomAttr = {
   quiet: quietNs.json('marks', parseQuiet),
 } as const;
@@ -70,10 +69,6 @@ export const spaceQuietEventReducer: MessageRouter<RoomState, void, RoomState> =
     }
   );
 
-/**
- * A person is idle when every device of theirs that is in the space and
- * connected has been quiet, and at least one such device is there.
- */
 export function memberIsIdle(
   quiet: SpaceQuietMap,
   clientIds: readonly string[]

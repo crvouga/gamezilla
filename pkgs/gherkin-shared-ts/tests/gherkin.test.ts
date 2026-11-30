@@ -109,7 +109,6 @@ Then('people are offered Google sign-in and not Apple sign-in', () => undefined)
   });
 });
 
-/** `checkSpecs` over one feature whose every step has a definition. */
 function checkOne(
   source: string,
   uri: string,
@@ -263,7 +262,6 @@ Feature: Journeys
 });
 
 describe('step definitions', () => {
-  // regression: nested-journey-step-discovery
   test('relative step registrations remain visible to static discovery', () => {
     expect(
       extractStepImports(`

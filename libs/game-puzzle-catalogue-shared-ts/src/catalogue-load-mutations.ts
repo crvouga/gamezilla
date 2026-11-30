@@ -16,10 +16,6 @@ import {
   catalogueSourcePartKey,
 } from './catalogue-load';
 
-/**
- * Start loading a saved catalogue file into this environment, unless the
- * game's last load is still adding. The worker loads it part by part.
- */
 export const startCatalogueLoad = defineMutation({
   name: 'startPuzzleImport',
   pendingUx: 'pending',
@@ -37,7 +33,6 @@ export const startCatalogueLoad = defineMutation({
     const id = catalogueLoadId(args.namespace);
     const counts = await ctx.tx.query(catalogueCountSql(args.namespace));
     const poolRows = Number(counts[0]?.count ?? 0);
-    // The game's one row serializes simultaneous starts, an empty catalogue included.
     await ctx.tx.run(sql`
       INSERT INTO chess_puzzle_load (id, source_etag, status, requested_by, object_key,
         processed_rows, inserted_rows, failed_rows, updated_rows, duplicate_rows,
@@ -70,7 +65,6 @@ export const startCatalogueLoad = defineMutation({
   },
 });
 
-/** Stop the load `uploadId` while it is adding; what it added stays. */
 export const stopCatalogueLoad = defineMutation({
   name: 'stopPuzzleImport',
   pendingUx: 'pending',

@@ -107,8 +107,6 @@ function registerFanoutTests(env: () => PubSubContractEnv): void {
     const b = await make();
     const aa = collect(a, 'fan');
     const bb = collect(b, 'fan');
-    // `b` hears `a` only once its own SUBSCRIBE has landed. Each barrier's
-    // probe may still echo to the other instance later, so assert on `hi`.
     await awaitSubscriptionLive(a, 'fan', aa.items);
     await awaitSubscriptionLive(b, 'fan', bb.items);
     await a.publish('fan', 'hi');

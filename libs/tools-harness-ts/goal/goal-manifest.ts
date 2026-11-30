@@ -1,41 +1,14 @@
-/**
- * Known-bug gate (`@libs/tools-harness-ts#ci:goals`).
- *
- * Every bug that was found stays guarded by an example regression test: the
- * concrete input that broke, pinned forever. Properties and models explore;
- * they are not guards, because a pinned seed that happens to reach the bug
- * today may not after the generator changes. What the app should be lives in
- * `specs/` and is not a checklist in this module.
- */
-
 import { playwrightRegressionProof } from './playwright-regression-proof';
 import { quintRegressionProof } from './quint-regression-proof';
 
-/**
- * A bug that was found and fixed. Its guard is always an example-based
- * regression test.
- */
 export type KnownBug = {
   readonly id: string;
   readonly summary: string;
-  /**
-   * Repo-relative test file carrying `regression: <id>` beside the test, or
-   * a `.feature` whose pinned scenario is tagged `@regression:<id>`, or a
-   * canonical Quint binding registering a marked literal ITF history.
-   * Playwright adapters may use `.checks.ts` to avoid Bun test discovery;
-   * those files must import the runner and register a marked literal test.
-   */
   readonly regressionTest: string;
 };
 
-/**
- * Which proof files one pass reads. The gate makes one pass for the paths
- * outside the package tiers and one per package, so a proof and the history
- * it pins are held to the package that owns them.
- */
 export type ProofFiles = {
   readonly owns: (path: string) => boolean;
-  /** Reads a repo-relative path; `null` when the file is missing. */
   readonly read: (path: string) => string | null;
 };
 
@@ -43,7 +16,6 @@ export function regressionMarker(bugId: string): string {
   return `regression: ${bugId}`;
 }
 
-/** The scenario tag that pins a known bug in a `.feature` file. */
 export function regressionTag(bugId: string): string {
   return `@regression:${bugId}`;
 }
@@ -126,10 +98,6 @@ export function validateGoalGate(input: {
   return errors;
 }
 
-/**
- * Missing or unmarked regression files among those `files` owns — the gate's
- * pass over one package, for the bugs whose tests live in it.
- */
 function validateProofFiles(input: {
   readonly knownBugs: readonly KnownBug[];
   readonly files: ProofFiles;
@@ -143,11 +111,6 @@ function validateProofFiles(input: {
 
 const PACKAGE = /^(?:apps|libs|pkgs)\/[^/]+(?=\/)/;
 
-/**
- * The whole register: the bookkeeping and the proofs outside the package
- * tiers, then every package a proof names — whether or not that package
- * still exists, so a proof left behind by a rename is reported as missing.
- */
 export function validateRegister(input: {
   readonly knownBugs: readonly KnownBug[];
   readonly read: ProofFiles['read'];

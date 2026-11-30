@@ -1,5 +1,4 @@
-// @io-wall-ok — reads the committed objective files and generated artifacts.
-/** The repository's objective files, read as the checks and the generator read them. */
+// @io-wall-ok
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';

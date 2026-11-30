@@ -1,15 +1,3 @@
-/**
- * Bun's built-in {@link SQL} Postgres (TCP) driver treats some libpq URI query
- * parameters in a way that makes the server respond with
- * `unrecognized configuration parameter "…"` for options that are client-only
- * in libpq (TLS material paths). Managed providers often append these to
- * `DATABASE_URL` while Neon HTTP accepts the same string unchanged.
- *
- * Strip those keys before opening a Bun TCP connection; TLS still uses the
- * platform trust store and `sslmode` when present.
- *
- * @see https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNSTRING-KEYWORD-VALUE
- */
 const LIBPQ_TLS_FILE_PARAMS = [
   'sslrootcert',
   'sslcert',

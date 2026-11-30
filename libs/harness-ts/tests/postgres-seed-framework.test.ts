@@ -30,7 +30,6 @@ test('a warm seed with the prior outbox schema rebuilds before a causal write', 
       JSON.stringify(outboxSchema.snapshot()),
       JSON.stringify(LEGACY_OUTBOX.snapshot())
     );
-  // Every other input, including domain/migration/auth source, stays identical.
   expect(priorSource).not.toBe(source.toString());
   const store = new ObjectStoreImplInMemory();
   const seedKey = 'framework-seed-regression.pgmm.json';

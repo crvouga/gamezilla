@@ -1,6 +1,5 @@
 import { expect, within } from 'storybook/test';
 
-// regression: quoridor-intrinsic-action-clipping
 export async function expectQuoridorActionsFit(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   for (const id of ['coordinates']) {

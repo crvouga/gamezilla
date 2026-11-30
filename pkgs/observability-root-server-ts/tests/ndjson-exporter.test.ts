@@ -137,8 +137,6 @@ test('an export rewrites one bounded segment, not everything recorded so far', a
   expect(keys).toContain('traces/spans.1.ndjson');
   let stored = 0;
   for (const key of keys) stored += (await store.get(key))?.size ?? 0;
-  // One growing object rewrote ~100 times what it held; a segment is
-  // rewritten only until it is full.
   expect(written).toBeLessThan(stored * 8);
   expect(read).toBe(0);
   const traces = await new NdjsonTraceStore(store).recent({

@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Which of the puzzle stats' small screens holds which figure. */
-
 import { afterEach, expect, test } from 'bun:test';
 import type { PuzzleStatsPlace } from '@libs/game-puzzle-client-ts/puzzle-stats-places';
 import {
@@ -59,7 +56,6 @@ const VIEW: PuzzleStatsScreenViewProps = {
   onSelectEntry: none,
 };
 
-/** Time stands still: the layout is all this file reads. */
 const STILL = {
   clock: { now: () => Date.parse('2023-11-14T22:00:00.000Z') },
   timers: {
@@ -86,8 +82,6 @@ function mount(
 const shown = (testId: string): boolean =>
   screen.queryByTestId(testId) !== null;
 
-// specs/games/puzzle-stats-summary.feature: the puzzle rating, the puzzles
-// played and solved, and the accuracy together, at one glance.
 test('summary: the rating, played, solved and accuracy together, and the rows onward', () => {
   const opened: string[] = [];
   mount(
@@ -98,14 +92,12 @@ test('summary: the rating, played, solved and accuracy together, and the rows on
   expect(screen.getByTestId('chess-stats-played').textContent).toBe('2');
   expect(screen.getByTestId('chess-stats-solved').textContent).toBe('1');
   expect(screen.getByTestId('chess-stats-accuracy').textContent).toBe('50%');
-  // Each row says where it leads and what is there now.
   expect(screen.getByTestId('chess-stats-rated-count').textContent).toBe(
     '2 rated'
   );
   const latest = screen.getByTestId('chess-stats-latest');
   expect(latest.textContent).toBe('Failed 1474');
   expect(latest.getAttribute('data-puzzle')).toBe('chess:b');
-  // The trend and the log are screens of their own.
   expect(shown('chess-stats-rating-history-0')).toBe(false);
   expect(shown('chess-game-log-row-chess:a')).toBe(false);
   fireEvent.click(screen.getByTestId('chess-stats-open-trend'));

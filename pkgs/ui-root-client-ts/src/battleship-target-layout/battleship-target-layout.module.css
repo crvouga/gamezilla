@@ -17,8 +17,6 @@
   gap: var(--ui-space-1) var(--ui-space-3);
   min-width: 0;
 }
-/* Five 44px regions under a 12px label row, inside 4px: no taller, so a
-   phone keeps the precise cells and Fire in the board region under it. */
 .navigator {
   flex: 0 0 15rem;
   width: 15rem;
@@ -38,8 +36,6 @@
   width: 100%;
   max-width: none;
   height: var(--chart-size);
-  /* Coordinates sit outside their edge tiles. Equal gutters keep the
-     playable map square and its four region controls exactly aligned. */
   grid-template:
     repeat(var(--cell-grid-columns), minmax(0, 1fr)) /
     repeat(var(--cell-grid-columns), minmax(0, 1fr));
@@ -121,11 +117,9 @@
 .controls {
   order: -1;
 }
-/* No tools above the cells (Fire is under them): no gap for them either. */
 .controls:has(> :empty) {
   margin-block-end: calc(-1 * var(--ui-space-1));
 }
-/* The precise cells keep slim block padding: their labels need no more. */
 .layout .working [data-board-theme="battleship"][data-fill="false"] {
   padding-block: var(--ui-space-1);
 }
@@ -139,7 +133,6 @@
   );
 }
 
-/* In the placement column, basis is vertical; the map alone sets its height. */
 .navigator[data-placement="true"] {
   flex: none;
 }
@@ -155,10 +148,6 @@
   }
 }
 
-/* A fixed game stage measures the room it holds for the board
-   (`--whole-board-fit`). Elsewhere, and before that first measure, the
-   window's height, less the key above and Fire, the switch and the own
-   seat below, bounds a whole board; a phone's width bounds it first. */
 .whole {
   width: 100%;
   --whole-board-room: 25rem;

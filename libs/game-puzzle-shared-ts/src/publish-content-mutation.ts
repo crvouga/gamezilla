@@ -28,7 +28,6 @@ import {
 } from './content-types';
 import { validateContentDraft } from './content-validation';
 
-/** Checked again at publication, from the stored draft and replayed evidence. */
 async function requirePublishableDraft(
   ctx: ContentMutationCtx,
   doc: ContentDocument,
@@ -51,7 +50,6 @@ async function requirePublishableDraft(
   return draft;
 }
 
-/** An edition pins its definition and the rules version it is played under. */
 async function writeContentRevision(
   tx: MutationDb,
   edition: {
@@ -77,14 +75,12 @@ async function writeContentRevision(
   `);
 }
 
-/** The public head; monitoring's schedules its own withdrawal. */
 async function writePublicHead(
   ctx: ContentMutationCtx,
   doc: ContentDocument,
   revisionId: string,
   edition: number
 ): Promise<void> {
-  // regression: synthetic-journey-packs-outlive-their-run
   const syntheticAt = syntheticPublicationAt(ctx.env);
   await writeContentPublication(
     ctx.tx,
@@ -124,7 +120,6 @@ export const publishPuzzleContentMutation = (
         args.documentId,
         PERMISSION.puzzlesPublishContent
       );
-      // A repeated old request cannot replace a later publication or undo withdrawal.
       const existing = await readContentRevision(ctx.tx, args.draftId);
       if (existing !== null) {
         if (existing.document_id !== doc.id)

@@ -19,18 +19,6 @@ import {
   gameSessionPersonSide,
 } from './game-session-state';
 
-/**
- * The dealt hands of a space's game sessions. The room deals a game's hidden
- * state as it starts and replaces it after every accepted action, each time
- * as an event nobody reads; each side's hand travels as an event only its
- * person reads (a bot's, nobody). So the room holds the hidden state and
- * every hand, a device only its own person's hand, and the game session
- * itself, which everyone in the space sees, holds neither. In a solo game —
- * its creator practising against bots — the creator also reads the hidden
- * state and the bots' hands (`reader`), so their device can play offline;
- * no other person ever does.
- */
-
 const hiddenSchema = z.string().min(1).max(4096);
 const handSchema = z.string().max(512);
 
@@ -40,7 +28,6 @@ const hiddenDealtSchema = z
   .object({
     gameId: z.string().min(1),
     hidden: hiddenSchema,
-    /** The creator of a solo game, who may read it; absent, nobody. */
     reader: readerSchema,
   })
   .strict();
@@ -55,10 +42,8 @@ const handShownSchema = z
   .object({
     gameId: z.string().min(1),
     side: z.enum(GAME_SESSION_SIDES),
-    /** The person the hand is private to; empty for a bot's. */
     person: z.string(),
     hand: handSchema,
-    /** For a bot's hand in a solo game, its creator, who may read it. */
     reader: readerSchema,
   })
   .strict();
@@ -92,7 +77,6 @@ export const GameSessionHandsAttr = ns.json(
   (v): GameSessionHands => (v === undefined ? {} : handsSchema.parse(v))
 );
 
-/** The hidden state is read by nobody; a hand only by its person. */
 export function gameSessionHandsAudience(
   event: Message
 ): readonly string[] | null {
@@ -136,7 +120,6 @@ export function reduceGameSessionHand(
   };
 }
 
-/** The hands of the games still kept, so a finished game's own hand stays reviewable. */
 export function keptGameSessionHands(
   state: RoomState,
   games: GameSessions
@@ -153,7 +136,6 @@ export function keptGameSessionHands(
     : { ...state, ...GameSessionHandsAttr(next) };
 }
 
-/** The game's dealt-hands rules, when its authority deals hands. */
 export function gameSessionHandsRules(
   game: GameSession,
   rules: TurnGames
@@ -161,7 +143,6 @@ export function gameSessionHandsRules(
   return rules.turnsForPosition(game.fen)?.hands;
 }
 
-/** The game's hidden state, as only the room holds it; `null` until dealt. */
 export function gameSessionHidden(
   state: RoomState,
   game: GameSession
@@ -169,7 +150,6 @@ export function gameSessionHidden(
   return GameSessionHandsAttr.from(state)[game.id]?.hidden ?? null;
 }
 
-/** `side`'s hand, as this copy of the space holds it. */
 export function gameSessionHand(
   state: RoomState,
   game: GameSession,
@@ -178,7 +158,6 @@ export function gameSessionHand(
   return GameSessionHandsAttr.from(state)[game.id]?.hands[side] ?? null;
 }
 
-/** `person`'s own hand in `game`, as their copy of the space holds it. */
 export function ownGameSessionHand(
   state: RoomState,
   game: GameSession,
@@ -188,34 +167,32 @@ export function ownGameSessionHand(
   return side === null ? null : gameSessionHand(state, game, side);
 }
 
-/**
- * The events recording `hidden` as `game`'s hidden state: the state for
- * nobody, then each side's hand for its person — only the hands that
- * changed, unless every hand is shown (`all`).
- */
 export function gameSessionHandEvents(
   state: RoomState,
   game: GameSession,
   change: {
     readonly hidden: string;
     readonly hands: DealtHandsRules;
-    readonly all: boolean;
+    readonly includeUnchangedHands: boolean;
   }
 ): readonly Message[] {
-  // A solo game's creator reads what the room alone reads otherwise.
-  const reader = creatorAloneInGameSession(game)
+  const soloCreatorAccess = creatorAloneInGameSession(game)
     ? { reader: game.creator }
     : {};
   const events: Message[] = [
     GameSessionHiddenDealt({
       gameId: game.id,
       hidden: change.hidden,
-      ...reader,
+      ...soloCreatorAccess,
     }),
   ];
   for (const side of game.sides) {
     const hand = change.hands.hand(change.hidden, side);
-    if (!change.all && gameSessionHand(state, game, side) === hand) continue;
+    if (
+      !change.includeUnchangedHands &&
+      gameSessionHand(state, game, side) === hand
+    )
+      continue;
     const person = game[side].kind === 'person' ? game[side].person : '';
     events.push(
       GameSessionHandShown({
@@ -223,7 +200,7 @@ export function gameSessionHandEvents(
         side,
         person,
         hand,
-        ...(person === '' ? reader : {}),
+        ...(person === '' ? soloCreatorAccess : {}),
       })
     );
   }

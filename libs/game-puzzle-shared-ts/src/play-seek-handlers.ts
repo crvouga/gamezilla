@@ -30,7 +30,6 @@ function isHostOf(state: RoomState, identity: string): boolean {
   return host !== null && host === identity;
 }
 
-/** Moving the board along the reached line: back, forward, or to a reached move. */
 function assertCanSeekLine(
   state: RoomState,
   identity: string
@@ -69,7 +68,6 @@ function emitSeekToSolveIdx(
       PuzzlePlayStepped({
         displayFen,
         solveIdx: nextIdx,
-        // Viewing an earlier position never reopens a finished puzzle.
         status: PuzzlePlayAttr.status.from(state),
         layoutKey: PuzzlePlayAttr.layoutKey.from(state) + 1,
       }),

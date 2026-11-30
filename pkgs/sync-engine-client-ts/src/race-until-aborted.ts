@@ -1,8 +1,3 @@
-/**
- * Stop waiting for network work when its lifecycle ends. Keep handlers on the
- * abandoned promise so a late rejection is consumed, and never return its
- * late result to the caller that could apply it to a closed database.
- */
 export function raceUntilAborted<T>(
   work: Promise<T>,
   signal: AbortSignal | null

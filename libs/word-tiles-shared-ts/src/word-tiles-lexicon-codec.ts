@@ -1,28 +1,11 @@
-/**
- * The lexicon's content pipeline, separate from gameplay: normalising an
- * upstream word list into the canonical list, and the front-coded artifact
- * the game ships. Pure; the acquisition script and the tests use it.
- *
- * Canonical list: the distinct words of 2–15 ASCII letters `a`–`z`, sorted
- * by code unit, joined by `\n`. A line holding anything else (punctuation, a
- * capital, an accented letter) is refused, never transformed into another
- * word.
- *
- * Artifact: each word in canonical order as one uppercase marker `A`–`P`
- * (how many leading letters it shares with the previous word, 0–15)
- * followed by its remaining lowercase letters.
- */
-
 export const MIN_WORD_LENGTH = 2;
 export const MAX_WORD_LENGTH = 15;
 
 export type CanonicalWords = {
   readonly words: readonly string[];
-  /** Upstream lines refused: not 2–15 lowercase ASCII letters. */
   readonly refused: readonly string[];
 };
 
-/** The canonical word list of an upstream text, one word per line. */
 export function canonicalWords(source: string): CanonicalWords {
   const words = new Set<string>();
   const refused: string[] = [];
@@ -60,10 +43,6 @@ export function encodeFrontCoded(words: readonly string[]): string {
   return parts.join('');
 }
 
-/**
- * Visit each word of a front-coded artifact, in order. Fails on a malformed
- * artifact rather than yielding anything that is not a canonical word.
- */
 export function forEachFrontCoded(
   artifact: string,
   visit: (word: string, shared: number) => void
@@ -95,7 +74,6 @@ export function decodeFrontCoded(artifact: string): readonly string[] {
   return words;
 }
 
-/** Hex SHA-256 of `text` as UTF-8 (content identities and checksums). */
 export async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest(
     'SHA-256',

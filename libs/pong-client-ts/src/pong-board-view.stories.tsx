@@ -29,10 +29,6 @@ import { pongGameClient } from './pong-game-client';
 import { PongJourney } from './pong-journey.example';
 import { PongLiveRally } from './pong-live-rally.example';
 
-/**
- * A game to three points played for `ticks` with nobody moving a paddle:
- * the ball is served, and every rally ends at the left paddle's side.
- */
 function court(ticks: number): string {
   const config = pongConfig({ targetScore: 3 });
   const step = createPongStep(config);
@@ -47,7 +43,6 @@ function court(ticks: number): string {
   return pongPositionCodec.encode(state);
 }
 
-/** The controls of a person playing `sides` from this device. */
 function playing(
   sides: readonly GameSide[],
   overrides: Partial<GameSimulationControls> = {}
@@ -62,7 +57,6 @@ function playing(
   };
 }
 
-/** Pong's own presentation, its board the view (no sounds in a story). */
 const presentation = {
   ...pongGameClient.presentation,
   frame: {
@@ -81,7 +75,6 @@ const meta = {
   parameters: {
     appRouter: true,
     controls: { exclude: [...BOARD_CONTROLS_EXCLUDE] },
-    // Played in real time: no turns, so the record lists no moves.
     table: { turns: false } satisfies GameTableStory,
   },
   args: boardArgs(court(220), { simulation: playing(['white']) }),
@@ -158,8 +151,6 @@ export const PaddleMovement: Story = {
   render: (args, context) => {
     const config = pongConfig();
     const step = createPongStep(config);
-    // The court releases its controls as it closes, which steps this
-    // stand-in simulation from inside the closing owner.
     const [state, setState] = createSignal(
       initialPongState(config, () => 0),
       {
@@ -332,7 +323,6 @@ export const ReturnScoreAndReconnect: Story = {
   },
 };
 
-/** Read native geometry before any interaction can scroll a target into view. */
 async function courtFeedbackGeometry({
   canvasElement,
 }: {

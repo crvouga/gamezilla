@@ -1,9 +1,3 @@
-/**
- * Turn a stack of the model into graph cards: one per module (collapsed to
- * what it is made of) and per resource declared in the stack itself, with
- * edges between them derived from the resource-level dependencies.
- */
-
 import type { LayoutEdge } from './infra-layout';
 import type { NodeModel, StackModel } from './infra-model-types';
 import type { Card } from './infra-render-graph';
@@ -32,7 +26,6 @@ export function nodeLabel(node: NodeModel): string {
   return first?.label ?? node.name;
 }
 
-/** The provider marks of a module: most used first, plumbing last. */
 function logosOf(nodes: readonly NodeModel[]): string[] {
   const counts = new Map<string, number>();
   for (const node of nodes) {
@@ -119,7 +112,6 @@ function externalCards(stack: StackModel): {
   return { cards: [...cards.values()], edges };
 }
 
-/** Root-level resources that only carry values; they are not shown. */
 function hiddenAddresses(stack: StackModel): Set<string> {
   return new Set(
     stack.nodes
@@ -128,7 +120,6 @@ function hiddenAddresses(stack: StackModel): Set<string> {
   );
 }
 
-/** Edges with hidden nodes spliced out: A → hidden → B becomes A → B. */
 function bridged(
   edges: readonly { from: string; to: string }[],
   hidden: ReadonlySet<string>

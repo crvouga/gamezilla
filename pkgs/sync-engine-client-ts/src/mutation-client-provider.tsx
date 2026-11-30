@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type {
   MutationEnv,
   MutationRegistry,
@@ -38,7 +36,6 @@ export function MutationClientProvider(
   props: ParentProps<MutationClientProviderProps>
 ) {
   const engine = useSyncEngineInstance();
-  // Composition-root configuration: read once, not tracked.
   const config = untrack(() => ({
     registry: props.registry,
     env: props.env,
@@ -61,9 +58,6 @@ export function MutationClientProvider(
       engine.notifyLocalMutation(mutation, args, capture);
     },
   });
-  // Keep the drain registered until queued work finishes. Component cleanup
-  // can run before `Client.close()`, and unregistering immediately reopens the
-  // closed-database race this provider is responsible for preventing.
   const unregisterMutationDrain = engine.registerMutationDrain(() =>
     client.drain()
   );

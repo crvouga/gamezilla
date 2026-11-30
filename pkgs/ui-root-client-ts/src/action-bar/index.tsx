@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
@@ -34,7 +32,6 @@ import {
   useActionBarController,
 } from '../use-action-bar-controller';
 
-/** How much faster a measuring bar gives up room than its row-mates. */
 const ACTION_BAR_SHRINK = 1_000_000;
 
 export type ActionBarProps = {
@@ -136,7 +133,6 @@ function ActionBarMenu(props: {
   renderMenu: ((menu: OverflowMenuRenderProps) => JSX.Element) | undefined;
 }): JSX.Element {
   const renderMenu = () => props.renderMenu ?? renderDefaultOverflowMenu;
-  // Getter-backed so the menu re-renders rows / open state without remounting.
   const menu: OverflowMenuRenderProps = {
     get open() {
       return props.bar.menu.open();
@@ -218,12 +214,6 @@ export function ActionBar(props: ActionBarProps): JSX.Element {
         class="box flex-row items-center"
         {...dataAttrs({ component: 'ActionBar', ...props.dataSet })}
         style={{
-          // A measuring bar asks for its full row and gives room up before
-          // its row-mates do, down to the More trigger. Shrink is weighted
-          // by width, so the weight must be large enough that a title beside
-          // it loses less than a layout unit (1/64px) — a fraction of a
-          // pixel is enough to wrap a clamped title's last word. Its size
-          // never depends on what it renders, so collapsing is stable.
           ...(bar.measures()
             ? {
                 width: cssPx(bar.naturalWidth()),

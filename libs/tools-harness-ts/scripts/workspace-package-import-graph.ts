@@ -1,4 +1,4 @@
-// @io-wall-ok — reads package sources for the dependency report.
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
@@ -93,7 +93,6 @@ function reachable(graph: PackageEdges, name: string): Set<string> {
   return seen;
 }
 
-/** Emit each mutually reachable group once. A package can also depend on itself in a manifest. */
 export function cycleGroups(graph: PackageEdges): string[][] {
   const closures = new Map(
     [...graph.keys()].map((name) => [name, reachable(graph, name)])

@@ -4,10 +4,6 @@ import {
   openContentSection,
 } from './content-journey-device';
 
-/**
- * Discover the edition through Play puzzles and its pagination: a pack
- * opens its grid, a puzzle on its own its board.
- */
 export async function discoverJourneyContent(
   device: ContentJourneyDevice,
   revisionId: string

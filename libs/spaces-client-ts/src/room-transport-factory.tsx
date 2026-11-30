@@ -1,8 +1,3 @@
-/**
- * Injectable room transport factory. Production defaults to WebSocket;
- * `@libs/harness-ts` injects loopback.
- */
-
 import { apiUrlToRoomWebSocketUrl } from '@libs/spaces-shared-ts/space-room-url';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { WebSocketRoomTransport } from '@pkgs/room-adapter-web-shared-ts/websocket-transport';
@@ -16,7 +11,6 @@ export type CreateRoomTransportArgs = {
   readonly topic: string;
   readonly module: string;
   readonly apiUrl: string;
-  /** Member actor id (`accountId ?? deviceId`) — room identity + roster. */
   readonly identity: string;
   readonly installId: string;
   readonly clientId: string;

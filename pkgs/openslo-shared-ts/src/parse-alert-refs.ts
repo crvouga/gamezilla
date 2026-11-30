@@ -1,10 +1,3 @@
-/**
- * Alerting references, checked once every document of a file is read: a
- * policy's conditions and targets, an SLO's policies, and whether each
- * condition fits the SLO that uses it (it cannot average over more time than
- * the SLO's window, nor wait longer than it looks back).
- */
-
 import type { AlertCondition, AlertPolicy, OpenSloDoc, Slo } from './model';
 import { parseDuration } from './window';
 

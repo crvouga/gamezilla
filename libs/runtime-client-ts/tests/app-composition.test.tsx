@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { afterEach, describe, expect, it } from 'bun:test';
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import { APP_SUB_CLIENTS } from '@libs/runtime-client-ts/app-sub-clients';
@@ -51,12 +49,6 @@ function stubHostSize(size: { width: number; height: number }): () => void {
   };
 }
 
-/**
- * The real composition: every sub the product ships, folded by the same
- * `createClient` a subsystem harness calls with one. This is the thin
- * full-composition layer — it invalidates whenever any sub changes, by
- * design, so it stays small and is never skipped.
- */
 describe('app composition', () => {
   let harness: HarnessClientEnv | null = null;
   let restoreHostSize: (() => void) | null = null;
@@ -77,18 +69,14 @@ describe('app composition', () => {
 
     const view = render(() => <client.App embedded history={history} />);
 
-    // Boot: the themed blank shell / paint gate shows before any screen.
     expect(bootChromeNode()).not.toBeNull();
     expect(screenNode('spaces')).toBeNull();
 
-    // Identity + local mockingbird-sqlite engine boot are promise-driven; virtual
-    // time advances anything the engine scheduled on the injected timers.
     await harness.session.advanceTime(1_000);
     await harness.session.waitForIdle();
     await waitForScreen('spaces');
     expect(bootChromeNode()).toBeNull();
 
-    // Compact layout (happy-dom measures 0px) → bottom tab bar with 4 tabs.
     for (const handle of TAB_HANDLES) {
       expect(screen.getByTestId(handle)).toBeInTheDocument();
     }
@@ -96,7 +84,6 @@ describe('app composition', () => {
       'aria-current',
       'page'
     );
-    // Global account menu is mounted as the frame's global trailing chrome.
     expect(screen.getByTestId(Handles.statusCurrentUser)).toBeInTheDocument();
 
     history.set({ value: '/more' });
@@ -104,8 +91,6 @@ describe('app composition', () => {
     expect(screenNode('spaces')).toBeNull();
     expect(screen.queryByTestId(Handles.tabSpaces)).toBeNull();
 
-    // Administration is inside the app, and tells anyone without the admin
-    // grant that administrator permission is required.
     history.set({ value: '/admin' });
     await waitForScreen('admin-denied');
     history.set({ value: '/admin/observatory' });

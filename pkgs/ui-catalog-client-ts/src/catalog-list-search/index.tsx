@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import { SearchIcon } from '@pkgs/ui-root-client-ts/icons';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';

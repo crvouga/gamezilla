@@ -1,4 +1,4 @@
-// @io-wall-ok — browser verification adapter; all requests stay on the static server
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { expect, type Page, test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
@@ -24,7 +24,6 @@ for (const story of Object.values(index.entries).filter(
   (e) => e.type === 'story'
 )) {
   for (const scenario of visualScenarios(story)) {
-    // These matrix entries are registered literally as regression examples.
     const { suffix } = scenario;
     if (pinnedExamples.has(`${story.id} dark${suffix}`)) continue;
     test(`${story.id} dark${suffix}`, async ({ page }) => {
@@ -78,7 +77,6 @@ test('screens-matchmaking-result--open-moves dark', async ({ page }, info) => {
   await page.screenshot({ path: info.outputPath('finished-game-record.png') });
 });
 
-// regression: feedback-story-drops-typed-description
 test('storybook integration: product-bug-report--describe-and-send dark', async ({
   page,
 }, info) => {
@@ -466,7 +464,6 @@ test('screens-game-sessions-stage-board-priority--four-players regression shared
   );
 });
 
-// regression: battleship-default-precision-loses-whole-field
 test('screens-games-battleship-board--correct-target-before-firing regression battleship-default-precision-loses-whole-field', async ({
   page,
 }) => {
@@ -488,7 +485,6 @@ test('screens-games-battleship-board--your-turn regression battleship-target-con
   );
 });
 
-// regression: word-tiles-phone-precision-default
 test('screens-games-word-tiles-board--your-turn regression word-tiles-phone-precision-default', async ({
   page,
 }) => {
@@ -499,7 +495,6 @@ test('screens-games-word-tiles-board--your-turn regression word-tiles-phone-prec
   );
 });
 
-// regression: word-tiles-map-fine-target-detour
 test('screens-games-word-tiles-puzzle--ready regression word-tiles-map-fine-target-detour', async ({
   page,
 }) => {
@@ -510,7 +505,6 @@ test('screens-games-word-tiles-puzzle--ready regression word-tiles-map-fine-targ
   );
 });
 
-// regression: word-tiles-blank-direct-letter-entry
 test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blank-direct-letter-entry', async ({
   page,
 }) => {
@@ -521,7 +515,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blan
   );
 });
 
-// regression: word-tiles-blank-duplicate-instruction
 test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blank-duplicate-instruction', async ({
   page,
 }) => {
@@ -532,7 +525,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank regression word-tiles-blan
   );
 });
 
-// regression: battleship-phone-placement-default
 // regression: battleship-overview-detached-coordinates
 test('screens-games-battleship-setup--empty regression battleship-phone-placement-default', async ({
   page,
@@ -643,7 +635,6 @@ test('screens-games-quoridor-classic--opening regression quoridor-competing-cell
   );
 });
 
-// regression: quoridor-split-wall-editing
 test('screens-games-quoridor-classic--rotate-wall-preview regression quoridor-split-wall-editing', async ({
   page,
 }) => {
@@ -654,7 +645,6 @@ test('screens-games-quoridor-classic--rotate-wall-preview regression quoridor-sp
   );
 });
 
-// regression: quoridor-split-wall-editing
 test('screens-games-quoridor-hill--recover-wall-placement regression quoridor-split-wall-editing', async ({
   page,
 }) => {
@@ -665,7 +655,6 @@ test('screens-games-quoridor-hill--recover-wall-placement regression quoridor-sp
   );
 });
 
-// regression: quoridor-wall-start-wording
 test('screens-games-quoridor-classic--precise-coordinates regression quoridor-wall-start-wording', async ({
   page,
 }) => {
@@ -676,7 +665,6 @@ test('screens-games-quoridor-classic--precise-coordinates regression quoridor-wa
   );
 });
 
-// regression: quoridor-wall-start-wording
 test('screens-games-quoridor-hill--precise-coordinates regression quoridor-wall-start-wording', async ({
   page,
 }) => {
@@ -687,7 +675,6 @@ test('screens-games-quoridor-hill--precise-coordinates regression quoridor-wall-
   );
 });
 
-// regression: quoridor-finished-editing-clutter
 test('screens-games-quoridor-hill--reach-the-hill regression quoridor-finished-editing-clutter', async ({
   page,
 }) => {
@@ -698,7 +685,6 @@ test('screens-games-quoridor-hill--reach-the-hill regression quoridor-finished-e
   );
 });
 
-// regression: quoridor-finished-editing-clutter
 test('screens-games-quoridor-classic--reach-opposite-edge regression quoridor-finished-editing-clutter', async ({
   page,
 }) => {
@@ -709,7 +695,6 @@ test('screens-games-quoridor-classic--reach-opposite-edge regression quoridor-fi
   );
 });
 
-// regression: word-tiles-blank-assignment-context
 test('screens-games-word-tiles-board--assign-a-blank 390 regression word-tiles-blank-assignment-context', async ({
   page,
 }) => {
@@ -720,7 +705,6 @@ test('screens-games-word-tiles-board--assign-a-blank 390 regression word-tiles-b
   );
 });
 
-// regression: word-tiles-blank-assignment-context
 // regression: round8-word-tiles-desktop-workspace-overflow
 test('screens-games-word-tiles-board--assign-a-blank 1440 regression word-tiles-blank-assignment-context', async ({
   page,
@@ -732,7 +716,6 @@ test('screens-games-word-tiles-board--assign-a-blank 1440 regression word-tiles-
   );
 });
 
-// regression: word-tiles-blank-assignment-context
 test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-blank-assignment-context', async ({
   page,
 }) => {
@@ -743,7 +726,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-
   );
 });
 
-// regression: word-tiles-blank-assignment-context
 test('screens-games-word-tiles-puzzle--enlarged-blank 1440 regression word-tiles-blank-assignment-context', async ({
   page,
 }) => {
@@ -754,7 +736,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank 1440 regression word-tiles
   );
 });
 
-// regression: word-tiles-region-purpose-hidden
 test('screens-games-word-tiles-board--enlarged-coordinates 390 regression word-tiles-region-purpose-hidden', async ({
   page,
 }) => {
@@ -765,7 +746,6 @@ test('screens-games-word-tiles-board--enlarged-coordinates 390 regression word-t
   );
 });
 
-// regression: word-tiles-puzzle-preview-shortfall
 test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-puzzle-preview-shortfall', async ({
   page,
 }) => {
@@ -776,7 +756,6 @@ test('screens-games-word-tiles-puzzle--enlarged-blank 390 regression word-tiles-
   );
 });
 
-// regression: battleship-round8-spatial-placement
 test('screens-games-battleship-setup--spatial-region-selection 390 regression battleship-round8-spatial-placement', async ({
   page,
 }) => {
@@ -787,7 +766,6 @@ test('screens-games-battleship-setup--spatial-region-selection 390 regression ba
   );
 });
 
-// regression: battleship-round8-spatial-placement
 test('screens-games-battleship-setup--spatial-region-selection 1440 regression battleship-round8-spatial-placement', async ({
   page,
 }) => {

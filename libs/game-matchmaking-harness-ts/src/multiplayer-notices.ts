@@ -21,25 +21,18 @@ import { multiplayerFixture } from './multiplayer-fixtures-core';
 
 export type MultiplayerNoticeKind = 'turn' | 'result';
 
-/** One turn notice or result notice as a person's inbox shows it. */
 export type ShownMultiplayerNotice = {
   readonly kind: MultiplayerNoticeKind;
   readonly gameId: string;
-  /** The multiplayer opponent it names. */
   readonly opponentUserId: string;
   readonly unread: boolean;
-  /** The turn notice is a turn reminder: the person is low on time. */
   readonly reminder: boolean;
-  /** A result notice's `won`, `lost`, `drawn` or `aborted`. */
   readonly result: string | null;
   readonly reason: string | null;
-  /** The side that ran out of time, when that is the reason. */
   readonly flaggedSide: string | null;
-  /** Everything the card reads. */
   readonly text: string;
 };
 
-/** What finding an opponent puts on screen: the matched game, or how to find one. */
 const MULTIPLAYER_SURFACES = [
   'multiplayer-game',
   'multiplayer-waiting',
@@ -64,7 +57,6 @@ function sourceOf(notice: Notification) {
   };
 }
 
-/** The inbox's own list on this device, narrowed to multiplayer notices. */
 async function inboxNotices(
   s: ProductHarness,
   actor: string
@@ -96,10 +88,6 @@ function shownAs(notice: Notification, text: string): ShownMultiplayerNotice {
   };
 }
 
-/**
- * The turn notices and result notices a device's inbox lists, read without
- * touching its screen: what a model compares after every step.
- */
 export async function heldMultiplayerNotices(
   s: ProductHarness,
   actor: string
@@ -109,10 +97,6 @@ export async function heldMultiplayerNotices(
   );
 }
 
-/**
- * The turn notices and result notices on a person's inbox screen (opens the
- * inbox): each card that is on screen, with what it says.
- */
 export async function shownMultiplayerNotices(
   s: ProductHarness,
   actor: string
@@ -128,10 +112,6 @@ export async function shownMultiplayerNotices(
   return shown;
 }
 
-/**
- * The person opens their turn notice or result notice from the inbox and
- * lands on finding an opponent, whichever game it is.
- */
 export const openMultiplayerNotice = scenarioAction({
   name: 'openMultiplayerNotice',
   act: async (s, actor: string, kind: MultiplayerNoticeKind) => {
@@ -142,7 +122,6 @@ export const openMultiplayerNotice = scenarioAction({
     if (notice === undefined)
       throw new Error(`${actor}'s inbox shows no ${kind} notice`);
     const ui = await actorUi(s, actor);
-    // A card with its own control opens from its text; any other, anywhere.
     const target =
       notice.actions.length > 0
         ? notificationCardOpenTestId(sourceOf(notice))
@@ -161,10 +140,6 @@ export const openMultiplayerNotice = scenarioAction({
   },
 });
 
-/**
- * Setup: the person opened their turn notice on the turn it was for, so it
- * is no longer unread — even once their own move has taken it away.
- */
 export const givenOpenedTurnNotice = scenarioAction({
   name: 'givenOpenedTurnNotice',
   act: (s, actor: string, gameId: string) =>

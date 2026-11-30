@@ -37,7 +37,6 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** The board's letters agree with the tile ids the authority put there. */
 function boardAgrees(board: string, hidden: HiddenState): boolean {
   const onBoard = [...board].filter((c) => c !== '.');
   const letters = (s: string) =>
@@ -52,7 +51,6 @@ type Step = {
   readonly action: string;
 };
 
-/** A whole game of bots, as the authority plays it. */
 function botGame(
   seats: WordTilesSeatCount,
   seed: number,
@@ -148,7 +146,6 @@ describe('the authority', () => {
           const decoded = decodePosition(position)!;
           const state = decodeHidden(hidden, 3)!;
           const mover = decoded.turn;
-          // Swap the tiles the mover cannot see among the bag and other racks.
           const unseen = [
             ...state.bag,
             ...state.racks.filter((_, s) => s !== mover).flat(),
@@ -179,7 +176,6 @@ describe('the authority', () => {
           );
           if ('refusal' in a || 'refusal' in b)
             return expect('refusal' in a).toBe('refusal' in b);
-          // Only an ending reveals rack values; anything else is identical.
           if (!a.action.includes(';end:')) expect(b.action).toBe(a.action);
         }
       ),

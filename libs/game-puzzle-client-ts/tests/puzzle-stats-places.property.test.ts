@@ -1,5 +1,3 @@
-/** The puzzle stats' place machine, walked as a device walks it. */
-
 import { describe, expect, test } from 'bun:test';
 import {
   PUZZLE_STATS_PLACES,
@@ -39,7 +37,6 @@ type Seen = {
   readonly place: PuzzleStatsPlace;
 };
 
-/** A device walking the machine as `useScreenPlace` does. */
 function walk(steps: readonly Step[]): Seen[] {
   let at: PuzzleStatsStage = 'loading';
   let opened: OpenedPlace<PuzzleStatsStage, PuzzleStatsPlace> | null = null;

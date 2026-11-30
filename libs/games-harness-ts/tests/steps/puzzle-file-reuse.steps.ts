@@ -44,8 +44,6 @@ Then(
 Then(
   '{actor} is offered to add puzzles from the saved puzzle file',
   async (w, actor: Actor) => {
-    // Adding puzzles is the hub's command: wait for it there, then look
-    // over both places.
     await w.s.apply(openLoaderPlace, actor, 'load');
     await w.s.until((s) => readPuzzleSource(s, actor), {
       pred: (source) => source.startOffered,

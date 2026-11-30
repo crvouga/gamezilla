@@ -1,17 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI entry (`bun run spec`).
-/**
- * Run specs — Gherkin features, Quint models, decision tables, structures and
- * objectives — across every package that runs `specs/<domain>/` domains
- * against the harness. A spec path (`specs/games/puzzle-play.feature`,
- * `specs/spaces/space-hosting.qnt`, `specs/billing/access.dmn`) goes
- * only to the package whose `specDomains` lists its domain. Live domains
- * (`liveDomains`) run through `bun run health`, never here.
- *
- * A failed package stops the run, so the first red is the last thing printed.
- * `--keep-going` runs every selected package regardless and still exits with
- * the first failure's status.
- */
+// @io-wall-ok
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';

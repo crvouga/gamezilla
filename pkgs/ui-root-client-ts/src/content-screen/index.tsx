@@ -30,8 +30,6 @@ export type ContentScreenProps = Pick<
 export function ContentScreen(props: ContentScreenProps): JSX.Element {
   const footer = createScreenSlot(() => props.footer);
   const width = (): ScreenMeasure => props.width ?? 'prose';
-  // One column per footer: the screen reads `footer` more than once, and a
-  // second column would take the footer's nodes from the mounted one.
   const footerColumn = createMemo(() =>
     footer.present() ? (
       <ScreenColumn width={width()}>{footer.content()}</ScreenColumn>

@@ -35,7 +35,6 @@ async function disconnectedReason(
         clock,
         canHost: false,
         pending: new Set(),
-        // No room on the device: no choice is local, whatever the games.
         rules: createTurnGames([]),
         actor: '',
       },
@@ -53,7 +52,6 @@ async function disconnectedReason(
   throw new Error('A disconnected game choice was unexpectedly confirmed');
 }
 
-/** A modified device still reaches the real admission and operation boundaries. */
 export const attemptGameSessionBoundary = scenarioAction({
   name: 'attemptGameSessionBoundary',
   act: async (
@@ -67,7 +65,6 @@ export const attemptGameSessionBoundary = scenarioAction({
       throw new Error('modified device has no room transport');
     const node = { ...s.harness.roomNode, createTransport: env.room };
     const identity = await readGameSessionIdentity(s, actor);
-    // The device's own install id: a live browser keeps it in its storage.
     const installId =
       (await s.actors.get(actor)?.deviceId()) ??
       env.secureStorage.getValue(DEVICE_ID_KEY);

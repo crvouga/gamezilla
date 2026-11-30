@@ -1,11 +1,3 @@
-/**
- * Contract: `RoomServer` wire frames, log rows, dedup memory and the
- * authorize hook, driven over recording connections on the example game
- * room. The room behavior people see
- * (changes reach everyone, count once, survive a restart; presence) is
- * stated in `specs/room/`; this file pins the frames and rows under it.
- */
-
 import { describe, expect, test } from 'bun:test';
 import {
   AddOne,

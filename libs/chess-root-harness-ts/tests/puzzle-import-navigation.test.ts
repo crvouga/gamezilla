@@ -21,12 +21,10 @@ import { createSpace } from '@libs/spaces-harness-ts/space-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openHarness } from './open-chess-harness';
 
-/** Whether `alice` sees the control `id`. */
 async function sees(world: ProductHarness, id: string): Promise<boolean> {
   return (await actorUi(world, 'alice')).get(id).isVisible();
 }
 
-// regression: puzzle-import-status-subscription-loop
 // regression: puzzle-import-derived-snapshot-loop
 // regression: puzzle-import-blocks-request
 test('admin puzzle loader accepts a two-part CSV and leaves its worker available to stop', async () => {
@@ -40,8 +38,6 @@ test('admin puzzle loader accepts a two-part CSV and leaves its worker available
       maxMs: 15000,
     })
   ).toMatchObject({ status: 'ready', denied: false });
-  // The loader opens on its hub; the puzzle file has a place of its own
-  // behind it, and Back from that place returns to the hub.
   expect(await s.read(readLoaderPosition, 'alice')).toMatchObject({
     place: 'load',
   });

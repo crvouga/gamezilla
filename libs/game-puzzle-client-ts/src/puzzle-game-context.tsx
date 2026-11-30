@@ -5,10 +5,8 @@ import type { JSX } from '@solidjs/web';
 import { untrack } from 'solid-js';
 import type { GamePuzzlesClient } from './puzzle-client';
 
-/** The game whose puzzles a surface shows: its rules, capability and client part. */
 export type PuzzleGameScope = {
   readonly gameId: string;
-  /** The game's share of the catalogue, profiles and feed settings. */
   readonly namespace: string;
   readonly game: PuzzleGame;
   readonly client: GamePuzzlesClient;
@@ -26,7 +24,6 @@ export function PuzzleGameProvider(props: {
   readonly children: JSX.Element;
 }): JSX.Element {
   const turnGames = useTurnGames();
-  // A game's registration is fixed for the app's lifetime: read once.
   const scope = untrack((): PuzzleGameScope => {
     const puzzles = turnGames.capability(props.gameId, 'puzzles');
     if (puzzles === undefined)
@@ -50,7 +47,6 @@ export function PuzzleGameProvider(props: {
   );
 }
 
-/** The game whose puzzles the surface shows. */
 export function usePuzzleGame(): PuzzleGameScope {
   return PuzzleGameContext.use();
 }

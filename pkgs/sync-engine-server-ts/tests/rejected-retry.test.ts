@@ -13,8 +13,6 @@ import {
 import { z } from 'zod';
 
 // regression: sync-rejected-retry-verdict
-// Literal input: a permanently denied mutation, followed by the identical upload
-// after its first rejection response was lost.
 test('an identical retry retains the permanent rejection verdict', async () => {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();

@@ -1,7 +1,6 @@
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 
-/** Read only the finished-match figures, feed and empty state visible on the profile. */
 export async function profileMatchActivity(s: ProductHarness, actor: string) {
   const ui = await actorUi(s, actor);
   const read = async (handle: string) => {

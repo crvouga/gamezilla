@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -9,13 +7,6 @@ import styles from './game-tile.module.css';
 import { CourtArtwork, Crates, Letters, Paths, Walls } from './puzzle-art';
 import artworkStyles from './puzzle-art.module.css';
 
-/**
- * The miniature a game is recognised by, named for what is drawn (never for
- * a game): a checkered board, a frame of dropped discs, a fleet on a grid, a
- * fan of cards, a board with walls, letter tiles, a crate on masonry,
- * linked paths, a court with paddles, light trails. Each paints with the
- * playing-surface colors of the board it shows.
- */
 export type GameTileMotif =
   | 'checkered'
   | 'discs'
@@ -28,7 +19,6 @@ export type GameTileMotif =
   | 'court'
   | 'trails';
 
-/** Every motif, in a stable order (stories, conformance). */
 export const GAME_TILE_MOTIFS: readonly GameTileMotif[] = [
   'checkered',
   'discs',
@@ -42,13 +32,6 @@ export const GAME_TILE_MOTIFS: readonly GameTileMotif[] = [
   'trails',
 ];
 
-/**
- * `md` 40px beside a row's title; `lg` 56px beside a game's name; `xl`
- * 96px for a featured board; `hero` heads its own menu at 112–128px.
- * `cover` fills the box
- * it is given, its board centred on the board's own colour, for the face
- * of a game's card. The box sets the shape and the corners.
- */
 export type GameTileSize = 'md' | 'lg' | 'xl' | 'hero' | 'cover';
 
 export type GameTileProps = {
@@ -203,7 +186,6 @@ function IconSocket(props: {
   );
 }
 
-/** Cobalt molded rack and stamped counters, lit from the upper left. */
 function DiscsIcon(): JSX.Element {
   const id = createUniqueId();
   const paint = (name: string) => `url(#${id}-${name})`;
@@ -230,7 +212,6 @@ function DiscsIcon(): JSX.Element {
   );
 }
 
-/** A steel fleet and glossy pegs set into the same navy chart as the board. */
 function Fleet(): JSX.Element {
   const metal = createUniqueId();
   const water = createUniqueId();
@@ -297,7 +278,6 @@ function Fleet(): JSX.Element {
   );
 }
 
-/** A heart-led paper fan seated in the same padded green felt as the table. */
 function Cards(): JSX.Element {
   return (
     <>

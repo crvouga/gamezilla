@@ -10,7 +10,6 @@ import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-
 
 const PACKAGE_ROOT = join(import.meta.dir, '..');
 
-/** Every checked-in puzzle fixture CSV the seeders load (§35 job input). */
 const FIXTURE_CSVS = [
   join(
     PACKAGE_ROOT,

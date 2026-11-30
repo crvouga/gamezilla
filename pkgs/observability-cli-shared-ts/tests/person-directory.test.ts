@@ -7,11 +7,6 @@ import {
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Two id spaces. The identity provider names a person `idp-ada`; the app
- * (and so every span's `user.id`) names the same person `account-ada`, and
- * `auth_external_accounts` links them.
- */
 const PROVIDER_USERS = [
   { id: 'idp-ada', name: 'Ada Lovelace', email: 'ada@example.test' },
   { id: 'idp-never-opened-the-app', name: 'Grace Hopper', email: null },

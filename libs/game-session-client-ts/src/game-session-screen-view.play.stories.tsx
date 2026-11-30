@@ -30,7 +30,6 @@ const meta = {
   id: 'screens-game-sessions-stage',
   title: 'Screens/Space/Game sessions/Stage',
   component: PlayFriendScreenView,
-  // A desktop frame is checked at a desktop window's height (1440x900).
   tags: ['autodocs', 'viewport-native-height'],
   parameters: {
     appRouter: true,
@@ -120,7 +119,6 @@ export const AgainstBot: Story = {
       near: playSeat(AVERY, { deciding: true }),
       others: [playSeat(BOT)],
     },
-    // A bot answers no draw offer: only Resign and Game menu are offered.
     play: { ...FRAME_NO_PLAY, canResign: true },
   },
 };
@@ -148,9 +146,6 @@ export const FourSeats: Story = {
     status: status({
       lineup:
         'Red circle: avery. Yellow diamond: jordan_plays. Third seat: morgan. Fourth seat: Bot.',
-      // Secret choices are open, so the line is the game's own about
-      // them, never a plain "Your turn." beside a seat that says
-      // "Choosing" (`plainTurnLine`).
       description: 'Secret choices: 2 of 3 made. Make yours on the board.',
       plainTurn: false,
     }),
@@ -266,7 +261,6 @@ export const ChoiceRetried: Story = {};
 export const Stopped: Story = {
   args: { stopped: true, onReopen: fn() },
   play: async ({ args, canvasElement }) => {
-    // The stopped game is told in the alerts that float over the screen.
     const page = within(canvasElement.ownerDocument.body);
     await userEvent.click(await page.findByTestId('game-session-reopen'));
     await expect(args.onReopen).toHaveBeenCalled();

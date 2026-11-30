@@ -1,7 +1,3 @@
-/**
- * Shared SQL store for matchmaking harness replicas (sqlite or mockingbird-postgres).
- */
-
 import { Database } from 'bun:sqlite';
 import { SqlClientImplMockingbirdPostgres } from '@pkgs/sql-client-postgres-server-ts/impl-mockingbird-postgres';
 import { SqlClientImplAgnostic } from '@pkgs/sql-client-root-shared-ts/impl-agnostic';
@@ -12,7 +8,6 @@ import { openLiveStore } from './live-store';
 
 export type HarnessStore = {
   readonly backend: MatchmakingHarnessBackend;
-  /** Fresh SqlClient handle into the shared store (one per replica). */
   readonly openClient: () => SqlClient;
   readonly close: () => Promise<void>;
 };

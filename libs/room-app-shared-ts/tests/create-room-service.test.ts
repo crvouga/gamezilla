@@ -33,7 +33,6 @@ test('a local fixture forwards the authenticated command to the topic owner', as
 test.each(['eraseIdentity', 'disconnect'] as const)(
   'room %s cancels its acknowledgement',
   async (operation) => {
-    // regression: worker-http-response-body-leak
     let canceled = false;
     const service = createRoomService({
       idFromName: () => ({}),

@@ -21,7 +21,6 @@ const Ping = createMessageNamespace('outbox', 'service-targets')(
 
 const DUE = Date.parse('2026-10-01T00:00:00.000Z');
 
-/** Drain one event that fell due at `DUE`, `elapsedMs` later; list what was counted. */
 async function drainOnce(
   consumer: Omit<OutboxConsumerDef<{ n: number }>, 'on'>,
   elapsedMs: number

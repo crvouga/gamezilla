@@ -2,14 +2,12 @@ import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { readUtf8, writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 
-/** What a follow or a person's look returns. People are always refused. */
 export type TrailReading =
   | { readonly kind: 'read'; readonly observations: unknown }
   | { readonly kind: 'expired' }
   | { readonly kind: 'nothing' }
   | { readonly kind: 'refused' };
 
-/** Ordinary investigation evidence has an absolute 30-day lifetime. */
 export class InvestigationTrails {
   constructor(
     private readonly ports: {
@@ -40,7 +38,6 @@ export class InvestigationTrails {
     return { kind: 'read', observations: trail.observations };
   }
 
-  /** A person is never shown what the team would read. */
   async lookAsPerson(id: string): Promise<TrailReading> {
     await this.follow(id);
     return { kind: 'refused' };

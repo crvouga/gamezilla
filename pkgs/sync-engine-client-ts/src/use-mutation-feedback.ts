@@ -5,13 +5,11 @@ import type {
 } from './mutation-status';
 import { useSyncEngineInstance } from './sync-engine-context';
 
-/** Live, persistent mutation feedback without a feature reading framework tables. */
 export function useMutationFeedback(
   mutationName: string | Accessor<string>,
   scope?: Accessor<MutationFeedbackScope>
 ): Accessor<MutationFeedback | null | undefined> {
   const engine = useSyncEngineInstance();
-  // One subscription per name and scope: a change releases the one before it.
   const watch = createMemo(() => {
     const name =
       typeof mutationName === 'string' ? mutationName : mutationName();

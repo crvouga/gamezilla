@@ -8,10 +8,6 @@ import { SecretMissingError } from './secret-missing-error';
 import { SecretStoreRequestError } from './secret-store-request-error';
 import { wrapSecretOptional } from './wrap-secret';
 
-/**
- * Read-only {@link SecretStore} backed by an in-memory map (e.g. Worker
- * `.dev.vars` bindings mirrored at setup time).
- */
 export class RecordSecretStore implements SecretStore {
   constructor(private readonly values: Readonly<Record<string, string>>) {}
 

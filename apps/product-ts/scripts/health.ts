@@ -1,39 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI: `@apps/product-ts#health`, the live health of one environment.
-/**
- * Runs this package's `liveDomains` (`specs/journeys/`) and every
- * `@synthetic` feature, wherever it sits, against the environment
- * `SECRETS_ENV` names — its Workers, database, bucket, secrets and
- * infrastructure, and the critical journeys in a real browser. `--synthetic`
- * runs only the `@synthetic` features. `--release` (`health:release`, the
- * last step of every deploy) runs the release probes and critical journeys; the Health
- * workflow's schedule runs everything. Every decided scenario is recorded as `release`
- * evidence in `.cache/health-report/evidence/`, and each feature's verdict
- * as one sample of the team's checks for the objectives
- * (`health-check-results.ts`).
- *
- * `--objectives` (`health:objectives`) instead checks every service level
- * objective of those domains (`*.openslo.yaml`, through
- * `tests/openslo/index.ts`) for that environment, recording `release`
- * evidence in `.cache/health-objectives-report/evidence/`. Objectives are
- * measured over weeks, so a run of them never gates a deploy: the Health
- * workflow runs them after the environment's checks, and a plain `health`
- * never runs them.
- *
- * The environment picks the scenarios: `HOST_LIMITS` names the features and
- * scenarios an environment cannot run. Specs never say where they run
- * (specs/README.md D1), so that knowledge lives here, beside the
- * bindings.
- *
- *   health                                              journeys and @synthetic features
- *   health --synthetic                                  @synthetic features only
- *   health --release                                    release probes and critical journeys
- *   health --target production                          same, with SECRETS_ENV=prd
- *   health specs/auth/sign-in.feature                   one feature (repo-relative)
- *   health --tags '@domain:journeys'                    features narrowed by tags
- *   health --objectives                                 every live objective file
- *   health --objectives specs/runtime/availability.openslo.yaml   one objective
- */
+// @io-wall-ok
 
 import { spawn } from 'node:child_process';
 import {
@@ -72,10 +38,8 @@ const STEPS_ENTRY = join(PACKAGE_DIR, 'tests/steps/live-index.ts');
 const SLO_ENTRY = join(PACKAGE_DIR, 'tests/openslo/index.ts');
 const FEATURE_SUFFIX = '.feature';
 const SLO_SUFFIX = '.openslo.yaml';
-/** Per scenario: a deployment built from scratch gets ten minutes to come up. */
 const SCENARIO_TIMEOUT_MS = 15 * 60 * 1000;
 
-/** Where a run of each kind writes its stubs and its report bucket. */
 type RunDirs = { readonly stubDir: string; readonly reportDir: string };
 
 const FEATURE_DIRS: RunDirs = {
@@ -88,16 +52,11 @@ const OBJECTIVE_DIRS: RunDirs = {
 };
 
 type Cli = {
-  /** `.feature` and `.openslo.yaml` paths, as given. */
   readonly specPaths: readonly string[];
   readonly tags: string | undefined;
-  /** `--objectives`: run the objective files instead of the features. */
   readonly objectives: boolean;
-  /** `--synthetic`: `@synthetic` features only, not the critical journeys. */
   readonly synthetic: boolean;
-  /** `--release`: the release probes and critical journeys. */
   readonly release: boolean;
-  /** `--target`: `dev`/`test` or `prd`/`production`. Sets `SECRETS_ENV`. */
   readonly target: string | undefined;
   readonly bunArgs: readonly string[];
 };
@@ -127,7 +86,6 @@ export function parseCli(argv: readonly string[]): Cli {
   return { specPaths, tags, objectives, synthetic, release, target, bunArgs };
 }
 
-/** `dev` and `prd` are the environments. `test` and `production` are aliases. */
 export function targetEnv(target: string): string | null {
   if (target === 'dev' || target === 'test') return 'dev';
   if (target === 'prd' || target === 'production') return 'prd';
@@ -158,7 +116,6 @@ function specsWhere(
     .sort();
 }
 
-/** Journeys, every `@synthetic` feature, and every `# live` objective. */
 export function allSpecs(): readonly string[] {
   const fromDomains = liveDomains().flatMap((domain) => {
     const dir = join(REPO_ROOT, 'specs', domain);
@@ -176,15 +133,12 @@ export function allSpecs(): readonly string[] {
   ].sort();
 }
 
-/** The live browser journeys required before publishing a release. */
 export const RELEASE_JOURNEYS: readonly string[] = [
   'specs/journeys/first-opening.feature',
   'specs/journeys/reopening.feature',
   'specs/journeys/critical-journeys.feature',
 ];
 
-/** The release exercises the deployed app. Hourly Health also checks every
- * game, telemetry indexing, and drift across the full infrastructure stack. */
 const RELEASE_PROBES = [
   'specs/auth/sign-in.feature',
   'specs/billing/payments.feature',
@@ -214,13 +168,7 @@ export type Selection =
   | { readonly ok: true; readonly specs: readonly string[] }
   | { readonly ok: false; readonly error: string };
 
-/**
- * What a run checks. A plain run checks features, `--objectives` objective
- * files, never both: the specs named (each of the run's kind and in a live
- * domain), else every one of the kind. Objectives carry no tags.
- */
 export function selectSpecs(input: {
-  /** Every spec of the live domains, absolute. */
   readonly all: readonly string[];
   readonly cli: Cli;
 }): Selection {
@@ -252,24 +200,12 @@ export function selectSpecs(input: {
   return { ok: true, specs };
 }
 
-/** What an environment offers that some scenarios need. */
 export type Environment = {
   readonly production: boolean;
   readonly observability: boolean;
-  /**
-   * Its own addresses, certificates, cloud account, secret store and
-   * infrastructure. The localhost stack that gates a change before it merges
-   * has none of them, so what only a deployed environment can answer waits
-   * for the deploy.
-   */
   readonly deployment: boolean;
 };
 
-/**
- * A feature (or one scenario of it) only an environment with `needs` can run.
- * Keyed by the feature's repo-relative path and the scenario's name; a test
- * checks every entry still names a real feature and scenario.
- */
 export type HostLimit = {
   readonly feature: string;
   readonly scenario?: string;
@@ -364,16 +300,6 @@ export const HOST_LIMITS: readonly HostLimit[] = [
   },
 ];
 
-/**
- * Features that open no browser and never share the journeys' monitor account
- * (a monitor sign-in here mints its own account and holds no hosted space). Each
- * runs in its own `bun test` beside the browser journeys, so their waits
- * (Tempo indexing a planted trail, an OpenTofu plan) overlap the journeys and
- * each other instead of adding up. A feature left off this list runs with the
- * journeys, one scenario at a time; one listed here that opens a browser
- * fails (`LIVE_BROWSER=0`, `tests/steps/live-world.ts`). A test checks every
- * entry still names a real feature.
- */
 export const BROWSER_FREE_FEATURES: readonly string[] = [
   'specs/auth/sign-in.feature',
   'specs/billing/payments.feature',
@@ -390,13 +316,11 @@ export const BROWSER_FREE_FEATURES: readonly string[] = [
   'specs/spaces/spaces.feature',
 ];
 
-/** A feature run's two lanes: the browser journeys, and everything else. */
 export type HealthLanes = {
   readonly browser: readonly string[];
   readonly browserFree: readonly string[];
 };
 
-/** Splits absolute feature paths by `BROWSER_FREE_FEATURES`. */
 export function healthLanes(features: readonly string[]): HealthLanes {
   const free = (path: string) =>
     BROWSER_FREE_FEATURES.includes(slashPath(relative(REPO_ROOT, path)));
@@ -406,7 +330,6 @@ export function healthLanes(features: readonly string[]): HealthLanes {
   };
 }
 
-/** What `env` cannot run in `featureUri`: the whole feature, or some scenarios. */
 export function hostSkips(
   env: Environment,
   featureUri: string
@@ -422,7 +345,6 @@ export function hostSkips(
   };
 }
 
-/** Fresh stub and report directories for a run of one kind. */
 function freshDirs(dirs: RunDirs): void {
   for (const dir of [dirs.stubDir, dirs.reportDir]) {
     removeTree(dir);
@@ -499,11 +421,6 @@ export function writeSloStubs(
   });
 }
 
-/**
- * Where an objectives run leaves its environment's failures for the Health
- * workflow's evidence step (`libs/observability-server-ts/scripts/health-alerts.ts`):
- * one file per environment, so a run over every environment keeps them all.
- */
 export const ALERT_FAILURES_DIR = join(REPO_ROOT, '.cache/health-alerts');
 
 export function alertFailuresFile(environment: string): string {
@@ -540,10 +457,6 @@ function environmentOffers(): {
   };
 }
 
-/**
- * The stubs to run, by lane, and the repo-relative features they run. An
- * objectives run opens no browser, so its stubs are one lane.
- */
 function writeStubs(
   cli: Cli,
   environment: { readonly name: string; readonly offers: Environment }
@@ -580,11 +493,6 @@ function writeStubs(
   };
 }
 
-/**
- * A run of whole features is the team's checks from outside: record each
- * feature's verdict for the objectives. A run narrowed by tags decides only
- * some scenarios, so it is not a check and records nothing.
- */
 async function recordChecks(input: {
   readonly cli: Cli;
   readonly environment: string;
@@ -615,8 +523,6 @@ async function recordChecks(input: {
   console.log(
     `health: recorded ${String(outcome.checks)} check results for the objectives`
   );
-  // Release has the probe verdicts and the metrics write acknowledgement.
-  // Hourly Health checks that the metrics backend has indexed its samples.
   if (input.cli.release) return true;
   const confirmed = await confirmRecorded({
     names: outcome.names,
@@ -692,7 +598,6 @@ export function healthTestArguments(
     'test',
     '--timeout',
     String(SCENARIO_TIMEOUT_MS),
-    // Signed-in journeys share the monitor account and its hosted-space slot.
     '--max-concurrency',
     '1',
     ...cli.bunArgs,
@@ -705,7 +610,6 @@ export function healthTestEnvironment(input: {
   readonly tags: string;
   readonly vars: NodeJS.ProcessEnv;
   readonly secrets: ReadonlyMap<string, string>;
-  /** `false` for the browser-free lane: a step that opens a browser fails. */
   readonly browser?: boolean;
 }): NodeJS.ProcessEnv {
   return {
@@ -718,24 +622,16 @@ export function healthTestEnvironment(input: {
   };
 }
 
-/** The run's exit status: the first lane that failed, else success. */
 export function lanesStatus(statuses: readonly (number | null)[]): number {
   for (const status of statuses) if (status !== 0) return status ?? 1;
   return 0;
 }
 
-/** One `bun test` process: its stubs, and whether they may open a browser. */
 export type LaneRun = {
   readonly stubs: readonly string[];
   readonly browser: boolean;
 };
 
-/**
- * The processes a run starts side by side: the browser journeys share one
- * monitor account and Chrome, so they are one process; each browser-free
- * feature shares neither, so it gets its own and the slowest one bounds the
- * lane instead of their sum.
- */
 export function laneRuns(lanes: HealthLanes): readonly LaneRun[] {
   return [
     ...(lanes.browser.length === 0
@@ -745,11 +641,6 @@ export function laneRuns(lanes: HealthLanes): readonly LaneRun[] {
   ];
 }
 
-/**
- * Every lane run side by side; their exit statuses. The browser lane streams;
- * a browser-free run prints its output whole when it ends, so features never
- * interleave.
- */
 async function runLanes(
   cli: Cli,
   lanes: HealthLanes,
@@ -812,8 +703,6 @@ if (import.meta.main) {
     vars: process.env,
     secrets,
   });
-  // The objectives are judged from these results, so a run whose evidence
-  // did not land fails: otherwise they go quiet and nothing alerts.
   const evidenceLanded = await recordChecks({
     cli,
     environment: name,

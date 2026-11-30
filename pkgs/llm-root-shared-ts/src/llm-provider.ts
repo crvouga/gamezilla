@@ -5,7 +5,6 @@ export interface LlmProvider {
   structured(input: LlmStructuredRequest): Promise<LlmStructuredResult>;
 }
 
-/** Raw upstream payload when an LLM HTTP call fails (for API debugging). */
 export type LlmProviderErrorUpstream = {
   readonly bodyText?: string;
   readonly bodyJson?: unknown;
@@ -17,7 +16,6 @@ export class LlmProviderError extends Error {
   constructor(
     message: string,
     readonly providerId: string,
-    /** Upstream HTTP status when the failure was an HTTP error response. */
     readonly status?: number,
     readonly upstream?: LlmProviderErrorUpstream
   ) {

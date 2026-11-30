@@ -9,7 +9,6 @@ function http() {
 }
 
 test('waitUntil response leaks fail the local invocation instead of being swallowed', async () => {
-  // regression: worker-http-response-body-leak
   const client = http();
   await expect(
     runHttpInvocation(client, async (waitUntil) => {

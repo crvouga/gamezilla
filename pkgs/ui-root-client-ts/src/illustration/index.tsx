@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import artistPaletteImage from '../../assets/fluent-emoji/artist-palette.webp?inline';

@@ -2,7 +2,6 @@ import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { OUTBOX_EVENTS_TABLE } from '@pkgs/outbox-shared-ts/tables';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 
-/** Missing type images keep the full registry rather than dropping a delivery. */
 export function capturedOutboxScope(captures: readonly WriteCaptureSnapshot[]) {
   const ids = new Set<string>();
   const types = new Set<string>();

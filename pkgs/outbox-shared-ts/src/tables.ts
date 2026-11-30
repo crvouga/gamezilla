@@ -14,7 +14,6 @@ export const outboxEvents = defineTable({
     available_at: 'timestamp',
     causation_id: 'text',
   },
-  // created_at bounds the scheduled round's reconciliation to recent events.
   indexes: ['type', 'available_at', 'causation_id', 'created_at'],
 });
 
@@ -28,14 +27,12 @@ export const outboxDeliveries = defineTable({
     available_at: 'timestamp',
     processed_at: 'timestamp',
     last_error: 'text',
-    /** Lease of the drain delivering it; null while unclaimed. */
     claimed_until: 'timestamp',
   },
   indexes: [['processed_at', 'available_at']],
   uniqueIndexes: [['event_id', 'consumer_id']],
 });
 
-/** One row per drain schedule: who runs its current round, and until when. */
 export const outboxDrainRounds = defineTable({
   domain: 'outbox',
   name: 'outbox_drain_rounds',
@@ -45,10 +42,6 @@ export const outboxDrainRounds = defineTable({
   },
 });
 
-/**
- * The consumers the deployed server runs, keyed by consumer id. An event
- * writer reads it in its own transaction to create the event's deliveries.
- */
 export const outboxSubscriptions = defineTable({
   domain: 'outbox',
   name: 'outbox_subscriptions',
@@ -58,7 +51,6 @@ export const outboxSubscriptions = defineTable({
   indexes: ['type'],
 });
 
-/** Every outbox table: an event writer needs deliveries and subscriptions too. */
 export const OUTBOX_TABLES = [
   outboxEvents,
   outboxDeliveries,

@@ -13,7 +13,6 @@ import { FriendUserRow } from './friend-user-row';
 import { useFriendRequestIdsForUser } from './use-friend-request-ids';
 import { useFriendshipStatus } from './use-friendship-status';
 
-/** A request either way, as a tag under the person's name. */
 function requestTag(status: FriendshipStatus): JSX.Element | undefined {
   if (status === 'pending_outgoing') return <FriendRequestSentTag />;
   if (status === 'pending_incoming') return <FriendRequestReceivedTag />;

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   ACTIVITY_PETAL_SHAPES,
@@ -21,7 +19,6 @@ import styles from './spinner.module.css';
 
 export type SpinnerSize = 'sm' | 'md' | 'lg';
 
-/** A text tone, or `current` for the surrounding text color. */
 export type SpinnerColor = Exclude<ColorTone, 'inherit'> | 'current';
 
 export type SpinnerProps = {
@@ -46,7 +43,6 @@ const SIZE: Readonly<Record<SpinnerSize, string>> = {
   lg: 'size-10',
 };
 
-/** Pixel edge of each size, for hosts that reserve the same box. */
 export const SPINNER_PX: Readonly<Record<SpinnerSize, number>> = {
   sm: 16,
   md: 24,

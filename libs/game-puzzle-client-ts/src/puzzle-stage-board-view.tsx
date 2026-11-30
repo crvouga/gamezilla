@@ -33,8 +33,6 @@ export function PuzzleStageBoardView(
   const place = (): string => props.place.screen;
   return (
     <PuzzleBoardFrame
-      // One screen for the three: its id is read as the screen goes away,
-      // so it never follows the place.
       screenId="puzzle-stage"
       view={props}
       lead={
@@ -47,8 +45,6 @@ export function PuzzleStageBoardView(
           <EarlierPosition {...props} />
         </Show>
       }
-      // The puzzle's state in one line over the board: the moves so far
-      // while it is solved, the rating it made once it is done.
       info={
         <Switch>
           <Match when={place() === 'play'}>

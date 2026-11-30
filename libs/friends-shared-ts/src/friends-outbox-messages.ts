@@ -64,7 +64,6 @@ export const FriendRequestClosed = friendsOutboxNs(
   isFriendRequestClosed
 );
 
-/** Someone blocked or unblocked another person (published: "block someone"). */
 export type BlockChangedPayload = {
   readonly blockerId: string;
   readonly blockedId: string;

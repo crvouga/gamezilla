@@ -33,7 +33,6 @@ test('each nearby square around a blank is announced by its label', () => {
   });
   const squares = Array.from(group.children);
   expect(squares).toHaveLength(21);
-  // aria-label only counts on an element with a role.
   expect(squares.every((square) => square.getAttribute('role') === 'img')).toBe(
     true
   );

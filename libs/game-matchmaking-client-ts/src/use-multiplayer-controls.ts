@@ -84,7 +84,6 @@ function useMoves(
         uci,
       });
     } catch {
-      /* The accepted board and the refusal surface remain on this screen. */
     } finally {
       setMoving(false);
       setBoardSync((n) => n + 1);
@@ -93,12 +92,6 @@ function useMoves(
   return { play, boardSync, moving };
 }
 
-/**
- * The unfinished game limit as this device knows it: what the person holds
- * anywhere, on any device, and what this space shows. Its offer
- * (`unfinished-game-limit.dmn`) is seeking an opponent, or the game to
- * return to in its place.
- */
 function useUnfinishedGamesGate(data: MultiplayerData) {
   const gameSessions = useSpaceRoomSelector(GameSessionsAttr.from);
   const unfinished = useUnfinishedGame();
@@ -115,7 +108,6 @@ function useUnfinishedGamesGate(data: MultiplayerData) {
   }));
   return {
     decision: unfinishedDecision,
-    /** The game to return to in place of seeking; `null` while they may seek. */
     returnInstead: (): UnfinishedGame | null =>
       unfinishedGamesOffer(unfinishedDecision()) === 'seek an opponent'
         ? null
@@ -147,7 +139,6 @@ export function useMultiplayerControls(data: MultiplayerData) {
     (mutation: Mutation<{ gameId: string; requestId: string }>) => () =>
       run(mutation, { gameId: data.game()?.id ?? 'no-game' });
   const begin = async (timeControl?: string) => {
-    // Access, then the unfinished game limit, then today's allowance.
     const decision = [
       beginDecision(),
       unfinishedDecision(),
@@ -173,13 +164,7 @@ export function useMultiplayerControls(data: MultiplayerData) {
     });
   return {
     ...useMoves(data, run),
-    /**
-     * The game to return to in place of seeking, when the unfinished game
-     * limit (`unfinished-game-limit.dmn`, its offer) keeps the person from
-     * seeking; `null` while they may seek.
-     */
     returnInstead: unfinished.returnInstead,
-    /** How many matched games are left today, once few are. */
     matchedGamesLeft: allowance.left,
     begin,
     stop,
@@ -197,7 +182,6 @@ export function useMultiplayerControls(data: MultiplayerData) {
     offerRematch: onGame(offerMultiplayerRematchMutation),
     acceptRematch: onGame(acceptMultiplayerRematchMutation),
     declineRematch: onGame(declineMultiplayerRematchMutation),
-    /** Silent: the server decides whether the deadline really passed. */
     settle: async (gameId: string) => {
       if (!data.participant()) return;
       await client.mutate(settleMultiplayerClockMutation, {

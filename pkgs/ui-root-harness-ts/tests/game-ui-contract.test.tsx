@@ -101,7 +101,6 @@ describe('game presentation contracts', () => {
     fireEvent.click(button);
     fireEvent.click(button);
     expect(submissions).toBe(1);
-    // Under the spinner's delay the face rests; a press joins the run.
     expect(button.getAttribute('data-phase')).toBe('idle');
     clock.advance(LOADING_FACE_DELAY_MS);
     expect(button.disabled).toBe(true);

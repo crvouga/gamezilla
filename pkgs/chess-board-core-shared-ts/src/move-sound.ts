@@ -1,9 +1,3 @@
-/**
- * Move audio sequencing without stacking: one primary sound per ply
- * (move / capture / castle / promote), then check and game-end after gaps.
- * The player port and timers are injected; nothing here touches the wall.
- */
-
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 
 import type { Move } from './types';
@@ -23,9 +17,7 @@ export type PostMoveAudio = {
   readonly isGameOver: boolean;
 };
 
-/** Gap between capture and promote when both apply — never same tick. */
 export const PROMOTE_AFTER_CAPTURE_MS = 120;
-/** Delay before check/game-end so they never stack with the primary SFX. */
 export const CHECK_AFTER_PRIMARY_MS = 160;
 export const GAME_END_AFTER_CHECK_MS = 220;
 
@@ -52,10 +44,6 @@ function primarySteps(move: Move, captureDelayMs: number): MoveSoundStep[] {
   return [{ atMs: 0, sound: 'playMove' }];
 }
 
-/**
- * Pure timeline for one ply: primary sound(s) then follow-ups. Capture SFX
- * is deferred by `captureDelayMs` so it lands with the piece slide.
- */
 export function planMoveSounds(args: {
   move: Move;
   post: PostMoveAudio;
@@ -75,13 +63,11 @@ export function planMoveSounds(args: {
 }
 
 export type MoveSoundScheduler = {
-  /** Cancels any pending follow-ups from the previous ply, then plays this one. */
   readonly apply: (
     move: Move,
     post: PostMoveAudio,
     options: { captureDelayMs: number }
   ) => void;
-  /** Cancels everything still pending (unmount / board reset). */
   readonly dispose: () => void;
 };
 

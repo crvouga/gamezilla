@@ -6,10 +6,6 @@ import { createLiveReportingServer } from '@libs/observatory-server-ts/sub-serve
 import { OBSERVATORY_SUB } from '@libs/observatory-shared-ts/sub';
 import { syntheticPopulationForObservatory } from '@libs/synthetic-population-server-ts/observatory-port';
 
-/**
- * The User Observatory as deployed: every app reports that it is online now,
- * and the Synthetic Population says which of them are Synthetic Users.
- */
 export const OBSERVATORY_HARNESS_SLICE: HarnessSlice = {
   name: 'observatory',
   sub: OBSERVATORY_SUB,

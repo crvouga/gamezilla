@@ -7,8 +7,6 @@ type Parameter = {
   readonly end: number;
 };
 
-// One model's cases are prepared together. Retain only declaration spans,
-// bounded to that exact source and module, rather than reparsing each case.
 let lastModel:
   | {
       readonly source: string;
@@ -42,7 +40,6 @@ function parsedModel(source: string, moduleName: string): readonly Parameter[] {
   return parameters;
 }
 
-/** Only the main module's free inputs; imported, already instantiated modules are unchanged. */
 export function modelParameterNames(
   source: string,
   module: string
@@ -52,7 +49,6 @@ export function modelParameterNames(
     .sort();
 }
 
-/** Every assignment is a separate proof obligation, including unused consumer shapes. */
 export function modelParameterCases(
   source: string,
   module: string
@@ -67,7 +63,6 @@ export function modelParameterCases(
   );
 }
 
-/** Canonical, readable identity used in trace caches, proof directories and evidence. */
 export function modelParameterId(parameters: ModelParameters): string {
   return Object.keys(parameters)
     .sort()
@@ -75,12 +70,6 @@ export function modelParameterId(parameters: ModelParameters): string {
     .join(',');
 }
 
-/**
- * Close bool constants as literal pure values in a private compiler input.
- * This preserves the main module's definitions for induction and temporal
- * planning. Source positions ensure comments and imported module constants
- * cannot be mistaken for the main module's parameters.
- */
 export function instantiateModel(
   source: string,
   module: string,

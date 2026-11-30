@@ -4,8 +4,6 @@ import { arbJsonValue } from '@pkgs/property-shared-ts/json';
 import fc from 'fast-check';
 
 describe('assertProperty', () => {
-  // The contract: pinned unless PBT_RANDOM=1 asks to explore (both are in
-  // the turbo `test` env, so the verdict is still a function of the inputs).
   test('the pinned seed makes a run reproducible, PBT_RANDOM does not', () => {
     const seen: number[][] = [[], []];
     for (const run of seen) {

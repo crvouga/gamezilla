@@ -1,4 +1,3 @@
-# Bootstrap cannot apply a plan that weakens repository merge policy.
 package main
 
 import rego.v1
@@ -39,8 +38,6 @@ deny contains "repository must delete merged branches and allow squash merges on
 	not strict_repository(after)
 }
 
-# Auto-merge is allowed: it only merges once the main ruleset's required
-# checks and resolved conversations pass, so it cannot weaken the gate.
 strict_repository(after) if {
 	after.delete_branch_on_merge == true
 	after.allow_merge_commit == false

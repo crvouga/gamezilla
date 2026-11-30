@@ -7,7 +7,6 @@ function winningColumns(game: ConnectFour): number[] {
   );
 }
 
-/** Resolve immediate tactics through the canonical rules before bounded search. */
 export function connectFourTacticalColumns(
   game: ConnectFour
 ): readonly number[] {

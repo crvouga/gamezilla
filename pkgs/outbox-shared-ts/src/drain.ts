@@ -24,10 +24,8 @@ import type { OutboxConsumerDef } from './types';
 type PendingEventRow = {
   readonly id: string;
   readonly type: string;
-  /** Text on SQLite; often already-parsed object on Postgres json. */
   readonly payload: unknown;
   readonly causation_id: string | null;
-  /** When the event first became due. */
   readonly available_at: string | null;
 };
 
@@ -42,45 +40,28 @@ export type DrainOutboxDeps = {
   readonly createId: CreateId;
   readonly registry: OutboxConsumerRegistry;
   readonly limit?: number;
-  /** Optional queue partition selected by the worker. */
   readonly eventIds?: readonly string[];
-  /** Exact durable causal families; omitted for the owned all-backlog drain. */
   readonly causationIds?: readonly string[];
-  /** Records each delivery; absent in hosts that keep no telemetry. */
   readonly observeDelivery?: ObserveDelivery;
   readonly observePhase?: ObserveOutboxPhase;
-  /** Starts after the claim is locked; finishes only after commit or rollback. */
   readonly measureDelivery?: (info: {
     readonly consumerId: string;
     readonly attempt: number;
     readonly eligibleAtMs: number;
   }) => (success: boolean) => void;
-  /** Oldest selected ready work, before lock acquisition; null means no candidate. */
   readonly observeOldestReady?: (eligibleAtMs: number | null) => void;
-  /** When each delivery this drain just claimed became ready to run. */
   readonly observeClaimed?: (eligibleAtMs: readonly number[]) => void;
-  /** Runs after a delivery transaction commits, before any following delivery. */
   readonly afterDelivery?: (result: DrainOutboxResult) => Promise<void>;
-  /** Host capture / managed-row wrapper for consumer domain writes. */
   readonly wrapConsumerTx?: (tx: SqlTx) => SqlTx;
   readonly objectStore?: ObjectStore;
 };
 
 export type DrainOutboxResult = {
   readonly processed: number;
-  /**
-   * Deliveries this pass gave up on: their last attempt failed (or the payload
-   * could never be read), so they are parked and will not run again without
-   * reconciliation. Hosts count these; a log line alone goes unseen.
-   */
   readonly exhausted: number;
   readonly notifyUserIds: readonly string[];
 };
 
-/**
- * Reconcile deliveries event writers missed (in scope, or else recent), claim
- * due work, run handlers, mark processed or schedule retry.
- */
 export async function drainOutbox(
   deps: DrainOutboxDeps
 ): Promise<DrainOutboxResult> {
@@ -119,8 +100,6 @@ export async function drainOutbox(
         notifyUserIds: [...deliveryUsers].sort(),
       });
     } catch (error) {
-      // A drain that fails hands back what it has not delivered at once; only
-      // one that dies before getting here leaves its claims to expire.
       await releaseLeases(deps.db, claims.slice(index)).catch(() => undefined);
       throw error;
     }
@@ -129,18 +108,14 @@ export async function drainOutbox(
   return { processed, exhausted, notifyUserIds: [...notifyUserIds].sort() };
 }
 
-/** Only database work is replayed here; handlers run after this transaction commits. */
 async function materializeClaims(
   deps: DrainOutboxDeps,
   observe: ObserveOutboxPhase,
   limit: number
 ): Promise<readonly ClaimRow[]> {
-  // Read before the claim transaction: a writing transaction whose range read
-  // over outbox_events met every concurrent event append lost to it.
   const missing = await observe('outbox-materialize', () =>
     findMissingDeliveries(deps.db, deps)
   );
-  // A fresh transaction is required: a savepoint retains the losing snapshot.
   return retryConflictingTransaction(deps.db, async (tx) => {
     await insertDeliveries(tx, deps, missing);
     return observe('outbox-claim', () =>
@@ -167,8 +142,6 @@ async function commitClaim(args: {
   let finish = (_success: boolean): void => undefined;
   try {
     const result = await deps.db.transaction(async (tx) => {
-      // The lease may have expired and passed to another drain, or a concurrent
-      // worker may already have committed or rescheduled this candidate.
       const locked = await tx.run(sql`
         UPDATE outbox_deliveries SET updated_at = updated_at
         WHERE event_id = ${claim.event_id} AND consumer_id = ${claim.consumer_id}
@@ -266,27 +239,19 @@ async function loadEvent(
 
 export type DeliveryResult = {
   readonly ok: boolean;
-  /** The delivery spent its last attempt (or can never run) and is parked. */
   readonly parked: boolean;
   readonly notifyUserIds: readonly string[];
   readonly failure?: string;
 };
 
-/** What a host needs to name one delivery in its telemetry. */
 export type DeliveryInfo = {
   readonly consumerId: string;
   readonly eventType: string;
   readonly eventId: string;
-  /** 1 for the first try. */
   readonly attempt: number;
-  /** When the event first became due, before any retry pushed it back. */
   readonly dueAtMs: number | null;
 };
 
-/**
- * Wraps one delivery so the host can record it. A failed delivery becomes a
- * scheduled retry, not an exception, so `failure` is how the host learns of it.
- */
 export type ObserveDelivery = (
   info: DeliveryInfo,
   run: () => Promise<DeliveryResult>
@@ -313,19 +278,10 @@ function observeDelivery(
   );
 }
 
-/**
- * A consumer runs inside a savepoint. When it throws, the database has aborted
- * the whole transaction (Postgres refuses every later statement), so recording
- * the failure needs the transaction back first. Without the savepoint, one
- * failed consumer made the retry bookkeeping fail too and rolled back the entire
- * pass, so the same delivery failed on every run and held up every other one.
- */
 const DELIVERY_SAVEPOINT = 'outbox_delivery';
 
 async function runDelivery(args: {
-  /** The consumer's view of the transaction: capture wrappers included. */
   readonly tx: SqlTx;
-  /** The drain's own transaction, for savepoints. */
   readonly transaction: SqlTx;
   readonly clock: Clock;
   readonly createId: CreateId;
@@ -340,8 +296,6 @@ async function runDelivery(args: {
   const policy = resolveRetryPolicy(consumer);
   let payload: unknown;
   try {
-    // Postgres `json` columns often return already-parsed objects;
-    // SQLite stores JSON as text. Accept both wire shapes.
     payload =
       typeof event.payload === 'string'
         ? (JSON.parse(event.payload) as unknown)
@@ -400,8 +354,6 @@ async function runDelivery(args: {
       notifyUserIds: result?.notifyUserIds ?? [],
     };
   } catch (error: unknown) {
-    // A savepoint cannot replace a snapshot that lost a serialization race.
-    // Roll back the whole transaction before scheduling the next attempt.
     if (isTransientConflict(error)) throw error;
     await transaction.run(raw(`ROLLBACK TO SAVEPOINT ${DELIVERY_SAVEPOINT}`));
     const message = error instanceof Error ? error.message : String(error);
@@ -434,7 +386,6 @@ async function markProcessed(
   `);
 }
 
-/** Schedules a retry, or parks a spent delivery and returns true. */
 async function failDelivery(args: {
   readonly tx: SqlTx;
   readonly clock: Clock;

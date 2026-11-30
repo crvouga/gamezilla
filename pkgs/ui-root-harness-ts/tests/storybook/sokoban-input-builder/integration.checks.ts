@@ -28,7 +28,6 @@ test('storybook integration: Sokoban builder controls remain reachable at the re
     await control.scrollIntoViewIfNeeded();
     await expect(control).toBeInViewport();
   }
-  // Preview is a row of the builder's hub, a screen before the board.
   await page.goto(
     '/iframe.html?id=screens-puzzle-packs-builder--editing&viewMode=story'
   );

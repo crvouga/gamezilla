@@ -3,7 +3,6 @@ import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import type { BotDifficulty } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/** The level of the seat's bot, when the game's bots have levels. */
 export function useBotLevel(props: {
   readonly model: GameSessionScreenModel;
   readonly side: GameSessionSide;

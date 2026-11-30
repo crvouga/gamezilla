@@ -13,7 +13,6 @@ export const syntheticPopulationDirectoryQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(100),
 });
 
-/** Search the complete directory; a page never limits population accounting. */
 export async function readSyntheticPopulationDirectory(
   db: SqlTx,
   input: z.infer<typeof syntheticPopulationDirectoryQuery>

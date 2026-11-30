@@ -13,7 +13,6 @@ import { SpaceShareAddPeopleView } from './space-share-add-people-view';
 import { SpaceSharingPanel } from './space-sharing-panel';
 import { AVERY, JORDAN, MORGAN, PLAYBOT } from './spaces-story.example';
 
-/** The add-people search's pick, spied on so a story can see the add. */
 const onPickPerson = fn();
 
 function addPeople(
@@ -34,7 +33,6 @@ function addPeople(
   );
 }
 
-/** Slots are built at render time, inside the story's providers. */
 function withSlots(
   args: SharingExampleProps,
   slots: {
@@ -44,7 +42,6 @@ function withSlots(
   return <SharingExample {...args} addPeople={slots.addPeople?.()} />;
 }
 
-/** The sheet asking to remove jordan in its own dialog. */
 function RemovingJordan(props: {
   readonly args: SharingExampleProps;
 }): JSX.Element {
@@ -79,7 +76,6 @@ const meta = {
     peopleStatus: 'ready',
     people: [AVERY, JORDAN, PLAYBOT],
     hostId: AVERY.id,
-    // The story's viewer is avery, the host: their row reads "You".
     viewerId: AVERY.id,
     onRemovePerson: fn(),
   },
@@ -134,7 +130,6 @@ export const Added: Story = {
     withSlots(args, {
       addPeople: () => addPeople({ status: 'success', name: 'morgan' }),
     }),
-  // regression: space-share-toast-covers-close
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const toast = await body.findByRole('region', { name: 'Alerts' });

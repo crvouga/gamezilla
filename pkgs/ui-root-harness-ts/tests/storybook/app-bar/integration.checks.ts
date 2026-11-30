@@ -41,7 +41,6 @@ async function expectUnclipped(control: Locator) {
   ).toBe(true);
 }
 
-// regression: storybook-header-compact-viewport
 for (const state of [
   'spaces-current',
   'search-current',

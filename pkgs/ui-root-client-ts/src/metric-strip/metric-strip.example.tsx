@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { formatCompactNumber } from '@pkgs/ui-root-client-ts/compact-number';
 import { GameStat } from '@pkgs/ui-root-client-ts/game-stat';

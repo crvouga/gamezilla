@@ -59,8 +59,6 @@ describe('what someone listening hears about a puzzle', () => {
     ).toContainEqual({ kind: 'hint', side: 'white', piece: 'r', square: 'a1' });
   });
 
-  // A wrong move, the result and the rating change are the platform's
-  // region (game-puzzle-shared/puzzle-result-announcement), said once.
   test('chess says nothing of a wrong move or a result', () => {
     for (const status of ['wrong', 'solved', 'revealed', 'skipped'] as const)
       expect(puzzleAnnouncement(input({ status }))).toEqual([]);

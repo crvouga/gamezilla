@@ -30,7 +30,6 @@ function snapByIdMap(
 function useCheckedSnapshotIds(
   snaps: () => readonly ProductHarnessSnapshotInfo[]
 ) {
-  // Only snapshots that still exist stay checked.
   const [checkedIds, setCheckedIds] = createSignal<ReadonlySet<string>>(
     (prev: ReadonlySet<string> | undefined) => {
       const next = new Set<string>();
@@ -65,8 +64,6 @@ function useCheckedSnapshotIds(
 function useSelectedSnapshotId(
   snaps: () => readonly ProductHarnessSnapshotInfo[]
 ) {
-  // The selection follows the list: a snapshot that is gone gives way to the
-  // first one that can be loaded.
   const [selectedId, setSelectedId] = createSignal<string | null>(
     (prev: string | null | undefined) => {
       const current = snaps();

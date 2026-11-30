@@ -16,7 +16,6 @@ import { resolveSubject } from '@pkgs/permissions-shared-ts/resolve';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { openConformanceHarness } from './conformance-world';
 
-// The relevant signed-in role from the persisted policy in Release 45839922005.
 const prior = {
   version: '2026-10-23.1',
   roles: {

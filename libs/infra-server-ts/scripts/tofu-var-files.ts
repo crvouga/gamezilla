@@ -1,9 +1,4 @@
-// @io-wall-ok — CLI helper: writes the resolved var files OpenTofu reads.
-/**
- * Writes `resolvedVarFiles()` under `varsDir` (the tofu cache), the files
- * every `-var-file` names. Each file is written beside itself and renamed
- * into place, so a concurrent run never reads a half-written one.
- */
+// @io-wall-ok
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { TofuPaths } from '@libs/infra-shared-ts/tofu-command';

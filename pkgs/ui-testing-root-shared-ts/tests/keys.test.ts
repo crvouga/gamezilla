@@ -2,11 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { DRIVER_KEY_TO_DOM } from '@pkgs/ui-testing-root-shared-ts/keys';
 
-/**
- * The portable key table is the contract every driver maps through, so a key
- * added to {@link DriverKey} without a DOM identifier must fail here rather
- * than at `undefined` dispatch time inside a host.
- */
 describe('driver keys', () => {
   test('every portable key has a DOM identifier', () => {
     for (const [key, domKey] of Object.entries(DRIVER_KEY_TO_DOM)) {

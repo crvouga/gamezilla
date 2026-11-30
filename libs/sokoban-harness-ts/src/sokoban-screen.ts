@@ -10,7 +10,6 @@ import type { SokobanHarness } from './sokoban-system';
 
 export type View = Awaited<ReturnType<typeof mountContentExample>>;
 
-/** What one device has open besides the builder, and what it was last told. */
 type DeviceScreens = {
   play: { readonly view: View; attemptId: string } | null;
   told: string | null;
@@ -59,7 +58,6 @@ export async function clickWhenReady(
 export const deviceLibrary = contentOnDevice;
 export const devicePlay = playOnDevice;
 
-/** Opens a saved attempt from the library, as a person returning to it does. */
 export async function openAttemptOnScreen(
   s: SokobanHarness,
   clientId: string,
@@ -67,7 +65,6 @@ export async function openAttemptOnScreen(
 ): Promise<View> {
   closePlay(s, clientId);
   const view = await mountContentExample(s, clientId);
-  // A saved attempt is listed on one of the library's screens.
   await openLibraryEntry(
     (ready) => waitFor(s, ready),
     view,
@@ -84,7 +81,6 @@ export function playView(s: SokobanHarness, clientId: string): View {
   return play.view;
 }
 
-/** The position save settles: nothing pending on the open attempt. */
 export async function settlePlay(
   s: SokobanHarness,
   clientId: string

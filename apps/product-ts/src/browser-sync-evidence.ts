@@ -6,7 +6,6 @@ function record(value: unknown): Record<string, unknown> {
     : {};
 }
 
-/** Keep sync metadata, never query parameters, row contents or mutation arguments. */
 export function syncRequestEvidence(path: string, body: string | undefined) {
   try {
     const value = record(JSON.parse(body ?? '{}'));
@@ -60,13 +59,10 @@ export function syncResponseEvidence(path: string, body: string) {
         })),
         topics: Object.keys(record(value['topicPushSeqs'])),
       };
-  } catch {
-    // Non-JSON errors already have their HTTP status in the network log.
-  }
+  } catch {}
   return undefined;
 }
 
-/** Only a received push's metadata; never its rows' contents or a credential. */
 export function pushFrameEvidence(payload: string) {
   try {
     const frame = parseHubFrame(payload);

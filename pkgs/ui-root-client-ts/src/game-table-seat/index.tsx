@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -10,7 +8,6 @@ import { type GameSeatLook, GameSeatSwatch } from '../game-seat-swatch/index';
 import { createScreenSlot } from '../screen-slot';
 import styles from './game-table-seat.module.css';
 
-/** The avatar size of a seat at a card table. */
 export const GAME_TABLE_SEAT_AVATAR_SIZE = 32;
 
 export type GameTableSeatProps = {
@@ -123,11 +120,8 @@ export function GameTableSeat(props: GameTableSeatProps): JSX.Element {
   );
 }
 
-/** A lent seat carries semantic identity separately from its rendered content. */
 export type GameTablePlayer = {
-  /** Resolved public display name, or null when unknown; a getter may track updates. */
   readonly name: string | null;
-  /** The identity presentation, mounted once by the borrower. */
   readonly content: JSX.Element;
 };
 
@@ -149,7 +143,6 @@ export function GameTableSeats(props: {
   );
 }
 
-/** The person in each seat, when a host lends them; `undefined` otherwise. */
 export function useGameTableSeat(): SeatLender | undefined {
   return useContext(GameTableSeatsContext) ?? undefined;
 }

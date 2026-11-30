@@ -3,7 +3,6 @@ import type { Inspection } from '@libs/synthetic-population-shared-ts/inspection
 const WINDOW_MS = 5000;
 const MAX_ACTIONS = 100;
 
-/** Samples repeated durable telemetry; the realm still retains every recent UI action locally. */
 export class UiActionSampling {
   private readonly actions = new Map<string, { atMs: number; count: number }>();
   record(action: Inspection['actions'][number]): number | null {

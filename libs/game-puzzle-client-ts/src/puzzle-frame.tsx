@@ -11,7 +11,6 @@ import { PuzzleStatsReturnContext } from './puzzle-stats-return';
 import { ReconcilePuzzleResult } from './reconcile-puzzle-result';
 import { useIsPuzzleDriver } from './use-puzzle-space-role';
 
-/** A space opened from a puzzle link goes straight to the puzzle. */
 function LinkedPuzzle(): JSX.Element {
   const params = useLocalSearchParams<{ puzzle?: string | undefined }>();
   const isDriver = useIsPuzzleDriver();

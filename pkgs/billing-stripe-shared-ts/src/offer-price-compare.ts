@@ -1,10 +1,5 @@
-/**
- * Pure comparison helpers for the offer price reconcile — unit-tested without
- * network.
- */
 import type { OfferPriceSpec } from '@pkgs/billing-root-shared-ts/offer';
 
-/** Provider/live currency options may use snake_case keys; normalize. */
 export function normalizeCurrencyOptions(
   raw: Record<string, { unitAmount?: number | null }> | null | undefined
 ): Record<string, number> {
@@ -18,7 +13,6 @@ export function normalizeCurrencyOptions(
   return out;
 }
 
-/** Snake_case wire shape used by Stripe for currency_options. */
 export function normalizeSnakeCurrencyOptions(
   raw: Record<string, { unit_amount?: number | null }> | null | undefined
 ): Record<string, number> {
@@ -50,10 +44,6 @@ function specCurrencyAmountMap(spec: OfferPriceSpec): Record<string, number> {
   return out;
 }
 
-/**
- * The offer is the source of truth: every offer currency must match live.
- * Stripe may attach extra currency options; those must not force a replace.
- */
 function specCurrencyOptionsMatchLive(
   spec: Record<string, number>,
   live: Record<string, number>

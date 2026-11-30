@@ -33,7 +33,6 @@ function freshDuel(controlled: 1 | 2): ExampleRound {
   };
 }
 
-/** Each press rides one cell, so the controls can be tried without a clock. */
 function SteeredArena(props: {
   initialRound: ExampleRound;
   label: string;

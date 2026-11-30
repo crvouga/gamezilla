@@ -8,7 +8,7 @@ import {
 } from '@pkgs/ui-quality-check-server-ts/api';
 
 test('explicit offline setup retries corrupt installations and rejects unpinned checkpoints', async () => {
-  // regression: ui-quality-setup-corrupt-repair — existing broken graph/weights, supplied local checkpoint.
+  // regression: ui-quality-setup-corrupt-repair
   const modelDir = resolve('.cache/setup-corrupt');
   const store = createNodeFsObjectStore({
     rootDir: modelDir,

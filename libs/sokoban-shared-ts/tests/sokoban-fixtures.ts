@@ -17,7 +17,6 @@ import {
 } from '@libs/sokoban-shared-ts/sokoban-types';
 import fc from 'fast-check';
 
-/** The canonical definition text for literal rows. */
 export function rowsText(...rows: readonly string[]): string {
   return JSON.stringify({ format: 1, rows });
 }
@@ -44,7 +43,6 @@ export function cellAt(index: number, width: number): Cell {
   return { x: index % width, y: Math.floor(index / width) };
 }
 
-/** Rebuild through the codec so crates take their canonical row-major order. */
 function canonical(board: SokobanBoard): SokobanBoard {
   const decoded = decodeSokobanBoard(encodeSokobanBoard(board));
   if (!decoded.valid) throw new Error('generated board refused');
@@ -61,7 +59,6 @@ const terrain = fc.constantFrom<SokobanSquare>(
 );
 const piece = fc.constantFrom('none', 'none', 'crate', 'worker');
 
-/** Any draft board: any terrain, at most one worker, any crate and goal counts. */
 export function draftBoardArb(maxSize = 5): fc.Arbitrary<SokobanBoard> {
   return fc
     .record({
@@ -134,14 +131,12 @@ function playableBoard(shape: PuzzleShape): SokobanBoard {
   });
 }
 
-/** Mostly floor, so generated walks push crates rather than bump into walls. */
 const puzzleTerrain = fc.oneof(
   { weight: 6, arbitrary: fc.constant<SokobanSquare>('floor') },
   { weight: 1, arbitrary: fc.constant<SokobanSquare>('wall') },
   { weight: 1, arbitrary: fc.constant<SokobanSquare>('outside') }
 );
 
-/** Playable boards: one worker, at least one crate and as many goals as crates. */
 export function puzzleBoardArb(options: {
   readonly maxWidth: number;
   readonly maxHeight: number;
@@ -183,7 +178,6 @@ export function directionsArb(
   });
 }
 
-/** Every square the worker and crates can reach, with the fewest moves to completion. */
 export function enumeratePositions(board: SokobanBoard): {
   readonly reachable: number;
   readonly fewestMoves: number | null;
@@ -214,7 +208,6 @@ export function enumeratePositions(board: SokobanBoard): {
   return { reachable: seen.size, fewestMoves };
 }
 
-/** A 20 by 20 room: the worker at A1, ten crates in column F and ten goals in column P. */
 export const LARGEST_ROWS = Array.from({ length: 20 }, (_, y) =>
   y >= 1 && y <= 10
     ? `${' '.repeat(5)}$${' '.repeat(9)}.${' '.repeat(4)}`
@@ -252,7 +245,6 @@ function standableFree(solved: SokobanBoard, walk: Walk, cell: Cell): boolean {
   );
 }
 
-/** A pull steps away from an adjacent crate, bringing it along; else a plain step. */
 function pullOnce(
   solved: SokobanBoard,
   walk: Walk,
@@ -278,18 +270,12 @@ function pullOnce(
   return step.direction;
 }
 
-/**
- * Walks back from a completed position: the worker steps away and may pull
- * the crate behind it along. Undoing each pull is a legal push, so the
- * reversed walk is a known solution of the board it ends on.
- */
 function pulledBoard(
   solved: SokobanBoard,
   pulls: readonly Pull[]
 ): { readonly board: SokobanBoard; readonly solution: SokobanDirection[] } {
   if (solved.worker === null) throw new Error('solved board needs a worker');
   const walk: Walk = { worker: solved.worker, crates: [...solved.crates] };
-  // Start beside a crate when one has room, so the first pulls can happen.
   const beside = solved.crates
     .flatMap((crate) => SOKOBAN_DIRECTIONS.map((way) => shift(crate, way)))
     .find((cell) => standableFree(solved, walk, cell));
@@ -305,7 +291,6 @@ function pulledBoard(
   };
 }
 
-/** Boards with a known solution, made by pulling crates off their goals. */
 export function pulledBoardArb(): fc.Arbitrary<{
   readonly board: SokobanBoard;
   readonly solution: SokobanDirection[];

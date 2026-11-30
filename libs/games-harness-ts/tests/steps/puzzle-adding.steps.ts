@@ -1,8 +1,3 @@
-/**
- * Adding the run's game's puzzles to an environment from its puzzle file:
- * who may, once at a time, the outcome and the puzzle pool it leaves.
- */
-
 import { expect } from 'bun:test';
 import {
   advanceCatalogueLoad,
@@ -206,8 +201,6 @@ Then(
 Then(
   '{actor} is told this environment is already adding puzzles',
   async (w, actor: Actor) => {
-    // While puzzles are being added the hub's one command is Stop: adding
-    // more is not offered at all.
     expect(await inspectPuzzleImport(w.s, actor)).toMatchObject({
       status: 'adding',
       startOffered: false,

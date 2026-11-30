@@ -25,7 +25,6 @@ function publication(index: number): ContentDocument {
 }
 
 test('Browse asks for its next page after the oldest row of the newest-first window', () => {
-  // regression: numberlink-discovery-pages-through-stale-packs
   const rows = Array.from({ length: CONTENT_PAGE_SIZE + 8 }, (_, index) =>
     publication(index)
   ).toReversed();

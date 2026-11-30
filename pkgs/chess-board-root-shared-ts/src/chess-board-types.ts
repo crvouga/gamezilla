@@ -1,9 +1,3 @@
-/**
- * Public prop contract for {@link ChessBoard}. The board embeds the rules
- * (chess.js via `ChessGame`): the parent passes a FEN, hears `onMove`, and
- * confirms by passing the next FEN (or rejects by bumping `fenSyncKey`).
- */
-
 import type {
   BoardArrow,
   BoardOrientation,

@@ -4,7 +4,6 @@ import {
   errorReproduction,
 } from './error-reproduction';
 
-/** Opt-in replay details travel with the original error through existing root boundaries. */
 export class ReproducibleError extends Error {
   readonly diagnostic: Readonly<Attributes>;
 

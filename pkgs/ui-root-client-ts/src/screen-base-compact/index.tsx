@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -64,7 +62,6 @@ function CompactShell(props: ShellProps): JSX.Element {
   );
 }
 
-/** Reads the title-scroll handler; only mounted under `ScreenTitleProvider`. */
 function LargeTitleShell(props: Omit<ShellProps, 'titleScroll'>): JSX.Element {
   const titleScroll = useScreenTitleScroll();
   return <CompactShell {...props} titleScroll={titleScroll} />;

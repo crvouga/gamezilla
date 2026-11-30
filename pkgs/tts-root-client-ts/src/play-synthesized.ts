@@ -1,6 +1,5 @@
 import type { TtsSynthesizeResponse } from '@pkgs/tts-root-shared-ts/tts-types';
 
-/** Aborted synthesis may still resolve from a cache or an uncancellable transport. */
 export async function playSynthesized<
   Request extends { readonly signal: AbortSignal },
 >(

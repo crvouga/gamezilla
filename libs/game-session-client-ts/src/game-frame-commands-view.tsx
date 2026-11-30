@@ -41,7 +41,6 @@ export function FrameCommandsPlace(props: Props): JSX.Element {
       dataSet={{ screen: 'game-session-stage-menu' }}
     >
       <StackVertical gap="md">
-        {/* Never over the board: said here, above what finishes the game. */}
         {props.otherGame}
         <Show when={props.play.canOfferDraw || props.play.offerAgainLater}>
           <MenuSection>

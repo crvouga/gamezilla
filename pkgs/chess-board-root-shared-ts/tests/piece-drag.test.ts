@@ -13,7 +13,6 @@ import {
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-/** Style writes on `el` while `run` executes. */
 function styleWrites(el: HTMLElement, run: () => void): number {
   const observer = new MutationObserver(() => {});
   observer.observe(el, { attributes: true, attributeFilter: ['style'] });
@@ -51,12 +50,10 @@ describe('board hit testing', () => {
 const TRANSLATE =
   /^translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\)(?: scale\(([\d.]+)\))?$/;
 
-/** Centre and side of a one-cell box painted with `transform`. */
 function paintedBox(transform: string, boxPx: number) {
   const m = TRANSLATE.exec(transform);
   if (m === null) throw new Error(`unexpected transform ${transform}`);
   const scale = m[3] === undefined ? 1 : Number(m[3]);
-  // transform-origin is the centre: scaling never moves it.
   return {
     cx: Number(m[1]) + boxPx / 2,
     cy: Number(m[2]) + boxPx / 2,
@@ -116,7 +113,6 @@ describe('drag geometry', () => {
     const side = 40 * TOUCH_ZOOM;
     const box = paintedBox(avatarTransform(100, 300, g), side);
     expect(box.side).toBeCloseTo(40 * TOUCH_ZOOM, 6);
-    // The fingertip is at the piece's base: the art sits above it.
     expect(box.cy + side / 2 - 300).toBeCloseTo(
       side * (1 - TOUCH_BASE_ANCHOR),
       6
@@ -138,7 +134,6 @@ describe('createPieceDrag', () => {
       touch: false,
     });
     const avatar = avatarOf();
-    // The avatar lives on <body>, outside every board ancestor.
     expect(avatar.parentElement).toBe(document.body);
     expect(avatar.dataset['piece']).toBe('wn');
     expect(avatar.style.display).toBe('block');
@@ -159,7 +154,6 @@ describe('createPieceDrag', () => {
     );
     drag.move(300, 260);
     expect(drag.end({ left: 100, top: 200 })).toBe(el);
-    // The piece takes over exactly where the avatar was, in board pixels.
     expect(el.style.transform).toBe(handoverTransform(200, 60, g));
     expect(el.classList.contains('lifted')).toBe(false);
     expect(avatar.style.display).toBe('none');
@@ -187,7 +181,6 @@ describe('createPieceDrag', () => {
     expect(drag.end({ left: 0, top: 0 })?.style.transform).toBe(
       handoverTransform(120, 100, g)
     );
-    // A later mouse drag is opaque and true size again.
     drag.begin({
       element: el,
       clientX: 100,

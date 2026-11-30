@@ -39,7 +39,6 @@ const rules: GameRules = {
 
 export const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 
-/** A separate four-seat consumer, through the same public room command boundary. */
 export function fourSeatRoom() {
   const definition = defineGame({
     rules,
@@ -105,11 +104,9 @@ export function fourSeatRoom() {
       }),
       at
     );
-  /** `people` away since the times given; everyone else is here. */
   const away = (since: Readonly<Record<string, number>>) => {
     state = { ...state, ...SpaceMembersRoomAttr.away(since) };
   };
-  /** The host's availability changes at `at`; the effects it schedules. */
   const available = (value: boolean, at: number) => {
     const change = module.availabilityChange?.(state, value, at) ?? null;
     if (change === null) return [];

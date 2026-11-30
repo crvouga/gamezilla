@@ -3,7 +3,6 @@ import { alloyAtomId } from '@pkgs/alloy-shared-ts/atom-id';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-/** Ids as stores hold them: uuids, emails, keys with separators, unicode. */
 const atomId = fc.oneof(
   fc.string({ maxLength: 12 }),
   fc.string({ unit: 'grapheme', maxLength: 6 }),
@@ -12,7 +11,6 @@ const atomId = fc.oneof(
   fc.stringMatching(/^[a-z_]{0,3}[-_:.][0-9a-f_]{0,3}$/)
 );
 
-/** Reads a name back to its id; a left inverse proves the encoding injective. */
 function readBack(name: string): string {
   let id = '';
   let at = 'atom_'.length;

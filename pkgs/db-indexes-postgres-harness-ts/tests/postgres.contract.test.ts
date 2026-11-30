@@ -1,5 +1,3 @@
-// Cached index contracts use a private Mockingbird Postgres, never an injected database.
-
 import { afterAll, describe, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -36,7 +34,6 @@ function stmt(sql: string) {
 }
 
 describe('postgres port contract', () => {
-  // regression: cached-contract-external-credentials
   test('injected DATABASE_URL cannot select an external fixture', () => {
     expect(new URL(DATABASE_URL).hostname).toBe('127.0.0.1');
   });

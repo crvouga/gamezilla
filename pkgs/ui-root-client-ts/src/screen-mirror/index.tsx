@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   type ComponentDataSet,
   dataAttrs,
@@ -7,7 +5,6 @@ import {
 import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, onSettled } from 'solid-js';
 
-/** The screen sizes a mirror draws the other screen at. */
 export type ScreenMirrorDevice = 'phone' | 'desktop';
 
 export type ScreenMirrorProps = {
@@ -25,7 +22,6 @@ export type ScreenMirrorProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** The hairline around the picture (`border`), on each side. */
 const BORDER_PX = 1;
 
 const DEVICE_SIZE: Record<ScreenMirrorDevice, { w: number; h: number }> = {
@@ -33,7 +29,6 @@ const DEVICE_SIZE: Record<ScreenMirrorDevice, { w: number; h: number }> = {
   desktop: { w: 1280, h: 800 },
 };
 
-/** This app's stylesheets, so the mirrored screen looks as it does there. */
 function hostStyles(): string {
   if (typeof document === 'undefined') return '';
   return [...document.querySelectorAll('link[rel="stylesheet"], style')]
@@ -41,7 +36,6 @@ function hostStyles(): string {
     .join('');
 }
 
-/** A complete document for the frame; inert, unclickable, unscrollable. */
 function mirroredDocument(styles: string, html: string): string {
   return `<!doctype html><html><head><meta charset="utf-8">${styles}<style>html,body{margin:0;pointer-events:none;overflow:hidden}</style></head>${html}</html>`;
 }
@@ -81,8 +75,6 @@ export function ScreenMirror(props: ScreenMirrorProps): JSX.Element {
     <div
       ref={host}
       class="box w-full overflow-hidden rounded-card border border-border bg-surface"
-      // Never wider than the screen it draws, so a wide column shows the
-      // device's own shape instead of the picture beside an empty band.
       style={{
         'max-width': `${size().w + BORDER_PX * 2}px`,
         height: `${Math.round(size().h * scale())}px`,
@@ -92,8 +84,6 @@ export function ScreenMirror(props: ScreenMirrorProps): JSX.Element {
       <iframe
         class="box border-0"
         title={props.title}
-        // Same origin only so its stylesheets load and the browser can read its
-        // navigator; without allow-scripts nothing in it can ever run.
         sandbox="allow-same-origin"
         srcdoc={mirroredDocument(styles(), props.html)}
         style={{

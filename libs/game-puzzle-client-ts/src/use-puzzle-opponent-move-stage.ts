@@ -15,8 +15,6 @@ export function usePuzzleOpponentMoveStage(
 ): Accessor<PuzzleOpponentMoveStage> {
   const timers = useTimers();
   const { game } = usePuzzleGame();
-  // The stager starts from the input as it stands; every later one reaches
-  // it through `update`.
   const stager = createPuzzleOpponentStager(timers, game, untrack(args));
   onCleanup(() => stager.dispose());
 

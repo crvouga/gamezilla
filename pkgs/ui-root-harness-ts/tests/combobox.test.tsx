@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { Combobox } from '@pkgs/ui-root-client-ts/combobox';
 import { comboboxOptionId } from '@pkgs/ui-root-client-ts/combobox-list';
@@ -84,7 +82,6 @@ describe('Combobox (single)', () => {
     const trigger = openSurface('Colour');
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('dialog', { name: 'Colour' })).toBeInTheDocument();
-    // Surface chrome is fixed; only ComboboxList (VirtualList) scrolls.
     expect(document.querySelector('[data-component="ScrollView"]')).toBeNull();
     expect(mustQuery('[data-component="ComboboxList"]')).toBeInTheDocument();
     const search = screen.getByRole('searchbox', { name: 'Search…' });

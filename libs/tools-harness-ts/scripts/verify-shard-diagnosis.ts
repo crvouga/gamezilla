@@ -1,34 +1,18 @@
-/**
- * Why a Verify shard went red, said plainly. A shard fails for four different
- * reasons that used to look the same in the log (a stack trace naming one
- * task): it ran out of time, a task blew its own budget, a task failed, or the
- * shard stopped before a task finished. This module names which one, lists the
- * tasks involved with their commands and durations, and says what to do next.
- *
- * Pure: the shard runner feeds it what the task stream observed and prints,
- * annotates and summarizes the result (`verify-shard-run.ts`).
- */
-
 export type StopReason =
-  /** The whole shard hit its wall-clock deadline and was killed. */
   | { readonly kind: 'shard-deadline'; readonly deadlineSeconds: number }
-  /** One or more tasks ran past their own budget and the shard was killed. */
   | { readonly kind: 'task-budget' };
 
 export type RunningTask = { readonly taskId: string; readonly seconds: number };
 export type FinishedTask = RunningTask;
 export type FailedTaskFacts = RunningTask & {
-  /** The last lines the task printed. */
   readonly tail: string;
   readonly detail: string;
 };
 
-/** What the task stream saw while the shard ran. */
 export type StreamSnapshot = {
   readonly running: readonly RunningTask[];
   readonly finished: readonly FinishedTask[];
   readonly failed: readonly FailedTaskFacts[];
-  /** Tasks over their own budget when the shard was stopped. */
   readonly overBudget: readonly (RunningTask & { readonly budget: number })[];
 };
 
@@ -46,11 +30,8 @@ export type ShardFacts = {
   readonly estimatedSeconds: number;
   readonly actualSeconds: number;
   readonly stream: StreamSnapshot;
-  /** Tasks Turbo recorded as failed in its run summary (exit code). */
   readonly summaryFailures: readonly { taskId: string; exitCode: number }[];
-  /** Prerequisite artifacts this shard needed but could not restore. */
   readonly missingPrerequisites: readonly string[];
-  /** Pre-formatted per-task budget overruns from the run summary, if any. */
   readonly budgetOverruns: string;
 };
 
@@ -64,11 +45,8 @@ export type DiagnosisKind =
 
 export type Diagnosis = {
   readonly kind: DiagnosisKind;
-  /** One line: what is wrong. Used for the annotation and the verdict. */
   readonly headline: string;
-  /** The full plain-text report for the job log. */
   readonly text: string;
-  /** The same report for the run summary page. */
   readonly markdown: string;
 };
 
@@ -88,7 +66,6 @@ function listed<T>(items: readonly T[], line: (item: T) => string): string[] {
   return shown;
 }
 
-/** Tasks the shard was asked to run that neither finished nor failed nor were running. */
 export function neverStarted(facts: ShardFacts): PlannedTask[] {
   const seen = new Set([
     ...facts.stream.finished.map((task) => task.taskId),

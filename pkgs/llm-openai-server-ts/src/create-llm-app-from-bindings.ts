@@ -10,10 +10,6 @@ import type { LlmProvider } from '@pkgs/llm-root-shared-ts/llm-provider';
 import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 import { Hono } from 'hono';
 
-/**
- * Secret names read by {@link createLlmAppFromBindings}. Mirror in the host's
- * {@link ApiSecretName} registry.
- */
 export const LlmSecretName = {
   openAiApiKey: 'OPENAI_API_KEY',
   openAiBaseUrl: 'OPENAI_BASE_URL',
@@ -24,7 +20,6 @@ export type CreateLlmAppFromBindingsOptions = {
   readonly getKv: LlmGetKv;
   readonly requireAuth: LlmRequireAuth;
   readonly http: HttpClient;
-  /** When set, skips secret lookup and mounts a configured app. */
   readonly provider?: LlmProvider;
 };
 
@@ -45,12 +40,6 @@ function trimOrNull(raw: string | undefined | null): string | null {
   return t.length > 0 ? t : null;
 }
 
-/**
- * Pre-wired Hono sub-app: loads OpenAI credentials from the secret store.
- * When either secret is missing, mounts a degraded surface that returns 503.
- * Pass {@link CreateLlmAppFromBindingsOptions.provider} to skip secrets
- * (harnesses / tests).
- */
 export async function createLlmAppFromBindings(
   options: CreateLlmAppFromBindingsOptions
 ): Promise<CreateLlmAppFromBindingsResult> {

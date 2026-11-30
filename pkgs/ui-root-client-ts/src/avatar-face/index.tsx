@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { svgToDataUri } from '@pkgs/ui-root-shared-ts/svg-data-uri';
 import { dynamic, type JSX } from '@solidjs/web';
 import { AvatarFallback, AvatarImage } from '@ui-sdk/solid/avatar';
@@ -22,7 +20,6 @@ export type AvatarFaceProps = {
   placeholderFill: string | undefined;
 };
 
-/** Head and shoulders, drawn to the plate edge so the circle crops them. */
 function PersonPlaceholder(props: { fill: string | undefined }): JSX.Element {
   return (
     <svg

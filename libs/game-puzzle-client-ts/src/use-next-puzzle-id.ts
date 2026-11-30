@@ -52,17 +52,12 @@ function usePuzzleCandidateQueries(args: {
     ownerId: args.myId,
     themes: args.themes,
     currentPuzzleId: args.currentPuzzleId,
-    // Only the "hide played puzzles" feed over every theme comes round to
-    // played puzzles; every other history filter serves attempted puzzles
-    // on its own terms, and a chosen theme with nothing unplayed left is an
-    // empty feed until played puzzles are included.
     enabled: () =>
       args.historyFilter() === 'neverSeen' && args.themes().length === 0,
   });
   return { banded, fallback, exhausted };
 }
 
-/** Local rows in the active rating window (not the whole catalog). */
 function useLocalPuzzleTotal(rating: Accessor<number>): Accessor<number> {
   const { namespace } = usePuzzleGame();
   const { rows } = createQuery(() =>
@@ -82,7 +77,6 @@ export function useNextPuzzleId(args: {
 }): {
   puzzleId: Accessor<string | null>;
   rating: Accessor<number>;
-  /** §9 half-window the pick used (widens with the player's RD). */
   halfWindow: Accessor<number>;
   source: Accessor<PuzzlePickSource | null>;
   loading: Accessor<boolean>;

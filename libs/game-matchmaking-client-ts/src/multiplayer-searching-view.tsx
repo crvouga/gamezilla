@@ -53,8 +53,6 @@ export function MultiplayerSearchingView(
             <Trans>Ranked match</Trans>
             {'\u00a0· '}
             <Trans>Rated</Trans>
-            {/* A timed search's clock is on the person's seat, said once;
-                an untimed one says so here, in its one line. */}
             <Show when={props.search.timeControl === null}>
               {'\u00a0· '}
               <Trans>Untimed</Trans>

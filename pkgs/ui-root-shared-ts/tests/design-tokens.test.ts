@@ -1,9 +1,3 @@
-/**
- * The package's `src/design-tokens.json` is the source of every visual value.
- * It must be a valid W3C Design Tokens tree, and `token-names.ts` and
- * `tokens.css` must be what the tree renders today.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { breakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
@@ -109,10 +103,6 @@ describe('design-tokens.json', () => {
   });
 });
 
-// The values themselves are the design's to change (owner direction,
-// 2026-11-30): these check only the structure the components rely on — the
-// grid, the order of each scale, legibility and hit-target floors and that
-// every role points at a real step — never what a step is set to today.
 const ascending = (values: readonly number[]) =>
   values.every((value, i) => i === 0 || value > (values[i - 1] ?? 0));
 
@@ -174,13 +164,11 @@ describe('values derived from the tokens', () => {
       ascending([radiusRole.sm, radiusRole.control, radiusRole.card]) &&
         radiusRole.sheet >= radiusRole.card
     ).toBe(true);
-    // The floating bars are at least as round as a card.
     expect(radiusRole.bar).toBeGreaterThanOrEqual(radiusRole.card);
   });
 
   test('sizes, breakpoints and layers read as px and plain numbers', () => {
     expect(ascending(Object.values(iconSize))).toBe(true);
-    // A control is a comfortable touch target.
     expect(controlSize.md).toBeGreaterThanOrEqual(44);
     expect(maxWidth.wide).toBeGreaterThan(breakpoint.md);
     expect(ascending(Object.values(breakpoint))).toBe(true);
@@ -231,11 +219,7 @@ describe('generated files', () => {
 
   test('tokens.css carries a variable for every semantic scale name', () => {
     const css = renderTokensCss();
-    expect(
-      css.startsWith(
-        '/* GENERATED from pkgs/ui-root-shared-ts/src/design-tokens.json'
-      )
-    ).toBe(true);
+    expect(css.startsWith(':root {')).toBe(true);
     for (const name of SPACE_TOKENS) {
       expect(css).toContain(`  --ui-space-${name}: ${spaceSize[name]}px;`);
     }
@@ -247,7 +231,6 @@ describe('generated files', () => {
     expect(css).toContain('  --ui-max-width-prose: 640px;');
     expect(css).toContain('  --ui-layer-overlay: 1000000;');
     expect(css).toContain('  --ui-opacity-muted: 55%;');
-    // A role reads its primitive, so overriding the primitive repaints it.
     expect(css).toContain('  --ui-color-background: var(--ui-color-bg);');
     expect(css).toContain(
       '  --ui-color-tint-subtle: color-mix(in srgb, var(--ui-color-primary) 24%, transparent);'

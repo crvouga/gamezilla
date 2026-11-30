@@ -1,4 +1,3 @@
-/** Complete mutually accepting groups, considered in the caller's accepted order. */
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import {
   MATCHMAKING_MAX_GROUP_SIZE,
@@ -10,7 +9,6 @@ export type GroupPlan<T extends Candidate> = {
   readonly candidates: readonly T[];
   readonly groupSize: number;
   readonly maxGroups: number;
-  /** Includes both people's acceptance and any current pair restriction. */
   readonly acceptsPair: (a: T, b: T) => boolean;
 };
 
@@ -39,7 +37,6 @@ function completeGroup<T extends Candidate>(
   return null;
 }
 
-/** Earlier compatible opportunities win; an incomplete choice never blocks a complete group. */
 export function planGroups<T extends Candidate>(
   args: GroupPlan<T>
 ): readonly (readonly T[])[] {

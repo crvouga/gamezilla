@@ -13,7 +13,6 @@ import {
   type Validation,
 } from './sokoban-types';
 
-/** Something a smaller board took away beyond its new edge. */
 export type SokobanRemoval = {
   readonly kind: 'worker' | 'crate' | 'goal';
   readonly cell: Cell;
@@ -21,7 +20,6 @@ export type SokobanRemoval = {
 
 export type SokobanResize = {
   readonly board: SokobanBoard;
-  /** In row-major order; on one square the worker or crate comes before its goal. */
   readonly removed: readonly SokobanRemoval[];
 };
 
@@ -64,10 +62,6 @@ function removalsBeyond(
   return removed;
 }
 
-/**
- * Growing adds floor at the right and bottom; shrinking crops from the right
- * and bottom and reports the worker, crates and goals beyond the new edge.
- */
 export function resizeSokobanBoard(
   board: SokobanBoard,
   width: number,
@@ -112,10 +106,6 @@ export function resizeSokobanBoard(
   };
 }
 
-/**
- * A wall or outside square removes the piece on it; a goal or floor keeps it.
- * Painting a square as it already is returns the same board.
- */
 export function paintSokobanSquare(
   board: SokobanBoard,
   cell: Cell,
@@ -138,7 +128,6 @@ export function paintSokobanSquare(
   };
 }
 
-/** Erasing makes the square floor, removing any piece or goal on it. */
 export function eraseSokobanSquare(
   board: SokobanBoard,
   cell: Cell
@@ -174,7 +163,6 @@ function placementRefusal<T>(
   return null;
 }
 
-/** A board has one worker, so placing it again takes it from its earlier square. */
 export function placeSokobanWorker(
   board: SokobanBoard,
   cell: Cell
@@ -202,7 +190,6 @@ export function placeSokobanCrate(
   };
 }
 
-/** Removing a crate leaves the square's floor or goal as it was. */
 export function removeSokobanCrate(
   board: SokobanBoard,
   cell: Cell
@@ -219,7 +206,6 @@ export function removeSokobanCrate(
   };
 }
 
-/** A small playable walled room for a new draft: worker, one crate, one goal. */
 export function initialSokobanDefinition(): string {
   return JSON.stringify({
     format: 1,

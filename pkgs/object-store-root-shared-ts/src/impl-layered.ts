@@ -2,17 +2,11 @@ import { ObjectStoreWithPrefix } from './impl-with-prefix';
 import type { ObjectStore, StoredObject } from './interface';
 
 export type LayeredObjectStoreOptions = {
-  /** Authoritative backend. Mutations complete here before touching caches. */
   readonly primary: ObjectStore;
-  /** Ordered from fastest to slowest; each is an opportunistic read-through cache. */
   readonly caches: readonly ObjectStore[];
-  /** Injected wall clock in milliseconds. */
   readonly now: () => number;
-  /** Maximum age for cached objects and listings. */
   readonly cacheTtlMs: number;
-  /** Maximum object size copied into caches. Larger objects stream from primary. */
   readonly maxCacheBytes?: number;
-  /** Serve a known cached value when the authoritative backend is unavailable. */
   readonly staleOnError?: boolean;
 };
 
@@ -40,12 +34,6 @@ async function bytesOf(value: StoredObject): Promise<Uint8Array> {
   return new Uint8Array(await new Response(value.body).arrayBuffer());
 }
 
-/**
- * Compose an authoritative store with ordered read-through caches. Writes go
- * to the primary first, cache failures never turn a durable write into an
- * apparent failure, and external primary changes become visible after the
- * configured TTL. Listings come from primary and are briefly cached in memory.
- */
 export class ObjectStoreImplLayered implements ObjectStore {
   private readonly objectExpiry = new Map<string, CachedObject>();
   private readonly listings = new Map<string, CachedListing>();
@@ -69,9 +57,7 @@ export class ObjectStoreImplLayered implements ObjectStore {
         if (fresh) return value;
         if (this.staleOnError && known !== undefined && stale === null)
           stale = value;
-      } catch {
-        // A failed cache lookup is a miss; primary still owns the answer.
-      }
+      } catch {}
     }
 
     let authoritative: StoredObject | null;
@@ -108,9 +94,7 @@ export class ObjectStoreImplLayered implements ObjectStore {
       for (const cache of this.options.caches) {
         try {
           if (await cache.head(key)) return true;
-        } catch {
-          // Fall through to the authoritative backend.
-        }
+        } catch {}
       }
     }
     try {
@@ -152,9 +136,7 @@ export class ObjectStoreImplLayered implements ObjectStore {
         try {
           const uri = await cache.getUri(key);
           if (uri !== null) return uri;
-        } catch {
-          // Fall through to the authoritative backend.
-        }
+        } catch {}
       }
     }
     return this.options.primary.getUri(key);

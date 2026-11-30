@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import {
@@ -18,7 +16,6 @@ import styles from './space-people-row.module.css';
 
 const GLYPH = 12;
 
-/** The paint a status badge takes: busy work in the accent, done in green. */
 function statusTone(status: SpacePersonStatus): string {
   if (status === 'choosing' || status === 'settingUp') return 'busy';
   if (status === 'ready') return 'ready';

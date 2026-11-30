@@ -1,25 +1,3 @@
-/**
- * The indicator catalog: which instrument implements each indicator the
- * objective files (`specs/<context>/*.openslo.yaml`) name. The objective
- * files say what a person experiences, in their words; this says how the
- * server's metrics count it. Every live indicator has exactly one entry here
- * and every entry serves an indicator, which `sloCatalogIssues` and its tests
- * enforce, so an objective cannot lose its measurement unnoticed.
- *
- * To add an objective: write the indicator and objective in the spec file,
- * add one entry below. The alert policies, the rules Grafana runs, the
- * hourly evaluation and every consistency check follow from the two.
- *
- * Three kinds of evidence back an indicator:
- *
- * - people's own requests and saves, counted by the server (`counter-ratio`,
- *   `histogram-under`) — the truth, but too few today for a stable ratio;
- * - the team's checks from outside (`sample-share` over the Health run's
- *   `synthetic.check.result`, and over Synthetic Monitoring's
- *   `probe_success`), one sample per check per run;
- * - the server's own scheduled work (`counter-ratio` on its drain runs).
- */
-
 import {
   INTERACTIVE_ROUTE_GROUPS,
   PEOPLE_ROUTE_GROUPS,
@@ -47,20 +25,12 @@ import {
   PROBE_SUCCESS_METRIC,
 } from './synthetic-monitoring';
 
-/** Select events by one dimension of the metric. */
 export type Matcher = {
-  /** The metric dimension (`app.http.route_group`). */
   readonly dimension: string;
   readonly op: 'is' | 'is-not';
   readonly values: readonly string[];
 };
 
-/**
- * Count bad events independently of a ratio: `push` of them in `window` tells the person on call,
- * `page` of them pages. Zero tolerance for people meeting failures cannot
- * wait for traffic to be large enough for a ratio. Burn-rate rules continue
- * to judge budget consumption independently.
- */
 export type FailureCount = {
   readonly window: string;
   readonly push: number;
@@ -68,87 +38,41 @@ export type FailureCount = {
 };
 
 type Described = {
-  /** The indicator's `metadata.name` in the objective file. */
   readonly sli: string;
-  /** Who answers the alert. */
   readonly owner: string;
-  /** Fewest events an hour of traffic must hold before a burn rate means anything. */
   readonly minimumEventsPerHour: number;
-  /** `bun obs` command that starts an investigation. */
   readonly investigate: 'errors' | 'slow';
-  /**
-   * The dimension the alert rules group by, so one failing route group,
-   * check or probe job shows apart from a healthy total.
-   */
   readonly sliceBy: string | null;
-  /**
-   * How often its events arrive, which decides the burn windows: `standard`
-   * (5 minutes up to 3 days) for traffic and minute-by-minute checks,
-   * `ten-minutely` (30 minutes up to 3 days) for a check every ten minutes,
-   * `sparse` (4 hours up to 3 days) for one about once an hour.
-   */
   readonly cadence: 'standard' | 'ten-minutely' | 'sparse';
-  /**
-   * How long the fast burn must hold before it pages; two minutes when
-   * unset. Longer for a check whose single failed sample already burns
-   * past the fast threshold.
-   */
   readonly fastBurnHold?: string;
-  /** Bad events that notify regardless of traffic volume. */
   readonly failureCounts?: FailureCount;
-  /**
-   * Where its events come from. `people`: they arrive only when someone uses
-   * the app, so silence is expected and never alerts. `schedule`: the team's
-   * own checks or the server's scheduled work produce them whether anyone
-   * uses the app or not, so silence means the objective is no longer judged
-   * and alerts (`evidence-freshness.ts`), and no alert can only mean the
-   * promise is kept.
-   */
   readonly evidence: 'people' | 'schedule';
 };
 
-/** Good events over all events, counted by one counter. */
 export type CounterRatioIndicator = Described & {
   readonly kind: 'counter-ratio';
-  /** The counter's contract name. */
   readonly metric: string;
-  /** Which events are counted at all. */
   readonly scope: readonly Matcher[];
-  /** Which of those events are good. */
   readonly good: readonly Matcher[];
 };
 
-/** Events no slower than a bound, counted by one duration histogram. */
 export type HistogramUnderIndicator = Described & {
   readonly kind: 'histogram-under';
-  /** The histogram's contract name. */
   readonly metric: string;
   readonly scope: readonly Matcher[];
-  /** Must be one of the histogram's bucket boundaries, in its unit (seconds). */
   readonly underSeconds: number;
 };
 
-/**
- * The share of a gauge's samples that read 1: each sample is one run of a
- * check from outside, so the objective is budgeted by time slices.
- */
 export type SampleShareIndicator = Described & {
   readonly kind: 'sample-share';
-  /** The gauge's contract name. */
   readonly metric: string;
   readonly scope: readonly Matcher[];
 };
 
-/**
- * The share of a gauge's samples at or under a bound (a probe's duration):
- * each sample is one run of a check from outside, judged by time slices.
- */
 export type SampleUnderIndicator = Described & {
   readonly kind: 'sample-under';
-  /** The gauge's contract name. */
   readonly metric: string;
   readonly scope: readonly Matcher[];
-  /** In the gauge's unit (seconds). */
   readonly underSeconds: number;
 };
 
@@ -158,7 +82,6 @@ export type MetricIndicator =
   | SampleShareIndicator
   | SampleUnderIndicator;
 
-/** A share of samples, each one run of a check: judged in time slices. */
 export function isSampled(
   indicator: MetricIndicator
 ): indicator is SampleShareIndicator | SampleUnderIndicator {
@@ -184,9 +107,6 @@ function healthChecks(input: {
     sli: input.sli,
     owner: input.owner,
     evidence: 'schedule',
-    // One run a day: a thirtieth of a sample an hour is real traffic. Every
-    // objective these feed allows no failed check, so a failure pages through
-    // the integrity rule and the failure count, never a burn rate.
     minimumEventsPerHour: 0.03,
     investigate: 'errors',
     sliceBy: SYNTHETIC_CHECK_DIMENSION,
@@ -199,11 +119,6 @@ function healthChecks(input: {
   };
 }
 
-/**
- * A single slow request is usually a cold start and needs no one; slowness
- * that repeats does. Three in fifteen minutes push, six page. Failed
- * requests (5xx) still notify on the first one.
- */
 const SLOW_REQUEST_COUNTS: FailureCount = { window: '15m', push: 3, page: 6 };
 
 function under(input: {
@@ -253,15 +168,8 @@ function bugReportSendsUnder(input: {
   };
 }
 
-/** The checks that say the app opens: its shell, and the API ready to serve. */
 const OPENING: readonly ProbeCheck[] = ['app-shell', 'api-ready'];
 
-/**
- * At 99.95 in 10000 or stricter, one failed minute-probe in an hour already
- * burns past 14.4x: a lone flaky probe would page. Five minutes later its
- * sample leaves the short window, so holding six pages only a failure that
- * keeps going.
- */
 const LONE_PROBE_HOLD = '6m';
 
 function probeDuration(input: {
@@ -295,7 +203,6 @@ export const INDICATORS: readonly Indicator[] = [
     investigate: 'errors',
     sliceBy: ROUTE_GROUP,
     cadence: 'standard',
-    // One failure notifies; three within five minutes page.
     failureCounts: { window: '5m', push: 1, page: 3 },
     metric: HTTP_REQUESTS_METRIC,
     scope: peopleRequests,
@@ -312,7 +219,6 @@ export const INDICATORS: readonly Indicator[] = [
     investigate: 'errors',
     sliceBy: null,
     cadence: 'standard',
-    // A failed save is retried, but one is a person's move arriving late.
     failureCounts: { window: '5m', push: 1, page: 3 },
     metric: MUTATION_REPLAYS_METRIC.name,
     scope: [],
@@ -353,7 +259,6 @@ export const INDICATORS: readonly Indicator[] = [
     sli: 'outside-pings-answered',
     evidence: 'schedule',
     owner: 'runtime',
-    // One sample a minute per check.
     minimumEventsPerHour: 60,
     investigate: 'errors',
     sliceBy: 'job',
@@ -372,7 +277,6 @@ export const INDICATORS: readonly Indicator[] = [
     sli: 'broker-pings-answered',
     evidence: 'schedule',
     owner: 'runtime',
-    // One sample every ten minutes.
     minimumEventsPerHour: 3,
     investigate: 'errors',
     sliceBy: null,
@@ -467,12 +371,10 @@ export const INDICATORS: readonly Indicator[] = [
     sli: 'bug-reports-taken',
     evidence: 'people',
     owner: 'feedback',
-    // A bug report is rare: one an hour is already a busy hour.
     minimumEventsPerHour: 1,
     investigate: 'errors',
     sliceBy: null,
     cadence: 'standard',
-    // The device sends it again, but the team is hearing of a bug late.
     failureCounts: { window: '1h', push: 1, page: 3 },
     metric: BUG_REPORT_SENDS_METRIC.name,
     scope: [],
@@ -501,7 +403,6 @@ export const INDICATORS: readonly Indicator[] = [
     sli: 'background-runs-completing',
     evidence: 'schedule',
     owner: 'runtime',
-    // The drain is scheduled every minute.
     minimumEventsPerHour: 30,
     investigate: 'errors',
     sliceBy: null,

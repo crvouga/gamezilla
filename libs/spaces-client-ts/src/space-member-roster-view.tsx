@@ -16,13 +16,9 @@ import { SpacePersonAvatar, SpacePersonName } from './space-person-view';
 import type { SpacePresenceFace } from './space-presence-strip-view';
 import { SpaceProbe } from './space-probe';
 
-/** One person connected to the space, as the members list shows them. */
 export type SpaceMemberRow = SpacePresenceFace & {
-  /** The viewer: titled "You" and badged. */
   readonly isYou: boolean;
-  /** The connection this browser tab holds. */
   readonly isThisTab: boolean;
-  /** Present but not active lately. */
   readonly idle: boolean;
   readonly isHost: boolean;
 };
@@ -52,8 +48,6 @@ function SpaceMemberBadges(props: {
       <Show when={props.member.isHost}>
         <HostBadge size="sm" />
       </Show>
-      {/* A fact like Host beside it, in the neutral tag's full-ink text:
-          small green on its pale green wash read too faint. */}
       <Show when={props.member.isThisTab}>
         <Badge
           label={<Trans>This device</Trans>}
@@ -87,15 +81,7 @@ function rosterRow(
   const id = member.actor.id;
   return {
     client: member.actor,
-    // A person reads names: "You" for themself, everyone else's username.
-    // A person whose profile has not arrived yet still has a name to read.
-    // Status reads with the name (Idle, like Bot, right after it); the
-    // right edge keeps only the role and the host's Remove, so every row's
-    // controls line up.
     title: (
-      // The name wraps at its own separators (`_`, `.`, `-`) over up to three
-      // lines, so a handle of any real length (32 characters) reads whole
-      // beside Remove; the full name stays its title. Idle reads under it.
       <StackVertical gap="xs" grow>
         {member.isYou ? (
           you

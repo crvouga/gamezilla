@@ -1,8 +1,3 @@
-/**
- * System-aligned node kinds for harness console chrome.
- * Addresses are `kind` or `kind:instanceId` (`client:client-a`, `room:<topic>`).
- */
-
 export const HARNESS_NODE_KINDS = [
   'client',
   'lb',
@@ -14,7 +9,6 @@ export const HARNESS_NODE_KINDS = [
 
 export type HarnessNodeKind = (typeof HARNESS_NODE_KINDS)[number];
 
-/** ProductHarness kind tabs (DB is a pane under Server, not its own tab). */
 export const HARNESS_CHROME_KINDS = [
   'client',
   'lb',
@@ -89,18 +83,14 @@ export function formatHarnessNodeLabel(args: {
   const kind =
     coerceHarnessNodeKind(args.kind) ?? coerceHarnessNodeKind(fromId.kind);
   if (fromId.instanceId !== null) {
-    // Room topics are UUIDs — show a short chip, not the full id.
     if (kind === 'room' || looksLikeUuid(fromId.instanceId)) {
       return shortId(fromId.instanceId);
     }
     return fromId.instanceId;
   }
-  // Bare room topic UUID tab ids (unified strip uses topic as id).
   if (looksLikeUuid(args.id)) return shortId(args.id);
-  // Bare kind tokens (server / events / …) keep the chrome label.
   const bareKind = coerceHarnessNodeKind(args.id);
   if (bareKind !== null) return HARNESS_NODE_LABELS[bareKind];
-  // Instance ids with a kind hint (client-a, server-b, …) keep the id.
   return args.id;
 }
 
@@ -120,7 +110,6 @@ export type FallbackReportNode = {
   readonly attributes: readonly string[];
 };
 
-/** Topology stubs while `topology.json` is still loading. */
 export function fallbackReportNodes(
   actorIds: readonly string[]
 ): readonly FallbackReportNode[] {

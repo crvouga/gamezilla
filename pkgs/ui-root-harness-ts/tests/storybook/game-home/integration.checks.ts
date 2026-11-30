@@ -1,4 +1,4 @@
-// @io-wall-ok — compare the mode artwork displayed by the browser with the registered Fluent assets.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import {
   expect,

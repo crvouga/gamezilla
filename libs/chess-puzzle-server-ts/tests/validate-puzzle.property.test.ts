@@ -8,10 +8,8 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { Chess } from 'chess.js';
 import fc from 'fast-check';
 
-/** Fixed seed: the property runs are deterministic simulations (spec §0.1). */
 const SEED = 20260919;
 
-/** Plays `picks` from `fen` (index modulo the legal moves); stops at mate. */
 function walk(
   fen: string,
   picks: readonly number[]
@@ -74,7 +72,6 @@ describe('validation pass over random legal lines (seeded DST)', () => {
         expect(result.puzzle.solverColor).toBe(
           sideToMoveOf(start) === 'w' ? 'b' : 'w'
         );
-        // Invariant: the stored line always ends on a solver move.
         expect(result.puzzle.moves.length % 2).toBe(0);
       }),
       { seed: SEED, numRuns: 100 }

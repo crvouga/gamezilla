@@ -12,13 +12,10 @@ import { requireRequestStore } from './request-scope';
 import { ApiSecretName } from './secret-names';
 import { resolveWebClientOrigin } from './web-client-origin';
 
-/** The path the API serves under; the auth service's routes sit beneath it. */
 export const API_PATH_PREFIX = '/api';
 
-/** Binding for the web origin sign-in redirects return to (rendered per env by `@libs/infra`; the localhost stack sets its own). */
 export const WEB_CLIENT_ORIGIN_BINDING = 'WEB_CLIENT_ORIGIN';
 
-/** The environment's second public web host, when it serves the app. */
 export const WEB_CLIENT_APEX_ORIGIN_BINDING = 'WEB_CLIENT_APEX_ORIGIN';
 
 async function readOptional(
@@ -42,11 +39,6 @@ async function resolveApiOrigin(
   return raw.replace(/\/$/, '');
 }
 
-/**
- * Builds the auth service the composition root chose. The server names no
- * service: it hands the module the deployment's secrets and the API's
- * coordinates, and keeps only the provider-neutral result.
- */
 export async function createAuthProvider(args: {
   readonly module: AuthProviderModule;
   readonly secretStore: SecretStore;
@@ -55,7 +47,6 @@ export async function createAuthProvider(args: {
   readonly clock: Clock;
   readonly createId: CreateId;
   readonly http: HttpClient;
-  /** The built service told the product a user's sign-in methods changed. */
   readonly onUserChanged: (
     auth: AuthProvider,
     externalUserId: string
@@ -84,7 +75,6 @@ export async function createAuthProvider(args: {
     createId: args.createId,
     http: args.http,
     getSql: () => requireRequestStore().sqlClient,
-    // Only ever called while serving a request, long after `auth` is built.
     onUserChanged: (externalUserId) => args.onUserChanged(auth, externalUserId),
   });
   return auth;

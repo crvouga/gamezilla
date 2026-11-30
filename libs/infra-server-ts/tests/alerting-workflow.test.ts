@@ -1,4 +1,4 @@
-// @io-wall-ok — checks the deployment contract without contacting providers.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

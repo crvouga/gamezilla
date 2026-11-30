@@ -6,8 +6,6 @@ import { requestState } from './reference-simulation-room';
 
 test("a continuing arena keeps running for everyone when the space's host is the one who drops", async () => {
   // regression: simulation-host-absence-retires-everyone
-  // Alice hosts the space (her connection is its authority); Bob's and
-  // Carol's connections depend on it. Her absence is one rider's absence.
   const rig = await liveSessionRoom(false, arenaGame);
   try {
     const alice = await rig.connect('alice');

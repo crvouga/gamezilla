@@ -1,9 +1,3 @@
-/**
- * Seeded network adversary. Same profile + seed + device list ⇒ the same
- * fault moves, so every failing run replays bit for bit. Moves are applied
- * through the recorded fault actions, so they show in the run report.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
@@ -16,12 +10,10 @@ import { RELIABLE_FAULTS } from './faults';
 import type { SyncHarness } from './scenario-system';
 import { clientIds, clock } from './sync-observations';
 
-/** One concrete fault the adversary applies. */
 export type FaultMove =
   | {
       readonly kind: 'offline';
       readonly clientId: string;
-      /** `signal`: the app is told it is offline; `silent`: requests vanish. */
       readonly mode: 'signal' | 'silent';
       readonly ms: number;
     }
@@ -41,13 +33,9 @@ export type FaultMove =
 
 export type FaultAdversary = {
   readonly profile: FaultProfile;
-  /** Draw this turn's moves (deterministic in seed, turn order and ids). */
   readonly plan: (clientIds: readonly string[]) => readonly FaultMove[];
-  /** Apply this turn's moves and lift gaps that ended by `now`. */
   readonly turn: (s: Run<SyncHarness>) => Promise<readonly FaultMove[]>;
-  /** Lift every gap, arm and skew: the network is good again. */
   readonly heal: (s: Run<SyncHarness>) => Promise<void>;
-  /** Every move applied so far, in order. */
   readonly applied: () => readonly FaultMove[];
 };
 
@@ -138,7 +126,6 @@ function applyMove(s: SyncHarness, move: FaultMove): void {
   }
 }
 
-/** Lift ended gaps, then apply one adversary turn (JSON args: replayable). */
 export const faultTurn = defineAction({
   name: 'faultTurn',
   act: (
@@ -154,11 +141,6 @@ export const faultTurn = defineAction({
   },
 });
 
-/**
- * The network is good again: every link open, every device told it is
- * online, every armed fault and clock offset cleared. Nothing is nudged —
- * recovery from here is the app's own doing.
- */
 export const healNetwork = defineAction({
   name: 'healNetwork',
   act: (s: SyncHarness) => {
@@ -174,7 +156,6 @@ export const healNetwork = defineAction({
   },
 });
 
-/** The link a gap move takes down, lifted once its time is up. */
 function gapOf(move: FaultMove): (FaultGap & { readonly ms: number }) | null {
   if (move.kind === 'offline') {
     return { clientId: move.clientId, traffic: 'all', ms: move.ms };
@@ -185,7 +166,6 @@ function gapOf(move: FaultMove): (FaultGap & { readonly ms: number }) | null {
   return null;
 }
 
-/** A seeded adversary for one run. `seed` is the run's seed. */
 export function createFaultAdversary(
   profile: FaultProfile,
   seed: number

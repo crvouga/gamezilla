@@ -9,7 +9,6 @@ import type {
 const game = QUORIDOR_HILL_PLAYABLE;
 const rules = game.shared.turnGame.rules;
 
-/** The peer sees both bot replies before its previous move reaches the host. */
 export function delayedPartyHost(
   mode: 'ordinary' | 'reviewed' | 'rebased' | 'rollback' = 'ordinary'
 ) {
@@ -144,7 +143,6 @@ export function delayedPartyHost(
             else play(actor, action);
           }
         },
-        // The way back to the game shows only on the moves place.
         shown: () =>
           (id === 'game-session-back-to-live' && reviewing !== null) ||
           (id === 'game-session-error' && rejected),

@@ -45,28 +45,15 @@ import { assertHarnessGame, isTurnHarnessGame } from './harness-game';
 import { registerHarnessGames } from './harness-game-of';
 import { seedKnownPuzzles } from './known-puzzle-catalogue';
 
-/** When a world's starter content was published: before any scenario begins. */
 const STARTER_SEEDED_AT = Date.UTC(2026, 0, 1);
 
 export type GameSystemOptions = {
-  /** Replaces a game's own slice (a richer seed for its own suites). */
   readonly slices?: readonly HarnessSlice[];
-  /**
-   * Seed each game's known puzzles in place of its slice's normal seed.
-   * A shared stack can already hold other catalogue entries.
-   */
   readonly knownPuzzles?: boolean;
-  /** Further subs a suite plays the games beside (the synthetic population). */
   readonly beside?: readonly HarnessSlice[];
   readonly product?: Parameters<typeof defineProductSystem>[1];
 };
 
-/**
- * The world every game suite runs in: the spaces a game is played in, the
- * people and friends around it, the shared game-session, opponent and history
- * sessions, and exactly the `games` given, registered as production
- * registers them. No game is named here; a game's own sub arrives with it.
- */
 export function gameSystem(
   name: string,
   games: readonly HarnessGame[],
@@ -127,7 +114,6 @@ export function gameSystem(
               turnGames,
               games.filter(isTurnHarnessGame)
             );
-          // Every game's starter puzzles, as a deploy publishes them.
           await prepareTurnGames(turnGames);
           await sqlClient.transaction((tx) =>
             seedStarterContent(
@@ -163,10 +149,6 @@ export function gameSystem(
   return defineProductSystem(composition, options.product);
 }
 
-/**
- * Loading puzzle catalogues, as production composes it: the choice of game
- * always, and the loader's server for the games offering a puzzle file.
- */
 function catalogueSlice(
   turnGames: TurnGames,
   games: readonly HarnessGame[]
@@ -185,7 +167,6 @@ function catalogueSlice(
   };
 }
 
-/** Open a world of `system`, ending any search a scenario left waiting. */
 export async function openGameHarness(
   system: ReturnType<typeof gameSystem>,
   options?: OpenHarnessOptions

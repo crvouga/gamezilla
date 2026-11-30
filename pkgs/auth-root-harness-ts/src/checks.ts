@@ -1,5 +1,3 @@
-/** Comparing what happened to what the model predicted, and recording drift. */
-
 import { hashAuthSecret } from '@pkgs/auth-inhouse-shared-ts/token-hash';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -10,7 +8,6 @@ export function violate(s: AuthSurface, message: string): void {
   s.violations.push(message);
 }
 
-/** Count one observed outcome (e.g. `signIn:linked`, `unlink:error:last_identity`). */
 export function tally(s: AuthSurface, key: string): void {
   s.outcomes[key] = (s.outcomes[key] ?? 0) + 1;
 }
@@ -21,7 +18,6 @@ function show(outcome: ActorOutcome): string {
   return outcome.kind;
 }
 
-/** `true` when the outcome has the expected kind (and code, for errors). */
 export function expectOutcome(
   s: AuthSurface,
   context: string,
@@ -45,7 +41,6 @@ export function expectOutcome(
   return matches;
 }
 
-/** The user the actor's bearer verifies as right now, or `null`. */
 export async function sessionUserOf(
   s: AuthSurface,
   actor: ActorState
@@ -56,7 +51,6 @@ export async function sessionUserOf(
   return verified?.externalUserId ?? null;
 }
 
-/** Which user a pending-link token is parked against (read from the store). */
 export async function pendingTargetOf(
   s: AuthSurface,
   token: string

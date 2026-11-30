@@ -3,7 +3,6 @@ import type { Lease } from '@libs/synthetic-population-server-ts/records';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { fixtureWorkerRpc } from './fixture-worker-rpc';
 
-/** The ordinary authenticated account is classified by the actual worker RPC. */
 export async function bindFixtureAccount(
   s: ProductHarness,
   input: { lease: Lease; deviceId: string; token: string }

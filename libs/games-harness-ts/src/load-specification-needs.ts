@@ -1,7 +1,6 @@
-// @io-wall-ok — composition entry loads the harness's specification modules.
+// @io-wall-ok
 import type { ConformanceNeed } from './game-conformance';
 
-/** One specification per entry keeps independent additions out of a shared register. */
 export async function loadSpecificationNeeds(): Promise<
   Readonly<Record<string, readonly ConformanceNeed[]>>
 > {

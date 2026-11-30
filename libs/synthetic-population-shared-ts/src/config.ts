@@ -30,7 +30,6 @@ export type SyntheticPopulationCommand = z.infer<
   typeof syntheticPopulationCommandSchema
 >;
 
-/** A command for every Synthetic User at once. */
 export const syntheticPopulationBulkCommandSchema = z.object({
   operationId: z.string().uuid(),
   command: z.enum(['pause-all', 'resume-all']),
@@ -53,7 +52,6 @@ export const activitySchema = z.enum([
 ]);
 export type Activity = z.infer<typeof activitySchema>;
 
-/** No live DOM, auth token or reactive state belongs in a durable checkpoint. */
 export const checkpointSchema = z.object({
   schemaVersion: z.literal(1),
   activity: activitySchema,

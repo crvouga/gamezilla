@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `/more/about` — app name / version / build provenance. Commit hash + date
- * come from `import.meta.env.VITE_COMMIT_*` inlined at build time.
- */
-
 import {
   APP_VERSION,
   getCommitDate,

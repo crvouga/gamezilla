@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A puzzle attempt as two small screens: the board with its own commands
- * and one control onward, then where the attempt stands.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import {
   type AttemptFigure,
@@ -64,12 +58,7 @@ function follows(a: Element, b: Element): boolean {
   );
 }
 
-// regression: puzzle-controls-below-info-card — Undo, Redo and Restart sat
-// at the foot of the "This puzzle" card, so on a phone the pack's place,
-// the description and the save status stood between the board (with
-// Sokoban's movement buttons) and the commands that recover from a move.
-// The commands sit with the board, and the panel is no longer on the
-// board's screen at all: one control leads to it.
+// regression: puzzle-controls-below-info-card
 for (const width of [390, 1440]) {
   test(`at ${width}px the stage holds the board, its commands and one control onward`, () => {
     const opened: Screen[] = [];
@@ -81,7 +70,6 @@ for (const width of [390, 1440]) {
     const actions = controls.closest('[data-component="GameActions"]');
     expect(actions).not.toBe(null);
     expect(actions?.contains(onward)).toBe(true);
-    // Nothing of where the attempt stands shares the board's screen.
     for (const elsewhere of [
       'puzzle-attempt-panel',
       'puzzle-attempt-pack-place',
@@ -126,9 +114,7 @@ test('once solved, the control onward is the one filled command', () => {
   ).toHaveLength(1);
 });
 
-// regression: puzzle-attempt-rule-at-bottom — what the puzzle asks ("Join
-// each pair of numbers and fill every square.") sat in the "This puzzle"
-// card at the foot of a phone's screen. It now sits right above the board.
+// regression: puzzle-attempt-rule-at-bottom
 for (const width of [390, 1440]) {
   test(`at ${width}px the puzzle's rule is said right above the board`, () => {
     mount(width, 'attempt');
@@ -140,10 +126,6 @@ for (const width of [390, 1440]) {
   });
 }
 
-// regression: puzzle-attempt-title-hidden-on-phone — a phone hid the
-// puzzle's own name ("Five pairs") as it hides a game's (the top bar names
-// the game), but the bar names only the game, never the puzzle. The
-// attempt keeps its title on a phone.
 test("a phone keeps the puzzle's own title beside its difficulty", () => {
   mount(390, 'attempt');
   const heading = document.querySelector('[data-component="GameHeading"]');
@@ -151,12 +133,7 @@ test("a phone keeps the puzzle's own title beside its difficulty", () => {
   expect(heading?.textContent).toContain('Two crates');
 });
 
-// regression: puzzle-panel-leads-with-sync — the puzzle panel was a card
-// headed "This puzzle", then the pack's place, then a two-line note about
-// saving and sharing, so beside a wide board it read as a large sync card
-// and on a phone it added a heading's height under the commands. On the
-// progress screen the pack's place is the panel's heading, and the save
-// status one quiet caption after it.
+// regression: puzzle-panel-leads-with-sync
 for (const width of [390, 1440]) {
   test(`at ${width}px the progress panel is headed by the pack's place, the save status after`, () => {
     mount(width, 'progress');
@@ -170,7 +147,6 @@ for (const width of [390, 1440]) {
     const save = screen.getByTestId('content-position-save-status');
     expect(follows(heading as Element, save)).toBe(true);
     expect(save.className).toContain('textCaption');
-    // The board and its commands stay on their own screen.
     expect(screen.queryByTestId('player')).toBeNull();
     expect(screen.queryByTestId('controls')).toBeNull();
     expect(screen.queryByTestId('content-open-progress')).toBeNull();
@@ -181,12 +157,7 @@ for (const width of [390, 1440]) {
   });
 }
 
-// regression: puzzle-panel-mostly-filler — beside a Sokoban or Numberlink
-// board the "Puzzle 3 of 4" panel held only a two-line note, "Progress
-// saved on this device. Changes share when connected.", so it was mostly
-// filler and outweighed the puzzle's progress. Under its place the panel
-// now shows how far through the pack the puzzle is, as a bar, then the
-// pack's way on, and the save status is one short line.
+// regression: puzzle-panel-mostly-filler
 for (const width of [390, 1440]) {
   test(`at ${width}px the panel shows the pack's progress and way on over one short save line`, () => {
     mount(width, 'progress');
@@ -204,7 +175,6 @@ for (const width of [390, 1440]) {
     const save = screen.getByTestId('content-position-save-status');
     expect(follows(wayOn, save)).toBe(true);
     expect(save.textContent).toBe('Progress saved on this device.');
-    // The kept positions come after the panel, on the same screen.
     expect(follows(panel, screen.getByTestId('kept'))).toBe(true);
     expect(
       screen
@@ -221,7 +191,6 @@ test('a puzzle on its own has no pack card: "This puzzle", and no way on', () =>
   expect(screen.queryByTestId('puzzle-attempt-pack-track')).toBeNull();
   expect(screen.queryByTestId('puzzle-attempt-pack-actions')).toBeNull();
   cleanup();
-  // A playtest's way on leads back to its builder.
   mount(390, 'progress', { pack: null, playtest: true });
   expect(
     screen
@@ -230,11 +199,7 @@ test('a puzzle on its own has no pack card: "This puzzle", and no way on', () =>
   ).toBe(true);
 });
 
-// regression: numberlink-progress-card-empty — beside a Numberlink board the
-// puzzle panel held only its pack's place, a bar and "Progress saved on
-// this device.", though the game counts its connected pairs and covered
-// cells. The panel now shows the game's own figures for the attempt, under
-// the pack's bar, and shows nothing more when the game gives none.
+// regression: numberlink-progress-card-empty
 test("the progress panel shows the game's own figures for the attempt", () => {
   mount(
     1440,
@@ -272,7 +237,6 @@ test('saved completion is a record on the progress screen, apart from the board 
     true
   );
   cleanup();
-  // The board's own screen keeps the board and its commands as they were.
   mount(390, 'attempt', { complete: true });
   expect(screen.queryByTestId('content-attempt-complete')).toBeNull();
   expect(screen.getByTestId('player').textContent).toBe('board');
@@ -311,7 +275,6 @@ test('a change that was not saved and rules this app lacks are said on both scre
     expect(screen.getByTestId('content-attempt-rules-changed')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: /try again|retry/i }));
     expect(retried).toBe(1);
-    // The confirmation dialogs belong to the shell, outside either screen.
     expect(
       screen
         .getByTestId('content-attempt')
@@ -358,9 +321,6 @@ test('a position that cannot be opened points at Progress for another one', () =
   expect(screen.getByText(/This puzzle cannot be opened\./)).toBeDefined();
 });
 
-// A pack puzzle's header says its place in the pack beside its title, and
-// the game's figures sit in one line right above the board, with the save
-// status: status over the board, commands under it.
 for (const width of [390, 1440]) {
   test(`at ${width}px the stage shows its pack place on the header and its figures right above the board`, () => {
     mount(
@@ -383,7 +343,6 @@ for (const width of [390, 1440]) {
     const player = screen.getByTestId('player');
     expect(follows(line, player)).toBe(true);
     expect(follows(player, screen.getByTestId('controls'))).toBe(true);
-    // The progress panel keeps its own figures; the stage line is not it.
     expect(screen.queryByTestId('puzzle-attempt-figures')).toBeNull();
   });
 }

@@ -1,4 +1,3 @@
-/** Clockwise order: turning right adds one, turning left subtracts one. */
 export const LIGHT_CYCLES_HEADINGS = ['up', 'right', 'down', 'left'] as const;
 export type LightCyclesHeading = (typeof LIGHT_CYCLES_HEADINGS)[number];
 
@@ -46,7 +45,6 @@ export function isReversal(
   return oppositeHeading(from) === to;
 }
 
-/** The headings a rider may take from `heading`: straight, left, right. */
 export function legalHeadings(
   heading: LightCyclesHeading
 ): readonly LightCyclesHeading[] {
@@ -55,7 +53,6 @@ export function legalHeadings(
 
 export type LightCyclesCell = { readonly x: number; readonly y: number };
 
-/** The neighbouring cell in `heading`; it may lie outside the arena. */
 export function stepCell(
   cell: LightCyclesCell,
   heading: LightCyclesHeading

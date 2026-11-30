@@ -5,7 +5,6 @@ import { soloGameSession } from './game-session-local';
 import { gameSessionBots } from './game-session-position';
 import type { GameSession } from './game-session-state';
 
-/** Only an opted-in game offers two seats on one device; they never impersonate a member. */
 export function configuredGameSession(
   game: GameSession,
   choice: GameSessionChoice,

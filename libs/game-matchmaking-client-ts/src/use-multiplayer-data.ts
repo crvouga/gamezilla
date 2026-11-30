@@ -38,19 +38,12 @@ function withRoom(
 ): MultiplayerGame {
   const room = matchingMultiplayerRoomGame(row, candidate);
   if (room === null) return row;
-  // A room delivery may omit untimed fields; explicit nulls remain authoritative.
   const defined = Object.fromEntries(
     Object.entries(room).filter(([, value]) => value !== undefined)
   );
   return { ...row, ...defined };
 }
 
-/**
- * The space's host's search and game, including a game watched by guests.
- * The search belongs to the account, whichever game it is of; the game shows
- * only when it is a game of `gameId`, the game a new search from this screen
- * is for.
- */
 export function useMultiplayerData(gameId: () => string) {
   const myId = useMyId();
   const spaceId = useSpaceRoomSessionId();
@@ -85,8 +78,6 @@ export function useMultiplayerData(gameId: () => string) {
     void sync.refreshQueries();
     return () => held.unsubscribe();
   });
-  // The host's matched game shows only on finding an opponent for its own
-  // game; another game's finding an opponent offers returning to it.
   const ownGame = (): MultiplayerGame | null =>
     games
       .rows()
@@ -111,7 +102,6 @@ export function useMultiplayerData(gameId: () => string) {
     spaceId,
     hostId,
     game,
-    /** The game as the durable record has it, before its room's live result. */
     stored: ownGame,
     room: roomGame.room,
     execution: () =>

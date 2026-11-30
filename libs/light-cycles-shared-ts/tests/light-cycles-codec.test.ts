@@ -19,7 +19,6 @@ import {
 const config = lightCyclesConfig({ targetScore: 2 });
 const codec = lightCyclesCodec(config);
 
-/** Every phase boundary plus a sample of the ticks in between. */
 function sampled(states: readonly LightCyclesState[]): LightCyclesState[] {
   return states.filter(
     (state, index) =>
@@ -77,7 +76,6 @@ test('a mutated encoding is refused unless it is itself a canonical valid state'
   );
 });
 
-/** Replaces one `;`-separated field of a valid encoding. */
 function withField(encoded: string, index: number, value: string): string {
   const fields = encoded.split(';');
   fields[index] = value;
@@ -148,7 +146,6 @@ test('decode refuses malformed and inconsistent encodings', () => {
     withField(valid, 14, '249.a620.b249.e'),
   ];
   for (const encoded of refused) expect(codec.decode(encoded)).toBeNull();
-  // A retired rider with its matching crash is a valid countdown state.
   expect(
     codec.decode(
       withField(withField(valid, 12, '9,6,R0/30,21,L1'), 13, '0,9,6,r')

@@ -1,8 +1,3 @@
-/**
- * Inject snapshot auth KV into a Bun.WebView after the origin has loaded.
- * Reload so hydrate sees the restored session.
- */
-
 import { AUTH_BEARER_STORAGE_KEY } from '@libs/app-root-shared-ts/auth-client-storage';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 

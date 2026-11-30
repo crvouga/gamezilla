@@ -50,11 +50,6 @@ export class PuzzleInteractionDb {
     }
   }
 
-  /**
-   * §8: the attempt, not a rating. `ratePuzzleAttempt` derives the new
-   * profile inside the transaction, so the optimistic local value and the
-   * server's authoritative one come from the same definition.
-   */
   async #rateAttempt(args: {
     attemptKey: string;
     solveIdx: number;
@@ -74,11 +69,6 @@ export class PuzzleInteractionDb {
     }
   }
 
-  /**
-   * Result, rating, and queued upload commit together. A repeat attempt on
-   * an already-rated puzzle still records its outcome; the mutation leaves
-   * the first rating alone (§8 / §9 exhausted pool).
-   */
   async finalizeRatedAttempt(args: FinalizePlayInput): Promise<void> {
     await this.#rateAttempt({
       attemptKey: args.attemptKey,

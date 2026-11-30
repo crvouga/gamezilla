@@ -18,7 +18,6 @@ function publicationIssue(meta: string | null): string | null {
   }
 }
 
-/** Known reason codes choose local copy; remote messages are never rendered. */
 export function useRefusedPublicationCopy(): (
   code: string,
   meta: string | null

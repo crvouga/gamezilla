@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { CommandPalette } from '@pkgs/ui-root-client-ts/command-palette';
 import { CommandPaletteTrigger } from '@pkgs/ui-root-client-ts/command-palette-trigger';
@@ -80,11 +79,6 @@ function DemoCommands(props: { onIncrement: () => void }): JSX.Element {
   );
 }
 
-/**
- * Self-contained showcase: in-memory registry, no global shortcuts (avoids
- * conflicting with the app-level palette when nested under another provider).
- * Timers come from the ambient `ClockProvider` mounted by the host app.
- */
 export default function CommandPaletteExample(): JSX.Element {
   const [count, setCount] = createSignal(0);
   return (

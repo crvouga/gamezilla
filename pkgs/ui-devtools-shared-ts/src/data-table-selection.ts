@@ -1,4 +1,3 @@
-/** Merge or strip a page of keys from a controlled selection list. */
 export function setPageKeysSelected(
   keys: readonly string[],
   pageKeys: readonly string[],

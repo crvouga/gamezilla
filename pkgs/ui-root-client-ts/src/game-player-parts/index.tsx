@@ -1,12 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The pieces a player strip (`GamePlayerBar`) and a player chip
- * (`GamePlayerChip`) share, so a seat says the same thing the same way at
- * either size: its figure (score, walls, a clock-like count) and whether the
- * player is out or reconnecting. Each state is a word in a tag, never a
- * color alone. The caller supplies every word.
- */
-
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { colorVar } from '@pkgs/ui-root-shared-ts/document-palette';
 import type { JSX } from '@solidjs/web';
@@ -14,13 +5,10 @@ import { Badge } from '../badge/index';
 import { DoorOpenIcon, RefreshCwIcon } from '../icons';
 import { StatusDot } from '../status-dot/index';
 
-/** One figure about a seat: what it is and its value (`Score`, `12`). */
 export type GameSeatStat = { label: string; value: string };
 
-/** A player no longer in the round, or whose connection is being restored. */
 export type GamePlayerStateKind = 'out' | 'reconnecting';
 
-/** The state and the word that says it (`Out`, `Reconnecting`). */
 export type GamePlayerState = {
   kind: GamePlayerStateKind;
   label: JSX.Element;

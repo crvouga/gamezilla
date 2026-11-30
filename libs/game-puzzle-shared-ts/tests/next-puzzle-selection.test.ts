@@ -37,7 +37,6 @@ describe('buildPuzzleCandidatesSql', () => {
     });
     expect(query.sql).toContain('rating >= ?');
     expect(query.sql).toContain('rating <= ?');
-    // §9 quality bars come first, then the rating window, LIMIT and OFFSET.
     expect(query.values).toEqual([
       PUZZLE_MIN_POPULARITY,
       PUZZLE_MIN_PLAYS,
@@ -141,7 +140,6 @@ describe('buildPuzzleCandidatesSql', () => {
     });
     expect(query.sql).not.toContain('rating >=');
     expect(query.sql).not.toContain('rating <=');
-    // Nearest the target first, and never rotated by the pick offset.
     expect(query.sql).toContain('ORDER BY ABS(rating - ?)');
     expect(query.values).toEqual([
       PUZZLE_MIN_POPULARITY,
@@ -276,7 +274,6 @@ describe('computeNextPuzzleLoading', () => {
         poolReady: false,
       })
     ).toBe(true);
-    // Once the pool hydrated with nothing, the screen must settle (empty state).
     expect(
       computeNextPuzzleLoading({
         ...base,
@@ -305,8 +302,6 @@ describe('computeNextPuzzleLoading offline', () => {
 
   // regression: puzzle-offline-band-wait
   test('offline, an empty window falls back to what is on the device', () => {
-    // The rating crossed a band edge offline: the new bands can never
-    // download, so waiting for them froze the feed with puzzles left.
     const offlinePastBandEdge = {
       myId: 'user_1',
       banded: empty,
@@ -318,7 +313,6 @@ describe('computeNextPuzzleLoading offline', () => {
       online: false,
     };
     expect(computeNextPuzzleLoading(offlinePastBandEdge)).toBe(false);
-    // Online, the same window still waits for its bands to land.
     expect(
       computeNextPuzzleLoading({ ...offlinePastBandEdge, online: true })
     ).toBe(true);
@@ -509,7 +503,6 @@ describe('pickNextPuzzle', () => {
         seed: 'seed-1',
       })
     ).toEqual({ puzzleId: 'old', source: 'exhausted' });
-    // Deterministic: the seed never reorders the exhausted page.
     expect(
       pickNextPuzzle({
         banded: none,

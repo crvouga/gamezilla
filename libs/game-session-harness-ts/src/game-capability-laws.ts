@@ -18,21 +18,9 @@ import {
   simulationRecordLaws,
 } from './simulation-capability-laws';
 
-/**
- * The laws of what the shared screens and records say about a game: its
- * presentation (every game) and its game record (a game whose matched games
- * offer one). As with the rules laws, the expected outcome comes from the
- * contract and the game's fixtures, never from the game agreeing with itself.
- */
-
 const filled = (text: string | undefined): boolean =>
   text !== undefined && text.trim() !== '';
 
-/**
- * The ending reason of each known line the game's rules end — its known
- * victory and, for a game its rules can draw, that draw. A known line its
- * rules refuse, never end, or end without a reason is a fault.
- */
 function knownTurnEndings(game: TurnHarnessGame): readonly string[] {
   const rules = playedRulesOf(game);
   const lines = [
@@ -76,11 +64,6 @@ function endingReason(
 const SIDES = ['white', 'black'] as const;
 const sideName = (side: GameSide) => (side === 'white' ? 'first' : 'second');
 
-/**
- * The laws of how the shared screens name a game's sides and endings: the
- * result screens and notices show only what the game's presentation says
- * of how a game ended, so each ending keeps words of its own.
- */
 export function gamePresentationLaws(game: HarnessGame): readonly GameLaw[] {
   const presentation = game.client.presentation;
   return [
@@ -152,8 +135,6 @@ export function gamePresentationLaws(game: HarnessGame): readonly GameLaw[] {
             }
           ),
         ]),
-    // A flag fall is a draw only against a side that cannot win, which a
-    // game shows by its fixture; a game without one is never drawn on time.
     ...(!isTurnHarnessGame(game) ||
     game.fixtures.secondSideCannotWin === undefined
       ? []
@@ -177,10 +158,8 @@ export function gamePresentationLaws(game: HarnessGame): readonly GameLaw[] {
   ];
 }
 
-/** A finished position and who its result went to. */
 type Finished = { readonly position: string; readonly winner: GameWinner };
 
-/** The known lines' final positions, and every finished simulation example. */
 function knownFinishes(game: HarnessGame): readonly Finished[] {
   const finishes: Finished[] = [];
   if (isTurnHarnessGame(game)) {
@@ -218,7 +197,6 @@ function knownFinishes(game: HarnessGame): readonly Finished[] {
   return finishes;
 }
 
-/** What the frame says of each seat in `position` is words, or nothing. */
 function framesSeats(
   frame: GameFrame<unknown>,
   sides: readonly GameSide[],
@@ -250,7 +228,6 @@ function framesSeats(
     }
 }
 
-/** Each seat once, every winner first and alone in first place. */
 function framesResult(
   frame: GameFrame<unknown>,
   sides: readonly GameSide[],
@@ -282,12 +259,6 @@ function framesResult(
   );
 }
 
-/**
- * The laws of a game's frame: what it says of each seat and of the turn,
- * in every position its rules reach, is words or nothing and never fails;
- * and the result of every finished game lists each seat once, its winners
- * (every seat for a draw) first.
- */
 export function gameFrameLaws(game: HarnessGame): readonly GameLaw[] {
   const frame = game.client.presentation?.frame;
   const sides = gameSides(game.shared.registration.rules);
@@ -314,7 +285,6 @@ export function gameFrameLaws(game: HarnessGame): readonly GameLaw[] {
       must(frame !== undefined, 'the game supplies no frame');
       for (const finished of finishes()) {
         framesResult(frame!, sides, finished);
-        // A draw on time or by agreement goes to every seat.
         framesResult(frame!, sides, { ...finished, winner: 'draw' });
       }
       if (isTurnHarnessGame(game))
@@ -333,7 +303,6 @@ export function gameFrameLaws(game: HarnessGame): readonly GameLaw[] {
   ];
 }
 
-/** Clock choices as finding an opponent writes them, and their metadata. */
 const CLOCKS = [
   {
     choice: '5+0',
@@ -347,13 +316,6 @@ const CLOCKS = [
 
 const username = fc.stringMatching(/^[a-z][a-z0-9]{2,11}$/);
 
-/**
- * The laws of a game's record, for a game whose matched games offer one
- * (finding an opponent and history): read back in the game's own format
- * (`readRecord`, written without the game's code), a record names the two
- * people on their sides, the result, the clock choice and every move of
- * this game as its fixtures write them.
- */
 export function gameRecordLaws(game: HarnessGame): readonly GameLaw[] {
   return [
     ...(isTurnHarnessGame(game) ? turnRecordLaws(game) : []),
@@ -366,8 +328,6 @@ function turnRecordLaws(game: TurnHarnessGame): readonly GameLaw[] {
   const read = game.readRecord;
   if (history === undefined || read === undefined) return [];
   const rules = playedRulesOf(game);
-  // The known victory without its winning move: an unfinished game whose
-  // result comes from the metadata (resignation, agreement, time).
   const line = game.fixtures.firstSideVictory.slice(0, -1);
   const labels = game.fixtures.firstSideVictoryLabels.slice(0, -1);
   return [
@@ -428,7 +388,6 @@ function turnRecordLaws(game: TurnHarnessGame): readonly GameLaw[] {
   ];
 }
 
-/** The position and history after the accepted `line`. */
 function walkLine(rules: GameRules, line: readonly string[]) {
   let position = rules.initial();
   let history = '';

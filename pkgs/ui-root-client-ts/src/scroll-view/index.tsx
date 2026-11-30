@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -73,7 +71,6 @@ export function ScrollView(props: ScrollViewProps): JSX.Element {
       props.fill === true ? 'grow' : undefined,
       measureClass(props.measure, props.measureAlign),
     ]);
-  // The measure is a CSS width, not a token class: a dynamic value.
   const contentStyle = (): JSX.CSSProperties | undefined =>
     props.measure === undefined
       ? undefined

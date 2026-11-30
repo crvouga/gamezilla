@@ -22,7 +22,6 @@ function notationOf(definition: string): NumberlinkNotation {
   return result.value;
 }
 
-/** The same board under each of the eight symmetries, relettered, has one key. */
 function symmetryKey(notation: NumberlinkNotation): string {
   const keys = Array.from({ length: 8 }, (_, turn) => {
     const swap = turn >= 4;
@@ -200,6 +199,5 @@ test('a shipped entry reads as its ASCII board, solved board and edition', () =>
       ],
     },
   ]);
-  // A published edition carries the board, never the solved board.
   expect(JSON.stringify(entry)).not.toContain('AAAAA/BBCCD/BEECD/BBEED/DDDDD');
 });

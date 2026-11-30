@@ -18,7 +18,6 @@ const opening = inlineDocumentFragments(
   withDocumentPalette
 );
 
-// regression: startup-shell-palette-drift
 test('the opening document paints navigation in the product palette', async () => {
   const html = await Bun.file(join(import.meta.dir, '..', 'index.html')).text();
   expect(

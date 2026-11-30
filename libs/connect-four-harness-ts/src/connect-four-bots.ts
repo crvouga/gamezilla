@@ -7,7 +7,6 @@ import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { connectFourView, establishConnectFour } from './connect-four-actions';
 
-/** Reach tactics using ordinary human choices and the host's scheduled bot turns. */
 export const establishConnectFourBotPosition = scenarioAction({
   name: 'establishConnectFourBotPosition',
   act: async (s, moves: readonly number[]) => {
@@ -37,7 +36,6 @@ export const establishConnectFourBotPosition = scenarioAction({
   },
 });
 
-/** Whether the bot left the opponent an immediate victory. */
 export async function connectFourBotTactics(s: ProductHarness) {
   const view = await connectFourView(s);
   return {

@@ -11,7 +11,6 @@ import fc from 'fast-check';
 const WIDTH = 6;
 const HEIGHT = 4;
 
-/** Rows top to bottom; '.' empty, '0'..'3' a seat's trail. */
 function arena(...rows: string[]): LightCyclesArena {
   return { trails: rows.join(''), width: rows[0]!.length, height: rows.length };
 }
@@ -41,7 +40,6 @@ test('a target outside the arena is a wall crash on every side', () => {
 
 test('entering an own trail, another trail, a crashed rider trail or an old head is a trail crash', () => {
   const board = arena('000...', '..1...', '..2...', '......');
-  // Own trail, another rider's trail and a crashed rider's trail all occupy.
   expect(
     crashes(
       resolveMovement(board, [
@@ -51,7 +49,6 @@ test('entering an own trail, another trail, a crashed rider trail or an old head
       ])
     )
   ).toEqual({ white: 'trail', black: 'trail', blue: 'trail' });
-  // The rider at (2,1) leaves its cell this step; its old head still blocks.
   const moved = resolveMovement(board, [
     { seat: 'black', x: 3, y: 1 },
     { seat: 'white', x: 2, y: 1 },
@@ -122,7 +119,6 @@ test('movement resolution does not depend on proposal order', () => {
       fc.boolean(),
       (cells, targets, crowd) => {
         const board = { trails: cells.join(''), width: WIDTH, height: HEIGHT };
-        // Crowding pulls every target onto the first, exercising contests.
         const proposals: LightCyclesProposal[] = targets.map(
           (target, index) => ({
             seat: LIGHT_CYCLES_SEAT_ORDER[index]!,

@@ -1,19 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The actor's web browser, drawn as a sheet over the app — how an in-app
- * browser (the sign-in window, a hosted billing page) looks on a phone.
- *
- * The page body is the page's own UI — the sign-in provider's screens, the
- * payment provider's checkout and portal — as served (`DocumentPage`), on
- * the browser's network. Links inside it are document loads, so a click on
- * one goes to the browser rather than to the host document.
- *
- * `isolateStyles` renders the page into a shadow root so a live document
- * (the product harness) cannot see the page's nodes. The page's stylesheet
- * is always part of the page, scoped to the page wrapper, so a snapshot of
- * the light DOM still paints Stripe and the sign-in screens as designed.
- */
-
 import { type JSX, render } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { Match, onSettled, Show, Switch } from 'solid-js';
@@ -35,7 +19,6 @@ export type HarnessBrowserSheetProps = {
   readonly isolateStyles: boolean;
 };
 
-/** A click on a link inside the page loads that document in the browser. */
 function interceptLinks(
   element: HTMLElement,
   pageUrl: () => string,
@@ -88,7 +71,6 @@ function PageBody(props: {
   );
 }
 
-/** The page rendered into its own shadow root. Its stylesheet travels with it. */
 function ShadowPage(props: {
   readonly children: () => JSX.Element;
 }): JSX.Element {

@@ -1,4 +1,4 @@
-// @io-wall-ok — compare the hosted images with the shared portrait source.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { verifyStoryScenario } from '../verify-story-scenario';

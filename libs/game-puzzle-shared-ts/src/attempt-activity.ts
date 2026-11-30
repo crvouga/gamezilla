@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-/** Causal activity stays ordered even when several choices share a clock instant. */
 export async function nextAttemptActivity(
   tx: MutationDb,
   ownerId: string

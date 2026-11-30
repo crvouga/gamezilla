@@ -1,26 +1,14 @@
-/**
- * A puzzle line as its move list shows it: each move the game played, as
- * the game labels it, with the position it was played from.
- */
 import type { PuzzleGame } from './puzzle-setup';
 import { playPuzzleAction } from './puzzle-setup';
 import { lineActions } from './step';
 
 export type PuzzleHistoryPly = {
-  /** 0-based index into the line's actions. */
   readonly plyIndex: number;
-  /** `solveIdx` after this ply is applied (`plyIndex + 1`). */
   readonly solveIdxAfter: number;
-  /** The move as the game's rules name it (`PlayedPosition.label`). */
   readonly label: string;
-  /** The position the move was played from. */
   readonly before: string;
 };
 
-/**
- * The line's moves through `throughIdx` (exclusive), as far as the game
- * plays them from `position`.
- */
 export function buildPuzzleMoveHistory(
   game: PuzzleGame,
   args: { position: string; moves: string; throughIdx: number }

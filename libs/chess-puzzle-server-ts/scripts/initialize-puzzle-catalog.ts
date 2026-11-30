@@ -1,4 +1,4 @@
-// @io-wall-ok — deploy composition root: required puzzle reference data.
+// @io-wall-ok
 import { fileURLToPath } from 'node:url';
 import { InitializePuzzleCatalog } from '@libs/chess-puzzle-server-ts/initialize-puzzle-catalog';
 import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts/load-file';
@@ -37,7 +37,6 @@ try {
     clock: wallClock,
     createId: () => crypto.randomUUID(),
     logger,
-    // Live updates run inside the Worker, which this script cannot reach.
     pubsub: null,
   }).run();
   logger.info(

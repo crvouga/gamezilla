@@ -34,10 +34,6 @@ export async function loadScopeBasis(
   };
 }
 
-/**
- * Build lastHash/checkpoint for a sweep request.
- * When `scopeClean`, skip local re-hash (happy path on low-end mobile web).
- */
 export async function requestCacheKeys(args: {
   readonly db: SqlClient;
   readonly entry: ScopeCacheEntry;
@@ -66,7 +62,6 @@ export async function requestCacheKeys(args: {
     env: args.getMergeDeps().env,
   });
   if (localHash !== basis.last_hash) {
-    // Local rows drifted from scope meta — omit lastHash to force full merge.
     return checkpoint;
   }
   return { lastHash: basis.last_hash, ...checkpoint };

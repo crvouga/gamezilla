@@ -1,12 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Chrome (AppFrame header island, compact tab bar) mounts above the SQLite
- * gate and the notifications registry. Tab icons must not call
- * `useNotificationsShell` / `createQuery`. Mirror the shell `SyncStatusRoot`:
- * this root supplies unread count 0; `NotificationsUnreadCountLiveBridge`
- * (loaded with the sync tree) publishes the query into the same signal.
- */
-
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -23,7 +14,6 @@ type UnreadCountPublisher = (count: number) => void;
 
 const UnreadCountPublisherContext = createContext<UnreadCountPublisher>();
 
-/** Tracked unread count for chrome; 0 when the sync tree has not published. */
 export function useNotificationsUnreadCountChrome(): Accessor<number> {
   return useContext(UnreadCountContext);
 }

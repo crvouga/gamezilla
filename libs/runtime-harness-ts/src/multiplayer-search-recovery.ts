@@ -3,11 +3,6 @@ import { endActiveSpace, JOURNEY_WAIT_MS, tap } from './journey-gestures';
 
 const COMMAND_POLLS = 10;
 
-/**
- * The command that ends the game, once its commands are on screen: Abort
- * before both have moved, Resign after. Reading before the commands have
- * painted would take a missing Abort for a game to resign.
- */
 async function leavingCommand(ui: Driver): Promise<string> {
   for (let poll = 0; poll < COMMAND_POLLS; poll += 1) {
     if (await ui.get('multiplayer-resign').isVisible())
@@ -17,21 +12,16 @@ async function leavingCommand(ui: Driver): Promise<string> {
         .get('multiplayer-abort')
         .expect.visible({ timeoutMs: JOURNEY_WAIT_MS / COMMAND_POLLS });
       return 'multiplayer-abort';
-    } catch {
-      // The commands are still opening, or the game offers Resign.
-    }
+    } catch {}
   }
   return 'multiplayer-resign';
 }
 
-/** A waiting search stops; matching may replace it with a game first. */
 async function stopSearch(ui: Driver): Promise<void> {
   if (await ui.get('multiplayer-stop').isVisible()) {
     try {
       await tap(ui, 'multiplayer-stop');
     } catch (error) {
-      // Matching can replace Stop between the visibility read and the tap.
-      // Continue into game retirement only when that transition is observed.
       if (
         (await ui.get('multiplayer-stop').isVisible()) ||
         !(await ui.get('multiplayer-game').isVisible())
@@ -44,7 +34,6 @@ async function stopSearch(ui: Driver): Promise<void> {
   }
 }
 
-/** A monitor account survives failed runs; retire its previous search or game. */
 export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
   await stopSearch(ui);
   if (!(await ui.get('multiplayer-game').isVisible())) return;
@@ -52,8 +41,6 @@ export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
     (await ui.get('multiplayer-game').attribute('data-outcome')) !== 'ongoing'
   )
     return;
-  // Aborting and resigning are among the game's commands, one press from
-  // the board; whichever the game offers ends it.
   let command: string;
   try {
     await tap(ui, 'multiplayer-open-commands');
@@ -70,8 +57,6 @@ export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
     await tap(ui, 'multiplayer-cancel');
     return;
   }
-  // Play can begin between Abort showing and its confirmation landing (a
-  // Pong rally starts on its own); the refused game now offers Resign.
   if (command === 'multiplayer-abort') {
     await tap(ui, 'multiplayer-cancel');
     if (!(await ui.get('multiplayer-resign').isVisible()))
@@ -84,7 +69,6 @@ export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
   );
 }
 
-/** Confirms the chosen command; false when the game refused it. */
 async function confirmLeaving(ui: Driver): Promise<boolean> {
   await tap(ui, 'multiplayer-confirm');
   await ui.get('multiplayer-dismiss').wait('visible', {
@@ -96,7 +80,6 @@ async function confirmLeaving(ui: Driver): Promise<boolean> {
   return true;
 }
 
-/** A failed scenario must not leave a search to consume the next person's match. */
 export async function endMultiplayerSpace(ui: Driver): Promise<void> {
   await retirePreviousMultiplayer(ui);
   await endActiveSpace(ui);

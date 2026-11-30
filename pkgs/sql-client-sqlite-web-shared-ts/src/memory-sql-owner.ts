@@ -2,10 +2,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import type { SqlOwner } from './sql-owner';
 
-/**
- * In-process memory {@link SqlOwner} for Happy DOM / DST / matrix tests.
- * `resetStore` drops the live client so the next `open` is empty.
- */
 export function createMemorySqlOwner(args: {
   readonly dbName: string;
 }): SqlOwner {
@@ -17,9 +13,7 @@ export function createMemorySqlOwner(args: {
       if (client !== null) {
         try {
           await client.disconnect();
-        } catch {
-          // ignore
-        }
+        } catch {}
       }
       client = SqlClientImplMockingbirdSqlite.open();
       await client.connect();
@@ -29,20 +23,15 @@ export function createMemorySqlOwner(args: {
       if (client === null) return;
       try {
         await client.disconnect();
-      } catch {
-        // ignore
-      }
+      } catch {}
       client = null;
     },
-    // In-process: nothing outlives the page.
     release: () => undefined,
     resetStore: async () => {
       if (client !== null) {
         try {
           await client.disconnect();
-        } catch {
-          // ignore
-        }
+        } catch {}
         client = null;
       }
     },

@@ -20,7 +20,6 @@ const context = {
 };
 
 describe('application Worker dispatch', () => {
-  // regression: deploy-dev-duplicate-room-namespaces
   test('retained room storage rejects requests and finishes alarms without accessing storage', () => {
     const archive = new RoomStorageArchive();
     expect(archive.fetch().status).toBe(410);

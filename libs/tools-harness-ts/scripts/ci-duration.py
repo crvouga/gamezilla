@@ -6,14 +6,12 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-# Seconds from workflow creation to its verdict, including any reruns.
-BUDGETS = {
+WORKFLOW_DURATION_SECONDS = {
     "Verify PR": ("verify-pr.yml", 60, 120),
     "Health": ("health.yml", 1800, 2400),
     "Release": ("deploy.yml", 300, 600),
     "Verify Nightly": ("verify-nightly.yml", 1800, 2700),
 }
-
 
 def eligible(stage, run):
     if stage == "Verify PR":
@@ -28,9 +26,8 @@ def eligible(stage, run):
         "Verify Nightly · schedule", "Verify Nightly · manual"
     )
 
-
 def report(stage, runs, now):
-    _, target, ceiling = BUDGETS[stage]
+    _, target, ceiling = WORKFLOW_DURATION_SECONDS[stage]
     missed = []
     successful_seconds = []
     over_target = passed = failed = cancelled = skipped = incomplete = 0
@@ -69,14 +66,13 @@ def report(stage, runs, now):
         print(line)
     return len(missed)
 
-
 def main():
     repo = os.environ["GITHUB_REPOSITORY"]
     now = datetime.now(timezone.utc)
     since = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     until = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     missed = 0
-    for stage, (workflow, _, _) in BUDGETS.items():
+    for stage, (workflow, _, _) in WORKFLOW_DURATION_SECONDS.items():
         url = f"repos/{repo}/actions/workflows/{workflow}/runs?per_page=100&created={since}..{until}"
         pages = json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp", url]))
         runs = [run for page in pages for run in page["workflow_runs"]]
@@ -84,7 +80,6 @@ def main():
             raise ValueError(f"Incomplete run history for {stage}")
         missed += report(stage, runs, now)
     return 1 if missed else 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

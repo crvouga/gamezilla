@@ -1,8 +1,3 @@
-/**
- * A step that hits a harness limit (`hostLimit`) ends its scenario as a pass:
- * the steps after it never run, and nothing reports it as a product failure.
- */
-
 import { expect, test } from 'bun:test';
 
 import { runFeature } from '@pkgs/gherkin-server-ts/bun-test';

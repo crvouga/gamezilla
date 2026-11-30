@@ -1,16 +1,3 @@
-/**
- * Sign in with a link sent by email.
- *
- * `POST /auth/email/request` mints a one-time link and hands it to the host
- * to mail; `POST /auth/email/confirm` spends it. Opening the link proves the
- * person controls the mailbox, so the identity it yields is the address
- * itself, verified — and it goes through the same linking policy a provider
- * callback does ({@link IdentityLinker.signIn}).
- *
- * A request answers the same whether or not anything was mailed: it never
- * says whether an account exists, or whether the host serves the address.
- */
-
 import { AUTH_CALLBACK_PARAM } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import { isTrustedCallbackUrl } from '@pkgs/auth-inhouse-shared-ts/trusted-origins';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
@@ -31,20 +18,17 @@ const BODY_MAX_BYTES = 4096;
 
 type LinkRequest = {
   readonly email: string;
-  /** Where the link opens; `null` → the link is the bare token. */
   readonly callbackUrl: string | null;
   readonly pendingLink: string | null;
 };
 
 type Refusal = { readonly error: string };
 
-/** A browser names its origin; only the app's own may call these routes. */
 function fromTrustedOrigin(c: Context, deps: CreateAuthAppDeps): boolean {
   const origin = c.req.header('origin');
   return origin === undefined || deps.trustedOrigins.includes(origin);
 }
 
-/** An optional string field: `null` when absent, `undefined` when unusable. */
 function optionalField(raw: unknown, key: string): string | null | undefined {
   if (raw === null || typeof raw !== 'object') return null;
   const value = (raw as Record<string, unknown>)[key];
@@ -78,7 +62,6 @@ async function readLinkRequest(
   return { email, callbackUrl, pendingLink };
 }
 
-/** The app's callback URL carrying the token, as an OAuth return carries a code. */
 function linkFor(callbackUrl: string | null, token: string): string {
   if (callbackUrl === null) return token;
   const url = new URL(callbackUrl);
@@ -86,7 +69,6 @@ function linkFor(callbackUrl: string | null, token: string): string {
   return url.toString();
 }
 
-/** What an opened link proves: the person controls this mailbox. */
 function mailboxIdentity(email: string): ProviderIdentity {
   return {
     provider: 'email',
@@ -111,12 +93,9 @@ async function handleRequest(
   if ('error' in input) return c.json(input, 400);
   const db = deps.getSql();
   const links = new EmailLinkRepository(db, deps);
-  // Counted per address before anything depends on the address being served.
   if (!(await links.admit(input.email))) {
     return c.json({ error: 'try_later' }, 429);
   }
-  // A dead pending link is refused here, as an OAuth launch refuses it —
-  // and before `accepts`, so the answer says nothing about the address.
   let pendingLinkId: string | null = null;
   if (input.pendingLink !== null) {
     const pending = await new PendingLinkRepository(db, deps).findByToken(
@@ -151,8 +130,6 @@ async function handleConfirm(
   const raw: unknown = await c.req.json().catch(() => null);
   const token = readStringField(raw, 'token');
   const spendable = token.length > 0 && token.length <= TOKEN_MAX_LENGTH;
-  // Spending the link and acting on it commit together; a link whose sign-in
-  // the linking policy refuses is spent all the same.
   const outcome = !spendable
     ? null
     : await deps.getSql().transaction(async (tx) => {
@@ -170,7 +147,6 @@ async function handleConfirm(
   return await respondWithSession(c, deps, outcome.userId);
 }
 
-/** The email sign-in routes, mounted at `/auth/email`. */
 export function createEmailLinkAuthApp(deps: CreateAuthAppDeps): Hono {
   return new Hono()
     .use('*', bodyLimit({ maxSize: BODY_MAX_BYTES }))

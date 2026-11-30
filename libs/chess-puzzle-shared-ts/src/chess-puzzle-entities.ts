@@ -1,7 +1,6 @@
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 import { compareCodeUnit } from './code-unit-order';
 
-/** Sync entity type for a Lichess puzzle row (static reference data). */
 export const CHESS_PUZZLE_ENTITY_TYPE = 'chess.puzzle';
 
 function readString(v: unknown): string {
@@ -32,7 +31,6 @@ function readInteger(v: unknown): number {
   return 0;
 }
 
-/** Sorted unique non-empty strings (CSV themes / opening tags, or JSON string[]). */
 function readStringArray(v: unknown): string[] {
   if (Array.isArray(v)) {
     const out = v
@@ -52,15 +50,9 @@ function readStringArray(v: unknown): string[] {
 const chessPuzzleNs = createAttrNamespace('chess', 'puzzle');
 
 export const ChessPuzzleAttr = {
-  /** Lichess `PuzzleId` (same as entity id). Indexed so picker / player
-   * lookups by puzzle id hit a unique btree on a typed `TEXT` generated
-   * column instead of falling back to a `WHERE entity_type = ?` scan. */
   id: chessPuzzleNs.text('id', readString).indexed({ unique: true }),
   fen: chessPuzzleNs.text('fen', readString),
-  /** Space-separated UCI moves from the export. */
   moves: chessPuzzleNs.text('moves', readString),
-  /** Indexed + sortable: the puzzle picker walks puzzles in a rating window
-   * (`WHERE rating BETWEEN ? AND ?`), which is unworkable as a JSON TEXT scan. */
   rating: chessPuzzleNs.integer('rating', readNonNegativeInteger).indexed({
     sortable: true,
   }),
@@ -68,8 +60,6 @@ export const ChessPuzzleAttr = {
     'rating-deviation',
     readNonNegativeInteger
   ),
-  /** Indexed + sortable: `ORDER BY popularity DESC LIMIT N` is the hot path
-   * for the picker; without a numeric btree this sorts 5M rows. */
   popularity: chessPuzzleNs.integer('popularity', readInteger).indexed({
     sortable: true,
   }),

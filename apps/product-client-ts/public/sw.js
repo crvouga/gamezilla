@@ -1,4 +1,3 @@
-// Retire installations that still serve the old Workbox shell.
 self.addEventListener('install', (event) =>
   event.waitUntil(self.skipWaiting())
 );

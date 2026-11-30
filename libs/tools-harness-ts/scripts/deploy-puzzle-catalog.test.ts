@@ -10,7 +10,6 @@ type Task = {
 
 const ROOT = join(import.meta.dirname, '../../..');
 
-// regression: deploy-unseeded-chess-puzzle-catalog
 test('Release initializes the puzzle catalog after migration and before shipping', () => {
   const tasks: Readonly<Record<string, Task>> = readTurboTasks(ROOT);
   const initialize = tasks['@libs/chess-puzzle-server-ts#initialize:catalog'];

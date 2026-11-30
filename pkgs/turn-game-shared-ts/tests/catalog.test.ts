@@ -105,7 +105,6 @@ test('only the game granted it keeps the unprefixed matchmaking namespace', () =
 });
 
 test('finding an opponent is refused without history, whose record every matched game offers', () => {
-  // A cast stands for JavaScript or a widened value: the type refuses it.
   const capabilities = {
     matchmaking: matchmaking('counter/'),
   } as unknown as TurnGameCapabilities;

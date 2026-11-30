@@ -1,7 +1,3 @@
-/**
- * The day after a declined friend request: the asker can ask again.
- */
-
 import { letTimePass } from '@libs/harness-ts/actions';
 import { When } from '@libs/harness-ts/define';
 

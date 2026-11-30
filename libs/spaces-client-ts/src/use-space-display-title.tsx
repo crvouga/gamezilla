@@ -12,11 +12,6 @@ import { type Accessor, createMemo } from 'solid-js';
 import { SpaceField, useSpaceColumn } from './use-space-column';
 import { useSpaceHostMembershipDisplay } from './use-space-host-membership-display';
 
-/**
- * Live space title for cards, miniplayer, a11y, and command palette. A custom
- * title the moderation policy masks falls through to the host-name default,
- * and that host name is itself moderated.
- */
 export function useSpaceDisplayTitle(
   spaceId: string | Accessor<string>
 ): Accessor<string> {
@@ -25,11 +20,6 @@ export function useSpaceDisplayTitle(
   return createMemo(() => known() ?? t`Space`);
 }
 
-/**
- * The space's name when the device knows one (its custom title, or the
- * "<host>'s space" default), else null, so a screen still opening the space
- * can say what it is doing instead of a placeholder "Space".
- */
 export function useKnownSpaceTitle(
   spaceId: string | Accessor<string>
 ): Accessor<string | null> {

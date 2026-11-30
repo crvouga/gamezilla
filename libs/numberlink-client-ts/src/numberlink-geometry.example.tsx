@@ -1,6 +1,5 @@
 import { expect, within } from 'storybook/test';
 
-/** Measure before any click/focus can scroll a hidden control into view. */
 export async function numberlinkGeometry(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   const board = canvas.getByTestId('numberlink-board').getBoundingClientRect();

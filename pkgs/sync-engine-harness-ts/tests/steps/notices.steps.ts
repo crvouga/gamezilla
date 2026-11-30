@@ -1,8 +1,3 @@
-/**
- * Notices of refused edits: a write the device accepted that the rules
- * refuse once it reaches everyone else.
- */
-
 import { expect } from 'bun:test';
 import {
   connect,
@@ -14,11 +9,6 @@ import { acknowledgeWriteRejectionMutation } from '@pkgs/sync-engine-shared-ts/a
 import { removeNote, SETTLE_MS, settledWrite, writeNote } from './note-writes';
 import { app, ensureDevice, Given, Then, When } from './world';
 
-/**
- * The refusal as it happens: the person writes the note (owning it), deletes
- * it offline, someone else in their space takes the note over meanwhile, and
- * the delete is refused once the person is back online.
- */
 Given(
   '{actor} has been refused deleting the note {string}',
   async (w, actor: string, title: string) => {

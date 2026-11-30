@@ -65,7 +65,6 @@ function PairTools(props: {
   );
 }
 
-/** Pair and endpoint are chosen at the board; the pair's settings stay in tools. */
 function PairPlacement(props: {
   editor: Editor;
   disabled: boolean;
@@ -196,8 +195,6 @@ export function NumberlinkEditorView(
       }
     >
       {(board) => (
-        // Frequent placement choices lead the board. Pair details, size
-        // and coverage stay beside it, or follow it on a phone.
         <EditorWorkbench
           narrowOrder="canvas-first"
           canvas={

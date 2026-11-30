@@ -6,10 +6,6 @@ import type {
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { emitClientOperation } from './emit';
 
-/**
- * Emit SQLite CREATE/INDEX DDL strings for a fresh schema (empty catalog).
- * For hosts that only accept SQL text (Bun WebView sql-host iframe), not for product migrate.
- */
 export function emitSqliteCreateStatements(schema: Schema): readonly string[] {
   const emptyCatalog: IntrospectedCatalog = {
     tables: new Map(),

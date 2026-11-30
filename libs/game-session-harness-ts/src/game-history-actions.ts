@@ -3,13 +3,11 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openGameSessionPlace } from './game-session-places';
 
-/** The controls that open the moves place: from the live board, and from a result. */
 const MOVES_PLACE_ROWS = [
   'game-session-all-moves',
   'game-session-review-start',
 ];
 
-/** Review the board after `ply` moves of the shown game session. */
 export const reviewGameSessionMove = scenarioAction({
   name: 'reviewGameSessionMove',
   act: async (s, actor: string, ply: number) => {
@@ -31,11 +29,6 @@ export const reviewGameSessionMove = scenarioAction({
   },
 });
 
-/**
- * Open the game's history: from the game session shown (its result, or its
- * game menu while it is played), else from the game's choices, going back
- * to them first.
- */
 export const openGameHistory = scenarioAction({
   name: 'openGameHistory',
   act: async (s, actor: string) => {
@@ -46,11 +39,8 @@ export const openGameHistory = scenarioAction({
         if (await ui.get('game-history-statistics').isVisible()) return true;
         if (await ui.get('game-session-history-stats').isVisible())
           await ui.get('game-session-history-stats').tap();
-        // While a game is played the way to the history is a row of its
-        // game menu: a person opens the menu first.
         else if (await ui.get('game-session-commands').isVisible())
           await ui.get('game-session-commands').tap();
-        // Behind History and stats when the game also keeps puzzle stats.
         else if (await ui.get(Handles.gameChoice('game-history')).isVisible())
           await ui.get(Handles.gameChoice('game-history')).tap();
         else if (await ui.get(Handles.gameChoice('history')).isVisible())
@@ -63,7 +53,6 @@ export const openGameHistory = scenarioAction({
   },
 });
 
-/** The victories, losses and draws the shown history counts. */
 export async function gameHistoryStatistics(s: ProductHarness, actor: string) {
   const ui = await actorUi(s, actor);
   const stats = ui.get('game-history-statistics');

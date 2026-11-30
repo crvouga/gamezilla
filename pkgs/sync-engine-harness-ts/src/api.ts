@@ -11,16 +11,11 @@ import type { StoragePressureKind } from './storage-pressure';
 import type { HarnessTraffic } from './traffic';
 import type { AddClientArgs } from './types';
 
-/** Internal kit surface wired by sync.server node boot — not the merged DST surface. */
 export type SyncHarnessRuntime = {
   readonly seed: bigint;
-  /** @internal Lab / harness */
   readonly clock: { now(): number };
-  /** @internal Lab / fuzz */
   readonly rng: SeededRng;
-  /** @internal Lab / harness */
   readonly scheduler: VirtualScheduler;
-  /** @internal Lab / harness */
   readonly network: SyncNetwork;
   readonly server: HarnessServer;
   readonly clients: ReadonlyMap<string, HarnessClient>;
@@ -31,9 +26,7 @@ export type SyncHarnessRuntime = {
   readonly isSchedulerQuiescent: () => boolean;
   readonly pendingEventCount: () => number;
   readonly checkInvariants: () => Promise<InvariantViolation | null>;
-  /** Heal network / infra / reconnect clients — stimulus only. */
   readonly recoverAll: () => Promise<void>;
-  /** Drain until domain agreement (no restoreNetwork — call recoverAll first). */
   readonly drainUntilInSync: () => Promise<void>;
   readonly tamperLocalStorage: (
     clientId: string,

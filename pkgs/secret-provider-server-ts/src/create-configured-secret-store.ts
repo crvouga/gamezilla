@@ -14,18 +14,11 @@ export type CreateConfiguredSecretStoreOptions = {
   readonly configStore: ObjectStore;
   readonly envOverride?: string;
   readonly token?: string;
-  /** When true, compose env reads with remote writes (script/CI pattern). */
   readonly writable?: boolean;
-  /** Injected HTTP transport (composition root supplies wall/script fetch). */
   readonly fetchFn: InfisicalFetch;
-  /** Tells when a minted CI token is due for replacement. */
   readonly clock: Clock;
 };
 
-/**
- * Tooling / script secret store backed by the configured secrets provider.
- * Requires `SECRETS_TOKEN` (or OIDC-minted write token when `writable`).
- */
 export async function createConfiguredSecretStore(
   options: CreateConfiguredSecretStoreOptions
 ): Promise<SecretStore> {
@@ -82,7 +75,6 @@ export type CreateToolingSecretStoreOptions = {
   readonly fetchFn: InfisicalFetch;
 };
 
-/** Tooling store — requires an explicit or env `SECRETS_TOKEN`. */
 export async function createToolingSecretStore(
   options: CreateToolingSecretStoreOptions
 ): Promise<SecretStore> {
@@ -113,10 +105,6 @@ export type CreateWritableScriptSecretStoreOptions = {
   readonly clock: Clock;
 };
 
-/**
- * Run-side store: reads from injected env, writes via the configured
- * provider when a bearer token is available (`SECRETS_TOKEN` / GitHub OIDC).
- */
 export async function createWritableScriptSecretStore(
   options: CreateWritableScriptSecretStoreOptions
 ): Promise<SecretStore> {

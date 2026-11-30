@@ -1,8 +1,3 @@
-/**
- * Identities parked while the person proves the account their address
- * matched. The token is a bearer secret (hashed at rest) and single use.
- */
-
 import { AUTH_PENDING_LINK_TTL_MS } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import { hashAuthSecret } from '@pkgs/auth-inhouse-shared-ts/token-hash';
 import type { Clock } from '@pkgs/clock-shared-ts/types';

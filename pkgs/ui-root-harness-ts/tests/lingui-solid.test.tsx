@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { type I18n, type Messages, setupI18n } from '@lingui/core';
 import { Plural, Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -203,7 +201,6 @@ describe('I18nProvider', () => {
     expect(screen.getByTestId('welcome')).toHaveTextContent(
       'Te damos la bienvenida, Ada.'
     );
-    // The tree is updated in place, not mounted again.
     expect(screen.getByTestId('greeting')).toBe(greeting);
   });
 

@@ -1,16 +1,15 @@
-/** @jsxImportSource @solidjs/web */
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createContext, useContext } from 'solid-js';
+
+const KeyboardShortcutScopeContext = createContext<Accessor<boolean> | null>(
+  null
+);
 
 /**
  * Ambient gate for document-level keyboard shortcuts.
  * `undefined` = no gate (standalone). Hosts set `active` so only one sibling
  * subtree owns shortcuts at a time.
  */
-const KeyboardShortcutScopeContext = createContext<Accessor<boolean> | null>(
-  null
-);
-
 export function KeyboardShortcutScope(props: {
   readonly active: boolean;
   readonly children: JSX.Element;
@@ -23,7 +22,6 @@ export function KeyboardShortcutScope(props: {
   );
 }
 
-/** `undefined` when outside a {@link KeyboardShortcutScope}. */
 export function useKeyboardShortcutScopeOptional():
   | Accessor<boolean>
   | undefined {

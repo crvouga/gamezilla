@@ -1,20 +1,7 @@
-/**
- * Tiger Style: nested parameterized SQL fragments. Invariants are asserted
- * (crash on misuse); placeholders are bounded; strings/values stay paired.
- *
- * Security model:
- * - Non-`Sql` interpolations are bound parameters (never spliced into SQL text).
- * - `ident()` is for table/column/alias names (validated identifiers only).
- * - `raw()` is trusted multi-token SQL without stacked queries / comment markers.
- * - `unsafe()` is the explicit footgun for operator CLI / rare full-SQL DDL.
- */
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
 import { assertSqlIdentifier } from './assert-sql-identifier';
 
-/**
- * Values supported by SQL engine.
- */
 export type Value =
   | Record<string, unknown>
   | Array<unknown>
@@ -25,37 +12,20 @@ export type Value =
   | null
   | undefined;
 
-/**
- * Supported value or SQL instance.
- * Nested fragments use `Sql<unknown>` so row phantoms do not block composition.
- */
 export type RawValue = Value | Sql<unknown>;
 
-/**
- * SQL fragment or mutation with no row result type (`INSERT` / `UPDATE` / `DELETE`,
- * `join` / `raw` / nested pieces).
- */
 export type SqlFragment = Sql<void>;
 
-/** Default separator between joined bound values / bulk rows. */
 export const DEFAULT_LIST_SEPARATOR = ',';
 
-/** Default text before the first joined term. */
 export const DEFAULT_LIST_PREFIX = '';
 
-/** Default text after the last joined term. */
 export const DEFAULT_LIST_SUFFIX = '';
 
-/** Opens each bulk VALUES row. */
 export const BULK_ROW_OPEN = '(';
 
-/** Closes each bulk VALUES row. */
 export const BULK_ROW_CLOSE = ')';
 
-/**
- * Upper bound on flattened bound parameters (SQLite default
- * SQLITE_MAX_VARIABLE_NUMBER).
- */
 export const MAX_BOUND_VALUES = 32766;
 
 assert.ok(
@@ -68,10 +38,6 @@ type FlattenedSql = {
   readonly values: Value[];
 };
 
-/**
- * Rejects stacked-query / comment injection markers in any string that is
- * spliced into SQL text (not bound as a parameter).
- */
 function assertNoSqlStatementBoundary(text: string, label: string): void {
   assert.ok(
     !text.includes(';'),
@@ -119,7 +85,6 @@ function atString(
 
 function atValue(arr: readonly Value[], index: number, label: string): Value {
   assertIndexInBounds(index, arr.length, label);
-  // Value may be `undefined`; bounds check is the slot invariant.
   return arr[index] as Value;
 }
 
@@ -129,7 +94,6 @@ function atRawValue(
   label: string
 ): RawValue {
   assertIndexInBounds(index, arr.length, label);
-  // RawValue may be `undefined`; bounds check is the slot invariant.
   return arr[index] as RawValue;
 }
 
@@ -270,18 +234,7 @@ function listGlueStrings(
   return [prefix, ...Array(termCount - 1).fill(separator), suffix];
 }
 
-/**
- * A SQL instance can be nested within each other to build SQL strings.
- *
- * @template T Phantom row shape returned by SELECT consumers (`query` / `watch`).
- *   Use {@link SqlFragment} (`Sql<void>`) for mutations and nested fragments.
- */
 export class Sql<out T = void> {
-  /**
-   * Phantom row type — never read at runtime; preserves `T` so `Sql<A>` is not
-   * assignable to `Sql<B>`. Use `!` (not `declare`): the Flow strip-types
-   * plugin rejects `declare` class fields.
-   */
   readonly $row!: T;
 
   readonly values: readonly Value[];
@@ -290,7 +243,6 @@ export class Sql<out T = void> {
   constructor(rawStrings: readonly string[], rawValues: readonly RawValue[]) {
     const flattened = flattenSql(rawStrings, rawValues);
     assertStringsValuesPair(flattened.strings, flattened.values, 'constructed');
-    // Frozen at runtime so callers cannot splice SQL text or rebind params.
     this.values = Object.freeze(flattened.values);
     this.strings = Object.freeze(flattened.strings);
   }
@@ -321,9 +273,6 @@ export class Sql<out T = void> {
   }
 }
 
-/**
- * Create a SQL query for a list of values.
- */
 export function join(
   values: readonly RawValue[],
   separator = DEFAULT_LIST_SEPARATOR,
@@ -347,9 +296,6 @@ export function join(
   );
 }
 
-/**
- * Create a SQL query for a list of structured values.
- */
 export function bulk(
   data: ReadonlyArray<ReadonlyArray<RawValue>>,
   separator = DEFAULT_LIST_SEPARATOR,
@@ -403,21 +349,12 @@ function atRawRow(
   return row;
 }
 
-/**
- * Trusted multi-token SQL spliced into statement text. Rejects stacked-query
- * and comment markers. Prefer {@link ident} for table/column names.
- *
- * Defaults to {@link SqlFragment}. Pass `T` for rare trusted full SELECT text.
- */
 export function raw<T = void>(value: string): Sql<T> {
   assert.string(value, 'Sql: raw() expects a string', { value });
   assertNoSqlStatementBoundary(value, 'raw()');
   return new Sql<T>([value], []);
 }
 
-/**
- * Validated SQL identifier (table, column, alias) spliced into statement text.
- */
 export function ident(name: string): SqlFragment {
   assertSqlIdentifier(name, 'Sql: ident() expects a valid SQL identifier', {
     name,
@@ -425,21 +362,11 @@ export function ident(name: string): SqlFragment {
   return new Sql<void>([name], []);
 }
 
-/**
- * Unrestricted SQL text splice. Never pass end-user input — reserved for
- * operator CLI and rare DDL that must allow full SQL (including `;` / comments).
- *
- * Defaults to {@link SqlFragment}. Pass `T` for trusted full SELECT text
- * (e.g. CLI `query` of operator-supplied SQL).
- */
 export function unsafe<T = void>(value: string): Sql<T> {
   assert.string(value, 'Sql: unsafe() expects a string', { value });
   return new Sql<T>([value], []);
 }
 
-/**
- * Placeholder value for "no text".
- */
 export const empty: SqlFragment = raw('');
 
 assert.equals(empty.values.length, 0, 'empty must bind no values', {
@@ -452,12 +379,6 @@ assert.equals(empty.strings[0], '', 'empty string must be ""', {
   strings: empty.strings,
 });
 
-/**
- * Create a SQL object from a template string.
- *
- * @template T Required row return type for SELECT consumers. Use `void` for
- *   mutations (`INSERT` / `UPDATE` / `DELETE`).
- */
 export default function sql<T>(
   strings: readonly string[],
   ...values: readonly RawValue[]

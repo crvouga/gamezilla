@@ -1,23 +1,9 @@
-/**
- * A room connection that lives on the harness network the way a WebSocket lives
- * on a real one. The in-process room host is a loopback: once connected it
- * would keep delivering across a partition, so a person who lost their
- * connection would never leave the room — presence in a harness could not tell
- * "gone" from "here". This wrapper listens to network changes and keeps a
- * heartbeat on the actor's clock:
- * when the actor can no longer reach the server, the connection drops (the
- * server forgets it; the client sees it close), frames sent meanwhile are
- * lost, and when the network heals it reconnects on a fresh connection and
- * the room resyncs — as a reconnecting socket would.
- */
-
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type {
   ClientTransport,
   ClientTransportHandlers,
 } from '@pkgs/room-root-shared-ts/transport';
 
-/** How often a live connection notices the network is gone (a keepalive). */
 export const ROOM_HEARTBEAT_MS = 1_000;
 
 async function connectOrDiscard(
@@ -63,7 +49,6 @@ function startRoomHeartbeat(
   };
 }
 
-/** Who listens to the connection, whichever socket currently carries it. */
 function transportListeners() {
   const frameHandlers = new Set<(raw: unknown) => void>();
   const handlerSets: ClientTransportHandlers[] = [];
@@ -84,12 +69,9 @@ function transportListeners() {
 }
 
 type PartitionAwareRoomArgs = {
-  /** A fresh connection to the room host. */
   readonly open: () => ClientTransport;
-  /** The actor can reach the server right now. */
   readonly reachable: () => boolean;
   readonly timers: Timers;
-  /** A simulated socket hears network changes without spending game time. */
   readonly subscribeReachability?: (listener: () => void) => () => void;
 };
 
@@ -142,8 +124,6 @@ export function partitionAwareRoomTransport(
     }
     if (inner !== null) return;
     const next = attach();
-    // A reconnect that fails leaves no connection behind, so the next
-    // heartbeat tries again — the actor is not stranded offline.
     Promise.resolve(next.connect()).catch(() => {
       discardFailed(next);
     });
@@ -163,9 +143,6 @@ export function partitionAwareRoomTransport(
       await connectOrDiscard(next, discardFailed);
     },
     sendJson(payload) {
-      // A failed send must invalidate the connection, including a short
-      // partition healed before its heartbeat. Otherwise the room client
-      // keeps believing its durable commands were sent and never resyncs.
       if (!args.reachable()) {
         drop();
         return;
@@ -175,8 +152,6 @@ export function partitionAwareRoomTransport(
     },
     subscribe,
     onHandlers,
-    // As a socket reopened by its device: the room forgets this connection
-    // and a fresh one is admitted in its place.
     reconnect() {
       drop();
       tick();

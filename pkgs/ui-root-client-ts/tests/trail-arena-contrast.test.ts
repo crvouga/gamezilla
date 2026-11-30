@@ -6,7 +6,6 @@ import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-/** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
   return (
     (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
@@ -30,7 +29,6 @@ const sheet = read(
   'pkgs/ui-root-client-ts/src/trail-arena/trail-arena.module.css'
 );
 
-/** The token a rule's property names, `--ui-color-<name>` → `<name>`. */
 function tokenOf(selector: string, property: string): string | undefined {
   const block = sheet.split(`\n${selector} {`)[1]?.split('}')[0] ?? '';
   return new RegExp(`${property}: var\\(--ui-color-([a-z-]+)\\);`).exec(
@@ -38,7 +36,6 @@ function tokenOf(selector: string, property: string): string | undefined {
   )?.[1];
 }
 
-/** The arena's local token, resolved to the Light Cycles colour it names. */
 function arenaHex(local: string): string {
   const name =
     new RegExp(
@@ -48,8 +45,6 @@ function arenaHex(local: string): string {
   return tokenHex(key);
 }
 
-// axe cannot judge SVG text, so a head's letter and the crash badge are
-// checked here against the colours the arena actually draws them in.
 test('rider letters read on every head and the crash cross reads on its badge', () => {
   expect(tokenOf('.mark', 'fill')).toBe('background');
   expect(sheet.split('.disc {')[1]?.split('}')[0]).toContain(

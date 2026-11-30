@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 
-/** The caller's consumption ledger (tombstones included, per sync rules). */
 export const permissionQuotaLedgerQuery = defineQuery({
   name: 'permissionQuotaLedger',
   limit: 5000,

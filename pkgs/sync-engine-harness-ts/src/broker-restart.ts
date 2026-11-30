@@ -12,16 +12,10 @@ function createBroker(k: BootedHarnessKernel) {
   });
 }
 
-/** Drop the pubsub broker endpoint (live pushes stop until restart). */
 export function crashBrokerImpl(k: BootedHarnessKernel): void {
   k.broker.dispose();
 }
 
-/**
- * Recreate broker, remake server pubsub, and reconnect live clients. A client
- * that was disconnected (its app taken offline) stays disconnected: a broker
- * coming back does not bring an offline device online.
- */
 export async function restartBrokerImpl(k: BootedHarnessKernel): Promise<void> {
   const live = [...k.clients.values()].filter(
     (client) => client.connection() !== 'disconnected'

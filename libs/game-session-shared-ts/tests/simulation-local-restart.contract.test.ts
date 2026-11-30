@@ -58,7 +58,6 @@ test.each([true, 'players'] as const)(
       rig.clock.advance(50);
       await local.flush();
       const uninterrupted = await requestLocalState(local);
-      // Cleanup cannot improve this frozen copy: it represents storage at process loss.
       local.dispose();
       alice.destroy();
       const restored = await rig.connect('alice', localByteStorage(savedBytes));

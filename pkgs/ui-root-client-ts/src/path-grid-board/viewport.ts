@@ -27,7 +27,6 @@ function camera() {
   }
   return {
     transform,
-    /** Magnified or panned: anything but the whole board. */
     zoomed: () => transform() !== 'none',
     change,
     view: () => view,
@@ -287,7 +286,6 @@ export function boardNavigation(
   };
 }
 
-/** Keys that mean "play on the board" when nothing else has claimed them. */
 const BOARD_KEYS = new Set([
   'ArrowLeft',
   'ArrowRight',
@@ -297,11 +295,9 @@ const BOARD_KEYS = new Set([
   ' ',
 ]);
 
-/** Focus that owns these keys itself: fields, menus, dialogs, other widgets. */
 const OWNS_KEYS =
   'input, textarea, select, button, a[href], [contenteditable=""], [contenteditable="true"], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="toolbar"], [role="tablist"], [role="radiogroup"], [role="slider"], [role="grid"], [tabindex]:not([tabindex="-1"])';
 
-/** The key landed on the page itself, not on anything that answers it. */
 function unclaimed(event: KeyboardEvent): boolean {
   if (event.defaultPrevented || event.altKey) return false;
   if (!BOARD_KEYS.has(event.key)) return false;
@@ -312,12 +308,6 @@ function unclaimed(event: KeyboardEvent): boolean {
   return target.closest(OWNS_KEYS) === null;
 }
 
-/**
- * A playable board answers the keyboard from the moment its screen opens:
- * an arrow or Enter pressed while focus rests on the page (its heading, the
- * body) moves focus onto the board's current cell instead of being lost,
- * so a person never has to click the board before the keys work.
- */
 export function createBoardKeyEntry(
   board: Pick<PathGridBoardProps, 'disabled' | 'onActivate' | 'onTraceStart'>,
   host: () => HTMLElement | undefined,

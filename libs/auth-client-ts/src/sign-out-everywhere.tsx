@@ -1,5 +1,3 @@
-/** "Sign out of all devices": every session the account holds ends. */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { LogOutIcon } from '@pkgs/ui-root-client-ts/icons';
@@ -24,7 +22,6 @@ export function SignOutEverywhereRow(props: {
       title={t`Sign out of all devices`}
       leading={<LogOutIcon size={ROW_ICON_SIZE} color="icon" />}
       onClick={() => props.onOpen()}
-      // It asks first, in place: no chevron, since it opens no screen.
       hideChevron
       dataSet={{ testid: Handles.accountSignOutEverywhere }}
     />

@@ -96,7 +96,6 @@ test('a spectator sees the score without either input control and a malformed po
 });
 
 test('leaving the board releases held normalized paddle input', () => {
-  // regression: pong-history-navigation
   const view = board(['white']);
   fireEvent.keyDown(view.getByRole('application'), { key: 'w' });
   view.unmount();
@@ -107,7 +106,6 @@ test('leaving the board releases held normalized paddle input', () => {
 });
 
 // regression: pong-court-state-and-touch-cues
-// Literal round-4 shared phone state: first serve, both paddles controlled.
 test('serve and pause remain on court with explicit cues for both touch edges', () => {
   const view = board(['white', 'black']);
   const court = view.getByRole('application');

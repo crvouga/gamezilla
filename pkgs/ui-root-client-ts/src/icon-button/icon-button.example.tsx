@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { BackIconButton } from '@pkgs/ui-root-client-ts/back-icon-button';
 import { CloseIconButton } from '@pkgs/ui-root-client-ts/close-icon-button';

@@ -1,9 +1,3 @@
-/**
- * A daily game's turn notices, turn reminders and result notices as each
- * person's inbox shows them, whichever game it is: the notices of one kind
- * that say what a scenario names, counted within or after some seconds.
- */
-
 import { expect } from 'bun:test';
 import {
   ownerOf,
@@ -26,10 +20,6 @@ import { rememberLastKnownBoard } from './matched-game-connection';
 
 const SECOND_MS = 1000;
 
-/**
- * The person a step names: a person, or `white` / `black` for whoever was
- * given the first or second side when the two people were paired.
- */
 export async function noticePerson(w: HarnessWorld, actor: string) {
   if (actor !== 'white' && actor !== 'black') return actor;
   const [first, second] = pairOf(w);
@@ -43,15 +33,11 @@ export async function noticePerson(w: HarnessWorld, actor: string) {
 
 export type NoticeWanted = {
   readonly kind: MultiplayerNoticeKind;
-  /** The opponent it names; any when left out. */
   readonly opponent?: string;
   readonly unread?: boolean;
-  /** A turn notice that is, or is not, a turn reminder. */
   readonly reminder?: boolean;
-  /** Words the notice has to say, such as the time left. */
   readonly says?: string;
   readonly result?: string;
-  /** The reason it gives, or whether that reason passes this test. */
   readonly reason?: string | ((reason: string | null) => boolean);
   readonly flaggedSide?: string;
 };
@@ -64,7 +50,6 @@ function reasonMatches(
   return typeof wanted === 'function' ? wanted(reason) : reason === wanted;
 }
 
-/** The inbox's notices of this kind that say what the scenario names. */
 async function matching(
   w: HarnessWorld,
   wanted: NoticeWanted
@@ -94,7 +79,6 @@ type Counted = NoticeWanted & {
   readonly seconds: number;
 };
 
-/** The person's inbox comes to show exactly this many such notices in time. */
 export async function noticesWithin(
   w: HarnessWorld,
   actor: string,
@@ -111,7 +95,6 @@ export async function noticesWithin(
   );
 }
 
-/** Seconds later, the sweep included, the inbox still shows this many. */
 export async function noticesAfter(
   w: HarnessWorld,
   actor: string,
@@ -130,7 +113,6 @@ type TurnNoticeHeld = {
   readonly reminder?: boolean;
 };
 
-/** The person's device comes to hold one turn notice that is as named. */
 export async function turnNoticeHeld(
   w: HarnessWorld,
   actor: string,
@@ -148,10 +130,6 @@ export async function turnNoticeHeld(
   expect(held(await w.s.read(heldMultiplayerNotices, actor))).toBe(true);
 }
 
-/**
- * The person opens the notice from their inbox. The board their device held
- * just before is its last known board.
- */
 export async function openNotice(
   w: HarnessWorld,
   actor: string,
@@ -161,7 +139,6 @@ export async function openNotice(
   await w.s.apply(openMultiplayerNotice, actor, kind);
 }
 
-/** The scenario's game, whatever either person's screen shows now. */
 export function noticeGame(w: HarnessWorld): MultiplayerGame {
   const game = w.memo.get('multiplayer:game') as MultiplayerGame | undefined;
   if (game === undefined) throw new Error('No matched game was set up');

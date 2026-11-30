@@ -229,8 +229,6 @@ describe('shipped subs', () => {
     expect(admin.map((route) => route.path)).toContain('/admin/puzzles');
     expect(admin.map((route) => route.path)).toContain('/admin/observatory');
     expect(routes.map((route) => route.path)).not.toContain('/puzzles');
-    // A lazy route component carries its loader; a person who never opens
-    // administration never downloads it.
     for (const route of admin)
       expect(route.component).toHaveProperty('preload');
   });

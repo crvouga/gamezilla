@@ -1,7 +1,6 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 
-/** Only the pairing decision reads these facts; callers never disclose blocks. */
 export async function opponentRestrictions(
   tx: SqlTx,
   owners: readonly string[]

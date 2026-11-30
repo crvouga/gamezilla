@@ -17,7 +17,6 @@ const ATTR_TX = asKeywordRecord(
   'kv contract tx'
 );
 
-/** Shared abstract suite — run against every Kv adapter (fake + real). */
 export function runKvContractTests(factory: () => Kv | Promise<Kv>): void {
   test('get returns null for missing key', async () => {
     const kv = await Promise.resolve(factory());

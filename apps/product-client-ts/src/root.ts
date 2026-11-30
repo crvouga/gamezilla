@@ -1,5 +1,5 @@
 import { globalHttpFetch } from '@pkgs/http-client-shared-ts/global';
-// @io-wall-ok — platform root: feedback is active before app modules load
+// @io-wall-ok
 
 import {
   showBrowserStartupFailure,

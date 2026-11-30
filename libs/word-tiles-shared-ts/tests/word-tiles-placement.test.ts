@@ -7,7 +7,6 @@ import {
 import { EMPTY_BOARD } from '../src/word-tiles-position';
 import { boardWith } from './word-tiles-fixtures';
 
-/** Letters on cells: `g8C h8a` (a lower-case letter is a blank). */
 function placed(text: string) {
   return text.split(' ').map((entry) => {
     const letter = entry.at(-1)!;
@@ -35,7 +34,6 @@ const CAT = boardWith([['g8', 'across', 'CAT']]);
 
 describe('the opening move', () => {
   test('across the centre doubles the word', () => {
-    // C3 + A1 (h8, double word) + T1 = 5, doubled.
     expect(total(EMPTY_BOARD, 'g8C h8A i8T')).toBe(10);
   });
   test('down the centre doubles the word', () => {
@@ -48,7 +46,6 @@ describe('the opening move', () => {
     expect(refusal(EMPTY_BOARD, 'h8A')).toBe('too short');
   });
   test('seven tiles earn the bonus once', () => {
-    // R1 E1 T1×3 (f8) A1 I1 (h8 double word) N1 S1×3 (j8) = 11, doubled, + 50.
     expect(total(EMPTY_BOARD, 'd8R e8E f8T g8A h8I i8N j8S')).toBe(72);
   });
   test('a blank is worth nothing but its word bonus square still counts', () => {
@@ -64,7 +61,6 @@ describe('placement geometry', () => {
     expect(refusal(EMPTY_BOARD, 'g8C i8T')).toBe('gap in the word');
   });
   test('existing tiles fill the gaps between new ones', () => {
-    // S1×3 (f8) + C3 A1 T1 (h8's bonus square is spent) + S1×3 (j8).
     expect(total(CAT, 'f8S j8S')).toBe(11);
   });
   test('two tiles never share a square', () => {

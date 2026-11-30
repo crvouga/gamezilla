@@ -9,10 +9,6 @@ import { apiRequestAsyncLocalStorage } from './request-scope';
 
 export type SessionReplayAuth = SyncActor;
 
-/**
- * Resolve actor/device from session auth (Bearer + x-anon-id).
- * Never trust client body for identity.
- */
 export async function resolveSessionReplayAuth(
   request: Request
 ): Promise<SessionReplayAuth | AuthErrorBody> {
@@ -26,9 +22,6 @@ export async function resolveSessionReplayAuth(
     authorization.slice(7).trim() === ''
   )
     return { error: 'auth', reason: 'expired' };
-  // The auth port returns an empty context for an invalid session. A thrown
-  // storage/provider error is not evidence that credentials expired: let the
-  // server report a retryable failure without telling the client to sign out.
   const ctx = await requestStore.sessionAuth.resolveAuthContext(
     requestStore.sqlClient,
     request

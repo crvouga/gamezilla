@@ -1,10 +1,3 @@
-/**
- * Exact rating-change amounts (§8): by the gap between the solver's rating
- * and the puzzle's own rating, settled vs provisional, and clamped to the
- * rating floor 400 and ceiling 3000. Pinned so any change to the formula is
- * a deliberate one.
- */
-
 import { describe, expect, test } from 'bun:test';
 import {
   applyPuzzleAttemptRating,

@@ -23,7 +23,6 @@ function decode(position: string): Race | null {
   }
 }
 
-/** The framework's counting-race example: elapsed distance, seeded luck and recorded controls. */
 export const raceGame = defineGame({
   rules: {
     id: 'counting-race',

@@ -1,4 +1,4 @@
-// @io-wall-ok — release artifact check.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 

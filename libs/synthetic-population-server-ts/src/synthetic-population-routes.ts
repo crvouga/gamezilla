@@ -43,7 +43,6 @@ export function createSyntheticPopulationRoutes(
     .get('/', async (c) => {
       await deps.authorize(c.req.raw, PERMISSION.syntheticPopulationView);
       const result = await admin().overview();
-      // Live DOM is a separately authorized, on-demand read.
       return c.json({
         ...result,
         users: result.users.map(({ inspection: _inspection, ...user }) => user),

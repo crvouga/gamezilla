@@ -26,13 +26,8 @@ import { createSyncEngineBootState } from './create-sync-engine-boot-state';
 import { useLocalIdentity } from './identity-context';
 import { originAvailabilityFor } from './origin-availability-for-env';
 
-/**
- * UI watchdog for startup work that never settles. A failed durable database
- * open uses the boot error screen; a stalled worker reaches this deadline.
- */
 const BOOT_STUCK_MS = 30_000;
 
-/** Opens SQLite as soon as an identity is bound: nothing else gates it. */
 function useSyncBootAttempt(args: {
   readonly userId: Accessor<string>;
 }): Accessor<SyncEngineBootAttempt> {
@@ -43,8 +38,6 @@ function useSyncBootAttempt(args: {
   const getFreshAuthToken = useGetFreshAuthToken();
   const fetchFn: SyncApiFetch = env.server;
   const availability = originAvailabilityFor(env);
-  // The engine asks who it is acting for at the moment of each request,
-  // from wherever it is called: a snapshot, never a subscription.
   const auth: SyncClientAuth = {
     getAccountId: () => untrack(identity.userId),
     getDeviceId: () => untrack(identity.deviceId),
@@ -103,10 +96,6 @@ export type SyncEngineBootViews = {
   readonly stuckError: Accessor<Error | null>;
 };
 
-/**
- * Identity-scoped sync engine boot + stuck watchdog. Callers render loading /
- * error / ready from the accessors (never a blank shell on hang).
- */
 export function useSyncEngineBootViews(args: {
   readonly userId: Accessor<string>;
 }): SyncEngineBootViews {

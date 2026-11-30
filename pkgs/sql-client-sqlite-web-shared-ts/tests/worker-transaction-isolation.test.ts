@@ -11,7 +11,6 @@ import {
 import { createSqliteWorkerHost } from '@pkgs/sql-client-sqlite-web-shared-ts/sqlite-worker-host';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 
-// regression: sqlite-read-sees-intermediate-transaction
 test('the worker client keeps concurrent reads outside an unfinished transaction', async () => {
   const db = SqlClientImplMockingbirdSqlite.open({ seed: 1 });
   const host = createSqliteWorkerHost({

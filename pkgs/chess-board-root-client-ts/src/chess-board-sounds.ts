@@ -1,11 +1,3 @@
-/**
- * Board SFX over the injected `@pkgs/sounds` audio port. Every board on a
- * screen shares one bank of players per port (a review list of 20 boards
- * holds 7 players, not 140), created and pre-warmed by the first board so
- * the first move plays without a decode stall, and removed with the last.
- * Each board keeps its own play handles, cancelled when it unmounts.
- */
-
 import type { ChessMoveSoundPlayer } from '@pkgs/chess-board-core-shared-ts/move-sound';
 import {
   createPlayFromStartHandles,
@@ -54,9 +46,7 @@ function releaseBank(port: AudioPlaybackPort, bank: Bank): void {
   for (const key of BOARD_SOUND_KEYS) {
     try {
       bank.players[key].remove();
-    } catch {
-      // Released player races.
-    }
+    } catch {}
   }
 }
 
@@ -73,7 +63,6 @@ function warmBank(bank: Bank, handles: readonly PlayFromStartHandle[]): void {
   );
 }
 
-/** Must run inside a Solid owner (component body / `createRoot`). */
 export function createChessBoardSounds(
   enabled: Accessor<boolean>
 ): ChessMoveSoundPlayer & { readonly cancel: () => void } {
@@ -83,8 +72,6 @@ export function createChessBoardSounds(
   if (existing === undefined) banks.set(port, bank);
   bank.boards += 1;
   let closed = false;
-  // A sound is asked for by gestures, timers and effects alike: each asks
-  // whether sound is on at that moment.
   const audible = (): boolean => !closed && untrack(enabled);
   const owner = Symbol('board-audio');
   const players = Object.fromEntries(
@@ -112,9 +99,7 @@ export function createChessBoardSounds(
       bank.owners.delete(key);
       try {
         bank.players[key].pause();
-      } catch {
-        /* A player may already be released. */
-      }
+      } catch {}
     }
   };
   if (existing === undefined) warmBank(bank, handleList);

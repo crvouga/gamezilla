@@ -407,8 +407,6 @@ describe('planClient — tolerant cache behaviour', () => {
 
 describe('drift messages name the physical types that were compared', () => {
   test('a declared integer stored as text says bigint vs text, not integer twice', () => {
-    // Drift compares physical types, so reporting the logical token on both
-    // sides renders a real mismatch as `expected 'integer', found 'integer'`.
     const schema = declared([
       defineTable({
         domain: 'alpha',

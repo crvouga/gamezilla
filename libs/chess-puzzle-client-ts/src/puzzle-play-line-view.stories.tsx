@@ -15,10 +15,6 @@ import {
   withChessPuzzleBoardContext,
 } from './chess-puzzle-story.example';
 
-/**
- * The feed's `line` place: the moves played, stepped through on the board
- * the puzzle feed plays on (chess's).
- */
 const meta = {
   id: 'screens-puzzles-stage-line',
   title: 'Screens/Space/Puzzles/Stage line',
@@ -50,7 +46,6 @@ const meta = {
   },
 } satisfies Meta<PuzzlePlayStoryArgs>;
 export default meta;
-// The render owns screen-fixture args; the production board owns this story slice.
 type Story = StoryObj<Omit<typeof meta, 'component'>>;
 
 /** Looking back while solving: an earlier move, and the way back to the puzzle. */

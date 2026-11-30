@@ -12,7 +12,6 @@ import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/i
 
 const ns = createMessageNamespace('outbox', 'statements');
 
-/** Counts every statement sent inside a transaction, the unit of database latency. */
 function countingClient(db: SqlClient): {
   readonly client: SqlClient;
   readonly statements: () => number;
@@ -94,7 +93,6 @@ test('an idle drain sends the same few statements however many consumers are reg
 test('a drain sends a constant number of statements to make deliveries for every consumer', async () => {
   const few = await drainStatements(2, true);
   const many = await drainStatements(33, true);
-  // Each pending delivery costs its own claim bookkeeping; making them does not.
   const perDelivery = (few.statements - 3) / 2;
   expect(many.delivered).toBe(33);
   expect(many.statements).toBe(3 + perDelivery * 33);

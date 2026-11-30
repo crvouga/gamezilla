@@ -43,7 +43,6 @@ const has = (cells: readonly Cell[], cell: Cell): boolean =>
 const at = (board: SokobanBoard, cell: Cell): SokobanSquare | undefined =>
   board.squares[cell.y * board.width + cell.x];
 
-/** Every edit leaves a board the codec reads back exactly, and never touches its input. */
 function edited(
   board: SokobanBoard,
   edit: () => Validation<SokobanBoard>

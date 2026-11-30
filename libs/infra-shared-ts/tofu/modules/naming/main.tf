@@ -1,10 +1,3 @@
-# Physical names for one environment. Pure: no resources, no providers.
-#
-# The patterns live in patterns.json so `@libs/infra`'s TypeScript
-# (render-wrangler, the env-file tests) derives exactly the same names from
-# the same file. Names are a function of (project, suffix) only — never of a
-# hard-coded environment.
-
 variable "project" {
   type        = string
   description = "Project slug shared by every resource name: the product identity's technical namespace."

@@ -25,7 +25,6 @@ function emitter() {
   };
 }
 
-/** Interval timers on a virtual clock; `block` moves time with no timer firing, as a busy main thread does. */
 function virtualClock() {
   let now = 0;
   let next = 0;
@@ -160,7 +159,6 @@ function install(supportedEntryTypes: readonly string[]) {
   return { clock, counted, page, painted };
 }
 
-/** What Safari and Firefox report: no Event Timing, long frames, long tasks, layout shifts or memory. */
 const WEBKIT = ['mark', 'measure', 'navigation', 'paint', 'resource'] as const;
 
 describe('a browser without Event Timing or long frames', () => {

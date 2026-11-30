@@ -1,12 +1,3 @@
-/**
- * Framework-free command registry with `getSnapshot` / `subscribe`
- * semantics (bridge into Solid with `createSubscriptionSignal`).
- *
- * Each registration is stamped with a `registrationId` so a component that
- * unmounts removes only its own entry; a later registration of the same id
- * wins (last writer) while the earlier owner is still mounted.
- */
-
 import type { CommandId, RegisteredCommand } from './types';
 
 export type CommandRegistryListener = () => void;
@@ -31,7 +22,6 @@ export class CommandRegistryStore {
     };
   }
 
-  /** Stable array reference until the next mutation. */
   getSnapshot(): CommandRegistrySnapshot {
     return this.snapshot;
   }
@@ -70,7 +60,6 @@ export class CommandRegistryStore {
   }
 }
 
-/** Convenience factory for tests and composition roots. */
 export function createCommandRegistryStore(): CommandRegistryStore {
   return new CommandRegistryStore();
 }

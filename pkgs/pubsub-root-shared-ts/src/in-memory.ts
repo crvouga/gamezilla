@@ -8,15 +8,12 @@ import { assertValidTopic } from './topic';
 
 type Handler = (data: unknown) => void;
 
-/** Default offline session queue depth (a bounded per-session queue). */
 export const IN_MEMORY_PUBSUB_MAX_BUFFER = 256;
 
-/** Shared wire for multi-instance in-memory pubsub (harnesses + contract tests). */
 export type InMemoryBus = {
   publish(topic: Topic, encoded: string, source: InMemoryPubSub): void;
   register(instance: InMemoryPubSub): void;
   unregister(instance: InMemoryPubSub): void;
-  /** Live peer instances registered on this bus. */
   listInstances(): readonly InMemoryPubSub[];
 };
 
@@ -42,14 +39,8 @@ export function createInMemoryBus(): InMemoryBus {
 
 export type InMemoryPubSubOptions = {
   readonly bus?: InMemoryBus;
-  /**
-   * When true (default), buffer publishes while status is `down` for topics
-   * with active subscriptions, and flush on reconnect to `connected`.
-   */
   readonly offlineBuffer?: boolean;
-  /** Cap buffered messages (oldest dropped). Default {@link IN_MEMORY_PUBSUB_MAX_BUFFER}. */
   readonly maxBuffer?: number;
-  /** Receives dropped-frame and contained-handler-error warnings. */
   readonly logger: Logger;
 };
 
@@ -124,14 +115,12 @@ export class InMemoryPubSub implements PubSub {
     this.bus.unregister(this);
   }
 
-  /** Test hook: deliver a raw wire frame through decodePayload. */
   deliverRawForTest(topic: Topic, raw: string): void {
     this.assertOpen();
     assertValidTopic(topic);
     this.dispatchDecoded(topic, decodePayload(raw, this.logger));
   }
 
-  /** Test hook: force status transitions without closing. */
   setStatusForTest(status: PubSubStatus): void {
     if (this.closed) return;
     const prev = this.status();
@@ -150,12 +139,10 @@ export class InMemoryPubSub implements PubSub {
     }
   }
 
-  /** Test hook: topics with at least one handler. */
   subscribedTopicsForTest(): readonly Topic[] {
     return [...this.handlers.keys()];
   }
 
-  /** Test / product-harness hook: subscriber counts per topic. */
   topicStatsForTest(): readonly {
     readonly topic: Topic;
     readonly subscriberCount: number;
@@ -166,7 +153,6 @@ export class InMemoryPubSub implements PubSub {
     }));
   }
 
-  /** Test hook: pending offline buffer depth. */
   bufferedCountForTest(): number {
     return this.buffer.length;
   }
@@ -238,9 +224,6 @@ export function createInMemoryPubSub(options: InMemoryPubSubOptions): PubSub {
   return new InMemoryPubSub(options);
 }
 
-/**
- * Publish-only peer on a shared bus (API notifyChannels). Subscribe throws.
- */
 export function createInMemoryPublishOnlyPubSub(options: {
   readonly bus: InMemoryBus;
   readonly logger: Logger;

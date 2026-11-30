@@ -12,7 +12,6 @@ export const puzzleContentAttempts = defineTable({
     pack_revision_id: 'text',
     current_position_id: 'text',
     activity_order: { type: 'integer', backfill: { sql: '0' } },
-    /** The rules every position of this attempt was played under. */
     rules_version: { type: 'integer', backfill: { sql: '1' } },
   },
   indexes: [
@@ -35,7 +34,6 @@ export const puzzleContentPositions = defineTable({
   indexes: ['owner_id', 'attempt_id'],
 });
 
-/** One durable completion per person and puzzle edition, regardless of restarts. */
 export const puzzleContentCompletions = defineTable({
   domain: 'puzzle_content',
   name: 'puzzle_content_completions',

@@ -6,7 +6,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** People already on this device; discovering new people still uses search. */
 export function useKnownUserProfiles(
   query: Accessor<string>
 ): Accessor<readonly UserSearchResult[]> {

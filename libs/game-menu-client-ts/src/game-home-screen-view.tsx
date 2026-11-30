@@ -25,12 +25,9 @@ import { createMemo, Match, Show, Switch } from 'solid-js';
 import type { GameMenuPlace } from './game-menu-places';
 import { SHARED_GAME_SCREEN } from './shared-game-screens';
 
-/** The row that opens how to play; it names its control like a choice. */
 export const HOW_TO_PLAY_CHOICE = 'how-to-play';
 
-/** One choice in a game's menu: the screen it opens and how it reads. */
 export type GameMenuChoiceView = {
-  /** Its key in the space; also names its control (`game-choice-<screen>`). */
   readonly screen: string;
   readonly title: JSX.Element;
   readonly caption: JSX.Element;
@@ -38,7 +35,6 @@ export type GameMenuChoiceView = {
 
 const ICON: Readonly<Record<string, IconComponent>> = {
   [SHARED_GAME_SCREEN.puzzlesHome]: PuzzleArt,
-  // A game keeping only puzzle stats offers them as its History and stats.
   [SHARED_GAME_SCREEN.puzzleStats]: StatsArt,
   [SHARED_GAME_SCREEN.puzzlePacksHome]: PuzzleArt,
   [SHARED_GAME_SCREEN.puzzleBuildHome]: ThemeArt,
@@ -68,7 +64,6 @@ export type GameHomeScreenViewProps = {
   readonly onOpen: (place: GameMenuPlace) => void;
 };
 
-/** One row of the menu as `GameMenuScreen` draws it. */
 function menuChoice(
   choice: GameMenuChoiceView,
   onClick: () => void
@@ -83,9 +78,6 @@ function menuChoice(
   };
 }
 
-/**
- * The game's destinations in catalog order, followed by its lesson.
- */
 function GameMenuHub(props: GameHomeScreenViewProps): JSX.Element {
   const choices = createMemo((): GameMenuChoice[] => [
     ...props.choices.map((choice) =>

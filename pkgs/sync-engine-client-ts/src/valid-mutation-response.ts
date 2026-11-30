@@ -3,7 +3,6 @@ import type {
   MutationUploadRow,
 } from './mutation-upload-queue';
 
-/** A complete, unambiguous acknowledgement is required before retiring work. */
 export function validMutationResponse(
   value: unknown,
   mutations: readonly MutationUploadRow[]

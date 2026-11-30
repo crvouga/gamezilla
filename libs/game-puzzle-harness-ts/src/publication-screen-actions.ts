@@ -16,7 +16,6 @@ async function runDraftControl(
   try {
     const wait = contentWait(s);
     await openLibraryEntry(wait, view, `content-draft-${editor.documentId}`);
-    // Validate and Publish are steps of the builder's publish screen.
     await openContentPlace(wait, view, 'publish');
     await waitForContent(s, () => {
       const button = view.queryByTestId(control);

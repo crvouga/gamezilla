@@ -1,4 +1,3 @@
-/** Unique durable namespaces whose epoch belongs to one harness. */
 let nextEpoch = 0;
 
 export function createHarnessClientNamespaces(): {

@@ -7,8 +7,6 @@ import {
   type Preview,
 } from 'storybook-solidjs-vite';
 
-// The menu accepts any game's lesson. Storybook supplies the registered games
-// at composition time, just as the app does, and only for stories that use them.
 export const argTypesEnhancers: Preview['argTypesEnhancers'] = [
   ({ argTypes, parameters }) => {
     const gameId = argTypes['gameId'];

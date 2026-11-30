@@ -25,11 +25,6 @@ import {
 } from './multiplayer-notices';
 import { passMultiplayerDays, passMultiplayerTime } from './multiplayer-time';
 
-/**
- * The testing tool's matched-game actions, the same for every game offering
- * finding an opponent: the people's devices and connections, the fixtures
- * that set a search, a game, a clock or a rating, and time passing.
- */
 export const MATCHED_GAME_HARNESS_ACTIONS = [
   refreshMultiplayerConnection,
   setMultiplayerConnection,

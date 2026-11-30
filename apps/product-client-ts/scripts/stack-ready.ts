@@ -1,12 +1,6 @@
 // @io-wall-ok
 import { resolveLocalPreviewApiOriginSync } from '@libs/app-config-shared-ts/resolve-local-preview-api-origin';
 
-/**
- * Readiness probe of the static web server: the static export on
- * `STATIC_WEB_PORT` becomes reachable before wrangler finishes booting, so probing
- * `/` alone starts browser tests while the API is still down.
- */
-
 const PROBE_TIMEOUT_MS = 2_000;
 
 async function probeOk(url: string): Promise<boolean> {
@@ -22,7 +16,6 @@ async function probeOk(url: string): Promise<boolean> {
   }
 }
 
-/** Returns 200 when the API worker is accepting traffic. */
 export async function stackReadyResponse(): Promise<Response> {
   const apiTarget = resolveLocalPreviewApiOriginSync();
   const apiReady = await probeOk(`${apiTarget}/api/health`);

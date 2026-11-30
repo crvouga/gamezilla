@@ -22,7 +22,6 @@ function importedTests(source: ts.SourceFile): Set<string> {
   return names;
 }
 
-/** A browser adapter's check must register its own marked, literal example. */
 export function playwrightRegressionProof(
   body: string,
   marker: string

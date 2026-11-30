@@ -1,19 +1,15 @@
-// @io-wall-ok — wall-clock scheduler for realTimeRuntime
+// @io-wall-ok
 import type { VirtualClock } from './clock';
 import type { Scheduler as VirtualScheduler } from './scheduler';
 import type { Scheduler } from './scheduler-api';
 import type { TaskBody } from './scheduler-types';
 
-/** Wall time passes at its own pace: it cannot jump ahead of the work. */
 function cannotSleep(): Promise<void> {
   return Promise.reject(
     new Error('a wall-clock scheduler cannot sleep through time')
   );
 }
 
-/**
- * Wall-clock scheduler. `advance(ms)` waits real time; `waitForIdle` yields briefly.
- */
 export function createWallScheduler(opts?: {
   readonly settleMs?: number;
 }): Scheduler {
@@ -69,8 +65,6 @@ export function createWallScheduler(opts?: {
       return true;
     },
     sleep: cannotSleep,
-    // Wall time cannot run ahead of the work it is waiting for, so nothing
-    // here is ever a starved advance.
     starvedAdvances: () => 0,
   } as VirtualScheduler;
 

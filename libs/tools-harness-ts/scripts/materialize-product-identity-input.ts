@@ -4,7 +4,6 @@ import fixture from '@libs/product-identity/fixtures/verification-identity.json'
 };
 import { parseProductIdentity } from '@libs/product-identity-shared-ts/identity-schema';
 
-/** Only build tooling chooses the offline verification fixture. */
 export function materializedIdentity(
   raw: string | undefined,
   fixtureMode: boolean

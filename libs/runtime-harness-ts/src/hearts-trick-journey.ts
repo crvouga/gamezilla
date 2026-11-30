@@ -6,12 +6,9 @@ import { check, JOURNEY_WAIT_MS } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
 
 const BOARD = 'game-session-board';
-/** The table's turn line: whose turn it is, or who took the last trick. */
 const TURN_LINE = `${BOARD}-center`;
-/** One look at the turn line; the bots play on between looks. */
 const LOOK_MS = 1_000;
 
-/** The cards the person sees in their own hand, by their controls. */
 async function handShown(ui: Driver): Promise<Card[]> {
   const shown: Card[] = [];
   for (const card of DECK)
@@ -19,14 +16,12 @@ async function handShown(ui: Driver): Promise<Card[]> {
   return shown;
 }
 
-/** Cards played this deal, from the board's public position. */
 async function cardsPlayed(ui: Driver): Promise<number> {
   const position = (await ui.get(BOARD).attribute('data-position')) ?? '';
   const plays = position.split(':')[5] ?? '-';
   return plays === '-' ? 0 : plays.length / 2;
 }
 
-/** Whether the turn line shows `text` within one look. */
 async function shows(ui: Driver, text: string): Promise<boolean> {
   try {
     await ui
@@ -38,7 +33,6 @@ async function shows(ui: Driver, text: string): Promise<boolean> {
   }
 }
 
-/** Wait until the table asks the person for a card: their turn, or their lead. */
 async function awaitPersonToPlay(ui: Driver): Promise<void> {
   for (let looked = 0; looked < JOURNEY_WAIT_MS; looked += 2 * LOOK_MS) {
     if (await shows(ui, 'Your turn.')) return;
@@ -47,7 +41,6 @@ async function awaitPersonToPlay(ui: Driver): Promise<void> {
   throw new Error('Hearts never asked Alice to play a card');
 }
 
-/** Choose three cards with their controls and pass them. */
 export async function passThreeHeartsCards(ui: Driver): Promise<void> {
   const hand = await handShown(ui);
   check(hand.length === 13, `Hearts dealt ${hand.length} cards, not 13`);
@@ -57,7 +50,6 @@ export async function passThreeHeartsCards(ui: Driver): Promise<void> {
   await ui.get(`${BOARD}-pass`).expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
 }
 
-/** On the person's first turn, play the first card the rules allow. */
 async function playFirstAllowed(ui: Driver): Promise<void> {
   await awaitPersonToPlay(ui);
   const hand = await handShown(ui);
@@ -72,7 +64,6 @@ async function playFirstAllowed(ui: Driver): Promise<void> {
   throw new Error('Hearts allowed Alice no card on her turn');
 }
 
-/** Start Hearts against bots, pass three cards and play into the first trick. */
 export async function playHeartsFirstTrick(host: JourneyHost): Promise<void> {
   await startBotGameJourney(host, 'Hearts');
   await observeBotGameJourney(host, 'Hearts');
@@ -80,10 +71,6 @@ export async function playHeartsFirstTrick(host: JourneyHost): Promise<void> {
   await host.act('playHeartsFirstTrick', playFirstAllowed);
 }
 
-/**
- * The first trick is taken: play has come back round to the person, who
- * has played once and holds the twelve cards left.
- */
 export async function observeHeartsFirstTrick(
   host: Pick<JourneyHost, 'act'>
 ): Promise<void> {
@@ -92,7 +79,6 @@ export async function observeHeartsFirstTrick(
       await awaitPersonToPlay(ui);
       if ((await cardsPlayed(ui)) >= 4) break;
       check(looked < JOURNEY_WAIT_MS, 'The first trick was never taken');
-      // Give the bots one look's time to play on.
       await shows(ui, ' to play.');
     }
     const hand = await handShown(ui);

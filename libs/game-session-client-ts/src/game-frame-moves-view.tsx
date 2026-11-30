@@ -33,7 +33,6 @@ import { FrameErrorView, FrameStatusView } from './game-frame-status-view';
 import type { FrameRecord } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 
-/** Moving through the record: to a numbered position, back to the live one, or another game. */
 export type FrameReviewHandlers = {
   readonly onSeek: (ply: number) => void;
   readonly onReturnLive: () => void;
@@ -45,19 +44,15 @@ type Props = FramePlaceProps;
 
 type RecordProps = Props & { readonly record: FrameRecord };
 
-/** A step through the moves is a full touch target. */
 const STEP_SIZE = 44;
 const STEP_PLATE = 'border';
 
-/** How many of the latest moves the list holds; earlier ones are reached by number. */
 const LISTED_MOVES = 40;
 
-/** The first listed ply's index: a long game lists only its latest moves. */
 function firstListed(record: FrameRecord): number {
   return Math.max(0, record.moves.length - LISTED_MOVES);
 }
 
-/** The record shows an earlier position, or an earlier game, not the live one. */
 export function recordReviewing(record: FrameRecord | null): boolean {
   return (
     record !== null &&
@@ -65,12 +60,10 @@ export function recordReviewing(record: FrameRecord | null): boolean {
   );
 }
 
-/** The game is played by turns and has moves to step through. */
 export function recordPlayed(record: FrameRecord | null): boolean {
   return record !== null && record.turns && record.moves.length > 0;
 }
 
-/** How many earlier moves the list leaves out; each is reached by its number. */
 function EarlierMoves(props: { readonly count: number }): JSX.Element {
   return (
     <Show when={props.count > 0}>
@@ -89,10 +82,6 @@ function EarlierMoves(props: { readonly count: number }): JSX.Element {
   );
 }
 
-/**
- * A move's name, its game's word for bare numbers said with it (`Move 9 ·
- * column 7, Red circle`), so a move reads whole wherever it is listed.
- */
 function moveName(
   ply: number,
   label: string,
@@ -106,12 +95,6 @@ function moveName(
     : t`Move ${ply} · ${move}, ${side}`;
 }
 
-/**
- * The latest moves, every move on its own row numbered 1 to N (the one
- * count the move shown, "Move 3 of 8", and the move-number field share),
- * each behind its mover's swatch (the game's word for bare-number moves,
- * `Column`, said once). Pressing a move shows the board after it.
- */
 function RecordMoves(
   props: RecordProps & { readonly onSelect: (ply: number) => void }
 ): JSX.Element {
@@ -147,11 +130,6 @@ function RecordMoves(
   );
 }
 
-/**
- * Before the first move, what the game has ahead, one group per step (`Deal 1
- * · Pass left`), the step open now marked `Now` in words, not by colour
- * alone.
- */
 function RecordOutline(props: { readonly record: FrameRecord }): JSX.Element {
   return (
     <StackHorizontal
@@ -219,7 +197,6 @@ export function FrameMovesCard(props: Props): JSX.Element {
   );
 }
 
-/** The four steps through the moves: the start, back, forward, the end. */
 function RecordSteps(props: RecordProps): JSX.Element {
   const shown = () => props.record.displayedPly;
   const last = () => props.record.moves.length;
@@ -274,10 +251,7 @@ function RecordSteps(props: RecordProps): JSX.Element {
   );
 }
 
-/** A move by its number: for a long game, and for a listener. */
 function ReviewJumpField(props: RecordProps): JSX.Element {
-  // Prefilled once with the move shown as the field opens: what the person
-  // types is theirs, and stepping through the moves does not rewrite it.
   const [jump, setJump] = createSignal(
     untrack(() => String(props.record.displayedPly))
   );
@@ -303,7 +277,6 @@ function ReviewJumpField(props: RecordProps): JSX.Element {
   );
 }
 
-/** Another game of this space, chosen by the record. */
 function RecordSelect(props: RecordProps): JSX.Element {
   const options = createMemo(() => [
     { value: 'live', label: <Trans>Current game</Trans> },
@@ -325,23 +298,17 @@ function RecordSelect(props: RecordProps): JSX.Element {
   );
 }
 
-/**
- * Who made the shown move, when a turn holds more than one move (so its
- * number alone does not say); else `null`.
- */
 function turnOf(record: FrameRecord): { readonly side: string } | null {
   const mover = record.movers[record.displayedPly - 1];
   if (record.perTurn <= 1 || mover === undefined) return null;
   return { side: mover.sideLabel };
 }
 
-/** Which position the board shows, in words. */
 function ReviewingLine(props: { readonly record: FrameRecord }): JSX.Element {
   return (
     <GameTurnPill
       live
       tone={recordReviewing(props.record) ? 'warning' : 'neutral'}
-      // The move shown is marked by its mover's piece, not a warning dot.
       mark={
         <Show when={props.record.movers[props.record.displayedPly - 1]?.swatch}>
           {(look) => <GameSeatSwatch look={look()} />}
@@ -371,8 +338,6 @@ function ReviewingLine(props: { readonly record: FrameRecord }): JSX.Element {
               }
             >
               {(turn) => (
-                // Counted as a move number is asked for: every move, then
-                // whose it was.
                 <Trans>
                   Move {props.record.displayedPly} of{' '}
                   {props.record.moves.length}, {turn().side}

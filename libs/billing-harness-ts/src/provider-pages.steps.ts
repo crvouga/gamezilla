@@ -9,7 +9,6 @@ type BillingPages<W> = {
   seePortal: (w: W) => Promise<void>;
 };
 
-/** The same billing actions and outcomes on the harness and disposable release stack. */
 export function registerBillingPages<W>(pages: BillingPages<W>): void {
   const { Given, When, Then } = stepsFor<W>();
   Given('Alice is signed in and looking at the billing plans', pages.showPlans);

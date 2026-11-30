@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { arraysEqualAsSets } from '@pkgs/ui-root-shared-ts/arrays-equal-as-sets';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -51,7 +49,6 @@ export function uniqueLowerPalette(palette: readonly string[]): string[] {
   return [...s];
 }
 
-/** Pure toggle: remove when present (case-insensitive), else append. */
 export function toggleSwatch(value: readonly string[], hex: string): string[] {
   const lower = hex.toLowerCase();
   return value.some((v) => v.toLowerCase() === lower)

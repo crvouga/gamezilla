@@ -15,6 +15,7 @@ results for identical inputs.
 | Affected unit tests | Run short source-only unit tests of the change. Overflow runs in Nightly. |
 | `verify:secrets` | A credential that reaches `main` has leaked. |
 | `verify:actionlint` | A workflow that does not parse cannot run Release, so nothing would report it. |
+| Changed source files | The [source comment check](../libs/tools-harness-ts/scripts/verify-source-comments.ts) and [configuration check](../libs/tools-harness-ts/scripts/config-comments.py) enforce the repository’s comment policy before the affected package checks run. |
 
 Compliance gap: a pull request that breaks a check it skips can merge green and
 ship. Smoke checks and later Nightly or Health runs do not replace the missing

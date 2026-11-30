@@ -1,11 +1,3 @@
-/**
- * What billing contributes to a server: checkout, portal and webhook routes.
- *
- * The provider is a port on `ServerEnv`; billing reads it rather than
- * choosing one, so a simulation (Stripe, simulated) and production (whichever
- * providers are configured) mount the same routes and take the same path.
- */
-
 import { notifyUserChannels } from '@libs/app-root-server-ts/notify-user-channels';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import { appAuth } from '@libs/auth-shared-ts/auth-context';
@@ -63,11 +55,6 @@ export function createBillingSubApp(
   }).build();
 }
 
-/**
- * Billing needs the membership provider the host configured, so it is a
- * factory rather than a constant: the composition root hands it every
- * configured provider — in production and in a harness alike.
- */
 export function createBillingServer(billing: MembershipProviders | null) {
   return defineSubServer({
     telemetryEvents: BILLING_TELEMETRY,

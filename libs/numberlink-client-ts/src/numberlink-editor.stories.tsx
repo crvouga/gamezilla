@@ -7,7 +7,6 @@ import { initialNumberlinkDefinition } from './numberlink-editor-actions';
 import { FIVE_BY_FIVE } from './numberlink-player.example';
 import type { NumberlinkEditorInputs } from './use-numberlink-editor';
 
-/** The Numberlink editor as the stage of the shared puzzle builder. */
 function renderInBuilder(args: NumberlinkEditorInputs) {
   return (
     <StoryPuzzleBuilder

@@ -1,9 +1,3 @@
-/**
- * The pool "puzzles with and without a theme of the game's known puzzle"
- * (`specs/games/puzzle-feed.feature`) leaves a puzzle with the theme to move
- * on to whichever two the feed has already put on the board: the one served
- * before the feed was limited and the one limiting brought.
- */
 import { expect, test } from 'bun:test';
 import { isTurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { CONFORMANCE_GAMES } from './conformance-world';

@@ -1,18 +1,6 @@
-/**
- * The lines of the conformance pipeline (strategy § 13): what each line
- * reads from the recorded evidence, and what feeds it (the proofs
- * `@libs/tools-harness-ts#ci:conformance` requires to exist). Evaluation lives in `evaluate.ts`.
- *
- * An evidence line selects specs (by kind, where they run, and a subset) and
- * the obligations of one layer. It passes only when every selected spec has
- * fresh evidence, at least one such obligation, every one of them `pass`, and
- * — for behavior — a verdict for every scenario in the spec's current text.
- */
-
 import type { Layer, SpecKind } from '@pkgs/conformance-shared-ts/evidence';
 import type { Proof } from '@pkgs/conformance-shared-ts/proofs';
 
-/** Which specs of the kind an evidence line reads. */
 export type SpecSubset =
   | 'all'
   | 'accessibility'
@@ -23,14 +11,10 @@ export type SpecSubset =
 export type EvidenceRule = {
   readonly type: 'evidence';
   readonly kind: SpecKind;
-  /** The obligations' layer. */
   readonly layer: Layer;
-  /** Specs run against the harness, a deployment, or either. */
   readonly runs: 'harness' | 'live' | 'any';
   readonly subset: SpecSubset;
-  /** Only obligations whose id matches; every selected spec needs one. */
   readonly obligation?: RegExp;
-  /** Behavior: every scenario of the current text has a verdict. */
   readonly everyScenario?: boolean;
 };
 
@@ -47,15 +31,12 @@ export type Rule =
     };
 
 export type LineDefinition = {
-  /** The pipeline section the line is printed under. */
   readonly section: Layer;
   readonly label: string;
-  /** What must exist for the line to be automated. */
   readonly feeds: readonly Proof[];
   readonly rule: Rule;
 };
 
-/** A decision layer that enforces at the server (`agree:<decision>:<layer>`). */
 export const SERVER_AGREEMENT = /^agree:[^:]+:.*server/i;
 
 function evidence(
@@ -182,7 +163,6 @@ export const LINES = {
   'release-gates': {
     section: 'release',
     label: 'release engineering gates',
-    // Filled from the release gates' verifications by the evidence map.
     feeds: [],
     rule: { type: 'gates' },
   },

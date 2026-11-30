@@ -50,7 +50,6 @@ describe('plan retry', () => {
     expect(providerFailureIsTransient('Error: Invalid reference')).toBe(false);
   });
 
-  // regression: infra-init-provider-download-504
   test('a provider download gateway timeout during init is transient', () => {
     const output = [
       'Error while installing infisical/infisical v0.19.36: could not query',

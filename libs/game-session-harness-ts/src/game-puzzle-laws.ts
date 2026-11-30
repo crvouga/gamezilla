@@ -16,17 +16,6 @@ import { law, must } from './game-rules-laws';
 import type { TurnHarnessGame } from './harness-game';
 import type { PuzzleFixture, PuzzleFixtureMove } from './known-puzzles';
 
-/**
- * The laws of a game offering puzzles, over its known puzzles
- * (`fixtures.puzzles`): what the platform's catalogue, judge and playback
- * make of each, as the game's author wrote it from the game's own laws.
- * The expected outcome is always the fixture's or the contract's — the
- * positions a line reaches are asked of the game's rules alone, never of the
- * platform's puzzle engine — so a faulty capability (a validation, a
- * spelling, marks) fails them instead of agreeing with itself.
- */
-
-/** The game's rules and puzzles capability, and its known puzzles. */
 function puzzlesOf(game: TurnHarnessGame) {
   const puzzles = game.shared.turnGame.capabilities.puzzles;
   const known = game.fixtures.puzzles;
@@ -35,7 +24,6 @@ function puzzlesOf(game: TurnHarnessGame) {
   return { puzzleGame, known };
 }
 
-/** The positions of the line, its starting position first, by the rules alone. */
 export function rulesTrail(
   rules: GameRules,
   record: PuzzleRecord
@@ -49,7 +37,6 @@ export function rulesTrail(
   return trail;
 }
 
-/** The platform's verdict on `move`, the line followed up to it. */
 function judged(
   puzzleGame: PuzzleGame,
   fixture: PuzzleFixture,
@@ -68,7 +55,6 @@ function judged(
 const kindOf = (verdict: PuzzleMoveJudgement) =>
   verdict.kind === 'correct' ? `correct (${verdict.via})` : verdict.kind;
 
-/** The catalogue key the platform stores `record` under. */
 function catalogueKey(game: TurnHarnessGame, record: PuzzleRecord): string {
   const admission = admitCataloguePuzzle(
     createTurnGames([game.shared.turnGame]),
@@ -78,7 +64,6 @@ function catalogueKey(game: TurnHarnessGame, record: PuzzleRecord): string {
   return admission.row.position_key;
 }
 
-/** The other games offering puzzles, with their known puzzles. */
 function puzzleOffering(
   game: TurnHarnessGame,
   others: readonly TurnHarnessGame[]
@@ -90,7 +75,6 @@ function puzzleOffering(
   );
 }
 
-/** `record` re-filed under `namespace`, as an import mixing games would. */
 function filedUnder(
   record: PuzzleRecord,
   namespace: string,
@@ -241,11 +225,6 @@ function duplicatesLaw(
   );
 }
 
-/**
- * The content laws: its own puzzles in its own namespace, refusing every
- * other game's, recognised by it alone, admitted into its namespace alone,
- * and deduplicated by their key.
- */
 export function gamePuzzleContentLaws(
   game: TurnHarnessGame,
   others: readonly TurnHarnessGame[]
@@ -261,7 +240,6 @@ export function gamePuzzleContentLaws(
   ];
 }
 
-/** Following the solution: each move as the line names it, ending on the last. */
 function solutionFollows(puzzleGame: PuzzleGame, fixture: PuzzleFixture): void {
   const { record } = fixture;
   const setup = setupPuzzle(puzzleGame, record.position, record.line);
@@ -300,7 +278,6 @@ function solutionFollows(puzzleGame: PuzzleGame, fixture: PuzzleFixture): void {
   }
 }
 
-/** Every move its rules allow at each solver move of the line is judged. */
 function legalJudged(puzzleGame: PuzzleGame, fixture: PuzzleFixture): void {
   const trail = rulesTrail(puzzleGame.rules, fixture.record);
   const layout = puzzleLineLayout(puzzleGame.puzzles);
@@ -334,11 +311,6 @@ function wonAnotherWay(
   );
 }
 
-/**
- * At each of the solver's moves of the line, no move the game's rules allow
- * other than the line's wins for the solver: a game naming no puzzle won
- * another way has none among its known puzzles.
- */
 function winsOnlyByLine(puzzleGame: PuzzleGame, fixture: PuzzleFixture): void {
   const { rules } = puzzleGame;
   const layout = puzzleLineLayout(puzzleGame.puzzles);
@@ -381,7 +353,6 @@ function transposes(
   );
 }
 
-/** A law over every known puzzle having a trait, present only if one has it. */
 type TraitLaw = {
   readonly name: string;
   readonly trait: (fixture: PuzzleFixture) => PuzzleFixtureMove | undefined;
@@ -407,12 +378,6 @@ function traitLaws(
   });
 }
 
-/**
- * The judge's laws: the solution follows the line and solves the puzzle on
- * its last move; the wrong move is wrong, the refused move no move, every
- * legal move judged; and, for a game whose puzzles show them, a win off the
- * line solves at once and a transposed move continues the reordered line.
- */
 export function gamePuzzleJudgeLaws(game: TurnHarnessGame): readonly GameLaw[] {
   const of = puzzlesOf(game);
   if (of === null) return [];
@@ -488,7 +453,6 @@ export function gamePuzzleJudgeLaws(game: TurnHarnessGame): readonly GameLaw[] {
   ];
 }
 
-/** The cells `action` names at `position`, each a cell of the board. */
 function namesCells(
   puzzleGame: PuzzleGame,
   position: string,
@@ -508,10 +472,6 @@ function namesCells(
     );
 }
 
-/**
- * The playback laws: the platform replays each line as its rules play it,
- * and a hint, a wrong move and a suggestion name cells of the board.
- */
 export function gamePuzzlePlaybackLaws(
   game: TurnHarnessGame
 ): readonly GameLaw[] {
@@ -568,7 +528,6 @@ export function gamePuzzlePlaybackLaws(
   ];
 }
 
-/** Every puzzle law of `game`, among the `others` whose puzzles it must refuse. */
 export function gamePuzzleLaws(
   game: TurnHarnessGame,
   others: readonly TurnHarnessGame[]

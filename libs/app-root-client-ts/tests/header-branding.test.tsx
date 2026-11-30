@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { AppBarView } from '@libs/app-root-client-ts/app-bar-view';
 import { brandMarkSource } from '@libs/product-brand-shared-ts/brand-mark';

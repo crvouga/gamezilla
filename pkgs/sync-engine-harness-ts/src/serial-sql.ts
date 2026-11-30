@@ -4,10 +4,6 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Serializes all transactions/runs on a Bun SQLite client.
- * Prevents nested BEGIN when merge + mutate overlap in the harness.
- */
 export function createSerialSqlClient(inner: SqlClient): SqlClient {
   let chain: Promise<unknown> = Promise.resolve();
 

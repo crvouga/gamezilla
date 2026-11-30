@@ -31,8 +31,6 @@ async function listDirectory(
   bucket: string,
   prefix: string
 ): Promise<Directory> {
-  // Most snapshot subtrees fit in one page. Read them without walking every
-  // per-step directory; split only the subtrees that actually need pagination.
   const first = await client.send(
     new ListObjectsV2Command({ Bucket: bucket, Prefix: prefix })
   );
@@ -66,7 +64,6 @@ async function listDirectory(
   }
 }
 
-/** Walk child directories in bounded batches instead of paging a whole tree serially. */
 export async function listS3Keys(
   client: S3Client,
   bucket: string,

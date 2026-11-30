@@ -4,7 +4,6 @@ import { useContentLibraryState } from './content-library-context';
 import { contentPublicationCopyState } from './content-publication-copy-state';
 import type { ContentPublicationProps } from './use-content-publication';
 
-/** This copy's receipt; the separate document-wide hook retains older refusals. */
 export function useContentPublicationCopyState(props: ContentPublicationProps) {
   const library = useContentLibraryState();
   const engine = useSyncEngine();

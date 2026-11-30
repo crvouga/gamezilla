@@ -1,10 +1,9 @@
-// @io-wall-ok — browser evidence adapter; the test runner owns the browser.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 import { attachHeartsText } from './attachments';
 import { diagnoseContrast } from './contrast-diagnostic';
 
-/** What every Hearts timing excludes and runs with, stated in each report. */
 export const HEARTS_TIMING_CONDITIONS = {
   motion: 'system motion, normal (prefers-reduced-motion: no-preference)',
   excluded: [
@@ -13,17 +12,12 @@ export const HEARTS_TIMING_CONDITIONS = {
   ],
 } as const;
 
-/** Evidence runs with real motion: the story follows the browser, and the
- * browser asks for normal motion unless a check says otherwise. */
 export async function openHearts(
   page: Page,
   story: string,
   reducedMotion: 'no-preference' | 'reduce' = 'no-preference'
 ) {
   await page.emulateMedia({ reducedMotion });
-  // Storybook's own work is not the game's: the highlight addon rescans
-  // every element on each change, and the preview forwards each key press
-  // to the manager. Timings exclude both; Hearts' listeners are untouched.
   await page.addInitScript(() => {
     const preview = globalThis as unknown as Record<string, unknown>;
     preview['__STORYBOOK_HIGHLIGHT_INITIALIZED'] = true;
@@ -54,7 +48,6 @@ export async function openHearts(
 
 export async function captureHearts(page: Page, info: TestInfo, name: string) {
   const path = info.outputPath(`${name}.png`);
-  // Stills finish any motion first; videos keep it.
   await page.screenshot({ path, fullPage: true, animations: 'disabled' });
   await info.attach(name, {
     path,

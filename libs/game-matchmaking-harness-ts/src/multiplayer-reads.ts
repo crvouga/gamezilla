@@ -38,11 +38,6 @@ const GAME_COLUMNS = raw(
 
 const NOTHING = { game: null, search: null, ratings: [] } as const;
 
-/**
- * The account whose play the device shows. The server's verdict, while the
- * device can hear it; a device cut off from the server has not heard that
- * its session ended (its account deleted), so it still shows its own copy.
- */
 async function shownAccountOf(
   s: ProductHarness,
   actor: string
@@ -55,7 +50,6 @@ async function shownAccountOf(
   return cutOff ? localAccountIdOf(s, actor) : null;
 }
 
-/** What one device holds: the person's current game, search and own ratings. */
 export async function multiplayerView(
   s: ProductHarness,
   actor: string
@@ -81,12 +75,6 @@ export async function multiplayerView(
   return { game: games[0] ?? null, search: searches[0] ?? null, ratings };
 }
 
-/**
- * Whether `actor`'s device shows their matched game as the server holds it:
- * the same accepted moves and the same private setups ready. A device syncs
- * after the server changes, so two devices can agree on a game the server
- * has already moved on from.
- */
 export async function multiplayerGameCaughtUp(
   s: ProductHarness,
   actor: string
@@ -106,10 +94,6 @@ export async function multiplayerGameCaughtUp(
   );
 }
 
-/**
- * The person's own rating at one speed (`blitz`) of the game whose time
- * controls are in `clockNamespace`, or `null` before they have one.
- */
 export async function multiplayerRatingAt(
   s: ProductHarness,
   actor: string,
@@ -124,7 +108,6 @@ export async function multiplayerRatingAt(
   );
 }
 
-/** One observed moment across devices, without a report frame per SQL read. */
 export async function multiplayerDeviceViews(
   s: ProductHarness,
   actors: readonly string[]
@@ -145,12 +128,6 @@ export async function multiplayerText(
     : null;
 }
 
-/**
- * The text a person sees on their multiplayer screen, brought to the front.
- * A control kept on another place of finding an opponent (the ratings, the
- * game's commands, the game record) is read there: the place is opened as a
- * person opens it, and left again.
- */
 export async function shownMultiplayerText(
   s: ProductHarness,
   actor: string,
@@ -162,7 +139,6 @@ export async function shownMultiplayerText(
   );
 }
 
-/** Seconds shown on one rendered multiplayer clock (`m:ss`). */
 export async function shownMultiplayerClock(
   s: ProductHarness,
   actor: string,
@@ -178,7 +154,6 @@ export async function shownMultiplayerClock(
   return Number(parts[1]) * 60 + Number(parts[2]);
 }
 
-/** Whole days shown on one rendered daily multiplayer clock (`3d`). */
 export async function shownMultiplayerClockDays(
   s: ProductHarness,
   actor: string,
@@ -193,7 +168,6 @@ export async function shownMultiplayerClockDays(
   return parts === null ? null : Number(parts[1]);
 }
 
-/** How many people are waiting for an opponent, for any game. */
 export async function waitingSearchCount(s: ProductHarness): Promise<number> {
   const rows = await s.harness.serverSql.sqlClient.query(sql<{
     readonly waiting: number | string;
@@ -214,14 +188,12 @@ export async function storedMultiplayerSnapshot(s: ProductHarness) {
   }));
 }
 
-/** How many moves the person's move list shows, brought to the front. */
 export async function shownMoveCount(
   s: ProductHarness,
   actor: string
 ): Promise<number> {
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);
-  // A result lists no moves: they are one row away, and read there.
   const opened = await showMultiplayerMoveList(s, actor);
   let shown = 0;
   while (await ui.get(`multiplayer-move-${String(shown + 1)}`).isVisible())
@@ -230,10 +202,6 @@ export async function shownMoveCount(
   return shown;
 }
 
-/**
- * How many matched games the hub says are left today, or `null` while it
- * says none (plenty left, or the screen is still opening).
- */
 export async function matchedGamesLeftShown(
   s: ProductHarness,
   actor: string
@@ -248,7 +216,6 @@ export async function matchedGamesLeftShown(
   return left === undefined ? null : Number(left);
 }
 
-/** Whether the hub's command to find an opponent is on the screen. */
 export async function findOffered(
   s: ProductHarness,
   actor: string

@@ -60,9 +60,7 @@ async function verifyDatabaseAndClaimOwnership(
     }
     try {
       await db.run(unsafe(CLAIM_TABLE_OWNERSHIP_SQL));
-    } catch {
-      // best-effort ownership claim
-    }
+    } catch {}
     return { ok: true };
   } catch (e) {
     return {

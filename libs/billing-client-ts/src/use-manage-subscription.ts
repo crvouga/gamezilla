@@ -6,10 +6,6 @@ import { useHttpClient } from '@pkgs/http-client-client-ts/solid';
 import { useOpenExternalUrl } from '@pkgs/ui-root-client-ts/external-url';
 import { providerUrlFrom } from './billing-request-error';
 
-/**
- * Opens the provider's hosted portal so the person can manage their plan. A
- * refusal throws a `BillingRequestError` saying why.
- */
 export function useManageSubscription(): (
   allowDeparture: () => void
 ) => Promise<void> {

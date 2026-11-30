@@ -1,4 +1,4 @@
-// @io-wall-ok — deterministic interleaving of real worker registration writes.
+// @io-wall-ok
 const fs = require('node:fs');
 const { Worker, isMainThread, workerData } = require('node:worker_threads');
 
@@ -33,7 +33,6 @@ if (isMainThread) {
   const gate = new Int32Array(workerData.gate);
   const rename = fs.renameSync;
   fs.renameSync = (...args) => {
-    // Both writes finish before either rename; shared temporary paths must fail.
     Atomics.add(gate, 0, 1);
     Atomics.notify(gate, 0);
     while (Atomics.load(gate, 0) < 2) Atomics.wait(gate, 0, 1);

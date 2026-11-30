@@ -7,7 +7,6 @@ import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/s
 import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
 
-// Exercise the same full reconciliation used by the local stack: no skipped phases or SQL shims.
 // regression: mockingbird-postgres-index-validity
 // regression: mockingbird-postgres-regnamespace-equality
 // regression: workspace-run-launches-unsupported-mockingbird-postgres

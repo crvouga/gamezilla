@@ -8,7 +8,6 @@ import { WordTileBoard } from '@pkgs/ui-root-client-ts/word-tile-board';
 import { fireEvent, waitFor, within } from '@solidjs/testing-library';
 
 // regression: word-tiles-phone-precision-default
-// regression: word-tiles-map-fine-target-detour
 test('390px phone starts precise and a1–e5 navigation focuses c3 without activating it', async () => {
   const previous = window.matchMedia;
   const phone = previous.call(window, '(max-width: 639px)');
@@ -45,7 +44,6 @@ test('390px phone starts precise and a1–e5 navigation focuses c3 without activ
     expect(view.getByTestId('phone').getAttribute('data-enlarged')).toBe(
       'true'
     );
-    // The view tools wait behind one Board tools button under the board.
     expect(view.queryByRole('button', { name: 'Fit board' })).toBeNull();
     fireEvent.click(
       view.getByRole('button', { name: 'Board tools: zoom and find a square' })
@@ -68,7 +66,6 @@ test('390px phone starts precise and a1–e5 navigation focuses c3 without activ
     expect(view.getByTestId('phone').getAttribute('data-enlarged')).toBe(
       'false'
     );
-    // The chosen square keeps focus once the dialog has let go of it.
     await waitFor(() =>
       expect(document.activeElement).toBe(view.getByTestId('phone-cell-c3'))
     );

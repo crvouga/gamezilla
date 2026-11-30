@@ -15,7 +15,6 @@ test('a long main-thread task reports its CPU time, nested events and samples', 
       ts: 0,
       args: { name: 'CrRendererMain' },
     },
-    // A short task and a task on another thread are not long main tasks.
     { ...main, name: 'RunTask', ph: 'X', ts: 0, dur: 4_000, tdur: 4_000 },
     { pid: 1, tid: 9, name: 'RunTask', ph: 'X', ts: 0, dur: 90_000 },
     {

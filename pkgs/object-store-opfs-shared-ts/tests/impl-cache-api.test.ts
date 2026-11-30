@@ -6,7 +6,6 @@ import type {
 import { createCacheApiObjectStore } from '@pkgs/object-store-opfs-shared-ts/impl-cache-api';
 import { runObjectStoreContractTests } from '@pkgs/object-store-root-shared-ts/object-store-contract';
 
-/** Minimal in-memory Cache API (keyed by request URL). */
 function createMemoryCacheStorage(): CacheStorageLike & {
   readonly opened: string[];
 } {

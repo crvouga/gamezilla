@@ -17,7 +17,6 @@ export type SimulationReproduction<S, I> = {
 };
 
 export type SimulationReproductionSession = {
-  /** Identifies registered mechanics; replay starts from before.state, not this position. */
   readonly position: string;
   readonly bots: readonly {
     readonly side: GameSide;
@@ -25,7 +24,6 @@ export type SimulationReproductionSession = {
   }[];
 };
 
-/** A failing step can be replayed from its checkpoint with the same tick-local RNG. */
 export class SimulationFailure<S, I> extends ReproducibleError {
   readonly reproduction: SimulationReproduction<S, I>;
 

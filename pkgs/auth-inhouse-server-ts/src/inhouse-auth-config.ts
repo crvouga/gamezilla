@@ -1,9 +1,3 @@
-/**
- * The in-house IdP's configuration, read from the deployment's secrets and
- * bindings by name — the same way a hosted auth service's adapter would read
- * its API keys. Nothing outside this package knows these names or shapes.
- */
-
 import type {
   AppleOauthEndpoints,
   GoogleOauthEndpoints,
@@ -16,43 +10,20 @@ import type { AppleProviderConfig } from './apple-oauth';
 import type { OauthProvidersConfig } from './registry';
 import type { SyntheticMonitorConfig } from './synthetic-monitor';
 
-/** Every secret or binding the in-house IdP reads. */
 export const INHOUSE_AUTH_SECRET = {
-  /** HMAC key for session / state / ticket hashes (≥ 32 chars). */
   secret: 'AUTH_SECRET',
   googleClientId: 'WEB_CLIENT_GOOGLE_CLIENT_ID',
   googleClientSecret: 'WEB_CLIENT_GOOGLE_CLIENT_SECRET',
-  /**
-   * Origin of the OpenID provider to treat as Google. Unset means real
-   * Google; harnesses and the localhost stack point it at a simulated provider.
-   */
   googleIdpOrigin: 'GOOGLE_IDP_ORIGIN',
-  /**
-   * Sign in with Apple, **non-production only**: the simulated Apple
-   * provider's origin plus the Services ID registration it knows this app
-   * by, and the ES256 JWK the client secret is signed with. All five, or none.
-   */
   appleIdpOrigin: 'APPLE_IDP_ORIGIN',
   appleClientId: 'APPLE_CLIENT_ID',
   appleTeamId: 'APPLE_TEAM_ID',
   appleKeyId: 'APPLE_KEY_ID',
   applePrivateJwk: 'APPLE_PRIVATE_JWK',
-  /**
-   * Bearer secret for the hidden synthetic-monitor sign-in (≥ 32 chars).
-   * Unset disables the route. See `synthetic-monitor.ts`.
-   */
   syntheticMonitorToken: 'SYNTHETIC_MONITOR_TOKEN',
-  /**
-   * Origin whose `…/auth/callback/<provider>` is registered with providers,
-   * when it is not this deployment's API origin (production's
-   * `auth.<domain>`, a custom domain on the same Worker, or another
-   * deployment that shares its database). Unset means
-   * providers call this deployment back on its API origin.
-   */
   oauthCallbackOrigin: 'OAUTH_CALLBACK_ORIGIN',
 } as const;
 
-/** Shorter tokens are refused: the route is reachable from the internet. */
 const MIN_SYNTHETIC_MONITOR_TOKEN_LENGTH = 32;
 
 export type InhouseAuthConfig = {
@@ -70,10 +41,6 @@ function trimOrigin(origin: string): string {
   return origin.replace(/\/$/, '');
 }
 
-/**
- * A simulated provider serves Google's paths from one origin
- * (`GOOGLE_IDP_ORIGIN`); production (`null`) spreads them across three hosts.
- */
 export function googleEndpointsFor(
   idpOrigin: string | null
 ): GoogleOauthEndpoints {
@@ -87,7 +54,6 @@ export function googleEndpointsFor(
   };
 }
 
-/** Sign in with Apple's paths on the simulated provider at `idpOrigin`. */
 export function appleEndpointsFor(idpOrigin: string): AppleOauthEndpoints {
   const base = trimOrigin(idpOrigin);
   return {
@@ -120,17 +86,10 @@ function parseJwk(raw: string): Record<string, unknown> {
     if (parsed !== null && typeof parsed === 'object') {
       return parsed as Record<string, unknown>;
     }
-  } catch {
-    // Reported below.
-  }
+  } catch {}
   throw configError(`${INHOUSE_AUTH_SECRET.applePrivateJwk} is not a JSON JWK`);
 }
 
-/**
- * The simulated Apple provider, when configured. Apple sign-in exists only to
- * run against the mock: in production it is refused outright, and a partial
- * set of bindings is a misconfiguration, not a degraded mode.
- */
 async function readApple(
   env: AuthProviderEnv
 ): Promise<AppleProviderConfig | undefined> {

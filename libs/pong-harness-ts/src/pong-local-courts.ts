@@ -15,7 +15,6 @@ export const prepareLocalPongViewer = scenarioAction({
   },
 });
 
-/** Observe Alice's human paddle; a bot's independently guided paddle is outside this model. */
 export async function pongLocalCourts(s: ProductHarness) {
   const alice = await pongLocalView(s, 'alice');
   const gameShown = new Map<string, boolean>();

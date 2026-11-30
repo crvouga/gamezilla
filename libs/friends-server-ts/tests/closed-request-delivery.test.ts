@@ -14,7 +14,6 @@ const delayed = {
 };
 
 // regression: friend-closed-request-late-notification
-// Literal input: cancellation is committed before the original sent event arrives.
 test('a delayed sent event cannot revive a closed request notification', async () => {
   const db = await openConformanceDb([
     ...FRIENDS_TABLES,

@@ -1,4 +1,3 @@
-/** Keep diagnostics and resource addresses, excluding configured credentials and credential fields. */
 export function redactInfraOutput(
   output: string,
   env: Readonly<Record<string, string | undefined>>

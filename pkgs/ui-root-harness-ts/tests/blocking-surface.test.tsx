@@ -5,7 +5,6 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
-// regression: billing-checkout-failure-no-recovery
 test('a blocking surface owns focus and exposes the recovery action', async () => {
   let recovered = false;
   const view = renderUi(() => (

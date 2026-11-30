@@ -6,7 +6,6 @@ import { createMemo, Match, Switch } from 'solid-js';
 import type { FrameHolder, FramePeople } from './game-frame-view-types';
 import { botName } from './game-session-bot-name';
 
-/** Up to two initials of a plain name, for a story's stand-in picture. */
 function initialsOf(name: string): string {
   return name
     .replace(/[^\p{L}\p{N} ]/gu, ' ')
@@ -40,7 +39,6 @@ export function FramePersonAvatar(props: {
   readonly size: number;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {
-  // A score or clock update can deliver a fresh seat for the same person.
   const person = createMemo(() => props.person);
   return (
     <>

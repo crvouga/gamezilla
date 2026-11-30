@@ -21,7 +21,6 @@ import {
   simulationSessionCmdNs,
 } from './simulation-session-state';
 
-/** Installs live execution only when some registered game supplies it. */
 export function withSimulationGameSessions(
   game: GameDefinition,
   rules: TurnGames

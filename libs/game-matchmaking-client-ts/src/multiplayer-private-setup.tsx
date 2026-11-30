@@ -24,7 +24,6 @@ export function MultiplayerPrivateSetupPanel(props: {
   readonly onChoose: (setup: string) => Promise<void>;
 }): JSX.Element {
   const presentation = useGamePresentation();
-  // With no connection the setup holds still: the game may have moved on.
   const sync = useSyncEngine();
   const offline = () => !sync.status().online;
   const side = () => props.setup.side() ?? 'white';

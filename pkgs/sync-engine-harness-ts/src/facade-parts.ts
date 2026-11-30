@@ -29,13 +29,9 @@ export async function checkClientSeqs(
   for (const c of clients.values()) {
     let seq: InvariantViolation | null;
     try {
-      // Read through the client's serialized transaction queue: a bare query
-      // on the shared connection can observe an in-flight transaction
-      // half-applied (rejection stored, queue row not yet acked).
       seq = await c.db.transaction((tx) => checkClientFrameworkInvariants(tx));
     } catch (error) {
       if (isClosedDatabaseError(error)) continue;
-      // Killed at a durable boundary while this check was queued behind it.
       if (error instanceof HarnessProcessDied) continue;
       if (error instanceof Error && error.name === 'SqliteStorageFullError') {
         continue;
@@ -52,7 +48,6 @@ export async function checkClientSeqs(
   return null;
 }
 
-/** Protocol-cut / expired: restore so queued mutations can drain. */
 function restoreNonRevokedAuth(k: BootedHarnessKernel): void {
   for (const meta of k.metas.values()) {
     if (k.authStatusByDevice.get(meta.deviceId) === 'revoked') continue;
@@ -131,9 +126,7 @@ async function healInfraForSettle(k: BootedHarnessKernel): Promise<void> {
       preserveDb: true,
       checkpointFloor,
     });
-  } catch {
-    // already running
-  }
+  } catch {}
   restoreNonRevokedAuth(k);
 }
 

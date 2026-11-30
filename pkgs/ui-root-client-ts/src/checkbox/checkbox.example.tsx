@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Checkbox } from '@pkgs/ui-root-client-ts/checkbox';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';

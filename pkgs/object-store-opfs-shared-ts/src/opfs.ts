@@ -1,10 +1,3 @@
-/**
- * Structural subset of the browser File System Access API used by the OPFS
- * object store. Composition roots pass the real
- * `navigator.storage.getDirectory()` via {@link ./wall-browser-fs.ts};
- * tests pass {@link ./memory-opfs.ts createMemoryOpfsRoot()}.
- */
-
 export type OpfsWritable = {
   write(data: Uint8Array): Promise<void>;
   close(): Promise<void>;
@@ -32,7 +25,6 @@ export type OpfsDirHandle = {
   keys(): AsyncIterableIterator<string>;
 };
 
-/** Lazily resolves the OPFS root directory (once per store). */
 export type OpfsRootProvider = () => Promise<OpfsDirHandle>;
 
 export function isNotFoundError(err: unknown): boolean {

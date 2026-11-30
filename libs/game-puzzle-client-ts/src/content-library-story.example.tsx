@@ -1,7 +1,3 @@
-/**
- * Story-only: the counting game's puzzle library as each of its small
- * screens' stories starts from it. Production never imports this module.
- */
 import { KeyRoundIcon } from '@pkgs/ui-root-client-ts/icons';
 import { fn } from 'storybook/test';
 import { createJSXDecorator } from 'storybook-solidjs-vite';
@@ -12,7 +8,6 @@ import type {
   PuzzlePacksHomeScreenViewProps,
 } from './puzzle-packs-home-screen-view';
 
-/** The game's own pack the stories open. */
 export const COUNTING_STARTER: ContentLibraryEdition = {
   id: 'bundled-counting-starter-r1',
   document_id: 'bundled-counting-starter',
@@ -26,7 +21,6 @@ export const COUNTING_STARTER: ContentLibraryEdition = {
 
 const BUNDLED: readonly ContentLibraryEdition[] = [COUNTING_STARTER];
 
-/** A published puzzle the stories open and stretch. */
 export const COUNT_TO_SEVEN: ContentLibraryEdition = {
   id: '7c1e0a00-0000-4000-8000-000000000001',
   document_id: '7c1e0a00-0000-4000-8000-0000000000d1',
@@ -60,7 +54,6 @@ const PUBLISHED: readonly ContentLibraryEdition[] = [
   },
 ];
 
-/** What a signed-out person is told instead of their own content. */
 export const SIGN_IN_DENIAL = {
   icon: KeyRoundIcon,
   title: 'Sign in to see your drafts',
@@ -69,7 +62,6 @@ export const SIGN_IN_DENIAL = {
   dataSet: { testid: 'permission-denial', reason: 'requires_account' },
 } as const;
 
-/** What a signed-out person is told instead of the create rows. */
 export const CREATE_DENIAL = {
   icon: KeyRoundIcon,
   title: 'Sign in to create puzzles',
@@ -78,7 +70,6 @@ export const CREATE_DENIAL = {
   dataSet: { testid: 'permission-denial', reason: 'requires_account' },
 } as const;
 
-/** A returning author's library: packs, drafts, attempts, publications. */
 export const LIBRARY_STORY_ARGS = {
   status: 'ready',
   place: { screen: 'packs' },
@@ -165,7 +156,6 @@ export const LIBRARY_STORY_ARGS = {
   onMorePublished: fn(),
 } satisfies PuzzlePacksHomeScreenViewProps;
 
-/** A first visit: nothing started, built or published. */
 export const LIBRARY_STORY_EMPTY = {
   drafts: [],
   attempts: [],
@@ -174,7 +164,6 @@ export const LIBRARY_STORY_EMPTY = {
   more: { owned: false, attempts: false, published: false },
 } satisfies Partial<PuzzlePacksHomeScreenViewProps>;
 
-/** What a library story's controls leave out: its lists and slots. */
 export const LIBRARY_STORY_PARAMETERS = {
   appRouter: true,
   controls: {
@@ -194,7 +183,6 @@ export const LIBRARY_STORY_PARAMETERS = {
   },
 } as const;
 
-/** Show the library with its connection status. */
 export const withLibraryConnection = (status: {
   online: boolean;
   lastError: string | null;

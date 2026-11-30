@@ -35,8 +35,6 @@ function assertGeometry(actual: BoardGeometry, width: number, scale: number) {
       const first = ordered[0];
       if (square === undefined || first === undefined)
         throw new Error('Missing square');
-      // Layout and transformed DOMRect edges are quantized independently.
-      // Bound both at 1/64px, comparing adjacent edges without accumulated error.
       const previousColumn = ordered[row * 8 + col - 1];
       const previousRow = ordered[(row - 1) * 8 + col];
       if (col > 0 && previousColumn !== undefined)
@@ -110,9 +108,6 @@ test('all centers still take input across the resizes reached at the Nightly dea
   );
 });
 
-// 60s was written for the default 40 cases. Nightly runs 200, five times the
-// resizes at the same cost each, so the timeout scales with the case count
-// (owner decision on the Verify Nightly gate, run 46422001268).
 const RESIZE_PROPERTY_TIMEOUT_MS = (60_000 * propertyNumRuns()) / 40;
 
 test(

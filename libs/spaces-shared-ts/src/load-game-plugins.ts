@@ -11,7 +11,6 @@ import {
 } from './space-module';
 import { SPACE_ROOM_MODULE_NAME } from './space-room-module-name';
 
-/** Fail fast when the composition-root registry has duplicate game ids. */
 export function assertGameRegistry(
   defs: readonly { readonly id: string }[]
 ): void {
@@ -24,7 +23,6 @@ export function assertGameRegistry(
   }
 }
 
-/** What the client registry checks of a game: its id and what it offers. */
 type RegisteredShared = {
   readonly id: string;
   readonly puzzleContent?: unknown;
@@ -55,11 +53,6 @@ function assertContentAgreement(
     );
 }
 
-/**
- * Keep the client registry in step with the games: one client per
- * game, the same id, the same order, and a puzzles part exactly for a game
- * offering puzzles. Each failure says which entry to fix.
- */
 export function assertMatchingGameIds(
   shared: readonly RegisteredShared[],
   client: readonly RegisteredClient[]
@@ -96,9 +89,6 @@ export function assertMatchingGameIds(
   }
 }
 
-/**
- * Compose the canonical space `SpaceModule` from game definitions.
- */
 export function composeSpaceRoomModule(
   games: readonly GameDefinition[],
   ports: SpaceModulePorts
@@ -110,11 +100,6 @@ export function composeSpaceRoomModule(
   );
 }
 
-/**
- * Convenience for the Durable Object adapter: returns the module list passed
- * to `createDurableObjectAdapter({ modules })`. The room decides as the
- * authority; a device composes its prediction with `composeSpaceRoomModule`.
- */
 export function composeRoomModules(
   games: readonly GameDefinition[],
   now: () => number,

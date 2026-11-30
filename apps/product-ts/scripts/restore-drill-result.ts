@@ -1,17 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI entry: reads the environment's secrets, records one drill result.
-/**
- * Record one restore drill (Infra, job `infra-restore-drill`) as a sample of
- * `synthetic.check.result` with check `runtime.restoring-a-copy`: 1 when the
- * copy came back and held what production held, 0 otherwise. Sent with the
- * Health run's exporter and credentials (`health-check-results.ts`), so the
- * objective `the-latest-copy-can-be-brought-back`
- * (specs/runtime/data-copies.openslo.yaml) reads it beside Health's checks.
- *
- *   bun run apps/product-ts/scripts/restore-drill-result.ts --env prd --passed true|false
- *
- * Exits 1 when the result could not be recorded.
- */
+// @io-wall-ok
 
 import {
   RESTORE_DRILL_CHECK,
@@ -26,12 +14,10 @@ import { createGlobalHttpClient } from '@pkgs/http-client-shared-ts/global';
 import { otlpGaugeRequest } from '@pkgs/observability-root-shared-ts/otlp-gauge';
 import { sendMetrics } from './health-check-results';
 
-/** The OTLP/JSON request that records one drill's verdict at `atMs`. */
 export function restoreDrillRequest(input: {
   readonly passed: boolean;
   readonly environment: string;
   readonly atMs: number;
-  /** The commit the drill ran from. */
   readonly version: string;
 }): unknown {
   return otlpGaugeRequest({

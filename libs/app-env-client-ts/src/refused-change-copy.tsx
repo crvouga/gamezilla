@@ -1,18 +1,6 @@
-/**
- * What the person is told when a change they made was refused after it had
- * already shown on their device. Keyed by mutation name, a stable wire
- * contract, so the shell needs no sub's code. A change missing here still gets
- * an honest generic line; the server's own message is never shown.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useRefusedPublicationCopy } from './refused-publication-copy';
 
-/**
- * The changes told where they live (the space, the lobby, friends, the
- * profile, puzzle settings). Every other refused change is told on
- * Settings › Sync.
- */
 export const REFUSED_CHANGES_TOLD_IN_CONTEXT = [
   'renameSpace',
   'endSpace',
@@ -37,7 +25,6 @@ const TOLD_IN_CONTEXT: ReadonlySet<string> = new Set(
   REFUSED_CHANGES_TOLD_IN_CONTEXT
 );
 
-/** Whether a refused change is told where it lives rather than on Sync. */
 export function isRefusedChangeToldInContext(
   name: string | null
 ): name is RefusedChangeToldInContext {
@@ -45,9 +32,7 @@ export function isRefusedChangeToldInContext(
 }
 
 export type RefusedChangeCopy = {
-  /** The headline: which change did not go through. */
   readonly title: (mutationName: string | null, code: string) => string;
-  /** The refusal reason and next action, without promising a restored row. */
   readonly detail: (code: string, meta: string | null) => string;
 };
 

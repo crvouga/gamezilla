@@ -19,14 +19,12 @@ import {
 } from './draft-editor-screen';
 import { examplePuzzleContent } from './example-app-rules';
 
-/** Whether the builder offers undo and redo for the open draft (`null`: no such control). */
 export async function draftEditChoices(
   s: ContentHarness,
   clientId: string
 ): Promise<{ readonly undo: boolean | null; readonly redo: boolean | null }> {
   const { view } = await openDraftEditor(s, clientId);
   try {
-    // Undo and redo head the builder's board.
     await openContentPlace(contentWait(s), view, 'board');
     return {
       undo: controlOffered(view, UNDO_DRAFT_EDIT),
@@ -68,7 +66,6 @@ function editingDraft(library: ContentLibrary, draft: ContentDraft | null) {
   };
 }
 
-/** The draft-editing model's variables, read from Alice's phone and tablet. */
 export async function draftEditingState(s: ContentHarness) {
   const documentId = currentContentEditor(s, 'alice:phone').documentId;
   const [phone, tablet, choices] = await Promise.all([

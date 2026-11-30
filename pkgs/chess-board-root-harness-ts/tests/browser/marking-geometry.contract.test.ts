@@ -59,8 +59,8 @@ test('occupied capture rings share the real target cell after fractional sizing 
 
 type Label = { name: string; error: number; inset: number; edgeHalf: boolean };
 test('every file and rank label occupies its correct viewer-edge cell in either orientation', async () => {
-  // regression: chessboard-coordinate-label-descent — Linux, White, 196px, half scale, file g.
-  // regression: chessboard-file-label-overhang — Linux CI image, Black, 196px, half scale, file f.
+  // regression: chessboard-coordinate-label-descent
+  // regression: chessboard-file-label-overhang
   for (const width of [196, 319.5, 640])
     for (const scale of [0.5, 1, 4]) {
       for (const orientation of ['white', 'black']) {
@@ -117,15 +117,9 @@ test('every file and rank label occupies its correct viewer-edge cell in either 
     }
 });
 
-/** Every piece kind on every edge square that carries a label, either way up. */
 const EDGE_ZOO = 'QBNRqbnr/K6k/B6b/N6n/R6r/Q6q/P6p/qbnrQBNK w - - 0 1';
 
 type Overlap = { label: string; square: string; piece: string; ink: number };
-/**
- * Paints each label's glyph and the figure of the piece on its square into
- * one canvas, at the sizes the browser computed, and counts the pixels both
- * cover. No production geometry helper participates.
- */
 const LABEL_PIECE_OVERLAP = `(async () => {
   const board=document.querySelector('[data-testid="browser-board"]');
   const R=4, out=[];
@@ -161,7 +155,7 @@ const LABEL_PIECE_OVERLAP = `(async () => {
 
 // regression: chessboard-webkit-knight-label-collision
 test('no coordinate label touches the figure of the piece on its square', async () => {
-  // regression: chessboard-coordinate-piece-collision — White, 536px desktop board: h1's rook and c1–e1's bishop, queen and king met their labels.
+  // regression: chessboard-coordinate-piece-collision
   for (const width of [358, 536, 640])
     for (const orientation of ['white', 'black'])
       for (const fen of [
@@ -186,7 +180,6 @@ test('no coordinate label touches the figure of the piece on its square', async 
 });
 
 type LabelInk = { px: number; ink: string; fill: string; square: string };
-/** Each label's drawn size in px, its ink and the colour of the square under it. */
 const LABEL_INKS = `(() => {
   const board=document.querySelector('[data-testid="browser-board"]');
   const vars=getComputedStyle(board);
@@ -198,7 +191,6 @@ const LABEL_INKS = `(() => {
   });
 })()`;
 
-/** WCAG relative luminance of `rgb(…)` or `#rrggbb`. */
 function luminance(color: string): number {
   const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
   const parts = hex
@@ -216,7 +208,7 @@ function contrast(a: string, b: string): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
-// regression: chessboard-coordinates-illegible — 17-unit labels at 80% opacity read at ~7.6px on a 358px phone board, in an ink barely off the square's.
+// regression: chessboard-coordinates-illegible
 test('coordinate labels read at about 11px on a desktop board, larger on a phone one, in an ink that contrasts with their square', async () => {
   const sizes: Record<number, number> = {};
   for (const width of [358, 536, 640]) {
@@ -233,7 +225,5 @@ test('coordinate labels read at about 11px on a desktop board, larger on a phone
   expect(sizes[536]).toBeGreaterThanOrEqual(10.5);
   expect(sizes[536]).toBeLessThanOrEqual(11.5);
   expect(sizes[640]).toBeGreaterThanOrEqual(10.5);
-  // A phone board's labels take the most its corners hold: well past the
-  // 7.6px a fixed sixth of a square gave.
   expect(sizes[358]).toBeGreaterThanOrEqual(8.8);
 });

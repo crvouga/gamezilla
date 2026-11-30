@@ -11,10 +11,6 @@ import {
 } from './puzzle-screen-story.example';
 import { PuzzleStageScreenView } from './puzzle-stage-screen-view';
 
-/**
- * The feed's `feed` place: what the feed serves next, one row per setting
- * with its current value.
- */
 const meta = {
   id: 'screens-puzzles-home',
   title: 'Screens/Space/Puzzles/Home',

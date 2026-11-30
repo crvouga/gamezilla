@@ -1,11 +1,4 @@
-// @io-wall-ok — live health: the environment's database backups at PlanetScale.
-/**
- * `specs/runtime/data-copies.feature`. Asks PlanetScale, with the account's
- * service token (a shared secret the environment imports, never pushed to a
- * Worker), for the live branch's successful backups and passes when one
- * started within the freshness window (`FRESH_BACKUP_WINDOW_MS`, 26 hours:
- * a day plus room for a late scheduled backup).
- */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import {

@@ -65,7 +65,6 @@ export const tickAll = defineAction({
   },
 });
 
-/** Scripted variant of {@link tickAll} that takes tick options. */
 export const tickAllWith = defineAction({
   name: 'tickAllWith',
   pool: false,
@@ -74,10 +73,6 @@ export const tickAllWith = defineAction({
   },
 });
 
-/**
- * Advance virtual time and tick all replicas — use between `s.read(matched,
- * …)` polls when radius growth needs ticks (plain `s.elapse` does not tick).
- */
 export const stepTime = defineAction({
   name: 'stepTime',
   enabled: (s: MatchmakingHarness) => caps(s).includes('virtualTime'),
@@ -115,11 +110,9 @@ export type JoinsDuringTickSpec = {
   readonly tickReplicaId: string;
   readonly tickOpts?: TickOptions;
   readonly joins: readonly JoinSpec[];
-  /** Virtual ms advanced before each concurrent join. */
   readonly gapMs?: number;
 };
 
-/** Race one replica's tick against joins landing on other replicas. */
 export const joinsDuringTick = defineAction({
   name: 'joinsDuringTick',
   pool: false,
@@ -140,7 +133,6 @@ export type HttpSpec = {
   readonly path: string;
   readonly method?: 'GET' | 'POST';
   readonly body?: unknown;
-  /** Omit to send the stub bearer; pass `{}` to send none. */
   readonly headers?: Record<string, string>;
   readonly replicaId?: string;
 };

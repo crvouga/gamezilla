@@ -1,14 +1,4 @@
-/**
- * A game's client joins the registry only as `defineGameClient` made it,
- * and with exactly the parts its shared registration asks for: a copy, a
- * hand-built client, a game offering puzzles without a puzzles part, a
- * puzzles part for a game offering none, a presentation without its frame,
- * or a screen of the game's own is refused at type checking (each
- * `@ts-expect-error` fails `tc` the day the type accepts it) and when it is
- * defined or registered, naming what to fix.
- */
-
-import { expect, test } from 'bun:test';
+import { expect, expectTypeOf, test } from 'bun:test';
 import type {
   GameClient,
   GameClientRegistration,
@@ -36,7 +26,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-/** Count to seven: `step` adds one, and whoever reaches seven wins. */
 const rules: GameRules = {
   id: 'race',
   recognizes: (position) => /^race:\d+$/.test(position),
@@ -145,9 +134,6 @@ test('a puzzle-only client needs its player and no turn-game presentation', () =
 });
 
 // regression: puzzle-only-menu-reads-turn-rules
-// regression: puzzle-play-and-build-interleaved — one "Puzzles and packs"
-// choice mixed playing, continuing and building on one hub. Playing,
-// building and looking back are now separate choices, in that order.
 test("a puzzle-only game's menu offers playing, building and history apart, without reading turn rules", () => {
   const game: GameClient = {
     shared: defineGame({ id: 'race-puzzle', puzzleContent: content }),
@@ -194,33 +180,38 @@ test('every choice of a game is a template screen of the platform', () => {
     expect(platform.has(choice.screen)).toBe(true);
 });
 
+const defineUntypedClient = (input: object) =>
+  Reflect.apply(defineGameClient, undefined, [input]);
+
 test('a game cannot hand the platform a screen, at type checking and when defined', () => {
   const Screen = () => null;
+  expectTypeOf<NonNullable<GameClient['settings']>>().not.toHaveProperty(
+    'Screen'
+  );
+  expectTypeOf<GameClient>().not.toHaveProperty('choices');
+  expectTypeOf<GameClient>().not.toHaveProperty('screens');
   expect(() =>
-    defineGameClient({
+    defineUntypedClient({
       ...parts,
       shared: plain,
-      // @ts-expect-error: settings are rows the platform draws, never a screen.
       settings: { caption: () => 'Laps', Screen },
     })
   ).toThrow('race: settings.Screen is not part of the contract');
   for (const part of ['choices', 'screens', 'Frame', 'SessionEffects'])
     expect(() =>
-      defineGameClient({ ...parts, shared: plain, [part]: [] } as GameClient)
+      defineUntypedClient({ ...parts, shared: plain, [part]: [] })
     ).toThrow(`race: ${part} is not part of defineGameClient`);
   expect(() =>
-    defineGameClient({
+    defineUntypedClient({
       ...parts,
       shared: plain,
-      // @ts-expect-error: a game has no menu entries of its own.
       choices: [{ screen: 'laps', title: () => 'Laps', Screen }],
     })
   ).toThrow('race: choices is not part of defineGameClient');
   expect(() =>
-    defineGameClient({
+    defineUntypedClient({
       ...parts,
       shared: plain,
-      // @ts-expect-error: a game has no screens of its own.
       screens: [{ screen: 'lap-times', Screen }],
     })
   ).toThrow('race: screens is not part of defineGameClient');
@@ -228,24 +219,31 @@ test('a game cannot hand the platform a screen, at type checking and when define
 
 test('puzzle rendering agrees with standalone and combined registrations', () => {
   const standalone = defineGame({ id: 'race-puzzle', puzzleContent: content });
-  expect(() =>
-    // @ts-expect-error: a puzzle game always supplies its player.
-    defineGameClient({
-      shared: standalone,
-      title: 'Race puzzle',
-      caption: '',
-      tile: 'paths',
-      subtitle: () => '',
-    })
-  ).toThrow('puzzleContent.Player');
+  const missingStandalonePlayer = {
+    shared: standalone,
+    title: 'Race puzzle',
+    caption: '',
+    tile: 'paths',
+    subtitle: () => '',
+  } as const;
+  expectTypeOf(missingStandalonePlayer).not.toExtend<
+    GameClient<typeof standalone>
+  >();
+  expect(() => defineUntypedClient(missingStandalonePlayer)).toThrow(
+    'puzzleContent.Player'
+  );
   const combined = defineGame({
     rules,
     capabilities: { history },
     turnAutomation,
     puzzleContent: content,
   });
-  // @ts-expect-error: combined games supply their puzzle player too.
-  expect(() => defineGameClient({ ...parts, shared: combined })).toThrow(
+
+  const missingCombinedPlayer = { ...parts, shared: combined };
+  expectTypeOf(missingCombinedPlayer).not.toExtend<
+    GameClient<typeof combined>
+  >();
+  expect(() => defineUntypedClient(missingCombinedPlayer)).toThrow(
     'puzzleContent.Player'
   );
   const Player = () => null;
@@ -256,14 +254,15 @@ test('puzzle rendering agrees with standalone and combined registrations', () =>
       puzzleContent: { Player, frame: contentFrame },
     }).puzzleContent?.Player
   ).toBe(Player);
-  expect(() =>
-    defineGameClient({
-      ...parts,
-      shared: plain,
-      // @ts-expect-error: a game without puzzle content cannot render its player.
-      puzzleContent: { Player, frame: contentFrame },
-    })
-  ).toThrow('offers no puzzle content');
+  const unexpectedPlayer = {
+    ...parts,
+    shared: plain,
+    puzzleContent: { Player, frame: contentFrame },
+  };
+  expectTypeOf(unexpectedPlayer).not.toExtend<GameClient<typeof plain>>();
+  expect(() => defineUntypedClient(unexpectedPlayer)).toThrow(
+    'offers no puzzle content'
+  );
 });
 
 test('a timed matchmaking presentation needs its timeout description', () => {
@@ -300,25 +299,24 @@ test('a presentation without turn clocks has no timeout-copy obligation', () => 
 
 test('a presentation without its ending copy is refused at type checking', () => {
   const { endingDescription: _dropped, ...partial } = client.presentation;
-  // @ts-expect-error: the shared screens describe every ending through it.
-  const incomplete: GameClient = { ...client, presentation: partial };
-  void incomplete;
+
+  expectTypeOf({ ...client, presentation: partial }).not.toExtend<GameClient>();
 });
 
 test('a client defineGameClient did not make is refused at type checking and by the registry', () => {
   const defined = defineGameClient(client);
   expect(defined.presentation.id).toBe('race');
-  // @ts-expect-error: a copy loses the brand only defineGameClient gives.
-  const copy: GameClientRegistration = { ...defined };
+
+  const copy = { ...defined };
+  expectTypeOf(copy).not.toExtend<GameClientRegistration>();
   const handBuilt = {
     id: 'race',
     title: 'Race',
     MainMenu: () => null,
     presentation: defined.presentation,
   };
-  // @ts-expect-error: a hand-built client skips the game menu and its checks.
-  const registry: readonly GameClientRegistration[] = [handBuilt];
-  void registry;
+
+  expectTypeOf(handBuilt).not.toExtend<GameClientRegistration>();
   expect(() =>
     assertGameClientDefinitions('GAME_CLIENT_DEFINITIONS', [defined])
   ).not.toThrow();
@@ -341,18 +339,18 @@ test('a game offering puzzles supplies its puzzles part, at type checking and wh
     puzzles: puzzlesPart,
   });
   expect(defined.puzzles).toBe(puzzlesPart);
-  // @ts-expect-error: the platform's puzzle screens show the game's own board.
-  const missing = () => defineGameClient({ ...parts, shared: withPuzzles });
-  expect(missing).toThrow(
+
+  const missing = { ...parts, shared: withPuzzles };
+  expectTypeOf(missing).not.toExtend<GameClient<typeof withPuzzles>>();
+  expect(() => defineUntypedClient(missing)).toThrow(
     'race: the game offers puzzles (capabilities.puzzles) but its client has no puzzles part — give defineGameClient puzzles: { Board, … }'
   );
 });
 
 test('a game offering no puzzles has no puzzles part, at type checking and when defined', () => {
-  const extra = () =>
-    // @ts-expect-error: the platform offers no puzzle screens for this game.
-    defineGameClient({ ...parts, shared: plain, puzzles: puzzlesPart });
-  expect(extra).toThrow(
+  const extra = { ...parts, shared: plain, puzzles: puzzlesPart };
+  expectTypeOf(extra).not.toExtend<GameClient<typeof plain>>();
+  expect(() => defineUntypedClient(extra)).toThrow(
     'race: the client has a puzzles part but the game offers no puzzles — add capabilities.puzzles to its defineGame, or leave the part out'
   );
   expect(defineGameClient({ ...parts, shared: plain }).puzzles).toBeUndefined();
@@ -360,25 +358,32 @@ test('a game offering no puzzles has no puzzles part, at type checking and when 
 
 test('a presentation or puzzle content without its frame is refused at type checking and when defined', () => {
   const { frame: _dropped, ...partial } = parts.presentation;
-  expect(() =>
-    // @ts-expect-error: the shared frame shows every game from its frame.
-    defineGameClient({ ...parts, shared: plain, presentation: partial })
-  ).toThrow('race: its presentation has no frame');
+  const missingPresentationFrame = {
+    ...parts,
+    shared: plain,
+    presentation: partial,
+  };
+  expectTypeOf(missingPresentationFrame).not.toExtend<
+    GameClient<typeof plain>
+  >();
+  expect(() => defineUntypedClient(missingPresentationFrame)).toThrow(
+    'race: its presentation has no frame'
+  );
   const shared = defineGame({ id: 'race-puzzle', puzzleContent: content });
-  expect(() =>
-    defineGameClient({
-      shared,
-      title: 'Race puzzle',
-      caption: '',
-      tile: 'paths',
-      subtitle: () => '',
-      // @ts-expect-error: the solo frame labels the content's figures.
-      puzzleContent: { Player: () => null },
-    })
-  ).toThrow('race-puzzle: puzzleContent.frame needs its turnStatus');
+  const missingContentFrame = {
+    shared,
+    title: 'Race puzzle',
+    caption: '',
+    tile: 'paths',
+    subtitle: () => '',
+    puzzleContent: { Player: () => null },
+  } as const;
+  expectTypeOf(missingContentFrame).not.toExtend<GameClient<typeof shared>>();
+  expect(() => defineUntypedClient(missingContentFrame)).toThrow(
+    'race-puzzle: puzzleContent.frame needs its turnStatus'
+  );
 });
 
-/** The race's client with `change` made to its frame. */
 const withFrame = (change: Partial<typeof frame> | Record<string, unknown>) =>
   defineGameClient({
     ...parts,
@@ -508,7 +513,6 @@ test("a frame's seats may take a board's own paint, never an unknown one", () =>
   ).not.toThrow();
   expect(() =>
     withFrame({
-      // A paint no board draws, as an untyped game might send it.
       seats: lookOnlySeats((side) => ({
         color: (side === 'white' ? 'disc-one' : 'disc-three') as 'disc-one',
       })),

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
@@ -34,11 +32,6 @@ export type MainMenuScreenProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/**
- * Columns for a wide grid of `count` destinations, so none is left alone
- * on a row: two or four cards take two columns (`tiles`: four across, one
- * row), anything else three.
- */
 function gridColumns(count: number, tiles: boolean): 2 | 3 | 4 {
   if (tiles && count % 4 === 0) return 4;
   if (count === 2 || count === 4) return 2;

@@ -13,7 +13,6 @@ import type { ColRef, OpCall, Query, Scalar } from './sql-map-types';
 
 ensureSqlMapBuiltins();
 
-/** True when `head` is a known operator or function name (select-item disambiguation). */
 export function isOpOrFnHead(head: unknown): boolean {
   if (typeof head !== 'string') {
     return false;
@@ -62,10 +61,8 @@ function isScalar(x: unknown): x is Scalar {
   );
 }
 
-/** Filled by {@link wireCompileQuery} to compile nested query maps. */
 let compileQueryFn: ((q: Query) => Sql) | undefined;
 
-/** Wires the statement compiler so expression subqueries can nest. */
 export function wireCompileQuery(fn: (q: Query) => Sql): void {
   compileQueryFn = fn;
 }
@@ -79,10 +76,6 @@ const compileCtx: SqlMapCompileCtx = {
   compileExpr: (e, columnPos) => compileExpr(e, columnPos),
 };
 
-/**
- * Compiles any expression to a {@link Sql} fragment.
- * When `columnPos` is true, bare strings are treated as column identifiers.
- */
 export function compileExpr(e: unknown, columnPos = false): Sql {
   if (isColRef(e)) {
     return columnIdent(e.col);

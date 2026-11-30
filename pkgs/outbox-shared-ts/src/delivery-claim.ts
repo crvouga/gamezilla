@@ -11,15 +11,9 @@ export type ClaimRow = {
   readonly consumer_id: string;
   readonly attempts: number;
   readonly available_at: string;
-  /** This drain's lease; a delivery transaction proceeds only while it holds it. */
   readonly claimed_until: string;
 };
 
-/**
- * How long a drain owns the deliveries it claimed. A round delivers its claims
- * one by one, so this outlasts a slow round; a drain that dies mid-round gives
- * its claims back to the next drain once it expires.
- */
 export const OUTBOX_DELIVERY_LEASE_MS = 5 * 60_000;
 
 export type ClaimScope = {
@@ -30,14 +24,9 @@ export type ClaimScope = {
   readonly causationIds?: readonly string[];
 };
 
-/** Is this delivery free for a drain to claim at `nowIso`? */
 export const unleased = (nowIso: string) =>
   sql`(claimed_until IS NULL OR claimed_until <= ${nowIso})`;
 
-/**
- * Lease the oldest due deliveries nobody holds, in one statement. A drain that
- * overlaps another skips the deliveries it holds instead of racing it for them.
- */
 export async function leaseDueDeliveries(
   tx: SqlTx,
   scope: ClaimScope
@@ -66,7 +55,6 @@ export async function leaseDueDeliveries(
        )
     RETURNING id, event_id, consumer_id, attempts, available_at
   `);
-  // RETURNING keeps no order; deliver the oldest first, as selected.
   return rows
     .map((row) => ({ ...row, claimed_until: claimedUntil }))
     .sort(
@@ -75,11 +63,6 @@ export async function leaseDueDeliveries(
     );
 }
 
-/**
- * Give back leases this drain still holds. One statement, atomic without a
- * transaction, so it still runs when the drain failed because its
- * transactions keep failing. A lease that expired and passed on is not touched.
- */
 export async function releaseLeases(
   db: SqlClient,
   claims: readonly ClaimRow[]

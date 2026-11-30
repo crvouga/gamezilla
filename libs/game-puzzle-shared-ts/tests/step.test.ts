@@ -5,12 +5,6 @@ import {
   resolveSeekSolveIdx,
 } from '@libs/game-puzzle-shared-ts/step';
 
-/**
- * Stepping through a puzzle's line by index, the same for every game: one
- * move back at a time, forward never past the furthest move reached, and a
- * seek only to a move already reached. (Each game's line replayed to those
- * positions is `conformance/puzzles/puzzle-playback` in @libs/games-harness-ts.)
- */
 describe('stepping through a line', () => {
   test('prevSolveIdx rewinds one ply at a time', () => {
     expect(prevSolveIdx(1)).toBeNull();

@@ -30,7 +30,6 @@ export type PublicGameSession = {
   readonly canMove: boolean;
 };
 
-/** Play Bots for the game, once the room can take the start. */
 async function openPartyBots(ui: Driver, game: PlayableGame): Promise<void> {
   await openGameSetupInSpace(
     ui,
@@ -43,11 +42,9 @@ async function openPartyBots(ui: Driver, game: PlayableGame): Promise<void> {
     .expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
 }
 
-/** The host is the only person playing: one press starts against the bots. */
 async function startParty(host: JourneyHost): Promise<void> {
   await host.act('startPartyGame', async (ui) => {
     await tap(ui, 'game-session-start');
-    // The game is under way once its board offers the game menu.
     await ui
       .get('game-session-commands')
       .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
@@ -98,7 +95,6 @@ export async function completeGameSessionParty(
   throw new Error('The party game did not finish within 400 accepted turns');
 }
 
-/** One person plays bots while a second device watches. */
 export async function playGameSessionPartyJourney(
   host: JourneyHost,
   game: PlayableGame
@@ -118,7 +114,6 @@ export async function playGameSessionPartyJourney(
   return completeGameSessionParty(host, game, 1);
 }
 
-/** Both people observe exactly the same accepted board and terminal outcome. */
 export async function observeGameSessionPartyJourney(
   host: JourneyHost,
   finished: PublicGameSession

@@ -1,9 +1,5 @@
 language js
 
-// A component body runs once, so a JavaScript `switch` in it only ever sees
-// the setup-time value. Mirrors the old ESLint selector: a switch anywhere
-// inside a PascalCase function declaration, or inside an arrow function bound
-// to a PascalCase const.
 JsSwitchStatement() as $switch where {
   $switch <: within or {
     JsFunctionDeclaration(id=r"^[A-Z].*"),

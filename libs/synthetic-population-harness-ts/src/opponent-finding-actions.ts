@@ -1,7 +1,3 @@
-/**
- * People looking for a multiplayer opponent while the scenario's Synthetic
- * Users carry on, and what each of them sees come of it.
- */
 import { multiplayerView } from '@libs/game-matchmaking-harness-ts/multiplayer-reads';
 import { requestGameOpponent } from '@libs/game-matchmaking-harness-ts/multiplayer-search-ui';
 import {
@@ -18,7 +14,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { carryOnSyntheticUsers } from './live-synthetic-users';
 import { syntheticGame } from './synthetic-game-actions';
 
-/** Long enough for any rule about finding an opponent to have played out. */
 const LOOKING_WINDOW_MS = 45_000;
 
 type Looking = { startedAt: number; matchedAt: number | null };
@@ -32,15 +27,10 @@ function lookingOf(s: ProductHarness): Map<string, Looking> {
   return fresh;
 }
 
-/** The registered id of the game a scenario names. */
 export function gameIdOf(name: string): string {
   return syntheticGame(name).shared.id;
 }
 
-/**
- * How many outside the scenario's cast (everyone it has named so far) are
- * looking for a multiplayer opponent for the game.
- */
 export async function lookingForOpponent(
   s: ProductHarness,
   game: string
@@ -68,12 +58,6 @@ async function inGame(s: ProductHarness, actor: string): Promise<boolean> {
   return game !== null && game.outcome === 'ongoing';
 }
 
-/**
- * A person looks for a multiplayer opponent for the game, as people do, at
- * the time control they chose (the game's own choice when none is named),
- * and the Synthetic Users carry on meanwhile until the person has an
- * opponent or long enough has passed for every rule to have played out.
- */
 export const lookForMultiplayerOpponent = scenarioAction<
   [actor: string, game: string, timeControl?: string]
 >({
@@ -100,7 +84,6 @@ export const lookForMultiplayerOpponent = scenarioAction<
   },
 });
 
-/** A signed-in person looks again, from their own space, as they first did. */
 async function seekAgain(
   s: ProductHarness,
   actor: string,
@@ -112,7 +95,6 @@ async function seekAgain(
   await Promise.resolve(givenGameSpace.act(s, actor));
   await Promise.resolve(openFindingAnOpponent.act(s, actor, gameIdOf(game)));
   const ui = await actorUi(s, actor);
-  // After a game, a person finds their next opponent from its result.
   if (await ui.get('multiplayer-new-opponent').isVisible()) {
     await ui.get('multiplayer-new-opponent').tap();
     return;
@@ -126,7 +108,6 @@ async function seekAgain(
   );
 }
 
-/** The Synthetic User, by its scenario name, whose account `accountId` is. */
 async function nameOfAccount(
   s: ProductHarness,
   accountId: string | null
@@ -140,10 +121,6 @@ async function nameOfAccount(
   return rows[0]?.username ?? accountId;
 }
 
-/**
- * Whom `actor` sees as their multiplayer opponent, and how long after they
- * started looking their game began; `null` while they have none.
- */
 export async function multiplayerOpponentShown(
   s: ProductHarness,
   actor: string
@@ -167,7 +144,6 @@ export async function multiplayerOpponentShown(
   };
 }
 
-/** The time control `actor`'s ongoing multiplayer game is played at, as their device shows it. */
 export async function multiplayerGameTimeControl(
   s: ProductHarness,
   actor: string
@@ -177,7 +153,6 @@ export async function multiplayerGameTimeControl(
   return game === null ? null : game.time_control;
 }
 
-/** Whether `actor` is still looking for an opponent, as their screen says, and for how long. */
 export async function stillLookingShown(s: ProductHarness, actor: string) {
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);

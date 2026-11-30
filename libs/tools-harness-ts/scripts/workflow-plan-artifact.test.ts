@@ -15,13 +15,11 @@ type Job = { outputs?: Record<string, unknown>; steps: Step[] };
 
 // regression: github-verify-plan-output-secret-masking
 test('Verification transfers the immutable plan as a CI artifact rather than a masked job output', () => {
-  // Run 37511860563 suppressed the plan output and supplied an empty payload.
   const text = readFileSync(
     join(import.meta.dirname, '../../../.github/workflows/verify-full.yml'),
     'utf8'
   );
   const { jobs } = Bun.YAML.parse(text) as { jobs: Record<string, Job> };
-  // Scheduling outputs hold no plan data.
   expect(Object.keys(jobs['verify-start']!.outputs ?? {})).toEqual([
     'reuse-shared',
     'shards',
@@ -33,8 +31,6 @@ test('Verification transfers the immutable plan as a CI artifact rather than a m
       step.uses?.startsWith('actions/upload-artifact@') &&
       step.with?.['name'] === 'verify-plan'
   );
-  // An upload of a name replaces it (`overwrite`), so a rerun's shards never
-  // read an earlier attempt's plan.
   expect(upload?.with?.['path']).toBe('.cache/verify-ci/plan.payload');
   expect(upload?.with?.['overwrite']).toBe(true);
   expect(text).not.toContain('VERIFY_PLAN_PAYLOAD');

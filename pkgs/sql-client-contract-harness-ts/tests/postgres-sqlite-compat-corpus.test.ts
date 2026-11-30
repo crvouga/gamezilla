@@ -1,7 +1,3 @@
-/**
- * Portable SQL corpus: the same DML runs on mockingbird-sqlite and mockingbird-postgres
- * (+ JSON1 compat). Lives here so `@pkgs/postgres-sqlite-compat-shared-ts` stays a leaf.
- */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';

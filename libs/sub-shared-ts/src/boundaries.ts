@@ -1,16 +1,3 @@
-/**
- * The table boundary between subs, checked rather than agreed.
- *
- * A sub owns a set of tables. Its queries may read those, plus exactly the
- * foreign tables it declared in `readsForeign` — a declaration the fold also
- * checks is real (some sub in the composition owns it) and used (the
- * queries actually touch it), so the list cannot rot into a wishlist.
- *
- * Table names come from the SQL AST, not from anything a sub author wrote
- * down twice, so the check cannot be satisfied by editing a list. A nested
- * sub is part of the walk, so its tables count as owned.
- */
-
 import { extractQueryTables } from '@pkgs/sync-engine-shared-ts/extract-workload';
 import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
 
@@ -21,7 +8,6 @@ export type TableBoundaryViolation = {
   readonly sub: string;
   readonly kind: 'undeclared-read' | 'unknown-foreign' | 'unused-foreign';
   readonly table: string;
-  /** Query that touched the table (absent for declaration-only problems). */
   readonly query?: string;
 };
 
@@ -83,7 +69,6 @@ async function violationsForSub(args: {
   return out;
 }
 
-/** Every way the composed subs cross each other's tables illegitimately. */
 export async function findTableBoundaryViolations(
   roots: readonly SubManifest[]
 ): Promise<readonly TableBoundaryViolation[]> {
@@ -95,7 +80,6 @@ export async function findTableBoundaryViolations(
   return found.flat();
 }
 
-/** CI gate: throws listing every violation, or returns silently. */
 export async function assertTableBoundaries(
   roots: readonly SubManifest[]
 ): Promise<void> {

@@ -1,4 +1,4 @@
-// @io-wall-ok — browser measurement adapter for automated recordings.
+// @io-wall-ok
 import type { Page } from '@playwright/test';
 
 type TimingSample = {

@@ -1,6 +1,5 @@
 import { expect, within } from 'storybook/test';
 
-/** A short name for a failure message: test id, accessible name or tag. */
 function describe(element: Element | null): string {
   if (element === null) return 'nothing';
   const html = element as HTMLElement;
@@ -26,7 +25,6 @@ async function assertFits(element: HTMLElement, contentFits: boolean) {
   return rect;
 }
 
-/** Corner hit tests catch sticky controls covering an otherwise visible target. */
 export async function assertClear(
   element: HTMLElement,
   contentFits = true
@@ -44,7 +42,6 @@ export async function assertClear(
   }
 }
 
-/** Check the tray bounds and the hit area of each actual letter. */
 export async function assertRackClear(rack: HTMLElement): Promise<void> {
   await assertFits(rack, true);
   for (const tile of within(rack).getAllByRole('button')) {
@@ -52,11 +49,9 @@ export async function assertRackClear(rack: HTMLElement): Promise<void> {
   }
 }
 
-/** Pin the accepted-exchange phone checkpoint, both before and after sticky history engages. */
 export async function checkExchangeGeometry(
   canvasElement: HTMLElement
 ): Promise<void> {
-  // regression: word-tiles-exchange-history-occlusion
   const action = within(canvasElement).getByTestId(
     'game-session-board-exchange-confirm'
   );
@@ -65,16 +60,13 @@ export async function checkExchangeGeometry(
   await assertClear(action);
 }
 
-/** Pin the unavailable-list CAT sentence, before and after scrolling it into the history boundary. */
 export async function checkCatStatusGeometry(
   canvasElement: HTMLElement
 ): Promise<void> {
-  // regression: word-tiles-cat-status-clipping
   const status = within(canvasElement).getByTestId('game-session-board-status');
   await expect(status).toHaveTextContent(
     'CAT 5 × 2 = 10 points · checked when you play'
   );
-  // First prove text fits its own box, even if placement has scrolled the document.
   await expect(status.scrollWidth).toBeLessThanOrEqual(status.clientWidth);
   await expect(status.scrollHeight).toBeLessThanOrEqual(status.clientHeight);
   status.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -83,7 +75,6 @@ export async function checkCatStatusGeometry(
   await assertClear(status);
 }
 
-/** The next frame of `element`'s window. */
 function nextFrame(element: HTMLElement): Promise<void> {
   const view = element.ownerDocument.defaultView;
   return new Promise((resolve) => {
@@ -92,12 +83,6 @@ function nextFrame(element: HTMLElement): Promise<void> {
   });
 }
 
-/**
- * Wait until `element`'s box holds still for two frames. A wide game first
- * lays its seats out as a phone's rail, then, once its width is measured,
- * as rows over the board; the board's box takes the room those rows leave
- * a frame later. The initial layout judged is the one that settles.
- */
 async function settledLayout(element: HTMLElement): Promise<void> {
   let last = '';
   let still = 0;
@@ -110,11 +95,9 @@ async function settledLayout(element: HTMLElement): Promise<void> {
   }
 }
 
-/** Native initial layout, before any input can scroll the task into view. */
 export async function checkInitialWordWorkspace(
   canvasElement: HTMLElement
 ): Promise<void> {
-  // regression: word-tiles-phone-action-overload
   const canvas = within(canvasElement);
   await settledLayout(canvas.getByTestId('game-session-board-rack'));
   const primary = canvas.getByTestId('game-session-board-submit');
@@ -123,7 +106,6 @@ export async function checkInitialWordWorkspace(
   await expect(
     canvas.queryByTestId('game-session-board-recall')
   ).not.toBeInTheDocument();
-  // regression: word-tiles-precision-local-score-below-fold
   await assertClear(canvas.getByTestId('game-session-seat-near'));
   await assertClear(primary);
   await assertClear(more);

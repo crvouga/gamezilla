@@ -3,10 +3,6 @@ import type {
   ClientTransportHandlers,
 } from '@pkgs/room-root-shared-ts/transport';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
-/**
- * Minimal server surface for in-process loopback. {@link RoomServer} satisfies
- * this without a client→server import (the `import-client-not-server` Biome rule).
- */
 export type LoopbackRoomHost = {
   registerConnection(
     id: string,
@@ -30,16 +26,6 @@ export type LoopbackRoomTransportArgs = {
   readonly grants?: readonly string[];
 };
 
-/**
- * In-process transport: `sendJson` runs the authoritative room host and
- * delivers server frames back to client subscribers.
- *
- * Outbound messages are serialized per transport instance so concurrent
- * `sendJson` calls cannot interleave server reduce/commit (matches WS
- * per-connection drain + room-server command chains).
- *
- * `connect` registers the connection; `destroy` unregisters it.
- */
 export class LoopbackRoomTransport implements ClientTransport {
   private readonly handlers = new Set<(raw: unknown) => void>();
   private readonly handlerSets: ClientTransportHandlers[] = [];
@@ -100,7 +86,6 @@ export class LoopbackRoomTransport implements ClientTransport {
       });
   }
 
-  /** Deterministically drains in-process delivery, including responses that enqueue more work. */
   async flush(): Promise<void> {
     let chain: Promise<void>;
     do {
@@ -109,7 +94,6 @@ export class LoopbackRoomTransport implements ClientTransport {
     } while (chain !== this.sendChain);
   }
 
-  /** Server → client (broadcast or unicast). */
   deliverToClient(payload: unknown): void {
     for (const h of this.handlers) {
       h(payload);
@@ -131,7 +115,6 @@ export class LoopbackRoomTransport implements ClientTransport {
     };
   }
 
-  /** A server withdrawal closes the socket without destroying its client. */
   closeFromServer(): void {
     if (!this.registered) return;
     this.registered = false;

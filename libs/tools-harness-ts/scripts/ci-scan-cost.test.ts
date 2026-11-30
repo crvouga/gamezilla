@@ -31,7 +31,6 @@ test('a workload indexes shared family costs once across its unmeasured tasks', 
   });
   expect(report.coldSeconds).toBe(200 * 51);
   expect(report.estimatedTasks).toBe(200);
-  // One cost index and one stale-key inventory, independent of task count.
   expect(enumerations).toBe(2);
 });
 

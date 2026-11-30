@@ -32,10 +32,8 @@ export function ConnectFourGameBoard(props: GameBoardProps): JSX.Element {
     />
   );
 }
-/** A full board without four in a row, as every result names that draw. */
 const fullBoard = () => t`The board filled up without four in a row.`;
 
-/** Whether `position` is the full board the rules draw. */
 function filledUp(position: string): boolean {
   try {
     return decodeConnectFour(position).result === 3;
@@ -50,13 +48,9 @@ export const connectFourPresentation: GameClientPresentation = {
   goal: () => t`Line up four discs in a row before your opponent does.`,
   Board: ConnectFourGameBoard,
   sideLabel: (side) => (side === 'white' ? t`Red circle` : t`Yellow diamond`),
-  // A move is its column's number: the record says so beside it.
   moveHeading: () => t`Column`,
   frame: {
-    // Seven 44px columns at 320px need a 4px page edge below 360px only.
     compactInset: 'narrowest',
-    // The first turn as the record writes it, so a phone's empty record
-    // already has that turn's height and the board never moves on move 1.
     firstTurnSample: [
       { label: '4', look: { color: 'disc-one', mark: '●' } },
       { label: '4', look: { color: 'disc-two', mark: '◆' } },
@@ -64,8 +58,6 @@ export const connectFourPresentation: GameClientPresentation = {
     drawOffers: true,
     players: fixedPlayers(2),
     options: [],
-    // The disc each side drops: the board's own disc paint, so the seat
-    // matches its discs in every theme, and its shape.
     seats: lookOnlySeats((side) =>
       side === 'white'
         ? { color: 'disc-one', mark: '●' }

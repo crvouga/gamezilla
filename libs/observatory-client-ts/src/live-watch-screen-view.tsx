@@ -29,7 +29,6 @@ import { useLiveLabels } from './live-labels';
 import type { OnlineNowEntryView } from './observatory-api';
 import { ObservatoryDenial } from './observatory-denial';
 
-/** Where a live watch is. */
 export type LiveWatchState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'failed' }
@@ -53,12 +52,6 @@ export type LiveWatchScreenViewProps = {
   readonly onBack: () => void;
 };
 
-/**
- * Who is being watched, compact above (or, on a desktop, beside) their
- * screen: their face and name over what they are doing, then a tag each
- * for a person or a Synthetic User, paused, and their place in the app; a
- * Synthetic User's control panel under them.
- */
 function WatchedHeader(props: {
   entry: OnlineNowEntryView;
   canControl: boolean;
@@ -122,7 +115,6 @@ function WatchedHeader(props: {
   );
 }
 
-/** That their screen is live, and when its picture last changed. */
 function LiveIndicator(props: { frame: LiveFrame }): JSX.Element {
   const { t } = useLingui();
   const updated = useRelativeTimeLabel(() =>
@@ -140,7 +132,6 @@ function LiveIndicator(props: { frame: LiveFrame }): JSX.Element {
   );
 }
 
-/** Their screen as they see it, at their device's shape, once it arrives. */
 function WatchedScreen(props: {
   entry: OnlineNowEntryView;
   frame: LiveFrame | null;

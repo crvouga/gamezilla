@@ -13,7 +13,6 @@ import {
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import fc from 'fast-check';
 
-/** Rebuild `value` with every object's own keys inserted in the order `keys` dictates. */
 function reorderKeys(value: unknown, seed: number): unknown {
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map((v) => reorderKeys(v, seed));
@@ -34,7 +33,6 @@ function reorderKeys(value: unknown, seed: number): unknown {
   return out;
 }
 
-/** Deep-insert `undefined`-valued keys; canonical form must drop them. */
 function withUndefinedKeys(value: unknown, extra: string): unknown {
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value))

@@ -1,5 +1,4 @@
-// @io-wall-ok — live health: the environment's Postgres.
-/** `specs/runtime/serving-people.feature`. */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';

@@ -16,7 +16,6 @@ import {
 import { choose, toldOf } from './game-session-set-up-world';
 import { drawnAfterFirstMoves, pairedAt, seenOn, told } from './matched-game';
 
-/** Both people see a draw offer from `offerer`. */
 async function drawOfferedBy(w: HarnessWorld, offerer: string) {
   const by = await ownerOf(w, offerer);
   expect(
@@ -41,7 +40,6 @@ Given(
   }
 );
 
-// A matched game's draw offer, else the game session's.
 When('{actor} offers a draw', async (w, actor: string) => {
   if (inMatchedGame(w)) await gameCommand(w, actor, 'offerMultiplayerDraw');
   else await choose(w, actor, { operation: 'offer' });

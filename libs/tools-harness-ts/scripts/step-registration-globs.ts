@@ -1,6 +1,5 @@
 import ts from 'typescript';
 
-/** Literal sibling discovery used by registration entries, without executing them. */
 export function stepRegistrationGlobs(source: string): readonly string[] {
   const file = ts.createSourceFile(
     'entry.ts',

@@ -13,10 +13,8 @@ import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { panelCrumbs, useRefreshAction } from './synthetic-population-frame';
 import { useMomentLabel } from './synthetic-user-labels';
 
-/** A worker's health as its last heartbeat and draining flag tell it. */
 export type WorkerHealth = 'ready' | 'draining' | 'unreachable';
 
-/** One Synthetic Population Worker as its table lists it. */
 export type WorkerRow = {
   readonly id: string;
   readonly health: WorkerHealth;
@@ -29,7 +27,6 @@ export type WorkerRow = {
   readonly leaseFailures: number;
 };
 
-/** The workers in an overview, with what each runs and can still take. */
 export function workerRows(
   overview: SyntheticPopulationOverview
 ): readonly WorkerRow[] {

@@ -37,7 +37,6 @@ test('a popup that stopped answering is forgotten instead of hanging the call th
         : true
     )
   );
-  // Its document went away: nothing it is asked ever settles.
   const popup = view(() => new Promise<never>(() => {}));
   const popups = new BunWebviewPopups(
     time.timers,
@@ -52,7 +51,6 @@ test('a popup that stopped answering is forgotten instead of hanging the call th
 
   expect(await found).toBeNull();
   expect(popup.closed()).toBe(1);
-  // Forgotten: the next look goes straight to the opener.
   expect(await popups.showing('[data-testid="auth-method-google"]')).toBeNull();
 });
 

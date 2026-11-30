@@ -1,7 +1,5 @@
 language js
 
-// Observability vocabulary has one source of truth. Product instrumentation
-// must use ATTR keys so saved agent queries cannot silently drift.
 file($body) where {
   $body <: or {
     includes "app.",

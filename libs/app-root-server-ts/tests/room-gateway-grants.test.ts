@@ -14,7 +14,6 @@ const INSTALL_ID = '0b6f6a52-5f0e-4a39-9d1c-2f7f3f1f7a10';
 const TOPIC = 'space:the-space';
 const ACCOUNT_ID = '68148fea-7fbd-4134-ae05-4b35fbfa1bcb';
 
-/** The room host behind the gateway: records what the gateway forwarded. */
 function recordingRoomHost() {
   const forwarded: Request[] = [];
   return {
@@ -102,7 +101,6 @@ describe('room gateway: the grants a connection is admitted with', () => {
     expect(result.forwarded).toEqual([]);
   });
 
-  // regression: space-game-choice-unguarded
   test('a client cannot forge grants: its own value is replaced', async () => {
     const result = await upgrade(() => Promise.resolve([]), {
       [ROOM_ACTOR_GRANTS_HEADER]: 'spaces:select-game',
@@ -143,7 +141,6 @@ describe('room gateway: the grants a connection is admitted with', () => {
   });
 });
 
-/** Ask the gateway, without upgrading, whether it would admit the device. */
 async function askAdmission(
   grantsFor: (ctx: RoomGrantsCtx) => Promise<readonly string[]>,
   query: string,
@@ -161,7 +158,6 @@ async function askAdmission(
   return { response, forwarded: host.forwarded };
 }
 
-// regression: space-unreachable-while-room-reconnects
 describe('room gateway: whether a device would be admitted, without connecting', () => {
   test('a device in the space is admitted', async () => {
     const result = await askAdmission(

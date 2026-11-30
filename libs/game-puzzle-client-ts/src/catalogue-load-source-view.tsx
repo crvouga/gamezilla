@@ -31,7 +31,6 @@ export type CatalogueLoadSourceViewProps = {
   readonly onDone: () => void;
 };
 
-/** The upload under way: how far it is, and the one way to stop it. */
 function SourceUpload(props: {
   upload: CatalogueSourceUpload;
   sourceName: string;
@@ -67,7 +66,6 @@ function SourceUpload(props: {
   );
 }
 
-/** No file is saved: choose one and upload it. */
 function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
   const { t } = useLingui();
   const FileLabel = dynamic(() => props.copy.fileLabel);
@@ -92,7 +90,6 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
       },
     },
   });
-  // Another file is another attempt: the button forgets the last outcome.
   createEffect(
     () => props.source.chosen,
     () => {
@@ -102,7 +99,6 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
   );
   return (
     <>
-      {/* Once the upload is done the place moves on to the saved file. */}
       <Show when={save.feedback() !== 'success'}>
         <Notice dataSet={{ testid: 'puzzle-source-missing' }}>
           <Show
@@ -141,15 +137,10 @@ function SourceChoice(props: CatalogueLoadSourceViewProps): JSX.Element {
   );
 }
 
-/** No file is saved: the place asks for one, and its picker names the choice. */
 function choosingFile(source: CatalogueSourceView): boolean {
   return source.status === 'missing' || source.status === 'chosen';
 }
 
-/**
- * The saved file, by name; a chosen one too while the picker is not shown
- * (it is uploading, or being checked for).
- */
 function SourceFiles(props: {
   source: CatalogueSourceView;
   sourceName: string;
@@ -192,14 +183,12 @@ function SourceFiles(props: {
   );
 }
 
-/** What the last check says, before anything can be done about the file. */
 function SourceCheck(props: CatalogueLoadSourceViewProps): JSX.Element {
   return (
     <>
       <Show
         when={props.source.status === 'unknown' && props.link === 'offline'}
       >
-        {/* The screen's offline notice says why; this says what waits. */}
         <P
           variant="caption"
           tone="secondary"

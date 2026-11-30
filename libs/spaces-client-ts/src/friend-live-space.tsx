@@ -14,14 +14,12 @@ import { useIsSpaceOpenLocally } from './use-open-space-session-ids';
 
 const STATUS_DOT_SIZE = 8;
 
-/** The live space a friend is in, as their status line names it. */
 export type FriendLiveSpaceSummary = {
   readonly hosting: boolean;
   /** The space's own name, when it has one (not the "<host>'s space" default). */
   readonly title?: string | null | undefined;
 };
 
-/** "Hosting Friday game night", "In a space": what the friend is doing. */
 function FriendLiveSpaceWhat(props: FriendLiveSpaceSummary): JSX.Element {
   const { t } = useLingui();
   return (
@@ -60,7 +58,6 @@ export function FriendLiveSpaceStatusView(
   );
 }
 
-/** What pressing a friend's live space does: go in, or back in. */
 export type FriendLiveSpaceAction = 'join' | 'open';
 
 /**

@@ -3,7 +3,6 @@ import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzl
 import { createEffect, createMemo, createSignal } from 'solid-js';
 import { useCatalogueSourceApi } from './catalogue-source-api';
 
-/** Availability is metadata of the shared external file, refreshed on opening or reconnect. */
 export function useSavedCatalogueSource(
   file: Pick<PuzzleCatalogueSource, 'key' | 'name'>,
   allowed: () => boolean

@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Explorer preview. Audio is injected via `speaker`; the design-system
- * harness has no TTS backend, so every instance renders with `speak={false}`
- * (bubble + typing animation only, mute toggle hidden).
- */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import type { JSX } from '@solidjs/web';

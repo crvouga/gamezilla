@@ -79,7 +79,6 @@ describe('web network state', () => {
     expect(
       readWebNetworkState({ onLine: true, connection: { type: 'mixed' } }).type
     ).toBe('OTHER');
-    // Missing `onLine` (non-browser) is treated as online.
     expect(readWebNetworkState({}).isConnected).toBe(true);
   });
 

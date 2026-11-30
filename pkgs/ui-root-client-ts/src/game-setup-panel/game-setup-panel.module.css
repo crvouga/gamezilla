@@ -1,6 +1,3 @@
-/* A setup panel with an aside: the choices and commands, then what the
-   person brings to them under a hairline, on every size, so the card keeps
-   a form's measure and its command spans it. */
 .setupSplit {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -17,11 +14,6 @@
   border-top: 1px solid var(--ui-color-border);
   padding-top: var(--ui-space-5);
 }
-/* Wide (a game column of a board and its rail): the choice and its command
-   beside what the person brings, split by a hairline, so one card holds
-   both instead of two columns that end apart. The choice's facts and its
-   command stay one group at the top of their half, never stretched apart
-   to the card's height. */
 @container game-column (min-width: 880px) {
   .setupSplit {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -34,10 +26,6 @@
     padding-left: var(--ui-space-8);
   }
 }
-/* Wide, the card is one grid (the split's halves its own cells): its title
-   heads the choice's half, so the other half's heading (`Your ratings`)
-   starts level with it, never a line lower; the card's foot (how a search
-   works) spans both under them. */
 @container game-column (min-width: 880px) {
   section:has(> .setupSplit) {
     display: grid;
@@ -65,18 +53,11 @@
     grid-column: 1 / -1;
     grid-row: 3;
   }
-  /* Details across: the card fills the game column in two columns
-     weighted by what they are for. The choice and its command lead, the
-     wider; what the person brings follows past a hairline; the details
-     span the card's foot past its hairline as plain quiet text, never a
-     sunken card of their own, so no column stands empty under its command. */
   section:has(> .setupSplit[data-details-across="true"]) {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
 }
 
-/* A setup choice among a few (a mode, a side, a size), as a native radio
-   group of cards. */
 .choices {
   border: 0;
   padding: 0;
@@ -88,9 +69,6 @@
   gap: var(--ui-space-2);
   margin-top: var(--ui-space-3);
 }
-/* One choice: paper with a fine lower edge, like every choice a person
-   presses. Chosen is the selection wash inside the accent edge, never the
-   action fill, so a chosen mode never reads as a button to press. */
 .choice {
   position: relative;
   display: flex;

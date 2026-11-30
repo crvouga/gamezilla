@@ -1,8 +1,3 @@
-/**
- * Virtual clock owned by the Scheduler. `now()` is the read-only view handed
- * to the SUT; the mutators exist only so the Scheduler can advance time at
- * quiescence. Nothing outside the kernel may call them.
- */
 export type VirtualClock = {
   readonly now: () => number;
   readonly advance: (ms: number) => void;

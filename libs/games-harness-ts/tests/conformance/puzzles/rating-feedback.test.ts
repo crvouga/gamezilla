@@ -20,7 +20,6 @@ function feedback(initial: PuzzleCompletion) {
     return { dispose, completion, setCompletion, setEnabled, rating };
   });
   flush();
-  // Effects settle on flush, so each direct write drains before it is read.
   return {
     ...root,
     setCompletion: (next: PuzzleCompletion): void => {

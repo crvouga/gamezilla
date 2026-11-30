@@ -8,7 +8,6 @@ import type { JourneyWorld } from './journey-types';
 type World = JourneyWorld & { readonly memo: Map<string, unknown> };
 const { When, Then } = stepsFor<World>();
 
-// regression: game-stage-back-minimizes-space
 When(
   'Alice goes back from playing Classic Quoridor and is asked whether to resign',
   async (w) => {

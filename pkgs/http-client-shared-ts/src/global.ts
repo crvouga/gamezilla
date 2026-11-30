@@ -1,6 +1,6 @@
 // @io-wall-ok
 import { classifyHttpFetchError } from './errors';
-import type { HttpClient, HttpFetch } from './types';
+import type { HttpClient } from './types';
 
 async function wallFetch(
   input: RequestInfo | URL,
@@ -13,14 +13,12 @@ async function wallFetch(
   }
 }
 
-/** Production {@link HttpClient} backed by `globalThis.fetch`. */
 export function createGlobalHttpClient(): HttpClient {
   return {
     fetch: wallFetch,
   };
 }
 
-/** Bind `globalThis.fetch` as a standalone {@link HttpFetch}. */
 export function globalHttpFetch(
   input: RequestInfo | URL,
   init?: RequestInit

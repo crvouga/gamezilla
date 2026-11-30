@@ -54,14 +54,12 @@ import {
 } from './matched-game';
 import { pairUp } from './matched-game-pairing';
 
-/** The matched game the scenario paired, as it was set up. */
 function pairedGame(w: HarnessWorld): MultiplayerGame {
   const game = w.memo.get('multiplayer:game') as MultiplayerGame | undefined;
   if (game === undefined) throw new Error('No matched game was set up');
   return game;
 }
 
-// An account with a space of its own to seek an opponent from.
 Given('{actor} has a free account and a connection', (w, actor: string) =>
   readyPeople(w, [actor])
 );
@@ -193,7 +191,6 @@ Then('{actor} can stop seeking an opponent', async (w, actor: string) => {
   ).toMatchObject({ stopOffered: true });
 });
 
-// regression: matched-game-seeded-initial-position
 Then(
   '{actor} and {actor} receive the same new game on opposite sides',
   async (w, a: string, b: string) => {
@@ -250,7 +247,6 @@ Then(
 Then('{actor} is not waiting for an opponent', (w, actor: string) =>
   notWaiting(w, actor)
 );
-// A guest refused a new matched game past today's matched game allowance.
 Then('{actor} is invited to sign in', async (w, actor: string) => {
   expect(
     await w.s.until(
@@ -259,7 +255,6 @@ Then('{actor} is invited to sign in', async (w, actor: string) => {
     )
   ).toBe(true);
 });
-// regression: matchmaking-offline-search-notice
 Then(
   '{actor} is told finding an opponent needs a connection',
   async (w, actor: string) => {
@@ -281,8 +276,6 @@ Then(
         /offline.*(?:Find an opponent comes back with the connection|Matchmaking picks up where it was when the connection returns)/i
       );
     }
-    // Losing the connection alone shows the banner. A command that was
-    // attempted from that device must also have an offline refusal.
     if ((await w.s.read(multiplayerCommandReply, device)) !== null)
       await told(w, actor, 'OFFLINE');
   }

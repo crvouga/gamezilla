@@ -18,38 +18,20 @@ import type { JSX } from '@solidjs/web';
 import { assertContentFrame, assertFrame } from './game-frame-contract';
 import { assertGameSettings, type GameSettings } from './game-settings';
 
-/**
- * The shared game screens load after the opening: the registry itself only
- * carries what the game choice lists.
- */
 const GameMenu = deferredComponent(() => import('./game-menu'), 'GameMenu');
 const PuzzleSessionEffects = deferredComponent(
   () => import('@libs/game-puzzle-client-ts/puzzle-frame'),
   'PuzzleSessionEffects'
 );
 
-/** How the shared screens show the game: its board, side names and endings. */
 export type GameClientPresentation = Omit<GamePresentation<JSX.Element>, 'id'>;
 
-/**
- * The puzzles part, exactly when the shared registration offers puzzles:
- * required then, and refused for a game that offers none.
- */
 export type GameClientPuzzles<C> = 'puzzles' extends keyof C
   ? undefined extends C['puzzles' & keyof C]
     ? { readonly puzzles?: GamePuzzlesClient }
     : { readonly puzzles: GamePuzzlesClient }
   : { readonly puzzles?: never };
 
-/**
- * Everything a game supplies to the shared game experience. The platform
- * owns every screen: the menu and its order, the puzzle, game-session,
- * opponent, history and settings screens, the space-wide navigation and
- * links. A game supplies its board, its copy and its data, never a screen.
- * Which shared screens appear follows the capabilities its shared
- * registration declares (`shared`), and a capability whose screens show
- * the game's own board asks for that part here (`puzzles`).
- */
 export type GameClientContent<G extends AnyGameRegistration> =
   NonNullable<G['puzzleContent']> extends never
     ? { readonly puzzleContent?: never }
@@ -70,37 +52,15 @@ export type GameClient<G extends AnyGameRegistration = AnyGameRegistration> =
     : never;
 
 type GameClientParts = {
-  /** The game's name, in the game choice and above its own choices. */
   readonly title: string;
-  /** One line under the name in the game choice. */
   readonly caption: string;
-  /**
-   * The game's picture beside its name wherever it is picked: a miniature
-   * of its playing surface (`GameTile`), in the surface's own colors.
-   */
   readonly tile: GameTileMotif;
-  /** One line under the name above the game's choices. */
   readonly subtitle: () => JSX.Element;
-  /** How to play, on its own small screen opened from the game's choices. */
   readonly lesson?: GameLesson;
-  /**
-   * The game's settings, offered last under the shared name: a tree of
-   * rows declared as data, which the platform draws.
-   */
   readonly settings?: GameSettings;
-  /**
-   * For one of several modes of a game (they share a rules family): the
-   * game's name, offered once, and this mode's name among its choices.
-   */
   readonly mode?: GameClientMode;
 };
 
-/**
- * A game's client as the client registry lists it. Only
- * {@link defineGameClient} makes one: its private brand is not copied by a
- * spread or met by a hand-built object, so a registered client always has
- * its screens checked and is offered through the one `GameMenu`.
- */
 class DefinedGameClient implements GameClientDefinition {
   readonly #defined = true;
   readonly id: string;
@@ -109,14 +69,12 @@ class DefinedGameClient implements GameClientDefinition {
   readonly players: number;
   readonly bots: boolean;
   readonly motif: GameTileMotif;
-  /** The family its modes share, for a game with rules. */
   declare readonly family?: string;
   declare readonly mode?: GameClientMode;
   declare readonly presentation?: GamePresentation<JSX.Element>;
   declare readonly puzzleContent?: PuzzleContentClient;
   readonly lesson: GameLesson | undefined;
   readonly MainMenu: GameClientDefinition['MainMenu'];
-  /** The game's puzzles part, when it offers puzzles. */
   declare readonly puzzles?: GamePuzzlesClient;
   declare readonly SessionEffects?: () => JSX.Element;
 
@@ -131,7 +89,6 @@ class DefinedGameClient implements GameClientDefinition {
       'capabilities' in game.shared &&
       game.shared.capabilities['vs-bot'] !== undefined;
     const rules = game.shared.registration?.rules;
-    // A game with no rules of its own (puzzles only) is played alone.
     this.players = rules === undefined ? 1 : gameSides(rules).length;
     if (rules !== undefined) this.family = gameFamily(rules);
     if (game.mode !== undefined) this.mode = game.mode;
@@ -151,7 +108,6 @@ class DefinedGameClient implements GameClientDefinition {
     }
   }
 
-  /** Whether `value` was made by {@link defineGameClient}. */
   static made(value: unknown): value is DefinedGameClient {
     return typeof value === 'object' && value !== null && #defined in value;
   }
@@ -165,10 +121,6 @@ export type GameClientRegistration<
     ? { readonly presentation: GamePresentation<JSX.Element> }
     : unknown);
 
-/**
- * The puzzles part agrees with the shared registration: present exactly
- * when the game offers puzzles, with its board.
- */
 function assertPuzzlesPart(game: GameClient): void {
   const id = game.shared.id;
   const offered = game.shared.registration?.capabilities.puzzles !== undefined;
@@ -197,7 +149,6 @@ function assertPuzzlesPart(game: GameClient): void {
     );
 }
 
-/** A game with private setups shows its own setup board; no other game has one. */
 function assertSetupBoard(game: GameClient): void {
   const id = game.shared.id;
   const setups = game.shared.registration?.rules.setup !== undefined;
@@ -212,7 +163,6 @@ function assertSetupBoard(game: GameClient): void {
     );
 }
 
-/** The frame agrees with the game's rules; puzzle content labels its figures. */
 function assertFrames(game: GameClient): void {
   const rules = game.shared.registration?.rules;
   if (rules !== undefined && game.presentation !== undefined)
@@ -221,7 +171,6 @@ function assertFrames(game: GameClient): void {
     assertContentFrame(game.shared.id, game.puzzleContent);
 }
 
-/** The one way a game joins the space's game choice. */
 export function defineGameClient<G extends AnyGameRegistration>(
   game: GameClient<G> & { readonly shared: G }
 ): GameClientRegistration<G> {
@@ -243,10 +192,8 @@ export function defineGameClient<G extends AnyGameRegistration>(
   return new DefinedGameClient(game) as GameClientRegistration<G>;
 }
 
-/** The parts through which a game once handed the platform a screen. */
 const OWN_SCREEN_PARTS = ['choices', 'screens', 'Frame', 'SessionEffects'];
 
-/** A game supplies data, never a screen: the removed parts are refused by name. */
 function assertNoOwnScreens(game: GameClient): void {
   for (const part of OWN_SCREEN_PARTS)
     if (part in game)
@@ -282,10 +229,6 @@ function assertContentPart(game: GameClient): void {
     );
 }
 
-/**
- * Fail, naming the entry, when a registry lists a client
- * {@link defineGameClient} did not make (a copy, a hand-built object).
- */
 export function assertGameClientDefinitions(
   registry: string,
   clients: readonly unknown[]
@@ -303,11 +246,6 @@ export function assertGameClientDefinitions(
   assertModesOfferedOnce(registry, clients as readonly DefinedGameClient[]);
 }
 
-/**
- * A game is offered once, whatever its modes: the modes of one family each
- * name the game alike and themselves apart, the family's own id is the
- * mode its one tile opens, and every other mode's id starts with it.
- */
 function assertModesOfferedOnce(
   registry: string,
   clients: readonly DefinedGameClient[]

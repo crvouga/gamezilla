@@ -1,13 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
-/**
- * Security audit of `.github/` (zizmor, `.github/zizmor.yml`): workflow and
- * action findings such as unpinned or impostor actions, template injection,
- * persisted checkout credentials, excessive permissions and dangerous
- * triggers. The repository is public, so every pull request is untrusted.
- * Offline: a gate never touches the outside world. Resolve the pinned
- * executable explicitly: PATH may shadow it inside `mise exec`.
- */
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { isAbsolute, join } from 'node:path';
 

@@ -1,19 +1,12 @@
 import { resolve, sep } from 'node:path';
 import { allSpecs, type Environment, hostSkips } from './health';
 
-/** The localhost stack: no deployment, and no request records kept. */
 export const RELEASE_ENVIRONMENT: Environment = {
   production: false,
   observability: false,
   deployment: false,
 };
 
-/**
- * Every health spec this isolated environment can honestly run: the journeys
- * and each other health check that needs nothing a deployed environment
- * alone has. A health spec left out is left out by a `HOST_LIMITS` entry
- * that says why, so none can reach the deploy unchecked without being named.
- */
 export function releaseSpecs(): readonly string[] {
   const disposable = [
     'runtime/reopen-sokoban-position',
@@ -29,16 +22,6 @@ export function releaseSpecs(): readonly string[] {
   });
 }
 
-/**
- * One process running every release feature took 515 to 600+ s on a runner
- * against a 600 s budget, so a slow feature killed the whole task and held a
- * pull request's verdict until it finished. The journeys are split into
- * `test:release-journeys:<k>` tasks (`RELEASE_JOURNEY_PARTS` in
- * `turbo-ci-run.ts`), each booting the same isolated stack and running its
- * share of the features.
- */
-
-/** `--part=<k>/<n>`: the share of the release specs one task runs. */
 export function parseReleasePart(
   argv: readonly string[]
 ): { readonly part: number; readonly parts: number } | null {
@@ -54,11 +37,6 @@ export function parseReleasePart(
   return null;
 }
 
-/**
- * Every spec in exactly one of `parts` shares, the heaviest first into the
- * lightest share (ties to the lowest index), so the shares are the same on
- * every machine and one slow feature never shares a task with another.
- */
 export function splitReleaseSpecs(
   specs: readonly string[],
   parts: number,

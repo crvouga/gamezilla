@@ -10,7 +10,6 @@ const ctx = {
 
 // regression: space-wake-topic-keyed-by-device
 test('a space Bob hosts from his phone wakes his own topic and the room, not one named after the phone', async () => {
-  // The row as hosting writes it: `host_id` holds the hosting device.
   const row = {
     id: 'Trip',
     host_id: ctx.deviceId,

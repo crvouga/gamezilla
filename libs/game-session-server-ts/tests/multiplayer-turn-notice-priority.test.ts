@@ -5,7 +5,6 @@ import type { Notifications } from '@libs/notifications-server-ts/notifications-
 import { TIME_CRITICAL_PRIORITY } from '@libs/notifications-shared-ts/notifications-sections';
 import type { PublishNotificationInput } from '@libs/notifications-shared-ts/publish-types';
 
-/** Sends a person's turn notice into an empty inbox; returns what was published. */
 async function published(
   remindLeft: string | null
 ): Promise<PublishNotificationInput> {
@@ -34,12 +33,7 @@ async function published(
   return sent[0] as PublishNotificationInput;
 }
 
-// regression: inbox-low-on-time-turn-ranks-late — a turn reminder kept the
-// turn notice's priority and its first arrival time, so a turn with 3 hours
-// left listed under a newer turn and a routine friend request. A turn
-// reminder now publishes at the time-critical priority, so the inbox (which
-// lists by priority first) puts it ahead of everything else that needs the
-// person; a plain turn notice stays below it.
+// regression: inbox-low-on-time-turn-ranks-late
 test('a turn reminder outranks a plain turn notice', async () => {
   const reminder = await published('3 hours');
   const turn = await published(null);

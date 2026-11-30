@@ -12,17 +12,12 @@ function perturbSql(sql: string, kind: 0 | 1 | 2): string {
   if (kind === 0) return `  ${sql}  \n`;
   if (kind === 1)
     return sql.replace(/\?/g, (_m, offset) => {
-      // crude $n replacement counting
       void offset;
       return '?';
     });
   return `${sql}\n-- pad`;
 }
 
-/**
- * Manifest of 1–200 statements over schema; includes fingerprint-equal
- * whitespace/case perturbations of duplicate logical statements.
- */
 export function genManifest(schema: GenSchema): fc.Arbitrary<WorkloadManifest> {
   return fc
     .integer({ min: 1, max: 40 })
@@ -56,7 +51,6 @@ export function genManifest(schema: GenSchema): fc.Arbitrary<WorkloadManifest> {
     );
 }
 
-/** Small manifests for fast PBT (1–8 queries). */
 export function genSmallManifest(
   schema: GenSchema
 ): fc.Arbitrary<WorkloadManifest> {
@@ -82,7 +76,6 @@ export function genSmallManifest(
     });
 }
 
-/** A schema with a small manifest over it — one arbitrary, so both shrink together. */
 export const genSchemaWithManifest: fc.Arbitrary<{
   readonly schema: GenSchema;
   readonly manifest: WorkloadManifest;

@@ -17,14 +17,6 @@ import type {
 import { roomAttrNamespace } from './room-meta';
 import type { OptimisticEffectSession } from './room-optimistic-effects';
 
-/**
- * Mutable engine bookkeeping for one {@link RoomClient}. Plain record, mutated
- * in place on the hot path (dispatch / committed) — never exposed to callers.
- *
- * Invariant: `display` is always `committed ⊕ optimistic overlays of every
- * queued command`, maintained incrementally (O(events) per step) instead of
- * refolded from scratch on every read.
- */
 export type ClientCore<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -33,21 +25,15 @@ export type ClientCore<
 > = {
   readonly module: RoomModule<S, C, E, Identity>;
   readonly identity: Identity;
-  /** `null` when the client has no effect handlers (hot path skips all bookkeeping). */
   readonly effects: OptimisticEffectSession | null;
-  /** Optimistic events per queued command id (absent when local handle failed). */
   readonly optimistic: Map<string, E[]>;
-  /** Dev-only cache of state keys already proven to be namespaced keywords. */
   readonly validatedKeys: Set<string> | null;
   committed: S;
   display: S;
-  /** Committed log, appended in place. Readers go through {@link RoomClient.getLog}. */
   entries: LogEntry<E>[];
   lastSeq: number;
-  /** Outbound queue, mutated in place; each row doubles as the {@link RoomCommand}. */
   queue: QueuedCommand[];
   synced: boolean;
-  /** Cached copy handed out by `getLog()`; `null` after any log change. */
   logView: readonly LogEntry<E>[] | null;
 };
 
@@ -80,12 +66,6 @@ export function createClientCore<
   return core;
 }
 
-/**
- * Dev-only Tiger guard: module state must be a plain record whose keys are
- * namespaced keywords outside the reserved `room/*` namespace. Keys are
- * validated once and cached, so steady-state cost is a `Set` lookup per key
- * (no regex) and nothing at all in production builds.
- */
 export function validateStateKeys(
   core: ClientCore<RoomState, RoomCommandPayload, RoomEvent, unknown>,
   state: RoomState
@@ -125,7 +105,6 @@ function reduceAll<S extends RoomState, E extends RoomEvent>(
   return s;
 }
 
-/** Apply a contiguous committed batch to `committed` + log (O(batch)). */
 export function appendCommitted<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -154,7 +133,6 @@ export function appendCommitted<
   validateStateKeys(core, state);
 }
 
-/** Forget every committed entry (welcome told us our tail is unusable). */
 export function resetCommitted<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -174,11 +152,6 @@ function queueIds(queue: readonly QueuedCommand[]): string[] {
   return ids;
 }
 
-/**
- * Re-derive every optimistic overlay on top of the current `committed` state
- * (the "rebase"). Commands whose local handle now fails keep their queue slot
- * (the server will answer them) but contribute nothing to `display`.
- */
 export function rebase<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -202,10 +175,6 @@ export function rebase<
   if (effects !== null) void effects.refresh(queueIds(queue));
 }
 
-/**
- * Hot path: handle against `display`, overlay the events, enqueue.
- * Returns the module's verdict; a rejection leaves the core untouched.
- */
 export function applyDispatch<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -231,7 +200,6 @@ export function applyDispatch<
 
 export type DropOutcome = 'absent' | 'no-overlay' | 'overlay';
 
-/** Remove a queued command by id (acks are usually the head → O(1) typical). */
 export function dropQueued<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -253,12 +221,6 @@ export function dropQueued<
   return hadOverlay ? 'overlay' : 'no-overlay';
 }
 
-/**
- * Own-command echo fast path: when the server committed exactly the events we
- * predicted for the head of the queue, `display` is already
- * `committed ⊕ remaining overlays`, so the rebase (re-handling every pending
- * command) can be skipped entirely. Returns `false` when a rebase is needed.
- */
 export function tryFastAck<
   S extends RoomState,
   C extends RoomCommandPayload,

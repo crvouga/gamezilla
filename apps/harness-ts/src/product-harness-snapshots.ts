@@ -1,8 +1,3 @@
-/**
- * Full-runtime product-harness snapshot save / list / load via ObjectStore
- * (injected browser ObjectStore, normally OPFS).
- */
-
 import type { CheckpointSessionCtx } from '@libs/harness-ts/checkpoint-state';
 import type { HarnessCheckpoint } from '@pkgs/harness-console-shared-ts/checkpoint';
 import type {
@@ -36,7 +31,6 @@ export type SnapshotSessionCtx = CheckpointSessionCtx & {
   readonly store: ObjectStore;
 };
 
-/** Fixed ObjectStore id overwritten by product-harness sticky auto-save. */
 export const PRODUCT_HARNESS_STICKY_SNAPSHOT_ID = 'latest';
 
 const MANIFEST_VERSION = 3 as const;
@@ -48,7 +42,6 @@ function slugLabel(label: string | undefined, now: number): string {
   return `${base}-${String(now)}`;
 }
 
-/** Fixed UTC stamp from injected clock ms for default snapshot labels. */
 function formatSnapshotStamp(ms: number): string {
   const iso = new Date(ms).toISOString();
   return `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;
@@ -64,7 +57,6 @@ export async function listProductHarnessSnapshots(
   return pruneInvalidProductHarnessSnapshots(store);
 }
 
-/** Delete snapshot object tree and drop it from the index. */
 export async function deleteProductHarnessSnapshot(
   store: ObjectStore,
   snapshotId: string
@@ -72,7 +64,6 @@ export async function deleteProductHarnessSnapshot(
   await deleteProductHarnessSnapshots(store, [snapshotId]);
 }
 
-/** Delete many snapshot trees and rewrite the index once. */
 export async function deleteProductHarnessSnapshots(
   store: ObjectStore,
   snapshotIds: readonly string[]
@@ -157,7 +148,6 @@ export async function saveProductHarnessSnapshot(
   });
 }
 
-/** Upsert the sticky `latest` snapshot used for refresh auto-restore. */
 export async function saveProductHarnessStickySnapshot(
   ctx: SnapshotSessionCtx
 ): Promise<ProductHarnessSnapshotInfo> {

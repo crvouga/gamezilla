@@ -4,7 +4,6 @@ import {
   expectQuoridorWorkingArea,
 } from './quoridor-precision.example';
 
-/** Check native geometry before an input can scroll the board or its controls. */
 export async function expectQuoridorSpatialArea(canvasElement: HTMLElement) {
   await expectQuoridorWorkingArea(canvasElement);
   const canvas = within(canvasElement);
@@ -21,12 +20,6 @@ export async function expectQuoridorSpatialArea(canvasElement: HTMLElement) {
     await expect(canvas.getByRole('button', { name })).toHaveTextContent(name);
 }
 
-/**
- * A legal proposal is four solid accent edges. A refused one is only its
- * dashed edges that do not sit on an existing wall, and every committed
- * wall stays drawn solid, so the cause of the refusal remains visible.
- */
-// regression: quoridor-refused-wall-hides-its-cause
 export async function expectQuoridorWallPreview(
   canvasElement: HTMLElement,
   options: { readonly refused?: boolean } = {}

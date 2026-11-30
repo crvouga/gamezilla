@@ -1,12 +1,5 @@
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 
-/**
- * Browser app origin for OAuth return URLs.
- *
- * Better Auth may redirect to a relative `callbackURL` (e.g. `/sso-callback`).
- * Browsers resolve that against the API host — which has no SPA route — so we
- * rewrite those Locations to this origin.
- */
 export function resolveWebClientOrigin(apiBaseURL: string): string {
   const trimmed = apiBaseURL.trim().replace(/\/$/, '');
   const api = new URL(trimmed.includes('://') ? trimmed : `https://${trimmed}`);
@@ -19,7 +12,6 @@ export function resolveWebClientOrigin(apiBaseURL: string): string {
   return `${api.protocol}//www.${api.hostname}`;
 }
 
-/** Turn a relative Location into an absolute web-app URL; leave others alone. */
 export function absolutizeWebAppLocation(
   location: string,
   webClientOrigin: string

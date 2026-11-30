@@ -1,10 +1,3 @@
-/**
- * `HARNESS_MODE=real` sidecars (Mockingbird Postgres, Mockingbird S3) are booted by the
- * app that owns them — the harness is a shell and may not import an app. The
- * app registers its booter from a `bun test` preload; every product system's
- * `bun-webview` host calls it, so any suite runs against a live browser.
- */
-
 type RealStackBooter = () => Promise<void>;
 
 let booter: RealStackBooter | null = null;

@@ -18,12 +18,6 @@ const portalBodySchema = z.object({
 
 type PortalValidated = z.infer<typeof portalBodySchema>;
 
-/**
- * Which provider's portal to open: the one holding the membership that
- * governs the account; failing that, where new checkouts go; failing that,
- * any configured provider the account is a customer of. A member who joined
- * before a switch keeps managing their membership where it lives.
- */
 function portalOrder(
   providers: MembershipProviders,
   governingProvider: string | null

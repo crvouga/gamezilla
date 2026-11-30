@@ -1,10 +1,3 @@
-# yaml-language-server: $schema=https://json.schemastore.org/github-action.json
-# zizmor `github-env`: the `$GITHUB_ENV`/`$GITHUB_PATH` writes below carry
-# runner values and this repository's own files. They could only escalate
-# where untrusted code shares a job with privileged credentials; no workflow
-# here has such a trigger (`pull_request_target`, `workflow_run`;
-# libs/tools-harness-ts/scripts/workflow-pinning.test.ts refuses them), and a
-# fork's pull request gets no secret or OIDC token to steal.
 name: Setup repo (mise tools + deps)
 description: mise-pinned tools (Bun, Node, CLIs) and frozen dependency install (run actions/checkout first)
 
@@ -44,28 +37,12 @@ inputs:
 runs:
   using: composite
   steps:
-    # Every system tool — Bun, Node, gh, gitleaks, actionlint, zizmor, the
-    # secrets backend CLI — at the version pinned in the repo's
-    # mise.toml, the same file a laptop runs `mise install` against. The
-    # action puts the tools on PATH for later steps.
-    # Later steps (verify:actionlint, verify:secrets) `mise exec` against the
-    # same file, so trust the checkout for the whole job.
-    # Coding-agent tools (graphify, serena) are laptop-only, and their
-    # Python native builds need a C compiler (MSVC on Windows: Verify run
-    # 40532833763), so CI never installs them. Nor Swift (1.1 GB, Linux
-    # only): CI verifies no native package (package-hosts.ts `ciFilters`).
     - name: Trust mise.toml
       shell: bash
-      run: |  # zizmor: ignore[github-env] -- see the note at the top of this file
+      run: |  # zizmor: ignore[github-env]
         echo "MISE_TRUSTED_CONFIG_PATHS=${GITHUB_WORKSPACE}" >> "$GITHUB_ENV"
         echo "MISE_DISABLE_TOOLS=pipx:graphifyy,pipx:serena-agent,swift" >> "$GITHUB_ENV"
 
-    # mise and most pinned tools download from GitHub release assets. When
-    # that host is down (504s on 2026-11-09 failed every job), the install
-    # falls back to the last toolchain main installed, kept in the Actions
-    # cache, which is separate storage. Pull requests never save it (each
-    # would store its own ~1 GB copy); Release and scheduled runs on main do,
-    # and every pull request can restore main's.
     - name: Tool snapshot key
       id: tool-snapshot
       shell: bash
@@ -76,8 +53,6 @@ runs:
         tools_hash="$(printf '%s' "$TOOLS" | sha256sum | cut -c1-16)"
         echo "key=mise-tools-v1-${RUNNER_OS}-${RUNNER_ARCH}-${CONFIG_HASH}-${tools_hash}" >> "$GITHUB_OUTPUT"
 
-    # A full gate on main also publishes this small subset for new PRs.
-    # GitHub scopes PR-written caches to that PR's merge ref.
     - name: Restore PR tool binaries
       id: pr-tools
       if: inputs.tools == 'bun node gitleaks actionlint' || (inputs.tools == '' && github.ref == 'refs/heads/main')
@@ -99,16 +74,8 @@ runs:
       uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
       with:
         version: 2026.9.13
-        # Fresh GitHub-hosted runners install pinned tools directly. The 952 MB tool
-        # archive stalled setup for 20 minutes in run 41039477627; installing
-        # the same tools directly took 25 seconds. Keep dependency and Turbo
-        # caches below, without this optional tool archive.
         cache: ${{ inputs.tools != '' && inputs.tools != 'bun node gitleaks actionlint' }}
         cache_key_prefix: mise-small-v1
-        # jdx/mise-action defaults to `bun opentofu` when this is blank. The
-        # full Verify jobs need every tool pinned in mise.toml, including the
-        # lazy tools used by model and security verifications. Callers that need a
-        # smaller toolchain pass an explicit list (for example `bun gh`).
         install_args: ${{ inputs.tools || '--include-lazy' }}
 
     - name: Restore the last good toolchain (download outage)
@@ -124,7 +91,7 @@ runs:
       shell: bash
       env:
         TOOLS: ${{ inputs.tools || '--include-lazy' }}
-      run: |  # zizmor: ignore[github-env] -- see the note at the top of this file
+      run: |  # zizmor: ignore[github-env]
         data="$HOME/.local/share/mise"
         export PATH="$data/bin:$data/shims:$PATH" MISE_YES=1 MISE_AUTO_INSTALL=false
         {
@@ -132,13 +99,11 @@ runs:
           echo "$data/shims"
         } >> "$GITHUB_PATH"
         echo "MISE_YES=1" >> "$GITHUB_ENV"
-        # Every pinned tool is already present, so this installs nothing.
-        # shellcheck disable=SC2086 -- TOOLS is a mise argument list
-        for tool in $TOOLS; do
+        read -r -a tool_names <<< "${TOOLS//$'\n'/ }"
+        for tool in "${tool_names[@]}"; do
           if [[ "$tool" != --* ]]; then mise where "$tool" >/dev/null; fi
         done
         mise reshim -f
-        # The snapshot's pinned mise predates `env --paths`.
         mise env --json | jq -r '.PATH | split(":")[]' >> "$GITHUB_PATH"
         mise env --json | jq -r 'to_entries[] | select(.key != "PATH") | "\(.key)=\(.value)"' >> "$GITHUB_ENV"
 
@@ -170,9 +135,6 @@ runs:
         path: ~/.local/share/mise
         key: ${{ steps.tool-snapshot.outputs.key }}
 
-    # OpenTofu providers download from GitHub release assets too. A provider
-    # already in the plugin cache that matches the committed lock file is
-    # used without downloading (Release run 42565242851 failed on 504s).
     - name: Restore OpenTofu providers
       if: inputs.tofu-providers == 'true'
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -181,18 +143,6 @@ runs:
         key: tofu-providers-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('libs/infra-shared-ts/tofu/stacks/*/.terraform.lock.hcl') }}
         restore-keys: tofu-providers-v1-${{ runner.os }}-${{ runner.arch }}-
 
-    # The install runs before any secret is in the environment: dependency
-    # install scripts (`trustedDependencies`) and the postinstall generation
-    # are code this repository does not review line by line, so they never see
-    # a credential. Generation outputs come from the GitHub cache below, not
-    # the token-guarded remote cache.
-    #
-    # No cache of the installed node_modules trees: bun links packages into
-    # them, and an archive of links does not survive every OS. Bun's download
-    # cache is restored instead, so the frozen install below is a link step.
-    # Only main saves it: a pull request's copy (~530 MB) serves that pull
-    # request alone, and its upload kept the required check open 6–10 s
-    # longer (Verify PR runs 46201096561, 46201024391).
     - name: Restore bun's download cache
       if: inputs.workspace == 'true'
       id: bun-cache
@@ -204,9 +154,6 @@ runs:
 
     - name: Restore generation artifacts
       if: inputs.workspace == 'true'
-      # Reuse only Turbo's immutable generation artifacts. Turbo still hashes
-      # current inputs and restores outputs; frozen install still runs below.
-      # This cache is separate from the verification artifacts and verdicts.
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       id: generation
       with:
@@ -236,9 +183,6 @@ runs:
         path: .cache/setup-generation
         key: ${{ steps.generation.outputs.cache-primary-key }}
 
-    # Secrets go in only after the install. Every later Turbo run reads and
-    # writes the Vercel Remote Cache with the TURBO_TOKEN this injects, the
-    # same cache a laptop uses.
     - name: Inject secrets
       if: inputs.workspace == 'true' && inputs.secrets-environment != ''
       uses: ./.github/actions/secrets-auth

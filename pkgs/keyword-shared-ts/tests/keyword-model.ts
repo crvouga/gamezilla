@@ -5,10 +5,6 @@ import {
   KEYWORD_SEGMENT_MIN_LENGTH,
 } from '@pkgs/keyword-shared-ts/keyword';
 
-/**
- * Reference model of the keyword wire rules, written as a character walk so
- * it shares no regex with the implementation it checks.
- */
 const LOWER = 'abcdefghijklmnopqrstuvwxyz';
 const DIGITS = '0123456789';
 
@@ -43,7 +39,6 @@ export function modelKeyword(key: string): boolean {
   return modelNamespace(ns) && modelSegment(local);
 }
 
-/** The substring before the only `/`, or null (no slash, several, or at 0). */
 export function modelPrefixOf(key: string): string | null {
   const parts = key.split('/');
   if (parts.length !== 2) return null;

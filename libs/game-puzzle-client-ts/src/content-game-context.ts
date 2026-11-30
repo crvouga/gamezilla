@@ -15,11 +15,8 @@ export type ContentGame = {
   readonly content: PuzzleContent;
   readonly client: PuzzleContentClient;
   readonly catalog: PuzzleContentCatalog;
-  /** Which of the game's puzzle choices is open: play, build, or history. */
   readonly section: ContentSection;
-  /** Opens the section's list, a builder, an edition or an attempt, on its home. */
   readonly open: (subject: ContentSubject) => void;
-  /** One step back: a place, then what the open thing was opened from. */
   readonly back: () => void;
 };
 
@@ -27,10 +24,8 @@ const ContentGameContext = defineContext<ContentGame>('PuzzleContentGame');
 export const ContentGameProvider = ContentGameContext.Provider;
 export const useContentGame = ContentGameContext.use;
 
-/** The small screen this device shows of what is open, and how it moves. */
 export type ContentPlaceNavigation = {
   readonly place: Accessor<ContentPlace>;
-  /** Shows another of the open thing's small screens. */
   readonly open: (place: ContentPlace) => void;
 };
 

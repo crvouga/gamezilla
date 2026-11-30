@@ -3,7 +3,6 @@ import type { Diagnostic, DiagnosticProvider } from './types';
 
 const MAX_DIAGNOSTIC_BYTES = 64_000;
 
-/** Freeze optional values into bounded JSON; getters, cycles and BigInt may fail. */
 function normalize(value: unknown): unknown {
   const json = JSON.stringify(value) as string | undefined;
   if (json === undefined) throw new Error('No diagnostic value');
@@ -20,9 +19,7 @@ export function collectDiagnostic(
   let name = 'unknown diagnostic';
   try {
     name = provider.name.slice(0, 80);
-  } catch {
-    /* optional provider metadata */
-  }
+  } catch {}
   return new Promise((resolve) => {
     const controller = new AbortController();
     let complete = false;
@@ -32,9 +29,7 @@ export function collectDiagnostic(
       complete = true;
       try {
         timers.clearTimeout(handle);
-      } catch {
-        /* optional timer cleanup */
-      }
+      } catch {}
       resolve(diagnostic);
     };
     const unavailable = (reason: string): void =>
@@ -67,7 +62,6 @@ export function collectDiagnostic(
   });
 }
 
-/** Keep optional context within the request budget, including Unicode expansion. */
 export async function collectDiagnostics(
   providers: readonly DiagnosticProvider[],
   timers: Timers,

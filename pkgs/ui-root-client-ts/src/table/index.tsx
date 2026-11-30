@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -96,8 +94,6 @@ export function Table<R>(props: TableProps<R>): JSX.Element {
   const layout = useThemeLayout();
   const { i18n } = useLingui();
   const wide = (): boolean => layout.breakpoint() !== 'mobile';
-  // The first order is the caller's; after that it is the reader's choice,
-  // until the caller names another default.
   const [sort, setSort] = createSignal<TableSort | undefined>(
     () => props.defaultSort
   );

@@ -20,7 +20,6 @@ function indicator(sli: string) {
   return found;
 }
 
-/** A counter's count: growth of the series that existed, plus first values of new ones. */
 const count = (selector: string, window: string, sum = 'sum') => {
   const grown = `${sum}(increase(${selector}[${window}]))`;
   const first = `${sum}(min_over_time(${selector}[${window}]) unless min_over_time(${selector}[${window}] offset ${window}))`;
@@ -205,7 +204,6 @@ describe('every generated query', () => {
 describe('the burn expression', () => {
   test('is the bad share over the share the objective allows', () => {
     const queries = { good: 'G', total: 'T' };
-    // A slice in which nothing was good (G missing) burns at its fastest.
     expect(burnExpression({ queries, target: 0.999 })).toBe(
       '((1 - ((G) or (T) * 0) / (T)) / 0.001)'
     );

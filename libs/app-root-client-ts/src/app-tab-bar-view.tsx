@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { isAppTabActive } from '@libs/app-root-shared-ts/is-app-tab-active';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
@@ -27,8 +25,6 @@ export type AppTabBarViewProps = {
  */
 export function AppTabBarView(props: AppTabBarViewProps): JSX.Element {
   const { t } = useLingui();
-  // `current` is a getter so a route change updates the items in place
-  // instead of rebuilding them (and dropping keyboard focus).
   const items = createMemo((): BottomTabBarItem[] =>
     props.tabs.map((tab) => ({
       id: tab.name,

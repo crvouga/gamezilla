@@ -12,19 +12,6 @@ import { PROFILE_HARNESS_SLICE } from '@libs/profile-harness-ts/profile-harness-
 import { SEARCH_HARNESS_SLICE } from '@libs/search-harness-ts/search-harness-slice';
 import { spacesHarnessSlice } from '@libs/spaces-harness-ts/spaces-harness-slice';
 
-/**
- * Friends and what its flows cross: people search finds a person (friends
- * fills search's row slot), the inbox delivers the request, profile hosts the
- * friend count, and the list badges a friend's live space. Billing is in
- * because permissions reads its `billing_subscriptions` rows directly (see
- * README.md). No games: a chess change leaves this cached.
- *
- * The spaces specs (`space-*.test.tsx`) run here too: spaces' server SQL reads
- * friends' `friends_friendships` table directly (lobby visibility, join
- * policy), so a spaces-only composition fails those queries and a second
- * actor never paints. Friends depends on spaces, so spaces cannot compose
- * friends; this is the lowest package that composes spaces soundly.
- */
 const FRIENDS_SYSTEM = defineProductSystem(
   composeHarnessSlices('friends', [
     ACCOUNT_PRIVACY_HARNESS_SLICE,

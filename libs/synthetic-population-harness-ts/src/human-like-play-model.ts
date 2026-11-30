@@ -1,7 +1,3 @@
-/**
- * The human-like-play model's world: Cedar against Bob, game after game,
- * as Bob sees Cedar's moves and their rematches.
- */
 import { sendMultiplayerCommand } from '@libs/game-matchmaking-harness-ts/multiplayer-commands';
 import { multiplayerView } from '@libs/game-matchmaking-harness-ts/multiplayer-reads';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
@@ -18,10 +14,8 @@ import { movesSeenBy, recordMovesSeen } from './moves-seen';
 import { offerRematchTo } from './rematch-actions';
 import { cedarUser } from './synthetic-user-fixtures';
 
-/** The longest a move or an answer can take, and then some. */
 const PATIENCE_MS = 25_000;
 
-/** Cedar makes its next move, if it is Cedar's move in an ongoing game. */
 export const cedarMovesOnce = scenarioAction({
   name: 'cedarMovesOnce',
   act: async (s) => {
@@ -50,7 +44,6 @@ export const cedarMovesOnce = scenarioAction({
   },
 });
 
-/** Bob leaves an ongoing game against Cedar: aborted before both moved, resigned after. */
 export const bobLeavesGame = scenarioAction({
   name: 'bobLeavesGame',
   act: async (s) => {
@@ -66,7 +59,6 @@ export const bobLeavesGame = scenarioAction({
   },
 });
 
-/** After a finished game Bob or Cedar offers a rematch; the other accepts or declines. */
 export const rematchOffered = scenarioAction({
   name: 'rematchOffered',
   act: async (s, who: string, accepted: boolean) => {
@@ -88,7 +80,6 @@ export const rematchOffered = scenarioAction({
       },
     });
     await bringToFront(s, 'bob');
-    // Cedar never offers a fourth game in a row: then there is nothing to answer.
     if (!(await bob.get('multiplayer-accept-rematch').isVisible())) return;
     await bob
       .get(
@@ -109,7 +100,6 @@ export const rematchOffered = scenarioAction({
 
 const SECOND_MS = 1000;
 
-/** What the model names, from what Bob sees of Cedar and their games. */
 export async function observeHumanLikePlay(s: ProductHarness) {
   const moves = movesSeenBy(s, 'bob');
   const seconds = moves.map((move) => Math.floor(move.thinkingMs / SECOND_MS));

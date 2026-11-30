@@ -2,11 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// regression: puzzle-title-off-breadcrumb — wide, the puzzle screen's grid
-// (board and panel) was centred in the whole frame, so its "Puzzles" title
-// and board began 10px right of the space bar's breadcrumb above. A square
-// board's grid now takes the game column's width (a board's measure, the
-// gap and the rail) and starts at that column's edge.
+// regression: puzzle-title-off-breadcrumb
 test("a square puzzle's grid starts on the game column's edge", () => {
   const css = readFileSync(
     join(

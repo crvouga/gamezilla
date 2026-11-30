@@ -1,8 +1,11 @@
-/**
- * Spec pins: concrete keywords and exact bounds the wire contract names, and
- * compile-time brand checks. The general laws live in keyword.property.test.ts.
- */
-import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  expectTypeOf,
+  it,
+} from 'bun:test';
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import type { JoinDot, Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import {
@@ -30,12 +33,10 @@ afterAll(() => {
   disposeTestCrashHandler();
 });
 
-/** `ab.ab.…/cd` with `count` namespace segments. */
 function keyWithSegments(count: number): string {
   return `${Array.from({ length: count }, () => 'ab').join('.')}/cd`;
 }
 
-/** Valid keyword of exactly `total` code units: max-length segments + a tail. */
 function keyOfLength(total: number): string {
   const local = 'x'.repeat(KEYWORD_SEGMENT_MIN_LENGTH);
   const full = 'x'.repeat(KEYWORD_SEGMENT_MAX_LENGTH);
@@ -126,12 +127,7 @@ describe('types', () => {
   });
 
   it('Keyword brand refuses raw strings at compile time', () => {
-    // @ts-expect-error: raw strings cannot be assigned to a branded Keyword.
-    const _literal: Keyword = 'todo/title';
-    const raw: string = 'todo/title';
-    // @ts-expect-error: an unbranded string variable cannot be assigned to Keyword.
-    const _variable: Keyword = raw;
-    void _literal;
-    void _variable;
+    expectTypeOf<'todo/title'>().not.toExtend<Keyword>();
+    expectTypeOf<string>().not.toExtend<Keyword>();
   });
 });

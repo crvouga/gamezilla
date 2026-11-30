@@ -6,7 +6,6 @@ export const applicationEventSchema = z.object({
     'Authenticated',
     'AuthenticationFailed',
     'OpenedSpaces',
-    /** A control it needed for what it decided was not on screen. */
     'ControlUnavailable',
     'CreatedSpace',
     'JoinedSpace',

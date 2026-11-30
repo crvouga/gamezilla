@@ -1,12 +1,3 @@
-# The bootstrap stack: what every other stack (and CI itself) stands on —
-# the state bucket and its credential, the secrets environments, the CI
-# identity and the repository settings. Global, not per environment.
-#
-# Its state lives in the bucket it creates. The very first apply cannot use a
-# bucket that does not exist yet, so `../infra-server-ts/scripts/tofu.ts bootstrap` runs that
-# one apply against a local backend and then migrates the state into the
-# bucket (`tofu init -migrate-state`). Every later run is an ordinary S3 run.
-
 terraform {
   required_version = "~> 1.12"
 
@@ -52,9 +43,6 @@ terraform {
   }
 }
 
-# CLOUDFLARE_API_TOKEN, GRAFANA_CLOUD_ACCESS_POLICY_TOKEN and GITHUB_TOKEN (a
-# repository admin token) arrive from
-# `secrets-run`; see ../infra-server-ts/scripts/tofu.ts.
 provider "cloudflare" {}
 
 provider "grafana" {}

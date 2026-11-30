@@ -36,22 +36,8 @@ export const noErrorBoundaryAnyActor = defineProperty(
   noErrorBoundary(anyActor)
 );
 
-/**
- * Focused UI must expose the global action menu trigger
- * (`Handles.statusCurrentUser`), except inside an open space: a space's top
- * bar is the space's alone, and its back button leads out to the menu.
- *
- * The in-process Solid DOM session parks non-focused actors, so only the
- * active tree is probed.
- * Bun-webview actors each own a window and are all checked.
- */
-/** A live browser's next screen may still be loading when a checkpoint lands. */
 const WALL_TIME_SETTLE_MS = 30_000;
 
-/**
- * On virtual time the checkpoint runs after the UI has settled, so the app's
- * chrome must be there now; a live browser gets the time a person would wait.
- */
 async function chromeVisible(
   ui: Pick<Driver, 'get'>,
   host: ProductUi['kind']
@@ -106,13 +92,6 @@ export const globalActionMenuAlwaysVisible = defineProperty({
   },
 });
 
-/**
- * A product system over a composition: one harness on the opened session, booted
- * with a single API instance behind the round-robin load balancer. UI actors
- * spawn lazily via spawnActor; `spawnServerNode` / `dropServerNode` resize the
- * API fleet. The default host is `in-process` (virtual time, happy-dom);
- * `bun-webview` (a live browser, `HARNESS_MODE=real|stack`) runs the same suite.
- */
 export function defineProductSystem(
   composition: HarnessComposition,
   options: Pick<CreateHarnessOptions, 'secretValues' | 'sharedDataStore'> = {}
@@ -163,15 +142,11 @@ export function defineProductSystem(
           ? {}
           : { serverEvents: extra.serverEvents }),
       });
-      // Virtual-time ticks must drain in-process Hono; otherwise UI polls
-      // burn their budget while serialized /api/* requests are still queued.
       extra.drainServerHttp.current = () => harness.drainServerFetch();
       await harness.spawnServer();
       await composition.seedServer?.(harness.serverSql.sqlClient);
       const surface = createProductHarness(session, harness);
       await composition.beforeScenario?.(surface);
-      // Default actor runtime so `system.explore` / `spawnActor` work without
-      // openHarness. openHarness replaces it to add snapshot restore and teardown.
       wireProductRuntime(surface);
       surface.session.onDispose(() => surface.runtime.disposeResources());
       return surface;

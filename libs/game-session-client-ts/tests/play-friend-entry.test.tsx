@@ -7,7 +7,6 @@ import { frameProps, mountFrame } from './frame-fixture';
 
 afterEach(cleanup);
 
-/** Play a Friend before any game: nothing is set up in the space. */
 function entryProps(
   over: Partial<GameSessionScreenViewProps> = {}
 ): GameSessionScreenViewProps {
@@ -22,9 +21,7 @@ function entryProps(
   });
 }
 
-// regression: play-friend-entry-unexplained — Play a Friend opened on an
-// empty screen whose one button, Open table, said nothing of what a table is
-// or what happens next.
+// regression: play-friend-entry-unexplained
 test('Play a Friend says what it is and what opening a table does, with Open table as its one command', () => {
   const chosen: GameSessionInput[] = [];
   mountFrame(() =>
@@ -55,9 +52,6 @@ test('someone who cannot open a table is told the host does, and is offered no c
   );
 });
 
-// regression: play-friend-challenge-needs-five-taps — playing someone in the
-// space took Open table, the open seat, Someone in this space, the person:
-// the people were four screens away from the words Play a Friend.
 test('Play a Friend lists the other people in the space, each one press from a game with them', () => {
   const challenged: string[] = [];
   const chosen: GameSessionInput[] = [];
@@ -86,7 +80,6 @@ test('Play a Friend lists the other people in the space, each one press from a g
   );
   fireEvent.click(people[1] as HTMLElement);
   expect(challenged).toEqual(['carol-id']);
-  // The press is the challenge alone: Open table stays its own command.
   expect(chosen).toEqual([]);
   expect(screen.getByTestId('game-session-create')).toBeDefined();
 });

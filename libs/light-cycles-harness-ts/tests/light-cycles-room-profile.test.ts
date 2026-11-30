@@ -33,25 +33,21 @@ test('the room profile measures four riders and spectators over one fixed virtua
     expect(sample.peers).toBe(peers);
     expect(sample.virtualMs).toBe(3000);
     expect(sample.phase).not.toBe('completed');
-    // The arena keeps its tick rate; the stall is within the catch-up bound.
     expect(
       Math.abs(sample.ticks.published - sample.ticks.dueAtTickRate)
     ).toBeLessThanOrEqual(2);
-    // regression: simulation-epoch-clock-drops-snapshots
     const due = (sample.virtualMs * LIGHT_CYCLES_TIMING.snapshotRate) / 1000;
     const stalled = (W.stallMs * LIGHT_CYCLES_TIMING.snapshotRate) / 1000;
     expect(sample.snapshots.published).toBeGreaterThanOrEqual(due - stalled);
     expect(sample.snapshots.published).toBeLessThanOrEqual(due + 1);
     expect(sample.snapshots.meanBytes).toBeGreaterThan(100);
     expect(sample.snapshots.maxBytes).toBeLessThan(65_536);
-    // Ordered links of 40 ± 10 ms: a snapshot is that old when accepted.
     expect(sample.snapshots.ageMs.p95).toBeLessThanOrEqual(
       W.latencyMs + W.jitterMs
     );
     expect(sample.snapshots.ageMs.mean).toBeGreaterThanOrEqual(
       W.latencyMs - W.jitterMs
     );
-    // One 200 ms stall makes the authority timer wake that much late, once.
     expect(sample.schedulingDelayMs.max).toBeGreaterThan(
       W.stallMs - TICK_MS - 1
     );
@@ -69,7 +65,6 @@ test('the room profile measures four riders and spectators over one fixed virtua
     for (const seat of ['white', 'black', 'red', 'blue'])
       expect(sample.acknowledged[seat]).toBeGreaterThan(0);
   }
-  // Spectators add deliveries, never publications, ticks or rider inputs.
   expect(watched.snapshots.published).toBe(riders.snapshots.published);
   expect(watched.ticks).toEqual(riders.ticks);
   expect(watched.connections['carol']!.up).toEqual(

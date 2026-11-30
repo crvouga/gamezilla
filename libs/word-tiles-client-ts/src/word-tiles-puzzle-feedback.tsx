@@ -7,7 +7,6 @@ import { Show } from 'solid-js';
 import { WordTilesPreviewPanel } from './word-tiles-panels';
 import type { WordTilesPreview } from './word-tiles-preview';
 
-/** `message` as a sentence, so the correction after it reads apart. */
 function sentence(message: string): string {
   return /[.!?…]$/.test(message) ? message : `${message}.`;
 }

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { MultiAppSolidDomSession } from '@pkgs/ui-testing-solid-dom-client-ts/multi-app-solid-dom-session';
 import { createMultiAppSolidDomSession } from '@pkgs/ui-testing-solid-dom-client-ts/multi-app-solid-dom-session';
@@ -71,7 +69,6 @@ describe('createMultiAppSolidDomSession', () => {
     await bob.get('count').expect.text('0');
     expect(session.activeActorId()).toBe('bob');
 
-    // Parked actors keep running: alice's state survives bob's turn.
     await alice.get('count').expect.text('1');
     await alice.close();
     expect(session.activeActorId()).toBeUndefined();
@@ -124,7 +121,6 @@ describe('createMultiAppSolidDomSession', () => {
     };
     const app = session.mountActor('alice', () => <Tracked />);
     session.mountActor('bob', () => <Tracked />);
-    // Parking alice does not dispose her root.
     expect(disposed).toBe(0);
     session.unmountActor('bob');
     expect(disposed).toBe(1);

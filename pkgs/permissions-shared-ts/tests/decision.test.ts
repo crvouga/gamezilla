@@ -127,7 +127,6 @@ describe('merge semantics', () => {
     expect(quotasOf(POLICY, verified).get('puzzle.solve')?.limit).toBe(15);
     const member = resolveSubject(POLICY, MEMBER);
     expect(quotasOf(POLICY, member).get('puzzle.solve')?.limit).toBeNull();
-    // member declares a smaller hint quota; max keeps the baseline's 3.
     expect(quotasOf(POLICY, member).get('hint.use')?.limit).toBe(3);
   });
 

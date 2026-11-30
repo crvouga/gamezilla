@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -13,21 +11,15 @@ import {
 } from '../use-mutation-button/index';
 
 export type FormSubmitAction = {
-  /** Resting label (also the success/error fallback). */
   label: JSX.Element;
-  /** The save mutation. */
   operation: () => Promise<void>;
   loadingLabel?: JSX.Element | undefined;
   successLabel?: JSX.Element | undefined;
   errorLabel?: JSX.Element | undefined;
-  /** Optional hook after the success face has been shown. Prefer staying on screen. */
   onSuccess?: (() => void) | undefined;
   onError?: ((error: Error) => void) | undefined;
-  /** Success-face hold before `onSuccess`. Defaults to the hook default. */
   successHoldMs?: number | undefined;
-  /** Disable submit (e.g. pristine / invalid form). */
   disabled?: boolean | undefined;
-  /** Submit color role. Defaults to `'primary'`; use `'danger'` for deletes. */
   intent?: ButtonIntent | undefined;
   dataSet?: ComponentDataSet | undefined;
 };
@@ -47,12 +39,9 @@ export type FormActionsFooterProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Shared controller for both native screen forms and standalone commands. */
 export function useFormActions(
   props: FormActionsFooterProps
 ): UseMutationButtonResult {
-  // Action getters may construct JSX. Resolve them under the component owner,
-  // then read the cached action from asynchronous mutation callbacks.
   const submit = createMemo(() => props.submit);
   return useMutationButton({
     operation: () => submit().operation(),
@@ -190,7 +179,6 @@ function feedbackText(value: JSX.Element): string {
     : '';
 }
 
-/** Read lazy translated labels without moving their DOM nodes out of the button. */
 function FormActionsFeedback(props: {
   submit: FormSubmitAction;
   mutation: UseMutationButtonResult;

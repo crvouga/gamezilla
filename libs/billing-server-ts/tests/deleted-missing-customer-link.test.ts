@@ -91,8 +91,6 @@ test('a membership without its customer link never blocks account deletion', asy
       subscriptionId: 'sub_alice',
       customerId: null,
     });
-    // Future charges stop at once; the payments cannot be checked, so the
-    // closure stays pending and the delivery fails loudly for the team.
     await expect(
       db.transaction((tx) =>
         Promise.resolve(

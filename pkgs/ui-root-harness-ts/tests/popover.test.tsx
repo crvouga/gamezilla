@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { Popover } from '@pkgs/ui-root-client-ts/popover';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
@@ -54,7 +52,6 @@ describe('Popover', () => {
     expect(
       panel?.closest('[data-component="SurfaceStackHost"]')
     ).not.toBeNull();
-    // Non-modal: no aria-modal, floats with the one shadow.
     expect(panel).not.toHaveAttribute('aria-modal');
     expect(panel?.className).toMatch(/\bshadow-float\b/);
     expect(panel?.className).toMatch(/\bbg-surface-overlay\b/);

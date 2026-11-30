@@ -4,7 +4,6 @@ import type { useCatalogueSourceApi } from './catalogue-source-api';
 import { CatalogueSourceRequestError } from './catalogue-source-api';
 import { uploadCatalogueSource } from './upload-catalogue-source';
 
-/** A stale first-file choice reuses the complete file another environment saved. */
 export async function saveCatalogueSource(
   file: File,
   source: Pick<PuzzleCatalogueSource, 'name' | 'acceptsHeader'>,

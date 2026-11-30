@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import type { MessageDescriptor } from '@lingui/core';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';

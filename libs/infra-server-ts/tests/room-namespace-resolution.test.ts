@@ -20,7 +20,6 @@ import { unstable_getDurableObjectClassNameToUseSQLiteMap } from 'wrangler';
 
 const dev = envFile('dev');
 
-// Literal inventory from the failed deploy; hostnames still used the old Workers.
 const source = {
   id: 'ab56d7be4eac481e81df42eac8c99aac',
   script: technicalName(['room', 'development']),
@@ -195,7 +194,6 @@ describe('explicit room namespace resolution', () => {
           const plan = roomMigrations(env, inventory);
           for (const step of plan) {
             inventory = applyMigration(step, inventory, applied);
-            // A restart after any committed step must converge to the same storage.
             const resumedTags = new Set(applied);
             const resumed = roomMigrations(env, inventory).reduce(
               (state, migration) =>

@@ -25,8 +25,6 @@ function txReturning(meta: unknown): SqlTx {
 }
 
 // regression: stored-rejection-jsonb-meta-crash
-// Literal input: the refusal Postgres stored for a repeated findChessOpponent;
-// its jsonb `meta` column comes back as an object, not as text.
 test('a repeated upload reads refusal details Postgres already parsed', async () => {
   expect(
     await storedReplayVerdict(txReturning(DECISION), 'find-opponent')

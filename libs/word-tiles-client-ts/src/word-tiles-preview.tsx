@@ -10,19 +10,12 @@ import { t } from '@lingui/core/macro';
 import type { LexiconState } from './use-word-tiles-lexicon';
 import type { Candidate } from './word-tiles-candidate';
 
-/**
- * The private, advisory preview of the viewer's candidate, from the game's
- * own placement rules and (once loaded) its pinned word list. It never
- * replaces the authority's decision: a candidate the preview accepts may
- * still be refused, and while the list loads the preview only scores.
- */
 export type WordTilesPreview =
   | {
       readonly kind: 'score';
       readonly words: readonly ScoredWord[];
       readonly bonus: number;
       readonly total: number;
-      /** Whether the word list confirmed every word. */
       readonly checked: boolean;
       readonly playable: boolean;
       readonly message: string;
@@ -124,12 +117,6 @@ export function previewCandidate(
     : { ...base, checked: true, playable: true, message: points };
 }
 
-/**
- * The score on one short line, so a phone's status line never wraps and
- * moves the board: one word shows its sum ("CAT 5 × 2 = 10 points"), several
- * words their totals ("CAT 10 + AT 2 = 12 points"), and a seven-tile play
- * its bonus.
- */
 function scoreLine(score: {
   readonly words: readonly ScoredWord[];
   readonly bonus: number;

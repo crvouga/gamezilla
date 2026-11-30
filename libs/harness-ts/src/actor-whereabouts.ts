@@ -4,7 +4,6 @@ import type { BrowserNavigation } from './browser-navigation';
 
 const SCREEN_MARKER = /data-screen="([^"]+)"/g;
 
-/** The innermost screen a page's markup declares, or null when it has none. */
 export function innermostScreen(html: string | null): string | null {
   let screen: string | null = null;
   for (const match of (html ?? '').matchAll(SCREEN_MARKER)) {
@@ -29,11 +28,6 @@ function pageState(html: string | null): string {
   return `screen: ${screen ?? 'none'}`;
 }
 
-/**
- * Where a live actor is, for a failure message: the page's origin when it is
- * not the app's, its path (never the query, which can carry codes and
- * tokens), and the screen it shows.
- */
 export async function describeWhereabouts(args: {
   readonly browser: BrowserNavigation | undefined;
   readonly appOrigin: string | null;
@@ -51,16 +45,12 @@ export async function describeWhereabouts(args: {
               ? url.pathname
               : `${url.origin}${url.pathname}`;
         else place = url.href === 'about:blank' ? 'about:blank' : url.protocol;
-      } catch {
-        // A document being replaced has no readable location for a moment.
-      }
+      } catch {}
     }
     let state = 'screen: none';
     try {
       state = pageState(await args.html());
-    } catch {
-      // A page that cannot be snapshotted still reports its location.
-    }
+    } catch {}
     return `${place} (${state})`;
   };
   const timers = args.timers;

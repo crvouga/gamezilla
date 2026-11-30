@@ -10,7 +10,6 @@ import { ApplySpaceMembership } from '@libs/spaces-shared-ts/space-service-comma
 type Acknowledged = { commandId: string; choice: GameSessionChoice };
 const acknowledged = new WeakMap<ProductHarness, Map<string, Acknowledged>>();
 
-/** Capture the actual returned acknowledgement, together with its request. */
 export function gameSessionAcknowledgementTip(
   s: ProductHarness,
   spaceId: string
@@ -50,7 +49,6 @@ export async function rememberGameSessionAcknowledgement(
   throw new Error('No Game Session acknowledgement was returned');
 }
 
-/** Replay an acknowledged request with its original deduplication identity. */
 export const repeatGameSessionAcknowledgement = scenarioAction({
   name: 'repeatGameSessionAcknowledgement',
   act: async (s, spaceId: string, initialMember: string) => {
@@ -64,7 +62,6 @@ export const repeatGameSessionAcknowledgement = scenarioAction({
       );
       return;
     }
-    // Before a Game Session exists, joining the space is already acknowledged.
     const outcomes = s.harness.roomNode.exportTopic(topic)?.dedup ?? {};
     const joined = Object.entries(outcomes).find(
       ([, result]) =>

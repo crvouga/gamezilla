@@ -8,12 +8,10 @@ export const OPPONENT_POOL_KEY = 'matchmaking/pool';
 export const OPPONENT_RATING_KEY = 'player/rating';
 export const OPPONENT_TIME_CONTROL_KEY = 'chess/time-control';
 
-/** One matchmaking pool per time control. */
 export function opponentPool(timeControl: string, rules: TurnGames): string {
   return `${rules.forControl(timeControl).id}.${timeControl.split('/').at(-1)}`;
 }
 
-/** The stored pool signature of {@link opponentPool}, as the matchmaker keys its waits. */
 export function opponentPoolSignature(
   timeControl: string,
   rules: TurnGames

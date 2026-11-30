@@ -2,7 +2,6 @@ import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 
-/** The rider names in seat order; a rider's index on the arena is its seat. */
 export const LIGHT_CYCLES_RIDER_NAMES = [
   'Comet',
   'Ember',
@@ -16,7 +15,6 @@ const SEATS = ['white', 'black', 'red', 'blue'] as const;
 const CUSTOM_BOARD = 'game-session-board';
 const MATCH_BOARD = 'multiplayer-board';
 
-/** A cell as the specs count it: column and row from 1. */
 export type LightCyclesCell = { readonly column: number; readonly row: number };
 
 export type LightCyclesRiderShown = LightCyclesCell & {
@@ -34,14 +32,11 @@ export type LightCyclesBoardShown = {
   readonly board: string;
   readonly riders: readonly LightCyclesRiderShown[];
   readonly round: number;
-  /** countdown, running, round-over or completed. */
   readonly phase: string;
   readonly targetScore: number;
-  /** Why this device can or cannot steer its first rider. */
   readonly steering: string;
   readonly overlay: string;
   readonly crashes: readonly string[];
-  /** The live game reaches this device; otherwise the arena dims as reconnecting. */
   readonly live: boolean;
 };
 
@@ -49,7 +44,6 @@ export function cellName(cell: LightCyclesCell): string {
   return `${String(cell.column)},${String(cell.row)}`;
 }
 
-/** The board this device shows: a game session's or a found game's. */
 export async function lightCyclesBoardId(
   s: ProductHarness,
   actor: string
@@ -60,7 +54,6 @@ export async function lightCyclesBoardId(
   return null;
 }
 
-/** The round clock and its connection indicator, independent of the riding field. */
 export async function lightCyclesRound(s: ProductHarness, actor: string) {
   await bringToFront(s, actor);
   const board = await lightCyclesBoardId(s, actor);
@@ -79,7 +72,6 @@ export async function readRound(
   return { round: Number(round), phase, live: dimmed !== 'true' };
 }
 
-/** `M{x} {y}h{n}v1h{-n}z` runs of the drawn trail, as the cells they cover. */
 function trailCells(d: string | null): string[] {
   const cells: string[] = [];
   for (const run of (d ?? '').matchAll(/M(\d+) (\d+)h(\d+)/g)) {
@@ -90,7 +82,6 @@ function trailCells(d: string | null): string[] {
   return cells;
 }
 
-/** The opening tag of the element `testId` names, as the page serialized it. */
 function tagOf(html: string, testId: string): string | null {
   const id = testId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return (
@@ -106,7 +97,6 @@ const ENTITIES: Readonly<Record<string, string>> = {
   gt: '>',
 };
 
-/** One attribute of a serialized tag, decoded; `null` when it is absent. */
 function attributeOf(tag: string | null, name: string): string | null {
   const value = tag?.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
   if (value === undefined) return null;
@@ -117,14 +107,6 @@ function attributeOf(tag: string | null, name: string): string | null {
 
 type BoardFacts = Omit<LightCyclesBoardShown, 'overlay'>;
 
-/**
- * The arena, the riders, the score and the round from one serialized page:
- * one moment of the game. Reading each attribute on its own took a native
- * browser one round trip apiece, so a four-rider board took longer than a
- * countdown, and the round read last no longer matched the riders read
- * first. `null` when the page shows no such arena.
- */
-// regression: light-cycles-board-read-outlasts-countdown
 export function lightCyclesBoardFacts(
   html: string,
   board: string
@@ -150,7 +132,6 @@ export function lightCyclesBoardFacts(
       trail: trailCells(attributeOf(tag(`arena-trail-${String(index)}`), 'd')),
       score: Number(attributeOf(tag(`score-${SEATS[index]!}`), 'data-score')),
     });
-    // A crash is drawn only once its rider has crashed.
     const crash = tag(`arena-crash-${String(index)}`);
     if (crash !== null)
       crashes.push(
@@ -173,7 +154,6 @@ export function lightCyclesBoardFacts(
   };
 }
 
-/** Everything a person sees of the arena, the score and the round on their device. */
 export async function lightCyclesBoard(
   s: ProductHarness,
   actor = 'alice'
@@ -188,7 +168,6 @@ export async function lightCyclesBoard(
   const result = ui.get(`${board}-result`);
   return {
     ...facts,
-    // Countdown covers the arena; round and game results live in its status line.
     overlay:
       ((await result.isVisible())
         ? await result.text()
@@ -196,7 +175,6 @@ export async function lightCyclesBoard(
   };
 }
 
-/** The board, which must be shown. */
 export async function lightCyclesBoardShown(
   s: ProductHarness,
   actor = 'alice'

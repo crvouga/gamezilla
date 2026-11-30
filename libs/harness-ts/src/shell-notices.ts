@@ -1,9 +1,3 @@
-/**
- * Notices the app tells the person: a change that was refused and undone
- * (an inline notice on the screen where that change lives), and a device
- * signed out from elsewhere.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
 import type { ProductHarness } from './harness';
@@ -26,10 +20,6 @@ async function attributeOf(
   }
 }
 
-/**
- * The refused change the screen the person is on is telling them about, if
- * any.
- */
 export async function refusedChangeShown(
   s: ProductHarness,
   actorId: string
@@ -50,10 +40,6 @@ export async function refusedChangeShown(
   return { change, reason };
 }
 
-/**
- * What the device says about being signed out from elsewhere: `null` when it
- * says nothing, otherwise whether it adds that unshared changes were not kept.
- */
 export async function signedOutNoticeShown(
   s: ProductHarness,
   actorId: string
@@ -68,7 +54,6 @@ export async function signedOutNoticeShown(
   return { unsharedNotKept: unshared === 'not-kept' };
 }
 
-/** The signed-out notice offers the way to sign in again. */
 export function signInAgainOffered(
   s: ProductHarness,
   actorId: string

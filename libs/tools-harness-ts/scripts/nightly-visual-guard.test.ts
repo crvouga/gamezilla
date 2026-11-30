@@ -18,8 +18,6 @@ test('the eight cold visual partitions fit before the minute-37 guard on the rec
       'utf8'
     )
   ) as { jobs: Record<string, Matrix> };
-  // Seconds from creation to release, and whole job durations, from 45906600013.
-  // Shard 7 was cancelled there. Its last completed cold job took 973s in 45899486374.
   const releases: Record<string, number> = {
     'verify-nightly-admission': 6,
     'verify-nightly-performance': 74,

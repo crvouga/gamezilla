@@ -7,7 +7,6 @@ import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 test('repeated SQLite queries parse once and retain each new binding', async () => {
   const client = SqlClientImplMockingbirdSqlite.open();
   await client.connect();
-  // Both spies call the real vendor engine; no query or result is replaced.
   const prepares = spyOn(Database.prototype, 'prepare');
   const queries = spyOn(Database.prototype, 'query');
   try {

@@ -1,10 +1,3 @@
-/**
- * Chess's own game-session board, as a person uses it: a move made square by
- * square (and with the promotion picker), and the board as it is painted —
- * how it faces and a promotion still waiting. Every other choice is the
- * shared game-session controls'.
- */
-
 import { operateGameSessionControls } from '@libs/game-session-harness-ts/game-session-controls';
 import {
   GAME_SESSION_BOARD,
@@ -48,7 +41,6 @@ async function enterMove(
       .tap();
 }
 
-/** A pawn reaching the last rank without a chosen piece waits on the picker. */
 async function promotionAsked(
   s: ProductHarness,
   actor: string,
@@ -60,10 +52,6 @@ async function promotionAsked(
   return (await board.readProbe()).promotion !== null;
 }
 
-/**
- * A chess move on the board, square by square (and the promotion picker),
- * when the board takes it; every other choice through the shared controls.
- */
 async function changeThroughGameSessionControls(
   s: ProductHarness,
   actor: string,
@@ -83,16 +71,10 @@ async function changeThroughGameSessionControls(
   });
 }
 
-/** One game-session choice, a move made on chess's board as a person does. */
 export const changeGameSession = scenarioAction({
   name: 'changeGameSession',
   act: changeThroughGameSessionControls,
 });
-
-/**
- * The Game Session board as painted while the game is played, or `null`
- * when it is not on screen (a lobby pictures no board).
- */
 
 export async function readGameSessionBoardProbe(
   s: ProductHarness,

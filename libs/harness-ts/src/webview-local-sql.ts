@@ -1,9 +1,3 @@
-/**
- * An actor's local database when the actor is a live browser: queries run in
- * the page, against the app's own client, through the test hook the web app
- * exposes (`@libs/client-app/shell/test-local-sql`).
- */
-
 import type { TestLocalSql } from '@libs/app-root-shared-ts/test-local-sql';
 import { TEST_LOCAL_SQL_GLOBAL } from '@libs/app-root-shared-ts/test-local-sql';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
@@ -46,7 +40,6 @@ export function webviewLocalSql(view: Evaluate): SqlTx {
   };
 }
 
-/** Execute the whole batch on the page's current database transaction. */
 export function webviewSqlStatements(view: Evaluate): ExecuteSqlStatements {
   return async (statements) => {
     const hook = `globalThis[${JSON.stringify(TEST_LOCAL_SQL_GLOBAL)}]`;

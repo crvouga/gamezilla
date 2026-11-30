@@ -8,7 +8,6 @@ import {
 } from '@pkgs/word-filter-shared-ts/match';
 import fc from 'fast-check';
 
-/** Leetspeak glyphs a person types for a letter (the filter's own table). */
 const LEET: Readonly<Record<string, readonly string[]>> = {
   a: ['4', '@'],
   b: ['8'],
@@ -19,10 +18,8 @@ const LEET: Readonly<Record<string, readonly string[]>> = {
   t: ['7'],
 };
 
-/** Characters a disguise wedges between letters; none of them is a letter. */
 const SEPARATORS = [' ', '.', '_', '-', '*', '~', '#', '​', '2', '9'];
 
-/** Combining accents: `u` + U+0308 renders as `ü`. */
 const ACCENTS = ['̀', '́', '̂', '̈', '̧'];
 
 type LetterDisguise = {
@@ -54,7 +51,6 @@ function disguiseLetter(letter: string, d: LetterDisguise): string {
   return `${base}${d.accent ?? ''}`.repeat(d.repeat) + d.separator;
 }
 
-/** A blocked term with every letter independently disguised, in context. */
 const arbDisguisedTerm = fc
   .constantFrom(...BLOCKED_TERMS)
   .chain((term) =>
@@ -75,12 +71,6 @@ const arbDisguisedTerm = fc
     return { term, text: `${prefix}${body}${suffix}` };
   });
 
-/**
- * Letters no clean word may contain. Every blocked term holds at least one of
- * them (asserted below), so a word whose normalized form avoids them all
- * cannot contain a blocked term — the clean generator is sound by
- * construction, not by filtering.
- */
 const HELD_BACK = new Set(['a', 'i', 'o', 'u']);
 
 const SAFE_CHARS = [
@@ -98,7 +88,6 @@ describe('containsBlockedTerm refuses disguised blocked terms', () => {
     assertProperty(
       'disguised term ⇒ refused',
       fc.property(arbDisguisedTerm, ({ text }) => {
-        // Unless the disguise happens to spell an allowed word (Scunthorpe).
         fc.pre(!containsAllowedWord(text));
         expect(containsBlockedTerm(text)).toBe(true);
       })

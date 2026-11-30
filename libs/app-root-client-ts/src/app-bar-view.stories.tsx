@@ -6,7 +6,6 @@ import { AppBarView } from './app-bar-view';
 import { AppHeaderGlobalMenuView } from './app-header-global-menu-view';
 import { STORY_APP_TABS, STORY_LONG_APP_TABS } from './app-tabs-story.example';
 
-/** The global account menu as the shell mounts it in the app bar. */
 function accountMenu() {
   return (
     <AppHeaderGlobalMenuView
@@ -23,7 +22,6 @@ const meta = {
   id: 'screens-shell-app-bar',
   title: 'Screens/Shell/App bar',
   component: AppBarView,
-  // The production shell mounts this only in wide layouts; phones use AppTabBar.
   tags: ['autodocs', 'viewport-desktop'],
   globals: { viewport: { value: 'desktop', isRotated: false } },
   parameters: {

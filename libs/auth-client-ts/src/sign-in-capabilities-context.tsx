@@ -3,19 +3,8 @@ import { createContext, useContext } from 'solid-js';
 
 export type SignInCapabilities = {
   readonly google: boolean;
-  /** Sign in with Apple (non-production: backed by the simulated provider). */
   readonly apple: boolean;
-  /**
-   * Emailed sign-in links. Unlike the providers above this is never synced
-   * server config: it comes from the device's own environment, and only a
-   * Synthetic User's application host turns it on. A person's app never does.
-   */
   readonly email: boolean;
-  /**
-   * False while sync paint is not ready or the local `client_config` watch has
-   * not hydrated. Callers must not treat missing methods as “server has none
-   * configured” until ready.
-   */
   readonly ready: boolean;
 };
 

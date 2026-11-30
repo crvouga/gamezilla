@@ -6,10 +6,6 @@ import type { Rng } from './rng';
 import type { Session } from './runtime-types';
 
 export type RandomActionsOptions<S> = {
-  /**
-   * Slice of the walk: registered action names and/or action objects.
-   * Default: system actions with `pool !== false`.
-   */
   readonly actions?: ActionSlice<S>;
   readonly steps?: number;
   readonly budgetMs?: number;
@@ -22,9 +18,7 @@ export type RandomActionsOptions<S> = {
 };
 
 export type RandomActionsReport = {
-  /** Number of actions executed. */
   readonly count: number;
-  /** Recorded steps (action + args). */
   readonly steps: readonly Step[];
   readonly transitions: readonly Transition[];
   readonly args: unknown;
@@ -35,15 +29,9 @@ export type RandomActionsReport = {
   readonly violations: readonly { readonly error: string }[];
 };
 
-/** Rest args: full override, or empty to use `action.args` defaults. */
 type ApplyRest<A extends unknown[]> = A | [];
 
 export type Run<S> = {
-  /**
-   * `A` is inferred from the action alone (`NoInfer` on the rest), so
-   * `s.apply(auth, 'c0', 'revoked')` checks the literal against the
-   * action's declared union instead of widening it to `string`.
-   */
   readonly apply: <A extends unknown[]>(
     action: Action<S, A>,
     ...args: NoInfer<ApplyRest<A>>
@@ -76,7 +64,6 @@ export type Run<S> = {
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
-/** Module-private run state — randomActions / explore / replay only. */
 export type RunInternal<S> = {
   readonly surface: S;
   readonly session: Session;
@@ -97,7 +84,6 @@ export function setRunInternal<S>(s: Run<S>, internal: RunInternal<S>): void {
   runInternals.set(s as object, internal as RunInternal<unknown>);
 }
 
-/** Package-internal accessor — not part of the public `Run` surface. */
 export function getRunInternal<S>(s: Run<S>): RunInternal<S> {
   const internal = runInternals.get(s as object);
   if (internal === undefined) {

@@ -1,11 +1,3 @@
-/**
- * The extension contract, exercised end to end with a game no shared code
- * knows, in a world of its own: the shared menu offers exactly what it
- * declares, the shared game-session screen plays it on its own board, and the
- * shared history counts its result. (Beside the registered games, the same
- * game also runs every shared specification and suite it offers.)
- */
-
 import { expect, test } from 'bun:test';
 import {
   gameHistoryStatistics,
@@ -40,14 +32,9 @@ test('a game registered only through the public contracts is offered, played and
   const history = await s.read(gameHistoryStatistics, 'alice');
   expect([history.wins, history.losses, history.draws]).toEqual([1, 0, 0]);
 
-  // A game keeping played games and puzzles has its history behind History
-  // and stats: Back from the games' history is that hub, the puzzle stats
-  // beside it.
   await s.apply(goBackInGame, 'alice');
   expect(await s.read(offeredGameChoices, 'alice')).toEqual(['stats']);
 
-  // What the game does not declare is absent, not disabled: no finding an
-  // opponent; its puzzles are offered, their stats behind History and stats.
   await s.apply(goBackInGame, 'alice');
   expect(await s.read(offeredGameChoices, 'alice')).toEqual([
     'vs-human',

@@ -1,19 +1,9 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-import { Button as SdkButton } from '@ui-sdk/solid/button';
-
-/**
- * `CommandPaletteRow` -- one command inside the palette listbox: icon,
- * fuzzy-highlighted title, subtitle, shortcut chips (or a spinner while
- * running) and an inline error line. Exposed as `role="option"` with
- * `aria-selected` mirroring keyboard selection.
- */
-
 import type { MatchRange } from '@pkgs/ui-root-shared-ts/fuzzy-match';
 import { fuzzyMatch } from '@pkgs/ui-root-shared-ts/fuzzy-match';
 import { dynamic, type JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo, Show } from 'solid-js';
 import { CommandPaletteKbd } from '../command-palette-kbd/index';
 import type { IconComponent } from '../create-icon/index';

@@ -2,11 +2,6 @@ import type { DialectName } from './dialect-sql';
 import { resolveDialectSql } from './dialect-sql';
 import type { DeclaredColumn } from './types';
 
-/**
- * Resolve a column's backfill expression for a dialect.
- * `renamedFrom` / `widenedFrom` imply a copy from the source column when no
- * explicit backfill is declared.
- */
 export function resolveBackfillSql(
   col: DeclaredColumn,
   dialect: DialectName
@@ -26,7 +21,6 @@ export function resolveBackfillSql(
   return null;
 }
 
-/** Safe identifier quoting for backfill copy expressions (no user SQL). */
 function quoteIdent(name: string): string {
   return `"${name.replace(/"/g, '""')}"`;
 }

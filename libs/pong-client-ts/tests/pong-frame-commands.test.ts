@@ -9,17 +9,12 @@ import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import { initialPongState } from '@libs/pong-shared-ts/pong-state';
 import { createPongStep } from '@libs/pong-shared-ts/pong-step';
 
-// regression: frame-commands-one-size — Pong, played in real time, showed
-// the turn games' "Offer draw" beside Resign. Each game declares whether
-// its frame offers a draw; Pong does not.
+// regression: frame-commands-one-size
 test('Pong offers no draw by agreement among its commands', () => {
   expect(pongFrame.drawOffers).toBe(false);
 });
 
-// regression: pong-score-shown-twice — on a phone the score showed twice,
-// large in the court's halves and again as "Points" on each player's strip.
-// The points show once: on each player's seat, the opponent's above the
-// court and the person's own below it, never on the court itself.
+// regression: pong-score-shown-twice
 test("Pong's points show once, on each seat", () => {
   const state = initialPongState(pongConfig(), () => 0);
   const position = pongPositionCodec.encode({
@@ -35,13 +30,9 @@ test("Pong's points show once, on each seat", () => {
     label: 'Points',
     value: '5',
   });
-  // The court names nobody: the seats do.
   expect(pongFrame.boardNames).toBeUndefined();
 });
 
-// regression: realtime-stage-arena-moves — the points that win and how to
-// play were a paragraph under the court, which moved what came after it.
-// They are the stage's facts (`First to 11`) and its one line.
 test("Pong's points to win beside its name, and how to play in the stage's one line", () => {
   const config = pongConfig();
   const serving = initialPongState(config, () => 0);
@@ -61,7 +52,6 @@ test("Pong's points to win beside its name, and how to play in the stage's one l
     random: () => 0.5,
   });
   expect(playing.phase).toBe('playing');
-  // The line is the same through serve and rally: it never rewords mid-play.
   expect(
     pongFrame.turnStatus(
       pongPositionCodec.encode(playing),
@@ -72,11 +62,6 @@ test("Pong's points to win beside its name, and how to play in the stage's one l
   ).toBe('Drag or use the arrow keys to move your paddle.');
 });
 
-// regression: pong-reconnecting-instructions — while reconnecting, the
-// stage's line told the player to drag or use the arrow keys though the
-// court said "Reconnecting…" and the paddle could not move. While play is
-// held up the line says what is happening and when play goes on; the
-// instructions return once input is back.
 test("Pong's line says why play is held up, and the instructions return after", () => {
   const position = pongPositionCodec.encode(
     initialPongState(pongConfig(), () => 0)
@@ -98,9 +83,6 @@ test("Pong's line says why play is held up, and the instructions return after", 
   expect(pongHeldLine(position, undefined)).toBeNull();
 });
 
-// regression: pong-shared-device-says-your-paddle — one device playing both
-// paddles was told to move "your paddle". Its line names each player's own
-// paddle, with each one's keys on a wide screen.
 test("Pong's line on a shared device speaks to each player", () => {
   const position = pongPositionCodec.encode(
     initialPongState(pongConfig(), () => 0)

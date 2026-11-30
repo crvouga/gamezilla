@@ -2,11 +2,6 @@ import type { SecureStorage } from './interface';
 
 type Listener = () => void;
 
-/**
- * Per-app in-memory mirror of {@link SecureStorage} keys for synchronous
- * snapshots. Owned by context — not a module singleton — so tests and
- * identity switches cannot leak values via global getters.
- */
 export class SecureStorageStore {
   private readonly values = new Map<string, string | null>();
   private readonly listeners = new Map<string, Set<Listener>>();
@@ -21,11 +16,6 @@ export class SecureStorageStore {
     });
   }
 
-  /**
-   * Another holder of the storage (a second tab) changed `key`: a key this
-   * mirror already answers for takes the stored value, so every tab agrees on
-   * who is signed in. A key nobody has read yet is read fresh when asked for.
-   */
   private follow(key: string): void {
     const reading = this.hydrating.get(key);
     if (!this.hydrated.has(key) && reading === undefined) return;
@@ -62,10 +52,6 @@ export class SecureStorageStore {
     };
   }
 
-  /**
-   * Updates the in-memory mirror and notifies subscribers before any disk I/O.
-   * Use when a value changes that other subscribers must see immediately.
-   */
   setValue(key: string, value: string | null): void {
     this.values.set(key, value);
     this.hydrated.add(key);
@@ -86,7 +72,6 @@ export class SecureStorageStore {
     const promise = this.storage
       .getItem(key)
       .then((value) => {
-        // A setValue/write may have won while getItem was in flight — keep it.
         if (this.hydrated.has(key)) {
           return this.values.get(key) ?? null;
         }
@@ -100,10 +85,6 @@ export class SecureStorageStore {
     return promise;
   }
 
-  /**
-   * Updates memory first, then persists. Memory-first is critical on iOS where
-   * Keychain deletes can lag for hundreds of ms after sign-out.
-   */
   async write(key: string, value: string | null): Promise<void> {
     this.setValue(key, value);
     if (value === null) {
@@ -120,7 +101,6 @@ export function createSecureStorageStore(
   return new SecureStorageStore(storage);
 }
 
-/** Updates the store mirror before awaiting persistent storage I/O. */
 export async function writeSecureStorageItem(
   store: SecureStorageStore,
   key: string,

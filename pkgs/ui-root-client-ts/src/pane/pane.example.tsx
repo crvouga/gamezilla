@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Pane } from '@pkgs/ui-root-client-ts/pane';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';

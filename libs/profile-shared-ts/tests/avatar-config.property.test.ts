@@ -25,7 +25,6 @@ const arbConfig: fc.Arbitrary<AvatarConfig> = fc.record({
   options: arbJsonObject(),
 });
 
-/** Same JSON value with every object's keys re-inserted in another order. */
 function shuffleKeys(value: unknown, order: readonly number[]): unknown {
   if (Array.isArray(value)) return value.map((v) => shuffleKeys(v, order));
   if (value === null || typeof value !== 'object') return value;

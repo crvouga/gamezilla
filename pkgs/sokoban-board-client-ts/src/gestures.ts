@@ -249,7 +249,6 @@ class WarehouseInput {
   }
 }
 
-/** Installs one input owner on the playable board and releases its listeners at unmount. */
 export function useWarehouseGestures(play: Play) {
   let dispose: (() => void) | undefined;
   let current: WarehouseInput | undefined;

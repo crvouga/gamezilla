@@ -5,12 +5,6 @@ import type {
   GameSide,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/**
- * A test-only game with dealt hands: each side is dealt one card of six,
- * keeps it or swaps it for the next card of the hidden pile, twice; the
- * higher card wins. Positions say only how many turns were taken and the
- * result; the pile and the cards are the authority's hidden state.
- */
 type Hidden = {
   readonly pile: readonly number[];
   readonly white: number;
@@ -124,7 +118,6 @@ export const handDrawRules: GameRules = {
   },
 };
 
-/** Keeps a high card, swaps a low one: it sees only its own hand. */
 export const handDrawBots: GameBots = {
   difficulties: [],
   choose: (position, _difficulty, _random, hand) =>

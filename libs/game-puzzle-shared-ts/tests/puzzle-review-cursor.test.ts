@@ -7,7 +7,6 @@ import {
 } from '@libs/game-puzzle-shared-ts/puzzle-review-selection';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 
-// regression: solo-puzzle-review-cursor-zero-unset
 test('the existing select-at-end payload and an explicit seek to zero remain distinct', () => {
   const selected = ReviewPuzzleSelected({
     puzzleId: 'solo-count/two-twos',

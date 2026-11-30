@@ -1,9 +1,5 @@
 import { assertAgnosticSql } from '@pkgs/sql-client-root-shared-ts/agnostic-sql';
 
-/**
- * Expression used in checks, generated columns, backfills, and views.
- * A bare string must be dialect-agnostic. Object form allows dialect overrides.
- */
 export type DialectSql =
   | string
   | {

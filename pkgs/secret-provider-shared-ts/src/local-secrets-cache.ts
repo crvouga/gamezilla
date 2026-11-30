@@ -1,18 +1,8 @@
-/**
- * Local Infisical secrets dump under `.cache/secrets/` for offline-first
- * `secrets-run` / check. Callers inject an ObjectStore rooted at the repo tree.
- */
-
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 
 export const SECRETS_CACHE_PREFIX = '.cache/secrets';
 export const SECRETS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-/**
- * A secrets environment slug (`dev`, `prd`, `staging`, …). Which environments
- * exist is the caller's decision; this only keeps the slug safe to use as a
- * cache file name.
- */
 export type SecretsCacheEnv = string;
 
 const ENV_SLUG = /^[a-z0-9][a-z0-9-]*$/;
@@ -21,17 +11,8 @@ export function isSecretsCacheEnv(value: string): boolean {
   return ENV_SLUG.test(value);
 }
 
-/**
- * The secrets environments a repo has — the caller's decision (this package
- * knows no environment by name).
- */
 export type SecretsEnvs = {
-  /** Every environment; `secrets:pull` caches one map per env. */
   readonly all: readonly SecretsCacheEnv[];
-  /**
-   * Production environments: `secrets-run` never serves them from the local
-   * cache (Infisical or injected env only) and warns when one is active.
-   */
   readonly production: readonly SecretsCacheEnv[];
 };
 
@@ -81,7 +62,6 @@ async function readUtf8(
   return new TextDecoder().decode(merged);
 }
 
-/** Parse Infisical `export --format=json` stdout into a key/value map. */
 export function parseInfisicalExportJson(
   raw: string
 ): ReadonlyMap<string, string> {
@@ -201,10 +181,6 @@ export async function writeSecretsCacheMeta(
   await store.put(META_KEY, encodeUtf8(body), 'application/json');
 }
 
-/**
- * True when `pulledAt` is missing/unparseable or older than `ttlMs`
- * relative to `nowMs` (injected clock).
- */
 export function isSecretsCacheStale(
   meta: SecretsCacheMeta,
   nowMs: number,
@@ -215,7 +191,6 @@ export function isSecretsCacheStale(
   return nowMs - pulledMs > ttlMs;
 }
 
-/** Merge cached secrets into a child env (cache keys overwrite). */
 export function mergeSecretsIntoEnv(
   base: NodeJS.ProcessEnv,
   secrets: ReadonlyMap<string, string>

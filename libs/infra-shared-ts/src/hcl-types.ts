@@ -1,9 +1,3 @@
-/**
- * Variable type constraints, as far as they change a value: `optional(t,
- * default)` fills missing object attributes (null, or the default), and
- * collections convert element-wise. Anything else passes through.
- */
-
 import type { Expr } from './hcl-ast';
 import type { Env } from './hcl-eval';
 import { evaluate } from './hcl-eval';

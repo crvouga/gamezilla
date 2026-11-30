@@ -12,7 +12,6 @@
   user-select: none;
   -webkit-user-select: none;
 }
-/* A thumb's pad: 44px buttons, every one still a full touch target. */
 .pad[data-size="sm"] {
   grid-template-columns: repeat(3, 2.75rem);
   grid-template-rows: repeat(3, 2.75rem);
@@ -22,7 +21,6 @@
   width: var(--ui-icon-size-md);
   height: var(--ui-icon-size-md);
 }
-/* A step at a time beside other controls: the same pad at a 48px step. */
 .pad[data-size="md"] {
   grid-template-columns: repeat(3, var(--ui-space-12));
   grid-template-rows: repeat(3, var(--ui-space-12));
@@ -32,8 +30,6 @@
   width: var(--ui-icon-size-lg);
   height: var(--ui-icon-size-lg);
 }
-/* The arrow keys: up over left, down and right, a row shorter than the
-   cross at every size, each button still a full touch target. */
 .pad[data-layout="arrows"] {
   grid-template-rows: repeat(2, auto);
   grid-template-areas:
@@ -47,8 +43,6 @@
   display: grid;
   place-items: center;
   padding: 0;
-  /* The edge says where each target is: the strong line, at least 3:1
-     against the page (the hairline border was not). */
   border: var(--ui-space-hairline) solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface-muted);
@@ -102,7 +96,6 @@
   }
 }
 
-/* A concealed pad keeps its room and shows nothing. */
 .pad[data-concealed="true"] {
   visibility: hidden;
 }

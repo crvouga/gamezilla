@@ -1,12 +1,3 @@
-/**
- * Indicators whose outcomes are judged where they happen: on people's
- * devices (`app.experience.target`), in the server's background work
- * (`app.service.target`) and along a change's way between devices
- * (`sync.work.target`). Each event is already `good`, `bad` or `unknown`
- * against its threshold (`experience-metrics.ts`, `SYNC_PERFORMANCE_TARGETS`),
- * so every objective here is the share of good among all outcomes.
- */
-
 import {
   EXPERIENCE_OS_DIMENSION,
   EXPERIENCE_TARGET_DIMENSION,
@@ -27,17 +18,10 @@ import type {
   Matcher,
 } from './slo-indicators';
 
-/**
- * Outcomes judged where they happen (`experience-metrics.ts`, the sync
- * targets): good among every outcome counted. An outcome the device or
- * server could not measure is `unknown` and counts against the objective,
- * because missing evidence is not a pass.
- */
 const GOOD_OUTCOME: readonly Matcher[] = [
   { dimension: 'app.outcome', op: 'is', values: ['good'] },
 ];
 
-/** A tail or yes-or-no target: a run of bad outcomes needs someone. */
 const BAD_OUTCOME_COUNTS: FailureCount = { window: '15m', push: 3, page: 6 };
 
 function judgedTarget(input: {
@@ -64,7 +48,6 @@ function judgedTarget(input: {
   };
 }
 
-/** What people experience on their own devices, judged per operating system family. */
 function deviceTarget(input: {
   readonly sli: string;
   readonly target: ExperienceTargetId;
@@ -86,7 +69,6 @@ function deviceTarget(input: {
   });
 }
 
-/** What the server owes people in the background. */
 function serviceTarget(input: {
   readonly sli: string;
   readonly target: ServiceTargetId;
@@ -104,7 +86,6 @@ function serviceTarget(input: {
   });
 }
 
-/** Changes on people's devices and their passage through the server. */
 function syncTarget(input: {
   readonly sli: string;
   readonly target: (typeof SYNC_PERFORMANCE_TARGETS)[number]['id'];

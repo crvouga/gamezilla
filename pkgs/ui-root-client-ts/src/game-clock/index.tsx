@@ -31,7 +31,6 @@ export function GameClock(props: {
       data-active={String(props.active === true)}
       data-low={String(props.low === true)}
       role="timer"
-      // The name sits on the timer: a generic span may not carry one.
       aria-label={props.ariaLabel}
       aria-live="off"
       {...dataAttrs({ component: 'GameClock' })}

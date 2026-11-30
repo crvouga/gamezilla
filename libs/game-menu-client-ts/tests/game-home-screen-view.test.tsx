@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A game's menu leads with its first way to play, keeps the other ways to
- * play and the supporting choices in order; how to play is a place
- * behind it.
- */
 import { expect, mock, test } from 'bun:test';
 import {
   GameHomeScreenView,
@@ -74,10 +68,7 @@ function menu(options: {
   ));
 }
 
-// regression: game-menu-tagline-repeats-rules — under Connect Four's name
-// the menu said "Drop discs and line up four" and then the rules, the same
-// instruction twice. The rules now have a place of their own: the menu
-// says what the game is once and offers how to play as a direct row.
+// regression: game-menu-tagline-repeats-rules
 test.each([390, 1440])(
   'at %ipx the menu omits its subtitle, and how to play is a direct row',
   (width) => {

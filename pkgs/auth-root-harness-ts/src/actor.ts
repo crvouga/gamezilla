@@ -1,10 +1,3 @@
-/**
- * One simulated device: the production client port (`createInhouseAuthClient`)
- * over a headless browser that keeps its cookies between sign-ins (so the
- * providers' account choosers appear exactly when they would), behind a
- * network switch that can take the device offline.
- */
-
 import { AUTH_SSO_CANCELLED_ERROR } from '@pkgs/auth-inhouse-client-ts/auth-client-http';
 import { createInhouseAuthClient } from '@pkgs/auth-inhouse-client-ts/create-inhouse-auth-client';
 import {
@@ -26,7 +19,6 @@ import {
 } from './relying-party';
 import type { ActorOutcome, ActorState, AuthStore } from './types';
 
-/** What a browser throws when the network is gone. */
 export const OFFLINE_ERROR = 'Failed to fetch (offline)';
 
 export function startActor(args: {
@@ -79,7 +71,6 @@ export function startActor(args: {
   });
 }
 
-/** How a client call ended, as the UI would have to tell it. */
 export function classify(error: unknown): ActorOutcome {
   if (error instanceof AuthLinkRequiredError) {
     return { kind: 'link_required', token: error.token };

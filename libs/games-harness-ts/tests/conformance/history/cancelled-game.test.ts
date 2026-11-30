@@ -1,8 +1,3 @@
-/**
- * The shared history of every game offering it records what happened to a
- * game session, and nothing that did not.
- */
-
 import { expect, test } from 'bun:test';
 import {
   gameHistoryStatistics,

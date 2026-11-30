@@ -1,15 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * What one boot of the stack settled before any of its processes started.
- *
- * `bun dev` runs every service as its own Turborepo task, so no process can
- * hand another a port. `dev:prepare` reserves them all here — the balancer's
- * has to be known first regardless: it is the API origin baked into OAuth
- * redirect URIs and the IdP clients — and each task binds the one planned for
- * it. A port is planned for a service the options turn off as well, so the
- * same service keeps the same port across boots whatever the flags.
- */
+// @io-wall-ok
 
 import { rmSync, writeFileSync } from 'node:fs';
 import type { PortReservation } from './free-port';
@@ -21,11 +10,8 @@ import { withdrawAllServices } from './stack-services';
 
 export type StackPlan = {
   readonly options: StackOptions;
-  /** Where every service of this instance keeps its state. */
   readonly dataDir: string;
-  /** The balancer: the single API origin every client is given. */
   readonly apiOrigin: string;
-  /** Null when the stack runs without the web app. */
   readonly webOrigin: string | null;
   readonly ports: {
     readonly api: number;
@@ -41,9 +27,7 @@ export type StackPlan = {
       readonly tempo: number;
       readonly grafana: number;
     };
-    /** One per API instance behind the balancer. */
     readonly apiNodes: readonly number[];
-    /** One per synthetic population worker. */
     readonly population: readonly number[];
   };
 };
@@ -52,16 +36,10 @@ function loopback(port: number): string {
   return `http://127.0.0.1:${String(port)}`;
 }
 
-/**
- * Empty the instance (unless it keeps its data) and plan its ports. Every
- * placeholder is held until all are chosen, so no two services of this stack
- * are handed the same number.
- */
 export async function createStackPlan(
   repoRoot: string,
   options: StackOptions
 ): Promise<StackPlan> {
-  // A plan from the last boot must not outlive a failure to write this one.
   rmSync(planPath(repoRoot, options.instanceId), { force: true });
   const dataDir = instanceDataDir(repoRoot, options);
   withdrawAllServices(dataDir);

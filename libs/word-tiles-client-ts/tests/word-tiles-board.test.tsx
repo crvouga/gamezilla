@@ -159,8 +159,6 @@ test('passing is available through more actions', () => {
 });
 
 // regression: word-tiles-separated-turn-controls
-// The board reads first, then the rack and its actions under it (the
-// stage's order: board, then what is done about it).
 test('CAT editing and exchange share the rack work area after the grid', () => {
   const { view } = board('11,0,82,98,25,77,69');
   const work = view
@@ -217,7 +215,6 @@ test('literal CAT rack keeps primary exposed and secondary tools discoverable wi
   expect(document.activeElement).toBe(more);
 });
 
-// regression: word-tiles-blank-assignment-context
 test('opening match h8 blank keeps scores and neighbors, cancels only the blank and restores focus', () => {
   const { view, actions } = board('11,0,82,98,25,77,69');
   fireEvent.click(view.getByTestId('wt-rack-11'));
@@ -252,7 +249,6 @@ test('opening match h8 blank keeps scores and neighbors, cancels only the blank 
   fireEvent.keyDown(view.getByTestId('wt-blank-A'), { key: 'a' });
   expect(document.activeElement).toBe(square);
   expect(square.getAttribute('aria-label')).toContain('blank as A');
-  // CAT is a word whether or not an earlier test loaded the word list.
   fireEvent.click(view.getByTestId('wt-rack-82'));
   fireEvent.click(view.getByTestId('wt-cell-i8'));
   fireEvent.click(view.getByTestId('wt-submit'));

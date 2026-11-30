@@ -1,11 +1,3 @@
-/**
- * A guest's puzzles of the day, as the daily-limit scenarios set them up,
- * never include the puzzle a scenario names: Solo count knows three
- * puzzles, so its feed served a guest the game's known puzzle a third of
- * the time, and the puzzle link to it then opened a puzzle already played
- * — unrated, with no puzzle start used.
- */
-
 import { expect, test } from 'bun:test';
 import {
   gameSystem,

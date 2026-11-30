@@ -18,7 +18,6 @@ export type MultiplayerGame = {
   readonly blue_id?: string | null;
   readonly fen: string;
   readonly pgn: string;
-  /** Accepted moves; both people have moved once it reaches two. */
   readonly revision: number;
   readonly turn: string;
   readonly outcome: MultiplayerOutcome;
@@ -28,16 +27,13 @@ export type MultiplayerGame = {
   readonly black_ms: number | null;
   readonly red_ms?: number | null;
   readonly blue_ms?: number | null;
-  /** Server time the running clock (or the first-move wait) last started. */
   readonly clock_at_ms: number | null;
-  /** A trusted shared pause; independent of every person's connection. */
   readonly paused_at_ms: number | null;
   readonly draw_offer_by: string | null;
   readonly rematch_offer_by: string | null;
   readonly draw_votes?: string | null;
   readonly rematch_votes?: string | null;
   readonly rematch_of: string | null;
-  /** Each person's rating for the game's speed as shown when it started. */
   readonly white_rating: string | null;
   readonly black_rating: string | null;
   readonly red_rating?: string | null;
@@ -46,11 +42,6 @@ export type MultiplayerGame = {
   readonly black_rating_diff: number | null;
   readonly red_rating_diff?: number | null;
   readonly blue_rating_diff?: number | null;
-  /**
-   * For a game whose sides prepare private setups, the sides whose setup is
-   * chosen (`''`, `'white'`, `'black'` or `'white,black'`); `null` for any
-   * other game. Readiness is public; the setups themselves are not.
-   */
   readonly setup_ready: string | null;
 };
 
@@ -91,7 +82,6 @@ export const MULTIPLAYER_GAME_COLUMNS = [
 
 export type MultiplayerSide = GameSide;
 
-/** The sides whose private setup is chosen. */
 export function setupReadySides(
   game: Pick<MultiplayerGame, 'setup_ready'>
 ): readonly MultiplayerSide[] {
@@ -102,7 +92,6 @@ export function setupReadySides(
     );
 }
 
-/** Whether the game still waits for a side's private setup before its first move. */
 export function awaitingSetups(
   game: Pick<MultiplayerGame, 'setup_ready' | 'outcome' | 'red_id' | 'blue_id'>
 ): boolean {
@@ -114,7 +103,6 @@ export function awaitingSetups(
   );
 }
 
-/** Both people have made their first move: clocks run, aborting ends. */
 export function bothHaveMoved(
   game: Pick<MultiplayerGame, 'revision' | 'red_id' | 'blue_id'>
 ): boolean {
@@ -132,7 +120,6 @@ export function isFinished(outcome: MultiplayerOutcome): boolean {
   return outcome !== 'ongoing' && outcome !== 'aborted';
 }
 
-/** A game that ended keeps no offer and no side to move. */
 export function endMultiplayerGame(
   game: MultiplayerGame,
   outcome: Exclude<MultiplayerOutcome, 'ongoing'>,

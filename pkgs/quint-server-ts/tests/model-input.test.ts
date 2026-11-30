@@ -41,7 +41,6 @@ test('a closed input retains transitive imports and ignores quoted examples', ()
 
 // regression: quint-instantiated-source-windows-drive
 test('an absolute source path nests under the copy root on every OS', () => {
-  // The fixture directory a Windows runner nested (Verify run 40596596039).
   const windows =
     'C:\\actions-runner-2\\_work\\acme\\acme\\pkgs\\quint-server-ts\\tests\\fixtures';
   expect(rootlessPath(windows)).toBe(

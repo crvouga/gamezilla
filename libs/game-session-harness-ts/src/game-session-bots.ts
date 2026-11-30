@@ -6,7 +6,6 @@ import { readGameSessionProbe } from './game-session-probe';
 import { turnHarnessGameAt } from './harness-game-of';
 import { queuedRandom, queueRoomDraws } from './room-draws';
 
-/** Inject documented allowed choices through the room's random port. */
 export function gameSessionBotRoomNode(
   createNode: NonNullable<HarnessComposition['roomNode']>
 ): NonNullable<HarnessComposition['roomNode']> {
@@ -21,7 +20,6 @@ export function gameSessionBotRoomNode(
   };
 }
 
-/** The next bot move is `action`, one of the position's legal moves. */
 export const chooseGameSessionBotMove = scenarioAction({
   name: 'chooseGameSessionBotMove',
   act: async (s, observer: string, action: string) => {
@@ -38,7 +36,6 @@ export const chooseGameSessionBotMove = scenarioAction({
   },
 });
 
-/** Finish a solo game: the person follows the game's automation and every bot takes its own turn. */
 export const finishGameSessionAgainstBots = scenarioAction({
   name: 'finishGameSessionAgainstBots',
   act: async (s, observer: string) => {

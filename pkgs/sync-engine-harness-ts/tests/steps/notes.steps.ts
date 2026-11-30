@@ -1,8 +1,3 @@
-/**
- * Notes: writing, deleting, announcements, and what each person sees. A note
- * is identified by its title. A person in a shared space writes into it.
- */
-
 import { expect } from 'bun:test';
 import { DST_FAULTS } from '@pkgs/sync-engine-harness-ts/faults';
 import {
@@ -29,13 +24,9 @@ import {
 import type { SyncWorld } from './world';
 import { app, ensureDevice, Given, Then, When } from './world';
 
-/** How long "does not see" holds once things have settled. */
 const QUIET_MS = 3_000;
-/** How long live updates stop for. */
 const PAUSE_MS = 500;
-/** How often "never without its text" looks: finer than a live update. */
 const BLANK_POLL_MS = 5;
-/** How many notes each person writes, one right after another, when they keep writing. */
 const KEEP_WRITING_ROUNDS = 10;
 
 When(
@@ -177,10 +168,6 @@ Given('live updates have stopped for a while and started again', async (w) => {
   await w.s.apply(brokerRestart);
 });
 
-/**
- * The next live update on the channel every device hears loses its note's
- * text and title on the way (Bob's device hears it; the writer does not).
- */
 Given(
   'the next live update to {actor} will arrive garbled',
   (w, _actor: string) =>
@@ -191,7 +178,6 @@ Given(
     })
 );
 
-/** Checked often on the run's clock while the note arrives. */
 Then(
   '{actor} never sees the note {string} without its text',
   async (w, actor: string, title: string) => {
@@ -203,7 +189,6 @@ Then(
   }
 );
 
-/** Only live updates suffer: fetching what was missed still works. */
 Given(
   'live updates to {actor} and {actor} are lost, repeated and delayed at random',
   async (w, a: string, b: string) => {
@@ -214,10 +199,6 @@ Given(
   }
 );
 
-/**
- * Each person keeps rewriting a note of their own, so every body a note
- * shows is newer than the last one it showed.
- */
 When(
   '{actor} and {actor} keep writing notes',
   async (w, a: string, b: string) => {
@@ -252,7 +233,6 @@ Then(
       .catch((error: unknown) => {
         throw new Error(`${String(watch.wentBack())}: ${String(error)}`);
       });
-    // Not vacuous: the notes did move on while watched.
     expect(watch.changes()).toBeGreaterThan(0);
     expect(await w.s.read(noteBodies, [a, b])).toMatchObject({
       [`${a}/${b}-note`]: `${b} ${KEEP_WRITING_ROUNDS}`,

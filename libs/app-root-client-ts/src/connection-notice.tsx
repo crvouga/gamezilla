@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import { ServerIcon, WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';
@@ -27,7 +26,6 @@ export function ConnectionStatusIndicator(props: {
   const label = useConnectionNoticeLabel();
   const unreachable = (): boolean =>
     props.cause === 'unreachable' || props.cause === 'checking';
-  /** Follows the cause while shown, so the slot itself never remounts. */
   const CauseIcon: IconComponent = (iconProps) => (
     <Show when={unreachable()} fallback={<WifiOffIcon {...iconProps} />}>
       <ServerIcon {...iconProps} />

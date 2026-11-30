@@ -34,7 +34,6 @@ type Story = StoryObj<typeof meta>;
 
 /** A live space with guests: who hosts, who is there (host first), and Join. */
 export const Live: Story = {
-  // regression: space-join-badge-above-title
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const title = await canvas.findByRole('heading', {
@@ -62,9 +61,6 @@ export const JoinNotConfirmed: Story = { args: { joinPending: true } };
 /** Joining was tried without a connection: said plainly above the space. */
 export const JoinNeedsConnection: Story = {
   args: { needsConnection: true },
-  // The pair keeps every Join state's order: Back to Spaces outlined on
-  // the left, Reconnect and join filled on the right: the command says the
-  // connection is what it waits on, with or without the toast.
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const back = await canvas.findByRole('button', { name: 'Back to Spaces' });
@@ -137,7 +133,6 @@ export const Join: Story = {
   },
 };
 
-/** Presses the bar's Back to Spaces and checks it leaves for the lobby. */
 const pressBackToSpaces: NonNullable<Story['play']> = async ({
   args,
   canvasElement,

@@ -20,12 +20,6 @@ import { usePuzzleFeedConfig } from './use-puzzle-feed-config';
 import { usePuzzleFeedPoolStats } from './use-puzzle-feed-pool-stats';
 import { usePuzzleProfileRatings } from './use-puzzle-profile-ratings';
 
-/**
- * The draft the settings screens edit: a copy of the saved settings taken
- * each time the settings are entered (and once they are read, when entered
- * before that), so an edit never writes the account's saved choices. Taken
- * before the settings are drawn, so a discarded edit is never shown again.
- */
 function createFeedSettingsDraft(args: {
   readonly saved: Accessor<PuzzleFeedConfig>;
   readonly editing: Accessor<boolean>;
@@ -33,7 +27,6 @@ function createFeedSettingsDraft(args: {
 }): {
   readonly draft: Accessor<PuzzleFeedConfig>;
   readonly editDraft: (patch: Partial<PuzzleFeedConfig>) => void;
-  /** What the feed serves from, as it stood when the settings were entered. */
   readonly entered: Accessor<string | null>;
 } {
   type Copy = {
@@ -50,7 +43,6 @@ function createFeedSettingsDraft(args: {
         entered: null,
         edited: false,
       };
-    // An edit made here is kept even if the saved settings are read again.
     if (before?.edited === true) return before;
     const saved = untrack(args.saved);
     return {
@@ -71,14 +63,7 @@ function createFeedSettingsDraft(args: {
   };
 }
 
-/**
- * The feed settings for the puzzle screens: what is saved, the draft the
- * settings screens edit while `editing`, and Done, which saves the draft,
- * asks for a puzzle that fits when the feed itself changed (`onApplied`)
- * and leaves the settings (`onClose`).
- */
 export function usePuzzleFeedSettings(args: {
-  /** A settings screen is shown. */
   readonly editing: Accessor<boolean>;
   readonly onApplied: () => void;
   readonly onClose: () => void;
@@ -88,7 +73,6 @@ export function usePuzzleFeedSettings(args: {
   const [saved, setSaved] = usePuzzleFeedConfig();
   const feed = usePuzzleFeedState();
   const { client } = usePuzzleGame();
-  // Customizing the feed is for accounts; a guest is invited to sign in.
   const customize = useDecision(PERMISSION.puzzlesCustomizeFeed);
   const denial = useDeniedView({
     get decision() {

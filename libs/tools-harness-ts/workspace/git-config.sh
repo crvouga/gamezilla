@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Repository-local defaults, shared by its linked worktrees. No git hooks.
 set -euo pipefail
 git config --local fetch.prune true
 git config --local fetch.pruneTags false

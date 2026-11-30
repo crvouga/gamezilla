@@ -1,4 +1,4 @@
-// @io-wall-ok — build-tool composition root
+// @io-wall-ok
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
@@ -10,7 +10,6 @@ type DevReportModule = {
   ) => (request: IncomingMessage, response: ServerResponse) => Promise<void>;
 };
 
-/** Mounted before host middleware; no host server, secrets or database required. */
 export function feedbackDevPlugin(options: {
   readonly repoRoot: string;
 }): Plugin {
@@ -18,7 +17,6 @@ export function feedbackDevPlugin(options: {
     name: 'bug-reports',
     apply: 'serve',
     async configureServer(server) {
-      // Vite resolves workspace TypeScript; Node's config loader cannot.
       const backend = (await server.ssrLoadModule(
         fileURLToPath(new URL('./vite-handler.ts', import.meta.url))
       )) as DevReportModule;

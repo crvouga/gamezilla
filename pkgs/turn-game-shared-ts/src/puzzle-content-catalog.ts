@@ -7,7 +7,6 @@ export type PuzzleContentCatalog = {
   readonly byId: (id: string) => PuzzleContent | undefined;
 };
 
-/** Derived from the normal game registrations, never a second game registry. */
 export function createPuzzleContentCatalog(
   games: readonly {
     readonly id: string;

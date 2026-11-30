@@ -1,7 +1,7 @@
 name: CI Failure Issues
 run-name: "CI Failure Issues · completed"
 on:
-  workflow_run: # zizmor: ignore[dangerous-triggers] -- metadata only; no checkout, artifacts, caches or execution of run-controlled code
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [Verify PR, Verify Nightly, Release, Infra, Health]
     types: [completed]
 permissions:
@@ -9,7 +9,7 @@ permissions:
 concurrency:
   group: ci-failure-issues-${{ github.event.workflow_run.workflow_id }}-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
-  queue: max # preserve every completed failure while serializing issue creation
+  queue: max
 jobs:
   ci-failure-issues:
     name: ci-failure-issues
@@ -24,7 +24,6 @@ jobs:
       issues: write # create issues and append deduplicated failure reports
       actions: read # read failed job names and URLs
     steps:
-      # Never check out or execute the completed run's code: PRs may be forks.
       - uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
         env:
           CI_TRIAGE_OWNER: ${{ vars.CI_TRIAGE_OWNER || github.repository_owner }}
@@ -34,9 +33,6 @@ jobs:
             const repo = context.repo;
             const scope = run.head_branch === 'main' && run.head_repository.full_name === `${repo.owner}/${repo.repo}`
               ? 'main' : `${run.head_repository.full_name}:${run.head_branch}`;
-            // The workflow's own name, not the run's display title
-            // ("Health · manual"), so every run of a workflow on a branch
-            // shares one issue and main reuses "Health is failing on main".
             const title = `${context.payload.workflow.name} is failing on ${scope}`;
             const label = 'ci-failure';
             const issues = await github.paginate(github.rest.issues.listForRepo, {

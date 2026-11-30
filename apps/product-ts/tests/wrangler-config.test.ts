@@ -43,25 +43,21 @@ const base = Bun.TOML.parse(
   readFileSync(join(import.meta.dirname, '../wrangler.toml'), 'utf8')
 ) as WranglerConfig;
 
-/** The step that created the retired metrics writer. */
 const METRIC_AGGREGATE = {
   tag: 'v4-app-metric-aggregate',
   new_sqlite_classes: ['MetricAggregateDurableObject'],
 };
 
-/** The step that creates the live-update hub: additive, never a rename. */
 const PUBSUB_HUB = {
   tag: 'v5-app-pubsub-hub',
   new_sqlite_classes: ['PubSubHubDurableObject'],
 };
 
-/** The step that deleted it; its storage held nothing worth keeping. */
 const METRIC_AGGREGATE_DELETED = {
   tag: 'v6-app-metric-aggregate-deleted',
   deleted_classes: ['MetricAggregateDurableObject'],
 };
 
-/** Every step after the room history, in order. */
 const LATER_STEPS = [METRIC_AGGREGATE, PUBSUB_HUB, METRIC_AGGREGATE_DELETED];
 
 describe('wrangler.toml', () => {
@@ -142,7 +138,6 @@ describe('wrangler.toml', () => {
       )
     ).toThrow('placement');
   });
-  // regression: deploy-dev-duplicate-room-namespaces
   test('renders the ordered retention and transfer steps for the pinned dev conflict', () => {
     const dev = ENV_FILES['dev'];
     if (dev === undefined) throw new Error('Development environment missing');
@@ -159,7 +154,6 @@ describe('wrangler.toml', () => {
     const rendered = renderWranglerConfig(base, dev, {
       roomMigrations: migrations,
     });
-    // The room history is rendered whole; later steps follow it.
     expect(rendered['migrations']).toEqual([...migrations, ...LATER_STEPS]);
     expect(migrations[1]).toEqual({
       tag: ROOM_ARCHIVE_TAG,

@@ -1,7 +1,3 @@
-/**
- * Portable logical SQL dump/load port — one implementation per dialect.
- */
-
 import { getUnderlyingSqlClient } from './impl-agnostic';
 import type { PostgresSqlClient, SqlClient } from './interface';
 import {
@@ -12,7 +8,6 @@ import {
 import { dumpSqliteData, listSqliteUserTables, loadSqliteData } from './sqlite';
 import type { SqlDataDump, SqlDataDumpOptions } from './types';
 
-/** Capability for portable table dump/load on any supported SqlClient. */
 export type SqlDataSnapshotPort = {
   listUserTables(): Promise<readonly string[]>;
   dumpData(opts?: SqlDataDumpOptions): Promise<SqlDataDump>;
@@ -23,7 +18,6 @@ function isPostgresSqlClient(client: SqlClient): client is PostgresSqlClient {
   return 'dbScope' in client;
 }
 
-/** Bind portable dump/load to any SqlClient (unwraps agnostic decorators). */
 export function bindSqlDataSnapshot(client: SqlClient): SqlDataSnapshotPort {
   const inner = getUnderlyingSqlClient(client);
   if (isPostgresSqlClient(inner)) {

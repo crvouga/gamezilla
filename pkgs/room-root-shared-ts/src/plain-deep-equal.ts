@@ -1,11 +1,3 @@
-/**
- * Structural equality for plain JSON-like data (primitives, arrays, records).
- *
- * Conservative by design: anything that is not obviously equal (NaN, class
- * instances with hidden state, `undefined`-valued own properties on one side
- * only) reports `false`. Callers use `false` as "do the slow, always-correct
- * thing", so a false negative only costs time, never correctness.
- */
 export function plainDeepEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true;
   if (

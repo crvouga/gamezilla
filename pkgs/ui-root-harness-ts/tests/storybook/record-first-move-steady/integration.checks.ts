@@ -32,7 +32,6 @@ test('storybook integration: the phone record keeps the board still on the first
     body: JSON.stringify(measured, null, 2),
     contentType: 'application/json',
   });
-  // No moves yet (Opening) and moves played (Drop a disc): one board top.
   for (const width of [320, 390]) {
     const tops = measured.filter((m) => m.width === width).map((m) => m.top);
     expect(new Set(tops).size).toBe(1);

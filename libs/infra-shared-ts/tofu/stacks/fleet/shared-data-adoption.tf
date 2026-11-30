@@ -1,6 +1,3 @@
-# Main forgot these resources without deleting them (Release 38727630988).
-# Adopt them at their original addresses; clear global_imports.shared_data
-# after the first apply. Fresh installations leave that flag false.
 import {
   for_each = var.global_imports.shared_data ? toset([var.shared_data.bucket]) : toset([])
   to       = cloudflare_r2_bucket.shared_data

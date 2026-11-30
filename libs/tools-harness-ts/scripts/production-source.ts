@@ -1,4 +1,3 @@
-/** Files a production consumer can observe, excluding colocated verification artifacts. */
 export function isProductionSource(path: string): boolean {
   const normalized = path.replaceAll('\\', '/');
   return (

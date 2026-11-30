@@ -100,9 +100,7 @@ describe('measured costs', () => {
         result('@p/a#test:spec:0', 208_400),
         result('@p/a#test:spec:1', 0, 'HIT'),
         result('@p/b#lint', 400),
-        // Failed and interrupted tasks measure nothing.
         result('@p/d#test', 600_000, 'MISS', false),
-        // A task outside the plan is not carried into the next one.
         result('@old/gone#test', 5000),
       ])
     ).toEqual({
@@ -117,11 +115,8 @@ describe('measured costs', () => {
   test('a task killed at the deadline costs no less than it ran', () => {
     expect(
       measuredCosts(planned, [
-        // Estimated at 17s by its family, killed after 497s.
         { ...result('@p/a#test:spec:0', 0, 'MISS', false), ranForMs: 497_200 },
-        // Its history said 40s; it had run only 12s when the shard stopped.
         { ...result('@p/a#test:spec:1', 0, 'MISS', false), ranForMs: 12_000 },
-        // Never started: still nothing learned.
         result('@p/c#tc', 0, 'MISS', false),
       ])
     ).toEqual({
@@ -153,7 +148,6 @@ describe('measured costs', () => {
         [known]: 4321,
         '@p/new#test:spec:0': 208,
       });
-      // Packing never decides a verdict: an unreadable overlay is ignored.
       writeFileSync(path, 'not json');
       expect(readScheduleCosts(path)).toEqual(committed);
     } finally {

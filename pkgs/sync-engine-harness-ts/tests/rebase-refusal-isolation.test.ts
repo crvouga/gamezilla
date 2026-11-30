@@ -19,7 +19,6 @@ import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { z } from 'zod';
 
-/** Writes first and checks after: an edit to a note whose folder is gone is refused. */
 const editFiledNote = defineMutation({
   name: 'editFiledNote',
   args: z.object({ id: z.string(), body: z.string() }),
@@ -149,7 +148,6 @@ for (const adapter of adapters) {
           await client.mutate(setNote, { id: 'later', body: 'bread' })
         ).toMatchObject({ ok: true });
 
-        // Bob deleted the folder and edited the list before the phone synced.
         await deliver(deps, {
           folders: [folder(LATER)],
           notes: [

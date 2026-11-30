@@ -1,9 +1,8 @@
-// @io-wall-ok — browser driver adapter observes trusted input with page wall timers.
+// @io-wall-ok
 import type { PointerButton } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
 import type { BunWebView } from './bun-webview-host';
 
-/** Page-side counters of trusted `pointerdown`s / `pointerup`s (installed once per document). */
 function pointerCounterScript(selector: string | undefined): string {
   return `(function () {
   if (window.__uiTestingPointerCounts === undefined) {
@@ -35,18 +34,11 @@ function pointerCounterScript(selector: string | undefined): string {
 })()`;
 }
 
-/** Pause between re-sends, page-side so the host process stays unscheduled. */
 const RESEND_PAUSE =
   'new Promise(function (resolve) { setTimeout(resolve, 50); })';
 
-/** ~10s of re-sends: long enough to outlast a physical press elsewhere. */
 const NATIVE_CLICK_ATTEMPTS = 200;
 
-/**
- * Polls (~1s) a sent press may stay unseen before it counts as dropped. A busy
- * page can take longer than one pause to dispatch it; re-sending sooner
- * presses twice.
- */
 const QUEUED_PRESS_POLLS = 20;
 
 type PointerCounts = {
@@ -101,11 +93,6 @@ function clickProgress(
     : 'send';
 }
 
-/**
- * Whether the page has seen any part of the press sent after `sent`. A chorded
- * press still delivers its `mousedown`; a page that cancels `pointerdown`
- * still sees the `pointerdown`; a stale pressed pointer sees only the `pointerup`.
- */
 function pressArrived(counts: PointerCounts, sent: PointerCounts): boolean {
   return (
     counts.down > sent.down ||
@@ -117,13 +104,11 @@ function pressArrived(counts: PointerCounts, sent: PointerCounts): boolean {
 
 type PressState = {
   initial: PointerCounts | null;
-  /** Counts just before the latest press was sent. */
   sent: PointerCounts | null;
   unseenPolls: number;
   pressed: boolean;
 };
 
-/** What a poll of the page's counters calls for: stop, wait, or press (again). */
 function pressStep(
   state: PressState,
   counts: PointerCounts,
@@ -132,18 +117,15 @@ function pressStep(
 ): 'done' | 'wait' | 'send' {
   state.initial ??= counts;
   const sent = state.sent;
-  // A form navigation replaces the counters; the sent press has landed.
   if (sent !== null && counts.documentId !== sent.documentId) return 'done';
   const progress = clickProgress(completion, counts, state.initial);
   if (progress === 'delivered') return 'done';
-  // A complete press may still have its click queued in the page event loop.
   if (progress === 'pending') return 'wait';
   if (sent === null) return 'send';
   if (completion === 'pointer') {
     state.pressed ||= counts.down > sent.down;
     if (state.pressed && (!awaitsRelease || counts.up > sent.up)) return 'done';
   }
-  // The last press may still be queued in a busy page; wait for it.
   if (!pressArrived(counts, sent) && ++state.unseenPolls < QUEUED_PRESS_POLLS)
     return 'wait';
   return 'send';
@@ -160,22 +142,6 @@ function sendNativeClick(
   });
 }
 
-/**
- * `Bun.WebView.click(x, y)` synthesizes a non-automation `NSEvent` pair, so
- * WebKit reads `buttons` from the *system-wide* `[NSEvent pressedMouseButtons]`.
- * While a real mouse button is held anywhere on the machine, the synthetic
- * `mouseup` carries `buttons > 0` and WebKit turns its `pointerup` into a
- * `pointermove` (chorded press); the pointer then stays "pressed", so later
- * presses fire no `pointerdown` either. Only trusted `mousedown` / `mouseup` /
- * `click` reach the page.
- *
- * A person's tap is a full `pointerdown` → `pointerup`, so re-send until the
- * page has seen both: once the physical button is released, a re-send's
- * `pointerup` completes a press that already went down (or clears the stale
- * pressed state so the next re-send lands whole). A secondary press opens the
- * context menu, which swallows its `mouseup` on macOS, so only its
- * `pointerdown` is awaited.
- */
 export async function nativeClick(
   view: BunWebView,
   target: string | { readonly x: number; readonly y: number },

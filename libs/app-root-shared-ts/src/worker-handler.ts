@@ -1,4 +1,3 @@
-/** Platform event contracts shared by the API and application entrypoints. */
 export interface ExecutionContext {
   waitUntil(promise: Promise<unknown>): void;
   passThroughOnException(): void;

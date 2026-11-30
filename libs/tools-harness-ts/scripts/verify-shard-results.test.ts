@@ -19,7 +19,6 @@ function task(taskId: string, hit = false): VerifyTask {
   };
 }
 
-// regression: release-costs-erased-by-pr-profile
 test('a task still running when the shard stops records how long it ran', () => {
   const tasks = [
     task('@libs/games#test:spec:2'),
@@ -46,7 +45,7 @@ test('a task still running when the shard stops records how long it ran', () => 
 });
 
 test('a killed visual consumer retains its failed verdict and exact planned hash', () => {
-  // regression: verify-timeout-drops-task-evidence — Verification xlnk3h10bl killed the visual consumer at 600s without a Turbo summary.
+  // regression: verify-timeout-drops-task-evidence
   const tasks = [task('@apps/product-ts#verify:ui-quality')];
   const shard = { index: 17, stage: 'consumers' as const, seconds: 300, tasks };
   const plan: VerifyPlan = { version: 2, tasks, shards: [shard] };

@@ -162,7 +162,6 @@ describe('PaddleMembershipBilling', () => {
       email: 'ada@example.test',
       returnUrl: RETURN_URL,
     });
-    // The first checkout was left: nothing is open when both start.
     paddle.transactions.forEach((t, i) => {
       paddle.transactions[i] = { ...t, status: 'canceled' };
     });
@@ -211,7 +210,6 @@ describe('PaddleMembershipBilling', () => {
       email: 'one@people.test',
       returnUrl: RETURN_URL,
     });
-    // The link was lost on our side; Paddle still has the customer.
     const again = await billing.startCheckout({
       accountId: 'acct-1',
       customerId: null,

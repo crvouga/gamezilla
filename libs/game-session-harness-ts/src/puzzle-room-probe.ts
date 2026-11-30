@@ -1,11 +1,3 @@
-/**
- * A space member sends a host-only puzzle command straight to the space
- * room, over a connection of their own identity, the way a modified client
- * would. The watcher's UI never offers these (a watcher's drag is a
- * suggestion), so this is how a scenario proves that a watcher's command
- * changes nothing: the host alone drives the puzzle (§12, always-true:7).
- */
-
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { productExtra } from '@libs/harness-ts/harness';
@@ -40,7 +32,6 @@ export type HostPuzzleCommand =
   | 'step'
   | 'illegal';
 
-/** What the room answered a member's command: refused (with why) or applied. */
 type PuzzleCommandOutcome =
   | { readonly kind: 'refused'; readonly error: RoomError }
   | { readonly kind: 'applied' };
@@ -52,7 +43,6 @@ export function readLastPuzzleCommandOutcome(s: ProductHarness) {
   return reply;
 }
 
-/** Translate the room's refusal into the reason visible in the product contract. */
 export function readLastPuzzleRefusal(s: ProductHarness): string | null {
   const reply = readLastPuzzleCommandOutcome(s);
   if (reply.kind !== 'refused') return null;
@@ -71,7 +61,6 @@ export function readLastPuzzleRefusal(s: ProductHarness): string | null {
   return reason;
 }
 
-/** An action no game's rules know: never a move. */
 const NO_MOVE = 'no-such-move';
 
 async function commandPayload(
@@ -82,8 +71,6 @@ async function commandPayload(
   if (command === 'illegal')
     return puzzleSessionCommand({ kind: 'move', action: NO_MOVE });
   if (command !== 'move') return puzzleSessionCommand({ kind: command });
-  // The host's own next move: even the right move is not the watcher's.
-  // A puzzle that is over has none: any move is refused there alike.
   const next = (await readPuzzleProbe(s, hostId))?.next ?? '';
   return puzzleSessionCommand({
     kind: 'move',
@@ -97,10 +84,6 @@ function spaceIdOfLink(link: string | null, hostId: string): string {
   return id;
 }
 
-/**
- * `actorId` sends `command` for the puzzle `hostId` is playing, then waits
- * for the room's answer (refused or applied) before returning.
- */
 export const attemptHostPuzzleCommand = scenarioAction({
   name: 'attemptHostPuzzleCommand',
   act: async (
@@ -109,7 +92,6 @@ export const attemptHostPuzzleCommand = scenarioAction({
     hostId: string,
     command: HostPuzzleCommand
   ) => {
-    // regression: stack-puzzle-command-has-no-room
     if (productExtra(s).http.kind === 'stack')
       throw hostLimit("this host cannot send a command to the stack's room");
     const spaceId = spaceIdOfLink(await readSpaceLink(s, hostId), hostId);

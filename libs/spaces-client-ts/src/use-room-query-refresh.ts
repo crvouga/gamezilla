@@ -3,7 +3,6 @@ import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import { useSyncEngineInstance } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { type Accessor, createEffect } from 'solid-js';
 
-/** Room closure can invalidate a public preview without a membership wake topic. */
 export function useRoomQueryRefresh(
   transport: Accessor<ClientTransport | null>
 ): void {

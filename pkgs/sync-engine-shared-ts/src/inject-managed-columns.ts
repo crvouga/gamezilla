@@ -1,6 +1,3 @@
-/**
- * Ensure domain writes supply managed columns from MutationEnv (no SQL defaults).
- */
 import type { RawValue } from '@pkgs/sql-root-shared-ts/sql';
 import { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
@@ -18,11 +15,6 @@ function asNode(v: unknown): AstNode | undefined {
   return undefined;
 }
 
-/**
- * INSERT column list shapes from node-sql-parser (PostgreSQL):
- * - `{ type: 'default', value: 'id' }` (common)
- * - string / `{ column: 'id' }` / SELECT-style `{ expr: { type: 'column_ref', column } }`
- */
 function columnNames(columns: unknown): string[] {
   if (columns === '*') return ['*'];
   if (!Array.isArray(columns)) return [];
@@ -73,7 +65,6 @@ function setColumnNames(set: unknown): string[] {
   return names;
 }
 
-/** Build `Sql` from a `?`-placeholder string + bound values. */
 function sqlWithValues<T = void>(
   text: string,
   values: readonly unknown[]
@@ -149,8 +140,6 @@ function injectUpdate(
   setCols: readonly string[]
 ): Sql<unknown> {
   const text = query.sql;
-  // Prefer AST column list; also scan SQL text so we never double-assign
-  // `updated_at` (real Postgres rejects that; mockingbird-postgres did not).
   if (setCols.includes('updated_at') || /\bupdated_at\s*=/i.test(text)) {
     return query;
   }
@@ -162,10 +151,6 @@ function injectUpdate(
   return sqlWithValues(nextText, [nowIso, ...query.values]);
 }
 
-/**
- * Rewrite domain INSERT/UPDATE so managed columns are bound from {@link MutationEnv}.
- * Shares the AST cache with {@link classify} via {@link parseSqlAst}.
- */
 export function injectManagedColumns(
   query: Sql<unknown>,
   env: MutationEnv,

@@ -7,7 +7,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createSpace, openSpaceLink } from './space-actions';
 import { readSpaceLink } from './spaces-ui-reads';
 
-/** Keep a locally created space, then return to the space already joined. */
 export const prepareOwnSpace = scenarioAction({
   name: 'prepareOwnSpace',
   act: async (s, actorId: string, sharedLink: string) => {
@@ -18,7 +17,6 @@ export const prepareOwnSpace = scenarioAction({
   },
 });
 
-/** Fixture reference for the person's only own space, after it was created. */
 export async function ownSpaceFixtureLink(
   s: ProductHarness,
   actorId: string

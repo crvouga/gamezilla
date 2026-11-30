@@ -1,12 +1,3 @@
-/**
- * Where a game's known lines go, read with the game's own rules as its
- * authority plays them (`playedRulesOf`): who is to move after a prefix,
- * where a round of secret choices opens, and each side's own secret choice
- * in it. Scenarios name positions in product words ("Bob to move", "the
- * second round of secret choices"); these find that position on a line the
- * game's author wrote, so every game reaches it its own way.
- */
-
 import { playGameSessionHistory } from '@libs/game-session-harness-ts/game-session-history';
 import type { GameSessionLineup } from '@libs/game-session-harness-ts/game-session-lineup';
 import { makeGameSessionMove } from '@libs/game-session-harness-ts/game-session-moves';
@@ -38,21 +29,16 @@ import {
 
 const KNOWN_LINE = 'known-line';
 
-/** Whether `proposal` is a whole round of secret choices. */
 export function isSecretChoices(proposal: string | undefined): boolean {
   return proposal !== undefined && splitCommittedProposal(proposal) !== null;
 }
 
-/** What the rules make of a line's first `ply` proposals. */
 export type LineState = {
-  /** The side to move next. */
   readonly turn: GameSide;
-  /** The side that made the last proposal, `null` at the start. */
   readonly lastMover: GameSide | null;
   readonly winner: GameWinner | null;
 };
 
-/** The state of `line` after its first `ply` proposals, by the game's rules. */
 export function lineState(
   game: TurnHarnessGame,
   line: readonly string[],
@@ -82,7 +68,6 @@ export function lineState(
   return state;
 }
 
-/** The shortest prefix of `line` after which `side` is to move with no round of secret choices open. */
 export function plyWithMover(
   game: TurnHarnessGame,
   line: readonly string[],
@@ -94,14 +79,12 @@ export function plyWithMover(
   throw new Error(`${game.label}: its known line never has ${side} to move`);
 }
 
-/** Where each round of secret choices of `line` opens, in order. */
 export function secretChoiceRounds(line: readonly string[]): readonly number[] {
   return line.flatMap((proposal, ply) =>
     isSecretChoices(proposal) ? [ply] : []
   );
 }
 
-/** The `n`-th round of secret choices of `line` (1 for the first). */
 export function secretChoiceRound(
   game: TurnHarnessGame,
   line: readonly string[],
@@ -115,7 +98,6 @@ export function secretChoiceRound(
   return ply;
 }
 
-/** A later round of secret choices of `line` that opens right after `side`'s move. */
 export function roundAfterMoveBy(
   game: TurnHarnessGame,
   line: readonly string[],
@@ -131,7 +113,6 @@ export function roundAfterMoveBy(
   return ply;
 }
 
-/** The known line the game session follows, its game's known victory unless a scenario chose another. */
 export function knownLine(w: HarnessWorld): readonly string[] {
   return (
     (w.memo.get(KNOWN_LINE) as readonly string[] | undefined) ??
@@ -139,10 +120,6 @@ export function knownLine(w: HarnessWorld): readonly string[] {
   );
 }
 
-/**
- * The known line's next move after `ply` moves: `undefined` when the line
- * is not being followed, is over, or opens a round of secret choices.
- */
 export function knownNextMove(
   w: HarnessWorld,
   ply: number
@@ -152,10 +129,6 @@ export function knownNextMove(
   return next === undefined || isSecretChoices(next) ? undefined : next;
 }
 
-/**
- * A game session of `lineup` that has followed `line`'s first `ply`
- * proposals: played as an earlier history, then followed by the scenario.
- */
 export async function followKnownLine(
   w: HarnessWorld,
   lineup: GameSessionLineup,
@@ -169,12 +142,6 @@ export async function followKnownLine(
   });
 }
 
-/**
- * The game session under way at its start follows `line` to its last move:
- * the proposals before it are played as an earlier history through the
- * room under each seat's device, the devices cut off meanwhile and then
- * caught up, as a game session set up with a history is.
- */
 export async function playToLastMove(
   w: HarnessWorld,
   line: readonly string[]
@@ -216,7 +183,6 @@ export async function playToLastMove(
   await rememberGameSession(w);
 }
 
-/** The scenario's person whose member identity is `id`. */
 export async function personOn(w: HarnessWorld, id: string): Promise<string> {
   for (const person of ['alice', 'bob', 'carol', 'dave', 'eve'])
     if (
@@ -227,10 +193,6 @@ export async function personOn(w: HarnessWorld, id: string): Promise<string> {
   throw new Error(`Nobody in the scenario is ${id}`);
 }
 
-/**
- * Play goes on along the known line until `ply` moves are played: each move
- * by the person whose turn it is, on their own board.
- */
 export async function playKnownLineTo(
   w: HarnessWorld,
   ply: number
@@ -255,7 +217,6 @@ export async function playKnownLineTo(
   }
 }
 
-/** Remember that the game session follows `line`, set up by the scenario's own steps. */
 export function followsKnownLine(
   w: HarnessWorld,
   line: readonly string[]
@@ -263,11 +224,6 @@ export function followsKnownLine(
   w.memo.set(KNOWN_LINE, line);
 }
 
-/**
- * The secret choices `side` may make in the round opening after `ply`
- * moves of `line`, as the game accepts them from that side's own hand: the
- * one the known line makes first, then others its rules offer.
- */
 export function secretChoicesOf(
   game: TurnHarnessGame,
   line: readonly string[],

@@ -1,7 +1,6 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { LIMITS } from './limits';
 
-/** Owned auto-index name: `autoidx_<table>_<hash8>`. */
 export type OwnedIndexName = string & { readonly __brand: 'OwnedIndexName' };
 
 export type ColumnOrder = 'asc' | 'desc';
@@ -13,10 +12,6 @@ export type IndexColumn = {
   readonly opclass?: string;
 };
 
-/**
- * Canonical index definition used for naming and ownership.
- * Never unique / PK / exclusion — those belong to db-schema.
- */
 export type IndexDefinition = {
   readonly table: string;
   readonly columns: readonly IndexColumn[];
@@ -25,15 +20,10 @@ export type IndexDefinition = {
 };
 
 export type WorkloadStatement = {
-  /** Stable id within the query (0-based). */
   readonly index: number;
-  /** Normalized SQL fingerprint source (`?` placeholders). */
   readonly sql: string;
-  /** Postgres `$n` text (optional). */
   readonly text?: string;
-  /** sha256 hex of normalized sql. */
   readonly fingerprint: string;
-  /** Statement weight (frequency). Default 1. */
   readonly weight: number;
 };
 
@@ -103,7 +93,6 @@ export type TableInfo = {
 
 export type UsageInfo = {
   readonly name: string;
-  /** idx_scan or dialect equivalent. */
   readonly scans: number;
 };
 
@@ -125,7 +114,6 @@ export type PlanAction = {
   readonly kind: PlanActionKind;
   readonly name: OwnedIndexName;
   readonly definition: IndexDefinition | null;
-  /** Estimated wall-ms for budget checks. */
   readonly estimatedMs: number;
   readonly table: string;
   readonly priority: number;
@@ -163,10 +151,6 @@ export type Stmt = {
   readonly fingerprint: string;
 };
 
-/**
- * Dialect port — core NEVER touches the wall. Same inputs + same responses
- * ⇒ byte-identical outputs (tested property).
- */
 export type DbPort = {
   readonly introspectIndexes: () => Promise<IndexInfo[]>;
   readonly introspectTables: () => Promise<TableInfo[]>;
@@ -181,7 +165,6 @@ export type DbPort = {
     action: PlanAction,
     deadline: number
   ) => Promise<ActionResult>;
-  /** Dialect parse hook — returns tables + predicate access paths. */
   readonly parseStatement: (sql: string) => ParsedStatement;
 };
 

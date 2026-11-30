@@ -1,13 +1,3 @@
-/**
- * The conformance planner refuses every way the matrix could be incomplete,
- * each with a message saying what to fix: fed fake registries, suites and
- * specification tables, it fails on a game missing from either registry, an
- * empty suite, an offered capability no suite requires a case of, and a
- * specification table naming an unknown capability, nothing, or a file that
- * is not there — and a shared specification added to the table reaches
- * every game offering what it shows, and no other.
- */
-
 import { expect, test } from 'bun:test';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type {
@@ -42,7 +32,6 @@ const PUZZLES_SUITE: PlannedCodeSuite = {
 };
 const GAME_SESSIONS_FEATURE = 'specs/games/race-custom.feature';
 
-/** A complete plan for the reference game alone; each test breaks one part. */
 const SOUND: ConformancePlan = {
   registered: [],
   harness: [],
@@ -168,7 +157,6 @@ test('a suite file registering no case binds nothing, and fails', () => {
     ...SOUND,
     codeSuites: [RULES_SUITE, empty],
   });
-  // Counted by file it would be bound; counted by case it is not.
   expect(matrix[0]!.cells.history.status).toBe('missing');
   expect(problems).toContain(
     'conformance/history/kept registers no case for any game it binds (counting-race) — add its tests inside forEveryGame, or delete it'
@@ -261,7 +249,5 @@ test('a shared specification added to the table reaches every game offering what
     ).map((game) => game.label)
   );
   expect(matrix.at(-1)!.cells.matchmaking.status).toBe('unsupported');
-  // History is bound for every registered game through the matched feature,
-  // but the reference game, which finds no opponent, owes it elsewhere.
   expect(matrix.at(-1)!.cells.history.status).toBe('missing');
 });

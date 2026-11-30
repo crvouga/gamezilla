@@ -1,16 +1,3 @@
-/**
- * Browser test builds (`VITE_TEST_HOOKS=1`, e.g. a localhost stack under test) expose
- * the page's local database to the test harness, the way they keep
- * `data-testid`s: a scenario can then read an actor's synced rows no matter
- * which host runs the actor. Never present for end users.
- *
- * `window.__testLocalSql` answers against the database of the sync engine that
- * connected most recently — the current identity's (the signed-in user's once
- * they sign in). Queries arrive as the
- * `Sql` template parts, so the harness never ships SQL text the app would not
- * build itself.
- */
-
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { dumpData, loadData } from '@pkgs/sql-client-root-shared-ts/port';
 import {
@@ -33,7 +20,6 @@ export type TestLocalSql = {
 
 const env = import.meta.env as { VITE_TEST_HOOKS?: string };
 
-/** Registers `client` as the one the hook answers against (test builds only). */
 export function exposeLocalSqlForTests(
   client: SqlClient
 ): (() => void) | undefined {

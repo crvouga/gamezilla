@@ -34,7 +34,6 @@ describe('completeness', () => {
   });
 
   test('a seeded gap is found with a concrete witness', () => {
-    // The limit rule was written `> 20`: exactly 20 plays has no answer.
     const seeded = decisionOf({
       ...complete,
       rules: complete.rules.map((r) =>
@@ -76,7 +75,6 @@ describe('completeness', () => {
 
 describe('consistency', () => {
   test('a seeded overlap is found with the rules that collide', () => {
-    // The limit rule was written `>= 19`: 19 plays is both allowed and denied.
     const seeded = decisionOf({
       ...complete,
       rules: complete.rules.map((r) =>
@@ -190,7 +188,6 @@ describe('partition', () => {
     expect(gaps(decision)).toEqual([]);
     expect(overlaps(decision)).toEqual([]);
     const cases = generateCases(decision);
-    // plays today: 0, 1, 100000 and L-1, L, L+1 of six limits (17 distinct).
     expect(cases.length).toBe(25 * 3 * 2 * 20);
     expect(cases.every((c) => c.expected.ok)).toBe(true);
   });

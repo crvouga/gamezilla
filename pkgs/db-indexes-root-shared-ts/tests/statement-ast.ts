@@ -34,9 +34,6 @@ function pickCols(
   return out;
 }
 
-/**
- * Build a statement AST over a schema table, then render SQL.
- */
 export function genStatement(
   schema: GenSchema
 ): fc.Arbitrary<{ readonly ast: StatementAst; readonly sql: string }> {
@@ -54,7 +51,6 @@ export function genStatement(
         fc.boolean()
       )
       .map(([eqN, rangeN, orderN, softDelete, orBranches, useIn]) => {
-        // Deterministic pick from seeded shuffle via sorted slice for shrink
         const equality = cols.slice(0, eqN);
         const rest = cols.slice(eqN);
         const range = rest.slice(0, rangeN);
@@ -113,7 +109,6 @@ export function astToAccessPath(ast: StatementAst): AccessPath {
   };
 }
 
-/** Unused helper kept for shrink experiments — pickCols. */
 export function _pickColsForTest(
   cols: readonly string[],
   n: number,

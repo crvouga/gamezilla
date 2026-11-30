@@ -8,7 +8,6 @@ export const SHARED_DATA_SECRET_NAMES = [
   'SHARED_DATA_SECRET_ACCESS_KEY',
 ] as const;
 
-/** Fleet-managed credentials for the one durable shared-data bucket. */
 export const SHARED_DATA_SECRETS = SHARED_DATA_SECRET_NAMES.map(
   (name) =>
     new Secret({

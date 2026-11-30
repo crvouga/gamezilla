@@ -16,7 +16,6 @@ function count(value: number, minimum: number, maximum: number): boolean {
   return Number.isSafeInteger(value) && value >= minimum && value <= maximum;
 }
 
-// A trail contains empty cells and the zero-based marks of this layout's riders.
 const INVALID_TRAIL_CELL = {
   2: /[^.01]/,
   3: /[^.012]/,
@@ -42,7 +41,6 @@ function validShape(state: LightCyclesState, config: LightCyclesConfig) {
   );
 }
 
-/** Each queued turn is neither a repeat nor a reversal of the heading before it. */
 function validTurns(rider: LightCyclesRider, maxQueuedTurns: number): boolean {
   if (rider.turns.length > maxQueuedTurns) return false;
   if (!rider.alive && rider.turns.length > 0) return false;
@@ -54,7 +52,6 @@ function validTurns(rider: LightCyclesRider, maxQueuedTurns: number): boolean {
   return true;
 }
 
-/** Every rider sits on a cell of its own trail, so alive riders never share one. */
 function validRiders(state: LightCyclesState, config: LightCyclesConfig) {
   const cells = new Set<number>();
   for (const rider of state.riders) {
@@ -69,7 +66,6 @@ function validRiders(state: LightCyclesState, config: LightCyclesConfig) {
   return true;
 }
 
-/** Exactly the eliminated riders appear, once each, where they stopped. */
 function validCrashes(state: LightCyclesState): boolean {
   const seen = new Set<string>();
   for (const crash of state.crashes) {
@@ -94,7 +90,6 @@ function validScores(state: LightCyclesState): boolean {
   return state.scores.every((score) => score < state.targetScore);
 }
 
-/** A countdown arena is exactly the round's spawns, with nobody moved yet. */
 function validCountdown(state: LightCyclesState, config: LightCyclesConfig) {
   const start = lightCyclesRoundStart(state.seats, config, state.round);
   return (
@@ -151,7 +146,6 @@ function validPhase(state: LightCyclesState, config: LightCyclesConfig) {
   );
 }
 
-/** Whether `state` is structurally sound and consistent with `config`. */
 export function isValidLightCyclesState(
   state: LightCyclesState,
   config: LightCyclesConfig

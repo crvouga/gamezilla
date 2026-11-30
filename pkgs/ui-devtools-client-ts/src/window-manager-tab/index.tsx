@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * One tab of a window: selects its panel on click, drags to another window,
- * and answers the layout keys. The tab and its close control are sibling
- * buttons in one shell, as in `TabStrip`.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { windowPanels } from '@pkgs/ui-devtools-shared-ts/window-layout';
 import {
@@ -71,7 +64,6 @@ function onTabKeyDown(
   api.focusPanel(panel.id);
 }
 
-/** A crowded tab bar scrolls; the tab it shows must not be scrolled away. */
 function createKeepInView(
   active: () => boolean
 ): (element: HTMLElement) => void {
@@ -116,8 +108,6 @@ export function WindowManagerTab(props: WindowManagerTabProps): JSX.Element {
       </Show>
       <SdkButton
         ref={(element) =>
-          // A tab is created for one panel: its bar is keyed by the panel id,
-          // so the id read once here never goes stale.
           api.registerTab(
             untrack(() => props.panel.id),
             element

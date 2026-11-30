@@ -102,16 +102,12 @@ function liveStoredSnapshot(
   return snapshotForCompare(rows.filter((r) => r.deleted_at === null));
 }
 
-/** Upserts Worker-derived public client_config rows (Layer B). */
 export class EnsureClientConfigMaterialized {
   constructor(
     private readonly db: SqlClient,
     private readonly clock: Clock
   ) {}
 
-  /**
-   * Returns whether any row changed (caller should notify sync channels).
-   */
   async execute(
     desired: DesiredClientConfig
   ): Promise<{ readonly updated: boolean }> {

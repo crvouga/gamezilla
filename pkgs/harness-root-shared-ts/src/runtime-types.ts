@@ -21,7 +21,6 @@ export class CapabilityError extends Error {
   }
 }
 
-/** Per-node send/listen bound to a fork address. */
 export type Endpoint = {
   readonly id: EndpointId;
   readonly send: (to: EndpointId, payload: unknown) => void;
@@ -46,11 +45,8 @@ export type Session<P extends Ports = Ports> = {
   readonly caps: ReadonlySet<Capability>;
   readonly fork: (name: string) => Session<P>;
   readonly dispose: () => Promise<void>;
-  /** Drain ready scheduler events without advancing time. */
   readonly waitForIdle: () => Promise<void>;
-  /** Runtime-defined time step (virtual: advance; wall: wait / driver runFor). */
   readonly advanceTime: (ms: number) => Promise<void>;
-  /** Register dispose hook (runs before session teardown). */
   readonly onDispose: (fn: () => void | Promise<void>) => void;
 };
 
@@ -67,9 +63,7 @@ export type NetworkMode = 'model' | 'none';
 export type VirtualTimeRuntimeOptions = {
   readonly network?: NetworkFaults;
   readonly startTime?: number;
-  /** Override waitForIdle (e.g. sync heartbeats). */
   readonly waitForIdle?: (session: Session) => Promise<void>;
-  /** Override advanceTime (e.g. a serialized runFor). */
   readonly advanceTime?: (session: Session, ms: number) => Promise<void>;
 };
 

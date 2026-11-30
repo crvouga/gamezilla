@@ -40,7 +40,6 @@ import {
 
 const config = pongConfig();
 
-/** What the court's status says: it is reworded only when one of these changes. */
 type StatusInput = {
   readonly phase: PongState['phase'];
   readonly winner: PongState['winner'];
@@ -69,18 +68,10 @@ const sameStatusInput = (
 const seat = (side: CourtSide) =>
   side === 'first' ? ('white' as const) : ('black' as const);
 
-/** The court with each seat's player, when the host names them. */
 export type PongBoardViewProps = GameBoardProps & {
   readonly seats?: readonly GameFrameSeat[] | undefined;
 };
 
-/**
- * A phone's paddle control: an upright slider laid over the paddle's own
- * half of the court, moving top to bottom as the paddle does. It draws
- * nothing but a focus ring: a finger drags on the court itself, and keys
- * and assistive technology reach the slider. A wide screen moves paddles by
- * keys and a drag on the court alone.
- */
 function PaddleSlider(props: {
   side: GameSide;
   state: PongState;
@@ -89,9 +80,6 @@ function PaddleSlider(props: {
   testId: string;
 }): JSX.Element {
   const mode = useLayoutMode();
-  // The thumb stands where the paddle is, and where the person last put it
-  // until the paddle next moves: their input is the slider's own value, so
-  // nothing writes the paddle's place back over it meanwhile.
   const paddle = createMemo(
     () =>
       (props.state.paddles[props.side === 'white' ? 'left' : 'right'].y /
@@ -138,17 +126,11 @@ function PaddleSlider(props: {
   );
 }
 
-/**
- * Scores and the active rally for a listener. Countdown, pause and result
- * remain on court; the rally summary never obscures the moving ball.
- */
 function CourtSummary(props: {
   state: PongState;
   testId: string;
   controls: GameSimulationControls | undefined;
 }): JSX.Element {
-  // Every frame brings a new court; these words change only with the score
-  // or the phase, so they are formatted only then.
   const left = createMemo(() => props.state.score.left);
   const right = createMemo(() => props.state.score.right);
   const live = createMemo(
@@ -174,14 +156,6 @@ function CourtSummary(props: {
   );
 }
 
-/**
- * The court's description for a listener: the points that win, then how
- * to move a paddle — by keys on a wide screen, by a drag along the
- * person's own edge of the court on a phone (anywhere in their half still
- * works). The eye reads the same on the stage: the points that win beside
- * the game's name, how to play in its one line, so nothing under the court
- * can move it.
- */
 function CourtHint(props: {
   id: string;
   state: PongState;
@@ -219,7 +193,6 @@ function CourtHint(props: {
                   >
                     {t`${playerName(props.board, 'left')}: drag the left half. ${playerName(props.board, 'right')}: drag the right half.`}
                   </Show>
-                  {/* A mouse or trackpad suggests a keyboard too. */}
                   <Show when={hoverCapable()}>
                     {' '}
                     <PaddleKeys board={props.board} />
@@ -237,14 +210,12 @@ function CourtHint(props: {
   );
 }
 
-/** The one side this device plays, when it plays exactly one. */
 function ownSide(board: PongBoardViewProps): PongSide | undefined {
   const sides = board.simulation?.sides ?? [];
   if (sides.length !== 1) return undefined;
   return sides[0] === 'white' ? 'left' : 'right';
 }
 
-/** Which keys move which paddle on this device. */
 function PaddleKeys(props: { board: GameBoardProps }): JSX.Element {
   return (
     <Switch fallback={<Trans>The arrow keys move your paddle.</Trans>}>
@@ -260,10 +231,6 @@ function PaddleKeys(props: { board: GameBoardProps }): JSX.Element {
   );
 }
 
-/**
- * Who plays a side, as the court's status names them: `You` for the one
- * side this device controls, otherwise the seat's name, else `Left`/`Right`.
- */
 function playerName(board: PongBoardViewProps, side: PongSide): string {
   const sides = board.simulation?.sides ?? [];
   const gameSide = side === 'left' ? 'white' : 'black';
@@ -274,20 +241,13 @@ function playerName(board: PongBoardViewProps, side: PongSide): string {
   );
 }
 
-/** The most of a name one half of the court shows whole. */
 const HALF_NAME_MAX = 16;
 
-/** A name as one half of the court shows it: a long one ends in `…`. */
 function fitHalf(name: string | undefined): string | undefined {
   if (name === undefined || name.length <= HALF_NAME_MAX) return name;
   return `${name.slice(0, HALF_NAME_MAX - 1)}…`;
 }
 
-/**
- * Who plays each half, beside its points on the court's own scoreboard:
- * `You` in each half this device controls, the other player's name in
- * theirs when the host names them.
- */
 function sideLabels(
   board: PongBoardViewProps,
   controlled: readonly CourtSide[]
@@ -307,11 +267,6 @@ type PongSceneProps = {
   readonly board: PongBoardViewProps;
 };
 
-/**
- * The court's status words, formatted only when what they say changes: every
- * frame brings a new court, but the words change at most once a countdown
- * second.
- */
 function useCourtStatus(props: PongSceneProps): () => string | undefined {
   const statusInput = createMemo(
     (): StatusInput | undefined => {
@@ -377,11 +332,6 @@ function PongScene(props: PongSceneProps): JSX.Element {
         controls={props.board.simulation}
       />
 
-      {/* On a phone each controlled half holds its own slider, so the
-          court (its shape fixed) takes the whole width. Its points and
-          players are the stage's seats, above and below it, except in a
-          short landscape window: there the stage drops its seats and the
-          court's own scoreboard shows them, so the court keeps its height. */}
       <PaddleCourt
         status={status()}
         statusData={
@@ -419,7 +369,6 @@ function PongScene(props: PongSceneProps): JSX.Element {
           y: props.state.paddles[side === 'first' ? 'left' : 'right'].y,
           width: config.paddleWidth,
           height: config.paddleHeight,
-          // Each paddle in its seat's color (Left blue, Right orange).
           color: side === 'first' ? ('player1' as const) : ('player2' as const),
         }))}
         ball={{
@@ -448,13 +397,11 @@ function PongScene(props: PongSceneProps): JSX.Element {
   );
 }
 
-/** The court's own status line: the result, the connection, the serve. */
 export function pongStatus(
   state: PongState,
   controls: GameSimulationControls | undefined,
   name: (side: PongSide) => string = (side) =>
     side === 'left' ? t`Left` : t`Right`,
-  /** The one side this device plays, if any: its match point is "yours". */
   own?: PongSide
 ): string {
   if (state.phase === 'completed')
@@ -465,14 +412,12 @@ export function pongStatus(
   return t`Keep the ball in play`;
 }
 
-/** Before a serve: who scored, whose match point, then the countdown. */
 function serveStatus(
   state: PongState,
   name: (side: PongSide) => string,
   own: PongSide | undefined
 ): string {
   const points = state.score.left + state.score.right;
-  // After a point the serve goes toward the side that lost it.
   const scorer = points > 0 ? otherPongSide(state.servingToward) : null;
   return [
     scorer === null ? undefined : t`${name(scorer)} scored`,
@@ -483,10 +428,6 @@ function serveStatus(
     .join('\n');
 }
 
-/**
- * "Match point", naming whose it is unless it is the scorer's (just named)
- * or both players'; the device's own is "yours".
- */
 function matchPointLabel(
   state: PongState,
   scorer: PongSide | null,
@@ -502,7 +443,6 @@ function matchPointLabel(
   return holder === own ? t`Your match point` : t`Match point: ${name(holder)}`;
 }
 
-/** What the court's status says, for readers that must not parse its words. */
 export function pongStatusStage(
   state: PongState,
   controls: GameSimulationControls | undefined
@@ -522,7 +462,6 @@ export function pongStatusStage(
  * releases the controls when the court closes.
  */
 export function PongBoardView(props: PongBoardViewProps): JSX.Element {
-  // Try again reads the delivered position afresh.
   const [reading, setReading] = createSignal(0);
   const state = createMemo(() => {
     reading();
@@ -538,7 +477,6 @@ export function PongBoardView(props: PongBoardViewProps): JSX.Element {
   );
 }
 
-/** A court this app cannot read: why, then Try again and the way back. */
 function PongUnreadable(props: { readonly retry: () => void }): JSX.Element {
   const router = useOptionalRouter();
   return (

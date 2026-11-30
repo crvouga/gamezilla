@@ -42,18 +42,12 @@ function ownChip(deciding: boolean): HTMLElement | null {
 }
 
 // regression: game-frame-active-own-chip-badge-contrast
-// regression: own-seat-you-one-look — the own chip's `You` was filled on
-// the turn tint and a pale wash otherwise, unlike every other own seat.
-// It is the one filled mark whatever the turn.
 test('the own seat chip fills its You badge whatever the turn, legible on the dark turn tint', () => {
   expect(ownChip(true)?.getAttribute('data-tone')).toBe('solid');
   cleanup();
   expect(ownChip(false)?.getAttribute('data-tone')).toBe('solid');
 });
 
-// regression: own-chip-you-hidden-on-narrow-chip — the own chip's `You`
-// sat last on its facts line, so a narrow chip hid it behind the figure,
-// and its secret choice read `You: choosing`, unlike every other seat.
 test('the own chip says You after its name, and its choice as every seat does', () => {
   mountOwn(true, true);
   const name = screen.getByTestId('game-session-white-person');

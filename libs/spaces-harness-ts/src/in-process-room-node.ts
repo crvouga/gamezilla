@@ -1,19 +1,3 @@
-/**
- * In-process multi-topic room host for harnesses and the product harness.
- * Clients share one {@link RoomServer} per `space:<id>` topic via
- * {@link LoopbackRoomTransport} — no browser WebSocket / Durable Object.
- *
- * The games a space can host are an argument: the product passes its whole
- * registry, a sub's spec passes the games it composes (or none).
- *
- * No API gateway stands in front of it, so it asks the harness's stand-in
- * for one ({@link HarnessRoomGateway}) on every connect — the grants the
- * actor holds in the space, decided from the server database exactly as the
- * gateway decides them at upgrade — and admits the connection with them. The
- * space room's gate ({@link authorizeSpaceRoomCommand}) then judges each
- * command, as in the Durable Object.
- */
-
 import type {
   HarnessRoomGateway,
   HarnessRoomNode,
@@ -50,7 +34,6 @@ type TopicEntry = {
 export type RoomServerApp = HarnessRoomNode & {
   readonly env: EnvTime;
   readonly createTransport: CreateRoomTransport;
-  /** Deliver a captured scheduler wake through the same server admission path. */
   readonly dispatchScheduled: (
     topic: string,
     payload: Message
@@ -133,7 +116,6 @@ function createTopicEntry(
 
 type TransportArgs = Parameters<CreateRoomTransport>[0];
 
-/** Who is connecting, as the gateway would resolve them. */
 function actorOf(args: TransportArgs) {
   return {
     memberId: args.identity,
@@ -187,9 +169,6 @@ function buildLoopbackTransport(
   return withReadyGate(transport, async (cancelled) => {
     await entry.ready;
     if (cancelled()) return;
-    // Every open asks the client for its session token first, as the web
-    // transport's URL factory does (a host whose space was just created waits
-    // there for it to reach the server before the socket opens).
     await args.getSessionToken();
     if (cancelled()) return;
     grants = await gateway.roomGrants({
@@ -208,11 +187,6 @@ function buildLoopbackTransport(
   });
 }
 
-/**
- * The only room-server constructor for the in-process host — wall and harness
- * pass different {@link EnvTime} implementations. Wall DO path uses
- * `createRoomServerDurableObject` instead.
- */
 export function createInProcessRoomNode(
   env: EnvTime,
   deps: {
@@ -230,9 +204,7 @@ export function createInProcessRoomNode(
     for (const listener of [...listeners]) {
       try {
         listener();
-      } catch {
-        // Ignore listener errors.
-      }
+      } catch {}
     }
   };
 
@@ -319,7 +291,6 @@ export function createInProcessRoomNode(
     async replaceTopic(topic, next) {
       if (disposed) throw new Error('RoomServerApp: disposed');
       const entry = getOrCreate(topic);
-      // regression: room-checkpoint-initial-hydration-race
       await entry.ready;
       entry.storage.replaceTopic(topic, next);
       await entry.server.hydrateFromStorage();

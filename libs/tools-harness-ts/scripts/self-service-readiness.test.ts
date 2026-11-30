@@ -44,8 +44,6 @@ const VALID = {
   'specs/runtime/open.feature': 'Feature: open',
 };
 
-// The repository itself is held to this gate by `@libs/tools-harness-ts#ci:goals`
-// (`verify-goals.ts`), whose inputs include the readiness document.
 describe('self-service readiness gate', () => {
   test('a matrix that matches the repository passes', () => {
     expect(validateReadiness(inputs(VALID, ['open-bug-one']))).toEqual([]);

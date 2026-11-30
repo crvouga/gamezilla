@@ -52,7 +52,6 @@ export type CatalogueLoadScreenViewProps = {
   readonly onStop: () => Promise<void>;
 };
 
-/** The place's own name, when it is not the loader's hub. */
 function placeTitle(
   props: CatalogueLoadScreenViewProps,
   Title: Component
@@ -60,10 +59,6 @@ function placeTitle(
   return props.place.screen === 'source' ? props.copy.sourceName : <Title />;
 }
 
-/**
- * The routed page's trail: its parent, then the loader; a place behind the
- * hub adds itself and makes the loader's crumb the way back to the hub.
- */
 function routedTrail(
   props: CatalogueLoadScreenViewProps,
   frame: Extract<CatalogueLoadFrameView, { kind: 'routed' }>,
@@ -80,7 +75,6 @@ function routedTrail(
       ];
 }
 
-/** The loader in its host: a space's embedded screen, or its routed page. */
 function CatalogueLoadFrame(
   props: CatalogueLoadScreenViewProps & { children: JSX.Element }
 ): JSX.Element {
@@ -95,8 +89,6 @@ function CatalogueLoadFrame(
           screenId="puzzles-import"
           title={placeTitle(props, Title)}
           subtitle={
-            // What the loader is for, until a file is saved; then the hub's
-            // own status says where it stands.
             props.place.screen === 'source' ||
             !(
               props.source.status === 'missing' ||

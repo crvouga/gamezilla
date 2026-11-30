@@ -4,7 +4,6 @@ import { ClientConfigKey } from './client-config-keys';
 import { clientPermissionPolicy } from './client-permission-policy';
 import { clientConfigChannels } from './sync-topics';
 
-/** Each device sees its own roster entry, so it decides its own permissions, and never another account's. */
 export const clientConfig = defineQuery({
   name: 'clientConfig',
   entryChannel: () => clientConfigChannels(),

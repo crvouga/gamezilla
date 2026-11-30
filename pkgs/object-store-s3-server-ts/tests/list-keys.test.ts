@@ -26,8 +26,6 @@ function listingStore(keys: readonly string[], holdChildren = false) {
         await Promise.resolve();
         const url = new URL(String(input));
         const prefix = url.searchParams.get('prefix') ?? '';
-        // Browser SigV4 completes asynchronously. Hold the first child until
-        // another arrives, so overlap does not depend on signing speed.
         if (holdChildren && prefix.includes('/source-')) {
           children += 1;
           if (children === 2) pair.resolve();

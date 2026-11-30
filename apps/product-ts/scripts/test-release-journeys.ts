@@ -1,4 +1,4 @@
-// @io-wall-ok — CI owns the stack, production bundle, browser process and teardown.
+// @io-wall-ok
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -39,15 +39,11 @@ const PACKAGE_DIR = join(import.meta.dir, '..');
 const REPO_ROOT = join(PACKAGE_DIR, '../..');
 const part = parseReleasePart(process.argv.slice(2));
 const artifacts = releaseArtifacts(PACKAGE_DIR, part);
-// The journeys reach Postgres as the deployed API does (round trip, session
-// pool, per-request cost) and over a network with a round trip, because they
-// decide whether a change can deploy.
 const options = parseStackOptions([
   '--synthetic-population-workers=0',
   '--production-database',
   '--edge-latency-ms=50',
 ]);
-// `--part=<k>/<n>` picks the share of specs; `bun test` never sees it.
 const cli = parseCli(
   process.argv
     .slice(2)
@@ -58,7 +54,6 @@ async function buildRelease(apiOrigin: string): Promise<void> {
   prepareReleasePublic(PACKAGE_DIR, artifacts);
   process.env['PRODUCT_PUBLIC_DIR'] = artifacts.publicDir;
   process.env['VITE_API_URL'] = apiOrigin;
-  // Exercise the shipped build: no harness probes, dev mode or HMR.
   process.env['VITE_TEST_HOOKS'] = '0';
   process.env['VITE_COMMIT_HASH'] = execFileSync('git', ['rev-parse', 'HEAD'], {
     cwd: REPO_ROOT,
@@ -106,7 +101,6 @@ function serveRelease(origin: string): ReturnType<typeof Bun.serve> {
             : file.contentType,
           'Cross-Origin-Opener-Policy': SQLITE_WEB_COOP,
           'Cross-Origin-Embedder-Policy': SQLITE_WEB_COEP,
-          // As production serves documents and hashed assets (`dist-headers.ts`).
           ...(file.contentType.startsWith('text/html')
             ? { 'Cache-Control': DOCUMENT_CACHE_CONTROL }
             : path.startsWith('assets/')
@@ -118,7 +112,6 @@ function serveRelease(origin: string): ReturnType<typeof Bun.serve> {
   });
 }
 
-/** A feature costs about what it has scenarios; a part runs its share. */
 function scenarioCount(spec: string): number {
   return (readFileSync(spec, 'utf8').match(/^\s*Scenario/gm) ?? []).length;
 }
@@ -139,7 +132,6 @@ function journeyStubs(): readonly string[] {
   return writeReleaseStubs(PACKAGE_DIR, selection.specs, artifacts);
 }
 
-/** A run whose requests cost more than the deployed database allows has not passed. */
 function databaseExitCode(booted: {
   readonly databaseLink: DatabaseLink | null;
 }): number {
@@ -156,13 +148,10 @@ function databaseExitCode(booted: {
   return verdict.ok ? 0 : 1;
 }
 
-/** Teardown scratch: Windows may still hold a just-stopped stack's files. */
 function removeScratch(path: string): void {
   removeTree(path, { whenLocked: 'leave' });
 }
 
-// Retain bounded statement profiles so a failed release check identifies the
-// expensive work after connection setup, rather than only its first queries.
 process.env['STACK_DATABASE_PROFILE'] = '1';
 const stack = await bootLocalhostStack(options, true, 'isolated');
 let server: ReturnType<typeof serveRelease> | undefined;

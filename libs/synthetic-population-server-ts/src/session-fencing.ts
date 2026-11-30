@@ -45,8 +45,6 @@ export async function authorizeSyntheticPopulationMutation(
   ctx: MutationAuthorizeCtx
 ): Promise<void> {
   if (ctx.env.accountId === null) return;
-  // Serialize replay with lease acquisition. The transaction keeps this row lock
-  // through the domain write; a replacement owner cannot overtake accepted work.
   await ctx.tx.run(
     sql`UPDATE population_users SET updated_at = updated_at WHERE account_id = ${ctx.env.accountId} AND deleted_at IS NULL`
   );

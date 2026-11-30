@@ -5,14 +5,8 @@ import type {
   SpaceRole,
 } from '../../src/space-types';
 
-/**
- * The people of every space story, keyed by id: `bob` hosts, `you` (named
- * ana) is the guest, bots fill seats. Fixtures key their data by these ids
- * and never by the `you` / `host` flags, which `spaceExampleViewer` sets.
- */
 export const SPACE_EXAMPLE_HOST_NAME = 'bob';
 
-/** The viewer's person id: the host is bob, a guest is `you`. */
 export function spaceExampleViewerId(role: SpaceRole): string {
   return role === 'host' ? 'bob' : 'you';
 }
@@ -33,17 +27,12 @@ function statusOf(
 export type SpaceExamplePeopleOptions = {
   role: SpaceRole;
   phase: SpacePhase;
-  /** Bots in seats (`bot-1`, `bot-2`, …), ready from the start. */
   bots?: number | undefined;
-  /** Whether ana said she is ready (setup). */
   ready?: boolean | undefined;
-  /** An open seat at the end (setup). */
   openSeat?: boolean | undefined;
-  /** Mic muted for ana. */
   muted?: boolean | undefined;
 };
 
-/** bob, ana, the bots and an open seat, seen by `role`, in `phase`. */
 export function spaceExamplePeople(
   options: SpaceExamplePeopleOptions
 ): readonly SpacePerson[] {

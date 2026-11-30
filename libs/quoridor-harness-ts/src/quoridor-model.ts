@@ -62,7 +62,6 @@ export const passQuoridorTurn = scenarioAction({
   },
 });
 
-/** Decode only what the board and its player inventory show. */
 export async function quoridorModelState(s: ProductHarness) {
   const view = await quoridorView(s);
   return {

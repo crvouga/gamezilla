@@ -1,10 +1,3 @@
-/**
- * Reconcile a fresh harness database for exactly the subs a composition runs.
- *
- * A subsystem harness starts from an empty mockingbird-postgres. What every
- * composition needs is the framework tables, its own domain schema, and the IdP.
- */
-
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import type { ComposedSubs } from '@libs/sub-shared-ts/compose';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
@@ -42,7 +35,6 @@ async function reconcileHarnessSchemas(
   }
 }
 
-/** Server Postgres: framework + the composition's domain schema + kv/entity + IdP. */
 export function migrateCompositionPostgres(
   app: ComposedSubs
 ): MigrateHarnessPostgres {
@@ -51,7 +43,6 @@ export function migrateCompositionPostgres(
   };
 }
 
-/** The composition's server reconcile: its own, or the default above. */
 export function compositionMigratePostgres(
   composition: HarnessComposition
 ): MigrateHarnessPostgres {
@@ -60,7 +51,6 @@ export function compositionMigratePostgres(
   );
 }
 
-/** Client local SQLite: framework local tables + domain cache + kv/entity. */
 export async function migrateCompositionClientSqlite(
   app: ComposedSubs,
   args: { readonly sqlClient: SqlClient; readonly now: () => number }

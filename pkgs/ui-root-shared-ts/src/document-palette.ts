@@ -14,16 +14,10 @@ export function colorVar(name: ColorTokenName): string {
   return `var(--ui-color-${kebab(name)})`;
 }
 
-/** `55%` for the fraction `0.55`, without binary-float noise. */
 function percent(fraction: number): string {
   return `${Math.round(fraction * 1000) / 10}%`;
 }
 
-/**
- * A role that aliases a primitive reads the primitive's variable, so
- * overriding one primitive (`--ui-color-primary`) repaints every role
- * derived from it; a wash is the primitive at its opacity.
- */
 export function colorValue(name: ColorTokenName): string {
   const reference = COLOR_REFERENCES[name];
   if (reference === undefined) return COLOR_PALETTE[name];
@@ -32,16 +26,8 @@ export function colorValue(name: ColorTokenName): string {
   return `color-mix(in srgb, ${primitive} ${percent(reference.alpha)}, transparent)`;
 }
 
-/** The accent a space wears; `data-accent` elements set `--ui-accent`. */
 const ACCENT = `var(--ui-accent, ${colorVar('primary')})`;
 
-/**
- * Material finishes, called at build time by the stylesheet and first-paint
- * generators. One light sits at the upper left: plastic is lit along its
- * crown and shaded toward its base, wells hold shadow under their upper lip.
- * A key face is a vertical gradient from its lit stop to its shaded stop;
- * its lip and cast shadow are the `--ui-elev-button` composite.
- */
 export function materialVariables() {
   const v = colorVar;
   const vertical = (top: ColorTokenName, bottom: ColorTokenName) =>
@@ -56,13 +42,10 @@ export function materialVariables() {
     'action-secondary': vertical('surfaceOverlay', 'surfaceElevated'),
     'action-danger': vertical('coralTop', 'coral'),
     'action-success': vertical('mintTop', 'mint'),
-    // A specular spot on the upper-left shoulder, clear of the center where a
-    // piece carries its mark, over a gentle sheen and a shaded base.
     piece: `radial-gradient(circle at 30% 24%, ${v('highlight')}, transparent 22%), radial-gradient(circle at 36% 30%, ${v('sheen')}, transparent 64%), radial-gradient(circle at 50% 120%, ${v('shadowInner')}, transparent 62%)`,
     slot: `linear-gradient(180deg, ${v('shadowInner')}, transparent 55%)`,
     gloss: `linear-gradient(180deg, ${v('highlight')}, transparent 55%)`,
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
-    // Each game's own material, used only on its board.
     'pong-court': `radial-gradient(ellipse at 18% 12%, ${v('gamePongSurface')}, transparent 72%)`,
     'hearts-felt': `radial-gradient(ellipse at 28% 18%, ${v('gameHeartsSurface')}, ${v('gameHeartsCanvas')} 85%)`,
     'hearts-rail': `linear-gradient(135deg, ${v('gameHeartsSurface')}, ${v('gameHeartsCanvas')} 70%)`,
@@ -74,8 +57,6 @@ export function materialVariables() {
     'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${v('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${v('shadowInner')})`,
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
     'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
-    // A space's bar is the raised plastic washed with the space's accent
-    // (`--ui-accent`, set per space with `data-accent`).
     'bar-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 16%, transparent), transparent 75%), ${vertical('surfaceOverlay', 'surfaceElevated')}`,
   };
 
@@ -86,14 +67,11 @@ export function materialVariables() {
     ...Object.entries(renderElevations()).map(
       ([name, value]) => [`--ui-elev-${kebab(name)}`, value] as const
     ),
-    // Filter shadows for drawn silhouettes (SVG pieces), which a box
-    // shadow would outline as a square.
     ['--ui-drop-piece', `drop-shadow(0 2px 2px ${v('shadowSoft')})`] as const,
     ['--ui-drop-lifted', `drop-shadow(0 10px 8px ${v('shadowSoft')})`] as const,
   ];
 }
 
-/** Inline just the materials, palette colors and metrics used by the opening document. */
 export function withDocumentPalette(css: string): string {
   const materials = materialVariables()
     .filter(([name]) => css.includes(`var(${name})`))

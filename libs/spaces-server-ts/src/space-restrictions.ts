@@ -11,11 +11,6 @@ import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Who among some people has blocked whom, and the delivery saying it may have
- * changed: the friends context's published block relation, given to spaces by
- * the composition root.
- */
 export type SpaceBlockRelation = {
   readonly blocks: (
     tx: SqlTx,
@@ -27,7 +22,6 @@ export type SpaceBlockRelation = {
   }>;
 };
 
-/** Bring the blocks among a live space's members into its room. */
 export async function refreshSpaceRestrictions(args: {
   readonly tx: SqlTx;
   readonly rooms: RoomServicePort;
@@ -70,7 +64,6 @@ async function liveSpacesOf(
   return rows.map((row) => row.id);
 }
 
-/** A block or unblock reaches every live space either person is in. */
 export function registerSpaceRestrictions(
   registry: OutboxConsumerRegistry,
   rooms: RoomServicePort,

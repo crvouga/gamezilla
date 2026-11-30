@@ -59,7 +59,6 @@ describe('parseFen / serializeFen', () => {
     expect(
       errorField('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 0')
     ).toBe('fullmoveNumber');
-    // Structurally fine, illegal position: two white kings.
     expect(errorField('4k3/8/8/8/8/8/8/K3K3 w - - 0 1')).toBe('position');
   });
 

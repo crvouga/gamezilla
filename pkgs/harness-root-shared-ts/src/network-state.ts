@@ -4,11 +4,9 @@ import type { TraceRecorder } from './trace';
 
 export type NodeId = string;
 export type EndpointId = string;
-/** Opaque per-flow key: selects a fault overlay and a hold queue. */
 export type FlowKey = string;
 export type Deliver = (payload: unknown) => void | Promise<void>;
 
-/** Weighted network hazards: latency, drop, duplication, reorder, partition. */
 export type NetworkFaults = {
   readonly latencyMeanMs: number;
   readonly latencyJitterMs: number;
@@ -51,7 +49,6 @@ export type Network = {
   readonly setFaults: (partial: Partial<NetworkFaults>, key?: FlowKey) => void;
   readonly clearFaults: (key?: FlowKey) => void;
   readonly inFlight: () => number;
-  /** Current undirected partition edges as `[a, b]` pairs (sorted). */
   readonly partitions: () => readonly (readonly [EndpointId, EndpointId])[];
 };
 
@@ -73,7 +70,6 @@ export type NetworkState = {
   readonly overrides: Map<FlowKey, Partial<NetworkFaults>>;
   defaults: NetworkFaults;
   nextMessageId: number;
-  /** Scheduled deliveries not yet resolved (delivered or dropped at delivery). */
   inFlight: number;
 };
 

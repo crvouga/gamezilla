@@ -1,4 +1,3 @@
-// Vite / browser asset URLs.
 export const chessSoundUrls = {
   move: new URL('../assets/gameplay/chess/move-2.mp3', import.meta.url).href,
   capture: new URL('../assets/gameplay/chess/capture-2.mp3', import.meta.url)

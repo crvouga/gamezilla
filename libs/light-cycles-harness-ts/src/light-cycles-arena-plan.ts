@@ -13,22 +13,15 @@ import {
   type LightCyclesRiderName,
 } from './light-cycles-board-view';
 
-/** Where a scenario puts one rider: riding on a cell, or crashed on it. */
 export type LightCyclesPlacement = LightCyclesCell & {
   readonly heading: LightCyclesDirection;
   readonly riding: boolean;
 };
 
-/**
- * An arena as a scenario states it: some riders placed, some trail cells
- * named (by owner, or by anybody), everything else up to the harness.
- */
 export type LightCyclesArenaPlan = {
   readonly placed: Partial<Record<LightCyclesRiderName, LightCyclesPlacement>>;
   readonly trails: Partial<Record<LightCyclesRiderName, LightCyclesCell[]>>;
-  /** Cells some trail covers, whoever's. */
   readonly anyTrails: readonly LightCyclesCell[];
-  /** Riders crashed somewhere out of the way, where the scenario does not say. */
   readonly crashedAside?: readonly LightCyclesRiderName[];
 };
 
@@ -48,11 +41,6 @@ const STEP: Readonly<
   left: { dx: -1, dy: 0 },
 };
 
-/**
- * Long straight lanes away from every cell the scenarios name, for riders a
- * scenario leaves unplaced: each rides 37 cells before it would reach an
- * edge, longer than any scenario lets time pass on a placed arena.
- */
 const LANES: readonly LightCyclesPlacement[] = [
   { column: 38, row: 25, heading: 'left', riding: true },
   { column: 3, row: 3, heading: 'right', riding: true },
@@ -67,7 +55,6 @@ function behind(
   return { column: cell.column - step.dx, row: cell.row - step.dy };
 }
 
-/** Every rider's placement: the scenario's, else the next free lane. */
 export function placements(
   plan: LightCyclesArenaPlan,
   count: number
@@ -85,11 +72,6 @@ export function placements(
   });
 }
 
-/**
- * The state that shows `plan`. With `oneStepBefore`, every riding rider
- * stands one cell behind its place instead, so the arena's next step lands
- * every rider where the plan puts it while the riders keep their pace.
- */
 export function arenaState(
   saved: LightCyclesState,
   plan: LightCyclesArenaPlan,
@@ -131,7 +113,6 @@ export function arenaState(
       };
     }
   );
-  // Cells "some trail" covers belong to the first rider the scenario left unplaced, else Comet.
   const owner = Math.max(
     0,
     LIGHT_CYCLES_RIDER_NAMES.slice(0, count).findIndex(
@@ -150,7 +131,6 @@ export function arenaState(
   };
 }
 
-/** Whether `board` shows every rider, trail and crash `plan` names. */
 export function planHolds(
   plan: LightCyclesArenaPlan,
   board: LightCyclesBoardShown

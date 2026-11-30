@@ -14,8 +14,6 @@ import {
   WORD_TILES_4_FIXTURES,
 } from './word-tiles-fixtures';
 
-// Every driver of the game decides with the pinned word list loaded, as
-// the authority does once its rule data is prepared.
 await loadLexicon(DEFAULT_LEXICON_KEY);
 
 export const WORD_TILES_PLAYABLE: PlayableGame = {

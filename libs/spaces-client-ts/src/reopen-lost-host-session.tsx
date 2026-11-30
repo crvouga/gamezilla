@@ -14,11 +14,6 @@ type HostRow = {
   readonly deleted_at: string | null;
 };
 
-/**
- * Take a host into their own live space. End is only on the open space, and
- * a fresh device otherwise sits on Join until a button press that may never
- * finish. Leaving ends a space, so a live space is not a step-out.
- */
 export function useReopenLostHostSession(spaceId: Accessor<string>): void {
   const presence = useSpacePresence(spaceId);
   const myId = useMyId();

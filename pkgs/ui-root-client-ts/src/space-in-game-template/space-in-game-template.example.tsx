@@ -37,7 +37,6 @@ function playing(
   return play === undefined ? undefined : { ...game, play };
 }
 
-/** bob's space while `game` is played, seen by `role`. */
 export default function SpaceInGameTemplateExample(
   props: SpaceInGameTemplateExampleProps
 ): JSX.Element {

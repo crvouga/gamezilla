@@ -3,11 +3,6 @@ export function isAutoplayBlockedError(error: unknown): boolean {
   return 'name' in error && error.name === 'NotAllowedError';
 }
 
-/**
- * Shared audio objects are released on unmount / Fast Refresh. An in-flight
- * `seekTo` → `play()` that outlives that release throws
- * `NativeSharedObjectNotFoundException` — treat as a no-op, not a crash.
- */
 export function isReleasedSharedObjectError(error: unknown): boolean {
   if (error === null || typeof error !== 'object') return false;
   const message =
@@ -24,7 +19,6 @@ function isIgnorableAudioPlayError(error: unknown): boolean {
   return isAutoplayBlockedError(error) || isReleasedSharedObjectError(error);
 }
 
-/** Web browsers reject `play()` until the user has interacted with the page. */
 export function playAudioOrIgnoreAutoplayBlock(
   play: () => void | Promise<void>,
   onBlocked: () => void = () => undefined

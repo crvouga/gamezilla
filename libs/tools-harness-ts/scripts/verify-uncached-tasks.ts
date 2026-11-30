@@ -1,6 +1,5 @@
 import type { VerifyTask } from './verify-shards';
 
-/** A task with an uncached ancestor cannot restore its whole dependency closure. */
 export function uncachedDependents(tasks: readonly VerifyTask[]): Set<string> {
   const local = new Set(
     tasks.filter((task) => task.cacheable === false).map((task) => task.taskId)
@@ -13,7 +12,6 @@ export function uncachedDependents(tasks: readonly VerifyTask[]): Set<string> {
   return local;
 }
 
-/** Keep connected execution together; transferable prerequisites may stay shared. */
 export function uncachedTaskGroups(
   tasks: readonly VerifyTask[],
   prerequisites: ReadonlySet<string>

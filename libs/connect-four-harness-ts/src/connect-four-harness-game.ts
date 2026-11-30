@@ -6,7 +6,6 @@ import { establishConnectFourBotPosition } from './connect-four-bots';
 import { CONNECT_FOUR_PLAYABLE } from './connect-four-playable';
 import { readConnectFourRecord } from './connect-four-record-reading';
 
-/** Connect Four as every shared game suite exercises it. */
 export const CONNECT_FOUR_HARNESS_GAME: TurnHarnessGame = assertHarnessGame({
   ...CONNECT_FOUR_PLAYABLE,
   client: connectFourGameClient,

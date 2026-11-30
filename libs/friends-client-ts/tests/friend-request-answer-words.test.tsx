@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A friend request is answered with the same two words everywhere: Accept
- * and Decline, as the inbox and the request modal say them.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { AcceptDeclinePills } from '@libs/friends-client-ts/friend-action-pill-buttons';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';

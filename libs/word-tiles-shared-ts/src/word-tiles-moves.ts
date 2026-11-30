@@ -9,17 +9,6 @@ import {
 import { BLANK, tileOf } from './word-tiles-tiles';
 import { ROOT_NODE, type WordTrie } from './word-tiles-trie';
 
-/**
- * Every placement a rack allows on a board, found the way word-game
- * engines do: from each anchor (an empty cell touching the board, or the
- * centre of an empty board) a left part from the rack, then extended right
- * through the trie, honouring each cell's cross-check (the letters that keep
- * its perpendicular word in the word list), the rack's multiplicities and
- * every letter a blank may play. Each found placement is scored by the
- * same word scorer used by the authority. The search is bounded by `budget` trie
- * steps, deterministic, and reports whether it finished.
- */
-
 export type GeneratedMove = {
   readonly tiles: readonly ProposedTile[];
   readonly placed: readonly PlacedLetter[];
@@ -28,21 +17,17 @@ export type GeneratedMove = {
 
 export type MoveSearch = {
   readonly moves: readonly GeneratedMove[];
-  /** `false` when a search limit stopped exploration. */
   readonly complete: boolean;
 };
 
 type RackTiles = {
-  /** Unused tile ids by letter index 0–25. */
   readonly byLetter: number[][];
   readonly blanks: number[];
 };
 
 type Line = {
   readonly direction: Direction;
-  /** Cells of the row (across) or column (down), in order. */
   readonly cells: readonly number[];
-  /** Per index: the letters allowed by its cross word, or `null` for any. */
   readonly allowed: readonly (ReadonlySet<number> | null)[];
 };
 
@@ -72,7 +57,6 @@ function rackTiles(rack: readonly number[]): RackTiles {
   return { byLetter, blanks };
 }
 
-/** The trie node of `letters` from the root, or `-1`. */
 function walk(trie: WordTrie, letters: string, from = ROOT_NODE): number {
   let node = from;
   for (const letter of letters) {
@@ -86,7 +70,6 @@ function runLetters(board: string, cells: readonly number[]): string {
   return cells.map((cell) => board[cell]!.toUpperCase()).join('');
 }
 
-/** Letters `L` such that the perpendicular word through `cell` with `L` is a word. */
 function crossCheck(
   search: Pick<Search, 'board' | 'trie'>,
   cell: number,
@@ -117,7 +100,6 @@ function crossCheck(
   return allowed;
 }
 
-/** Rows first, then columns, in the order the bounded search visits them. */
 const BOARD_LINES = (['across', 'down'] as const).flatMap((direction) =>
   Array.from({ length: BOARD_SIZE }, (_, line) => ({
     direction,
@@ -182,7 +164,6 @@ function record(search: Search, path: Path): void {
     .map((p) => `${p.cell}${p.blank ? p.letter.toLowerCase() : p.letter}`)
     .join('.');
   if (search.found.has(key)) return;
-  // The trie accepted the full line and every perpendicular word.
   const evaluation = scoreGeneratedLine(
     search.board,
     placed,
@@ -201,7 +182,6 @@ function canSpend(rack: RackTiles, letter: number): boolean {
   return rack.byLetter[letter]!.length > 0 || rack.blanks.length > 0;
 }
 
-/** Visit each way to play `letter`: a real tile, then a blank. */
 function spend(
   rack: RackTiles,
   letter: number,
@@ -277,10 +257,6 @@ type Spent = {
   readonly use: { readonly tile: number; readonly blank: boolean };
 };
 
-/**
- * Left parts grow at their end and always finish just before the anchor,
- * on empty cells that touch nothing (so no cross word limits them).
- */
 function leftPart(
   search: Search,
   at: { readonly line: Line; readonly anchor: number; readonly node: number },
@@ -333,13 +309,11 @@ function searchAnchor(search: Search, line: Line, anchor: number): void {
   leftPart(search, { line, anchor, node: ROOT_NODE }, [], limit);
 }
 
-/** Every placement `rack` allows on `board` within `budget` trie steps. */
 export function generateMoves(input: {
   readonly board: string;
   readonly rack: readonly number[];
   readonly trie: WordTrie;
   readonly budget: number;
-  /** Stop once this many distinct placements have been found. */
   readonly maxMoves?: number;
 }): MoveSearch {
   const maxMoves = input.maxMoves ?? Number.POSITIVE_INFINITY;

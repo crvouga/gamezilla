@@ -25,7 +25,6 @@ async function readAllBytes(
   return out;
 }
 
-/** Shared abstract suite — run against every ObjectStore adapter. */
 export function runObjectStoreContractTests(
   factory: () => ObjectStore | Promise<ObjectStore>
 ): void {

@@ -11,9 +11,6 @@ export type FaultScheduleItem = {
   readonly latencyMs?: number;
 };
 
-/**
- * Per-call fault schedule for DST.
- */
 export const genFaultSchedule: fc.Arbitrary<readonly FaultScheduleItem[]> = fc
   .array(
     fc.record({

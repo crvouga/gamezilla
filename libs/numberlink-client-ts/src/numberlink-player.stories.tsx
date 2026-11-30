@@ -23,12 +23,10 @@ import {
 } from './numberlink-player.example';
 import { recoverWithPointer } from './numberlink-pointer-recovery.example';
 
-/** Progress with `paths` drawn. */
 function progress(paths: typeof SOLUTION): string {
   return JSON.stringify({ paths });
 }
 
-/** Whether saved progress holds a path, so Undo has a move to take back. */
 function hasPaths(state: string): boolean {
   try {
     const progress: unknown = JSON.parse(state);
@@ -44,7 +42,6 @@ function hasPaths(state: string): boolean {
   }
 }
 
-/** The game's own figures for the attempt, as the app's panel shows them. */
 function figures(definition: string, state: string) {
   const values = numberlinkPuzzleContent.statistics?.(definition, state) ?? {};
   return Object.entries(numberlinkContentFrame.stats).map(([key, label]) => ({
@@ -54,7 +51,6 @@ function figures(definition: string, state: string) {
   }));
 }
 
-/** A five-pair puzzle, as a person plays it from a pack. */
 const PUZZLE: StoryPackPuzzle = {
   title: 'Five pairs',
   difficulty: 'Medium',
@@ -67,7 +63,6 @@ const meta = {
   title: 'Screens/Space/Boards/Numberlink/Puzzle',
   component: NumberlinkPlayer,
   tags: ['autodocs'],
-  // The player inside the screen a pack puzzle is played on.
   render: (args) => (
     <StoryPackAttempt
       puzzle={PUZZLE}
@@ -98,7 +93,6 @@ type Story = StoryObj<typeof meta>;
 /** A fresh attempt: only the numbered endpoints, every cell to fill. */
 export const Fresh: Story = {
   play: async ({ canvasElement }) => {
-    // regression: numberlink-progress-detached-from-board
     await numberlinkGeometry(canvasElement);
   },
 };
@@ -126,7 +120,6 @@ export const SameColorPairs: Story = {
 /** Two pairs joined and a third begun: joined pairs read as connected. */
 export const InProgress: Story = {
   play: async ({ canvasElement }) => {
-    // regression: numberlink-recovery-displaces-undo
     await numberlinkGeometry(canvasElement);
   },
   args: {
@@ -139,11 +132,9 @@ export const InProgress: Story = {
 };
 
 /** Every pair joined and every cell covered. */
-// regression: solved-pack-story-completion
 export const Solved: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The completion record is where the attempt stands: behind "Solved".
     await userEvent.click(canvas.getByTestId('content-open-progress'));
     await expect(
       canvas.getByTestId('content-attempt-complete')
@@ -222,14 +213,11 @@ function movementKey(
   return current.y > previous.y ? 'ArrowDown' : 'ArrowUp';
 }
 
-/** Actual rule application feeds each committed gesture back into the player. */
 function DrawPathsAttempt(props: {
   puzzle: StoryPackPuzzle;
   args: Parameters<NonNullable<Story['render']>>[0];
-  /** Paths already saved when the attempt opens. */
   saved?: typeof SOLUTION;
 }): JSX.Element {
-  // Only the opening position: later saves come from the player's actions.
   const [state, setState] = createSignal(
     progress(untrack(() => props.saved) ?? [])
   );
@@ -343,7 +331,6 @@ export const CompleteWithKeyboard: Story = {
         })
       ).toBeInTheDocument();
     }
-    // regression: numberlink-solved-keeps-drawing-hints
     await expect(canvas.getByTestId('numberlink-solved')).toHaveTextContent(
       'Puzzle solved'
     );

@@ -15,10 +15,6 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { createRecordSecretStore } from '@pkgs/secret-store-shared-ts/record-secret-store';
 
-/**
- * The API as the product composes it, every sub mounted, and nothing behind
- * it: no database is opened until a request needs one.
- */
 const noRooms: Parameters<typeof appSubServers>[0]['rooms'] = {
   read: () => Promise.reject(new Error('no rooms in this test')),
   setAvailability: () => Promise.reject(new Error('no rooms in this test')),
@@ -66,9 +62,7 @@ async function mountedRoutes(): Promise<readonly string[]> {
 
 const routes = await mountedRoutes();
 
-// regression: http-metrics-machine-traffic-unseparated
 test('every route the API mounts has a route group of its own, so no new route is counted by default', () => {
-  // The catch-all is middleware (CORS, request telemetry), not a route.
   const answering = routes.filter((route) => route !== '/api/*');
   expect(answering.length).toBeGreaterThan(30);
   expect(
@@ -81,8 +75,6 @@ test('machines are kept apart from people on the routes only machines call', () 
   expect(machine).toContain('/api/health');
   expect(machine).toContain('/api/synthetic-population-worker/claim');
   // regression: synthetic-population-live-route-ungrouped
-  // Live-session reports (now /api/observatory-live) are background telemetry,
-  // never counted with people's app requests.
   expect(routes.filter((r) => routeGroupOf(r) === 'telemetry')).toEqual([
     '/api/observability/v1/:signal',
     '/api/observatory-live/*',
@@ -91,7 +83,6 @@ test('machines are kept apart from people on the routes only machines call', () 
     '/api/observatory-live/heartbeat',
   ]);
   for (const group of ROUTE_GROUPS) {
-    // Every group has a route today, so a rule that stops matching is noticed.
     expect(routes.some((route) => routeGroupOf(route) === group)).toBe(true);
   }
 });

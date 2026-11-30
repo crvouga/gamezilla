@@ -1,13 +1,3 @@
-/**
- * The space's puzzle session (`PUZZLE_SESSIONS`) over every game offering
- * puzzles, on its known puzzles: starting one (and refusing one that cannot
- * be set up), the host's moves — the solution followed, a wrong move kept
- * on the board until a retry, a refused move changing nothing — hints,
- * retries, clearing and reclaiming the session, stepping through the line,
- * and watchers' suggestions. Every expected position, label and cell comes
- * from the game's fixtures or its own rules, never from the session.
- */
-
 import { describe, expect, test } from 'bun:test';
 import {
   PUZZLE_PLAY_STATUS,
@@ -53,7 +43,6 @@ forEveryTurnGame(import.meta.path, (game) => {
   const first = long.solution[0] ?? '';
   const trail = c.trail(long);
   const wrong = { ...long.wrongMove };
-  /** `long` with the line followed up to `at`, by the host. */
   const followedTo = (at: number): RoomState => {
     let state = started(long);
     for (const action of long.solution.slice(
@@ -248,7 +237,6 @@ forEveryTurnGame(import.meta.path, (game) => {
         state,
         move(long.solution[(wrong.at - layout.start) / layout.solverStep] ?? '')
       );
-      // Past the line's reply, or at its end when that move solves it.
       expect(PuzzlePlayAttr.solveIdx.from(state)).toBe(
         Math.min(wrong.at + layout.solverStep, long.record.line.length)
       );
@@ -376,7 +364,6 @@ forEveryTurnGame(import.meta.path, (game) => {
 
   describe('stepping through the line', () => {
     test('a solved puzzle stays solved while its line is stepped back', () => {
-      // regression: puzzle-solved-review-resumes
       let state = started(long);
       for (const action of long.solution) state = apply(state, move(action));
       const end = long.record.line.length;

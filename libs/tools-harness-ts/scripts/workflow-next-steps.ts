@@ -1,12 +1,7 @@
-/**
- * The "next" block a failed run's summary ends with: commands a person or an
- * agent can paste to reach the root problem, in the order to run them.
- */
 export type FailedRun = {
   readonly repo: string;
   readonly runId: string;
   readonly server: string;
-  /** The environment a Release or Health job ran against, or empty. */
   readonly secretsEnv: string;
 };
 

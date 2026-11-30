@@ -163,7 +163,6 @@ describe('ExternalAccountRepository', () => {
         AND external_id = ${externalUserId}
     `);
     const metadata = JSON.parse(rows[0]!.metadata) as Record<string, unknown>;
-    // Wrong-owner upsert must not rewrite metadata either (WHERE guard).
     expect(metadata['email']).toBe('owner@example.com');
   });
 

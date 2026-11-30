@@ -1,4 +1,3 @@
-/** Candidate policy for adapters; listed providers can live in separate native libraries. */
 export function executionProviderCandidates(
   available: readonly { readonly name: string; readonly bundled: boolean }[],
   requested = 'auto'

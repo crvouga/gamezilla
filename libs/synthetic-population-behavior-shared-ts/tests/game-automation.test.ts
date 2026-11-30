@@ -109,7 +109,6 @@ test('an unrelated game uses the same pending, completion and disposal lifecycle
   application.authenticated();
   const context = { paused: true, draining: true, elapsedMs: 0, sessionMs: 1 };
   try {
-    // Each move waits out its thinking time.
     await application.tick(context);
     now = 20_000;
     await application.tick(context);
@@ -126,7 +125,6 @@ test('an unrelated game uses the same pending, completion and disposal lifecycle
     attributes.set('multiplayer-game:data-fen', 'count:3');
     attributes.set('multiplayer-game:data-can-move', 'false');
     attributes.set('multiplayer-game:data-outcome', 'draw');
-    // Non-paused post-game policy can browse without issuing a gameplay gesture.
     await application.tick({
       ...context,
       paused: false,
@@ -223,7 +221,6 @@ test('a Synthetic User thinks for a human-like time before each move, never at o
   try {
     await application.continueCurrentGame();
     expect(surface.actions).toEqual([]);
-    // The previous move took 6 seconds: this one takes 7.
     expect(application.nextWakeAt()).toBe(8_000);
     now = 7_999;
     await application.continueCurrentGame();
@@ -245,7 +242,6 @@ test('after a game, a Synthetic User finds its next opponent from the result', a
   const surface = automationDriver({
     visible,
     onTap: (id) => {
-      // The result's row opens the search's hub, where Find is.
       if (id !== 'multiplayer-open-find') return;
       visible.clear();
       visible.add('multiplayer-find');

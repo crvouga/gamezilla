@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { GlobalMenuIdentity } from '@libs/app-env-client-ts/global-menu-identity-context';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -37,11 +35,6 @@ export type AppHeaderGlobalMenuViewProps = {
   readonly onNavigate: (href: string) => void;
 };
 
-/**
- * The Connectivity row: its label, then the status in words beside a status
- * dot. It is named by what it shows ("Connectivity Online"), so a listener
- * hears the visible label (WCAG 2.5.3).
- */
 export function connectivityMenuAction(row: {
   readonly label: string;
   readonly status: StatusDotStatus;
@@ -95,7 +88,6 @@ function useGlobalMenuActions(
   ]);
 }
 
-/** Shell default face when no sub published one: your own placeholder. */
 function DefaultAccountFace(props: { readonly size: number }): JSX.Element {
   return <Avatar size={props.size} you />;
 }
@@ -138,7 +130,6 @@ export function AppHeaderGlobalMenuView(
   const face = createMemo(() =>
     accountFace(props.identity, TRIGGER_AVATAR_SIZE)
   );
-  // The app bar's account opens downward, from its right edge.
   return (
     <OverflowMenuButton
       placement="bottom-end"

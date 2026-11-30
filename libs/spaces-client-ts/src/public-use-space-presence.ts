@@ -63,10 +63,6 @@ function presenceSql(
   `;
 }
 
-/**
- * Resolves whether this install has `spaceId` open.
- * One SQL watch joins `spaces` + this device's `spaces_open_sessions`.
- */
 export function useSpacePresence(
   spaceId: string | Accessor<string>
 ): Accessor<SpacePresence> {

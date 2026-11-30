@@ -8,10 +8,6 @@ export type ProfileRowState = {
   isLoading: Accessor<boolean>;
 };
 
-/**
- * Reads a single profile row by id. Used by editors that seed draft state
- * from the persisted row (avatar editor, username editor).
- */
 export function useProfileRow(
   profileId: Accessor<string | null>
 ): ProfileRowState {

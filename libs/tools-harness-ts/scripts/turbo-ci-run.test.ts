@@ -37,7 +37,6 @@ describe('turbo-ci-run cache flags', () => {
     );
   });
 
-  // regression: verify-cache-write-only-override
   test('accepts Turbo read, write, read/write and disabled modes verbatim', () => {
     for (const local of ['', 'r', 'w', 'rw']) {
       for (const remote of ['', 'r', 'w', 'rw']) {
@@ -80,8 +79,6 @@ describe('turbo-ci-run child env', () => {
   });
 
   test('an empty replay budget is no budget, and a set one is kept', () => {
-    // The Verify workflow sets the variable to empty unless it explores; turbo
-    // would hash that apart from a run that never set it.
     expect('QUINT_REPLAY_TRACES' in turboChildEnv({})).toBe(false);
     for (const empty of ['', '  '])
       expect(

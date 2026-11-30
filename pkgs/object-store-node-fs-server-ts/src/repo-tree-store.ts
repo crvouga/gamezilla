@@ -1,8 +1,4 @@
 // @io-wall-ok
-/**
- * Repo-root ObjectStore for CI / tooling scripts — tree layout over the
- * working tree with common build dirs skipped.
- */
 import { join } from 'node:path';
 
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
@@ -26,7 +22,6 @@ export type CreateRepoTreeObjectStoreArgs = {
   readonly skipDirNames?: ReadonlySet<string>;
 };
 
-/** Tree-layout ObjectStore rooted at `rootDir` (typically the monorepo root). */
 export function createRepoTreeObjectStore(
   args: CreateRepoTreeObjectStoreArgs
 ): ObjectStore {
@@ -38,7 +33,6 @@ export function createRepoTreeObjectStore(
   });
 }
 
-/** Convenience when the script lives under `libs/tools-harness-ts/scripts/`. */
 export function createRepoTreeObjectStoreFromScriptsDir(
   scriptsDirname: string
 ): ObjectStore {

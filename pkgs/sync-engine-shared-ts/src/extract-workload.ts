@@ -57,11 +57,6 @@ function fingerprintsOf(captured: readonly Sql<unknown>[]): string[] {
   return captured.map((q) => fingerprintSql(q.sql));
 }
 
-/**
- * Extract a deterministic {@link WorkloadManifest} from a query registry.
- * Records `ctx.db.query` SQL without executing. Conditional SQL is disallowed:
- * fingerprints must match across env fixtures.
- */
 export async function extractWorkload(
   registry: QueryRegistry,
   envFixtures?: readonly EnvFixture[]
@@ -153,14 +148,6 @@ export async function extractWorkload(
   return { version: 1, queries };
 }
 
-/**
- * Every domain table a query registry touches — the read side of a sub's
- * table surface, derived from the SQL AST rather than declared by hand.
- *
- * `hydrates` names the tables a query returns; the classified `FROM` list adds
- * the ones it only joins through. A sub boundary check compares this
- * against what the sub declared it owns.
- */
 export async function extractQueryTables(
   registry: QueryRegistry,
   envFixtures?: readonly EnvFixture[]
@@ -189,10 +176,6 @@ export type AssertQueryRegistryIndexableOpts = {
   readonly envFixtures?: readonly EnvFixture[];
 };
 
-/**
- * CI gate: extract workload then assert every statement is indexable
- * (PK / schema leftmost / autoidx candidate / catalog allowlist).
- */
 export async function assertQueryRegistryIndexable(
   registry: QueryRegistry,
   opts: AssertQueryRegistryIndexableOpts

@@ -3,11 +3,6 @@ import type { PuzzlePlayStatus } from '@libs/game-puzzle-shared-ts/play-attr';
 import { type Accessor, createMemo } from 'solid-js';
 import type { PuzzleBoardMarks } from './puzzle-client';
 
-/**
- * What the board marks: the cell a wrong move ended on, the cell a hint
- * picks while the solver is to move, and — at the latest position, once the
- * hint shows it — the solution move.
- */
 export function usePuzzleBoardMarks(args: {
   status: Accessor<PuzzlePlayStatus | 'loading'>;
   wrongMark: Accessor<string | null>;

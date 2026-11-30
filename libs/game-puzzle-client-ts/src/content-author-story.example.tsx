@@ -1,8 +1,3 @@
-/**
- * Story-only: the shared builder on a counting puzzle's draft, as each of
- * its small screens' stories starts from it, with stand-ins for the smart
- * widgets it takes as slots. Production never imports this module.
- */
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import { fn } from 'storybook/test';
@@ -37,7 +32,6 @@ type Slots = Pick<
   'history' | 'stage' | 'preview' | 'keptCopies'
 >;
 
-/** A counting puzzle's kept copies: the one being edited, and an earlier one. */
 export const STORY_COPIES: readonly ContentAuthorCopy[] = [
   {
     id: 'copy-current',
@@ -57,10 +51,8 @@ export const STORY_COPIES: readonly ContentAuthorCopy[] = [
   },
 ];
 
-/** The builder's copies list on fixed copies, the first being edited. */
 export function StoryCopies(props: {
   copies?: readonly ContentAuthorCopy[];
-  /** Asks to use a copy; the builder's shell confirms first. */
   onSelect?: (draftId: string) => void;
 }): JSX.Element {
   const copies = () => props.copies ?? STORY_COPIES;
@@ -73,17 +65,12 @@ export function StoryCopies(props: {
     />
   );
 }
-/** What one story changes of the builder's stand-ins. */
 export type AuthorStoryOptions = {
-  /** Where checking and publishing stands; the hub's row follows it. */
   readonly publication?: Publication | undefined;
-  /** Stand-ins replaced for this state, made when the view reads them. */
   readonly slots?: (() => Partial<Slots>) | undefined;
-  /** The server refused the last publication. */
   readonly refused?: boolean | undefined;
 };
 
-/** The refusal card the shell keeps on every place until dismissed. */
 function StoryRefusal(): JSX.Element {
   return (
     <ContentRefusalNotice
@@ -107,7 +94,6 @@ function StoryRefusal(): JSX.Element {
   );
 }
 
-/** The publish screen's facts: a draft with nothing in flight, then `overrides`. */
 function publicationProps(
   kind: ContentAuthorScreenViewProps['kind'],
   overrides: Publication
@@ -129,11 +115,6 @@ function publicationProps(
   } satisfies ContentPublicationControlsViewProps;
 }
 
-/**
- * The builder with fresh stand-ins per mount. Its hub's standing and its
- * publish screen read the same publication facts, as in production, and
- * withdrawing opens the shell's own confirm.
- */
 export function renderAuthorStory(
   args: ContentAuthorScreenViewProps,
   options: AuthorStoryOptions = {}
@@ -209,7 +190,6 @@ export function renderAuthorStory(
   );
 }
 
-/** A counting puzzle's saved draft, opened on the builder's board. */
 export const AUTHOR_STORY_ARGS = {
   status: 'ready',
   documentId: '5d0c1a00-0000-4000-8000-0000000000a1',
@@ -234,7 +214,6 @@ export const AUTHOR_STORY_ARGS = {
   onLeave: fn(),
 } satisfies ContentAuthorScreenViewProps;
 
-/** A pack draft of three counting puzzles. */
 export const AUTHOR_STORY_PACK = {
   kind: 'pack',
   puzzles: 3,
@@ -247,7 +226,6 @@ export const AUTHOR_STORY_PACK = {
   },
 } satisfies Partial<ContentAuthorScreenViewProps>;
 
-/** What a builder story's controls leave out: its data and slots. */
 export const AUTHOR_STORY_PARAMETERS = {
   appRouter: true,
   controls: {
@@ -268,13 +246,11 @@ export const AUTHOR_STORY_PARAMETERS = {
   },
 } as const;
 
-/** A check that passed with a finished playtest: ready to publish. */
 export const PUBLICATION_READY = {
   validation: 'valid',
   proven: true,
 } satisfies Publication;
 
-/** The current copy is published. */
 export const PUBLICATION_PUBLISHED = {
   ...PUBLICATION_READY,
   published: true,

@@ -41,7 +41,6 @@ function transactionClient(db: SqlClient, changed: Set<string>): SqlClient {
     disconnect: () => Promise.resolve(),
     query: async (query) => {
       const result = await db.query(query);
-      // Domain mutations write via `query(... RETURNING *)` (see wrapMutationDb).
       recordChange(changed, query);
       return result;
     },
@@ -56,7 +55,6 @@ function transactionClient(db: SqlClient, changed: Set<string>): SqlClient {
   };
 }
 
-/** Wraps app writes so table notifications are emitted only after commit. */
 export function createTableChangeSqlClient(
   db: SqlClient,
   bus: TableChangeBus

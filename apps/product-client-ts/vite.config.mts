@@ -1,4 +1,4 @@
-// @io-wall-ok — build-tool composition root
+// @io-wall-ok
 import { resolve } from 'node:path';
 import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
 import { getConfig } from '@lingui/conf';
@@ -25,10 +25,6 @@ import { defineConfig, type PluginOption } from 'vite';
 const clientDir = import.meta.dirname;
 const repoRoot = resolve(clientDir, '../..');
 
-/**
- * Lingui macro output is JSX-runtime specific; the Solid flavour lives in
- * `lingui.solid.config.ts` (same catalogs as the root config).
- */
 const linguiConfig = getConfig({
   configPath: resolve(repoRoot, 'lingui.solid.config.ts'),
 });
@@ -37,10 +33,8 @@ const DEV_PORT = 8081;
 
 const canvasColor = JSON.stringify(COLOR_PALETTE.background);
 
-/** The build's plugins, in order; `analyze` adds the bundle treemap. */
 function productPlugins(analyze: boolean): PluginOption[] {
   const plugins: PluginOption[] = [
-    // `index.html` spells `%BRAND_NAME%`; the identity fills it in.
     inlineDocumentFragments(
       {
         'browser-opening.html': resolve(
@@ -58,20 +52,14 @@ function productPlugins(analyze: boolean): PluginOption[] {
     artifactProtection(),
     feedbackDevPlugin({ repoRoot }),
     workspaceExportsResolver({ repoRoot, scopes: DEFAULT_WORKSPACE_SCOPES }),
-    // `root.ts` imports the application dynamically (startup error boundary);
-    // the page still fetches both at once.
     preloadDynamicEntry('/src/main.tsx'),
-    // The heading face paints the first screen's titles and keys.
     preloadFont(/fredoka-latin-wght-normal/),
-    // What loads before the page is usable ships as two chunks; deferred
-    // code keeps its own (README.md).
     openingChunks({ startup: '/src/root.ts', opening: '/src/main.tsx' }),
     sqliteWebAssets({
       repoRoot,
       sqlWorkersDir: resolve(clientDir, 'public/sql-workers'),
     }),
     tailwindcss(),
-    // Keep `message` on descriptors so a missing catalog key renders English, not a hash.
     linguiMacro({ descriptorFields: 'all', linguiConfig }),
     solid(),
   ];
@@ -132,8 +120,6 @@ export default defineConfig(({ mode }) => {
       sourcemap: false,
       cssCodeSplit: true,
       assetsInlineLimit: 0,
-      // The opening ships as one chunk by design (README.md), so Vite's
-      // raw-size warning is expected for it.
       chunkSizeWarningLimit: 2600,
     },
   };

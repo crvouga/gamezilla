@@ -5,7 +5,6 @@ type Evaluate = (
   params: { expression: string; returnByValue: true; awaitPromise: false }
 ) => Promise<{ result?: { value?: unknown }; exceptionDetails?: unknown }>;
 
-/** WebView.evaluate wraps even a synchronous boolean in an awaited page promise. */
 export function chromeDocumentVisibility(
   view: Pick<Bun.WebView, 'url' | 'title' | 'loading'> & { cdp: Evaluate },
   diagnostics: Pick<ReturnType<typeof browserCallDiagnostics>, 'watch'>

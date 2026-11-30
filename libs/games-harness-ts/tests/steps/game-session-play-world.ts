@@ -1,16 +1,9 @@
-/**
- * The game session under way, for the steps every game shares with matched
- * games: its draw offer and a move the game refuses, each read or made as
- * the game session's participants do.
- */
-
 import { expect } from 'bun:test';
 import { attemptGameSession } from '@libs/game-session-harness-ts/game-session-ui';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { current, identityOf } from './game-session-set-up-world';
 import { turnGameOf, view } from './game-world';
 
-/** `actor` sees a draw offer from the other participant. */
 export async function offeredGameSessionDraw(
   w: HarnessWorld,
   actor: string
@@ -20,15 +13,10 @@ export async function offeredGameSessionDraw(
   expect(by).not.toBe(await identityOf(w, actor));
 }
 
-/** Nobody is offered a draw in the game session. */
 export async function noGameSessionDrawOffer(w: HarnessWorld): Promise<void> {
   expect((await current(w)).drawOfferedBy).toBe('');
 }
 
-/**
- * `actor` makes a move the game refuses, sent as a modified device would,
- * since the board offers no way to make it.
- */
 export async function refusedGameSessionMove(
   w: HarnessWorld,
   actor: string
@@ -44,12 +32,6 @@ export async function refusedGameSessionMove(
   });
 }
 
-/**
- * What a participant is told of the move {@link refusedGameSessionMove}
- * sends: for a game with dealt hands, the game's own words for it from the
- * known deal the game starts from (the room words why, from the hand), and
- * the platform's otherwise.
- */
 export async function refusedGameSessionMoveReason(
   w: HarnessWorld,
   actor: string

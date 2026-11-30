@@ -3,7 +3,7 @@ import { createUIQualityChecker } from '@pkgs/ui-quality-check-server-ts/api';
 import { detector, options } from './support';
 
 test('fixed FPS sampling retains source timestamps without accumulated rounding drift', async () => {
-  // regression: ui-quality-fixed-fps-drift — literal 30 FPS, 50 s source at 4 FPS.
+  // regression: ui-quality-fixed-fps-drift
   const checker = await createUIQualityChecker({
     ...options(detector('fixture', 0.8).value),
     samplingFps: 4,
@@ -70,7 +70,7 @@ test('a real corrupt recording returns decoder diagnostics instead of a quality 
 });
 
 test('failure artifacts retain the inspected frame when source timestamps round upward', async () => {
-  // regression: ui-quality-artifact-rounded-timestamp — 60 FPS MP4, black frame at 16.666… ms.
+  // regression: ui-quality-artifact-rounded-timestamp
   const checker = await createUIQualityChecker({
     ...options(detector().value),
     samplingFps: 60,

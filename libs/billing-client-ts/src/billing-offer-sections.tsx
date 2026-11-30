@@ -1,12 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * What the membership costs and what it adds, both read from the offer the
- * provider is reconciled to — never prices typed into the screen.
- *
- * These are settings rows on the billing screen, not a pricing page. The
- * current price is the one chosen row.
- */
-
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
@@ -53,7 +44,6 @@ function PriceTerms(props: {
 function PriceRow(props: {
   readonly price: PriceSummary;
   readonly locale: string;
-  /** The membership is on this price. */
   readonly current: boolean;
 }): JSX.Element {
   const amount = (): string =>

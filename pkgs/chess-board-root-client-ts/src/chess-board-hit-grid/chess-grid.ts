@@ -40,7 +40,6 @@ const chessGrid = definePrimitive({
         'aria-disabled': String(state.disabled),
       }),
       press: ({ key, api, store }, event) => {
-        // The board host already handles pointer gestures.
         if (store.get().disabled) return;
         if (event && 'detail' in event && event.detail !== 0) return;
         api.activateSquare(key);

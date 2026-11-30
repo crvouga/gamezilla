@@ -1,10 +1,3 @@
-/**
- * Agnostic catalog item — used by {@link CatalogList} / {@link CatalogDetail}.
- *
- * Callers own ordering; prev/next and list grouping follow the same
- * category-grouped flatten of this array.
- */
-
 export type CatalogItem = {
   id: string;
   label: string;
@@ -16,7 +9,6 @@ export type CatalogGroup = {
   items: readonly CatalogItem[];
 };
 
-/** Case-insensitive filter on `label` + `category`. */
 export function filterCatalogItems(
   items: readonly CatalogItem[],
   query: string
@@ -31,10 +23,6 @@ function matchesQuery(item: CatalogItem, q: string): boolean {
   return item.category?.toLowerCase().includes(q) ?? false;
 }
 
-/**
- * Group by first-seen category order. Items without `category` land in a
- * trailing ungrouped section (`category: null`).
- */
 export function groupCatalogItems(
   items: readonly CatalogItem[]
 ): CatalogGroup[] {
@@ -59,7 +47,6 @@ export function groupCatalogItems(
   return groups;
 }
 
-/** Flatten in the same order {@link groupCatalogItems} / the list renders. */
 export function flattenCatalogItems(
   items: readonly CatalogItem[]
 ): CatalogItem[] {
@@ -74,7 +61,6 @@ export type CatalogNeighbor = {
   current: CatalogItem | null;
 };
 
-/** Resolve prev/next neighbors for `currentId` in flattened catalog order. */
 export function resolveCatalogNeighbor(
   items: readonly CatalogItem[],
   currentId: string

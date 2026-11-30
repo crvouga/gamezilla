@@ -1,7 +1,6 @@
 import type { BrowserNavigation } from './browser-navigation';
 import type { ProductHttp } from './ports';
 
-/** App chrome is absent only at the configured provider's valid OAuth handoff. */
 export async function atConfiguredGoogleHandoff(
   browser: BrowserNavigation | undefined,
   http: ProductHttp
@@ -24,8 +23,6 @@ export async function atConfiguredGoogleHandoff(
       if (next === null) return false;
       url = new URL(next);
     }
-  } catch {
-    // An unreadable or malformed location never exempts the app chrome check.
-  }
+  } catch {}
   return false;
 }

@@ -7,11 +7,6 @@ import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-/**
- * How many active Game Sessions `person` takes part in, across the live spaces
- * they host or have joined. The rooms hold the games; the rows only say which
- * spaces to read.
- */
 export async function activeGameSessionsOf(
   tx: Pick<MutationDb, 'query'>,
   rooms: Pick<RoomServicePort, 'read'>,

@@ -1,5 +1,3 @@
-/** The devices signed into an account. */
-
 import { expect } from 'bun:test';
 import { signOut } from '@libs/harness-ts/auth-actions';
 import { Given, Then, When } from '@libs/harness-ts/define';

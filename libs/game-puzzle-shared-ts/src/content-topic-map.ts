@@ -3,7 +3,6 @@ import { ATTEMPT_TOPIC_MAP } from './attempt-topic-map';
 
 export const puzzleContentTopic = 'system:game-puzzle-content' as const;
 
-/** Public changes wake discovery; draft content only wakes its author's devices. */
 export const CONTENT_TOPIC_MAP = {
   ...ATTEMPT_TOPIC_MAP,
   puzzle_content_documents: {

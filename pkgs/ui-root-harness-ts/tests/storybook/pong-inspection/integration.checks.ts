@@ -1,4 +1,4 @@
-// @io-wall-ok — Chromium drives the production court with native devices.
+// @io-wall-ok
 import { writeFile } from 'node:fs/promises';
 import {
   expect,
@@ -79,7 +79,6 @@ async function inspect(page: Page, info: TestInfo, phone: boolean) {
     .toBeGreaterThan(1.85);
   const zoom = await bounds(drawing);
   const scale = zoom.width / fit.width;
-  // The same point in the drawing remains under the gesture's focal point.
   expect(
     Math.abs((anchor.x - zoom.x) / scale - (anchor.x - fit.x))
   ).toBeLessThan(3);

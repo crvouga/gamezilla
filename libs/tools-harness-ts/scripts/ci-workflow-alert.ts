@@ -1,22 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI aggregation entry; reads job results, files the workflow's issue.
-/**
- * The last job of Release and Health: the run's verdict from every job it
- * needs, in the job summary, and, on `main`, the workflow's one open GitHub
- * issue ("Release is failing on main", `ci-failure-issue.ts`), opened on the
- * first red run and closed by the next green one. Given the verdict Release
- * verification retained (`CI_VERDICT_PATH`), it also keeps one issue per
- * failing check (`ci-check-issues.ts`). Prints `passed=true|false`
- * to `GITHUB_OUTPUT` so the next step records the same verdict in Grafana
- * (`apps/product-ts/scripts/ci-workflow-result.ts`).
- *
- *   CI_WORKFLOW=Release NEEDS='${{ toJSON(needs) }}' bun run libs/tools-harness-ts/scripts/ci-workflow-alert.ts
- *
- * A job that failed, was cancelled (a timeout) or never reported is red; a
- * skipped job is not (Health yields to a Release under way). Exits 0: the
- * jobs it reads already decided the run, and a failure to file the issue
- * throws.
- */
+// @io-wall-ok
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import {
   type FailedCheck,
@@ -91,7 +74,6 @@ export function formatWorkflowMarkdown(input: {
   ].join('\n');
 }
 
-/** The verdict `verify:end` retained, or `null` when the run produced none. */
 function readVerdict(path: string | undefined): Verdict | null {
   if (!path || !existsSync(path)) return null;
   return JSON.parse(readFileSync(path, 'utf8')) as Verdict;
@@ -128,7 +110,6 @@ function main(env: NodeJS.ProcessEnv): number {
       ? `${workflow}: every job passed`
       : `${workflow}: ${red.length} of ${verdicts.length} jobs did not pass`
   );
-  // Only a run on `main` speaks for `main`; a rehearsed branch files nothing.
   if (env['GITHUB_REF'] === 'refs/heads/main') {
     const action = fileFailureIssue({
       repository,

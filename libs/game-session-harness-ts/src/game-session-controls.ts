@@ -23,7 +23,6 @@ import { harnessGameAt } from './harness-game-of';
 import { keepsOwnPrivateSetup } from './own-private-setups';
 import { dealKnownHandsOnStart } from './room-draws';
 
-/** The game-session control a person uses for `input`. */
 function gameSessionControl(input: GameSessionInput): string {
   if ('side' in input) return `game-session-${input.side}-${input.operation}`;
   switch (input.operation) {
@@ -42,7 +41,6 @@ function gameSessionControl(input: GameSessionInput): string {
   }
 }
 
-/** The choices about one seat that sit on that seat's own place. */
 const SEAT_PLACE_OPERATIONS: readonly string[] = [
   'take',
   'bot',
@@ -54,13 +52,10 @@ const SEAT_PLACE_OPERATIONS: readonly string[] = [
   'revoke',
 ];
 
-/** The choices that sit on the clock's place. */
 const CLOCK_PLACE_OPERATIONS: readonly string[] = ['swap', 'clock', 'untimed'];
 
-/** The commands of a game being played that sit in its game menu. */
 const GAME_MENU_OPERATIONS: readonly string[] = ['offer', 'resign', 'cancel'];
 
-/** The row on the home place that opens the place holding `input`'s control. */
 function placeRow(input: GameSessionInput, probe: GameSessionProbe): string {
   if ('side' in input && SEAT_PLACE_OPERATIONS.includes(input.operation))
     return `game-session-${input.side}-choices`;
@@ -71,17 +66,11 @@ function placeRow(input: GameSessionInput, probe: GameSessionProbe): string {
     probe.current?.status === 'active'
   )
     return 'game-session-commands';
-  // Becoming ready with a private setup happens on the setup's own place.
   if (input.operation === 'ready' && probe.privateSetup !== null)
     return 'game-session-setup-open';
   return '';
 }
 
-/**
- * Open the place a control sits on, as a person does: the seat's own place,
- * the clock, the game menu or the private setup, by its row on the home
- * place. A control on the home place is reached by going back to it.
- */
 async function revealControl(
   s: ProductHarness,
   actor: string,
@@ -128,11 +117,6 @@ function confirmUnavailable(
   );
 }
 
-/**
- * Whether the screen cannot express `input` as a control would (an invite
- * picks a person; readiness the person already has; a start that is not
- * possible yet; a move), so it is sent as a modified device would.
- */
 function needsModifiedDevice(
   probe: GameSessionProbe,
   input: GameSessionInput
@@ -159,7 +143,6 @@ async function controlUsable(
 ): Promise<boolean> {
   const ui = await actorUi(s, actor);
   if (!(await ui.get(target).isVisible())) return false;
-  // A disabled control takes no choice (a private setup still incomplete).
   if (
     !controlIsEnabled(
       await ui.get(target).attribute('disabled'),
@@ -167,17 +150,12 @@ async function controlUsable(
     )
   )
     return false;
-  // A control still showing its last success takes no new choice yet.
   const button = (await ui.snapshotHtml())?.match(
     new RegExp(`<button[^>]*data-testid="${target}"[^>]*>`)
   )?.[0];
   return button?.includes('data-phase="success"') !== true;
 }
 
-/**
- * Before becoming ready in a game with private setups, arrange the setup on
- * the game's own setup board with its gesture, as a person does.
- */
 async function arrangeSetup(
   s: ProductHarness,
   actor: string,
@@ -200,12 +178,6 @@ async function arrangeSetup(
   await arrange(await actorUi(s, actor), 'game-session-setup', setup);
 }
 
-/**
- * Make one game-session choice with the screen's own controls where it offers
- * them (confirming a cancel or resignation), otherwise as a modified device
- * would, so a refusal is always the product's. Moves are the game's own
- * board gesture (`makeGameSessionMove`).
- */
 export async function operateGameSessionControls(
   s: ProductHarness,
   actor: string,
@@ -220,8 +192,6 @@ export async function operateGameSessionControls(
   }
   await revealControl(s, actor, input, probe);
   if (!(await controlUsable(s, actor, target))) {
-    // The place offers no such control now: back to where the game opens,
-    // then the choice as a modified device would send it.
     await showGameSessionHome(s, actor);
     await chooseGameSession(s, actor, input);
     return;
@@ -234,7 +204,6 @@ export async function operateGameSessionControls(
     await ui.get(`${target}-confirm`).tap();
   const refusal = await waitGameSessionSettled(s, actor, probe.settled);
   if (input.operation === 'offer' && refusal === '') {
-    // The room can acknowledge the offer before the sheet finishes closing.
     await ui.get('game-session-resume').expect.hidden();
     return;
   }
@@ -243,22 +212,14 @@ export async function operateGameSessionControls(
     (await ui.get(`${target}-done`).isVisible())
   )
     await ui.get(`${target}-done`).tap();
-  // A refused choice leaves the person on the place they made it from.
   await showGameSessionHome(s, actor);
 }
 
-/** One game-session choice, made as {@link operateGameSessionControls} does. */
 export const operateGameSession = scenarioAction({
   name: 'operateGameSession',
   act: operateGameSessionControls,
 });
 
-/**
- * `actor` creates a game session of `gameId` in `host`'s space, with people
- * or against a bot (`mode`): the host brings the space to the game's game
- * sessions of that kind, anyone else follows them there, and `actor` asks
- * for a new game session as the screen offers it.
- */
 export const createGameSessionIn = scenarioAction({
   name: 'createGameSessionIn',
   act: async (

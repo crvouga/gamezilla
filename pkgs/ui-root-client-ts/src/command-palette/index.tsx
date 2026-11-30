@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   clampPaletteSelection,
@@ -63,8 +61,6 @@ function createPaletteModel(
     buildPaletteRows(reg.commands(), reg.query(), reg.historyIds())
   );
   const items = createMemo(() => selectableRows(rows().rows));
-  // Clamp the selection when the row set shrinks (a new query resets it in
-  // the registry itself).
   createEffect(
     () => rows().selectableCount,
     (count) => {
@@ -106,7 +102,6 @@ function PaletteCard(props: {
   footerLegend: JSX.Element | undefined;
   inputDataSet: ComponentDataSet | undefined;
 }): JSX.Element {
-  // Static per palette instance: the registry context and its derived model.
   const reg = untrack(() => props.reg);
   const model = untrack(() => props.model);
   const running = (): boolean => reg.runningId() !== null;

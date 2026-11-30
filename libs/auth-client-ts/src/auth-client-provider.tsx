@@ -10,7 +10,6 @@ const AuthClientPortContext = defineContext<AuthClientPort>('AuthClientPort');
 export function AuthClientProvider(
   props: ParentProps<{ readonly port: AuthClientPort }>
 ): JSX.Element {
-  // Composition-root DI: the port identity is fixed for this tree's lifetime.
   const staticPort = untrack(() => props.port);
   return (
     <AuthClientPortContext.Provider value={staticPort}>
@@ -23,7 +22,6 @@ export function useAuthClientPort(): AuthClientPort {
   return AuthClientPortContext.use();
 }
 
-/** Live provider session. Keep the object intact; its properties are tracked. */
 export function useAuth(): AuthSessionState {
   const snapshot = createSubscriptionSignal(useAuthClientPort().session);
   return {

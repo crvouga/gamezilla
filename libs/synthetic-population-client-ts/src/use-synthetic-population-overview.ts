@@ -5,14 +5,8 @@ import {
   useSyntheticPopulationUpdates,
 } from './use-synthetic-population-updates';
 
-/** Without live updates, the overview is read again this often. */
 const REFRESH_MS = 5_000;
 
-/**
- * The Synthetic Population's overview (counts, workers, events), read
- * again on every live update (or every few seconds without them). Its
- * `shown` is the last overview read, kept while a later read runs or fails.
- */
 export function useSyntheticPopulationOverview() {
   const api = useSyntheticPopulationApi();
   const overview = createLiveRead(

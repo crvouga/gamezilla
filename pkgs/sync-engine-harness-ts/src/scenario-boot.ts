@@ -25,34 +25,22 @@ import { createOwedRestart } from './scenario-system';
 import type { HarnessClientOpts } from './types';
 
 export const HARNESS_START_MS = 1_700_000_000_000;
-/** Post-topology settle window so clients finish initial hydration. */
 const PREPARE_HYDRATION_MS = 200;
 
 const RELIABLE_KERNEL_FAULTS: NetworkFaults = toKernelFaults(RELIABLE_FAULTS);
 
-/**
- * Sync runtime: `virtualTimeRuntime` with a settle that does not wait for heartbeat
- * quiescence. Pass `create: () => syncVirtual()` into `defineRuntime`.
- */
 export function syncVirtual(network?: NetworkFaults): Runtime<Ports> {
   return virtualTimeRuntime({
     startTime: HARNESS_START_MS,
     network: network ?? RELIABLE_KERNEL_FAULTS,
-    // Sync clients schedule heartbeat / upload timers indefinitely.
     waitForIdle: async (session) => {
       await session.scheduler.underlying.runFor(0);
     },
   });
 }
 
-/** Every sync app system has the same surface and args shape. */
 export type SyncSystemDef = System<SyncHarness, SyncArgs>;
 
-/**
- * Non-JSON per-system fixtures. Anything JSON-able belongs on {@link SyncArgs}
- * so it survives a Recording round-trip; schemas and registries close over the
- * literal `defineSystem` instead.
- */
 export type SyncBootOverrides = {
   readonly localSchema?: LocalDomainSchema;
   readonly mutationRegistry?: MutationRegistry;
@@ -130,10 +118,6 @@ function buildSurface(
   };
 }
 
-/**
- * Boot broker + server + `args.clientCount` clients and return the sync
- * surface. This is the `create` body of every sync `defineSystem`.
- */
 export async function createSyncHarness(
   session: Session,
   app: SyncApp,

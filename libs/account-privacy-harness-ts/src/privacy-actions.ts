@@ -49,7 +49,6 @@ export const openPrivacy = scenarioAction({
         await openAccountScreen(s, handle.ui);
         await handle.ui.get('account-privacy').tap();
       } else {
-        // Former devices can read a receipt from its link after signing out.
         await handle.openLink('/profile/privacy');
       }
     }
@@ -75,11 +74,8 @@ export const confirmDeletion = scenarioAction({
   act: async (s, actor: string) => {
     await ensureActor(s, actor);
     const ui = await actorUi(s, actor);
-    // A confirmation already open is confirmed as it stands.
     if (!(await ui.get('privacy-delete-confirm').isVisible()))
       await Promise.resolve(reviewDeletion.act(s, actor));
-    // The confirmation opens a moment after the review is chosen; a refusal
-    // shows its explanation in place of the review instead.
     const shown = await pollUntil(
       s,
       async () => {
@@ -132,7 +128,6 @@ export const askForExport = scenarioAction({
   },
 });
 
-/** A policy refusal replaces the action; observe it without inventing a click. */
 async function choosePrivacyControl(
   s: ProductHarness,
   actor: string,
@@ -152,7 +147,6 @@ async function choosePrivacyControl(
   if (available === 'allowed') await ui.get(control).tap();
 }
 
-/** Answer the warning before a ready export is replaced: ask for a new one. */
 export const confirmExportReplacement = scenarioAction({
   name: 'confirmExportReplacement',
   act: async (s, actor: string) => {
@@ -162,10 +156,6 @@ export const confirmExportReplacement = scenarioAction({
   },
 });
 
-/**
- * Ask for an export and see the request through: a ready export's
- * replacement warning is answered by asking for the new one.
- */
 export const requestExport = scenarioAction({
   name: 'requestExport',
   act: async (s, actor: string) => {
@@ -216,11 +206,6 @@ export const runPrivacyJobs = scenarioAction({
   },
 });
 
-/**
- * Minutes go by while a sign-in ages or a confirmation stays open. A host on
- * the wall clock would sit through them for real, past the scenario's
- * deadline, so it ends the scenario at a host limit instead.
- */
 export const proofAges = scenarioAction({
   name: 'proofAges',
   act: async (s, ms: number) => {
@@ -229,7 +214,6 @@ export const proofAges = scenarioAction({
   },
 });
 
-/** Resume the world after an absence; overdue work wakes once, as on a sleeping device. */
 export const privacyTimePasses = scenarioAction({
   name: 'privacyTimePasses',
   act: async (s, ms: number, prepareExports: boolean = true) => {

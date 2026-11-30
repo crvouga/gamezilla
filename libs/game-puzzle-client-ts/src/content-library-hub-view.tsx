@@ -27,16 +27,10 @@ import type {
 
 type View = PuzzlePacksHomeScreenViewProps;
 
-/** A draft is being made: every other row waits for it. */
 function creating(view: View): boolean {
   return view.create.status === 'creating';
 }
 
-/**
- * How far along a pack is at the row's end, as solved over total (`83/150`)
- * so packs compare at a glance; a listener hears that they are solved. A
- * pack with nothing to solve, or no count yet, shows nothing.
- */
 function packValue(
   progress: ContentLibraryProgress | undefined
 ): JSX.Element | undefined {
@@ -51,16 +45,10 @@ function packValue(
   );
 }
 
-/**
- * One named pack (or a puzzle on its own) as a row: its board, its name,
- * what it is, and how far along the person is. A pack opens its grid of
- * puzzles; a puzzle on its own goes straight to its board.
- */
 function EditionRow(props: {
   view: View;
   edition: ContentLibraryEdition;
   testid: string;
-  /** Others' puzzles and packs share a list: each says which it is. */
   showKind?: boolean;
 }): JSX.Element {
   return (
@@ -110,7 +98,6 @@ function EditionRow(props: {
   );
 }
 
-/** Packs the game ships: available to everyone, with or without a connection. */
 function StarterPacks(props: { view: View }): JSX.Element {
   return (
     <Show when={props.view.bundledPacks.length > 0}>
@@ -132,7 +119,6 @@ function StarterPacks(props: { view: View }): JSX.Element {
   );
 }
 
-/** What other people published, newest first, a page at a time. */
 function PublishedPacks(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   const ids = () => props.view.published.map((entry) => entry.id);
@@ -197,7 +183,6 @@ export function ContentPlayPacksView(props: { view: View }): JSX.Element {
   );
 }
 
-/** One "create a draft" row: a spinner while it is the one being made. */
 function CreateRow(props: { view: View; kind: ContentKind }): JSX.Element {
   const { t } = useLingui();
   const mine = () =>

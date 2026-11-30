@@ -9,10 +9,6 @@ export type ParseFail = {
 };
 export type ParseResult<T> = ParseOk<T> | ParseFail;
 
-/**
- * Validate `value` against any Standard Schema V1 schema.
- * Spec allows sync or async validate — always await.
- */
 export async function parseStandardSchema<T>(
   schema: StandardSchemaV1<unknown, T>,
   value: unknown
@@ -27,7 +23,6 @@ export async function parseStandardSchema<T>(
   return { ok: true, value: result.value };
 }
 
-/** Map Standard Schema issues to mutation INVALID_ARGS failures. */
 export function schemaIssuesToFailures(
   issues: readonly StandardSchemaV1.Issue[],
   mutationName: string
@@ -40,7 +35,6 @@ export function schemaIssuesToFailures(
   }));
 }
 
-/** Empty-object schema used when a query omits `params`. */
 export const emptyObjectSchema: StandardSchemaV1<
   Record<string, never>,
   Record<string, never>
@@ -57,8 +51,6 @@ export const emptyObjectSchema: StandardSchemaV1<
       ) {
         return { value: value as Record<string, never> };
       }
-      // Accept missing / undefined / any plain object for empty default —
-      // query wire often sends `{}` or omits fields.
       if (
         value === undefined ||
         value === null ||

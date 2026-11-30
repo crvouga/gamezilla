@@ -1,22 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — lint CLI entry root (scripts/**).
-/**
- * Lint one package: path naming, banned words (`banned-words.ts`), Biome (which also carries the import-boundary
- * rules), the Solid oxlint scope, the package-boundary rules, the `tc` scope
- * (`tc-scope.ts`), the test-script rules (`test-scripts.ts`) and the
- * spawned-CLI rule (`spawned-clis.ts`), over that package's files and nothing
- * else. The external tools run concurrently: a package's lint costs its
- * slowest tool, not the sum.
- *
- * Every package's `lint` script runs this from its own directory, so turbo
- * caches lint per package and a PR re-lints only what it touched (plus its
- * dependents, since type-aware rules read upstream types — `lint` depends on
- * `tc` in turbo.json). Each tool runs from the repo root so it resolves the
- * one root config exactly as a whole-repo run would.
- *
- * Run from the repo root itself (`@libs/tools-harness-ts#verify:root-lint`) it covers the paths that
- * belong to no package: root config files, editor and agent settings.
- */
+// @io-wall-ok
 import { spawn, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -63,7 +46,6 @@ type SolidScope = {
   readonly noDestructureDirs?: readonly string[];
 };
 
-/** Tracked and untracked-but-not-ignored paths, as turbo hashes them. */
 function listFiles(pathspec: readonly string[]): readonly string[] | null {
   const result = spawnSync(
     'git',
@@ -78,13 +60,11 @@ function listFiles(pathspec: readonly string[]): readonly string[] | null {
     { cwd: REPO_ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }
   );
   if (result.status !== 0) return null;
-  // `--cached` still lists a tracked file deleted in the working tree.
   return result.stdout
     .split('\0')
     .filter((path) => path.length > 0 && existsSync(join(REPO_ROOT, path)));
 }
 
-/** `lint:naming` over just these paths; `bun run naming:fix` repairs them. */
 function namingOk(paths: readonly string[]): boolean {
   const violations = findNamingViolations([...paths]);
   for (const v of violations) {
@@ -106,10 +86,6 @@ function run(tool: string, args: readonly string[]): Promise<boolean> {
   });
 }
 
-/**
- * Paths in the Solid scope that live inside `pkg`. `oxlint.config.mts` reads
- * the same file to pick each path's rules.
- */
 function solidTargets(pkg: string): readonly string[] {
   const scope = JSON.parse(
     readFileSync(
@@ -137,7 +113,6 @@ function readJson<T>(path: string): T {
   return JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8')) as T;
 }
 
-/** Print one rule's violations under its reason; true when there are none. */
 function clean(
   pkg: string,
   reason: string,
@@ -148,7 +123,6 @@ function clean(
   return false;
 }
 
-/** No banned word in `paths` (repo-relative) or in their text. */
 function wordsOk(pkg: string, paths: readonly string[]): boolean {
   return clean(
     pkg,
@@ -163,11 +137,6 @@ function wordsOk(pkg: string, paths: readonly string[]): boolean {
   );
 }
 
-/**
- * UI packages paint only through `@pkgs/ui-root-client-ts`, and product screens
- * only compose it. A `pkgs/*-client` package with no markup or stylesheet
- * is not UI.
- */
 function designVocabularyOk(
   pkg: string,
   sources: readonly { path: string; text: string }[]
@@ -181,7 +150,6 @@ function designVocabularyOk(
   );
 }
 
-/** Every workspace package by name, with its declared workspace deps. */
 function workspacePackages(): ReadonlyMap<string, WorkspacePackage> {
   const packages = new Map<string, WorkspacePackage>();
   for (const tier of ['apps', 'libs', 'pkgs']) {
@@ -201,13 +169,6 @@ function workspacePackages(): ReadonlyMap<string, WorkspacePackage> {
   return packages;
 }
 
-/**
- * `biome check` with `flags` over `targets`, scanning only the packages in
- * `keep` (`biome-scope.ts`). The scoped config is written beside `biome.json`
- * (gitignored) and removed afterwards. A long target list runs as several
- * Biome runs (`argument-batches.ts`): one command line over every root file
- * passes Windows' cap.
- */
 async function biomeOk(
   scope: string,
   keep: (
@@ -226,7 +187,6 @@ async function biomeOk(
   writeFileSync(configPath, JSON.stringify(config));
   try {
     let ok = true;
-    // In turn, so each batch's report reads whole; every batch reports.
     for (const batch of argumentBatches(targets)) {
       const batchOk = await run('biome', [
         'check',
@@ -243,10 +203,6 @@ async function biomeOk(
   }
 }
 
-/**
- * Biome and, over the Solid scope, oxlint — run concurrently. A Swift
- * package adds `swift format` over its Swift files and `Package.swift`.
- */
 function externalTools(
   pkg: string,
   language: string | undefined,
@@ -272,15 +228,6 @@ function externalTools(
   return tools;
 }
 
-/**
- * oxlint over the package's Solid scope. Type-aware rules run through
- * oxlint-tsgolint (`options.typeAware`), which types each file with the
- * nearest `tsconfig.json` / `jsconfig.json` — for a package that is the root
- * mega-project, ~3 s of CPU to load the whole repo for a handful of files.
- * A `jsconfig.json` extending the package's own `tc` project (the program
- * that type-checks these files) is written beside it for the run (gitignored)
- * and removed afterwards; Bun reads the same compiler options from it.
- */
 async function oxlintOk(
   pkg: string,
   targets: readonly string[]
@@ -309,11 +256,6 @@ async function oxlintOk(
   }
 }
 
-/**
- * Workspace dependencies the package's TypeScript never imports. A native
- * package's dependencies are read from its native manifests instead
- * (`language-boundaries.ts`).
- */
 function unusedDependenciesOk(
   pkg: string,
   language: string | undefined,
@@ -406,7 +348,6 @@ async function lintPackage(pkg: string): Promise<boolean> {
 const TASK_RUNNER_RULE =
   'Turborepo is the only task runner (libs/tools-harness-ts/scripts/task-runner-policy.ts)';
 
-/** Paths outside apps/ libs/ pkgs/ — root config, editor and agent settings. */
 function lintRoot(): Promise<boolean> {
   const all = listFiles([]);
   if (all === null) return Promise.resolve(false);
@@ -415,7 +356,6 @@ function lintRoot(): Promise<boolean> {
     'package.json'
   ).scripts;
   const tasks = readTurboTasks(REPO_ROOT);
-  // Each rule reports on its own: one failing does not hide the next.
   const rules = [
     namingOk(files),
     wordsOk('(root)', files),
@@ -425,7 +365,6 @@ function lintRoot(): Promise<boolean> {
     ]),
   ];
   const ok = rules.every(Boolean);
-  // Root config imports only `libs/tools-harness-ts` (`lingui.config.ts`).
   return biomeOk(
     'root',
     (packages) => dependencyClosure(packages, 'libs/tools-harness-ts'),
@@ -434,7 +373,6 @@ function lintRoot(): Promise<boolean> {
   ).then((biome) => biome && ok);
 }
 
-// Workspace directories are `/`-separated on every OS, Windows included.
 const pkg = process.argv.includes('--root')
   ? ''
   : slashPath(relative(REPO_ROOT, process.cwd()));

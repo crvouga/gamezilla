@@ -29,10 +29,6 @@ const must = (holds: boolean, problem: string): void => {
 };
 const seeds = fc.integer({ min: 1, max: 2 ** 31 - 1 });
 
-/**
- * Cards sent at `before` by the side to move are accepted exactly when they
- * are legal, and a refused one changes nothing.
- */
 function strangersRefused(before: Table, strangers: readonly string[]): void {
   const mover = turn(before);
   for (const stranger of strangers) {
@@ -56,11 +52,6 @@ function strangersRefused(before: Table, strangers: readonly string[]): void {
   }
 }
 
-/**
- * The 52 cards are partitioned across the hands held and the cards played
- * this deal (the current trick and every taken trick): none lost, none
- * duplicated.
- */
 function conserved(table: Table): void {
   const position = decodeHearts(table.position)!;
   if (position.phase === 'done') return;
@@ -74,7 +65,6 @@ function conserved(table: Table): void {
   );
 }
 
-/** One decision of the seat deciding now, as its bot; the table after it. */
 function decide(table: Table, random: () => number): void {
   const passing = pendingPasses(table);
   const side = passing[0] ?? turn(table);
@@ -91,7 +81,6 @@ function decide(table: Table, random: () => number): void {
   );
 }
 
-/** The table as it stood before a decision: what the checks compare against. */
 function snapshot(table: Table): Table {
   return {
     ...table,
@@ -101,7 +90,6 @@ function snapshot(table: Table): Table {
   };
 }
 
-/** A whole match decided by bots, checking `each` after every decision. */
 function match(
   seed: number,
   each: (table: Table, before: Table) => void

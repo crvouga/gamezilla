@@ -1,9 +1,3 @@
-/**
- * Offline-first shape of one aggregate: a device starts connected, one
- * device can lose that connection and get it back, and some invariant says
- * what that changes.
- */
-
 import type { Item, ModelShapeIssue, ParsedModel } from './shape-model';
 import {
   byKind,
@@ -79,10 +73,6 @@ function dropsOneClient(body: string): boolean {
   return /union\s*\(\s*Set\s*\(|\.set\s*\(|\.put\s*\(|\.setBy\s*\(/.test(body);
 }
 
-/**
- * Connected at the start. A helper may assign `offline' = newOffline` while
- * `init` itself passes `Set()`; that still starts with nobody cut off.
- */
 function startsConnected(
   varName: string,
   initText: string,
@@ -329,7 +319,6 @@ function fewest(
   );
 }
 
-/** What is wrong with how this aggregate treats a lost connection. */
 export function offlineShapeIssues(
   model: ParsedModel
 ): readonly ModelShapeIssue[] {

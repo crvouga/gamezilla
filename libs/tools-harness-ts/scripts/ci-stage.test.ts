@@ -57,7 +57,6 @@ test('a pull request runs only the tasks that cannot wait for Release', () => {
     '@libs/tools-harness-ts#verify:actionlint',
     '@libs/tools-harness-ts#verify:secrets',
   ]);
-  // Every pull-request task is a gate task: Release runs it again.
   for (const task of PR_TASKS) expect(MAIN_VERIFY_TASKS).toContain(task);
 });
 
@@ -102,9 +101,6 @@ test('Release retains integration and safety checks while Nightly exercises the 
   );
   expect(stories.length).toBeGreaterThan(0);
   expect(release).toEqual(nightly.filter((task) => !stories.includes(task)));
-  // Nightly's gate found these red on main 93782bb0a after they merged
-  // green. Pull requests no longer run them by design: Release does, before
-  // anything deploys, and files an issue per failing check.
   for (const task of [
     '@libs/tools-harness-ts#verify:brand-policy',
     '@libs/tools-harness-ts#verify:rebrand',

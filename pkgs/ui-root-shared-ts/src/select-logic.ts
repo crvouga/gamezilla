@@ -1,11 +1,5 @@
-/**
- * Framework-free helpers for {@link Select}: option filtering, listbox
- * roving-focus math, and type-ahead matching.
- */
-
 import type { SelectOption, SelectValue } from './select-types';
 
-/** Text an option is matched against (search box + type-ahead). */
 export function selectOptionText<T extends SelectValue>(
   option: SelectOption<T>
 ): string {
@@ -15,10 +9,6 @@ export function selectOptionText<T extends SelectValue>(
   return '';
 }
 
-/**
- * Case-insensitive `includes` on {@link selectOptionText}. Options without
- * any text always pass so custom-labelled rows never vanish.
- */
 export function filterSelectOptions<T extends SelectValue>(
   options: readonly SelectOption<T>[],
   query: string
@@ -32,13 +22,8 @@ export function filterSelectOptions<T extends SelectValue>(
   });
 }
 
-/**
- * Index of the option to focus after `key` in a `role="listbox"`:
- * arrows wrap, Home / End jump. `null` when the key is not a navigation key.
- */
 export function nextSelectOptionIndex(args: {
   key: string;
-  /** Currently focused option index, or `-1` when focus is elsewhere. */
   current: number;
   count: number;
 }): number | null {
@@ -59,16 +44,10 @@ export function nextSelectOptionIndex(args: {
   }
 }
 
-/** Printable single character that should feed the type-ahead buffer. */
 export function isTypeAheadKey(key: string): boolean {
   return key.length === 1 && key !== ' ';
 }
 
-/**
- * Type-ahead: first option (searching forward from `from`, wrapping) whose
- * text starts with `buffer`. With a single repeated character the search
- * starts *after* `from` so repeated presses cycle through matches.
- */
 export function typeAheadIndex(
   texts: readonly string[],
   buffer: string,

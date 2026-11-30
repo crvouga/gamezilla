@@ -5,7 +5,6 @@ import { planArgs, tofuCredentialEnvironment } from './tofu-command';
 const TARGET = { stack: 'bootstrap' as const, env: null };
 const MODULE = 'module.ci_identity';
 
-/** Recovery is an existing identity update, never a deploy or first bootstrap. */
 export function validateCiIdentityRecovery(
   command: string,
   stack: Stack
@@ -24,7 +23,6 @@ export function ciIdentityRecoveryPlanArgs(
   return [...planArgs(paths, TARGET, options), `-target=${MODULE}`];
 }
 
-/** GitHub and Cloudflare providers are outside the recovery target. */
 export function ciIdentityRecoveryEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths
@@ -36,7 +34,6 @@ export function ciIdentityRecoveryEnvironment(
   });
 }
 
-/** Extra scope guard; the normal stateful deletion policy still runs. */
 export function ciIdentityRecoveryDenials(plan: PlanJson): readonly string[] {
   return (plan.resource_changes ?? []).flatMap((resource) => {
     if (resource.mode !== 'managed') return [];

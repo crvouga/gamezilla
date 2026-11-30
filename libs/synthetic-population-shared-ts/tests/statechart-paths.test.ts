@@ -49,8 +49,6 @@ test.each([...paths])(
               .join('');
       expect(state).toBe(path.state);
       const before = actor.getSnapshot().value;
-      // A move requires a turn and a selected decision. Unsolicited moves
-      // cannot advance authentication, matchmaking, or an unacknowledged move.
       if (path.state !== 'playing.choosing') {
         actor.send({ type: 'MOVE' });
         expect(actor.getSnapshot().value).toEqual(before);

@@ -22,7 +22,6 @@ type OperationScope = Pick<
 export const PendingOperationScopeContext =
   createContext<OperationScope | null>(null);
 
-/** A dismissible surface only guards work owned by its content. */
 export function createPendingOperationScope(): OperationScope {
   const parent = useContext(PendingOperationScopeContext);
   const local = createPendingNavigation();
@@ -44,7 +43,6 @@ export function usePendingNavigation(): PendingNavigation | undefined {
   return useContext(PendingNavigationContext) ?? undefined;
 }
 
-/** Protect cancellable work until it settles or the person confirms leaving. */
 export function usePendingOperation(
   pending: Accessor<boolean>,
   cancel: () => void
@@ -62,7 +60,6 @@ export function usePendingOperation(
   });
 }
 
-/** Use for navigation that changes embedded content without changing the URL. */
 export function useConfirmNavigation(): PendingNavigation['request'] {
   const navigation = usePendingNavigation();
   return (proceed, affected) => {

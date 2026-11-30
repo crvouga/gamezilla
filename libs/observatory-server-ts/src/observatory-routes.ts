@@ -14,7 +14,6 @@ import { UserObservatory } from './user-observatory';
 export type ObservatoryRouteDeps = {
   readonly getDb: () => SqlClient;
   readonly ports: ObservatoryPorts;
-  /** The authorized actor's id; throws when the permission is denied. */
   readonly authorize: (
     request: Request,
     permission: AppPermission
@@ -25,10 +24,6 @@ const onlineNowQuery = z.object({
   filter: onlineNowFilterSchema.default('everyone'),
 });
 
-/**
- * The User Observatory's reads: whoever is online now, watching one of them
- * live, and the credentials to hear when either changes.
- */
 export function createObservatoryRoutes(deps: ObservatoryRouteDeps) {
   const observatory = () => new UserObservatory(deps.getDb(), deps.ports);
   return new Hono()

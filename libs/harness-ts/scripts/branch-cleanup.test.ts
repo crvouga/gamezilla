@@ -4,7 +4,6 @@ import { cleanupBranches } from './branch-cleanup';
 import { branchComparison } from './branch-comparison';
 
 // regression: git-cleanup-closed-unmerged
-// regression: health-cleanup-unrelated-history
 test('branch cleanup archives idle unmerged work before deleting it and keeps open, recent, protected and changed heads', async () => {
   const removed: string[] = [];
   const archived: string[] = [];

@@ -15,7 +15,6 @@ const NAMES = [
 
 const SIZES: readonly MonogramTileSize[] = ['xs', 'sm', 'md', 'lg'];
 
-/** Every size, and the paints a few names draw. */
 export default function MonogramTileExample(): JSX.Element {
   return (
     <ExampleRoot>

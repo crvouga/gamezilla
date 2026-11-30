@@ -1,10 +1,3 @@
-/**
- * Source of the generated `tokens.json`: every token of
- * `design-tokens.json` resolved to its final value, in one palette, so
- * another client or a design tool can derive from the same values without
- * following aliases. Pure; the generator script writes it.
- */
-
 import { COLOR_PALETTE } from './color-palette';
 import { fonts } from './fonts';
 import { duration } from './motion';
@@ -32,7 +25,6 @@ function resolvedTextStyles() {
   );
 }
 
-/** Full contents of `tokens.json`. */
 export function renderTokensJson(): string {
   const tokens = {
     $description:

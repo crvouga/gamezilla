@@ -3,9 +3,7 @@ import { pongConfig } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import { initialPongState } from '@libs/pong-shared-ts/pong-state';
 
-// regression: pong-position-decoded-per-reader — every tick the court, the
-// frame's status and its standings each parsed and validated the same
-// position again.
+// regression: pong-position-decoded-per-reader
 test('one position is decoded once for every reader of the same tick', () => {
   const start = initialPongState(pongConfig(), () => 0);
   const position = pongPositionCodec.encode(start);

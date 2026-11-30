@@ -12,13 +12,10 @@ import { For } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
 import type { ProfileIdentity } from './profile-screen-view';
 
-/** Story fixtures: a fixed person whose own profile the stories show. */
 export const STORY_PROFILE_ID = '7d3e5c1a-0000-4000-8000-000000000001';
 
-/** Seeds Avery's friendly default face, the one their space card shows. */
 const STORY_AVATAR_SEED = '5a1e0000-0000-4000-8000-000000000001';
 
-/** Avery, with a seeded default avatar look. */
 export const STORY_IDENTITY: ProfileIdentity = {
   profileId: STORY_PROFILE_ID,
   username: 'avery',
@@ -27,10 +24,6 @@ export const STORY_IDENTITY: ProfileIdentity = {
   joinedAt: '2023-11-02T18:00:00.000Z',
 };
 
-/**
- * The story's friends, by the ids the space and friends-list fixtures give
- * the same people (the friends list story shows the same circle).
- */
 const STORY_FRIENDS: readonly { readonly id: string; readonly name: string }[] =
   [
     { id: '02', name: 'jordan_plays' },
@@ -49,7 +42,6 @@ const STORY_FRIENDS: readonly { readonly id: string; readonly name: string }[] =
     name: friend.name,
   }));
 
-/** How many friends the story's person has: everyone in {@link STORY_FRIENDS}. */
 export const STORY_FRIEND_COUNT = STORY_FRIENDS.length;
 
 function storyFriend(name: string): {
@@ -76,12 +68,6 @@ function StoryFace(props: {
   );
 }
 
-/**
- * Stand-in for the friends slot the friends sub fills in the app: a bare
- * row to the friends list, the first faces at its end, that the profile
- * puts in its friends panel. Profile cannot import friends, so stories draw
- * the same shape.
- */
 export function StoryFriendsStats(props: {
   readonly count: number;
 }): JSX.Element {
@@ -103,7 +89,6 @@ export function StoryFriendsStats(props: {
   );
 }
 
-/** Stand-in for the friends count slot: the identity's Friends number. */
 export function StoryFriendsCount(props: {
   readonly count: number;
 }): JSX.Element {
@@ -114,7 +99,6 @@ export function StoryFriendsCount(props: {
   );
 }
 
-/** Stand-in for the friends actions slot: the Find friends row. */
 export function StoryFriendsActions(): JSX.Element {
   return (
     <MenuRow
@@ -126,12 +110,6 @@ export function StoryFriendsActions(): JSX.Element {
   );
 }
 
-/**
- * The rooms friends are in right now, as the friends list story has them:
- * jordan_plays hosts "Friday chess" with robin_42 and theo, sam hosts
- * "Quick connect four" with priya_k, and morgan hosts a space with no name
- * of its own, which goes by theirs.
- */
 const STORY_ROOMS = [
   {
     spaceId: '5bace000-0000-4000-8000-000000000010',
@@ -153,11 +131,6 @@ const STORY_ROOMS = [
   },
 ].map((room) => ({ ...room, people: room.people.map(storyFriend) }));
 
-/**
- * Stand-in for the playing slot: the rooms friends are in right now, each
- * by its tile and name, who of them is there (their faces and who hosts)
- * and one Join (the friends sub draws the same rows).
- */
 export function StoryFriendsPlaying(): JSX.Element {
   return (
     <MenuSection title="Playing now">

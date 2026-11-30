@@ -16,12 +16,10 @@ type LogBridgeHost = {
   [LOG_EVENT_BRIDGE]?: (event: CorrelatedLogEvent) => void;
 };
 
-/** Registers the OTel log-event sink without coupling the logger package to OTel. */
 export function installLogEventBridge(): void {
   (globalThis as LogBridgeHost)[LOG_EVENT_BRIDGE] = recordLogEvent;
 }
 
-/** Replaces the span-event bridge when an independent log pipeline is present. */
 export function installStructuredLogBridge(): void {
   (globalThis as LogBridgeHost)[LOG_EVENT_BRIDGE] = recordStructuredLog;
 }
@@ -41,9 +39,7 @@ export function recordStructuredLog(event: CorrelatedLogEvent): void {
       severityText: event.severity.toUpperCase(),
       attributes: diagnosticAttributes(event),
     });
-  } catch {
-    // Logging must not fail a product operation.
-  }
+  } catch {}
 }
 
 export function recordStructuredError(
@@ -63,12 +59,9 @@ export function recordStructuredError(
         [ATTR.EXCEPTION_STACKTRACE]: error.stack,
       }),
     });
-  } catch {
-    /* Diagnostic failures must not interrupt recovery. */
-  }
+  } catch {}
 }
 
-/** Records a log on the active span. Startup/no-context calls are no-ops. */
 export function recordLogEvent(event: CorrelatedLogEvent): void {
   recordDiagnosticSpan(event);
   const span = activeSpan();

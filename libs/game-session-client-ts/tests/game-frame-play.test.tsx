@@ -174,11 +174,6 @@ describe('the game-over headline', () => {
     expect(gameSessionWinner(activeGame())).toBeNull();
   });
 
-  // regression: custom-draw-rule-unnamed — a game session drawn by its rules
-  // said only "Drawn by the game's own rules.", so players could not tell
-  // which rule. The game names the rule its final position shows; a
-  // recorded cause still comes first, and the generic words stay the
-  // fallback.
   test('a rules draw names the rule the final position shows', () => {
     const drawn = {
       ...activeGame(),

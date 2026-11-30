@@ -1,7 +1,3 @@
-/* A row with an accessory: the row's press target fills it, the accessory
-   sits beside it on the same hairline. Inside a panel the press target
-   keeps the panel's inner corner on its leading side (the accessory owns
-   the trailing one), and its focus ring is drawn inside the panel. */
 .split > .action > button:focus-visible,
 .split > .action > a:focus-visible {
   outline-offset: -2px;
@@ -19,10 +15,6 @@
   );
 }
 
-/* The mark of what pressing a row does, at its far end: a small raised
-   tile, the same paper and lower edge as every control a person presses,
-   so the row reads as pressable there. `primary` is the action fill, for
-   the one row a list leads with. It is never a control of its own. */
 .actionMark {
   display: inline-flex;
   align-items: center;

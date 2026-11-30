@@ -1,14 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * 8×8 grid of square buttons for focus, screen readers and test ids. It is
- * static: 64 buttons created once in a8 → h1 order, never reordered (black's
- * orientation changes only square transforms), with one `focusin` listener
- * for all of them and a memo per square so moving the cursor touches only
- * the two buttons whose `tabindex` changes. It takes no pointer events (the
- * board host handles those) and sits under the pieces, so a sliding piece
- * never has a layer above it to composite.
- */
-
 import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import { chessBoardSquareTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type {
@@ -29,7 +18,6 @@ import { ChessGrid, ChessSquare } from './chess-grid';
 const FILES: readonly FileChar[] = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS: readonly RankChar[] = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
-/** White's view, top-left first. */
 const SQUARES_A8_TO_H1: readonly Square[] = RANKS.flatMap((r) =>
   FILES.map((f): Square => `${f}${r}`)
 );
@@ -66,6 +54,7 @@ export function squareName(square: Square, position: Position): string {
     : `${square}, ${piece.color === 'w' ? 'White' : 'Black'} ${PIECE_NAMES[piece.type]}`;
 }
 
+/** Expose each chess square as a focusable button with its position and piece for screen readers. */
 export function ChessBoardHitGrid(props: ChessBoardHitGridProps): JSX.Element {
   const targets = createMemo(() => new Set(props.legalTargets()));
   return (

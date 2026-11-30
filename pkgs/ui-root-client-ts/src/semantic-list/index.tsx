@@ -1,31 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `UnorderedList` / `OrderedList` / `ListEntry` -- list meaning for
- * arbitrary content: "these are N items, and here is each one". Like the
- * landmarks they render with `display: contents`: no box, no bullet, no
- * number. The items lay out in the nearest layout ancestor, so the stack
- * goes **outside** the list and each entry holds one item.
- *
- * This is not the row list: `List` / `ListItem` (`./list`) and `MenuList`
- * draw a panel of rows with hairlines. Use those for rows; use these when
- * the items are your own composition (tiles, chips, cards in a grid).
- *
- * @example
- * ```tsx
- * <StackVertical gap="sm">
- *   <UnorderedList aria-label={t`Open games`}>
- *     <For each={games()}>
- *       {(game) => (
- *         <ListEntry>
- *           <GameTile game={game} />
- *         </ListEntry>
- *       )}
- *     </For>
- *   </UnorderedList>
- * </StackVertical>
- * ```
- */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 

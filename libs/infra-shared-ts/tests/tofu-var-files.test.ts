@@ -23,12 +23,6 @@ import {
 } from '@libs/product-identity-shared-ts/product-identity';
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
 
-/**
- * The committed var files hold placeholders; OpenTofu reads these resolved
- * copies. Every value is pinned from the identity, so a resolved file that
- * differs from what the infrastructure was created with fails here before a
- * plan could rename anything.
- */
 const FILES = resolvedVarFiles();
 const ACCOUNT = '2698e76355a8c8d1ee21e15fa9fd44f7';
 const [OWNER, REPO] = PRODUCT.external.sourceRepository.split('/');
@@ -106,8 +100,6 @@ describe('resolved OpenTofu var files', () => {
         imports: { edge: { custom_domains: Record<string, string> } };
       }
     ).imports.edge.custom_domains;
-    // Cloudflare answers a create for a hostname another Worker holds with
-    // 409 "already in use by other custom domain" (Infra run 46202434760).
     expect(imports['auth']).toBe(
       `${ACCOUNT}/e47b89cf0d337d624a7a6097942956384c8f3f77`
     );

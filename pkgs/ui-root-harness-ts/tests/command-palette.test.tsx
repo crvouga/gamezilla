@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { CommandPalette } from '@pkgs/ui-root-client-ts/command-palette';
 import { CommandPaletteTrigger } from '@pkgs/ui-root-client-ts/command-palette-trigger';
@@ -24,7 +22,6 @@ import userEvent from '@testing-library/user-event';
 import { type Accessor, createSignal, flush, Show } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
-/** `mod` → Meta on macOS web, Ctrl elsewhere. */
 const MOD = isMacPlatform() ? 'Meta' : 'Control';
 
 function Commands(props: {
@@ -155,7 +152,6 @@ describe('CommandPalette', () => {
     await Promise.resolve();
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    // Reopen: the ran command leads a Recent section and the query is reset.
     openPalette();
     expect(screen.getByRole('combobox')).toHaveValue('');
     expect(screen.getByText('Recent')).toBeInTheDocument();

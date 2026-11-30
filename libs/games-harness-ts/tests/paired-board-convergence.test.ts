@@ -19,7 +19,6 @@ const ready = {
 type View = { game: typeof formed; board: boolean };
 const visible = (game: typeof formed): View => ({ game, board: true });
 
-/** Replay consecutive device snapshots against the game the server committed. */
 async function receiveGame(alice: readonly View[], bob: readonly View[]) {
   const step = matchStep(
     'Alice and Bob receive the same new game on opposite sides'

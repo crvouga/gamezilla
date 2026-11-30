@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { FloatingMenuPlacement } from '@pkgs/ui-root-client-ts/floating-menu-position';
 import type {
   PopoverSize,

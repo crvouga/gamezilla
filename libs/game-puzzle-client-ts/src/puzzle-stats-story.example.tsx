@@ -1,7 +1,3 @@
-/**
- * Story-only fixtures for the puzzle stats' screens: a player's totals and
- * game log. Production never imports this module.
- */
 import type {
   PuzzleGameLogEntry,
   PuzzleStats,
@@ -9,7 +5,6 @@ import type {
 import { fn } from 'storybook/test';
 import type { PuzzleStatsScreenViewProps } from './puzzle-stats-screen-view';
 
-/** One logged puzzle, numbered so its id and rating are stable. */
 export function storyLogEntry(
   index: number,
   outcome: PuzzleGameLogEntry['outcome'],
@@ -27,7 +22,6 @@ export function storyLogEntry(
   };
 }
 
-/** Six puzzles: solved, failed, and one abandoned without a rating. */
 export const STORY_LOG: readonly PuzzleGameLogEntry[] = [
   storyLogEntry(6, 'solved', { before: 1512, delta: 9 }),
   storyLogEntry(5, 'failed', { before: 1530, delta: -18 }),
@@ -37,7 +31,6 @@ export const STORY_LOG: readonly PuzzleGameLogEntry[] = [
   storyLogEntry(1, 'failed', { before: 1520, delta: -13 }),
 ];
 
-/** A long log: eighteen rated puzzles. */
 export const STORY_LONG_LOG: readonly PuzzleGameLogEntry[] = Array.from(
   { length: 18 },
   (_, index) =>
@@ -59,7 +52,6 @@ export const STORY_STATS: PuzzleStats = {
   ratingSeries: [1500, 1520, 1507, 1518, 1530, 1512, 1521],
 };
 
-/** Before any puzzle: the provisional starting rating. */
 export const STORY_NO_STATS: PuzzleStats = {
   currentRating: 1500,
   ratingDeviation: 350,
@@ -72,7 +64,6 @@ export const STORY_NO_STATS: PuzzleStats = {
   ratingSeries: [1500],
 };
 
-/** The stats of a player with history, on the summary, every callback a spy. */
 export const PUZZLE_STATS_STORY_ARGS: PuzzleStatsScreenViewProps = {
   stage: 'ready',
   place: { screen: 'summary' },
@@ -82,7 +73,6 @@ export const PUZZLE_STATS_STORY_ARGS: PuzzleStatsScreenViewProps = {
   onSelectEntry: fn(),
 };
 
-/** The stats' args a story fills itself, hidden from Controls. */
 export const PUZZLE_STATS_STORY_CONTROLS_EXCLUDE = [
   'stats',
   'gameLog',

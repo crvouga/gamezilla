@@ -5,7 +5,6 @@ type InputIdentity = Pick<
   'playerId' | 'sequence' | 'tick'
 >;
 
-/** Bounded authority-clock receipt times; only exact applied inputs produce a sample. */
 export class SimulationInputProcessing {
   private readonly pending = new Map<string, { tick: number; at: number }>();
 
@@ -45,7 +44,6 @@ export class SimulationInputProcessing {
       const elapsed = at - received.at;
       if (Number.isFinite(elapsed) && elapsed >= 0) samples.push(elapsed);
     }
-    // A newer sequence can supersede an earlier input scheduled for a later tick.
     for (const [key, received] of this.pending)
       if (received.tick <= tick) this.pending.delete(key);
     return samples;

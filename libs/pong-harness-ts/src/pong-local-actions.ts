@@ -28,12 +28,6 @@ export const startLocalPong = scenarioAction({
   act: start,
 });
 
-/**
- * Hold one paddle at `value`. The point that ends the game can land between
- * reading the court and holding the paddle: the finished board takes its
- * paddle controls away, so a hold that finds none because the game is over
- * is the victory, not a failure. Any other failed hold is one.
- */
 export async function holdPaddleUnlessFinished(
   control: DriverNode,
   value: string,
@@ -43,13 +37,11 @@ export async function holdPaddleUnlessFinished(
     await control.input(value);
     return 'held';
   } catch (error) {
-    // regression: pong-local-finish-control-race
     if (await finished()) return 'finished';
     throw error;
   }
 }
 
-/** Guide the right player to victory; a bot drives its own paddle. */
 async function finish(s: ProductHarness, actor = 'alice'): Promise<void> {
   let previous: Awaited<ReturnType<typeof pongView>>['ball'] | undefined;
   await pollUntil(
@@ -103,8 +95,6 @@ export const establishPongLocalStage = scenarioAction({
         guests: true,
         ready: true,
         active: false,
-        // A finished fixture needs one real deciding point. Active fixtures
-        // keep the normal match length for reopening and joining during play.
         ...(setup.stage === 'finished' ? { configuration: '1' } : {}),
       })
     );

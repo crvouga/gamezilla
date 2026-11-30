@@ -21,21 +21,14 @@ import {
   useUnfinishedGame,
 } from './use-unfinished-game';
 
-/** Seeking refused because a game must be finished first. */
 const SEEKS: readonly string[] = [
   findOpponentMutation.name,
   findNewOpponentMutation.name,
 ];
 const FINISH_FIRST: readonly string[] = ['limit_reached', 'restricted'];
 
-/** The test id every offer to return to a game carries. */
 export const RETURN_TO_GAME = 'return-to-game';
 
-/**
- * The latest seek this device sent was refused for an unfinished game, and
- * the person has not returned to it from here since: told why, wherever
- * they are.
- */
 function useRefusedSeek() {
   const seeks = SEEKS.map((name) => useMutationFeedback(name));
   const [heard, setHeard] = createSignal<ReadonlySet<string>>(new Set());
@@ -141,12 +134,6 @@ function DailyReturnCard(
   );
 }
 
-/**
- * Go to the unfinished game's board, the refusal heard on the way. From the
- * tabs the board opens over them; from inside a space it takes that space's
- * place, so minimizing once still leads back to the tabs instead of to the
- * space the person returned from.
- */
 function useReturn(
   game: Accessor<UnfinishedGame | null>,
   hear: () => void,
@@ -227,10 +214,6 @@ export function ReturnToGameInSpace(): JSX.Element {
   );
 }
 
-/**
- * Returning to the person's unfinished game from where seeking would be:
- * the refusal it answers is heard on the way.
- */
 export function useReturnInsteadOfSeeking(
   game: Accessor<UnfinishedGame | null>
 ): () => void {

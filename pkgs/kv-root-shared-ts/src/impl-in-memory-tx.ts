@@ -9,7 +9,6 @@ function assertKvKey(key: string): asserts key is Keyword {
   assertNamespacedKeyword(hotAssert(), key);
 }
 
-/** Transaction view: same map, no nested mutex (parent `enqueue` holds the lock). */
 export class KvImplInMemoryTx implements Kv {
   constructor(private readonly map: Map<Keyword, KvRecord>) {}
 

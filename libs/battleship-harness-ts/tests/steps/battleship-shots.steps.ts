@@ -1,8 +1,3 @@
-/**
- * Shots, turns, sinkings and the victory, and what each player's boards
- * show of them.
- */
-
 import { expect } from 'bun:test';
 import { shootBattleship } from '@libs/battleship-harness-ts/battleship-actions';
 import {
@@ -34,18 +29,12 @@ import {
   sideOf,
 } from './battleship-world';
 
-/** How long a person waits to be sure a shot has not reached them. */
 const OFFLINE_WAIT_MS = 5000;
 
-/**
- * The space's host, who creates the game: a space plays only while its host
- * is connected, so a player who loses the connection is never the host.
- */
 const SPACE_HOST = 'carol';
 
 const MARKS = { hit: ['hit', 'sunk'], miss: ['miss'] } as const;
 
-/** Shots made in turn from the current position, each by whoever has the turn. */
 async function shots(w: BattleshipWorld, cells: readonly string[]) {
   for (const cell of cells) {
     const turn = (await sees(w, 'alice')).screen.current?.turn;
@@ -54,7 +43,6 @@ async function shots(w: BattleshipWorld, cells: readonly string[]) {
   await remember(w);
 }
 
-/** The ships a board names sunk, and every marked cell, in board order. */
 function marked(board: BattleshipBoardShown) {
   return shotCells(board).map((cell) => ({
     cell,
@@ -225,7 +213,6 @@ Then(
   "{actor}'s own board does not show {actor}'s shot at {word}",
   async (w, actor: string, _shooter: string, cell: string) => {
     const at = cellNamed(cell);
-    // The shot reaches every connected device well within this wait.
     await w.s.advanceTime(OFFLINE_WAIT_MS);
     expect(shotCells((await sees(w, actor)).own)).not.toContain(at);
   }

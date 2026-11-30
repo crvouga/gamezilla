@@ -1,19 +1,7 @@
-/*
- * Paint stack (bottom → top): checker background, square washes + hints +
- * coordinates, pieces, shapes / arrows, feedback badges, the transparent hit
- * grid, the promotion picker. The dragged piece is outside the board, in the
- * page's top layer (`.avatar`).
- *
- * Everything that moves is a one-cell box placed by `transform` (units of
- * the board content width), so slides and drags are compositor work and a resize
- * rewrites nothing.
- */
-
 .root {
   position: relative;
   container-type: inline-size;
   touch-action: none;
-  /* No paint containment: a dragged piece may leave the board. */
   contain: layout style;
   isolation: isolate;
   user-select: none;
@@ -53,10 +41,6 @@
     var(--ui-elev-inset),
     0 0 0 2px var(--chess-border),
     var(--ui-elev-card);
-  /* Its own layer, rasterized whole and only when the board resizes. A move
-     or flip re-rasters just the squares it touches, and a blurred shadow
-     re-rastered under such a clip paints different pixels than the whole
-     board does: a position reached twice would look different. */
   will-change: transform;
 }
 
@@ -85,13 +69,9 @@
   z-index: 4;
 }
 
-/* The pieces layer has no box: each piece stacks against the board, so a
-   dragged piece can rise above the arrow and badge layers. */
 .contents {
   display: contents;
 }
-
-/* -- one-cell boxes ------------------------------------------------------ */
 
 .cell {
   position: absolute;
@@ -104,21 +84,12 @@
 
 .piece {
   z-index: 2;
-  /* A fixed-size leaf: its style, layout and paint never reach past it. */
   contain: strict;
-  /* No per-piece `filter`: a drop shadow on all 32 pieces held a capture's
-     slide off screen past its second frame on a hosted two-core runner. */
   background-size: 84% 84%;
   background-position: center;
   background-repeat: no-repeat;
 }
 
-/* In-square labels need clearance from the widest piece silhouettes across
-   system fonts. Boards with outside coordinates retain their larger figures. */
-/* Corner labels take the squares' corners: the piece sits a little smaller
-   and higher, so a rank-1 piece's base ends clear above its file's letter
-   (an ascender's top, ~78 of 100 board units) and a wide crown (a queen's,
-   a rook's) clear of its rank's figure in the top corner. */
 .root:has(.coords) .piece {
   background-size: 72% 72%;
   background-position: 50% 35%;
@@ -139,8 +110,6 @@
   }
 }
 
-/* The dragged piece, in the top layer (or fixed at max z-index): above
-   everything, clipped by nothing. Overrides the popover UA box. */
 .avatar {
   position: fixed;
   inset: auto;
@@ -154,16 +123,11 @@
   z-index: 2147483647;
   pointer-events: none;
   display: none;
-  /* Lifted off the board, the piece's shadow falls further away. */
   filter: var(--ui-drop-lifted);
   transform-origin: 50% 50%;
-  /* Its own compositor layer while shown: every pointer move is a
-     composite, never a repaint (hidden, it has no box and no layer). */
   will-change: transform;
 }
 
-/* Under a finger the grown piece is see-through: the square it will land on
-   (and its hint) shows through. Opacity on its own layer is compositor work. */
 .avatarTouch {
   opacity: 0.8;
 }
@@ -173,7 +137,6 @@
   opacity: 0.45;
 }
 
-/* The captured piece stays under the attacker for the slide, fading out. */
 .captureGhost {
   z-index: 1;
   animation: chess-capture-fade var(--chess-move-ms, var(--ui-duration-fast))
@@ -188,8 +151,6 @@
     opacity: 0;
   }
 }
-
-/* -- square washes, hints, hover ----------------------------------------- */
 
 .wash[data-kind="selected"] {
   background-color: var(--chess-selected);
@@ -236,18 +197,12 @@
   box-sizing: border-box;
 }
 
-/* Not promoted: it moves only when the pointer crosses a square (a
-   one-cell repaint), and a standing layer would force the pieces above it
-   into layers too. */
 .hover {
   z-index: 1;
   box-shadow: inset 0 0 0 4px var(--chess-hover);
   visibility: hidden;
 }
 
-/* Touch: the finger hides the square, so mark it with a halo twice its
-   size (painted once; moving it is a transform), in the board theme's own
-   dark wash (the legal-move dot's), so a themed board themes it too. */
 .hoverTouch {
   box-shadow: none;
 }
@@ -260,10 +215,6 @@
   background-color: var(--chess-legal-dot);
 }
 
-/* Labels read at a glance and never outshout a piece: semibold, in an ink
-   that contrasts with the square under it — a walnut deeper than the
-   border on a light square, a cream paler than the light square on a dark
-   one. */
 .coords {
   font-family: var(--ui-font-sans);
   font-weight: var(--ui-font-weight-semibold);
@@ -277,7 +228,6 @@
   fill: var(--chess-coord-on-dark);
 }
 
-/* Only the opt-in outside frame supplies this named container. */
 @container chess-frame (min-width: 280px) {
   .coords {
     display: none;
@@ -289,10 +239,6 @@
   }
 }
 
-/* -- hit grid ------------------------------------------------------------ */
-
-/* Focus / a11y / test ids only: no pointer events (the host handles them),
-   under the pieces (nothing above a sliding piece to composite). */
 .grid {
   z-index: 0;
   pointer-events: none;
@@ -309,9 +255,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Two tones: the app's ring outside, and inside it a band in the plain ink
-   that clears 3:1 on both squares (the app ring alone measured about 1.5:1
-   on walnut in the dark theme). */
 .square:focus-visible {
   outline: 3px solid var(--ui-color-focus-ring);
   outline-offset: -3px;
@@ -319,23 +262,18 @@
   box-shadow: inset 0 0 0 5px var(--chess-focus-band);
 }
 
-/* -- cursors (CSS only: one host attribute per move, not 64 classes) ------ */
-
-/* Pieces the person may pick up (`data-grab` lists their colours). */
 .root[data-grab*="w"] .piece[data-piece^="w"],
 .root[data-grab*="b"] .piece[data-piece^="b"] {
   pointer-events: auto;
   cursor: grab;
 }
 
-/* Legal targets (captures show through: other pieces take no pointer). */
 .hint,
 .hintCapture {
   pointer-events: auto;
   cursor: pointer;
 }
 
-/* The host holds the pointer capture while a piece is dragged. */
 .dragActive {
   cursor: grabbing;
 }
@@ -351,8 +289,6 @@
   height: 44px;
 }
 
-/* A vertically scrolling board has less space for its picker in landscape.
-   Two files of named choices leave every promotion and Cancel in reach. */
 @media (max-height: 560px) and (orientation: landscape) {
   @container (min-width: 244px) {
     .promotion {
@@ -371,10 +307,6 @@
   }
 }
 
-/* -- motion policy ------------------------------------------------------- */
-
-/* Low-end devices and reduced motion: no fades. Slides are governed in
-   script by the same policy; this covers the CSS-only effects. */
 .lite .lifted,
 .lite .captureGhost {
   animation: none;
@@ -387,11 +319,6 @@
   }
 }
 
-/* -- test / a11y plumbing ------------------------------------------------ */
-
-/* Visually hidden probe: must stay in the accessibility/visibility tree so the
-   test driver can read its text; screen readers skip it via the parent's
-   aria-hidden layer. */
 .probe {
   position: absolute;
   left: 0;
@@ -404,7 +331,6 @@
   pointer-events: none;
 }
 
-/* Test paint token inside an HTML cell: readable text, zero paint. */
 .token {
   position: absolute;
   width: 0;
@@ -422,16 +348,10 @@
   white-space: nowrap;
 }
 
-/* -- guidance ------------------------------------------------------------ */
-
-/* Ranks in the frame's start gutter (16px of labels and a 4px gap): the
-   help starts past it, in line with the squares, as the seats do. */
 .guidance[data-gutter="start"] {
   padding-inline-start: var(--ui-space-5);
 }
 
-/* The keyboard help is a disclosure: a link-toned label after a chevron
-   that turns down when it is open, inline so it keeps the row's baseline. */
 .keyboardTrigger {
   display: inline;
   padding: 0;
@@ -468,12 +388,7 @@
   }
 }
 
-/* A short landscape window (a phone on its side): the guidance keeps to
-   two lines and open keyboard help floats above its summary over the
-   board, so the board column never grows past the window. */
 @media (orientation: landscape) and (max-height: 560px) {
-  /* The tap hint would wrap the guidance to a third line and push the board
-     column past the window; the side, check and keyboard help remain. */
   .guidanceRow > p:first-child {
     display: none;
   }
@@ -494,14 +409,10 @@
   }
 }
 
-/* The help line is one height whether it holds the keyboard disclosure
-   (its chevron) or a finished position's sentence, so the board's frame
-   never changes height when a puzzle ends. */
 .guidanceRow {
   min-height: 24px;
 }
 
-/* A wrong move's cross wobbles once where it lands; the cross says it. */
 .badgeMotion[data-kind="cross"] {
   transform-box: fill-box;
   transform-origin: center;
@@ -513,7 +424,6 @@
   }
 }
 
-/* Local to this module: CSS modules scope every animation name. */
 @keyframes wobble {
   0%,
   100% {

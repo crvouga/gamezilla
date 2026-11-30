@@ -5,11 +5,6 @@ import { openTab } from '@libs/harness-ts/shell-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { showKnownPerson } from './known-person-view';
 
-/**
- * Bring the actor's phone to the front without asserting anything on it:
- * waits (unlike `isVisible` / `text`) focus the actor, and nothing carries
- * this id, so the wait returns at once.
- */
 async function focus(ui: Awaited<ReturnType<typeof actorUi>>): Promise<void> {
   await ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
 }
@@ -30,7 +25,6 @@ export async function friendRowVisible(
   }
 }
 
-/** The inbox shows a friend request from `fromUsername` (opens the tab). */
 export async function friendRequestCardVisible(
   s: ProductHarness,
   actorId: string,
@@ -43,10 +37,6 @@ export async function friendRequestCardVisible(
     .isVisible();
 }
 
-/**
- * What the actor's inbox card for a friend request from `fromUsername` reads
- * (opens the tab); `null` while there is none.
- */
 export async function friendRequestCardText(
   s: ProductHarness,
   actorId: string,
@@ -60,7 +50,6 @@ export async function friendRequestCardText(
   return (await card.isVisible()) ? await card.text() : null;
 }
 
-/** A search result row for `username` offers Add (no friendship, no pending request). */
 export async function addFriendOffered(
   s: ProductHarness,
   actorId: string,
@@ -77,7 +66,6 @@ export async function addFriendOffered(
   }
 }
 
-/** The number on the Profile tab's friends row (opens the tab). */
 export async function readFriendsCount(
   s: ProductHarness,
   actorId: string
@@ -101,7 +89,6 @@ export async function readFriendsCount(
   }
 }
 
-/** `handle` is on the actor's screen right now (focuses the actor). */
 export async function handleVisible(
   s: ProductHarness,
   actorId: string,
@@ -116,7 +103,6 @@ export async function handleVisible(
   }
 }
 
-/** Text of `handle` on the actor's screen, trimmed; null when absent (focuses the actor). */
 export async function handleText(
   s: ProductHarness,
   actorId: string,
@@ -132,7 +118,6 @@ export async function handleText(
   }
 }
 
-/** `actorId`'s friends list badges the friend with account `hostAccountId` as in a live space. */
 export async function friendLiveBadgeVisible(
   s: ProductHarness,
   actorId: string,
@@ -143,7 +128,6 @@ export async function friendLiveBadgeVisible(
   return await ui.get(Handles.friendLiveSpace(hostAccountId)).isVisible();
 }
 
-/** The username another person's profile shows (`@name`), or null (focuses the actor). */
 export async function personProfileShown(
   s: ProductHarness,
   actorId: string
@@ -151,7 +135,6 @@ export async function personProfileShown(
   return await handleText(s, actorId, Handles.friendUserUsername);
 }
 
-/** The Add action shows the recent-decline refusal (focuses the actor). */
 export async function recentDeclineRefusalShown(
   s: ProductHarness,
   actorId: string,
@@ -166,7 +149,6 @@ export async function recentDeclineRefusalShown(
   );
 }
 
-/** The screen shows `username` as a friend (focuses the actor). */
 export async function friendStatusShown(
   s: ProductHarness,
   actorId: string,
@@ -179,7 +161,6 @@ export async function friendStatusShown(
   );
 }
 
-/** The screen offers to confirm `fromUsername`'s request (focuses the actor). */
 export async function confirmOffered(
   s: ProductHarness,
   actorId: string,
@@ -192,7 +173,6 @@ export async function confirmOffered(
   );
 }
 
-/** The screen offers to withdraw the request to `toUsername` (focuses the actor). */
 export async function withdrawOffered(
   s: ProductHarness,
   actorId: string,
@@ -206,7 +186,6 @@ export async function withdrawOffered(
   );
 }
 
-/** The screen offers to ask `username` (Add) (focuses the actor). */
 export async function askOffered(
   s: ProductHarness,
   actorId: string,
@@ -219,7 +198,6 @@ export async function askOffered(
   );
 }
 
-/** The screen offers to unblock `username` (focuses the actor). */
 export async function unblockOffered(
   s: ProductHarness,
   actorId: string,
@@ -232,7 +210,6 @@ export async function unblockOffered(
   );
 }
 
-/** The friends list says there are no friends yet (focuses the actor). */
 export async function friendsEmptyShown(
   s: ProductHarness,
   actorId: string

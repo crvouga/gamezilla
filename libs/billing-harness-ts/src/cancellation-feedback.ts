@@ -93,7 +93,6 @@ export function feedbackOnline(s: ProductHarness, actor: string): boolean {
   return !partitioned(s).some((pair) => pair.split('|').includes(actor));
 }
 
-/** Wait for the connected person's queued answer to reach the team. */
 export async function settleFeedback(
   s: ProductHarness,
   actor: string

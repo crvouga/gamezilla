@@ -62,7 +62,6 @@ function browserProbe() {
   };
 }
 
-// Evaluates the same self-contained functions Playwright sends to the browser.
 const page = {
   evaluate: (callback: () => unknown) => Promise.resolve().then(callback),
 } as unknown as Pick<Page, 'evaluate'>;
@@ -101,7 +100,6 @@ for (const fails of [false, true]) {
           for (const callback of probe.tasks)
             callback({ getEntries: () => [task] });
           expect(samples.longTaskMs).toEqual([60]);
-          // Leave a pending frame: even a failed measurement must cancel it.
           probe.move();
           return fails ? Promise.reject(failure) : Promise.resolve();
         });
@@ -113,7 +111,6 @@ for (const fails of [false, true]) {
         expect(probe.frames.size).toBe(0);
         expect(scope.sokobanSamples).toBeUndefined();
         expect(window.onkeydown).toBe(forwarding);
-        // A later input cannot append to samples owned by a finished pass.
         probe.move();
         document.dispatchEvent(new Event('pointerdown'));
         expect(completed.map((samples) => samples.inputs.length)).toEqual(

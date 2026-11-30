@@ -19,7 +19,6 @@ test('storybook integration: the phone record strip never moves the board betwee
     await expect(page.getByTestId('game-session-record')).toBeVisible();
     const board = page.getByTestId('game-session-board');
     const top = async () => (await board.boundingBox())?.y ?? -1;
-    // The story's play leaves round 1 whole: two moves.
     const tops = [await top()];
     const column = page.getByTestId('game-session-board-column-2');
     for (const [cell, disc] of [
@@ -42,6 +41,5 @@ test('storybook integration: the phone record strip never moves the board betwee
     body: JSON.stringify(shifts, null, 2),
     contentType: 'application/json',
   });
-  // A whole round, a round of one move, a whole round again: one board top.
   for (const { tops } of shifts) expect(new Set(tops).size).toBe(1);
 });

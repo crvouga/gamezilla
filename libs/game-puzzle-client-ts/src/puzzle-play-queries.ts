@@ -67,10 +67,8 @@ type PuzzleEntityRow = {
   readonly themes: unknown;
 };
 
-/** Match sync hydrate limit so Elo folds see full attempt history. */
 const INTERACTION_HISTORY_LIMIT = 5000;
 
-/** Registered query name for a single puzzle row (watchers outside the band). */
 const PUZZLE_BY_ID_QUERY_NAME = 'chessPuzzleById';
 
 export type PuzzleEntityView = {
@@ -103,17 +101,6 @@ function puzzleEntityView(
   };
 }
 
-/**
- * A watcher whose rating band does not contain the host's puzzle has no local
- * row; hydrate that one puzzle by id so the board can render.
- *
- * One subscription per id: `row` is read untracked on purpose. The hydrate
- * this effect starts writes the row locally, which is a table change, which
- * re-runs the caller's query. Tracking `row` here would then unsubscribe and
- * resubscribe on that change — and for a row the query can never return (a
- * retired puzzle is a tombstone, so `deleted_at IS NULL` stays empty) that
- * loop never ends and the whole client wedges.
- */
 function useHydratePuzzleById(
   puzzleId: Accessor<string>,
   row: Accessor<PuzzleEntityRow | null>
@@ -142,13 +129,6 @@ export function usePuzzleEntity(puzzleId: Accessor<string>): PuzzleEntityView {
   return puzzleEntityView(row);
 }
 
-/**
- * §34 "puzzle retired / edited after being prefetched": review reads the row
- * the attempt was played against, tombstone included. Retiring a puzzle soft-
- * deletes it, which takes it out of every feed and pick read — but the line
- * the player already attempted is still on that row, and a game-log entry
- * must keep opening rather than turning into a dead end.
- */
 export function useReviewPuzzleEntity(
   puzzleId: Accessor<string>
 ): PuzzleEntityView {
@@ -164,7 +144,6 @@ export function useReviewPuzzleEntity(
   return puzzleEntityView(row);
 }
 
-/** This actor's interaction rows for one puzzle, plus whether the first read landed. */
 export function usePuzzleInteractions(puzzleId: Accessor<string>): {
   rows: Accessor<PuzzleInteractionRow[]>;
   ready: Accessor<boolean>;

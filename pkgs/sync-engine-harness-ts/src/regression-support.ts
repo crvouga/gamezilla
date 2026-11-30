@@ -1,10 +1,7 @@
-/** Shared helpers for the scripted-pin action modules. */
-
 import type { Mutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { HarnessClient, HarnessSubscription } from './client';
 import type { SyncHarness } from './scenario-system';
 
-/** Virtual-time slice between scripted chaos steps. */
 export const SYNC_STEP_MS = 10;
 
 export function requireClient(s: SyncHarness, clientId: string): HarnessClient {
@@ -31,7 +28,6 @@ export function resolveMutation(
 
 const DRIVE_STEP_MS = 25;
 const DRIVE_BUDGET_MS = 2_000;
-/** Bulk scope opens hydrate serially server-side; give them a wider window. */
 export const SUBSCRIBE_ALL_BUDGET_MS = 30_000;
 
 export async function driveToSettled(
@@ -56,11 +52,6 @@ export async function driveToSettled(
   await started;
 }
 
-/**
- * Like {@link driveToSettled} but tolerant: for fire-and-forget wakes that may
- * stay in flight (held sync, partition), advance virtual time up to the budget
- * and return whether the op finished.
- */
 export async function driveWhilePending(
   s: SyncHarness,
   op: () => Promise<unknown>,

@@ -55,12 +55,10 @@ import {
 } from './word-tiles-puzzle-feedback';
 import { WordTilesPuzzleStatus } from './word-tiles-puzzle-status';
 
-/** The frozen board as a position, so the game's own board pieces show it. */
 export function framePosition(puzzle: WordTilesPuzzle): WordTilesPosition {
   return { ...newPosition(2, puzzle.lexicon), board: puzzle.board };
 }
 
-/** A candidate's proposal with the rack's stand-in tiles written as rack indices. */
 export function puzzleAction(
   proposal: string,
   ids: readonly number[]
@@ -93,7 +91,6 @@ function createPuzzleBoard(props: PuzzleBoardProps) {
   const ids = createMemo(() => rackTileIds(props.puzzle.rack));
   const hand = () => ids().join(',');
   const base = () => encodePosition(framePosition(props.puzzle));
-  // The first candidate is made once; later frames and racks rebase it.
   const [candidate, setCandidate] = createSignal<Candidate>(
     untrack(() => newCandidate(base(), hand()))
   );
@@ -125,7 +122,6 @@ function createPuzzleBoard(props: PuzzleBoardProps) {
     },
     { defer: true }
   );
-  // Memoized: each square reads the list (see the game board).
   const cells = createMemo(() =>
     boardCells(shownPosition(), candidate(), editable())
   );
@@ -205,7 +201,6 @@ function PuzzleRack(props: {
 
 type PuzzleBoardState = ReturnType<typeof createPuzzleBoard>;
 
-/** Play the drafted word, or take its tiles back to the rack. */
 function PuzzleActions(props: {
   state: PuzzleBoardState;
   lexicon: LexiconState;
@@ -236,10 +231,6 @@ function PuzzleActions(props: {
   );
 }
 
-/**
- * Under the board: what the draft scores against the target, or why it
- * cannot be played, then the bonus its last tile covers.
- */
 function PuzzleFeedback(props: {
   state: PuzzleBoardState;
   lexicon: LexiconState;
@@ -270,11 +261,6 @@ function PuzzleFeedback(props: {
   );
 }
 
-/**
- * The puzzle in the game's order: its target, the board, then under it the
- * draft's feedback, the rack and the actions (as a match's seat), so
- * nothing that comes or goes ever moves the board.
- */
 function PuzzleBoard(props: PuzzleBoardProps): JSX.Element {
   const state = createPuzzleBoard(props);
   const boardId = createUniqueId();

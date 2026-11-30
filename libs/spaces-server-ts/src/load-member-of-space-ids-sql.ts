@@ -1,10 +1,6 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Loads space ids the member may access via spaces_users ACL
- * (sync upload auth / write context).
- */
 export class MemberOfSpaceIdsLoader {
   constructor(private readonly tx: SqlTx) {}
 

@@ -14,25 +14,18 @@ import { type Accessor, createEffect, createSignal } from 'solid-js';
 import { useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 
-/** A change on its way to the attempt's saved positions. */
 type QueuedChange = {
   readonly command: AttemptCommand;
   readonly parentId: string;
   readonly positionId: string;
 };
 
-/** Where the board stands once every change on its way is saved. */
 type Expected = {
   readonly history: AttemptHistory;
   readonly positionId: string;
 };
 
-/**
- * A value shown as a signal and read as last set: a signal shows a write
- * only once it flushes, and two changes can land in the same event.
- */
 function createLatest<T>(initial: T) {
-  // Boxed: a signal created from a function would compute it instead.
   const [shown, show] = createSignal<{ readonly value: T }>({ value: initial });
   let latest = initial;
   return {
@@ -45,10 +38,6 @@ function createLatest<T>(initial: T) {
   };
 }
 
-/**
- * Sends queued changes one at a time, in order, each onto the position the
- * one before it saved. A refusal drops everything queued behind it.
- */
 function createChangeSender(ports: {
   readonly attempt: Accessor<ContentAttempt>;
   readonly onRefused: (message: string, command: AttemptCommand) => void;
@@ -92,7 +81,6 @@ function createChangeSender(ports: {
     sending.set(true);
     void sendQueued(generation).finally(() => {
       sending.set(false);
-      // Changes queued after a refusal dropped the run still go out.
       start();
     });
   };
@@ -107,13 +95,6 @@ function createChangeSender(ports: {
   };
 }
 
-/**
- * The attempt's changes, played at once and saved in order behind them.
- * The board never waits on a save: each change is applied here under the
- * game's own rules and shown straight away while it is saved. A refused
- * save returns the board to the last saved position with the reason and
- * a retry.
- */
 export function useContentAttemptChange(
   attempt: Accessor<ContentAttempt>,
   definition: Accessor<string>
@@ -137,7 +118,6 @@ export function useContentAttemptChange(
     const saved = data.play().positions.find((entry) => entry.id === id);
     return saved === undefined ? null : decodeAttemptHistory(saved.history);
   };
-  // Everything queued is saved and read back: the saved position leads again.
   createEffect(
     () => {
       const head = expected.shown();
@@ -165,7 +145,6 @@ export function useContentAttemptChange(
         command,
       });
     } catch {
-      // The game's rules refuse this change here; the board stays as it is.
       return;
     }
     const positionId = createId();
@@ -183,7 +162,6 @@ export function useContentAttemptChange(
     expected.set(null);
   });
   return {
-    /** The history the board shows ahead of its save; `null` once saved. */
     expected: () => expected.shown()?.history ?? null,
     pending,
     error,

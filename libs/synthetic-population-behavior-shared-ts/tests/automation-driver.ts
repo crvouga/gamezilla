@@ -4,7 +4,6 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** An ordinary control surface; unknown gestures fail rather than pretending to act. */
 export function automationDriver(input: {
   visible: Set<string>;
   attributes?: Map<string, string>;

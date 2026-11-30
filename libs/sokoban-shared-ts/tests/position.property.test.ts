@@ -51,7 +51,6 @@ function free(board: SokobanBoard, position: SokobanPosition, cell: Cell) {
   );
 }
 
-/** Replays `directions`, checking every rule of a single move as it goes. */
 function checkMove(
   board: SokobanBoard,
   position: SokobanPosition,

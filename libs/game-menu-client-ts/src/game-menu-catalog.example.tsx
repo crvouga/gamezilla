@@ -1,6 +1,5 @@
 import type { GameClientRegistration } from './game-client';
 
-/** Supplied by the product catalog loader, which owns the concrete games. */
 export class StoryGameCatalog {
   constructor(readonly games: readonly GameClientRegistration[]) {}
 }

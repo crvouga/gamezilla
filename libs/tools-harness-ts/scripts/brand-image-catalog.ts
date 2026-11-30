@@ -1,4 +1,4 @@
-// @io-wall-ok — CLI catalog adapter: one committed definition per generated image.
+// @io-wall-ok
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { BrandImageArtifact } from './brand-image-artifacts';

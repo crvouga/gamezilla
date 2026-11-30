@@ -53,7 +53,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// regression: shared-board-metadata-height
 /** A two-player game leaves the initial viewport to the board. */
 export const TwoPlayers: Story = {
   args: { ...FRAME_PLAYING, ...YourTurn.args },
@@ -62,7 +61,6 @@ export const TwoPlayers: Story = {
   },
 };
 
-// regression: shared-board-metadata-height
 /** Four named players share a compact band without losing seat state. */
 export const FourPlayers: Story = {
   args: { ...FRAME_PLAYING, ...FourSeats.args },
@@ -82,7 +80,6 @@ export const FourPlayers: Story = {
   },
 };
 
-// regression: shared-board-terminal-buried
 /** The outcome and real rematch action precede the final board. */
 export const Win: Story = {
   args: { ...FRAME_OVER },
@@ -95,8 +92,6 @@ export const Win: Story = {
   },
 };
 
-// regression: shared-board-terminal-buried
-// regression: shared-drawn-geometry-winning-position
 /** A drawn result retains its next actions, with no winning line drawn. */
 export const Drawn: Story = {
   ...Draw,
@@ -111,7 +106,6 @@ export const Drawn: Story = {
   },
 };
 
-// regression: shared-board-long-name-rail
 /** Long identities stay on one line with the full name available. */
 export const LongNameRail: Story = {
   args: {
@@ -164,7 +158,6 @@ export const LongNameRail: Story = {
   },
 };
 
-/** The same content contracts at 1440 × 844 through native Viewport. */
 const desktop = { viewport: { value: 'boardDesktop', isRotated: false } };
 /** Two-player board priority on the wide host. */
 export const TwoPlayersDesktop: Story = { ...TwoPlayers, globals: desktop };

@@ -13,11 +13,6 @@ type UsernameSnapshot = {
 const USERNAME_KEY_SUFFIX = 'Username';
 const HANDLE_CHAR = /[\p{L}\p{N}_.-]/u;
 
-/**
- * Snapshot usernames a payload carries as `<role>Username` next to
- * `<role>UserId` (e.g. `fromUsername` / `fromUserId`), with how each may be
- * shown now. Only names the policy masks are returned.
- */
 function maskedUsernames(
   moderation: AppModeration,
   payload: Notification['payload']
@@ -35,7 +30,6 @@ function maskedUsernames(
   return out;
 }
 
-/** Replaces each whole `@raw` handle in `text` with `label`. */
 function replaceHandle(text: string, snapshot: UsernameSnapshot): string {
   const handle = `@${snapshot.raw}`;
   let result = '';
@@ -58,12 +52,6 @@ function moderateText(
   return snapshots.reduce(replaceHandle, text);
 }
 
-/**
- * A notification as its reader may see it: snapshot `@username`s in its copy
- * (title, subtitle, body, avatar label) go through the moderation policy, so
- * a name masked after the notification was sent shows its alias. Stored
- * notifications are never rewritten; returns `interaction` when unchanged.
- */
 export function displayNotification(
   moderation: AppModeration,
   interaction: Notification

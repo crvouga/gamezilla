@@ -1,8 +1,3 @@
-/**
- * Properties of the topic-map projection helpers: wake topics derived from a
- * write capture / held rows are deduped, code-unit sorted, independent of
- * capture order, and equal a straightforward set-union oracle.
- */
 import { describe, expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { filterPublishableImages } from '@pkgs/sync-engine-shared-ts/row-image-guard';
@@ -34,7 +29,6 @@ const CTX: TopicMapCtx = {
 
 const arbTopics = fc.array(fc.constantFrom(...TOPIC_POOL), { maxLength: 4 });
 
-/** Rows carry their own topic lists so entries are pure functions of the row. */
 const arbRow: fc.Arbitrary<Row> = fc.record({
   id: fc.constantFrom('r1', 'r2', 'r3', 'r4'),
   t: arbTopics,
@@ -271,11 +265,9 @@ describe('filterPublishableImages', () => {
           if (kept.length !== rows.length) vetoed = true;
           if (kept.length > 0) expected[table] = kept;
         }
-        // An empty table carries no images, so its presence is not observable.
         expect(nonEmpty(out)).toEqual(nonEmpty(expected));
         if (!vetoed) expect(out).toBe(images);
         expect(filterPublishableImages(images, undefined, CTX)).toBe(images);
-        // Filtering is idempotent: a second pass vetoes nothing.
         expect(filterPublishableImages(out, topicMap, CTX)).toBe(out);
       })
     );

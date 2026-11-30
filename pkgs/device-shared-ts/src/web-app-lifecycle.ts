@@ -1,10 +1,3 @@
-/**
- * Browser {@link AppLifecycle} (sync-engine port): `visibilitychange` drives
- * foreground / background, `online` / `offline` drive connectivity. Takes an
- * injected document / window shape so it is testable without a DOM;
- * {@link ./wall-web-device.ts} binds the real globals.
- */
-
 import type {
   AppLifecycle,
   AppLifecycleEvent,
@@ -20,10 +13,6 @@ export type WebWindowLike = {
   addEventListener(type: 'online' | 'offline', listener: () => void): void;
 };
 
-/**
- * Process-lifetime lifecycle port: host listeners are attached once and
- * never removed (the engine outlives every screen).
- */
 export function createWebAppLifecycle(target: {
   readonly document: WebDocumentLike;
   readonly window: WebWindowLike;
@@ -65,10 +54,6 @@ export function createWebAppLifecycle(target: {
   };
 }
 
-/**
- * Convenience over {@link AppLifecycle}: run `onResume` every time the app
- * returns to the foreground (session refresh, socket liveness probes).
- */
 export function onAppResume(
   lifecycle: AppLifecycle,
   onResume: () => void

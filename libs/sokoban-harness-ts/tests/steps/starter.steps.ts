@@ -25,7 +25,6 @@ const BOB = 'bob:phone';
 type World = Parameters<Parameters<typeof Given>[1]>[0];
 const ORDINAL: Readonly<Record<string, number>> = { first: 0, second: 1 };
 
-// The harness devices never sign in: every person here plays as a guest.
 Given('Bob is a guest', () => undefined);
 Given("Bob's phone has no connection", (w) =>
   w.run.apply(contentDeviceOffline, BOB)

@@ -1,10 +1,3 @@
-/**
- * ACT rules about what a listener hears an element to be: its role is a real
- * one, it sits where its role belongs, it owns what its role needs, it
- * carries the states its role needs, and nothing hidden from them takes the
- * keyboard.
- */
-
 import type { ActRule } from './act-rule';
 import { isSequentiallyFocusable, treeOrder } from './focus';
 import {
@@ -16,7 +9,6 @@ import {
 } from './roles';
 import { isHiddenFromAt } from './visibility';
 
-/** ACT 674b10 — Role attribute has valid value. */
 export const validRole: ActRule = {
   id: '674b10',
   title: 'Role attribute has valid value',
@@ -49,7 +41,6 @@ const REQUIRED_OWNED: Readonly<Record<string, readonly string[]>> = {
   treegrid: ['row', 'rowgroup'],
 };
 
-/** Children in the accessibility tree: transparent and hidden nodes pass through. */
 function ownedElements(element: Element): Element[] {
   const owned: Element[] = [];
   for (const child of element.children) {
@@ -60,7 +51,6 @@ function ownedElements(element: Element): Element[] {
   return owned;
 }
 
-/** ACT bc4a75 — ARIA required owned elements. */
 export const requiredOwned: ActRule = {
   id: 'bc4a75',
   title: 'ARIA required owned elements',
@@ -100,7 +90,6 @@ const REQUIRED_CONTEXT: Readonly<Record<string, readonly string[]>> = {
   treeitem: ['tree', 'group'],
 };
 
-/** The nearest ancestor that is in the accessibility tree with a role of its own. */
 function accessibleParent(element: Element): Element | null {
   let current = element.parentElement;
   while (current !== null && isTransparentRole(roleOf(current))) {
@@ -109,7 +98,6 @@ function accessibleParent(element: Element): Element | null {
   return current;
 }
 
-/** ACT ff89c9 — ARIA required context role. */
 export const requiredContext: ActRule = {
   id: 'ff89c9',
   title: 'ARIA required context role',
@@ -144,7 +132,6 @@ const REQUIRED_STATES: Readonly<Record<string, readonly string[]>> = {
   switch: CHECKED,
 };
 
-/** Native state an HTML element already carries for an attribute. */
 function nativelyCarries(element: Element, attribute: string): boolean {
   const tag = element.localName.toLowerCase();
   if (attribute === 'aria-checked') {
@@ -158,7 +145,6 @@ function nativelyCarries(element: Element, attribute: string): boolean {
   return false;
 }
 
-/** ACT 4e8ab6 — Element with role attribute has required states and properties. */
 export const requiredStates: ActRule = {
   id: '4e8ab6',
   title: 'Element with role attribute has required states and properties',
@@ -179,10 +165,6 @@ export const requiredStates: ActRule = {
     ),
 };
 
-/**
- * ACT 6cfa84 — Element with `aria-hidden` has no content in sequential focus
- * navigation: the keyboard never lands where a listener hears nothing.
- */
 export const ariaHiddenNotFocusable: ActRule = {
   id: '6cfa84',
   title:

@@ -44,7 +44,6 @@ Given('{actor} has a cancelled game session', async (w, host: string) => {
   await chosen(w, host, { operation: 'cancel' });
   await rememberGameSession(w);
 });
-// In a matched game, the person watches it from its host's space.
 Given(
   "{actor} is in {actor}'s space",
   async (w, person: string, host: string) => {
@@ -53,8 +52,6 @@ Given(
     await w.s.apply(joinMultiplayerSpace, person, host);
   }
 );
-// In a feature without game sessions, the people simply join the host's
-// space from its link (the host starting one if they have none).
 Given(
   "{actor} and {actor} are in {actor}'s space",
   async (w, first: string, second: string, host: string) => {
@@ -136,7 +133,6 @@ Then('the {gameSide} is a bot', async (w, side: GameSessionSide) => {
 });
 Then('the {gameSide} is open', async (w, side: GameSessionSide) => {
   await current(w);
-  // regression: game-session-open-seat-read-before-delivery
   const seat = await w.s.until(
     async () => (await view(w, hostOf(w))).current?.[side],
     { pred: (seen) => seen?.kind === 'open' && seen.person === '' }

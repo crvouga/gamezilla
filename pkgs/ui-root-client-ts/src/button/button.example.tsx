@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type {
@@ -149,7 +148,6 @@ function SizesBlock(): JSX.Element {
   );
 }
 
-/** A step that waits on an earlier one: muted, locked, still pressable. */
 function LockedBlock(): JSX.Element {
   const [pressed, setPressed] = createSignal(0);
   return (
@@ -171,7 +169,6 @@ function LockedBlock(): JSX.Element {
   );
 }
 
-/** The design brief's buttons, as `intent` × `variant`. */
 const BRIEF_VARIANTS: readonly {
   label: string;
   intent: ButtonIntent;
@@ -185,7 +182,6 @@ const BRIEF_VARIANTS: readonly {
   { label: 'Danger, confirming (solid)', intent: 'danger', variant: 'solid' },
 ];
 
-/** Every other combination the API allows. */
 const OTHER_VARIANTS: readonly {
   label: string;
   intent: ButtonIntent;

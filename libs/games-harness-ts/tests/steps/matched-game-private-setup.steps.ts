@@ -1,10 +1,3 @@
-/**
- * Private setups in a matched game: two people paired with both setups
- * still to choose, each choosing theirs once and for good, the clocks that
- * run while they choose, and what each move reveals to the other person and
- * a watcher.
- */
-
 import { expect } from 'bun:test';
 import {
   bothBoards,
@@ -72,7 +65,6 @@ Given(
     await w.s.apply(chooseMatchedPrivateSetup, actor);
     await told(w, actor, 'OFFLINE');
     await w.s.apply(setMultiplayerConnection, actor, true);
-    // Work online can return while the device is still reconnecting.
     await w.s.until((s) => matchedSetupBoardTakes(s, actor));
   }
 );

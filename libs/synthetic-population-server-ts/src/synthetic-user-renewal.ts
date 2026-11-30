@@ -8,12 +8,6 @@ import { jsonValue } from './records';
 import { onlineNow } from './synthetic-population-controller';
 import { SyntheticPopulationSession } from './synthetic-population-session';
 
-/**
- * A Worker Lease renewal, with what the Synthetic User's day and the people
- * looking for opponents ask of it: once its daily schedule is over it
- * drains (finishing any ongoing game, then closing the app), and while it
- * is available it learns whom it should become the multiplayer opponent of.
- */
 export async function renewSyntheticUser(
   db: SqlClient,
   ports: SyntheticPopulationPorts,
@@ -29,8 +23,6 @@ export async function renewSyntheticUser(
   const persona = parsePersona(jsonValue(rows[0]?.personality));
   const offSchedule =
     persona !== null && !onSchedule(persona.dailySchedule, ports.clock.now());
-  // Above the desired synthetic population, counting only those not
-  // finishing a game after their day, it finishes and leaves too.
   const counted = (await onlineNow(db, ports.clock.now())).filter(
     (user) => !user.finishing
   );

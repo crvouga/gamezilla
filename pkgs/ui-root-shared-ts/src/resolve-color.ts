@@ -1,7 +1,3 @@
-/**
- * Resolve a color token name / CSS color against the theme palette.
- */
-
 import type { ColorTokenName, ColorTokens } from './colors-types';
 
 const COLOR_ALIASES = {
@@ -22,13 +18,6 @@ const CSS_COLOR_KEYWORDS = new Set([
 
 const TOKEN_LIKE = /^[a-zA-Z][\w-]*$/;
 
-/**
- * Resolve a color to a concrete CSS color string.
- *
- * - Palette tokens (and intent aliases like `danger`) → theme value
- * - Raw CSS (`#fff`, `hsla(...)`, keywords) → passed through
- * - Unknown token-like names → `undefined`
- */
 export function resolveColor(
   value: string | undefined,
   colors: ColorTokens

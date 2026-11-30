@@ -1,4 +1,4 @@
-// @io-wall-ok — browser conformance build composition root.
+// @io-wall-ok
 
 import { resolve } from 'node:path';
 import { getConfig } from '@lingui/conf';

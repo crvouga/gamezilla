@@ -17,8 +17,6 @@ test('a private package with no license, or UNLICENSED, is clean', () => {
 
 // regression: first-party-mit-grant
 test('a first-party MIT license file or license field is refused', () => {
-  // Literal failing input: pkgs/ui-quality-check-server-ts shipped an MIT
-  // LICENSE ("ui-quality-check contributors") in a public repository.
   expect(
     packageLicenseViolations(
       [{ dir: 'pkgs/ui-quality-check-server-ts', private: true }],

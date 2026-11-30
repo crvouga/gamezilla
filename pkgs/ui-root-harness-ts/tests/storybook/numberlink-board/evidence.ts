@@ -1,4 +1,4 @@
-// @io-wall-ok — automated browser evidence adapter.
+// @io-wall-ok
 
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo } from '@playwright/test';
@@ -8,14 +8,11 @@ export async function openStory(
   page: Page,
   story = 'screens-games-numberlink-puzzle--draw-paths'
 ) {
-  // Measure the board, not Storybook: the highlight addon rescans every
-  // element's computed style on each canvas mutation.
   await page.addInitScript(() => {
     (
       globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
     ).__STORYBOOK_HIGHLIGHT_INITIALIZED = true;
   });
-  // Real motion: the preview otherwise forces reduced motion everywhere.
   await page.goto(
     `/iframe.html?id=${story}&viewMode=story&globals=motion:system`
   );
@@ -24,17 +21,11 @@ export async function openStory(
     'true'
   );
   await page.evaluate(() => document.fonts.ready);
-  // The preview forwards every key press to the Storybook manager.
   await page.evaluate(() => {
     window.onkeydown = null;
   });
 }
 
-/**
- * Saves a JSON record beside the case's captures. In-memory attachments
- * only reach the report and the trace, so a case recorded without a trace
- * would otherwise lose its measurements from the retained evidence.
- */
 export async function attachJson(info: TestInfo, name: string, value: unknown) {
   const path = info.outputPath(`${name}.json`);
   await writeFile(path, JSON.stringify(value, null, 2));
@@ -84,8 +75,6 @@ export async function accessibility(page: Page, info: TestInfo) {
     return scanner.run(root);
   });
   await attachJson(info, 'accessibility', results.violations);
-  // Undecided checks, such as contrast over overlapping backgrounds, are not
-  // passes: keep each rule's reasons so the gap stays visible.
   await attachJson(
     info,
     'accessibility-incomplete',

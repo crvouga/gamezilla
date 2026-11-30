@@ -14,12 +14,8 @@ type DomainEventContext = OutboxSendCtx & {
   };
 };
 
-/** `<namespace>:telemetry:v1:`; derived from the immutable namespace, so a
- * subject's pseudonym survives a rebrand. */
 const TELEMETRY_SALT = `${technicalKey('telemetry', ':')}:v1:`;
 
-/** Opaque account/install identifiers are pseudonymized before telemetry.
- * This is not anonymization; backend retention and erasure still apply. */
 export function telemetrySubjectId(id: string): string {
   return [...sha256(new TextEncoder().encode(`${TELEMETRY_SALT}${id}`))]
     .map((byte) => byte.toString(16).padStart(2, '0'))
@@ -38,7 +34,6 @@ export function createDomainEvent<const C extends EventContract>(contract: C) {
         readonly attributes: EventPayload<C>;
       }
     ): Promise<void> {
-      // Only authoritative replay emits; optimistic application is not a fact.
       if (ctx.env.serverNow === undefined) return;
       const attributes = { ...input.attributes };
       for (const [key, value] of Object.entries(attributes)) {

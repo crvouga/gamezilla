@@ -1,5 +1,3 @@
-/** The controls on a page and the stops a keyboard should make among them. */
-
 import { describe, expect, test } from 'bun:test';
 import {
   controlsIn,

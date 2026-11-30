@@ -13,7 +13,6 @@ import {
 let release: (() => void) | undefined;
 afterEach(() => release?.());
 
-/** Each counted target as `target:outcome`. */
 function recorded(): string[] {
   const counts: string[] = [];
   release = installExperience(
@@ -76,10 +75,8 @@ test('waiting changes are timed from when the device could send them', () => {
   const laterChange = { id: 'b', created_at: new Date(now).toISOString() };
   pending.sending([offlineChange, laterChange]);
   now += 2_000;
-  // Two seconds after it was made, though the device could send since earlier.
   pending.acknowledged(['b', 'unknown']);
   now += 9_000;
-  // Twelve seconds after the device came back online, not seventy-two.
   pending.acknowledged(['a']);
   expect(counts).toEqual([
     'pending-change-delivered:good',

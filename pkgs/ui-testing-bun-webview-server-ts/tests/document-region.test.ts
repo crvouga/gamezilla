@@ -17,7 +17,6 @@ const markers = {
   'Review access': 'oauth-mock-consent',
   'This sign-in expired': 'oauth-mock-error',
 };
-// regression: battleship-unknown-provider-first-read
 test('the unknown Google document is identified by its exposed region through the browser process', async () => {
   const get = mock((id: string, scope?: string) => {
     expect(scope).toBe('document');

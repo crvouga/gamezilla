@@ -1,11 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The state blocks and the screen's sticky primary action: an empty state
- * invites, an error says what to do and offers the retry, a skeleton takes
- * the shape of what is loading, and a phone form puts its primary action
- * first, full width.
- */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';

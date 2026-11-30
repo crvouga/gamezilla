@@ -1,9 +1,3 @@
-/**
- * In a matched game of every game with private setups, each person's
- * device holds their own setup alone, read from every row it keeps, through
- * pairing, both setups chosen and play: the opponent's never reaches it.
- */
-
 import { expect, test } from 'bun:test';
 import {
   multiplayerCommandReply,

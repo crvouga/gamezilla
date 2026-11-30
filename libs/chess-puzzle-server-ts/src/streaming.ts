@@ -12,13 +12,9 @@ const ZST_NAME = 'lichess_db_puzzle.csv.zst';
 const MANIFEST_NAME = 'manifest.json';
 
 export type ResolvedSource = {
-  /** Store containing the `.csv` or `.csv.zst` source. */
   store: ObjectStore;
-  /** Object key for `.csv` or `.csv.zst` source. */
   key: string;
-  /** Human-readable path/key for logs. */
   displayPath: string;
-  /** ETag / fingerprint used for resume + cache skip. */
   etag: string;
   isZst: boolean;
 };

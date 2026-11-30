@@ -1,10 +1,3 @@
-/**
- * The shared laws hold a game to its contract rather than to itself: each
- * faulty copy of the reference game below breaks one law, and that law —
- * and only that law — refuses it, for the reason it names, while the sound
- * game passes every one.
- */
-
 import { expect, test } from 'bun:test';
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
@@ -24,12 +17,10 @@ import { definedWith, refusals } from './faulty-game';
 
 const rules = COUNTING_RACE_RULES;
 
-/** The reference game with `fault` in its rules. */
 function faulty(fault: Partial<GameRules>) {
   return definedWith({ rules: { ...rules, ...fault } });
 }
 
-/** `game` is refused by `law` alone, for a reason saying `reason`. */
 function expectRefusedBy(
   game: ReturnType<typeof definedWith>,
   law: string,
@@ -106,7 +97,6 @@ test('a game still playable after its victory is refused', () => {
 });
 
 test('a game accepting a legal move under another spelling is refused', () => {
-  // As chess once did with `b2b3a`: the action is a legal move, misspelt.
   const lenient = faulty({
     play: (position, action, history, actions) =>
       rules.play(
@@ -164,7 +154,6 @@ test('a strength offered twice is refused when the game is defined, and by the b
       },
     })
   ).toThrow('counting-race: a bot difficulty is offered twice');
-  // A game changing its strengths after it was defined meets the law.
   const difficulties: BotDifficulty[] = ['easy'];
   const changed = definedWith({
     capabilities: {
@@ -181,8 +170,6 @@ test('a strength offered twice is refused when the game is defined, and by the b
 });
 
 test('a game whose side cannot win without naming a line to it is refused', () => {
-  // Past its first count the second side can no longer win, yet the game
-  // names no line where that happens.
   const hopeless = faulty({
     canWin: (position, side) => side === 'white' || position === 'race:0w',
   });
@@ -194,8 +181,6 @@ test('a game whose side cannot win without naming a line to it is refused', () =
 });
 
 test('a game its rules draw without naming a line to it is refused', () => {
-  // Counting to six draws the race, yet the game names no line its rules
-  // draw.
   const tied = faulty({
     play: (position, action, history, actions) => {
       const played = rules.play(position, action, history, actions);
@@ -211,7 +196,6 @@ test('a game its rules draw without naming a line to it is refused', () => {
   ).toContain('its rules drew at race:6w');
 });
 
-/** The reference game with `fault` in its puzzles capability. */
 function faultyPuzzles(fault: Partial<PuzzlesCapability>) {
   return definedWith({
     capabilities: {
@@ -221,7 +205,6 @@ function faultyPuzzles(fault: Partial<PuzzlesCapability>) {
   });
 }
 
-/** The reference game's known puzzle `counting-race/<id>`. */
 function knownPuzzle(id: string): PuzzleFixture {
   const found = COUNTING_RACE_FIXTURES.puzzles.find(
     (fixture) => fixture.record.id === `counting-race/${id}`
@@ -234,7 +217,6 @@ const LEAP_HOME = knownPuzzle('leap-home');
 const LEAP_PAST_FOUR = knownPuzzle('leap-past-four');
 const EITHER_ORDER = knownPuzzle('either-order');
 
-/** The reference game's adapter with its known puzzles replaced. */
 function withKnownPuzzles(...puzzles: [PuzzleFixture, ...PuzzleFixture[]]) {
   return {
     ...COUNTING_RACE_GAME,
@@ -243,9 +225,6 @@ function withKnownPuzzles(...puzzles: [PuzzleFixture, ...PuzzleFixture[]]) {
 }
 
 test('a puzzle judge spelling a leap as an advance is refused by the solution it then misjudges', () => {
-  // Its spelling makes the Hare's leap to three an advance to two: the
-  // line's move, as the judge now reads it, but not the move the solver
-  // made; and the Hare's wrong count of one reads as the line's leap.
   const misspelling = faultyPuzzles({
     judge: {
       canonical: (_position, action) =>
@@ -263,7 +242,6 @@ test('a puzzle judge spelling a leap as an advance is refused by the solution it
   expect(refused.get('its wrong move is judged wrong')).toContain(
     'counting-race/leap-home: the wrong move advance is judged correct (line)'
   );
-  // Its rules, presentation and record are untouched.
   for (const law of refused.keys()) expect(law).not.toContain('known victory');
 });
 

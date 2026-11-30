@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { CellGridBoard } from '@pkgs/ui-root-client-ts/cell-grid-board';
 import { GameChoiceGrid } from '@pkgs/ui-root-client-ts/game-choice-grid';

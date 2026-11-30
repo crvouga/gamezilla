@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -7,10 +5,8 @@ import { createUniqueId, For, Show } from 'solid-js';
 import { Badge } from '../badge/index';
 
 export type SuggestionItem = {
-  /** Stable id, handed back to `onPick`. */
   readonly key: string;
   readonly label: string;
-  /** Short kind shown as a badge at the end (`table`, `column`). */
   readonly detail?: string | undefined;
 };
 

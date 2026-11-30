@@ -13,13 +13,6 @@ import { creatorAloneInGameSession } from './game-session-solo';
 import type { GameSession } from './game-session-state';
 import { GameSessionsAttr } from './game-session-state';
 
-/**
- * Choices with another person are agreed online; solo choices stay on the
- * creator's device. A game with private setups is never solo: its bot's
- * setup is the room's alone to hold. A game with dealt hands is: practising
- * against bots, the creator's device deals from draws it makes once and
- * holds the hidden state and the bots' hands, which no other person reads.
- */
 export function soloGameSession(
   game: GameSession | null,
   rules: TurnGames
@@ -39,10 +32,6 @@ export function localGameSessionChoiceAllowed(
   return soloGameSession(game, rules) && choice.operation !== 'invite';
 }
 
-/**
- * A solo start of a game with dealt hands carries the draws it deals from,
- * drawn here once, so the device and the room deal the same hands.
- */
 function withDealDraws(
   state: RoomState,
   payload: Message,
@@ -66,7 +55,6 @@ function withDealDraws(
   return ChangeLocalGameSession({ ...payload.payload, draws });
 }
 
-/** Choose once, then replay the same legal move on every receiving device. */
 export function prepareLocalGameSessionCommand(
   state: RoomState,
   payload: Message,
@@ -83,11 +71,7 @@ export function prepareLocalGameSessionCommand(
     game.id !== payload.payload.gameId
   )
     return payload;
-  // A bot decides for its own side from its own hand — its move, or its
-  // commitment while every side commits — with a hand this copy holds only
-  // when the game is the creator's solo practice.
   const side = payload.payload.side;
-  // A stand-in plays an away person's side; only the room chooses for it.
   if (game.standIns.includes(side)) return payload;
   const hands = gameSessionHandsRules(game, rules);
   const hand = hands === undefined ? null : gameSessionHand(state, game, side);

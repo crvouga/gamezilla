@@ -1,4 +1,3 @@
-/** Composite id for rows in the generic third-party mirror table. */
 export function entityStoreId(
   namespace: string,
   type: string,

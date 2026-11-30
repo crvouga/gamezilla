@@ -48,7 +48,6 @@ const EDITS: Readonly<
   erase: eraseSokobanSquare,
 };
 
-/** One board edit at a time; the shared builder keeps every edit's draft. */
 export function useSokobanEditor(props: PuzzleEditorProps) {
   const [tool, setTool] = createSignal<SokobanTool>('wall');
   const [refusal, setRefusal] = createSignal<{
@@ -67,7 +66,6 @@ export function useSokobanEditor(props: PuzzleEditorProps) {
     emitted = encoded;
     props.onChange(encoded);
   };
-  // A board changed elsewhere (undo, redo, another copy) clears this edit's notices.
   createEffect(
     () => props.definition,
     (definition) => {

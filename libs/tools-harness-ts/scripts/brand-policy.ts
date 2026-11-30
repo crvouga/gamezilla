@@ -1,46 +1,24 @@
-/**
- * Brand isolation: the product's brand, its technical namespace, its frozen
- * external identifiers and every historical alias are spelled in exactly one
- * place, `@libs/product-identity`. Everything else reads them through
- * `@libs/product-identity-shared-ts` (or, where code cannot import, through
- * `{namespace}` / `{domain}` / `{brand}` placeholders that tooling resolves).
- *
- * A file may also carry those spellings when it is a registered generated
- * artifact (`libs/product-identity/generated-artifacts.json`) whose freshness
- * test regenerates it and fails on any difference: its content then comes
- * from the identity, never from a hand edit.
- */
 import type { ProductIdentity } from '@libs/product-identity-shared-ts/product-identity';
 
-/** The one directory that may spell the brand. */
 export const IDENTITY_DIR = 'libs/product-identity/';
 
 export type GeneratedArtifact = {
   readonly path: string;
-  /** The command that writes it (`bun run <script>`). */
   readonly generator: string;
-  /** A test that regenerates the artifact and fails on any difference. */
   readonly freshnessTest: string;
 };
 
 export type ScannedFile = {
   readonly path: string;
-  /** Null for a binary file (only its path is checked). */
   readonly text: string | null;
 };
 
 export type BrandViolation = {
   readonly path: string;
-  /** 0 when the path itself spells the brand. */
   readonly line: number;
   readonly token: string;
 };
 
-/**
- * Every spelling the policy refuses, lower-cased: the brand's names and
- * domain, the technical namespace, every external identifier and every
- * alias. Longest first so a report names the most specific match.
- */
 export function brandTokens(
   ...identities: readonly ProductIdentity[]
 ): string[] {
@@ -55,7 +33,6 @@ export function brandTokens(
     identity.external.sentryOrganization,
     ...identity.external.githubEnvironments,
     ...identity.aliases,
-    // The repository's own name, not its owner (an owner is a person).
     ...[
       identity.external.sourceRepository,
       ...identity.external.previousSourceRepositories,
@@ -66,7 +43,6 @@ export function brandTokens(
     .sort((a, b) => b.length - a.length || a.localeCompare(b));
 }
 
-/** First token found in `text` (case-insensitive), or undefined. */
 function firstToken(
   text: string,
   tokens: readonly string[]
@@ -97,11 +73,6 @@ export function brandViolations(
   return out;
 }
 
-/**
- * Generated artifacts whose provenance holds: the freshness test exists and
- * names the artifact, and the generator's script exists. Any other entry is
- * a problem, and its file gets no exemption.
- */
 export function verifiedArtifacts(
   artifacts: readonly GeneratedArtifact[],
   read: (path: string) => string | null

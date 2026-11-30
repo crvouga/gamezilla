@@ -21,11 +21,6 @@ function requireLocalStorage(): Storage {
   return globalThis.localStorage;
 }
 
-/**
- * Web {@link Kv} backed by `localStorage`. Operations are serialized through an
- * internal async queue. {@link Kv.tx} runs the callback with a nested
- * {@link Kv} that writes to the same store without re-entering the queue.
- */
 export class KvImplWeb implements Kv {
   private chain: Promise<void> = Promise.resolve();
 
