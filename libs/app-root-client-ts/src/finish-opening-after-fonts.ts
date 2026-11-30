@@ -1,23 +1,21 @@
 import { fonts as fontStacks } from '@pkgs/ui-root-shared-ts/fonts';
 import { fontWeight } from '@pkgs/ui-root-shared-ts/scale';
-import { finishOpeningGesture } from './finish-opening-gesture';
 
 type OpeningFonts = Pick<FontFaceSet, 'load' | 'ready'>;
 
-/** Keep the interactive document until the app's text has its final metrics. */
+/** Reveal the app only once its text has its final metrics. */
 export function finishOpeningAfterFonts(options: {
-  readonly opening: HTMLElement;
   readonly fonts: OpeningFonts | undefined;
   readonly finish: () => void;
 }): void | (() => void) {
-  if (options.fonts === undefined)
-    return finishOpeningGesture(options.opening, options.finish);
+  if (options.fonts === undefined) {
+    options.finish();
+    return;
+  }
   const faces = options.fonts;
   let cancelled = false;
-  let releaseGesture: void | (() => void);
   const finish = (): void => {
-    if (!cancelled)
-      releaseGesture = finishOpeningGesture(options.opening, options.finish);
+    if (!cancelled) options.finish();
   };
   // Explicit loads also work when fonts.ready resolved before CSS/layout
   // requested a face: every weight of the copy face and the heading face's
@@ -34,6 +32,5 @@ export function finishOpeningAfterFonts(options: {
     .then(finish, finish);
   return () => {
     cancelled = true;
-    releaseGesture?.();
   };
 }
