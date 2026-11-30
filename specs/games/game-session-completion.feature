@@ -46,6 +46,7 @@ Feature: Finish or cancel a game session
 
   Rule: Leaving the space releases a side before the start and resigns a side under way
 
+    @regression:game-session-open-seat-read-before-delivery
     Scenario: A departure releases an accepted side before the start
       Given Alice is setting up a game session with Bob on the second side
       When Bob leaves the space
