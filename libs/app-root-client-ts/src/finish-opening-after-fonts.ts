@@ -19,8 +19,6 @@ export function finishOpeningAfterFonts(options: {
   const body = Object.values(fontWeight).map((weight) =>
     faces.load(`${weight} 16px ${fontStacks.sans}`)
   );
-  // The display face is for titles. It keeps loading, and it does not hold
-  // the first screen: titles already name a fallback in the stack.
   void faces
     .load(`${fontWeight.semibold} 16px ${fontStacks.display}`)
     .then(

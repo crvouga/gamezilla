@@ -271,11 +271,6 @@ export function scanUndeclaredDynamicImports(args: {
   return violations;
 }
 
-/**
- * The opening's static graph, measured from the shipped client entry.
- * `apps/product-ts` and `apps/product-client-ts` share this graph; the gate
- * walks one entry so a duplicate walk cannot drift.
- */
 export function criticalPathViolations(): CriticalPathViolation[] {
   const entryAbs = join(REPO_ROOT, ENTRY_REL);
   if (!existsSync(entryAbs)) {

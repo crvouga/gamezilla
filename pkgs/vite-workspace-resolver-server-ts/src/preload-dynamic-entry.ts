@@ -49,8 +49,6 @@ export function dynamicEntryPreloadTags(args: {
       output.facadeModuleId?.endsWith(args.entry) === true
   );
   if (root === undefined) return [];
-  // Preload the entry itself and its static imports. The entry is what paints
-  // the first screen; leaving it to the module graph delays first paint.
   const chunks = [root, ...staticClosure(args.bundle, root)];
   const styles = new Set(
     chunks.flatMap((chunk) => [...(chunk.viteMetadata?.importedCss ?? [])])
