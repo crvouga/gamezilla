@@ -1,0 +1,247 @@
+# live
+# Reliability is judged from observed outcomes; missing evidence is not a pass.
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: visits-without-a-crash
+  displayName: Visits without a crash
+spec:
+  description: >-
+    Each visit to the app, whether it ended without the app breaking: no
+    error screen and nothing failing that the app did not expect. This
+    is the share of visits without one.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Visits in which the app did not break.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every visit to the app.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-app-does-not-crash
+  displayName: The app does not crash
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    The app does not crash. At least 99.9% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: visits-without-a-crash
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: requests-that-reach-the-app
+  displayName: Requests that reach the app from devices
+spec:
+  description: >-
+    Each request a person's device makes to the app, whether it came
+    back with an answer, as the device sees it. It includes requests
+    that never reached the app at all, which the app's own counts cannot
+    see. A person being offline is not counted.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Requests from people's devices that came back with
+            an answer.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every request a person's device makes to the app
+            while online.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: devices-reach-the-app
+  displayName: People's devices reach the app
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    People's devices reach the app. At least 99.9% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: requests-that-reach-the-app
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: device-storage-opens
+  displayName: Devices that open their saved data
+spec:
+  description: >-
+    Each time the app starts, whether it could open what it keeps on the
+    person's device. Without it the person's offline play and unsent
+    changes are out of reach.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Startups that opened what the app keeps on the
+            device.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every startup of the app.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: saved-data-on-the-device-opens
+  displayName: Saved data on the device opens
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Saved data on the device opens. At least 99.99% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: device-storage-opens
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.99% meet this promise
+      target: 0.9999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: idle-memory-within-budget
+  displayName: Idle visits within the memory budget
+spec:
+  description: >-
+    Each time the app sits idle for five minutes, whether it uses no
+    more than one hundred and fifty million bytes of the device's
+    memory.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Idle spells in which the app used no more than its
+            memory budget.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every idle spell of five minutes.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-app-stays-small-when-idle
+  displayName: The app stays small when idle
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    The app stays small when idle. At least 99% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: idle-memory-within-budget
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: idle-spells-that-stay-quiet
+  displayName: Idle spells that stay quiet
+spec:
+  description: >-
+    Each time the app sits idle for a minute, whether it kept the device
+    busy no more than one hundredth of that time, so it does not drain
+    the battery or warm the device.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Idle minutes in which the app kept the device busy
+            at most one hundredth of the time.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every idle minute of the app.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-app-rests-when-idle
+  displayName: The app rests when idle
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    The app rests when idle. At least 99% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: idle-spells-that-stay-quiet
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99

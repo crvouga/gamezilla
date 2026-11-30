@@ -1,0 +1,149 @@
+# live
+# Reliability is judged from observed outcomes; missing evidence is not a pass.
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: payment-checks-passing
+  displayName: The team's checks that find people can pay
+spec:
+  description: >-
+    Of the team's regular checks from outside, the share in which paying
+    worked and the account showed what was paid for. A check that did not
+    run is not a pass.
+  ratioMetric:
+    counter: false
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            The team's regular checks from outside in which paying worked
+            and the account showed it.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every one of the team's regular checks from outside of whether
+            people can pay.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: people-can-pay
+  displayName: People can pay
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    People can pay. Every check over the last seven days passes; the team's
+    checks run once a day, so one failed check breaks the promise.
+    A check that did not run is not a pass.
+  service: billing
+  indicatorRef: payment-checks-passing
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Timeslices
+  objectives:
+    - displayName: Every check passes
+      target: 1
+      timeSliceTarget: 1
+      timeSliceWindow: 1h
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: payment-confirmations-handled
+  displayName: Payment confirmations handled
+spec:
+  description: >-
+    Each confirmation the payment company sends about someone paying,
+    whether the app took it in and acted on it. A confirmation that was
+    not genuine and was turned away is a correct answer.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Payment confirmations the app took in and acted on,
+            or rightly turned away.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every confirmation the payment company sends.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: payments-are-recorded
+  displayName: Payments are recorded
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Payments are recorded. At least 99.99% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: billing
+  indicatorRef: payment-confirmations-handled
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.99% meet this promise
+      target: 0.9999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: access-within-thirty-seconds-of-paying
+  displayName: Access within thirty seconds of paying
+spec:
+  description: >-
+    Each time someone pays, the time until their account has what they
+    paid for. This is the share within thirty seconds.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Payments whose account had what was paid for within
+            thirty seconds.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every payment.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: paying-unlocks-at-once
+  displayName: Paying unlocks what was bought at once
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Paying unlocks what was bought at once. At least 99.9% of eligible
+    outcomes meet this promise over the last seven days. Every bad
+    outcome counts, and an outcome that could not be measured counts as
+    bad; missing evidence cannot establish that the promise is kept.
+  service: billing
+  indicatorRef: access-within-thirty-seconds-of-paying
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
