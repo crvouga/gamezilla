@@ -20,6 +20,7 @@ import type {
   PathGridLine,
 } from '../path-grid-pointer';
 import { createPathGridPointer, TraceSurface } from '../path-grid-pointer';
+import { createBoardKeyEntry } from './key-entry';
 import styles from './path-grid-board.module.css';
 import { boardNavigation, createBoardViewport } from './viewport';
 
@@ -304,6 +305,39 @@ function createViewFocus(
 }
 
 /**
+ * A key on one cell: zoom keys, the consumer's own keys, then a step to
+ * the neighbouring cell, which the board reveals and focuses.
+ */
+function createCellKeys(
+  props: PathGridBoardProps,
+  controls: ReturnType<typeof boardControls>,
+  view: ReturnType<typeof createViewFocus>,
+  marks: {
+    readonly keyboard: () => void;
+    readonly focus: (cell: number) => void;
+  }
+) {
+  return (event: KeyboardEvent, index: number): void => {
+    marks.keyboard();
+    if (controls.zoomKey(event, index)) return;
+    if (
+      props.disabled !== true &&
+      props.onCellKey?.(event.key, index) === true
+    ) {
+      event.preventDefault();
+      return;
+    }
+    const next = cellGridStep(event, index, props);
+    if (next === null) return;
+    event.preventDefault();
+    controls.viewport.reveal(next);
+    marks.focus(next);
+    view.focusCell(next);
+    if (props.disabled !== true) props.onNavigate?.(next);
+  };
+}
+
+/**
  * A fitted rectangular path surface. Rules and every interaction decision
  * belong to its consumer. Its game palette supplies the night canvas and bright paths.
  */
@@ -324,24 +358,14 @@ export function PathGridBoard(props: PathGridBoardProps): JSX.Element {
   );
   const { viewport, navigation } = controls;
   const view = createViewFocus(controls, focus);
-  const key = (event: KeyboardEvent, index: number): void => {
+  createBoardKeyEntry(props, controls.host, () => {
     setInput('keyboard');
-    if (controls.zoomKey(event, index)) return;
-    if (
-      props.disabled !== true &&
-      props.onCellKey?.(event.key, index) === true
-    ) {
-      event.preventDefault();
-      return;
-    }
-    const next = cellGridStep(event, index, props);
-    if (next === null) return;
-    event.preventDefault();
-    viewport.reveal(next);
-    setFocus(next);
-    view.focusCell(next);
-    if (props.disabled !== true) props.onNavigate?.(next);
-  };
+    view.focusCell(focus());
+  });
+  const key = createCellKeys(props, controls, view, {
+    keyboard: () => setInput('keyboard'),
+    focus: setFocus,
+  });
   return (
     <TraceSurface
       board={props}

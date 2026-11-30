@@ -15,12 +15,15 @@ export function ContentAttemptControls(props: {
   writer: ReturnType<typeof useContentAttemptChange>;
   restart: ContentAttemptRestartTools;
   progress: { complete: boolean; canUndo: boolean; canRedo: boolean } | null;
-  /** The puzzle itself cannot be read: no command here can help. */
+  /**
+   * The puzzle itself cannot be read: no command here can help. A change
+   * still being saved locks nothing: commands queue behind it.
+   */
   unreadable: boolean;
 }): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
-  const locked = () => props.writer.pending() || props.unreadable;
+  const locked = () => props.unreadable;
   return (
     <StackHorizontal gap="sm" wrap shrink>
       <Show when={game.content.history === 'snapshots'}>

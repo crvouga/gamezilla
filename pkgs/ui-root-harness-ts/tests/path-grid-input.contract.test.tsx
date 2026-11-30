@@ -237,3 +237,33 @@ test('a square is at most 80px, so a small grid never fills a wide column', () =
     /width: min\(100%, calc\(var\(--path-columns\) \* 80px\)\);/
   );
 });
+
+// regression: puzzle-board-keys-need-a-click
+test('an arrow pressed before the board has focus enters the board instead of being lost', () => {
+  const f = fixture();
+  const heading = document.createElement('h1');
+  heading.tabIndex = -1;
+  document.body.append(heading);
+  heading.focus();
+  fireEvent.keyDown(heading, { key: 'ArrowRight' });
+  const first = f.view.getByRole('button', { name: 'Cell 0, pair 1' });
+  expect(document.activeElement).toBe(first);
+  fireEvent.keyDown(first, { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(
+    f.view.getByRole('button', { name: 'Cell 1' })
+  );
+  // A field or a disabled board keeps its keys.
+  const field = document.createElement('input');
+  document.body.append(field);
+  field.focus();
+  fireEvent.keyDown(field, { key: 'ArrowLeft' });
+  expect(document.activeElement).toBe(field);
+  f.setDisabled(true);
+  flush();
+  heading.focus();
+  fireEvent.keyDown(heading, { key: 'ArrowRight' });
+  expect(document.activeElement).toBe(heading);
+  heading.remove();
+  field.remove();
+  f.view.unmount();
+});
