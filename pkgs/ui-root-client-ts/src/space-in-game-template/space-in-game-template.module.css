@@ -71,7 +71,12 @@
   flex: none;
   align-items: center;
   gap: var(--ui-space-2);
-  min-height: var(--ui-bar-height);
+  /* As tall empty as with a row of keys in it, so the stage above keeps
+     its height whether the bar holds keys, a line of text or nothing. */
+  min-height: max(
+    var(--ui-bar-height),
+    calc(var(--ui-control-size-md) + var(--ui-space-sm) + var(--ui-space-md))
+  );
   /* A floating bar like the space's own bar above: the table's plastic on
      the bar elevation, inset and clear of the home indicator. */
   margin: var(--ui-space-sm) var(--ui-space-sm)

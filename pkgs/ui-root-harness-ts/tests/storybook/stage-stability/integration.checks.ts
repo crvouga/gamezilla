@@ -129,6 +129,9 @@ test('storybook integration: stage stability 390 keeps the board in place when a
 });
 
 // regression: stage-board-moves-on-result
+// regression: game-controls-bar-shrinks-without-keys
+// The floating command bar was 64px with its keys and 58px once the result
+// dialog took them, so the board grew and dropped 3px as the game ended.
 // On a 390px phone the finished game's board drew smaller and lower than the
 // live one, so it jumped when the game ended. The outcome card now lies over
 // the board in a dialog: the board keeps its place and size once the result shows.

@@ -180,7 +180,12 @@
   background-image: var(--ui-finish-bar-accent);
   box-shadow: var(--ui-elev-bar);
   overflow: auto hidden;
-  min-height: var(--ui-bar-height);
+  /* As tall empty as with a row of keys in it, so the stage above keeps
+     its height whether the bar holds keys, a line of text or nothing. */
+  min-height: max(
+    var(--ui-bar-height),
+    calc(var(--ui-control-size-md) + var(--ui-space-sm) + var(--ui-space-md))
+  );
 }
 /* On a wide screen the column already insets the bar, as it does the top
    bar, so both share the column's edges. */
