@@ -11,6 +11,7 @@ import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layo
 import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
+import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { DeviceAvatar } from './device-avatar';
@@ -110,7 +111,8 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
   );
 }
 
-const AVATAR_SIZE = 64;
+const COMPACT_AVATAR_SIZE = 64;
+const WIDE_AVATAR_SIZE = 96;
 
 function useJoinedLabel(joinedAt: () => string | null): () => string | null {
   const { i18n } = useLingui();
@@ -160,12 +162,14 @@ function ProfileFacts(props: {
 }
 
 /**
- * The player's identity and shortcuts lead into their stats, recent matches
- * and friends' live rooms. Opponent standings and social destinations share
- * the desktop rail and follow the match record on smaller screens.
+ * The player's identity card (picture, name, facts and shortcuts) leads into
+ * their stats, recent matches and friends' live rooms. Opponent standings and
+ * social destinations share the desktop rail and follow the match record on
+ * smaller screens.
  */
 export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
   const { t } = useLingui();
+  const layout = useLayoutMode();
   return (
     <ProfileScreenLayout
       screenId="profile"
@@ -175,7 +179,7 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
           <DeviceAvatar
             avatarConfig={props.identity?.avatarConfig ?? null}
             seedFallback={props.identity?.profileId ?? 'pending'}
-            size={AVATAR_SIZE}
+            size={layout() === 'wide' ? WIDE_AVATAR_SIZE : COMPACT_AVATAR_SIZE}
             vividBackdrop={false}
           />
         </ProfileAvatarFigure>
