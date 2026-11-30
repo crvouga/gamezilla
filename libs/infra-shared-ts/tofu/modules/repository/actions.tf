@@ -40,7 +40,7 @@ resource "github_repository_environment" "this" {
   # No reviewers: Release ships every push to main unattended. An environment
   # in main_only_environments accepts deployments from `main` alone, so a
   # workflow on another branch can never take its OIDC subject
-  # (`environment:production`), which the AWS deploy role trusts.
+  # (`environment:production`).
   dynamic "deployment_branch_policy" {
     for_each = contains(var.main_only_environments, each.value) ? [true] : []
     content {

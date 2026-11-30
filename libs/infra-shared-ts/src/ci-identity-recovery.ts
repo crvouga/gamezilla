@@ -24,7 +24,7 @@ export function ciIdentityRecoveryPlanArgs(
   return [...planArgs(paths, TARGET, options), `-target=${MODULE}`];
 }
 
-/** AWS, GitHub and Cloudflare providers are outside the recovery target. */
+/** GitHub and Cloudflare providers are outside the recovery target. */
 export function ciIdentityRecoveryEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths

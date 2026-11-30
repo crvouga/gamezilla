@@ -258,7 +258,7 @@ describe('Verify Nightly workflow', () => {
       join(ROOT, '.github/workflows/verify-nightly.yml'),
       'utf8'
     );
-    expect(text).not.toMatch(/environment: production|deploy:local|AWS_ROLE/);
+    expect(text).not.toMatch(/environment: production|deploy:local/);
     expect(nightly.permissions).toEqual({ contents: 'read' });
   });
 

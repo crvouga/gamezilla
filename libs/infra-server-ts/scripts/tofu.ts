@@ -64,7 +64,6 @@ import {
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { releaseAbandonedLock } from './abandoned-lock';
-import { resolveAwsSession } from './aws-session';
 import {
   dropLocalBackend,
   hasUnmigratedLocalState,
@@ -135,14 +134,9 @@ async function toolEnvironment(
     return result.env;
   }
   const label = `${target.stack}/${target.env ?? 'global'}`;
-  const aws = cli.recoverCiIdentity
-    ? null
-    : await infraOperation(`${label}: AWS credentials`, (signal) =>
-        resolveAwsSession(process.env, target.stack, signal)
-      );
   const { env, missing } = cli.recoverCiIdentity
     ? ciIdentityRecoveryEnvironment(process.env, PATHS)
-    : tofuEnvironment(process.env, PATHS, target, aws);
+    : tofuEnvironment(process.env, PATHS, target);
   if (missing.length > 0) fail(missingSecretsMessage(target.stack, missing));
   if (target.stack === 'edge' || target.stack === 'restore-drill')
     return { ...env };

@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import type { AwsSession } from '@libs/infra-shared-ts/aws-session';
 import {
   missingSecretsMessage,
   tofuEnvironment,
@@ -25,8 +24,6 @@ describe('tofuEnvironment', () => {
     const { env, missing } = tofuEnvironment(
       {
         ...baseSecrets(),
-        AWS_ACCOUNT_ACCESS_KEY_ID: 'account-id',
-        AWS_ACCOUNT_SECRET_ACCESS_KEY: 'account-secret',
         AWS_ACCESS_KEY_ID: 'other-id',
         AWS_SECRET_ACCESS_KEY: 'other-secret',
       },
@@ -36,83 +33,36 @@ describe('tofuEnvironment', () => {
     expect(missing).toEqual([]);
     expect(env['AWS_ACCESS_KEY_ID']).toBe('state-id');
     expect(env['AWS_SECRET_ACCESS_KEY']).toBe('state-secret');
-    expect(env['TF_VAR_aws_access_key_id']).toBe('account-id');
-    expect(env['TF_VAR_aws_secret_access_key']).toBe('account-secret');
     expect(env['PLANETSCALE_SERVICE_TOKEN_ID']).toBe('ps-id');
   });
 
-  test('falls back to AWS_ACCESS_KEY_ID when the account name is empty', () => {
-    const { env, missing } = tofuEnvironment(
-      {
-        ...baseSecrets(),
-        AWS_ACCESS_KEY_ID: 'fallback-id',
-        AWS_SECRET_ACCESS_KEY: 'fallback-secret',
-      },
-      PATHS,
-      foundation
-    );
-    expect(missing).toEqual([]);
-    expect(env['TF_VAR_aws_access_key_id']).toBe('fallback-id');
-    expect(env['TF_VAR_aws_secret_access_key']).toBe('fallback-secret');
-    expect(env['AWS_ACCESS_KEY_ID']).toBe('state-id');
-  });
-
-  test('reports AWS_ROLE_ARN missing when neither a session nor a key is set', () => {
-    const { env, missing } = tofuEnvironment(baseSecrets(), PATHS, foundation);
-    expect(missing).toEqual(['AWS_ROLE_ARN']);
-    expect(env['TF_VAR_aws_access_key_id']).toBeUndefined();
-    expect(missingSecretsMessage('foundation', missing)).toContain(
-      'set AWS_ROLE_ARN'
-    );
-  });
-
-  test('a passed session fills the provider vars and leaves the state key', () => {
-    const session: AwsSession = {
-      accessKeyId: 'ASIAEXAMPLE',
-      secretAccessKey: 'session-secret',
-      sessionToken: 'session-token',
-    };
-    const { env, missing } = tofuEnvironment(
-      {
-        ...baseSecrets(),
-        AWS_ACCOUNT_ACCESS_KEY_ID: 'account-id',
-        AWS_ACCOUNT_SECRET_ACCESS_KEY: 'account-secret',
-      },
-      PATHS,
+  test('no stack asks for cloud provider credentials beyond its secrets', () => {
+    for (const target of [
       foundation,
-      session
+      { stack: 'fleet' as const, env: null },
+      { stack: 'bootstrap' as const, env: null },
+    ]) {
+      const { env } = tofuEnvironment(
+        { ...baseSecrets(), GITHUB_ADMIN_TOKEN: 'gh' },
+        PATHS,
+        target
+      );
+      expect(
+        Object.keys(env).filter((name) => name.startsWith('TF_VAR_aws_'))
+      ).toEqual([]);
+    }
+  });
+
+  test('a missing state key points at the bootstrap', () => {
+    const { TOFU_STATE_ACCESS_KEY_ID: _, ...secrets } = baseSecrets();
+    const { missing } = tofuEnvironment(secrets, PATHS, foundation);
+    expect(missing).toEqual(['TOFU_STATE_ACCESS_KEY_ID']);
+    expect(missingSecretsMessage('foundation', missing)).toContain(
+      'infra:bootstrap'
     );
-    expect(missing).toEqual([]);
-    expect(env['AWS_ACCESS_KEY_ID']).toBe('state-id');
-    expect(env['TF_VAR_aws_access_key_id']).toBe('ASIAEXAMPLE');
-    expect(env['TF_VAR_aws_secret_access_key']).toBe('session-secret');
-    expect(env['TF_VAR_aws_session_token']).toBe('session-token');
   });
 
-  test('passes a session token that arrived with the account keys', () => {
-    const { env } = tofuEnvironment(
-      {
-        ...baseSecrets(),
-        AWS_ACCOUNT_ACCESS_KEY_ID: 'account-id',
-        AWS_ACCOUNT_SECRET_ACCESS_KEY: 'account-secret',
-        AWS_SESSION_TOKEN: 'account-token',
-      },
-      PATHS,
-      foundation
-    );
-    expect(env['TF_VAR_aws_session_token']).toBe('account-token');
-  });
-
-  test('fleet needs no AWS provider credentials', () => {
-    const { env, missing } = tofuEnvironment(baseSecrets(), PATHS, {
-      stack: 'fleet',
-      env: null,
-    });
-    expect(missing).toEqual([]);
-    expect(env['TF_VAR_aws_access_key_id']).toBeUndefined();
-  });
-
-  test('does not ask edge for AWS credentials', () => {
+  test('does not ask edge for provider credentials it does not use', () => {
     const { missing } = tofuEnvironment(
       {
         TOFU_STATE_PASSPHRASE: 'pass',

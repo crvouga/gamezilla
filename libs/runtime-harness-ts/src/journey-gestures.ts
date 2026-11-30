@@ -20,8 +20,8 @@ import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
  * Wall-time budget for one step. Pumped virtual time in `bun verify` makes
  * it free there. The `release` world's simulated edge latency is a fixed
  * 50 ms one-way over a localhost stack; a real deployed environment
- * (`SPEC_WORLD=live`, dev or prd) pays real round trips, cold Workers,
- * cross-region AWS IoT and a Cloudflare Durable Object, which this budget
+ * (`SPEC_WORLD=live`, dev or prd) pays real round trips, cold Workers
+ * and Cloudflare Durable Objects, which this budget
  * has timed out under before. Only `live` pays that cost, so only it gets
  * the wider budget.
  */

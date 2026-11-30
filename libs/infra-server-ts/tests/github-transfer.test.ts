@@ -33,9 +33,6 @@ test('CI trusts the literal immutable subject returned after the repository tran
     'utf8'
   );
   expect(bootstrap).toMatch(
-    /github_subject_prefix\s*= local\.github_subject_prefix/
-  );
-  expect(bootstrap).toMatch(
     /oidc_subject\s*= "\$\{local\.github_subject_prefix\}:\*"/
   );
   const infisical = readFileSync(
@@ -43,15 +40,6 @@ test('CI trusts the literal immutable subject returned after the repository tran
     'utf8'
   );
   expect(infisical).toMatch(/bound_subject\s*= var\.oidc_subject/);
-  const aws = readFileSync(
-    join(tofu, 'modules/aws-ci-identity/main.tf'),
-    'utf8'
-  );
-  expect(aws).toContain('"${var.github_subject_prefix}:ref:refs/heads/main"');
-  expect(aws).toContain('"${var.github_subject_prefix}:ref:refs/heads/*"');
-  expect(
-    aws.match(/"\$\{var\.github_subject_prefix\}:environment:production"/g)
-  ).toHaveLength(2);
 });
 
 // regression: ci-bootstrap-trust-update-blocked

@@ -82,29 +82,17 @@ module "ci_identity" {
   oidc_audience = "https://github.com/${var.github.owner}"
 }
 
-module "aws_ci" {
-  source                = "../../modules/aws-ci-identity"
-  project               = var.project
-  github_subject_prefix = local.github_subject_prefix
-}
-
 module "repository" {
   source                = "../../modules/repository"
   name                  = var.github.repo
   owner_is_organization = var.github.owner_is_organization
   settings              = var.github.settings
   environments          = var.github.environments
-  # Release's production deploy and main's Health checks; the AWS deploy role
-  # trusts this environment's OIDC subject.
+  # Release's production deploy and main's Health checks.
   main_only_environments = ["production"]
   variables = {
     SECRETS_IDENTITY_ID = module.ci_identity.identity_id
     SECRETS_PROJECT_ID  = var.infisical.project_slug
-    AWS_ROLE_ARN        = module.aws_ci.role_arn
-    AWS_HEALTH_ROLE_ARN = module.aws_ci.health_role_arn
-    # Set by the same apply that lets the read-only AWS role trust pull
-    # requests: until then Verify PR cannot plan the foundation stack.
-    INFRA_PLAN_ON_PULL_REQUEST = "true"
   }
 }
 

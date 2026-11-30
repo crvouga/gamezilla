@@ -7,8 +7,8 @@ import { requireNonEmpty, Secret } from './secret';
  * Credentials OpenTofu itself needs (`libs/infra-server-ts/scripts/tofu.ts`). The state
  * bucket's access key is written by the bootstrap stack that creates the
  * bucket; the passphrase (which encrypts that stack's own state) is entered
- * by a person. PlanetScale and the AWS account keys are entered by a person
- * too: OpenTofu uses them and never creates the accounts.
+ * by a person. The PlanetScale token is entered by a person too: OpenTofu
+ * uses it and never creates the account.
  */
 
 async function validateMinLength(

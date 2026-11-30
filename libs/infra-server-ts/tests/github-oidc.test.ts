@@ -23,9 +23,6 @@ test('CI trust matches the transferred repository immutable OIDC subject', () =>
     'github_subject_prefix = "repo:${var.github.owner}@${var.github.owner_id}/${var.github.repo}@${var.github.repo_id}"'
   );
   expect(bootstrap).toMatch(
-    /github_subject_prefix\s*= local.github_subject_prefix/
-  );
-  expect(bootstrap).toMatch(
     /oidc_subject\s*= "\$\{local.github_subject_prefix\}:\*"/
   );
   expect(bootstrap).toMatch(
@@ -40,38 +37,5 @@ test('CI trust matches the transferred repository immutable OIDC subject', () =>
   expect(infisical).toContain('to   = infisical_identity_oidc_auth.ci');
   expect(infisical).toMatch(/bound_subject\s*= var.oidc_subject/);
   expect(infisical).toMatch(/bound_audiences\s*= \[var.oidc_audience\]/);
-
-  const aws = read('modules/aws-ci-identity/main.tf');
-  expect(aws).toContain('"${var.github_subject_prefix}:ref:refs/heads/main"');
-  expect(aws).toContain('"${var.github_subject_prefix}:ref:refs/heads/*"');
-  // Verify PR plans the foundation stack with the read-only role.
-  expect(aws).toContain('"${var.github_subject_prefix}:pull_request"');
-  expect(aws).toContain(
-    '"${var.github_subject_prefix}:environment:production"'
-  );
-  for (const policy of [aws, infisical]) {
-    expect(policy).not.toContain('repo:${var.github_repository}');
-  }
-});
-
-test('AWS roles trust only the GitHub issuer', () => {
-  const aws = read('modules/aws-ci-identity/main.tf');
-  expect(
-    aws.match(
-      /Principal = \{ Federated = aws_iam_openid_connect_provider.github.arn \}/g
-    )
-  ).toHaveLength(2);
-  expect(aws.match(/resource "aws_iam_openid_connect_provider"/g)).toHaveLength(
-    1
-  );
-  expect(aws).not.toContain('spiffe://');
-});
-
-// regression: bootstrap-retired-ci-issuer-delete
-test('bootstrap forgets the retired CI issuer instead of deleting it', () => {
-  // The address is still in remote state; without this block the plan
-  // deletes it and policy/stateful.rego refuses the whole apply.
-  expect(read('stacks/bootstrap/imports.tf')).toMatch(
-    /removed \{\s*from = module\.aws_ci\.aws_iam_openid_connect_provider\.depot\s*lifecycle \{\s*destroy = false\s*\}\s*\}/
-  );
+  expect(infisical).not.toContain('repo:${var.github_repository}');
 });

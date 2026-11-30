@@ -101,7 +101,7 @@ jobs:
     permissions:
       contents: read # check out the code
       actions: read # read run state (gh run list, job metadata)
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
     timeout-minutes: ${{ inputs.profile == 'nightly' && 45 || 10 }}
     # One entry per shard with work, naming none of them: GitHub drops a job
     # output that contains a masked secret, and one dev secret is the digit 1.
@@ -343,7 +343,7 @@ jobs:
     permissions:
       contents: read # check out the code
       actions: read # read run state (gh run list, job metadata)
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
     timeout-minutes: ${{ inputs.profile == 'nightly' && 35 || 10 }}
     strategy:
       fail-fast: ${{ github.workflow == 'Release' }}
@@ -465,7 +465,7 @@ jobs:
     permissions:
       contents: read # check out the code
       actions: write # read run state and delete this run's transfer artifacts
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
     timeout-minutes: ${{ inputs.profile == 'nightly' && 45 || 10 }}
     steps:
       - *budget

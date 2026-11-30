@@ -47,21 +47,6 @@ const CARDS: readonly Facts[] = [
     },
   },
   {
-    title: 'AWS',
-    logo: 'aws',
-    providers: ['aws'],
-    facts: (v) => [['Region', pick(v, 'aws', 'region')]],
-    links: (v) => {
-      const region = pick(v, 'aws', 'region') ?? 'us-east-1';
-      const console = `https://${region}.console.aws.amazon.com`;
-      return [
-        { label: 'IoT Core', href: `${console}/iot/home?region=${region}` },
-        { label: 'Lambda', href: `${console}/lambda/home?region=${region}` },
-        { label: 'IAM', href: 'https://console.aws.amazon.com/iam/home' },
-      ];
-    },
-  },
-  {
     title: 'PlanetScale',
     logo: 'planetscale',
     providers: ['planetscale'],

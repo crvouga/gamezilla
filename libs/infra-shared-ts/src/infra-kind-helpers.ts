@@ -85,16 +85,6 @@ export const gh = (c: LinkContext, path = ''): string | null => {
     : `https://github.com/${owner}/${repo}${path}`;
 };
 
-export const awsRegion = (c: LinkContext): string =>
-  text(c.vars, 'aws', 'region') ?? 'us-east-1';
-
-export const awsConsole = (
-  c: LinkContext,
-  service: string,
-  hash = ''
-): string =>
-  `https://${awsRegion(c)}.console.aws.amazon.com/${service}/home?region=${awsRegion(c)}${hash}`;
-
 export const grafana = (c: LinkContext, path = ''): string | null => {
   const slug = text(c.vars, 'grafana', 'stack_slug');
   return slug === null ? null : `https://${slug}.grafana.net${path}`;
@@ -129,9 +119,6 @@ export const secretsEnv = (c: LinkContext): readonly Link[] =>
 
 export const settings = (label: string, path: string) => (c: LinkContext) =>
   link(label, gh(c, path));
-
-export const iam = (path: string) => () =>
-  link('IAM console', `https://console.aws.amazon.com/iam/home#${path}`);
 
 export const none = (): readonly Link[] => [];
 

@@ -1,8 +1,7 @@
 /**
  * `tofu/global.tfvars.json`: what is the same for every environment — the
- * project slug, where state lives, the secrets project, the repository, the
- * PlanetScale organization every environment's database lives in, and the
- * AWS region of the invalidation broker.
+ * project slug, where state lives, the secrets project, the repository and
+ * the PlanetScale organization every environment's database lives in.
  * Every stack reads it, resolved (`tofu-vars.ts`), as its first `-var-file`.
  */
 import { z } from 'zod';
@@ -37,8 +36,6 @@ export const globalFileSchema = z
         region: id,
       })
       .strict(),
-    /** One AWS region for IoT Core. Growth stays in this region. */
-    aws: z.object({ region: id }).strict(),
     github: z
       .object({
         owner: id,

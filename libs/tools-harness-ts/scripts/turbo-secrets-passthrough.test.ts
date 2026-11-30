@@ -28,7 +28,7 @@ function passesThrough(name: string, patterns: readonly string[]): boolean {
  */
 describe('turbo globalPassThroughEnv', () => {
   // regression: turbo-strips-tofu-secrets
-  test('passes the OpenTofu state, PlanetScale, and AWS provider secrets through', () => {
+  test('passes the OpenTofu state and PlanetScale secrets through', () => {
     const patterns = loadPassThroughEnv();
     expect(
       [
@@ -37,12 +37,6 @@ describe('turbo globalPassThroughEnv', () => {
         'TOFU_STATE_SECRET_ACCESS_KEY',
         'PLANETSCALE_SERVICE_TOKEN_ID',
         'PLANETSCALE_SERVICE_TOKEN',
-        'AWS_ACCOUNT_ACCESS_KEY_ID',
-        'AWS_ACCOUNT_SECRET_ACCESS_KEY',
-        'AWS_ACCESS_KEY_ID',
-        'AWS_SECRET_ACCESS_KEY',
-        'AWS_SESSION_TOKEN',
-        'AWS_ROLE_ARN',
       ].filter((name) => !passesThrough(name, patterns))
     ).toEqual([]);
   });

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
+import { retiredAddresses } from '@libs/infra-shared-ts/retirement';
 
 const FOUNDATION = join(
   import.meta.dirname,
@@ -15,9 +16,9 @@ const IMPORTS = join(
   import.meta.dirname,
   '../../infra-shared-ts/tofu/stacks/foundation/imports.tf'
 );
-const AWS_CI = join(
+const RETIRED_AWS = join(
   import.meta.dirname,
-  '../../infra-shared-ts/tofu/modules/aws-ci-identity/main.tf'
+  '../../infra-shared-ts/tofu/stacks/bootstrap/retired-aws.tf'
 );
 const BOOTSTRAP = join(
   import.meta.dirname,
@@ -109,38 +110,49 @@ describe('foundation bootstrap', () => {
   });
 
   // regression: neki-aws-region-name-is-not-region-slug
-  test('uses the PlanetScale region slug for AWS us-east-1', () => {
+  test('uses the PlanetScale region slug, not the cloud region name', () => {
     expect(GLOBAL.planetscale.region).toBe('us-east');
   });
 
-  // regression: health-branch-aws-oidc-read-role — a workflow_dispatch on
-  // refs/heads/fix-deploy-ci-aws-role-arn was rejected by AWS STS because the
-  // only role trusted main, while broadening that deploy role would let a
-  // feature branch mutate the account.
-  test('branch health checks use a separate read-only AWS role', () => {
-    const awsCi = readFileSync(AWS_CI, 'utf8');
+  test('bootstrap forgets the AWS CI identity without an AWS login', () => {
+    const retired = readFileSync(RETIRED_AWS, 'utf8');
     const bootstrap = readFileSync(BOOTSTRAP, 'utf8');
     const health = readFileSync(HEALTH_WORKFLOW, 'utf8');
 
-    expect(awsCi).toContain('"${var.github_subject_prefix}:ref:refs/heads/*"');
-    expect(awsCi).toContain('resource "aws_iam_role_policy" "health"');
-    expect(awsCi).not.toMatch(
-      /resource "aws_iam_role_policy" "health"[\s\S]*?Action = \[[\s\S]*?"(?:iot|lambda|logs|acm|iam):(Create|Delete|Update|Put|Tag|Untag|Attach|Detach|Add|Remove|Request)/
+    expect(retired).toMatch(
+      /removed \{\s*from = module\.aws_ci\s*lifecycle \{\s*destroy = false\s*\}\s*\}/
     );
-    expect(bootstrap).toContain(
-      'AWS_HEALTH_ROLE_ARN = module.aws_ci.health_role_arn'
+    // Placeholder credentials: a forget calls no AWS API.
+    expect(retired).toContain('skip_credentials_validation = true');
+    expect(retired).toContain('skip_requesting_account_id  = true');
+    for (const name of [
+      'AWS_ROLE_ARN',
+      'AWS_HEALTH_ROLE_ARN',
+      'INFRA_PLAN_ON_PULL_REQUEST',
+    ]) {
+      expect(retired).toContain(
+        `from = module.repository.github_actions_variable.this["${name}"]`
+      );
+      expect(bootstrap).not.toContain(name);
+    }
+    expect(retired).toMatch(
+      /removed \{\s*from = github_actions_variable\.retired_aws\s*lifecycle \{\s*destroy = true\s*\}\s*\}/
     );
-    expect(health).toContain('AWS_ROLE_ARN: ${{ vars.AWS_HEALTH_ROLE_ARN }}');
+    // tofu.ts applies exactly these, without refresh, before the plan.
+    expect(retiredAddresses([retired])).toEqual(
+      expect.arrayContaining([
+        'module.aws_ci',
+        'github_actions_variable.retired_aws',
+        'module.repository.github_actions_variable.this["AWS_ROLE_ARN"]',
+      ])
+    );
+    expect(bootstrap).not.toContain('aws-ci-identity');
+    expect(health).not.toContain('AWS_');
   });
 });
 
 test('bootstrap declares all CI coordinates as GitHub Actions variables', () => {
   const bootstrap = readFileSync(BOOTSTRAP, 'utf8');
-  for (const name of [
-    'SECRETS_IDENTITY_ID',
-    'SECRETS_PROJECT_ID',
-    'AWS_ROLE_ARN',
-    'AWS_HEALTH_ROLE_ARN',
-  ])
+  for (const name of ['SECRETS_IDENTITY_ID', 'SECRETS_PROJECT_ID'])
     expect(bootstrap).toContain(`${name} `);
 });

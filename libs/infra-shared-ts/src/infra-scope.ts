@@ -41,7 +41,7 @@ export type ResourceEntry = {
   readonly mode: 'managed' | 'data';
   readonly type: string;
   readonly name: string;
-  /** Stack-relative address, e.g. `module.pubsub.aws_iam_role.authorizer`. */
+  /** Stack-relative address, e.g. `module.repository.github_repository.this`. */
   readonly address: string;
   readonly file: string;
   readonly line: number;
