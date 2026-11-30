@@ -1,0 +1,4 @@
+{
+  "summary": "The floating game command bar sized itself from its keys (64px) above a 58px minimum, so it shrank when the result dialog took its keys and the board grew and moved as the game ended.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stage-stability/integration.checks.ts"
+}

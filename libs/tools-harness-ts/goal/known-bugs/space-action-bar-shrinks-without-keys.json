@@ -1,0 +1,4 @@
+{
+  "summary": "The space in-game floating action bar sized itself from its keys above a 58px minimum, so it shrank when the keys gave way to a line of text and the arena moved as the game ended.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/stage-stability-realtime/integration.checks.ts"
+}
