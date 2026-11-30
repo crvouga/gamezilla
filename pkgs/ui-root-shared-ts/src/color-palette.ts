@@ -13,7 +13,7 @@ import {
  * of its opacity: `{ "$value": "{color.coral}", "$extensions": { [ALPHA]: 0.14 } }`
  * is coral at 14%, so the wash follows the primitive when it is retuned.
  */
-export const ALPHA_EXTENSION = 'app.gamezilla.alpha';
+export const ALPHA_EXTENSION = 'ui.alpha';
 
 /** How a role is derived: a primitive it names, optionally at an opacity. */
 export type ColorReference = {

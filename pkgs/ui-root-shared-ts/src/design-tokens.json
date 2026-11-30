@@ -393,7 +393,7 @@
       "$description": "Selected chip, active turn, active player, your avatar.",
       "$value": "{color.primary}",
       "$extensions": {
-        "app.gamezilla.alpha": 0.24
+        "ui.alpha": 0.24
       }
     },
     "primaryStrong": {
@@ -481,7 +481,7 @@
     "destructiveSurface": {
       "$value": "{color.coral}",
       "$extensions": {
-        "app.gamezilla.alpha": 0.14
+        "ui.alpha": 0.14
       }
     },
     "success": {
@@ -491,7 +491,7 @@
     "successSurface": {
       "$value": "{color.mint}",
       "$extensions": {
-        "app.gamezilla.alpha": 0.14
+        "ui.alpha": 0.14
       }
     },
     "warning": {
@@ -500,7 +500,7 @@
     "warningSurface": {
       "$value": "{color.amber}",
       "$extensions": {
-        "app.gamezilla.alpha": 0.14
+        "ui.alpha": 0.14
       }
     },
     "info": {
@@ -509,7 +509,7 @@
     "infoSurface": {
       "$value": "{color.sky}",
       "$extensions": {
-        "app.gamezilla.alpha": 0.14
+        "ui.alpha": 0.14
       }
     },
     "live": {
@@ -727,7 +727,7 @@
       "$description": "Last-move and selected-square wash over a board square.",
       "$value": "{color.amber}",
       "$extensions": {
-        "app.gamezilla.alpha": 0.45
+        "ui.alpha": 0.45
       }
     },
     "boardMoveDot": {
@@ -1414,7 +1414,7 @@
     "rewardSurface": {
       "$value": "{color.amber}",
       "$extensions": {
-        "app.gamezilla.alpha": 0.14
+        "ui.alpha": 0.14
       }
     },
     "onMonogram": {

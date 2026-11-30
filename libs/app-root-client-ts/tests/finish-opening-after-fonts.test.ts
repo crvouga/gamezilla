@@ -26,8 +26,10 @@ test('an already-resolved fonts.ready does not reveal before explicit faces load
   await flush();
   expect(revealed).toBe(false);
   expect(new Set(requested.map((font) => font.split(' ')[0]))).toEqual(
-    new Set(['400', '500', '600', '700'])
+    new Set(['400', '600', '700'])
   );
+  // The heading face is waited for too, so titles never reflow on reveal.
+  expect(requested.some((font) => font.includes('Fredoka'))).toBe(true);
   held.resolve([]);
   await flush();
   expect(revealed).toBe(true);
