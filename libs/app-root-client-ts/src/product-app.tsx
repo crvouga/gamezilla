@@ -12,6 +12,7 @@
  * registry — is its `chrome` contribution, mounted by `AppProvidersSession`.
  */
 
+import { reportAppUsable } from '@libs/app-env-client-ts/browser-boundaries';
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { GlobalMenuIdentityRoot } from '@libs/app-env-client-ts/global-menu-identity-context';
 import { openAppAt } from '@libs/app-root-shared-ts/reload-app';
@@ -34,6 +35,7 @@ import { ConnectionNotice } from './connection-notice';
 import { EmbeddedHrefPersistence } from './embedded-href-persistence';
 import { originAvailabilityFor } from './origin-availability-for-env';
 import { RootErrorBoundary } from './root-error-boundary';
+import { ScreenExperience } from './screen-experience';
 import { SyncStatusRoot } from './sync-status-context';
 import { WorkOfflineStatus } from './work-offline-status';
 
@@ -56,13 +58,15 @@ function AppStatus(): JSX.Element {
 
 /**
  * The opening carries only what the first screen needs; each sub loads the
- * rest once the app is on screen, before a person reaches it.
+ * rest once the app is on screen, before a person reaches it. That is also
+ * the moment the app is usable: its tabs, not the opening's, answer a tap.
  */
 function PrefetchAfterOpening(): JSX.Element {
   const subs = useAppSubs();
   const opening = useBrowserOpening();
   onSettled(() => {
     const start = (): void => {
+      reportAppUsable();
       void subs.prefetch();
     };
     if (opening === null) start();
@@ -98,6 +102,9 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
           goToSpaces={goToSpaces}
         >
           <AppRouterProvider documentHistory={!props.embedded}>
+            <Show when={!props.embedded}>
+              <ScreenExperience />
+            </Show>
             <AppProvidersOuter embedded={props.embedded}>
               <Show when={props.embedded}>
                 <EmbeddedHrefPersistence />

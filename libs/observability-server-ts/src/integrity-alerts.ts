@@ -7,6 +7,7 @@ import {
   investigationCommand,
   metricBackedSlos,
   metricIndicatorOf,
+  routeOf,
   runbookFor,
   tierOf,
 } from './slo-alerts';
@@ -37,7 +38,8 @@ export function integrityRules(
         slo: '',
         covers: slo.name,
         tier: String(tierOf(slo)),
-        route: 'page',
+        // A tier 2 promise supports the team: it pushes rather than pages.
+        route: routeOf('critical', tierOf(slo)),
         capability: slo.service,
         slice_label: slice ?? '',
         summary:

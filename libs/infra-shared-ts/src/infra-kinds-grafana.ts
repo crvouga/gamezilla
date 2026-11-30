@@ -56,11 +56,6 @@ export const GRAFANA_KINDS: Readonly<Record<string, Kind>> = {
     logo: 'grafana',
     category: 'Observability',
   },
-  grafana_slos: {
-    title: 'SLO listing',
-    logo: 'grafana',
-    category: 'Observability',
-  },
   grafana_dashboard: {
     title: 'Dashboard',
     logo: 'grafana',
@@ -72,12 +67,6 @@ export const GRAFANA_KINDS: Readonly<Record<string, Kind>> = {
     logo: 'grafana',
     category: 'Observability',
     links: (c) => link('Alert rules', grafana(c, '/alerting/list')),
-  },
-  grafana_slo: {
-    title: 'Service level objective',
-    logo: 'grafana',
-    category: 'Observability',
-    links: (c) => link('SLOs', grafana(c, '/a/grafana-slo-app/manage-slos')),
   },
   grafana_contact_point: {
     title: 'Alert contact point',

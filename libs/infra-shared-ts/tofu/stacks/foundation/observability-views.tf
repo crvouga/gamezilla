@@ -146,11 +146,6 @@ data "http" "kept_rules" {
   }
 }
 
-data "grafana_slos" "kept" {
-  count    = local.restore_views ? 1 : 0
-  provider = grafana.views
-}
-
 locals {
   kept_folder = local.restore_views ? contains([
     for folder in data.grafana_folders.kept[0].folders : folder.uid
@@ -162,9 +157,6 @@ locals {
     for rule in jsondecode(data.http.kept_rules[0].response_body) :
     rule.ruleGroup if rule.folderUID == local.view_keys.folder_uid
   ]) : toset([])
-  kept_slos = local.restore_views ? {
-    for slo in data.grafana_slos.kept[0].slos : slo.name => slo.uuid
-  } : {}
 }
 
 import {
@@ -183,10 +175,4 @@ import {
   for_each = { for key, name in local.restore_views ? local.view_keys.rule_group_names : {} : key => name if contains(local.kept_rule_groups, name) && contains(var.grafana_adopt, format("module.observability_views[0].grafana_rule_group.groups[%q]", key)) }
   to       = module.observability_views[0].grafana_rule_group.groups[each.key]
   id       = "${local.view_keys.folder_uid}:${each.value}"
-}
-
-import {
-  for_each = { for key, name in local.restore_views ? local.view_keys.slo_names : {} : key => local.kept_slos[name] if contains(keys(local.kept_slos), name) && contains(var.grafana_adopt, format("module.observability_views[0].grafana_slo.objectives[%q]", key)) }
-  to       = module.observability_views[0].grafana_slo.objectives[each.key]
-  id       = each.value
 }

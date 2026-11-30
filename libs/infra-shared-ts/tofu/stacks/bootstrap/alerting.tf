@@ -2,7 +2,7 @@
 # environment, and the notification policy and IRM integrations every
 # environment's rules route through. The stack is shared by every
 # environment. Release reconciles these through the guarded --alerting scope.
-# Each environment's foundation owns its rules, SLOs and dashboards
+# Each environment's foundation owns its rules and dashboards
 # (modules/observability-views).
 
 locals {
@@ -53,7 +53,7 @@ module "synthetic_monitoring" {
   depends_on   = [grafana_synthetic_monitoring_installation.this]
   source       = "../../modules/synthetic-monitoring"
   environments = local.envs
-  probe        = var.alerting.probe
+  probes       = var.alerting.probes
   brand_name   = var.brand_name
   providers = {
     grafana = grafana.synthetic_monitoring
