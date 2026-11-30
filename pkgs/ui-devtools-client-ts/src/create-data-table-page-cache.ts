@@ -160,7 +160,7 @@ export function createDataTablePageCache<T>(args: {
         (entry) => {
           if (isCurrent()) setView(entryToView(entry));
         },
-        () => {}
+        () => undefined
       );
     }
   );

@@ -37,10 +37,10 @@ export function createRecordingAudio(): RecordingAudio {
         play() {
           setPlayed((prev) => [...prev, name]);
         },
-        pause() {},
-        async seekTo() {},
-        replace() {},
-        remove() {},
+        pause: () => undefined,
+        seekTo: () => Promise.resolve(),
+        replace: () => undefined,
+        remove: () => undefined,
       };
       return player;
     },
@@ -49,9 +49,9 @@ export function createRecordingAudio(): RecordingAudio {
     },
     subscribeStatus(_player, listener) {
       listener(IDLE);
-      return () => {};
+      return () => undefined;
     },
-    async setAudioModeAsync() {},
+    setAudioModeAsync: () => Promise.resolve(),
   };
   return { port, played, clear: () => setPlayed([]) };
 }

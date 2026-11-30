@@ -13,6 +13,6 @@ export type OpenAuthSession = (
 export function createWallOpenAuthSession(): OpenAuthSession {
   return (authorizationUrl) => {
     window.location.assign(authorizationUrl);
-    return new Promise<OpenAuthSessionResult>(() => {});
+    return new Promise<never>(() => undefined);
   };
 }

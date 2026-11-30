@@ -127,8 +127,8 @@ test('a denied clipboard write keeps recovery usable and shows a retryable error
 });
 
 test('reload invokes the host reload action', () => {
-  const reload = spyOn(globalThis.location, 'reload').mockImplementation(
-    () => {}
+  const reload = spyOn(globalThis.location, 'reload').mockReturnValue(
+    undefined
   );
   try {
     mountCrash();

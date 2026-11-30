@@ -58,9 +58,9 @@ async function snapshotContext(s: ProductHarness): Promise<SnapshotSessionCtx> {
     detachClientsForSnapshotLoad: async () => {
       for (const id of [...s.actors.keys()]) await s.runtime.restartActor(id);
     },
-    refreshServers: () => {},
-    notify: () => {},
-    endSnapshotRestoring: () => {},
+    refreshServers: () => undefined,
+    notify: () => undefined,
+    endSnapshotRestoring: () => undefined,
     runQuiet: (fn) => fn(),
   };
 }
