@@ -63,12 +63,16 @@ const CELLS = [0, 1, 2, 3] as const;
 function Checkered(): JSX.Element {
   return (
     <>
-      <rect class={styles['c2']} width="40" height="40" />
+      <rect class={artworkStyles['c2']} width="40" height="40" />
       <g transform="translate(3 3) scale(.85)">
         {CELLS.flatMap((row) =>
           CELLS.map((col) => (
             <rect
-              class={(row + col) % 2 === 0 ? styles['c1'] : styles['c2']}
+              class={
+                (row + col) % 2 === 0
+                  ? artworkStyles['c1']
+                  : artworkStyles['c2']
+              }
               x={col * 10}
               y={row * 10}
               width="10"
@@ -80,7 +84,7 @@ function Checkered(): JSX.Element {
       <path class={styles['glintLine']} d="M4 36V4h32" />
       <ellipse class={styles['shade']} cx="28" cy="27" rx="9" ry="3" />
       <path
-        class={styles['c4']}
+        class={artworkStyles['c4']}
         stroke="var(--tile-1)"
         stroke-width=".6"
         stroke-linejoin="round"
@@ -89,14 +93,14 @@ function Checkered(): JSX.Element {
       <path class={styles['glintLine']} d="M30 12q4 4 3 10M23 26h11" />
       <ellipse class={styles['shade']} cx="15" cy="34" rx="11" ry="3" />
       <path
-        class={styles['c3']}
+        class={artworkStyles['c3']}
         stroke="var(--tile-2)"
         stroke-width=".7"
         stroke-linejoin="round"
         d="M13 9h4v4h4v4h-4v3q5-4 8 0 3 5-5 8v2l5 3v3H5v-3l5-3v-2q-8-3-5-8 3-4 8 0v-3H9v-4h4z"
       />
       <path
-        class={styles['line']}
+        class={artworkStyles['line']}
         fill="none"
         stroke-width=".8"
         d="M10 27q5 2 10 0M10 31h10M8 34h14"
@@ -226,24 +230,69 @@ function DiscsIcon(): JSX.Element {
   );
 }
 
+/** A steel fleet and glossy pegs set into the same navy chart as the board. */
 function Fleet(): JSX.Element {
+  const metal = createUniqueId();
+  const water = createUniqueId();
+  const peg = createUniqueId();
   return (
     <>
-      {CELLS.flatMap((row) =>
-        CELLS.map((col) => (
-          <circle
-            class={styles['c3']}
-            cx={5 + col * 10}
-            cy={5 + row * 10}
-            r="1"
-          />
-        ))
-      )}
-      <path class={styles['shade']} d="M4 27q7-6 14-6h12l4 4-5 4H10z" />
-      <path class={styles['c4']} d="M4 25q7-6 14-6h12l4 4-5 4H10z" />
-      <path class={styles['glint']} d="M6 24.5q7-4.5 13-4.5h10l2 1.5H18z" />
-      <circle class={styles['c1']} cx="15" cy="25" r="2.25" />
-      <circle class={styles['c2']} cx="30" cy="9" r="3" />
+      <defs>
+        <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
+          <stop class={artworkStyles['fleetMetalLight']} />
+          <stop offset="0.55" class={artworkStyles['fleetMetalMid']} />
+          <stop offset="1" class={artworkStyles['fleetMetalDark']} />
+        </linearGradient>
+        <linearGradient id={water} x1="0" y1="0" x2="1" y2="1">
+          <stop class={artworkStyles['fleetWaterLight']} />
+          <stop offset="1" class={artworkStyles['fleetWaterDark']} />
+        </linearGradient>
+        <radialGradient id={peg} cx="0.3" cy="0.2" r="0.8">
+          <stop class={artworkStyles['fleetMetalLight']} />
+          <stop offset="0.5" class={artworkStyles['fleetPegMid']} />
+          <stop offset="1" class={artworkStyles['fleetWaterDark']} />
+        </radialGradient>
+      </defs>
+      <rect
+        class={artworkStyles['fleetRim']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="8"
+      />
+      <rect fill={`url(#${water})`} x="3" y="3" width="34" height="34" rx="6" />
+      <path
+        class={artworkStyles['fleetGrid']}
+        d="M4 12h32M4 20h32M4 28h32M12 4v32M20 4v32M28 4v32"
+      />
+      <g transform="rotate(-35 20 22)">
+        <path class={artworkStyles['fleetShadow']} d="M6 20h23l7 5-7 5H6z" />
+        <path fill={`url(#${metal})`} d="M5 17h23l7 5-7 5H5z" />
+        <path class={artworkStyles['fleetDeck']} d="M7 19h20l5 3-5 3H7z" />
+        <rect
+          fill={`url(#${metal})`}
+          x="13"
+          y="18"
+          width="10"
+          height="7"
+          rx="2"
+        />
+        <path
+          class={artworkStyles['fleetHighlight']}
+          d="M7 18h20l5 3M14 19h8"
+        />
+        <path class={artworkStyles['fleetGrid']} d="M10 20v4m16-4v4" />
+      </g>
+      <circle class={artworkStyles['fleetShadow']} cx="10" cy="10" r="4" />
+      <circle fill={`url(#${peg})`} cx="9" cy="8" r="3.5" />
+      <path class={artworkStyles['fleetHighlight']} d="M7 8a2 2 0 0 1 2-2" />
+      <circle class={artworkStyles['fleetShadow']} cx="31" cy="32" r="3.5" />
+      <circle fill={`url(#${metal})`} cx="30" cy="30" r="3" />
+      <path
+        class={artworkStyles['fleetHighlight']}
+        d="M28.5 30a1.5 1.5 0 0 1 1.5-1.5"
+      />
     </>
   );
 }
@@ -292,7 +341,7 @@ function Cards(): JSX.Element {
           rx="2"
         />
         <path
-          class={styles['c1']}
+          class={artworkStyles['c1']}
           d="M25 26c-7-5-8-8-5-10 2-1 4 0 5 2 1-2 3-3 5-2 3 2 2 5-5 10zM20 14c-3-2-3-3-2-4 1 0 2 0 2 1 1-1 2-1 3-1 1 1 0 2-3 4z"
         />
         <path class={styles['cardsEdge']} d="M18 30h14M18 10v18" />

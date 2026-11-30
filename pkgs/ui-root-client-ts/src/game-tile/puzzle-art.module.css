@@ -253,6 +253,75 @@
   stop-color: var(--slate);
 }
 
+/* Shared vector paints and Battleship chart materials. */
+.c1 {
+  fill: var(--tile-1);
+}
+.c2 {
+  fill: var(--tile-2);
+}
+.c3 {
+  fill: var(--tile-3);
+}
+.c4 {
+  fill: var(--tile-4);
+}
+.s1 {
+  stroke: var(--tile-1);
+}
+.s2 {
+  stroke: var(--tile-2);
+}
+.line {
+  stroke: var(--tile-4);
+}
+.cut {
+  stroke: var(--tile-bg);
+}
+.fleetRim {
+  fill: var(--ui-color-game-battleship-surface);
+}
+
+.fleetGrid {
+  fill: none;
+  stroke: var(--ui-color-game-battleship-muted);
+  stroke-width: 0.5;
+  opacity: 0.45;
+}
+
+.fleetDeck {
+  fill: var(--ui-color-game-battleship-muted);
+}
+.fleetShadow {
+  fill: var(--ui-color-game-battleship-canvas);
+}
+
+.fleetHighlight {
+  fill: none;
+  stroke: var(--ui-color-highlight);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.fleetMetalLight {
+  stop-color: var(--ui-color-game-battleship-ink);
+}
+.fleetMetalMid {
+  stop-color: var(--ui-color-game-battleship-muted);
+}
+.fleetMetalDark {
+  stop-color: var(--ui-color-game-battleship-surface);
+}
+.fleetWaterLight {
+  stop-color: var(--ui-color-game-battleship-water-top);
+}
+.fleetWaterDark {
+  stop-color: var(--ui-color-game-battleship-canvas);
+}
+.fleetPegMid {
+  stop-color: var(--ui-color-game-battleship-one);
+}
+
 .courtTile {
   background: transparent;
   box-shadow: none;

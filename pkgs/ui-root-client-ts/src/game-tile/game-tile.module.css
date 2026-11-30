@@ -98,30 +98,6 @@
 .underCard {
   fill: var(--ui-color-board-light);
 }
-.c1 {
-  fill: var(--tile-1);
-}
-.c2 {
-  fill: var(--tile-2);
-}
-.c3 {
-  fill: var(--tile-3);
-}
-.c4 {
-  fill: var(--tile-4);
-}
-.s1 {
-  stroke: var(--tile-1);
-}
-.s2 {
-  stroke: var(--tile-2);
-}
-.line {
-  stroke: var(--tile-4);
-}
-.cut {
-  stroke: var(--tile-bg);
-}
 .glyph {
   fill: var(--tile-bg);
   font-family: var(--ui-text-label-family);
@@ -200,6 +176,23 @@
   min-width: 0;
 }
 
+/* Battleship is a finished app icon, with a full-size molded chart face. */
+.tile[data-motif="fleet"] {
+  background: var(--ui-finish-piece) var(--tile-bg);
+  box-shadow: var(--ui-elev-piece);
+  border-radius: var(--ui-radius-card);
+  overflow: hidden;
+}
+.tile[data-motif="fleet"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.tile[data-motif="fleet"] .miniature::before,
+.tile[data-motif="fleet"] .miniature::after {
+  content: none;
+}
 /* Hearts is a frontal app icon, with its own rail and inset rather than
    the shared miniature projection. */
 .tile[data-motif="cards"] {
