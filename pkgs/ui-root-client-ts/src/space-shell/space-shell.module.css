@@ -15,9 +15,17 @@
 }
 
 /* On a phone the bar floats inset from the screen's edges, as on desktop
-   where the frame's column insets it. */
+   where the frame's column insets it, but close: the room is the stage's.
+   The inset, the gap under it and the bar around its 44px keys are each
+   one 4px step. */
+.shell[data-layout="compact"] {
+  gap: var(--ui-space-xs);
+}
 .shell[data-layout="compact"] > :first-child {
-  padding: var(--ui-space-sm) var(--ui-space-sm) var(--ui-space-none);
+  padding: var(--ui-space-xs) var(--ui-space-xs) var(--ui-space-none);
+}
+.shell[data-layout="compact"] > :first-child > * {
+  min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
 }
 
 /* Row 2: the stage. Scrolls on its own unless its content owns the room. */
