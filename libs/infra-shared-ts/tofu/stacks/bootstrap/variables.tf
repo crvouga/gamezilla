@@ -115,7 +115,7 @@ variable "shared_data" {
 variable "alerting" {
   description = "Stack-wide alerting (stacks/bootstrap/alerting.tf). Routing stays off until the responder is configured."
   type = object({
-    probe         = string
+    probes        = list(string)
     irm_responder = optional(string)
   })
 }

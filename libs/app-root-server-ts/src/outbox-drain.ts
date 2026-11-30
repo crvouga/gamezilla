@@ -6,6 +6,10 @@ import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
+import {
+  createServiceRecorder,
+  type ServiceRecorder,
+} from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { beginSyncMeasurement } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { observeSync, withSpan } from '@pkgs/observability-root-shared-ts/span';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
@@ -34,6 +38,10 @@ import {
   observeOutboxReadyAge,
 } from './outbox-health';
 import { outboxNotificationPlan } from './outbox-notification-plan';
+import {
+  type OutboxServiceTargets,
+  outboxServiceTargets,
+} from './outbox-service-targets';
 
 /**
  * One span per delivery: a consumer that fails is retried rather than thrown,
@@ -121,6 +129,8 @@ type DrainAndNotifyArgs = {
   readonly nextCheckpoint?: () => string;
   readonly maxPasses?: number;
   readonly limit?: number;
+  /** Where the drain's service targets are counted; one per drain. */
+  readonly service?: ServiceRecorder;
 };
 
 /** Drain bounded causal passes, publishing each committed result before the next pass. */
@@ -130,6 +140,7 @@ export async function drainAndNotifyOutbox(
   if (args.causationIds?.length === 0) return 0;
   const consumers = args.consumerRegistry ?? getOutboxConsumerRegistry();
   const passArgs = withComposedTopicMap(args, consumers);
+  const targets = drainServiceTargets(args);
   const eventIds =
     args.eventIds === undefined ? undefined : new Set(args.eventIds);
   if (eventIds?.size === 0) return 0;
@@ -143,7 +154,8 @@ export async function drainAndNotifyOutbox(
       eventTypes === undefined
         ? consumers
         : consumersForEvents(consumers, eventTypes),
-      eventIds === undefined ? undefined : [...eventIds]
+      eventIds === undefined ? undefined : [...eventIds],
+      targets
     );
     const result = await drainOutbox(capture.deps);
     processed += result.processed;
@@ -163,6 +175,13 @@ export async function drainAndNotifyOutbox(
   return processed;
 }
 
+function drainServiceTargets(args: DrainAndNotifyArgs): OutboxServiceTargets {
+  return outboxServiceTargets(
+    args.service ?? createServiceRecorder(),
+    args.clock
+  );
+}
+
 function withComposedTopicMap(
   args: DrainAndNotifyArgs,
   consumers: OutboxConsumerRegistry
@@ -175,11 +194,17 @@ function withComposedTopicMap(
 function capturedPass(
   args: DrainAndNotifyArgs,
   registry: OutboxConsumerRegistry,
-  eventIds: readonly string[] | undefined
+  eventIds: readonly string[] | undefined,
+  targets: OutboxServiceTargets
 ) {
   const attempted: ReturnType<typeof wrapMutationDb>[] = [];
   const committed: ReturnType<typeof wrapMutationDb>[] = [];
-  let pending: ReturnType<typeof wrapMutationDb> | undefined;
+  let pending:
+    | {
+        readonly capture: ReturnType<typeof wrapMutationDb> | undefined;
+        readonly dueAtMs: number | null;
+      }
+    | undefined;
   let notified = 0;
   const deps: DrainOutboxDeps = {
     db: args.db,
@@ -199,12 +224,16 @@ function capturedPass(
       observeOutboxReadyAge(
         eligibleAtMs === null ? 0 : args.clock.now() - eligibleAtMs
       ),
+    observeClaimed: targets.claimed,
     afterDelivery: async (result) => {
       // Handler success precedes COMMIT, which may still lose a database race.
-      if (result.processed > 0 && pending !== undefined)
-        committed.push(pending);
+      if (result.processed > 0 && pending?.capture !== undefined) {
+        committed.push(pending.capture);
+        targets.noticesDelivered(pending.dueAtMs, pending.capture.getCapture());
+      }
       pending = undefined;
       countExhaustedOutboxDeliveries(result.exhausted);
+      targets.finished(result);
       await notifyCommittedPass(
         args,
         registry,
@@ -218,7 +247,7 @@ function capturedPass(
       const capture = attempted.at(-1);
       return observeOutboxDelivery(info, async () => {
         const result = await run();
-        if (result.ok) pending = capture;
+        if (result.ok) pending = { capture, dueAtMs: info.dueAtMs };
         return result;
       });
     },

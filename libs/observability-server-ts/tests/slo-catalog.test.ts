@@ -285,15 +285,7 @@ describe('the burn tiers of an objective', () => {
     expect(tiersFor(slo('the-app-serves-people'))[0]?.factor).toBe(3.36);
   });
 
-  test('look back long enough to hold a sample of a check that runs hourly', () => {
-    expect(
-      tiersFor(slo('people-can-sign-in')).map((t) => [
-        t.longWindow,
-        t.shortWindow,
-      ])
-    ).toEqual([
-      ['12h', '4h'],
-      ['3d', '12h'],
-    ]);
+  test('leave a daily check to its integrity rule: every run must pass, so there is no budget to burn', () => {
+    expect(tiersFor(slo('people-can-sign-in'))).toEqual([]);
   });
 });

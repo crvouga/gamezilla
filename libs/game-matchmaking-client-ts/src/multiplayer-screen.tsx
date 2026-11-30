@@ -24,6 +24,7 @@ import { searchYou } from './multiplayer-search-you';
 import { useReturnInsteadOfSeeking } from './return-to-game-offer';
 import { useDeadlineSettle } from './use-deadline-settle';
 import { useLowOnTime, useLowOnTimeWarning } from './use-low-on-time';
+import { useMatchedGameReady } from './use-matched-game-ready';
 import { useMultiplayerControls } from './use-multiplayer-controls';
 import { useMultiplayerData } from './use-multiplayer-data';
 import {
@@ -356,6 +357,15 @@ export default function MultiplayerScreen(props: {
   const data = useMultiplayerData(() => props.gameId);
   const controls = useMultiplayerControls(data);
   const view = useOwnBoard(data.game);
+  useMatchedGameReady(() => {
+    const gameId = data.stored()?.id ?? null;
+    return {
+      seeking: data.myId() !== '' && data.myId() === data.hostId(),
+      waiting: data.search()?.standing === 'waiting',
+      gameId,
+      playable: gameId !== null && data.game()?.id === gameId,
+    };
+  });
   return (
     <MultiplayerContent
       motif={props.motif}

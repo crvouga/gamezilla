@@ -1,6 +1,8 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "src": {
       "dependsOn": [
@@ -20,6 +22,7 @@
         "@pkgs/feedback-shared-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
         "@pkgs/logger-client-ts#src",
+        "@pkgs/observability-root-shared-ts#src",
         "@pkgs/permissions-shared-ts#src",
         "@pkgs/room-root-client-ts#src",
         "@pkgs/secure-storage-root-client-ts#src",

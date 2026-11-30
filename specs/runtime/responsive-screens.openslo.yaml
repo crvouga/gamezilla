@@ -1,0 +1,343 @@
+# live
+# Reliability is judged from observed outcomes; missing evidence is not a pass.
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: taps-and-keys-shown-within-fifty-milliseconds
+  displayName: Taps and keys answered within 50 ms
+spec:
+  description: >-
+    Each time a person taps, clicks or presses a key, the time until the
+    screen shows the result. This is the share shown within fifty
+    thousandths of a second, which a person feels as instant.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Taps, clicks and key presses whose result showed
+            within fifty thousandths of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every tap, click and key press a person makes in the
+            app.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-app-answers-instantly
+  displayName: The app answers taps and keys instantly
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    The app answers taps and keys instantly. At least 95% of eligible
+    outcomes meet this promise over the last seven days. Every bad
+    outcome counts, and an outcome that could not be measured counts as
+    bad; missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: taps-and-keys-shown-within-fifty-milliseconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: taps-and-keys-shown-within-a-fifth-of-a-second
+  displayName: Taps and keys answered within a fifth of a second
+spec:
+  description: >-
+    The same taps, clicks and key presses, counted by the share shown
+    within a fifth of a second. Slower than that feels broken.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Taps, clicks and key presses whose result showed
+            within a fifth of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every tap, click and key press a person makes in the
+            app.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-app-never-feels-stuck
+  displayName: The app never feels stuck
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    The app never feels stuck. At least 99.9% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: taps-and-keys-shown-within-a-fifth-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: screens-open-within-a-tenth-of-a-second
+  displayName: Screens open within a tenth of a second
+spec:
+  description: >-
+    Each time a person opens a screen, the time until what it holds
+    shows. This is the share shown within a tenth of a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Screens opened whose content showed within a tenth
+            of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every screen a person opens.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: screens-open-quickly
+  displayName: Screens open quickly
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Screens open quickly. At least 95% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: screens-open-within-a-tenth-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: screens-open-within-three-tenths-of-a-second
+  displayName: Screens open within three tenths of a second
+spec:
+  description: >-
+    The same screens, counted by the share shown within three tenths of
+    a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Screens opened whose content showed within three
+            tenths of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every screen a person opens.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: screens-never-open-slowly
+  displayName: Screens never open slowly
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Screens never open slowly. At least 99% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: screens-open-within-three-tenths-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: screens-returned-to-within-a-tenth-of-a-second
+  displayName: Screens returned to within a tenth of a second
+spec:
+  description: >-
+    Each time a person goes back to a screen they already visited, the
+    time until it shows again. This is the share shown within a tenth of
+    a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Returns to a visited screen that showed within a
+            tenth of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every return to a screen a person already visited.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: going-back-is-quick
+  displayName: Going back to a screen is quick
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Going back to a screen is quick. At least 95% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: screens-returned-to-within-a-tenth-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: resizing-keeps-up
+  displayName: Frames shown on time while resizing
+spec:
+  description: >-
+    While a person resizes the window or turns their device, the share
+    of the screen's refreshes that come on time, at sixty a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Refreshes during resizing or turning that came on
+            time.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every refresh while a person resizes the window or
+            turns their device.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: resizing-stays-smooth
+  displayName: Resizing and turning stay smooth
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Resizing and turning stay smooth. At least 95% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: resizing-keeps-up
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: screens-that-stay-still
+  displayName: Visits where nothing jumps
+spec:
+  description: >-
+    Each visit to the app, whether what a person reads stayed where it
+    was while the rest loaded. This is the share of visits where nothing
+    jumped out from under them.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Visits in which nothing on screen jumped while
+            loading.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every visit to the app.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: nothing-jumps-while-loading
+  displayName: Nothing jumps while loading
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Nothing jumps while loading. At least 99% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: screens-that-stay-still
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
