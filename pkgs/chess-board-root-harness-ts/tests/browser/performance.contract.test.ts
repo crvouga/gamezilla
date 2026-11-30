@@ -110,6 +110,7 @@ function expectCaptureResponse(
 
 test('capture input and its first visible response meet the existing 50ms budget', async () => {
   // regression: chessboard-capture-response-probe-work
+  // regression: chess-piece-shadow-delays-slide
   const expected = new Chess(CAPTURE);
   expected.move({ from: 'e4', to: 'd5' });
   const samples: InputTiming[] = [];

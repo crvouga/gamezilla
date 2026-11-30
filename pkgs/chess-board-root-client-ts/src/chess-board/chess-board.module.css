@@ -101,6 +101,8 @@
   z-index: 2;
   /* A fixed-size leaf: its style, layout and paint never reach past it. */
   contain: strict;
+  /* No per-piece `filter`: a drop shadow on all 32 pieces held a capture's
+     slide off screen past its second frame on a hosted two-core runner. */
   background-size: 84% 84%;
   background-position: center;
   background-repeat: no-repeat;
