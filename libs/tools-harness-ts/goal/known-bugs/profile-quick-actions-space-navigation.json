@@ -1,4 +1,4 @@
 {
   "summary": "Profile quick actions included general space navigation instead of acting on the profile owner.",
-  "regressionTest": "libs/profile-client-ts/src/profile-screen-view.stories.tsx#QuickActions"
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/profile-quick-actions/integration.checks.ts"
 }
