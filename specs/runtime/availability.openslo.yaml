@@ -1,0 +1,54 @@
+# live
+# Reliability is judged from observed outcomes; missing evidence is not a pass.
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: team-checks-passing
+  displayName: The team's checks that find the app answering people
+spec:
+  description: >-
+    Of the team's regular checks from outside, the share that find people can
+    open the app at its address and that the app answers people. That is what
+    Reaching the app and Serving people ask the team to see. A check that did
+    not run is not a pass.
+  ratioMetric:
+    counter: false
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            The team's regular checks from outside in which people could open
+            the app at its address and the app answered people.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every one of the team's regular checks from outside of whether
+            people can open the app at its address and whether it answers
+            people.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-app-answers-people
+  displayName: The app answers people
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    The app answers people. Every check over the last seven days passes; the team's
+    checks run once a day, so one failed check breaks the promise.
+    A check that did not run is not a pass.
+  service: runtime
+  indicatorRef: team-checks-passing
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Timeslices
+  objectives:
+    - displayName: Every check passes
+      target: 1
+      timeSliceTarget: 1
+      timeSliceWindow: 1h

@@ -302,6 +302,11 @@ export const HOST_LIMITS: readonly HostLimit[] = [
     why: 'with OBSERVABILITY_ENABLED=0 the environment keeps no request records to measure',
   },
   {
+    feature: 'specs/profile/finding-a-person.feature',
+    needs: 'observability',
+    why: 'with OBSERVABILITY_ENABLED=0 the environment keeps no trail of what happened to a person',
+  },
+  {
     feature: 'specs/auth/sign-in.feature',
     scenario: 'Google agrees to send people back after they sign in',
     needs: 'production',
@@ -373,6 +378,7 @@ export const BROWSER_FREE_FEATURES: readonly string[] = [
   'specs/auth/sign-in.feature',
   'specs/billing/payments.feature',
   'specs/feedback/receiving-bug-reports.feature',
+  'specs/profile/finding-a-person.feature',
   'specs/runtime/connected-services.feature',
   'specs/runtime/data-copies.feature',
   'specs/runtime/declared-environment.feature',
