@@ -1,6 +1,6 @@
-import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
+import { joinPuzzleTeam } from './catalogue-load';
 import {
   followPuzzleImport,
   readPuzzleImport,

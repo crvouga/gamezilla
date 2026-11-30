@@ -1,15 +1,30 @@
+import { catalogueGamePath } from '@libs/game-puzzle-client-ts/puzzle-catalogue-client';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { OpenHarness } from '@libs/harness-ts/open-harness';
+import { PUZZLE_CATALOGUE_PATH } from '@libs/observatory-shared-ts/observatory-routes';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import { puzzleFileGameOf } from './puzzle-file-game';
 
 /**
- * The puzzle loader is a hub and a place behind it: `load` holds the pool,
- * the Lichess file's row, starting or stopping and the latest result;
- * `source` holds everything about the Lichess file. A driver reaches a
+ * The puzzle loader of the run's game is a hub and a place behind it:
+ * `load` holds the pool, the puzzle file's row, starting or stopping and
+ * the latest result; `source` holds everything about the puzzle file. A driver reaches a
  * control as a person does: the hub's row opens `source`, Back returns.
  */
 export type LoaderPlace = 'load' | 'source';
+
+/** Open the run's game's loader by its address, as a link to it does. */
+export async function openPuzzleLoader(
+  s: ProductHarness,
+  actor: string
+): Promise<void> {
+  const person = s.actors.get(actor);
+  if (!person) throw new Error('Actor missing');
+  await person.openLink(
+    catalogueGamePath(PUZZLE_CATALOGUE_PATH, puzzleFileGameOf(s).id)
+  );
+}
 
 /** A harness's actions and reads, as a step or a model binding holds them. */
 export type LoaderRunner = Pick<OpenHarness, 'apply' | 'read'>;
@@ -43,7 +58,7 @@ async function loaderDialogOpen(
 /**
  * Show `wanted` as a person would, and say whether it is shown. It is not
  * when the loader is closed, when the stage does not show that place (a
- * person outside the team sees only the denial; while the Lichess file is
+ * person outside the team sees only the denial; while the puzzle file is
  * being saved only `source` shows, and Back would leave the loader), or
  * when a dialog still asking or working covers the loader. A dialog that
  * only reports a finished stop is put away first.

@@ -1,10 +1,20 @@
+/**
+ * Adding the run's game's puzzles to an environment from its puzzle file:
+ * who may, once at a time, the outcome and the puzzle pool it leaves.
+ */
+
 import { expect } from 'bun:test';
-import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
+import {
+  advanceCatalogueLoad,
+  failCatalogueLoad,
+  finishCatalogueLoad,
+  joinPuzzleTeam,
+} from '@libs/game-session-harness-ts/catalogue-load';
 import {
   otherPuzzleEnvironmentUnchanged,
   prepareOtherPuzzleEnvironment,
-} from '@libs/chess-root-harness-ts/puzzle-import-environments';
-import { preparePuzzleImport } from '@libs/chess-root-harness-ts/puzzle-import-setup';
+} from '@libs/game-session-harness-ts/puzzle-import-environments';
+import { preparePuzzleImport } from '@libs/game-session-harness-ts/puzzle-import-setup';
 import {
   chooseBrokenUpdates,
   followPuzzleImport,
@@ -13,20 +23,13 @@ import {
   startPuzzleLoading,
   stopPuzzleLoading,
   untilPuzzleImport,
-} from '@libs/chess-root-harness-ts/puzzle-import-ui';
-import { openLoaderPlace } from '@libs/chess-root-harness-ts/puzzle-loader-places';
-import { followPuzzleStopChoice } from '@libs/chess-root-harness-ts/puzzle-stop-choice';
-import {
-  advanceCatalogueLoad,
-  failCatalogueLoad,
-  finishCatalogueLoad,
-  joinPuzzleTeam,
-  readCataloguePool,
-} from '@libs/game-session-harness-ts/catalogue-load';
+} from '@libs/game-session-harness-ts/puzzle-import-ui';
+import { openLoaderPlace } from '@libs/game-session-harness-ts/puzzle-loader-places';
 import {
   openGamePuzzles,
   readPuzzleState,
 } from '@libs/game-session-harness-ts/puzzle-screen';
+import { followPuzzleStopChoice } from '@libs/game-session-harness-ts/puzzle-stop-choice';
 import { partition, restoreActorConnection } from '@libs/harness-ts/actions';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -37,33 +40,38 @@ import {
   reopenSpaceLink,
 } from '@libs/spaces-harness-ts/space-actions';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
+import { poolIds, puzzleGameId } from './puzzle-world';
 
-const BASELINE = 'puzzle-management:baseline';
+const BASELINE = 'puzzle-adding:baseline';
+const SOLVER_SPACE = 'puzzle-adding:solver-space';
+
 async function onTeam(w: HarnessWorld, actor: Actor) {
   await w.s.apply(signInWithGoogle, actor);
   await w.s.apply(joinPuzzleTeam, actor);
-  w.memo.set(BASELINE, await w.s.read(readCataloguePool));
   await w.s.apply(createSpace, actor);
-  w.memo.set(
-    'puzzle-management:solver-space',
-    await w.s.read(readSpaceLink, actor)
-  );
-  await w.s.apply(followPuzzleImport, actor);
+  w.memo.set(SOLVER_SPACE, await w.s.read(readSpaceLink, actor));
+  await w.s.apply(followPuzzleImport, actor, puzzleGameId(w));
   await untilPuzzleImport(w.s, actor, {
     pred: (view) => !view.denied,
     maxMs: 15000,
   });
+  w.memo.set(BASELINE, (await poolIds(w)).length);
 }
 async function ongoing(w: HarnessWorld) {
   await w.s.apply(preparePuzzleImport);
 }
+async function solverPlaysEarlierPool(w: HarnessWorld) {
+  await w.s.apply(reopenSpaceLink, 'alice', String(w.memo.get(SOLVER_SPACE)));
+  await w.s.apply(openGamePuzzles, 'alice', puzzleGameId(w));
+  expect(await w.s.read(readPuzzleState, 'alice')).toBe('solving');
+}
+
 Given('{actor} is on the team for this environment', onTeam);
 Given(
   '{actor} is signed in and not on the team for this environment',
   async (w, actor: Actor) => {
     await w.s.apply(signInWithGoogle, actor);
-    w.memo.set(BASELINE, await w.s.read(readCataloguePool));
-    await w.s.apply(followPuzzleImport, actor);
+    await w.s.apply(followPuzzleImport, actor, puzzleGameId(w));
   }
 );
 Given('this environment is ready to add puzzles', async (w) => {
@@ -265,10 +273,7 @@ Then(
         pred: (view) => view.added === added && view.broken === broken,
         maxMs: 15000,
       })
-    ).toMatchObject({
-      added,
-      broken,
-    });
+    ).toMatchObject({ added, broken });
   }
 );
 Then(
@@ -307,25 +312,11 @@ Then('the puzzles already added remain available to solvers', async (w) => {
   expect((await inspectPuzzleImport(w.s)).poolSize).toBe(
     Number(w.memo.get(BASELINE)) + 3
   );
-  await w.s.apply(
-    reopenSpaceLink,
-    'alice',
-    String(w.memo.get('puzzle-management:solver-space'))
-  );
-  await w.s.apply(openGamePuzzles, 'alice', CHESS_GAME_ID);
-  expect(await w.s.read(readPuzzleState, 'alice')).toBe('solving');
+  await solverPlaysEarlierPool(w);
 });
-
-Then('a solver can still play from the earlier puzzle pool', async (w) => {
-  await w.s.apply(
-    reopenSpaceLink,
-    'alice',
-    String(w.memo.get('puzzle-management:solver-space'))
-  );
-  await w.s.apply(openGamePuzzles, 'alice', CHESS_GAME_ID);
-  expect(await w.s.read(readPuzzleState, 'alice')).toBe('solving');
-});
-
+Then('a solver can still play from the earlier puzzle pool', (w) =>
+  solverPlaysEarlierPool(w)
+);
 Given('another environment has its own puzzle pool', async (w) => {
   await w.s.apply(prepareOtherPuzzleEnvironment);
 });

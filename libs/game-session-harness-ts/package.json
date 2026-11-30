@@ -107,7 +107,13 @@
     "puzzle-result-recovery",
     "simulation-room-fixture",
     "simulation-room-presentation",
-    "catalogue-load"
+    "catalogue-load",
+    "puzzle-file-fixtures",
+    "puzzle-import-ui",
+    "puzzle-file-setup",
+    "puzzle-file-actions",
+    "puzzle-source-ui",
+    "puzzle-loader-places"
   ],
   "language": "typescript"
 }

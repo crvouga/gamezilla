@@ -45,7 +45,6 @@
       "dependsOn": [
         "@libs/chess-game-shared-ts#src",
         "@libs/chess-puzzle-harness-ts#src",
-        "@libs/chess-puzzle-shared-ts#src",
         "@libs/chess-root-client-ts#src",
         "@libs/chess-rules-shared-ts#src",
         "@libs/game-matchmaking-harness-ts#src",
@@ -54,8 +53,7 @@
         "@libs/spaces-harness-ts#src",
         "@libs/test-ids-shared-ts#src",
         "@pkgs/chess-board-core-shared-ts#src",
-        "@pkgs/sounds-shared-ts#src",
-        "@pkgs/sync-engine-shared-ts#src"
+        "@pkgs/sounds-shared-ts#src"
       ]
     }
   }

@@ -21,6 +21,13 @@ export function registerHarnessGames(
   registered.set(composition, games);
 }
 
+/** Every game the world `s` runs registers, in registration order. */
+export function registeredHarnessGames(
+  s: ProductHarness
+): readonly HarnessGame[] {
+  return registered.get(s.harness.composition) ?? [];
+}
+
 /** The registered game whose rules recognize `position`, in the world `s` runs. */
 export function harnessGameAt(
   s: ProductHarness,

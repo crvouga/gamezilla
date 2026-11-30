@@ -1,5 +1,10 @@
 import { expect } from 'bun:test';
 import {
+  advanceCatalogueLoad,
+  failCatalogueLoad,
+  finishCatalogueLoad,
+} from '@libs/game-session-harness-ts/catalogue-load';
+import {
   askToStopPuzzleLoading,
   awaitStoppingPuzzleLoading,
   cancelStoppingPuzzleLoading,
@@ -7,16 +12,11 @@ import {
   controlStoppingPuzzleLoading,
   leavePuzzleLoading,
   readStopPuzzleChoice,
-} from '@libs/chess-root-harness-ts/lichess-file-actions';
-import { preparePuzzleImport } from '@libs/chess-root-harness-ts/puzzle-import-setup';
-import { inspectPuzzleImport } from '@libs/chess-root-harness-ts/puzzle-import-ui';
-import { preparePuzzleStopChoice } from '@libs/chess-root-harness-ts/puzzle-stop-choice';
-import { failStoppingPuzzleLoading } from '@libs/chess-root-harness-ts/puzzle-stop-failure';
-import {
-  advanceCatalogueLoad,
-  failCatalogueLoad,
-  finishCatalogueLoad,
-} from '@libs/game-session-harness-ts/catalogue-load';
+} from '@libs/game-session-harness-ts/puzzle-file-actions';
+import { preparePuzzleImport } from '@libs/game-session-harness-ts/puzzle-import-setup';
+import { inspectPuzzleImport } from '@libs/game-session-harness-ts/puzzle-import-ui';
+import { preparePuzzleStopChoice } from '@libs/game-session-harness-ts/puzzle-stop-choice';
+import { failStoppingPuzzleLoading } from '@libs/game-session-harness-ts/puzzle-stop-failure';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
@@ -60,13 +60,13 @@ When('stopping adding puzzles fails', async (w) => {
   await w.s.apply(failStoppingPuzzleLoading);
   await w.s.apply(confirmStoppingPuzzleLoading);
 });
-When('{actor} asks to stop saving the Lichess file', (w, actor: Actor) =>
+When('{actor} asks to stop saving the puzzle file', (w, actor: Actor) =>
   w.s.apply(askToStopPuzzleLoading, actor)
 );
-When('{actor} cancels stopping the Lichess file save', (w, actor: Actor) =>
+When('{actor} cancels stopping the puzzle file save', (w, actor: Actor) =>
   w.s.apply(cancelStoppingPuzzleLoading, actor)
 );
-When('{actor} confirms stopping the Lichess file save', (w, actor: Actor) =>
+When('{actor} confirms stopping the puzzle file save', (w, actor: Actor) =>
   w.s.apply(confirmStoppingPuzzleLoading, actor)
 );
 Then(

@@ -1,6 +1,8 @@
 import { expect, test } from 'bun:test';
-import { saveLichessFile } from '@libs/chess-root-harness-ts/puzzle-source-ui';
+import { usePuzzleFileGame } from '@libs/game-session-harness-ts/puzzle-file-game';
+import { savePuzzleFile } from '@libs/game-session-harness-ts/puzzle-source-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { PILE_HEADER, pileSource } from './pile-catalogue-game';
 
 /** The controls each place of the loader holds while the file is missing. */
 const SOURCE_PLACE = [
@@ -33,7 +35,7 @@ test('saving waits for the source check before selecting and uploading', async (
         if (name === 'data-place') return place;
         return name === 'data-stage' ? 'ready' : null;
       },
-      text: async () => 'lichess.csv',
+      text: async () => 'team-puzzles.csv',
       selectFile: async () => {
         expect(place).toBe('source');
         selected = true;
@@ -65,7 +67,27 @@ test('saving waits for the source check before selecting and uploading', async (
       waitForIdle: async () => {},
     },
   } as unknown as ProductHarness;
-  await Promise.resolve(saveLichessFile.act(harness, 'alice'));
+  usePuzzleFileGame(harness, {
+    id: 'pile',
+    source: pileSource,
+    file: {
+      header: PILE_HEADER,
+      puzzles: () => [
+        'a,pile:9:white,take1,1400,',
+        'b,pile:8:white,take1,1400,',
+        'c,pile:7:white,take1,1400,',
+      ],
+      brokenUpdates: () => [
+        'a,pile:9:white,bad,1400,',
+        'b,pile:8:white,bad,1400,',
+        'c,pile:7:white,bad,1400,',
+      ],
+      broken: (index) => `bad-${String(index)},pile:9:white,bad,1400,`,
+      copy: (line, copy) => `copy-${String(copy)}${line}`,
+      notAPuzzleFile: 'not a pile file',
+    },
+  });
+  await Promise.resolve(savePuzzleFile.act(harness, 'alice'));
   expect(uploads).toBe(1);
   expect(saved).toBe(true);
 });

@@ -27,6 +27,10 @@ import {
   scriptedRandom,
 } from './played-rules';
 import {
+  assertPuzzleFileFixtures,
+  type PuzzleFileFixtures,
+} from './puzzle-file-fixtures';
+import {
   assertSimulationFixtures,
   type SimulationHarnessFixtures,
 } from './simulation-fixtures';
@@ -222,6 +226,12 @@ export type TurnHarnessGame<
      * no other game names any, which `assertHarnessGame` checks.
      */
     readonly puzzleSounds?: Readonly<Record<string, PuzzleSoundKind>>;
+    /**
+     * Lines of its puzzle file, exactly for a game offering one
+     * (`puzzles.source`), which `assertHarnessGame` checks. The shared
+     * features about adding puzzles from a file need them.
+     */
+    readonly puzzleFile?: PuzzleFileFixtures;
   };
 
 export type SimulationHarnessGame<
@@ -335,6 +345,7 @@ function assertTurnHarnessGame<C extends TurnGameCapabilities>(
       `its definitions name different games (defineGame "${game.shared.id}", defineGameClient "${game.client.id}", rules "${rules.id}") — give defineGameClient this game's defineGame value as its shared`
     );
   assertPuzzlesAgree(game, fail);
+  assertPuzzleFile(game, fail);
   assertKnownSetups(game, fail);
   assertKnownDeal(game, fail);
   const played = playedRulesOf(game);
@@ -374,6 +385,22 @@ function assertTurnHarnessGame<C extends TurnGameCapabilities>(
     actions.push(action);
   }
   return game;
+}
+
+/** Lines of its puzzle file exactly for a game offering one. */
+function assertPuzzleFile(
+  game: TurnHarnessGame,
+  fail: (problem: string) => void
+): void {
+  const source = game.shared.registration.capabilities.puzzles?.source;
+  if ((source === undefined) !== (game.puzzleFile === undefined))
+    fail(
+      source === undefined
+        ? 'only a game offering a puzzle file names its lines (puzzleFile)'
+        : 'a game offering a puzzle file names its lines (puzzleFile)'
+    );
+  if (source !== undefined && game.puzzleFile !== undefined)
+    assertPuzzleFileFixtures(source, game.puzzleFile, fail);
 }
 
 /**

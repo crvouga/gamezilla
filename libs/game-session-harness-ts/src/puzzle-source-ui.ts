@@ -1,16 +1,20 @@
-import { lichessPuzzleSource } from '@libs/chess-puzzle-shared-ts/puzzle-records';
+import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
+import type { ProductHarness } from '@libs/harness-ts/harness';
 import {
   forgetSavedCatalogueFile,
   seedSavedCatalogueFile,
-} from '@libs/game-session-harness-ts/catalogue-load';
-import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
-import type { ProductHarness } from '@libs/harness-ts/harness';
-import { importFixture } from './puzzle-import-fixtures';
+} from './catalogue-load';
+import { brokenUpdatesFile, twoPartPuzzleFile } from './puzzle-file-fixtures';
+import { puzzleFileGameOf } from './puzzle-file-game';
 import {
   type LoaderRunner,
   openLoaderPlace,
+  openPuzzleLoader,
   showLoaderPlace,
 } from './puzzle-loader-places';
+
+/** What the team's saved puzzle file is called, wherever the harness saves it. */
+export const SAVED_PUZZLE_FILE_NAME = 'team-puzzles.csv';
 
 const reuseOnly = new WeakSet<ProductHarness>();
 export function onlyUseSavedPuzzleSource(s: ProductHarness) {
@@ -18,7 +22,7 @@ export function onlyUseSavedPuzzleSource(s: ProductHarness) {
 }
 
 /**
- * What the place shown says about the Lichess file. The file's controls are
+ * What the place shown says about the puzzle file. The file's controls are
  * on the `source` place and adding puzzles is the hub's command: a control
  * of the place not shown reads as not shown, which is what the person
  * sees. It never navigates; `inspectPuzzleSource` reads both places.
@@ -60,7 +64,7 @@ export async function readPuzzleSource(s: ProductHarness, actor = 'alice') {
 }
 
 /**
- * Both places of the loader, as an action looks them over: the Lichess
+ * Both places of the loader, as an action looks them over: the puzzle
  * file's own place first, then the hub, where it ends. A place a dialog
  * covers or the stage does not show cannot be opened; its controls read as
  * not shown.
@@ -89,19 +93,19 @@ export async function reloadPuzzleSource(s: ProductHarness, actor = 'alice') {
   const person = s.actors.get(actor);
   if (!person) throw new Error('Actor missing');
   await person.openLink('/more');
-  await person.openLink('/admin/puzzles/chess');
+  await openPuzzleLoader(s, actor);
   await pollUntil(
     s,
     async () => {
       const source = await surveyPuzzleSource(s, actor);
       return source.saved || source.needsFile || source.offline ? true : null;
     },
-    { maxMs: 15000, description: 'shared Lichess file availability' }
+    { maxMs: 15000, description: 'shared puzzle file availability' }
   );
 }
 
-export const saveLichessFile = scenarioAction({
-  name: 'saveLichessFile',
+export const savePuzzleFile = scenarioAction({
+  name: 'savePuzzleFile',
   act: async (s, actor: string) => {
     const ui = await actorUi(s, actor);
     const view = await pollUntil(
@@ -112,34 +116,38 @@ export const saveLichessFile = scenarioAction({
           ? source
           : null;
       },
-      { maxMs: 15000, description: 'Lichess file availability before saving' }
+      { maxMs: 15000, description: 'puzzle file availability before saving' }
     );
     if (view.saved || view.offline) return;
     await showLoaderPlace(s, actor, 'source');
     await ui.get('puzzle-load-file').selectFile({
-      name: 'lichess.csv',
-      bytes: [...new TextEncoder().encode(importFixture(1))],
+      name: SAVED_PUZZLE_FILE_NAME,
+      bytes: [
+        ...new TextEncoder().encode(
+          twoPartPuzzleFile(puzzleFileGameOf(s).file, 1)
+        ),
+      ],
     });
     await ui.get('puzzle-source-save').tap();
     await pollUntil(
       s,
       async () => ((await surveyPuzzleSource(s, actor)).saved ? true : null),
-      { maxMs: 15000, description: 'Lichess file saved' }
+      { maxMs: 15000, description: 'puzzle file saved' }
     );
   },
 });
 
-export const noSavedLichessFile = scenarioAction({
-  name: 'noSavedLichessFile',
+export const noSavedPuzzleFile = scenarioAction({
+  name: 'noSavedPuzzleFile',
   act: async (s) => {
     reuseOnly.add(s);
-    await forgetSavedCatalogueFile(s, lichessPuzzleSource);
+    await forgetSavedCatalogueFile(s, puzzleFileGameOf(s).source);
     await reloadPuzzleSource(s);
   },
 });
 
-export const reuseLichessFile = scenarioAction({
-  name: 'reuseLichessFile',
+export const reusePuzzleFile = scenarioAction({
+  name: 'reusePuzzleFile',
   act: async (s) => {
     reuseOnly.add(s);
     await reloadPuzzleSource(s);
@@ -147,14 +155,15 @@ export const reuseLichessFile = scenarioAction({
 });
 
 /** Fixture input, not a second implementation of publishing or importing. */
-export const seedSavedLichessFile = scenarioAction({
-  name: 'seedSavedLichessFile',
+export const seedSavedPuzzleFile = scenarioAction({
+  name: 'seedSavedPuzzleFile',
   act: async (s, broken: boolean = false) => {
     reuseOnly.add(s);
-    await seedSavedCatalogueFile(s, lichessPuzzleSource, {
+    const { source, file } = puzzleFileGameOf(s);
+    await seedSavedCatalogueFile(s, source, {
       id: broken ? 'saved-broken-puzzles' : 'saved-puzzles',
-      filename: 'lichess.csv',
-      text: importFixture(1, broken),
+      filename: SAVED_PUZZLE_FILE_NAME,
+      text: broken ? brokenUpdatesFile(file, 1) : twoPartPuzzleFile(file, 1),
     });
     await reloadPuzzleSource(s);
   },

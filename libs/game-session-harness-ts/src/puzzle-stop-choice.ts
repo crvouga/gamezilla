@@ -1,21 +1,13 @@
-import {
-  advanceCatalogueLoad,
-  joinPuzzleTeam,
-} from '@libs/game-session-harness-ts/catalogue-load';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
-import type { ProductHarness } from '@libs/harness-ts/harness';
+import { advanceCatalogueLoad, joinPuzzleTeam } from './catalogue-load';
 import {
   askToStopPuzzleLoading,
   confirmStoppingPuzzleLoading,
   controlStoppingPuzzleLoading,
   readStopPuzzleChoice,
-} from './lichess-file-actions';
-import {
-  followPuzzleImport,
-  readPuzzleImport,
-  startPuzzleLoading,
-} from './puzzle-import-ui';
+} from './puzzle-file-actions';
+import { followPuzzleImport, startPuzzleLoading } from './puzzle-import-ui';
 import { failStoppingPuzzleLoading } from './puzzle-stop-failure';
 
 export const preparePuzzleStopChoice = scenarioAction({
@@ -58,21 +50,3 @@ export const followPuzzleStopChoice = scenarioAction({
     await Promise.resolve(followPuzzleImport.act(s, actor));
   },
 });
-
-export async function readPuzzleStopChoice(s: ProductHarness) {
-  const choice = await readStopPuzzleChoice(s);
-  const addition = await readPuzzleImport(s);
-  return {
-    stoppingPuzzles: !choice.visible
-      ? 'idle'
-      : choice.succeeded
-        ? 'succeeded'
-        : choice.failed
-          ? 'failed'
-          : choice.stopping
-            ? 'stopping'
-            : 'confirming',
-    addingPuzzlesStatus: addition.status,
-    online: !addition.offline,
-  };
-}

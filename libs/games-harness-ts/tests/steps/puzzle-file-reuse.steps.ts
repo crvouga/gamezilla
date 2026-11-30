@@ -1,28 +1,28 @@
 import { expect } from 'bun:test';
-import { saveLichessFileInAnotherEnvironment } from '@libs/chess-root-harness-ts/puzzle-import-environments';
-import { openLoaderPlace } from '@libs/chess-root-harness-ts/puzzle-loader-places';
+import { savePuzzleFileInAnotherEnvironment } from '@libs/game-session-harness-ts/puzzle-import-environments';
+import { openLoaderPlace } from '@libs/game-session-harness-ts/puzzle-loader-places';
 import {
   inspectPuzzleSource,
-  noSavedLichessFile,
+  noSavedPuzzleFile,
   readPuzzleSource,
-  saveLichessFile,
-  seedSavedLichessFile,
-} from '@libs/chess-root-harness-ts/puzzle-source-ui';
+  savePuzzleFile,
+  seedSavedPuzzleFile,
+} from '@libs/game-session-harness-ts/puzzle-source-ui';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 
-Given('no Lichess file has been saved', (w) => w.s.apply(noSavedLichessFile));
-Given('the team has saved a Lichess file', (w) =>
-  w.s.apply(seedSavedLichessFile)
+Given('no puzzle file has been saved', (w) => w.s.apply(noSavedPuzzleFile));
+Given('the team has saved a puzzle file', (w) =>
+  w.s.apply(seedSavedPuzzleFile)
 );
-Given('the team has saved a Lichess file in another environment', (w) =>
-  w.s.apply(saveLichessFileInAnotherEnvironment)
+Given('the team has saved a puzzle file in another environment', (w) =>
+  w.s.apply(savePuzzleFileInAnotherEnvironment)
 );
-When('{actor} saves a Lichess file', async (w, actor: Actor) => {
-  await w.s.apply(saveLichessFile, actor);
+When('{actor} saves a puzzle file', async (w, actor: Actor) => {
+  await w.s.apply(savePuzzleFile, actor);
 });
 Then(
-  '{actor} is not asked to provide a Lichess file',
+  '{actor} is not asked to provide a puzzle file',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       needsFile: false,
@@ -30,7 +30,7 @@ Then(
   }
 );
 Then(
-  '{actor} is asked to provide a Lichess file before adding puzzles',
+  '{actor} is asked to provide a puzzle file before adding puzzles',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saved: false,
@@ -42,7 +42,7 @@ Then(
   }
 );
 Then(
-  '{actor} is offered to add puzzles from the saved Lichess file',
+  '{actor} is offered to add puzzles from the saved puzzle file',
   async (w, actor: Actor) => {
     // Adding puzzles is the hub's command: wait for it there, then look
     // over both places.
@@ -58,7 +58,7 @@ Then(
   }
 );
 Then(
-  '{actor} is not offered to save another Lichess file',
+  '{actor} is not offered to save another puzzle file',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saved: true,
@@ -67,7 +67,7 @@ Then(
   }
 );
 Then(
-  '{actor} is told a connection is needed to save a Lichess file',
+  '{actor} is told a connection is needed to save a puzzle file',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saved: false,

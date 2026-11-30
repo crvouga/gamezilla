@@ -1,35 +1,38 @@
-import { ingestChessPuzzleCsv } from '@libs/chess-puzzle-harness-ts/chess-puzzle-data';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { OpenHarness } from '@libs/harness-ts/open-harness';
-import { importFixture } from './puzzle-import-fixtures';
+import { usePuzzleFileGameOf } from './puzzle-file-game';
 import {
   type LoaderRunner,
   openLoaderPlace,
+  openPuzzleLoader,
   showLoaderPlace,
 } from './puzzle-loader-places';
 import {
   onlyUseSavedPuzzleSource,
-  saveLichessFile,
-  seedSavedLichessFile,
+  savePuzzleFile,
+  seedSavedPuzzleFile,
   surveyPuzzleSource,
 } from './puzzle-source-ui';
 
+/**
+ * Open adding the puzzles of the game `gameId` (the run's game when
+ * absent), as its loader's link does; the run adds that game's from here on.
+ */
 export const followPuzzleImport = scenarioAction({
   name: 'followPuzzleImport',
-  act: async (s, actor: string) => {
-    await actorUi(s, actor);
-    const handle = s.actors.get(actor);
-    if (!handle) throw new Error('Actor missing');
-    await handle.openLink('/admin/puzzles/chess');
+  act: async (s, actor: string, gameId?: string) => {
+    if (gameId !== undefined) usePuzzleFileGameOf(s, gameId);
+    const ui = await actorUi(s, actor);
+    await openPuzzleLoader(s, actor);
     await s.session.waitForIdle();
-    await handle.ui.get('puzzle-load-content').expect.visible();
+    await ui.get('puzzle-load-content').expect.visible();
   },
 });
 
 export const chooseBrokenUpdates = scenarioAction({
   name: 'chooseBrokenUpdates',
-  act: (s) => Promise.resolve(seedSavedLichessFile.act(s, true)),
+  act: (s) => Promise.resolve(seedSavedPuzzleFile.act(s, true)),
 });
 
 export const startPuzzleLoading = scenarioAction({
@@ -52,7 +55,7 @@ export const startPuzzleLoading = scenarioAction({
     );
     if (!(await surveyPuzzleSource(s, actor)).saved) {
       if (onlyUseSavedPuzzleSource(s)) return;
-      await Promise.resolve(saveLichessFile.act(s, actor));
+      await Promise.resolve(savePuzzleFile.act(s, actor));
     }
     await pollUntil(
       s,
@@ -112,7 +115,7 @@ const STATUS_WORDS: Readonly<Record<string, string>> = {
 
 /**
  * What the loader's hub says: the latest load, the pool and its one
- * command. It never navigates: away from the hub (on the Lichess file's
+ * command. It never navigates: away from the hub (on the puzzle file's
  * place, for a person outside the team, or while the file is being saved)
  * the hub's controls read as not shown. `inspectPuzzleImport` opens the hub
  * first.
@@ -168,18 +171,6 @@ export async function untilPuzzleImport(
   await run.apply(openLoaderPlace, actor, 'load');
   return run.until((s) => readPuzzleImport(s, actor), options);
 }
-
-export const seedPuzzleRefreshPool = scenarioAction({
-  name: 'seedPuzzleRefreshPool',
-  act: async (s) => {
-    await Promise.resolve(
-      ingestChessPuzzleCsv.act(
-        s,
-        `${importFixture(0).split('\n').slice(0, 4).join('\n')}\n`
-      )
-    );
-  },
-});
 
 export async function readEnvironmentPuzzleImport(s: ProductHarness) {
   const alice = await readPuzzleImport(s, 'alice');

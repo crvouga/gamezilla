@@ -1,13 +1,22 @@
-import { lichessPuzzleSource } from '@libs/chess-puzzle-shared-ts/puzzle-records';
-import { catalogueSourceRequestPath } from '@libs/game-session-harness-ts/catalogue-load';
+/**
+ * What the team does with the game's puzzle file on its loader: leaving
+ * and reopening it, checking for the saved file again, choosing a file and
+ * saving it, and asking to stop. A check, a save or a stop can be held or
+ * failed at the device's network edge.
+ */
+
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { importFixture } from './puzzle-import-fixtures';
-import { showLoaderPlace } from './puzzle-loader-places';
+import { catalogueSourceRequestPath } from './catalogue-load';
+import { twoPartPuzzleFile } from './puzzle-file-fixtures';
+import { puzzleFileGameOf } from './puzzle-file-game';
+import { openPuzzleLoader, showLoaderPlace } from './puzzle-loader-places';
 import { surveyPuzzleSource } from './puzzle-source-ui';
 
-export const LICHESS_SOURCE_PATH =
-  catalogueSourceRequestPath(lichessPuzzleSource);
+/** The request a device makes for the run's game's saved puzzle file. */
+function sourcePath(s: ProductHarness): string {
+  return catalogueSourceRequestPath(puzzleFileGameOf(s).source);
+}
 
 export const leavePuzzleLoading = scenarioAction({
   name: 'leavePuzzleLoading',
@@ -18,57 +27,54 @@ export const leavePuzzleLoading = scenarioAction({
   },
 });
 
-export const controlLichessFileCheck = scenarioAction({
-  name: 'controlLichessFileCheck',
+export const controlPuzzleFileCheck = scenarioAction({
+  name: 'controlPuzzleFileCheck',
   act: async (s, outcome: 'hold' | 'fail' | null, actor: string = 'alice') => {
-    s.harness.loadBalancer.requests.set(
-      actor,
-      'GET',
-      LICHESS_SOURCE_PATH,
-      outcome
-    );
+    s.harness.loadBalancer.requests.set(actor, 'GET', sourcePath(s), outcome);
   },
 });
 
-export const reopenLichessFile = scenarioAction({
-  name: 'reopenLichessFile',
+export const reopenPuzzleFile = scenarioAction({
+  name: 'reopenPuzzleFile',
   act: async (s, actor: string = 'alice') => {
     await Promise.resolve(leavePuzzleLoading.act(s, actor));
-    await s.actors.get(actor)?.openLink('/admin/puzzles/chess');
+    await openPuzzleLoader(s, actor);
     await s.session.waitForIdle();
   },
 });
 
-export const checkLichessFileAgain = scenarioAction({
-  name: 'checkLichessFileAgain',
+export const checkPuzzleFileAgain = scenarioAction({
+  name: 'checkPuzzleFileAgain',
   act: async (s, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
     await showLoaderPlace(s, actor, 'source');
     if (await ui.get('puzzle-source-recheck').isVisible())
       await ui.get('puzzle-source-recheck').tap();
-    else await Promise.resolve(reopenLichessFile.act(s, actor));
+    else await Promise.resolve(reopenPuzzleFile.act(s, actor));
     await s.session.waitForIdle();
   },
 });
 
-export const chooseLichessFile = scenarioAction({
-  name: 'chooseLichessFile',
+/** Choose a puzzle file of the run's game, or a file that is not one. */
+export const choosePuzzleFile = scenarioAction({
+  name: 'choosePuzzleFile',
   act: async (s, invalid: boolean = false, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
+    const { file } = puzzleFileGameOf(s);
     await showLoaderPlace(s, actor, 'source');
     await ui.get('puzzle-load-file').selectFile({
-      name: 'alice-lichess.csv',
+      name: `${actor}-puzzles.csv`,
       bytes: [
         ...new TextEncoder().encode(
-          invalid ? 'This is not a puzzle file.' : importFixture(2)
+          invalid ? file.notAPuzzleFile : twoPartPuzzleFile(file, 2)
         ),
       ],
     });
   },
 });
 
-export const saveChosenLichessFile = scenarioAction({
-  name: 'saveChosenLichessFile',
+export const saveChosenPuzzleFile = scenarioAction({
+  name: 'saveChosenPuzzleFile',
   act: async (s, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
     await showLoaderPlace(s, actor, 'source');
@@ -78,33 +84,28 @@ export const saveChosenLichessFile = scenarioAction({
   },
 });
 
-export const controlLichessFileSave = scenarioAction({
-  name: 'controlLichessFileSave',
+export const controlPuzzleFileSave = scenarioAction({
+  name: 'controlPuzzleFileSave',
   act: async (s, outcome: 'hold' | 'fail' | null, actor: string = 'alice') => {
-    s.harness.loadBalancer.requests.set(
-      actor,
-      'POST',
-      LICHESS_SOURCE_PATH,
-      outcome
-    );
+    s.harness.loadBalancer.requests.set(actor, 'POST', sourcePath(s), outcome);
   },
 });
 
-export const finishSavingChosenLichessFile = scenarioAction({
-  name: 'finishSavingChosenLichessFile',
+export const finishSavingChosenPuzzleFile = scenarioAction({
+  name: 'finishSavingChosenPuzzleFile',
   act: async (s, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
     await showLoaderPlace(s, actor, 'source');
     if (!(await ui.get('puzzle-source-save').isVisible())) return;
     if ((await surveyPuzzleSource(s, actor)).offline) return;
-    await Promise.resolve(saveChosenLichessFile.act(s, actor));
+    await Promise.resolve(saveChosenPuzzleFile.act(s, actor));
     await pollUntil(
       s,
       async () => {
         const source = await surveyPuzzleSource(s, actor);
         return source.saved || source.saveFailed ? true : null;
       },
-      { maxMs: 15000, description: 'chosen Lichess file save outcome' }
+      { maxMs: 15000, description: 'chosen puzzle file save outcome' }
     );
   },
 });

@@ -1,15 +1,15 @@
 import { expect, test } from 'bun:test';
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
+import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
 import {
   followPuzzleImport,
   readPuzzleImport,
   startPuzzleLoading,
-} from '@libs/chess-root-harness-ts/puzzle-import-ui';
+} from '@libs/game-session-harness-ts/puzzle-import-ui';
 import {
   openLoaderPlace,
   readLoaderPosition,
-} from '@libs/chess-root-harness-ts/puzzle-loader-places';
-import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
+} from '@libs/game-session-harness-ts/puzzle-loader-places';
 import {
   leavePuzzleForGameChoices,
   openGamePuzzles,
@@ -40,7 +40,7 @@ test('admin puzzle loader accepts a two-part CSV and leaves its worker available
       maxMs: 15000,
     })
   ).toMatchObject({ status: 'ready', denied: false });
-  // The loader opens on its hub; the Lichess file has a place of its own
+  // The loader opens on its hub; the puzzle file has a place of its own
   // behind it, and Back from that place returns to the hub.
   expect(await s.read(readLoaderPosition, 'alice')).toMatchObject({
     place: 'load',

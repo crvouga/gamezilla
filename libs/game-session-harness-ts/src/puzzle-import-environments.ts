@@ -1,17 +1,15 @@
-import {
-  joinPuzzleTeam,
-  readCataloguePool,
-} from '@libs/game-session-harness-ts/catalogue-load';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { defineProductSystem } from '@libs/harness-ts/define-product-system';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { type OpenHarness, openHarness } from '@libs/harness-ts/open-harness';
+import { joinPuzzleTeam, readCataloguePool } from './catalogue-load';
+import { addPuzzlesOfGame, puzzleFileGameOf } from './puzzle-file-game';
 import { followPuzzleImport } from './puzzle-import-ui';
 import {
   inspectPuzzleSource,
-  reuseLichessFile,
-  saveLichessFile,
+  reusePuzzleFile,
+  savePuzzleFile,
 } from './puzzle-source-ui';
 
 const environments = new WeakMap<
@@ -34,6 +32,7 @@ export const prepareOtherPuzzleEnvironment = scenarioAction({
       })
     );
     s.session.onDispose(() => run[Symbol.asyncDispose]());
+    await run.apply(addPuzzlesOfGame, puzzleFileGameOf(s).id);
     environments.set(s, {
       run,
       before: await run.read(readCataloguePool),
@@ -70,23 +69,23 @@ export const refreshOtherPuzzleSource = scenarioAction({
   act: async (s) => {
     const other = environments.get(s);
     if (!other) throw new Error('Other environment missing');
-    await other.run.apply(reuseLichessFile);
+    await other.run.apply(reusePuzzleFile);
     other.source = await inspectPuzzleSource(other.run, 'alice');
   },
 });
 
-export const saveFirstLichessFileElsewhere = scenarioAction({
-  name: 'saveFirstLichessFileElsewhere',
+export const saveFirstPuzzleFileElsewhere = scenarioAction({
+  name: 'saveFirstPuzzleFileElsewhere',
   act: async (s) => {
     await Promise.resolve(followOtherPuzzleEnvironment.act(s));
     const other = environments.get(s);
     if (!other) throw new Error('Other environment missing');
-    await other.run.apply(saveLichessFile, 'alice');
+    await other.run.apply(savePuzzleFile, 'alice');
   },
 });
 
-export const saveLichessFileInAnotherEnvironment = scenarioAction({
-  name: 'saveLichessFileInAnotherEnvironment',
+export const savePuzzleFileInAnotherEnvironment = scenarioAction({
+  name: 'savePuzzleFileInAnotherEnvironment',
   act: async (s) => {
     await Promise.resolve(prepareOtherPuzzleEnvironment.act(s));
     const other = environments.get(s);
@@ -94,8 +93,8 @@ export const saveLichessFileInAnotherEnvironment = scenarioAction({
     await other.run.apply(signInWithGoogle, 'alice');
     await other.run.apply(joinPuzzleTeam, 'alice');
     await other.run.apply(followPuzzleImport, 'alice');
-    await other.run.apply(saveLichessFile, 'alice');
-    await Promise.resolve(reuseLichessFile.act(s));
+    await other.run.apply(savePuzzleFile, 'alice');
+    await Promise.resolve(reusePuzzleFile.act(s));
   },
 });
 export async function otherPuzzleEnvironmentUnchanged(

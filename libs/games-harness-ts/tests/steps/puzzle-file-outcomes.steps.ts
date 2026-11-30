@@ -1,15 +1,19 @@
 import { expect } from 'bun:test';
-import { readStopPuzzleChoice } from '@libs/chess-root-harness-ts/lichess-file-actions';
+import { readStopPuzzleChoice } from '@libs/game-session-harness-ts/puzzle-file-actions';
 import {
   readOtherPuzzleSource,
   refreshOtherPuzzleSource,
-} from '@libs/chess-root-harness-ts/puzzle-import-environments';
-import { inspectPuzzleSource } from '@libs/chess-root-harness-ts/puzzle-source-ui';
+} from '@libs/game-session-harness-ts/puzzle-import-environments';
+import {
+  inspectPuzzleSource,
+  SAVED_PUZZLE_FILE_NAME,
+} from '@libs/game-session-harness-ts/puzzle-source-ui';
 import { Then } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
+import { SEEN_FILE } from './puzzle-file-world';
 
 Then(
-  '{actor} is told the saved Lichess file is being checked',
+  '{actor} is told the saved puzzle file is being checked',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       checking: true,
@@ -23,7 +27,7 @@ Then('{actor} is not offered to add puzzles', async (w, actor: Actor) => {
   });
 });
 Then(
-  '{actor} is told the saved Lichess file could not be checked',
+  '{actor} is told the saved puzzle file could not be checked',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       checkFailed: true,
@@ -31,7 +35,7 @@ Then(
   }
 );
 Then(
-  '{actor} is offered to check for the saved Lichess file again',
+  '{actor} is offered to check for the saved puzzle file again',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       checkAgainOffered: true,
@@ -39,20 +43,20 @@ Then(
   }
 );
 Then(
-  '{actor} is told a connection is needed to check for the saved Lichess file',
+  '{actor} is told a connection is needed to check for the saved puzzle file',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       offline: true,
     });
   }
 );
-Then('{actor} is not shown the saved Lichess file', async (w, actor: Actor) => {
+Then('{actor} is not shown the saved puzzle file', async (w, actor: Actor) => {
   expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
     saved: false,
   });
 });
 Then(
-  '{actor} is not offered to save a Lichess file',
+  '{actor} is not offered to save a puzzle file',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saveEnabled: false,
@@ -60,7 +64,7 @@ Then(
   }
 );
 Then(
-  '{actor} is offered to save the chosen Lichess file',
+  '{actor} is offered to save the chosen puzzle file',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saveEnabled: true,
@@ -68,7 +72,7 @@ Then(
   }
 );
 Then(
-  '{actor} is not offered to save a Lichess file without choosing one',
+  '{actor} is not offered to save a puzzle file without choosing one',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saveEnabled: false,
@@ -76,7 +80,7 @@ Then(
   }
 );
 Then(
-  '{actor} can see that the Lichess file is being saved',
+  '{actor} can see that the puzzle file is being saved',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saving: true,
@@ -85,14 +89,14 @@ Then(
   }
 );
 Then(
-  '{actor} is not offered to choose another Lichess file',
+  '{actor} is not offered to choose another puzzle file',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       chooseEnabled: false,
     });
   }
 );
-Then('{actor} is offered to choose a Lichess file', async (w, actor: Actor) => {
+Then('{actor} is offered to choose a puzzle file', async (w, actor: Actor) => {
   expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
     chooseEnabled: true,
   });
@@ -108,7 +112,7 @@ Then(
 );
 
 Then(
-  '{actor} is told saving the Lichess file stopped',
+  '{actor} is told saving the puzzle file stopped',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saving: false,
@@ -117,7 +121,7 @@ Then(
   }
 );
 Then(
-  '{actor} is told the Lichess file could not finish saving without a connection',
+  '{actor} is told the puzzle file could not finish saving without a connection',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saving: false,
@@ -127,42 +131,40 @@ Then(
   }
 );
 Then(
-  '{actor} still sees the same saved Lichess file',
+  '{actor} still sees the same saved puzzle file',
   async (w, actor: Actor) => {
+    const seen = w.memo.get(SEEN_FILE);
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saved: true,
-      filename: expect.any(String),
+      filename:
+        seen === undefined
+          ? expect.stringContaining(SAVED_PUZZLE_FILE_NAME)
+          : seen,
     });
-    expect((await inspectPuzzleSource(w.s, actor)).filename).toBe(
-      String(w.memo.get('lichess:file-seen') ?? 'Saved Lichess filelichess.csv')
-    );
   }
 );
 Then(
-  '{actor} is offered the Lichess file already saved by the team',
+  '{actor} is offered the puzzle file already saved by the team',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       saved: true,
-      filename: expect.stringContaining('lichess.csv'),
+      filename: expect.stringContaining(SAVED_PUZZLE_FILE_NAME),
       startOffered: true,
     });
-    expect((await inspectPuzzleSource(w.s, actor)).filename).not.toContain(
-      'alice-lichess'
-    );
   }
 );
 Then(
-  "the other environment's saved Lichess file has not been replaced",
+  "the other environment's saved puzzle file has not been replaced",
   async (w) => {
     await w.s.apply(refreshOtherPuzzleSource);
     expect(await w.s.read(readOtherPuzzleSource)).toMatchObject({
       saved: true,
-      filename: expect.stringContaining('lichess.csv'),
+      filename: expect.stringContaining(SAVED_PUZZLE_FILE_NAME),
     });
   }
 );
 Then(
-  'the other environment does not offer the unfinished Lichess file',
+  'the other environment does not offer the unfinished puzzle file',
   async (w) => {
     await w.s.apply(refreshOtherPuzzleSource);
     expect(await w.s.read(readOtherPuzzleSource)).toMatchObject({
@@ -178,7 +180,7 @@ Then('the other environment is not adding puzzles', async (w) => {
   });
 });
 Then(
-  '{actor} is asked to confirm stopping the Lichess file save',
+  '{actor} is asked to confirm stopping the puzzle file save',
   async (w, actor: Actor) => {
     expect(await w.s.read(readStopPuzzleChoice, actor)).toMatchObject({
       confirming: true,
@@ -186,7 +188,7 @@ Then(
   }
 );
 Then(
-  '{actor} is not asked to confirm stopping the Lichess file save',
+  '{actor} is not asked to confirm stopping the puzzle file save',
   async (w, actor: Actor) => {
     expect(await w.s.read(readStopPuzzleChoice, actor)).toMatchObject({
       confirming: false,
@@ -195,7 +197,7 @@ Then(
 );
 
 Then(
-  '{actor} is not offered to check for the saved Lichess file again',
+  '{actor} is not offered to check for the saved puzzle file again',
   async (w, actor: Actor) => {
     expect(await inspectPuzzleSource(w.s, actor)).toMatchObject({
       checkAgainEnabled: false,

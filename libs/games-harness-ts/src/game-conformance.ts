@@ -119,6 +119,9 @@ export const GAME_TRAITS = {
    */
   'a seven-move victory': (game: HarnessGame) =>
     isTurnHarnessGame(game) && game.fixtures.firstSideVictory.length === 7,
+  /** A file the team adds the game's puzzles from (`puzzles.source`). */
+  'a puzzle file': (game: HarnessGame) =>
+    game.shared.registration.capabilities.puzzles?.source !== undefined,
   /** A known puzzle the game's rules let the solver win off its line (`wonAnotherWay`). */
   'a known puzzle won another way': (game: HarnessGame) =>
     isTurnHarnessGame(game) &&
