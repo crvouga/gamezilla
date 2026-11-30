@@ -48,6 +48,18 @@ evaluate source similarity and the evidence before issuing a takedown.
 
 ## Discovery and indexing
 
+Keep the repository public for GitHub Actions standard hosted-runner access.
+Public visibility does not require an open-source license. Larger runners and
+other metered services can still incur charges. See
+[GitHub Actions billing](https://docs.github.com/en/billing/managing-billing-for-your-products/managing-billing-for-github-actions/about-billing-for-github-actions).
+This trade-off leaves the source searchable and downloadable. Confidential
+source requires a private repository, with its included Actions allowance or
+paid usage beyond that allowance.
+
+The managed repository configuration leaves the homepage empty to avoid a
+direct product-domain link. Keep the description and topics empty too.
+For a public repository, `allow_forking` cannot prevent GitHub forks.
+
 The production identity is already external `PRODUCT_IDENTITY_JSON`; follow
 [BRANDING.md](BRANDING.md). Keep real identity inputs and generated outputs out
 of git. Technical namespaces, bundle IDs and auth identifiers can carry persisted
