@@ -30,7 +30,24 @@ test('storybook integration: dialogs scroll only when content exceeds the viewpo
       const overflow = () =>
         body.evaluate((node) => node.scrollHeight - node.clientHeight);
       if (story === 'signed-in') {
-        await expect.poll(overflow).toBeLessThanOrEqual(1);
+        await expect
+          .poll(overflow, {
+            message: JSON.stringify(
+              await frame.evaluate((node) => ({
+                viewport: { width: innerWidth, height: innerHeight },
+                frame: node.getBoundingClientRect().toJSON(),
+                children: Array.from(
+                  node.querySelectorAll<HTMLElement>('[data-component]')
+                ).map((child) => ({
+                  component: child.dataset['component'],
+                  rect: child.getBoundingClientRect().toJSON(),
+                  scrollHeight: child.scrollHeight,
+                  clientHeight: child.clientHeight,
+                })),
+              }))
+            ),
+          })
+          .toBeLessThanOrEqual(1);
         await expect(page.getByRole('button', { name: 'Done' })).toBeInViewport(
           { ratio: 1 }
         );
