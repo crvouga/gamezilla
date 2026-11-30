@@ -6,7 +6,6 @@ import {
 } from '@libs/app-root-shared-ts/auth-provider';
 import { apiCors } from '@libs/app-root-shared-ts/cors';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
-import { ApiSecretName } from '@libs/app-root-shared-ts/secret-names';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
 import { AuthApiRoutes } from '@libs/auth-server-ts/auth-routes';
 import { registerAccountDeletionConsumers } from '@libs/auth-shared-ts/account-deletion-consumers';
@@ -26,7 +25,6 @@ import { createLlmAppFromBindings } from '@pkgs/llm-openai-server-ts/create-llm-
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { currentCorrelation } from '@pkgs/observability-root-shared-ts/correlation';
 import { activeSpan } from '@pkgs/observability-root-shared-ts/span';
-import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 import { createTtsAppFromBindings } from '@pkgs/tts-elevenlabs-server-ts/create-tts-app-from-bindings';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Hono } from 'hono';
@@ -171,55 +169,26 @@ async function createLlmAppForServer(env: ServerEnv) {
   return result;
 }
 
-async function readOptionalSecretValue(
-  secretStore: SecretStore,
-  name: string
-): Promise<string | null> {
-  const raw = (await secretStore.getOptional(name))?.readSecretValue();
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
 /**
- * Where devices open their live-update socket: this API's own
- * `/api/pubsub`, served by the same deployment. None when the server has no
- * publisher (nothing would ever arrive) or does not know its address.
+ * Where devices open their live-update socket: this API's own path, which
+ * each device resolves against the API origin it already talks to (one
+ * deployment serves both). None when the server has no publisher: nothing
+ * would ever arrive.
  */
-async function resolvePubSubUrlForClientConfig(args: {
-  readonly secretStore: SecretStore;
-  readonly hasPublisher: boolean;
-  readonly apiUrlOverride?: string | null;
-}): Promise<string | null> {
-  if (!args.hasPublisher) return null;
-  const apiUrl =
-    args.apiUrlOverride?.trim() ||
-    (await readOptionalSecretValue(args.secretStore, ApiSecretName.apiUrl)) ||
-    '';
-  if (apiUrl.length === 0) return null;
-  const url = new URL(`${API_PATH_PREFIX}/pubsub`, apiUrl);
-  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
-  return url.toString();
+function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
+  return hasPublisher ? `${API_PATH_PREFIX}/pubsub` : null;
 }
 
-async function buildDesiredClientConfig(args: {
-  readonly secretStore: SecretStore;
+function buildDesiredClientConfig(args: {
   readonly auth: AuthProvider;
   readonly billingConfigured: boolean;
   readonly ttsConfigured: boolean;
   readonly llmConfigured: boolean;
-  readonly apiUrlOverride?: string | null;
   readonly adminAccountIds: readonly string[];
   readonly hasPublisher: boolean;
-}): Promise<DesiredClientConfig> {
-  const { auth, secretStore } = args;
-  const pubsubUrl = await resolvePubSubUrlForClientConfig({
-    secretStore,
-    hasPublisher: args.hasPublisher,
-    ...(args.apiUrlOverride !== undefined
-      ? { apiUrlOverride: args.apiUrlOverride }
-      : {}),
-  });
+}): DesiredClientConfig {
+  const { auth } = args;
+  const pubsubUrl = pubsubUrlForClientConfig(args.hasPublisher);
   return {
     google: auth.signInMethods.includes('google'),
     apple: auth.signInMethods.includes('apple'),
@@ -378,15 +347,13 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   const desiredClientConfig =
     args.clientConfigOwner === 'external'
       ? null
-      : await buildDesiredClientConfig({
-          secretStore: env.secrets,
+      : buildDesiredClientConfig({
           auth,
           billingConfigured: billing !== null,
           ttsConfigured: tts.configured,
           llmConfigured: llm.configured,
           adminAccountIds: env.adminAccountIds ?? [],
           hasPublisher: env.events !== null,
-          ...(env.serverUrl !== null ? { apiUrlOverride: env.serverUrl } : {}),
         });
 
   return new Hono().route(

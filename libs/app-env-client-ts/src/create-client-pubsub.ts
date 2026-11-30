@@ -64,3 +64,14 @@ export function sessionPubSubCredentials(args: {
     };
   };
 }
+
+/**
+ * The socket address for a synced live-update address: a path resolves
+ * against the API origin the device talks to, on `ws:` / `wss:` to match.
+ */
+export function pubsubSocketUrl(synced: string, apiUrl: string): string {
+  const url = new URL(synced, apiUrl);
+  if (url.protocol === 'https:') url.protocol = 'wss:';
+  if (url.protocol === 'http:') url.protocol = 'ws:';
+  return url.toString();
+}

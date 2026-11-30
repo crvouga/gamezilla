@@ -105,8 +105,6 @@ async function openRuntimeBackend(
     secretValues: {
       POPULATION_WORKER_TOKEN: token,
       WEB_CLIENT_ORIGIN: server.url.origin,
-      // Realm devices find the live-update socket on the API's own origin.
-      API_URL: server.url.origin,
     },
   });
   services.defer(() => harness.dispose());

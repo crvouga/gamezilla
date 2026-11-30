@@ -73,10 +73,8 @@ Then(
   "people's apps follow what happens in this environment's spaces",
   async (w) => {
     await awaitApiAnswered(w);
-    const expected = new URL('/api/pubsub', w.origins.api);
-    expected.protocol = expected.protocol === 'https:' ? 'wss:' : 'ws:';
     const config = parseClientConfigRows(await liveRows());
-    expect(config.pubsub_url).toBe(expected.toString());
+    expect(config.pubsub_url).toBe('/api/pubsub');
   }
 );
 
