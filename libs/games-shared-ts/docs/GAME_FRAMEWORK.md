@@ -43,6 +43,14 @@ composition roots (registries, runtime, apps)
   `@libs/games-client-ts`, `@libs/game-catalog-shared-ts`, `@libs/games-harness-ts`,
   `@libs/room-app-server-ts`, the runtime packages, the synthetic population
   harness and the apps.
+- Only plugin lists (`"gamePlugins": true`: `@libs/games-shared-ts`,
+  `@libs/games-client-ts`) name games one by one. Every other composition
+  root reaches games through `GAME_DEFINITIONS` / `GAME_CLIENT_DEFINITIONS`
+  (`gamePluginViolations`).
+- A game owns no domain. Its source creates no mutation, query, topic map,
+  table, sub, outbox consumer, HTTP route or client write path; it supplies
+  contracts, and the framework packages run the domain for it
+  (`gameDomainViolations`).
 
 ## Who owns what
 
@@ -70,7 +78,8 @@ and the multi-seat specifications cover the wider lifecycle.
 | `@libs/game-session-client-ts` / `-server` | The game-session, history and review screens; the matched-game notice, reminder and availability consumers. |
 | `@libs/game-matchmaking-shared-ts` / `-client` | Opponent searches, matched games, ratings per speed, rematches, the multiplayer screen and link. |
 | `@libs/game-puzzle-shared-ts` | Puzzles over any game's rules: setting a puzzle up, replaying, staging and judging its line (`puzzle-setup`, `opponent-stage`, `solve-projection`, `move-history`, `puzzle-judge`), the space's puzzle session (`PUZZLE_SESSIONS`: its room state, messages, router and handlers, and the puzzle the space reviews), puzzle ratings, completion, statistics, the feed and its settings, choosing the next puzzle, the catalogue and its namespaces (`puzzle-catalogue`, `puzzle-namespace`), the puzzle sub (`GAME_PUZZLE_SUB`: its tables, queries, mutations and erasure) and its server half, and the puzzle link. |
-| `@libs/game-puzzle-client-ts` | The client part a game supplies (`GamePuzzlesClient`) and every puzzle screen: play, stats and review, the feed and its settings, the attempt's solver, controls, recorder and result reconciliation, the move list, the puzzle frame (`PuzzleFrame`, `PuzzleSessionEffects`), the puzzle link and the catalogue loader (`CatalogueLoadScreen`, fed by a game's `CatalogueLoadClient`: `catalogue-load-client`, `catalogue-load-screen`). |
+| `@libs/game-puzzle-client-ts` | The client part a game supplies (`GamePuzzlesClient`) and every puzzle screen: play, stats and review, the feed and its settings, the attempt's solver, controls, recorder and result reconciliation, the move list, the puzzle frame (`PuzzleFrame`, `PuzzleSessionEffects`), the puzzle link and the catalogue loader (`CatalogueLoadScreen`, the page `createPuzzleCatalogueClient` mounts for the game whose file it loads, in the game's `CatalogueLoadCopy`). |
+| `@libs/game-puzzle-catalogue-shared-ts` / `@libs/game-puzzle-server-ts` | Loading the catalogue from a game's file (`PuzzlesCapability.source`): each game's load, its progress, starting and stopping it (`PUZZLE_CATALOGUE_SUB`), the saved file in shared storage, its upload routes and the worker loading it part by part (`catalogueLoadServers`). |
 | `@libs/game-menu-client-ts` | `defineGameClient` and the one `GameMenu` every game is offered through. |
 | `@libs/game-session-harness-ts` | The conformance contract a game's harness supplies (`PlayableGame` without screens, `HarnessGame` with them, `GameFixtures` and, for a game offering puzzles, its known puzzles: `known-puzzles`), `gameSystem` (a world of any games, with the puzzle sub when a game offers puzzles, and optionally a catalogue holding exactly every game's known puzzles), shared drivers (the platform's puzzle screens as a person uses them, a game's moves on its puzzle board from its known puzzles, and the puzzle session's commands and reads among them), and the laws (`game-rules-laws`, `game-capability-laws`, `game-puzzle-laws`). |
 | `@libs/game-matchmaking-harness-ts` | Opponent seeking and the one matched-game scenario world. |
@@ -120,7 +129,7 @@ It is never a new entry for an internal module.
 | Package | Public modules (`gameApi`) | For |
 | --- | --- | --- |
 | `@pkgs/turn-game-shared-ts` | `game-rules` | `GameRules` (with its optional private setup, `PrivateSetupRules` and `GameSetups`), `TurnGameCapabilities` and each capability's contract (`GameBots`, `MatchmakingCapability`, `GameNoticeText`, `HistoryCapability`, `GameRecordMetadata`), `GameSide`, and `createTurnGames` for a game's own suites |
-| | `game-puzzles` | `PuzzlesCapability`, `PuzzleRecord`, `PuzzleMarks`: what a game supplies to be offered puzzles |
+| | `game-puzzles` | `PuzzlesCapability`, `PuzzleRecord`, `PuzzleMarks`, `PuzzleCatalogueSource`: what a game supplies to be offered puzzles, and the file its catalogue loads from |
 | | `game-presentation` | `GamePresentation`, `GameBoardProps` (with the viewer's own `setup`), `GameSetupBoardProps`: the board, the setup board of a game with private setups and the copy the shared screens show |
 | | `game-automation` | `GameAutomation`: a synthetic or scripted participant's choice, its board gesture and, for a game with private setups, the gesture that arranges a setup (`arrange`) |
 | `@libs/game-session-shared-ts` | `turn-game-definition` | `defineTurnGame` and `TurnGame`: the registration |
@@ -143,6 +152,7 @@ It is never a new entry for an internal module.
 | | `puzzle-moves`, `puzzle-room-probe` | Moves on a puzzle board with the game's own gesture, chosen from its known puzzles (the line, the wrong, refused and opponent's moves, a win off the line); a puzzle command sent straight to the space's room, as a modified client would |
 | | `puzzle-finishes`, `puzzle-result-recovery` | Finishing a puzzle every way a solver can (cleanly, after a hint, a wrong move retried, the shown solution, a skip), as the app closes, on two devices of one account apart, won both ways, and day after day; closing and reopening the app, and the first result each device's stats show, judged by an independent Glicko-2 update from the known puzzle's rating |
 | | `puzzle-link`, `puzzle-listening`, `puzzle-sounds` | Sharing and opening a puzzle link, and what its screen says; the puzzle controls from the keyboard alone and what someone listening hears of the results; the puzzle sounds a device actually played, as the game names them |
+| | `catalogue-load` | Loading the catalogue from a game's file below the loader's screens: the people who manage puzzles (`joinPuzzleTeam`), the worker loading the next part or failing on one, a saved file a scenario starts from (`seedSavedCatalogueFile`), the request a device makes for it and what the catalogue holds |
 | `@libs/game-matchmaking-harness-ts` | `matched-game-world`, `matched-game-app.steps` | The scenario's matched game: pairing, both boards, commands and verdicts, the game a device holds (`heldMatchedGame`) |
 | | `opponent-seeking`, `multiplayer-board`, `multiplayer-review`, `multiplayer-game-record` | Finding an opponent, the board (`sendMoveFromBoard`), reviewing earlier positions, copying the game record, as a person does |
 | | `multiplayer-time`, `matched-game-fixtures` | Fixtures: time passing through the real sweep; a position or a clock set where no person could reach it in time |
@@ -151,7 +161,7 @@ It is never a new entry for an internal module.
 | | `puzzle-link` | The puzzle link's route, path and parsing |
 | | `completion`, `hint-stage`, `solve-status` | The attempt's vocabulary its `PuzzleAttempt` speaks: a completion and its rating change, the hint's stage, the solve status |
 | `@libs/game-puzzle-client-ts` | `puzzle-client` | `GamePuzzlesClient`, `PuzzleBoardProps`, `PuzzleBoardMarks`, `PuzzleSuggestion`, `PuzzleAttempt`, `PuzzleCoachLine`, `PuzzleFeedback`: the client part a game offering puzzles supplies |
-| `@pkgs/turn-game-client-ts`, `@libs/game-session-client-ts`, `@libs/game-session-server-ts`, `@libs/game-matchmaking-shared-ts`, `@libs/game-matchmaking-client-ts` | none | The platform's screens, consumers, commands and storage: a game never imports them |
+| `@pkgs/turn-game-client-ts`, `@libs/game-session-client-ts`, `@libs/game-session-server-ts`, `@libs/game-matchmaking-shared-ts`, `@libs/game-matchmaking-client-ts`, `@libs/game-puzzle-catalogue-shared-ts`, `@libs/game-puzzle-server-ts` | none | The platform's screens, consumers, commands and storage: a game never imports them |
 | `@libs/games-shared-ts`, `@libs/games-client-ts`, `@libs/game-catalog-shared-ts`, `@libs/games-harness-ts` | none | Registries: composition roots import `game-plugins`, `game-plugins.client`, `turn-games` / `game-automations` and `harness-games` / `game-conformance`; a game never depends on one (`gameViolations`) |
 
 Matched-game reads keep the record's durable field names (`fen`, `pgn`,
@@ -743,8 +753,9 @@ It does not merge by id, because no game can be in both:
   registered game offering puzzles there, only if that game recognises
   its position and its `content.validate` accepts it, and keys
   duplicates by its `content.positionKey`; only an admitted `CatalogueRow`
-  is written (`insertNewCatalogueRows`, `upsertCatalogueRows`). Chess's
-  Lichess pipeline writes through it. Every read filters by namespace
+  is written (`insertNewCatalogueRows`, `upsertCatalogueRows`). The
+  catalogue loader writes a game's file through it, and chess's Lichess
+  seed tooling does too. Every read filters by namespace
   (`puzzleNamespaceCondition`: `NOT LIKE '%/%'` for `''`, a `LIKE` prefix
   otherwise — the same in SQLite and Postgres; a namespace holds no
   wildcard; readers filter rows a rating index already narrowed, so no
@@ -853,8 +864,9 @@ It does not merge by id, because no game can be in both:
   `puzzle-result-queued-without-rating`);
   `chess-root-server/tests/rating-concurrency`
   (`puzzle-concurrent-results-lost-rating`);
-  `chess-puzzle-server/tests/puzzle-import-batch` (a Lichess row stored
-  exactly as chess validated it); `game-menu-client/tests/game-client-contract`
+  `game-puzzle-server/tests/catalogue-load-batch` (a file's record stored
+  exactly as the game read it) and `chess-puzzle-shared/tests/lichess-puzzle-source`
+  (a Lichess record as chess validates it); `game-menu-client/tests/game-client-contract`
   and `games-shared/tests/game-plugin-contract` (the puzzles part);
   `chess-puzzle-harness/tests/puzzle-session-compatibility` (a chess
   puzzle room recorded before the capability replays to the same events,

@@ -3,6 +3,7 @@
  * themes space-separated) and the stored / load-file shape (`id,fen,moves,…`,
  * themes as a JSON array or an already-decoded array).
  */
+import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { PuzzleValidation } from './puzzle-validation';
 import { validatePuzzleFields } from './puzzle-validation';
 
@@ -95,3 +96,32 @@ export function isLichessPuzzleHeader(header: readonly string[]): boolean {
     base.every((column, index) => header[index] === column)
   );
 }
+
+/**
+ * The Lichess puzzle database as chess's catalogue file: its original
+ * header, and each record that passes the §23 validation as a puzzle.
+ */
+export const lichessPuzzleSource: PuzzleCatalogueSource = {
+  key: 'lichess',
+  name: 'Lichess file',
+  acceptsHeader: isLichessPuzzleHeader,
+  read(record) {
+    const result = validateLichessPuzzleRow(record);
+    if (!result.ok) return null;
+    const puzzle = result.puzzle;
+    return {
+      record: {
+        id: puzzle.id,
+        position: puzzle.fen,
+        line: puzzle.moves,
+        rating: puzzle.rating,
+        ratingDeviation: puzzle.ratingDeviation,
+        popularity: puzzle.popularity,
+        plays: puzzle.plays,
+        themes: puzzle.themes,
+      },
+      url: puzzle.sourceGameUrl,
+      tags: puzzle.openingTags,
+    };
+  },
+};

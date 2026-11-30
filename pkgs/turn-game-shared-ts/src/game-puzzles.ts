@@ -44,6 +44,37 @@ export type PuzzleMarks = {
   readonly to: string;
 };
 
+/** One puzzle a catalogue file names, with where it came from. */
+export type PuzzleSourceEntry = {
+  readonly record: PuzzleRecord;
+  /** The source game's link, stored beside the puzzle. */
+  readonly url: string | null;
+  /** The source's own tags (openings), stored beside the puzzle. */
+  readonly tags: readonly string[];
+};
+
+/**
+ * A file of puzzles an administrator loads into the game's catalogue: a CSV
+ * whose first record names its columns. The platform reads, uploads, saves,
+ * loads, stops and reports it; the game says only whether a header is its
+ * file's and what one record of it means.
+ */
+export type PuzzleCatalogueSource = {
+  /**
+   * The saved file's folder in shared storage and its address on the
+   * loader's routes (`[a-z0-9-]+`). Stored: never renamed.
+   */
+  readonly key: string;
+  /** How the file is called mid-sentence, in what the loader reports ("Lichess file"). */
+  readonly name: string;
+  /** Whether `columns`, the file's first record, is this source's header. */
+  readonly acceptsHeader: (columns: readonly string[]) => boolean;
+  /** One record, by column, as the game's puzzle; `null` when broken. */
+  readonly read: (
+    record: Readonly<Record<string, string>>
+  ) => PuzzleSourceEntry | null;
+};
+
 /** What a game supplies to be offered puzzles. */
 export type PuzzlesCapability = {
   /**
@@ -82,6 +113,8 @@ export type PuzzlesCapability = {
   readonly marks: (position: string, action: string) => PuzzleMarks | null;
   /** Whether `cell` is a cell of the board (a watcher's suggestion names two). */
   readonly isCell: (cell: string) => boolean;
+  /** The file administrators load the catalogue from; none when absent. */
+  readonly source?: PuzzleCatalogueSource;
 };
 
 /** Counts of recorded actions, never inferred from a game's position syntax. */

@@ -9,10 +9,10 @@ import {
 } from '@libs/chess-root-harness-ts/lichess-file-setup';
 import { preparePuzzleImport } from '@libs/chess-root-harness-ts/puzzle-import-setup';
 import {
-  advancePuzzleImport,
-  failPuzzleImport,
-  finishPuzzleImport,
-} from '@libs/chess-root-harness-ts/puzzle-import-world';
+  advanceCatalogueLoad,
+  failCatalogueLoad,
+  finishCatalogueLoad,
+} from '@libs/game-session-harness-ts/catalogue-load';
 import { Given } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 
@@ -21,16 +21,16 @@ Given(
   async (w, actor: Actor) => {
     await w.s.apply(preparePuzzleImport);
     await w.s.apply(leavePuzzleLoading, actor);
-    await w.s.apply(finishPuzzleImport);
+    await w.s.apply(finishCatalogueLoad);
   }
 );
 Given(
   'adding puzzles failed while {actor} was away',
   async (w, actor: Actor) => {
     await w.s.apply(preparePuzzleImport);
-    await w.s.apply(advancePuzzleImport);
+    await w.s.apply(advanceCatalogueLoad);
     await w.s.apply(leavePuzzleLoading, actor);
-    await w.s.apply(failPuzzleImport);
+    await w.s.apply(failCatalogueLoad);
   }
 );
 Given(

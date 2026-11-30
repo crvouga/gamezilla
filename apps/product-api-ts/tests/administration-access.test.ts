@@ -108,7 +108,7 @@ test('administration answers only a valid session holding the current admin gran
     for (const path of [
       '/api/admin/observatory/live',
       '/api/admin/synthetic-population',
-      '/api/admin/puzzle-management/source',
+      '/api/admin/puzzle-management/sources/lichess',
     ]) {
       expect((await api.request(path)).status).toBe(401);
       expect((await read(path, 'expired')).status).toBe(401);

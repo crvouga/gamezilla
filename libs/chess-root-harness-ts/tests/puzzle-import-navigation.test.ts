@@ -5,11 +5,11 @@ import {
   readPuzzleImport,
   startPuzzleLoading,
 } from '@libs/chess-root-harness-ts/puzzle-import-ui';
-import { joinPuzzleTeam } from '@libs/chess-root-harness-ts/puzzle-import-world';
 import {
   openLoaderPlace,
   readLoaderPosition,
 } from '@libs/chess-root-harness-ts/puzzle-loader-places';
+import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
 import {
   leavePuzzleForGameChoices,
   openGamePuzzles,

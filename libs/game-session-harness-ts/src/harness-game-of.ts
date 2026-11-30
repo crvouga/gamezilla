@@ -1,6 +1,10 @@
 import type { HarnessComposition } from '@libs/harness-ts/composition';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  createTurnGames,
+  type GameSide,
+  type TurnGames,
+} from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   type HarnessGame,
   isTurnHarnessGame,
@@ -74,4 +78,13 @@ export function turnHarnessGameOf(
   if (!isTurnHarnessGame(game))
     throw new Error(`${game.label} has no discrete turns`);
   return game;
+}
+
+/** The turn games of the world `s` runs, as its server registers them. */
+export function harnessTurnGames(s: ProductHarness): TurnGames {
+  return createTurnGames(
+    (registered.get(s.harness.composition) ?? [])
+      .filter(isTurnHarnessGame)
+      .map((game) => game.shared.registration)
+  );
 }

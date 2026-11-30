@@ -184,6 +184,17 @@ function assertPuzzlesPart(game: GameClient): void {
     throw new Error(
       `${id}: puzzles.Board is missing — the platform's puzzle screens show the game's own board`
     );
+  const source =
+    game.shared.registration?.capabilities.puzzles?.source !== undefined;
+  const copy = game.puzzles?.catalogue !== undefined;
+  if (source && !copy)
+    throw new Error(
+      `${id}: the game loads its catalogue from a file (puzzles.source) but its client has no puzzles.catalogue — name the file for the loader`
+    );
+  if (!source && copy)
+    throw new Error(
+      `${id}: the client has puzzles.catalogue but the game loads no catalogue file — add puzzles.source to its defineGame, or leave the copy out`
+    );
 }
 
 /** A game with private setups shows its own setup board; no other game has one. */
