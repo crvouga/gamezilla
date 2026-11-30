@@ -38,7 +38,10 @@ async function open(page: Page, base: string, story: string): Promise<void> {
 
 /** Moves the pointer onto a control and presses it slowly enough to see. */
 async function press(page: Page, name: string | RegExp): Promise<void> {
-  const target = page.getByRole('button', { name }).first();
+  const target = page
+    .getByRole('button', { name })
+    .or(page.getByLabel(name, { exact: typeof name === 'string' }))
+    .first();
   const box = await target.boundingBox();
   if (!box) throw new Error(`No control: ${String(name)}`);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
@@ -118,16 +121,14 @@ export const EVIDENCE_VIDEOS: readonly EvidenceVideo[] = [
     story: 'screens-games-chess-board--opening',
     viewport: 'desktop',
     play: async (page) => {
-      await caption(page, 'Pick up: the piece lifts, legal squares show');
-      await press(page, 'e2, White pawn');
-      await caption(page, 'Settle: the piece lands, the last move stays lit');
-      await press(page, /^e4, empty/);
-      await pause(page, 900);
-      await caption(page, 'An illegal move: the piece wobbles and stays');
+      await caption(page, 'Pick up: the knight lifts, legal squares show');
       await press(page, 'g1, White knight');
-      await press(page, /^g4, empty/);
       await pause(page, 900);
-      await caption(page, 'A legal one settles with a bounce');
+      await caption(page, 'An illegal square: the knight wobbles and stays');
+      await press(page, /^g4, empty/);
+      await pause(page, 1100);
+      await caption(page, 'A legal one: it settles, the last move stays lit');
+      await press(page, 'g1, White knight');
       await press(page, /^f3, empty/);
       await pause(page, 1200);
     },

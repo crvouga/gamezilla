@@ -16,6 +16,8 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Match, Show, Switch, untrack } from 'solid-js';
+import { FORCE_REMOUNT } from 'storybook/internal/core-events';
+import { addons } from 'storybook/preview-api';
 import { fn } from 'storybook/test';
 import { type StoryRoute, storyRoute } from './storybook-route';
 
@@ -82,9 +84,15 @@ function MinimizedLobby(props: {
   );
 }
 
-/** A screen in a space whose Minimize works: it shrinks into its pill. */
+/**
+ * A screen in a space whose Minimize works: it shrinks into its pill, and
+ * reopening renders the story afresh (state B again), as the product's
+ * route mounts the space anew.
+ */
 function MinimizableSpace(props: {
   readonly title: string | undefined;
+  /** The story to mount afresh when the space reopens. */
+  readonly storyId: string;
   readonly children: JSX.Element;
 }): JSX.Element {
   const [minimized, setMinimized] = createSignal(false);
@@ -94,7 +102,9 @@ function MinimizableSpace(props: {
       fallback={
         <MinimizedLobby
           title={props.title ?? 'Chess'}
-          onOpen={() => setMinimized(false)}
+          onOpen={() =>
+            addons.getChannel().emit(FORCE_REMOUNT, { storyId: props.storyId })
+          }
         />
       }
     >
@@ -110,6 +120,7 @@ function MinimizableSpace(props: {
 
 function RouteBody(props: {
   readonly route: StoryRoute;
+  readonly storyId: string;
   readonly children: JSX.Element;
 }): JSX.Element {
   const mode = useLayoutMode();
@@ -129,7 +140,10 @@ function RouteBody(props: {
       }
     >
       <Match when={props.route.spaceBody === 'shell'}>
-        <MinimizableSpace title={props.route.spaceTitle}>
+        <MinimizableSpace
+          title={props.route.spaceTitle}
+          storyId={props.storyId}
+        >
           {props.children}
         </MinimizableSpace>
       </Match>
@@ -141,6 +155,7 @@ function RouteBody(props: {
 
 function StoryFrame(props: {
   readonly story: () => JSX.Element;
+  readonly id: string;
   readonly route: StoryRoute;
   readonly admin: boolean;
 }): JSX.Element {
@@ -159,7 +174,9 @@ function StoryFrame(props: {
         />
       }
     >
-      <RouteBody route={props.route}>{screen}</RouteBody>
+      <RouteBody route={props.route} storyId={props.id}>
+        {screen}
+      </RouteBody>
     </AppFrame>
   );
 }
@@ -180,6 +197,7 @@ export function StoryProductShell(props: {
       globalTrailing={admin ? undefined : <AccountMenu />}
     >
       <StoryFrame
+        id={props.id}
         admin={admin}
         story={props.story}
         route={storyRoute(props.id, props.route)}
