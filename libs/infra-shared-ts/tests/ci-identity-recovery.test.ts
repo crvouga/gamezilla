@@ -31,6 +31,7 @@ function plan(address: string, actions: readonly string[]): PlanJson {
 }
 
 test('an existing CI identity can be recovered with state credentials alone', () => {
+  // regression: ci-identity-recovery-requires-aws-session
   const { env, missing } = ciIdentityRecoveryEnvironment(SECRETS, PATHS);
   expect(missing).toEqual([]);
   expect(env['AWS_ACCESS_KEY_ID']).toBe('state-id');

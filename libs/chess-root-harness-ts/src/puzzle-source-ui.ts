@@ -1,9 +1,10 @@
-import { puzzleCsvParts } from '@libs/chess-puzzle-client-ts/puzzle-csv-parts';
-import { puzzleSourcePartKey } from '@libs/chess-puzzle-shared-ts/puzzle-load-job';
-import { SAVED_PUZZLE_SOURCE_KEY } from '@libs/chess-puzzle-shared-ts/puzzle-source';
+import { lichessPuzzleSource } from '@libs/chess-puzzle-shared-ts/puzzle-records';
+import {
+  forgetSavedCatalogueFile,
+  seedSavedCatalogueFile,
+} from '@libs/game-session-harness-ts/catalogue-load';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
-import { writeUtf8 } from '@pkgs/object-store-root-shared-ts/helpers';
 import { importFixture } from './puzzle-import-fixtures';
 import {
   type LoaderRunner,
@@ -132,7 +133,7 @@ export const noSavedLichessFile = scenarioAction({
   name: 'noSavedLichessFile',
   act: async (s) => {
     reuseOnly.add(s);
-    await s.harness.server.blob.delete(SAVED_PUZZLE_SOURCE_KEY);
+    await forgetSavedCatalogueFile(s, lichessPuzzleSource);
     await reloadPuzzleSource(s);
   },
 });
@@ -150,24 +151,11 @@ export const seedSavedLichessFile = scenarioAction({
   name: 'seedSavedLichessFile',
   act: async (s, broken: boolean = false) => {
     reuseOnly.add(s);
-    const id = broken ? 'saved-broken-puzzles' : 'saved-puzzles';
-    let chunks = 0;
-    for await (const part of puzzleCsvParts(
-      new Blob([importFixture(1, broken)]).stream()
-    )) {
-      await writeUtf8(
-        s.harness.server.blob,
-        puzzleSourcePartKey(id, chunks++),
-        part.csv,
-        'text/csv'
-      );
-    }
-    await writeUtf8(
-      s.harness.server.blob,
-      SAVED_PUZZLE_SOURCE_KEY,
-      JSON.stringify({ id, filename: 'lichess.csv', chunks }),
-      'application/json'
-    );
+    await seedSavedCatalogueFile(s, lichessPuzzleSource, {
+      id: broken ? 'saved-broken-puzzles' : 'saved-puzzles',
+      filename: 'lichess.csv',
+      text: importFixture(1, broken),
+    });
     await reloadPuzzleSource(s);
   },
 });

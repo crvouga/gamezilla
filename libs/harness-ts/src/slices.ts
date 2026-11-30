@@ -80,6 +80,7 @@ export const SLICE_ORDER = [
   'notifications',
   'search',
   'game-puzzle',
+  'puzzle-catalogue',
   'games',
   'game-session',
   'billing',

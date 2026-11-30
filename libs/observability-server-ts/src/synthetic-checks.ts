@@ -41,7 +41,6 @@ export const SYNTHETIC_CHECKS = [
   'journeys.return-to-quoridor',
   'journeys.sokoban-packs',
   'journeys.word-tiles-start',
-  'profile.finding-a-person',
   'quoridor.quoridor-health',
   'runtime.connected-services',
   'runtime.data-copies',

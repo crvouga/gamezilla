@@ -8,6 +8,7 @@
         "@libs/product-identity-shared-ts#src",
         "@pkgs/feedback-server-ts#src",
         "@pkgs/http-client-shared-ts#src",
+        "@pkgs/observability-cli-shared-ts#src",
         "@pkgs/observability-root-shared-ts#src",
         "@pkgs/openslo-shared-ts#src"
       ]

@@ -48,7 +48,7 @@ in source, tests and steps alike (the full map and the reasons are in
 | `@libs/game-session-shared-ts` | `game-definition`, `turn-game-definition` |
 | `@libs/game-menu-client-ts` | `game-client`, and `game-settings` for a game that declares settings |
 | `@libs/game-puzzle-shared-ts` (a game offering puzzles) | `puzzle-catalogue`, `sub`, `puzzle-link`, `completion`, `hint-stage`, `solve-status` |
-| `@libs/game-puzzle-client-ts` (a game offering puzzles) | `puzzle-client`, `puzzle-content-client`; for a game that loads its own catalogue, `catalogue-load-client` (its `CatalogueLoadClient`) and `catalogue-load-screen` (to mount the loader on a routed page of its own) |
+| `@libs/game-puzzle-client-ts` (a game offering puzzles) | `puzzle-client`, `puzzle-content-client`; for a game whose catalogue loads from a file, `catalogue-load-client` (its `CatalogueLoadCopy`) |
 | `@libs/spaces-shared-ts` | `game` (only for a game with its own room behaviour) |
 | `@libs/game-session-harness-ts` (its `-harness`) | `harness-game`, `known-puzzles`, `game-system`, `game-navigation`, `space-game-choice`, `game-session-ui`, `game-session-controls`, `game-session-lineup`, `game-session-moves`, `game-session-screen`, `game-session-reads`, `game-session-history`, `puzzle-session-probe`, `puzzle-fixtures`, `puzzle-screen`, `puzzle-records`, `puzzle-moves`, `puzzle-room-probe`, `puzzle-link`, `puzzle-finishes`, `puzzle-result-recovery`, `puzzle-listening`, `puzzle-sounds` |
 | `@libs/game-matchmaking-harness-ts` (its `-harness`) | `matched-game-world`, `matched-game-app.steps`, `opponent-seeking`, `multiplayer-board`, `multiplayer-review`, `multiplayer-game-record`, `multiplayer-time`, `matched-game-fixtures` |
@@ -64,6 +64,10 @@ public module, or move the test to the framework when it checks the
 framework's behaviour. Never make an internal module public. A game's own
 tests call only its own contract: its rules, its `history.record`, its
 bots.
+
+A game owns no domain: it defines no mutation, query, topic map, table,
+sub, outbox consumer or HTTP route, and the package's `lint` refuses the
+imports that would.
 
 ## 2. Register the game
 
@@ -148,11 +152,18 @@ Puzzles are offered by a part on each side, and nothing else changes:
   platform plays the haptics). The prompt names the solver's side as the
   game's `presentation.sideLabel` does, and the platform shows the
   attempt's test probes itself.
-- **Catalogue** — the game's import writes its puzzles through
-  `admitCataloguePuzzle` and `insertNewCatalogueRows` /
-  `upsertCatalogueRows` (`@libs/game-puzzle-shared-ts/puzzle-catalogue`),
-  with ids `race/<local id>`; a puzzle the game does not recognise or
-  validate is refused.
+- **Catalogue** — every puzzle enters through `admitCataloguePuzzle`
+  (`@libs/game-puzzle-shared-ts/puzzle-catalogue`), with ids
+  `race/<local id>`; a puzzle the game does not recognise or validate is
+  refused. For administrators to load the catalogue from a file, the game
+  supplies `puzzles.source` (`PuzzleCatalogueSource`: the file's storage
+  `key`, its `name`, `acceptsHeader` and `read`, one CSV record as a
+  puzzle) and its client `puzzles.catalogue` (`CatalogueLoadCopy`, the
+  loader's words). The platform uploads, saves, loads, stops and reports
+  the file (`@libs/game-puzzle-catalogue-shared-ts`,
+  `@libs/game-puzzle-server-ts`, the loader in
+  `@libs/game-puzzle-client-ts`); its scenarios use the
+  `catalogue-load` harness module.
 - **Fixtures** — `fixtures.puzzles`: the game's known puzzles (below),
   written from its own laws. Each names its stored record, the side the
   solver plays, the solution (the line's solver moves), how the rules

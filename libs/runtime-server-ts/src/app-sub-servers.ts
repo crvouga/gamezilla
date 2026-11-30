@@ -1,4 +1,5 @@
 import { TURN_GAMES } from '@libs/game-catalog-shared-ts/turn-games';
+import { catalogueLoadServers } from '@libs/game-puzzle-server-ts/catalogue-load-server';
 import { gamePuzzleServers } from '@libs/game-puzzle-shared-ts/puzzle-sub-server';
 import { createGameSessionServer } from '@libs/game-session-server-ts/sub-server';
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
@@ -15,7 +16,6 @@ import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
 import { createAccountPrivacyServer } from '@libs/account-privacy-server-ts/sub-server';
 import { AUTH_SERVER } from '@libs/auth-server-ts/sub-server';
 import { createBillingServer } from '@libs/billing-server-ts/sub-server';
-import { createChessAdminServer } from '@libs/chess-root-server-ts/admin-server';
 import { FRIENDS_SERVER } from '@libs/friends-server-ts/sub-server';
 import { FRIENDS_BLOCK_RELATION } from '@libs/friends-shared-ts/block-relation';
 import { NOTIFICATIONS_SERVER } from '@libs/notifications-server-ts/sub-server';
@@ -45,8 +45,8 @@ export function appSubServers(deps: AppSubServerDeps): readonly SubServer[] {
     createAccountPrivacyServer(APP.accountPrivacy, deps.rooms),
     createSpacesServer(deps.rooms, FRIENDS_BLOCK_RELATION),
     ...gamePuzzleServers(GAME_DEFINITIONS),
-    // Chess also loads the shared puzzle catalogue for administrators.
-    createChessAdminServer(),
+    // Administrators load the catalogue from a game's file.
+    ...catalogueLoadServers(TURN_GAMES),
     createGameSessionServer(deps.rooms, TURN_GAMES),
     // Friends registers the inbox actions its deliveries carry, so it is
     // composed before the inbox that serves them.

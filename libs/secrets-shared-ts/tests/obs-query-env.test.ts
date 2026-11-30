@@ -24,7 +24,6 @@ describe('production query credentials', () => {
     const env: Record<string, string | undefined> = {
       OBS_TEMPO_TOKEN: 'already',
       DATABASE_URL: 'postgresql://owner:secret@db/neondb',
-      GRAFANA_CLOUD_API_TOKEN: 'admin',
     };
     fillUnsetEnv(
       env,
@@ -42,7 +41,6 @@ describe('production query credentials', () => {
     expect(env['OBS_TEMPO_TOKEN']).toBe('already');
     expect(env['OBS_READONLY_DATABASE_URL']).toContain('obs_read');
     expect(env['DATABASE_URL']).toContain('owner:secret');
-    expect(env['GRAFANA_CLOUD_API_TOKEN']).toBe('admin');
   });
 });
 

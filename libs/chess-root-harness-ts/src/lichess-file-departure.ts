@@ -1,10 +1,10 @@
+import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { prepareSavingLichessFile } from './lichess-file-setup';
 import { followPuzzleImport } from './puzzle-import-ui';
-import { joinPuzzleTeam } from './puzzle-import-world';
 import { showLoaderPlace } from './puzzle-loader-places';
 
 export const askToLeaveAddingPuzzles = scenarioAction({

@@ -56,9 +56,9 @@ test_production_mass_delete_denied if {
 
 test_forget_of_any_type_allowed_in_bulk if {
 	changes := [
-		change("grafana_cloud_stack", ["forget"]),
-		change("grafana_rule_group", ["forget"]),
-		change("grafana_rule_group", ["forget"]),
+		change("planetscale_database", ["forget"]),
+		change("cloudflare_dns_record", ["forget"]),
+		change("cloudflare_dns_record", ["forget"]),
 		change("infisical_secret", ["forget"]),
 		change("infisical_secret", ["forget"]),
 	]

@@ -18,6 +18,13 @@ import { useThemeLayout } from '../theme-context/index';
 /** Spacing-scale step for default {@link ModalContent} padding (`p-5` → 20px). */
 export const MODAL_CONTENT_PADDING_STEP = 5;
 
+const MODAL_HEIGHT_PX: Record<ModalSize, number> = {
+  small: 240,
+  medium: 360,
+  large: 560,
+  fullWidth: 720,
+};
+
 export type ModalContentProps = {
   /** Default `medium`. Clamped to the layout width; cannot be overridden via style. */
   size?: ModalSize | undefined;
@@ -26,6 +33,8 @@ export type ModalContentProps = {
    * narrow layouts so it reads as its own, narrower dialog. Default `false`.
    */
   inset?: boolean | undefined;
+  /** Content-sized by default; stable reserves the size bucket across tab changes. */
+  height?: 'content' | 'stable' | undefined;
   /** Optional max height in px (e.g. tall inspector modals). */
   maxHeight?: number | undefined;
   /**
@@ -84,7 +93,7 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
     <OnColorReset>
       <div
         class={[
-          'box dialogEnter rounded-sheet w-full self-center overflow-hidden bg-surface-elevated shadow-float',
+          'box dialogEnter rounded-sheet w-full self-center overflow-y-auto bg-surface-elevated shadow-float',
           { 'p-5': padded() },
         ]}
         {...dataAttrs({
@@ -93,6 +102,10 @@ export function ModalContent(props: ModalContentProps): JSX.Element {
           ...props.dataSet,
         })}
         style={{
+          height:
+            props.height === 'stable'
+              ? `${MODAL_HEIGHT_PX[props.size ?? 'medium']}px`
+              : undefined,
           'max-width': `${maxWidthPx()}px`,
           'max-height': `${maxHeightPx()}px`,
         }}

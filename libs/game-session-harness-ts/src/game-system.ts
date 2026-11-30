@@ -10,7 +10,10 @@ import {
 } from '@libs/game-matchmaking-harness-ts/multiplayer-setups';
 import { withOpponentSearchCleanup } from '@libs/game-matchmaking-harness-ts/opponent-search-cleanup';
 import { OPPONENT_SEEKING_ACTIONS } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
+import { PUZZLE_CATALOGUE_SUB } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load-sub';
+import { createPuzzleCatalogueClient } from '@libs/game-puzzle-client-ts/puzzle-catalogue-client';
 import { createPuzzleLinkClient } from '@libs/game-puzzle-client-ts/puzzle-link-client';
+import { catalogueLoadServers } from '@libs/game-puzzle-server-ts/catalogue-load-server';
 import { GAME_PUZZLE_SERVER } from '@libs/game-puzzle-shared-ts/puzzle-sub-server';
 import { seedStarterContent } from '@libs/game-puzzle-shared-ts/starter-content';
 import { gamePuzzleSubs } from '@libs/game-puzzle-shared-ts/sub';
@@ -23,6 +26,10 @@ import { openHarness } from '@libs/harness-ts/open-harness';
 import type { HarnessSlice } from '@libs/harness-ts/slices';
 import { composeHarnessSlices } from '@libs/harness-ts/slices';
 import { NOTIFICATIONS_HARNESS_SLICE } from '@libs/notifications-harness-ts/notifications-harness-slice';
+import {
+  ADMINISTRATION_PATH,
+  PUZZLE_CATALOGUE_PATH,
+} from '@libs/observatory-shared-ts/observatory-routes';
 import { PROFILE_HARNESS_SLICE } from '@libs/profile-harness-ts/profile-harness-slice';
 import { SEARCH_HARNESS_SLICE } from '@libs/search-harness-ts/search-harness-slice';
 import { spacesHarnessSlice } from '@libs/spaces-harness-ts/spaces-harness-slice';
@@ -129,6 +136,19 @@ export function gameSystem(
             )
           );
         },
+      })
+    ),
+    ...catalogueLoadServers(turnGames).map(
+      (server): HarnessSlice => ({
+        name: 'puzzle-catalogue',
+        sub: PUZZLE_CATALOGUE_SUB,
+        client: createPuzzleCatalogueClient({
+          path: PUZZLE_CATALOGUE_PATH,
+          administration: ADMINISTRATION_PATH,
+          turnGames,
+          clients: games.map((game) => game.client),
+        }),
+        server: () => server,
       })
     ),
     BILLING_HARNESS_SLICE,

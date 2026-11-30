@@ -1,0 +1,4 @@
+{
+  "summary": "Minimize became a view transition (#1216), so the space bar stays on screen until the browser has its 'before' picture. minimizeSpace returned right after the press; the callers' loops (reachAccountMenu, openInbox/backToTabs) read the still-visible bar, pressed Minimize again, and the transition removed it under that press ('timeout waiting for space-close to be actionable; the element is gone'). Failed the Numberlink continuation and offline journeys and the Battleship turn-notice scenario in Verify Nightly run 46400273413. minimizeSpace now waits for the space bar to go.",
+  "regressionTest": "libs/harness-ts/tests/minimize-space-gesture.test.ts"
+}

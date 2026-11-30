@@ -937,8 +937,7 @@
           "specs/journeys/critical-journeys.feature",
           "specs/journeys/game-session.feature",
           "specs/journeys/join-and-offline.feature",
-          "specs/journeys/multiplayer-game.feature",
-          "specs/journeys/game-journeys.openslo.yaml"
+          "specs/journeys/multiplayer-game.feature"
         ],
         "events": []
       },
@@ -1147,8 +1146,7 @@
                       "specs/spaces/spaces.feature",
                       "specs/spaces/ubiquitous-language.yml",
                       "specs/ubiquitous-language.yml",
-                      "specs/spaces/space-unreachable.feature",
-                      "specs/spaces/spaces-and-live-updates.openslo.yaml"
+                      "specs/spaces/space-unreachable.feature"
                     ],
                     "events": []
                   },
@@ -1845,7 +1843,6 @@
                     "confidence": "assumed",
                     "source": [
                       "specs/profile/devices.feature",
-                      "specs/profile/finding-a-person.feature",
                       "specs/profile/profile-edit.feature",
                       "specs/profile/sessions.feature",
                       "specs/profile/ubiquitous-language.yml",
@@ -1987,7 +1984,6 @@
                         "snapshot": "The person chooses whether to sign this device out.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/profile/finding-a-person.feature",
                           "specs/profile/profile-edit.feature",
                           "specs/profile/username-rules.feature",
                           "specs/profile/devices.feature",
@@ -2011,7 +2007,6 @@
                         "snapshot": "Signing out this device is in progress.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/profile/finding-a-person.feature",
                           "specs/profile/profile-edit.feature",
                           "specs/profile/username-rules.feature",
                           "specs/profile/devices.feature",
@@ -2035,7 +2030,6 @@
                         "snapshot": "Signing out failed visibly and can be tried again.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/profile/finding-a-person.feature",
                           "specs/profile/profile-edit.feature",
                           "specs/profile/username-rules.feature",
                           "specs/profile/devices.feature",
@@ -2062,7 +2056,6 @@
                         "confidence": "assumed",
                         "source": [
                           "specs/profile/devices.feature",
-                          "specs/profile/finding-a-person.feature",
                           "specs/profile/offline-username.feature",
                           "specs/profile/profile-edit.feature",
                           "specs/profile/sessions.feature",
@@ -2126,7 +2119,6 @@
                         "snapshot": "Someone else owns the chosen username; the saved profile is unchanged.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/profile/finding-a-person.feature",
                           "specs/profile/profile-edit.feature",
                           "specs/profile/username-rules.feature",
                           "specs/profile/devices.feature",
@@ -2147,7 +2139,6 @@
                         "snapshot": "The chosen username is not allowed; the saved profile is unchanged.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/profile/finding-a-person.feature",
                           "specs/profile/profile-edit.feature",
                           "specs/profile/username-rules.feature",
                           "specs/profile/devices.feature",
@@ -2168,7 +2159,6 @@
                         "snapshot": "The next rename is refused until the documented waiting period ends.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/profile/finding-a-person.feature",
                           "specs/profile/profile-edit.feature",
                           "specs/profile/username-rules.feature",
                           "specs/profile/devices.feature",
@@ -2189,7 +2179,6 @@
                         "snapshot": "Saving the profile needs a connection; the current profile remains visible.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/profile/finding-a-person.feature",
                           "specs/profile/profile-edit.feature",
                           "specs/profile/username-rules.feature",
                           "specs/profile/devices.feature",
@@ -2220,7 +2209,6 @@
                       "specs/auth/sign-in-link.feature",
                       "specs/auth/sign-in-methods.feature",
                       "specs/auth/sign-in.feature",
-                      "specs/auth/signing-in.openslo.yaml",
                       "specs/auth/stolen-sign-ins.feature",
                       "specs/auth/ubiquitous-language.yml",
                       "specs/profile/apple-sign-in.feature",
@@ -3174,8 +3162,7 @@
                       "specs/billing/refunds.feature",
                       "specs/billing/subscribe.feature",
                       "specs/billing/ubiquitous-language.yml",
-                      "specs/ubiquitous-language.yml",
-                      "specs/billing/payments.openslo.yaml"
+                      "specs/ubiquitous-language.yml"
                     ],
                     "events": []
                   },
@@ -10094,10 +10081,8 @@
                       "specs/feedback/opening-a-bug-report.feature",
                       "specs/feedback/receiving-bug-reports.feature",
                       "specs/feedback/reporting-a-bug-about-one-thing.feature",
-                      "specs/feedback/receiving-bug-reports.openslo.yaml",
                       "specs/feedback/reporting-a-bug.feature",
                       "specs/feedback/screenshots.feature",
-                      "specs/feedback/sending-bug-reports.openslo.yaml",
                       "specs/feedback/ubiquitous-language.yml",
                       "specs/ubiquitous-language.yml"
                     ],
@@ -10289,7 +10274,6 @@
                       "docs/statecharts/SPEC_CONFLICTS.md",
                       "specs/README.md",
                       "specs/developer-tools/ubiquitous-language.yml",
-                      "specs/runtime/team-tools.openslo.yaml",
                       "specs/ubiquitous-language.yml"
                     ],
                     "events": []
@@ -10880,7 +10864,6 @@
                         "snapshot": "The team investigates a declared environment.",
                         "confidence": "assumed",
                         "source": [
-                          "specs/runtime/availability.openslo.yaml",
                           "specs/runtime/connected-services.feature",
                           "specs/runtime/declared-environment.feature",
                           "specs/runtime/privacy-retention.feature",
@@ -10890,12 +10873,7 @@
                           "specs/runtime/stored-files.feature",
                           "specs/runtime/ubiquitous-language.yml",
                           "specs/ubiquitous-language.yml",
-                          "specs/runtime/environment-release.feature",
-                          "specs/runtime/request-speed.openslo.yaml",
-                          "specs/runtime/request-success.openslo.yaml",
-                          "specs/runtime/always-reachable.openslo.yaml",
-                          "specs/runtime/background-work.openslo.yaml",
-                          "specs/runtime/outside-services.openslo.yaml"
+                          "specs/runtime/environment-release.feature"
                         ],
                         "events": []
                       },
@@ -10943,7 +10921,6 @@
                             "snapshot": "A rebuilt environment keeps its declared behavior and protected data.",
                             "confidence": "assumed",
                             "source": [
-                              "specs/runtime/availability.openslo.yaml",
                               "specs/runtime/connected-services.feature",
                               "specs/runtime/declared-environment.feature",
                               "specs/runtime/privacy-retention.feature",
@@ -10995,7 +10972,6 @@
                             "snapshot": "Unauthorised investigation material remains unavailable.",
                             "confidence": "assumed",
                             "source": [
-                              "specs/runtime/availability.openslo.yaml",
                               "specs/runtime/connected-services.feature",
                               "specs/runtime/declared-environment.feature",
                               "specs/runtime/privacy-retention.feature",
@@ -11019,16 +10995,13 @@
                             "snapshot": "The app’s measured reach and answers belong to the checked environment.",
                             "confidence": "assumed",
                             "source": [
-                              "specs/runtime/availability.openslo.yaml",
                               "specs/runtime/connected-services.feature",
                               "specs/runtime/declared-environment.feature",
                               "specs/runtime/privacy-retention.feature",
                               "specs/runtime/reaching-the-app.feature",
                               "specs/runtime/request-records.feature",
                               "specs/runtime/serving-people.feature",
-                              "specs/runtime/stored-files.feature",
-                              "specs/runtime/request-speed.openslo.yaml",
-                              "specs/runtime/request-success.openslo.yaml"
+                              "specs/runtime/stored-files.feature"
                             ],
                             "events": []
                           },
@@ -11045,7 +11018,6 @@
                             "snapshot": "The environment’s declared service choices and their visible failures can be inspected.",
                             "confidence": "assumed",
                             "source": [
-                              "specs/runtime/availability.openslo.yaml",
                               "specs/runtime/connected-services.feature",
                               "specs/runtime/declared-environment.feature",
                               "specs/runtime/privacy-retention.feature",

@@ -1,4 +1,4 @@
-/** Loaded for `bun obs --source prod`. Never the owner URL or the Grafana admin token. */
+/** Loaded for `bun obs --source prod`. Never the owner URL. */
 export const OBS_QUERY_KEYS = [
   'OBS_TEMPO_URL',
   'OBS_TEMPO_USER',

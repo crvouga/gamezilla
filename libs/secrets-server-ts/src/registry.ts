@@ -29,7 +29,6 @@ import { TURBO_TOKEN } from '@libs/secrets-shared-ts/turbo-token';
 import { BILLING_VENDOR_SECRETS } from './billing-vendor-secrets';
 import { DATABASE_URL } from './db-url';
 import {
-  GRAFANA_CLOUD_API_TOKEN,
   OBS_LOKI_URL,
   OBS_LOKI_USER,
   OBS_PROMETHEUS_URL,
@@ -76,7 +75,6 @@ export const SECRETS: readonly Secret[] = [
   S3_REGION,
   ...SHARED_DATA_SECRETS,
   ELEVEN_LABS_API_KEY,
-  GRAFANA_CLOUD_API_TOKEN,
   OBSERVABILITY_COLLECTOR_URL,
   OBSERVABILITY_COLLECTOR_USER,
   OBSERVABILITY_LOGS_URL,

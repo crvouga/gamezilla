@@ -14,6 +14,7 @@ import type { PuzzleMarks } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { JSX } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
+import type { CatalogueLoadCopy } from './catalogue-load-client';
 
 /** What the board marks on its cells. */
 export type PuzzleBoardMarks = {
@@ -142,4 +143,9 @@ export type GamePuzzlesClient = {
   };
   /** Sounds for a correct move, a wrong one, a solve, a rating. */
   readonly useFeedback?: () => PuzzleFeedback;
+  /**
+   * How the loader names the game's catalogue file, exactly when the game
+   * offers one (`PuzzlesCapability.source`).
+   */
+  readonly catalogue?: CatalogueLoadCopy;
 };

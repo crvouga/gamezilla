@@ -22,7 +22,7 @@ export const States: StoryObj = {
     const canvas = within(canvasElement);
     await expect(
       canvas.getAllByRole('button', { name: 'Return to Chess, your turn' })
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     await expect(canvas.getAllByRole('banner').length).toBeGreaterThan(2);
   },
 };

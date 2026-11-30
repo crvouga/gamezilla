@@ -40,5 +40,6 @@
   "category": "client",
   "gameApi": [],
   "gameRegistry": true,
+  "gamePlugins": true,
   "language": "typescript"
 }

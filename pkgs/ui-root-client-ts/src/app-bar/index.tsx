@@ -198,7 +198,7 @@ export type LiveSpacePillProps = {
   /** Reopens the space. */
   onOpen: () => void;
   /**
-   * `bar` (default): set into the app bar. `dock`: spans the column above a
+   * `bar` (default): set into the app bar. `dock`: compact chip above a
    * phone's tab bar.
    */
   placement?: 'bar' | 'dock' | undefined;

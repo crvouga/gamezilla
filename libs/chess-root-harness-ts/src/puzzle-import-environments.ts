@@ -1,10 +1,13 @@
+import {
+  joinPuzzleTeam,
+  readCataloguePool,
+} from '@libs/game-session-harness-ts/catalogue-load';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { defineProductSystem } from '@libs/harness-ts/define-product-system';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { type OpenHarness, openHarness } from '@libs/harness-ts/open-harness';
 import { followPuzzleImport } from './puzzle-import-ui';
-import { joinPuzzleTeam, readImportPool } from './puzzle-import-world';
 import {
   inspectPuzzleSource,
   reuseLichessFile,
@@ -33,7 +36,7 @@ export const prepareOtherPuzzleEnvironment = scenarioAction({
     s.session.onDispose(() => run[Symbol.asyncDispose]());
     environments.set(s, {
       run,
-      before: await run.read(readImportPool),
+      before: await run.read(readCataloguePool),
       ready: false,
     });
   },
@@ -100,5 +103,5 @@ export async function otherPuzzleEnvironmentUnchanged(
 ): Promise<boolean> {
   const other = environments.get(s);
   if (!other) throw new Error('Other environment not prepared');
-  return (await other.run.read(readImportPool)) === other.before;
+  return (await other.run.read(readCataloguePool)) === other.before;
 }

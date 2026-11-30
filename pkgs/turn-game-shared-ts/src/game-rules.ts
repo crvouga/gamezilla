@@ -557,6 +557,26 @@ function assertNamespace(
     throw new Error(`${id}: ${kind} namespace "${namespace}" is not "${id}/"`);
 }
 
+const CATALOGUE_SOURCE_KEY = /^[a-z0-9-]{1,40}$/;
+
+/** Each catalogue file has its own storage folder and route. */
+function assertCatalogueSources(games: readonly RegisteredGame[]): void {
+  const keys = new Set<string>();
+  for (const game of games) {
+    const source = game.capabilities.puzzles?.source;
+    if (source === undefined) continue;
+    if (!CATALOGUE_SOURCE_KEY.test(source.key))
+      throw new Error(
+        `${game.rules.id}: puzzle source key "${source.key}" must be 1–40 of a–z, 0–9 and -`
+      );
+    if (keys.has(source.key))
+      throw new Error(
+        `${game.rules.id}: puzzle source key "${source.key}" is taken`
+      );
+    keys.add(source.key);
+  }
+}
+
 /** Fail when the registered games cannot be told apart by id, position or namespace. */
 function assertDistinct(games: readonly RegisteredGame[]): void {
   if (new Set(games.map((g) => g.rules.id)).size !== games.length)
@@ -579,6 +599,7 @@ function assertDistinct(games: readonly RegisteredGame[]): void {
       namespaces.add(namespace);
     }
   }
+  assertCatalogueSources(games);
   for (const game of games) {
     const initial = game.rules.initial();
     const claimed = games.filter((other) => other.rules.recognizes(initial));
