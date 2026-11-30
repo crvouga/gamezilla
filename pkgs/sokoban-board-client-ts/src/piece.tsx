@@ -30,7 +30,11 @@ function Cargo(props: { readonly delivered: boolean }): JSX.Element {
     <>
       <path class={styles['wood']} d="M0 22h40v18H0z" />
       <path class={styles['timberLip']} d="M2 37V2h35" />
-      <path class={styles['grain']} d="M4 13h32M4 25h32" />
+      <path class={styles['line']} d="M4 35V4h31" />
+      <path
+        class={styles['grain']}
+        d="M4 13h32M4 25h32M4 8h9m14 22h9M8 19h12m8 16h8"
+      />
       <path class={styles['brace']} d="M0 32 32 0h8v8L8 40H0z" />
       <g class={styles['ink']}>
         <circle cx="6" cy="34" r="2" />

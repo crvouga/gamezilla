@@ -130,7 +130,8 @@
   /* A wall is one block to its square: a raised slate fill with its mortar on the
      square's own edges, where the floor's grout runs, so every wall sits on
      the board's grid and a run of walls reads as blocks laid side by side. */
-  background: var(--tile-board-wall);
+  background: var(--ui-finish-piece) var(--tile-board-wall);
+  box-shadow: var(--ui-elev-bevel);
   border: max(1px, calc(2cqw / var(--tile-board-columns))) solid
     var(--tile-board-wall-edge);
 }
