@@ -2,7 +2,7 @@
 
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { createMemo, Match, Switch } from 'solid-js';
 import type {
   MutationPhase,
   MutationStateTransition,
@@ -150,21 +150,35 @@ function stepIds(props: MutationStepProps): MutationModalIds {
   };
 }
 
+/** The last face a run settled on, held while a quick run is pending. */
+type SettledFace = {
+  readonly phase: MutationPhase;
+  readonly error: Error | null;
+};
+
 function MutationStepBody(props: {
   step: MutationStepProps;
   labels: MutationModalLabels;
   ids: MutationModalIds;
   phase: MutationPhase;
-  /** The run has outlasted `LOADING_FACE_DELAY_MS`; until then the confirm stays. */
+  /** The run has outlasted `LOADING_FACE_DELAY_MS`; until then the last face stays. */
   slow: boolean;
   error: Error | null;
   run: () => void;
   dismissSuccess: () => void;
 }): JSX.Element {
   const close = (): void => props.step.onClose();
-  // A quick run never shows its loading body: the confirm stays on screen.
-  const face = (): string =>
-    props.phase === 'loading' && !props.slow ? 'idle' : props.phase;
+  // A quick run never shows its loading body: the face it started from (the
+  // confirm, or the error a retry answers) stays, with its message, until
+  // the outcome arrives, so the dialog changes once instead of three times.
+  const settled = createMemo(
+    (prev: SettledFace | undefined): SettledFace =>
+      props.phase === 'loading'
+        ? (prev ?? { phase: 'idle', error: null })
+        : { phase: props.phase, error: props.error }
+  );
+  const face = (): MutationPhase =>
+    props.phase === 'loading' && !props.slow ? settled().phase : props.phase;
   return (
     <div
       class="box"
@@ -188,21 +202,21 @@ function MutationStepBody(props: {
             </MutationIdle>
           }
         >
-          <Match when={props.phase === 'loading' && props.slow}>
+          <Match when={face() === 'loading'}>
             <MutationLoading labels={props.labels} onClose={close} />
           </Match>
-          <Match when={props.phase === 'success'}>
+          <Match when={face() === 'success'}>
             <MutationSuccess
               labels={props.labels}
               ids={props.ids}
               onDismiss={props.dismissSuccess}
             />
           </Match>
-          <Match when={props.phase === 'error'}>
+          <Match when={face() === 'error'}>
             <MutationError
               ids={props.ids}
               labels={props.labels}
-              error={props.error}
+              error={settled().error}
               form={props.step.children}
               onRetry={props.run}
               onClose={close}
