@@ -36,6 +36,8 @@ function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
   return (
     <Button
       {...join.buttonProps}
+      // Joining is the table's reward key: amber, not the violet primary.
+      intent="reward"
       flex={1}
       dataSet={{ testid: Handles.spaceJoin }}
     />
