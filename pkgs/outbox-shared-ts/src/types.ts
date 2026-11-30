@@ -10,6 +10,8 @@ export type OutboxSendCtx = {
   readonly env: {
     readonly now: () => Date;
     readonly createId: () => string;
+    /** The server's clock when a mutation is replayed; `now` is then the device's. */
+    readonly serverNow?: () => Date;
   };
 };
 

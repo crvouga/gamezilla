@@ -15,7 +15,9 @@ export class Outbox {
   async send(input: OutboxSendInput): Promise<void> {
     assert.ok(input.id.length > 0, 'outbox event id required');
     assert.ok(input.message.type.length > 0, 'outbox message type required');
-    const nowIso = this.ctx.env.now().toISOString();
+    // Saved now, on the server's clock: a replayed mutation's `now` is the
+    // device's, which would charge upload time and clock skew to delivery.
+    const nowIso = (this.ctx.env.serverNow ?? this.ctx.env.now)().toISOString();
     const payloadJson = JSON.stringify(input.message.payload);
     const availableIso = input.availableAt?.toISOString() ?? nowIso;
     await this.ctx.tx.run(sql`
