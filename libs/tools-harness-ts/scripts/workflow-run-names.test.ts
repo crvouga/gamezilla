@@ -58,6 +58,7 @@ const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
     'infra-repository-policy': 'Repository policy and alerting',
     'infra-fleet': 'Shared services',
     'infra-production': 'Production foundation and edge',
+    'infra-retire-development': 'Retire development deployment',
   },
 };
 
