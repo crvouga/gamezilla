@@ -49,18 +49,11 @@
   outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: 2px;
 }
-/* The way in: the accent edge and a firm accent foot inside the card, so
-   it is the menu's one primary control and still the rows' own kind (the
-   foot is inset, so the card keeps its size when it settles on press). */
-.tile[data-emphasis="primary"] {
-  min-height: 72px;
-  border-color: var(--ui-color-tint);
-}
 .tile:active {
   box-shadow: var(--ui-elev-button-pressed);
 }
 @media (hover: hover) and (pointer: fine) {
-  .tile:not([data-emphasis="primary"]):hover {
+  .tile:hover {
     border-color: var(--ui-color-outline);
   }
 }
@@ -75,16 +68,6 @@
   align-items: center;
   justify-content: center;
   --ui-on-icon: var(--ui-color-text-secondary);
-}
-/* The primary's chevron is a filled play disc in the accent. */
-.tile[data-emphasis="primary"] .chevron {
-  width: var(--ui-control-size-sm);
-  height: var(--ui-control-size-sm);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-color-tint-active);
-  background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-piece);
-  --ui-on-icon: var(--ui-color-on-primary);
 }
 /* A phone keeps the rows' inner edge at the page's own inset. */
 @media (max-width: 767px) {

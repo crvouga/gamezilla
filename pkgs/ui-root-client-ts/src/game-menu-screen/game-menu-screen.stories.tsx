@@ -36,7 +36,6 @@ const meta = {
         title: 'History and stats',
         caption: 'Review your games, wins and draws',
         icon: HistoryArt,
-        emphasis: 'quiet',
         dataSet: { testid: 'choice-history' },
         onClick: fn(),
       },
@@ -46,11 +45,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The hero block, the first way to play as one primary control, the other ways as rows, history in the same list. */
+/** The game identity above equally styled destination rows. */
 export const Default: Story = {};
 
-/** Choosing the primary control opens what it names. */
-export const ChoosePrimary: Story = {
+/** Choosing the first row opens what it names. */
+export const ChooseFirstRow: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByTestId('choice-multiplayer'));
