@@ -47,7 +47,7 @@ from it (`bun run tokens:generate`). Colors come in two tiers: primitives
 `amber`, `coral`, `mint`, `sky`, `edgeLight`…) and roles that alias them
 (`background`, `surface`, `tintActive`, `destructive`…). A role that aliases
 a primitive is emitted as `var(--ui-color-<primitive>)`, and a wash as
-`color-mix()` of its primitive (`$extensions` `app.gamezilla.alpha`), so a
+`color-mix()` of its primitive (`$extensions` `ui.alpha`), so a
 retheme edits primitives alone, in the JSON or by overriding the variables at
 run time. A light theme is a second primitive set over the same roles. The SwiftUI opening screen and the web
 opening shell use the same palette as the game. The canvas, raised surfaces,
