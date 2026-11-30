@@ -83,8 +83,8 @@
   cursor: pointer;
   touch-action: manipulation;
   transition:
-    background-color 120ms ease-out,
-    outline-color 120ms ease-out;
+    background-color var(--ui-duration-fast) var(--ui-easing-standard),
+    outline-color var(--ui-duration-fast) var(--ui-easing-standard);
 }
 .cell[aria-disabled="true"] {
   cursor: default;
@@ -281,7 +281,7 @@
   /* Never the light piece's outline: a coordinate is plain ink. */
   -webkit-text-stroke: 0;
   font-size: calc(100cqw / var(--cell-grid-columns) * 0.2);
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   line-height: 1;
   pointer-events: none;
   color: var(--ui-color-board-dark);
@@ -511,7 +511,7 @@
 /* Legal destinations are large open rings, never tiny dots lost in the grid. */
 .board[data-board-theme="quoridor"] .cell[data-emphasis="preview"] .glyph {
   font-size: 72cqw;
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   color: var(--ui-color-game-quoridor-accent);
 }
 

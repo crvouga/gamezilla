@@ -102,7 +102,8 @@
 
 .lifted {
   opacity: 0.3;
-  animation: chess-lift min(var(--chess-move-ms), 90ms) ease-out;
+  animation: chess-lift min(var(--chess-move-ms), var(--ui-duration-fast))
+    var(--ui-easing-standard);
 }
 
 @keyframes chess-lift {
@@ -151,7 +152,8 @@
 /* The captured piece stays under the attacker for the slide, fading out. */
 .captureGhost {
   z-index: 1;
-  animation: chess-capture-fade var(--chess-move-ms, 150ms) ease-in forwards;
+  animation: chess-capture-fade var(--chess-move-ms, var(--ui-duration-fast))
+    var(--ui-easing-exit) forwards;
 }
 
 @keyframes chess-capture-fade {
@@ -239,8 +241,8 @@
    border on a light square, a cream paler than the light square on a dark
    one. */
 .coords {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-weight: 600;
+  font-family: var(--ui-font-sans);
+  font-weight: var(--ui-font-weight-semibold);
 }
 
 .coords text[data-ink="on-light"] {
@@ -289,7 +291,7 @@
 .square:focus-visible {
   outline: 3px solid var(--ui-color-focus-ring);
   outline-offset: -3px;
-  border-radius: 2px;
+  border-radius: var(--ui-radius-none);
   box-shadow: inset 0 0 0 5px var(--chess-focus-band);
 }
 
@@ -401,7 +403,7 @@
 /* Ranks in the frame's start gutter (16px of labels and a 4px gap): the
    help starts past it, in line with the squares, as the seats do. */
 .guidance[data-gutter="start"] {
-  padding-inline-start: 20px;
+  padding-inline-start: var(--ui-space-5);
 }
 
 /* The keyboard help is a disclosure: a link-toned label after a chevron

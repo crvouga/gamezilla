@@ -52,11 +52,11 @@
 }
 
 .cell:first-child > * {
-  padding-left: 12px;
+  padding-left: var(--ui-space-md);
 }
 
 .cell:last-child > * {
-  padding-right: 12px;
+  padding-right: var(--ui-space-md);
 }
 
 .selectionCell {

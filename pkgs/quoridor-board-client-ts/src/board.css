@@ -115,7 +115,7 @@
     overflow: visible;
   }
   [data-quoridor-surface] [data-arriving="pawn"] > span {
-    animation: quoridor-travel 140ms ease-out;
+    animation: quoridor-travel var(--ui-duration-fast) var(--ui-easing-standard);
   }
   @keyframes quoridor-travel {
     from {
@@ -126,7 +126,8 @@
     }
   }
   [data-quoridor-surface] [data-arriving="top"] {
-    animation: quoridor-wall-top 140ms ease-out;
+    animation: quoridor-wall-top var(--ui-duration-fast)
+      var(--ui-easing-standard);
   }
   @keyframes quoridor-wall-top {
     from {
@@ -134,7 +135,8 @@
     }
   }
   [data-quoridor-surface] [data-arriving="bottom"] {
-    animation: quoridor-wall-bottom 140ms ease-out;
+    animation: quoridor-wall-bottom var(--ui-duration-fast)
+      var(--ui-easing-standard);
   }
   @keyframes quoridor-wall-bottom {
     from {
@@ -142,7 +144,8 @@
     }
   }
   [data-quoridor-surface] [data-arriving="left"] {
-    animation: quoridor-wall-left 140ms ease-out;
+    animation: quoridor-wall-left var(--ui-duration-fast)
+      var(--ui-easing-standard);
   }
   @keyframes quoridor-wall-left {
     from {
@@ -150,7 +153,8 @@
     }
   }
   [data-quoridor-surface] [data-arriving="right"] {
-    animation: quoridor-wall-right 140ms ease-out;
+    animation: quoridor-wall-right var(--ui-duration-fast)
+      var(--ui-easing-standard);
   }
   @keyframes quoridor-wall-right {
     from {

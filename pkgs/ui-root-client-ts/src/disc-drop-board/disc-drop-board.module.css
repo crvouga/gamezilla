@@ -181,7 +181,7 @@
   min-width: calc(1lh + var(--ui-space-2));
   min-height: calc(1lh + var(--ui-space-2));
   padding-inline: var(--ui-space-1);
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   border: 3px solid transparent;
   border-radius: var(--ui-radius-full);
   color: var(--ui-color-text-secondary);

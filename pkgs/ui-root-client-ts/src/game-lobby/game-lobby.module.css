@@ -30,7 +30,7 @@
 }
 .eyebrow {
   color: var(--ui-color-text-secondary);
-  font-weight: 600;
+  font-weight: var(--ui-font-weight-semibold);
 }
 .summary {
   color: var(--ui-color-text-secondary);

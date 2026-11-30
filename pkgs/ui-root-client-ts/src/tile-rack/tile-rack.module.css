@@ -83,7 +83,7 @@
   border: 1px dashed var(--ui-color-game-word-tiles-muted);
 }
 .letter {
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   font-size: var(--ui-font-size-xl);
   line-height: 1;
 }
@@ -130,6 +130,6 @@
   padding: 0;
   color: var(--ui-color-board-card-ink);
   font-size: var(--ui-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   pointer-events: none;
 }

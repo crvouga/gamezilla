@@ -150,7 +150,7 @@
   z-index: 1;
 }
 .letter {
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   font-size: var(--ui-font-size-base);
 }
 .points {
@@ -273,7 +273,7 @@
   background: var(--ui-color-game-word-tiles-one);
 }
 .square {
-  font-weight: 600;
+  font-weight: var(--ui-font-weight-semibold);
   font-size: var(--ui-font-size-xs);
   line-height: 1;
 }

@@ -10,7 +10,9 @@
  *   values (`w-[37px]`), raw colors (`#fff`, `rgba(…)`, in TS, TSX and CSS),
  *   steps off the 4px grid (`gap-1.5`), the `dark:` variant, and component-local lighting;
  * - `component` and `product` packages: ad-hoc type (`text-xs`,
- *   `font-bold`) and shadows, which only design-system components paint;
+ *   `font-bold`) and shadows, which only design-system components paint,
+ *   and raw type, radius, spacing and motion values in their stylesheets
+ *   (`design-literals.ts`);
  * - `product` packages: raw elements and restyling attributes
  *   (`design-composition.ts`) — a screen is a composition of components.
  *
@@ -18,6 +20,7 @@
  */
 
 import { compositionViolations } from './design-composition';
+import { literalViolations } from './design-literals';
 
 export type DesignSource = { readonly path: string; readonly text: string };
 
@@ -297,6 +300,8 @@ function stylesheetViolations(
       );
     }
   }
+  if (profile !== 'design-system')
+    out.push(...literalViolations(file.path, code));
   if (
     !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish|drop)-[\w-]+\s*:/i.test(
       code
