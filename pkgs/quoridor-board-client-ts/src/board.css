@@ -201,6 +201,10 @@
       grid-area: 3 / 2;
     }
 
+    [data-quoridor-mode="hill"]:has(> [data-quoridor-confirmation]) {
+      grid-template-columns: minmax(0, 1fr) max-content;
+    }
+
     [data-quoridor-mode="hill"] > [data-quoridor-confirmation] {
       flex-wrap: nowrap;
     }
@@ -208,6 +212,7 @@
 }
 
 /* Compact gutters keep all three named tools together; targets stay 44px tall. */
-[data-quoridor-tools="true"] [data-component="Button"] {
+[data-quoridor-tools="true"] [data-component="Button"],
+[data-quoridor-confirmation="true"] [data-component="Button"] {
   min-height: var(--ui-control-size-md);
 }
