@@ -123,8 +123,10 @@
   + button
   ~ [role="status"] {
   /* The centered board must keep the same gap under the second tap when
-     Place wall and Cancel replace this line. */
+     Place wall and Cancel replace this line: wrapped onto two lines, the
+     guidance fills one control row exactly, never more. */
   min-block-size: var(--ui-control-size-md);
+  line-height: calc(var(--ui-control-size-md) / 2);
   align-content: center;
 }
 :has(> [data-quoridor-surface]):has(> [data-quoridor-confirmation])
