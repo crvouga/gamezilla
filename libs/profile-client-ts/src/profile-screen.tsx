@@ -31,7 +31,6 @@ export function ProfileScreen(): JSX.Element {
       friendsPlaying={slots.playing?.()}
       matchActivity={slots.matchActivity?.()}
       leaderboard={slots.leaderboard?.()}
-      onBrowseSpaces={() => router.push('/')}
       onChangeAvatar={() => router.push('/profile/avatar')}
       onEditProfile={() => router.push('/profile/edit')}
       onOpenSettings={() => router.push('/more')}

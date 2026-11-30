@@ -5,11 +5,7 @@ import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
-import {
-  GamesArt,
-  SettingsArt,
-  ThemeArt,
-} from '@pkgs/ui-root-client-ts/illustration';
+import { SettingsArt, ThemeArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
@@ -63,7 +59,6 @@ export type ProfileScreenViewProps = {
   readonly friendsPlaying?: JSX.Element | undefined;
   readonly matchActivity?: JSX.Element;
   readonly leaderboard?: JSX.Element;
-  readonly onBrowseSpaces: () => void;
   readonly onChangeAvatar: () => void;
   readonly onEditProfile: () => void;
   /** Opens Settings (sound, account and the rest). */
@@ -260,11 +255,6 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
           <Trans>Quick actions</Trans>
         </H2>
         <StackHorizontal wrap gap="sm">
-          <Button
-            title={t`Browse spaces`}
-            icon={GamesArt}
-            onClick={props.onBrowseSpaces}
-          />
           <Button
             title={t`Change avatar`}
             dataSet={{ testid: 'profile-change-avatar' }}
