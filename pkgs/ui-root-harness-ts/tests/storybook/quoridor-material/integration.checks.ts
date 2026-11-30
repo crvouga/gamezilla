@@ -3,6 +3,7 @@ import { verifyStoryScenario } from '../verify-story-scenario';
 
 const stories = [
   'screens-games-quoridor-classic--your-turn',
+  'screens-games-quoridor-classic--place-a-wall',
   'screens-games-quoridor-hill--four-player-round',
   'games-shared-game-tile--quoridor-icon',
 ];
