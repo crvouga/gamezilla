@@ -71,7 +71,7 @@
 }
 
 [data-game-fixed="true"]
-[data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
+  [data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
   gap: var(--ui-space-1);
 }
 [data-game-fixed="true"]

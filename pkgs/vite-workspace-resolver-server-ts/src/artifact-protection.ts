@@ -20,11 +20,6 @@ export function artifactProtection(): Plugin {
       handler: () => [
         {
           tag: 'meta',
-          attrs: { name: 'robots', content: 'noindex, nofollow, nosnippet' },
-          injectTo: 'head',
-        },
-        {
-          tag: 'meta',
           attrs: { name: 'artifact-origin', content: ARTIFACT_ORIGIN },
           injectTo: 'head',
         },

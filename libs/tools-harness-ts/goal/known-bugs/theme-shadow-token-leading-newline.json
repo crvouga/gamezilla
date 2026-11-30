@@ -1,0 +1,4 @@
+{
+  "summary": "A blank line before the float shadow made the token assertion consume unrelated newlines.",
+  "regressionTest": "pkgs/ui-root-client-ts/tests/theme-artifacts.test.ts"
+}

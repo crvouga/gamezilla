@@ -410,7 +410,7 @@
 }
 
 .board[data-board-theme="quoridor"]
-.cell:not([data-emphasis="refused"])[data-preview-edge-top="true"] {
+  .cell:not([data-emphasis="refused"])[data-preview-edge-top="true"] {
   border-top-style: solid;
 }
 .board[data-board-theme="quoridor"]

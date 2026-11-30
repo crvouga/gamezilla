@@ -69,6 +69,13 @@ export const Populated: Story = {
 
 /** A new player's empty match record keeps profile actions about them. */
 export const FirstVisit: Story = {
+  args: {
+    identity: {
+      ...STORY_IDENTITY,
+      username: 'crvouga',
+      joinedAt: '2026-10-01T00:00:00.000Z',
+    },
+  },
   render: (args) => (
     <ProfileScreenView
       {...args}
@@ -87,8 +94,19 @@ export const FirstVisit: Story = {
     await expect(
       page.getByTestId('profile-leaderboard-empty')
     ).toBeInTheDocument();
+    const edit = page.getByRole('button', { name: 'Edit profile' });
+    const avatar = page.getByRole('button', { name: 'Change avatar' });
+    await expect(avatar).toBeEnabled();
+    // regression: profile-actions-displace-match-record
     await expect(
-      page.getByRole('button', { name: 'Change avatar' })
-    ).toBeEnabled();
+      page.queryByRole('heading', { name: 'Quick actions' })
+    ).toBeNull();
+    const stats = page.getByRole('heading', { name: 'Match stats' });
+    await expect(edit.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      stats.getBoundingClientRect().top
+    );
+    await expect(avatar.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      stats.getBoundingClientRect().top
+    );
   },
 };
