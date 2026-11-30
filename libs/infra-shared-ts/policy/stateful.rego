@@ -45,9 +45,6 @@ deletable := {
 	"infisical_secret",
 	"infisical_secret_import",
 	"terraform_data",
-	"railway_service",
-	"railway_service_instance",
-	"railway_variable_collection",
 	"aws_acm_certificate",
 	"aws_acm_certificate_validation",
 	"aws_cloudwatch_log_group",
@@ -61,8 +58,6 @@ deletable := {
 	"aws_iot_domain_configuration",
 	"aws_lambda_function",
 	"aws_lambda_permission",
-	# Synthetic Population Workers hold only disposable client instances; identity, leases,
-	# matchmaking and games remain in the existing durable services.
 }
 
 # Addresses an ordinary apply may delete even though their type is protected.
@@ -70,20 +65,11 @@ deletable := {
 # an address with a key), so that instance is named here. Drop an entry once
 # every environment has applied without it.
 retired := {
-	# Railway held only disposable clients; accounts and games remain in Postgres.
-	"railway_project.this",
-	"railway_environment.this[\"dev\"]",
-	"railway_environment.this[\"prd\"]",
-	"module.secrets.random_password.generated_value[\"POPULATION_WORKER_TOKEN\"]",
 	# The reports bucket was deleted; retire its read/write credentials. They
 	# account for most Cloudflare tokens, so exclude this intended removal
 	# from the production mass-delete brake. The app's S3 token stays managed.
 	"module.report_access.cloudflare_account_token.read",
 	"module.report_access.cloudflare_account_token.write",
-	# The old per-environment projects held only disposable population workers,
-	# with no volumes. Recreate those workers in fleet's shared project, then
-	# remove the old projects. Shared projects and environments stay protected.
-	"module.population_service.railway_project.worker",
 	# Sealed the Synthetic Users' sign-in secrets. They sign in with emailed
 	# links now, and nothing is sealed for them. Deleting it loses no data.
 	"module.secrets.random_password.generated_value[\"POPULATION_CREDENTIAL_SECRET\"]",
