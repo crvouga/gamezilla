@@ -1,0 +1,162 @@
+name: Populate
+
+# Run title, identical shape in every workflow (enforced by
+# libs/tools-harness-ts/scripts/workflow-run-names.test.ts):
+#   <Workflow> · <trigger>
+run-name: 'Populate · manual'
+
+# Populate: puzzle content, on demand. Run it from the Actions tab (or
+# `gh workflow run populate.yml`); tick what to populate. Every game's puzzles
+# live in the production database and reach players through the sync engine:
+#
+#   chess   seeds `chess_puzzles` from the Lichess puzzle dump (the same
+#           `chess:puzzles:seed` a laptop runs). The dump streams through a
+#           zstd decoder straight into batched inserts over one database
+#           session; the secondary indexes are dropped for the load and rebuilt
+#           after it. It is idempotent and resumable: rows already present are
+#           skipped, the cursor lives in the database, a run that finds the dump
+#           unchanged and fully loaded stops after one query, and a run cut off
+#           by the time limit continues where it stopped when dispatched again.
+#   packs   writes every game's published puzzle packs (Sokoban's Boxoban and
+#           warehouse packs, Numberlink's first-party and Tsunagi packs) into
+#           the puzzle content tables (`bun run puzzles:seed-packs`, the same
+#           task Release runs). First the importers rebuild each pack from its
+#           pinned upstream (commit and per-file SHA-256) and fail if the
+#           committed catalog differs, so what is seeded is what was reviewed.
+#           The seed writes only what is missing or changed: a repeat run costs
+#           one query per game.
+#
+# The two jobs are independent and run side by side; each runs only when its
+# box is ticked, and only from main: both write to production.
+#
+# libs/chess-puzzle-server-ts/src/chess-puzzle-seeder.ts,
+# libs/game-puzzle-server-ts/src/seed-platform-packs.ts,
+# libs/sokoban-shared-ts/docs/SOKOBAN_SOURCES.md,
+# libs/numberlink-shared-ts/docs/NUMBERLINK_SOURCES.md
+
+permissions:
+  contents: read # check out the code
+
+on:
+  workflow_dispatch:
+    inputs:
+      chess:
+        description: Seed production's chess puzzles from the Lichess dump (main only)
+        type: boolean
+        required: false
+        default: true
+      packs:
+        description: Seed every game's published puzzle packs - Sokoban and Numberlink (main only)
+        type: boolean
+        required: false
+        default: true
+      chess-limit:
+        description: With chess, load only the first N puzzles (empty loads all)
+        type: string
+        required: false
+        default: ''
+      chess-restart:
+        description: With chess, ignore the saved cursor and load from the first row
+        type: boolean
+        required: false
+        default: false
+
+env:
+  TURBO_UI: stream
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  populate-chess:
+    name: populate:chess
+    if: inputs.chess && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # GitHub's ceiling for a hosted job is 360 minutes; the load resumes.
+    timeout-minutes: 350
+    environment: production
+    # One load at a time, and never cut one short for another.
+    concurrency:
+      group: populate-chess
+      cancel-in-progress: false
+    permissions:
+      contents: read # check out the code
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Bun and the secret store's CLI only: the seed needs no browser, no
+      # build and no other tool.
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node infisical
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      # `--only` runs the seed task alone: no dependency build.
+      - name: Seed the Lichess puzzles
+        id: seed
+        env:
+          LIMIT: ${{ inputs.chess-limit }}
+          RESTART: ${{ inputs.chess-restart }}
+        run: |
+          if [[ ! "$LIMIT" =~ ^[0-9]*$ ]]; then
+            echo "::error::chess-limit is a whole number of puzzles, or empty for all"
+            exit 1
+          fi
+          args=(--no-pretty)
+          if [[ -n "$LIMIT" ]]; then args+=(--limit "$LIMIT"); fi
+          if [[ "$RESTART" == 'true' ]]; then args+=(--no-resume); fi
+          bun run libs/secrets-server-ts/scripts/secrets-run.ts -- \
+            turbo run @libs/chess-puzzle-server-ts#seed:puzzles --only -- "${args[@]}"
+      # The seed drops the puzzle table's secondary indexes for speed; the
+      # schema reconcile Release runs recreates them. After a failed or cut
+      # off seed too, so the live catalogue is never left without them.
+      - name: Rebuild the puzzle indexes
+        if: always() && steps.seed.conclusion != 'skipped'
+        run: bun run db:migrate
+
+  populate-packs:
+    name: populate:packs
+    if: inputs.packs && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: populate-packs
+      cancel-in-progress: false
+    permissions:
+      contents: read # check out the code
+      id-token: write # mint the OIDC token the secret store trusts
+    env:
+      SECRETS_ENV: prd
+      SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: bun node infisical
+          product-identity-json: ${{ vars.PRODUCT_IDENTITY_JSON }}
+          product-identity-mode: configured
+          secrets-environment: prd
+          secrets-identity-id: ${{ vars.SECRETS_IDENTITY_ID }}
+          secrets-project-id: ${{ vars.SECRETS_PROJECT_ID }}
+      # The two importers read only public upstream files, never a secret.
+      - name: Rebuild the Boxoban packs and compare
+        working-directory: libs/sokoban-shared-ts
+        run: bun run import:boxoban -- --check
+      - name: Rebuild the Tsunagi packs and compare
+        working-directory: libs/numberlink-shared-ts
+        run: bun run import:tsunagi -- --check
+      # Writes only what production lacks; `--only` runs the task alone.
+      - name: Seed the puzzle packs
+        run: bun run puzzles:seed-packs

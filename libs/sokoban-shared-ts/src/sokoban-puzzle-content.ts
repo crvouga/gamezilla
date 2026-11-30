@@ -4,7 +4,6 @@ import type {
   PuzzleEvidence,
   PuzzleValidation,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
-import { sokobanWarehousePacks } from './sokoban-catalog';
 import { validateSokobanDefinition } from './sokoban-definition';
 import {
   applySokobanMove,
@@ -14,7 +13,6 @@ import {
   initialSokobanPosition,
   sokobanComplete,
 } from './sokoban-position';
-import { sokobanStarterPack } from './sokoban-starter-pack';
 import type {
   SokobanBoard,
   SokobanPosition,
@@ -127,5 +125,4 @@ export const sokobanPuzzleContent: PuzzleContent = {
       ? { moves: read.value.position.moves, pushes: read.value.position.pushes }
       : {};
   },
-  bundledPacks: [sokobanStarterPack, ...sokobanWarehousePacks],
 };

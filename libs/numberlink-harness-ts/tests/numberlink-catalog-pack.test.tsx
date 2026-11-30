@@ -15,9 +15,9 @@ import { mountContentExample } from '@libs/game-puzzle-harness-ts/mount-content-
 import { contentDeviceOffline } from '@libs/game-puzzle-harness-ts/offline-actions';
 import { initialNumberlinkDefinition } from '@libs/numberlink-client-ts/numberlink-editor-actions';
 import { numberlinkGameClient } from '@libs/numberlink-client-ts/numberlink-game-client';
-import { numberlinkCatalogPacks } from '@libs/numberlink-shared-ts/numberlink-catalog';
 import { parseNumberlinkNotation } from '@libs/numberlink-shared-ts/numberlink-notation';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
+import { numberlinkSeedPacks } from '@libs/numberlink-shared-ts/numberlink-seed-packs';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';
 import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
@@ -26,6 +26,8 @@ import { fireEvent } from '@solidjs/testing-library';
 
 const BOB = 'bob:phone';
 const PACK = 'First threads';
+/** The platform publishes a bounded slice of the catalog in this run: its first pack. */
+const SHIPPED_PACKS = numberlinkSeedPacks.slice(0, 1);
 const client = numberlinkGameClient.puzzleContent;
 if (client === undefined) throw new Error('Numberlink has no puzzle client');
 
@@ -83,23 +85,54 @@ async function draw(
   fireEvent.click(cell(cells.length - 1));
 }
 
+/** The pack's edition once the packs reached the device by sync. */
+async function syncedPack(s: ContentHarness) {
+  await waitForContent(s, async () =>
+    (await shippedEditions(s, BOB)).revisions.some(
+      (entry) => entry.kind === 'pack' && entry.title === PACK
+    )
+  );
+  const pack = (await shippedEditions(s, BOB)).revisions.find(
+    (entry) => entry.kind === 'pack' && entry.title === PACK
+  );
+  if (!pack) throw new Error(`${PACK} is not shipped`);
+  return pack;
+}
+
+/** From the library: opens the shipped pack, whose puzzles then reach the device. */
+async function openShipped(s: ContentHarness): Promise<View> {
+  const pack = await syncedPack(s);
+  const view = await mountContentExample(s, BOB);
+  await click(s, view, 'game-choice-puzzle-library');
+  await click(s, view, `content-bundled-${pack.document_id}`);
+  await waitForContent(s, async () => {
+    const progress = await packProgressOnDevice(s, BOB, PACK);
+    return progress !== null && progress.items.length === progress.total;
+  });
+  return view;
+}
+
+/** A person who opened the pack while connected holds its puzzles for later. */
+const syncShippedPack = defineAction({
+  name: 'syncShippedPack',
+  act: async (s: ContentHarness) => {
+    (await openShipped(s)).unmount();
+  },
+});
+
 /** From the library: the shipped pack, its puzzle, a new attempt, every path drawn. */
 const playShippedPuzzle = defineAction({
   name: 'playShippedPuzzle',
   act: async (s: ContentHarness, title: string) => {
-    const pack = shippedEditions(s).revisions.find(
-      (entry) => entry.kind === 'pack' && entry.title === PACK
+    const puzzle = SHIPPED_PACKS[0]?.puzzles.find(
+      (entry) => entry.title === title
     );
+    if (!puzzle) throw new Error(`${title} is not shipped`);
+    const view = await openShipped(s);
     const item = (await packProgressOnDevice(s, BOB, PACK))?.items.find(
       (entry) => entry.title === title
     );
-    const puzzle = numberlinkPuzzleContent.bundledPacks?.[0]?.puzzles.find(
-      (entry) => entry.title === title
-    );
-    if (!pack || !item || !puzzle) throw new Error(`${title} is not shipped`);
-    const view = await mountContentExample(s, BOB);
-    await click(s, view, 'game-choice-puzzle-library');
-    await click(s, view, `content-bundled-${pack.document_id}`);
+    if (!item) throw new Error(`${title} is not in the pack`);
     // A pack's tile opens the puzzle's board in one press.
     await click(s, view, `content-pack-puzzle-${item.revisionId}`);
     await waitForContent(
@@ -153,14 +186,19 @@ const openNewPack = defineAction({
   },
 });
 
-const catalogSystem = defineSystem<ContentHarness, { packLimit?: number }>({
+const catalogSystem = defineSystem<ContentHarness>({
   name: 'numberlink-catalog',
   args: {},
-  actions: [playShippedPuzzle, contentDeviceOffline, openNewPack],
+  actions: [
+    syncShippedPack,
+    playShippedPuzzle,
+    contentDeviceOffline,
+    openNewPack,
+  ],
   runtimes: [
     defineRuntime({ name: 'virtual', default: true, create: syncVirtual }),
   ],
-  create: (session, { packLimit }) =>
+  create: (session) =>
     createContentWorld(
       session,
       { initialContent: true },
@@ -168,10 +206,8 @@ const catalogSystem = defineSystem<ContentHarness, { packLimit?: number }>({
         id: 'numberlink',
         title: 'Numberlink',
         client,
-        content: () => ({
-          ...numberlinkPuzzleContent,
-          bundledPacks: numberlinkCatalogPacks.slice(0, packLimit),
-        }),
+        content: () => numberlinkPuzzleContent,
+        packs: () => SHIPPED_PACKS,
         app: (content) =>
           createContentApp([
             {
@@ -188,7 +224,6 @@ const catalogSystem = defineSystem<ContentHarness, { packLimit?: number }>({
 test('a fresh pack offers no addable puzzles before anyone publishes one', async () => {
   await using run = await catalogSystem.run({
     seed: 'numberlink-new-pack',
-    args: { packLimit: 1 },
   });
   await run.apply(openNewPack);
   expect(await run.read((s) => s.notices.get('pack-candidates'))).toBe('0');
@@ -196,6 +231,7 @@ test('a fresh pack offers no addable puzzles before anyone publishes one', async
 
 test('an offline guest completes a shipped catalog puzzle from its pack and is offered the next', async () => {
   await using run = await catalogSystem.run({ seed: 'numberlink-catalog' });
+  await run.apply(syncShippedPack);
   await run.apply(contentDeviceOffline, BOB);
   await run.apply(playShippedPuzzle, 'First threads 9');
   const progress = await run.read((s) => packProgressOnDevice(s, BOB, PACK));

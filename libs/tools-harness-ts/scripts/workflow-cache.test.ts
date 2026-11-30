@@ -294,6 +294,7 @@ test('every job that injects secrets does it in setup, after the install', () =>
   for (const file of [
     'deploy.yml',
     'health.yml',
+    'populate.yml',
     'verify-full.yml',
     'verify-nightly.yml',
     'verify-pr.yml',
@@ -330,6 +331,7 @@ test('build hashes its toolchain, shared compiler configs and output-affecting e
 const WORKFLOW_FILES = [
   'deploy.yml',
   'health.yml',
+  'populate.yml',
   'verify-full.yml',
   'verify-nightly.yml',
   'verify-pr.yml',

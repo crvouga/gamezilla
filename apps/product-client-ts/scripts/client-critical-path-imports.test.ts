@@ -113,6 +113,65 @@ describe('client-critical-path-imports', () => {
     );
   });
 
+  test('keeps the puzzle-pack catalogs and seed lists out of every client graph', () => {
+    for (const denied of [
+      '@libs/sokoban-shared-ts/sokoban-seed-packs',
+      './numberlink-seed-packs',
+      '@libs/games-shared-ts/game-puzzle-packs',
+      '@libs/sokoban-shared-ts/sokoban-catalog',
+      './numberlink-catalog',
+      '@libs/numberlink-shared-ts/numberlink-catalog.ts',
+      './catalog/boxoban.json',
+      './numberlink-catalog.json',
+      './numberlink-tsunagi-catalog.json',
+    ])
+      expect({ denied, is: isDeniedSpecifier(denied) }).toEqual({
+        denied,
+        is: true,
+      });
+  });
+
+  test('allows the inline starter pack a lesson teaches from', () => {
+    for (const allowed of [
+      '@libs/sokoban-shared-ts/sokoban-starter-pack',
+      '@libs/numberlink-shared-ts/numberlink-catalog-puzzle',
+      '@libs/sokoban-shared-ts/sokoban-puzzle-content',
+      '@libs/game-puzzle-shared-ts/content-queries',
+      './catalog/warehouse-notes',
+    ])
+      expect({ allowed, is: isDeniedSpecifier(allowed) }).toEqual({
+        allowed,
+        is: false,
+      });
+  });
+
+  test('walkCriticalPath reports a catalog reached through any module of the opening', () => {
+    const root = mkdtempSync(join(tmpdir(), 'crit-catalog-'));
+    const src = join(root, 'apps/product-client-ts/src');
+    mkdirSync(src, { recursive: true });
+    writeFileSync(
+      join(src, 'main.tsx'),
+      `import { lesson } from './lesson';\nimport { packs } from './packs';\n`
+    );
+    writeFileSync(
+      join(src, 'lesson.ts'),
+      `import { starter } from './sokoban-starter-pack';\nexport const lesson = starter;\n`
+    );
+    writeFileSync(
+      join(src, 'packs.ts'),
+      `import boxoban from './catalog/boxoban.json';\nimport { all } from './sokoban-seed-packs';\nexport const packs = [boxoban, all];\n`
+    );
+    const { violations } = walkCriticalPath({
+      entryAbs: join(src, 'main.tsx'),
+      repoRoot: root,
+      aliases: [],
+    });
+    expect(violations.map((v) => v.specifier).sort()).toEqual([
+      './catalog/boxoban.json',
+      './sokoban-seed-packs',
+    ]);
+  });
+
   test('walkCriticalPath reports denylist static imports', () => {
     const root = mkdtempSync(join(tmpdir(), 'crit-walk-'));
     const src = join(root, 'apps/product-client-ts/src/shell');

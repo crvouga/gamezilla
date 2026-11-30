@@ -71,6 +71,10 @@
       "cache": false,
       "dependsOn": ["migrate:schema"]
     },
+    "migrate:packs": {
+      "cache": false,
+      "dependsOn": ["migrate:schema"]
+    },
     "db:wipe:dev": {
       "cache": false,
       "passThroughEnv": ["*"]

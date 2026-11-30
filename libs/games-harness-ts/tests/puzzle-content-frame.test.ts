@@ -8,6 +8,7 @@
 import { expect, test } from 'bun:test';
 import type { PuzzleContentFrame } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
+import { GAME_PUZZLE_PACKS } from '@libs/games-shared-ts/game-puzzle-packs';
 import type {
   BundledPuzzle,
   PuzzleContent,
@@ -53,28 +54,36 @@ function unlabelled(
   });
 }
 
-test('the solo frame names every figure and status of every shipped puzzle', async () => {
-  const { GAME_CLIENT_DEFINITIONS } = await import(
-    '@libs/games-client-ts/game-plugins.client'
-  );
-  const checked: string[] = [];
-  for (const definition of GAME_DEFINITIONS) {
-    const content = definition.puzzleContent;
-    const frame = GAME_CLIENT_DEFINITIONS.find(
-      (client) => client.id === definition.id
-    )?.puzzleContent?.frame;
-    if (content === undefined || frame === undefined) continue;
-    const puzzles = [
-      ...(content.bundledPacks ?? []),
-      ...(content.starter === undefined ? [] : [content.starter]),
-    ].flatMap((pack) => pack.puzzles);
-    expect({
-      game: definition.id,
-      unlabelled: puzzles.flatMap((puzzle) =>
-        unlabelled(content, frame, puzzle)
-      ),
-    }).toEqual({ game: definition.id, unlabelled: [] });
-    if (puzzles.length > 0) checked.push(definition.id);
-  }
-  expect(checked.length).toBeGreaterThan(0);
-});
+// Every seeded puzzle is played through its solution, so the limit scales with the packs.
+const PLAY_EVERY_SEEDED_SOLUTION_MS = 60_000;
+
+test(
+  'the solo frame names every figure and status of every seeded puzzle',
+  async () => {
+    const { GAME_CLIENT_DEFINITIONS } = await import(
+      '@libs/games-client-ts/game-plugins.client'
+    );
+    const checked: string[] = [];
+    for (const definition of GAME_DEFINITIONS) {
+      const content = definition.puzzleContent;
+      const frame = GAME_CLIENT_DEFINITIONS.find(
+        (client) => client.id === definition.id
+      )?.puzzleContent?.frame;
+      if (content === undefined || frame === undefined) continue;
+      const puzzles = [
+        ...(GAME_PUZZLE_PACKS.find((seeded) => seeded.gameId === definition.id)
+          ?.packs ?? []),
+        ...(content.starter === undefined ? [] : [content.starter]),
+      ].flatMap((pack) => pack.puzzles);
+      expect({
+        game: definition.id,
+        unlabelled: puzzles.flatMap((puzzle) =>
+          unlabelled(content, frame, puzzle)
+        ),
+      }).toEqual({ game: definition.id, unlabelled: [] });
+      if (puzzles.length > 0) checked.push(definition.id);
+    }
+    expect(checked.length).toBeGreaterThan(0);
+  },
+  PLAY_EVERY_SEEDED_SOLUTION_MS
+);

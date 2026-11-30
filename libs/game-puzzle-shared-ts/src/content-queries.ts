@@ -2,6 +2,8 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { queryRequires } from '@libs/permissions-shared-ts/query-permission';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
+import { z } from 'zod';
+import { BUNDLED_OWNER_ID } from './bundled-content';
 import {
   CONTENT_PAGE_SIZE,
   contentIds,
@@ -12,6 +14,7 @@ import {
   PUBLISHED_PAGE_START,
 } from './content-query-scope';
 import { puzzleContentTopic } from './content-topic-map';
+import { contentId } from './content-types';
 
 /** Only the selected private documents, their current bodies and current public editions. */
 export const puzzleContentOwned = defineQuery({
@@ -62,6 +65,7 @@ export const puzzleContentPublished = defineQuery({
       await ctx.db.query(sql`
       SELECT * FROM puzzle_content_publications
       WHERE game_id = ${params.gameId} AND published_revision_id IS NOT NULL
+        AND owner_id <> ${BUNDLED_OWNER_ID}
         AND ${contentPublishedCondition(params)} ORDER BY published_at DESC, id DESC
     `)
     ).slice(0, CONTENT_PAGE_SIZE);
@@ -70,6 +74,41 @@ export const puzzleContentPublished = defineQuery({
       puzzle_content_publications: documents,
       puzzle_content_revisions: await ctx.db.query(
         sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(ids)}) ORDER BY id`
+      ),
+    };
+  },
+});
+
+/** More packs than any game publishes; the seeder refuses to write beyond it. */
+export const PLATFORM_PACK_LIMIT = CONTENT_PAGE_SIZE * 2;
+
+/**
+ * The packs the platform publishes for a game, in the order it published
+ * them, with their current editions. A pack's puzzles load only when it is
+ * opened (`puzzleContentEditions`), so a game with thousands of platform
+ * puzzles syncs a few dozen rows to open its library.
+ */
+export const puzzleContentPlatformPacks = defineQuery({
+  name: 'puzzleContentPlatformPacks',
+  params: z.object({ gameId: contentId }).strict(),
+  sampleParams: { gameId: 'game' },
+  limit: PLATFORM_PACK_LIMIT * 2,
+  authorize: queryRequires(PERMISSION.puzzlesPlay),
+  entryChannel: () => [puzzleContentTopic],
+  async run(ctx, params) {
+    const publications = await ctx.db.query(sql`
+      SELECT * FROM puzzle_content_publications
+      WHERE game_id = ${params.gameId} AND kind = 'pack'
+        AND owner_id = ${BUNDLED_OWNER_ID} AND published_revision_id IS NOT NULL
+      ORDER BY published_at, id LIMIT ${PLATFORM_PACK_LIMIT}
+    `);
+    const editions = publications.map((row) =>
+      String(row['published_revision_id'])
+    );
+    return {
+      puzzle_content_publications: publications,
+      puzzle_content_revisions: await ctx.db.query(
+        sql`SELECT * FROM puzzle_content_revisions WHERE id IN (${contentIds(editions)}) ORDER BY id`
       ),
     };
   },

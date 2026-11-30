@@ -10,12 +10,14 @@
     ]
   },
   "scripts": {
+    "import:boxoban": "bun run scripts/import-boxoban.ts",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",
     "test": "bun test tests"
   },
   "dependencies": {
     "@libs/game-session-shared-ts": "workspace:*",
+    "@pkgs/http-client-shared-ts": "workspace:*",
     "@pkgs/turn-game-shared-ts": "workspace:*",
     "zod": "catalog:"
   },

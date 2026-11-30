@@ -22,8 +22,10 @@ import {
 import { fetchSecret } from '@libs/db-server-ts/secret-io';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { TURN_GAMES } from '@libs/game-catalog-shared-ts/turn-games';
+import { SeedPlatformPacks } from '@libs/game-puzzle-server-ts/seed-platform-packs';
 import { seedStarterContent } from '@libs/game-puzzle-shared-ts/starter-content';
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
+import { GAME_PUZZLE_PACKS } from '@libs/games-shared-ts/game-puzzle-packs';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
 import { envFile, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
@@ -35,6 +37,7 @@ import { createScriptSecretStore } from '@pkgs/secret-store-shared-ts/create-scr
 import { resolveSecretsScope } from '@pkgs/secrets-config-server-ts/secrets-scope';
 import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { pingPostgres } from '@pkgs/sql-client-postgres-server-ts/ping';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import {
   reconcilePostgres,
@@ -58,8 +61,11 @@ const WAIT_FOR_POSTGRES_RETRY_MS = 1_000;
  * What a migrate reconciles. A release migrates the `schema` (and starter
  * content) before the new version takes traffic and the workload `indexes`
  * beside go-live: an index only changes speed, so traffic never waits on it.
+ * The platform's `packs` (every game's published puzzle packs) are written by
+ * their own phase, never by `all`: a database that only needs a schema, such
+ * as a test's, does not carry thousands of puzzles.
  */
-export type MigratePhase = 'all' | 'schema' | 'indexes';
+export type MigratePhase = 'all' | 'schema' | 'indexes' | 'packs';
 
 export type MigratePostgresAppOptions = {
   /** Wait until DATABASE_URL accepts connections (local embedded boot). */
@@ -185,6 +191,34 @@ async function waitForPostgresReachable(
   });
 }
 
+/** Every game's published packs, written once and then only what changed. */
+async function seedPlatformPacks(
+  sqlClient: SqlClient,
+  logger: Logger
+): Promise<void> {
+  const summaries = await new SeedPlatformPacks(sqlClient, {
+    clock: wallClock,
+    logger,
+    // A release script cannot reach the live-update hub; clients repair by reading.
+    pubsub: null,
+  }).run(
+    GAME_PUZZLE_PACKS.map(({ gameId, packs }) => {
+      const game = GAME_DEFINITIONS.find((entry) => entry.id === gameId);
+      const rulesVersion =
+        game !== undefined && 'puzzleContent' in game
+          ? game.puzzleContent?.rulesVersion
+          : undefined;
+      assert.ok(
+        rulesVersion !== undefined,
+        'seed:puzzle-packs: a game with packs registers puzzle content',
+        { gameId }
+      );
+      return { gameId, rulesVersion, packs };
+    })
+  );
+  logger.info('platform puzzle packs seeded', { summaries });
+}
+
 async function runMigrateOnce(
   databaseUrl: string,
   phase: MigratePhase
@@ -202,6 +236,10 @@ async function runMigrateOnce(
     if (phase === 'indexes') {
       await reconcileWorkloadIndexes(deps);
       log.info('postgres workload indexes reconciled');
+      return;
+    }
+    if (phase === 'packs') {
+      await seedPlatformPacks(sqlClient, log);
       return;
     }
     await reconcilePostgres({

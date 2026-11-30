@@ -195,13 +195,23 @@ export function ContentLibraryScreen(): JSX.Element {
       limit: pages.attempts.limit(),
       mode,
     });
-  const bundled = createMemo(() =>
-    discoverContent(data.content(), game.id)
+  // The platform's packs, in the order it published them.
+  const bundled = createMemo(() => {
+    const publishedAt = new Map(
+      data.content().documents.map((doc) => [doc.id, doc.published_at ?? ''])
+    );
+    return discoverContent(data.content(), game.id)
       .filter(
         (edition) => edition.kind === 'pack' && isBundledContent(edition.id)
       )
-      .map((edition) => withPreview(data.content(), data.play(), edition))
-  );
+      .sort(
+        (a, b) =>
+          (publishedAt.get(a.document_id) ?? '').localeCompare(
+            publishedAt.get(b.document_id) ?? ''
+          ) || a.id.localeCompare(b.id)
+      )
+      .map((edition) => withPreview(data.content(), data.play(), edition));
+  });
   const preview = game.client.Preview;
   const Preview = dynamic(() => preview);
   const openEdition = (revisionId: string): void =>

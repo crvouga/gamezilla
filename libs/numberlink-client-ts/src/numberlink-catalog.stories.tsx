@@ -4,6 +4,7 @@ import {
 } from '@libs/game-puzzle-client-ts/content-attempt-story.example';
 import type { PuzzlePlayerProps } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
+import { numberlinkSeedPacks } from '@libs/numberlink-shared-ts/numberlink-seed-packs';
 import type { JSX } from '@solidjs/web';
 import { createSignal, untrack } from 'solid-js';
 import { fn } from 'storybook/test';
@@ -12,13 +13,11 @@ import { numberlinkContentFrame } from './numberlink-content-frame';
 import { NumberlinkPlayer, NumberlinkSupport } from './numberlink-player';
 
 const { rules } = numberlinkPuzzleContent;
-type ShippedPuzzle = NonNullable<
-  typeof numberlinkPuzzleContent.bundledPacks
->[number]['puzzles'][number];
+type ShippedPuzzle = (typeof numberlinkSeedPacks)[number]['puzzles'][number];
 
 /** A shipped puzzle by pack and position, with what its pack screen says of it. */
 function shipped(packIndex: number, position: number) {
-  const pack = numberlinkPuzzleContent.bundledPacks?.[packIndex];
+  const pack = numberlinkSeedPacks[packIndex];
   const puzzle = pack?.puzzles[position - 1];
   if (pack === undefined || puzzle === undefined)
     throw new Error('Missing Numberlink catalog puzzle');

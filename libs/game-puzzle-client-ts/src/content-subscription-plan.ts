@@ -73,6 +73,8 @@ export function contentSubscriptionPlan(selection: Selection): Plan {
   const { gameId, subject: view, pages } = selection;
   const roots = selectedRoots(selection);
   const requests: Plan = [
+    // The platform's own packs: a few dozen heads, never their puzzles.
+    { name: 'puzzleContentPlatformPacks', params: { gameId } },
     ...pages.published.cursors().map((cursor) => ({
       name: 'puzzleContentPublished',
       params: { gameId, ...cursor },

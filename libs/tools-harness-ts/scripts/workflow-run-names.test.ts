@@ -54,6 +54,7 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'deploy.yml': { name: 'Release', jobs: 'deploy' },
   'infra.yml': { name: 'Infra', jobs: 'infra' },
   'health.yml': { name: 'Health', jobs: 'health' },
+  'populate.yml': { name: 'Populate', jobs: 'populate' },
 };
 
 /** Release and Infra names explain what each job changes on the run page. */

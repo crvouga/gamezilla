@@ -14,6 +14,7 @@
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
     "migrate": "bun run scripts/migrate-cli.ts --wait",
     "migrate:indexes": "bun run scripts/migrate-cli.ts --phase=indexes",
+    "migrate:packs": "bun run scripts/migrate-cli.ts --phase=packs",
     "migrate:schema": "bun run scripts/migrate-cli.ts --wait --phase=schema",
     "schema:snapshot": "bun run scripts/schema-snapshot.ts",
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json",

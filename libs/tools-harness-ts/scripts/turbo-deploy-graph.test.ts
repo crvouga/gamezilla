@@ -470,6 +470,7 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks['@apps/product-ts#deploy']?.dependsOn).toEqual([
       'release:upload',
       '@libs/runtime-server-ts#migrate:schema',
+      '@libs/runtime-server-ts#migrate:packs',
       '@libs/chess-puzzle-server-ts#initialize:catalog',
       '@apps/product-api-ts#publish:permission-policy',
       '@libs/billing-server-ts#billing:sync',
@@ -484,6 +485,10 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(tasks['@apps/product-ts#deploy']?.dependsOn).not.toContain(
       '@libs/runtime-server-ts#migrate:indexes'
     );
+    // The platform's puzzle packs are written after the schema, before go-live.
+    expect(tasks['@libs/runtime-server-ts#migrate:packs']?.dependsOn).toEqual([
+      'migrate:schema',
+    ]);
     expect(tasks).not.toHaveProperty('//#deploy');
     expect(tasks).not.toHaveProperty('@apps/product-api-ts#deploy');
     // Infrastructure is infra.yml's: the release applies no stack.

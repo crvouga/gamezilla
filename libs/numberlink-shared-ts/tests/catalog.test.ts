@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import {
   numberlinkCatalogSource as catalog,
   numberlinkCatalogPacks,
+  numberlinkShippedPacks,
 } from '@libs/numberlink-shared-ts/numberlink-catalog';
 import {
   formatNumberlinkNotation,
@@ -10,39 +11,20 @@ import {
   parseNumberlinkNotation,
 } from '@libs/numberlink-shared-ts/numberlink-notation';
 import { numberlinkPuzzleContent } from '@libs/numberlink-shared-ts/numberlink-puzzle-content';
+import { numberlinkSeedPacks } from '@libs/numberlink-shared-ts/numberlink-seed-packs';
+import { numberlinkSymmetryKey } from '@libs/numberlink-shared-ts/numberlink-symmetry';
 import { assertPuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { z } from 'zod';
 
 const puzzles = numberlinkCatalogPacks.flatMap((pack) => pack.puzzles);
+// Registering replays every shipped witness, so the limit scales with the packs.
+const REPLAY_EVERY_SHIPPED_WITNESS_MS = 60_000;
 const DIFFICULTIES = ['Beginner', 'Easy', 'Medium', 'Hard', 'Expert', 'Master'];
 
 function notationOf(definition: string): NumberlinkNotation {
   const result = parseNumberlinkNotation(definition);
   if (!result.valid) throw new Error(result.issues[0]?.message);
   return result.value;
-}
-
-/** The same board under each of the eight symmetries, relettered, has one key. */
-function symmetryKey(notation: NumberlinkNotation): string {
-  const keys = Array.from({ length: 8 }, (_, turn) => {
-    const swap = turn >= 4;
-    const width = swap ? notation.height : notation.width;
-    const height = swap ? notation.width : notation.height;
-    const move = ({ x, y }: { x: number; y: number }) => {
-      const [a, b] = swap ? [y, x] : [x, y];
-      return {
-        x: turn & 1 ? width - 1 - a : a,
-        y: turn & 2 ? height - 1 - b : b,
-      };
-    };
-    const ends = notation.pairs
-      .map((pair) =>
-        pair.endpoints.map(move).sort((p, q) => p.y - q.y || p.x - q.x)
-      )
-      .sort((p, q) => p[0]!.y - q[0]!.y || p[0]!.x - q[0]!.x);
-    return JSON.stringify([width, height, ends, notation.records]);
-  });
-  return keys.sort()[0]!;
 }
 
 test('the catalog file has one strict shape', () => {
@@ -69,21 +51,31 @@ test('the catalog file has one strict shape', () => {
   expect(parsed.success ? [] : parsed.error.issues).toEqual([]);
 });
 
-test('at least 512 distinct boards ship in ordered packs with stable ids', () => {
-  expect(puzzles.length).toBeGreaterThanOrEqual(512);
-  expect(numberlinkCatalogPacks.length).toBeGreaterThanOrEqual(16);
-  expect(new Set(puzzles.map((puzzle) => puzzle.id)).size).toBe(puzzles.length);
-  for (const pack of numberlinkCatalogPacks)
-    expect(pack.puzzles.map((puzzle) => puzzle.id)).toEqual(
-      pack.puzzles.map(
-        (_, index) => `${pack.id}-${String(index + 1).padStart(2, '0')}`
-      )
+test(
+  'at least 512 distinct boards ship in ordered packs with stable ids',
+  () => {
+    expect(puzzles.length).toBeGreaterThanOrEqual(512);
+    expect(numberlinkCatalogPacks.length).toBeGreaterThanOrEqual(16);
+    expect(new Set(puzzles.map((puzzle) => puzzle.id)).size).toBe(
+      puzzles.length
     );
-  expect(numberlinkPuzzleContent.bundledPacks).toBe(numberlinkCatalogPacks);
-  expect(() =>
-    assertPuzzleContent('numberlink', numberlinkPuzzleContent)
-  ).not.toThrow();
-});
+    for (const pack of numberlinkCatalogPacks)
+      expect(pack.puzzles.map((puzzle) => puzzle.id)).toEqual(
+        pack.puzzles.map(
+          (_, index) => `${pack.id}-${String(index + 1).padStart(2, '0')}`
+        )
+      );
+    expect(numberlinkSeedPacks).toBe(numberlinkShippedPacks);
+    expect(() =>
+      assertPuzzleContent(
+        'numberlink',
+        numberlinkPuzzleContent,
+        numberlinkSeedPacks
+      )
+    ).not.toThrow();
+  },
+  REPLAY_EVERY_SHIPPED_WITNESS_MS
+);
 
 test('every board is the canonical notation of a playable puzzle', () => {
   const unreadable = puzzles.filter(
@@ -95,11 +87,11 @@ test('every board is the canonical notation of a playable puzzle', () => {
   expect(unreadable.map((puzzle) => puzzle.id)).toEqual([]);
 });
 
-test('no board repeats another under reflection, rotation or relettering', () => {
+test('no shipped board repeats another under reflection, rotation or relettering', () => {
   const keys = new Map<string, string>();
   const repeats: string[] = [];
-  for (const puzzle of puzzles) {
-    const key = symmetryKey(notationOf(puzzle.definition));
+  for (const puzzle of numberlinkShippedPacks.flatMap((pack) => pack.puzzles)) {
+    const key = numberlinkSymmetryKey(notationOf(puzzle.definition));
     const earlier = keys.get(key);
     if (earlier !== undefined) repeats.push(`${earlier} = ${puzzle.id}`);
     keys.set(key, puzzle.id);

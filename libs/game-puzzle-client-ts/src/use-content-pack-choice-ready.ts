@@ -1,4 +1,3 @@
-import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
@@ -19,7 +18,6 @@ export function useContentPackChoiceReady(
     const pack = packRevisionId();
     return (
       pack === null ||
-      isBundledContent(pack) ||
       (decodePackDefinition(editions.rows()[0]?.definition ?? '')?.items.filter(
         (item) => item.revisionId === revisionId()
       ).length ?? 0) === 1

@@ -4,16 +4,14 @@ import {
   readAttemptLibrary,
 } from '@libs/game-puzzle-shared-ts/attempt-library';
 import { decodeAttemptHistory } from '@libs/game-puzzle-shared-ts/attempt-types';
-import {
-  bundledContent,
-  withBundledContent,
-} from '@libs/game-puzzle-shared-ts/bundled-content';
+import { isBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import {
   type ContentLibrary,
   discoverContent,
   readContentLibrary,
   workingContentDraft,
 } from '@libs/game-puzzle-shared-ts/content-library';
+import { decodePackDefinition } from '@libs/game-puzzle-shared-ts/content-pack';
 import type { ContentRevision } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { contentClient } from './content-actions';
@@ -28,11 +26,7 @@ export async function contentOnDevice(
   s: ContentHarness,
   clientId: string
 ): Promise<ContentLibrary> {
-  return withBundledContent(
-    await readContentLibrary(contentClient(s, clientId).db),
-    s.game.id,
-    s.content
-  );
+  return readContentLibrary(contentClient(s, clientId).db);
 }
 
 export function playOnDevice(
@@ -109,7 +103,39 @@ export async function packProgressOnDevice(
       });
 }
 
-/** The game's shipped pack editions in this run's rules, in pack order. */
-export function shippedEditions(s: ContentHarness) {
-  return bundledContent(s.game.id, s.content);
+/**
+ * The packs the platform published for this game, as one device holds them
+ * after sync: pack editions first, each pack's puzzles after it.
+ */
+export async function shippedEditions(s: ContentHarness, clientId: string) {
+  const library = await contentOnDevice(s, clientId);
+  return {
+    documents: library.documents.filter((doc) => isBundledContent(doc.id)),
+    revisions: library.revisions.filter((rev) =>
+      isBundledContent(rev.document_id)
+    ),
+  };
+}
+
+/**
+ * Which puzzles of a pack this device holds a completion for, in pack order.
+ * It reads the pack's own list, so a device that never opened the pack (and
+ * holds none of its puzzles) answers as soon as the pack has synced.
+ */
+export async function packCompletionsOnDevice(
+  s: ContentHarness,
+  clientId: string,
+  packTitle: string
+): Promise<readonly boolean[]> {
+  const library = await contentOnDevice(s, clientId);
+  const pack = library.revisions.find(
+    (edition) => edition.kind === 'pack' && edition.title === packTitle
+  );
+  const items = decodePackDefinition(pack?.definition ?? '')?.items ?? [];
+  const done = new Set<string | null>(
+    (await playOnDevice(s, clientId)).completions.map(
+      (completion) => completion.puzzle_revision_id
+    )
+  );
+  return items.map((item) => done.has(item.revisionId));
 }

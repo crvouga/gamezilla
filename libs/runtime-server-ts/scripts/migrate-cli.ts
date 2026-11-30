@@ -17,8 +17,11 @@ const databaseUrl = databaseUrlFlag?.slice('--database-url='.length);
 const phaseFlag = process.argv.find((arg) => arg.startsWith('--phase='));
 const phase = phaseFlag?.slice('--phase='.length) ?? 'all';
 assert.ok(
-  phase === 'all' || phase === 'schema' || phase === 'indexes',
-  'api:db:migrate: --phase is all, schema or indexes',
+  phase === 'all' ||
+    phase === 'schema' ||
+    phase === 'indexes' ||
+    phase === 'packs',
+  'api:db:migrate: --phase is all, schema, indexes or packs',
   { phase }
 );
 

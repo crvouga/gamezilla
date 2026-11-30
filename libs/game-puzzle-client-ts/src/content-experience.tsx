@@ -1,4 +1,3 @@
-import { withBundledContent } from '@libs/game-puzzle-shared-ts/bundled-content';
 import {
   DefineBackButton,
   useGameChoicesName,
@@ -70,18 +69,6 @@ function ContentScreen(props: { subject: ContentSubject }): JSX.Element {
   );
 }
 
-/** Shipped editions are part of every device's library, offline included. */
-function useGameLibrary(
-  gameId: Accessor<string>,
-  game: Accessor<PuzzleContent>
-) {
-  const stored = useContentLibrary(gameId);
-  const library = createMemo(() =>
-    withBundledContent(stored.library(), gameId(), game())
-  );
-  return { library, isLoading: stored.isLoading };
-}
-
 /** Back from the library's hub names the game's choices it returns to. */
 function ContentBack(props: {
   onPress: () => void;
@@ -144,10 +131,7 @@ export function ContentExperience(props: {
   onBack: () => void;
 }): JSX.Element {
   const engine = useSyncEngine();
-  const content = useGameLibrary(
-    () => props.gameId,
-    () => props.content
-  );
+  const content = useContentLibrary(() => props.gameId);
   const play = useContentAttempts(() => props.gameId);
   const nav = useContentNavigation(
     () => props.section,

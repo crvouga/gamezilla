@@ -1,10 +1,11 @@
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
+import { sokobanSeedPacks } from '@libs/sokoban-shared-ts/sokoban-seed-packs';
 import { fn } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SokobanHistory } from './sokoban-history.example';
 import { SokobanPlayer } from './sokoban-player';
 
-const pack = sokobanPuzzleContent.bundledPacks?.[1];
+const pack = sokobanSeedPacks[1];
 const puzzle = pack?.puzzles[0];
 const next = pack?.puzzles[1];
 if (!pack || !puzzle || !next) throw new Error('Missing Sokoban catalog pack');
