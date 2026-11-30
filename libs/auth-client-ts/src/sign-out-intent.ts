@@ -4,7 +4,8 @@
  * Without a bridge (isolated screen tests) both calls do nothing.
  */
 
-import { createContext, useContext } from 'solid-js';
+import { type Accessor, createContext, useContext } from 'solid-js';
+import type { AuthBridgeRefreshDeps } from './auth-bridge-refresh';
 
 export type SignOutIntent = {
   /** Call just before asking the provider to sign out. */
@@ -21,13 +22,27 @@ const NO_BRIDGE: SignOutIntent = {
 export const SignOutIntentContext = createContext<SignOutIntent>(NO_BRIDGE);
 
 /** The intent backed by the bridge's own flag. */
-export function signOutIntentOf(ref: { current: boolean }): SignOutIntent {
+export function signOutIntentOf(
+  deps: Accessor<
+    Pick<
+      AuthBridgeRefreshDeps,
+      | 'signOutIntentRef'
+      | 'lastSyncedTokenRef'
+      | 'pendingTokenRef'
+      | 'signingInTokenRef'
+    >
+  >
+): SignOutIntent {
   return {
     expect: () => {
-      ref.current = true;
+      const refs = deps();
+      refs.signOutIntentRef.current = true;
+      refs.lastSyncedTokenRef.current = null;
+      refs.pendingTokenRef.current = null;
+      refs.signingInTokenRef.current = null;
     },
     cancel: () => {
-      ref.current = false;
+      deps().signOutIntentRef.current = false;
     },
   };
 }
