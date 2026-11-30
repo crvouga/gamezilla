@@ -106,7 +106,6 @@ describe('a product that degrades', () => {
       SUCCESS_SLIS
     );
     expect(results['the-app-serves-people']?.evaluation.met).toBe(false);
-    // People send 5.1 requests a second (media included); 1 of them fails.
     expect(results['the-app-serves-people']?.evaluation.observed).toBeCloseTo(
       4.1 / 5.1,
       6
@@ -159,7 +158,6 @@ describe('a product that degrades', () => {
       t.group === 'sync' ? { ...t, seconds: 1 } : t
     );
     const results = await verdicts(SPEED, productSeries(slowish), SPEED_SLIS);
-    // 1s saves pass the 1s and 2.5s bounds but miss the 0.5s one.
     expect(results['saves-and-loads-are-quick']?.evaluation.met).toBe(false);
     expect(
       results['saves-and-loads-are-quick']?.evaluation.observed
@@ -173,7 +171,6 @@ describe('a product that degrades', () => {
       t.group === 'sync' ? { ...t, seconds: 6 } : t
     );
     const worse = await verdicts(SPEED, productSeries(verySlow), SPEED_SLIS);
-    // Sync is 1 of the 5 groups people wait on.
     expect(worse['saves-and-loads-never-stall']?.evaluation.met).toBe(false);
     expect(worse['the-app-never-leaves-people-waiting']?.evaluation.met).toBe(
       false
@@ -272,7 +269,6 @@ describe('asking the backend', () => {
     const window = { nowMs: NOW, startMs: NOW - 60_000, endMs: NOW };
     await measures[SPEED_SLIS[0] ?? '']?.(window);
     await measures[SPEED_SLIS[1] ?? '']?.(window);
-    // Two goods (different bounds) and one shared total.
     expect(client.queries).toHaveLength(3);
   });
 
@@ -348,7 +344,6 @@ describe('alerts on the same product', () => {
 describe("the team's checks from outside", () => {
   const SIGN_IN = readRepoFile('specs/auth/signing-in.openslo.yaml');
   const HOUR = 3_600_000;
-  /** One sign-in check an hour for the last week, failing in `failing` of them. */
   const hourly = (failing: ReadonlySet<number>, environment = ENV) => [
     {
       name: 'synthetic_check_result',
@@ -439,7 +434,6 @@ describe('one broken game among the journeys', () => {
     'journeys.word-tiles-start',
     'quoridor.quoridor-health',
   ];
-  /** Every game's check every hour for a week; pong fails from `brokenFor` hours ago. */
   const runs = (brokenFor: number) =>
     games.map((game) => ({
       name: 'synthetic_check_result',
@@ -483,8 +477,6 @@ describe('one broken game among the journeys', () => {
         },
       });
     expect((await judged(0)).results[0]?.evaluation.met).toBe(true);
-    // Pooled, one game in sixteen is 6.25% of samples. Judged by run, every
-    // run since it broke is bad, and no failed run is allowed.
     expect((await judged(1)).results[0]?.evaluation.met).toBe(false);
     const parsed = parseOpenSlo(JOURNEYS);
     if (!parsed.ok) throw new Error(parsed.issues.join('\n'));

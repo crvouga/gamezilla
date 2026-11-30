@@ -4,7 +4,6 @@ const RIDER = 'Comet|Ember|Nova|Volt';
 const HEADING = 'up|down|left|right';
 const ROUNDS = { first: 1, second: 2, third: 3 } as const;
 
-/** "Comet, Ember and Nova" → the riders, in the order written. */
 function listed(text: string): string[] {
   return text.split(/, | and | or /);
 }
@@ -47,7 +46,6 @@ export const PARAMETER_TYPES: readonly ParameterTypeSpec[] = [
     transformer: (text: string) => ROUNDS[text as keyof typeof ROUNDS],
   },
   {
-    // "column 19, row 10, column 20, row 9 and column 20, row 11"
     name: 'lightCyclesCells',
     regexp: /column \d+, row \d+(?:(?:, | and )column \d+, row \d+)*/,
     transformer: (text: string) =>
@@ -57,7 +55,6 @@ export const PARAMETER_TYPES: readonly ParameterTypeSpec[] = [
       })),
   },
   {
-    // A letter key of the keyboard a rider is steered with.
     name: 'lightCyclesLetter',
     regexp: /W|A|S|D/,
     transformer: (text: string) => text,

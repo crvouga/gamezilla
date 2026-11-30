@@ -1,4 +1,4 @@
-// @io-wall-ok — Playwright owns the browser for these literal board regressions.
+// @io-wall-ok
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { expectQuoridorStoryPasses } from '../quoridor-overhaul/evidence';
 import { retainEvidence } from '../word-tiles/retained-evidence';
@@ -8,7 +8,6 @@ test('storybook integration: quoridor overhaul regression, every Hill pawn is re
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // The story's play asserts each pawn's ink is at least 4.5:1 on its square.
   await expectQuoridorStoryPasses(page, 'screens-games-quoridor-hill--opening');
 });
 
@@ -17,7 +16,6 @@ test('storybook integration: quoridor overhaul regression, the tablet board is c
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
-  // The story's play asserts a centred board at least 440px wide.
   await expectQuoridorStoryPasses(
     page,
     'screens-games-quoridor-classic--opening'
@@ -29,8 +27,6 @@ test('storybook integration: quoridor overhaul regression, a proposed wall can b
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // The story's play proposes a wall and presses Place; the phone's fixed
-  // game view had clipped Place under its command bar.
   await expectQuoridorStoryPasses(
     page,
     'screens-games-quoridor-classic--precise-coordinates'

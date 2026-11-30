@@ -50,7 +50,6 @@ function jsonResponse(status: number, body: unknown): Response {
   });
 }
 
-/** The server no longer knows the session: it was signed out everywhere. */
 const sessionEnded: HttpFetch = async (input) => {
   const url = String(input);
   if (url.includes('/identity/refresh')) {
@@ -130,7 +129,6 @@ describe('a sign-in that ends without the person asking here', () => {
   }
 
   test('an ended session leaves a notice naming the changes it had not shared', async () => {
-    // regression: involuntary-sign-out-silent
     const store = createSecureStorageStore(new InMemorySecureStorage());
     await signedIn(store);
     const counted: string[] = [];

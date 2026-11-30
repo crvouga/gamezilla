@@ -11,15 +11,8 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, Show, untrack } from 'solid-js';
 import { ContentStatusChip } from './content-chips';
 
-/** The one step that comes next on the way to publishing a draft. */
 export type PublicationStep = 'puzzles' | 'playtest' | 'validate' | 'publish';
 
-/**
- * Where a step's action is drawn: `lead`, filled over the steps as the one
- * next action; `done`, an outline in its step behind the person; `locked`,
- * muted behind a lock in a step that waits, still pressable so it can say
- * what is missing.
- */
 export type PublicationActionPlace = 'lead' | 'done' | 'locked';
 
 export type PublicationStepsProps = {
@@ -66,17 +59,10 @@ export type PublicationStepsProps = {
   readonly refused?: boolean | undefined;
 };
 
-/** The playtest is next but cannot start until the draft is corrected. */
 function correctionFirst(props: PublicationStepsProps): boolean {
   return props.next === 'playtest' && props.playable === false;
 }
 
-/**
- * The one next step, filled: a pack's draft puzzles are published first, a
- * puzzle's playtest proves it, then Validate until the draft passes its
- * check, then Publish. Publish stays pressable before then: it says what
- * is missing.
- */
 export function publicationNextStep(args: {
   readonly validation: PublicationStepsProps['validation'];
   readonly needsProof?: boolean | undefined;
@@ -102,7 +88,6 @@ function stateOf(
   return ORDER.indexOf(step) < ORDER.indexOf(next) ? 'done' : 'upcoming';
 }
 
-/** Why the lead action is next, in one line of text beside it. */
 function NextLine(props: PublicationStepsProps): JSX.Element {
   const { t } = useLingui();
   const line = (): string => {
@@ -135,10 +120,6 @@ function NextLine(props: PublicationStepsProps): JSX.Element {
   );
 }
 
-/**
- * A pack's lead while its puzzles wait: it opens the first draft one, to
- * finish and publish it there.
- */
 function OpenWaiting(props: PublicationStepsProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -152,11 +133,6 @@ function OpenWaiting(props: PublicationStepsProps): JSX.Element {
   );
 }
 
-/**
- * What the Publish step says under its name: why this person cannot
- * publish, while another step leads (a refused retry's reason is the
- * screen's one refusal notice).
- */
 function publishStepNote(
   props: PublicationStepsProps,
   next: PublicationStep
@@ -164,11 +140,6 @@ function publishStepNote(
   return next === 'publish' ? undefined : props.publishNote;
 }
 
-/**
- * Where the Publish step stands: done once its copy is the edition; waiting
- * (locked, like any step not reached) while a refused publication's
- * correction leads; otherwise by its place in the order.
- */
 function publishState(
   props: PublicationStepsProps,
   next: PublicationStep
@@ -179,11 +150,6 @@ function publishState(
   return stateOf('publish', next);
 }
 
-/**
- * The current step's state in a word: Fix first while the board must be
- * fixed or a failed check's fix leads; Locked for a refused publication's
- * held retry (its lock says the same); otherwise Next.
- */
 function heldStateName(
   props: PublicationStepsProps,
   names: { fix: string; held: string; next: string }
@@ -193,11 +159,6 @@ function heldStateName(
   return props.next === 'publish' ? names.held : names.fix;
 }
 
-/**
- * Where correcting the draft leads instead of the next step's own action:
- * the board while the game cannot play it, or where a failed check
- * points. `null` when the step's own action leads.
- */
 function fixLead(props: PublicationStepsProps): 'details' | 'board' | null {
   if (props.onFix === undefined) return null;
   if (correctionFirst(props)) return 'board';
@@ -208,7 +169,6 @@ function fixLead(props: PublicationStepsProps): 'details' | 'board' | null {
   return null;
 }
 
-/** The correction as the lead: it opens the board or the details. */
 function FixLead(props: {
   where: 'details' | 'board';
   kind: ContentKind;
@@ -232,16 +192,10 @@ function FixLead(props: {
   );
 }
 
-/**
- * The one next action, drawn once per step it leads (so a step's own
- * state, a started playtest's "Open playtest", lasts while it leads).
- */
 function useLead(
   props: PublicationStepsProps,
   next: () => PublicationStep
 ): () => JSX.Element {
-  // Drawn again only when the leading step or its correction changes: a
-  // redraw on every check update would replace a button mid-press.
   const lead = createMemo(() => `${next()}:${fixLead(props) ?? ''}`);
   return createMemo(() => {
     const [step, where] = lead().split(':') as [PublicationStep, string];
@@ -266,7 +220,6 @@ function useLead(
   });
 }
 
-/** Each step's action in the track, drawn again only when its place changes. */
 function useTrackActions(
   props: PublicationStepsProps,
   next: () => PublicationStep
@@ -280,9 +233,6 @@ function useTrackActions(
       )
         return 'done';
       const state = stateOf(step, next());
-      // While a correction leads, the step it holds up waits: the playtest
-      // or a refused Publish again locked (still pressable, to say what is
-      // missing), a failed check's Validate again beside its step.
       if (state === 'current' && fixLead(props) !== null)
         return step === 'validate' ? 'done' : 'locked';
       if (state === 'current') return 'lead';
@@ -303,10 +253,6 @@ function useTrackActions(
   };
 }
 
-/**
- * Where a sent copy stands, beside the lead: a word while it is on its
- * way, a Published chip once it is the current edition.
- */
 function ProgressStatus(props: {
   progress: PublicationStepsProps['progress'];
 }): JSX.Element {

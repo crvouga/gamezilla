@@ -24,7 +24,6 @@ describe('resolveModalLayoutWidth', () => {
     expect(resolveModalLayoutWidth('small', 1280, margin, true)).toBe(
       MODAL_WIDTH_PX.small
     );
-    // A phone: 390 - 2 * 16 margin - 2 * 20 inset.
     expect(resolveModalLayoutWidth('small', 390, margin, true)).toBe(318);
     expect(resolveModalLayoutWidth('small', 390, margin, true)).toBeLessThan(
       resolveModalLayoutWidth('fullWidth', 390, margin)

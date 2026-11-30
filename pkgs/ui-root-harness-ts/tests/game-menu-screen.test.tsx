@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +11,6 @@ import {
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 
-/** Connect Four's menu: two ways to play and one look back. */
 function threeChoices(width: number) {
   return render(() => (
     <ThemeProvider fixedLayout={{ width, height: 900 }}>
@@ -90,7 +87,6 @@ const CSS = readFileSync(
   'utf8'
 );
 
-/** The declarations of one rule of the menu's stylesheet. */
 function body(selector: string): string {
   const start = CSS.indexOf(`${selector} {`);
   return CSS.slice(start, CSS.indexOf('}', start));
@@ -127,7 +123,7 @@ describe('GameMenuScreen', () => {
   });
 
   // regression: game-menu-history-row-styled-apart
-  test("wide: history has the same card style as play", () => {
+  test('wide: history has the same card style as play', () => {
     const view = threeChoices(1440);
     const history = view.getByTestId('choice-history');
     expect(history.className).toBe(view.getByTestId('choice-find').className);

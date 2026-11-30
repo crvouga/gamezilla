@@ -25,25 +25,16 @@ import { PuzzleSettingsRow } from './puzzle-settings-row';
 import { PuzzleShareLabel } from './puzzle-share-label';
 import { PuzzleSummaryCard } from './puzzle-summary-card';
 
-/**
- * The line was finished after the attempt had already failed (a wrong
- * move, or the solution shown, then a retry): the board is solved and the
- * attempt is not.
- */
 function finishedAfterFailing(props: PuzzleStageScreenViewProps): boolean {
   return (
     props.status === 'solved' && props.result.completion?.outcome === 'failed'
   );
 }
 
-/** How the puzzle ended, in the tone of its outcome. */
 function ResultTitle(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Switch fallback={<Trans>Puzzle skipped</Trans>}>
-      {/* Found only after the attempt failed: one outcome, said once. */}
       <Match when={finishedAfterFailing(props)}>
-        {/* The line above leads with how it was solved; this says what
-            it counts as. */}
         <Trans>Attempt recorded as failed</Trans>
       </Match>
       <Match when={props.status === 'solved'}>
@@ -58,7 +49,6 @@ function ResultTitle(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/** What the ending means for the attempt. */
 function ResultCaption(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Switch
@@ -81,7 +71,6 @@ function ResultCaption(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The puzzle's own facts, each a quiet tag: its rating and its themes. */
 function ResultFacts(props: PuzzleStageScreenViewProps): JSX.Element {
   const themeLabel = (theme: string): string =>
     props.feed.themes?.label(theme) ?? theme;
@@ -122,10 +111,6 @@ export function PuzzleResultRows(
   );
 }
 
-/**
- * A quiet command as its glyph on a disc with one word under it: short
- * enough to sit beside the wide command, plain enough to need no guessing.
- */
 function LabeledGlyph(props: {
   readonly label: JSX.Element;
   readonly icon: typeof RotateCcwIcon;
@@ -157,11 +142,6 @@ function LabeledGlyph(props: {
   );
 }
 
-/**
- * The glyphs and the one wide command, one layout at every width: the wide
- * command takes the column's width, its words never cut, and the captioned
- * glyphs spread under it.
- */
 function ResultCommandLayout(props: {
   readonly glyphs: JSX.Element;
   readonly wide: JSX.Element;
@@ -176,13 +156,6 @@ function ResultCommandLayout(props: {
   );
 }
 
-/**
- * What to do next, as the solve state allows it
- * (`buildPuzzleActionBarPlan`), with few words: retrying, stepping through
- * the line and sharing are glyphs with one word each, and the one wide,
- * filled command is the next puzzle (retrying, after a failed attempt,
- * when the next puzzle becomes a glyph of its own).
- */
 function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
   const slots = createMemo(() =>
     buildPuzzleActionBarPlan({
@@ -193,7 +166,6 @@ function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
   );
   const offers = (id: 'next' | 'retry'): boolean =>
     slots().some((slot) => slot.id === id);
-  // After a failed attempt the coach says retry: Retry is the wide one.
   const retryLeads = (): boolean =>
     offers('retry') && finishedAfterFailing(props);
   const glyphs = (): JSX.Element => (
@@ -252,7 +224,6 @@ function ResultCommands(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The one wide, filled command: the next puzzle, or Retry when it leads. */
 function WideResultCommand(
   props: PuzzleStageScreenViewProps & {
     readonly retryLeads: boolean;
@@ -294,8 +265,6 @@ export function PuzzleResultInfo(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
   return (
-    // The rating the puzzle made first, then the puzzle's own facts, one
-    // line that scrolls sideways when it runs long.
     <StackHorizontal align="center" gap="md">
       <Show when={props.result.completion} keyed>
         {(completion) => (
@@ -327,17 +296,11 @@ export function PuzzleResultSummary(
       gap="lg"
       dataSet={{ testid: Handles.chessPuzzleSummary, outcome: props.status }}
     >
-      {/* The status line and the coach already say how it went: the
-          result says only what it means for the attempt, once. */}
       <VisuallyHidden>
         <H2 size="heading">
           <ResultTitle {...props} />
         </H2>
       </VisuallyHidden>
-      {/* The coach over the board says how it went in a few words; what
-          it means for the attempt is for a listener. A finished line whose
-          attempt failed is the one result the board alone contradicts, so
-          its explanation is read by everyone. */}
       <Show
         when={finishedAfterFailing(props)}
         fallback={
@@ -350,8 +313,6 @@ export function PuzzleResultSummary(
           <ResultCaption {...props} />
         </P>
       </Show>
-      {/* What next comes straight after how it went, so on a phone Next
-          puzzle is in view without scrolling; the numbers follow. */}
       <ResultCommands {...props} />
     </StackVertical>
   );

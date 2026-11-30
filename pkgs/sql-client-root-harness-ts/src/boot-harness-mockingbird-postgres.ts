@@ -1,12 +1,3 @@
-/**
- * Seeded `@crvouga/mockingbird-service-postgres` boot for in-process simulations.
- *
- * Migrated schema is cached via an injected {@link ObjectStore}. Each open
- * clones that seed (import PGMM envelope) instead of re-running migrations.
- * Product code injects `migrate` + fingerprint inputs — this module stays
- * app-agnostic.
- */
-
 import { createHash } from 'node:crypto';
 import {
   readObjectBytes,
@@ -22,7 +13,6 @@ import type { Pool } from '@pkgs/sql-client-postgres-shared-ts/pg-types';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
 
-/** Bump when seed format / restore semantics change outside migrate source. */
 export const HARNESS_MOCKINGBIRD_POSTGRES_SEED_VERSION = 3;
 
 export type HarnessMockingbirdPostgresMigrateHandle = {
@@ -31,23 +21,14 @@ export type HarnessMockingbirdPostgresMigrateHandle = {
 };
 
 export type EnsureHarnessMockingbirdPostgresSeedArgs = {
-  /** Object store for seed + fingerprint keys. */
   readonly store: ObjectStore;
-  /** Seed object key (default `harness-backend-seed.pgmm.json`). */
   readonly seedKey?: string;
-  /** Extra fingerprint bytes (e.g. migrate composer source). */
   readonly fingerprintSource: Buffer | string;
   readonly seedVersion?: number;
   readonly migrate: (
     handle: HarnessMockingbirdPostgresMigrateHandle
   ) => Promise<void>;
-  /** Clock for migrate logging / DB `now`. */
   readonly now?: () => number;
-  /**
-   * Cross-process single flight for a rebuild. The fast path (a seed already
-   * in memory or on disk) does not call it. Inside it, the disk is read again
-   * so a waiter reuses the winner's dump.
-   */
   readonly exclusive?: <T>(fn: () => Promise<T>) => Promise<T>;
 };
 
@@ -66,7 +47,6 @@ function cacheKey(seedKey: string, fingerprint: string): string {
   return `${seedKey}\0${fingerprint}`;
 }
 
-/** Fingerprint of migrate inputs — rebuild seed when this changes. */
 export function computeHarnessMockingbirdPostgresSeedFingerprint(args: {
   readonly fingerprintSource: Buffer | string;
   readonly seedVersion?: number;
@@ -82,10 +62,6 @@ export function computeHarnessMockingbirdPostgresSeedFingerprint(args: {
     .digest('hex');
 }
 
-/**
- * Ensure stored seed matches fingerprint. Rebuilds via `migrate` when missing
- * or stale. Returns the seed bytes and whether migrate ran.
- */
 async function readMatchingSeed(
   args: EnsureHarnessMockingbirdPostgresSeedArgs,
   seedKey: string,
@@ -161,7 +137,6 @@ export async function ensureHarnessMockingbirdPostgresSeedBuffer(
   });
 }
 
-/** Clear process seed cache (tests). */
 export function clearHarnessMockingbirdPostgresSeedProcessCache(): void {
   processCaches.clear();
 }

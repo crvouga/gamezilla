@@ -1,7 +1,6 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { textLineTops } from './game-frame-table.example';
 
-/** Geometry is checked before any userEvent can scroll an element into view. */
 export async function expectBoardFirst(
   canvasElement: HTMLElement,
   terminal = false
@@ -20,8 +19,6 @@ export async function expectBoardFirst(
   if (view.innerWidth >= 880) {
     const region = board.closest('[data-game-board]');
     if (!region) throw new Error('The rack needs a board region');
-    // Observe the final row fitting in its stage while the story is still
-    // untouched. Dialog transitions are compared against this fitted rack.
     await waitFor(() =>
       expect(board.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         region.getBoundingClientRect().bottom
@@ -29,15 +26,11 @@ export async function expectBoardFirst(
     );
   }
   const box = board.getBoundingClientRect();
-  // Beside its rail a board is as wide as the window's height lets the
-  // seats and the commands around it stay in view (never under 320px).
   await expect(box.width).toBeGreaterThan(
     view.innerWidth < 880 ? 320 : Math.max(319, view.innerHeight - 384)
   );
   await expect(box.left).toBeGreaterThanOrEqual(0);
   await expect(box.right).toBeLessThanOrEqual(view.innerWidth);
-  // Every seat and the status line read above the board (the owner's stage
-  // order), and the board still starts in the first screen's upper half.
   await expect(box.top).toBeLessThan(
     terminal ? 440 : view.innerWidth < 880 ? 380 : 280
   );
@@ -52,8 +45,6 @@ export async function expectTerminalVisible(canvasElement: HTMLElement) {
   await expect(rematch.getBoundingClientRect().bottom).toBeLessThan(
     view.innerHeight
   );
-  // The ending is a dialog over the final board, with the next actions in
-  // it; closing it gives the whole final position back, unmoved.
   const dialog = canvas.getByRole('dialog', { name: 'Game over' });
   await expect(dialog.contains(headline)).toBe(true);
   await expect(dialog.contains(rematch)).toBe(true);
@@ -68,17 +59,11 @@ export async function expectTerminalVisible(canvasElement: HTMLElement) {
   ).toHaveLength(1);
 }
 
-/**
- * Four seats on a phone stand in two rows of two, every seat in view, each
- * with its readable facts.
- */
 export async function expectFourSeatRail(seats: HTMLElement[]) {
   const boxes = seats.map((seat) => seat.getBoundingClientRect());
   const [first, second, third, fourth] = boxes;
   if (!first || !second || !third || !fourth)
     throw new Error('Four seats are required');
-  // Rows of two: each row's seats side by side at one top, the second row
-  // under the first, every seat wholly inside the window.
   for (const [left, right] of [
     [first, second],
     [third, fourth],

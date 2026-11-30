@@ -5,11 +5,6 @@ import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createCatalogueLoadConsumer } from './catalogue-load-consumer';
 import { createCatalogueLoadApp } from './catalogue-load-route';
 
-/**
- * Loading the catalogue from a game's file, exactly when a registered game
- * offers one (`PuzzlesCapability.source`): the file's routes and the worker
- * that loads it part by part.
- */
 export function catalogueLoadServers(games: TurnGames): readonly SubServer[] {
   const offers = catalogueSources(games);
   if (offers.length === 0) return [];

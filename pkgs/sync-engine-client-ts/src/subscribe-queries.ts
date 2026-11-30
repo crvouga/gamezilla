@@ -25,12 +25,6 @@ async function waitForSubscriptionReady(
   await sub.waitForFirstSync();
 }
 
-/**
- * Subscribe every stream first (so the sync client can download them together),
- * then wait for each first-sync. Unsubs are registered into `liveUnsubs` as soon
- * as each subscribe resolves so cleanup can tear them down even while a wait
- * is in flight.
- */
 async function subscribeAll(args: SubscribeAllArgs): Promise<{
   readonly ready: boolean;
 }> {
@@ -57,7 +51,6 @@ async function subscribeAll(args: SubscribeAllArgs): Promise<{
   return { ready: !isCancelled() && !abort.aborted };
 }
 
-/** Effect-friendly multi-query subscribe for a sync engine. */
 export function createSubscribeQueries(
   subscribeQuery: SubscribeQueryFn
 ): (

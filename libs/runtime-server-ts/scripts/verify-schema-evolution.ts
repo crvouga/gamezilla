@@ -1,4 +1,4 @@
-// @io-wall-ok — schema contract CLI entry root (scripts/**).
+// @io-wall-ok
 
 import { appSchema } from '@libs/runtime-shared-ts/app-schema';
 import { assertEvolvable } from '@pkgs/db-schema-root-shared-ts/schema-evolution';

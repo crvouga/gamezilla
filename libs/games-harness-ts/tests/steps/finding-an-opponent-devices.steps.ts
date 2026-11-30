@@ -1,8 +1,3 @@
-/**
- * One search and one matched game follow the person to every device and
- * space; another device, even in someone else's space, starts neither.
- */
-
 import { expect } from 'bun:test';
 import {
   matchedGameOf,
@@ -20,7 +15,6 @@ import { sameSearch, seeking } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
 import { otherDevice, pairedAt, readyPeople, seenOn } from './matched-game';
 
-/** The device the scenario's search is checked on: the phone, unless named. */
 function searchDevice(w: HarnessWorld, actor: string): string {
   return String(w.memo.get(`finding-an-opponent:search-on:${actor}`) ?? actor);
 }
@@ -35,7 +29,6 @@ Given(
 Given(
   "{actor}'s other device is in {actor}'s space",
   async (w, actor: string, host: string) => {
-    // The host's space plays the game, so its guests see its choices.
     await readyPeople(w, [host]);
     await w.s.apply(openFindingAnOpponent, host, gameOf(w).shared.id);
     const device = await otherDevice(w, actor);

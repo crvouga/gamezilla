@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   BattleshipTargetHeader,
   BattleshipWholeBoard,
@@ -21,18 +19,11 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 
-/**
- * Which moment of one fixed mid-game the fixture shows: the viewer's shot
- * with C4 aimed, or the opponent's shot while the viewer waits.
- */
 export type SpaceExampleBattleshipMoment = 'aimed' | 'theirShot';
 
 export type SpaceExampleBattleshipOptions = {
-  /** Defaults to `aimed`. */
   moment?: SpaceExampleBattleshipMoment | undefined;
-  /** Who is looking: the host is `bob`, a guest is `you`. Defaults to `guest`. */
   role?: SpaceRole | undefined;
-  /** Every action and aim lands here (`data-action` id or cell id). */
   onAction?: ((id: string) => void) | undefined;
 };
 
@@ -40,11 +31,9 @@ const COLUMNS = 'ABCDEFGHIJ'.split('');
 const ROWS = Array.from({ length: 10 }, (_, index) => String(index + 1));
 const AIMED = 'C4';
 
-/** The two players' story person ids: the host and the guest. */
 const HOST = 'bob';
 const GUEST = 'you';
 
-/** Each player as the other one names them, by story person id. */
 const OPPONENT_COPY: Readonly<
   Record<string, { waters: string; shot: string; waiting: string }>
 > = {
@@ -60,11 +49,6 @@ const OPPONENT_COPY: Readonly<
   },
 };
 
-/**
- * The viewer and the opponent by story person id. The viewer is always the
- * one aiming at C4 and holding the actions; ids, never the `you` / `host`
- * flags, which the stories flip when the viewer is the host.
- */
 type Players = { viewer: string; opponent: string };
 
 function players(role: SpaceRole): Players {
@@ -81,7 +65,6 @@ function opponentCopy(players: Players) {
 
 type Mark = 'ship' | 'miss' | 'hit' | 'sunk';
 
-/** What the viewer knows of the opponent's waters: two ships sunk, one hit. */
 const TARGET_MARKS: Readonly<Record<string, Mark>> = {
   A1: 'miss',
   F2: 'miss',
@@ -96,7 +79,6 @@ const TARGET_MARKS: Readonly<Record<string, Mark>> = {
   E7: 'hit',
 };
 
-/** The viewer's own fleet with bob's shots on it: one ship sunk. */
 const OWN_MARKS: Readonly<Record<string, Mark>> = {
   A2: 'ship',
   B2: 'ship',
@@ -141,7 +123,6 @@ const SHOT_KEY: readonly CellGridLegendItem[] = [
   { glyph: '✖', tone: 'critical', outlined: true, label: 'Sunk' },
 ];
 
-/** Ships still afloat in this fixed position, out of five each. */
 const AFLOAT = { viewer: 4, opponent: 3 } as const;
 
 function cellIds(): readonly string[] {
@@ -209,7 +190,6 @@ function Waters(props: {
   );
 }
 
-/** Both grids: the opponent's waters to aim at above, the viewer's fleet below. */
 function BattleshipSpaceBoard(props: {
   moment: SpaceExampleBattleshipMoment;
   targetHeading: string;
@@ -244,7 +224,6 @@ function surrender(press: (id: string) => void): SpaceGameAction {
   };
 }
 
-/** Each player's seat, by story person id; anyone else is not playing. */
 function seat(
   person: SpacePerson,
   moment: SpaceExampleBattleshipMoment,
@@ -263,11 +242,6 @@ function seat(
   };
 }
 
-/**
- * Battleship as a `SpaceGame`: two players, hidden fleets, two grids. One
- * fixed mid-game position, deterministic and timer-free; every press is
- * reported through `onAction` and changes nothing.
- */
 export function spaceExampleBattleship(
   options?: SpaceExampleBattleshipOptions
 ): SpaceGame {
@@ -307,7 +281,6 @@ export function spaceExampleBattleship(
     play: {
       status: aimed ? `Aiming at ${AIMED}` : copy.shot,
       detail: 'Battleship · shot 17',
-      // Built when the template reads it, inside its reactive owner.
       get board(): JSX.Element {
         return (
           <BattleshipSpaceBoard

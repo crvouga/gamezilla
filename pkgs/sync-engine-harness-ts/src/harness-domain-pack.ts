@@ -17,10 +17,6 @@ export type HarnessPushChannels = {
   readonly onBindTopicRefresh: (refresh: () => void) => void;
 };
 
-/**
- * Pluggable domain for a harness system (schema + registries + converge check).
- * Injected by callers (fixtures / lab); harness has no built-in packs.
- */
 export type HarnessDomainPack = {
   readonly localSchema: LocalDomainSchema;
   readonly mutationRegistry: MutationRegistry;
@@ -33,7 +29,6 @@ export type HarnessDomainPack = {
     }[];
     readonly serverDb: SqlClient;
   }) => Promise<InvariantViolation | null>;
-  /** Optional push channel wiring. Default: actor-only empty membership. */
   readonly createPushChannels?: (args: {
     readonly db: SqlClient;
     readonly actorId: string;
@@ -43,16 +38,10 @@ export type HarnessDomainPack = {
     params: unknown,
     ctx: QueryChannelsCtx
   ) => readonly Topic[];
-  /**
-   * Corrupt one domain row for storage-tamper chaos. Required when fuzzing
-   * `flipDomainRow`.
-   */
   readonly tamperDomainRow?: (db: SqlClient) => Promise<void>;
-  /** Topic to drop in pubsub chaos arbs (`dropTopic` fault). */
   readonly fuzzDropTopic?: Topic;
 };
 
-/** Default push channels when a pack does not supply membership wiring. */
 export function emptyHarnessPushChannels(actorId: string): HarnessPushChannels {
   return {
     getChannelsCtx: () => ({

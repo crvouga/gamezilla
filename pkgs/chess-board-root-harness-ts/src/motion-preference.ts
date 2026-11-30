@@ -1,5 +1,4 @@
-// @io-wall-ok — browser contract composition controls the OS preference port.
-/** Drive the real matchMedia subscription rather than bypassing motion policy. */
+// @io-wall-ok
 export function installMotionPreference() {
   const matchMedia = window.matchMedia.bind(window);
   let reduced = false;

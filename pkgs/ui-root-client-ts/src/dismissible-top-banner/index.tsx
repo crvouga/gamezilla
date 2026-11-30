@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -19,7 +17,6 @@ import { InfoIcon, TriangleAlertIcon, XIcon } from '../icons';
 
 export type DismissibleBannerPosition = 'top' | 'bottom';
 
-/** Surface tint for the banner sheet. */
 export type DismissibleBannerTone = 'paper' | 'warning' | 'info';
 
 type PortalApi = {
@@ -162,7 +159,6 @@ export type DismissibleBannerProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Copy on a status wash takes the wash's hue; paper keeps the text tiers. */
 function toneTextClass(tone: DismissibleBannerTone): Record<string, boolean> {
   return {
     'text-warning': tone === 'warning',
@@ -224,7 +220,6 @@ const TONE: Record<DismissibleBannerTone, BannerToneSpec> = {
   info: { surface: 'bg-info-surface', icon: InfoIcon, iconColor: 'info' },
 };
 
-/** A full-bleed sheet: hairline on the content side, safe area on the edge. */
 function sheetClass(
   position: DismissibleBannerPosition,
   tone: DismissibleBannerTone
@@ -255,7 +250,6 @@ function DismissibleBannerFrame(
   const { t } = useLingui();
   return (
     <div class={sheetClass(props.position, props.tone)}>
-      {/* Content follows the wide column's measure and 16px gutter. */}
       <div class="box w-full max-w-ui-space mx-auto flex-row items-center gap-3 py-1 pl-4 pr-2">
         <BannerToneIcon tone={props.tone} />
         <DismissibleBannerPromptBody

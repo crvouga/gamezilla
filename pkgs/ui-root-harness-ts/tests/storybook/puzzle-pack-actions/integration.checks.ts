@@ -14,7 +14,6 @@ async function panelTop(page: Page, story: string) {
 }
 
 // regression: puzzle-solved-way-on-moves-pack-card
-// The pack card is on the attempt's progress screen.
 test('storybook integration: solving a pack puzzle leaves its pack card in place', async ({
   page,
 }) => {

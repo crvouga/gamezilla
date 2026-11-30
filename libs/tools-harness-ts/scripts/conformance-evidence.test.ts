@@ -32,7 +32,7 @@ test('every declared environment and public contract has evidence mappings', () 
 });
 
 test('Pong retains gated specification coverage', () => {
-  // regression: pong-missing-release-conformance — specs/pong/ was absent from product.contexts.
+  // regression: pong-missing-release-conformance
   const { world, specs, problems } = readConformanceWorld();
   if (world === null) throw new Error('conformance manifest did not parse');
   expect(problems).toEqual([]);

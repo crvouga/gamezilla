@@ -30,7 +30,6 @@ export type TestDevicePorts = {
   readonly setReducedMotion: (reduced: boolean) => void;
 };
 
-/** Test builds expose injected device boundaries, as they expose local SQL. */
 export function webDevicePorts(
   audio: AudioPlaybackPort,
   kv: Kv,

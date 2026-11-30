@@ -1,4 +1,4 @@
-// @io-wall-ok — static browser regression and capture adapter.
+// @io-wall-ok
 import { expect, type Page, test } from '@playwright/test';
 
 async function open(page: Page, id: string) {

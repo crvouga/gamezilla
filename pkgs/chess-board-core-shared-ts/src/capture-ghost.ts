@@ -1,8 +1,3 @@
-/**
- * Capture "ghost": the victim piece stays drawn under the sliding attacker
- * for the duration of the move animation so it does not vanish early.
- */
-
 import { indexFromSquare } from './geometry';
 import { inferLastMoveFromPositionDiff } from './infer-move';
 import { pieceCode } from './piece-code';
@@ -14,14 +9,12 @@ export type CaptureGhost = {
   readonly code: PieceCode;
 };
 
-/** Square the victim stood on (en passant captures behind the destination). */
 export function captureVictimSquare(
   move: Pick<Move, 'from' | 'to' | 'enPassant'>
 ): Square {
   return move.enPassant ? (`${move.to[0]}${move.from[1]}` as Square) : move.to;
 }
 
-/** The capturing ply, preferring the explicit last move over a position diff. */
 export function resolveCaptureMove(
   lastMove: Move | null,
   prev: Position,
@@ -33,7 +26,6 @@ export function resolveCaptureMove(
   return null;
 }
 
-/** Ghost payload for a capturing move, or null when nothing was captured. */
 export function buildCaptureGhost(
   position: Position,
   captureMove: Move
@@ -48,10 +40,6 @@ export function buildCaptureGhost(
   return { square: victimSq, code };
 }
 
-/**
- * Ghost to show for a position transition, or null when the transition
- * was not a capture (or animations are off — no slide to cover).
- */
 export function captureGhostForTransition(args: {
   prev: Position | null;
   position: Position;

@@ -1,11 +1,3 @@
-/**
- * Reconcile must widen a database whose `integer` columns are still `int4`
- * rather than `bigint`.
- *
- * Every deploy from PR #19 to #26 failed `@libs/db#migrate` on this: the dev
- * database's chess columns were `int4`, and reconcile treated that as drift.
- * A fresh database always passed, which is why nothing in `bun verify` saw it.
- */
 import { describe, expect, test } from 'bun:test';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { migrateHarnessPostgres } from '@libs/runtime-server-ts/migrate-harness-postgres';
@@ -83,6 +75,5 @@ describe('migrate: legacy int4 integer columns', () => {
       );
     }
     await sqlClient.disconnect();
-    // Full schema migrate on the in-memory engine; slow under parallel CI load.
   }, 30_000);
 });

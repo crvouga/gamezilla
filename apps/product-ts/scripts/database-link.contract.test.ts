@@ -26,7 +26,6 @@ function startup(): Buffer {
   return Buffer.concat([head, body]);
 }
 
-/** A database that answers every Query with ReadyForQuery, tracking BEGIN/COMMIT. */
 async function fakeDatabase(): Promise<{ readonly url: string }> {
   const open = new Set<net.Socket>();
   const server = net.createServer((socket) => {
@@ -96,7 +95,6 @@ async function link(
   return started;
 }
 
-/** A client that has finished its handshake and can send queries. */
 async function connect(started: DatabaseLink) {
   const socket = net.connect(started.port, '127.0.0.1');
   closers.push(() => void socket.destroy());

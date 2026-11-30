@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ActivityRegion } from '@pkgs/ui-root-client-ts/activity-region';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';

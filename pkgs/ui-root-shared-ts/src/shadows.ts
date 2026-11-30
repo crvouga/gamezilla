@@ -1,10 +1,3 @@
-/**
- * Render layered elevations from Design Tokens shadow composites. A layer
- * marked `"$lip": true` is a key's molded lower wall: its color comes from
- * the variant through `--ui-lip`, defaulting to the token's own color, so
- * every key variant shares one `--ui-elev-button` recipe.
- */
-
 import tokens from './design-tokens.json' with { type: 'json' };
 import { aliasPath, isTokenTree, readGroup } from './design-tokens.ts';
 
@@ -33,7 +26,6 @@ function readShadow(value: unknown): string {
   return `${value['inset'] === true ? 'inset ' : ''}${geometry} ${paint}`;
 }
 
-/** Read composite elevations when generating stylesheets or opening documents. */
 export function renderElevations() {
   return readGroup(tokens, tokens.shadow, (layers) =>
     (Array.isArray(layers) ? layers : [layers]).map(readShadow).join(', ')

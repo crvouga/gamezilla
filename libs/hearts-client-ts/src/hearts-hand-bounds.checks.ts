@@ -1,4 +1,3 @@
-/** Bounds shared by the browser journey and literal geometry regressions. */
 type Bounds = {
   left: number;
   top: number;
@@ -35,7 +34,6 @@ export function assertHeartsHandBounds(
   }
 }
 
-/** Initial deal, including the action and context, before any focus or click. */
 export function assertHeartsPassingBounds(
   cards: readonly Bounds[],
   context: Bounds,
@@ -50,7 +48,6 @@ export function assertHeartsPassingBounds(
   assertHeartsHandBounds([action], viewport);
 }
 
-/** Uses the canvas document, with settled fonts, without scrolling any locator. */
 export async function checkInitialHeartsDeal(canvas: HTMLElement) {
   const doc = canvas.ownerDocument;
   const view = doc.defaultView;
@@ -78,7 +75,6 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
         'Initial Hearts deal was scrolled before its bounds check'
       );
   }
-  // regression: hearts-seat-fact-wrap-separator
   for (const fact of board.querySelectorAll('section > span > span')) {
     const separator = view.getComputedStyle(fact, '::before').content;
     if (separator !== 'none' && separator !== 'normal')
@@ -97,7 +93,6 @@ export async function checkInitialHeartsDeal(canvas: HTMLElement) {
   );
 }
 
-/** Each card faces its owner across the corresponding edge of the trick. */
 export function assertHeartsSeatRow(seat: Bounds, slot: Bounds, side: string) {
   const horizontal = slot.left < seat.right && slot.right > seat.left;
   const vertical = slot.top < seat.bottom && slot.bottom > seat.top;
@@ -131,14 +126,12 @@ export function checkHeartsSeatRows(canvas: HTMLElement) {
   }
 }
 
-/** A seat's plate, and what it draws on it: the person, each tag, each fact. */
 export type HeartsSeatBounds = {
   readonly position: string;
   readonly plate: Bounds;
   readonly parts: readonly Bounds[];
 };
 
-/** Half a pixel: a box laid out on a fraction never counts as outside. */
 const SLACK = 0.5;
 const inside = (inner: Bounds, outer: Bounds): boolean =>
   inner.left >= outer.left - SLACK &&
@@ -151,11 +144,6 @@ const overlaps = (a: Bounds, b: Bounds): boolean =>
   a.top < b.bottom - SLACK &&
   a.bottom > b.top + SLACK;
 
-/**
- * Every seat is whole on the felt, holds all it draws, and lies over no
- * other seat nor anything in the `middle` of the table (the trick's cards,
- * the tag on the card that took it, the places of a pass).
- */
 export function assertHeartsSeatBounds(
   felt: Bounds,
   seats: readonly HeartsSeatBounds[],
@@ -187,7 +175,6 @@ const boxes = (felt: Element, selector: string): Bounds[] =>
     .filter(drawn)
     .map((element) => element.getBoundingClientRect());
 
-/** The seats as drawn, read without scrolling; a folded table has none. */
 export function checkHeartsSeats(canvas: HTMLElement) {
   const felt = canvas.querySelector<HTMLElement>('[data-table-felt]');
   if (!felt || !drawn(felt)) return;
@@ -212,7 +199,6 @@ export function checkHeartsSeats(canvas: HTMLElement) {
   );
 }
 
-/** The phone table must leave space for the full hand and its pass action. */
 export function assertHeartsContextBounds(context: Bounds) {
   if (context.width < 416 && context.height > 256)
     throw new Error('Hearts phone context crowds the hand');

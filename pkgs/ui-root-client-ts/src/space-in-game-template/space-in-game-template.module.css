@@ -1,6 +1,3 @@
-/* In game the board is the main event: one slim status line, the board
-   edge to edge filling the room left, and the action bar docked at the
-   bottom by the thumbs, at every width. */
 .stage {
   display: flex;
   flex: 1;
@@ -31,59 +28,36 @@
   color: var(--ui-color-text-secondary);
   white-space: nowrap;
 }
-/* The board: no side margins, no card. A taller board scrolls inside its
-   own room; the bar under it never moves. */
 .board {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  /* Its room is a size a board can fit itself to (`cqh`). */
   container-type: size;
   overflow-x: hidden;
   overflow-y: auto;
 }
-/* A board shorter than its room sits right under the status line, as on
-   every game's stage, its room's rest below it by the action bar; a
-   taller one scrolls from its top. */
 .board > * {
   margin-block: 0 auto;
 }
-/* A board in its own shape (an arena) fits whole in the room between the
-   status line and the bar, inside the side gutter: as wide as the room,
-   or narrower when the room is short (the arena sizes itself from its
-   room's height), centred both ways in the room so a tall phone leaves
-   even space above and below it, never under the bar. The room it hangs
-   past its walls, for heads at the edge, fits in that space. */
 .board:has(> [data-board-sizing="width"]) {
   padding-inline: var(--ui-space-4);
   overflow: hidden;
 }
 .board > [data-board-sizing="width"] {
-  /* The arena sizes itself with its bleed counted, so the room left
-     above and below is at least that bleed whichever bound is tight. */
   margin-block: auto;
 }
-/* The action bar: always there, floating above the home indicator. */
 .bar {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--ui-space-2);
-  /* As tall empty as with a row of keys in it, so the stage above keeps
-     its height whether the bar holds keys, a line of text or nothing. */
   min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
-  /* A floating bar like the space's own bar above: the table's plastic on
-     the bar elevation, inset and clear of the home indicator. */
-  /* On a phone it floats close, one 4px step from the screen's edges and
-     around its keys, so the stage keeps the room. */
   margin: var(--ui-space-xs) var(--ui-space-xs)
     calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px));
   padding: var(--ui-space-xs) var(--ui-space-sm);
   border-radius: var(--ui-radius-bar);
-  /* The same plate as the space's bar above it: the raised plastic
-     washed with the space's accent. */
   background-color: var(--ui-color-surface-elevated);
   background-image: var(--ui-finish-bar-accent);
   box-shadow: var(--ui-elev-bar);

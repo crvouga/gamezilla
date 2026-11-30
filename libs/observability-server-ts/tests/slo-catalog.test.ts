@@ -56,8 +56,6 @@ describe('the live objective files and the indicator catalog', () => {
   });
 });
 
-// A `# live` objective file whose indicator the catalog does not know would
-// pass its schema and measure nothing.
 describe('a live objective with no instrument behind it', () => {
   const unbound = parseObjectiveFiles([
     {
@@ -275,7 +273,6 @@ describe('the burn tiers of an objective', () => {
 
   test('never ask for a burn the target cannot reach', () => {
     const quick = tiersFor(slo('saves-and-loads-are-quick'));
-    // Weekly windows spend 2%, 5%, and 10% in the first three long windows.
     expect(quick.map((t) => [t.name, t.factor])).toEqual([
       ['fast-burn', 3.36],
       ['slow-burn', 1.4],

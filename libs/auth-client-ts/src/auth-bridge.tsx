@@ -99,7 +99,6 @@ async function handleBaSignedIn(args: {
     return;
   }
   if (deps.lastSyncedTokenRef.current === token) return;
-  // The token becomes the session only once its account is ready.
   await new AuthBridgeRefresh(deps).runRefresh({
     token,
     expiresAt,
@@ -166,7 +165,6 @@ async function reconcileAuthSession(args: {
     });
     wasBaSignedInRef.current = false;
     if (clear) {
-      // The provider ended a session this device still held.
       await new AuthBridgeRefresh(deps).handleSignedOut({
         rotateAccount,
         endedElsewhere: storedToken !== null,
@@ -259,12 +257,6 @@ function useRefreshOnAppForeground(args: {
   );
 }
 
-/**
- * How often a signed-in device re-checks its session with the server. A
- * session can end elsewhere — "sign out of all devices", the account holder
- * revoking the app at Apple — and a device that never asks would keep
- * showing itself signed in.
- */
 export const SESSION_REVALIDATE_MS = 60_000;
 
 function useRevalidateSession(args: {
@@ -277,11 +269,6 @@ function useRevalidateSession(args: {
     () => args.enabled(),
     (enabled) => {
       if (!enabled) return;
-      // regression: privacy-proof-unknown-after-reopen
-      // A reopened app knows its session only from storage. Ask the server as
-      // soon as it can be reached, not a minute from now: until it answers, the
-      // device cannot tell when the person last signed in, and choices that
-      // need a recent sign-in (export, deletion) are refused as if they had not.
       const boot = new AbortController();
       if (!args.port.session.getSnapshot().isHydrated) {
         void hydrateSessionWhenReachable(args.port, origin, boot.signal);
@@ -311,7 +298,6 @@ async function hydrateSessionWhenReachable(
   await port.session.refresh().catch(() => undefined);
 }
 
-/** The minute interval is the backstop. A returning connection asks at once. */
 function useRevalidateSessionWhenOriginReturns(args: {
   enabled: Accessor<boolean>;
   port: AuthClientPort;
@@ -408,8 +394,6 @@ export function AuthBridge(
   });
   useClearStaleAccountOnExternalUserChange({ authState, deps });
   useReconcileAuthSession({ authState, port, deps });
-  // A saved session without a local account still needs to recover when the
-  // connection returns. Waiting for the account here would deadlock boot.
   const refreshEnabled = createMemo(() => authToken() !== null);
   useRefreshOnAppForeground({
     enabled: refreshEnabled,

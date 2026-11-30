@@ -60,10 +60,6 @@ test('only the Infra and Health workflows run OpenTofu', () => {
 });
 
 // regression: pr-infra-plan-reads-fixture-state-bucket
-// A plan reads the real stacks: under the fixture identity it named the
-// fixture's state bucket and was refused (HTTP 403). Verify's jobs run under
-// the fixture identity, so no plan runs there; Infra applies with the
-// configured one.
 test('every OpenTofu job runs with the configured product identity', () => {
   const { workflow } = read('infra.yml');
   for (const [name, job] of Object.entries(workflow.jobs)) {

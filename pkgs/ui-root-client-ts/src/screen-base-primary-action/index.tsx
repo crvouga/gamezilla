@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Primary screen action: one `useMutationButton` lifecycle shared by the
- * compact FAB and the wide header `Button`.
- */
-
 import { dynamic, type JSX } from '@solidjs/web';
 import { type Accessor, Show } from 'solid-js';
 import { Button } from '../button/index';
@@ -65,7 +59,6 @@ export function WithScreenBasePrimaryAction(
   );
 }
 
-/** Idle-disabled actions hide entirely (matches the RN shell). */
 export function primaryActionVisible(
   render: ScreenBasePrimaryActionRender | undefined
 ): boolean {

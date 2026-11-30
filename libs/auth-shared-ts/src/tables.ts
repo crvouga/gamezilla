@@ -5,10 +5,6 @@ export const authUsers = defineTable({
   name: 'auth_users',
   columns: {
     is_anon: 'boolean',
-    /**
-     * Set once automated monitoring proved it drives this anonymous account;
-     * its writes then carry synthetic provenance. Never set from the client.
-     */
     synthetic_at: 'timestamp',
   },
 });
@@ -48,11 +44,6 @@ export const authExternalAccounts = defineTable({
   ],
 });
 
-/**
- * A device's time in an account: live while it is signed in there,
- * tombstoned when it leaves. `auth_devices.user_id` moves with the install,
- * so this is how the account it left hears that it left.
- */
 export const authAccountDevices = defineTable({
   domain: 'auth',
   name: 'auth_account_devices',

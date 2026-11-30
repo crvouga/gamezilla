@@ -1,9 +1,3 @@
-/**
- * Many notes at once: a long offline session filing notes in new folders,
- * and one change to many notes. Note and folder ids are numbered so their
- * order is the order they were written.
- */
-
 import { expect } from 'bun:test';
 import { retouchNotes } from '@pkgs/sync-engine-harness-ts/hardening-fixtures';
 import { setFolder, setNote } from '@pkgs/sync-engine-harness-ts/mutations';

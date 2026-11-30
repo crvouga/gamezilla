@@ -7,11 +7,6 @@ import {
 import { decodePosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { wordTilesHands } from '@libs/word-tiles-shared-ts/word-tiles-rules';
 
-/**
- * The known victories end with the scores worked out by hand in the
- * fixtures' comments: the deal, the words, the bonus squares and the racks
- * left all agree with what the game's own rules decide.
- */
 const FINAL_SCORES = new Map([
   [WORD_TILES_HARNESS_GAME, [27, -6]],
   [WORD_TILES_3_HARNESS_GAME, [26, -6, -11]],

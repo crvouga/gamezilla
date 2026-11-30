@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { type JSX, Portal } from '@solidjs/web';
 import { createEffect, createSignal } from 'solid-js';
 import type { TooltipPlacement } from '../tooltip/index';

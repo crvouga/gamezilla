@@ -13,7 +13,6 @@ import {
   showLoaderPlace,
 } from './puzzle-loader-places';
 
-/** What the team's saved puzzle file is called, wherever the harness saves it. */
 export const SAVED_PUZZLE_FILE_NAME = 'team-puzzles.csv';
 
 const reuseOnly = new WeakSet<ProductHarness>();
@@ -21,12 +20,6 @@ export function onlyUseSavedPuzzleSource(s: ProductHarness) {
   return reuseOnly.has(s);
 }
 
-/**
- * What the place shown says about the puzzle file. The file's controls are
- * on the `source` place and adding puzzles is the hub's command: a control
- * of the place not shown reads as not shown, which is what the person
- * sees. It never navigates; `inspectPuzzleSource` reads both places.
- */
 export async function readPuzzleSource(s: ProductHarness, actor = 'alice') {
   const ui = await actorUi(s, actor);
   const shown = (name: string) => ui.get(name).isVisible();
@@ -54,7 +47,6 @@ export async function readPuzzleSource(s: ProductHarness, actor = 'alice') {
       (await ui.get('puzzle-load-file').attribute('aria-disabled')) !== 'true',
     needsFile: await shown('puzzle-source-missing'),
     saveOffered: await shown('puzzle-source-save'),
-    // The hub offers adding puzzles only from a saved file.
     startOffered: await enabled('puzzle-load-start'),
     offline: await shown('puzzle-load-offline'),
     offlineMessage: (await shown('puzzle-load-offline'))
@@ -63,12 +55,6 @@ export async function readPuzzleSource(s: ProductHarness, actor = 'alice') {
   };
 }
 
-/**
- * Both places of the loader, as an action looks them over: the puzzle
- * file's own place first, then the hub, where it ends. A place a dialog
- * covers or the stage does not show cannot be opened; its controls read as
- * not shown.
- */
 export async function surveyPuzzleSource(s: ProductHarness, actor = 'alice') {
   await showLoaderPlace(s, actor, 'source');
   const source = await readPuzzleSource(s, actor);
@@ -77,10 +63,6 @@ export async function surveyPuzzleSource(s: ProductHarness, actor = 'alice') {
   return { ...source, startOffered: hub.startOffered };
 }
 
-/**
- * The same look over both places for a step or a model binding: it opens
- * each place with an action and reads it, so no read navigates.
- */
 export async function inspectPuzzleSource(run: LoaderRunner, actor = 'alice') {
   await run.apply(openLoaderPlace, actor, 'source');
   const source = await run.read(readPuzzleSource, actor);
@@ -154,7 +136,6 @@ export const reusePuzzleFile = scenarioAction({
   },
 });
 
-/** Fixture input, not a second implementation of publishing or importing. */
 export const seedSavedPuzzleFile = scenarioAction({
   name: 'seedSavedPuzzleFile',
   act: async (s, broken: boolean = false) => {

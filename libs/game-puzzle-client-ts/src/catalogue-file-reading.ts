@@ -1,10 +1,5 @@
 const READ_BYTES = 1024 * 1024;
 
-/**
- * A chosen catalogue file, read in bounded slices: a disk-backed file's own
- * stream can fail whole on some devices. `name` is how the file is called
- * in the reason a read fails ("Lichess file").
- */
 export function readCatalogueFile(
   file: File,
   name: string,

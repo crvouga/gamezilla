@@ -3,21 +3,17 @@ import type { PolicyVersion } from './policy';
 import { limitsOf, permissionsOf, resolveRoleClosure } from './resolve';
 import type { Subject } from './subject';
 
-/** Outcome of a boolean permission check. */
 export type PermissionDecision = {
   readonly allowed: boolean;
-  /** Closure roles that declare the permission directly (closure order). */
   readonly grantedBy: readonly RoleId[];
 };
 
-/** Outcome of a counted-limit check. */
 export type LimitVerdict = {
   readonly allowed: boolean;
   readonly limit: number | null;
   readonly remaining: number | null;
 };
 
-/** Whether the subject holds `permission`; grants are additive across roles. */
 export function can(
   policy: PolicyVersion,
   subject: Subject,
@@ -32,10 +28,6 @@ export function can(
   return { allowed: true, grantedBy };
 }
 
-/**
- * Evaluates a counted limit. An undeclared or `null` cap means unlimited —
- * limits are restrictions, only roles that declare one restrict anything.
- */
 export function checkLimit(
   policy: PolicyVersion,
   subject: Subject,

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -26,7 +24,6 @@ export type NumberStepperProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Pure clamp-and-step used by the buttons and arrow keys. */
 export function stepValue(
   value: number,
   delta: number,
@@ -36,7 +33,6 @@ export function stepValue(
   return Math.min(max, Math.max(min, value + delta));
 }
 
-/** Which bound the value sits on, if any (pure). */
 export function stepperBound(
   value: number,
   min: number,
@@ -47,7 +43,6 @@ export function stepperBound(
   return null;
 }
 
-/** Child DOM ids derived from the stepper's `dataSet.testid` (spec). */
 export function stepperPartTestId(
   testId: string | undefined,
   part: 'decrease' | 'increase' | 'value'
@@ -55,7 +50,6 @@ export function stepperPartTestId(
   return testId === undefined ? undefined : `${testId}-${part}`;
 }
 
-/** Space-separated ids, or `undefined` when there are none (pure). */
 export function describedByIds(
   ...ids: readonly (string | undefined)[]
 ): string | undefined {
@@ -63,7 +57,6 @@ export function describedByIds(
   return present.length === 0 ? undefined : present.join(' ');
 }
 
-/** 20px minus / plus drawn in the current color, like the checkbox glyph. */
 function StepperGlyph(props: { plus: boolean }): JSX.Element {
   return (
     <svg class="size-5" viewBox="0 0 20 20" aria-hidden="true">

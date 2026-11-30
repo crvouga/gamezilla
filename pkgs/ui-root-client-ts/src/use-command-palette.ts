@@ -11,7 +11,6 @@ export type UseCommandPaletteResult = {
   isRunning: Accessor<boolean>;
 };
 
-/** Open / close / run controls for the palette. */
 export function useCommandPalette(): UseCommandPaletteResult {
   const reg = useCommandRegistry();
   return {

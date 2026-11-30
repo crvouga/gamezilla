@@ -29,16 +29,13 @@ const ASKED = Date.parse('2026-10-01T00:00:00.000Z');
 const MINUTE = 60_000;
 const ACCOUNT = 'alice';
 
-/** No room is ever asked: the contributions below never reach one. */
 const NO_ROOMS = {} as RoomServicePort;
 
 type Scenario = {
   readonly request: 'deletion' | 'export';
-  /** When the background rounds run, in order. */
   readonly rounds: readonly number[];
   readonly erasing?: 'works' | 'fails';
   readonly storage?: 'works' | 'missing';
-  /** `on-demand`: nothing in the background prepares the copy. */
   readonly preparation?: 'automatic' | 'on-demand';
 };
 
@@ -88,7 +85,6 @@ async function judged(scenario: Scenario): Promise<boolean[]> {
   }
 }
 
-/** What the two privacy requests store and schedule when they are made. */
 async function ask(
   db: SqlClient,
   request: 'deletion' | 'export',

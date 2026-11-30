@@ -1,10 +1,3 @@
-/**
- * SqlClient decorator that refuses non-portable (vendor) SQL before delegating.
- * Use in dual-engine tests and harness so SQLite-shaped SQL is the dialect of record.
- *
- * Compat install must run against {@link getUnderlyingSqlClient} — shim DDL is
- * intentionally vendor SQL.
- */
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { assertAgnosticSql } from './agnostic-sql';
 import type { PreparedStatement, RunResult, SqlClient } from './interface';
@@ -12,7 +5,6 @@ import type { PreparedStatement, RunResult, SqlClient } from './interface';
 export class SqlClientImplAgnostic implements SqlClient {
   constructor(private readonly client: SqlClient) {}
 
-  /** Raw engine client for vendor-only bootstrap (compat install, PRAGMA). */
   getUnderlyingClient(): SqlClient {
     return this.client instanceof SqlClientImplAgnostic
       ? this.client.getUnderlyingClient()
@@ -52,7 +44,6 @@ export class SqlClientImplAgnostic implements SqlClient {
   }
 }
 
-/** Resolve the raw engine client through any agnostic wrappers. */
 export function getUnderlyingSqlClient(client: SqlClient): SqlClient {
   return client instanceof SqlClientImplAgnostic
     ? client.getUnderlyingClient()

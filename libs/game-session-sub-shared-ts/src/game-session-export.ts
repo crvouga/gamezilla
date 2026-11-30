@@ -4,7 +4,6 @@ import type { AccountPrivacyContribution } from '@libs/sub-shared-ts/account-pri
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-/** Retained choices and play belong only to the game's creator or participants. */
 export async function snapshotGameSessions(
   ctx: MutationCtx,
   rooms: Parameters<AccountPrivacyContribution['snapshot']>[1]

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { setupI18n } from '@lingui/core';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
@@ -8,10 +6,6 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { render } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 
-/**
- * Mounts `ui` under Lingui `I18nProvider` (en, source strings) + `ThemeProvider` + harness `ClockProvider` (virtual timers,
- * so nothing in these components touches wall time in tests).
- */
 export function renderUi(ui: () => JSX.Element) {
   const harness = createHarnessClock();
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });

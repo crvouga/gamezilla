@@ -21,7 +21,6 @@ function request(requestId: string, rating: number) {
   };
 }
 
-// regression: matchmaking-port-duplicate-owner
 test('two devices begin through the public port and retain one owned wait', async () => {
   await using s = await matchmaking.run({
     seed: 'owned-devices',
@@ -47,7 +46,6 @@ test('two devices begin through the public port and retain one owned wait', asyn
   });
 });
 
-// regression: matchmaking-replayed-begin-revives-wait
 test('an earlier begin replay keeps its stopped identity after a newer begin', async () => {
   await using s = await matchmaking.run({
     seed: 'owned-retry',

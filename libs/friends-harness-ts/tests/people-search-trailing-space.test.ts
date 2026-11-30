@@ -6,14 +6,12 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { USER_SEARCH_DEBOUNCE_MS } from '@libs/user-search-shared-ts/user-search-types';
 import { openHarness } from './open-friends-harness';
 
-/** What a phone's keyboard does after it completes a word: a space. */
 const typeSpaceAfterName = scenarioAction({
   name: 'peopleSearchTrailingSpace.typeSpace',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
     await ui.get(Handles.searchInput).input(' ');
     await s.session.waitForIdle();
-    // Past the debounce, and long enough for an answer if one were coming.
     for (let step = 0; step < 6; step += 1) {
       await s.session.advanceTime(USER_SEARCH_DEBOUNCE_MS);
       await s.session.waitForIdle();

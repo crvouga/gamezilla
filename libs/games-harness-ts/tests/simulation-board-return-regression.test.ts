@@ -15,7 +15,6 @@ import {
 } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { openConformanceHarness } from './conformance-world';
 
-// regression: space-bar-actions-hidden
 // regression: simulation-board-release-reads-controls-while-disposed
 test.each([
   { game: PONG_HARNESS_GAME, actor: 'alice' },

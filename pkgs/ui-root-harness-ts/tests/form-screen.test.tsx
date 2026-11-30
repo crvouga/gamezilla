@@ -47,7 +47,6 @@ test('translated actions retain their provider while saving, retrying and cancel
   expect(cancellations).toBe(1);
 });
 
-// regression: ui-form-screen-native-submit
 test('Enter submits a valid editor and preserves the draft after a failed save and retry', async () => {
   const user = userEvent.setup();
   const [name, setName] = createSignal('');

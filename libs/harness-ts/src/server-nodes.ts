@@ -1,14 +1,3 @@
-/**
- * Dynamic registry of stateless server (API) instances behind the harness load
- * balancer.
- *
- * Every instance gets its own `ServerEnv` + Hono app + serialized fetch queue,
- * but they all share the backing services a production fleet shares: one
- * Postgres, one Kv, one ObjectStore, one pubsub bus. Per-instance copies of
- * those would make the harness pass where production fails (see the Kv
- * shared-state class of bug).
- */
-
 import {
   type CreateServerArgs,
   createServer,
@@ -30,12 +19,6 @@ import { nextHarnessNodeId, normalizeHarnessNodeId } from './node-name';
 
 export const HARNESS_PRIMARY_SERVER_ID = 'server-a';
 
-/**
- * The room host as the network sees it. Cutting an actor off from it alone
- * leaves their room connection unable to open while every request to the
- * API still answers — a room socket stuck on its reconnect while the app
- * itself is plainly online.
- */
 export const HARNESS_ROOM_HOST_ID = 'room-host';
 
 export type Server = Awaited<ReturnType<typeof createServer>>;
@@ -45,23 +28,19 @@ export type HarnessServerNode = {
   readonly env: ServerEnv;
   readonly app: Server;
   readonly outboxConsumers: OutboxConsumerRegistry;
-  /** The subs' server-only mutation checks the sync mount runs. */
   readonly authorizeMutation: MutationAuthorize;
-  /** Serialized so request ALS scopes never interleave within an instance. */
   readonly fetch: ServerHttp;
   readonly drain: () => Promise<void>;
 };
 
 export type HarnessServerNodes = {
   setRoomNamespace(namespace: RoomNamespace | undefined): void;
-  /** The pub/sub hub a wire host serves behind the real gateway. */
   setPubSubNamespace(namespace: RoomNamespace | undefined): void;
   ensureEnv(id: string): Promise<ServerEnv>;
   spawn(id?: string): Promise<HarnessServerNode>;
   drop(id: string): Promise<void>;
   get(id: string): HarnessServerNode | undefined;
   ids(): readonly string[];
-  /** Load-balancer backend view, in spawn order. */
   backends(): readonly { readonly id: string; readonly fetch: ServerHttp }[];
   nextId(): string;
   drainAll(): Promise<void>;
@@ -94,7 +73,6 @@ async function openHarnessServer(args: {
   return { http, env, subServers, app };
 }
 
-/** The Durable Object namespaces a wire host lends the API, as a Worker has them. */
 type WorkerBindings = {
   room?: RoomNamespace | undefined;
   pubsub?: RoomNamespace | undefined;
@@ -138,9 +116,7 @@ export function createHarnessServerNodes(args: {
   readonly composition: HarnessComposition;
   readonly rooms: RoomServicePort;
   readonly buildEnv: (id: string) => Promise<ServerEnv>;
-  /** The shared server database, where each instance records its consumers. */
   readonly serverSql: SqlClient;
-  /** Guard so a disposed harness cannot boot another instance. */
   readonly disposed: () => boolean;
 }): HarnessServerNodes {
   const envs = new Map<string, ServerEnv>();
@@ -177,8 +153,6 @@ export function createHarnessServerNodes(args: {
         composition: args.composition,
         rooms: args.rooms,
       });
-      // Production's scheduled round records the consumers within a minute of
-      // a release; event writers then create their deliveries.
       await syncOutboxSubscriptions(args.serverSql, {
         clock: env.clock,
         registry: subServers.outboxConsumers,
@@ -209,7 +183,6 @@ export function createHarnessServerNodes(args: {
       nodes.delete(id);
       const at = order.indexOf(id);
       if (at >= 0) order.splice(at, 1);
-      // Env stays cached: a respawned instance must keep its seeded id stream.
       await node.drain();
     },
     get: (id) => nodes.get(id),

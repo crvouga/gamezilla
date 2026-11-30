@@ -6,7 +6,6 @@ import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-/** A command for every Synthetic User at once. */
 export type EveryCommand = SyntheticPopulationBulkCommand['command'];
 
 /**

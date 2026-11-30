@@ -1,7 +1,6 @@
 import type { PuzzleCompletion } from '@libs/game-puzzle-shared-ts/completion';
 import { type Accessor, createEffect, createMemo, untrack } from 'solid-js';
 
-/** Instant display and one feedback cue per distinct completion, including a late rating. */
 export function usePuzzleRatingFeedback(args: {
   readonly completion: Accessor<PuzzleCompletion>;
   readonly feedbackEnabled: Accessor<boolean>;

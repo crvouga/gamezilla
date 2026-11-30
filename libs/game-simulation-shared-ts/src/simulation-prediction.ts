@@ -7,7 +7,6 @@ export type PredictedInput<I> = {
 };
 
 export type PredictionSnapshot<S> = {
-  /** A match/round fence: an old rematch or connection can never roll back a new one. */
   readonly epoch: string;
   readonly tick: number;
   readonly acknowledged: number;
@@ -17,29 +16,16 @@ export type PredictionSnapshot<S> = {
 export type PredictionProjection<S, I> = (
   state: S,
   input: PredictedInput<I>,
-  /** Logical origin after the latest authority update or preceding queued input. */
   fromTick: number,
-  /**
-   * The control the authority applies from `fromTick` until `input.tick`:
-   * the preceding queued input, else the latest acknowledged one; undefined
-   * when this device has not controlled the entity since the fence.
-   */
   inForce: I | undefined
 ) => S;
 
-/**
- * Only the game's explicitly chosen local projection is predicted. For
- * example, a projection can change one paddle while retaining the authority's
- * ball and score. No generic client is allowed to invent an authoritative result.
- */
 export class InputPrediction<S, I> {
   private authoritative: PredictionSnapshot<S>;
   private pending: PredictedInput<I>[] = [];
   private sequence: number;
   private predicted: S;
-  /** The acknowledged control the authority applies from its latest tick. */
   private inForce: I | undefined = undefined;
-  /** Where the latest pending input's projection began: what a superseding input starts from. */
   private origin: {
     readonly state: S;
     readonly fromTick: number;
@@ -76,7 +62,6 @@ export class InputPrediction<S, I> {
     return this.pending.length;
   }
 
-  /** A projection at this exact acknowledged tick, never the current future pose. */
   projectedStateAt(
     snapshot: Pick<PredictionSnapshot<S>, 'epoch' | 'tick' | 'acknowledged'>
   ): S | null {
@@ -85,12 +70,6 @@ export class InputPrediction<S, I> {
     return projection?.tick === snapshot.tick ? projection.state : null;
   }
 
-  /**
-   * A full history refuses more input; silently dropping unacknowledged
-   * input is unsafe. An input for the latest pending input's own tick
-   * supersedes it there: the authority applies both in order, so the later
-   * one decides that tick.
-   */
   submit(value: I, tick: number): PredictedInput<I> | null {
     const latest = this.pending.at(-1);
     const supersedes = latest !== undefined && tick === latest.tick;
@@ -155,7 +134,6 @@ export class InputPrediction<S, I> {
       { readonly tick: number; readonly state: S }
     >();
     for (const [index, input] of pending.entries()) {
-      // One superseded at its own tick by a later input never decides it.
       if (pending[index + 1]?.tick === input.tick) continue;
       origin = { state: predicted, fromTick, inForce };
       predicted = this.project(predicted, input, fromTick, inForce);
@@ -171,7 +149,6 @@ export class InputPrediction<S, I> {
     return true;
   }
 
-  /** Explicit reconnect replaces the fence and sequence, discarding offline controls. */
   reset(snapshot: PredictionSnapshot<S>): void {
     this.assertSnapshot(snapshot);
     this.authoritative = snapshot;

@@ -6,12 +6,6 @@ import { type Accessor, createMemo } from 'solid-js';
 
 type LiveTitleRow = { readonly id: string; readonly title: string | null };
 
-/**
- * The own names of the live spaces this device can see, moderated, by
- * space id: what a friend's status line calls the room they are in
- * ("Hosting Friday game night"). A space that goes by "<host>'s space" has
- * no entry.
- */
 export function useLiveSpaceTitles(): Accessor<ReadonlyMap<string, string>> {
   const moderation = useModeration();
   const query = createQuery(

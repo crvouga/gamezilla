@@ -1,4 +1,3 @@
-/** Logical node id for server wall-clock skew (scheduler stays on base clock). */
 export const HARNESS_SERVER_NODE_ID = 'server' as const;
 
 export type ClockSkewTable = {
@@ -7,7 +6,6 @@ export type ClockSkewTable = {
   readonly nowFor: (nodeId: string, baseNow: number) => number;
 };
 
-/** Mutable per-node offsets applied on top of the shared harness clock. */
 export function createClockSkewTable(): ClockSkewTable {
   const skews = new Map<string, number>();
   return {

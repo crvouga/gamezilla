@@ -1,18 +1,3 @@
-/**
- * Bun WebSocket host for `@pkgs/room`.
- *
- * Production hosts rooms in a Durable Object; a Durable Object is a
- * single-threaded, topic-addressed actor. This adapter reproduces that shape
- * on a Bun server: one {@link RoomServer} per `(topic, module)`, owned by one
- * process, reached over a real WebSocket speaking the same wire protocol the
- * browser transport already speaks.
- *
- * Placement is the caller's job. A load balancer in front of several nodes
- * must route a topic to the same node every time, exactly as
- * `idFromName(topic)` does — otherwise two clients in one room end up talking
- * to two different authorities.
- */
-
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import { InMemoryRoomStorage } from '@pkgs/room-adapter-memory-shared-ts/room-storage';
 import { handleRoomService } from '@pkgs/room-root-server-ts/handle-room-service';
@@ -29,13 +14,11 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
-/** Per-connection state Bun carries on the socket. */
 export type BunRoomSocketData = {
   readonly topic: string;
   readonly moduleName: string;
   readonly connId: string;
   readonly actor: RoomActor;
-  /** Grants the gateway admitted the connection with. */
   readonly grants: readonly string[];
 };
 
@@ -47,9 +30,7 @@ export type BunRoomHostDeps = {
   readonly clock: Clock;
   readonly timers: Timers;
   readonly createId: CreateId;
-  /** Own and observe asynchronous timer work at the process boundary. */
   readonly enqueueWake: (topic: string, work: () => Promise<void>) => void;
-  /** Per-command gate for every hosted room (see `RoomServerConfig`). */
   readonly authorize?: RoomServerConfig<
     RoomState,
     RoomCommandPayload,
@@ -59,13 +40,11 @@ export type BunRoomHostDeps = {
 };
 
 export type BunRoomHost = {
-  /** Resolve the connection data for an upgrade, or `null` to refuse it. */
   accept(args: {
     readonly topic: string;
     readonly moduleName: string;
     readonly actorId: string;
     readonly clientId: string;
-    /** Decided by the gateway in front of this host; none when absent. */
     readonly grants?: readonly string[];
   }): BunRoomSocketData | null;
   open(
@@ -195,8 +174,6 @@ export function createBunRoomHost(deps: BunRoomHostDeps): BunRoomHost {
       if (entry === null) return;
       await entry.ready;
       if (!sockets.has(data.connId)) return;
-      // A reconnect from the same tab supersedes its previous socket, so the
-      // roster cannot accumulate ghosts.
       for (const stale of entry.server.connectionIdsForActor(
         data.actor.id,
         data.actor.clientId

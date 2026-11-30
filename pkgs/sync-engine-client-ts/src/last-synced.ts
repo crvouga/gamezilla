@@ -1,14 +1,6 @@
-/**
- * When the server last answered this device's queries. A full merge stamps
- * the scope's `last_active_at`; an answer that nothing changed stamps it too
- * (without waking any query), so the stamp survives a restart and says how
- * long the device has gone without confirming what it holds.
- */
-
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Stamp `scopeHash` as confirmed by the server at `now`. */
 export async function stampScopeConfirmed(
   db: Pick<SqlClient, 'run'>,
   scopeHash: string,
@@ -22,7 +14,6 @@ export async function stampScopeConfirmed(
   `);
 }
 
-/** The latest confirmation any live scope recorded (epoch ms), or `null`. */
 export async function readLastSyncedAtMs(
   db: Pick<SqlClient, 'query'>
 ): Promise<number | null> {

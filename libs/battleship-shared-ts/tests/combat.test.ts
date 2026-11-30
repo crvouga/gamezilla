@@ -3,14 +3,11 @@ import { decodeBattleshipPosition } from '@libs/battleship-shared-ts/battleship-
 import type { GameSetups } from '@pkgs/turn-game-shared-ts/game-rules';
 import { rules, setupRules } from './battleship-oracle';
 
-/** Black's fleet lies along rows 1, 3, 5, 7 and 9 from column a. */
 const ROWS =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
-/** White's fleet stands in columns a to e from row 1. */
 const COLUMNS =
   'fleet:carrier@a1v;battleship@b1v;cruiser@c1v;submarine@d1v;destroyer@e1v';
 const FLEETS: GameSetups = { white: COLUMNS, black: ROWS };
-/** White sinks black's whole fleet while black misses down columns j and i. */
 const VICTORY = [
   'a1:hit',
   'j1:miss',

@@ -10,8 +10,6 @@ import { createSpace } from '@libs/spaces-harness-ts/space-actions';
 import { openHarness } from './open-hearts-harness';
 
 // regression: hearts-harness-retired-session-choice
-// Literal input: Hearts' seating steps opened the retired `game-session`
-// choice; Hearts now offers play against people as `vs-human`.
 test('Hearts is played with people through the vs-human choice', async () => {
   await using s = await openHarness();
   await s.apply(signInWithGoogle, 'alice');

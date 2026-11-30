@@ -1,26 +1,7 @@
-# The restore drill: twice a week, Infra (`infra.yml`, job
-# `infra-restore-drill`) proves the newest backup of this environment's
-# database can be brought back. It applies this stack, which restores that
-# backup into a new branch apart from the live one; checks the copy holds
-# what the live database holds (libs/infra-server-ts/scripts/restore-drill.ts);
-# then always applies it again with `copy` off, which removes the copy.
-# There is no destroy path: an apply with `copy` false is the removal, and
-# false is the default, so any stray apply of this stack removes a copy left
-# behind rather than making one.
-#
-# The branch is a disposable copy, so policy/stateful.rego lets this stack
-# (and only this stack: tofu.ts marks its plans `restore_drill`) delete it
-# and its role. It is never deletion-protected. It is the smallest size
-# (`PS_DEV_AWS_ARM`, as in modules/database), billed only while a drill runs.
-#
-# PlanetScale backs every branch up on its default schedule (every 12 hours,
-# kept for 2 days), so this stack declares no backup policy.
-
 locals {
   database    = "${var.project}-${var.suffix}-pg"
   live_branch = "main"
 
-  # ISO-8601 UTC timestamps sort as text; the id breaks a tie.
   successful = data.planetscale_postgres_branch_backups.live.data
   newest_key = length(local.successful) == 0 ? null : reverse(sort([
     for backup in local.successful : "${backup.started_at}|${backup.id}"
@@ -58,7 +39,6 @@ resource "planetscale_postgres_branch" "drill" {
   }
 }
 
-# Reads the copy; it changes nothing.
 resource "planetscale_postgres_branch_role" "drill_read" {
   count = var.copy ? 1 : 0
 

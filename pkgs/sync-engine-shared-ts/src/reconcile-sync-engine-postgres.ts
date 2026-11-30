@@ -13,7 +13,6 @@ export type ReconcileSyncEnginePostgresOptions = {
   readonly indexPhase?: ReconcilePostgresSchemaOptions['indexPhase'];
 };
 
-/** Bring sync-engine server tables in line with their declared schema. */
 export async function reconcileSyncEnginePostgres(
   client: SqlClient,
   options?: ReconcileSyncEnginePostgresOptions

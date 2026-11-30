@@ -3,7 +3,6 @@ import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render'
 import { WordTileActions } from '@pkgs/ui-root-client-ts/word-tile-workbench';
 import { fireEvent } from '@solidjs/testing-library';
 
-// regression: word-tiles-phone-action-overload
 test('secondary tools disclose, keep disabled semantics and restore focus without losing the primary', () => {
   const selected: string[] = [];
   const view = render(() => (

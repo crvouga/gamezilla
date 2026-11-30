@@ -22,17 +22,13 @@ import {
   UsernameChangeFeedbackView,
 } from './username-change-feedback-view';
 
-/** Whether the person's own profile row is still reading, could not load, or is known. */
 export type ProfileScreenStatus = 'loading' | 'failed' | 'ready';
 
-/** The person's own identity as this device knows it. */
 export type ProfileIdentity = {
   readonly profileId: string;
-  /** The stored username, or null while the row has not synced. */
   readonly username: string | null;
   readonly avatarConfig: AvatarConfig | null;
   readonly isBot: boolean;
-  /** When the profile was made (ISO), or null until its row has synced. */
   readonly joinedAt: string | null;
 };
 
@@ -67,7 +63,6 @@ export type ProfileScreenViewProps = {
   readonly onRetry: () => void;
 };
 
-/** The name under the avatar: a placeholder while loading, an explanation when it cannot arrive. */
 function ProfileName(
   props: Pick<ProfileScreenViewProps, 'status' | 'identity' | 'onRetry'>
 ): JSX.Element {
@@ -116,13 +111,8 @@ function StandInNoticeView(props: { readonly alias: string }): JSX.Element {
   );
 }
 
-/**
- * The face in the profile's own identity, beside the name on every size:
- * never a hero-sized echo of the header's own avatar.
- */
 const AVATAR_SIZE = 64;
 
-/** "November 2023": the month a profile was made, in the reader's locale. */
 function useJoinedLabel(joinedAt: () => string | null): () => string | null {
   const { i18n } = useLingui();
   return () => {
@@ -137,12 +127,6 @@ function useJoinedLabel(joinedAt: () => string | null): () => string | null {
   };
 }
 
-/**
- * Facts about the person beside their name, only those this device knows:
- * how many friends (when a friends sub is composed) as the one stat, and
- * when they joined as a quiet caption under it, so the date never outweighs
- * the name. Nothing while neither is known.
- */
 function ProfileFacts(props: {
   readonly friendsCount: JSX.Element | undefined;
   readonly joinedAt: string | null;
@@ -221,9 +205,6 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         </>
       }
       identityActions={
-        // A compact pill (under the name on a phone, right after the words
-        // in a desktop's header): editing is part of who you are, not the
-        // page's main call to action.
         <Button
           title={t`Edit profile`}
           intent="neutral"

@@ -1,4 +1,3 @@
-/** Legal games from the usual position; fixtures never introduce custom positions. */
 export const GAME_SESSION_STALEMATE = [
   'e2e3',
   'a7a5',
@@ -194,7 +193,6 @@ export const GAME_SESSION_REPETITION = [
   'f3g1',
   'f6g8',
 ] as const;
-/** White's pawn stands on e7 with e8 empty and White to move. */
 export const GAME_SESSION_BEFORE_PROMOTION = [
   'd2d4',
   'e7e5',
@@ -209,7 +207,6 @@ export const GAME_SESSION_BEFORE_PROMOTION = [
   'e6e7',
   'a7a6',
 ] as const;
-/** White may castle kingside next. */
 export const GAME_SESSION_BEFORE_CASTLING = [
   'e2e4',
   'e7e5',
@@ -218,14 +215,12 @@ export const GAME_SESSION_BEFORE_CASTLING = [
   'f1c4',
   'g8f6',
 ] as const;
-/** Black's d-pawn has just passed White's pawn on e5. */
 export const GAME_SESSION_BEFORE_EN_PASSANT = [
   'e2e4',
   'a7a6',
   'e4e5',
   'd7d5',
 ] as const;
-/** Black's bishop on a6 attacks f1, the square White's king would cross. */
 export const GAME_SESSION_CASTLING_THROUGH_CHECK = [
   'e2e4',
   'b7b6',

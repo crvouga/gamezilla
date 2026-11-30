@@ -1,10 +1,3 @@
-/**
- * Steps every part of the game room shares: who is in the room, going
- * offline and coming back online, an app closing unexpectedly, time
- * passing, and who the room shows present. Each `{actor}` names a person
- * and their phone.
- */
-
 import { expect } from 'bun:test';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import { expectInSync } from '@pkgs/room-root-harness-ts/expect-in-sync';
@@ -31,7 +24,6 @@ import { Given, room, Then, When } from './world';
 
 export const SECOND_MS = 1_000;
 
-/** Open the example game room with `people` in it, each on their phone. */
 export async function openRoom(
   w: RoomWorld,
   people: readonly string[]
@@ -45,17 +37,12 @@ export async function openRoom(
   return s;
 }
 
-/** The ids of every phone in the room. */
 export async function everyone(
   s: Run<RoomHarness>
 ): Promise<readonly string[]> {
   return Object.keys(await s.read(clientState));
 }
 
-/**
- * Wait (on virtual time, acting on nothing) until every phone is back in
- * the room and agrees with it.
- */
 export async function settleEveryone(s: Run<RoomHarness>): Promise<void> {
   await s.until(allConnectedAndInSync, { stepMs: 25, maxMs: 15_000 });
   for (const id of await everyone(s)) {
@@ -68,7 +55,6 @@ async function allConnectedAndInSync(harness: RoomHarness): Promise<boolean> {
   return ids.length === harness.kit.clients.size && (await inSync(harness));
 }
 
-/** Assert `id` was told `reason` for their last refused command. */
 export async function expectToldThat(
   s: Run<RoomHarness>,
   id: string,

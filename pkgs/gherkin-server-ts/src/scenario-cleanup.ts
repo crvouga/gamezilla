@@ -1,4 +1,3 @@
-/** Run a scenario phase, then its cleanup, without losing either failure. */
 export async function withScenarioCleanup<T>(
   run: () => Promise<T>,
   cleanup: () => Promise<void>

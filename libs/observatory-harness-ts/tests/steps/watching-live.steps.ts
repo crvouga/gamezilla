@@ -19,9 +19,7 @@ import { givenSyntheticUser } from '@libs/synthetic-population-harness-ts/synthe
 
 const SECOND_MS = 1_000;
 const MINUTE_MS = 60_000;
-/** How long a screen that was just opened may take to show what is already so. */
 const SHOWN_MS = 10_000;
-/** Watcher, Synthetic User, game, whose eyes, and how many seconds. */
 type WatchedGame = [Actor, string, string, string, number];
 const SEARCHED = 'observatory:searched-for';
 const WATCH_PERMISSIONS = [
@@ -69,7 +67,6 @@ When(
   }
 );
 
-// Their place, and what is shown there: both, as they see them.
 Then(
   "{actor} sees {actor}'s place in the app within {int} seconds",
   async (w, watcher: Actor, _person: Actor, seconds: number) => {

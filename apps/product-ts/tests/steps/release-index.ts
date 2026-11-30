@@ -1,4 +1,4 @@
-// @io-wall-ok — production-bundle journeys against their isolated localhost stack.
+// @io-wall-ok
 import '@libs/runtime-harness-ts/journeys.steps';
 import '@libs/runtime-harness-ts/quoridor-journey.steps';
 import './battleship.steps';

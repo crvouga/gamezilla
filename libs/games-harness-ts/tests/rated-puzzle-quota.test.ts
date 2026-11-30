@@ -1,16 +1,3 @@
-/**
- * The daily puzzle limit at the server boundary: a rated result is recorded
- * only for a rated puzzle whose start the quota charged, or for someone with
- * no limit. Mutations replay the way the server replays them (one
- * transaction, the product's authorize hook, then the body), on the server
- * clock.
- *
- * Signing in keeps the guest's user id when the Google identity is new (the
- * anonymous user is upgraded in place, `AccountProvisioningService`), and
- * switches to the existing account's id when it is not; either way the
- * signed-in person has no daily limit, so a puzzle a guest started and
- * finishes after signing in is rated.
- */
 import { describe, expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { PUZZLE_TABLES } from '@libs/game-puzzle-shared-ts/puzzle-tables';
@@ -49,7 +36,6 @@ async function openGuestServer(): Promise<ServerCase> {
   };
 }
 
-/** The same server and person, `nowMs` on both clocks. */
 function at(c: ServerCase, nowMs: number): ServerCase {
   return {
     ...c,
@@ -62,7 +48,6 @@ function at(c: ServerCase, nowMs: number): ServerCase {
   };
 }
 
-/** The same server, the device now signed in as `identity`. */
 function signedIn(
   c: ServerCase,
   identity: Pick<MutationEnv, 'actorId' | 'accountId' | 'isAnon'>
@@ -78,7 +63,6 @@ function signedIn(
   };
 }
 
-/** The guest signed in with a new Google identity: upgraded in place. */
 function upgradedInPlace(c: ServerCase): ServerCase {
   return signedIn(c, {
     actorId: c.env.actorId,
@@ -87,7 +71,6 @@ function upgradedInPlace(c: ServerCase): ServerCase {
   });
 }
 
-/** The client's rated start: consume the quota for placing `puzzleId`. */
 function startRated(c: ServerCase, puzzleId: string): Promise<void> {
   return replayOperation(consumeQuota, () => ({
     id: `ledger-${puzzleId}-${String(c.nowMs)}`,
@@ -127,7 +110,6 @@ async function ratedResults(c: ServerCase, puzzleId: string): Promise<number> {
   return rows.length;
 }
 
-/** A guest who started and rated `count` puzzles today (`puzzle-1…`). */
 async function guestWhoPlayed(count: number): Promise<ServerCase> {
   const c = await openGuestServer();
   for (let i = 1; i <= count; i += 1) {
@@ -159,7 +141,6 @@ describe('rated puzzle results and the daily puzzle limit', () => {
         expect(await ratedResults(c, `puzzle-${String(i)}`)).toBe(1);
       }
       expect(await refusalCode(startRated(c, OVER))).toBe('quota_exhausted');
-      // A client that skips (or lost) the refused start still sends the result.
       expect(await refusalCode(rateSolved(c, OVER))).toBe('quota_exhausted');
       expect(await ratedResults(c, OVER)).toBe(0);
     });

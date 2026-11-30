@@ -1,6 +1,5 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
-/** Native pointer and keyboard proposal editing supplements synthetic story play. */
 export async function exerciseQuoridorNativeInput(page: Page, info: TestInfo) {
   const activate = async (id: string) => {
     const target = page.getByTestId(`game-session-board-${id}`);
@@ -46,10 +45,8 @@ export async function exerciseQuoridorNativeInput(page: Page, info: TestInfo) {
     0
   );
   await expect(next).toHaveAttribute('data-edge-right', 'false');
-  // Cancel unmounts itself; focus returns to the active wall tool.
   await expect(page.getByTestId('game-session-board-mode-v')).toBeFocused();
   await capture('native-cancelled');
-  // Trusted Escape on the board cancels a proposal and keeps the anchor focused.
   await next.focus();
   await next.press('Enter');
   await expect(

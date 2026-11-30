@@ -1,9 +1,3 @@
-/**
- * One card per provider: its logo, how many declared resources it carries,
- * the pinned version, and the account-level identifiers and consoles that
- * come straight from `global.tfvars.json`.
- */
-
 import { text } from './infra-kind-helpers';
 import type { Link } from './infra-kinds';
 import type { InfraModel, ProviderUse } from './infra-model-types';
@@ -13,7 +7,6 @@ import { esc, plural } from './infra-render-text';
 type Facts = {
   readonly title: string;
   readonly logo: string;
-  /** Provider names (in `required_providers`) that roll up into this card. */
   readonly providers: readonly string[];
   readonly facts: (vars: Record<string, unknown>) => [string, string | null][];
   readonly links: (vars: Record<string, unknown>) => Link[];

@@ -1,10 +1,3 @@
-/**
- * `harnessClientEnv()` — deterministic `ClientEnv` for shell tests and harness hosts:
- * `@pkgs/harness-root-shared-ts` virtual clock / timers / ids, in-memory kv / secure storage /
- * pubsub / object store / network / audio, mockingbird-sqlite local database and a
- * stub product API (`harness-server-fetch.ts`). No wall I/O.
- */
-
 import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
 import {
@@ -33,9 +26,7 @@ export type HarnessClientEnvOptions = {
 
 export type HarnessClientEnv = {
   readonly env: ClientEnv;
-  /** Virtual-time session: `advanceTime(ms)` / `waitForIdle()` drive timers. */
   readonly session: Session;
-  /** Request paths the shell sent to the stub API, in order. */
   readonly requests: readonly string[];
   readonly dispose: () => Promise<void>;
 };

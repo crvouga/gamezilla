@@ -5,7 +5,6 @@ import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
-// regression: rollback-needs-a-working-main
 test('the sparse rollback checkout runs in Node without installed workspace dependencies', () => {
   const workflow = Bun.YAML.parse(
     readFileSync(join(ROOT, '.github/workflows/deploy.yml'), 'utf8')

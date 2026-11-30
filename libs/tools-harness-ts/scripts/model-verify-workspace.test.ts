@@ -54,7 +54,6 @@ test('overlapping verifications publish evidence without deleting a running solv
         expect(readFileSync(join(report, 'verdict.json'), 'utf8')).toBe(
           'second'
         );
-        // A cached report restore must also leave this invocation alive.
         removeTree(report, { whenLocked: 'leave' });
         expect(existsSync(cwd)).toBe(true);
         writeFileSync(join(workspace, 'verdict.json'), 'first');
@@ -97,7 +96,6 @@ test('a failed checker still publishes its diagnostics and releases scratch', as
   }
 });
 
-// regression: chess-model-verify-outlasts-one-runner
 test("a part replaces its own models' evidence and leaves the other parts'", async () => {
   const root = mkdtempSync(join(tmpdir(), 'model-part-workspace-'));
   const report = join(root, '.cache/harness-report/models');
@@ -121,7 +119,6 @@ test("a part replaces its own models' evidence and leaves the other parts'", asy
       },
       ['specs/chess/door-lock.qnt']
     );
-    // A model whose obligations changed is recorded under another name.
     await withModelWorkspace(
       root,
       async (workspace) => {
@@ -134,7 +131,6 @@ test("a part replaces its own models' evidence and leaves the other parts'", asy
       'chess-door-qnt.bbbb.json',
     ]);
     expect(existsSync(join(report, 'tlc/specs-chess-door-qnt'))).toBe(false);
-    // A complete run clears all of its owned models, retaining other writers.
     await withModelWorkspace(
       root,
       async (workspace) => {

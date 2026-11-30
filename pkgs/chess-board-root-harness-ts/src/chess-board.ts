@@ -86,10 +86,6 @@ export const setVisibility = defineAction({
   name: 'setVisibility',
   act: (w: BoardWorld, visible: boolean) => w.app.motion.setHidden(!visible),
 });
-/**
- * Blur the board's view. A test worker's dispatchEvent rejects happy-dom's
- * Event, so the blur uses the constructor that dispatch accepts.
- */
 export function dispatchViewBlur(view: Window): void {
   const EventCtor = eventConstructor(view);
   view.dispatchEvent(new EventCtor('blur'));

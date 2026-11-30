@@ -35,7 +35,6 @@ export type PaddleCourtProps = CourtControls & {
     readonly y: number;
     readonly width: number;
     readonly height: number;
-    /** The seat's player color, so the paddle matches its player's swatch. */
     readonly color?: AvatarSeatColor | undefined;
   }[];
   readonly ball: {
@@ -116,7 +115,6 @@ function Scoreboard(props: PaddleCourtProps): JSX.Element {
   );
 }
 
-/** The share of the court's width a thumb's drag lane takes at the least. */
 const LANE_SHARE = 1 / 6;
 
 function DragLanes(props: PaddleCourtProps): JSX.Element {
@@ -147,29 +145,16 @@ function DragLanes(props: PaddleCourtProps): JSX.Element {
   );
 }
 
-/**
- * The ball is drawn round and this much larger than it plays, centred where
- * it plays, so it reads at a glance on a phone's court (about 14px across
- * there instead of 6px); the game's own size still decides every bounce.
- */
 export const BALL_DRAWN_SCALE = 2.4;
 
-/**
- * Each paddle is drawn this much wider than it plays, centred where it
- * plays, so it reads as a paddle on a phone's court (about 11px wide there
- * instead of 5px); its playing width still decides every hit.
- */
 export const PADDLE_DRAWN_SCALE = 2;
 
-/** A controlled half's own native control, over that half of the court. */
 function HalfControls(props: PaddleCourtProps): JSX.Element {
   return (
     <For each={SIDES}>
       {(side) => (
         <Show when={props.controlled.includes(side) && props.halfControl}>
           {(control) => (
-            // Beside the court, not inside it: keys on the slider move it
-            // alone, never the court's own keys as well.
             <div class={styles['half']} data-side={side}>
               {control()(side)}
             </div>
@@ -180,7 +165,6 @@ function HalfControls(props: PaddleCourtProps): JSX.Element {
   );
 }
 
-/** Visible state and explicit gestures keep the drawing and input unchanged. */
 function CourtFeedback(props: PaddleCourtProps): JSX.Element {
   return (
     <>
@@ -227,7 +211,6 @@ function CourtFeedback(props: PaddleCourtProps): JSX.Element {
   );
 }
 
-/** Stationary markings on the court glass. The game pieces use the outer viewBox. */
 function ArcadeMarkings(): JSX.Element {
   return (
     <svg
@@ -292,8 +275,6 @@ function CourtDrawing(props: PaddleCourtProps): JSX.Element {
         class={styles['ball']}
         style={{ fill: `url(#${finish}-ball)` }}
         data-testid={`${props.testId}-ball`}
-        // The ball as the game plays it (court units), apart from how
-        // large it is drawn: what a reader of the court relies on.
         data-ball-x={props.ball.x}
         data-ball-y={props.ball.y}
         data-ball-size={props.ball.size}
@@ -320,17 +301,12 @@ export function PaddleCourt(props: PaddleCourtProps): JSX.Element {
   return (
     <div
       class={styles['frame']}
-      // Without its own scoreboard the points are the host's seats, a row
-      // above the court and a row below it: a short window fits them too.
-      // With one only in a short landscape window, the host drops its seats
-      // there (`data-board-scores`).
       data-scoreboard={
         props.score === undefined ? 'false' : (props.scoreboard ?? 'true')
       }
       data-board-scores={
         props.score === undefined ? undefined : props.scoreboard
       }
-      // The court's own shape, so the frame can fit a short window's height.
       style={{ '--paddle-court-aspect': `${props.width} / ${props.height}` }}
     >
       <Scoreboard {...props} />

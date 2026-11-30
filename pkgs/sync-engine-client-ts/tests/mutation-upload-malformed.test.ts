@@ -15,7 +15,6 @@ async function recover(fault: Fault, size: number, index: number) {
   try {
     const result = await drain(db, async (rows) => {
       calls += 1;
-      // The first malformed answer must not retire ANY queued work.
       expect(rows.map((row) => row.id)).toEqual(
         Array.from({ length: size }, (_, n) => `m-${n + 1}`)
       );

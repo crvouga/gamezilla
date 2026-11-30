@@ -1,9 +1,3 @@
-/**
- * Pure matcher over route patterns (`:param` segments, exact otherwise). Used
- * by tests to prove every linking-config path resolves to a real route rather
- * than the catch-all; the runtime matcher is `@solidjs/router`.
- */
-
 import type { AppRouteEntry } from './route-table';
 
 function splitSegments(path: string): string[] {
@@ -24,7 +18,6 @@ export function routePatternMatches(
   });
 }
 
-/** First entry whose pattern matches `pathname`, or `null` (→ not found). */
 export function matchAppRoute(
   table: readonly AppRouteEntry[],
   pathname: string

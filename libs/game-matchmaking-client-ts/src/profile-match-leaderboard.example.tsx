@@ -3,7 +3,6 @@ import { ProfileMatchLeaderboardView } from './profile-match-leaderboard-view';
 
 const names = (person: string) => person;
 
-/** The same twelve finished matches as the profile's populated activity example. */
 export function PopulatedMatchLeaderboard(): JSX.Element {
   return (
     <ProfileMatchLeaderboardView

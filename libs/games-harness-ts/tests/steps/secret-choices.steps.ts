@@ -1,10 +1,3 @@
-/**
- * Secret choices in a game session of more than two sides: one per side and
- * round, seen chosen by everyone and seen by its own person alone, none
- * taking effect before the last, a bot choosing its own, and none made
- * without a connection.
- */
-
 import { expect } from 'bun:test';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import { ownGameSessionSecretChoiceShown } from '@libs/game-session-harness-ts/game-session-secret-choice';
@@ -111,7 +104,6 @@ Given(
 When('{actor} makes his/her/a secret choice', async (w, actor: string) =>
   makeOwnSecretChoice(w, actor)
 );
-// Everyone plays the known line's moves until its next round of secret choices.
 When('play reaches the next round of secret choices', async (w) => {
   const played = (await current(w)).moves.length;
   const next = secretChoiceRounds(knownLine(w)).find((ply) => ply >= played);
@@ -211,7 +203,6 @@ Then('the game session is awaiting secret choices', async (w) => {
   expect(game.status).toBe('active');
   expect(game.awaiting).toEqual(game.sides);
 });
-// One round's secret choices become one move of the game session, together.
 Then('every secret choice of the round takes effect at once', async (w) => {
   const earlier = before(w).current?.moves.length ?? 0;
   const game = await w.s.until((s) => gameSessionView(s, 'alice'), {

@@ -64,7 +64,6 @@ test('neutral highlights and shade preserve the marks on game pieces and slots',
     const foreground = parseColor(COLOR_PALETTE[ink]);
     const substrate = parseCssColor(COLOR_PALETTE[base]);
     if (!foreground || !substrate) throw new Error(`Invalid ${ink} on ${base}`);
-    // The specular `highlight` stays on the shoulder; these reach the mark.
     for (const end of ['sheen', 'shadowInner'] as const) {
       const light = parseCssColor(COLOR_PALETTE[end]);
       if (!light) throw new Error(`Invalid material color: ${end}`);

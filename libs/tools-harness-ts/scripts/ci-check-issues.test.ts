@@ -47,7 +47,6 @@ test('each failing check gets one issue: opened once, updated while red, closed 
   expect(
     plan.update.map(({ issue, check }) => [issue.number, check.taskId])
   ).toEqual([['7', '@b#test']]);
-  // The workflow's own issue is not a check issue and is never closed here.
   expect(plan.close.map((open) => open.number)).toEqual(['8']);
   expect(plan.overflow).toEqual([]);
 });
@@ -92,7 +91,6 @@ test('a run with one cause and many failures does not flood the queue', () => {
     failed(`@pkg-${String(index)}#test`)
   );
   const plan = planCheckIssues(verdict(many), [issue('7', '@other#test')]);
-  // The stale issue closes, which leaves the whole budget to this run.
   expect(plan.create).toHaveLength(MAX_CHECK_ISSUES);
   expect(plan.overflow).toHaveLength(5);
   const full = planCheckIssues(

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -12,21 +10,13 @@ import type { IconComponent } from '../create-icon/index';
 import { LinkHost } from '../link-host';
 
 export type BottomTabBarItem = {
-  /** Stable key for the destination. */
   readonly id: string;
-  /** Visible caption and accessible name. */
   readonly label: string;
-  /** Decorative destination illustration or control icon. */
   readonly icon: IconComponent;
-  /** The destination on screen now (`aria-current="page"`). */
   readonly current: boolean;
-  /** Makes the item a link to this URL. */
   readonly href?: string | undefined;
-  /** Runs on click, tap and keyboard activation. */
   readonly onPress?: (() => void) | undefined;
-  /** Short count or mark over the icon (`"3"`, `"99+"`). */
   readonly badge?: string | undefined;
-  /** DOM `data-*` identifiers for the item (`testid`, …). */
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
@@ -49,7 +39,6 @@ const STROKE_DEFAULT = 2;
 const ITEM_CLASS =
   'clickable group flex-1 min-w-0 min-h-14 items-center justify-center gap-1 px-1 py-1';
 
-/** A click the browser should keep: new tab, new window, download. */
 function isModifiedClick(event: MouseEvent): boolean {
   return (
     event.button !== 0 ||

@@ -1,4 +1,4 @@
-// @io-wall-ok — literal browser regression; the canonical runner owns cleanup.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import { captureHearts, openHearts } from '../evidence';
 

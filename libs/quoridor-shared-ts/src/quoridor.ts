@@ -108,7 +108,6 @@ export function replayQuoridor(
   return game;
 }
 
-/** Accepted actions are the canonical position; untrusted snapshots cannot invent a pawn or wall. */
 export function encodeQuoridor(game: Quoridor): string {
   return `quoridor:1:${game.mode}:${game.actions.join(',')}`;
 }

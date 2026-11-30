@@ -62,9 +62,6 @@ Then('Alice sees three legal bot replies and her next turn', async (w) => {
   expect(game.turn).toBe(seen.mySide!);
   const rules = turnGameOf(w).shared.turnGame.rules;
   const actions = game.moves.map((move) => move.uci);
-  // Each reply is a legal move where it was made; a game with dealt hands
-  // records the public action its proposal resolved to, which its rules
-  // accept there (its `legal` lists no hidden hand's cards).
   for (let ply = 1; ply < actions.length; ply++) {
     const before = rules.replay(actions, ply);
     if (rules.hands === undefined)

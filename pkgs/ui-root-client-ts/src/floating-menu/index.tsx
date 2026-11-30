@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
@@ -45,12 +43,10 @@ import { useThemeLayout } from '../theme-context/index';
 
 export const FLOATING_MENU_DEFAULT_WIDTH = 260;
 
-/** Dispatched by harness layout synthesis when an element's box is installed. */
 const ELEMENT_LAYOUT_EVENT = 'ui-testing:element-layout';
 
 const NO_INSETS: FloatingMenuInsets = { top: 0, bottom: 0 };
 
-/** Window-space rect, or the trigger element (measured when the menu opens). */
 export type FloatingMenuAnchor = LayoutRect | HTMLElement | null;
 
 export type FloatingMenuProps = {
@@ -90,10 +86,6 @@ function menuItems(host: HTMLElement): HTMLElement[] {
   return Array.from(nodes);
 }
 
-/**
- * Focus first item on open, restore the trigger on close unless focus already
- * moved elsewhere, Escape when top.
- */
 function useMenuFocus(
   host: () => HTMLElement | undefined,
   active: () => boolean,
@@ -110,8 +102,6 @@ function useMenuFocus(
     const unsubscribe = pushEscapeDismissHandler(onClose);
     return () => {
       unsubscribe();
-      // An action that moved focus on (a reopened tab) keeps it; the
-      // trigger gets it back only from inside the menu or from nowhere.
       const now = document.activeElement;
       if (now === null || now === document.body || el.contains(now))
         moveFocus(previous);
@@ -254,7 +244,6 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
   const isTop = useIsTopSurface(surfaceId);
   const hostFrame = useSurfaceStackHostFrame();
   const layout = useThemeLayout();
-  // Remeasure when harness layout synthesis updates the trigger box.
   const [layoutEpoch, setLayoutEpoch] = createSignal(0);
   const openAnchor = (): Element | undefined => {
     const anchor = props.anchor;
@@ -268,15 +257,12 @@ export function FloatingMenu(props: FloatingMenuProps): JSX.Element {
     anchor.addEventListener(ELEMENT_LAYOUT_EVENT, bump);
     return () => anchor.removeEventListener(ELEMENT_LAYOUT_EVENT, bump);
   });
-  // Measure on open (and when layoutEpoch bumps); a menu that outlives its
-  // trigger keeps its last spot until the next open.
   const localAnchor = createMemo((): LayoutRect | null => {
     layoutEpoch();
     if (!props.open) return null;
     const rect = resolveAnchorRect(props.anchor);
     return rect === null ? null : windowRectToHostLocal(rect, hostFrame());
   });
-  // A closing menu leaves from where it stood.
   const heldAnchor = createMemo(
     (prev: LayoutRect | null | undefined): LayoutRect | null =>
       localAnchor() ?? prev ?? null

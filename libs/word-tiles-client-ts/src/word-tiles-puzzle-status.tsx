@@ -39,7 +39,6 @@ export function WordTilesPuzzleStatus(props: {
             dataSet={{ testid: 'word-tiles-puzzle-complete' }}
           >{t`Target reached. Puzzle solved!`}</P>
         </Notice>
-        {/* On the page's left edge with the target, not under the notice's icon. */}
         <StackHorizontal gap="sm">
           <Button title={t`Puzzle library`} onClick={props.onReturnToLibrary} />
         </StackHorizontal>
@@ -56,7 +55,6 @@ export function WordTilesPuzzleStatus(props: {
   );
 }
 
-/** Loading the word list, or its retry, there until the list is ready. */
 function PuzzleLexiconToast(props: {
   readonly hidden: boolean;
   readonly lexicon: LexiconState;

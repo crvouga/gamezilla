@@ -11,7 +11,6 @@ export const ARENA_HEIGHT = 28;
 
 type Point = readonly [number, number];
 
-/** Cells of a straight walk through `points`, corner to corner. */
 function walk(points: readonly Point[]): Point[] {
   const out: Point[] = [];
   for (let i = 1; i < points.length; i++) {
@@ -34,10 +33,6 @@ function corners(trail: string): Point[] {
     });
 }
 
-/**
- * A cells string from each rider's trail, in rider order, written as the
- * corners it turned at: `'4,4 20,4 20,12'`.
- */
 export function paintCells(trails: readonly string[]): string {
   const cells: string[] = Array.from(
     { length: ARENA_WIDTH * ARENA_HEIGHT },
@@ -90,10 +85,6 @@ export type ExampleRound = {
   readonly crashes: readonly TrailCrash[];
 };
 
-/**
- * One press, one cell: the steered rider turns (never straight back) and
- * rides a cell, leaving trail; a wall or a trail ends its ride.
- */
 export function stepRound(
   round: ExampleRound,
   heading: TrailHeading,

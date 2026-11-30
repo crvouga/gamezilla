@@ -19,21 +19,16 @@ import {
   connectFourPresentation,
 } from './connect-four-presentation';
 
-/** The position after `columns` dropped in turn, Red first (0 is column 1). */
 function after(columns: string): string {
   return encodeConnectFour(replayConnectFour(columns.split('').map(Number)));
 }
 
-/** Connect Four writes a move as its column, counted from 1. */
 function columnsPlayed(columns: string): readonly string[] {
   return columns.split('').map((column) => String(Number(column) + 1));
 }
 
-/** Eight discs in: Red to move. */
 const MID_GAME = '33244521';
-/** Ten discs in, five each: Red to move, as a real game's middle reads. */
 const MID_GAME_LONGER = `${MID_GAME}63`;
-/** Yellow's reply to it waits. */
 const MID_GAME_REPLY = `${MID_GAME}6`;
 
 const meta = {
@@ -103,7 +98,6 @@ export const Watching: Story = {
   },
 };
 
-/** Finished positions remain readable through every ancestor, including full columns. */
 async function assertReadableFinish(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
   const board = canvas.getByTestId('game-session-board');
@@ -126,7 +120,6 @@ async function assertReadableFinish(canvasElement: HTMLElement): Promise<void> {
 
 /** Red's fourth disc in a column wins: the four are marked, and Red is told they won. */
 export const Won: Story = {
-  // regression: connect-four-final-position-dimmed
   play: async ({ canvasElement }) => {
     await assertReadableFinish(canvasElement);
     const canvas = within(canvasElement);
@@ -161,7 +154,6 @@ export const Lost: Story = {
 
 /** Forty-two discs and no four: the full board is a draw for both. */
 export const FullBoardDraw: Story = {
-  // regression: connect-four-final-position-dimmed
   play: async ({ canvasElement }) => {
     await assertReadableFinish(canvasElement);
     await expect(
@@ -180,7 +172,6 @@ export const FullBoardDraw: Story = {
   },
 };
 
-/** Real rule transitions keep the board, seats and move record in sync. */
 const interactiveRender: NonNullable<typeof meta.render> = (args, context) => {
   const [game, setGame] = createSignal(decodeConnectFour(args.position));
   const board = merge(args, {

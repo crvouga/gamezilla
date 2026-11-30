@@ -47,7 +47,6 @@ function detail(trace: Trace, args: ObsArgs): string {
   ].join('\n');
 }
 
-/** Bounded evidence, never an estimate of all failures or affected people. */
 export async function failureReport(
   ctx: { readonly store: TraceStore },
   args: ObsArgs,

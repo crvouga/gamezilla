@@ -15,36 +15,19 @@ import { DEFAULT_WAIT_TIMEOUT_MS, microtaskPump } from './dom-wait';
 import { mountSolidApp } from './mount-solid-app';
 import { SolidDomDriverNode } from './solid-dom-driver-node';
 
-/**
- * Application-supplied bootstrap for the solid-dom driver. Provide either
- * {@link createRoot} (mounted by the driver into a fresh container) or
- * {@link mount} (harness owns the mount, e.g. a multi-actor session facade).
- */
 export type SolidAppHarness<TContext = void> = {
-  /** Optional one-time setup before the root mounts. */
   readonly setup?: (() => Promise<TContext>) | undefined;
-  /** Solid component for the application root (providers and all). */
   readonly createRoot?: ((ctx: TContext) => () => JSX.Element) | undefined;
-  /** Own the mount; takes precedence over {@link createRoot}. */
   readonly mount?: ((ctx: TContext) => Promise<RenderedApp>) | undefined;
-  /** Optional teardown after `close()`. */
   readonly teardown?: ((ctx: TContext) => Promise<void>) | undefined;
 };
 
 export type SolidDomDriverOptions<TContext = void> = {
   readonly harness: SolidAppHarness<TContext>;
-  /** Deadline clock for waits — wall, or a virtual clock the pump advances. */
   readonly clock: Clock;
-  /**
-   * Drives product work between wait checks (the harness's `runFor(0)`).
-   * Defaults to a microtask flush — enough for synchronous Solid updates.
-   */
   readonly pump?: WaitPump | undefined;
-  /** Default `wait` / `expect` timeout. Default 5000. */
   readonly defaultTimeoutMs?: number | undefined;
-  /** DOM document to mount into; defaults to the global `document`. */
   readonly document?: Document | undefined;
-  /** Layout synthesis for coordinate gestures on unmeasured hosts. */
   readonly layoutProvider?: LayoutProvider | undefined;
 };
 
@@ -57,11 +40,6 @@ function requireGlobalDocument(): Document {
   return document;
 }
 
-/**
- * Drives a Solid tree rendered into happy-dom (or any DOM). No browser,
- * emulator, IPC, or HTTP server. Waits are `MutationObserver` + pump driven,
- * never timer polling.
- */
 export class SolidDomDriver<TContext = void> implements Driver {
   readonly kind = 'solid-dom';
   readonly clock: Clock;
@@ -134,8 +112,6 @@ export class SolidDomDriver<TContext = void> implements Driver {
     readonly stylesheetHref?: string;
   }): Promise<string | null> {
     const app = this.app;
-    // A parked actor's container is detached. Focusing first captures that
-    // screen; a report of every actor uses the session cache instead.
     if (!app?.snapshotHtml) return null;
     await this.activate();
     return (
@@ -154,7 +130,6 @@ export class SolidDomDriver<TContext = void> implements Driver {
     return this.app;
   }
 
-  /** Focus this actor's tree when it belongs to a multi-actor session. */
   async activate(): Promise<void> {
     await this.requireApp().activate?.();
   }

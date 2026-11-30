@@ -2,8 +2,6 @@ import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MultiplayerCommand } from './multiplayer-commands';
 
-/** Read only after the deadline. The request identifies the local choice;
- * its durable mutation ID identifies the same upload on the server. */
 export async function describeCommandWait(
   device: SqlTx | null,
   server: SqlTx,

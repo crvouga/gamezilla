@@ -1,4 +1,4 @@
-// @io-wall-ok — generated image freshness and decoded pixel evidence.
+// @io-wall-ok
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -84,9 +84,6 @@ test('generated colors and transparency follow configuration across image varian
 
 // regression: brand-artwork-test-reads-stale-generation
 test('the tests regenerate the artwork they compare under the current identity', () => {
-  // CI materialized a fixture identity, generated the artwork, then
-  // materialized the configured one: without this edge the comparison read
-  // the fixture's icons against the configured brand.
   expect(
     readTurboTasks(ROOT)['@libs/tools-harness-ts#test']?.dependsOn
   ).toContain('generate:brand-artifacts');
@@ -169,7 +166,6 @@ describe('configured brand artwork', () => {
   });
 
   test('configuration changes the actual icon pixels, including the background', async () => {
-    // regression: brand-artwork-not-configurable
     const identity = syntheticIdentity();
     const artifact = { path: 'icon.png', width: 64, height: 64, splash: false };
     const png = await renderBrandImage(artifact, {

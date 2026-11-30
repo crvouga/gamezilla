@@ -29,7 +29,6 @@ describe('SecretString', () => {
 
   test('template literal does not leak the value', () => {
     const s = new SecretString(NAME, RAW);
-    // exercise implicit coercion path
     const rendered = `value=${s}`;
     expect(rendered).toBe(`value=SecretString(${NAME})`);
     expect(rendered.includes(RAW)).toBe(false);

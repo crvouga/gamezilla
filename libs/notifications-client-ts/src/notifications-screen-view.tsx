@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type {
   Notification,
   NotificationFilter,
@@ -36,11 +34,6 @@ export type NotificationsScreenViewProps = {
   readonly onMarkAllRead: () => void;
 };
 
-/**
- * Mark all read, while anything is unread: in the header, beside the title,
- * so the filter chips keep a row of their own on a phone instead of
- * pushing it onto an orphaned line of its own.
- */
 function useMarkAllReadAction(
   props: NotificationsScreenViewProps,
   hasUnread: () => boolean
@@ -50,7 +43,6 @@ function useMarkAllReadAction(
     hasUnread()
       ? [
           {
-            // Words, not a glyph: a double check alone does not say what it does.
             type: 'default',
             label: t`Mark all read`,
             loading: props.markingAllRead,

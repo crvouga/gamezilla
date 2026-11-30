@@ -14,7 +14,6 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Switch } from 'solid-js';
 import { AccountAutomationBadge } from './account-automation-badge';
 
-/** A text role, or a display size when the name is a profile's heading. */
 export type UsernameRole = TextRole | Exclude<HeadingSize, 'label'>;
 
 export type UserUsernameViewProps = {

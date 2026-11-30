@@ -1,6 +1,5 @@
 import type { TrailHeading } from './trail-arena-types';
 
-/** One rider's trail: a single path of merged row runs, and its cell count. */
 export type TrailShape = { readonly d: string; readonly count: number };
 
 const OWNERS = 4;
@@ -10,11 +9,6 @@ function owner(code: number): number {
   return index >= 0 && index < OWNERS ? index : -1;
 }
 
-/**
- * Every rider's trail in one pass over the grid. Horizontal runs of one
- * owner merge into one rectangle, so a path's size follows the trail's
- * turns, not its length; a trail is one `<path>` however long it grows.
- */
 export function trailShapes(
   cells: string,
   width: number,
@@ -48,7 +42,6 @@ const ROTATION: Readonly<Record<TrailHeading, number>> = {
   left: 270,
 };
 
-/** Degrees clockwise from facing up. */
 export function headingRotation(heading: TrailHeading): number {
   return ROTATION[heading];
 }
@@ -59,7 +52,6 @@ export const FIT: ArenaCamera = { x: 0, y: 0, zoom: 1 };
 const CENTER = { x: 0.5, y: 0.5 };
 const clamp = (value: number, max: number) => Math.max(0, Math.min(max, value));
 
-/** Camera origins and pointer locations are fractions of the fitted drawing. */
 export function inspectionCamera(paint: (camera: ArenaCamera) => void) {
   let view = FIT;
   const contacts = new Map<number, Point>();
@@ -95,7 +87,6 @@ export function inspectionCamera(paint: (camera: ArenaCamera) => void) {
     drag(id: number, point: Point, aspect: number) {
       if (!contacts.has(id)) return;
       const before = center();
-      // Measure physical finger separation, including the arena's aspect ratio.
       const pixelSpan = () => {
         const [a, b] = contacts.values();
         return a && b ? Math.hypot((a.x - b.x) * aspect, a.y - b.y) : 0;
@@ -110,7 +101,6 @@ export function inspectionCamera(paint: (camera: ArenaCamera) => void) {
   };
 }
 
-/** Keep the target within two cells of centre without swinging the view on a turn. */
 export function followAxis(cell: number, extent: number, previous?: number) {
   const visible = extent / FOLLOW_ZOOM;
   const centred = cell - visible / 2;

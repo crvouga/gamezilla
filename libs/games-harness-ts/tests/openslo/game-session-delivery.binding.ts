@@ -9,15 +9,10 @@ import { bindObjectives } from '@pkgs/openslo-shared-ts/registry';
 import { gamesHeldTo, openConformanceHarness } from '../conformance-world';
 import { measuredChoice } from './game-session-choice-measure';
 
-/** Accepted choices measured, shared out evenly among the games. */
 const CHOICES = 100;
 
 type Sample = { readonly atMs: number; readonly value: number };
 
-/**
- * `choices` accepted choices in `game`'s game session, each measured on
- * the harness clock from the creator's choice until Bob's screen shows it.
- */
 async function gameArrivals(
   game: HarnessGame,
   choices: number,
@@ -34,7 +29,6 @@ async function gameArrivals(
   });
   const samples: Sample[] = [];
   for (let index = 0; index < choices; index += 1) {
-    // Include acknowledgement time so settling the writer cannot hide delivery.
     const chosenAtMs = await s.read(readGameSessionTime);
     await s.apply(
       configureGameSessionChoice,
@@ -67,7 +61,6 @@ async function gameArrivals(
   }));
 }
 
-/** Accepted choices in every game offering game sessions, at least 100 in all. */
 async function arrivals(context: MeasureContext): Promise<Measurement> {
   const games = gamesHeldTo('specs/games/game-session-delivery.openslo.yaml');
   const choices = Math.ceil(CHOICES / games.length);

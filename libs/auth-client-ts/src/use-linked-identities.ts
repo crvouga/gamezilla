@@ -1,9 +1,3 @@
-/**
- * The signed-in account's sign-in methods, read from local SQLite: the IdP's
- * identities are mirrored into `auth_external_accounts` (one row per
- * provider) by `/identity/refresh`, so this is ordinary synced data.
- */
-
 import type { SignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { isSignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -56,7 +50,6 @@ function toIdentity(row: Row): LinkedIdentity | null {
 
 export type LinkedIdentities = {
   readonly identities: Accessor<readonly LinkedIdentity[]>;
-  /** True until the local read has hydrated. */
   readonly isLoading: Accessor<boolean>;
 };
 

@@ -31,37 +31,18 @@ export type CreateSyncAppDeps = MutationLifecycle & {
   readonly getSql: () => SqlClient;
   readonly queries: QueryRegistry;
   readonly mutations: MutationRegistry;
-  /** Epoch ms for checkpoints / auth.now (composition root injects clock.now). */
   readonly now: () => number;
   readonly createId: CreateId;
-  /** Optional push transport; omit to keep upload correct without pubsub. */
   readonly pubsub?: PubSub;
   readonly nextCheckpoint?: () => string;
-  /** When true, publish post-replay row images on pushes (default false). */
   readonly rowImageFanout?: boolean;
-  /** Per-table topic derivation (required for push invalidation). */
   readonly topicMap?: TopicMap;
-  /**
-   * When true, query hard-limit clips throw instead of silently truncating.
-   * Product API sets this outside production; harness sets true.
-   */
   readonly strictQueryLimits?: boolean;
-  /** Told about each snapshot clipped to its query limit (no row content). */
   readonly onQueryTruncated?: (clip: QueryTruncation) => void;
-  /**
-   * Server guard run inside replay before every product mutation body (the
-   * framework's own bookkeeping mutations skip it). Throw `MutationError` to
-   * reject.
-   */
   readonly authorizeMutation?: MutationAuthorize;
-  /**
-   * The app's content rules as they stood at a write's time (its
-   * `created_at`), handed to the mutation body as `env.contentRules`.
-   */
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
-  /** Host work after committed writes and their first invalidation publish. */
   readonly onCommitted?: (
     captures: readonly WriteCaptureSnapshot[]
   ) => Promise<void>;
@@ -78,12 +59,7 @@ function productOnly(authorize: MutationAuthorize): MutationAuthorize {
   };
 }
 
-/**
- * Single Hono app for sync: `POST /query` (batch body), `POST /mutations`.
- * Always merges framework mutations into the product registry.
- */
 export function createSyncApp(deps: CreateSyncAppDeps) {
-  // Per-app allocator — never module-scope (multi-harness / multi-app isolation).
   const nextCheckpoint =
     deps.nextCheckpoint ?? createMonotonicCheckpoint(deps.now).next;
   const mutations = withFrameworkMutations(deps.mutations);

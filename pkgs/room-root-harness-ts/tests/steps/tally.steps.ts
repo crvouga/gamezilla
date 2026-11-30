@@ -1,8 +1,3 @@
-/**
- * Steps for the game room's shared tally: adding one, taking one off, and
- * the tally each person's app shows.
- */
-
 import { expect } from 'bun:test';
 import {
   holdRoomChanges,
@@ -26,7 +21,6 @@ import { everyone, SECOND_MS, settleEveryone } from './room.steps';
 import type { RoomWorld } from './world';
 import { Given, room, Then, When } from './world';
 
-/** How long "sees a tally" watches a person's app for a change. */
 const STILL_FOR_MS = 5 * SECOND_MS;
 
 async function addOne(w: RoomWorld, id: string): Promise<void> {
@@ -94,7 +88,6 @@ async function availableAgain(w: RoomWorld): Promise<void> {
 
 When('the room is available again', availableAgain);
 
-// The person's app shows `n` now and keeps showing it for a while.
 Then(
   '{actor} (still )sees a tally of {int}',
   async (w, id: string, n: number) => {

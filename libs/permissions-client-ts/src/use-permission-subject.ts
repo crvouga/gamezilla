@@ -8,13 +8,8 @@ import { type Accessor, createMemo } from 'solid-js';
 import { useAccessFacts } from './use-access-facts';
 import { usePermissionPolicy } from './use-permission-policy';
 
-/** Scope whose roles track: an accessor, read inside the subject's memo. */
 export type AccessScopeAccessor = Accessor<AccessScope | undefined>;
 
-/**
- * The caller's subject: roles the live policy's predicates pick from facts,
- * plus whatever resource-scoped roles `scope` adds.
- */
 export function usePermissionInputs(scope?: AccessScopeAccessor) {
   const config = useClientConfig();
   const policy = usePermissionPolicy(config);

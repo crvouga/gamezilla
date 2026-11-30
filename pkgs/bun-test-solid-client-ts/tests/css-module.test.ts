@@ -4,7 +4,6 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
 test('report CSS isolates chess cells from table cells and flush content from markdown', () => {
-  // regression: ui-quality-css-module-collision
   const chess = compileCssModule(
     'chess-board.module.css',
     '.cell{position:absolute;width:12.5cqw}'

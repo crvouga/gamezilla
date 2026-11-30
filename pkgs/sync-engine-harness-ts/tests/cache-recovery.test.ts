@@ -57,7 +57,6 @@ function openOffline(
   });
 }
 
-// Persisted queue DDL from before the replay marker existed.
 async function useLegacyQueue(db: SqlClient): Promise<void> {
   await db.run(sql`DROP TABLE sync_engine_mutations`);
   await db.run(sql`CREATE TABLE sync_engine_mutations (

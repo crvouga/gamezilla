@@ -1,5 +1,3 @@
-/* The table and the hand under it, one column the board's width. */
-/* The table's width decides how its seats lay out (container queries). */
 .root {
   container: card-table / inline-size;
   display: flex;
@@ -8,15 +6,8 @@
   gap: var(--ui-space-3);
   width: 100%;
   min-width: 0;
-  /* Room for a focus ring round the table's edge controls (the players
-     disclosure, the pass button) inside a board stage that clips. */
   padding: var(--ui-space-1);
 }
-/*
- * The felt: a seat's plate at each edge and the trick in the middle, each
- * seat's card on its own side, so the table reads as four players around
- * one trick.
- */
 .table {
   --card-w: 40px;
   position: relative;
@@ -48,14 +39,12 @@
   border: 2px solid transparent;
   background: var(--ui-color-background);
 }
-/* A seat with its person: one compact plate, the person over their facts. */
 .seat[data-player="true"] {
   container-type: inline-size;
   gap: var(--ui-space-1);
   width: 100%;
   padding: var(--ui-space-2) var(--ui-space-1);
 }
-/* A narrow seat lists its facts one under another (not a wide side seat). */
 @container (max-width: 6.5rem) {
   .seat[data-player="true"] .facts {
     flex-direction: column;
@@ -69,9 +58,6 @@
 .seat[data-player="true"][data-position="bottom"] {
   max-width: 16rem;
 }
-/* Deciding now, while tricks are played: a strong ring in the table's
-   accent, never colour alone (the seat is also `aria-current`). While cards
-   are passed every seat chooses at once, and its tags say so. */
 .seat[data-trick="true"][data-active="true"] {
   border-color: var(--ui-color-game-hearts-accent);
   box-shadow: var(--ui-shadow-float);
@@ -94,7 +80,6 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-/* Facts read as one quiet line, each kept whole when the line wraps. */
 .facts {
   display: flex;
   flex-wrap: wrap;
@@ -110,7 +95,6 @@
 .fact + .fact::before {
   content: none;
 }
-/* Said to a listener and kept in the words, not drawn. */
 .spoken {
   position: absolute;
   width: 1px;
@@ -120,7 +104,6 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* While cards are passed: where they go, and a place for each. */
 .pass {
   grid-area: center;
   display: flex;
@@ -141,11 +124,6 @@
 .pass .slot[data-filled="false"] {
   border: 1px dashed var(--ui-color-outline);
 }
-/*
- * The trick: a cross of four places, each seat's card on the side of the
- * table the seat sits on. While tricks are played an empty place is drawn
- * as an outline; while cards are passed the places stay quiet felt.
- */
 .trick {
   grid-area: center;
   display: grid;
@@ -182,8 +160,6 @@
 .trick[data-trick="true"] .slot[data-filled="false"] {
   border: 1px dashed var(--ui-color-outline);
 }
-/* While cards are chosen or passed nothing is on the table: the trick
-   takes no room, and the felt is only as tall as its seats. */
 .trick[data-trick="false"] {
   display: none;
 }
@@ -201,7 +177,6 @@
   font-size: var(--ui-font-size-sm);
   z-index: 1;
 }
-/* The host shows this line beside the table: a listener still hears it. */
 .center[data-spoken-only="true"] {
   position: absolute;
   width: 1px;
@@ -211,9 +186,6 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* The table is a compass (`card-table-details.module.css`). While cards
-   are passed the middle holds where they go and, when the table draws it,
-   what the table is doing: one above the other, never one over the other. */
 .table:has(> .pass) {
   grid-template-areas:
     "top top top"
@@ -232,12 +204,6 @@
 .table > .pass {
   grid-area: pass;
 }
-/*
- * A card as a card prints it, at the width its row gives it (`--card-w`,
- * five by seven): the rank in the top corner with a small pip under it,
- * and a large pip in the middle (in the bottom corner of a phone's small
- * card).
- */
 .card {
   --pip: "";
   position: relative;
@@ -276,7 +242,6 @@
 .card[data-suit="diamonds"] {
   color: var(--ui-color-board-card-ink-red);
 }
-/* The corner index: the rank, and the suit's small pip under it. */
 .index {
   position: absolute;
   top: var(--ui-space-1);
@@ -295,11 +260,9 @@
   font-size: var(--ui-font-size-xs);
   line-height: 1;
 }
-/* A trick's small card: its rank and large pip say it all. */
 .trick .index::after {
   display: none;
 }
-/* The large pip, in the middle of the face. */
 .suit {
   position: absolute;
   inset: 0;
@@ -309,21 +272,6 @@
   font-size: calc(var(--card-w) * 0.52);
   line-height: 1;
 }
-/*
- * The hand: flat rows of cards side by side, never overlapping, so every
- * card shows its whole face (rank and pip in the corner, the suit's large
- * pip). Up to seven cards lie in one row; more lie in two, the upper a card
- * longer and the lower centred under it, half a step along. Every card
- * shares one grid cell, placed by its row and its step along it (set on the
- * card), so the hand is as wide as its furthest card. A card is as wide
- * as a row of seven leaves it, at most 72px, whatever the hand's count:
- * about 50px on a 390px phone, 57px beside a desktop's side panel. The hand
- * always holds two rows' height, so it keeps one size as cards are passed
- * and played, and the table above it never moves.
- * The rows sit far enough apart that a chosen card, lifted 8px with its
- * 3px ring, never touches the row above it, and cards far enough apart that
- * a ring never touches its neighbour.
- */
 .hand {
   --hand-gap: var(--ui-space-1);
   --hand-row-gap: var(--ui-space-3);
@@ -331,7 +279,6 @@
   display: grid;
   justify-content: center;
   width: 100%;
-  /* Room for a chosen card's 8px lift and 3px ring, above and at the ends. */
   padding: var(--ui-space-3) var(--ui-space-1) var(--ui-space-1);
   min-height: var(--hand-h);
 }
@@ -347,8 +294,6 @@
   );
   margin-inline-start: calc(var(--hand-step) * var(--step));
 }
-/* Seven 44px targets need 332px before the hand's padding. Narrow hands
-   wrap into centred rows of five, preserving whole faces and hit areas. */
 @container card-table (max-width: 21.25rem) {
   .hand {
     display: flex;
@@ -362,15 +307,10 @@
     margin: 0;
     height: var(--card-w);
   }
-  /* Three rows must also fit a short phone. Keep the rank and the large
-     suit pip in opposite corners; the repeated small pip is redundant. */
   .hand > .card .index::after {
     display: none;
   }
 }
-/* A small card (a phone's hand): the large pip moves to the bottom corner,
-   clear of the rank and small pip in the top one, and the rank is a step
-   larger, so a 46px card reads from arm's length. */
 @container (max-width: 32rem) {
   .hand > .card .index {
     font-size: var(--ui-font-size-lg);
@@ -393,14 +333,10 @@ button.card {
 button.card[aria-disabled="true"] {
   cursor: default;
 }
-/* Refused by the rules now: one quiet treatment, the face dimmed and
-   flat, so the playable cards carry the hand. A card that is only waiting
-   (another seat's turn, a pass on its way) keeps full contrast. */
 button.card[data-refused="true"]:not([aria-pressed="true"]) {
   opacity: 0.45;
   box-shadow: none;
 }
-/* Beside refused cards, the playable ones wear the hand's strongest edge. */
 .hand:has(> [data-refused="true"])
 > button.card[data-refused="false"]:not([aria-pressed="true"]) {
   border-color: var(--ui-color-text);
@@ -408,9 +344,6 @@ button.card[data-refused="true"]:not([aria-pressed="true"]) {
     0 0 0 1px var(--ui-color-text),
     var(--ui-shadow-float);
 }
-/* Chosen: lifted 8px out of its row and ringed 3px in the app's selection
-   accent (the hand sits on the page, not the felt), so it reads at a
-   glance on a light page and a dark one, without motion. */
 button.card[aria-pressed="true"] {
   z-index: 1;
   border-color: var(--ui-color-tint);
@@ -424,7 +357,6 @@ button.card:focus-visible {
   outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: 2px;
 }
-/* How far the selection is, beside the action that confirms it. */
 .action {
   display: flex;
   align-items: center;
@@ -432,7 +364,6 @@ button.card:focus-visible {
   gap: var(--ui-space-3);
   min-height: 2.75rem;
 }
-/* The count chosen reads as the row's heading, the button its answer. */
 .actionStatus {
   margin: 0;
   color: var(--ui-color-text);
@@ -445,7 +376,6 @@ button.card:focus-visible {
   color: var(--ui-color-text-secondary);
   font-size: var(--ui-font-size-sm);
 }
-/* Empty until a card is refused: it takes no row of its own then. */
 .refusal:empty,
 .refusal[data-spoken-only="true"] {
   margin-top: calc(-1 * var(--ui-space-3));
@@ -459,7 +389,6 @@ button.card:focus-visible {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-/* The rule the person just ran into, shown once and made prominent. */
 .guidance[data-emphasis="true"] {
   font-weight: var(--ui-font-weight-semibold);
   text-decoration: underline;

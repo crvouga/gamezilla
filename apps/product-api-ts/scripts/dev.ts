@@ -5,16 +5,8 @@ import { join } from 'node:path';
 import { migratePostgresApp } from '@libs/runtime-server-ts/migrate';
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 
-/**
- * Foreground entry for `@apps/product-api-ts dev`. Runs migrate → wrangler under one
- * Node process so turbo SIGINT/SIGTERM tear down the whole tree instead of
- * leaving a shell background job alive. Client config materializes on the
- * first non-health API request from Worker secrets.
- */
-
 const API_DIR = join(import.meta.dirname, '..');
 const API_PORT = 8788;
-/** `0` = OS-assigned free port. Fixed 9229/9231 hit EADDRNOTAVAIL on some hosts. */
 const INSPECTOR_PORT = 0;
 
 const children: ChildProcess[] = [];
@@ -24,9 +16,7 @@ function killChild(child: ChildProcess, signal: NodeJS.Signals): void {
   if (child.exitCode !== null || child.killed) return;
   try {
     child.kill(signal);
-  } catch {
-    // process may have exited
-  }
+  } catch {}
 }
 
 function killChildren(): void {

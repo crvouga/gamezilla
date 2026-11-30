@@ -31,7 +31,6 @@ function position(fen: string): Chess | null {
   return chess;
 }
 
-/** Legal captures without any legal recapture of the capturing piece. */
 export function hangingPieces(fen: string): readonly HangingPiece[] {
   const chess = position(fen);
   if (chess === null) return [];
@@ -77,8 +76,6 @@ function capturesFrom(
 ): ReadonlySet<string> {
   const fields = after.fen().split(' ');
   fields[1] = color;
-  // Asking which captures this piece threatens, with its own king safe.
-  // The opponent still has their turn to answer the threat.
   const attackerTurn = new Chess(fields.join(' '));
   return new Set(
     attackerTurn
@@ -107,7 +104,6 @@ function forkTargets(
     });
 }
 
-/** A legal knight move threatening at least two kings, queens or rooks. */
 export function knightForks(fen: string): readonly KnightFork[] {
   const chess = position(fen);
   if (chess === null) return [];

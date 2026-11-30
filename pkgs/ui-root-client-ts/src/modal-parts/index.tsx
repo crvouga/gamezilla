@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Modal building blocks: `ModalHeader` (names the dialog in `textSubtitle`),
- * `ModalBody` (copy in secondary `textBody`), `ModalFooter` (actions) and
- * `ModalButton`.
- */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';

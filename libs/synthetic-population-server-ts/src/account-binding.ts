@@ -19,7 +19,6 @@ async function classifyAccount(
     WHERE profile.deleted_at IS NULL`);
 }
 
-/** Bind only the normally authenticated account whose address was provisioned. */
 export async function bindSyntheticPopulationAccount(
   deps: {
     db: SqlClient;
@@ -54,7 +53,6 @@ export async function bindSyntheticPopulationAccount(
       }>`UPDATE population_users SET account_id = ${accountId}, updated_at = ${isoAt(deps.ports.clock.now())} WHERE id = ${lease.userId} AND worker_id = ${lease.workerId} AND generation = ${lease.generation} AND lease_until > ${isoAt(deps.ports.clock.now())} AND (account_id IS NULL OR account_id = ${accountId}) AND deleted_at IS NULL RETURNING id`
     );
     if (rows.length === 0) return false;
-    // The ownership CAS locks the assignment until both writes commit.
     await classifyAccount(tx, accountId, isoAt(deps.ports.clock.now()));
     return true;
   });

@@ -14,7 +14,6 @@ import { Show } from 'solid-js';
 import { SyntheticPopulationDenial } from './synthetic-population-denial';
 import { panelCrumbs } from './synthetic-population-frame';
 
-/** Where the hub leads. */
 export type SyntheticPopulationDestination =
   | 'directory'
   | 'workers'

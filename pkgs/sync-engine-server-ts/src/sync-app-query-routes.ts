@@ -63,12 +63,8 @@ export function mountQueryRoutes(
   app: Hono<{ Variables: SyncSqlVariables }>,
   deps: MountQueryRoutesDeps
 ): void {
-  // One function per app. People search buckets its rate limit by `env.now`,
-  // so harnesses that share a process do not share a budget.
   const now = (): Date => new Date(deps.now());
   app.post('/query', syncBodyCap(MAX_QUERY_BODY_BYTES), async (c) => {
-    // Capture before awaits — Hono vars are request-pinned; ALS getSql can race
-    // under stack ALS when concurrent requests overlap.
     const db = resolveRequestSql(c, deps.getSql);
     const protocolErr = assertSyncProtocol(c.req.raw);
     if (protocolErr !== null) return c.json(protocolErr, 401);

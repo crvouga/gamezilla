@@ -17,7 +17,6 @@ import {
 
 const AT = '2026-10-01T12:00:00.000Z';
 
-/** Force both real transactions to read a profile before either can write it. */
 function overlapProfileReads(db: SqlClient): SqlClient {
   let reads = 0;
   let release: () => void = () => undefined;

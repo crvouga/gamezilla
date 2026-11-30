@@ -8,7 +8,6 @@ const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
 type Generator = (this: Chess, ...args: unknown[]) => unknown;
 
-/** Counts chess.js legal-move generations (its internal `_moves`). */
 function countMoveGeneration() {
   const proto = Chess.prototype as unknown as Record<string, Generator>;
   const original = proto['_moves'];
@@ -101,7 +100,6 @@ describe('ChessGame status', () => {
 
 type Uci = `${string}${string}`;
 
-/** Plays UCI moves on `game`; returns whether the game is drawn after each. */
 function drawnAfterEach(game: ChessGame, ucis: readonly Uci[]): boolean[] {
   return ucis.map((uci) => {
     const result = game.tryMove({
@@ -117,10 +115,6 @@ function firstDrawnPly(game: ChessGame, ucis: readonly Uci[]): number {
   return drawnAfterEach(game, ucis).indexOf(true) + 1;
 }
 
-/**
- * Trips that end where they began. Alternating two different trips repeats
- * only the home position, never a position on the way.
- */
 const KNIGHTS_VIA_F3 = ['g1f3', 'b8c6', 'f3g1', 'c6b8'] as const;
 const KNIGHTS_VIA_H3 = ['g1h3', 'b8a6', 'h3g1', 'a6b8'] as const;
 const ROOKS_VIA_G = ['h1g1', 'h8g8', 'g1h1', 'g8h8'] as const;
@@ -141,8 +135,6 @@ describe('ChessGame draws: threefold repetition', () => {
   });
 
   test('the same pieces with other castling rights is another position', () => {
-    // Home is seen with all four rights, then twice with the queenside only:
-    // three times the same pieces, but a draw only on the fourth visit.
     const game = new ChessGame(
       'r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1'
     );
@@ -154,7 +146,6 @@ describe('ChessGame draws: threefold repetition', () => {
   });
 
   test('the same pieces with an en passant capture on offer is another position', () => {
-    // After d7-d5 White may take en passant; never again once it is declined.
     const game = new ChessGame(
       'rnbqkbnr/pppp1ppp/8/4P3/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2'
     );

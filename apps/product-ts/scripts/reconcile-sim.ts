@@ -1,12 +1,10 @@
 export type ReconcileAction = 'reuse' | 'create' | 'recreate';
 
-/** The identifiers `simctl` rows carry that decide reuse vs recreate. */
 export type ReconcileDeviceIdentity = {
   readonly deviceTypeIdentifier: string;
   readonly runtimeIdentifier: string;
 };
 
-/** Pure decision: whether to reuse, create, or delete-and-recreate a named sim. */
 export function reconcileAction(
   spec: {
     readonly deviceType: string;

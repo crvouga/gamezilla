@@ -1,13 +1,3 @@
-/**
- * Probe: a setup phase before play. Each side first picks its stride
- * (`pick-1` or `pick-2`, the first side first); then each in turn runs its
- * own counter on by its stride, and who reaches three wins. The setup is
- * ordinary actions in ordinary positions. Offers game sessions only.
- *
- * A position is `setup-race:<first stride><second stride>:<first><second><w|b>`,
- * an unpicked stride `_` (`setup-race:__:00w` at the start).
- */
-
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type { GameFixtures } from '@libs/game-session-harness-ts/harness-game';
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
@@ -125,7 +115,6 @@ const SHARED = defineGame({
   turnAutomation: probeAutomation(SETUP_RACE_RULES),
 });
 
-/** Both pick a stride of one; the first side runs home on its third run. */
 const FIXTURES: GameFixtures<typeof CAPABILITIES> = {
   firstSideVictory: ['pick-1', 'pick-1', 'run', 'run', 'run', 'run', 'run'],
   firstSideVictoryLabels: [

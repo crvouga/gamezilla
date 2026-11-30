@@ -8,14 +8,9 @@ import { ContentDraftMetadata } from './content-draft-metadata';
 
 type View = ContentAuthorScreenViewProps;
 
-/**
- * A stage's way back to the board, at its foot: an outline, so
- * the stage's own filled command (a pack preview's Continue) stays the one.
- */
 function DoneButton(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   return (
-    // A row of its own, so the button keeps its own width in a column.
     <StackHorizontal>
       <Button
         title={t`Done`}
@@ -73,7 +68,6 @@ export function ContentAuthorPreviewView(props: { view: View }): JSX.Element {
   return (
     <StackVertical gap="md" dataSet={{ testid: 'content-author-preview' }}>
       {props.view.preview}
-      {/* A pack's previewed puzzle returns to the pack's list instead. */}
       <Show
         when={
           !(

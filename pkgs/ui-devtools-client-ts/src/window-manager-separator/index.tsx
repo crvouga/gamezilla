@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The divider between two windows: drag it, or focus it and use the arrows.
- * It is a WAI-ARIA window splitter, so its position is a value assistive
- * technology reads and sets.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { WindowSeparatorFrame } from '@pkgs/ui-devtools-shared-ts/window-layout-geometry';
 import {

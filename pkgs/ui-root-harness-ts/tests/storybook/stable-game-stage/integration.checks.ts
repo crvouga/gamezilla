@@ -158,8 +158,6 @@ for (const viewport of [
       expect(players.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
       expect(status.y).toBeGreaterThanOrEqual(players.y + players.height - 1);
       expect(board.y).toBeGreaterThanOrEqual(status.y + status.height - 1);
-      // The board lies whole in the window, above the game's actions and
-      // never under them; how the bars around it are inset is the design's.
       expect(board.x).toBeGreaterThanOrEqual(-1);
       expect(board.x + board.width).toBeLessThanOrEqual(viewport.width + 1);
       expect(actions.y).toBeGreaterThanOrEqual(board.y + board.height - 1);

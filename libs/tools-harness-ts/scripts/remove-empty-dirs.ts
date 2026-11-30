@@ -1,22 +1,12 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
+// @io-wall-ok
 
-/**
- * Remove empty directories under the repo root (bottom-up). Skips heavy /
- * generated trees so format stays fast. Safe: Git does not track empty dirs.
- *
- * Gitignored trees are never entered: they belong to running tools, not Git.
- * An embedded Postgres cluster (`.cache/localhost-stack/<id>/postgres/db`)
- * keeps required empty dirs (`pg_logical/snapshots`, `pg_notify`, …); pruning
- * them under a live stack makes every checkpoint fail.
- */
 import { readdirSync, rmdirSync, statSync, unlinkSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-/** Directory basenames never entered (nor removed). */
 const SKIP_NAMES = new Set([
   '.git',
   '.agents',
@@ -36,7 +26,6 @@ const SKIP_NAMES = new Set([
   'android',
 ]);
 
-/** Repo-relative paths (trailing `/` for dirs) of ignored, untracked entries. */
 function listIgnoredDirs(): Set<string> {
   const result = Bun.spawnSync(
     [
@@ -67,7 +56,6 @@ function isIgnoredDir(path: string): boolean {
   return IGNORED_DIRS.has(`${rel}/`);
 }
 
-/** Junk that should not keep a directory alive. */
 const IGNORE_ENTRIES = new Set(['.DS_Store', 'Thumbs.db']);
 
 function listEntries(dir: string): string[] {
@@ -92,16 +80,10 @@ function clearIgnoredJunk(dir: string): void {
     const path = join(dir, name);
     try {
       unlinkSync(path);
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 }
 
-/**
- * Recursively prune empty children, then remove `dir` when nothing remains.
- * Never removes the repo root.
- */
 function pruneEmpty(dir: string, isRoot: boolean): void {
   for (const name of listEntries(dir)) {
     if (IGNORE_ENTRIES.has(name) || SKIP_NAMES.has(name)) continue;
@@ -122,9 +104,7 @@ function pruneEmpty(dir: string, isRoot: boolean): void {
     process.stdout.write(
       `removed empty dir ${slashPath(relative(REPO_ROOT, dir))}\n`
     );
-  } catch {
-    // raced or not empty anymore
-  }
+  } catch {}
 }
 
 pruneEmpty(REPO_ROOT, true);

@@ -3,16 +3,6 @@ import { createVirtualClock } from '@pkgs/harness-root-shared-ts/clock';
 import { createScheduler } from '@pkgs/harness-root-shared-ts/scheduler';
 import { virtualTimeRuntime } from '@pkgs/harness-root-shared-ts/virtual-time-runtime';
 
-/**
- * A wait must measure simulated progress, not the host's spare capacity.
- *
- * The drain gives a starved process a bounded number of macrotask turns before
- * it moves virtual time anyway. When that guess is wrong the clock runs ahead
- * of the work, and a scenario that would have converged fails on its deadline
- * instead — which is how `chess-puzzle-spectator` failed on CI and passed on
- * an idle laptop. `until` / `pollUntil` read this counter so a poll spent that
- * way does not spend their budget.
- */
 describe('starved advances are visible to waiters', () => {
   // regression: scheduler-overdue-task-rewind
   test('an overdue task arriving while sleep drains fires without rewinding time', async () => {
@@ -55,7 +45,6 @@ describe('starved advances are visible to waiters', () => {
   });
 
   test('a wall-clock session reports none by construction', async () => {
-    // Wall time cannot run ahead of the work it waits for.
     const session = await virtualTimeRuntime().open(2);
     try {
       expect(session.scheduler.starvedAdvances()).toBe(0);

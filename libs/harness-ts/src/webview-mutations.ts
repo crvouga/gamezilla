@@ -1,10 +1,3 @@
-/**
- * A live browser device's own mutation client, through the test hook the web
- * app exposes (`@libs/app-root-shared-ts/test-mutations`). The harness's
- * in-process client is not the device in a browser run: it never opens the
- * person's database, so a write must be sent from the page.
- */
-
 import {
   TEST_MUTATIONS_GLOBAL,
   type TestMutationVerdict,
@@ -14,20 +7,16 @@ import { waitUntil } from '@pkgs/ui-testing-root-shared-ts/wait';
 
 type Evaluate = { evaluate(script: string): Promise<unknown> };
 
-/** Writes sent from a device as its screen sends them, and their verdicts. */
 export type DeviceMutations = {
-  /** Sends `name` with `args`; returns the ticket to read the verdict by. */
   readonly send: (
     name: string,
     args: Readonly<Record<string, unknown>>
   ) => Promise<string>;
-  /** The ticket's verdict, or `null` while the device has none yet. */
   readonly verdict: (ticket: string) => Promise<TestMutationVerdict | null>;
 };
 
 const HOOK = `globalThis[${JSON.stringify(TEST_MUTATIONS_GLOBAL)}]`;
 
-/** How long a device that just opened may take to open its mutation client. */
 const READY_MS = 20_000;
 
 export function webviewMutations(view: Evaluate): DeviceMutations {

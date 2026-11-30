@@ -5,7 +5,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { NetworkState } from '@pkgs/device-shared-ts/network-state';
 import { deviceMemberIdOf } from './identity';
 
-/** The persistent notice beside the app, independent of the current route. */
 export function connectionMissing(
   s: ProductHarness,
   actorId: string
@@ -13,7 +12,6 @@ export function connectionMissing(
   return visible(s, actorId, [Handles.statusConnectionMissing]);
 }
 
-/** Port snapshots behind the notice, for an automated failure's diagnostics. */
 export async function connectionDiagnostics(s: ProductHarness, actor: string) {
   const client = await s.harness.spawnClient(actor);
   let network: NetworkState | null = null;

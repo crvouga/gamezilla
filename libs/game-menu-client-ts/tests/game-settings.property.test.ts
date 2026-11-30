@@ -1,8 +1,3 @@
-/**
- * A game's settings as a machine derived from data: every group is a hub
- * place, Back walks up the tree to the root and then leaves, and a row a
- * permission hides is never a way in.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   assertGameSettings,
@@ -33,7 +28,6 @@ const PERMISSIONS: readonly AppGrantKey[] = [
   PERMISSION.spacesSelectGame,
 ];
 
-/** One row under `key`: gated or not, opening an empty or nested group. */
 function rowOf(
   key: string,
   nested: fc.Arbitrary<readonly GameSettingsRow[] | undefined>
@@ -55,7 +49,6 @@ function rowOf(
     );
 }
 
-/** A settings tree of any shape, at most `depth` groups deep. */
 function rowsOf(depth: number): fc.Arbitrary<readonly GameSettingsRow[]> {
   const nested =
     depth === 0
@@ -72,7 +65,6 @@ const settings = rows.map(
 );
 const granted = fc.subarray([...PERMISSIONS]);
 
-/** Every row on the way to `shown` is one the person sees. */
 function expectWayInShown(
   tree: GameSettingsTree,
   shown: GameSettingsNode,
@@ -107,7 +99,6 @@ describe("a game's settings places", () => {
               tree,
               at
             );
-            // Each step back is the group whose row opened this screen.
             if (behind !== null)
               expect(at.screen.startsWith(`${behind.screen}/`)).toBe(true);
             at = behind;
@@ -128,13 +119,11 @@ describe("a game's settings places", () => {
         const can = (permission: AppGrantKey) => allowed.includes(permission);
         for (const node of tree.nodes.values()) {
           const shown = gameSettingsNodeShown(tree, node.place, can);
-          // The screen shown is the one asked for, or one above it.
           expect(
             node.place.screen === shown.place.screen ||
               node.place.screen.startsWith(`${shown.place.screen}/`)
           ).toBe(true);
           expectWayInShown(tree, shown, can);
-          // The rows a group offers are exactly its permitted ones.
           for (const row of gameSettingsRows(node, can))
             expect(row.permission === undefined || can(row.permission)).toBe(
               true
@@ -158,7 +147,6 @@ describe("a game's settings places", () => {
   });
 });
 
-/** A tree shaped like a game's: a developer group holding a gated loader. */
 const LAPS: GameSettings = {
   caption: () => 'Preferences and developer tools',
   rows: [
@@ -215,7 +203,6 @@ describe("a game's settings, declared as data", () => {
       'laps',
     ]);
     expect(gameSettingsRows(group, () => false)).toEqual([]);
-    // A device that had the loader open stands on the group once denied.
     expect(gameSettingsNodeShown(tree, laps, () => false).place).toEqual(
       developer
     );
@@ -241,7 +228,6 @@ describe("a game's settings, declared as data", () => {
     expect(() =>
       assertGameSettings('race', {
         ...LAPS,
-        // Two rows that would both be pressed by `race-settings-laps`.
         rows: [
           {
             key: 'laps',
@@ -271,7 +257,6 @@ describe("a game's settings, declared as data", () => {
     expect(() =>
       assertGameSettings('race', {
         ...LAPS,
-        // A screen component, as a game written against the old contract sends it.
         ...({ Screen: () => null } as object),
       })
     ).toThrow('race: settings.Screen is not part of the contract');

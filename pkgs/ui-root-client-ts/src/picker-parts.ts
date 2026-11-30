@@ -3,8 +3,6 @@ import { combobox } from '@ui-sdk/core/combobox';
 import { select } from '@ui-sdk/core/select';
 import { createParts } from '@ui-sdk/solid/primitive';
 
-// ResponsiveSurface hosts the list in a dialog, including the searchable
-// and virtualized variants. Only the SDK trigger mounts on the closed field.
 export const SelectParts = createParts(select, {
   trigger: 'button',
   label: 'p',

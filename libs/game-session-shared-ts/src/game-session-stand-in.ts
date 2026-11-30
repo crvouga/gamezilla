@@ -23,20 +23,9 @@ import { changedGameSessions, refuseGameSession } from './game-session-result';
 import type { GameSession, GameSessionSide } from './game-session-state';
 import { GameSessionsAttr } from './game-session-state';
 
-/**
- * Stand-ins: in a game session of more than two sides, a participant away for
- * the away grace period no longer holds everyone up. A disclosed stand-in
- * bot plays their side, with their side's private setup and nothing more,
- * until they take it back (`reclaim`). Their side, readiness and result
- * stay theirs; only who decides for the side changes. A two-sided game keeps
- * its own policy: the other participant may claim the win instead.
- */
-
 const STAND_IN_SCHEDULE = 'chess-custom:stand-in';
-/** How long a participant stays away before a stand-in plays their side. */
 export const GAME_SESSION_STAND_IN_MS = GAME_SESSION_AWAY_CLAIM_MS;
 
-/** Whether a person here plays `side` themselves. */
 function playedByPersonHere(
   state: RoomState,
   game: GameSession,
@@ -49,12 +38,6 @@ function playedByPersonHere(
   );
 }
 
-/**
- * The sides of people away from `game`, with when their grace period ends.
- * Nobody gets a stand-in while the host is away (the game is paused, and a
- * pause never counts as time away), nor without another person here whom
- * the absence holds up.
- */
 function awayDeadlines(
   state: RoomState,
   game: GameSession,
@@ -74,7 +57,6 @@ function awayDeadlines(
   });
 }
 
-/** The room's next stand-in wake for `game`, or none. */
 export function gameSessionStandInEffects(
   state: RoomState,
   game: GameSession | null,
@@ -92,10 +74,6 @@ export function gameSessionStandInEffects(
   ];
 }
 
-/**
- * `result` with the stand-in wake its game session now needs: every change of
- * the game, and every change of who is away, reschedules it.
- */
 export function withStandInEffects(
   state: RoomState,
   result: HandleResult,
@@ -105,7 +83,6 @@ export function withStandInEffects(
   const changed = result.events.findLast((event) =>
     GameSessionsChanged.is(event)
   );
-  // A device's prediction changes nothing, so it schedules nothing.
   if (changed === undefined || !GameSessionsChanged.is(changed)) return result;
   const game = changed.payload.games.current;
   return {
@@ -117,7 +94,6 @@ export function withStandInEffects(
   };
 }
 
-/** The room puts a stand-in on every side whose person has been away long enough. */
 export function handleGameSessionStandIn(
   state: RoomState,
   ctx: GameCommandContext,

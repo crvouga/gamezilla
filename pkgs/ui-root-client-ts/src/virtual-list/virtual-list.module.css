@@ -1,8 +1,3 @@
-/* `panelGroups` paints each group of a virtual list as its own panel, row
-   by row, since its rows are positioned one by one: the sides on every
-   row, the top edge and radius on a group's first row, the bottom on its
-   last, and the inset hairline above every row but a group's first (the
-   `.panel` look in `hosts.css`). Headings between groups stay unpainted. */
 .segment {
   box-sizing: border-box;
   overflow: hidden;

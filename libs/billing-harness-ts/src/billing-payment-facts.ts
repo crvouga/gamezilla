@@ -6,7 +6,6 @@ import {
   providerSubscriptions,
 } from './billing-provider-driver';
 
-/** Payment facts read from the provider, independent of subscription status. */
 export async function paymentFacts(
   s: ProductHarness,
   accountId: string
@@ -29,7 +28,6 @@ export async function paymentFacts(
     typeof method === 'string'
       ? await stripe.paymentMethods.retrieve(method)
       : method;
-  // The failing test card used by the lifecycle stimulus ends in 0341.
   return {
     credit: Math.max(0, -customer.balance),
     cardDeclines: paymentMethod?.card?.last4 === '0341',

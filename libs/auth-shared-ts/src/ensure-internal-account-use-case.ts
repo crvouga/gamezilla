@@ -23,8 +23,6 @@ export class EnsureInternalAccountUseCase {
     now?: () => number;
     createId?: CreateId;
   }): Promise<string> {
-    // Concurrent first requests can both see an unlinked guest. A serialization
-    // loser must read the winner's account link from a fresh transaction.
     return retryConflictingTransaction(this.db, async (tx) => {
       return new AccountProvisioningService(
         tx,

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { GamePlayerBar } from '@pkgs/ui-root-client-ts/game-player-bar';
 import { GameSearchStage } from '@pkgs/ui-root-client-ts/game-search-stage';
@@ -29,7 +27,6 @@ describe('GameSearchStage', () => {
       screen.getByText('Looking for an opponent.').getAttribute('role')
     ).toBe('status');
     expect(screen.getByRole('timer').textContent).toBe('3 seconds');
-    // Searching is announced as a state; the board area itself has no controls.
     expect(board.querySelector('button')).toBeNull();
   });
 

@@ -1,12 +1,6 @@
 import { createBrowserNavigation } from '@libs/harness-ts/browser-navigation';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
-// @io-wall-ok — live health: a real browser drives the deployed web client.
-/**
- * A real Chrome browser (`Bun.WebView`) against
- * a deployed web client and API — the same bundle, CDN, Worker and database
- * a person hits. One fresh device per scenario: its own storage, nothing
- * carried over.
- */
+// @io-wall-ok
 
 import { join } from 'node:path';
 import type { JourneyBrowser } from '@libs/runtime-harness-ts/journey-types';
@@ -21,7 +15,6 @@ import type { Screencast } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-s
 import { connectIsolatedBrowser } from '@pkgs/ui-testing-bun-webview-server-ts/wall-io';
 import { nativeHealthEvidence } from './browser-network-evidence';
 
-/** Uploaded by the Health and Release workflows when a journey fails. */
 export const EVIDENCE_DIR =
   process.env['CRITICAL_JOURNEY_EVIDENCE_DIR'] ??
   join(import.meta.dir, '../.cache/critical-journeys');
@@ -30,7 +23,6 @@ export type LiveTarget = {
   readonly googleAuthorizationOrigin: string;
   readonly webOrigin: string;
   readonly apiOrigin: string;
-  /** The origin Google calls back (`oauthCallbackOrigin`). */
   readonly oauthCallbackOrigin: string;
   readonly http: HttpClient;
 };
@@ -47,7 +39,6 @@ export type Device = {
   close(): Promise<void>;
 };
 
-/** Each fresh device owns a Chrome process and its profile until close. */
 export async function openDevice(
   target: Pick<LiveTarget, 'webOrigin' | 'apiOrigin'>,
   spawn: () => IsolatedWorker = () =>
@@ -69,10 +60,6 @@ export async function readLocation(
   return typeof href === 'string' ? href : '';
 }
 
-/**
- * The device has no network. Chrome exposes this through CDP
- * (`Network.emulateNetworkConditions`); other engines have no equivalent.
- */
 export async function emulateOffline(
   view: Pick<Bun.WebView, 'evaluate' | 'cdp'>
 ): Promise<void> {
@@ -107,7 +94,6 @@ async function pageUrl(device: Device): Promise<string> {
   }
 }
 
-/** Screenshot, HTML, URL and console of the failed page under `EVIDENCE_DIR/<id>/`. */
 export async function saveEvidence(
   id: string,
   device: Device,
@@ -155,17 +141,13 @@ export async function saveEvidence(
       return JSON.stringify(state);
     })()`);
     await writeUtf8(store, key('connection.json'), String(connection));
-  } catch {
-    // A crashed document cannot report its connection state.
-  }
+  } catch {}
   await writeUtf8(store, key('console.log'), `${device.console.join('\n')}\n`);
   await writeUtf8(store, key('network.log'), `${device.network.join('\n')}\n`);
   try {
     const png = await device.view.screenshot({ encoding: 'buffer' });
     await store.put(key('screenshot.png'), new Uint8Array(png), 'image/png');
-  } catch {
-    // A crashed page cannot be captured; the HTML and console still help.
-  }
+  } catch {}
   try {
     const html = await device.driver.snapshotHtml();
     if (html !== null) {
@@ -176,8 +158,6 @@ export async function saveEvidence(
         'text/html; charset=utf-8'
       );
     }
-  } catch {
-    // As above.
-  }
+  } catch {}
   return join(EVIDENCE_DIR, id);
 }

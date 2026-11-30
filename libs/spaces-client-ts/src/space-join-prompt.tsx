@@ -26,10 +26,6 @@ export type SpaceJoinPromptProps = {
   linkAnswered: boolean;
 };
 
-/**
- * Joining needs the server: without one the prompt says so instead. A join
- * already waiting on confirmation is checked again without that test.
- */
 function useJoinAction(spaceId: () => string, onOffline: () => void) {
   const { t } = useLingui();
   const joinSpace = useJoinSpace();
@@ -48,8 +44,6 @@ function useJoinAction(spaceId: () => string, onOffline: () => void) {
       await joinSpace(spaceId());
     },
     onPhaseChange: (transition: MutationStateTransition): void => {
-      // The phase change is the event: the engine is looked up once, when
-      // it arrives.
       const current = untrack(() => engine?.());
       if (current === undefined) return;
       if (transition.to === 'success') {
@@ -61,7 +55,6 @@ function useJoinAction(spaceId: () => string, onOffline: () => void) {
   };
 }
 
-/** Offline: asks the server again; rejects while it still cannot reach it. */
 function useRetryConnection(): () => Promise<void> {
   const { t } = useLingui();
   const checkConnection = useCheckConnection();

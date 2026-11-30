@@ -32,7 +32,6 @@ describe('toolchain pins', () => {
     expect(pins.xcode).toMatch(/^\d+\.\d+(\.\d+)?$/);
     expect(pins.simulatorRuntime).toMatch(/^\d+\.\d+$/);
     expect(pins.simulatorDevice).not.toBe('');
-    // Linux-only and lazy: no Apple runner and no unrelated job downloads it.
     expect(readFileSync(join(ROOT, 'mise.toml'), 'utf8')).toContain(
       `swift = { version = "${pins.swift}", os = ["linux"], lazy = true }`
     );

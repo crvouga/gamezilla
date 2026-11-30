@@ -1,11 +1,3 @@
-/**
- * The example app's lobby: named people wait for a rated match through the
- * matchmaking port. Each person has at most one wait at a time — asking
- * again while waiting is refused — and stops or changes only their own
- * wait. The person's current wait is the harness alias (`refs`) of their
- * name, so the port reads (`statusOf`) see the same wait.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import { NameAttr, RatingAttr, RegionAttr, ratingWithin } from './attrs';

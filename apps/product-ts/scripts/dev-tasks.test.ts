@@ -17,8 +17,6 @@ function json<T>(path: string): T {
   return JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8')) as T;
 }
 
-// The root config and the package's own turbo.json, which owns its
-// package-scoped tasks (`dev:*`) as `@apps/product-ts#<task>`.
 const tasks: Record<string, Task> = {
   ...json<{ tasks: Record<string, Task> }>('turbo.json').tasks,
   ...Object.fromEntries(
@@ -75,7 +73,6 @@ describe('bun dev tasks', () => {
     );
   });
 
-  // regression: workspace-run-stale-install
   test('the stack is planned only after the install and merge checks', () => {
     expect(tasks['@apps/product-ts#dev:prepare']?.dependsOn).toEqual([
       '//#workspace:install',

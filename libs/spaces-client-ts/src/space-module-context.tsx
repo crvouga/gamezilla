@@ -35,15 +35,10 @@ export function SpaceModuleProvider(
   );
 }
 
-/**
- * Read the composed `SpaceModule` from context. Crashes if no provider is
- * mounted -- the composition root is required to wire one.
- */
 export function useSpaceModule(): SpaceRoomModule {
   return SpaceModuleContext.use();
 }
 
-/** The composed `SpaceModule`, or `undefined` outside a provider. */
 export function useOptionalSpaceModule(): SpaceRoomModule | undefined {
   return SpaceModuleContext.useOptional();
 }

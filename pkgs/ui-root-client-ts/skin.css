@@ -1,8 +1,4 @@
-/* Shared component paint. Semantic colors and geometry come from the theme. */
-
 @layer components {
-  /* The document owns its canvas through startup and navigation. Embedded
-     viewports such as a harness actor own an independent, bounded canvas. */
   html[data-app-shell],
   .themeHost {
     background: var(--ui-finish-canvas) var(--ui-color-background);
@@ -16,7 +12,6 @@
     background-image: var(--ui-finish-surface);
   }
 
-  /* Sheets, dialogs and popovers are the lighter plastic, lit the same way. */
   :where(.bg-surface-elevated, .bg-surface-overlay) {
     background-image: var(--ui-finish-raised);
   }
@@ -80,7 +75,6 @@
     letter-spacing: inherit;
   }
 
-  /* The chip face is compact; hitTarget extends the pointer area. */
   .clickable.chip {
     height: var(--ui-control-size-sm);
     min-width: var(--ui-control-size-md);
@@ -130,8 +124,6 @@
     cursor: not-allowed;
   }
 
-  /* Tags and counters are pills: a status is its tint at 14% under its own
-     ink, beside a dot or icon, never color alone. */
   .badge {
     min-height: var(--ui-space-xl);
     padding: 0 var(--ui-space-sm);
@@ -155,8 +147,6 @@
     padding: 0 var(--ui-space-xs);
   }
 
-  /* Live: a status tag like any other (a wash, its ink, a dot in that ink,
-     sentence case), on the red wash. */
   .badge[data-intent="live"] {
     background: var(--ui-color-destructive-surface);
     color: var(--ui-color-destructive);
@@ -228,8 +218,6 @@
     color: var(--ui-color-on-info);
   }
 
-  /* The switch: a pill well pressed into the plastic, its raised knob
-     travelling the track's length less its height. */
   .switchTrack {
     box-sizing: border-box;
     width: var(--ui-toggle-width);
@@ -265,9 +253,6 @@
     }
   }
 
-  /* Checkbox: a 20px box at the small radius, outline border; checked or
-     mixed is the soft neutral with a `primary-strong` edge and an
-     `on-primary-soft` glyph. */
   .checkboxBox {
     border: calc(var(--ui-space-hairline) * 2) solid var(--ui-color-outline);
     background: var(--ui-finish-slot) var(--ui-color-surface-muted);
@@ -291,7 +276,6 @@
     }
   }
 
-  /* A selected tab or segment sits above the track on the same molded face. */
   [data-variant="pill"] > [role="tablist"] > [aria-selected="true"],
   .segmentIndicator {
     background-image: var(--ui-finish-piece);
@@ -305,22 +289,15 @@
     box-shadow: var(--ui-elev-button-pressed);
   }
 
-  /* The selected segment slides on the compositor (`transform`, never
-     `left`), settling on the spring curve. */
   .segmentIndicator {
     transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
   }
 
-  /* The label carries the color, so it is what fades between ink and the
-     selected tint. */
   .segment,
   .segment > .text {
     transition: color var(--ui-duration-fast) var(--ui-easing-standard);
   }
 
-  /* A status light: a glossy bead lit from the upper left inside a soft
-     halo of its own wash. Shape says the state as well as hue: offline is a
-     hollow ring, a pending light breathes, the rest are solid. */
   .statusDot {
     position: relative;
     background-image: var(--ui-finish-piece);

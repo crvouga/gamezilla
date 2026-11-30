@@ -1,12 +1,3 @@
-/**
- * Contract: `RoomClient` over a fake transport the test plays the room
- * through — the sync handshake, replay of pending commands on the committed
- * log, snapshot and log identity, device storage batches, and re-sync on an
- * untrustworthy log. The room behavior people see (changes show at once,
- * wait offline, survive an app restart, refusals) is stated in
- * `specs/room/`; this file pins the frames, rows and identities under it.
- */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
 import { AddOne, readTally } from '@pkgs/room-root-harness-ts/game-room';
@@ -47,7 +38,6 @@ function tally(rig: ClientRig): number {
   return readTally(rig.room.getSnapshot());
 }
 
-/** A client that has taken a welcome holding bob's changes to the tally. */
 async function syncedWith(
   bobChanges: readonly number[] = []
 ): Promise<ClientRig> {
@@ -58,7 +48,6 @@ async function syncedWith(
   return rig;
 }
 
-/** The room commits alice's `n`th change as she predicted it. */
 function commitPredicted(rig: ClientRig, n: number): void {
   const by = rig.changes[n - 1];
   if (by === undefined) throw new Error(`alice made no change ${n}`);
@@ -97,7 +86,6 @@ test('replacing a subscription during notification waits for the next room chang
   let unsubscribe: (() => void) | undefined;
   const listener = () => {
     notifications += 1;
-    // A finite remount sequence also bounds the broken live-Set iteration.
     if (notifications < 3) {
       unsubscribe?.();
       unsubscribe = rig.room.subscribe(listener);

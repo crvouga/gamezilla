@@ -7,25 +7,17 @@ function captureValue(game: Chess, san: string): number {
   if (!san.includes('x')) return 0;
   const target = /[a-h][1-8](?==|[+#]|$)/.exec(san)?.[0];
   if (target === undefined) throw new Error(`Invalid capture: ${san}`);
-  // An en-passant capture lands on an empty square and captures a pawn.
   return VALUE[game.get(target as Square)?.type ?? 'p'] ?? 0;
 }
 
-/**
- * How much chance outweighs material, by strength: an easy player often
- * misses a capture, a hard one takes the best material it sees.
- */
 const NOISE = { easy: 12, medium: 1, hard: 0.5 } as const;
 
-/** Cheap legal-move policy; the application still validates every chosen move. */
 export function chooseChessMove(
   fen: string,
   random: Random,
   strength: keyof typeof NOISE = 'medium'
 ): Move | null {
   const game = new Chess(fen);
-  // Verbose enumeration computes every candidate's before/after position and
-  // regenerates legal moves. Only the selected move needs those snapshots.
   const moves = game.moves();
   if (moves.length === 0) return null;
   const scored = moves.map((san) => ({

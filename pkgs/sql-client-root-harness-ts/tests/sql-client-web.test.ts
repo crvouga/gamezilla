@@ -1,11 +1,3 @@
-/**
- * Storage contract of the web SQL client across browser tabs, driven through
- * a toy key-value store: one tab owns the store, a full pool erases nothing
- * (the rows come back once space frees), a damaged store or a schema epoch
- * bump still leaves a usable cache, and a closed owner hands over. This is the adapter's port contract, not product
- * behavior — nothing here is a person's view of the app — so it stays a code
- * test (the random walk included) rather than a spec.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   bumpEpoch,
@@ -36,8 +28,6 @@ describe('sql-client web multi-tab system PBT', () => {
   }, 180_000);
 
   test('named fault pins recover to a usable cache', async () => {
-    // A full pool never erases what the store holds: the tab has no cache
-    // until space frees, then finds its rows where it left them.
     await using s1 = await sqlClientWeb.run({ seed: 1 });
     await s1.apply(connect, 't0');
     await s1.apply(put, { tabId: 't0', key: 'a', value: '1' });
@@ -62,7 +52,6 @@ describe('sql-client web multi-tab system PBT', () => {
     await s3.apply(bumpEpoch);
     await s3.apply(killTabAction, 't0');
     await s3.apply(connect, 't0');
-    // Schema-epoch bump drops the table; reconnect recovers a usable empty cache.
     expect(await s3.read(get, 't0', 'a')).toBeNull();
     expect(await s3.read(ownerRows)).toEqual({});
 

@@ -10,12 +10,6 @@ import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 
-/**
- * `opening`: the puzzle is being placed in the person's space; `offline`:
- * puzzles need a connection; `unavailable`: the puzzle was taken out;
- * `denied`: the person cannot open another space for it (`denial` says
- * why, and what unlocks it).
- */
 export type PuzzleLinkStatus = 'opening' | 'offline' | 'unavailable' | 'denied';
 
 export type PuzzleLinkScreenViewProps = {

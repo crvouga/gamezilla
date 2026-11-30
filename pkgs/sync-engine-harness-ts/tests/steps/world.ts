@@ -1,10 +1,3 @@
-/**
- * The world a `specs/sync-engine/` scenario runs in: one `exampleSystem` run, with
- * each person's devices added the first time a step names them. A device in
- * a shared-space scenario hydrates the person's space memberships; any other
- * hydrates every note.
- */
-
 import { setWorld, stepsFor } from '@pkgs/gherkin-shared-ts/registry';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import { exampleSystem } from '@pkgs/sync-engine-harness-ts/example-app-system';
@@ -17,21 +10,14 @@ export type Device = { readonly actor: string; readonly kind: string };
 
 export type SyncWorld = {
   readonly s: Run<SyncHarness>;
-  /** Devices already added (harness client ids). */
   readonly devices: Set<string>;
-  /** The shared space each person is in, by actor. */
   readonly spaceOf: Map<string, string>;
-  /** Who started each shared space (the one who can end it), by space. */
   readonly hostOf: Map<string, string>;
-  /** How long each note took to reach a person, in order, by actor. */
   readonly arrivalsMs: Map<string, number[]>;
-  /** Devices currently offline. */
   readonly offline: OfflineDevices;
-  /** One observation history spanning both writing and subsequent delivery. */
   noteWatch: ReturnType<typeof goesBack> | null;
 };
 
-/** Offline devices, by client id. */
 export class OfflineDevices {
   private readonly ids = new Set<string>();
   has(device: Device): boolean {
@@ -45,7 +31,6 @@ export class OfflineDevices {
 
 export const { Given, When, Then } = stepsFor<SyncWorld>();
 
-/** `Alice's app` is client `alice`; `Alice's phone` is `alice-phone`. */
 export function clientId(device: Device): string {
   return device.kind === 'app'
     ? device.actor
@@ -54,7 +39,6 @@ export function clientId(device: Device): string {
 
 export const app = (actor: string): Device => ({ actor, kind: 'app' });
 
-/** The device's harness client, added on first use. */
 export async function ensureDevice(
   w: SyncWorld,
   device: Device,

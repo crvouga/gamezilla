@@ -1,7 +1,3 @@
-/**
- * Injected ports so `@pkgs/harness-console` never imports apps/libs/test.
- */
-
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -36,16 +32,11 @@ export type ProductHarnessSqlNode = ProductHarnessNode & {
 
 export type ProductHarnessActorView =
   | {
-      /** Solid product `App`; the console hosts it in a DOM element (web only). */
       readonly kind: 'solid';
       readonly App: SolidComponent<{
         readonly embedded?: boolean;
         readonly history?: ProductHarnessMemoryHistory;
       }>;
-      /**
-       * Owned outside keyed remounts so the embedded router's location survives
-       * `snapshotEpoch` remounts; seeded from client Kv on spawn.
-       */
       readonly history: ProductHarnessMemoryHistory;
     }
   | {
@@ -53,10 +44,6 @@ export type ProductHarnessActorView =
       readonly url: string;
     };
 
-/**
- * The part of a `@solidjs/router` memory history an embedded App drives —
- * kept structural so the console never imports the router package.
- */
 export type ProductHarnessMemoryHistory = {
   readonly get: () => string;
   readonly set: (change: {
@@ -101,7 +88,6 @@ export type ProductHarnessPubSubNode = ProductHarnessNode & {
 export type ProductHarnessLoadBalancerRoute = {
   readonly at: number;
   readonly from: string;
-  /** Chosen backend id, or `null` when every backend was unreachable. */
   readonly to: string | null;
   readonly method: string;
   readonly path: string;
@@ -116,7 +102,6 @@ export type ProductHarnessLoadBalancerBackend = {
 export type ProductHarnessLoadBalancerSnapshot = {
   readonly id: string;
   readonly algorithm: 'round-robin';
-  /** Index of the backend the next request will try first. */
   readonly cursor: number;
   readonly requests: number;
   readonly rejected: number;
@@ -124,7 +109,6 @@ export type ProductHarnessLoadBalancerSnapshot = {
   readonly recentRoutes: readonly ProductHarnessLoadBalancerRoute[];
 };
 
-/** Ingress node every client addresses; round-robins across server nodes. */
 export type ProductHarnessLoadBalancerNode = ProductHarnessNode & {
   inspect(): ProductHarnessLoadBalancerSnapshot;
 };
@@ -147,7 +131,6 @@ export type ProductHarnessCommand = {
   run(ctx: ProductHarnessCommandContext): Promise<void>;
 };
 
-/** Searchable command-palette entries (faults, clock, snapshots). */
 export type ProductHarnessPaletteCommand = {
   readonly id: string;
   readonly title: string;
@@ -163,7 +146,6 @@ export type ProductHarnessSnapshotInfo = {
   readonly createdAtMs: number;
   readonly compatible: boolean;
   readonly incompatibleReason?: string;
-  /** Total ObjectStore bytes under `snapshots/{id}/` (SQL + KV + rooms + manifest). */
   readonly totalBytes?: number;
 };
 
@@ -197,27 +179,14 @@ export type ProductHarnessClock = {
   readonly reset: (ms: number) => void;
 };
 
-/**
- * A simulated vendor (sign-in, payments, storage, …), or what the simulated
- * vendors deliver (notifications), and where to look into it.
- */
 export type ProductHarnessEmulator = {
-  /** Stable, URL-safe id (`google`, `stripe`, `s3`, `notifications`, …). */
   readonly id: string;
-  /** What the vendor is to the product. */
   readonly title: string;
-  /** An address a frame loads its dashboard from; `null` when there is none. */
   readonly dashboardUrl: string | null;
-  /**
-   * Opens the dashboard as an element of this page, for an emulator with no
-   * address a frame could load. Called once, when it is first looked at.
-   */
   readonly open?: (() => ProductHarnessEmulatorElement) | undefined;
 };
 
-/** An emulator's dashboard, drawn in this page. */
 export type ProductHarnessEmulatorElement = {
-  /** What to put on the page; it fills the room it is given. */
   readonly element: Node;
   readonly dispose: () => void;
 };
@@ -229,12 +198,10 @@ export type ProductHarnessSession = {
   partition(a: string, b: string): void;
   heal(a?: string, b?: string): void;
   readonly clients: ReadonlyMap<string, ProductHarnessActor>;
-  /** Live API instances, in balancer rotation order; none is a fleet too. All share one DB. */
   readonly servers: ReadonlyMap<string, ProductHarnessSqlNode>;
   readonly loadBalancer: ProductHarnessLoadBalancerNode;
   readonly pubsub: ProductHarnessPubSubNode;
   readonly rooms: ReadonlyMap<string, ProductHarnessRoomNode>;
-  /** The simulated vendors, each with a dashboard of its own. */
   readonly emulators: readonly ProductHarnessEmulator[];
   readonly revision: number;
   readonly snapshotEpoch: number;
@@ -242,12 +209,7 @@ export type ProductHarnessSession = {
   subscribe(listener: () => void): () => void;
   addClient(id?: string): Promise<ProductHarnessActor>;
   removeClient(id: string): Promise<void>;
-  /** Boot another API instance into the rotation (`server-b`, `server-c`, …). */
   addServer(id?: string): Promise<ProductHarnessSqlNode>;
-  /**
-   * Retire an API instance. The last one may go too: the balancer then has
-   * nothing behind it, and every request fails as one to a missing server.
-   */
   removeServer(id: string): Promise<void>;
   listCommands(): readonly ProductHarnessCommand[];
   runCommand(id: string): Promise<void>;
@@ -283,9 +245,5 @@ export type HarnessConsolePorts = {
     input: RequestInfo | URL,
     init?: RequestInit
   ) => Promise<Response>;
-  /**
-   * Durable store for per-node SQL notebooks (OPFS / filesystem). When omitted,
-   * notebooks fall back to an in-memory ObjectStore (lost on reload).
-   */
   readonly notebookStore?: ObjectStore;
 };

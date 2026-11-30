@@ -44,7 +44,6 @@ const offer: PlusMembershipOffer = {
 const ctx = { callbackUrl: 'https://api.test/api/billing/callback/stripe' };
 const log = createNoopLogger();
 
-/** What Stripe holds after a reconcile, as a tester lists it. */
 async function catalogOf(stripe: StripeTestMode) {
   const [products, prices, portals, webhooks] = await Promise.all([
     stripe.stripe.products.list({ limit: 100 }),

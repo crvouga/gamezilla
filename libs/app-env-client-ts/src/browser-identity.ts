@@ -21,7 +21,6 @@ export type BrowserStartupStage = (typeof BROWSER_STARTUP_STAGES)[number];
 
 const pendingStartup = new Map<BrowserStartupStage, number>();
 
-/** Pending work survives in diagnostics even when its span never finishes. */
 export async function trackBrowserStartup<T>(
   stage: BrowserStartupStage,
   work: () => Promise<T>
@@ -74,7 +73,6 @@ export function recordRecentTraceId(traceId: string): void {
 }
 
 export function installBrowserObsHelper(): void {
-  // A bug report names the same visit telemetry does, so one finds the other.
   registerFeedbackContext({
     name: 'session',
     collect: () => ({

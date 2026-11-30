@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import type { JSX } from '@solidjs/web';
 import styles from './warehouse.module.css';

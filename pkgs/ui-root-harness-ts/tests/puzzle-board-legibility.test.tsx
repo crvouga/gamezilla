@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Puzzle boards read figure over ground, and lists keep their card's corners. */
-
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +9,6 @@ import { renderUi } from './render';
 
 const UI_SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
 
-/** The body of the first rule whose selector is exactly `selector`. */
 function rule(file: string, selector: string): string {
   const css = readFileSync(join(UI_SRC, file), 'utf8');
   const start = css.indexOf(`${selector} {`);
@@ -21,21 +17,18 @@ function rule(file: string, selector: string): string {
   return css.slice(open + 1, css.indexOf('}', open));
 }
 
-/** A declaration's value in a rule body. */
 function declared(body: string, property: string): string {
   const match = new RegExp(`(?:^|[;\\s])${property}:\\s*([^;]+);`).exec(body);
   if (match?.[1] === undefined) throw new Error(`no ${property}`);
   return match[1].trim();
 }
 
-/** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
   return (
     (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
   );
 }
 
-/** A Sokoban board colour, by its token name. */
 function sokoban(name: string): string {
   const value = tokenHex(name);
   if (value === '') throw new Error(name);
@@ -49,7 +42,6 @@ function contrast(a: string, b: string): number {
   return contrastRatio(front, back);
 }
 
-/** `var(--tile-board-wall)` → the Sokoban token the board names for it. */
 function boardColor(variable: string): string {
   const css = readFileSync(
     join(UI_SRC, 'tile-board/tile-board.module.css'),
@@ -63,11 +55,7 @@ function boardColor(variable: string): string {
 }
 
 describe('Sokoban board', () => {
-  // regression: sokoban-pieces-tiny-walls-dominate — the worker, crates and
-  // goals were 12px glyphs in 50–76px tiles, and the walls were pale tiles
-  // with cream grout over a dark floor, so the walls led and the pieces
-  // read last. Each piece is now a filled token most of its tile wide that
-  // stands out from the floor, and the walls are a distinct raised block.
+  // regression: sokoban-pieces-tiny-walls-dominate
   test('walls part from the floor, and pieces fill most of a tile', () => {
     const view = renderUi(() => (
       <TileBoard
@@ -99,7 +87,6 @@ describe('Sokoban board', () => {
     expect(
       declared(rule(css, '.tile[data-terrain="solid"]'), 'background')
     ).toBe('var(--ui-finish-piece) var(--tile-board-wall)');
-    // A wall and every piece are boundaries a player must see: 3:1 on the floor.
     for (const part of [
       'var(--tile-board-wall)',
       'var(--tile-board-actor)',
@@ -131,17 +118,8 @@ describe('Sokoban board', () => {
 });
 
 describe('Sokoban walls', () => {
-  // regression: sokoban-wall-grout-strips — each wall tile drew a lit top
-  // edge (an inset shadow in the board's surface tone) and a surface
-  // border, so a run of walls showed lighter horizontal strips that read as
-  // a rendering glitch. No wall draws a lit edge or any stripe inside it.
-  //
-  // regression: sokoban-wall-bricks-off-grid — walls were running-bond
-  // brickwork, two courses to a tile with the upper course's joint at half
-  // a tile, so the bricks' joints fell between the builder's column labels
-  // and the floor's grid lines and the walls looked offset by half a
-  // square. Each wall is now one block to its square: a dark fill, its
-  // mortar an even border on the square's own four edges.
+  // regression: sokoban-wall-grout-strips
+  // regression: sokoban-wall-bricks-off-grid
   const walls = [
     ['tile-board/tile-board.module.css', '.tile[data-terrain="solid"]'],
     [
@@ -167,7 +145,6 @@ describe('Sokoban walls', () => {
         expect(finish).not.toContain('linear-gradient');
         expect(finish).not.toContain('repeating-');
       }
-      // One even border on all four edges: the mortar is the square's outline.
       expect(wall).not.toMatch(/border-(?:top|right|bottom|left|block|inline)/);
       expect(declared(wall, 'border')).toMatch(
         /^max\(1px, calc\(2cqw \/ var\(--[a-z-]+-columns\)\)\) solid\s+var\(--[a-z-]+\)$/
@@ -178,9 +155,7 @@ describe('Sokoban walls', () => {
 });
 
 describe('path board', () => {
-  // regression: numberlink-path-seams — the cells' grid lines painted over
-  // the paths, so every path showed a seam at each cell border. The paths
-  // now paint above the grid and the endpoints above the paths.
+  // regression: numberlink-path-seams
   test('paths paint over the grid lines, endpoints over the paths', () => {
     const css = 'path-grid-board/path-grid-board.module.css';
     const lines = Number(declared(rule(css, '.lines'), 'z-index'));
@@ -190,7 +165,6 @@ describe('path board', () => {
     expect(declared(rule(css, '.endpoint'), 'position')).toBe('relative');
   });
 
-  /** A 5 × 5 board with a "4" path begun over two squares. */
   function begun(): HTMLElement {
     const view = renderUi(() => (
       <PathGridBoard
@@ -211,10 +185,7 @@ describe('path board', () => {
     return view.getByRole('group', { name: 'Numberlink board' });
   }
 
-  // regression: numberlink-open-path-capsules — a path still being drawn
-  // was dashed, so the "4" path begun over two squares broke into two
-  // separate capsules that read as a rendering fault. Every path, open or
-  // joined, is one continuous stroke between its squares' centres.
+  // regression: numberlink-open-path-capsules
   test('a path still open is one continuous stroke between its squares', () => {
     const cable = rule('path-grid-board/path-grid-board.module.css', '.line');
     expect(declared(cable, 'stroke-dasharray')).toBe('none');
@@ -242,13 +213,10 @@ describe('path board', () => {
 });
 
 describe('panels', () => {
-  // regression: panel-focus-ring-square-corners — a focused first row drew
-  // a square ring across its card's rounded corners. The first and last
-  // rows take the card's inner corners, so the ring follows them.
+  // regression: panel-focus-ring-square-corners
   test("a panel's end rows round their corners with the card", () => {
     const first = rule('hosts.css', '  .panelItem:first-child > .clickable');
     const last = rule('hosts.css', '  .panelItem:last-child > .clickable');
-    // The card's radius less its one-hairline edge.
     const inner =
       /^calc\(\s*var\(--ui-radius-card\)\s*-\s*var\(--ui-space-hairline\)\s*\)$/;
     expect(declared(first, 'border-start-start-radius')).toMatch(inner);

@@ -79,7 +79,6 @@ type FakeRun = {
   }[];
 };
 
-/** A fake `gh` over a list of runs, recording what was asked. */
 function fakeGh(runs: readonly FakeRun[], asked: string[][]): GhPort {
   const jobs = runs.flatMap((r) => r.jobs);
   return (args) => {
@@ -108,7 +107,6 @@ const objectivesWithItems = (id: number) => ({
 });
 
 const RUNS: readonly FakeRun[] = [
-  // Newest: yielded to a deploy, so no objectives result.
   {
     run: { ...run(3, '2026-11-09T11:17:00Z'), conclusion: 'success' },
     jobs: [
@@ -170,7 +168,6 @@ describe('bun alerts', () => {
       'dev:the-app-serves-people',
       'prd:the-app-serves-people',
     ]);
-    // Only completed main runs are asked for, and run 1 is never read.
     expect(asked[0]).toEqual([
       'run',
       'list',

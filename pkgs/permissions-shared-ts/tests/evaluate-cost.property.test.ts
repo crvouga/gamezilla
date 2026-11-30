@@ -11,12 +11,6 @@ type Role = {
   readonly limits: Record<string, number>;
 };
 
-/**
- * Work is counted, not timed: every role record the evaluator reads, and
- * every enumeration of the role table, goes through this proxy. A wall-clock
- * bar would make the verdict depend on machine load; a count is a function of
- * the code alone.
- */
 function countingRoles(roles: Record<string, Role>) {
   const counts = { reads: 0, scans: 0 };
   const proxy = new Proxy(roles, {
@@ -40,7 +34,6 @@ function role(index: number): Role {
   };
 }
 
-/** Cost of one `can` + one `checkLimit`, on a fresh policy of `size` roles. */
 function costOfChecks(size: number, held: readonly number[], probe: number) {
   const { proxy, counts } = countingRoles(
     Object.fromEntries(

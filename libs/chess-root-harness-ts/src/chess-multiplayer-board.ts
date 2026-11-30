@@ -1,11 +1,3 @@
-/**
- * Chess's own board in a matched game, as a person's screen shows it: the
- * side it faces and where the pieces stand, flipping it, a move chosen in
- * the move list by how chess writes it, a piece tried on a board that shows
- * an earlier position, and a move made with the keyboard square by square.
- * Finding an opponent itself is the shared driver's.
- */
-
 import type { MatchedGameMove } from '@libs/game-matchmaking-harness-ts/multiplayer-board';
 import { sendMoveFromBoard } from '@libs/game-matchmaking-harness-ts/multiplayer-board';
 import {
@@ -33,24 +25,16 @@ import { CHESS_GAME_ID } from './chess-playable';
 
 const BOARD = Handles.multiplayerBoard;
 
-/** `actor` opens chess's finding an opponent, as the shared driver does. */
 function openChessMatches(s: ProductHarness, actor: string) {
   return Promise.resolve(openFindingAnOpponent.act(s, actor, CHESS_GAME_ID));
 }
 
-/** A person's own multiplayer board, as their screen shows it. */
 export type ShownMultiplayerBoard = {
-  /** The multiplayer game on the screen; null when there is none. */
   readonly gameId: string | null;
-  /** The side the board is seen from. */
   readonly facing: 'white' | 'black' | null;
-  /** Where the pieces stand on the board, in Forsyth-Edwards Notation. */
   readonly pieces: string | null;
-  /** A piece can be moved on the board as it is shown. */
   readonly canMovePiece: boolean;
-  /** The screen says the board shows an earlier position. */
   readonly earlierPosition: boolean;
-  /** What the screen tells the person about that earlier position. */
   readonly told: string | null;
 };
 
@@ -63,7 +47,6 @@ const NO_BOARD: ShownMultiplayerBoard = {
   told: null,
 };
 
-/** The board on a person's multiplayer screen: its side, pieces and game. */
 export async function shownMultiplayerBoard(
   s: ProductHarness,
   actor: string
@@ -75,7 +58,6 @@ export async function shownMultiplayerBoard(
     !(await ui.get(BOARD).isVisible())
   )
     return NO_BOARD;
-  // The board's own account of what it paints, for a reader without eyes.
   const probe = ui.get(chessBoardProbeTestId(BOARD));
   const board = parseChessBoardProbe(await probe.text());
   const reviewing = ui.get('multiplayer-reviewing');
@@ -90,14 +72,12 @@ export async function shownMultiplayerBoard(
   };
 }
 
-/** The move of the multiplayer move list that is written this way. */
 async function movePly(
   s: ProductHarness,
   actor: string,
   san: string
 ): Promise<number> {
   const ui = await actorUi(s, actor);
-  // A result lists no moves: they are one row away.
   await bringMultiplayerMoveList(s, actor);
   for (let ply = 1; ; ply++) {
     const move = ui.get(`multiplayer-move-${String(ply)}`);
@@ -107,10 +87,6 @@ async function movePly(
   }
 }
 
-/**
- * The person chooses a move in the multiplayer move list: by how it is
- * written (`e4`), or by how many moves led to the position after it.
- */
 export const chooseMultiplayerMove = scenarioAction({
   name: 'chooseMultiplayerMove',
   act: async (s, actor: string, move: string | number) => {
@@ -120,7 +96,6 @@ export const chooseMultiplayerMove = scenarioAction({
   },
 });
 
-/** The person's hand tries a piece on the board their screen shows. */
 const tryMultiplayerPiece = scenarioAction({
   name: 'tryMultiplayerPiece',
   act: async (s, actor: string, uci: string) => {
@@ -133,11 +108,6 @@ const tryMultiplayerPiece = scenarioAction({
   },
 });
 
-/**
- * The person plays a move on their device. A board that shows an earlier
- * position is all they have in front of them, so their hand tries the piece
- * on it; any other board sends the move as its screen does.
- */
 export const playMultiplayerMove = scenarioAction({
   name: 'playMultiplayerMove',
   act: async (s, actor: string, move: MatchedGameMove) => {
@@ -146,11 +116,6 @@ export const playMultiplayerMove = scenarioAction({
   },
 });
 
-/**
- * The person flips their own multiplayer board, or flips it back: with the
- * control beside the moves they are stepping through, or from the game's
- * commands, which return to the game.
- */
 export const flipMultiplayerBoard = scenarioAction({
   name: 'flipMultiplayerBoard',
   act: async (s, actor: string) => {
@@ -160,7 +125,6 @@ export const flipMultiplayerBoard = scenarioAction({
   },
 });
 
-/** The person moves a piece with the keyboard alone: Enter on each square. */
 export const moveMultiplayerPieceWithKeyboard = scenarioAction({
   name: 'moveMultiplayerPieceWithKeyboard',
   act: async (s, actor: string, uci: string) => {
@@ -174,7 +138,6 @@ export const moveMultiplayerPieceWithKeyboard = scenarioAction({
   },
 });
 
-/** Chess's own matched-game actions, beside the shared ones. */
 export const CHESS_MULTIPLAYER_BOARD_ACTIONS = [
   chooseMultiplayerMove,
   playMultiplayerMove,

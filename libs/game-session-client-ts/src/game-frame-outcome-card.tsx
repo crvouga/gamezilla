@@ -11,7 +11,6 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-/** How the game went for the viewer, from the standings alone. */
 function frameResultTone(
   result: FrameResult | null
 ): GameResultCardProps['tone'] {
@@ -23,7 +22,6 @@ function frameResultTone(
   return own.place === 1 ? 'won' : 'lost';
 }
 
-/** Every seat shares first place: a draw, whoever reads it. */
 function drawn(result: Props['result']): boolean {
   const standings = result?.standings ?? [];
   return (
@@ -31,10 +29,6 @@ function drawn(result: Props['result']): boolean {
   );
 }
 
-/**
- * Over the headline, one word for how the game went, as a matched game's
- * result says it: Victory, Defeat, Draw or Cancelled.
- */
 function eyebrow(props: Props): string | undefined {
   if (props.phase === 'cancelled') return t`Cancelled`;
   if (props.result === null) return undefined;
@@ -42,19 +36,9 @@ function eyebrow(props: Props): string | undefined {
   if (tone === 'won') return t`Victory`;
   if (tone === 'lost') return t`Defeat`;
   if (drawn(props.result)) return t`Draw`;
-  // Not "Game over": the dialog's own title already says that.
   return t`Final result`;
 }
 
-/**
- * Under the headline: how the game ended (`Black wins by resignation.`),
- * then the game's note (`Host starts the rematch.`), which says why
- * someone has no Rematch of their own.
- */
-/**
- * Two players' scores in the result's own sentence ("You 19, jordan 26."),
- * so a phone's short card says them without the standings rows.
- */
 function scoreLine(result: Props['result']): string {
   const rows = result?.standings ?? [];
   const [first, second] = rows;
@@ -64,14 +48,12 @@ function scoreLine(result: Props['result']): string {
   return t`${name(first)} ${first.score}, ${name(second)} ${second.score}.`;
 }
 
-/** Why the game ended: a cancelled game's, a draw's cause, else the status line's. */
 function outcomeReason(props: Props): string {
   if (props.phase === 'cancelled')
     return t`Nobody won; the game was stopped before it finished.`;
   if (props.result === null) return '';
   const description = props.status?.description ?? '';
   if (!drawn(props.result)) return description;
-  // The headline says it was drawn; the bare "Game drawn." is not repeated.
   if (props.result.reason) return props.result.reason;
   return /^game drawn\.?$/i.test(description.trim()) ? '' : description;
 }
@@ -91,7 +73,6 @@ function outcomeCaption(props: Props): string | undefined {
  */
 export function FrameOutcomeCard(props: Props): JSX.Element {
   const tone = () => frameResultTone(props.result);
-  // Past tense, no full stop, as a matched game's result headline.
   const title = (): string =>
     props.result?.headline ??
     (props.phase === 'cancelled'

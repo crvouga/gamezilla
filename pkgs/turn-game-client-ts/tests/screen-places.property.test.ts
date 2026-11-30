@@ -54,7 +54,6 @@ const step = fc.oneof(
   stage.map((next): Step => ({ kind: 'stage', stage: next }))
 );
 
-/** A device walking the machine as `useScreenPlace` does. */
 function walk(steps: readonly Step[]): { stage: Stage; place: Place }[] {
   let at: Stage = 'setup';
   let opened: OpenedPlace<Stage, Place> | null = null;

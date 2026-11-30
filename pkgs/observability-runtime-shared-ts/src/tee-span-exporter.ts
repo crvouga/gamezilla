@@ -2,7 +2,6 @@ import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base';
 
 type Outcome = { code: 0 | 1; error?: Error };
 
-/** Hands every export to each exporter; it fails when any of them does. */
 export class TeeSpanExporter implements SpanExporter {
   constructor(private readonly exporters: readonly SpanExporter[]) {}
 

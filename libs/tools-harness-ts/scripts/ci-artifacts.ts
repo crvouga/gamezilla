@@ -1,28 +1,4 @@
-// @io-wall-ok — CI artifact entry: reads and deletes a run's GitHub Actions artifacts.
-/**
- * CI jobs hand files to each other, and the nightly profile keeps its reports,
- * as GitHub Actions artifacts. The repository is public, so their storage is
- * free and outside the account quota that once stopped every Verify run (the
- * reason a paid R2 bucket briefly held them instead).
- *
- * Workflows upload with `actions/upload-artifact` (`overwrite: true`,
- * `include-hidden-files: true`, a retention of a day for transfers and a few
- * days for reports). This module is the read side: it lists, downloads and
- * deletes a run's artifacts through the REST API with `gh`, which carries the
- * job's `GH_TOKEN` (the job needs `actions: read`, and `actions: write` to
- * delete).
- *
- * A rerun can leave two artifacts of one name in a run; the newest (highest
- * ID) wins. Every listing is complete before anything is deleted, so a failed
- * page deletes nothing.
- *
- *   ci-artifacts.ts download <name> <directory>
- *   ci-artifacts.ts download-all <name prefix> <directory>   (one subdirectory per artifact)
- *   ci-artifacts.ts delete <name prefix>
- *
- * The run is `GITHUB_RUN_ID`, or `--run <id>` before the command. Locally,
- * `gh run download <run id> -p '<name prefix>*' -D <directory>` does the same.
- */
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,11 +11,8 @@ export interface RunArtifact {
   readonly expired: boolean;
 }
 
-/** The GitHub artifacts API, narrowed to what CI needs. */
 export interface ArtifactsApi {
-  /** Every artifact of the run, every page; throws rather than return part. */
   readonly list: (runId: string) => Promise<readonly RunArtifact[]>;
-  /** Extracts the artifact's files under `directory`. */
   readonly download: (id: number, directory: string) => Promise<void>;
   readonly remove: (id: number) => Promise<void>;
 }
@@ -54,7 +27,6 @@ function assertRunId(runId: string): void {
     throw new Error(`Invalid run ID: ${JSON.stringify(runId)}`);
 }
 
-/** The newest live artifact of each name that starts with `prefix`. */
 async function newestByName(
   api: ArtifactsApi,
   runId: string,
@@ -79,7 +51,6 @@ function countFiles(directory: string): number {
   }
 }
 
-/** Writes the artifact's files under `directory`; false when the run has none of that name. */
 export async function downloadArtifact(args: {
   readonly api: ArtifactsApi;
   readonly runId: string;
@@ -95,7 +66,6 @@ export async function downloadArtifact(args: {
   return true;
 }
 
-/** The names of this run's artifacts that start with `prefix`, sorted. */
 export async function listArtifacts(args: {
   readonly api: ArtifactsApi;
   readonly runId: string;
@@ -105,7 +75,6 @@ export async function listArtifacts(args: {
   return [...(await newestByName(api, runId, prefix)).keys()].sort();
 }
 
-/** Deletes every artifact of the run whose name starts with `prefix`, every attempt's. */
 export async function deleteArtifacts(args: {
   readonly api: ArtifactsApi;
   readonly runId: string;
@@ -133,7 +102,6 @@ function gh(args: readonly string[]): Buffer {
   return result.stdout;
 }
 
-/** Retry a read-only GitHub ZIP transfer when its gateway is temporarily unavailable. */
 export async function readArtifactZip(
   read: () => Buffer,
   sleep: (ms: number) => Promise<unknown> = Bun.sleep
@@ -153,7 +121,6 @@ export async function readArtifactZip(
   }
 }
 
-/** `GITHUB_REPOSITORY` in CI, else `gh`'s own resolution of this checkout. */
 function repository(env: Readonly<Record<string, string | undefined>>): string {
   return (
     env['GH_REPO']?.trim() ||

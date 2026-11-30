@@ -1,4 +1,4 @@
-// @io-wall-ok — native target stability regression with retained evidence.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import {
   observeInput,
@@ -10,7 +10,6 @@ test.use({ video: 'on', trace: 'on' });
 test.beforeEach(async ({ page }) => observeInput(page));
 test.afterEach(async ({ page }, info) => recordEvidence(page, info));
 
-// regression: word-tiles-focus-moves-pointer-target
 test('storybook integration: word-tiles pointer press keeps the square beneath release', async ({
   page,
 }) => {

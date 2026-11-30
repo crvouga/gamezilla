@@ -5,7 +5,6 @@ import {
 } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** A view like `Bun.WebView`'s: one `evaluate()` in flight at a time. */
 function device() {
   let inFlight = 0;
   const settle: (() => void)[] = [];

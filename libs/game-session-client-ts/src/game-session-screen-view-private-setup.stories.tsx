@@ -15,15 +15,9 @@ import { PlayFriendScreenView } from './play-friend-screen-view';
 
 const COLUMNS = 'ABCDEFGH'.split('');
 const ROWS = ['1', '2', '3', '4', '5', '6'];
-/** Where the story's placed pieces lie: across row 2 and down column F. */
 const PLACED = new Set([9, 10, 11, 12, 21, 29, 37]);
-/** Every piece on the board: the short one across row 6 as well. */
 const ARRANGED = new Set([...PLACED, 41, 42]);
 
-/**
- * A stand-in for a game's own setup board, as a game draws one: its own
- * line on what is placed and how, the pieces to choose from, and the grid.
- */
 function StorySetupBoard(props: { complete: boolean }) {
   const pieces = () => (props.complete ? ARRANGED : PLACED);
   return (

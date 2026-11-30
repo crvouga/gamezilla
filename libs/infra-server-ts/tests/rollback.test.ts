@@ -110,7 +110,6 @@ test('rolling back to the live version or to nothing changes nothing', async () 
   expect(posts).toHaveLength(0);
 });
 
-// regression: cd-rollback-unverified-recovery
 test('rollback checks the apex and API hosts used by forward deployment', () => {
   const targets = productTargets(
     JSON.stringify({

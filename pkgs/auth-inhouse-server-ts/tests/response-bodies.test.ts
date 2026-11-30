@@ -18,7 +18,6 @@ const google = {
   },
 };
 
-// Public test-only P-256 scalar 1, not a provider credential.
 const privateJwk = {
   kty: 'EC',
   crv: 'P-256',

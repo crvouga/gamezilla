@@ -24,9 +24,7 @@ function luminance(color: string): number {
   return red * 0.2126 + green * 0.7152 + blue * 0.0722;
 }
 
-// regression: battleship-dark-grid-boundaries
 export const OpenWater: StoryObj<typeof CellGridBoard> = {
-  // Related board components keep a desktop reference beside the phone one.
   tags: ['viewport-responsive'],
   args: {
     boardTheme: 'battleship',

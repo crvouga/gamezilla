@@ -7,7 +7,6 @@ import {
 } from '@pkgs/room-root-shared-ts/hash-room-state';
 import fc from 'fast-check';
 
-/** Reference implementations (the previous, slower versions) kept for equivalence. */
 function referenceCanonical(value: unknown): string {
   return JSON.stringify(sortValue(value));
 }

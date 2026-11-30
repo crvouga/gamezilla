@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { reportSolidBoundaryError } from '@libs/app-env-client-ts/browser-boundaries';
 import {
   APP_VERSION,
@@ -31,7 +29,6 @@ type CrashScreenProps = {
   readonly copyError: (text: string) => Promise<void>;
 };
 
-/** The version people and the team can match a report against. */
 function buildVersion(): string {
   return hasCommitProvenance()
     ? `${APP_VERSION} (${getShortCommitHash()})`
@@ -49,14 +46,11 @@ function useCrashTrace(error: () => Error): () => string | undefined {
     try {
       const id = reportSolidBoundaryError(exception);
       if (mounted && id !== undefined && !/^0+$/.test(id)) setTraceId(id);
-    } catch {
-      // Recovery must survive a failed telemetry report.
-    }
+    } catch {}
   });
   return traceId;
 }
 
-/** Copy progress; "Copied" falls back to idle after a short hold. */
 function useCrashCopy(copyError: (text: string) => Promise<void>): {
   readonly phase: () => CrashCopyPhase;
   readonly copy: (text: string) => Promise<void>;
@@ -87,7 +81,6 @@ function useCrashCopy(copyError: (text: string) => Promise<void>): {
   return { phase, copy };
 }
 
-/** Plain diagnostic text: what broke and how to find it. No stack, no URL. */
 export function crashCopyText(args: {
   readonly title: string;
   readonly message: string;

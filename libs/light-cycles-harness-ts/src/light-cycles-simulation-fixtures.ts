@@ -19,11 +19,6 @@ function mark(trails: string, x: number, y: number, owner: number): string {
   return trails.slice(0, index) + String(owner) + trails.slice(index + 1);
 }
 
-/**
- * Two independent examples per mode: a quick double turn queued during play
- * (one turn per step, never a reversal), and the decisive step of a game to
- * one round win, where every rider but Comet heads into the edge at once.
- */
 export function lightCyclesSimulationFixtures(
   count: LightCyclesRiderCount
 ): SimulationHarnessFixtures {
@@ -35,7 +30,6 @@ export function lightCyclesSimulationFixtures(
     phase: 'running',
     phaseTick: 1,
   };
-  // Tick 2 is a step: Comet takes its first queued turn, everyone else rides straight.
   const stepped = running.riders.map((rider, index) =>
     index === 0
       ? {
@@ -103,7 +97,6 @@ export function lightCyclesSimulationFixtures(
   };
 }
 
-/** One step straight ahead for a rider that is not steered. */
 function moved(rider: LightCyclesRider): LightCyclesRider {
   const dx = rider.heading === 'right' ? 1 : rider.heading === 'left' ? -1 : 0;
   const dy = rider.heading === 'down' ? 1 : rider.heading === 'up' ? -1 : 0;

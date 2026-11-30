@@ -1,4 +1,4 @@
-// @io-wall-ok — verifies the repository stores schemas/fixtures, never deployment identity.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
@@ -6,7 +6,6 @@ import { BRAND_ARTIFACTS } from '@libs/product-brand-shared-ts/brand-artifacts';
 import { BRAND_IMAGE_ARTIFACTS } from './brand-image-catalog';
 
 test('deployment identity and every branded build artifact are ignored and untracked', () => {
-  // regression: committed-brand-rebuild
   const root = join(import.meta.dirname, '../../..');
   const paths = [
     'libs/product-identity/product-identity.json',

@@ -1,14 +1,7 @@
 import type { Cell, NumberlinkIssue, Validation } from './numberlink-types';
 
-/** One collectible on a cell, named by a short lower-case kind (`key`, `gem`). */
 export type NotationItem = { readonly kind: string; readonly cell: Cell };
 
-/**
- * Typed extension records after the rows. Only `cover` is playable today;
- * the others are parsed, bounds-checked and written back unchanged so a
- * board using them survives every tool that reads it, and the rules refuse
- * to play it. An unrecognized tag is kept verbatim as `unknown`.
- */
 export type NumberlinkRecord =
   | { readonly kind: 'bridge'; readonly cells: readonly Cell[] }
   | { readonly kind: 'cover'; readonly value: 'pairs' }
@@ -20,14 +13,12 @@ export type NumberlinkRecord =
     }
   | { readonly kind: 'unknown'; readonly tag: string; readonly value: string };
 
-/** What a record needs to know about the board it extends. */
 export type RecordBoard = {
   readonly width: number;
   readonly height: number;
   readonly endpoints: ReadonlySet<string>;
 };
 
-// The same field names and values as the other games' notations.
 const TAG = /^[a-z][a-z0-9.-]{0,31}$/;
 const VALUE = /^[A-Za-z0-9@.,:+_~-]{1,256}$/;
 const CELL = /^([A-T])([1-9]|1[0-9]|20)$/;
@@ -41,7 +32,6 @@ export function recordTag(record: NumberlinkRecord): string {
   return record.kind === 'unknown' ? record.tag : record.kind;
 }
 
-/** Cells are named as on the board: column A–T, row 1–20 from the top. */
 export function formatNotationCell(cell: Cell): string {
   return `${String.fromCharCode(65 + cell.x)}${cell.y + 1}`;
 }
@@ -53,7 +43,6 @@ function parseCell(text: string, board: RecordBoard): Cell | null {
   return cell.x < board.width && cell.y < board.height ? cell : null;
 }
 
-/** Distinct, free cells: a mechanic never sits on an endpoint or twice on a cell. */
 function freeCells(
   tag: string,
   texts: readonly string[],
@@ -111,7 +100,6 @@ function parseItems(
   return { valid: true, value: { kind: 'item', items } };
 }
 
-/** Teleporters link cells two by two: `teleport=C3,F3,B2,D4` is two links. */
 function parseTeleports(
   value: string,
   board: RecordBoard
@@ -155,10 +143,6 @@ function parseRecord(
   return { valid: true, value: { kind: 'unknown', tag, value } };
 }
 
-/**
- * Records follow the rows, each name once. Their order carries no meaning:
- * they are read into ascending name order, the order the writer uses.
- */
 export function parseNotationRecords(
   texts: readonly string[],
   board: RecordBoard

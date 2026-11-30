@@ -16,25 +16,13 @@ import {
   gameSessionPersonSide,
 } from './game-session-state';
 
-/**
- * The private commitments of a space's game sessions. While every side
- * commits (passing three cards), each commitment is recorded as an event only
- * its person reads (a bot's, nobody): the room holds every commitment of the
- * phase, a device only its own person's, and the game session itself, which
- * everyone in the space sees, shows only which sides have committed. A
- * phase's commitments are forgotten once it is resolved.
- */
-
 const commitmentSchema = z.string().min(1).max(256);
 const commitmentChosenSchema = z
   .object({
     gameId: z.string().min(1),
     side: z.enum(GAME_SESSION_SIDES),
-    /** The person the commitment is private to; empty for a bot's. */
     person: z.string(),
-    /** Who else reads a bot's commitment: the creator of a solo practice game. */
     reader: z.string().max(256).optional(),
-    /** The ply at which the phase of commitments opened. */
     ply: z.number().int().nonnegative(),
     commitment: commitmentSchema,
   })
@@ -73,7 +61,6 @@ export const GameSessionCommitmentsAttr = ns.json(
     v === undefined ? {} : commitmentsSchema.parse(v)
 );
 
-/** A commitment is read only by its person (a bot's by nobody). */
 export function gameSessionCommitmentAudience(
   event: Message
 ): readonly string[] | null {
@@ -82,7 +69,6 @@ export function gameSessionCommitmentAudience(
   return event.payload.reader === undefined ? [] : [event.payload.reader];
 }
 
-/** A commitment joins its phase's; an earlier phase's are forgotten. */
 export function reduceGameSessionCommitment(
   state: RoomState,
   event: GameSessionCommitmentChosenPayload
@@ -102,7 +88,6 @@ export function reduceGameSessionCommitment(
   };
 }
 
-/** Only the open phase of the current game keeps its commitments. */
 export function keptGameSessionCommitments(
   state: RoomState,
   games: GameSessions
@@ -122,7 +107,6 @@ export function keptGameSessionCommitments(
     : { ...state, ...GameSessionCommitmentsAttr(kept) };
 }
 
-/** The open phase's commitments this copy of the space holds. */
 export function gameSessionCommitments(
   state: RoomState,
   game: GameSession
@@ -136,7 +120,6 @@ export function gameSessionCommitments(
   );
 }
 
-/** `person`'s own commitment in the open phase, as their copy holds it. */
 export function ownGameSessionCommitment(
   state: RoomState,
   game: GameSession,
@@ -153,8 +136,6 @@ export function gameSessionCommitmentChosen(
   commitment: string
 ): Message {
   const person = game[side].kind === 'person' ? game[side].person : '';
-  // In the creator's solo practice their device decides as the room does,
-  // so it reads the bots' commitments too; with anyone else, nobody does.
   const reader =
     person === '' && creatorAloneInGameSession(game)
       ? { reader: game.creator }

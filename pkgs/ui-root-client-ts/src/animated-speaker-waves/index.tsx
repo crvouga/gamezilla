@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 
 const VIEW_BOX = '0 0 640 512';

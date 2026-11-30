@@ -8,11 +8,9 @@ import { createRouter, memoryHistory } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { contentExampleAuth } from './content-example-auth';
 
-/** The reference app also hosts the policy denial surface's identity and navigation dependencies. */
 export function ContentExampleHost(props: {
   children: JSX.Element;
 }): JSX.Element {
-  // The single route renders this host's own children, so its router is too.
   const Router = createRouter({
     routes: [{ path: '*', component: () => props.children }],
     history: memoryHistory(),

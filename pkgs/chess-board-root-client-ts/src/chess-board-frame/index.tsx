@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
 import styles from './chess-board-frame.module.css';
@@ -31,8 +29,6 @@ export function ChessBoardFrame(props: {
   const files = () => (white() ? [...FILES] : [...FILES].reverse());
   const ranks = () => (white() ? [...RANKS] : [...RANKS].reverse());
   return (
-    // Marks the labels' gutter beside the squares, so a stage's seats line
-    // up with the squares rather than the labels (`GameBoardStage`).
     <div
       class={styles['host']}
       data-component="ChessBoardFrame"

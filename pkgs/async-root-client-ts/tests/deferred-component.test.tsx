@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { prefetchDeferred } from '@pkgs/async-root-shared-ts/deferred';
@@ -11,7 +9,6 @@ function Screen(props: { readonly name: string }): JSX.Element {
   return <h1>{props.name}</h1>;
 }
 
-/** A module whose arrival the test decides. */
 function controlledModule() {
   let attempts = 0;
   let settle: { resolve: () => void; reject: (error: Error) => void } = {

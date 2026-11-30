@@ -10,7 +10,6 @@ import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { parse } from 'csv-parse/sync';
 
-/** What one part of a catalogue file did to the catalogue. */
 export type CatalogueLoadCounts = {
   processed: number;
   inserted: number;
@@ -19,7 +18,6 @@ export type CatalogueLoadCounts = {
   duplicates: number;
 };
 
-/** A part that is not the game's file at all: the load fails, saying why. */
 export class CatalogueFileError extends Error {}
 
 const MAX_RECORDS_PER_PART = 1000;
@@ -42,7 +40,6 @@ function records(
   });
 }
 
-/** The part's puzzles the game reads and the catalogue admits. */
 function admittedRows(
   games: TurnGames,
   offer: CatalogueSourceOffer,
@@ -106,13 +103,6 @@ async function selectNovelRows(
   });
 }
 
-/**
- * Load one bounded part of a game's catalogue file: every record is read
- * by the game and admitted by the catalogue before the part's new and
- * refreshed puzzles are written at once. A puzzle the catalogue already
- * holds under another id, or withdrew, is a duplicate; a broken record is
- * counted, never written.
- */
 export async function loadCataloguePart(
   tx: SqlTx,
   options: {

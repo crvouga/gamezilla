@@ -1,5 +1,3 @@
-/** Route targets: a path string or `{ pathname, params }` with `[key]` tokens. */
-
 export type Href = string;
 
 export type HrefObject = {

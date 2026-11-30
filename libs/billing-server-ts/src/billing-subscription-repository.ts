@@ -4,7 +4,6 @@ import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** One provider membership change, resolved onto an account. */
 export type MembershipProjection = {
   readonly provider: string;
   readonly accountId: string;
@@ -13,33 +12,21 @@ export type MembershipProjection = {
   readonly status: string;
   readonly periodEndMs: number | null;
   readonly endsAtPeriodEnd: boolean;
-  /**
-   * Credit in cents, or `null` when this change did not read it (keep the
-   * stored credit). `0` clears it.
-   */
   readonly creditCents: number | null;
 };
 
-/** Layer C: transaction-scoped writes to `billing_subscriptions`. */
 export class BillingSubscriptionRepository {
   constructor(
     private readonly tx: SqlTx,
     private readonly clock: Clock
   ) {}
 
-  /**
-   * Upserts the provider's view of a membership. Rows for provider identities
-   * that are not linked to an account are never passed here.
-   */
   async upsert(projection: MembershipProjection): Promise<boolean> {
     const nowIso = new Date(this.clock.now()).toISOString();
     const periodEnd =
       projection.periodEndMs === null
         ? null
         : new Date(projection.periodEndMs).toISOString();
-    // The cancellation date records the person's choice to cancel: kept while
-    // the membership is set to end or after it ended, cleared when renewed,
-    // so a renewed membership that later ends is not counted as churn.
     const canceledAt = projection.endsAtPeriodEnd
       ? sql`COALESCE(billing_subscriptions.canceled_at, EXCLUDED.canceled_at)`
       : projection.status === 'ended'

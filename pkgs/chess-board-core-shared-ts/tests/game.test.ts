@@ -135,7 +135,6 @@ describe('uci', () => {
     expect(uciFromMove({ from: 'e2', to: 'e4' })).toBe('e2e4');
     expect(uciFromMove({ from: 'a7', to: 'a8', promotion: 'n' })).toBe('a7a8n');
     expect(parseUci('E7E8Q')).toEqual({ from: 'e7', to: 'e8', promotion: 'q' });
-    // Strict since the rules kernel (§1): a bad promotion char is malformed.
     expect(parseUci('e2e4x')).toBeNull();
     expect(parseUci('e2')).toBeNull();
   });

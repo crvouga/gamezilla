@@ -8,12 +8,11 @@ import { dragPiece } from '@pkgs/chess-board-root-harness-ts/interaction-actions
 import { readInteraction } from '@pkgs/chess-board-root-harness-ts/interaction-reads';
 import { INITIAL } from '@pkgs/chess-board-root-harness-ts/positions';
 
-/** The Italian Game after 3...Bc5, reached by Black's bishop from f8. */
 const ITALIAN =
   'r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4';
 const BC5 = { from: 'f8', to: 'c5' } as const;
 
-// regression: chessboard-mid-game-last-move-unmarked — the Italian Game after 3...Bc5 opened with no mark on f8 or c5.
+// regression: chessboard-mid-game-last-move-unmarked
 test('a board opened part-way through marks the move its parent names', async () => {
   await using board = await boardSystem.run({ seed: 424242 });
   await board.apply(setupBoard, {

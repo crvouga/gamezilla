@@ -18,7 +18,6 @@ import { createMemo, Show } from 'solid-js';
 import { useContentLibraryState } from './content-library-context';
 import { useContentPlay } from './use-content-play';
 
-/** The words for where a pack puzzle stands. */
 function useStatusWord(): (value: PackPuzzleProgress['status']) => string {
   const { t } = useLingui();
   return (value) =>

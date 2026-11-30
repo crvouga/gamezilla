@@ -19,14 +19,6 @@ async function bodyInitToText(
   return null;
 }
 
-/**
- * Materialize the body so the web client can read it.
- *
- * Prefer a string `_bodyInit` / decoded bytes over re-wrapping streams: RN's
- * whatwg-fetch often yields empty `text()` / `arrayBuffer()` for stream bodies,
- * and Hono may clone via `new Response(res.body, res)` wiping JSON when `body`
- * is missing. Always rebuild with a string so the client keeps a readable body.
- */
 async function materializeResponse(res: Response): Promise<Response> {
   const rn = res as RnResponse;
   let text = await bodyInitToText(rn._bodyInit);
@@ -54,7 +46,6 @@ async function materializeResponse(res: Response): Promise<Response> {
   });
 }
 
-/** Handler throw → 500 Response (in-process Hono as `ClientEnv.server`). */
 export function serveFetch(
   handler: (request: Request) => Response | Promise<Response>
 ): ServerHttp {

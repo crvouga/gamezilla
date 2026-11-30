@@ -8,7 +8,6 @@ const inputSchema = z
   })
   .strict();
 
-/** A direction command, fenced to the round it was issued in. */
 export type LightCyclesInput = z.infer<typeof inputSchema>;
 
 export function parseLightCyclesInput(value: unknown): LightCyclesInput | null {

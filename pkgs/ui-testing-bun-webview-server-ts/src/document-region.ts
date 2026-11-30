@@ -17,15 +17,10 @@ type DomQuery = (
   params: { readonly nodeId: number; readonly selector?: string }
 ) => Promise<{ root?: { nodeId: number }; nodeId?: number }>;
 
-/** Keep a test id inside one attribute selector. This package runs without DOM. */
 function attributeValue(value: string): string {
   return value.replace(/["\\]/g, '\\$&');
 }
 
-/**
- * Whether the document contains one control with this test id.
- * `DOM.querySelector` reads the tree; it does not run the page's scripts.
- */
 export function chromeExposedControl(cdp: DomQuery) {
   return async (testId: string) => {
     const document = await cdp('DOM.getDocument', { nodeId: 0 });
@@ -39,7 +34,6 @@ export function chromeExposedControl(cdp: DomQuery) {
   };
 }
 
-/** Exactly one visible form in the identified document determines its next action. */
 export function documentMarker(
   get: (id: string) => Pick<DriverNode, 'isVisible'>
 ) {
@@ -54,7 +48,6 @@ export function documentMarker(
   };
 }
 
-/** Navigation can start while a document read is queued or in flight. */
 export function visibleDocumentRegion(
   document: () => Document,
   read: (markers: RegionMarkers) => Promise<string | null>

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { BoardMotionProvider } from '@pkgs/chess-board-root-client-ts/board-motion-context';
 import { AudioPlaybackProvider } from '@pkgs/sounds-client-ts/solid';
@@ -20,11 +18,6 @@ import {
 } from '../../../ui-root-client-ts/storybook/fixtures/space-example-chess';
 import { ChessBoard } from './index';
 
-/**
- * A fixed mid-game moment, so the story never ticks: the viewer is to move,
- * the host (White) after 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6, the guest (Black)
- * one ply earlier, after 3.Bb5.
- */
 type ChessMoment = {
   fen: string;
   lastMove: { readonly from: Square; readonly to: Square };
@@ -44,18 +37,12 @@ const MOMENT: Readonly<Record<SpaceRole, ChessMoment>> = {
   },
 };
 
-/** Fixed clocks: White 9:41, Black 9:52. */
 const CLOCK = { White: '9:41', Black: '9:52' } as const;
 
-/** The viewer's story person id: the host is bob, a guest is `you`. */
 function viewerId(role: SpaceRole): string {
   return role === 'host' ? 'bob' : 'you';
 }
 
-/**
- * The two people at the table: bob (the host, White) and `you` (named ana,
- * Black); `you: true` marks whichever one is looking.
- */
 export function spaceChessPeople(role: SpaceRole): readonly SpacePerson[] {
   return [
     {
@@ -78,7 +65,6 @@ export function spaceChessPeople(role: SpaceRole): readonly SpacePerson[] {
   ];
 }
 
-/** The real board, read-only, without sound or motion. */
 function SpaceChessBoard(props: { role: SpaceRole }): JSX.Element {
   const audio = createInMemoryAudioPlaybackPort();
   const motion = {
@@ -116,7 +102,6 @@ function action(
   return { id, label, tone, onPress: () => onAction(id) };
 }
 
-/** The side to move: always the viewer's, so the actions are theirs. */
 function sideToMove(role: SpaceRole): 'White' | 'Black' {
   return role === 'host' ? 'White' : 'Black';
 }
@@ -137,10 +122,6 @@ function seat(person: SpacePerson, role: SpaceRole): SpaceGameSeat | undefined {
   };
 }
 
-/**
- * Chess's own actions on a person, by story person id: Offer draw and
- * Resign on the viewer, Request draw and Request takeback on the opponent.
- */
 function personActions(
   person: SpacePerson,
   role: SpaceRole,
@@ -160,7 +141,6 @@ function personActions(
       ];
 }
 
-/** Chess in play at one fixed moment, as the `role` sees it. */
 export function spaceChessPlay(
   role: SpaceRole,
   onAction: (id: string) => void
@@ -178,7 +158,6 @@ export function spaceChessPlay(
   };
 }
 
-/** Chess as a space's game, set up and in play, as the `role` sees it. */
 export function spaceChessGame(
   role: SpaceRole,
   onAction: (id: string) => void

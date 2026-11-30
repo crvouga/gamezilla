@@ -1,9 +1,3 @@
-/**
- * Puzzle file steps every game's features share, whichever context names
- * the file: the Games context's puzzle file and a game's own (chess's
- * Lichess file) save and stop the same way.
- */
-
 import { expect } from 'bun:test';
 import { Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';

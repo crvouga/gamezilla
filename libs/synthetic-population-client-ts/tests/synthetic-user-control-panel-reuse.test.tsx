@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * One control panel route shows every Synthetic User in turn: the screen
- * stays mounted while the person moves from one to the next, so nothing a
- * command left on screen for one Synthetic User may follow onto another.
- */
 import { afterEach, expect, test } from 'bun:test';
 import type { SyntheticUserDetail } from '@libs/synthetic-population-client-ts/synthetic-population-api';
 import { SyntheticUserScreenView } from '@libs/synthetic-population-client-ts/synthetic-user-screen-view';
@@ -26,7 +20,6 @@ const router: AppRouter = {
   canGoBack: () => false,
 };
 
-/** A Synthetic User as the control panel reads it. */
 function syntheticUser(id: string, username: string): SyntheticUserDetail {
   const user: SyntheticUserDetail = {
     id,

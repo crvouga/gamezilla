@@ -23,13 +23,6 @@ import {
 } from './multiplayer-hands';
 import { multiplayerOwner, multiplayerSideOf } from './multiplayer-roster';
 
-/**
- * The public action a proposal is recorded as: for a game with dealt
- * hands, resolved by the server with the hidden state (and the hidden state
- * after it); for a game with private setups, resolved with both of them,
- * refused while a setup is still being chosen; refused when the rules
- * refuse it.
- */
 function recordedAction(
   game: MultiplayerGame,
   proposal: string,
@@ -59,10 +52,6 @@ function recordedAction(
   return { action, hidden: null };
 }
 
-/**
- * A matched game records one winner or a draw: its rating compares people
- * by a win, a loss or a draw, so joint winners are a game-session result only.
- */
 function matchedOutcome(
   winner: GameWinner | null,
   sides: readonly GameSide[]
@@ -74,13 +63,11 @@ function matchedOutcome(
   return plain;
 }
 
-/** A matched game after one move, and its hidden state for a game with dealt hands. */
 export type MultiplayerMove = {
   readonly game: MultiplayerGame;
   readonly hidden: string | null;
 };
 
-/** One serialized turn; only the injected rules interpret positions or actions. */
 export function playMultiplayerMove(
   stored: MultiplayerGame,
   input: {
@@ -88,9 +75,7 @@ export function playMultiplayerMove(
     readonly revision: number;
     readonly uci: string;
     readonly nowMs: number;
-    /** Both private setups, for a game whose sides prepare them. */
     readonly setups?: GameSetups | null;
-    /** The hidden state, for a game whose authority deals hands. */
     readonly hidden?: string | null;
   },
   rules: TurnGames

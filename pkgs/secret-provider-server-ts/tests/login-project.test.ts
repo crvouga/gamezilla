@@ -14,7 +14,6 @@ async function projectStore(projectId: string, endpoint: string) {
   return store;
 }
 
-// regression: infisical-project-session-isolation
 test('concurrent project logins bind each worktree without selecting a global default', async () => {
   const stores = await Promise.all([
     projectStore(

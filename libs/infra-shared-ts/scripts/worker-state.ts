@@ -1,4 +1,4 @@
-// @io-wall-ok — Cloudflare inventory at the deploy CLI composition root.
+// @io-wall-ok
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { WorkerState } from '@libs/infra-shared-ts/worker-state';
 

@@ -14,7 +14,6 @@ const DAY = 86_400_000;
 const PERIOD_END = '2026-11-12T12:00:00.000Z';
 const PAST_END = '2026-10-30T12:00:00.000Z';
 
-/** A signed-in account with billing on, no membership and no customer yet. */
 const ACCOUNT: BillingViewInput = {
   canView: true,
   canSubscribe: true,
@@ -30,12 +29,10 @@ const ACCOUNT: BillingViewInput = {
   checkoutReturnedAtMs: null,
 };
 
-/** The screen the real view model builds for `patch` over `ACCOUNT`. */
 function view(patch: Partial<BillingViewInput>): BillingView {
   return buildBillingView({ ...ACCOUNT, ...patch });
 }
 
-/** A member with a customer: the portal is open to them. */
 function member(
   status: string,
   patch: Partial<MembershipRow> = {}

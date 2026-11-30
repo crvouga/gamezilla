@@ -5,8 +5,6 @@ const RANDOM = 'game-session-setup-random';
 
 // regression: battleship-random-fleet-disabled-tap
 test('asking for a random fleet while ready leaves the disabled control unpressed', async () => {
-  // Alice is ready: "Random fleet" is shown but disabled, and a real browser
-  // never delivers a press to a disabled control.
   const node = (testId: string) => ({
     isVisible: async () => testId === RANDOM,
     attribute: async (name: string) =>

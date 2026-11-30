@@ -6,7 +6,6 @@ import { removeFriendMutation } from '@libs/friends-shared-ts/remove-friend-muta
 import { unblockUserMutation } from '@libs/friends-shared-ts/unblock-user-mutation';
 import type { JSX } from '@solidjs/web';
 
-/** Changes to who someone is to the person, told where friends are shown. */
 const FRIEND_CHANGES: readonly string[] = [
   blockUserMutation.name,
   unblockUserMutation.name,

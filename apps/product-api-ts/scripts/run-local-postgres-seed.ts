@@ -1,8 +1,4 @@
 // @io-wall-ok
-/**
- * Local seed orchestrator. Invoked after migrate when tests boot Mockingbird Postgres.
- * Compose {@link DatabaseSeeder} units here (same pattern as migrations).
- */
 
 import { ChessPuzzleLoadFileSeeder } from '@libs/chess-puzzle-server-ts/chess-puzzle-load-file-seeder';
 import { chessPackageRootFromLoadFileModule } from '@libs/chess-puzzle-server-ts/load-file';
@@ -21,7 +17,6 @@ export function localChessPuzzleLoadFileRoot(): string {
   return chessPackageRootFromLoadFileModule();
 }
 
-/** `databaseUrl` defaults to the shared local cluster; a stack passes its own. */
 export async function runLocalSeed(
   databaseUrl: string = LOCAL_DATABASE_URL
 ): Promise<void> {

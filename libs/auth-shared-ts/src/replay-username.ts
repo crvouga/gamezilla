@@ -1,7 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Anonymous bootstrap cannot claim a signup handle; accounts may choose one. */
 export async function resolveReplayUsername(
   tx: Pick<SqlClient, 'query'>,
   userId: string,

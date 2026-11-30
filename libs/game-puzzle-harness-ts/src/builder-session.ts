@@ -20,7 +20,6 @@ import { movePackRowUp } from './pack-row-menu';
 
 type View = Awaited<ReturnType<typeof mountContentExample>>;
 
-/** A field of the builder's details screen, which must be the one shown. */
 export function builderField(
   view: Pick<View, 'getByLabelText'>,
   label: 'Title' | 'Description' | 'Difficulty (optional)'
@@ -28,10 +27,6 @@ export function builderField(
   return view.getByLabelText(label);
 }
 
-/**
- * The builder's details screen (title, description, difficulty), opened
- * from its hub by its row, as a person does.
- */
 export async function openBuilderDetails(
   s: ContentHarness,
   view: Pick<View, 'queryByTestId' | 'getByTestId' | 'queryByLabelText'>
@@ -41,7 +36,6 @@ export async function openBuilderDetails(
     Promise.resolve(view.queryByLabelText('Title') !== null)
   );
 }
-/** One open builder per device: its undo and redo choices last while it is open. */
 export type BuilderSession = {
   readonly documentId: string;
   readonly view: View;
@@ -58,7 +52,6 @@ export function closeBuilders(s: ContentHarness): void {
   for (const clientId of [...s.builders.keys()]) closeBuilder(s, clientId);
 }
 
-/** The draft a device is building: its selected pack, else its puzzle. */
 function buildingDocument(s: ContentHarness, clientId: string): string {
   const id = s.editors.get(clientId)?.documentId;
   if (id === undefined) throw new Error(`${clientId} is not building a draft`);
@@ -82,7 +75,6 @@ export async function openBuilder(
   return view;
 }
 
-/** Waits until the builder's last change is saved, then mirrors it as the device's editor. */
 export async function settleBuilder(
   s: ContentHarness,
   clientId: string
@@ -100,7 +92,6 @@ export async function settleBuilder(
     session.documentId
   );
   if (draft === null) throw new Error('The builder lost its working draft');
-  // People name a draft by its current title, as the fixtures do.
   s.documents.set(draft.title, session.documentId);
   const editor = s.editors.get(clientId);
   if (editor?.documentId === session.documentId)
@@ -111,7 +102,6 @@ export async function settleBuilder(
     });
 }
 
-/** Act on one of the open builder's small screens, then wait for the save. */
 async function inBuilder(
   s: ContentHarness,
   clientId: string,
@@ -134,7 +124,6 @@ export const editTitleInBuilder = defineAction({
     }),
 });
 
-/** The counting game's details: a target from one to nine, or none yet. */
 export const editDetailsInBuilder = defineAction({
   name: 'editDetailsInBuilder',
   act: (s: ContentHarness, clientId: string, target: string) =>
@@ -178,7 +167,6 @@ async function chooseHistory(
 ): Promise<void> {
   const session = s.builders.get(clientId);
   const view = session?.view ?? (await openBuilder(s, clientId));
-  // Undo and redo head the board they act on.
   await openContentPlace(contentWait(s), view, 'board');
   const documentId = buildingDocument(s, clientId);
   const before = await workingDraftOn(s, clientId, documentId);
@@ -192,7 +180,6 @@ async function chooseHistory(
     (draft) => draft.id !== before?.id
   );
   await settleBuilder(s, clientId);
-  // The shared control shows its success face before offering the next edit.
   const label = testId === 'content-undo-draft-edit' ? 'Undo' : 'Redo';
   await waitForContent(s, () => Promise.resolve(button.textContent === label));
 }
@@ -209,7 +196,6 @@ export const redoDraftEditInBuilder = defineAction({
     chooseHistory(s, clientId, 'content-redo-draft-edit'),
 });
 
-/** Which editing choices the open builder offers; opening one offers fresh choices. */
 export async function offeredDraftEdits(
   s: ContentHarness,
   clientId: string,

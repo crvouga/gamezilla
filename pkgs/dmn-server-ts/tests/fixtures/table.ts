@@ -1,8 +1,3 @@
-/**
- * Decision tables for tests, written as rows instead of XML: `dmnTable`
- * renders the DMN document, `decisionOf` reads it back as the one decision.
- */
-
 import type { DmnDecision } from '@pkgs/dmn-shared-ts/model';
 import { parseDmn } from '@pkgs/dmn-shared-ts/model';
 import { escapeXml } from '@pkgs/dmn-shared-ts/xml';

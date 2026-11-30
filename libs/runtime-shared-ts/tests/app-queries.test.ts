@@ -27,7 +27,6 @@ function schemaIndexesFromApp(): readonly SchemaIndex[] {
 }
 
 describe('APP_QUERIES indexability', () => {
-  // regression: chess-multiplayer-session-indexability
   // regression: puzzle-content-document-query-unindexable
   test('every defineQuery statement is indexable (PK / schema / autoidx / catalog)', async () => {
     const schemaIndexes = schemaIndexesFromApp();

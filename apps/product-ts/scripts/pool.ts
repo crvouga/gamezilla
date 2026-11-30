@@ -1,6 +1,3 @@
-/**
- * Bounded-concurrency Promise.all. Preserves input order in the result array.
- */
 export async function parallelMap<T, R>(
   items: readonly T[],
   limit: number,

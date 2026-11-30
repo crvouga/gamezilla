@@ -22,7 +22,6 @@ export type RestartClientOpts = {
   };
 };
 
-/** True when another live engine still holds the same sqlite handle. */
 export function otherClientsShareRawDb(
   clients: ReadonlyMap<string, HarnessClient>,
   id: string
@@ -30,7 +29,6 @@ export function otherClientsShareRawDb(
   return peerClientIdsSharingRawDb(clients, id).length > 0;
 }
 
-/** Peer engines from addPeerEngine that share the donor sqlite handle. */
 export function peerClientIdsSharingRawDb(
   clients: ReadonlyMap<string, HarnessClient>,
   id: string
@@ -56,19 +54,12 @@ export async function crashClientImpl(
     const meta = k.metas.get(id);
     if (meta !== undefined) meta.lastDbBundle = handle.dbBundle;
   }
-  // addPeerEngine shares the donor sqlite; closing it here kills the peer.
   const keepSqlite =
     opts?.keepDb === true || otherClientsShareRawDb(k.clients, id);
   await handle.dispose({ keepDb: keepSqlite });
   k.clients.delete(id);
 }
 
-/**
- * A process killed at a durable boundary: it leaves the run at once (no
- * invariant or read may reach its dead handle), its storage is kept for the
- * restart, and its in-memory engine is torn down in the background — every
- * storage call it still makes throws.
- */
 export function abandonKilledClient(k: BootedHarnessKernel, id: string): void {
   const meta = k.metas.get(id);
   const storage =

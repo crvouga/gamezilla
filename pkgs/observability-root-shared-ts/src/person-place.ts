@@ -5,12 +5,9 @@ import { placeFit, recordedDeviceTimeZone, recordedPlace } from './place';
 
 export type PlaceSelection = {
   readonly accounts: readonly PersonAccount[];
-  /** Connection place of the shown accounts' activity. */
   readonly connection?: string;
   readonly deviceZone?: string;
-  /** False when a place was asked and no account's activity recorded it. */
   readonly placeMatched: boolean;
-  /** Traces of the accounts that stay. */
   readonly traces: readonly ActivityTrace[];
 };
 
@@ -20,12 +17,6 @@ type Reading = {
   readonly userId: string;
 };
 
-/**
- * Which accounts stay once a place is asked. Every trace an account was
- * seen on counts, not only the failing ones. A place that no account's
- * activity recorded keeps everyone and says so, so a connection that
- * appears elsewhere than the clock never hides the person.
- */
 export function selectByPlace(
   traces: readonly ActivityTrace[],
   people: readonly ResolvedIdentity[],

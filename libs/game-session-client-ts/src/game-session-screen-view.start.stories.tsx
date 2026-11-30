@@ -178,7 +178,6 @@ export const KingOfTheHill: Story = {
     goal: 'Reach the central hill first. Walls slow the others down.',
     sides: ['white', 'black', 'red', 'blue'],
   },
-  // regression: game-sessions-hill-story-without-mode
   render: (args) => (
     <GameSetupModeContext
       value={{

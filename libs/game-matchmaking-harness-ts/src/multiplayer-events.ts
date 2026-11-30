@@ -18,11 +18,6 @@ import {
 import { chooseKnownSetups } from './multiplayer-setups';
 import { multiplayerSpaceId } from './multiplayer-spaces';
 
-/**
- * The downstream model controls when an upstream fact arrives. Its commands
- * run the real mutation bodies; asynchronous upstream requests remain due
- * after this finite history. Assembled scenarios exercise ordinary delivery.
- */
 export const controlledMultiplayerCommand = scenarioAction({
   name: 'controlledMultiplayerCommand',
   act: async (s, actor: string, command: MultiplayerCommand) => {
@@ -69,7 +64,6 @@ export const controlledMultiplayerCommand = scenarioAction({
       const later = new Date(s.harness.clock.now() + 86_400_000).toISOString();
       await tx.run(sql`UPDATE outbox_events SET available_at = ${later}
           WHERE type = ${OpponentRequested.type} AND deleted_at IS NULL`);
-      // The event write already created its deliveries, so they move too.
       await tx.run(sql`UPDATE outbox_deliveries SET available_at = ${later}
           WHERE processed_at IS NULL AND event_id IN (
             SELECT id FROM outbox_events
@@ -80,12 +74,6 @@ export const controlledMultiplayerCommand = scenarioAction({
   },
 });
 
-/**
- * A published upstream fact, delivered to the production handoff handler,
- * which gives the matched game to the game its clock choice belongs to.
- * Like every pairing, it hands over a game ready to play: its people's
- * private setups are chosen.
- */
 export const receiveMultiplayerMatch = scenarioAction<
   [fact: MatchFormation, firstIsWhite?: boolean]
 >({
@@ -120,7 +108,6 @@ function receiveMatch(
   );
 }
 
-/** Translate people and accepted references only; never select opponents. */
 export async function multiplayerMatchFact(
   s: Parameters<typeof playerIdOf>[0],
   matchId: string,

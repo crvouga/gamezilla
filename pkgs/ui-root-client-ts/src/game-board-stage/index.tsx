@@ -80,8 +80,6 @@ export function GameBoardStage(props: {
   const preview = (): boolean => props.preview === true;
   const [root, setRoot] = createSignal<HTMLDivElement>();
   const square = (): boolean => props.viewportFit === 'square' && !preview();
-  // The board's region (`data-game-board`), whose box a layout may hold
-  // fixed, and the game's content inside it, as tall as it draws.
   const [surface, setSurface] = createSignal<HTMLDivElement>();
   const [content, setContent] = createSignal<HTMLDivElement>();
   const limit = createViewportSquareFit(root, square, surface, content);
@@ -89,7 +87,6 @@ export function GameBoardStage(props: {
   const room = createStageRoomFit(root, surface, () =>
     workspace() ? undefined : content()
   );
-  // Narrower than its room: the board stands clear of the screen's edges.
   const narrowed = (): boolean => {
     const limit = room();
     const cell = root()?.parentElement;
@@ -116,8 +113,6 @@ export function GameBoardStage(props: {
       data-board-workspace={workspace() ? 'true' : undefined}
       {...dataAttrs({ component: 'GameBoardStage', ...props.dataSet })}
     >
-      {/* Who plays and whose turn it is read over the board, the person's
-          own seat with the others: under the board come only commands. */}
       <Show when={props.information !== undefined} fallback={players()}>
         <Show when={others.present() || own.present() || turn.present()}>
           <div class={componentStyles['players']} data-game-players>
@@ -144,14 +139,6 @@ export function GameBoardStage(props: {
   );
 }
 
-/**
- * The board's region (`data-game-board`) and the game's content in it.
- * The region is the box a layout holds still (a fixed stage gives it the
- * room left between the seats and the commands); the content is as tall
- * as the game draws it, at the region's top, and scrolls inside it when
- * taller. Anywhere else the region is as tall as its content. The overlay
- * covers the content: the board as drawn, not the room under it.
- */
 function BoardRegion(props: {
   surface: (element: HTMLDivElement) => void;
   content: (element: HTMLDivElement) => void;

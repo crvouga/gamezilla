@@ -32,7 +32,6 @@ export class Task<T = void> implements ITask<T> {
     return this;
   }
 
-  /** @internal — called by TaskRunner, not by consumers. */
   async execute(wrap?: TaskWrapper): Promise<void> {
     const fn = this._fn;
     const value = wrap

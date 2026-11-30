@@ -1,10 +1,3 @@
-/**
- * A matched game decided by the game's own rules: its known victory
- * (`firstSideVictory`), and its known line to a draw (`drawByRules`), which
- * only games whose fixtures name one run (`SHARED_SPECIFICATIONS`: a draw by
- * the game's own rules).
- */
-
 import { expect } from 'bun:test';
 import {
   acceptedMoves,
@@ -17,7 +10,6 @@ import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { gameOf, turnGameOf } from './game-world';
 import { pairedAt } from './matched-game';
 
-/** The game's known line its own rules draw. */
 function drawingLine(w: HarnessWorld): readonly string[] {
   const line = turnGameOf(w).fixtures.drawByRules;
   if (line === undefined)

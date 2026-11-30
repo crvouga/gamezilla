@@ -24,11 +24,6 @@ export type PuzzleRatingDeltaProps = {
   failed: boolean;
 };
 
-/**
- * Up is success, down destructive, flat or unrated a quiet secondary. A
- * failed attempt's half credit can still raise the rating: that gain is
- * quiet too, never the colour of a solve beside the word "Failed".
- */
 function deltaTone(props: PuzzleRatingDeltaProps): ColorTone {
   if (!props.rated || props.delta === 0) return 'secondary';
   if (props.delta < 0) return 'destructive';
@@ -36,8 +31,6 @@ function deltaTone(props: PuzzleRatingDeltaProps): ColorTone {
 }
 
 export function PuzzleRatingDelta(props: PuzzleRatingDeltaProps): JSX.Element {
-  // One line: what the number is, the rating, and what this puzzle did to
-  // it, so it fits the fixed row over the board.
   return (
     <StackHorizontal align="baseline" gap="sm">
       <P variant="caption" tone="secondary">

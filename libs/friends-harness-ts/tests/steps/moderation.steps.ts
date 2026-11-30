@@ -1,9 +1,3 @@
-/**
- * Moderation steps for the inbox: a friend request names its asker as
- * everyone sees them, a stand-in name once their username is no longer
- * allowed.
- */
-
 import { friendRequestCardText } from '@libs/friends-harness-ts/friends-ui-reads';
 import { Then } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';

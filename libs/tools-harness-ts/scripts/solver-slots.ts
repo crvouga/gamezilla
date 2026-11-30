@@ -1,15 +1,4 @@
-// @io-wall-ok — cross-process lock files bound machine-wide solver processes.
-/**
- * Machine-wide cap on model proofs in flight, shared by every `verify:models`
- * task Turbo runs at once. Turbo has one `--concurrency` for all tasks, so
- * bounding Apalache / TLC through it starved hundreds of single-core lint,
- * typecheck and spec tasks to protect eleven model-verify tasks. Instead the
- * solver takes a slot here and Turbo keeps the remaining cores.
- *
- * A slot is an exclusive lock file (`slot-<n>`) holding its owner's pid under
- * `$TMPDIR/verify-solver-slots` (private per `bun verify` run; Turbo
- * passes `TMPDIR` through); a slot whose owner died is reclaimed.
- */
+// @io-wall-ok
 import {
   closeSync,
   mkdirSync,
@@ -52,9 +41,7 @@ function tryClaim(path: string): boolean {
   if (Number.isInteger(owner) && owner > 0 && alive(owner)) return false;
   try {
     unlinkSync(path);
-  } catch {
-    // Another waiter reclaimed it first.
-  }
+  } catch {}
   return false;
 }
 
@@ -69,11 +56,6 @@ async function acquire(dir: string, slots: number): Promise<string> {
   }
 }
 
-/**
- * Proofs in flight machine-wide: one per three cores, at most four. Model work
- * is ~1100 s of mostly single-core solver time with a 330 s longest proof
- * (`matching.qnt`); two slots cannot fit it inside the 600 s run deadline.
- */
 export function solverSlots(
   env: NodeJS.ProcessEnv = process.env,
   cpus: number = availableParallelism()
@@ -83,7 +65,6 @@ export function solverSlots(
   return Math.min(4, Math.max(1, Math.floor(cpus / 3)));
 }
 
-/** Run `work` holding one machine-wide solver slot; waiting is not timed. */
 export async function withSolverSlot<T>(
   work: () => Promise<T>,
   env: NodeJS.ProcessEnv = process.env
@@ -95,9 +76,7 @@ export async function withSolverSlot<T>(
   const release = () => {
     try {
       unlinkSync(path);
-    } catch {
-      // Already released.
-    }
+    } catch {}
   };
   process.once('exit', release);
   try {

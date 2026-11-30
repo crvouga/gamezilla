@@ -18,10 +18,6 @@ export async function privacyText(
   return (await ui.get(testId).isVisible()) ? ui.get(testId).text() : null;
 }
 
-/**
- * A privacy notice the person can actually read: present, and not covered
- * by an open confirmation dialog.
- */
 export async function privacyNotice(
   s: ProductHarness,
   actor: string,
@@ -33,7 +29,6 @@ export async function privacyNotice(
   return privacyText(s, actor, testId);
 }
 
-/** The first visible privacy notice among `testIds`. */
 export async function anyPrivacyNotice(
   s: ProductHarness,
   actor: string,
@@ -54,7 +49,6 @@ export async function privacyStatus(s: ProductHarness, accountId: string) {
   );
 }
 
-/** The content the download links offer, after the proven owner can see them. */
 export async function downloadedExport(s: ProductHarness, actor: string) {
   const ui = await actorUi(s, actor);
   if (!(await ui.get('privacy-export-ready').isVisible())) return null;

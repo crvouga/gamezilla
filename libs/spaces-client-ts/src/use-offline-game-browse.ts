@@ -19,7 +19,6 @@ function readBrowse(value: string | null): LocalBrowse {
   return { kind: 'game', game: value };
 }
 
-/** Browsing while offline survives reopening this person's space. */
 export function useOfflineGameBrowse(
   selectedGame: () => SelectedGameId | null
 ) {
@@ -51,7 +50,6 @@ export function useOfflineGameBrowse(
     setLocal(choice);
     const value =
       choice.kind === 'game' ? choice.game : choice.kind === 'list' ? '' : null;
-    // The choice is saved under whichever space shows when it is made.
     void store.write(untrack(key), value).catch((error: unknown) => {
       log.error('Offline game choice could not be saved', { error });
     });

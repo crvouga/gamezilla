@@ -71,16 +71,10 @@ type SeatProps = {
   readonly viewerSide?: string | null | undefined;
 };
 
-/** The seat is to move (not making a secret choice, which its tag says). */
 export function seatShowsTurn(seat: FramePlaySeat | null | undefined): boolean {
   return seat !== null && seat !== undefined && seat.deciding && !seat.choosing;
 }
 
-/**
- * The words inside someone else's seat to move. The viewer's own turn is
- * the status line's "Your turn." above the board: their seat marks it by
- * its tint and edge alone, so the two never say it twice.
- */
 function SeatTurnLabel(props: {
   readonly seat: FramePlaySeat;
   readonly viewerSide?: string | null | undefined;
@@ -132,7 +126,6 @@ export function FrameSeatStripView(props: SeatProps): JSX.Element {
       swatch={props.seat.swatch}
       swatchLabel={props.seat.sideLabel}
       tags={<PlaySeatTags seat={props.seat} />}
-      // In the players' card beside an arena every strip is one line.
       tagsPlacement={props.quietStat === true ? 'inline' : 'below'}
       plainName={props.seat.plainName}
       stat={props.seat.stat}
@@ -163,7 +156,6 @@ export function FrameSeatStripView(props: SeatProps): JSX.Element {
   );
 }
 
-/** The seat's figure on a chip: the game's own, else its running clock. */
 function chipStat(seat: FramePlaySeat): GameSeatStat | null {
   if (seat.stat !== null) return seat.stat;
   return seat.clock === null
@@ -192,8 +184,6 @@ export function FrameSeatChipView(
             : undefined
         }
         name={props.seat.plainName}
-        // The chip names its holder as the full strip does: live, and
-        // under the seat's person test id.
         nameContent={
           <Text
             variant="inherit"
@@ -223,8 +213,6 @@ export function FrameSeatChipView(
         tags={
           <>
             <ChipSeatTags seat={props.seat} own={props.own === true} />
-            {/* The game's own figure fills the chip's figure, so a timed
-                game's clock sits beside it rather than vanishing. */}
             <Show when={props.seat.stat !== null && props.seat.clock}>
               {(clock) => <FrameSeatClock seat={props.seat} clock={clock()} />}
             </Show>
@@ -252,12 +240,6 @@ type TableProps = {
   readonly compact?: boolean | undefined;
 };
 
-/**
- * At a table of three or more, at every width, the person's own seat (a
- * watcher's nearest) is a chip leading the rail above the board, the same
- * weight as everyone else's, unless it needs its full strip (to take the
- * side back).
- */
 function nearInRail(props: TableProps): FramePlaySeat | null {
   const near = props.table.near;
   return frameUsesRail(
@@ -271,20 +253,12 @@ function nearInRail(props: TableProps): FramePlaySeat | null {
     : null;
 }
 
-/**
- * Whether a full seat strip says whose move it is, so the turn line can be
- * left to a listener: the near seat, or the one opponent across the board.
- */
 export function tableShowsTurn(
   table: FrameTable,
   compact?: boolean | undefined
 ): boolean {
-  // A board that seats its players says the turn by its table and the
-  // turn line, never a strip.
   if (table.shape === 'board') return false;
-  // A phone's board that names its players draws no seat to say it.
   if (compact === true && table.named === true) return false;
-  // A chip in the rail says nothing of the turn: the turn line does.
   const nearStrip =
     nearInRail({ table, compact, onChoose: async () => undefined }) === null;
   return (
@@ -295,11 +269,6 @@ export function tableShowsTurn(
   );
 }
 
-/**
- * On a phone, a board that names each player in their own part of it
- * (`GameFrame.boardNames`) is the one place they are named: the frame draws
- * no seat above or below it.
- */
 function namedOnBoard(props: TableProps): boolean {
   return props.compact === true && props.table.named === true;
 }
@@ -311,7 +280,6 @@ function namedOnBoard(props: TableProps): boolean {
 export function FrameOthersView(props: TableProps): JSX.Element {
   return (
     <Switch>
-      {/* A phone's board that names its players: nothing above it. */}
       <Match when={namedOnBoard(props)}>{null}</Match>
       <Match
         when={
@@ -371,11 +339,6 @@ export function FrameOthersView(props: TableProps): JSX.Element {
   );
 }
 
-/**
- * The person's own strip below the board: always, except where a phone's
- * rail leads with it, or a board seats every player itself (there the strip
- * shows only to take the side back).
- */
 function nearStrip(props: TableProps): FramePlaySeat | null {
   const near = props.table.near;
   if (props.table.shape === 'board' || namedOnBoard(props))
@@ -426,8 +389,6 @@ export function FrameBoardSeatView(
   return (
     <Show when={seat()}>
       {(shown) => {
-        // The own strip below the table, there only to take the side
-        // back, carries the seat's marks then.
         const marked = (): boolean => !(own() && shown().reclaim);
         return (
           <GameTableSeat
@@ -464,9 +425,6 @@ export function FrameBoardSeatView(
                 <OwnSeatMark />
               </Show>
             }
-            // At its place at the table the seat is told apart by that
-            // place and its tag (South, West), so no colour dot competes
-            // with them.
             tags={<PlaySeatTags seat={{ ...shown(), choosing: false }} />}
             onPress={shown().onPress}
           />

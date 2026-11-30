@@ -1,15 +1,10 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { WatchSubscription } from './sync-engine-port';
 
-/** Stable key for a watched SQL query (registry / identity). */
 function watchQueryKey(sql: string, paramsKey: string): string {
   return `${sql}\0${paramsKey}`;
 }
 
-/**
- * Port-level handle for a single watched SQL query.
- * Implementations must be event-driven (no polling).
- */
 export type WatchSqlHandle<
   T extends Record<string, unknown> = Record<string, unknown>,
 > = {
@@ -87,8 +82,6 @@ function createWatchSubscription<T extends Record<string, unknown>>(
         listener();
       };
       entry.listeners.add(wrapped);
-      // Do not call listener synchronously — the store subscription forbids it
-      // and an unstable handle snapshot would infinite-loop via forceStoreRerender.
       return () => {
         entry.listeners.delete(wrapped);
         entry.refCount -= 1;
@@ -103,10 +96,6 @@ function createWatchSubscription<T extends Record<string, unknown>>(
   };
 }
 
-/**
- * Refcounted watch sharing: identical `(sql, values)` share one underlying
- * {@link WatchSqlHandle}. Last unsubscribe closes the handle.
- */
 export function createSharedWatchRegistry(open: OpenWatchSql): {
   watch<T extends Record<string, unknown>>(
     query: Sql<T>

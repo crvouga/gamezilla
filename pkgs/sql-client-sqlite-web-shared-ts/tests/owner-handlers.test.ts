@@ -14,7 +14,6 @@ import { RPC_ERROR_TX_ABORTED } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc'
 function mockTimers() {
   return {
     setTimeout: (fn: () => void, _ms: number) => {
-      // Idle timers fire only when tests call the handle manually.
       return { fn };
     },
     clearTimeout: (_id: unknown) => undefined,

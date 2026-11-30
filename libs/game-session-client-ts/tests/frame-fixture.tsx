@@ -21,7 +21,6 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 
-/** A seat while the game is played. */
 export function playSeat(
   side: GameSide,
   name: string,
@@ -46,7 +45,6 @@ export function playSeat(
   };
 }
 
-/** Everything a host may put in a seat. */
 export const HOST_CHOICES: FrameSeatChoices = {
   localPlayers: true,
   bots: true,
@@ -58,7 +56,6 @@ export const HOST_CHOICES: FrameSeatChoices = {
   ],
 };
 
-/** A seat while the game is set up. */
 export function setupSeat(
   side: GameSide,
   holder: FrameSetupSeat['holder'],
@@ -84,7 +81,6 @@ export function setupSeat(
   };
 }
 
-/** A host with a bot opposite: ready, and able to start. */
 export function hostSetup(over: Partial<FrameSetup> = {}): FrameSetup {
   return {
     viewerNotice: null,
@@ -118,7 +114,6 @@ export function hostSetup(over: Partial<FrameSetup> = {}): FrameSetup {
   };
 }
 
-/** The line about a game played by turns. */
 export function status(over: Partial<FrameStatus> = {}): FrameStatus {
   return {
     lineup: 'First side: avery. Second side: jordan.',
@@ -133,7 +128,6 @@ export function status(over: Partial<FrameStatus> = {}): FrameStatus {
   };
 }
 
-/** The record of a game played by turns, at its latest move. */
 export function record(
   moves: readonly string[],
   over: Partial<FrameRecord> = {}
@@ -154,7 +148,6 @@ export function record(
 
 const resolved = async (): Promise<void> => undefined;
 
-/** A two-seat game in play, with the viewer to move. */
 export function frameProps(
   over: Partial<GameSessionScreenViewProps> = {}
 ): GameSessionScreenViewProps {
@@ -199,7 +192,6 @@ export function frameProps(
   };
 }
 
-/** A game being set up by its host, on `place`. */
 export function setupProps(
   place: GameSessionPlace = { screen: 'setup' },
   over: Partial<GameSessionScreenViewProps> = {}
@@ -220,10 +212,6 @@ const SCREEN_VIEWS = {
   'vs-bot': PlayBotsScreenView,
 };
 
-/**
- * Mount the frame at a phone's width (390) or a desktop's (1440), as Play a
- * Friend draws it unless `mode` asks for Play Bots.
- */
 export function mountFrame(
   props: () => GameSessionScreenViewProps,
   width: 390 | 1440 = 390,

@@ -1,9 +1,3 @@
-/**
- * The board shows a wrong move as chess plays it (the platform paints the
- * move it played over the reached position): the piece stands where it
- * was played, a promotion shows the piece that was chosen, and a move
- * chess refuses leaves the position as it was.
- */
 import { describe, expect, test } from 'bun:test';
 import { chessPuzzles } from '@libs/chess-puzzle-shared-ts/chess-puzzles';
 import { chessRules } from '@libs/chess-rules-shared-ts/chess-rules';

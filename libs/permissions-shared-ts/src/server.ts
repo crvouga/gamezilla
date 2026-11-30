@@ -1,20 +1,3 @@
-/**
- * Server enforcement, case by case: the real operation a capability is
- * performed through, run against a server world seeded to the case. An
- * operation that completes is the server allowing it; one refused the way the
- * product refuses (a permanent `MutationError` on replay, `UnauthorizedError`
- * from a route guard, an HTTP refusal) is the server denying it — and a
- * denial must leave every stored row exactly as it was.
- *
- * Mutations run the way the server replays them: in one transaction, the
- * host's authorize hook first, then the body; a permanent error is caught
- * inside the transaction, which then commits (the replay records the
- * rejection and keeps whatever the body wrote before failing), so a body that
- * writes before it refuses shows up as changed rows.
- *
- * For tests and spec bindings only (a `root/` export).
- */
-
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import type { TableDef } from '@pkgs/db-schema-root-shared-ts/define-table';
 import type { DecisionOutput } from '@pkgs/dmn-shared-ts/evaluate';
@@ -45,10 +28,6 @@ import {
   storedRows,
 } from './world';
 
-/**
- * The server refused an operation that is not a mutation: an HTTP route
- * answering non-2xx, a room refusing a command.
- */
 export class OperationRefused extends Error {
   constructor(detail: string) {
     super(`the server refused: ${detail}`);
@@ -56,35 +35,22 @@ export class OperationRefused extends Error {
   }
 }
 
-/** Everything an operation runs against for one case. */
 export type ServerCase = {
   readonly db: SqlClient;
   readonly env: MutationEnv;
   readonly input: CaseInput;
   readonly nowMs: number;
-  /** The replay's authorize hook (the product's, unless a test swaps it). */
   readonly guard: MutationAuthorize;
 };
 
-/** Resolves when the server allows the operation; throws a refusal otherwise. */
 export type ServerOperation = (c: ServerCase) => Promise<void>;
 
 export type ServerLayerOptions = {
-  /** Sub tables the operation reads and writes (billing's included). */
   readonly tables: readonly TableDef[];
-  /** The operation the case's capability is performed through; null: none. */
   readonly operationFor: (input: CaseInput) => ServerOperation | null;
-  /** Sub rows the case needs (after the access rows are seeded). */
   readonly seed?: (c: ServerCase) => Promise<void>;
-  /** A changed policy, synced as the server's policy row. */
   readonly policy?: AppPolicy;
-  /** Replaces the replay's authorize hook (mutation tests). */
   readonly guard?: MutationAuthorize;
-  /**
-   * The table's words for the refusal codes the operation's mutations throw.
-   * Given, the layer observes the reason too (every operation it governs must
-   * then be a mutation, whose permanent error carries the product's reason).
-   */
   readonly reasons?: ReasonWords;
 };
 
@@ -96,7 +62,6 @@ function isRefusal(error: unknown): boolean {
   );
 }
 
-/** The refusal the operation met, or null when the server allowed it. */
 async function refusalOf(
   operation: ServerOperation,
   c: ServerCase
@@ -155,11 +120,6 @@ async function answerCase(
   }
 }
 
-/**
- * The server enforcement layer: governs the cases whose capability has a
- * server operation; observes the answer, and the reason when the table's
- * words for the operation's refusal codes are given.
- */
 export function serverEnforcementLayer(
   options: ServerLayerOptions
 ): DecisionLayer {
@@ -184,10 +144,6 @@ async function parsedArgs<A>(mutation: Mutation<A>, raw: unknown): Promise<A> {
   return result.value;
 }
 
-/**
- * Replay `name` as the server does: one transaction, the authorize hook, then
- * `body` (none for a mutation whose body lives beyond this package's reach).
- */
 async function replay(
   c: ServerCase,
   step: {
@@ -219,7 +175,6 @@ async function replay(
   if (refusal !== null) throw refusal;
 }
 
-/** The server replay of a mutation: authorize hook, then its body. */
 export function replayOperation<A>(
   mutation: Mutation<A>,
   rawArgs: (c: ServerCase) => unknown
@@ -234,15 +189,10 @@ export function replayOperation<A>(
   };
 }
 
-/**
- * The replay's authorize hook alone for `name`: the gate a mutation's body
- * never passes when it refuses.
- */
 export function authorizeOperation(name: string): ServerOperation {
   return (c) => replay(c, { name, args: {} });
 }
 
-/** The request guard a route runs before answering. */
 export function routeGuardOperation(
   permission: AppPermission
 ): ServerOperation {
@@ -262,10 +212,6 @@ export function routeGuardOperation(
   };
 }
 
-/**
- * The `authorize` hook a sync query runs before answering (`queryRequires`),
- * over the same database the query reads: refused, the query hydrates nothing.
- */
 export function queryGuardOperation(key: AppGrantKey): ServerOperation {
   const authorize = queryRequires(key);
   return async (c) => {
@@ -279,10 +225,6 @@ export function queryGuardOperation(key: AppGrantKey): ServerOperation {
   };
 }
 
-/**
- * Every operation must give the same answer (a capability several mutations
- * perform): all allowed, or all refused — the first refusal is rethrown.
- */
 export function allOperations(
   operations: readonly ServerOperation[]
 ): ServerOperation {
@@ -307,7 +249,6 @@ export function allOperations(
   };
 }
 
-/** Every mutation the replay authorize hook decides with `key`. */
 export function mutationsDeclaring(key: AppGrantKey): readonly string[] {
   return Object.entries(MUTATION_ACTIONS)
     .filter(([, declared]) => declared === key)

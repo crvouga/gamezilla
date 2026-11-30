@@ -1,24 +1,10 @@
 import { wrapSecureStorage } from '@pkgs/secure-storage-root-shared-ts/contract';
 import type { SecureStorage } from '@pkgs/secure-storage-root-shared-ts/interface';
 
-/**
- * Web `SecureStorage` backed by `localStorage`. Identity and its session
- * survive together across tabs, and a change made in one tab is reported to
- * the others (`subscribe`). Wrapped with `wrapSecureStorage` so validation
- * matches the secure-store contract (key charset + 2048-byte value cap) on
- * every call.
- *
- * Neither web store is encrypted; keep this for small identifiers only.
- */
 export function createWebSecureStorage(): SecureStorage {
   return persistentStorage('');
 }
 
-/**
- * Like {@link createWebSecureStorage}, but every physical key is prefixed with
- * `namespace.` so multiple in-process actors (product-harness Alice/Bob) isolate
- * device ids and similar secrets.
- */
 export function createNamespacedWebSecureStorage(
   namespace: string
 ): SecureStorage {
@@ -32,7 +18,6 @@ function persistentStorage(prefix: string): SecureStorage {
       const physicalKey = prefix + key;
       const persisted = globalThis.localStorage.getItem(physicalKey);
       if (persisted !== null) return persisted;
-      // Move data written by older clients without dropping the tab's account.
       const previous = globalThis.sessionStorage?.getItem(physicalKey) ?? null;
       if (previous !== null) {
         globalThis.localStorage.setItem(physicalKey, previous);
@@ -50,7 +35,6 @@ function persistentStorage(prefix: string): SecureStorage {
       globalThis.localStorage.removeItem(prefix + key);
       globalThis.sessionStorage?.removeItem(prefix + key);
     },
-    // The browser raises `storage` only in the tabs that did not make the change.
     subscribe(listener: (key: string) => void): () => void {
       if (typeof globalThis.addEventListener !== 'function')
         return () => undefined;
@@ -67,7 +51,6 @@ function persistentStorage(prefix: string): SecureStorage {
   });
 }
 
-/** Removes every localStorage / sessionStorage key that starts with `namespace.`. */
 export function clearNamespacedWebSecureStorage(namespace: string): void {
   const prefix = `${namespace}.`;
   clearStorageKeysWithPrefix(globalThis.localStorage, prefix);

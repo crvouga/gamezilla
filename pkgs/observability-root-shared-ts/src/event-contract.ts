@@ -50,7 +50,6 @@ export function defineEvent<const C extends EventContract>(contract: C): C {
   return contract;
 }
 
-/** Default deny: undeclared fields fail rather than silently entering storage. */
 export function validateEvent(
   contract: EventContract,
   payload: Readonly<Record<string, unknown>>

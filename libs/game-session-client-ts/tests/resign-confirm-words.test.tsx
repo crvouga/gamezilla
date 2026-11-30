@@ -9,9 +9,7 @@ const askToResign = (): string => {
   return screen.getByRole('dialog').textContent ?? '';
 };
 
-// regression: resign-confirm-promises-loss-at-bigger-table — resigning a game
-// with more than two sides ends it as a draw for everyone, but the question
-// asked first said "You lose this game."
+// regression: resign-confirm-promises-loss-at-bigger-table
 test('at a table of more than two, resigning is said to end the game in a draw', () => {
   mountFrame(() =>
     frameProps({

@@ -31,12 +31,6 @@ function seated(arena: ModelArena, rider: ModelRider): boolean {
   return arena.arena.seats.includes(MODEL_RIDERS[rider].seat);
 }
 
-/**
- * Whether the authority will queue this turn at its next tick, read from the
- * arena the watcher holds. It only decides when to let that tick pass, so
- * each accepted turn shows before the next step; the observation is still
- * the authority's.
- */
 function turnQueues(
   state: LightCyclesState,
   rider: ModelRider,
@@ -53,14 +47,12 @@ function turnQueues(
   );
 }
 
-/** A tick that would move the riders or end the countdown is not free. */
 function nextTickIsFree(state: LightCyclesState): boolean {
   if (state.phase === 'countdown')
     return state.phaseTick + 1 < LIGHT_CYCLES_CONFIG.countdownTicks;
   return (state.phaseTick + 1) % MODEL_MOVEMENT_TICKS !== 0;
 }
 
-/** A command over the person's own connection that the authority must refuse. */
 async function sendRefused(
   arena: ModelArena,
   person: ModelPerson,
@@ -91,10 +83,6 @@ async function sendRefused(
     );
 }
 
-/**
- * A person chooses a turn. A rider's own person steers through their
- * device's replica; anyone else's choice goes over their own connection.
- */
 export const steerModelRider = defineAction({
   name: 'steerModelRider',
   act: async (
@@ -124,7 +112,6 @@ export const steerModelRider = defineAction({
   },
 });
 
-/** A turn stamped with an earlier round, or sent after the game finished. */
 export const sendLateTurn = defineAction({
   name: 'sendLateTurn',
   act: async (
@@ -146,7 +133,6 @@ async function tickUntil(arena: ModelArena, ticks: number): Promise<void> {
   await refreshModelArena(arena);
 }
 
-/** Game time runs to the end of the 3-second countdown. */
 export const endCountdown = defineAction({
   name: 'endCountdown',
   act: (arena: ModelArena) =>
@@ -156,7 +142,6 @@ export const endCountdown = defineAction({
     ),
 });
 
-/** Game time runs to the riders' next movement step. */
 export const takeRidersStep = defineAction({
   name: 'takeRidersStep',
   act: (arena: ModelArena) =>
@@ -166,7 +151,6 @@ export const takeRidersStep = defineAction({
     ),
 });
 
-/** Game time runs through the 2-second round result to the next countdown. */
 export const endRoundResult = defineAction({
   name: 'endRoundResult',
   act: (arena: ModelArena) =>
@@ -176,7 +160,6 @@ export const endRoundResult = defineAction({
     ),
 });
 
-/** Seconds pass once the game is finished. */
 export const passSeconds = defineAction({
   name: 'passSeconds',
   act: async (arena: ModelArena, seconds: number) => {
@@ -185,7 +168,6 @@ export const passSeconds = defineAction({
   },
 });
 
-/** Every refused turn was refused by the authority, and no tick passed unplanned. */
 export const modelArenaKeepsTime = defineProperty({
   name: 'model-arena-keeps-time',
   check: (arena: ModelArena) => {

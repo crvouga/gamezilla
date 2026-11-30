@@ -1,8 +1,3 @@
-/**
- * Extra example-app defs for production-hardening scenarios (schema drift,
- * unknown names, constraint mapping, authorize throw, channel drift).
- */
-
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -13,7 +8,6 @@ import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
 import { NOTES_ALL_TOPIC } from './topics';
 
-/** Schema with optional `notes.color` for column-intersect scenarios. */
 export const exampleAppSchemaExtraColumn = registerTables([
   defineTable({
     domain: 'folders',
@@ -70,7 +64,6 @@ export const exampleLocalSchemaExtraColumn: LocalDomainSchema = {
   cacheTableNames: EXAMPLE_APP_TABLES_EXTRA_COLUMN,
 };
 
-/** Schema with an extra `tags` table for mid-life migrate scenarios. */
 export const exampleAppSchemaExtraTable = registerTables([
   defineTable({
     domain: 'folders',
@@ -87,9 +80,6 @@ export const exampleAppSchemaExtraTable = registerTables([
       body: 'text',
       owner_id: 'text',
     },
-
-    // Preserve-DB extraColumn → extraTable: `color` stays on disk because the
-    // client preserves every undeclared column (no tombstone required).
   }),
   defineTable({
     domain: 'tags',
@@ -135,7 +125,6 @@ export const exampleLocalSchemaExtraTable: LocalDomainSchema = {
   cacheTableNames: EXAMPLE_APP_TABLES_EXTRA_TABLE,
 };
 
-/** Both `notes.color` and `tags` — mixed-schema multi-client systems. */
 export const exampleAppSchemaExtraColumnAndTable = registerTables([
   defineTable({
     domain: 'folders',
@@ -198,7 +187,6 @@ export const exampleLocalSchemaExtraColumnAndTable: LocalDomainSchema = {
   cacheTableNames: EXAMPLE_APP_TABLES_EXTRA_COLUMN_AND_TABLE,
 };
 
-/** V2 query name — same hydrate as notesAll. */
 export const notesAllV2Query = defineQuery({
   name: 'notesAllV2',
   limit: 500,
@@ -228,10 +216,6 @@ export const notesAllV2Query = defineQuery({
   },
 });
 
-/**
- * Like notesAll but SELECTs `color` — for server-extra-column / client-base
- * intersect scenarios (requires exampleLocalSchemaExtraColumn on the server).
- */
 export const notesAllWithColorQuery = defineQuery({
   name: 'notesAllWithColor',
   limit: 500,
@@ -263,7 +247,6 @@ export const notesAllWithColorQuery = defineQuery({
   },
 });
 
-/** Params query for scope-hash key-order scenarios. */
 export const notesByFolderQuery = defineQuery({
   name: 'notesByFolder',
   params: z.object({
@@ -290,7 +273,6 @@ export const notesByFolderQuery = defineQuery({
   },
 });
 
-/** authorize throws — must behave as denied. */
 export const notesAuthorizeThrowQuery = defineQuery({
   name: 'notesAuthorizeThrow',
   limit: 500,
@@ -303,7 +285,6 @@ export const notesAuthorizeThrowQuery = defineQuery({
   },
 });
 
-/** Hydrates tags — used after mid-life schema add. */
 export const tagsAllQuery = defineQuery({
   name: 'tagsAll',
   limit: 500,
@@ -322,7 +303,6 @@ export const tagsAllQuery = defineQuery({
   },
 });
 
-/** Client-only ghost mutation — not registered on server. */
 export const ghostMutation = defineMutation({
   name: 'ghostMutation',
   args: z.object({ id: z.string(), body: z.string() }),
@@ -338,7 +318,6 @@ export const ghostMutation = defineMutation({
   },
 });
 
-/** Tightened args — body must be non-empty and max 32 chars. */
 export const setNoteArgsTight = defineMutation({
   name: 'setNoteArgsTight',
   args: z.object({
@@ -357,10 +336,6 @@ export const setNoteArgsTight = defineMutation({
   },
 });
 
-/**
- * Loose client-side twin of setNoteArgsTight (same wire name) for stale-args
- * scenarios — client accepts long body; server tight rejects.
- */
 export const setNoteArgsLoose = defineMutation({
   name: 'setNoteArgsTight',
   args: z.object({
@@ -379,7 +354,6 @@ export const setNoteArgsLoose = defineMutation({
   },
 });
 
-/** Unique slug note — constraintErrors maps SQLite/PG unique violations. */
 export const setNoteUniqueSlug = defineMutation({
   name: 'setNoteUniqueSlug',
   args: z.object({
@@ -416,7 +390,6 @@ export const setNoteUniqueSlug = defineMutation({
   },
 });
 
-/** Writes folders + notes — historically undeclared folder write footgun. */
 export const setNoteUndeclaredFolderWrite = defineMutation({
   name: 'setNoteUndeclaredFolderWrite',
   args: z.object({
@@ -446,7 +419,6 @@ export const setNoteUndeclaredFolderWrite = defineMutation({
   },
 });
 
-/** Note upsert kept for wrong-topic / peer-stale scenarios. */
 export const setNoteWrongTopic = defineMutation({
   name: 'setNoteWrongTopic',
   args: z.object({ id: z.string(), body: z.string() }),
@@ -462,7 +434,6 @@ export const setNoteWrongTopic = defineMutation({
   },
 });
 
-/** Set note color (extra-column schema). */
 export const setNoteColor = defineMutation({
   name: 'setNoteColor',
   args: z.object({
@@ -498,7 +469,6 @@ export const setTag = defineMutation({
   },
 });
 
-/** Rebase-fail mutation: after peer delete, update of missing row throws. */
 export const setNoteStrictExists = defineMutation({
   name: 'setNoteStrictExists',
   args: z.object({ id: z.string(), body: z.string() }),
@@ -516,10 +486,6 @@ export const setNoteStrictExists = defineMutation({
   },
 });
 
-/**
- * Touch many existing notes in one mutation so a single push can hit the
- * fanout row cap (batch size alone cannot exceed that cap).
- */
 export const retouchNotes = defineMutation({
   name: 'retouchNotes',
   args: z.object({

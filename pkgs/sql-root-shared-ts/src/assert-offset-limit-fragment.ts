@@ -1,9 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-/**
- * LIMIT/OFFSET fragments are appended to queries with `?` parameter placeholders.
- * Valid forms: `""`, `" LIMIT ?"`, `" OFFSET ?"`, `" LIMIT ? OFFSET ?"`.
- */
 export function assertOffsetLimitFragment(
   fragment: string
 ): asserts fragment is string {

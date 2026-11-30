@@ -13,9 +13,6 @@ export async function chooseOfflineCommand(
   const ui = await actorUi(s, actorId);
   if ((await ui.get(Handles.statusWorkOffline).isVisible()) === offline) return;
   await expectShellShown(ui, WAIT_MS);
-  // A parked client's focused element must not receive this client's shortcut:
-  // it goes to this client's own chrome, the account menu or, inside a space,
-  // its Minimize button.
   const account = ui.get(Handles.statusCurrentUser);
   const chrome = (await account.isVisible())
     ? account

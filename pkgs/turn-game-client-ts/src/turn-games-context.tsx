@@ -33,7 +33,6 @@ export function useGamePresentation() {
   };
 }
 
-/** How a game is won, in one sentence, by the game's id; none if it has no such line. */
 export function useGameGoal() {
   const value = useContext(Context);
   return (gameId: string): string | undefined =>

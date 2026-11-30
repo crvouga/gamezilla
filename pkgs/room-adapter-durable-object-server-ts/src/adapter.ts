@@ -32,70 +32,23 @@ export type CreateDurableObjectAdapterOptions<
   Identity,
   Env = unknown,
 > = {
-  /**
-   * Room modules hosted by this DO class. Each module's `name` field must be
-   * unique, match `^[a-z]+(?:-[a-z]+)*$` (see {@link assertRoomModuleName}),
-   * and appear as the `module` query param on WebSocket upgrade requests.
-   */
   modules: readonly RoomModule<S, C, E, Identity>[];
-  /**
-   * HTTP header that carries the authenticated identity for this upgrade.
-   * The route layer in front of the DO is expected to populate it.
-   * Defaults to `x-actor-id`.
-   */
   identityHeader?: string;
-  /**
-   * HTTP header that carries the per-tab / per-app-instance client id.
-   * Defaults to `x-actor-client-id`. When missing or empty the adapter mints
-   * a fresh UUID for the connection.
-   */
   clientIdHeader?: string;
-  /**
-   * Coerce the trimmed header value into the module's `Identity` type.
-   * Return `null` to reject the upgrade with HTTP 401. Defaults to passing
-   * the trimmed string through when non-empty (only valid when the module's
-   * `Identity` is `string`).
-   */
   parseIdentity?: (raw: string) => Identity | null;
-  /**
-   * HTTP header carrying the grants the route layer decided for this
-   * connection (comma-separated; see `encodeRoomGrants`). The route layer
-   * must set it and strip any client-supplied value. Defaults to
-   * `x-actor-grants`; absent means no grants.
-   */
   grantsHeader?: string;
-  /**
-   * Per-command gate for every hosted room, handed the connection's grants
-   * (see `RoomServerConfig.authorize`). No gate when omitted.
-   */
   authorize?: RoomServerConfig<S, C, E, Identity>['authorize'];
-  /**
-   * Loads what the hosted modules decide with (immutable rule data, such as
-   * a word list) before the object handles any request, frame or alarm.
-   * Nothing to load when omitted.
-   */
   ready?: () => Promise<void>;
-  /**
-   * Override storage construction (mainly for tests / alternative
-   * persistence). Defaults to {@link DurableObjectRoomStorage} backed by
-   * the DO's KV `storage` binding (per-event / per-dedup keys per module).
-   */
   createStorage?: (
     state: DurableObjectInstanceState,
     env: Env,
     moduleName: RoomModuleName
   ) => RoomStorage;
-  /** Injectable clock (required — no wall default). */
   clock: Clock;
-  /** Required only for a module that opts into live execution. */
   timers?: Timers;
-  /** Injectable id mint (required — no wall default). */
   createId: CreateId;
-  /** Extra effect handlers after the built-in DO Schedule/CancelSchedule handler. */
   effectHandlers?: readonly RoomEffectHandler[];
-  /** Resolve the OTel runtime from the concrete Worker's environment bindings. */
   telemetry: (env: Env) => DurableObjectTelemetry;
-  /** Enables private service commands; callers must keep the namespace off public routes. */
   serviceIdentity?: Identity;
 };
 
@@ -154,32 +107,6 @@ function resolveOptions<
   };
 }
 
-/**
- * Returns a Cloudflare Durable Object class that hosts one
- * {@link RoomDurableObjectAdapterBase | room server} per topic, mediates
- * WebSocket upgrades, and persists the committed log via the DO's KV
- * `storage` binding.
- *
- * The returned class is the value you bind to `class_name` in
- * `wrangler.toml` — re-export it from your Worker entry module so the
- * Workers runtime can instantiate it. Pass multiple named `modules` when one
- * DO class should host several reducers; the client picks one via the
- * required `module` query param (lowercase kebab-case; pattern
- * `^[a-z]+(?:-[a-z]+)*$` via {@link assertRoomModuleName}).
- *
- * @example
- * ```ts
- * // your-api-worker/src/api.ts
- * import { APP_ROOM_MODULES } from './shared/rooms';
- * import { createDurableObjectAdapter } from '@pkgs/room-adapter-durable-object';
- *
- * export const RoomServerDurableObject = createDurableObjectAdapter({
- *   modules: APP_ROOM_MODULES,
- *   clock,
- *   createId,
- * });
- * ```
- */
 export function createDurableObjectAdapter<
   S extends RoomState,
   C extends RoomCommandPayload,

@@ -1,9 +1,3 @@
-/**
- * The analysis is exact: on random tables over a small domain, checking one
- * value per class finds a gap or an overlap exactly when checking every value
- * does, and every class is a run of values no rule tells apart.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { gaps, overlaps } from '@pkgs/dmn-shared-ts/analyze';
 import { matchingRules, ruleOutput } from '@pkgs/dmn-shared-ts/evaluate';
@@ -17,7 +11,6 @@ import { decisionOf } from './fixtures/table';
 const MAX = 12;
 const LETTERS = ['a', 'b', 'c'] as const;
 
-/** Thresholds may lie outside the domain; listed values may not. */
 const k = fc.integer({ min: -2, max: MAX + 2 });
 const inDomain = fc.integer({ min: 0, max: MAX });
 const numberTest = fc.oneof(
@@ -68,7 +61,6 @@ function build(drawn: Drawn): DmnDecision {
   });
 }
 
-/** Every point of the domain, checked one by one. */
 function bruteForce(decision: DmnDecision): { gap: boolean; overlap: boolean } {
   let gap = false;
   let overlap = false;

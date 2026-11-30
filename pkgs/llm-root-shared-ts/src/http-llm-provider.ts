@@ -103,10 +103,6 @@ function throwHttpStructuredError(
   throw new LlmProviderError(message, providerId, response.status, upstream);
 }
 
-/**
- * {@link LlmProvider} that calls `POST {apiUrl}/llm/structured`. Cache with
- * {@link LlmProviderWithKvCache} at the call site; this adapter does no KV I/O.
- */
 export class HttpLlmProvider implements LlmProvider {
   readonly id = 'http';
 

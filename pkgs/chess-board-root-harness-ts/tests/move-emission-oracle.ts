@@ -1,7 +1,6 @@
 import type { Move, Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { type Chess, type Move as OracleMove, SQUARES } from 'chess.js';
 
-/** Independent public chess.js output; no board-core conversion is reused. */
 export function payloadOf(move: OracleMove): Move {
   const result: Move = { from: move.from, to: move.to, san: move.san };
   if (move.captured !== undefined) result.captured = move.captured;

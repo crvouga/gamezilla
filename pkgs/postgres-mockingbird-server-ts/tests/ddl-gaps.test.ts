@@ -3,7 +3,6 @@ import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-
 import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
 import { SQL } from 'bun';
 
-// Literal upstream failures stay red until Mockingbird implements PostgreSQL's DDL/catalog.
 const cases = [
   // regression: mockingbird-postgres-set-not-null
   'ALTER TABLE example ALTER COLUMN body SET NOT NULL',
@@ -11,7 +10,6 @@ const cases = [
   'ALTER TABLE example ALTER COLUMN created_at SET DEFAULT now()',
   // regression: mockingbird-postgres-table-statistics
   'SELECT relid, n_live_tup FROM pg_stat_user_tables',
-  // regression: mockingbird-postgres-index-validity
   'SELECT i.indisvalid FROM pg_index i',
   // regression: mockingbird-postgres-regnamespace
   'SELECT current_schema()::regnamespace::text AS schema',

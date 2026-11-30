@@ -14,11 +14,6 @@ async function flushMicrotasks(): Promise<void> {
   for (let i = 0; i < 32; i += 1) await Promise.resolve();
 }
 
-/**
- * Virtual clock whose timers fire as soon as the microtask queue is quiet:
- * the contract's `waitMs` / `waitUntil` run on virtual time, never the wall.
- * The in-memory bus delivers synchronously, so nothing is outrun.
- */
 function selfAdvancingHarnessClock(): { clock: Clock; timers: Timers } {
   const harness = createHarnessClock();
   let pumping = false;

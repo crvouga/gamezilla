@@ -5,7 +5,6 @@ test.use({ viewport: { width: 390, height: 844 } });
 
 const STORY = 'screens-games-numberlink-catalog';
 
-/** The shipped solution of "First threads 9", as cell indices on its 5 by 5 board. */
 const ROUTES = [
   [0, 1, 2, 3, 4],
   [6, 5, 10, 15, 16],

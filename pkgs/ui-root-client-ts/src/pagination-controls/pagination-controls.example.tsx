@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { PaginationControls } from '@pkgs/ui-root-client-ts/pagination-controls';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';

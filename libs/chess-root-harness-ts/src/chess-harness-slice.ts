@@ -7,11 +7,6 @@ import { CHESS_MULTIPLAYER_BOARD_ACTIONS } from './chess-multiplayer-board';
 import { focusChessScreen } from './chess-screen-reads';
 import { setGameSessionParticipation } from './game-session-participation';
 
-/**
- * Chess in a harness: the puzzle catalog, seeded. Its screens, its puzzles
- * and the loading of its Lichess file are the platform's, composed by
- * `gameSystem` from its registration.
- */
 export const CHESS_HARNESS_SLICE: HarnessSlice = {
   name: 'game:chess',
   seedServer: seedChessPuzzlesForHarness,

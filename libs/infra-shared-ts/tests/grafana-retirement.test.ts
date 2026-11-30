@@ -17,7 +17,6 @@ function plan(address: string, actions: readonly string[]): PlanJson {
 }
 
 // regression: archived-grafana-orphan-refresh
-// Release 40954909687: archived instance + existing folder + count=0.
 test('archived folder is forgotten without refreshing its unavailable API', () => {
   const input = plan('module.observability_views[0].grafana_folder.this', [
     'forget',
@@ -79,9 +78,6 @@ test('no-op plans need no retirement and mixed plans fail closed', () => {
 });
 
 // regression: grafana-retirement-on-active-instance
-// Release 42794639115: an active prd instance replaced a tainted folder
-// (forget + create under `destroy = false`) beside views to create; any
-// forget counted as an archive and the retirement refused every view.
 test('only an archive, which plans pure forgets, is a retirement', () => {
   const changes = (
     entries: readonly (readonly [string, readonly string[]])[]
@@ -104,7 +100,6 @@ test('only an archive, which plans pure forgets, is a retirement', () => {
       ])
     )
   ).toBe(false);
-  // A view dropped from code on an active instance is no archive either.
   expect(
     hasGrafanaRetirement(
       changes([
@@ -113,7 +108,6 @@ test('only an archive, which plans pure forgets, is a retirement', () => {
       ])
     )
   ).toBe(false);
-  // Outside the Grafana scope a forget is the ordinary plan's business.
   expect(
     hasGrafanaRetirement(
       changes([['module.database.neon_branch.this', ['forget']]])
@@ -131,10 +125,6 @@ test('only an archive, which plans pure forgets, is a retirement', () => {
 });
 
 // regression: hosted-grafana-slos-forgotten-blocks-alert-rules
-// Infra 46370021818: removing the hosted Grafana SLOs (`destroy = false`)
-// planned forgets, which read as an archived instance's retirement, and the
-// retirement refused the ordinary alert-rule update beside them. They are
-// deleted now, so the plan is an ordinary one.
 test('deleting the retired hosted SLOs beside a rule update is not a retirement', () => {
   const input: PlanJson = {
     resource_changes: [

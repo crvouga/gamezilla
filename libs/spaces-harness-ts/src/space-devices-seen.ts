@@ -2,7 +2,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorHtml, bringToFront } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/** What these devices are showing about who is here, who is idle, and which spaces are hosted. */
 export type ShownSpaceDevices = {
   readonly counted: ReadonlySet<string>;
   readonly idle: ReadonlySet<string>;
@@ -25,10 +24,6 @@ function hostedIdsIn(html: string): readonly string[] {
   return text.split(/\s+/);
 }
 
-/**
- * Union of what `actorIds` show. Hosted spaces and the Plus invitation are
- * read only from `hostIds`, the devices of the person who hosts.
- */
 export async function shownSpaceDevices(
   s: ProductHarness,
   actorIds: readonly string[],

@@ -21,7 +21,6 @@ type MotionContext = {
   parameters: Readonly<Record<string, unknown>>;
 };
 
-/** The production game table, its board advancing `count` riders on virtual time. */
 function renderMotion(
   count: 2 | 3 | 4,
   args: GameBoardProps,

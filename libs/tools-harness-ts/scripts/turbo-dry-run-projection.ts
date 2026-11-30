@@ -13,7 +13,6 @@ export type DryRunTask = {
   readonly resolvedTaskDefinition?:
     | { readonly cache?: boolean | undefined }
     | undefined;
-  /** Whether one of the changed paths the projection was given is an input. */
   readonly readsChange?: boolean;
 };
 
@@ -28,10 +27,6 @@ export type TurboDryRun = {
   readonly globalCacheInputs?: GlobalCacheInputs | undefined;
 };
 
-/**
- * Discard per-task input inventories before reading the next task, keeping
- * only whether they hold one of `changedPaths` (repository-relative).
- */
 export function projectTurboDryRun(
   chunks: Iterable<string>,
   changedPaths?: readonly string[]
@@ -116,7 +111,6 @@ function readTasks(
   return tasks;
 }
 
-/** Turbo keys a task's inputs by their path from its package directory. */
 function readsAny(
   task: { readonly directory: string; readonly inputs?: unknown },
   paths: readonly string[]

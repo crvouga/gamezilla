@@ -1,9 +1,3 @@
-/**
- * Beside a wide profile's sections, the identity is a card as tall as its
- * own content: never stretched to the sections' height with the face
- * floating in the middle of an empty box.
- */
-
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,7 +7,6 @@ const LAYOUTS_CSS = join(
   '../../ui-root-client-ts/src/screen-layouts.module.css'
 );
 
-/** The body of the first rule whose selector is exactly `selector`. */
 function rule(css: string, selector: string): string {
   const start = css.indexOf(`${selector} {`);
   if (start < 0) throw new Error(`no rule ${selector}`);

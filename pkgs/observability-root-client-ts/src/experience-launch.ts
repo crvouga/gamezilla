@@ -1,38 +1,25 @@
-// @io-wall-ok — reads Paint and Resource Timing, the display's frames and the device's local storage for launch measurements.
-/**
- * How long the app takes to become usable each time it is opened or brought
- * back, measured from the browser's navigation time origin (the same clock
- * as `performance.now`) to the first frame after the app's tabs replaced the
- * opening. The product calls {@link markAppUsable} at that moment; until a
- * device recorder is installed it does nothing.
- */
+// @io-wall-ok
 
 import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import type { BrowserWindow } from './experience-frames';
 import { launchStage, startupCodeBytes } from './experience-rules';
 
-/** Written once the app was usable on this device; its presence makes later loads returns. */
 const OPENED_KEY = 'app.experience.opened';
 
 type Launch = {
   readonly stage: 'cold-launch' | 'relaunch';
   readonly startMs: number;
-  /** A new document: first paint and startup code are measured with it. */
   readonly loaded: boolean;
 };
 
 export type LaunchTracker = {
-  /** The app's tabs answer a tap: the pending launch is timed at the next frame. */
   readonly usable: () => void;
-  /** The page came back from the back-forward cache. */
   readonly restored: (atMs: number) => void;
-  /** The visit ended: a launch still waiting never became usable. */
   readonly ended: () => void;
 };
 
 let current: LaunchTracker | undefined;
 
-/** The product's tabs answer a tap. Safe to call at any time and more than once. */
 export function markAppUsable(): void {
   current?.usable();
 }
@@ -48,9 +35,7 @@ function readOpenedBefore(window: BrowserWindow): boolean {
 function rememberOpened(window: BrowserWindow): void {
   try {
     window.localStorage.setItem(OPENED_KEY, '1');
-  } catch {
-    // Without storage every load looks like a first opening.
-  }
+  } catch {}
 }
 
 function firstPaintMs(window: BrowserWindow): number | null {
@@ -71,9 +56,6 @@ function loadedResources(window: BrowserWindow) {
 }
 
 function recordLoad(window: BrowserWindow, usableAtMs: number): void {
-  // A browser without Paint Timing records nothing rather than an unknown,
-  // which would count every opening on it as slow. With it, a missing first
-  // paint is unknown.
   if (typeof window.PerformancePaintTiming !== 'undefined')
     recordExperience('first-paint', firstPaintMs(window));
   recordExperience(
@@ -86,10 +68,6 @@ function recordLoad(window: BrowserWindow, usableAtMs: number): void {
   );
 }
 
-/**
- * Track this page's launches: the document load (unless it starts hidden, as
- * a tab opened in the background, where nobody waits) and every later return.
- */
 export function installLaunchExperience(args: {
   readonly window: BrowserWindow;
   readonly now: () => number;
@@ -129,7 +107,6 @@ export function installLaunchExperience(args: {
     },
     ended: () => {
       if (frame !== null) {
-        // Usable already, its frame not yet drawn: hidden pages draw none.
         window.cancelAnimationFrame(frame);
         settle();
         return;

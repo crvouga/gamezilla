@@ -12,7 +12,6 @@ function choiceOf(clock: string): string {
   return `multiplayer-time-control-${clock.replace('+', '-')}`;
 }
 
-/** A space's game menu whose search hub starts on `hubClock`, offering `offered`. */
 function countingSpace(hubClock: string, offered: readonly string[]) {
   const visible = new Set<string>([MENU]);
   const attributes = new Map([[`${CLOCK_ROW}:data-time-control`, hubClock]]);

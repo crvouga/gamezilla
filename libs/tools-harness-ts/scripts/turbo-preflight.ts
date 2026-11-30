@@ -1,32 +1,3 @@
-/**
- * Ask turbo what a run would do before paying for it.
- *
- * `turbo run --dry=json` hashes every task and asks the cache whether that
- * hash exists. Turbo only caches a task that succeeded, so a HIT is that
- * task's green verdict for exactly these inputs. The dry run asks the *local*
- * cache only (~4s): with `remote:` in `--cache` turbo also asks the remote
- * about every task one request at a time, ~70s for the whole gate even when
- * every task is a local hit. The remote is then asked only about the local
- * misses, in batches (`POST /v8/artifacts`, `resolveRemoteHits`).
- * Two things follow:
- *
- * - **Nothing to execute → nothing to run.** When every task is a HIT the gate
- *   has already passed; replaying ~400 cache restores would only re-print it.
- * - **Otherwise run only the misses.** `turbo run <pkg#task…>` schedules the
- *   named tasks plus their `dependsOn` closure, with the same hashes the full
- *   run computes (a task's hash is its inputs plus its dependencies' hashes —
- *   dependents and siblings do not enter it), so results land under the keys
- *   the next dry run looks up. The hits outside that closure already carry
- *   their verdict; restoring them would change nothing. (`--only` would also
- *   skip them, but it drops dependencies from the hash — wrong cache keys.)
- * - **Restore the closure's hits locally.** Turbo's `--concurrency` also caps
- *   cache restores, and a remote restore is a cross-country round trip, so on
- *   a 2-core runner ~400 remote hits cost ~40s before any real work finished.
- *   The remote artifact is byte-for-byte turbo's local `<hash>.tar.zst`, so
- *   fetching them in parallel into the local cache first turns every hit into
- *   a local restore. A prefetch that fails just leaves turbo to fetch that
- *   hash itself — never a different verdict.
- */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -38,27 +9,18 @@ import {
 } from './turbo-dry-run-projection';
 import { verifyCacheConcurrency } from './verify-cache-concurrency';
 
-/** Task with a real script; `<NONEXISTENT>` placeholders are dropped. */
 export type PlannedTask = {
   readonly taskId: string;
   readonly hash: string;
   readonly hit: boolean;
-  /** Where the HIT lives; `null` for a MISS. */
   readonly source: 'LOCAL' | 'REMOTE' | null;
-  /** Live-data verifications must execute even when an old artifact exists. */
   readonly cacheable?: boolean;
-  /** Direct `dependsOn` task ids (placeholders included). */
   readonly dependencies: readonly string[];
 };
 
 export type RunPlan = {
   readonly tasks: readonly PlannedTask[];
-  /** Tasks turbo will execute (cache MISS). */
   readonly toExecute: readonly PlannedTask[];
-  /**
-   * HITs inside the misses' dependency closure that only the remote cache
-   * has — what running the misses will restore, so worth prefetching.
-   */
   readonly remoteHits: readonly PlannedTask[];
 };
 
@@ -86,7 +48,6 @@ function toPlannedTask(task: DryRunTask): PlannedTask | null {
   };
 }
 
-/** Every real task the misses depend on, transitively (misses excluded). */
 function dependencyClosure(
   misses: readonly PlannedTask[],
   byId: ReadonlyMap<string, PlannedTask>
@@ -106,7 +67,6 @@ function dependencyClosure(
   return out;
 }
 
-/** Parse `turbo run --dry=json` stdout into a plan. */
 export function planFromDryRun(json: string | TurboDryRun): RunPlan {
   const parsed = typeof json === 'string' ? projectTurboDryRun([json]) : json;
   if (!Array.isArray(parsed.tasks)) {
@@ -118,7 +78,6 @@ export function planFromDryRun(json: string | TurboDryRun): RunPlan {
       .map((task) => [task.taskId, task])
   );
   const expanded = new Map<string, readonly string[]>();
-  // Turbo walks through scriptless packages when resolving ^build.
   function realDependencies(id: string): readonly string[] {
     const placeholder = placeholders.get(id);
     if (!placeholder) return [id];
@@ -155,12 +114,6 @@ export function planFromTasks(tasks: readonly PlannedTask[]): RunPlan {
   };
 }
 
-/**
- * The plan for a run that must leave every task's outputs on disk
- * (`turbo-ci-run --restore-outputs`): every hit only the remote holds is
- * prefetched, not just the ones the misses depend on, so turbo restores them
- * all from the local cache instead of looking each up remotely in series.
- */
 export function restoreEveryHit(plan: RunPlan): RunPlan {
   return {
     ...plan,
@@ -170,16 +123,11 @@ export function restoreEveryHit(plan: RunPlan): RunPlan {
   };
 }
 
-/**
- * The `local:` part of a `--cache` flag (what the dry run asks), or `null`
- * when the local cache is off and the dry run must ask the remote itself.
- */
 export function localCacheFlag(cache: string): string | null {
   const local = cache.split(',').find((part) => part.startsWith('local:'));
   return local === undefined || local === 'local:' ? null : local;
 }
 
-/** Whether a `--cache` flag reads the remote cache. */
 export function readsRemoteCache(cache: string): boolean {
   return cache
     .split(',')
@@ -189,7 +137,6 @@ export function readsRemoteCache(cache: string): boolean {
     );
 }
 
-/** Only a cacheable local miss with a confirmed remote artifact becomes a hit. */
 export async function resolveRemoteHits(
   plan: RunPlan,
   query: (hashes: readonly string[]) => Promise<ReadonlySet<string>>
@@ -211,7 +158,6 @@ export async function resolveRemoteHits(
   );
 }
 
-/** Remote cache URL, as turbo addresses it (`slug` unless `team_…`). */
 export function artifactUrl(api: string, team: string, hash?: string): string {
   const param = team.startsWith('team_') ? 'teamId' : 'slug';
   const suffix = hash ? `/${hash}` : '';
@@ -222,13 +168,6 @@ const REMOTE_LOOKUP_TIMEOUT_MS = 10_000;
 const RATE_LIMIT_ATTEMPTS = 6;
 const RATE_LIMIT_MAX_WAIT_MS = 8_000;
 
-/**
- * The Vercel Remote Cache answers a burst of lookups with 429. A 429 is not
- * a miss: counting it as one reruns work the cache holds (Verify run
- * 40593008661 read 685 of ~1000 lookups as misses). Retry it after the
- * server's `Retry-After`, else an exponential backoff, a bounded number of
- * times; the last response is returned whatever it is.
- */
 export async function retryRateLimited(
   request: () => Promise<Response>,
   sleep: (ms: number) => Promise<unknown> = Bun.sleep,
@@ -259,7 +198,6 @@ function isArtifact(value: unknown): boolean {
   );
 }
 
-/** Vercel artifactQuery returns metadata, null or a per-hash error. */
 export function wallArtifactQuery(
   env: NodeJS.ProcessEnv,
   observe?: (status: number, hash: string) => void
@@ -318,7 +256,6 @@ export function wallArtifactQuery(
 }
 
 export type PrefetchIo = {
-  /** Artifact bytes, or `null` when the remote does not have it. */
   readonly fetchArtifact: (hash: string) => Promise<Uint8Array | null>;
   readonly exists: (path: string) => boolean;
   readonly writeFile: (path: string, data: Uint8Array | string) => void;
@@ -329,11 +266,6 @@ export type PrefetchResult = {
   readonly failed: number;
 };
 
-/**
- * Download each hash into turbo's local cache layout
- * (`<hash>.tar.zst` + `<hash>-meta.json`). Meta is written last, so a
- * half-written artifact is never announced. Failures are counted, not thrown.
- */
 export async function prefetchArtifacts(
   hashes: readonly string[],
   cacheDir: string,
@@ -377,11 +309,6 @@ async function prefetchOne(
   }
 }
 
-/**
- * Turbo's local cache directory. `TURBO_CACHE_DIR` when set; otherwise turbo
- * keeps one cache per repository beside the *main* worktree's `.git` (so every
- * linked worktree shares it). A wrong guess only costs the prefetch.
- */
 export function resolveTurboCacheDir(
   repoRoot: string,
   env: NodeJS.ProcessEnv
@@ -396,7 +323,6 @@ export function resolveTurboCacheDir(
   return join(dirname(commonDir), '.turbo', 'cache');
 }
 
-/** `turbo run … --dry=json` with the real run's task args and cache flag. */
 export function dryRunPlan(
   turboArgs: readonly string[],
   repoRoot: string,
@@ -408,7 +334,6 @@ export function dryRunPlan(
 const PREFETCH_CONCURRENCY = 32;
 const PREFETCH_TIMEOUT_MS = 30_000;
 
-/** Wall I/O for `prefetchArtifacts` against the Vercel Remote Cache. */
 export function wallPrefetchIo(
   env: NodeJS.ProcessEnv,
   cacheDir: string,

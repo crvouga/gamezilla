@@ -1,8 +1,3 @@
-/**
- * Postgres-backed {@link EntityStore}. Schema owned by defineTable
- * (`entityStoreSchema`) — not product appSchema / sync.
- */
-
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -74,7 +69,6 @@ export class EntityStoreImplPostgres implements EntityStore {
     return new EntityStoreImplPostgres(args.sqlClient, args.now);
   }
 
-  /** Bring `entity_store` in line on Postgres. */
   static async reconcile(sqlClient: SqlClient): Promise<void> {
     await reconcileEntityStorePostgres(sqlClient, {
       skipAdvisoryLock: true,

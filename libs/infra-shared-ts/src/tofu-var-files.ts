@@ -1,14 +1,3 @@
-/**
- * The variable files OpenTofu reads, resolved from the committed ones
- * (`tofu-vars.ts`) and keyed by their path under `varsDir`
- * (`tofu-command.ts`). The wrapper writes exactly these before any `tofu`
- * run, so OpenTofu sees the values the placeholders stand for.
- *
- *   global.tfvars.json       every stack, first
- *   envs/<env>.tfvars.json   a per-environment stack, second
- *   envs.tfvars.json         a global stack, second: `envs`, every env file
- *                            by name (the fleet and bootstrap stacks)
- */
 import {
   PRODUCT,
   type ProductIdentity,

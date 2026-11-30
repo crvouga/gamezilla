@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import { ChessBoard } from '@pkgs/chess-board-root-client-ts/chess-board';
@@ -12,7 +10,6 @@ import { createSignal, flush, Show } from 'solid-js';
 
 import { noopAudio } from './board-fixture';
 
-/** An audio port that counts players created and removed. */
 function countingAudio() {
   const base = noopAudio();
   const counts = { created: 0, removed: 0 };
@@ -64,7 +61,6 @@ describe('board sounds', () => {
     setThird(false);
     flush();
     expect(audio.counts).toEqual({ created: 7, removed: 7 });
-    // A board mounted after the last one left gets a fresh bank.
     setFirst(true);
     flush();
     expect(audio.counts).toEqual({ created: 14, removed: 7 });

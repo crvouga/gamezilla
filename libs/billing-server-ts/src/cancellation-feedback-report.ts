@@ -8,7 +8,6 @@ export type FeedbackReportWindow = {
   readonly afterId?: string | undefined;
 };
 
-/** Bounded operator report, ordered by stable row identity for pagination. */
 export async function cancellationFeedbackReport(
   tx: SqlTx,
   window: FeedbackReportWindow
@@ -29,7 +28,6 @@ export async function cancellationFeedbackReport(
   `);
 }
 
-/** The CLI and harness use the same authenticated-operator reporting path. */
 export async function cancellationFeedbackReportCommand(
   tx: SqlTx,
   argv: readonly string[]

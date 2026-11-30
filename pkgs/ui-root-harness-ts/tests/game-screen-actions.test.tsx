@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { GameScreen } from '@pkgs/ui-root-client-ts/game-screen';
 import { mustQuery, renderUi } from './render';

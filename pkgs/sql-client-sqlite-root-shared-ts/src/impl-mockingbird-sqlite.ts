@@ -1,10 +1,3 @@
-/**
- * In-memory {@link SqlClient} backed by `@crvouga/mockingbird-service-sqlite`.
- *
- * Browser product harnesses use this instead of the web OPFS SQLite. Snapshots are
- * mockingbird-sqlite SQLM blobs wrapped with `PRAGMA user_version` (not encoded in SQLM).
- */
-
 import { Database, Snapshot } from '@crvouga/mockingbird-service-sqlite';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type {
@@ -91,7 +84,6 @@ function readUserVersion(db: Database): number {
   return rows[0]?.user_version ?? 0;
 }
 
-/** mockingbird-sqlite does not yet parse `IS TRUE` / `IS FALSE` (column name TRUE). */
 function adaptSql(sqlText: string): string {
   return sqlText
     .replace(/\bIS\s+NOT\s+TRUE\b/gi, '!= 1')
@@ -100,10 +92,6 @@ function adaptSql(sqlText: string): string {
     .replace(/\bIS\s+FALSE\b/gi, '= 0');
 }
 
-/**
- * STRICT / PRIMARY KEY columns are NOT NULL in SQLite `table_info`.
- * mockingbird-sqlite currently reports `notnull: 0` for TEXT PRIMARY KEY.
- */
 function patchTableInfoRows<T extends Record<string, unknown>>(
   sqlText: string,
   rows: T[]
@@ -222,9 +210,6 @@ export class SqlClientImplMockingbirdSqlite implements SqlClient {
     }
   }
 
-  /**
-   * JSON envelope around a SQLM snapshot plus `PRAGMA user_version`.
-   */
   exportDatabaseBytes(): Uint8Array {
     const db = this.requireDb();
     const payload = {
@@ -236,9 +221,6 @@ export class SqlClientImplMockingbirdSqlite implements SqlClient {
     return new TextEncoder().encode(JSON.stringify(payload));
   }
 
-  /**
-   * Restore a prior {@link exportDatabaseBytes} payload into this connection.
-   */
   importDatabaseBytes(bytes: Uint8Array): void {
     const { userVersion, sqlm } = parseSnapshotPayload(bytes);
     const next = Snapshot.decode(sqlm).open(this.openOptions);

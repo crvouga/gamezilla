@@ -6,7 +6,6 @@ import {
 } from '@libs/harness-ts/observations';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/** Lines of a hidden probe. An empty probe is no lines. */
 export function probeLines(text: string): readonly string[] {
   return text
     .split('\n')
@@ -14,7 +13,6 @@ export function probeLines(text: string): readonly string[] {
     .filter((line) => line.length > 0);
 }
 
-/** Text of a probe that is in the tree but not shown as a control. */
 export async function hiddenProbeText(
   s: ProductHarness,
   actorId: string,
@@ -48,7 +46,6 @@ export async function presenceIdle(
   );
 }
 
-/** Space ids this device shows it hosts, one per line. */
 export async function hostedSpaceIds(
   s: ProductHarness,
   actorId: string
@@ -65,7 +62,6 @@ export function spaceBackOffered(
   return visible(s, actorId, [Handles.navBack]);
 }
 
-/** How many presence rows name this person. The sheet is already open. */
 export async function memberRowCount(
   s: ProductHarness,
   actorId: string,

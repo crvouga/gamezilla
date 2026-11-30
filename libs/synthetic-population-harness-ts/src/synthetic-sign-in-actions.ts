@@ -1,8 +1,3 @@
-/**
- * A Synthetic User signing in the only way one can: an emailed link, read
- * from its internal inbox by the worker that holds its lease.
- */
-
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import {
   hostSyntheticUser,
@@ -16,21 +11,14 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { fixtureWorkerRpc } from './fixture-worker-rpc';
 
 export type SyntheticUserSignIn = {
-  /** The worker's lease on the Synthetic User: what lets it read the mail. */
   readonly lease: Lease;
-  /** The Synthetic User's provisioned address. */
   readonly email: string;
 };
 
-/** The actor whose device is the named Synthetic User's application host. */
 export function syntheticUserActor(name: string): string {
   return name.toLowerCase();
 }
 
-/**
- * What the named Synthetic User's worker holds right now: its lease and the
- * user's address. Throws when no worker is running the user.
- */
 export async function syntheticUserSignIn(
   s: ProductHarness,
   name: string
@@ -58,7 +46,6 @@ export async function syntheticUserSignIn(
   };
 }
 
-/** Whether a Synthetic User was provisioned with this address. */
 export async function syntheticUserHasAddress(
   s: ProductHarness,
   email: string
@@ -69,10 +56,6 @@ export async function syntheticUserHasAddress(
   return rows.length > 0;
 }
 
-/**
- * How many sign-in links wait, untaken, in the Synthetic Population's
- * internal inbox for an address. Looking does not take them.
- */
 export async function signInLinksWaitingFor(
   s: ProductHarness,
   email: string
@@ -84,7 +67,6 @@ export async function signInLinksWaitingFor(
   return rows.length;
 }
 
-/** Every address the internal inbox has ever kept mail for. */
 export async function signInMailAddresses(
   s: ProductHarness
 ): Promise<readonly string[]> {
@@ -104,11 +86,6 @@ function ownership(lease: Lease) {
   };
 }
 
-/**
- * The newest sign-in link in the leased Synthetic User's internal inbox,
- * taken through the actual worker RPC: handed out once, then gone. `null`
- * when no mail waits, or when the lease does not own the user.
- */
 export async function takeSyntheticUserSignInLink(
   s: ProductHarness,
   lease: Lease
@@ -121,7 +98,6 @@ export async function takeSyntheticUserSignInLink(
   return (await response.json()).link;
 }
 
-/** The actor's device becomes the Synthetic User's application host. */
 export const givenSyntheticUserDevice = scenarioAction({
   name: 'givenSyntheticUserDevice',
   act: async (s, actor: string) => {
@@ -130,7 +106,6 @@ export const givenSyntheticUserDevice = scenarioAction({
   },
 });
 
-/** Ask for a sign-in link to the Synthetic User's address, through the UI. */
 export const requestSyntheticUserSignInLink = scenarioAction({
   name: 'requestSyntheticUserSignInLink',
   act: async (s, actor: string, email: string) => {
@@ -138,10 +113,6 @@ export const requestSyntheticUserSignInLink = scenarioAction({
   },
 });
 
-/**
- * The whole sign-in on the Synthetic User's own device: ask for the link,
- * take it from the internal inbox, paste it, and wait for the account.
- */
 export const signInSyntheticUser = scenarioAction({
   name: 'signInSyntheticUser',
   act: async (s, actor: string, user: SyntheticUserSignIn) => {

@@ -23,8 +23,6 @@ export function BattleshipPlacementLayout(props: {
     >
       <div class={styles['controls']}>{props.controls}</div>
       <div class={styles['commands']}>{props.commands}</div>
-      {/* The region heading, the guidance and the grid read as one group:
-          the space kept for a longer refusal sits above the heading. */}
       <div class={styles['feedback']}>
         <div class={styles['region']}>{props.region}</div>
         {props.feedback}

@@ -1,10 +1,3 @@
-/**
- * Emailed sign-in links (`idp_email_links`) and how often an address asks
- * for one (`idp_email_link_attempts`). A link's token is a bearer secret:
- * minted from the id port like every other token here, stored only as a
- * peppered hash, and spent by exactly one confirm.
- */
-
 import {
   AUTH_EMAIL_LINK_REQUEST_LIMIT,
   AUTH_EMAIL_LINK_TTL_MS,
@@ -18,9 +11,7 @@ import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { isLive, isoFromMs } from './idp-repository';
 
 export type SpentEmailLink = {
-  /** The address the link was mailed to: the mailbox its opener controls. */
   readonly email: string;
-  /** The pending link this sign-in was asked to prove, if any. */
   readonly pendingLinkId: string | null;
 };
 
@@ -40,10 +31,6 @@ export class EmailLinkRepository {
     }
   ) {}
 
-  /**
-   * Count one request against the address's window. The database serializes
-   * the count across replicas; `false` once the address is over its limit.
-   */
   async admit(email: string): Promise<boolean> {
     const nowMs = this.deps.clock.now();
     const now = isoFromMs(nowMs);
@@ -62,7 +49,6 @@ export class EmailLinkRepository {
     return attempts <= AUTH_EMAIL_LINK_REQUEST_LIMIT;
   }
 
-  /** Mint a link for `email`, dropping the address's links that have lapsed. */
   async mint(args: {
     readonly email: string;
     readonly pendingLinkId: string | null;
@@ -89,11 +75,6 @@ export class EmailLinkRepository {
     return { token, expiresAtMs };
   }
 
-  /**
-   * Spend a link. The update is the claim: of any number of confirms racing
-   * on one token, the database lets exactly one mark it consumed. `null` for
-   * a token that is unknown, already spent, or past its window.
-   */
   async consume(token: string): Promise<SpentEmailLink | null> {
     const nowMs = this.deps.clock.now();
     const now = isoFromMs(nowMs);

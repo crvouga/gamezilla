@@ -36,7 +36,6 @@ test('deliveries a crashed drain claimed wait out its lease, then run once', asy
     const reachedDelivery = new Promise<void>((resolve) => {
       crashed = resolve;
     });
-    // The Worker running this drain is evicted: the drain never continues.
     void drainOutbox({
       ...h.deps,
       observePhase: async (phase, run) => {

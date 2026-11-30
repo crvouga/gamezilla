@@ -1,9 +1,3 @@
-/**
- * Process-wide Postgres + Mockingbird S3 for `openHarness` mode `real`, registered
- * with the harness harness by `real-stack-preload.ts` (`test:max` preloads it into
- * every package's spec run). Default `test:spec` never calls this.
- */
-
 import type { LocalStackHandle } from '@apps/product-api-ts/scripts/boot-local-stack';
 import { bootLocalStack } from '@apps/product-api-ts/scripts/boot-local-stack';
 import { LOCAL_DATABASE_URL } from '@pkgs/postgres-local-shared-ts/ports';
@@ -17,7 +11,6 @@ function applyEnv(s3: Readonly<Record<string, string>>): void {
   for (const [name, value] of Object.entries(s3)) process.env[name] = value;
 }
 
-/** Boot sidecars once per test process; the preload owns their teardown. */
 export function ensureMaxFidelityStack(): Promise<void> {
   started ??= (async () => {
     const stack = await bootLocalStack();

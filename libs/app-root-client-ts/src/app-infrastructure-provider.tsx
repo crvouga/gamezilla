@@ -1,13 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Cross-cutting platform services: secure storage, logger, and config.
- * Clock / ids / HTTP come from `ClientEnvProvider` above.
- *
- * The RN `ConfigService` (`getApiUrl`) collapses into `env.serverUrl`; the
- * Observability is registered once at the browser composition root and emits
- * through the global OpenTelemetry API; it is deliberately not a Solid port.
- */
-
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { ConfigServiceProvider } from '@libs/auth-client-ts/config-service-context';
 import {

@@ -15,7 +15,6 @@ function serialization(): Error {
   );
 }
 
-/** Work that conflicts `failures` times, then succeeds. */
 function conflicting(failures: number) {
   let attempts = 0;
   return {
@@ -94,7 +93,6 @@ describe('retryConflictingTransaction', () => {
   });
 });
 
-/** A client whose every transaction is `work`, and whose statements conflict. */
 function clientOver(
   work: () => Promise<string>,
   onStatement: () => void = () => {}

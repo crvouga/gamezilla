@@ -9,11 +9,6 @@ import {
 } from './use-send-friend-request';
 import { useUnblockUser } from './use-unblock-user';
 
-/**
- * The friend action pills' mutations, bound to one person and their pending
- * request ids, plus why the last Add was refused (so the pill can say so,
- * not just "Couldn't").
- */
 export function useFriendActionMutations(input: {
   readonly userId: Accessor<string>;
   readonly incomingRequestId: Accessor<string | null>;

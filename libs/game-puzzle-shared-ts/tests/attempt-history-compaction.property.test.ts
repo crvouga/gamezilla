@@ -15,7 +15,6 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import fc from 'fast-check';
 
-/** A walk along a long line: many tiny moves, as a box-pushing game makes. */
 const walk: PuzzleContent = {
   rulesVersion: 1,
   history: 'snapshots',

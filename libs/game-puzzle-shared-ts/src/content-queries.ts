@@ -13,7 +13,6 @@ import {
 } from './content-query-scope';
 import { puzzleContentTopic } from './content-topic-map';
 
-/** Only the selected private documents, their current bodies and current public editions. */
 export const puzzleContentOwned = defineQuery({
   name: 'puzzleContentOwned',
   params: contentPageParams,
@@ -49,7 +48,6 @@ export const puzzleContentOwned = defineQuery({
   },
 });
 
-/** Newest publications first; withdrawal and tombstones remain in the same stable page and update discovery. */
 export const puzzleContentPublished = defineQuery({
   name: 'puzzleContentPublished',
   params: contentPublishedParams,

@@ -45,11 +45,6 @@ import { PuzzleShareAnnouncement, usePuzzleShare } from './use-puzzle-share';
 
 const noop = (): void => {};
 
-/**
- * The game's board with the room's position, its marks and suggestions. It
- * takes moves only on the board's own screen (`live`), while the solver is
- * to move at the latest position.
- */
 function PuzzlePlayerBoardSlot(props: {
   size: number;
   p: PuzzlePlayerChromeModel;
@@ -110,10 +105,6 @@ function PuzzlePlayerBoardSlot(props: {
   );
 }
 
-/**
- * The attempt's probes, its results said for someone listening, and the
- * game's own companion to it.
- */
 function PuzzleCompanion(props: { p: PuzzlePlayerChromeModel }): JSX.Element {
   const { client } = usePuzzleGame();
   return (
@@ -127,7 +118,6 @@ function PuzzleCompanion(props: { p: PuzzlePlayerChromeModel }): JSX.Element {
   );
 }
 
-/** The solver's side as the game names it, once a position is shown. */
 function useSolverSide(p: PuzzlePlayerChromeModel): () => string | null {
   const presentation = useGamePresentation();
   return () => {
@@ -138,16 +128,11 @@ function useSolverSide(p: PuzzlePlayerChromeModel): () => string | null {
   };
 }
 
-/**
- * The solver has played at least one right move of the line and is to
- * move again: past the line's first solver move, still solving.
- */
 function useCorrectSoFar(p: PuzzlePlayerChromeModel): () => boolean {
   const firstSolveIdx = puzzleLineLayout(usePuzzleGame().game.puzzles).start;
   return () => p.status() === 'solving' && p.attempt.solveIdx() > firstSolveIdx;
 }
 
-/** The coach's line and its spec handles, as the status line takes them. */
 function coachOf(p: PuzzlePlayerChromeModel) {
   return {
     message: p.coach()?.text ?? '',
@@ -256,7 +241,6 @@ type PuzzlePlayerProps = {
   startNonce: number;
   onRequestNext: () => void;
   onFeedConfigApplied: () => void;
-  /** The test-only pick probe, beside the player. */
   probe: JSX.Element;
 };
 
@@ -280,7 +264,6 @@ function PuzzlePlayer(props: PuzzlePlayerProps): JSX.Element {
 
 type ShellPick = Exclude<PuzzlePlayPick, 'playing'>;
 
-/** The feed without a placed puzzle: loading, offline, limited, empty, waiting. */
 function PuzzlePlayShell(props: {
   backToRoot: () => void;
   pick: Accessor<ShellPick>;
@@ -343,7 +326,6 @@ function PuzzlePlayShell(props: {
   );
 }
 
-/** Without a placed puzzle a ready pick is still being placed: loading. */
 function shellPickOf(state: PuzzlePickState): ShellPick {
   return state === 'ready' ? 'loading' : state;
 }
@@ -370,7 +352,6 @@ export function PuzzlePlayScreen(): JSX.Element {
   } = usePuzzlePlayScreenState();
 
   const timing = usePuzzleReadinessTiming();
-  // Pressed or automatic, every move on starts the wait for the next puzzle.
   const moveOn = (): void => {
     const from = activePuzzleId();
     if (from !== null) timing.moveOn(from);

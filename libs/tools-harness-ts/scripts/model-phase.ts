@@ -1,4 +1,3 @@
-/** One share of a split proof: phase indexes inside a fixed count. */
 export type PhaseArg = {
   readonly indexes: readonly number[];
   readonly count: number;
@@ -7,10 +6,6 @@ export type PhaseArg = {
 const PHASE_ARG = /^(\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*)\/(\d+)$/;
 const PHASE_TOKEN = /^(\d+)(?:-(\d+))?$/;
 
-/**
- * `4/12` or `0-3,5-11/12`. An empty list, a duplicate, an inverted range,
- * or an index outside the count is refused.
- */
 export function parsePhaseArg(text: string): PhaseArg | null {
   const match = PHASE_ARG.exec(text);
   if (match === null) return null;
@@ -26,7 +21,6 @@ export function parsePhaseArg(text: string): PhaseArg | null {
   return { indexes, count };
 }
 
-/** Canonical form: indexes sorted, neighbours collapsed into ranges. */
 export function formatPhaseArg(
   indexes: readonly number[],
   count: number

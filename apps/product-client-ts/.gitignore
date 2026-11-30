@@ -1,4 +1,3 @@
-# Web build check outputs
 .verify-dist-dev/
 public/sql-workers/**/*.js
 public/sql-workers/**/*.html
@@ -6,6 +5,5 @@ public/sql-workers/**/*.html
 test-results/
 .verify-dist-prodcheck
 
-# @pkgs/sql-client build-web-workers outputs (extensionless classic worker + wasm)
 public/sql-workers/worker
 public/sql-workers/*.wasm

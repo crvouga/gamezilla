@@ -45,7 +45,6 @@ function requireCurrentSolvingPosition(state: RoomState): HandleResult | null {
   return null;
 }
 
-/** The hint: the cells the line's expected action names (`PuzzleMarks`). */
 function buildHintEvents(state: RoomState, game: PuzzleGame): HandleResult {
   const denied = requireCurrentSolvingPosition(state);
   if (denied !== null) return denied;
@@ -71,7 +70,6 @@ function buildHintEvents(state: RoomState, game: PuzzleGame): HandleResult {
     ok: true,
     events: [
       PuzzleHintRevealed({
-        // A move placed on one cell starts and ends there.
         fromSquare: marks.from ?? marks.to,
         toSquare: marks.to,
         layoutKey,

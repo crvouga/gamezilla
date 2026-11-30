@@ -1,14 +1,3 @@
-/**
- * Static evaluation of HCL expressions. There is no provider, no state and no
- * network, so anything a provider computes (ids, ARNs, endpoints) is
- * `UNKNOWN`, and `UNKNOWN` propagates through operators and functions —
- * exactly like a plan-time unknown. Everything declared in configuration and
- * tfvars (names, hostnames, instance keys, counts) evaluates to a real value.
- *
- * Objects may carry lazy getters, so a module's variables, locals, outputs
- * and resource attributes are evaluated only when something reads them.
- */
-
 import type { Expr } from './hcl-ast';
 import { callFunction } from './hcl-functions';
 import type { Value } from './hcl-value';
@@ -30,7 +19,6 @@ export type Env = {
   readonly files: SourceFiles;
 };
 
-/** Evaluate, converting any evaluation failure into UNKNOWN. */
 export function evaluate(expr: Expr, env: Env): Value {
   try {
     return ev(expr, env);
@@ -178,7 +166,6 @@ function evalBinary(expr: Extract<Expr, { kind: 'binary' }>, env: Env): Value {
   return arithmetic(expr.op, left, right);
 }
 
-/** Short-circuit logic that stays decided when the other side is unknown. */
 function evalLogical(expr: Extract<Expr, { kind: 'binary' }>, env: Env): Value {
   const decisive = expr.op === '||';
   const left = ev(expr.left, env);

@@ -1,5 +1,3 @@
-/** The feed settings in words: what each row, tag and spoken line says. */
-
 import type {
   PuzzleAutoAdvance,
   PuzzleFeedConfig,
@@ -7,13 +5,10 @@ import type {
 } from '@libs/game-puzzle-shared-ts/feed-config';
 import { t } from '@lingui/core/macro';
 
-/** How a game names a theme. */
 export type PuzzleThemeLabel = (theme: string) => string;
 
-/** Puzzle ratings are 400–3000: four tabular digits, padded with figure space. */
 const RATING_SLOT_DIGITS = 4;
 
-/** `rating` in a slot four digits wide, so a changing target never reflows. */
 export function ratingSlot(rating: number): string {
   const digits = String(Math.max(0, Math.round(rating)));
   if (digits.length >= RATING_SLOT_DIGITS) return digits;
@@ -45,7 +40,6 @@ export function themesSummary(
   return t`${themes.length} themes`;
 }
 
-/** What happens after a solve, as a row's value. */
 export function autoAdvanceLabel(autoAdvance: PuzzleAutoAdvance): string {
   switch (autoAdvance) {
     case 'off':
@@ -57,7 +51,6 @@ export function autoAdvanceLabel(autoAdvance: PuzzleAutoAdvance): string {
   }
 }
 
-/** "Auto target 1500" / "Custom target 1550". */
 export function targetLabel(config: PuzzleFeedConfig, rating: number): string {
   const slot = ratingSlot(rating);
   return config.mode === 'auto'
@@ -65,7 +58,6 @@ export function targetLabel(config: PuzzleFeedConfig, rating: number): string {
     : t`Custom target ${slot}`;
 }
 
-/** The whole feed in one spoken sentence, for the control that opens it. */
 export function feedAccessibleLabel(
   config: PuzzleFeedConfig,
   rating: number,

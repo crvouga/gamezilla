@@ -28,7 +28,6 @@ export type NumberlinkRevisionJourney = {
   attemptId: string;
 };
 
-/** A new public drawing never replaces the body an earlier attempt or pack chose. */
 export async function reviseNumberlinkJourney(
   host: JourneyHost
 ): Promise<NumberlinkRevisionJourney> {

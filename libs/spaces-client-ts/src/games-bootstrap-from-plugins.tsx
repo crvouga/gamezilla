@@ -28,10 +28,8 @@ export function GamesBootstrapFromPlugins(
 ): JSX.Element {
   const clock = useClock();
   const random = useRandom();
-  // Composition-root configuration: read once, not tracked.
   const games = untrack(() => props.games);
   const clients = untrack(() => props.clients);
-  // A device predicts; only the room decides what needs a private setup.
   const spaceRoomModule: SpaceRoomModule = composeSpaceRoomModule(games, {
     now: clock.now,
     random,

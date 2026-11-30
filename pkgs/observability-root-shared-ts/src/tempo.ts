@@ -18,9 +18,7 @@ import type {
 } from './types';
 
 const LOOKBACK_MS = 72 * 60 * 60 * 1000;
-/** Traces a search reads before it says it stopped. */
 const SEARCH_LIMIT = 200;
-/** Traces `recent` reads for each of errors and newest activity. */
 const RECENT_LIMIT = 50;
 const ERRORS_QUERY = '{ status = error }';
 const ANY_QUERY = '{ true }';
@@ -97,8 +95,6 @@ export class TempoTraceStore implements TraceStore {
       range,
       { limit: options?.limit ?? SEARCH_LIMIT, order }
     );
-    // Tempo search metadata has no errorCount or spanCount. Read the bounded
-    // result set before judging it; do not report unknown counts as zero.
     const hydrated: TraceRef[] = [];
     for (let offset = 0; offset < paged.hits.length; offset += 8) {
       const traces = await Promise.all(
@@ -126,10 +122,6 @@ export class TempoTraceStore implements TraceStore {
     );
   }
 
-  /**
-   * Every error trace, then the newest activity. Tempo returns an arbitrary
-   * page for `{ true }`, so each part is paged to completeness by time.
-   */
   async recent(
     window: TimeRange,
     options?: RecentOptions
@@ -303,7 +295,6 @@ function searchHits(body: unknown): SearchHit[] {
     if (typeof traceId !== 'string') return [];
     return [
       {
-        // Tempo drops leading zeros from the ids it lists.
         traceId: traceId.padStart(32, '0'),
         startedAtMs: Number(item['startTimeUnixNano'] ?? 0) / 1_000_000,
       },

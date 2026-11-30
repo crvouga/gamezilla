@@ -1,9 +1,3 @@
-/**
- * Steps every product sub may use: who is in the scenario, how they sign
- * in, and what the network does. Sub packages import this from their
- * steps entry.
- */
-
 import { expect } from 'bun:test';
 
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
@@ -38,7 +32,6 @@ const SECOND_MS = 1_000;
 type PhoneOfflineHook = (w: HarnessWorld, actor: Actor) => Promise<void>;
 let phoneOfflineHook: PhoneOfflineHook | null = null;
 
-/** A sub records what this device held before the phone loses the connection. */
 export function setPhoneOfflineHook(hook: PhoneOfflineHook): void {
   phoneOfflineHook = hook;
 }
@@ -52,19 +45,10 @@ export async function notePhoneOffline(
 
 export { otherDevice };
 
-/**
- * Cut `actor` off from the server. A host that models the network partitions
- * it; a live browser (`HARNESS_MODE=real|stack`) works offline through the
- * app's own command instead. Whichever of the two the host offers is what
- * `partition` does, so this asks it: only a host on which `partition` is not
- * enabled at all lacks the means, and that is a harness limit, so the
- * scenario ends here instead of failing.
- */
 export async function cutConnection(
   w: Pick<HarnessWorld, 's'>,
   actor: string
 ): Promise<void> {
-  // regression: browser-cut-connection-host-limit
   const refused = await w.s.apply(partition, actor).then(
     () => false,
     (error: unknown) => {
@@ -73,7 +57,6 @@ export async function cutConnection(
     }
   );
   if (refused) throw hostLimit('this host cannot cut the connection');
-  // The browser's offline command already settled its own connection state.
   if (!(await w.s.read(caps)).includes('partition')) return;
   await w.s.apply(refreshActorConnection, actor);
   await w.s.apply(refreshActorQueries, actor);
@@ -146,8 +129,6 @@ Then(
 Given(
   '{actor} is also signed in on another device',
   async (w, actor: Actor) => {
-    // The other device is this person. Claim the account here first when
-    // this device is still a guest, so both devices are one account.
     const offline = await w.s.read((s) =>
       s.session.network
         .partitions()

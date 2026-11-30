@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -48,10 +46,8 @@ export type BadgeProps = {
 };
 
 const DOT_SIZE = 6;
-/** A tag's glyph: the small icon step inside a 24px tag, smaller in a 16px one. */
 const ICON_SIZE = { md: 12, sm: 10 } as const;
 
-/** What leads the label: the icon, else the dot, else nothing. */
 function BadgeLead(props: BadgeProps): JSX.Element {
   return (
     <Show
@@ -67,7 +63,6 @@ function BadgeLead(props: BadgeProps): JSX.Element {
     </Show>
   );
 }
-/** A status tag's dot is drawn in the tag's own ink. */
 const INK_DOT = 'currentColor';
 
 function BadgeHost(props: {
@@ -81,8 +76,6 @@ function BadgeHost(props: {
 }): JSX.Element {
   return (
     <span
-      // Not a `.box`: that host reset (`padding: 0`, later in the same layer)
-      // would strip the tag's own padding.
       class={[
         'badge inline-flex shrink-0 self-start items-center justify-center min-w-0 max-w-full',
         {

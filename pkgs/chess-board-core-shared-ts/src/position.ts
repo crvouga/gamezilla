@@ -1,5 +1,3 @@
-/** Flat 64-square {@link Position} snapshots and comparisons. */
-
 import type { Chess } from 'chess.js';
 import { indexFromSquare } from './geometry';
 import type { Piece, Position, Square } from './types';
@@ -14,7 +12,6 @@ function pieceFromChessJs(p: ChessJsPiece | null): Piece | null {
   return { color: p.color, type: p.type };
 }
 
-/** Snapshot a chess.js board into the flat 64-square Position (index 0 = a1). */
 export function positionFromChess(chess: Chess): Position {
   const board = chess.board();
   const out: (Piece | null)[] = Array.from({ length: 64 }, () => null);
@@ -36,7 +33,6 @@ export function pieceEq(a: Piece | null, b: Piece | null): boolean {
   return a.color === b.color && a.type === b.type;
 }
 
-/** Stable string key for a position (board occupancy only, no side to move). */
 export function positionKey(pos: Position): string {
   let s = '';
   for (let i = 0; i < 64; i++) {

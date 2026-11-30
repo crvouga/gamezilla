@@ -12,18 +12,12 @@ import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { assertUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { LinkedIdentityMirror } from './linked-identity-mirror';
 
-/**
- * Idempotent server-side upsert run from `POST /identity/refresh`. Given a
- * resolved `accountId` (users.id) plus the client's device snapshot, mirrors
- * the auth provider user into auth_external_accounts and binds the device row.
- */
 export class AuthSnapshotRefresher {
   constructor(
     private readonly db: SqlClient,
     private readonly authServer: AuthServerPort
   ) {}
 
-  /** Returns the other accounts the device left by signing into this one. */
   async refresh(args: {
     bearerToken: string;
     accountId: string;
@@ -65,7 +59,6 @@ export class AuthSnapshotRefresher {
     });
   }
 
-  /** The signed-in (non-guest) account the device is bound to, if any. */
   private async accountHoldingDevice(deviceId: string): Promise<string | null> {
     const rows = await this.db.query(sql<{
       readonly user_id: string;
@@ -120,8 +113,6 @@ export class AuthSnapshotRefresher {
       now,
       createId,
     });
-    // Only a real read lists sign-in methods; a failed one must not
-    // tombstone the ones already mirrored.
     if (user !== null) {
       await new LinkedIdentityMirror(this.db, { now, createId }).mirror(
         accountId,

@@ -1,4 +1,4 @@
-// @io-wall-ok — reads the committed live features to compare with the check vocabulary.
+// @io-wall-ok
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +12,6 @@ import {
 import { isSyntheticFeatureSource } from '@pkgs/gherkin-shared-ts/tags';
 import { REPO_ROOT } from './specs';
 
-/** What a health run runs: every feature of the live domains and every `@synthetic` one. */
 function liveFeatures(): readonly string[] {
   const manifest = JSON.parse(
     readFileSync(join(REPO_ROOT, 'apps/product-ts/package.json'), 'utf8')

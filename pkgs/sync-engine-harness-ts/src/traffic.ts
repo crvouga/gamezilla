@@ -1,4 +1,3 @@
-/** Semantic delivery class — stable if transports change. */
 export type HarnessTraffic = 'live' | 'sync' | 'all';
 
 export type ClientTraffic = Exclude<HarnessTraffic, 'all'>;
@@ -10,7 +9,6 @@ const SERVER_NODE_PREFIX = 'server:';
 const BROKER = 'pubsub:broker';
 const SERVER_PUB = 'pubsub:server';
 
-/** Client node + traffic for an endpoint, or null for infrastructure. */
 export function classifyEndpoint(
   id: string
 ): { readonly nodeId: string; readonly traffic: ClientTraffic } | null {
@@ -23,7 +21,6 @@ export function classifyEndpoint(
   return null;
 }
 
-/** Client involved in a hop (prefer `from`, else `to`). */
 export function clientForHop(
   from: string,
   to: string

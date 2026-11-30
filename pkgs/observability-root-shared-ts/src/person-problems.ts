@@ -27,7 +27,6 @@ export type FoundProblem = {
   readonly span: NarrateSpan;
 };
 
-/** What kind of trouble a span records; `undefined` when it records none. */
 export function severityOf(span: NarrateSpan): ProblemSeverity | undefined {
   if (span.name === SPAN.CLIENT_ERROR || span.name === SPAN.RUNTIME_ERROR)
     return 'crash';
@@ -36,11 +35,6 @@ export function severityOf(span: NarrateSpan): ProblemSeverity | undefined {
   return hasException(span) ? 'handled' : undefined;
 }
 
-/**
- * Every error span of the traces that starts inside the range, worst first
- * (crash, failure, rejection, handled exception), newest first within a kind.
- * Nothing is dropped: the caller decides how many to print.
- */
 export function findProblems(
   traces: readonly ActivityTrace[],
   range: TimeRange

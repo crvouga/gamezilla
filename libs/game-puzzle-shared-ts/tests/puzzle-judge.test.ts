@@ -1,9 +1,3 @@
-/**
- * The platform's puzzle setup and judge over a game it knows nothing
- * about: take one or two stones from a pile, and whoever takes the last
- * stone wins. Positions are `pile:<stones>:<side to move>`.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { judgePuzzleAction } from '@libs/game-puzzle-shared-ts/puzzle-judge';
 import {

@@ -1,19 +1,14 @@
 import { expect, within } from 'storybook/test';
 import { assertClear } from './word-tiles-geometry.example';
 
-/** Measure actual disjoint controls before a click can scroll the chooser. */
 export async function expectBlankTargets(
   canvasElement: HTMLElement,
   testId: string
 ) {
-  // regression: word-tiles-blank-letter-content-overflow
-  // regression: word-tiles-blank-small-targets
   const canvas = within(canvasElement);
-  // regression: word-tiles-blank-duplicate-instruction
   await expect(
     canvas.getAllByText(/^Choose the letter your blank plays\.?$/)
   ).toHaveLength(1);
-  // regression: word-tiles-blank-assignment-context
   const dialog = canvas.getByRole('dialog', {
     name: 'Choose the letter your blank plays',
   });
@@ -32,7 +27,6 @@ export async function expectBlankTargets(
   await assertClear(
     within(dialog).getByRole('button', { name: 'Cancel blank placement' })
   );
-  // The modal owns hit testing; the underlying precision board must not shrink.
   const viewport = canvas.getByRole('region', {
     name: 'Scrollable word board',
   });

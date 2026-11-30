@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ChipGroup } from '@pkgs/ui-root-client-ts/chip-group';
 import { PickerSection } from '@pkgs/ui-root-client-ts/picker-section';
 import type { JSX } from '@solidjs/web';

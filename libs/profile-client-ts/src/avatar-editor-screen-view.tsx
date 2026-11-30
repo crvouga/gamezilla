@@ -24,7 +24,6 @@ import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
 const HERO_SIZE = 160;
 
-/** Whether the saved avatar is still reading or the draft is editable. */
 export type AvatarEditorStatus = 'loading' | 'ready';
 
 export type AvatarEditorScreenViewProps = {

@@ -2,11 +2,6 @@ import { ATTR } from './attributes';
 
 const PLACE_LIMIT = 64;
 
-/**
- * Where a connection appeared, taken from the edge (Cloudflare `request.cf`).
- * The person's own clock is separate: a connection can appear in another city
- * while their clock stays where they are.
- */
 export function connectionAttributes(
   facts: Readonly<Record<string, unknown>> | undefined
 ): Readonly<Record<string, string>> {

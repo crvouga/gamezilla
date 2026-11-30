@@ -1,16 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * How the stack's processes find each other.
- *
- * Each service is its own Turborepo task (`dev:<service>`), and a task cannot
- * depend on one that never exits. So a service publishes what its dependents
- * need to its instance directory once it can serve, and a dependent waits for
- * that file: the address and the readiness signal are the same thing. A
- * service the options turn off publishes `off`, and one that could not start
- * publishes why, so nothing waits out a timeout on a service that is not
- * coming.
- */
+// @io-wall-ok
 
 import {
   existsSync,
@@ -25,7 +13,6 @@ import { renameReplacing } from '@pkgs/fs-server-ts/rename-replacing';
 import type { LocalAdminIdentity } from './local-admin-accounts';
 import type { StackPlan } from './stack-plan';
 
-/** What each service tells the ones that depend on it. */
 export type StackServices = {
   readonly postgres: { readonly databaseUrl: string };
   readonly openai: { readonly url: string };
@@ -42,12 +29,10 @@ export type StackServices = {
     readonly adminIdentities: readonly LocalAdminIdentity[];
     readonly google: string;
     readonly apple: string;
-    /** Worker bindings for both providers. */
     readonly apiEnv: Readonly<Record<string, string>>;
   };
   readonly billing: { readonly origin: string; readonly webhookSecret: string };
   readonly server: {
-    /** The balancer, never an instance. */
     readonly apiOrigin: string;
     readonly nodes: readonly { readonly id: string; readonly origin: string }[];
   };
@@ -88,7 +73,6 @@ function publish<K extends ServiceName>(
 ): void {
   const path = servicePath(plan, name);
   mkdirSync(join(plan.dataDir, 'services'), { recursive: true });
-  // Renamed into place: a waiting process never reads half a file.
   const temp = `${path}.${String(process.pid)}.tmp`;
   writeFileSync(temp, JSON.stringify(published), 'utf8');
   renameReplacing(temp, path);
@@ -114,20 +98,14 @@ export function publishFailed(
   publish(plan, name, { state: 'failed', reason });
 }
 
-/** A stopped service is no longer there to be found. */
 export function withdrawService(plan: StackPlan, name: ServiceName): void {
   rmSync(servicePath(plan, name), { force: true });
 }
 
-/** Every service starts from nothing published: the last boot's are stale. */
 export function withdrawAllServices(dataDir: string): void {
   removeTree(join(dataDir, 'services'));
 }
 
-/**
- * What `name` published, once it can serve; null when this stack runs without
- * it. Throws when the service failed to start or never came up.
- */
 export async function awaitService<K extends ServiceName>(
   plan: StackPlan,
   name: K,

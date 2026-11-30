@@ -24,7 +24,6 @@ import { fireEvent } from '@solidjs/testing-library';
 import { createSignal } from 'solid-js';
 
 const SOUTH_WINS = 'e2 d9 e3 c9 e4 b9 e5 a9 e6 a8 e7 a7 e8 a6 e9'.split(' ');
-/** Classic South spends all ten walls while North shuffles. */
 const SOUTH_OUT_OF_WALLS =
   'a1h e8 c1h e9 e1h e8 g1h e9 a3h e8 c3h e9 e3h e8 g3h e9 a5h e8 c5h e9'.split(
     ' '
@@ -177,10 +176,8 @@ test('an overlapping proposal leaves the existing wall drawn where they meet', (
     true
   );
   const at = (id: string) => cells.find((cell) => cell.id === id);
-  // d5h and e5h share the edge above e5: it stays the committed wall.
   expect(at('e5')?.edges).toContain('top');
   expect(at('e5')?.previewEdges).not.toContain('top');
-  // The non-overlapping half shows the refused proposal.
   expect(at('d5')?.previewEdges).toContain('top');
   expect(at('d5')?.emphasis).toBe('refused');
 });

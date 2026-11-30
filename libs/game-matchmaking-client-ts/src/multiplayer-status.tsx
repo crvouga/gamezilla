@@ -35,7 +35,6 @@ import type { LowOnTime } from './use-low-on-time';
 import { useOfflineSince } from './use-offline-since';
 import { useShownName } from './use-shown-name';
 
-/** What the announcement is made from. */
 export type MultiplayerStatusProps = {
   readonly game: MultiplayerGame;
   readonly viewer: MultiplayerViewer;
@@ -56,7 +55,6 @@ type StatusProps = MultiplayerStatusProps;
 const ownSide = (props: StatusProps) =>
   multiplayerSideOf(props.game, props.viewer.myId) ?? 'white';
 
-/** Game-specific live words; setup and match results keep their own headline. */
 function useFrameTurnStatus(props: StatusProps): () => string | null {
   const presentation = useGamePresentation();
   const names = new Map(
@@ -80,11 +78,6 @@ function useFrameTurnStatus(props: StatusProps): () => string | null {
       : null;
 }
 
-/**
- * How a finished game reads to a person who played it: short and in the
- * past tense, with no full stop to see, as a game session's result says it.
- * A listener, who cannot see the screen, hears it is the multiplayer game.
- */
 function PlayerResult(props: StatusProps): JSX.Element {
   const won = () => props.game.outcome === ownSide(props);
   return (
@@ -121,10 +114,6 @@ function PlayerResult(props: StatusProps): JSX.Element {
   );
 }
 
-/**
- * A playing person's headline. The match details are for a listener, who
- * cannot see the seats; the visible line uses the game's turn instructions.
- */
 function PlayerHeadline(props: StatusProps): JSX.Element {
   const gameSideLabel = useGameSideLabel();
   const turnStatus = useFrameTurnStatus(props);
@@ -211,8 +200,6 @@ function WatcherHeadline(props: StatusProps): JSX.Element {
   const turnName = useShownName(() => props.game.turn);
   return (
     <>
-      {/* Once the game is over the result leads with who won; that it was
-          watched is for a listener, who cannot see the seats. */}
       <Show
         when={props.game.outcome === 'ongoing'}
         fallback={
@@ -280,10 +267,6 @@ function WatcherHeadline(props: StatusProps): JSX.Element {
   );
 }
 
-/**
- * For a listener, who cannot see the clocks: whose clock is low on time and
- * what it had left when it became so. Said once, not as the clock ticks.
- */
 function LowOnTimeWords(props: StatusProps): JSX.Element {
   const gameSideLabel = useGameSideLabel();
   return (
@@ -301,7 +284,6 @@ function LowOnTimeWords(props: StatusProps): JSX.Element {
   );
 }
 
-/** Why a finished game ended, in the person's words. */
 function Reason(props: { readonly game: MultiplayerGame }): JSX.Element {
   const gameSideLabel = useGameSideLabel();
   const presentation = useGamePresentation();
@@ -351,8 +333,6 @@ function Reason(props: { readonly game: MultiplayerGame }): JSX.Element {
   );
 }
 
-/** A draw the position itself made. */
-
 function RatingChange(props: StatusProps): JSX.Element {
   const diff = () => props.game[`${ownSide(props)}_rating_diff`] ?? null;
   return (
@@ -366,8 +346,6 @@ function RatingChange(props: StatusProps): JSX.Element {
               : 'neutral'
         }
         label={
-          // No change reads as that, never "Rating 0", which looks like a
-          // rating of nought.
           <Show
             when={(diff() ?? 0) !== 0}
             fallback={
@@ -386,7 +364,6 @@ function RatingChange(props: StatusProps): JSX.Element {
             </Trans>
           </Show>
         }
-        // No change is quiet; a gain or a loss is the result's own figure.
         tone="subtle"
         dataSet={{ testid: 'multiplayer-rating-change' }}
       />
@@ -447,7 +424,6 @@ export function MultiplayerRatingChange(props: StatusProps): JSX.Element {
   return <RatingChange {...props} />;
 }
 
-/** Whether {@link MultiplayerStatusDetail} has anything to say. */
 export function multiplayerStatusHasDetail(props: StatusProps): boolean {
   const game = props.game;
   if (game.outcome !== 'ongoing') return true;
@@ -463,7 +439,6 @@ export function multiplayerStatusHasDetail(props: StatusProps): boolean {
   );
 }
 
-/** A draw offered to the person, mid-game, waiting for their answer. */
 function drawOfferedToMe(props: StatusProps): boolean {
   const by = props.game.draw_offer_by;
   return (
@@ -477,7 +452,6 @@ function drawOfferedToMe(props: StatusProps): boolean {
   );
 }
 
-/** The person's own clock is the one that is low on time. */
 const ownClockLow = (props: StatusProps): boolean =>
   props.lowOnTime !== null &&
   props.viewer.participant &&
@@ -491,14 +465,12 @@ function tone(props: StatusProps): GameTurnPillTone {
   return won ? 'success' : 'neutral';
 }
 
-/** The viewer is to move, or plays while the opponent thinks. */
 function emphasis(props: StatusProps): GameTurnPillEmphasis {
   if (props.game.outcome !== 'ongoing' || !props.viewer.participant)
     return 'neutral';
   return props.game.turn === props.viewer.myId ? 'yours' : 'thinking';
 }
 
-/** The first-move deadline, while one of the two has yet to move. */
 function FirstMoveCountdown(props: StatusProps): JSX.Element {
   const offlineSince = useOfflineSince();
   return (
@@ -518,7 +490,6 @@ function FirstMoveCountdown(props: StatusProps): JSX.Element {
   );
 }
 
-/** A daily game's first move is timed by its own clock, in days. */
 const awaitingFirstMoves = (props: StatusProps): boolean =>
   props.game.outcome === 'ongoing' &&
   props.game.clock_at_ms !== null &&
@@ -565,13 +536,8 @@ export function MultiplayerStatusTitle(props: StatusProps): JSX.Element {
  */
 export function MultiplayerStatus(props: StatusProps): JSX.Element {
   return (
-    // Shown on the command bar's status band as quiet, centred text, as the
-    // game-session stage does: the band is never a blank strip, and a
-    // watcher reads there that they are watching.
     <GameTurnPill
       live
-      // A draw offered to the person is the one thing to answer: the line
-      // takes the turn's own filled pill, so it outranks the seat's cue.
       emphasis={drawOfferedToMe(props) ? 'yours' : emphasis(props)}
       tone={tone(props)}
       look={
@@ -579,9 +545,6 @@ export function MultiplayerStatus(props: StatusProps): JSX.Element {
       }
       dataSet={{ testid: 'multiplayer-announcement' }}
       title={
-        // A draw offered mid-game is the one thing to answer: it is the
-        // line, in one sentence, as on the game-session band; whose turn it
-        // is stays for a listener.
         <Show
           when={drawOfferedToMe(props)}
           fallback={<MultiplayerStatusTitle {...props} />}

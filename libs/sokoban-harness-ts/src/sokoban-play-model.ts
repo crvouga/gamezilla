@@ -8,7 +8,6 @@ import { devicePlay, openAttemptOnScreen } from './sokoban-screen';
 import type { SokobanHarness } from './sokoban-system';
 
 const BOB = 'bob:phone';
-/** A1 wall, B1–D1 floor, E1 and F1 goals, G1 outside; the worker on B1. */
 const STARTS = {
   first: JSON.stringify({ format: 1, rows: ['#@$ .*~'] }),
   second: JSON.stringify({ format: 1, rows: ['#@  **~'] }),
@@ -31,7 +30,6 @@ export const setupSokobanPlay = defineAction({
   },
 });
 
-/** The sokoban-play model numbers the row's squares 0 (A1) to 6 (G1). */
 export async function sokobanPlayState(s: SokobanHarness) {
   const played = await playedPosition(s, BOB);
   if (played === null) throw new Error('Bob is not playing the row');

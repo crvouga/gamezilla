@@ -91,7 +91,6 @@ test('storybook integration: native Measure paints hovered component dimensions'
   await expect(tool).not.toBeChecked();
   await tool.click();
   await expect(tool).toBeChecked();
-  // Storybook 10.6 paints measurements into this canvas without an ARIA role.
   const overlay = canvas.locator('canvas#storybook-addon-measure');
   await expect(overlay).toBeVisible();
   await button.hover();
@@ -263,7 +262,6 @@ for (const width of [390, 1280]) {
     await control.hover();
     await page.mouse.down();
     try {
-      // A press shows, and the knob stays where the finger is.
       await expect.poll(() => visiblePaint(thumb)).not.toBe(resting);
       expect(await thumb.boundingBox()).toEqual(initial);
     } finally {
@@ -284,7 +282,6 @@ for (const width of [390, 1280]) {
     expect(selected).not.toBe(unselected);
     await month.click();
     await expect(month).toHaveAttribute('aria-selected', 'true');
-    // The selected look moves with the selection.
     await expect.poll(() => visiblePaint(month)).toBe(selected);
     await expect.poll(() => visiblePaint(day)).toBe(unselected);
     await page.screenshot({

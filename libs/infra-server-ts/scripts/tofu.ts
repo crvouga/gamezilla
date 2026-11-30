@@ -1,30 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI entry: spawns tofu / conftest, reads the env file.
-/**
- * The one way OpenTofu runs in this repo.
- *
- *   bun run scripts/tofu.ts plan  --stack foundation   # read-only
- *   bun run scripts/tofu.ts apply --stack foundation   # plan → policy → apply
- *   bun run scripts/tofu.ts drift --stack edge         # fails on any change
- *   bun run scripts/tofu.ts apply --stack bootstrap    # global; run by a person
- *   bun run scripts/tofu.ts apply --stack fleet        # global; Release runs it
- *   bun run scripts/tofu.ts apply   --stack restore-drill  # Infra's drill
- *
- * `foundation` / `edge` run for the environment in `SECRETS_ENV` (whose
- * secrets `secrets-run` injected). Every run first writes the resolved var
- * files (`tofu-var-files.ts`) OpenTofu reads, then applies the stack's
- * retirements without refresh (`retirement.ts`). Every apply:
- *
- *   1. plans to a file,
- *   2. refuses the plan if `policy/stateful.rego` denies it (deleting or
- *      replacing anything that may hold data, or a production mass delete),
- *   3. copies the current encrypted state object aside,
- *   4. applies exactly that saved plan.
- *
- * The restore drill's stack is the one stack whose plans delete: they carry
- * `restore_drill`, which lets the policy delete that stack's disposable copy
- * and nothing else. Nothing ever applies without a plan.
- */
+// @io-wall-ok
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';
@@ -108,7 +83,6 @@ type Cli = {
   readonly recoverCiIdentity: boolean;
   readonly repositoryPolicy: boolean;
   readonly alerting: boolean;
-  /** The addresses an alerting plan names (`ALERTING_STAGES`). */
   readonly alertingStage: AlertingStage;
   readonly exclusions: readonly string[];
 };
@@ -158,7 +132,7 @@ function targetFor(stack: Stack): Target {
   const env = (process.env['SECRETS_ENV'] ?? '').trim();
   if (env.length === 0)
     fail('SECRETS_ENV is required (run through secrets-run)');
-  envFile(env); // throws for an environment with no tofu/envs file
+  envFile(env);
   return { stack, env };
 }
 
@@ -192,14 +166,12 @@ async function toolEnvironment(
 
 const PLAN_ATTEMPTS = 3;
 
-/** Apply keeps the lock; plan/drift must not abandon one when killed. */
 function planOptionsFor(cli: Cli) {
   return {
     lock: cli.command === 'apply',
   } as const;
 }
 
-/** Plans to a file and returns the tofu exit code (0 no-op, 2 changes). */
 async function planTarget(
   target: Target,
   env: Record<string, string>,
@@ -271,14 +243,8 @@ function checkPolicy(
 }
 
 const APPLY_ATTEMPTS = 3;
-/** A provider API that timed out is often still finishing the call. */
 const APPLY_RETRY_WAIT_MS = 30_000;
 
-/**
- * Retirements precede the refreshed plan (`retirement.ts`). A plan or drift
- * that finds some pending stops there: its refreshed plan needs them applied.
- * Returns `done` when the run stops before that plan.
- */
 async function retire(
   cli: Cli,
   target: Target,
@@ -305,11 +271,6 @@ async function retire(
   return 'done';
 }
 
-/**
- * State-only foundation steps that must precede the fully refreshed plan:
- * retire or restore Grafana views.
- * Returns `done` when a preview or drift stops before that plan.
- */
 async function prepareFoundation(
   cli: Cli,
   target: Target,
@@ -350,7 +311,6 @@ async function prepareFoundation(
         restore,
       });
     else if (restore.untaint.length > 0) {
-      // Refreshing a tainted view needs the token the restore provides.
       if (command === 'drift') fail(`${label}: Grafana views need a restore`);
       console.log(
         `[infra] preview: Grafana restore follows on apply for ${restore.untaint.join(', ')}`
@@ -361,11 +321,6 @@ async function prepareFoundation(
   return env;
 }
 
-/**
- * Plan, policy, backup, apply. An apply that fails on a transient provider
- * error returns `retry`: the saved plan is stale once part of it ran, so the
- * caller plans again against what the failed call left behind.
- */
 async function runOnce(
   cli: Cli,
   target: Target,
@@ -395,8 +350,6 @@ async function runOnce(
   if (!firstRun) await backupState({ target, env });
   const result = spawnTool('tofu', applyArgs(PATHS, target), { env });
   const applied = result.status === 0;
-  // A partial first-run apply still created things; its state must reach the
-  // bucket (or stay local for the next run) before this process exits.
   if (firstRun) await migrateToBucket(PATHS, target, env);
   if (applied) {
     console.log(`[infra] ${label}: applied`);
@@ -431,7 +384,6 @@ async function main(): Promise<void> {
   if (command === 'apply')
     requireConfiguredIdentity(process.env['PRODUCT_IDENTITY_JSON'], PRODUCT);
   const target = targetFor(stack);
-  // TF_PLUGIN_CACHE_DIR must exist; a fresh CI checkout has no .cache.
   mkdirSync(join(PATHS.cacheDir, 'plugins'), { recursive: true });
   writeResolvedVarFiles(PATHS);
   const firstRun =
@@ -457,8 +409,6 @@ async function main(): Promise<void> {
     '[infra] bootstrap: first run (or resuming one) — using the local backend'
   );
   useLocalBackend(PATHS);
-  // `fail` exits the process, which skips `finally`: a stray override would
-  // point a later run at local state, so it is removed on every exit.
   process.on('exit', () => dropLocalBackend(PATHS));
   await run(cli, target, command === 'apply');
 }

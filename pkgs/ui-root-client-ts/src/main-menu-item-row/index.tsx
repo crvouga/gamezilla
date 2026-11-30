@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -10,41 +8,17 @@ import { ChevronRightIcon, CircleCheckIcon } from '../icons';
 import { useConfirmNavigation } from '../pending-navigation';
 
 export type MainMenuItem = {
-  /** Stable id for list keys. */
   key: string;
   title: JSX.Element | string;
   caption?: JSX.Element | string | undefined;
-  /**
-   * One short fact about the row, as a tag right after the title (`2
-   * players`), wrapping under it only when the line is too short; the
-   * `primary` row's tag (`Recommended`) is in the accent. Rows of one menu
-   * give it all or none, so it reads alike down the list.
-   */
   meta?: JSX.Element | string | undefined;
-  /**
-   * Where `meta` sits: `title` (default) beside the title; `above` over the
-   * title as a small heading of the row, for a title too long to share its
-   * line with the tag on a phone, so the tag neither splits the title from
-   * its caption nor interrupts the caption's sentence.
-   */
   metaPlacement?: 'title' | 'above' | undefined;
-  /** Before the title: a `GameTile` or an icon that says what the row is. */
   leading?: JSX.Element | undefined;
-  /** Overrides the default trailing affordance (chevron / selection check). */
   trailing?: JSX.Element | undefined;
   selected?: boolean | undefined;
   disabled?: boolean | undefined;
-  /**
-   * How strongly the row asks to be chosen among its menu's rows:
-   * `primary` (the one main way in) leads with a tinted chevron, never a
-   * fill, which would read as already chosen; `quiet` (a look back, a
-   * setting) keeps its title's ink, so it never reads as disabled, and only
-   * says less: its caption is one line. Unset is an ordinary row. One
-   * `primary` per menu at most.
-   */
   emphasis?: 'primary' | 'quiet' | undefined;
   onClick?: (() => void) | undefined;
-  /** DOM `data-*` identifiers for the row. */
   dataSet?: ComponentDataSet | undefined;
 };
 
@@ -83,7 +57,6 @@ function ItemTrailing(props: {
   );
 }
 
-/** The row's tag: in the accent for the `primary` row. */
 function ItemMeta(props: { item: MainMenuItem }): JSX.Element {
   return (
     <Badge
@@ -118,8 +91,6 @@ function ItemBody(props: {
           {props.item.leading}
         </div>
       </Show>
-      {/* The text column draws the hairline above the row (`.panelRule`),
-          so it starts past a leading picture. */}
       <div class="panelRule box flex-1 min-w-0 flex-row items-center gap-3 py-3 pr-4">
         <div class="box flex-1 min-w-0 items-start">
           <Show when={metaAbove()}>
@@ -164,12 +135,6 @@ function ItemBody(props: {
   );
 }
 
-/**
- * One destination as a tile of a wide grid (`layout="tile"`), read top to
- * bottom: its picture with the chevron at the far end, then its name and
- * tag, then what it is in up to two lines, so a short description never
- * leaves a wide card mostly empty.
- */
 function TileBody(props: {
   item: MainMenuItem;
   interactive: boolean;
@@ -207,7 +172,6 @@ function TileBody(props: {
   );
 }
 
-/** The row's body in the layout its menu asks for. */
 function Body(props: {
   item: MainMenuItem;
   interactive: boolean;

@@ -52,10 +52,8 @@ const PAGE: ContextMenuGroup = {
   ],
 };
 
-/** A right-click on the page itself. */
 export const PAGE_MENU: readonly ContextMenuGroup[] = [PAGE, REPORT];
 
-/** A right-click on selected words. */
 export const SELECTION_MENU: readonly ContextMenuGroup[] = [
   {
     id: 'selection',
@@ -69,7 +67,6 @@ export const SELECTION_MENU: readonly ContextMenuGroup[] = [
   REPORT,
 ];
 
-/** A right-click in a field a person types in. */
 export const FIELD_MENU: readonly ContextMenuGroup[] = [
   {
     id: 'history',
@@ -87,7 +84,6 @@ export const FIELD_MENU: readonly ContextMenuGroup[] = [
   REPORT,
 ];
 
-/** A right-click on a picture that is also a link. */
 export const LINKED_IMAGE_MENU: readonly ContextMenuGroup[] = [
   {
     id: 'link',

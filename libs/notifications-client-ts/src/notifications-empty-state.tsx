@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { NotificationFilter } from '@libs/notifications-shared-ts/notification';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';

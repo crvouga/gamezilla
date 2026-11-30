@@ -108,7 +108,6 @@ async function recovery(onSessionRefresh?: () => void) {
   };
 }
 
-// regression: new-tab-loses-local-account
 test('a saved session with no account recovers after its first refresh fails', async () => {
   const boot = await recovery();
   for (let turn = 0; turn < 100 && boot.attempts() === 0; turn += 1) {
@@ -141,7 +140,6 @@ test('a reopened app asks the server about its saved session at once', async () 
   for (let turn = 0; turn < 100 && sessionChecks === 0; turn += 1) {
     await Promise.resolve();
   }
-  // No time has passed: the minute-long revalidation has not fired yet.
   expect(sessionChecks).toBe(1);
   boot.unmount();
 });

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { SocialSignInButton } from '@pkgs/ui-root-client-ts/social-sign-in-button';
 import type { JSX } from '@solidjs/web';

@@ -7,7 +7,6 @@ import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** A refused answer remains recoverable from the durable local choice. */
 export function useFeedbackDelivery(subscriptionId: Accessor<string>) {
   const feedback = useMutationFeedback(
     shareCancellationFeedbackMutation.name,

@@ -11,27 +11,15 @@ import {
 import type { Task, TaskBody } from './scheduler-types';
 import type { TraceRecorder } from './trace';
 
-/**
- * Discrete-event Scheduler over the virtual clock. Fires due Tasks one at a
- * time with a quiescence probe between them; same-time ties are a Step.
- * Nested drain throws `Scheduler: nested drain`.
- */
 export type Scheduler = {
   readonly clock: VirtualClock;
   readonly scheduleAt: (at: number, run: TaskBody, label?: string) => void;
   readonly scheduleAfter: (ms: number, run: TaskBody, label?: string) => void;
   readonly pendingTaskCount: () => number;
-  /** Absolute ms of the soonest pending Task, or null when none is pending. */
   readonly nextDueAt: () => number | null;
-  /** Drop all pending Tasks and reset virtual time to `atMs`. */
   readonly reset: (atMs: number) => void;
   readonly runFor: (durationMs: number) => Promise<void>;
-  /**
-   * Jump `durationMs` with nothing running meanwhile; every Task that fell
-   * due fires once on waking (see `sleepForDuration`).
-   */
   readonly sleep: (durationMs: number) => Promise<void>;
-  /** Advances made while wall work was still in flight; see `DrainStats`. */
   readonly starvedAdvances: () => number;
   readonly runUntilQuiescent: (opts?: {
     readonly maxSteps?: number;
@@ -45,7 +33,6 @@ export type Scheduler = {
 
 export type SchedulerOptions = {
   readonly trace?: TraceRecorder;
-  /** Seeded RNG that resolves the same-time scheduling Step. */
   readonly choiceRng?: SeededRng;
 };
 
@@ -61,7 +48,6 @@ export function createScheduler(
   const inFlight: DrainContext['inFlight'] = [];
   const stats: DrainContext['stats'] = { starvedAdvances: 0 };
 
-  // A fresh budget per top-level drain: the ceiling is per drain, not per run.
   const makeCtx = (): DrainContext => ({
     heap,
     clock,

@@ -14,18 +14,15 @@ const defaultSlot = createSqliteWorkerSlot((name) =>
   startWorker(DEFAULT_SQLITE_WORKER_URL, name)
 );
 
-/** Boot the page's first sqlite-wasm worker before any database is opened. */
 export function warmSqliteWorker(): void {
   if (typeof Worker === 'undefined') return;
   defaultSlot.warm();
 }
 
-/** Free the warm worker when this page did not need to open a database. */
 export function discardWarmSqliteWorker(): void {
   defaultSlot.discard();
 }
 
-/** Assets are emitted by the `sqliteWebAssets` Vite plugin, not the app bundle. */
 export function spawnSqliteWorker(
   dbName: string,
   workerUrl = DEFAULT_SQLITE_WORKER_URL

@@ -1,7 +1,3 @@
-/**
- * Synthetic Users' days: whether each is online now, its daily schedule
- * beginning and ending, and Synthetic Users already online.
- */
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import {
@@ -30,7 +26,6 @@ import { syntheticPersonaOf } from './synthetic-user-reads';
 import { workerNow } from './worker-clock';
 
 const HOUR_MS = 60 * 60_000;
-/** Long enough after a day ends for whatever it leaves to finish. */
 const DAY_END_MS = 5 * 60_000;
 
 type Row = {
@@ -49,7 +44,6 @@ async function rowOf(s: ProductHarness, name: string): Promise<Row> {
   return row;
 }
 
-/** Whether the named Synthetic User is online now: a worker holds it in the app. */
 export async function syntheticUserOnline(
   s: ProductHarness,
   name: string
@@ -62,7 +56,6 @@ export async function syntheticUserOnline(
   );
 }
 
-/** How many Synthetic Users are online now. */
 export async function syntheticUsersOnline(s: ProductHarness): Promise<number> {
   const rows = await s.harness.serverSql.sqlClient.query(
     sql<{
@@ -72,10 +65,6 @@ export async function syntheticUsersOnline(s: ProductHarness): Promise<number> {
   return rows.length;
 }
 
-/**
- * A daily schedule that begins as soon as any home region's next hour
- * does: the soonest day a scenario can wait for.
- */
 function soonestSchedule(nowMs: number): Persona['dailySchedule'] {
   let best: { schedule: Persona['dailySchedule']; at: number } | null = null;
   for (const { timeZone } of HOME_REGIONS) {
@@ -95,10 +84,6 @@ async function writePersona(s: ProductHarness, id: string, persona: Persona) {
   );
 }
 
-/**
- * `count` Synthetic Users are online now, none of them playing: the deployed
- * worker holds them, and goes on bringing Synthetic Users online.
- */
 export const givenSyntheticUsersOnline = scenarioAction({
   name: 'givenSyntheticUsersOnline',
   act: async (s, count: number) => {
@@ -108,14 +93,12 @@ export const givenSyntheticUsersOnline = scenarioAction({
     );
     await deployedWorkerHeartbeat(s);
     await claimSyntheticUsers(s, count);
-    // The desired synthetic population the scenario set stays as it was.
     if (was !== Math.max(was, count))
       await Promise.resolve(givenDesiredSyntheticPopulation.act(s, was));
     runDeployedWorker(s, true);
   },
 });
 
-/** The first Synthetic User not online now that the scenario has not named in `taken`. */
 async function offlineRow(
   s: ProductHarness,
   taken: readonly string[]
@@ -128,10 +111,6 @@ async function offlineRow(
   return rows.find((row) => !taken.includes(row.username));
 }
 
-/**
- * A Synthetic User not online now, provisioned if every one is, and none
- * of `taken`; it is called `name` and waits for nothing yet.
- */
 async function nameOfflineSyntheticUser(
   s: ProductHarness,
   name: string,
@@ -140,7 +119,6 @@ async function nameOfflineSyntheticUser(
   const db = s.harness.serverSql.sqlClient;
   let row = await offlineRow(s, taken);
   if (row === undefined) {
-    // One more Synthetic User than there are, the desired population kept.
     const size = (
       await db.query(
         sql<{
@@ -165,7 +143,6 @@ async function nameOfflineSyntheticUser(
   return { id: row.id, persona };
 }
 
-/** The named Synthetic User is not online now, and its daily schedule begins at the next hour. */
 export const givenNotOnline = scenarioAction({
   name: 'givenNotOnline',
   act: async (s, name: string) => {
@@ -178,7 +155,6 @@ export const givenNotOnline = scenarioAction({
   },
 });
 
-/** The Synthetic User's daily schedule began this hour. */
 async function beginDayNow(s: ProductHarness, id: string) {
   const rows = await s.harness.serverSql.sqlClient.query(
     sql<{
@@ -200,12 +176,6 @@ async function beginDayNow(s: ProductHarness, id: string) {
   });
 }
 
-/**
- * The named Synthetic User's daily schedule began this hour, but it is not
- * online now: as many Synthetic Users as the desired synthetic population
- * already are, so it was kept away. No other Synthetic User not online now
- * is on its daily schedule, so none waits before it.
- */
 export const givenKeptAway = scenarioAction({
   name: 'givenKeptAway',
   act: async (s, name: string) => {
@@ -216,7 +186,6 @@ export const givenKeptAway = scenarioAction({
   },
 });
 
-/** Every Synthetic User not online now, but those `named`, is off its daily schedule. */
 async function offScheduleExcept(s: ProductHarness, named: readonly string[]) {
   const rows = await s.harness.serverSql.sqlClient.query(
     sql<{
@@ -245,7 +214,6 @@ async function offScheduleExcept(s: ProductHarness, named: readonly string[]) {
   }
 }
 
-/** Whether the named Synthetic User waits, kept away, for a place. */
 async function keptAway(s: ProductHarness, name: string): Promise<boolean> {
   const rows = await s.harness.serverSql.sqlClient.query(
     sql<{
@@ -255,7 +223,6 @@ async function keptAway(s: ProductHarness, name: string): Promise<boolean> {
   return (rows[0]?.kept_away_since ?? null) !== null;
 }
 
-/** The deployed worker's next beat finds the named Synthetic User waiting. */
 async function untilKeptAway(s: ProductHarness, name: string) {
   await pollUntil(s, async () => ((await keptAway(s, name)) ? true : null), {
     maxMs: DAY_END_MS,
@@ -264,13 +231,6 @@ async function untilKeptAway(s: ProductHarness, name: string) {
   });
 }
 
-/**
- * `first` and then `second` are kept away, their daily schedules begun
- * while the desired synthetic population is online now: `first` has waited
- * longer. `second` is the longer-standing member of the Synthetic
- * Population, so only how long each has waited puts `first` ahead. No other
- * Synthetic User not online now is on its daily schedule.
- */
 export const givenKeptAwayLonger = scenarioAction({
   name: 'givenKeptAwayLonger',
   act: async (s, first: string, second: string) => {
@@ -285,7 +245,6 @@ export const givenKeptAwayLonger = scenarioAction({
   },
 });
 
-/** `count` Synthetic Users are online now, none of them playing, and one of them is called `name`. */
 export const givenSyntheticUsersOnlineAmong = scenarioAction({
   name: 'givenSyntheticUsersOnlineAmong',
   act: async (s, count: number, name: string) => {
@@ -306,10 +265,6 @@ export const givenSyntheticUsersOnlineAmong = scenarioAction({
   },
 });
 
-/**
- * The Synthetic User played until its daily schedule was over, then closed
- * the app; its schedule begins again at the next hour.
- */
 export const givenClosedAfterDay = scenarioAction({
   name: 'givenClosedAfterDay',
   act: async (s, name: string) => {
@@ -330,7 +285,6 @@ export const givenClosedAfterDay = scenarioAction({
   },
 });
 
-/** Begin the scheduled day, advancing time on hosts that own their clock. */
 export const dailyScheduleBegins = scenarioAction({
   name: 'dailyScheduleBegins',
   act: async (s, name: string) => {
@@ -349,11 +303,6 @@ export const dailyScheduleBegins = scenarioAction({
   },
 });
 
-/**
- * The named Synthetic User's daily schedule is over. Rather than live
- * through hours of its day, its day ends now; it carries on as deployed
- * meanwhile, finishing what it was doing, until it has closed the app.
- */
 export const dailyScheduleEnds = scenarioAction({
   name: 'dailyScheduleEnds',
   act: async (s, name: string) => {

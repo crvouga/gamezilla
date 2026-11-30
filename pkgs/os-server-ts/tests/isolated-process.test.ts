@@ -1,4 +1,4 @@
-// @io-wall-ok — exercise failed child spawn through the public process port.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { createIsolatedProcess } from '@pkgs/os-server-ts/wall-isolated-process';
 

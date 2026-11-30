@@ -8,7 +8,6 @@ import { Surface } from '../surface/index';
 import { P, Text } from '../text/index';
 import { EditorStageScreen } from './index';
 
-/** The stage's two editing commands, as an editor draws them. */
 function HistoryCommands(props: { undo: boolean; redo: boolean }): JSX.Element {
   return (
     <StackHorizontal gap="sm" justify="center" wrap>
@@ -32,10 +31,6 @@ function HistoryCommands(props: { undo: boolean; redo: boolean }): JSX.Element {
   );
 }
 
-/**
- * A level editor: back, the level's name and its details, where the work
- * stands over the board, the board, then undo and redo under it.
- */
 export default function EditorStageScreenExample(props: {
   failed?: boolean;
 }): JSX.Element {

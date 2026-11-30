@@ -3,9 +3,6 @@ import { timeLeftInWait } from '@libs/game-matchmaking-harness-ts/matched-game-w
 import { FIRST_MOVE_MS } from '@libs/game-matchmaking-shared-ts/multiplayer-clock';
 import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
 
-// Verify Nightly 46201114509, browser partition 65, chess: the game's
-// first-move wait began at this server time, and opening both people's
-// screens on the live stack had already taken 13 321 ms of it.
 const STARTED_AT = 1_795_908_187_519;
 const OPENED_AT = STARTED_AT + 13_321;
 

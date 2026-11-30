@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -47,7 +45,6 @@ import type {
   SpaceRole,
 } from '../space-types';
 
-/** Wide enough for the longest action label on one line. */
 const SPACE_PERSON_MENU_WIDTH = 280;
 
 export type SpacePersonMenuProps = {

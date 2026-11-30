@@ -12,11 +12,6 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { countingRules } from './counting-rules';
 
-/**
- * Two games offering finding an opponent: the platform's durable game, whose
- * clock choices are unprefixed, and another in its own `<id>/` namespace.
- * Their finite counting rules have separate positions and clock namespaces.
- */
 function game(id: string, unprefixed: boolean): RegisteredTurnGame {
   return {
     rules: countingRules(id),
@@ -37,7 +32,6 @@ function game(id: string, unprefixed: boolean): RegisteredTurnGame {
 }
 const rules = createTurnGames([game('first', true), game('second', false)]);
 
-/** A transaction that only counts statements, where each costs a database round trip. */
 function recordingTx(waitingPools: readonly string[]) {
   const statements: string[] = [];
   const tx: SqlTx = {

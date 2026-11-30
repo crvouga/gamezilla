@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The app bar wired to the router and the composed subs' tabs, and the
- * bell a space's bar shows in its place.
- */
-
 import { usePathname, useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';

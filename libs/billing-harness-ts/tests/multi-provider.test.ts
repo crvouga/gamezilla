@@ -1,17 +1,3 @@
-/**
- * The billing routes over two real providers at once: the production Stripe
- * and Paddle adapters — Stripe in test mode, simulated
- * (`@pkgs/billing-stripe/harness`), Paddle against its fake REST origin —
- * behind the real billing routes and a real SQLite database. Only the vendors
- * are simulated, at their wire.
- *
- * These are the wire and storage contracts of running two providers: which
- * callback path verifies which provider's deliveries, where a checkout mints
- * a customer, which customer links a provider's news is matched against, and
- * that the server refuses a second membership even when a stale screen asks.
- * What a person sees when the team switches payment provider is specified in
- * `specs/billing/payment-provider-switch.feature` and `.qnt`.
- */
 import { describe, expect, test } from 'bun:test';
 import { ExternalAccountRepository } from '@libs/auth-shared-ts/external-account-repository';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
@@ -39,7 +25,6 @@ const RETURN = 'https://app.test/more/billing';
 
 type ProviderId = 'stripe' | 'paddle';
 
-/** Two fake vendors, their production adapters, and the routes over both. */
 class TwoProviders {
   readonly stripe = new StripeTestMode({ nowMs: NOW });
   readonly paddle = new FakePaddle();
@@ -70,7 +55,6 @@ class TwoProviders {
     };
   }
 
-  /** The API as configured right now: `configured`, one taking checkouts. */
   private app(configured: readonly ProviderId[]): Hono {
     const inner = new BillingApp({
       getSqlClient: () => this.db,
@@ -146,7 +130,6 @@ class TwoProviders {
     return rows.length;
   }
 
-  /** The provider completes a checkout and says so. */
   async joinAt(
     provider: ProviderId,
     accountId: string,
@@ -284,9 +267,6 @@ describe('checkout across providers', () => {
     expect(await two.customerOf('ada', 'stripe')).toBe(atStripe);
     const customers = await two.stripe.stripe.customers.list();
     expect(customers.data.map((c) => c.id)).toEqual([atStripe]);
-    // The first checkout there was closed when Paddle opened one, so it can
-    // never be paid alongside it; the new checkout is the same customer's.
-    // regression: billing-provider-switch-leaves-old-checkout-payable
     const checkouts = await two.stripe.stripe.checkout.sessions.list();
     expect(checkouts.data.map((c) => [c.customer, c.status])).toEqual([
       [atStripe, 'open'],
@@ -320,8 +300,6 @@ describe('deliveries reach only their own provider', () => {
     await two.checkout('ada');
     const adaAtStripe = await two.customerOf('ada', 'stripe');
     if (adaAtStripe === null) throw new Error('ada has no Stripe customer');
-    // Paddle reports a subscription whose customer id happens to equal
-    // Ada's Stripe customer id. It is not Ada's.
     await two.set('paddle', 'sub_collide', adaAtStripe, 'active');
     expect(await two.announce('paddle', 'sub_collide')).toBe(200);
     expect(await two.membershipRows('ada')).toBe(0);

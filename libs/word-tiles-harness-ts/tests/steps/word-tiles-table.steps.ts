@@ -25,13 +25,11 @@ type Span = {
   readonly to: string;
 };
 
-/** Letters in the order a rack is compared: sorted. */
 const sorted = (letters: string) => [...letters].sort().join('');
 const BOB_RACK = 'EEEEEEE';
 const COUNTS: Readonly<Record<string, number>> = { two: 2, six: 6, seven: 7 };
 const SEATS = ['alice', 'bob', 'carol', 'dave'];
 
-/** Each refusal a person is told, as the game's rules name it. */
 const REFUSALS: Readonly<Record<string, string>> = {
   'her first word must cover the centre square': 'must cover the centre',
   'her word must join the tiles on the board': 'not connected',

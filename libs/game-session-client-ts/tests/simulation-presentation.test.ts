@@ -29,7 +29,6 @@ function snapshot(epoch: string, paused: boolean, tick = 2) {
 test.each(['generation change', 'room resynchronization'] as const)(
   'a fresh running court resynchronizes after %s',
   (cause) => {
-    // regression: pong-recovered-court-pause-not-observed
     const time = createHarnessClock();
     let generation = 'race:1';
     let ready = true;
@@ -69,13 +68,11 @@ test.each(['generation change', 'room resynchronization'] as const)(
       time.clock.advance(20);
       expect(view).toEqual({ position, paused: false, stale: false });
       if (cause === 'generation change') {
-        // The new signal can arrive before its durable room metadata.
         receive(snapshot('race:2', true));
         generation = 'race:2';
       } else {
         ready = false;
         roomChanged();
-        // Room signals received while unsynced are intentionally discarded.
         ready = true;
       }
       roomChanged();
@@ -128,7 +125,6 @@ test('a court that became ready by its own refresh keeps the held input on the n
   });
   try {
     roomChanged();
-    // A local session settles its own queue; the room says nothing about it.
     ready = true;
     connection.refresh();
     receive(snapshot(generation, false));
@@ -146,8 +142,6 @@ test('a court that became ready by its own refresh keeps the held input on the n
 test('a refresh keeps the control a player is still holding', () => {
   // regression: simulation-refresh-drops-held-control
   const time = createHarnessClock();
-  // A game on this device becomes ready with its first court, before the
-  // room says anything; the room's next change then refreshes the court.
   let ready = false;
   let receive: Parameters<Options['subscribeSignal']>[0] = () => {};
   let roomChanged = () => {};
@@ -187,7 +181,6 @@ test('a refresh keeps the control a player is still holding', () => {
     receive(snapshot('race:1', false, 9));
     const before = held.length;
     for (let ms = 0; ms < 200; ms += 10) time.clock.advance(10);
-    // The player never let go, so the held control keeps being refreshed.
     expect(held.length).toBeGreaterThan(before);
   } finally {
     connection.dispose();
@@ -227,7 +220,6 @@ test('a court that became ready by its own refresh keeps the held input on the n
   });
   try {
     roomChanged();
-    // A local session settles its own queue; the room says nothing about it.
     ready = true;
     connection.refresh();
     receive(snapshot(generation, false));

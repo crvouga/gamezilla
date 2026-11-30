@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -11,12 +9,9 @@ import { SettingsIcon } from '../icons';
 import { createScreenSlot } from '../screen-slot';
 import styles from './editor-stage-screen.module.css';
 
-/** One of the stage's header commands: its spoken name and what it does. */
 export type EditorStageCommand = {
-  /** Spoken and shown as the button's tooltip. */
   label: string;
   onPress: () => void;
-  /** Shipped as `data-testid`. */
   testId: string;
 };
 
@@ -51,12 +46,9 @@ export type EditorStageScreenProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** 40px, the header's icon-button size. */
 const HEADER_BUTTON_SIZE = 40;
-/** 24px glyph in the 40px disc, as the back control draws its own. */
 const HEADER_ICON_SIZE = 24;
 
-/** Back, the title, and settings: one row, the title taking what is left. */
 function EditorStageHeader(props: EditorStageScreenProps): JSX.Element {
   return (
     <div

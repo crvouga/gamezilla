@@ -3,7 +3,6 @@ import { cutConnection } from '@libs/harness-ts/platform';
 import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { ActionNotEnabled } from '@pkgs/harness-root-shared-ts/probe';
 
-/** A browser host: no virtual network, `partition` answered by `partition`. */
 function browserWorld(partition: () => Promise<void>) {
   const applied: string[] = [];
   return {

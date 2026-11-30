@@ -1,14 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * App-wide command palette commands available in the shell: navigation,
- * and the performance HUD toggle. Space / UI-components /
- * wipe-local-database / account commands join with their screen ports (they
- * read lib contexts that are still UI-bound).
- *
- * The RN dev menu (`command-palette-dev-menu.web.tsx`) is a no-op on web —
- * the palette opens via `mod+k` / `mod+shift+p` from `CommandRegistryProvider`.
- */
-
 import { bugReportCommand } from '@pkgs/feedback-client-ts/request-bug-report';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';

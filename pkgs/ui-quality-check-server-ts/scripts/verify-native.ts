@@ -1,4 +1,4 @@
-// @io-wall-ok — automated offline decoder/model/CLI contract rehearsal.
+// @io-wall-ok
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -25,7 +25,6 @@ try {
   );
   assert.equal(first.pass, false);
   assert.equal(first.durationMs, 50_000);
-  // regression: ui-quality-fixed-fps-drift — literal 30 FPS, 50 s source at 4 FPS.
   assert.equal(first.candidateFrames, 200);
   assert.equal(first.framesAnalyzed, 3);
   assert.equal(first.worstFrames.length, 1);

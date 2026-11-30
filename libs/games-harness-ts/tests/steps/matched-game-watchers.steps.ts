@@ -1,10 +1,3 @@
-/**
- * Watching a matched game from either of its people's spaces, whichever
- * game it is: guests see the same board, moves and clocks as its people,
- * watching gives no side, and a move from a person's other device is in
- * the game once.
- */
-
 import { expect } from 'bun:test';
 import {
   bothBoards,
@@ -36,7 +29,6 @@ import {
 } from './matched-game';
 import { openOn } from './matched-game-shown.steps';
 
-/** What a watcher's screen shows of the matched game and their part in it. */
 export async function watcherBoard(s: ProductHarness, actor: string) {
   const board = await multiplayerBoardShown(s, actor);
   const ui = await actorUi(s, actor);
@@ -45,14 +37,12 @@ export async function watcherBoard(s: ProductHarness, actor: string) {
     actor,
     'multiplayer-announcement'
   );
-  // Resigning is among the game's commands, one press from the board.
   const canResign = await onMultiplayerPlace(s, actor, 'commands', () =>
     ui.get('multiplayer-resign').isVisible()
   );
   return { ...board, canResign, announcement };
 }
 
-/** `watcher` sees the matched game but cannot make a move or resign in it. */
 export async function onlyWatches(w: HarnessWorld, watcher: string) {
   await w.s.until((s) => watcherBoard(s, watcher), {
     pred: (board) => board.gameId !== null,
@@ -64,7 +54,6 @@ export async function onlyWatches(w: HarnessWorld, watcher: string) {
   expect(board.canResign).toBe(false);
 }
 
-/** `watcher`'s board shows the position the matched game has after its first move. */
 async function seesFirstMove(w: HarnessWorld, watcher: string) {
   const played = await bothBoards(w, (game) => game.revision === 1);
   await w.s.until((s) => multiplayerBoardShown(s, watcher), {
@@ -74,7 +63,6 @@ async function seesFirstMove(w: HarnessWorld, watcher: string) {
   expect([board.gameId, board.fen]).toEqual([played.id, played.fen]);
 }
 
-/** The person's other device, holding their matched game. */
 async function deviceWithGame(w: HarnessWorld, person: string) {
   const device = await otherDevice(w, person);
   await w.s.until(async (s) => (await multiplayerView(s, device)).game, {
@@ -169,7 +157,6 @@ Given(
 When(
   '{actor} makes her first move again on her phone',
   async (w, actor: string) => {
-    // The phone shows the move its other device made: it is a new board.
     await w.s.until(async (s) => (await multiplayerView(s, actor)).game, {
       pred: (game) => game?.revision === 1,
     });

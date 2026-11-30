@@ -1,14 +1,3 @@
-/**
- * Dragging a tab with the pointer.
- *
- * A press becomes a drag once it travels {@link WINDOW_DRAG_THRESHOLD} px;
- * until then it is still a click. The press is followed on the document, so a
- * fast pointer that leaves the tab in one move still starts the drag; once it
- * is a drag the tab captures the pointer, so it keeps tracking over embedded
- * frames. What the drop would do is read from the same frames the windows are
- * drawn from.
- */
-
 import {
   type WindowDropTarget,
   type WindowFrame,
@@ -21,21 +10,17 @@ export const WINDOW_DRAG_THRESHOLD = 6;
 
 export type WindowDragState = {
   readonly panel: string;
-  /** The pointer, in px from the manager's top-left corner. */
   readonly x: number;
   readonly y: number;
   readonly target: WindowDropTarget | null;
-  /** On a tab bar: the index the tab lands at and where to draw the marker. */
   readonly index: number | null;
   readonly marker: number | null;
 };
 
 export type WindowDragController = {
   readonly state: Accessor<WindowDragState | null>;
-  /** A press on a tab; the rest of the gesture is followed from here. */
   readonly down: (panel: string, event: PointerEvent) => void;
   readonly cancel: () => void;
-  /** True once after a drag: the click that ends it selects nothing. */
   readonly consumeClick: () => boolean;
 };
 
@@ -43,7 +28,6 @@ export type WindowDragOptions = {
   readonly root: () => HTMLElement | undefined;
   readonly frames: () => readonly WindowFrame[];
   readonly enabled: () => boolean;
-  /** Tab elements of a window other than the dragged panel's, in order. */
   readonly tabsOf: (window: string, except: string) => readonly HTMLElement[];
   readonly onDrop: (state: WindowDragState) => void;
 };
@@ -51,7 +35,6 @@ export type WindowDragOptions = {
 type Press = {
   readonly panel: string;
   readonly element: EventTarget | null;
-  /** Stops following the gesture on the document. */
   readonly release: () => void;
   readonly pointerId: number;
   readonly x: number;
@@ -70,11 +53,6 @@ function insertion(
   return { index, marker: edge === undefined ? null : edge - rootLeft };
 }
 
-/**
- * Keeps the pointer on `element` for the rest of the gesture. A pointer the
- * browser does not know (a scripted event) cannot be captured; the gesture
- * then tracks only while the pointer stays over the element.
- */
 export function captureWindowPointer(
   element: EventTarget | null,
   pointerId: number
@@ -83,9 +61,7 @@ export function captureWindowPointer(
     return;
   try {
     element.setPointerCapture(pointerId);
-  } catch {
-    // No such active pointer: nothing to capture.
-  }
+  } catch {}
 }
 
 export function createWindowDrag(

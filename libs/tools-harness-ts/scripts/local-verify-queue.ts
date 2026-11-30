@@ -10,7 +10,6 @@ export type LocalVerifyQueuePorts = {
   readonly queued: () => void;
 };
 
-/** Queue before preparing inputs; queue time consumes no verification deadline. */
 export async function withLocalVerifySlot<T>(
   work: () => Promise<T>,
   ports: LocalVerifyQueuePorts
@@ -35,7 +34,6 @@ export async function withLocalVerifySlot<T>(
   }
 }
 
-/** Local defaults only. The remote runner keeps its existing settings. */
 export function localVerifyEnv(source: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return {
     ...source,

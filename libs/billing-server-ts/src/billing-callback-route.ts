@@ -16,17 +16,8 @@ import { Hono } from 'hono';
 import { applyCurrentMembership } from './apply-membership-change';
 import { settleDeletedAccountPayments } from './settle-deleted-payments';
 
-/**
- * Every provider callback, by how it ended. A refused signature answers 400,
- * which the server-error burn never counts, so this is how the team learns
- * that payment changes stopped arriving. Created per call: the Worker installs
- * its meter provider after this module loads.
- */
 function countCallback(outcome: BillingCallbackOutcome): void {
   createMetric(BILLING_CALLBACKS_METRIC)(1, { 'app.outcome': outcome });
-  // A callback to a provider this app does not run is no provider's
-  // confirmation; every other one was handled (taken in, or rightly refused
-  // as not genuine) or not.
   if (outcome !== 'unknown_provider')
     createServiceRecorder().record(
       'payment-confirmation',
@@ -60,11 +51,6 @@ async function settleIfClosed(
   return true;
 }
 
-/**
- * One provider's callback. The path names the provider, so a delivery is
- * only ever read by the adapter that can verify it, and the customer it names
- * is only ever looked up among that provider's customers.
- */
 async function handleBillingCallback(
   c: Context,
   deps: BillingRouteDeps & { readonly provider: MembershipBilling },
@@ -87,7 +73,6 @@ async function handleBillingCallback(
     return c.json({ received: true }, 200);
   }
   if (result.provider !== provider.provider) {
-    // An adapter speaking for another provider would cross-link customers.
     throw new Error(
       `billing callback: ${provider.provider} reported a ${result.provider} change`
     );
@@ -100,7 +85,6 @@ async function handleBillingCallback(
   if (await settleIfClosed(sql, deps, result.customerId))
     return c.json({ received: true }, 200);
   if (accountId === null) {
-    // Provider identity never linked to an account: nothing to project.
     return c.json({ received: true }, 200);
   }
   if (result.kind === 'payments') {
@@ -123,8 +107,6 @@ async function handleBillingCallback(
     });
     return c.json({ received: true }, 200);
   }
-  // Asked again after writing: a reading that lands after a newer one is
-  // corrected before this callback answers.
   const applied = await applyCurrentMembership({
     sql,
     clock: deps.clock,

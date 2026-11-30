@@ -2,15 +2,10 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 
 export interface FetchRetryOptions {
-  /** Maximum number of attempts (including the first). Defaults to 3. */
   readonly attempts?: number;
-  /** Base delay in ms between retries. Multiplied by the attempt number. Defaults to 2000. */
   readonly delayMs?: number;
-  /** Predicate that decides whether a response should be retried. Defaults to status >= 500. */
   readonly shouldRetry?: (res: Response) => boolean;
-  /** Injectable HTTP transport. */
   readonly fetch: HttpFetch;
-  /** Injectable timers for retry backoff. */
   readonly timers: Timers;
 }
 
@@ -18,11 +13,6 @@ const DEFAULT_ATTEMPTS = 3;
 const DEFAULT_DELAY_MS = 2_000;
 const defaultShouldRetry = (res: Response): boolean => res.status >= 500;
 
-/**
- * Wrapper around `fetch` that retries on transient failures with linear backoff.
- *
- * Network errors (thrown by `fetch`) are retried the same way as retryable responses.
- */
 export async function fetchWithRetry(
   input: string | URL | Request,
   init: RequestInit | undefined,
@@ -30,7 +20,6 @@ export async function fetchWithRetry(
 ): Promise<Response> {
   const attempts = options.attempts ?? DEFAULT_ATTEMPTS;
   if (!Number.isInteger(attempts) || attempts < 1) {
-    // Zero attempts used to skip the fetch and throw `undefined`.
     throw new RangeError(
       `fetchWithRetry: attempts must be an integer >= 1, got ${String(attempts)}`
     );

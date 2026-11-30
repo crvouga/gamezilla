@@ -16,7 +16,6 @@ interface AnalyzeOptions {
   decoder?: VideoDecoder;
 }
 
-/** Only a batch of RGB frames and score metadata are retained. */
 export async function analyzeVideo(args: AnalyzeOptions) {
   const options = {
     ffmpegPath: args.ffmpegPath,

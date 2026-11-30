@@ -1,30 +1,17 @@
-/**
- * Pure decisions for the puzzle session lifecycle: when a client should
- * dispatch `StartPuzzlePlay` and when it should reclaim a stale host.
- * UI bindings own the effect scheduling and the
- * `lastStartedNonce` memory; this module owns the rules.
- */
-
 import type { PuzzlePlayStatus } from './play-attr';
 import { PUZZLE_PLAY_STATUS } from './play-attr';
 
 export type PuzzleSessionStartDecision =
-  /** Nothing to do this tick; keep the last-started nonce untouched. */
   | { readonly kind: 'skip' }
-  /** Someone else already started this placement — remember the nonce, do not dispatch. */
   | { readonly kind: 'acknowledge' }
-  /** Dispatch `StartPuzzlePlay` and remember the nonce. */
   | { readonly kind: 'start' };
 
 export type PuzzleSessionStartInput = {
   readonly canDrive?: boolean;
   readonly identityReady: boolean;
-  /** 0 means the screen has not armed a placement yet. */
   readonly startNonce: number;
   readonly lastStartedNonce: number;
-  /** Bumps on every "Next" press. */
   readonly playGeneration: number;
-  /** Screen bumps this after the puzzle-id swap lands. */
   readonly readyGeneration: number;
   readonly roomStatus: PuzzlePlayStatus;
   readonly roomPuzzleId: string | null;
@@ -32,11 +19,6 @@ export type PuzzleSessionStartInput = {
   readonly moves: string;
 };
 
-/**
- * A locally requested next puzzle cannot be placed until the room has
- * processed the preceding clear command. Consuming the attempt while the old
- * puzzle is still present loses the transition when that clear arrives.
- */
 export function shouldDeferPuzzleAttemptPlacement(input: {
   readonly attemptSeed: number;
   readonly placedAttemptSeed: number;
@@ -47,11 +29,6 @@ export function shouldDeferPuzzleAttemptPlacement(input: {
   );
 }
 
-/**
- * Only Start when the screen arms a new placement (`startNonce` changed),
- * the parent has caught up (`playGeneration === readyGeneration`), the room
- * is idle with no puzzle loaded, and entity data is hydrated.
- */
 export function decidePuzzleSessionStart(
   input: PuzzleSessionStartInput
 ): PuzzleSessionStartDecision {
@@ -73,21 +50,14 @@ export function decidePuzzleSessionStart(
 }
 
 export type PuzzleHostReclaimInput = {
-  /** True only for the space host. */
   readonly canDrive?: boolean;
   readonly memberId: string;
   readonly roomStatus: PuzzlePlayStatus;
   readonly hostIdentity: string | null;
   readonly roomSynced: boolean;
-  /** True when the recorded host is still in the live presence roster. */
   readonly hostPresent: boolean;
 };
 
-/**
- * Reclaim host only when the recorded host is no longer in the live room
- * roster (stale / disconnected). Never steal from another connected player —
- * that caused an infinite reclaim ping-pong and event-log spam.
- */
 export function shouldReclaimPuzzleHost(
   input: PuzzleHostReclaimInput
 ): boolean {

@@ -30,7 +30,6 @@ export function customHost(w: CustomWorld): string {
     w.memo.get('custom-host') ?? w.memo.get('spaceHost') ?? 'alice'
   );
 }
-/** The people this scenario put in the space. */
 function customMembers(w: CustomWorld): Set<string> {
   const members = w.memo.get('custom-members');
   if (members instanceof Set) return members as Set<string>;
@@ -50,11 +49,6 @@ function onStage(s: ProductHarness, actor: string): boolean {
   return s.actors.has(actor);
 }
 
-/**
- * Someone a scenario has not met yet arrives with a named free account (guests,
- * free accounts and Plus members have the same Game Sessions), so they can also
- * be found and blocked; a guest stays a guest.
- */
 async function arrive(
   w: CustomWorld,
   actor: string,

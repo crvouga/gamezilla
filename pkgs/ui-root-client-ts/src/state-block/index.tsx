@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { iconSize } from '@pkgs/ui-root-shared-ts/sizes';
@@ -9,14 +7,8 @@ import styles from './state-block.module.css';
 
 export type StateBlockVariant = 'fill' | 'compact';
 
-/**
- * Where the block lines up: `center` (the default) on its own, or `start`
- * on the leading edge of a column whose page title sits above it, so the
- * title and the state share one edge.
- */
 export type StateBlockAlign = 'center' | 'start';
 
-/** Glyph color inside the disc: quiet by default, the status hue otherwise. */
 export type StateBlockTone = 'neutral' | 'destructive' | 'success';
 
 export type StateBlockProps = {
@@ -89,7 +81,6 @@ const TONE_COLOR: Record<StateBlockTone, string> = {
   success: 'success',
 };
 
-/** Outline glyphs read thinner at display size, like the platform's own. */
 const DISC_STROKE_WIDTH = 1.5;
 
 export type StateBlockIconProps = {

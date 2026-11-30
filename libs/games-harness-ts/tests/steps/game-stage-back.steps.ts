@@ -6,7 +6,6 @@ import {
 } from '@libs/game-session-harness-ts/game-navigation';
 import { Given, Then, When } from '@libs/harness-ts/define';
 
-// regression: game-stage-back-minimizes-space
 When('{actor} goes back from the board', (w, actor: string) =>
   w.s.apply(goBackInGame, actor)
 );

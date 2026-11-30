@@ -1,20 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI entry: reads OpenTofu outputs, PlanetScale and both databases.
-/**
- * The restore drill's check (Infra, job `infra-restore-drill`), run after
- * `apply:restore-drill` restored production's newest backup into its own
- * branch and before the drill applies the stack again with `copy` off, which removes it:
- *
- *   1. read the drill stack's outputs (the copy's read-only URL and the
- *      backup's start time) from its encrypted state,
- *   2. wait until PlanetScale reports the copy ready,
- *   3. read the copy and production (read-only, `OBS_READONLY_DATABASE_URL`),
- *   4. fail unless the copy holds what production held when the backup
- *      started (`src/restore-drill.ts`).
- *
- * It changes nothing: the copy exists only because OpenTofu created it.
- * Runs under `secrets-run` with `SECRETS_ENV` set to the environment.
- */
+// @io-wall-ok
 import { join } from 'node:path';
 import { copyIntegrityProblems } from '@libs/infra-server-ts/restore-copy-integrity';
 import {
@@ -43,7 +28,6 @@ import { writeResolvedVarFiles } from './tofu-var-files';
 
 const { paths: PATHS } = tofuLayout(join(import.meta.dirname, '..'));
 
-/** Restoring a small database usually takes minutes; give up after 40. */
 const READY_DEADLINE_MS = 40 * 60 * 1000;
 const READY_POLL_MS = 20_000;
 const SCHEMA = 'public';
@@ -131,7 +115,6 @@ async function tableRows(
   };
 }
 
-/** The tables and core-table rows one database holds. */
 async function snapshot(
   url: string,
   before: string
@@ -190,7 +173,6 @@ async function main(): Promise<void> {
     `[drill] ${drill.branch}: restored backup ${drill.backupId}, started ${drill.backupStartedAt}`
   );
   await waitUntilReady(target, drill.branch, token);
-  // Read the copy first: production only grows while it is read.
   const restored = await snapshot(drill.readUrl, drill.backupStartedAt);
   const production = await snapshot(productionUrl, drill.backupStartedAt);
   for (const table of CORE_TABLES) {

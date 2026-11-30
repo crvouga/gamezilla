@@ -5,10 +5,6 @@ import { SYNTHETIC_POPULATION_TOPIC } from '@libs/synthetic-population-shared-ts
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createEffect } from 'solid-js';
 
-/**
- * Best-effort invalidations: any notice about the Synthetic Population
- * rereads; reconnect always rereads the authoritative typed RPC.
- */
 export function useSyntheticPopulationUpdates(
   refresh: () => unknown,
   delayMs = 1000
@@ -58,10 +54,6 @@ export function useSyntheticPopulationUpdates(
   );
 }
 
-/**
- * Rereads every `everyMs` while no live-update channel is configured, so the
- * panel stays current even without one.
- */
 export function useRefreshWithoutUpdates(
   refresh: () => unknown,
   everyMs: number

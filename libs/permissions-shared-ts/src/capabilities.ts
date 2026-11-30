@@ -1,21 +1,8 @@
-/**
- * The product's capabilities, as the conformance manifest names them, mapped
- * onto the permission catalog's keys. This is the one translation between the
- * specs' words and the permission system's identifiers: the decision-table
- * bindings read it to know which key a case asks about, and the closed-world
- * tests hold it to exactly the manifest on one side and exactly the catalog on
- * the other.
- *
- * For tests and spec bindings only (a `root/` export).
- */
-
 import type { AppGrantKey, AppLimit, AppPolicyKey } from './permission-catalog';
 import { ACTION, isQuotaAction, LIMIT, PERMISSION } from './permission-catalog';
 
-/** Everything the permission system decides about, by kind. */
 export type CatalogKey = AppPolicyKey | AppLimit;
 
-/** Manifest capability id → the catalog key the product decides it with. */
 export const CAPABILITY_KEYS = {
   'open the administration site': PERMISSION.adminAccess,
   'view the User Observatory': PERMISSION.observatoryView,
@@ -73,7 +60,6 @@ export const CAPABILITY_KEYS = {
 
 export type CapabilityId = keyof typeof CAPABILITY_KEYS;
 
-/** Every key the catalog declares: permissions, limits and actions. */
 export function catalogKeys(): readonly CatalogKey[] {
   return [
     ...Object.values(PERMISSION),
@@ -86,7 +72,6 @@ function isCapabilityId(id: string): id is CapabilityId {
   return Object.hasOwn(CAPABILITY_KEYS, id);
 }
 
-/** The key a manifest capability is decided by; throws on an unknown id. */
 export function capabilityKey(id: string): CatalogKey {
   if (!isCapabilityId(id)) {
     throw new Error(`conformance: "${id}" is not a declared capability`);
@@ -98,7 +83,6 @@ function isLimitKey(key: string): key is AppLimit {
   return (Object.values(LIMIT) as readonly string[]).includes(key);
 }
 
-/** The granted (not counted, not consumed) key of a capability; throws otherwise. */
 export function grantKeyOf(id: string): AppGrantKey {
   const key = capabilityKey(id);
   if (isLimitKey(key) || isQuotaAction(key)) {

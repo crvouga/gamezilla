@@ -32,7 +32,6 @@ export type HarnessAuthStatus =
 
 export type HarnessAuthControl = {
   readonly getStatus: () => HarnessAuthStatus;
-  /** Upgrade expired → valid (product getFreshAuthToken stand-in). */
   readonly refreshExpired: () => void;
 };
 
@@ -88,12 +87,6 @@ async function wipeIdentityDb(db: SqlClient): Promise<void> {
   }
 }
 
-/**
- * Wrap postQueries/postMutations:
- * - revoked → SyncApiAuthError (client wipes DB)
- * - upgrade_required → SyncApiAuthError (no wipe; protocol cut)
- * - expired → refresh once then retry (queue survives)
- */
 export function withHarnessAuthRetry<T>(
   auth: HarnessAuthControl | undefined,
   fn: () => Promise<T>
@@ -121,7 +114,6 @@ export function withHarnessAuthRetry<T>(
   });
 }
 
-/** Options bag for {@link createLocalSyncEngine} from harness client args. */
 export async function createEngineFromParts(
   args: CreateEngineOptionsArgs
 ): Promise<SyncEngine> {
@@ -140,13 +132,9 @@ export async function createEngineFromParts(
     isAuthRevoked: (error) =>
       error instanceof SyncApiAuthError && error.reason === 'revoked',
     deleteDatabase: async () => {
-      // Engine disconnects first; wipe while handle may still accept SQL.
-      // In-memory close already drops data — best-effort table drop.
       try {
         await wipeIdentityDb(args.db);
-      } catch {
-        // disconnected / closed — ok for :memory:
-      }
+      } catch {}
     },
     lifecycle: args.lifecycle.lifecycle,
     now: args.now,
@@ -186,7 +174,6 @@ export type CreateMutationSideArgs = {
   readonly engine: SyncEngine;
 };
 
-/** Mutation client wired to wake durable uploads after local apply. */
 export function createMutationSide(
   args: CreateMutationSideArgs
 ): MutationClient {

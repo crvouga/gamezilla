@@ -1,8 +1,7 @@
-// @io-wall-ok — process cancellation snapshots detached descendants before stopping their root.
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { parsePs } from './running-tasks';
 
-/** Children first, including descendants which started their own process group. */
 export function descendantPids(
   rows: readonly { readonly pid: number; readonly ppid: number }[],
   rootPid: number
@@ -31,20 +30,13 @@ const runQuietly: RunCommand = (file, args) => {
   execFileSync(file, args, { stdio: 'ignore', windowsHide: true });
 };
 
-/**
- * Windows has no process groups to signal and no `ps`; `taskkill /T` walks the
- * tree by parent pid and `/F` terminates it. Windows cannot deliver a
- * catchable SIGTERM to a console process, so every signal is a hard kill.
- */
 export function killWindowsProcessTree(
   pid: number,
   run: RunCommand = runQuietly
 ): void {
   try {
     run('taskkill', ['/PID', String(pid), '/T', '/F']);
-  } catch {
-    /* Already exited: taskkill reports the pid as not found. */
-  }
+  } catch {}
 }
 
 export function killProcessTree(
@@ -63,19 +55,13 @@ export function killProcessTree(
       stdio: ['ignore', 'pipe', 'ignore'],
     });
     descendants = descendantPids(parsePs(output), pid);
-  } catch {
-    // The root process group remains the fallback on hosts without ps.
-  }
+  } catch {}
   for (const child of descendants) {
     try {
       process.kill(child, signal);
-    } catch {
-      /* Already exited. */
-    }
+    } catch {}
   }
   try {
     process.kill(-pid, signal);
-  } catch {
-    /* Already exited. */
-  }
+  } catch {}
 }

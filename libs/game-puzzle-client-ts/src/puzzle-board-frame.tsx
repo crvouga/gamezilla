@@ -33,10 +33,6 @@ export type PuzzleBoardFrameProps = {
 export function PuzzleBoardFrame(props: PuzzleBoardFrameProps): JSX.Element {
   const boardMeasure = createMeasure();
   const boardReveal = createScrollTarget();
-  // A width-sized board scrolls with the screen, and Retry sits under the
-  // wrong move's longer coaching: reaching it can scroll the board's top
-  // away. Retry puts the position back to play on, so the board comes back
-  // into view with it.
   createEffect(
     () => props.view.status,
     (status, before) => {

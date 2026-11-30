@@ -146,7 +146,6 @@ test('two seats on one device have independent input sequences and never acquire
   }
 });
 
-// regression: pong-local-reopen-after-paddle-guidance
 test('closing a local controller saves its latest tick before the next controller opens', async () => {
   const rig = await liveSessionRoom('players');
   const alice = await rig.connect('alice');

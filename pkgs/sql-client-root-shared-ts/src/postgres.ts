@@ -1,7 +1,3 @@
-/**
- * Postgres dialect: list user tables, dump rows, load rows.
- */
-
 import sql, {
   ident,
   join,

@@ -15,7 +15,6 @@ export const RECOVERY_QUEUED_ID = 'offline-add-1';
 export type CacheDamage = 'broken sequence' | 'malformed envelope';
 const ENTRIES = asKeyword('room.client.committed/entries');
 
-/** Real persistent room storage, with one durable offline choice. */
 export async function seedCacheRecovery(damage: CacheDamage) {
   const kv = new KvImplInMemory();
   const keys = keyValueRoomClientKeywords('offline-cache-recovery');
@@ -39,7 +38,6 @@ export async function seedCacheRecovery(damage: CacheDamage) {
   return { storage, damageCommitted };
 }
 
-/** Open with virtual ports, then remain offline until the caller connects. */
 export async function openCacheRecoveryRoom(
   storage: KeyValueClientRoomStorage
 ) {

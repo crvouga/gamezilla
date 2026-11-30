@@ -11,7 +11,6 @@ import type { useContentDraftSave } from './use-content-draft-save';
 import { useContentPublication } from './use-content-publication';
 import { useContentPublicationCopyState } from './use-content-publication-copy-state';
 
-/** Withdraws the document's publication; rejects with what to say. */
 function useWithdraw(documentId: () => string): () => Promise<void> {
   const { t } = useLingui();
   const mutations = useMutationClient();
@@ -27,11 +26,6 @@ function useWithdraw(documentId: () => string): () => Promise<void> {
   };
 }
 
-/**
- * Where one draft stands on its way to being published, read once for the
- * whole builder: its hub says it, its publish screen acts on it, and its
- * shell keeps the last refusal in view.
- */
 export function useContentAuthorPublication(
   document: Accessor<ContentDocument>,
   writer: ReturnType<typeof useContentDraftSave>
@@ -70,7 +64,6 @@ export function useContentAuthorPublication(
     withdraw,
     playable,
     standing,
-    /** Opens a pack's first draft puzzle, to finish and publish it there. */
     openWaiting: (): void => {
       const documentId = tools.firstWaiting();
       if (documentId !== undefined) game.open({ kind: 'builder', documentId });

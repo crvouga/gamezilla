@@ -1,10 +1,3 @@
-/**
- * The infrastructure map as one self-contained HTML page: inline logos,
- * inline SVG graphs, no scripts and no network. Everything on it comes from
- * the model, which comes from the OpenTofu configuration, so regenerating it
- * is the only way it changes.
- */
-
 import { providerLogoOfTitle, providerTitle } from './infra-kinds';
 import type { EnvModel, InfraModel, StackModel } from './infra-model-types';
 import { logoSprite, logoTile } from './infra-render-logo';
@@ -22,9 +15,7 @@ import { esc, plural, slug } from './infra-render-text';
 import type { SystemOverview } from './infra-system';
 
 export type RenderOptions = {
-  /** A digest of the OpenTofu sources, shown so a stale page is visible. */
   readonly digest: string;
-  /** Delivery, global and per-environment lanes drawn as one picture. */
   readonly system: SystemOverview;
 };
 

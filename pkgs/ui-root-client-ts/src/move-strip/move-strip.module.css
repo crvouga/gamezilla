@@ -1,13 +1,9 @@
-/* The move still to come: an empty chip drawn as a dashed outline at a
-   move chip's size, so a line of one move reads as a line in progress. */
 .slot {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
   min-height: var(--ui-space-6);
   padding: 0 var(--ui-space-2);
-  /* An empty slot, drawn by its dashed edge, its words at full strength:
-     the strip's one call to act is never the faintest thing in it. */
   border: 1px dashed var(--ui-color-text-secondary);
   border-radius: var(--ui-radius-sm);
   color: var(--ui-color-text);

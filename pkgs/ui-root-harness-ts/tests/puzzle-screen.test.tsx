@@ -67,10 +67,7 @@ test('rectangular boards update without remounting and own their overlays and co
   ).toBe(true);
 });
 
-// regression: puzzle-phone-moves-split-actions — on a phone the move list
-// and its steps sat between the board and Hint / Skip puzzle, so the
-// actions on the puzzle came after moving through its line. The actions
-// now come right under the board (and its legend), the move list after.
+// regression: puzzle-phone-moves-split-actions
 test('the actions come right after the board, the move list after them', () => {
   const view = renderUi(() => (
     <PuzzleScreen
@@ -92,10 +89,7 @@ test('the actions come right after the board, the move list after them', () => {
   ).toBe(true);
 });
 
-// regression: puzzle-panel-short-of-column-edge — wide, a chess puzzle's
-// panel was a fixed 376px beside a board the window held under 560px, so
-// its right edge stopped 20px short of the column's (1300px, not 1320px,
-// at 1440px). A square board's panel now takes the rest of the column.
+// regression: puzzle-panel-short-of-column-edge
 test("wide, a square board's panel takes the rest of its column", () => {
   const css = readFileSync(
     join(

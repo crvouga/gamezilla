@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import {
@@ -152,8 +150,6 @@ describe('DataTable', () => {
         })}
       />
     ));
-    // Every `box` refuses to shrink by default; the actions row must, so its
-    // flex-wrap takes effect at a phone's width.
     const row = screen.getByRole('button', {
       name: 'Pause every worker',
     }).parentElement;

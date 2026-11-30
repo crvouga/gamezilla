@@ -2,7 +2,6 @@ import type { PongPaddle, readPongCourt } from './pong-view';
 
 type Court = Awaited<ReturnType<typeof readPongCourt>>;
 
-/** Estimate the landing from consecutive visible positions, including wall reflections. */
 function landing(court: Court, previous: Court['ball'], side: PongPaddle) {
   const dx = court.ball.x - previous.x;
   const distance = court.faces[side] - court.ball.x;
@@ -13,7 +12,6 @@ function landing(court: Court, previous: Court['ball'], side: PongPaddle) {
   return court.radius + Math.min(folded, 2 * span - folded);
 }
 
-/** Actual sliders enact this strategy; only the model decides whether the point was correct. */
 export function pongGuidance(
   court: Court,
   previous: Court['ball'],

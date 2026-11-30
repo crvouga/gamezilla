@@ -9,12 +9,6 @@ import { defineSubClient, type SubClient } from '@libs/sub-client-ts/client';
 import { type Component, createComponent, lazy } from 'solid-js';
 import { type GameName, GameNamesProvider } from './game-names';
 
-/**
- * The Synthetic Population panel, the Synthetic Users' own part of the User
- * Observatory. Games depend on the platform, so the composition root hands
- * in the registered games' names, which the panel shows wherever it names a
- * game.
- */
 export function createSyntheticPopulationClient(options: {
   readonly loadGames: () => Promise<readonly GameName[]>;
 }): SubClient {

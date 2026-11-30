@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { ReturnToGame } from '@pkgs/ui-root-client-ts/return-to-game';
 import type { JSX } from '@solidjs/web';

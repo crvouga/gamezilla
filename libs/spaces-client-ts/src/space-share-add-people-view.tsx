@@ -11,20 +11,16 @@ import { children, createMemo, Show } from 'solid-js';
 import type { SpacePerson } from './space-person-view';
 import { SpacePersonAvatar } from './space-person-view';
 
-/** The last addition: none yet, in flight, done, or refused with why. */
 export type SpaceAddition =
   | { readonly status: 'idle' | 'loading' }
   | { readonly status: 'success'; readonly name: string }
   | {
       readonly status: 'error';
       readonly message: string;
-      /** Who the refused addition was for, so Try again names them. */
       readonly name?: string | undefined;
     };
 
-/** A person the search offers, with the handle typed text matches. */
 export type SpaceAddCandidate = SpacePerson & {
-  /** The stored username, which what was typed is matched against. */
   readonly searchText: string;
 };
 
@@ -52,10 +48,6 @@ function SpaceAdditionState(props: {
     props.addition.status === 'success' ? props.addition : null;
   const failure = () =>
     props.addition.status === 'error' ? props.addition : null;
-  // A done add comes and goes: it floats over the sheet, and the person's
-  // row in the list is the lasting record. A refused one is the search
-  // field's own result: it stays under the field, with Try again, inside the
-  // dialog where the person is working.
   return (
     <>
       <ToastStack placement="dialog">
@@ -82,7 +74,6 @@ function SpaceAdditionState(props: {
               </Show>
             }
             body={error().message}
-            // Worded as every other way to try again in the app.
             retry={{ label: t`Try again`, onClick: () => props.onRetry() }}
           />
         )}
@@ -113,8 +104,6 @@ export function SpaceShareAddPeopleView(
     const person = props.candidates.find((candidate) => candidate.id === id);
     if (person !== undefined) props.onPick(person);
   };
-  // Search refused (sign in first): its prompt takes the field's place, so
-  // nothing looks usable that is not.
   const denied = children(() => props.searchDenied);
   const searchAllowed = (): boolean =>
     !denied.toArray().some((node) => node !== null && node !== undefined);

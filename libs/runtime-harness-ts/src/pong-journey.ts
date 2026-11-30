@@ -16,7 +16,6 @@ import {
   pongJourneyStart,
 } from './pong-journey-court';
 
-/** Fresh accounts find each other through the offered clock-free Pong choice. */
 async function findPong(host: JourneyHost): Promise<PongJourneyStart> {
   await prepareMultiplayerPair(host);
   const find = async (ui: Driver) => {
@@ -46,7 +45,6 @@ async function findPong(host: JourneyHost): Promise<PongJourneyStart> {
   return start;
 }
 
-/** A natural target-score victory; no result fixture or resignation. */
 export async function playPongJourney(
   host: JourneyHost
 ): Promise<PongJourneyStart> {
@@ -67,7 +65,6 @@ export async function playPongJourney(
     await host.actAsGuest('guidePongBall', async (ui) => {
       await guidePongJourney(ui, other, false, start.courtHeight);
     });
-    // A held arrow travels less than half a paddle between samples.
     await host.elapse(80);
   }
   throw new Error('Pong did not reach its target score within 90 seconds');

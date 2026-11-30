@@ -29,13 +29,8 @@ function isPubWire(value: unknown): value is PubWire {
   return r['kind'] === 'pubsub' && typeof r['topic'] === 'string';
 }
 
-/**
- * PubSub instances that deliver through {@link SyncNetwork} (lossy, delayed).
- * Use distinct endpoint ids from HTTP clients (e.g. `pubsub:alice`).
- */
 export type HarnessPubSubBroker = {
   readonly createPubSub: (clientEndpointId: EndpointId) => PubSub;
-  /** Topics with active handlers for a peer (empty if closed / unknown). */
   readonly subscribedTopics: (clientEndpointId: EndpointId) => readonly Topic[];
   readonly dispose: () => void;
 };
@@ -45,10 +40,6 @@ export type CreateHarnessPubSubBrokerArgs = {
   readonly brokerId: EndpointId;
   readonly faults?: EdgeFaultController;
   readonly rng?: SeededRng;
-  /**
-   * When true, buffer publishes for a peer's last topics while closed and
-   * flush on re-subscribe. Default false = QoS-0 drop on reconnect.
-   */
   readonly liveResendOnReconnect?: boolean;
 };
 
@@ -117,7 +108,6 @@ function fanoutPublish(args: {
   buffers.bufferHardOffline(wire.source, peers, wire.topic, data);
 }
 
-/** Build one peer with optional offline snapshot / flush hooks. */
 function createBrokerPeer(args: {
   readonly network: SyncNetwork;
   readonly brokerId: EndpointId;

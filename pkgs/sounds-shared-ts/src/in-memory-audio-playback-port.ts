@@ -12,7 +12,6 @@ type MemPlayer = AudioPlayerHandle & {
 
 export type InMemoryAudioPlaybackPort = AudioPlaybackPort & {
   readonly players: () => readonly AudioPlayerHandle[];
-  /** Actual play calls, including a call later followed by pause or removal. */
   readonly playedSources: () => readonly unknown[];
   readonly failNext: () => void;
   readonly failNextMatching: (match: (source: unknown) => boolean) => void;
@@ -86,7 +85,6 @@ function createMemoryPlayer(source: unknown, played: unknown[]): MemPlayer {
   return player;
 }
 
-/** Harness / test {@link AudioPlaybackPort} with call recording + failNext. */
 export function createInMemoryAudioPlaybackPort(): InMemoryAudioPlaybackPort {
   const created: MemPlayer[] = [];
   const played: unknown[] = [];

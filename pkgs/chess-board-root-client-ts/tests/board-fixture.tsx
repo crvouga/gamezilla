@@ -1,11 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A mounted {@link ChessBoard} driven by raw pointer events, for what the
- * page-object suite cannot see: the individual events of one gesture (a
- * second finger, a chorded button, Windows' late `contextmenu`) and exactly
- * which DOM writes each event causes.
- */
-
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { ChessBoardLayer } from '@pkgs/chess-board-core-shared-ts/probe';
 import {
@@ -40,7 +32,6 @@ const IDLE: AudioPlayerStatus = {
   didJustFinish: false,
 };
 
-/** Accepts a call and does nothing (silent audio, inert handles). */
 const ignore = (): void => undefined;
 const ignoreAsync = (): Promise<void> => Promise.resolve();
 
@@ -68,7 +59,6 @@ export function noopAudio(): AudioPlaybackPort {
   };
 }
 
-/** Slides run instantly-finishing; only their existence matters here. */
 function staticMotion(): BoardMotionEnvironment {
   return {
     animate: () => ({ cancel: ignore, onFinish: ignore }),
@@ -81,7 +71,6 @@ function staticMotion(): BoardMotionEnvironment {
 
 export type PointerInit = {
   readonly square?: Square;
-  /** Board-local pixel point (overrides `square`). */
   readonly at?: { readonly x: number; readonly y: number };
   readonly button?: number;
   readonly buttons?: number;
@@ -89,7 +78,6 @@ export type PointerInit = {
   readonly pointerType?: 'mouse' | 'touch' | 'pen';
 };
 
-/** Board-local center of `square` (white at the bottom). */
 export function centerOf(square: Square): { x: number; y: number } {
   const file = square.charCodeAt(0) - 97;
   const rank = square.charCodeAt(1) - 49;
@@ -168,13 +156,11 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
         })
       );
     },
-    /** The dragged-piece avatar (throws before the first pick-up). */
     avatar: (): HTMLElement => {
       const el = document.querySelector<HTMLElement>('[data-drag-avatar]');
       if (el === null) throw new Error('no drag avatar');
       return el;
     },
-    /** The piece element standing on `square` (throws when empty). */
     piece: (square: Square): HTMLElement => {
       const el = host.querySelector<HTMLElement>(
         `[data-piece-square="${square}"]`
@@ -193,7 +179,6 @@ export function mountBoard(props: Partial<ChessBoardProps> = {}) {
 
 export type MountedBoard = ReturnType<typeof mountBoard>;
 
-/** Every DOM mutation (attributes, nodes, text) inside `root` during `run`. */
 export function mutationsDuring(
   root: Node,
   run: () => void

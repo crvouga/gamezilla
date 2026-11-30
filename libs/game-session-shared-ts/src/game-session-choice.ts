@@ -10,9 +10,7 @@ export const gameSessionChoiceSchema = z.discriminatedUnion('operation', [
     .object({
       ...reference,
       operation: z.literal('create'),
-      /** Explicit game when browsing locally; omission means the shared selection. */
       game: z.string().min(1).max(128).optional(),
-      /** Who the game is with. Older callers omit it and play people. */
       mode: z.enum(PLAY_MODES).default('vs-human'),
     })
     .strict(),
@@ -39,7 +37,6 @@ export const gameSessionChoiceSchema = z.discriminatedUnion('operation', [
     .object({
       ...reference,
       operation: z.literal('ready'),
-      /** The side's private setup, for a game whose sides prepare one. */
       setup: z.string().min(1).max(512).optional(),
     })
     .strict(),
@@ -103,7 +100,6 @@ export const gameSessionChoiceSchema = z.discriminatedUnion('operation', [
     .object({
       ...reference,
       operation: z.literal('commit'),
-      /** The side's private commitment, for the phase opened at `ply`. */
       commitment: z.string().min(1).max(256),
       ply: z.number().int().nonnegative(),
     })

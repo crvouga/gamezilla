@@ -32,7 +32,6 @@ import { useSokobanWords } from './use-sokoban-words';
 
 type Editor = ReturnType<typeof useSokobanEditor>;
 
-/** What a square shows: its piece's glyph and the token it is drawn as. */
 function pieceOf(
   board: SokobanBoard,
   index: number
@@ -45,12 +44,10 @@ function pieceOf(
     return square === 'goal'
       ? { glyph: '▣', identity: 'two' }
       : { glyph: '▢', identity: 'one' };
-  // A wall is drawn by its fill (the board's `occupied` tone), not a glyph.
   if (square === 'goal') return { glyph: '', identity: 'four' };
   return { glyph: square === 'outside' ? '·' : '', identity: undefined };
 }
 
-/** What each tool lays down, drawn as the board draws that square. */
 const SWATCHES: Readonly<
   Record<SokobanTool, Omit<CellGridPaletteItem<SokobanTool>, 'key' | 'label'>>
 > = {
@@ -64,10 +61,6 @@ const SWATCHES: Readonly<
   erase: { tone: 'open', glyph: '✕' },
 };
 
-/**
- * One tool at a time, as one segmented picker: squares to lay down, then
- * the pieces to place or take away, each a swatch of what it lays down.
- */
 function ToolPalette(props: { editor: Editor; disabled: boolean }) {
   const { t } = useLingui();
   const names = (): Readonly<Record<SokobanTool, string>> => ({
@@ -162,8 +155,6 @@ function Board(props: {
     );
   const rows = () =>
     Array.from({ length: props.board.height }, (_, y) => String(y + 1));
-  // Memoized: each square reads the list, so computing it inline would
-  // rebuild the whole board once per square on every change.
   const cells = createMemo((): readonly CellGridCell[] =>
     props.board.squares.map((square, index) => ({
       id: squareName(cellOf(props.board, index)),
@@ -217,12 +208,6 @@ export function SokobanEditor(props: PuzzleEditorProps): JSX.Element {
       }
     >
       {(board) => (
-        // The tools, used on every press, sit beside the board when there
-        // is room and head it on a phone, so the whole board is in view
-        // under them. What to correct comes first after them: straight
-        // under the board on a phone, beside it under the tools on a wide
-        // screen, both in the first view. The size, set once, and how to
-        // use the tools follow.
         <EditorWorkbench
           tools={<ToolPalette editor={editor} disabled={props.disabled} />}
           canvas={

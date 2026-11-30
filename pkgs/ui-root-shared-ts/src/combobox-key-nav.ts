@@ -1,9 +1,3 @@
-/**
- * Framework-free keyboard reducer for the {@link Combobox} search field.
- * Escape is owned by the surrounding surface (`FocusTrap`), so it is not
- * handled here.
- */
-
 export type ComboboxKeyEvent = {
   key: string;
   preventDefault: () => void;
@@ -14,9 +8,7 @@ export type ComboboxKeyNavArgs = {
   optionCount: number;
   highlightedIndex: number;
   setHighlightedIndex: (updater: (prev: number) => number) => void;
-  /** Pick the highlighted option. */
   onActivate: () => void;
-  /** Backspace on an empty query (multi-select removes the last chip). */
   onBackspaceEmpty: (() => void) | undefined;
   query: string;
 };
@@ -48,7 +40,6 @@ function moveHighlight(args: ComboboxKeyNavArgs): boolean {
   }
 }
 
-/** Returns `true` when the key was consumed. */
 export function handleComboboxKeyNav(args: ComboboxKeyNavArgs): boolean {
   if (moveHighlight(args)) return true;
   const { event, optionCount } = args;

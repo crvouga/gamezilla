@@ -1,18 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Opens local SQLite for the active `users.id` and exposes the sync engine +
- * mutation client.
- *
- * Waits for `LocalIdentityProvider` to bind a user id (local, not HTTP). The
- * pool deactivates the prior engine across identity / database-name changes
- * (web OPFS handle released), so the tree shows a loading shell until the
- * next engine is ready. Never waits on network first-sync.
- *
- * If open hangs (stale SharedWorker / HTML-as-JS after deploy), a watchdog
- * flips to {@link LocalDatabaseBootErrorScreen} with Reload — never leave a
- * blank white screen.
- */
-
 import type { JSX } from '@solidjs/web';
 import { createMemo, Match, Show, Switch } from 'solid-js';
 import { LocalDatabaseBootErrorScreen } from './boot-error-screen';

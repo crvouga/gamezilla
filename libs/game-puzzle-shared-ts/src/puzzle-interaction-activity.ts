@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-/** Preserve causal play order even when several interactions share an instant. */
 export async function nextPuzzleInteractionActivity(
   tx: MutationDb,
   ownerId: string

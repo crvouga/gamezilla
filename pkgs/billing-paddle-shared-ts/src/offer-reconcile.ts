@@ -1,13 +1,3 @@
-/**
- * Reconciles the plus membership offer onto Paddle: the product, one price
- * per offer price (trial and regional amounts included) and the webhook
- * destination. Idempotent — a second run changes nothing. Entities are found
- * by the custom data this package stamps on them, never by Paddle id, so a
- * fresh sandbox and live converge the same way.
- *
- * Paddle has no portal configuration API (the portal is configured in the
- * dashboard), so the offer's `portal` block does not apply here.
- */
 import type {
   OfferPriceSpec,
   PlusMembershipOffer,
@@ -27,9 +17,7 @@ import { PADDLE_CUSTOM_DATA } from './wire';
 const TAG = 'paddle offer reconcile';
 
 export type PaddleOfferReconcileContext = {
-  /** Absolute URL Paddle must POST subscription callbacks to. */
   readonly callbackUrl: string;
-  /** Paddle tax category for the product (default `standard`). */
   readonly taxCategory?: string;
 };
 
@@ -40,12 +28,7 @@ export type PaddleOfferReconcileResult = {
     readonly priceId: string;
   }[];
   readonly notificationSettingId: string;
-  /**
-   * Set only when the destination was created by this run: Paddle shows the
-   * signing secret once. Store it as `PADDLE_WEBHOOK_SECRET`.
-   */
   readonly newWebhookSecret: string | null;
-  /** Offer currencies Paddle is not given (buyers there pay the base price). */
   readonly unpricedCurrencies: readonly string[];
 };
 
@@ -74,7 +57,6 @@ type PriceBody = {
   readonly custom_data: Readonly<Record<string, string>>;
 };
 
-/** The Paddle price an offer price should be, and what it cannot carry. */
 export function paddlePriceBody(
   offer: PlusMembershipOffer,
   spec: OfferPriceSpec
@@ -120,7 +102,6 @@ function sameJson(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** The live price's fields that `PriceBody` sets, in the same shape. */
 function livePriceBody(live: PaddlePrice): PriceBody {
   return {
     description: live.description,
@@ -192,8 +173,6 @@ async function reconcilePrice(args: {
   const live = args.live.find(
     (p) => p.custom_data?.[PADDLE_CUSTOM_DATA.catalogPriceId] === catalogPriceId
   );
-  // A billing cycle is not something to change under existing subscribers:
-  // retire that price and start a new one.
   const cycleChanged =
     live !== undefined &&
     !sameJson(livePriceBody(live).billing_cycle, body.billing_cycle);
@@ -217,7 +196,6 @@ async function reconcilePrice(args: {
     log.info(`[${TAG}] price ${live.id} unchanged`);
     return live.id;
   }
-  // Paddle prices are mutable: amounts, trial and overrides update in place.
   const { billing_cycle: _cycle, ...patch } = body;
   await api.data<PaddlePrice>('PATCH', `/prices/${live.id}`, patch);
   log.info(`[${TAG}] updated price ${live.id}`);
@@ -242,8 +220,6 @@ async function reconcileNotificationSetting(args: {
     'GET',
     '/notification-settings'
   );
-  // Ours is the one at the callback URL, else the one we described: a moved
-  // callback path moves the destination and keeps its signing secret.
   const live =
     settings.find((s) => s.destination === args.callbackUrl) ??
     settings.find((s) => s.description === args.description);

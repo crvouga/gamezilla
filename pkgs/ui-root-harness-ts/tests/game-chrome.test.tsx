@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
 import { GameChoiceGrid } from '@pkgs/ui-root-client-ts/game-choice-grid';
@@ -28,8 +26,6 @@ describe('Game chrome', () => {
     expect(document.querySelector('[data-testid="nav-back"]')).toBeNull();
   });
 
-  // Every stage reads top to bottom: what is said about the game (the
-  // others, the turn, your own strip), then the board, then only commands.
   test('the others, then the turn, then your own strip, all above the board', () => {
     renderUi(() => (
       <GameBoardStage
@@ -95,8 +91,6 @@ describe('Game chrome', () => {
         title="Choose three cards to pass to the left. Nobody has passed yet."
       />
     ));
-    // Every box keeps its size unless it says `shrink`; the words' box did
-    // not, so on a phone a long line ran past the pill's edge.
     const box = mustQuery('[data-component="GameTurnPillBody"]');
     expect(box.className).toContain('shrink');
     expect(box.className).not.toContain('shrink-0');

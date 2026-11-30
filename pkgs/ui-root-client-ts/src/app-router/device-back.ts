@@ -4,7 +4,6 @@ import { createContext, createEffect, useContext } from 'solid-js';
 type Register = (handler: () => void, fallback: string) => () => void;
 export const DeviceBackContext = createContext<Register | null>(null);
 
-/** Give an embedded screen the browser's Back gesture while its handler is active. */
 export function useDeviceBack(
   handler: () => (() => void) | undefined,
   fallback: string
@@ -13,7 +12,6 @@ export function useDeviceBack(
   createEffect(handler, (active) => active && register?.(active, fallback));
 }
 
-/** Give a directly opened document an in-app predecessor for a same-document Back event. */
 export function prepareDeviceBack(fallback: string): void {
   const history = browserHistory();
   const entry = history.get();

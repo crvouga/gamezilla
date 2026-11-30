@@ -13,7 +13,6 @@ import {
 } from './puzzle-feed-words';
 import type { PuzzleFeedSettingsModel } from './puzzle-play-screen-model';
 
-/** Between the facts of the row's one line. */
 const SEPARATOR = ' · ';
 
 export type PuzzleSettingsRowProps = {
@@ -23,12 +22,6 @@ export type PuzzleSettingsRowProps = {
   readonly onOpen: () => void;
 };
 
-/**
- * What the saved feed serves, as one quiet line ("Auto target 1500 ·
- * Unseen · All themes"), then the rated puzzles left today. The filter
- * words paint only once the saved settings are in; until then the line
- * keeps its height, so their arriving cannot move the row.
- */
 function ServedLine(props: PuzzleSettingsRowProps): JSX.Element {
   const themeLabel = (theme: string): string =>
     props.feed.themes?.label(theme) ?? theme;
@@ -57,7 +50,6 @@ function ServedLine(props: PuzzleSettingsRowProps): JSX.Element {
   );
 }
 
-/** The saved feed in one sentence, as the puzzle settings are described. */
 export function savedFeedSpoken(feed: PuzzleFeedSettingsModel): string {
   return feedAccessibleLabel(
     feed.saved,

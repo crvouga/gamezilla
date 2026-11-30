@@ -40,7 +40,6 @@ export function puzzleDecisionScope(input: CaseInput): AccessScope {
   return { puzzleOwnerId: owner, puzzlePlayerId: owner };
 }
 
-/** Complete, valid private work exists before the operation whose permission is measured. */
 export async function seedPuzzleDecision(c: ServerCase): Promise<void> {
   const owner = {
     ...c,
@@ -65,7 +64,6 @@ export async function seedPuzzleDecision(c: ServerCase): Promise<void> {
       positionId: DECISION_POSITION,
     })
   )(owner);
-  // A separate available edition makes a valid pack publication possible as well.
   await replayOperation(
     createPuzzleContentMutation(exampleContentCatalog),
     () => ({

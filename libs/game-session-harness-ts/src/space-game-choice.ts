@@ -1,10 +1,3 @@
-/**
- * Choosing what a space plays, whichever game it is, including the attempts
- * that do not land: the game is not offered, the person is not the host, or
- * the device has no connection. What a device shows is its space view: the
- * space's game choice, or the game's choices once the host picks the game.
- */
-
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { gameTile } from '@libs/harness-ts/game-tiles';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -13,16 +6,10 @@ import { SPACE_WAIT_MS, waitForOneOf } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { showGameSessionHome } from './game-session-places';
 
-/** The menu itself identifies the selected game, independent of its choices. */
 const GAME_CHOICES = Handles.gameChoices;
 
-/** What a device in a space shows: the space view. */
 export type SpaceView = 'choice' | 'game' | 'host offline' | 'elsewhere';
 
-/**
- * `actor`'s space view for `gameId`: told the host is offline, the game's
- * choices (`game`), the space's game choice (`choice`), or neither.
- */
 export async function readSpaceView(
   s: ProductHarness,
   actor: string,
@@ -36,7 +23,6 @@ export async function readSpaceView(
   return 'elsewhere';
 }
 
-/** Whether `actor` is told that only the host chooses the game. */
 export function hostChoosesGameShown(
   s: ProductHarness,
   actor: string
@@ -44,7 +30,6 @@ export function hostChoosesGameShown(
   return visible(s, actor, [Handles.spaceHostChoosesGame]);
 }
 
-/** Whether `actor` is offered to pick `gameId` for the space. */
 export function pickGameOffered(
   s: ProductHarness,
   actor: string,
@@ -53,7 +38,6 @@ export function pickGameOffered(
   return visible(s, actor, [gameTile(s, gameId)]);
 }
 
-/** Whether `actor` is offered to go back to the game choice. */
 export function goBackToGameChoiceOffered(
   s: ProductHarness,
   actor: string
@@ -61,13 +45,8 @@ export function goBackToGameChoiceOffered(
   return visible(s, actor, [GAME_CHOICES]);
 }
 
-/** A game session's screen, which the space may be held on. */
 const GAME_SESSION = 'game-session-content';
 
-/**
- * Wait until `actor`'s space shows the game choice, the game's choices or a
- * game session.
- */
 function spaceShown(
   s: ProductHarness,
   actor: string,
@@ -81,14 +60,8 @@ function spaceShown(
   );
 }
 
-/** Behind the game's choices a screen is at most this many Backs deep. */
 const DEEPEST_SCREEN = 4;
 
-/**
- * From one of the game's screens, Back a step at a time until its choices
- * show. Whether they do: no Back is offered while a game session under way
- * holds the space on its board.
- */
 async function backToGameChoices(
   s: ProductHarness,
   actor: string
@@ -117,10 +90,6 @@ async function backToGameChoices(
   return ui.get(GAME_CHOICES).isVisible();
 }
 
-/**
- * `actor` tries to pick `gameId` for the space: when the game choice offers
- * it, they pick it and wait for the game's choices or why not.
- */
 export const attemptPickGame = scenarioAction({
   name: 'attemptPickGame',
   act: async (s, actor: string, gameId: string) => {
@@ -141,12 +110,6 @@ export const attemptPickGame = scenarioAction({
   },
 });
 
-/**
- * `actor` tries to go back from the game's choices to the game choice: from
- * another of the game's screens they first go back to its choices, as far
- * as Back is offered; then they go back and wait for the game choice or why
- * not.
- */
 export const attemptGoBackToGameChoice = scenarioAction({
   name: 'attemptGoBackToGameChoice',
   act: async (s, actor: string, gameId: string) => {

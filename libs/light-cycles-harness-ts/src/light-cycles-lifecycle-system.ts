@@ -28,7 +28,6 @@ import {
 } from './light-cycles-resource-probes';
 import { type TimerProbe, timerProbe } from './light-cycles-timer-probe';
 
-/** A Duel practice runs on Alice's device; a Quad with two people runs in the room. */
 export type LifecycleMode = 'duel-practice' | 'quad-shared';
 
 const MODES = {
@@ -51,9 +50,7 @@ export type ResourceSample = {
 export type LifecycleRecord = {
   readonly mode: LifecycleMode;
   readonly games: string[];
-  /** Sampled while each game is running, in order. */
   readonly running: ResourceSample[];
-  /** Sampled after each game finished, before its rematch. */
   readonly between: ResourceSample[];
   after: ResourceSample | null;
   readonly errors: string[];
@@ -150,7 +147,6 @@ async function openRoom(
   };
 }
 
-/** Each person's screen mounts one presentation while a game is active, as the client does. */
 function mountScreens(world: LifecycleWorld, room: Room) {
   return room.people.map((person) =>
     connectSimulationRoomFixture(MODES[room.record.mode].game, {
@@ -201,7 +197,6 @@ async function rematch(room: Room): Promise<void> {
     throw new Error(`the ${room.record.mode} rematch did not start`);
 }
 
-/** Create a room, play it to the end and rematch `games - 1` times, then dispose it. */
 export const playRoomLifecycle = defineAction({
   name: 'playRoomLifecycle',
   act: async (world: LifecycleWorld, mode: LifecycleMode, games: number) => {

@@ -11,20 +11,11 @@ import {
   untrack,
 } from 'solid-js';
 
-/** Consumes the rated-puzzle quota when a puzzle is started (§22.4). */
 export type RatedStartGate = {
-  /** The denial that blocked the last start, until a retry clears it. */
   readonly denial: Accessor<Decision | null>;
-  /** Consume for starting `puzzleId`; resolves whether it may start. */
   readonly start: (puzzleId: string) => Promise<boolean>;
 };
 
-/**
- * Rated puzzles are charged when started, never when finished, so a puzzle on
- * the board always completes. The idempotency key is the puzzle placed on the
- * client's day: a reload or replay that re-places the same puzzle is a no-op.
- * A denial retries at `resetsAtMs` or as soon as policy / facts allow again.
- */
 export function useRatedStartGate(onRetry: () => void): RatedStartGate {
   const permissions = usePermissions();
   const clock = useClock();
@@ -43,9 +34,6 @@ export function useRatedStartGate(onRetry: () => void): RatedStartGate {
   };
   onCleanup(clearRetry);
 
-  // Edge-triggered: retry only when a policy / fact change flips the local
-  // answer from denied to allowed. A level trigger would spin if the local
-  // hint and the consume ever disagreed.
   createEffect(
     () => ({
       allowed: permissions.can(ACTION.puzzleRatedSolve).allowed,

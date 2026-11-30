@@ -1,7 +1,6 @@
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { NdjsonTraceStore } from '@pkgs/observability-root-shared-ts/ndjson';
 
-/** A span as a collector file stores it; `atMs` is its start in epoch ms. */
 export type FixtureSpan = {
   readonly atMs: number;
   readonly attributes?: Readonly<Record<string, string | number>>;
@@ -15,7 +14,6 @@ export type FixtureSpan = {
   readonly spanId?: string;
   readonly status?: 'error' | 'ok';
   readonly statusMessage?: string;
-  /** Sixteen hex digits make the trace id; shorter numbers are padded. */
   readonly trace: number;
 };
 

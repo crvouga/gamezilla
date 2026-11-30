@@ -23,14 +23,12 @@ import {
   useSpaceRoomSelector,
 } from './use-space-room-selector';
 
-/** Two minutes with nothing done is idle. One minute is not. */
 const QUIET_MS = 120_000;
 
 const ClearQuietContext = createContext<Accessor<(() => void) | null>>(
   () => null
 );
 
-/** Opening presence counts as doing something, so the person is not idle. */
 export function useClearSpaceQuiet(): () => void {
   const clear = useContext(ClearQuietContext);
   return () => clear()?.();
@@ -52,7 +50,6 @@ export function SpaceQuietHost(props: {
     current: null as ReturnType<typeof timers.setTimeout> | null,
   };
 
-  // Marks whichever client this device is at the moment it acts.
   const mark = (quiet: boolean): void => {
     const id = untrack(clientId);
     if (id === null || id.length === 0) return;

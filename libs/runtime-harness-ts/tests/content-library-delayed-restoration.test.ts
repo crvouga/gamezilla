@@ -23,7 +23,6 @@ function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
       ['game-choices', 'game-choice-puzzle-build'].includes(id)) ||
     (screen === 'library' &&
       ['content-library', 'content-library-mine'].includes(id));
-  // Where an interrupted tap was headed: the game's choices, then Build.
   const after = (place: string) => (place === 'games' ? 'choice' : 'library');
   const visible: DriverNode['expect']['visible'] = async (options) => {
     destinationWaits.push(options?.timeoutMs ?? 0);
@@ -56,7 +55,6 @@ function restoringLibrary(destinationAppears: boolean, initial = 'choice') {
       },
       tap: async () => {
         taps.push(id);
-        // Only the first gesture is interrupted by hydration.
         if (taps.length > 1) {
           screen = after(screen);
           return;

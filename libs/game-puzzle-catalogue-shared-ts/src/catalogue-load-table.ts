@@ -1,10 +1,6 @@
 import { GAME_PLATFORM_NAMESPACE } from '@libs/game-matchmaking-shared-ts/durable-names';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 
-/**
- * Each game's catalogue load (`catalogueLoadId`): the file it reads, how far
- * it got and what it found. The name predates the other games and is kept.
- */
 export const catalogueLoadTable = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_puzzle_load',

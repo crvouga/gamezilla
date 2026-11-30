@@ -3,9 +3,6 @@ import { fingerprintSql } from '@pkgs/db-indexes-root-shared-ts/fingerprint';
 import { planIndexes } from '@pkgs/db-indexes-root-shared-ts/plan';
 import { fixedClock, RecordingPort } from './recording-port';
 
-/**
- * BUG-1 pin: unique index whose name matches owned regex must be ignored.
- */
 describe('BUG-1 unique autoidx imposter', () => {
   test('planIndexes skips unique owned-named imposter without crash', async () => {
     const sql = 'SELECT id FROM notes WHERE user_id = ?';

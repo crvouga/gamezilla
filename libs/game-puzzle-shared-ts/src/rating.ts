@@ -1,16 +1,3 @@
-/**
- * §8 puzzle rating: Glicko-2, one rating period per attempt.
- *
- * Every attempt is a game between the player and the puzzle (solve = win,
- * fail = loss). The puzzle's stored rating / deviation is the opponent; the
- * puzzle side does not move yet (that is the §8 `P1` row).
- *
- * The state persisted in `chess_puzzle_profiles` is integral on purpose:
- * Glicko-2 is float math, so rating / RD are rounded and volatility is kept
- * in micros. Rounding once per attempt keeps client and server on the same
- * value whatever their engines do to the last bits of `Math.exp`.
- */
-
 import {
   GLICKO2_DEFAULT_RATING,
   GLICKO2_DEFAULT_RD,
@@ -19,9 +6,7 @@ import {
   glicko2Update,
 } from '@pkgs/glicko2-shared-ts/glicko2';
 
-/** §8: new players start here. */
 export const PUZZLE_RATING_DEFAULT = GLICKO2_DEFAULT_RATING;
-/** §8: …with maximum uncertainty (the "350–500" end of the range). */
 export const PUZZLE_RATING_DEFAULT_RD = GLICKO2_DEFAULT_RD;
 
 export const PUZZLE_VOLATILITY_SCALE = 1_000_000;
@@ -36,18 +21,12 @@ export const PUZZLE_RATING_RD_MAX = GLICKO2_DEFAULT_RD;
 export const PUZZLE_VOLATILITY_MICROS_MIN = 1_000;
 export const PUZZLE_VOLATILITY_MICROS_MAX = 500_000;
 
-/**
- * §8 provisional marker: the rating shows a "?" until the player's RD drops
- * below this. ~110 is roughly a dozen rated attempts from a cold start.
- */
 export const PUZZLE_PROVISIONAL_RD = 110;
 
-/** Deviation used for a puzzle row that carries none (Lichess always does). */
 export const PUZZLE_OPPONENT_RD_DEFAULT = 80;
 
 export const PUZZLE_RATING_TAU = GLICKO2_DEFAULT_TAU;
 
-/** Persisted player rating state (all integers — see the file comment). */
 export type PuzzleRatingState = {
   readonly rating: number;
   readonly ratingDeviation: number;
@@ -60,7 +39,6 @@ export const DEFAULT_PUZZLE_RATING_STATE: PuzzleRatingState = {
   volatilityMicros: PUZZLE_RATING_DEFAULT_VOLATILITY_MICROS,
 };
 
-/** Attempt score in permille so the wire and the DB stay integral. */
 export const PUZZLE_SCORE_PERMILLE = {
   loss: 0,
   half: 500,
@@ -91,7 +69,6 @@ function clampInt(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Math.round(value)));
 }
 
-/** Reads a stored profile row (or nothing) into usable rating state. */
 export function readPuzzleRatingState(row: {
   readonly rating?: unknown;
   readonly ratingDeviation?: unknown;
@@ -120,7 +97,6 @@ export function readPuzzleRatingState(row: {
   };
 }
 
-/** Opponent deviation for a puzzle row, falling back to the catalog default. */
 export function puzzleOpponentRd(ratingDeviation: unknown): number {
   const rd = Number(ratingDeviation);
   if (!Number.isFinite(rd) || rd <= 0) return PUZZLE_OPPONENT_RD_DEFAULT;
@@ -134,10 +110,6 @@ export type PuzzleAttemptRatingInput = {
   readonly scorePermille: number;
 };
 
-/**
- * The player's rating after one attempt. Pure: the same inputs give the same
- * integers on the client's optimistic apply and on the server's replay.
- */
 export function applyPuzzleAttemptRating(
   input: PuzzleAttemptRatingInput
 ): PuzzleRatingState {
@@ -179,13 +151,11 @@ export function applyPuzzleAttemptRating(
   };
 }
 
-/** §8: show the "?" marker while the player's rating is still this uncertain. */
 export function isProvisionalPuzzleRating(ratingDeviation: number): boolean {
   if (!Number.isFinite(ratingDeviation) || ratingDeviation <= 0) return true;
   return ratingDeviation >= PUZZLE_PROVISIONAL_RD;
 }
 
-/** Rating as the UI prints it: `1500` or `1500?` while provisional. */
 export function formatPuzzleRating(args: {
   readonly rating: number;
   readonly provisional: boolean;

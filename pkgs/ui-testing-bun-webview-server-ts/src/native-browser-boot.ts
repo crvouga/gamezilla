@@ -1,4 +1,4 @@
-// @io-wall-ok — one actor's native browser and durable profile, owned by its parent.
+// @io-wall-ok
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import { browserCallDiagnostics } from './browser-call-diagnostics';
@@ -10,7 +10,6 @@ import { chromeExposedControl } from './document-region';
 import type { BrowserDeviceOptions } from './wall-io';
 
 serveBrowserProcess(async (options: BrowserDeviceOptions) => {
-  // Match the native harness matrix: WebKit on macOS, Chrome elsewhere.
   const backend: Bun.WebView.Backend =
     process.platform === 'darwin' ? 'webkit' : { type: 'chrome', url: false };
   const view = new Bun.WebView({
@@ -21,12 +20,10 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
   });
   const diagnostics = browserCallDiagnostics(wallClock, wallTimers);
   const documentLoad = chromeDocumentLoad(view);
-  // regression: crashed-renderer-hangs-page-calls
   const opener = crashAwareView(view);
   const driver = new BunWebviewDriver({
     view: diagnostics.view(opener, 'opener'),
     ...(backend !== 'webkit' && {
-      // regression: browser-liveness-probe-crash
       readDocumentVisibility: chromeDocumentVisibility(opener, diagnostics),
     }),
     baseUrl: options.initialUrl,
@@ -48,7 +45,6 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
           opener.cdp(method, params)
         )
       ),
-      // The new document seeds sync from its initial visibility.
       activateBeforeNavigate: async () => {
         await opener.cdp('Page.bringToFront', {});
       },

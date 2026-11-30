@@ -20,7 +20,6 @@ type UpgradeDetails = {
   readonly topic: string;
 };
 
-/** Rare execution failures use the room's existing root trace/export path. */
 export function observeRoomLiveError(
   error: unknown,
   moduleName: string

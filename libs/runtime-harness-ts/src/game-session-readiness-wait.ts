@@ -5,13 +5,8 @@ import {
 } from './journey-failure-context';
 import { expectVisible, JOURNEY_WAIT_MS, tap } from './journey-gestures';
 
-/**
- * What tells a guest that Black is theirs: the lobby marks their own seat
- * at someone else's table ("You · guest").
- */
 export const OWN_BLACK_SEAT = 'game-session-black-you';
 
-/** A failed acceptance names the awaited control and the screen already shown. */
 export async function expectBlackAccepted(ui: Driver): Promise<void> {
   try {
     await expectVisible(ui, OWN_BLACK_SEAT);
@@ -53,12 +48,6 @@ async function chooseWhenConnected(ui: Driver, control: string): Promise<void> {
   await tap(ui, control);
 }
 
-/**
- * Take Black with `control` (claiming or accepting it). A device that has
- * just joined the space is still connecting to it, and a choice made before
- * it connects is refused: wait for the connection, and choose again when a
- * choice did not take.
- */
 export async function takeBlack(ui: Driver, control: string): Promise<void> {
   const release = ui.get(OWN_BLACK_SEAT);
   for (let attempt = 1; attempt < TAKE_ATTEMPTS; attempt += 1) {
@@ -67,9 +56,7 @@ export async function takeBlack(ui: Driver, control: string): Promise<void> {
     try {
       await release.expect.visible({ timeoutMs: TAKE_SETTLE_MS });
       return;
-    } catch {
-      // The choice did not take; the next attempt chooses again.
-    }
+    } catch {}
   }
   if (!(await release.isVisible())) await chooseWhenConnected(ui, control);
   await expectBlackAccepted(ui);

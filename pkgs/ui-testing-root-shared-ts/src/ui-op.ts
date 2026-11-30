@@ -1,8 +1,3 @@
-/**
- * UI ops as data — the replayable form of a driver call used by explore
- * walks and recordings. `performUiOp` is the single interpreter.
- */
-
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import type {
   Driver,
@@ -37,7 +32,6 @@ function num(op: UiOp, key: string): number {
   return Number(op.extra[key] ?? 0);
 }
 
-/** Resolve `op.path` against `driver` (root `get` then nested `get`s). */
 export function nodeAtPath(
   driver: Driver,
   path: readonly string[]
@@ -93,7 +87,6 @@ async function runNodeOp(
   }
 }
 
-/** Apply one op to a driver. Unknown ops and empty paths are no-ops. */
 export async function performUiOp(driver: Driver, op: UiOp): Promise<void> {
   const timeoutMs = op.extra['timeoutMs'];
   const opts = typeof timeoutMs === 'number' ? { timeoutMs } : undefined;

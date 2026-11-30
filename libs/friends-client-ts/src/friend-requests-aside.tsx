@@ -12,7 +12,6 @@ import { FriendProfileAvatar } from './friend-profile-avatar';
 import { useFriendRequests } from './use-friend-requests';
 
 const FACE_SIZE = 32;
-/** The column lists a few; the inbox has every request. */
 export const REQUESTS_SHOWN = 4;
 
 /** One person who asked to be friends; the row opens their profile. */
@@ -87,7 +86,6 @@ export function FriendRequestsAsideView(props: {
   );
 }
 
-/** One requester as this device knows them (username empty until synced). */
 function useRequester(userId: () => string): () => FriendProfile {
   const row = useProfileRow(userId);
   return () => ({
@@ -111,7 +109,6 @@ export function IncomingRequest(props: {
   );
 }
 
-/** Opens a requester's profile, where their request is answered. */
 export function useOpenRequester(): (profile: FriendProfile) => void {
   const router = useRouter();
   return (profile) =>

@@ -1,4 +1,4 @@
-// @io-wall-ok — hosted browser input timestamps and frame delivery.
+// @io-wall-ok
 import type { Page, TestInfo } from '@playwright/test';
 
 export async function recordNavigation(page: Page, info: TestInfo) {

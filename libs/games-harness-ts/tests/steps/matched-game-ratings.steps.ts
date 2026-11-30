@@ -1,9 +1,3 @@
-/**
- * A person's rating at each speed of the run's game, as their finding an
- * opponent shows it (`1500?` until it settles), and the rated matched games
- * behind it.
- */
-
 import { expect } from 'bun:test';
 import {
   bothBoards,
@@ -27,7 +21,6 @@ import { firstMoves, pairedAt, readyPeople } from './matched-game';
 
 const RISE = 'matched-game:rating-rise';
 
-/** The run's game's clock namespace, where its ratings are kept. */
 function namespace(w: HarnessWorld): string {
   const matchmaking = gameOf(w).shared.registration.capabilities.matchmaking;
   if (matchmaking === undefined)
@@ -35,7 +28,6 @@ function namespace(w: HarnessWorld): string {
   return matchmaking.namespace;
 }
 
-/** A settled rating at `speed`: enough rated matched games to lose its "?". */
 async function settled(
   w: HarnessWorld,
   actor: string,
@@ -54,7 +46,6 @@ async function settled(
   );
 }
 
-/** What `actor`'s finding an opponent shows of their `speed` rating. */
 async function shown(
   w: HarnessWorld,
   actor: string,
@@ -71,7 +62,6 @@ async function shown(
   ).trim();
 }
 
-/** The rating `actor` sees at `speed` once it satisfies `ok`. */
 async function shownOnce(
   w: HarnessWorld,
   actor: string,
@@ -95,7 +85,6 @@ async function shownOnce(
 
 const points = (rating: string) => Number(rating.replace('?', ''));
 
-/** Both people of the pairing are new: no rating at any speed yet. */
 async function newAccounts(w: HarnessWorld) {
   for (const person of pairOf(w))
     expect((await w.s.read(multiplayerView, person)).ratings).toEqual([]);
@@ -193,7 +182,6 @@ Then(
 Then(
   '{actor} still has {int} rated matched game at {word}',
   async (w, actor: string, games: number, speed: string) => {
-    // A provisional rating says how many rated games settle it.
     expect(await shown(w, actor, speed, 'games')).toBe(
       games < MULTIPLAYER_SETTLED_GAMES
         ? `${String(games)} of ${String(MULTIPLAYER_SETTLED_GAMES)} rated games`

@@ -18,7 +18,6 @@ export const RecoverSimulation = createMessageNamespace(
   (value): value is z.infer<typeof schema> => schema.safeParse(value).success
 );
 
-/** Exact durable anchor: an intervening choice, seat change or round supersedes this frame. */
 export function simulationRecoverySource(view: SimulationSessionView): string {
   return JSON.stringify({
     id: view.id,

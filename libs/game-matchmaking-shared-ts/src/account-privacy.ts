@@ -10,7 +10,6 @@ import { multiplayerSides } from './multiplayer-roster';
 import { publishMatchGame } from './publish-match-game';
 import { projectOpponentSearch } from './search-projection';
 
-/** A group withdrawal completes a draw; a pair retains its early-abort rule. */
 function withdrawnGame(
   game: MultiplayerGame,
   actorId: string
@@ -26,7 +25,6 @@ function withdrawnGame(
   );
 }
 
-/** Account withdrawal and the opponent's lasting result share one transaction. */
 export async function withdrawMultiplayer(ctx: MutationCtx): Promise<void> {
   const nowMs = (ctx.env.serverNow ?? ctx.env.now)().getTime();
   const games = await ctx.tx.query(sql<{
@@ -69,7 +67,6 @@ export async function withdrawMultiplayer(ctx: MutationCtx): Promise<void> {
   );
 }
 
-/** Losing a participant ends every pending agreement, including consent given to another person's offer. */
 async function clearAgreements(ctx: MutationCtx, iso: string): Promise<void> {
   const affected = await ctx.tx.query(sql<{
     id: string;
@@ -126,11 +123,9 @@ export async function eraseMultiplayer(ctx: MutationCtx): Promise<void> {
   await ctx.tx.run(
     sql`UPDATE chess_multiplayer_commands SET owner_id = ${null}, request_id = ${null}, game_id = ${null}, kind = ${null} WHERE owner_id = ${ctx.env.actorId}`
   );
-  // A private setup is the person's own: nothing of it outlives the account.
   await ctx.tx.run(
     sql`UPDATE chess_multiplayer_setups SET owner_id = ${null}, setup = ${''} WHERE owner_id = ${ctx.env.actorId}`
   );
-  // So is a dealt hand.
   await ctx.tx.run(
     sql`UPDATE chess_multiplayer_hands SET owner_id = ${null}, hand = ${''} WHERE owner_id = ${ctx.env.actorId}`
   );

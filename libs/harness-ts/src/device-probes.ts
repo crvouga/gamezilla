@@ -6,7 +6,6 @@ import { readPersistedSoundsOn } from '@pkgs/sounds-client-ts/solid';
 import type { RecordingAudioPlaybackPort } from '@pkgs/sounds-shared-ts/recording-audio-playback-port';
 import type { HarnessDevice } from './harness';
 
-/** Direct probes of injected devices, never the app's playback indicator. */
 export function inProcessDevice(
   env: Pick<ClientEnv, 'audio' | 'motion' | 'kv' | 'clipboard'>
 ): HarnessDevice {
@@ -47,7 +46,6 @@ export function inProcessDevice(
   };
 }
 
-/** The live page exposes its actual injected device ports in test builds. */
 export function webviewDevice(view: {
   evaluate(script: string): Promise<unknown>;
 }): HarnessDevice {

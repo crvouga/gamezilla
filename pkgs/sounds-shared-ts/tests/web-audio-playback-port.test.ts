@@ -14,7 +14,6 @@ type FakeSource = AudioSourceNodeLike & {
   stopped: boolean;
 };
 
-/** A Web Audio engine that records what it was asked to play. */
 function fakeEngine(seconds = 0.3) {
   const sources: FakeSource[] = [];
   const pending: (() => void)[] = [];
@@ -67,8 +66,6 @@ function fakeEngine(seconds = 0.3) {
     },
     decodeAudioData(data, onDecoded, onError) {
       if (state.undecodable) {
-        // What a browser does with bytes that are not audio: the callback
-        // and the returned promise both carry the error.
         const error = new Error('Decoding failed');
         onError(error);
         return Promise.reject(error);
@@ -97,21 +94,18 @@ function fakeEngine(seconds = 0.3) {
       now: () => state.nowMs,
     },
     state,
-    /** What started, in order, as `url@offset`. */
     started: () =>
       sources.map(
         (s) =>
           `${urlOf.get(s.buffer as AudioBufferLike) ?? ''}@${String(s.offsets[0])}`
       ),
     sources,
-    /** Let held loads and `resume` calls finish. */
     release() {
       for (const run of pending.splice(0)) run();
     },
   };
 }
 
-/** Let fetched bytes, decoding and `resume` reach the players. */
 async function settle(): Promise<void> {
   for (let i = 0; i < 12; i++) await Promise.resolve();
 }
@@ -119,7 +113,6 @@ async function settle(): Promise<void> {
 describe('effects play through Web Audio', () => {
   // regression: sounds-overlapping-media-elements-block-page
   test('two effects asked for back to back both start, on no media element', async () => {
-    // No `Audio` exists in this runtime: reaching for an element would throw.
     const fake = fakeEngine();
     const port = createWebAudioPlaybackPort(fake.options);
     const move = port.createPlayer('/sounds/move.mp3');

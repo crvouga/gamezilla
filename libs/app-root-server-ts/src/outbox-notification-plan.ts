@@ -12,7 +12,6 @@ type NotificationPlan = {
   readonly rowsByTopic?: ReadonlyMap<Topic, Record<string, QueryRow[]>>;
 };
 
-/** Captured post-images only; an unknown or vetoed image keeps invalidation-only fanout. */
 function publishableRows(
   args: NotificationArgs
 ): Record<string, QueryRow[]> | undefined {
@@ -36,7 +35,6 @@ function publishableRows(
     : undefined;
 }
 
-/** Use the same publication guards and row-to-topic routing as mutation fanout. */
 export async function outboxNotificationPlan(
   args: NotificationArgs
 ): Promise<NotificationPlan> {

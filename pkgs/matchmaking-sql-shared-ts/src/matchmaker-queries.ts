@@ -1,9 +1,3 @@
-/**
- * Portable SQL query builders for the matchmaking hot path.
- *
- * @internal
- */
-
 import type { Sql, SqlFragment } from '@pkgs/sql-root-shared-ts/sql';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { MATCHMAKING_SCHEMA_STATE_ID } from './tables';

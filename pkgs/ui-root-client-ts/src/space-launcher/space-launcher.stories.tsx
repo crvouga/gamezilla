@@ -55,7 +55,6 @@ export const Screen: Story = {
   },
   play: async ({ args, canvasElement, globals }) => {
     const canvas = within(canvasElement);
-    // regression: game-picker-board-art-replaced-with-emoji
     for (const game of SPACE_EXAMPLE_LAUNCHER_GAMES) {
       const tile = canvasElement.querySelector(
         `[data-component="GameTile"][data-motif="${game.motif}"]`
@@ -84,7 +83,6 @@ export const Screen: Story = {
     await expect(
       canvas.getByRole('heading', { name: 'bob is choosing a game' })
     ).toBeVisible();
-    // A guest reads the host's count for the chosen table.
     await expect(
       canvas.getByRole('button', { name: /Hearts/ })
     ).toHaveAccessibleName(/2 players \+ 2 bots/);

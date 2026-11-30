@@ -6,17 +6,10 @@ import {
 } from '@pkgs/pubsub-websocket-server-ts/hub-host';
 import { createHubPublisher } from '@pkgs/pubsub-websocket-server-ts/hub-publisher';
 
-/** Correlates the hub binding's 101 with the upgrade the listener finishes. */
 export const PUBSUB_UPGRADE_HEADER = 'x-harness-pubsub-upgrade';
 
 export type PubSubSocket = { readonly pubsub: HubSocketData };
 
-/**
- * Isolated realms and the API share the production live-update wire: realm
- * devices open the real WebSocket client on the API's `/api/pubsub`, the
- * real gateway admits them, and the API publishes to the same hub.
- * `beforePublish` holds a publish where a test needs it in flight.
- */
 export function runtimePubSub(
   wall: Pick<ReturnType<typeof workerWallPorts>, 'createId'>,
   options: { readonly beforePublish?: () => Promise<void> } = {}

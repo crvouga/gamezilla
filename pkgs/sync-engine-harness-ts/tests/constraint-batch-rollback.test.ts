@@ -11,7 +11,6 @@ import {
 import { z } from 'zod';
 import { openRollbackHost } from './postgres-rollback-host';
 
-// An example-app write encounters a real database constraint after earlier work.
 const duplicateNote = defineMutation({
   name: 'duplicateNote',
   args: z.object({}),
@@ -31,7 +30,6 @@ const duplicateNote = defineMutation({
 test.each(['pool', 'session', 'bun'] as const)(
   'a real constraint refusal undoes earlier work and leaves its batch usable (%s)',
   async (driver) => {
-    // regression: sync-refused-write-left-domain-changes
     // regression: sync-native-postgres-constraint-refusal-retried
     await using host = await openRollbackHost(driver);
     let id = 0;

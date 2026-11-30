@@ -1,7 +1,3 @@
-/**
- * Storage backend for bearer tokens. Hosts inject SecureStore / localStorage /
- * namespaced harness storage — this package never imports a platform SDK.
- */
 export type AuthClientStorage = {
   getItem(key: string): string | null;
   setItem(key: string, value: string): unknown;
@@ -11,7 +7,6 @@ export type AuthClientStorage = {
   deleteItemAsync?(key: string): Promise<unknown>;
 };
 
-/** Isolated in-memory {@link AuthClientStorage} (one Map per actor). */
 export function createInMemoryAuthClientStorage(): AuthClientStorage {
   const map = new Map<string, string>();
   return {
@@ -83,28 +78,18 @@ function createInjectedPersistence(
         } else {
           storage.setItem(key, token);
         }
-      } catch {
-        // best-effort
-      }
+      } catch {}
     },
     removeSync() {
       try {
         storage.removeItem?.(key);
-      } catch {
-        // best-effort
-      }
+      } catch {}
     },
   };
 }
 
-/**
- * A bearer token kept in memory and persisted in `storage` under
- * `storageKey`. The key is the host's: changing it forgets every stored
- * session, so a host keeps it stable for as long as it has users.
- */
 export function createBearerTokenStore(options: {
   readonly storage?: AuthClientStorage;
-  /** Where in `storage` the token lives (e.g. `myapp.auth.bearer`). */
   readonly storageKey: string;
 }): BearerTokenStore {
   const persistence = createInjectedPersistence(

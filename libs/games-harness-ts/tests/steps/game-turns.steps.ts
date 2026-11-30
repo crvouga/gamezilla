@@ -46,14 +46,12 @@ Given('{actor} has a game session one move from her victory', async (w) => {
   w.memo.set('winning-move', victory.at(-1));
 });
 
-// A game session's next move, or the matched game's next move of the game's victory.
 When('{actor} makes his/her/a move', async (w, actor: string) => {
   if (reviewsEarlierPosition(w, actor)) await boardTakesNoMove(w, actor);
   else if (inMatchedGame(w)) {
     const { revision } = await matchedGameOf(w, actor);
     await move(w, actor, nextVictoryMove(w, revision));
   } else {
-    // A game session following a known line makes the line's next move.
     const ply = (await view(w, actor)).current?.moves.length ?? 0;
     const next = knownNextMove(w, ply);
     if (next === undefined)

@@ -1,11 +1,3 @@
-/**
- * Copying a finished matched game's game record or final position,
- * whichever game it is. The record is read back through the game's own
- * format (`readRecord`) and held to what the scenario knows independently:
- * the names everyone sees now, the result, the clock choice and the
- * game's own names for its first moves.
- */
-
 import { expect } from 'bun:test';
 import {
   acceptedMoves,
@@ -36,7 +28,6 @@ import { openOn } from './matched-game-shown.steps';
 
 const copierKey = (person: string) => `matched-game:copied-on:${person}`;
 
-/** `person` copies what their screen offers, on `device`, once it offers it. */
 async function copy(
   w: HarnessWorld,
   person: string,
@@ -51,7 +42,6 @@ async function copy(
   w.memo.set(copierKey(person), device);
 }
 
-/** What `person` last copied, on the device they copied it on. */
 async function copiedBy(w: HarnessWorld, person: string): Promise<string> {
   const device = String(w.memo.get(copierKey(person)) ?? viewerOf(w, person));
   const copied = await w.s.read(copiedMultiplayerText, device);
@@ -59,7 +49,6 @@ async function copiedBy(w: HarnessWorld, person: string): Promise<string> {
   return copied;
 }
 
-/** The game record `person` copied, read in the game's own format. */
 async function recordCopiedBy(
   w: HarnessWorld,
   person: string
@@ -70,7 +59,6 @@ async function recordCopiedBy(
   return read(await copiedBy(w, person));
 }
 
-/** The record gives `result`, `clock` and the game's first two moves. */
 async function recordGives(
   w: HarnessWorld,
   person: string,
@@ -88,7 +76,6 @@ async function recordGives(
   });
 }
 
-/** The name the record gives `person`, by the side they played. */
 async function nameGiven(w: HarnessWorld, copier: string, person: string) {
   const record = await recordCopiedBy(w, copier);
   const first = (await bothBoards(w)).white_id === (await ownerOf(w, person));

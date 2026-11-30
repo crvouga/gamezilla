@@ -18,10 +18,6 @@ type PositionChoice = {
   readonly continuationId: string;
 };
 
-/**
- * Continuing an attempt from another kept position, for as long as its
- * screens are open: the choice waiting to be confirmed.
- */
 export function useContentPositionChoice(attempt: Accessor<ContentAttempt>) {
   const { t } = useLingui();
   const mutations = useMutationClient();
@@ -41,7 +37,6 @@ export function useContentPositionChoice(attempt: Accessor<ContentAttempt>) {
       );
   };
   return {
-    /** Asks to continue from `positionId`; the attempt's shell confirms first. */
     select: (positionId: string): void => {
       setChoice({
         positionId,

@@ -26,10 +26,7 @@ import {
 } from '@libs/synthetic-population-harness-ts/synthetic-user-fixtures';
 import { rememberContinuity } from './continuity-memo';
 
-/** Memo key of the email address a sign-in link was last asked for at. */
 const ASKED_AT = 'synthetic-population:sign-in-link-asked-at';
-
-// --- A Synthetic User ----------------------------------------------------------
 
 Given(
   'the Synthetic User {string} has never signed in',
@@ -51,7 +48,6 @@ Given('the Synthetic User {string} has signed out', async (w, name: string) => {
 When(
   'the Synthetic User {string} signs in with a sign-in link sent to its own email address',
   async (w, name: string) => {
-    // regression: password-form-macro-runtime
     await w.s.apply(
       signInSyntheticUser,
       syntheticUserActor(name),
@@ -91,8 +87,6 @@ Then('no real mail is sent', async (w) => {
   expect(await w.s.read(requestsLeavingTheSimulation)).toEqual([]);
 });
 
-// --- A person ------------------------------------------------------------------
-
 Given(
   'no Synthetic User has the email address {string}',
   async (w, email: string) => {
@@ -107,7 +101,6 @@ When(
   }
 );
 
-// Nothing was kept for the address, and nothing left for a mailbox outside.
 Then(
   'no sign-in link arrives in the mailbox of {string}',
   async (w, email: string) => {

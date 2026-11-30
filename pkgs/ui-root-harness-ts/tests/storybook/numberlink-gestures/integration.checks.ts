@@ -78,7 +78,6 @@ for (const width of [390, 1440]) {
       const enlarged = await first.boundingBox();
       expect(enlarged?.width).toBeGreaterThan(fit.width * 1.1);
       await expect(board.locator('[data-path]')).toHaveCount(0);
-      // Pair 1's matching endpoint remains visible near the center when zoomed.
       await (width === 390 ? touchPath : mousePath)(page, [13, 12]);
       await expect(
         page.getByTestId('numberlink-board-cell-12')

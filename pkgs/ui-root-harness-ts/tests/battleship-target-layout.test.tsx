@@ -6,7 +6,6 @@ import { createSignal } from 'solid-js';
 import { renderUi } from './render';
 
 test('coarse target areas select by keyboard and pointer without replacing field outcomes', async () => {
-  // regression: battleship-round8-spatial-target-context
   const selected: number[] = [];
   renderUi(() => {
     const [area, setArea] = createSignal(0);

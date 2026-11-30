@@ -14,7 +14,6 @@ import { For, Show } from 'solid-js';
 import { InspectorRow, InspectorSection } from './inspector-row';
 import { createLiveReading, subscribeWithPolling } from './live-reading';
 
-/** How often a node is read again without being told it changed. */
 const POLL_MS = 500;
 
 function BalancerSummary(props: {
@@ -82,10 +81,6 @@ function RouteRow(props: { readonly route: ProductHarnessLoadBalancerRoute }) {
   );
 }
 
-/**
- * Round-robin balancer inspector: which instances are in the rotation, which
- * one is up next, and the most recent routing decisions.
- */
 export function ProductHarnessLoadBalancerPane(props: {
   readonly loadBalancer: ProductHarnessLoadBalancerNode;
   readonly subscribe: (listener: () => void) => () => void;

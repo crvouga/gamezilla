@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { MatchRange } from '@pkgs/ui-root-shared-ts/fuzzy-match';
 import { mergeRanges } from '@pkgs/ui-root-shared-ts/fuzzy-match';
 import type { JSX } from '@solidjs/web';
@@ -19,12 +17,6 @@ export type HighlightedTextProps = {
 
 export type HighlightedSegment = { text: string; bold: boolean };
 
-/**
- * The run of `text` that the typed `query` matched (its first
- * case-insensitive match), as a range to emphasise: the result shows what
- * was typed in bold, where the search landed. Empty when `query` is blank
- * or absent from `text`.
- */
 export function rangesOfMatch(text: string, query: string): MatchRange[] {
   const needle = query.trim().toLowerCase();
   if (needle.length === 0) return [];
@@ -33,7 +25,6 @@ export function rangesOfMatch(text: string, query: string): MatchRange[] {
   return [[at, at + needle.length - 1]];
 }
 
-/** Split `text` into plain / bold segments. Exported for tests. */
 export function highlightSegments(
   text: string,
   ranges: readonly MatchRange[]

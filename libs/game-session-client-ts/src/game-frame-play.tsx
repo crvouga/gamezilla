@@ -23,13 +23,8 @@ import { useSeatNames } from './game-session-status';
 import type { GameSessionReview } from './use-game-session-review';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/** The board's test id; the board's own actions are `${BOARD_TEST_ID}-${id}`. */
 export const BOARD_TEST_ID = 'game-session-board';
 
-/**
- * The board's gesture as a choice: while every side commits it is this
- * side's own commitment; otherwise it is a move.
- */
 function gestureChoice(
   model: GameSessionScreenModel,
   action: string
@@ -42,10 +37,6 @@ function gestureChoice(
     : { operation: 'move', uci: action, ply };
 }
 
-/**
- * Whether a draw the other participant offered waits for this person's
- * answer: they play, did not offer it and have not accepted it yet.
- */
 export function gameSessionDrawToAnswer(
   model: GameSessionScreenModel
 ): boolean {
@@ -60,12 +51,10 @@ export function gameSessionDrawToAnswer(
   );
 }
 
-/** The board the frame mounts, its position and whether the person may move. */
 export type FrameBoard = {
   readonly session: Accessor<GameFrameBoardSession<JSX.Element> | null>;
   readonly position: Accessor<string>;
   readonly interactive: Accessor<boolean>;
-  /** The side the board is drawn from: the person's own, else the first. */
   readonly orientation: Accessor<GameSide>;
 };
 
@@ -73,17 +62,10 @@ type BoardState = {
   readonly position: Accessor<string>;
   readonly interactive: Accessor<boolean>;
   readonly orientation: Accessor<GameSide>;
-  /** Bumped when a gesture is refused, so the board returns to the position. */
   readonly syncKey: Accessor<number>;
   readonly onAction: (action: string) => void;
 };
 
-/**
- * What the game's board is given, read live: the shared board props, the
- * person's side (`null` while watching) and every seat with its look. The
- * hand, private setup and commitments are the live game's; an earlier
- * position reviewed shows without them.
- */
 function useFrameBoardProps(
   model: GameSessionScreenModel,
   review: GameSessionReview,
@@ -149,11 +131,6 @@ function useFrameBoardProps(
   };
 }
 
-/**
- * Mounts the game's board through its frame (`frame.createBoard`): once per
- * game, with props read live, so the board, its actions and its controls
- * share one session. A refused gesture resets the board to the position.
- */
 export function useFrameBoard(
   model: GameSessionScreenModel,
   review: GameSessionReview
@@ -193,10 +170,6 @@ export function useFrameBoard(
   return { session, position, interactive, orientation };
 }
 
-/**
- * A board's own actions as an action bar shows them, each `${testId}-${id}`
- * after the board's test id. Matched games use it too.
- */
 export function frameActionItems(
   actions: readonly GameFrameAction[],
   testId: string
@@ -223,15 +196,6 @@ export function frameActionItems(
   return { boardActions, leadingBoardActions, sessionActions };
 }
 
-/**
- * The game's one line with the board's own words about live play, when it
- * has some (`GameFrameBoardSession.line`): a game played in real time says
- * there what its arena shows (a round, who rides, a round's winner), so
- * nothing written around the arena can move it. Only while the game is
- * played (`playing`): a game over, called off or not yet begun says so in
- * its own words. The line is reworded only when the board's words change,
- * never every frame.
- */
 export function useBoardLineStatus(
   status: Accessor<FrameStatus | null>,
   board: FrameBoard,

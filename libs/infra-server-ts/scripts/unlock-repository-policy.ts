@@ -1,4 +1,4 @@
-// @io-wall-ok — CLI entry: explicit recovery of an abandoned remote state lock.
+// @io-wall-ok
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';

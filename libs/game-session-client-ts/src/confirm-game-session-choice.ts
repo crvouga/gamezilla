@@ -34,18 +34,10 @@ type ConfirmationArgs = {
   clock: Clock;
   canHost: boolean;
   pending: Set<() => void>;
-  /** The registered games: a game with private setups never chooses on the device. */
   rules: TurnGames;
-  /** Who makes the choice: only a participant's own move waits for the connection. */
   actor: string;
-  /** The screen's live owner records current progress before a local choice. */
   chooseLocal?: (choice: GameSessionChoice) => Promise<void> | null;
-  /** Told when the choice waits for the connection before it is sent. */
   onWaiting?: () => void;
-  /**
-   * Prepares a choice made on this device as the space's module does (a
-   * solo start of a game with dealt hands draws its deal here once).
-   */
   prepare?: (
     state: RoomState,
     payload: RoomCommandPayload
@@ -102,7 +94,6 @@ function roomOnline(room: GameSessionRoom): boolean {
   );
 }
 
-/** Whether `choice`, made with no connection, is sent once it returns. */
 function waitsForConnection(
   room: GameSessionRoom,
   choice: GameSessionChoice,
@@ -116,7 +107,6 @@ function waitsForConnection(
   );
 }
 
-/** A create returns its command id, which the room uses as the new session id. */
 export function confirmGameSessionChoice(
   args: ConfirmationArgs,
   choice: GameSessionChoice
@@ -146,7 +136,6 @@ export function confirmGameSessionChoice(
       if (reason === '') resolve(commandId);
       else reject(new Error(reason));
     };
-    // A choice waiting for the connection is answered once it is sent.
     const awaitAnswer = (): void => {
       if (deadline !== null || done || !online()) return;
       deadline = args.timers.setTimeout(

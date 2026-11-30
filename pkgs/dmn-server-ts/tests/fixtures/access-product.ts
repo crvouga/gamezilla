@@ -1,10 +1,3 @@
-/**
- * A stand-in product for `access.dmn`, written independently of the table:
- * an application decision (`can`), a server operation that refuses what is
- * denied, and a client gate. The layers bind it the way a product package
- * binds its real code; the mutation tests break it the ways § 21 names.
- */
-
 import type {
   DecisionInput,
   DecisionOutput,
@@ -36,7 +29,6 @@ export function can(policy: Policy, facts: Facts): DecisionOutput {
     : { decision: 'deny', reason: 'upgrade' };
 }
 
-/** The server runs the operation, or refuses it. */
 export function serverOperation(policy: Policy, facts: Facts): 'done' {
   if (can(policy, facts)['decision'] !== 'allow') {
     throw new Error(`refused: ${facts.capability}`);
@@ -56,7 +48,6 @@ export function applicationLayer(policy: Policy): DecisionLayer {
   return { decide: (input) => can(policy, factsOf(input)) };
 }
 
-/** Server enforcement: an operation that succeeds is an allow. */
 export function serverLayer(
   operation: (facts: Facts) => 'done'
 ): DecisionLayer {
@@ -73,7 +64,6 @@ export function serverLayer(
   };
 }
 
-/** The client shows save and customize buttons enabled or locked. */
 export function clientLayer(policy: Policy): DecisionLayer {
   return {
     observes: ['decision'],

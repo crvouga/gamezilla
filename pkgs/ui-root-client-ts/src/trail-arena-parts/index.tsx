@@ -10,16 +10,10 @@ import type {
   TrailRiderIndex,
 } from '../trail-arena-types';
 
-/** Pattern id of a rider's trail fill inside one arena. */
 export function trailPatternId(arenaId: string, index: TrailRiderIndex) {
   return `${arenaId}-rider-${index}`;
 }
 
-/**
- * One cell-sized tile per rider, so colour is never the only cue: solid,
- * striped, dotted and double-outlined. Tiles sit on the cell grid, so a
- * merged run still reads as cells.
- */
 function RiderTile(props: { index: TrailRiderIndex }): JSX.Element {
   return (
     <Switch>
@@ -58,6 +52,7 @@ function RiderTile(props: { index: TrailRiderIndex }): JSX.Element {
   );
 }
 
+/** Distinguish riders’ trails with solid, striped, dotted and double-outlined tiles on the cell grid. */
 export function ArenaPatterns(props: {
   arenaId: string;
   indices: readonly TrailRiderIndex[];
@@ -188,10 +183,6 @@ export function RiderHead(props: {
   );
 }
 
-/**
- * Offset of a crash badge from its cell's centre, in head radii: up and to
- * the right, so the crashed rider's own letter stays readable beside it.
- */
 export const CRASH_BADGE_OFFSET = 1.05;
 
 /**

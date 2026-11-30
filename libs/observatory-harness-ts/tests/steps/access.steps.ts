@@ -10,7 +10,6 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 
 const SHOWN_MS = 10_000;
 
-// Viewing is not watching: the User Observatory opens, watching live does not.
 Given(
   '{actor} is not authorized to view the User Observatory',
   async (w, actor: Actor) => {

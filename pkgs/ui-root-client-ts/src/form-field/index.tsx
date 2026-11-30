@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Field, FieldError } from '@ui-sdk/solid/field';
@@ -7,11 +5,9 @@ import { createContext, createUniqueId, Show, useContext } from 'solid-js';
 import { FieldLabel } from '../field-label/index';
 import { spaced } from '../layout-classes';
 
-/** What a field hands its control. Read reactively (getters). */
 export type FormFieldControl = {
   readonly id: string;
   readonly labelId: string;
-  /** Help and error ids, space-separated; `undefined` when neither shows. */
   readonly describedBy: string | undefined;
   readonly invalid: boolean;
   readonly required: boolean;
@@ -42,7 +38,6 @@ export type FormFieldProps = {
 
 const FormFieldContext = createContext<FormFieldControl | null>(null);
 
-/** The enclosing `FormField`'s control wiring, or `null` outside one. */
 export function useFormField(): FormFieldControl | null {
   return useContext(FormFieldContext);
 }

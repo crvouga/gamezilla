@@ -4,14 +4,8 @@ import { isMutationError } from '@pkgs/sync-engine-shared-ts/failures';
 
 type Replay = (db: SqlTx) => Promise<void>;
 
-/** Bound how much SQL an offline backlog retains for rollback of a refused write. */
 const MAX_REDO_STATEMENTS = 128;
 
-/**
- * Run each body once. A savepoint covers several successful writes. If a
- * body refuses, rewind to the savepoint and restore the successful prefix
- * from the SQL and bindings it already issued (including generated IDs).
- */
 export async function replayWithSavepoints(
   tx: SqlTx,
   writes: readonly Replay[]

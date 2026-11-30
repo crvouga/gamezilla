@@ -63,7 +63,6 @@ describe('modelVerifications', () => {
     });
   });
   test('username solver mode retains the original bound and deadline', () => {
-    // regression: username-proof-solver-timeout
     const [verify] = modelVerificationsFromBindings(
       ['specs/profile/username-changes.qnt'],
       new Map([
@@ -110,7 +109,6 @@ describe('modelVerifications', () => {
     });
   });
   test('only the matching binding opts into separate induction', () => {
-    // regression: tools-test-unhashed-model-bindings
     const verifications = modelVerificationsFromBindings(
       ['specs/games/matched-game.qnt', 'specs/games/game-session.qnt'],
       new Map([

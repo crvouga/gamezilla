@@ -9,10 +9,6 @@ const PACKAGE = join(import.meta.dir, '..');
 const ROOT = join(PACKAGE, '../..');
 const PRELOAD = join(import.meta.dir, 'independence/test-only-composition.ts');
 // regression: isolated-consumer-package-tsconfig-paths
-// The child resolves imports as the package's own test scripts do. Without the
-// override Bun reads each package's tsconfig.json, and one that only extends
-// tsconfig.paths.json (collab-ui, assistant) maps the shared aliases relative
-// to itself, so `@pkgs/ui-root-client-ts/avatar-group` is not found.
 const PRELOADS = [
   '--tsconfig-override',
   join(ROOT, 'tsconfig.json'),
@@ -78,7 +74,6 @@ function assertIndependent(
   assertChecked(result);
 }
 
-/** A run restricted to one consumer's scenarios ran some, and they passed. */
 function assertConsumerRan(result: Awaited<ReturnType<typeof execute>>): void {
   expect(result.code, result.output).toBe(0);
   expect(result.output).toContain('filtered out');
@@ -120,10 +115,6 @@ test('shared client/server suites execute with only independent test consumers',
   ]);
 }, 180_000);
 
-/**
- * Each canonical feature runs once per independent consumer, in a run of
- * its own, so every consumer added keeps each run inside its time.
- */
 const ISOLATED_RUNS = ['game-sessions', 'game-turns'].flatMap((name) =>
   ['setup race', 'counting race', 'secret pick'].map(
     (consumer) => [name, consumer] as const
@@ -140,14 +131,12 @@ test.each(ISOLATED_RUNS)(
       const result = await execute([
         'test',
         ...PRELOADS,
-        // The same scenario timeout used by the repository's spec runner.
         '--timeout',
         '240000',
         '--test-name-pattern',
         `\\[${consumer}\\]`,
         sharedFeature(directory, name),
       ]);
-      // Only the consumer's scenarios match the pattern: any that pass are its.
       assertConsumerRan(result);
     } finally {
       removeTree(directory, { whenLocked: 'leave' });

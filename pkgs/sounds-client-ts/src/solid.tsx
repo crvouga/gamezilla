@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Solid bindings for `@pkgs/sounds`: audio playback port context, per-player
- * status signals, the persisted sounds preference, and the `SoundEngine`
- * provider. Ports are always injected (web adapter at the composition root,
- * in-memory port in harnesses) — there is no lazy wall default.
- */
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
@@ -39,10 +32,6 @@ import {
   type ParentProps,
 } from 'solid-js';
 
-// ---------------------------------------------------------------------------
-// Audio playback port
-// ---------------------------------------------------------------------------
-
 const AudioPlaybackContext = defineContext<AudioPlaybackPort>('AudioPlayback');
 
 export type AudioPlaybackProviderProps = ParentProps<{
@@ -57,21 +46,17 @@ export function useAudioPlaybackPort(): AudioPlaybackPort {
   return AudioPlaybackContext.use();
 }
 
-/** Creates a player for `source`, removed when the owning scope disposes. */
 export function createAudioPlayer(source?: unknown): AudioPlayerHandle {
   const port = useAudioPlaybackPort();
   const player = port.createPlayer(source);
   onCleanup(() => {
     try {
       player.remove();
-    } catch {
-      // Released player races.
-    }
+    } catch {}
   });
   return player;
 }
 
-/** Reactive {@link AudioPlayerStatus} for `player`. */
 export function createAudioPlayerStatus(
   player: AudioPlayerHandle
 ): Accessor<AudioPlayerStatus> {
@@ -82,20 +67,13 @@ export function createAudioPlayerStatus(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Play-from-start handles (board sounds)
-// ---------------------------------------------------------------------------
-
 async function warmPlayer(player: PlayableAudioPlayer): Promise<void> {
   try {
     await player.seekTo(0);
     player.pause?.();
-  } catch {
-    // Ignore warmup failures; normal playback path still works.
-  }
+  } catch {}
 }
 
-/** Warm players once; cancel in-flight plays when the scope disposes. */
 export function warmAudioPlayers(
   players: readonly PlayableAudioPlayer[],
   handles: readonly PlayFromStartHandle[]
@@ -113,7 +91,6 @@ export function warmAudioPlayers(
   });
 }
 
-/** One {@link PlayFromStartHandle} per key over the given players. */
 export function createPlayFromStartHandles<K extends string>(
   players: Readonly<Record<K, PlayableAudioPlayer>>
 ): Readonly<Record<K, PlayFromStartHandle>> {
@@ -124,15 +101,10 @@ export function createPlayFromStartHandles<K extends string>(
   return handles;
 }
 
-// ---------------------------------------------------------------------------
-// Sounds preference (persisted via Kv)
-// ---------------------------------------------------------------------------
-
 const SOUNDS_MUTED_ROW_KEY = asKeyword('ui.prefs/sounds-muted');
 const SOUNDS_VALUE_ATTR = asKeyword('ui.prefs/value');
 const SOUNDS_MUTED_CODEC = booleanKvCodec(SOUNDS_VALUE_ATTR);
 
-/** The saved sound choice on this device, with the provider's default. */
 export async function readPersistedSoundsOn(
   kv: Pick<Kv, 'get'>
 ): Promise<boolean> {
@@ -189,10 +161,6 @@ export function SoundsPreferenceProvider(props: ParentProps): JSX.Element {
 export function useSoundsPreference(): SoundsPreference {
   return SoundsPreferenceContext.use();
 }
-
-// ---------------------------------------------------------------------------
-// Sound engine
-// ---------------------------------------------------------------------------
 
 const SoundEngineContext = defineContext<Accessor<SoundEngine>>('SoundEngine');
 

@@ -1,10 +1,3 @@
-/**
- * Serves the production web build on `STATIC_WEB_PORT` (default :5173).
- * If that port is taken, binds an ephemeral port instead (parallel CI safe).
- * When `LOCAL_PREVIEW_API_ORIGIN` is set, proxies `/api/*` to that origin so a
- * production-shaped bundle can talk same-origin (Lighthouse, the max-load web test).
- */
-
 import { join } from 'node:path';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { file } from 'bun';

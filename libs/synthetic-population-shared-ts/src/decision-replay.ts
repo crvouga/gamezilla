@@ -26,7 +26,6 @@ export const decisionReplaySchema = z.object({
   }),
 });
 
-/** Only the recorded Decision Policy is replayed; services and UI timing remain external. */
 export function replayDecision(value: unknown) {
   const input = decisionReplaySchema.safeParse(value);
   if (!input.success) return null;

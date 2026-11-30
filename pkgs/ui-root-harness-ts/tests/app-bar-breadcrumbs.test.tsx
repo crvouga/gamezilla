@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * On a subscreen the app bar trades the app's destinations for the screen's
- * breadcrumbs, the page heading included; root screens keep the
- * destinations and their own title.
- */
-
 import { expect, mock, test } from 'bun:test';
 import { AppBar, LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
@@ -206,7 +199,6 @@ test('a phone keeps the screen’s own back and title bar', () => {
   expect(screen.getByRole('button', { name: /back/i })).toBeTruthy();
 });
 
-/** A screen that draws its own bar for its lifetime, like an open space. */
 function OwnBar(props: { children: JSX.Element }): JSX.Element {
   useSetAppFrameHeader(false);
   return <>{props.children}</>;

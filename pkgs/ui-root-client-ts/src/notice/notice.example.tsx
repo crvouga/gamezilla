@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ActionNotice } from '@pkgs/ui-root-client-ts/action-notice';
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';

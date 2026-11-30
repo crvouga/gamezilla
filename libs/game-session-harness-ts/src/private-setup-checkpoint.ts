@@ -33,7 +33,6 @@ export type PrivateSetupCheckpoint = {
   }[];
 };
 
-/** One real pre-choice room, including its complete presence and activity history. */
 export async function privateSetupCheckpoint(
   s: ProductHarness,
   creator: string,
@@ -202,7 +201,6 @@ async function observerWire(
   return JSON.stringify(observed);
 }
 
-/** Execute a private branch against the real composed room and gateway, from the same prefix. */
 export async function privateSetupWireFromCheckpoint(
   s: ProductHarness,
   checkpoint: PrivateSetupCheckpoint,

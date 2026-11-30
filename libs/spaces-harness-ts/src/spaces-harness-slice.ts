@@ -11,15 +11,9 @@ import { createInProcessRoomNode } from './in-process-room-node';
 import { SPACES_HARNESS_ACTIONS } from './space-actions';
 import { askToJoinWithoutAnswer } from './space-join-interruption';
 
-/**
- * Spaces in a harness, hosting exactly the games given: the product passes its
- * whole registry, the chess suites pass chess, a suite that never opens a
- * game passes none.
- */
 export function spacesHarnessSlice(registry: {
   readonly games: readonly GameDefinition[];
   readonly clients: readonly GameClientDefinition[];
-  /** The friends context's block relation, when friends is composed too. */
   readonly blocks?: SpaceBlockRelation;
 }): HarnessSlice {
   return {

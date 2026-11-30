@@ -18,7 +18,6 @@ export async function activate(
   }
 }
 
-/** Exercise real input and authority settlement, including editing before submission. */
 export async function playWord(
   page: Page,
   input: WordTilesInput,

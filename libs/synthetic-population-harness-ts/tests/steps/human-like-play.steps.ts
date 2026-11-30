@@ -16,7 +16,6 @@ import {
 } from '@libs/synthetic-population-harness-ts/thinking-time-actions';
 
 const SECOND_MS = 1000;
-/** Memo key of the person the Synthetic User plays against. */
 const PERSON = 'synthetic-population:opponent-person';
 
 Given(

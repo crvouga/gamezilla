@@ -10,11 +10,6 @@ export function useKeyboardShortcutsEnabled(
   return () => enabled() && (scope?.() ?? true);
 }
 
-/**
- * Capture-phase `document` keydown listener. Effective enable is
- * `enabled() && (KeyboardShortcutScope.active ?? true)`. Return `true` from
- * `onKeyDown` to `preventDefault`. Listener lifetime follows the owner.
- */
 export function useDocumentShortcuts(options: {
   readonly enabled: Accessor<boolean>;
   readonly onKeyDown: (ev: WebKeyboardEventLike) => boolean | undefined;

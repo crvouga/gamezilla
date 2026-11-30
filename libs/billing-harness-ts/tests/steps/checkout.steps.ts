@@ -1,9 +1,3 @@
-/**
- * Checkout met more than once: going back from it and subscribing again,
- * and pressing subscribe again before the provider's word about a payment
- * has reached the app. Each is charged for one membership.
- */
-
 import { expect } from 'bun:test';
 
 import { openBilling } from '@libs/billing-harness-ts/billing-actions';
@@ -22,7 +16,6 @@ import { signedInAccountOf } from '@libs/harness-ts/identity';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { recall, remember } from '@libs/harness-ts/spec-world';
 
-/** Key of the checkout the actor went back from. */
 const earlierCheckoutKey = (actor: Actor) =>
   `billing-earlier-checkout:${actor}`;
 

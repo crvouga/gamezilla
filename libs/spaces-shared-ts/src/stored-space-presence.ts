@@ -11,9 +11,7 @@ type SpaceHostRow = {
   readonly host_account_id: string | null;
 };
 
-/** Who is asking, as the session resolved them. */
 export type SpaceActor = {
-  /** The space identity: the account, else the install. */
   readonly memberId: string;
   readonly accountId: string | null;
   readonly deviceId: string;
@@ -46,11 +44,6 @@ async function joinedSpace(
   return rows.length > 0;
 }
 
-/**
- * The actor's presence role in a space, from the stored rows: its host,
- * someone who joined it (a live `spaces_users` row), or nobody in it (`null`:
- * no space role — also when the space is not stored at all).
- */
 export async function storedSpacePresence(
   db: Pick<SqlClient, 'query'>,
   spaceId: string,

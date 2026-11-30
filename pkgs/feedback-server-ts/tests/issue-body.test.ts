@@ -63,7 +63,6 @@ test('the issue carries the words, the pictures and the debug info', () => {
   expect(issue.body).toContain(
     '"version": "4bf92f3577b34da6a3ce929d0e0e4736aabbccdd"'
   );
-  // Where it happened, on one line, with nothing of the device's breaking out.
   expect(issue.body).toContain(
     'Screen `/games/chess` · Version [`4bf92f3577b3`](https://github.com/team/app/commit/4bf92f3577b34da6a3ce929d0e0e4736aabbccdd) · Window `390x844` · Device `Phone Browser @everyone`'
   );

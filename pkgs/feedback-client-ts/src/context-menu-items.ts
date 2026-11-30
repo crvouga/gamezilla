@@ -24,11 +24,9 @@ import type { MenuTarget } from './context-menu-target';
 import { CONTEXT_MENU, searchText } from './copy';
 import type { BrowserPort } from './ports';
 
-/** What the menu does beyond the browser: reporting, and saying what went wrong. */
 export type ContextMenuActions = {
   readonly browser: BrowserPort;
   readonly report: () => void;
-  /** An item could not do what it offered: the menu opens again saying so. */
   readonly refused: (notice: string) => void;
 };
 
@@ -41,12 +39,10 @@ function item(
   return { id, label, icon, onSelect };
 }
 
-/** An item there is nothing for right now: shown, but it cannot be chosen. */
 function unless(available: boolean, offered: ContextMenuItem): ContextMenuItem {
   return available ? offered : { ...offered, disabled: true };
 }
 
-/** Copies, or says plainly that the browser would not let it. */
 function copier(actions: ContextMenuActions, text: string): () => void {
   return () =>
     void actions.browser.writeText(text).then((copied) => {
@@ -211,15 +207,8 @@ function pageGroup(actions: ContextMenuActions): ContextMenuGroup {
   };
 }
 
-/** The shortcut that opens a bug report from anywhere, as the menu shows it. */
 export const REPORT_SHORTCUT = 'mod+shift+b';
 
-/**
- * What the menu offers for what is under the pointer, in the order a
- * browser offers it: a link, a picture, a field or selected words, and the
- * page itself only when it is none of those. Reporting a bug about the
- * thing is always last.
- */
 export function contextMenuGroups(
   target: MenuTarget,
   actions: ContextMenuActions

@@ -5,7 +5,6 @@ import {
 import { predicateCheck } from '@pkgs/moderation-shared-ts/check';
 import { normalizeForMatch } from '@pkgs/word-filter-shared-ts/match';
 
-/** Words that would pass a person off as the team behind the app. */
 const TEAM_WORDS: readonly string[] = [
   'admin',
   'administrator',
@@ -16,7 +15,6 @@ const TEAM_WORDS: readonly string[] = [
   'support',
 ];
 
-/** Words of a name: split on separators and camel case, trailing digits off. */
 function nameWords(text: string): readonly string[] {
   return text
     .split(/[\s_.-]+|(?<=[a-z])(?=[A-Z])/)
@@ -24,7 +22,6 @@ function nameWords(text: string): readonly string[] {
     .filter((word) => word.length > 0);
 }
 
-/** Whether consecutive words spell one of `names` (`Two_Words`). */
 function spellsName(
   words: readonly string[],
   names: ReadonlySet<string>
@@ -39,13 +36,6 @@ function spellsName(
   return false;
 }
 
-/**
- * A reserved-name test for a product called `productNames`: `admin`,
- * `<Product>_Official`, `m0derator7` — not `badminton`, `supporter`. A
- * product name is read the way a person's name is (split into words,
- * trailing digits off each, normalized), so a brand with digits in it is
- * refused like any other.
- */
 export function reservedNameMatcher(
   productNames: readonly string[]
 ): (text: string) => boolean {
@@ -57,7 +47,6 @@ export function reservedNameMatcher(
   };
 }
 
-/** The product's own names, every spelling it has had included. */
 export const isReservedName = reservedNameMatcher([
   PRODUCT.brand.name,
   PRODUCT.brand.shortName,

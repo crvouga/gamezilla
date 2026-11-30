@@ -1,13 +1,10 @@
-// @io-wall-ok — browser evidence instrumentation, never product runtime.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 import { auditQuoridorAccessibility } from './accessibility';
 
-/** Observe event-to-next-frame latency and long tasks during the real story play. */
 export async function observeQuoridorInput(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    // The highlight addon rescans every element on each DOM mutation; it is
-    // Storybook tooling, not the board, so it stays off while measuring.
     Object.assign(globalThis, { __STORYBOOK_HIGHLIGHT_INITIALIZED: true });
     const samples: {
       event: string;
@@ -19,8 +16,6 @@ export async function observeQuoridorInput(page: Page): Promise<void> {
     Object.assign(window, { quoridorMetrics: { samples, longTasks } });
     for (const type of ['click', 'keydown', 'pointerdown']) {
       const handled = new WeakMap<Event, number>();
-      // Window bubble: Solid's delegated handlers on document are done, and
-      // this listener precedes Storybook's later window key forwarding.
       window.addEventListener(type, (event) =>
         handled.set(event, performance.now())
       );
@@ -53,7 +48,6 @@ export async function recordQuoridorState(
   story: string
 ): Promise<void> {
   const playMilliseconds = await testStoryReady(page, story);
-  // Read timing before axe so its audit work is not counted as board long tasks.
   const metrics = await page.evaluate(
     () => (window as unknown as { quoridorMetrics: unknown }).quoridorMetrics
   );
@@ -88,7 +82,6 @@ export async function recordQuoridorState(
   });
 }
 
-/** Loads a story once before measurement so later captures start from a warm bundle. */
 export async function warmQuoridorStory(
   page: Page,
   story: string
@@ -96,7 +89,6 @@ export async function warmQuoridorStory(
   await testStoryReady(page, story);
 }
 
-/** The story's own play (its assertions) completed without error. */
 export async function expectQuoridorStoryPasses(
   page: Page,
   story: string,
@@ -105,7 +97,6 @@ export async function expectQuoridorStoryPasses(
   await testStoryReady(page, story, motion);
 }
 
-/** Longest a story's scripted play may take before it counts as stuck. */
 const STORY_READY_MS = 30_000;
 
 async function testStoryReady(
@@ -117,10 +108,6 @@ async function testStoryReady(
   await page.goto(
     `/iframe.html?id=${story}&viewMode=story&globals=motion:${motion}`
   );
-  // How long the scripted play takes is recorded (playMilliseconds), never
-  // asserted; under 4x CPU throttling on a 2-core runner the longer plays
-  // (precise-wall-preview) outran expect's 5 s default, so readiness waits
-  // within the journey's own budget instead.
   await expect(page.locator('#storybook-root')).toHaveAttribute(
     'data-story-ready',
     'true',

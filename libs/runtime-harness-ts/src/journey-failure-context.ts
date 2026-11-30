@@ -1,6 +1,5 @@
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** Existing public UI only; diagnostic reads must never replace the failure. */
 export async function publicJourneyText(
   ui: Driver,
   id: string

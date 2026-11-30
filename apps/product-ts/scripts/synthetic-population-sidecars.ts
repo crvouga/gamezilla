@@ -1,4 +1,4 @@
-// @io-wall-ok — local development stack process composition.
+// @io-wall-ok
 import type { ChildProcess } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -6,7 +6,6 @@ import { spawnOwned as spawn } from '@pkgs/dev-owner-server-ts/dev-owner-spawn';
 import { plannedPort, reservePort, waitForHttp } from './free-port';
 import { localProcessEnv } from './local-process-env';
 
-/** Persist local keys with local data; a stack never inherits deployed credentials. */
 export function syntheticPopulationStackSecrets(
   dataDir: string
 ): Record<string, string> {
@@ -16,7 +15,6 @@ export function syntheticPopulationStackSecrets(
       string,
       string
     >;
-    // Only the control-plane bearer is still a secret; older files hold more.
     const token = stored['POPULATION_WORKER_TOKEN'];
     if (token !== undefined) return { POPULATION_WORKER_TOKEN: token };
   }
@@ -32,7 +30,6 @@ export async function startSyntheticPopulationSidecars(input: {
   origin: string;
   count: number;
   token: string;
-  /** Planned ports, one per worker; without them each asks the OS for its own. */
   ports?: readonly number[] | undefined;
   track: (child: ChildProcess) => void;
 }): Promise<void> {

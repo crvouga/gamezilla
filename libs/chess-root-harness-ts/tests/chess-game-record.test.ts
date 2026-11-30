@@ -3,12 +3,10 @@ import { chessTurnGame } from '@libs/chess-game-shared-ts/chess-game';
 import type { GameRecordMetadata } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Chess } from 'chess.js';
 
-/** Chess's game record, as the framework asks for it (`history.record`). */
 const record = chessTurnGame.capabilities.history!.record;
 
 const FIVE_MINUTES = { minutes: 5, incrementSeconds: 0, daysPerMove: 0 };
 
-/** A finished game after these moves, as the framework describes it. */
 function written(
   moves: readonly string[],
   patch: Partial<GameRecordMetadata> = {}
@@ -27,7 +25,6 @@ function written(
   });
 }
 
-/** The record as another chess program reads it. */
 function opened(text: string) {
   const board = new Chess();
   board.loadPgn(text, { strict: true });

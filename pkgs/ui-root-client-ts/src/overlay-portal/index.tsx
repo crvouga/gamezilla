@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { layer } from '@pkgs/ui-root-shared-ts/layers';
 import { type JSX, Portal } from '@solidjs/web';
 import {
@@ -13,19 +11,12 @@ import type { PortalHostFrame } from '../portal-host-frame';
 import { createHostFrame, ZERO_PORTAL_HOST_FRAME } from '../portal-host-frame';
 
 export type OverlayPortalApi = {
-  /** Host layer element; `undefined` until the provider has mounted. */
   readonly host: Accessor<HTMLElement | undefined>;
-  /** Window frame of the provider root (for window → host-local math). */
   readonly frame: Accessor<PortalHostFrame>;
 };
 
 const OverlayPortalContext = createContext<OverlayPortalApi | null>(null);
 
-/**
- * Absolute fill above app chrome (not viewport-fixed) so hosts clip inside
- * nested roots (product-harness panels). Banners are in-flow layout slots, not
- * stacked above this host.
- */
 export const OVERLAY_PORTAL_Z_INDEX = layer.overlay;
 
 export type OverlayPortalProviderProps = {

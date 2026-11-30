@@ -11,10 +11,6 @@ import { recordMovesSeen } from './moves-seen';
 import { syntheticGameView } from './synthetic-game-actions';
 import { cedarUser } from './synthetic-user-fixtures';
 
-/**
- * Continues only the current match, Cedar's and any other Synthetic User's
- * in it (each as its persona plays); administrative pause never abandons it.
- */
 export async function playSyntheticCurrentGame(
   s: ProductHarness,
   emit: (event: ApplicationEvent) => void
@@ -50,9 +46,6 @@ export async function playSyntheticCurrentGame(
     await recordMovesSeen(s);
     await bringToFront(s, 'cedar');
     await players[0]!.app.continueCurrentGame();
-    // A lost connection shows as offline only once it proves lost (one failed
-    // request is a hiccup), so it is looked for on every round: offline, the
-    // game waits on this device and has no result to reach.
     const offline = () =>
       s.actors.get('cedar')!.ui.get('multiplayer-offline').isVisible();
     if (await offline()) return;

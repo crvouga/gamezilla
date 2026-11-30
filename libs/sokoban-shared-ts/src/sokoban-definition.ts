@@ -28,7 +28,6 @@ const definitionSchema = z
   })
   .strict();
 
-/** The durable canonical definition text: `{"format":1,"rows":[...]}`. */
 export function encodeSokobanBoard(board: SokobanBoard): string {
   if (board.squares.length !== board.width * board.height)
     throw new Error('A board has one square per column and row');
@@ -43,10 +42,6 @@ function parseJson(text: string): unknown {
   }
 }
 
-/**
- * Draft-tolerant: a board may lack its worker and have any number of crates
- * and goals. Accepts classic SK1 or a previously saved canonical JSON board.
- */
 export function decodeSokobanBoard(text: unknown): Validation<SokobanBoard> {
   if (typeof text !== 'string') return { valid: false, issues: [UNREADABLE] };
   if (text.length > SOKOBAN_DEFINITION_TEXT_LIMIT)
@@ -85,7 +80,6 @@ export function sokobanGoalCount(board: SokobanBoard): number {
   return goals;
 }
 
-/** What must be fixed before a board can be playtested, in plain English. */
 export function sokobanCorrections(board: SokobanBoard): SokobanIssue[] {
   const issues: SokobanIssue[] = [];
   if (board.worker === null)
@@ -103,7 +97,6 @@ export function sokobanCorrections(board: SokobanBoard): SokobanIssue[] {
   return issues;
 }
 
-/** A playable board: readable and with nothing to correct. */
 export function validateSokobanDefinition(
   text: unknown
 ): Validation<SokobanBoard> {

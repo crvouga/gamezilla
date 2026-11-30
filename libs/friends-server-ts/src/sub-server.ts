@@ -1,12 +1,3 @@
-/**
- * What friends contributes to a server: the outbox consumers that turn a
- * friend request into a delivery, and the handler for the inbox actions those
- * deliveries carry.
- *
- * Notifications owns the inbox and knows nothing about friend requests;
- * friends registers into the namespace it owns when the servers are folded.
- */
-
 import { notifyUserChannels } from '@libs/app-root-server-ts/notify-user-channels';
 import { drainAndNotifyOutbox } from '@libs/app-root-server-ts/outbox-drain';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
@@ -49,9 +40,6 @@ function registerFriendsInboxActions(): void {
       clock: store.clock,
       createId: store.createId,
     });
-    // OOB domain writes bypass mutation-replay fanout. Publish synchronously
-    // (same as outbox-drain) so DST harness timers need not advance for peers to
-    // refetch friendships / requests. Omit `tables` so every active scope wakes.
     await notifyUserChannels(
       result.userIds,
       `friends-notifications:${ctx.actionId}`

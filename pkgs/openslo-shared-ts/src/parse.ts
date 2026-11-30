@@ -1,14 +1,3 @@
-/**
- * Read an OpenSLO v1 file (one or more YAML documents) into its SLIs, SLOs
- * and alerting documents, or every issue that keeps it from being a
- * well-formed objective: a document that is not `openslo/v1`, a kind this
- * engine does not read, a missing or mistyped field, a bad duration, a
- * target out of range, a duplicate name, a reference (`indicatorRef`,
- * `alertPolicyRef`, `conditionRef`, `targetRef`) that names nothing in the
- * file, an alert that looks back further than its SLO's window, or an
- * objective whose `op`/`value` do not fit its indicator.
- */
-
 import type {
   AlertCondition,
   AlertNotificationTarget,
@@ -80,7 +69,6 @@ export function parseOpenSlo(text: string): ParseResult {
   return issues.length > 0 ? { ok: false, issues } : { ok: true, doc };
 }
 
-/** Multi-document YAML parses to a list; so does a top-level list of documents. */
 function readDocuments(
   text: string
 ):

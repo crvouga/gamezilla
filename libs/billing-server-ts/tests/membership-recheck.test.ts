@@ -1,8 +1,3 @@
-/**
- * A membership whose provider news never arrived is asked about again after
- * its period end, by the scheduled outbox sweep, through the same reading a
- * callback gets — and only once per period, a bounded batch at a time.
- */
 import { describe, expect, test } from 'bun:test';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import { applyMembershipChange } from '@libs/billing-server-ts/apply-membership-change';
@@ -93,14 +88,12 @@ describe('a membership whose renewal news never arrived', () => {
     try {
       const firstEnd = NOW + DAY_MS;
       const renewedEnd = firstEnd + 30 * DAY_MS;
-      // The renewal happened at the provider; its webhook never arrived.
       const { provider, reads } = stubProvider(() => change(renewedEnd));
       const registry = new OutboxConsumerRegistry();
       registerMembershipRecheck(
         registry,
         createMembershipProviders({ all: [provider], checkout: 'stub' })
       );
-      // The running server has subscribed its consumers before any write.
       await syncOutboxSubscriptions(db, { clock, registry });
       await applyMembershipChange({
         sql: db,
@@ -112,7 +105,6 @@ describe('a membership whose renewal news never arrived', () => {
       const drain = () =>
         drainOutbox({ db, clock, createId: ports.createId, registry });
 
-      // Before the re-check is due, nobody asks the provider.
       time.now = firstEnd + MEMBERSHIP_RECHECK_AFTER_PERIOD_END_MS - 1;
       await drain();
       expect(reads).toEqual([]);
@@ -125,7 +117,6 @@ describe('a membership whose renewal news never arrived', () => {
         new Date(renewedEnd).toISOString()
       );
 
-      // Projecting the renewal scheduled the next period's re-check only.
       await drain();
       expect(reads).toEqual(['sub_ada']);
     } finally {

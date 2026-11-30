@@ -26,22 +26,16 @@ import { createPendingChangeTiming } from './sync-reachability';
 import type { TableChangeBus } from './table-change-bus';
 import { validMutationResponse } from './valid-mutation-response';
 
-// The wire accepts larger batches, but replay holds a pooled database session
-// for the whole request. Keep an offline backlog from monopolizing that hold.
 const BATCH_LIMIT = Math.min(4, MAX_MUTATIONS_BATCH);
 const MAX_SQLITE_VARS = 999;
-/** Fallback poll when nothing is pending; wakes interrupt this wait. */
 const IDLE_DELAY_MS = 100;
 const ERROR_DELAY_MS = 2_000;
 const MAX_ERROR_DELAY_MS = 60_000;
 
-/** Runtime/port alias of protocol {@link MutationRequestItem}. */
 export type MutationUploadRow = MutationRequestItem;
 
-/** Runtime/port alias of protocol {@link MutationVerdict}. */
 export type MutationUploadVerdict = MutationVerdict;
 
-/** Runtime/port alias of protocol {@link MutationBatchResponse}. */
 export type MutationUploadResult = MutationBatchResponse;
 
 type StoredMutation = {
@@ -68,13 +62,7 @@ export type MutationUploadQueueOptions = {
     ids: readonly string[],
     requiresRepair: boolean
   ) => void;
-  /**
-   * Sync fence fired before applied acks delete queue rows. Bump query
-   * generations so in-flight pre-replay sweeps drop instead of merging a
-   * stale snapshot once the pending mutation is no longer there to rebase.
-   */
   readonly onAckFence?: (() => void) | undefined;
-  /** Refetch after refused optimistic writes leave the replay queue. */
   readonly onRejected?: (() => Promise<void>) | undefined;
   readonly timers: Timers;
   readonly lifecycle?: AppLifecycle | undefined;
@@ -157,25 +145,12 @@ export async function storeRejection(
   `);
 }
 
-/**
- * Ack = delete queue row. Applied ids trigger `onAckFence` synchronously,
- * before the delete transaction is even opened: a pre-replay sweep response
- * that lands between "queue row gone" and "generation bumped" would merge its
- * stale snapshot with nothing left to rebase, reviving rows the mutation
- * already changed on the server.
- */
 async function applyUploadResult(
   options: MutationUploadQueueOptions,
   pending: readonly StoredMutation[],
   result: MutationUploadResult,
   now: () => number
 ): Promise<void> {
-  // regression: malformed-verdict-misread-as-outcome
-  // regression: malformed-mutation-verdict-retires-work
-  // One verdict per pending write, each applied or a coded refusal, checked
-  // before any durable effect: a garbled acknowledgement is not an outcome,
-  // so retrying replays the server's stored verdicts instead of dropping a
-  // refusal, inventing one, or retiring queued work.
   if (!validMutationResponse(result, pending.map(toWireRow))) {
     throw new Error('Invalid mutation upload acknowledgement');
   }
@@ -206,7 +181,6 @@ async function applyUploadResult(
       `);
     }
   });
-  // Floor topic pushSeqs from the ack so own echoed fanout is a no-op.
   if (result.topicPushSeqs !== undefined) {
     for (const [topic, pushSeq] of Object.entries(result.topicPushSeqs)) {
       await recordPushApplied(options.db, topic, pushSeq, {
@@ -220,7 +194,6 @@ async function applyUploadResult(
   );
   options.bus.emit(['sync_engine_mutations', 'sync_engine_write_rejections']);
   if (result.verdicts.some((verdict) => verdict.status === 'rejected')) {
-    // Refetch repairs the local view; a pending read must not hold later writes.
     void Promise.resolve()
       .then(() => options.onRejected?.())
       .catch(options.onError);
@@ -249,22 +222,15 @@ async function applyUploadResult(
   }
 }
 
-/**
- * Polling durable mutation uploader. Ack = delete local queue row.
- * `wake()` is sticky: a wake during drain (when no waiter is armed) still
- * forces an immediate re-drain instead of falling into the idle backstop.
- */
 export class MutationUploadQueue {
   private running = false;
   private loopPromise: Promise<void> | null = null;
   private wakeWaiter: (() => void) | null = null;
-  /** Set by `wake()`; consumed before idle wait so mid-drain wakes are not lost. */
   private pendingWake = false;
   private availabilityAbort: AbortController | null = null;
   private errorAttempts = 0;
   private online = true;
   private disposeLifecycle: (() => void) | null = null;
-  /** Lowered when the server refuses a batch as too large; reset on success. */
   private batchLimit = BATCH_LIMIT;
   private readonly timers: Timers;
   private readonly now: () => number;
@@ -283,7 +249,6 @@ export class MutationUploadQueue {
     this.running = true;
     this.availabilityAbort = new AbortController();
     this.online = this.options.lifecycle?.isOnline() ?? true;
-    // What an earlier visit left unsent has waited since this one started.
     if (this.online) this.waited.sendable();
     this.disposeLifecycle =
       this.options.lifecycle?.subscribe((event) => {
@@ -365,11 +330,6 @@ export class MutationUploadQueue {
     return Math.floor(capped + jitter);
   }
 
-  /**
-   * A batch over the upload's byte cap would be refused on every retry and
-   * hold every later write behind it: split it, and give up a single write
-   * that can never fit, recording it as refused like any server refusal.
-   */
   private async refuseTooLarge(
     pending: readonly StoredMutation[]
   ): Promise<boolean> {
@@ -449,7 +409,6 @@ export class MutationUploadQueue {
   }
 
   private async runLoop(): Promise<void> {
-    // Event loop: terminates when `stop()` clears `running`.
     while (this.running) {
       assert.ok(this.running, 'upload queue event loop');
       if (!this.online) {
@@ -457,13 +416,9 @@ export class MutationUploadQueue {
         continue;
       }
       try {
-        // Consume the wake that started this attempt so a pre-drain wake
-        // cannot skip the error backoff after a failed postBatch.
         this.consumePendingWake();
         const uploaded = await this.drainOnce();
         if (uploaded) {
-          // Continuous drain while queue non-empty; mid-flight wakes stick
-          // for the next iteration via pendingWake.
           continue;
         }
         await this.wait(IDLE_DELAY_MS);
@@ -480,7 +435,6 @@ export class MutationUploadQueue {
       if (this.online) this.waited.sendable();
       return this.running;
     } catch (error) {
-      // The availability owner stops before the engine drains during disposal.
       if (isHttpAbortError(error)) return this.running;
       throw error;
     }

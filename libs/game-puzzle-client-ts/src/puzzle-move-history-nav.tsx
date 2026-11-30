@@ -13,13 +13,6 @@ import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';
 
-/**
- * The jumps and steps look as a game record's do: quiet glyphs with no
- * plate while the board shows the latest move, so they never outweigh the
- * board; each a bounded disc on the sunken well while an earlier move is
- * shown (a step forward is open), when moving through the line is the
- * control in hand.
- */
 const NAV_SIZE = 36;
 
 export type PuzzleMoveNavProps = {

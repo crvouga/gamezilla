@@ -10,14 +10,10 @@ import styles from './tile-rack.module.css';
 
 export type TileRackTile = {
   readonly id: string;
-  /** The letter shown; `''` for a blank not yet given one. */
   readonly letter: string;
   readonly points: number;
-  /** Chosen for the next placement or an exchange. */
   readonly selected: boolean;
-  /** Already placed on the board in the viewer's candidate. */
   readonly placed: boolean;
-  /** Its accessible name, starting with what it shows (`S, 1 point`). */
   readonly label: string;
   readonly enabled: boolean;
 };
@@ -91,7 +87,6 @@ type RackPlacement = {
   readonly place: (tile: string, square: string) => void;
 };
 
-/** Resolve the drop against the painted square, after native scroll and zoom. */
 function bindRackDrag(
   rack: HTMLElement,
   placement: () => RackPlacement | undefined

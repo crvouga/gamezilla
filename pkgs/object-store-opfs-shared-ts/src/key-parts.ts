@@ -5,7 +5,6 @@ export type KeyParts = {
   readonly fileBase: string;
 };
 
-/** Split a hierarchical logical key into directory segments + leaf name. */
 export function splitKey(key: string, label: string): KeyParts {
   assertLogicalObjectKey(key);
   const segments = key.split('/');

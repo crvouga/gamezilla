@@ -22,11 +22,6 @@ function reject(error: RoomError): HandleResult {
   return { ok: false, error };
 }
 
-/**
- * Chess as its registration installs it: its own room and every shared
- * module it declares (the game sessions and the puzzle session), bound to
- * chess's rules alone.
- */
 const modules = [
   chessGameShared,
   ...chessGameShared.sharedModules.map((module) =>
@@ -44,14 +39,6 @@ const eventReducer = createComposedMessageRouter<RoomState, void, RoomState>(
   mergeGameRouterEntries(modules.flatMap((module) => module.eventRouters))
 );
 
-/**
- * Chess in a room: the room modules chess's registration installs (its own
- * screens, the game sessions and the puzzle session), without the rest of a
- * space. Used by chess's puzzle tests and pins.
- *
- * Production traffic always goes through the composed `SpaceModule` built
- * by `createSpaceModule(name, [chessGameShared, …])` at the composition root.
- */
 export function createChessModule(
   random: Random
 ): RoomModule<RoomState, Message, Message, string> {

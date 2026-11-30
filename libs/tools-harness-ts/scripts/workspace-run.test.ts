@@ -30,8 +30,6 @@ function writeExecutable(path: string, body: string): void {
   writeFileSync(path, body, { mode: 0o755 });
 }
 
-/** Recorders stand in for bun, git, mise and infisical. A successful install
- * brings turbo with it, the way a real install does. */
 function writeFakeTools(dir: string): void {
   mkdirSync(join(dir, '.bin'));
   writeExecutable(
@@ -80,7 +78,6 @@ function writeFakeTools(dir: string): void {
       '  printf "mise %s\\n" "$*" >> "$WORKSPACE_RUN_TEST_CALLS"\n' +
       'fi\n' +
       'if [ "$1" = "env" ]; then printf \'export PATH="%s:$PATH"\\n\' "$PWD/.tools"; fi\n' +
-      // Pinned tools still to install, in `mise ls --missing` columns.
       'if [ "$1" = "ls" ]; then printf "%b" "${WORKSPACE_RUN_TEST_MISSING-bun  1.4.3 (missing)  mise.toml  1.4.3\\n}"; fi\n' +
       'if [ "$1" = "install" ] && [ "${WORKSPACE_RUN_TEST_SYSTEM:-ok}" != "ok" ]; then exit 1; fi\n' +
       'if [ "$1" = "install" ] && [ -n "${WORKSPACE_RUN_TEST_PROMPT:-}" ] && read -r answer; then exit 94; fi\n' +
@@ -90,10 +87,6 @@ function writeFakeTools(dir: string): void {
   writeExecutable(join(dir, '.bin/infisical'), '#!/usr/bin/env bash\nexit 0\n');
 }
 
-/**
- * A throwaway checkout holding the real hooks, with the tools above replaced
- * so a hook can be observed without installing or booting.
- */
 function checkout(prefix = 'workspace-run-') {
   mkdirSync(join(import.meta.dirname, '../.cache'), { recursive: true });
   const dir = mkdtempSync(join(import.meta.dirname, '../.cache', prefix));
@@ -165,7 +158,6 @@ test('Localhost sends cold install details to its linked log on success and fail
   expect(details).toContain('stopping any stack');
 });
 
-// regression: localhost-hidden-terminal-urls
 test('Localhost prints a copyable log URL for paths containing spaces and URL delimiters', () => {
   const { dir, run } = checkout('workspace # % ü-');
   const result = run();
@@ -266,7 +258,6 @@ test('setup activates pinned tools and does not install dependencies if tools fa
 // regression: workspace-mise-install-hidden-hang
 test('setup shows tool downloads and cannot wait on a hidden prompt', () => {
   const { setup } = checkout();
-  // A terminal that would answer: only a closed stdin keeps mise from reading.
   const result = setup({ WORKSPACE_RUN_TEST_PROMPT: '1' }, 'y\n');
   expect(result.status, result.stderr).toBe(0);
   expect(result.stderr).toContain('mise: downloading install --yes bun');
@@ -343,11 +334,6 @@ test('run finds mise bootstrapped by setup without a parent PATH change', () => 
   expect(run().calls).toEqual([STOP, DEV]);
 });
 
-/**
- * A workstation whose mise config asks for a newer mise than is installed:
- * every mise command refuses until the binary is replaced. `curl` hands back
- * an installer that puts the working mise where the old one is.
- */
 function outdatedMise(dir: string, download: 'ok' | 'offline'): void {
   renameReplacing(join(dir, '.bin/mise'), join(dir, '.bin/mise-new'));
   writeExecutable(
@@ -382,7 +368,6 @@ test('Localhost updates a mise older than a config requires, then starts', () =>
     'v2026.11.11'
   );
   expect(result.calls).toEqual([INSTALL, STOP, DEV]);
-  // Up to date now: the next launch updates nothing.
   rmSync(join(dir, '.mise-installed'));
   expect(run().calls).toEqual([STOP, DEV]);
   expect(existsSync(join(dir, '.mise-installed'))).toBe(false);
@@ -530,7 +515,6 @@ test('bootstrap configures the cache without preparing product branding', () => 
 });
 
 // regression: localhost-launch-unnecessary-setup
-// regression: workspace-actions-minimal
 test('Localhost starts without contacting external sign-ins or installing unrelated tools', () => {
   const { run } = checkout();
   const result = run({

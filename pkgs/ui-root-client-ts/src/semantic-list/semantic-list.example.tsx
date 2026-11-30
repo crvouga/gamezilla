@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import {
   ListEntry,

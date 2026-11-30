@@ -1,5 +1,3 @@
-/** PlanetScale resource kinds. */
-
 import type { Kind } from './infra-kind-helpers';
 import { link, planetscale, text } from './infra-kind-helpers';
 

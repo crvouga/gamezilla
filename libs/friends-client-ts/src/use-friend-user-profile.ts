@@ -19,9 +19,6 @@ export function readRouteParam(value: string | string[] | undefined): string {
   return '';
 }
 
-/**
- * Reads the requested profile from its live sync scope, including withdrawal.
- */
 export function useFriendUserProfile(userId: Accessor<string>): {
   readonly profile: Accessor<FriendProfile>;
   readonly refreshProfile: () => void;
@@ -47,8 +44,6 @@ export function useFriendUserProfile(userId: Accessor<string>): {
     return row?.deleted_at == null ? (row ?? null) : null;
   });
   const local = { row: localRow, isLoading: query.isLoading };
-  // The answer belongs to the profile it was asked for, so another profile
-  // starts unanswered without anything having to reset it.
   const [answeredId, setAnsweredId] = createSignal<string | null>(null);
   const answered = () => answeredId() === userId();
   createEffect(

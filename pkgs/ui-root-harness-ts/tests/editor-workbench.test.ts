@@ -2,10 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// regression: sokoban-editor-publish-below-fold — wide, the editor's board
-// took a fixed 520px measure, so on a 900px window the builder's last step
-// (check and publish) and its steps were cut by the window's foot. The
-// canvas now takes at most what the window's height leaves for it.
+// regression: sokoban-editor-publish-below-fold
 test("wide, the canvas's measure is capped by the window's height", () => {
   const css = readFileSync(
     join(

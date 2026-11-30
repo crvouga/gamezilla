@@ -1,12 +1,3 @@
-/**
- * What a solver keeps of the puzzles they played, for any game offering
- * puzzles: the game's puzzle stats (the puzzle rating, puzzles played and
- * solved, accuracy), the game log, and a played puzzle's review — opened
- * from the game log, stepped and jumped through by the controls, the
- * keyboard, a flick or the move list. And the puzzle catalogue a world
- * holds: a puzzle retired from it, and the device's copy of a puzzle.
- */
-
 import { inPuzzleNamespace } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
@@ -34,12 +25,8 @@ function stripProbe(text: string | null | undefined): string {
   return (text ?? '').replace(/​/g, '').trim();
 }
 
-// ----------------------------------------------------------- puzzle stats
-
-/** The History and stats hub, for a game keeping played games and puzzles. */
 const HISTORY_HUB_MARK = 'game-history-home';
 
-/** Whether one of the game's shared screens (game sessions, …) is shown. */
 async function sharedScreenShown(
   s: ProductHarness,
   actorId: string
@@ -50,19 +37,16 @@ async function sharedScreenShown(
   return false;
 }
 
-/** The stats' own places behind their summary, by the mark each shows. */
 const STATS_PLACE_MARK = {
   trend: 'chess-stats-trend',
   log: 'chess-stats-log',
 } as const;
 
-/** The row of the stats' summary that opens each place. */
 const STATS_PLACE_ROW = {
   trend: 'chess-stats-open-trend',
   log: 'chess-stats-open-log',
 } as const;
 
-/** One of the stats' places behind the summary is what shows. */
 async function statsPlaceShown(
   s: ProductHarness,
   actorId: string
@@ -73,11 +57,6 @@ async function statsPlaceShown(
   return false;
 }
 
-/**
- * Whether the device is in someone else's space it cannot steer: its host
- * is offline, or it was just told only the host chooses. A person's stats
- * are their own, so they are read from a space the person hosts instead.
- */
 async function inSpaceSteeredByAnother(
   s: ProductHarness,
   actorId: string
@@ -92,7 +71,6 @@ async function inSpaceSteeredByAnother(
 
 type StatsRoute = { space: boolean; ownSpace: boolean };
 
-/** One step toward the stats from where the device is; true once shown. */
 async function stepTowardStats(
   s: ProductHarness,
   actorId: string,
@@ -102,8 +80,6 @@ async function stepTowardStats(
   const ui = await actorUi(s, actorId);
   if (await ui.get(Handles.chessStatsElo).isVisible()) return true;
   if (!entered.ownSpace && (await inSpaceSteeredByAnother(s, actorId))) {
-    // regression: puzzle-stats-unreachable-from-a-guest-space
-    // A watcher's stats live in their own space, not the host's.
     entered.ownSpace = true;
     entered.space = true;
     await showSpacesTab(s, actorId);
@@ -112,29 +88,23 @@ async function stepTowardStats(
   } else if (await ui.get(Handles.gameChoice('stats')).isVisible()) {
     await ui.get(Handles.gameChoice('stats')).tap({ timeoutMs: WAIT_MS });
   } else if (await ui.get(Handles.gameChoice('history')).isVisible()) {
-    // A game keeping played games too: its stats are behind History and stats.
     await ui.get(Handles.gameChoice('history')).tap({ timeoutMs: WAIT_MS });
   } else if (
     (await ui.get(Handles.chessPuzzlePlayScreen).isVisible()) ||
     (await statsPlaceShown(s, actorId))
   ) {
-    // One step back: through the puzzles' places to the game's choices, or
-    // from the stats' trend or log to their summary.
     await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
   } else if (await sharedScreenShown(s, actorId)) {
-    // Another of the game's screens: back to its choices.
     await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
   } else if (await ui.get(Handles.gameMenu(gameId)).isVisible()) {
     await ui.get(Handles.gameMenu(gameId)).tap({ timeoutMs: WAIT_MS });
   } else if (await spaceBarShown(ui)) {
-    // In a space whose game choice is still coming up: wait for it.
   } else if (await liveSpacePillShown(s, actorId)) {
     const card = await ownSpaceCard(s, actorId);
     if (card !== null) await ui.get(card).tap({ timeoutMs: WAIT_MS });
   } else if (await ui.get(Handles.navBack).isVisible()) {
     await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
   } else if (!entered.space) {
-    // Outside any space: the account's live space, else a new one.
     entered.space = true;
     const card = await ownSpaceCard(s, actorId);
     if (card === null) {
@@ -147,12 +117,6 @@ async function stepTowardStats(
   return false;
 }
 
-/**
- * The game's puzzle stats, from wherever the device is: the board, the
- * game's choices, the space's game choice, or outside the space — or,
- * from someone else's space it cannot steer, in a space of its own. Reading
- * them changes nothing.
- */
 export const showGamePuzzleStats = scenarioAction({
   name: 'showGamePuzzleStats',
   act: async (s, actorId: string, gameId: string) => {
@@ -166,11 +130,6 @@ export const showGamePuzzleStats = scenarioAction({
   },
 });
 
-/**
- * One of the stats' places behind their summary, once the stats are shown:
- * the rating trend or the game log, through its row. Already there:
- * nothing to do.
- */
 export const openPuzzleStatsPlace = scenarioAction({
   name: 'openPuzzleStatsPlace',
   act: async (s, actorId: string, place: 'trend' | 'log') => {
@@ -184,7 +143,6 @@ export const openPuzzleStatsPlace = scenarioAction({
   },
 });
 
-/** Whether the game's puzzle stats are the screen on show. */
 export async function isPuzzleStatsShown(
   s: ProductHarness,
   actorId: string
@@ -193,7 +151,6 @@ export async function isPuzzleStatsShown(
   return ui.get(Handles.chessStatsElo).isVisible();
 }
 
-/** Back from the stats (their trend or log first) to the game's choices. */
 export const leaveGamePuzzleStats = scenarioAction({
   name: 'leaveGamePuzzleStats',
   act: async (s, actorId: string) => {
@@ -205,7 +162,6 @@ export const leaveGamePuzzleStats = scenarioAction({
         .expect.visible({ timeoutMs: WAIT_MS });
     }
     await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
-    // Behind History and stats, one more step back reaches the choices.
     await pollUntil(
       s,
       async () => {
@@ -234,7 +190,6 @@ async function readNumber(
   }
 }
 
-/** The puzzle rating the stats show, or null when they are not shown. */
 export function readStatsPuzzleRating(
   s: ProductHarness,
   actorId: string
@@ -242,7 +197,6 @@ export function readStatsPuzzleRating(
   return readNumber(s, actorId, Handles.chessStatsElo);
 }
 
-/** Puzzles played and solved, and accuracy, as the stats show them. */
 export async function readStatsFigures(s: ProductHarness, actorId: string) {
   return {
     played: await readNumber(s, actorId, Handles.chessStatsPlayed),
@@ -251,7 +205,6 @@ export async function readStatsFigures(s: ProductHarness, actorId: string) {
   };
 }
 
-/** The puzzle rating as the stats label it: `1500`, or `1500?` while provisional. */
 export async function readStatsRatingLabel(
   s: ProductHarness,
   actorId: string
@@ -264,7 +217,6 @@ export async function readStatsRatingLabel(
   }
 }
 
-/** The rating after each of the latest rated puzzles, oldest first. */
 export async function readStatsRatingHistory(
   s: ProductHarness,
   actorId: string
@@ -279,11 +231,6 @@ export async function readStatsRatingHistory(
   return ratings;
 }
 
-/**
- * Whether each of the latest rated puzzles raised or lowered the puzzle
- * rating, as the stats history draws it, oldest first: the first against
- * the rating every person starts at.
- */
 export async function readStatsRatingDirections(
   s: ProductHarness,
   actorId: string
@@ -296,10 +243,6 @@ export async function readStatsRatingDirections(
   );
 }
 
-/**
- * Whether the stats say no puzzle was played yet: the game log itself on
- * its own place, or the summary's row to it.
- */
 export async function isGameLogEmpty(
   s: ProductHarness,
   actorId: string
@@ -311,7 +254,6 @@ export async function isGameLogEmpty(
   );
 }
 
-/** How many rated puzzles the stats' summary counts on its trend row. */
 export async function readStatsRatedCount(
   s: ProductHarness,
   actorId: string
@@ -319,10 +261,6 @@ export async function readStatsRatedCount(
   return readNumber(s, actorId, 'chess-stats-rated-count');
 }
 
-/**
- * The summary's word on the latest logged puzzle ("Solved 1458") when that
- * puzzle is `puzzleId`; null when another, or none, is the latest.
- */
 export async function readStatsLatestTitle(
   s: ProductHarness,
   actorId: string,
@@ -339,7 +277,6 @@ export async function readStatsLatestTitle(
   }
 }
 
-/** The game log's title for `puzzleId` ("Solved · 1458"), or null. */
 export async function readGameLogTitle(
   s: ProductHarness,
   actorId: string,
@@ -355,16 +292,12 @@ export async function readGameLogTitle(
   }
 }
 
-/** A game log row: its title, the puzzle's own rating and its rating change. */
 export type GameLogRow = {
   readonly title: string;
-  /** The puzzle's own rating, from the row's title ("Solved · 1458"). */
   readonly puzzleRating: number | null;
-  /** The row's signed rating change, or `'unrated'`. */
   readonly change: number | 'unrated' | null;
 };
 
-/** What the game log row of `puzzleId` shows, or null when there is none. */
 export async function readGameLogRow(
   s: ProductHarness,
   actorId: string,
@@ -390,13 +323,9 @@ export async function readGameLogRow(
   };
 }
 
-// ------------------------------------------------------------------ review
-
-/** The review's probe: the move shown, the line's length, and how reached. */
 export type PuzzleReviewProbe = {
   readonly move: number;
   readonly of: number;
-  /** The last change slid one move rather than snapping (a jump). */
   readonly animated: boolean;
 };
 
@@ -419,7 +348,6 @@ export async function readPuzzleReview(
   }
 }
 
-/** The position the review board shows, in the game's own notation. */
 export async function readPuzzleReviewPosition(
   s: ProductHarness,
   actorId: string
@@ -435,7 +363,6 @@ export async function readPuzzleReviewPosition(
   }
 }
 
-/** The review's line, each move written as the move list shows it. */
 export async function readPuzzleReviewMoves(
   s: ProductHarness,
   actorId: string
@@ -450,7 +377,6 @@ export async function readPuzzleReviewMoves(
   return moves;
 }
 
-/** The move the review's move list highlights, numbered from 1, or null. */
 export async function readPuzzleReviewHighlight(
   s: ProductHarness,
   actorId: string
@@ -462,10 +388,6 @@ export async function readPuzzleReviewHighlight(
   return Number.isFinite(index) ? index + 1 : null;
 }
 
-/**
- * Open `puzzleId`'s review from the game log, once the stats are shown:
- * the log through its row on the summary, then the puzzle's own row.
- */
 export const openPuzzleReviewFromLog = scenarioAction({
   name: 'openPuzzleReviewFromLog',
   act: async (s, actorId: string, puzzleId: string) => {
@@ -489,7 +411,6 @@ export const openPuzzleReviewFromLog = scenarioAction({
 
 export type ReviewControl = 'start' | 'back' | 'forward' | 'end';
 
-/** Press one of the review's step and jump controls. */
 export const useReviewControl = scenarioAction({
   name: 'useReviewControl',
   act: async (s, actorId: string, control: ReviewControl) => {
@@ -501,7 +422,6 @@ export const useReviewControl = scenarioAction({
   },
 });
 
-/** Choose a move from the review's move list (`move` from 1). */
 export const chooseReviewMove = scenarioAction({
   name: 'chooseReviewMove',
   act: async (s, actorId: string, move: number) => {
@@ -513,7 +433,6 @@ export const chooseReviewMove = scenarioAction({
   },
 });
 
-/** Press a key the way a person on a keyboard does. */
 export const pressReviewKey = scenarioAction({
   name: 'pressReviewKey',
   act: async (s, actorId: string, key: DriverKey) => {
@@ -523,7 +442,6 @@ export const pressReviewKey = scenarioAction({
   },
 });
 
-/** Flick sideways across the review board (leftward goes forward). */
 export const flickReview = scenarioAction({
   name: 'flickReview',
   act: async (s, actorId: string, direction: 'back' | 'forward') => {
@@ -540,9 +458,6 @@ export const flickReview = scenarioAction({
   },
 });
 
-// --------------------------------------------------------------- catalogue
-
-/** Retire `puzzleId` from the catalogue: no feed serves it again. */
 export const retireCataloguePuzzle = scenarioAction({
   name: 'retireCataloguePuzzle',
   act: async (s, puzzleId: string) => {
@@ -556,7 +471,6 @@ export const retireCataloguePuzzle = scenarioAction({
   },
 });
 
-/** Whether the actor's device holds `puzzleId` as retired. */
 export async function isPuzzleRetiredOnDevice(
   s: ProductHarness,
   actorId: string,
@@ -570,7 +484,6 @@ export async function isPuzzleRetiredOnDevice(
   return rows[0] !== undefined && rows[0].deleted_at !== null;
 }
 
-/** Whether the device's history records any attempt at `puzzleId`. */
 export async function hasPlayedPuzzle(
   s: ProductHarness,
   actorId: string,
@@ -585,7 +498,6 @@ export async function hasPlayedPuzzle(
   return Number(rows[0]?.n ?? 0) > 0;
 }
 
-/** The ids of every puzzle in `namespace` the catalogue serves, in order. */
 export async function readCataloguePuzzles(
   s: ProductHarness,
   namespace: string

@@ -66,7 +66,6 @@ test('a spectator inspects Red waters without being told to aim or fire', () => 
     />
   ));
   fireEvent.click(byTestId('watch-view-target'));
-  // A watcher reads the whole board, as the other waters are read.
   expect(document.querySelector('[data-testid="watch-area-9"]')).toBeNull();
   expect(document.body.textContent).toContain('Shots so far');
   expect(document.body.textContent).not.toMatch(/Choose a (cell|region)/);

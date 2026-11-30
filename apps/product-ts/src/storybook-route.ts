@@ -1,21 +1,10 @@
-/** Production route placement for screen fixtures; component-only stories stay unframed. */
 export type StoryRoute = {
   readonly pathname: string;
   readonly tab: boolean;
-  /**
-   * A screen inside a space, by who mounts its `SpaceScreenFrame`: the story
-   * shell (`'shell'`), or the story itself (`'story'`); `false` outside a
-   * space. A screen is under exactly one frame, as in the product.
-   */
   readonly spaceBody: false | 'shell' | 'story';
-  /**
-   * What the space's top bar is titled with inside the space, as the
-   * product titles it: the game the screen belongs to.
-   */
   readonly spaceTitle?: string | undefined;
 };
 
-/** The game a family names (`screens-games-<game>-…`), as its menu names it. */
 const STORY_GAME_TITLES: readonly (readonly [string, string])[] = [
   ['battleship', 'Battleship'],
   ['chess', 'Chess'],
@@ -29,12 +18,6 @@ const STORY_GAME_TITLES: readonly (readonly [string, string])[] = [
   ['word-tiles', 'Word Tiles'],
 ];
 
-/**
- * The game each framed screen belongs to, by its story family: a game's
- * own stories its name, puzzles chess, puzzle packs their own name (their
- * fixtures belong to no one game), and the shared frame's stories Connect
- * Four, the game they show.
- */
 function storySpaceTitle(family: string): string {
   if (family.startsWith('screens-puzzles')) return 'Chess';
   if (family.startsWith('screens-puzzle-packs')) return 'Puzzle packs';
@@ -51,7 +34,6 @@ const TAB_ROUTES: Readonly<Record<string, string>> = {
   'screens-profile-tab': '/profile',
 };
 
-// Concrete paths from the product route table and each sub's route declarations.
 const STACK_ROUTES: Readonly<Record<string, string>> = {
   'screens-settings-index': '/more',
   'screens-settings-performance': '/more/performance',
@@ -75,8 +57,6 @@ const STACK_ROUTES: Readonly<Record<string, string>> = {
   'screens-shell-sso-callback': '/sso-callback',
   'screens-matchmaking-link': '/chess/multiplayer',
   'screens-puzzles-link': '/chess/puzzle/story-puzzle',
-  // A space's own pages and sheets live under its route, so the Spaces tab
-  // stays the active one, as it does in the product.
   'screens-space-join': '/space/story-room',
   'screens-space-ended': '/space/story-room',
   'screens-space-unreachable': '/space/story-room',
@@ -88,10 +68,6 @@ const STACK_ROUTES: Readonly<Record<string, string>> = {
   'screens-spaces-share': '/space/story-room',
 };
 
-// These views are mounted under SpaceScreenFrame in the product; the story
-// shell frames them the same way. Link screens are outside a space. Every
-// `screens-games-<game>-…` family is a game's own screen in a space, so the
-// shell frames each one by its prefix, including families added later.
 const SPACE_BODY_PREFIX = 'screens-games-';
 const SPACE_BODIES = new Set([
   'screens-matchmaking-stage-menu',
@@ -145,13 +121,8 @@ const SPACE_BODIES = new Set([
   'screens-puzzles-stats',
 ]);
 
-// These claim the space's shell to draw their own template. A claim reaches
-// only a frame above the screen, and the story shell's frame is not above a
-// story it is handed, so each mounts its own frame in its `render`; a second
-// frame from the story shell would draw a second top bar over it.
 const SELF_FRAMED_SPACE_BODIES = new Set(['screens-space-home']);
 
-/** Overrides let a fixture describe another production placement explicitly. */
 export function storyRoute(id: string, override?: StoryRoute): StoryRoute {
   if (override) return override;
   const family = id.split('--')[0] ?? id;
@@ -166,7 +137,6 @@ export function storyRoute(id: string, override?: StoryRoute): StoryRoute {
       spaceBody: 'shell',
       spaceTitle: storySpaceTitle(family),
     };
-  // Isolated overlays and templates have no current product destination.
   return {
     pathname: STACK_ROUTES[family] ?? '/not-found',
     tab: false,

@@ -1,7 +1,5 @@
 import type { AttributeRule, EventContract } from './event-contract';
 
-/** A contract version is immutable to consumers. Breaking attribute changes
- * require a larger version, so saved queries can opt in explicitly. */
 export function eventCompatibilityErrors(
   previous: EventContract,
   next: EventContract

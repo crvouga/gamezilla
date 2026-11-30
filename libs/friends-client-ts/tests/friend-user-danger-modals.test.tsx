@@ -136,7 +136,6 @@ for (const kind of ['remove', 'block'] as const) {
         ? Handles.friendRemoveConfirm(USERNAME)
         : Handles.friendBlockConfirm(USERNAME);
     fireEvent.click(screen.getByTestId(id));
-    // A slow run shows its progress once it outlasts the instant window.
     harness.clock.advance(LOADING_FACE_DELAY_MS);
     expect(
       await screen.findByText(

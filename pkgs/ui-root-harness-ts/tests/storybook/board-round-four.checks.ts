@@ -1,4 +1,4 @@
-// @io-wall-ok — canonical static Storybook regression adapter.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
@@ -86,7 +86,6 @@ test('screens-games-word-tiles-board--accepted-exchange regression word-tiles-ex
   await verifyStoryScenario(page, story.id, scenario);
 });
 
-// New board-local compositions retain desktop evidence as well as the canonical phone cases.
 for (const id of [
   'games-battleship-placement-layout--enlarged',
   'games-battleship-target-layout--precise',

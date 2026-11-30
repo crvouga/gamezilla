@@ -12,7 +12,6 @@ function browserKeyInit(key: string): KeyboardEventInit {
   };
 }
 
-/** Page-side keyboard behavior: Bun's named-key port only edits text. */
 function dispatchBrowserKey(
   selector: string | null,
   key: string,
@@ -52,7 +51,6 @@ function dispatchBrowserKey(
   }
   const released = target.dispatchEvent(new KeyboardEvent('keyup', init));
   if (accepted && released && key === ' ' && button) target.click();
-  // Browser editing commands remain useful for unhandled text keys and Tab.
   return (
     accepted &&
     (key === 'Tab' ||

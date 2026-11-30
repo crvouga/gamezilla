@@ -16,12 +16,6 @@ const IDLE: ResourceSample = {
   pendingCommands: 0,
 };
 
-/**
- * One tick loop per running game. A practice runs on Alice's device: its
- * driver and her screen's frame timer. A shared Quad runs in the room: one
- * authority timer, and each of the two screens has its frame timer and its
- * signal and room subscriptions.
- */
 const RUNNING: Readonly<Record<LifecycleMode, ResourceSample>> = {
   'duel-practice': {
     ...IDLE,
@@ -56,11 +50,9 @@ test('rooms created, played to the end, rematched and disposed leave no timers, 
   for (const record of records) {
     expect(record.errors).toEqual([]);
     expect(new Set(record.games).size).toBe(3);
-    // Rematches never add a tick loop: every running sample is the same.
     expect(record.running.length).toBeGreaterThanOrEqual(3);
     for (const sample of record.running)
       expect(sample).toEqual(RUNNING[record.mode]);
-    // A finished game stops its loop before the rematch starts the next.
     expect(record.between).toEqual([IDLE, IDLE, IDLE]);
     expect(record.after).toEqual(IDLE);
   }

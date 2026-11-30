@@ -1,19 +1,3 @@
-/**
- * The reference answer: a decision table evaluated for one input, honoring
- * its hit policy. This is the oracle an implementation is compared against,
- * so it is written from the spec's semantics alone and shares nothing with
- * any product code.
- *
- * - UNIQUE: exactly one rule may match;
- * - FIRST: the first matching rule, in table order, answers;
- * - ANY: every matching rule must give the same answer;
- * - PRIORITY: the matching answer ranked highest by the outputs'
- *   `outputValues` order answers.
- *
- * An input the spec does not cover — a missing or unknown name, a value
- * outside the declared domain — is an error, never a guess.
- */
-
 import { inDomain, renderDomain } from './domain';
 import type { FeelValue } from './feel';
 import { matches, renderFeelValue } from './feel';
@@ -26,7 +10,6 @@ export type Evaluation =
   | {
       readonly ok: true;
       readonly output: DecisionOutput;
-      /** The rules that gave the answer. */
       readonly rules: readonly string[];
     }
   | { readonly ok: false; readonly error: string };
@@ -59,7 +42,6 @@ export function evaluateDecision(
   }
 }
 
-/** Every rule whose input entries all match, in table order. */
 export function matchingRules(
   decision: DmnDecision,
   input: DecisionInput
@@ -72,7 +54,6 @@ export function matchingRules(
   );
 }
 
-/** The rule's output entries by output name. */
 export function ruleOutput(
   decision: DmnDecision,
   rule: DmnRule
@@ -85,14 +66,12 @@ export function ruleOutput(
   );
 }
 
-/** `tier="guest", plays today=20` — an input as a reader writes it. */
 export function renderInput(input: DecisionInput): string {
   return Object.entries(input)
     .map(([name, value]) => `${name}=${renderFeelValue(value)}`)
     .join(', ');
 }
 
-/** `decision="deny", reason="limit reached"`. */
 export function renderOutput(output: DecisionOutput): string {
   return renderInput(output);
 }

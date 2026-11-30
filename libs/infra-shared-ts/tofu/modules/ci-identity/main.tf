@@ -1,7 +1,3 @@
-# The machine identity a CI provider uses to read and write Infisical: OIDC
-# only (no stored credential), bound to this repository, admin on the project
-# (deploys write secrets in every environment).
-
 terraform {
   required_providers {
     infisical = { source = "infisical/infisical" }

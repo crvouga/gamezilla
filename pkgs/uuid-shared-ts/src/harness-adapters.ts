@@ -9,7 +9,6 @@ export type HarnessAdapters = HarnessIds & {
   readonly timers: Timers;
 };
 
-/** Virtual clock + seeded ids for tests and harness hosts (not an Io bag). */
 export function createHarnessAdapters(args: {
   readonly seed: number | bigint | string;
   readonly startMs?: number;

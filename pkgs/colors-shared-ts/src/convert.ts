@@ -1,7 +1,3 @@
-/**
- * RGB ↔ HSL conversions. Channels in `[0, 1]`; hue in degrees `[0, 360)`.
- */
-
 import type { Hsl, Hsla, Rgb, Rgba } from './types';
 import { clamp01, hsl, hsla, rgb, rgba, wrapHue } from './types';
 

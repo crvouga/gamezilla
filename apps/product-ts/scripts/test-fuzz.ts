@@ -11,8 +11,6 @@ import { owningPackagePath, testFileCommand } from './test-file-command';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-// `--seed-count=` wins; `HARNESS_FUZZ_SEEDS` is the budget a check profile
-// sets (`libs/tools-harness-ts/scripts/verify-profile.ts`).
 const seedCount = Number(
   process.argv
     .find((a) => a.startsWith('--seed-count='))
@@ -20,7 +18,6 @@ const seedCount = Number(
     process.env['HARNESS_FUZZ_SEEDS'] ??
     '32'
 );
-// `HARNESS_SEED=<seed>` replays the one seed a failed run printed.
 const replaySeed = process.env['HARNESS_SEED'];
 
 const allFiles = (await discoverSeededTests(REPO_ROOT)).map((file) =>
@@ -30,7 +27,6 @@ if (allFiles.length === 0) {
   console.error('No harness tests consume HARNESS_SEED');
   process.exit(1);
 }
-// Verify Nightly spreads the files over its runners; each draws its own seeds.
 const shard = nightlyShard(process.env);
 const files = shareOf(allFiles, shard);
 

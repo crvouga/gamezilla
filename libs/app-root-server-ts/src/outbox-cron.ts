@@ -22,7 +22,6 @@ import { openRequestDb } from './open-request-db-postgres';
 import type { drainAndNotifyOutbox } from './outbox-drain';
 import { runScheduledOutboxRound } from './scheduled-outbox-round';
 
-/** Sweeper for stranded outbox deliveries (cron). Opens its own DB session. */
 export async function drainOutboxOnCron(
   env: ApiWorkerEnv,
   ports: {
@@ -33,7 +32,6 @@ export async function drainOutboxOnCron(
     readonly http: HttpClient;
     readonly clock: Clock;
     readonly createId: ServerEnv['createId'];
-    /** Spreads reruns of transactions that lost a serialization conflict. */
     readonly backoff: ConflictBackoff;
   }
 ): Promise<number> {
@@ -63,7 +61,6 @@ export async function drainOutboxOnCron(
       wrapSqlClientForObservability(opened.sqlClient),
       backoff
     );
-    // Rounds overlap when one outlasts the schedule; the later one stands down.
     return await runScheduledOutboxRound({
       ...ports.consumers,
       pubsub: serverPubSub() ?? null,

@@ -14,7 +14,6 @@ function validateEmptyPayload(p: unknown): p is Record<string, never> {
 
 const counterRoomNs = createAttrNamespace('counter');
 
-/** Namespaced keys in {@link RoomState} for the space counter slice. */
 export const CounterRoomAttr = {
   count: counterRoomNs.integer('count', (v): number =>
     typeof v === 'number' && Number.isFinite(v) ? Math.trunc(v) : 0
@@ -39,7 +38,6 @@ function readCount(state: RoomState): number {
   return CounterRoomAttr.count.from(state);
 }
 
-/** Routes counter commands to the events that should be appended to the log. */
 export const counterCommandRouter: MessageRouter<
   RoomState,
   GameCommandContext,
@@ -50,7 +48,6 @@ export const counterCommandRouter: MessageRouter<
   .on(Increment, () => ({ ok: true, events: [CounterIncremented({})] }))
   .on(Decrement, () => ({ ok: true, events: [CounterDecremented({})] }));
 
-/** Routes counter events back into updates of the `count` slice. */
 export const counterEventReducer: MessageRouter<RoomState, void, RoomState> =
   createMessageRouter<RoomState, void, RoomState>(counterEvtNs)
     .on(CounterIncremented, (state) => ({

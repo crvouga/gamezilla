@@ -29,30 +29,22 @@ import {
   expectQuoridorWallPreview,
 } from './quoridor-wall-preview.example';
 
-/** The classic position after `actions`, South first. */
 function classic(actions: string): string {
   return encodeQuoridor(
     replayQuoridor('classic', actions === '' ? [] : actions.split(' '))
   );
 }
 
-/** Both pawns advanced and four walls placed; South to move. */
 const MID_GAME = 'e2 e8 e3 e7 d4h e6 f6v d7h';
-/** South walks up the e file while North steps aside: South reaches row 9. */
 const SOUTH_WINS = 'e2 d9 e3 c9 e4 b9 e5 a9 e6 a8 e7 a7 e8 a6 e9';
-/** South spends all ten walls while North shuffles. */
 const SOUTH_OUT_OF_WALLS =
   'a1h e8 c1h e9 e1h e8 g1h e9 a3h e8 c3h e9 e3h e8 g3h e9 a5h e8 c5h e9';
-/** Fixtures show the moves that reached them, as a live table does. */
 const moves = (actions: string) => actions.split(' ');
 
 const meta = {
   id: 'screens-games-quoridor-classic',
   title: 'Screens/Space/Boards/Quoridor/Classic',
   component: QuoridorBoard,
-  // A desktop capture is the 1440x900 desktop window, where the board's
-  // spatial checks (a 440px board, 44px squares) hold with every tool in
-  // view; a phone-height desktop frame would cut the board to fit.
   tags: ['autodocs', 'viewport-native-height'],
   render: (args, context) =>
     renderGameTable(
@@ -72,8 +64,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The start: South moves first, ten walls each, the move tool chosen. */
-// regression: quoridor-competing-cell-chrome
-// regression: quoridor-spatial-task-too-small
 export const Opening: Story = {
   play: async ({ canvasElement }) => {
     await expectQuoridorActionsFit(canvasElement);
@@ -175,7 +165,6 @@ export const Lost: Story = {
   },
 };
 
-/** Apply the real rules so interaction stories show the resulting board. */
 const renderClassicJourney: NonNullable<Story['render']> = quoridorJourney({
   presentation: quoridorGameClient.presentation,
   sides: TWO_PLAYER_SIDES,
@@ -184,7 +173,6 @@ const renderClassicJourney: NonNullable<Story['render']> = quoridorJourney({
 });
 
 /** Preview and cancel a wall, then place one; the next turn starts with the pawn tool. */
-// regression: quoridor-coordinate-guidance-clips-board
 export const PlaceAWall: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
@@ -210,7 +198,6 @@ export const PlaceAWall: Story = {
       await canvas.findByTestId('game-session-board-action-e5h')
     );
     await userEvent.click(canvas.getByTestId('game-session-board-wall-commit'));
-    // regression: quoridor-wall-tool-carries-into-next-turn
     await expect(
       canvas.getByTestId('game-session-board-mode-move')
     ).toHaveAttribute('aria-pressed', 'true');
@@ -310,7 +297,6 @@ export const KeepAPathOpen: Story = {
   },
 };
 
-// regression: quoridor-pawn-prominence-and-identity
 export const PawnIdentityAndKeyboard: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
@@ -348,9 +334,6 @@ export const PawnIdentityAndKeyboard: Story = {
   },
 };
 
-// regression: quoridor-phone-precise-targets
-// regression: quoridor-detached-wall-controls
-// regression: quoridor-goal-resembles-wall
 export const PreciseCoordinates: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
@@ -380,7 +363,6 @@ export const PreciseCoordinates: Story = {
   },
 };
 
-// regression: quoridor-wall-coordinate-decoding
 export const RotateWallPreview: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {

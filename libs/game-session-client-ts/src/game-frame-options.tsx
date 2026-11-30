@@ -5,15 +5,6 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, For, Match, Switch } from 'solid-js';
 
-/**
- * A game's options while its game session is set up, drawn by the frame from
- * the game's `frame.options`: a choice as chips, a count as a stepper with
- * its range under it. Whoever may set the game up changes them, and each
- * change is the configuration choice the option encodes; everyone else
- * reads them. Each option's control is `game-session-option-${id}` (a
- * choice's chips `-${value}`; a count's stepper `-decrease`, `-increase`,
- * `-value`, and its range `-range`).
- */
 export type GameFrameOptionsProps = {
   readonly options: readonly GameOptionGroup[];
   readonly position: string;
@@ -26,19 +17,11 @@ export function frameOptionTestId(id: string): string {
   return `game-session-option-${id}`;
 }
 
-/**
- * The value shown while a change is on its way, then the position's again.
- * Changes made while one is applied are sent after it, the last one last,
- * so quick taps never send against a stale game. A refused change shows
- * the position's value again; the screen says why (`game-session-error`).
- */
 function useOptionDraft<T>(
   read: Accessor<T>,
   apply: (value: T) => Promise<void>
 ): { value: Accessor<T>; change: (value: T) => void } {
   const [draft, setDraft] = createSignal<{ value: T } | null>(null);
-  // The latest change as made, for the sending loop and the next tap: both
-  // act before the shown draft settles.
   let latest: { value: T } | null = null;
   const show = (next: { value: T } | null): void => {
     latest = next;

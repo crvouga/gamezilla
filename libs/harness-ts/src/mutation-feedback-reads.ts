@@ -2,7 +2,6 @@ import type { MutationFeedbackScope } from '@pkgs/sync-engine-client-ts/mutation
 import type { ProductHarness } from './harness';
 import { deviceMemberIdOf } from './identity';
 
-/** Read the same durable choice feedback the person's controls subscribe to. */
 export async function readMutationFeedback(
   s: ProductHarness,
   actor: string,

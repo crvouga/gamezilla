@@ -15,9 +15,7 @@ async function swipe(arena: HTMLElement, fraction: number) {
   ]);
 }
 
-/** Native bounds are read before pointer helpers can focus or scroll the arena. */
 export async function sharedTouchBounds(canvasElement: HTMLElement) {
-  // regression: light-cycles-unmarked-touch-halves
   const canvas = within(canvasElement);
   const arena = canvas.getByTestId('game-session-board-arena');
   const left = canvas.getByTestId('game-session-board-arena-touch-0');
@@ -48,7 +46,6 @@ export async function sharedTouchBounds(canvasElement: HTMLElement) {
   }
 }
 
-/** Synthetic story input has no native active pointer; the browser regression separately verifies real capture. */
 export async function sharedSwipe(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   const arena = canvas.getByTestId('game-session-board-arena');

@@ -9,7 +9,6 @@ import {
 } from './content-query-scope';
 import { puzzleContentTopic } from './content-topic-map';
 
-/** Pack builders request only their referenced documents, with private bodies restricted to their author. */
 export const puzzleContentDocumentsById = defineQuery({
   name: 'puzzleContentDocumentsById',
   params: contentEditionParams,

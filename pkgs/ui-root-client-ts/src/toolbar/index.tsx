@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
 import { Toolbar as SdkToolbar } from '@ui-sdk/solid/toolbar';
@@ -7,13 +5,10 @@ import { flexContainerClass, spaced, surfaceClass } from '../layout-classes';
 import type { Justify } from '../layout-props';
 import { spacingClass } from '../space-classes';
 
-/** Fill of the bar. */
 export type ToolbarTone = 'surface' | 'muted' | 'background';
 
-/** Side of the bar that carries the hairline. */
 export type ToolbarEdge = 'bottom' | 'top' | 'none';
 
-/** Rhythm of the bar: a dense tool or a page header. */
 export type ToolbarDensity = 'compact' | 'regular';
 
 export type ToolbarProps = {

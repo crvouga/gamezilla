@@ -1,15 +1,7 @@
-/* Everything an application paints with, in cascade order: the Tailwind
- * theme and utilities, the design tokens, then the host classes and skin.
- *
- * Imported once, by `mount.tsx`. An app entry calls `mountApplication` and
- * imports no stylesheet of its own.
- */
-
 @import "../../tailwind-shared-ts/src/tailwind.css";
 @import "./tokens.css";
 @import "./hosts.css";
 
-/* Viewport and native controls shared by standalone web applications. */
 html[data-app-shell] {
   &,
   body {
@@ -37,7 +29,6 @@ html[data-app-shell] {
     box-sizing: border-box;
   }
 
-  /* Disable text selection by default; inputs stay selectable. */
   * {
     -webkit-user-select: none;
     user-select: none;
@@ -58,8 +49,6 @@ html[data-app-shell] {
     color: inherit;
   }
 
-  /* Safe-area inset for shell chrome (chrome/app-tab-bar.tsx). A class because
-   happy-dom and some inline-style sanitizers drop `env()` values. */
   .safe-bottom {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }

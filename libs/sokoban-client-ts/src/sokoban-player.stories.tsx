@@ -13,7 +13,6 @@ import {
 
 const openLibrary = fn();
 
-/** A refused move floats in the page's alerts, outside the story's canvas. */
 const alerts = (canvasElement: HTMLElement) =>
   within(canvasElement.ownerDocument.body);
 
@@ -22,7 +21,6 @@ const meta = {
   title: 'Screens/Space/Boards/Sokoban/Puzzle',
   component: SokobanPlayer,
   tags: ['autodocs'],
-  // The player inside the screen a pack puzzle is played on.
   render: (args) => <SokobanHistory {...args} onOpenLibrary={openLibrary} />,
   parameters: {
     appRouter: true,
@@ -62,7 +60,6 @@ export const DenseMaximumBoard: Story = {
 export const InProgress: Story = {
   args: { state: playedTwoCrates(SOLVING_MOVES.slice(0, 2)) },
   play: async ({ canvasElement }) => {
-    // regression: sokoban-story-restart-primary
     const restart = within(canvasElement).getByRole('button', {
       name: 'Restart',
     });
@@ -72,33 +69,25 @@ export const InProgress: Story = {
 };
 
 /** Every crate on a goal. */
-// regression: solved-pack-story-completion
 export const Solved: Story = {
   args: { state: playedTwoCrates(SOLVING_MOVES), disabled: false },
   play: async ({ canvasElement }) => {
-    // regression: sokoban-solved-below-controls
-    // Geometry is measured before a click can scroll the destination into view.
     const canvas = within(canvasElement);
     const notice = canvas.getByTestId('sokoban-solved').getBoundingClientRect();
     const pad = canvas.getByTestId('sokoban-move').getBoundingClientRect();
     await expect(notice.height).toBeGreaterThan(0);
     await expect(notice.top).toBeGreaterThanOrEqual(0);
     await expect(notice.bottom).toBeLessThanOrEqual(window.innerHeight);
-    // The way on sits beside the pad, within the pad's row.
     await expect(notice.bottom).toBeLessThanOrEqual(pad.bottom);
-    // A pack's puzzle: the screen offers the way on, so the board does not.
     await expect(
       canvas.queryByRole('button', { name: 'More puzzles' })
     ).toBeNull();
-    // Completion must not disable the board or its movement controls.
     canvas.getByTestId('sokoban-board').focus();
     await userEvent.keyboard('{ArrowLeft}');
     await expect(canvas.getByTestId('sokoban-counts')).toHaveAttribute(
       'data-moves',
       '8'
     );
-    // The completion record and the pack's way on are where the attempt
-    // stands: behind the board's one control onward.
     await userEvent.click(canvas.getByTestId('content-open-progress'));
     await expect(
       canvas.getByTestId('content-attempt-complete')
@@ -119,7 +108,6 @@ export const Disabled: Story = { args: { disabled: true } };
 export const Unreadable: Story = {
   args: { definition: '{}' },
   play: async ({ canvasElement }) => {
-    // regression: sokoban-unreadable-library-action
     const canvas = within(canvasElement);
     await expect(
       canvas.queryByRole('button', { name: 'More puzzles' })
@@ -132,7 +120,6 @@ export const Unreadable: Story = {
       canvas.getByTestId('puzzle-attempt-pack-actions')
     ).getByRole('button', { name: 'Pack overview' });
     const rect = button.getBoundingClientRect();
-    // A small pill, 32px drawn, with the design system's 44px hit area.
     await expect(rect.height).toBeGreaterThanOrEqual(32);
     await expect(rect.top).toBeGreaterThanOrEqual(0);
     await expect(rect.bottom).toBeLessThanOrEqual(window.innerHeight);
@@ -146,14 +133,12 @@ export const Unreadable: Story = {
 export const BlockedMove: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    // regression: sokoban-desktop-blocked-move-pad
     (await canvas.findByTestId('sokoban-board')).focus();
     await userEvent.keyboard('{ArrowLeft}');
     await expect(
       await alerts(canvasElement).findByTestId('sokoban-refusal')
     ).toHaveTextContent("The worker's way is blocked.");
     await expect(args.onAction).not.toHaveBeenCalled();
-    // regression: sokoban-zero-moves-undo-guidance
     await expect(
       alerts(canvasElement).getByTestId('sokoban-refusal')
     ).not.toHaveTextContent('undo');
@@ -247,7 +232,6 @@ if (!cornerStart.accepted) throw new Error('Invalid corner fixture');
 export const CornerRecovery: Story = {
   args: { definition: CORNER, state: cornerStart.state },
   play: async ({ canvasElement }) => {
-    // regression: sokoban-history-corner-recovery
     const canvas = within(canvasElement);
     const board = canvas.getByTestId('sokoban-board');
     board.focus();
@@ -264,7 +248,6 @@ export const CornerRecovery: Story = {
       'data-moves',
       '0'
     );
-    // regression: sokoban-history-stale-refusal
     await expect(
       alerts(canvasElement).queryByTestId('sokoban-refusal')
     ).not.toBeInTheDocument();
@@ -294,7 +277,6 @@ export const CornerRecovery: Story = {
     await expect(
       canvas.queryByTestId('sokoban-solved')
     ).not.toBeInTheDocument();
-    // The saved completion stays, said quietly once the board is unsolved.
     await userEvent.click(canvas.getByTestId('content-open-progress'));
     await expect(canvas.queryByText('Completion saved')).toBeNull();
     await expect(

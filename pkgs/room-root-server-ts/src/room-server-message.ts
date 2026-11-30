@@ -8,7 +8,6 @@ import {
   ROOM_WIRE_KIND,
 } from '@pkgs/room-root-shared-ts/wire';
 
-/** Capture the admitted connection before queued work; ping remains immediate. */
 export function routeRoomMessage(
   connection: RoomConnection,
   raw: unknown,

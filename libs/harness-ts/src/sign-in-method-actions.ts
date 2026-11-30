@@ -1,8 +1,3 @@
-/**
- * The account screen's "Sign-in methods": connect another provider, remove
- * one, sign out of every device — tapped the way a person does.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -16,7 +11,6 @@ import { completeProviderSignIn } from './provider-walk';
 
 const WAIT_MS = 15_000;
 
-/** The account screen is up: signed in (its methods) or out ("Sign in"). */
 async function onAccountScreen(ui: Driver): Promise<boolean> {
   return (
     (await ui.get(Handles.accountSignInMethods).isVisible()) ||
@@ -24,7 +18,6 @@ async function onAccountScreen(ui: Driver): Promise<boolean> {
   );
 }
 
-/** Make sure the account screen is showing, signed in or not. */
 export async function openAccountScreen(
   s: ProductHarness,
   ui: Driver
@@ -38,7 +31,6 @@ export async function openAccountScreen(
   });
 }
 
-/** Go to the account screen from wherever the actor is (a no-op there). */
 export const showAccountScreen = scenarioAction({
   name: 'showAccountScreen',
   act: async (s, actorId: string) => {
@@ -46,14 +38,8 @@ export const showAccountScreen = scenarioAction({
   },
 });
 
-/** How long a device may take to notice its session ended elsewhere. */
 const SESSION_NOTICE_MS = 180_000;
 
-/**
- * Wait on the account screen until the device offers "Sign in": a device
- * whose session ended elsewhere (signed out of every device) shows it once
- * it hears about it.
- */
 export const awaitSignedOutScreen = scenarioAction({
   name: 'awaitSignedOutScreen',
   act: async (s, actorId: string) => {
@@ -72,10 +58,8 @@ export const awaitSignedOutScreen = scenarioAction({
 });
 
 export type ConnectOptions = {
-  /** Apple: which of the person's Apple Accounts (default: iCloud). */
   readonly account?: AppleAccountKind;
   readonly hideEmail?: boolean;
-  /** Sign in at the provider as another actor's account instead. */
   readonly asActor?: string;
 };
 
@@ -91,10 +75,6 @@ function connectEmail(
     : actorEmail(s, who);
 }
 
-/**
- * Tap "Connect" on a provider row and walk its window. The row then shows
- * "Remove" (linked) or the connect button's error (refused).
- */
 export const connectSignInMethod = scenarioAction({
   name: 'connectSignInMethod',
   act: async (
@@ -108,8 +88,6 @@ export const connectSignInMethod = scenarioAction({
     await ui
       .get(Handles.accountLinkProvider(provider))
       .tap({ timeoutMs: WAIT_MS });
-    // Without a link ticket minted ahead, the app mints one before it opens
-    // the provider's window: wait for the window, as a person would.
     await pollUntil(
       s,
       () => Promise.resolve(s.harness.browser(actorId).tab() !== null || null),
@@ -129,10 +107,6 @@ export const connectSignInMethod = scenarioAction({
   },
 });
 
-/**
- * "Remove" on a provider row, confirmed in the modal, and its "Removed" face
- * dismissed — left up, it covers the account screen.
- */
 export const removeSignInMethod = scenarioAction({
   name: 'removeSignInMethod',
   act: async (s, actorId: string, provider: OauthProviderId) => {
@@ -146,7 +120,6 @@ export const removeSignInMethod = scenarioAction({
   },
 });
 
-/** "Sign out of all devices", confirmed. */
 export const signOutEverywhere = scenarioAction({
   name: 'signOutEverywhere',
   act: async (s, actorId: string) => {
@@ -156,19 +129,12 @@ export const signOutEverywhere = scenarioAction({
     await ui
       .get(Handles.accountSignOutEverywhereConfirm)
       .tap({ timeoutMs: WAIT_MS });
-    // Signing out swaps the account chrome; the success face may already be
-    // gone with it, as with a plain sign-out.
     await ui.get(Handles.accountSignIn).expect.visible({ timeoutMs: WAIT_MS });
     const done = ui.get(Handles.accountSignOutEverywhereDone);
     if (await done.isVisible()) await done.tap({ timeoutMs: WAIT_MS });
   },
 });
 
-/**
- * "Remove" on a provider row, the way a person tries it: if the app asks to
- * confirm, confirm. For the account's only method the app never asks, so
- * nothing is removed.
- */
 export const tryRemoveSignInMethod = scenarioAction({
   name: 'tryRemoveSignInMethod',
   act: async (s, actorId: string, provider: OauthProviderId) => {
@@ -189,11 +155,6 @@ export const tryRemoveSignInMethod = scenarioAction({
 
 const SHOWN_PROVIDERS: readonly OauthProviderId[] = ['apple', 'google'];
 
-/**
- * The sign-in methods the account screen lists as connected (each has a
- * "Remove"), sorted; `[]` when the screen shows the person signed out, and
- * `null` while the screen cannot be reached.
- */
 export async function signInMethodsShown(
   s: ProductHarness,
   actorId: string
@@ -213,7 +174,6 @@ export async function signInMethodsShown(
   return shown;
 }
 
-/** True when the actor's account screen offers "Sign in": signed out. */
 export async function signedOutShown(
   s: ProductHarness,
   actorId: string
@@ -228,7 +188,6 @@ export async function signedOutShown(
   return ui.get(Handles.accountSignIn).isVisible();
 }
 
-/** The text a provider's row shows on the account screen, errors included. */
 export async function signInMethodRowText(
   s: ProductHarness,
   actorId: string,
@@ -238,7 +197,6 @@ export async function signInMethodRowText(
   return (await ui.get(Handles.accountSignInMethod(provider)).text()) ?? '';
 }
 
-/** True while the app asks the actor to prove an address match. */
 export async function accountMatchPromptShown(
   s: ProductHarness,
   actorId: string

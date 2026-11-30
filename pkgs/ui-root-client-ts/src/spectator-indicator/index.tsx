@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -7,7 +5,6 @@ import { GameWatcherCount } from '../game-watching/index';
 import { EyeIcon } from '../icons';
 import { Tooltip } from '../tooltip/index';
 
-/** How many people are watching, and what a listener hears for it. */
 export type SpectatorCount = { value: number; label: string };
 
 /**

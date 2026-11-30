@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { spaced } from '../layout-classes';
 
@@ -7,31 +5,17 @@ export type TableAlign = 'start' | 'center' | 'end';
 
 export type TableSortDirection = 'ascending' | 'descending';
 
-/** Which column orders the rows, and which way. */
 export type TableSort = {
   readonly key: string;
   readonly direction: TableSortDirection;
 };
 
 export type TableColumn<R> = {
-  /** Stable column id. */
   readonly key: string;
   readonly header: string;
-  /** Default `start`. */
   readonly align?: TableAlign | undefined;
-  /** `min` shrinks the column to its content. Default `auto`. */
   readonly width?: 'auto' | 'min' | undefined;
-  /**
-   * The column that names the row (a person with their face, a worker's
-   * id). On a phone it heads the row's card, unlabeled, above the other
-   * fields. At most one column is primary.
-   */
   readonly primary?: boolean | undefined;
-  /**
-   * Makes the column sortable: the value the rows are ordered by when it
-   * is chosen (text compares in the reader's order, numbers numerically).
-   * Leave it out for a column whose order the server owns.
-   */
   readonly sortValue?: ((row: R) => string | number) | undefined;
   readonly render: (row: R) => JSX.Element;
 };
@@ -60,7 +44,6 @@ export function rowTestId(
   return testId === undefined ? undefined : `${testId}-${key}`;
 }
 
-/** The order after choosing `key`: the same column flips, another starts ascending. */
 export function nextSort(
   current: TableSort | undefined,
   key: string
@@ -81,11 +64,6 @@ function compareValues(
   return collator.compare(String(a), String(b));
 }
 
-/**
- * The rows in the chosen column's order (text in the reader's `locale`);
- * ties keep their given order. Rows stay as given without a sort or when
- * the column cannot sort.
- */
 export function sortRows<R>(
   rows: readonly R[],
   columns: readonly TableColumn<R>[],
@@ -109,7 +87,6 @@ export function sortRows<R>(
     .map((entry) => entry.row);
 }
 
-/** `aria-sort` for a column header. */
 export function ariaSort<R>(
   column: TableColumn<R>,
   sort: TableSort | undefined

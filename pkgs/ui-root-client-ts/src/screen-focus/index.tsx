@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { sequentialFocusOrder } from '@pkgs/a11y-shared-ts/focus';
 import type { JSX } from '@solidjs/web';
 import { createContext, onSettled, useContext } from 'solid-js';
@@ -7,11 +5,8 @@ import { createContext, onSettled, useContext } from 'solid-js';
 type LiveScreen = { readonly root: HTMLElement; readonly id: () => string };
 
 type ScreenFocusMemory = {
-  /** Per screen id: the index, in its focus order, of the control last focused. */
   readonly places: Map<string, number>;
-  /** Screens on the page, oldest first. */
   readonly live: LiveScreen[];
-  /** A screen went away with the keyboard in the app; the next one may take it. */
   pending: boolean;
 };
 
@@ -47,10 +42,6 @@ function keyboardLost(document: Document): boolean {
   return active === null || active === document.body || !active.isConnected;
 }
 
-/**
- * The screen's title (else the screen), made focusable by script only. It is
- * a place to read from, not a control, so `screenFocusTarget` draws no ring.
- */
 function titleOf(root: HTMLElement): HTMLElement {
   const titleId = root.getAttribute('aria-labelledby');
   const title =
@@ -62,10 +53,6 @@ function titleOf(root: HTMLElement): HTMLElement {
   return title;
 }
 
-/**
- * Once the screen that replaced the departed one is on the page: if the
- * keyboard was dropped, it goes to that screen's remembered control or title.
- */
 function handOver(memory: ScreenFocusMemory): void {
   if (!memory.pending) return;
   const screen = memory.live.findLast((live) => live.root.isConnected);
@@ -80,17 +67,10 @@ function handOver(memory: ScreenFocusMemory): void {
 }
 
 type Tracked = {
-  /** Index, in the screen's focus order, of the control focused last. */
   last: number | undefined;
-  /**
-   * The keyboard is in the screen: focus entered it and has not moved to
-   * another element since (dropping to nothing, as when the focused control
-   * goes away, still counts as the screen's).
-   */
   holding: boolean;
 };
 
-/** Follow the keyboard in and out of `root`; returns the detacher. */
 function trackKeyboard(root: HTMLElement, tracked: Tracked): () => void {
   const onFocusIn = (event: FocusEvent): void => {
     tracked.holding = true;
@@ -109,10 +89,6 @@ function trackKeyboard(root: HTMLElement, tracked: Tracked): () => void {
   };
 }
 
-/**
- * Remember the control the keyboard was last on inside `root`, and hand the
- * keyboard to the next screen when this one goes away with it.
- */
 export function useScreenFocus(
   root: () => HTMLElement | undefined,
   screenId: () => string
@@ -135,7 +111,6 @@ export function useScreenFocus(
       const inApp = !keyboardLost(element.ownerDocument);
       if (!tracked.holding && !inApp) return;
       memory.pending = true;
-      // After the navigation has swapped the screens and closed its menus.
       queueMicrotask(() => handOver(memory));
     };
   });

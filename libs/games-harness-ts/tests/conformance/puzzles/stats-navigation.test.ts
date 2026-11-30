@@ -4,10 +4,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { forEveryTurnGame } from '../game-suite';
 
-/**
- * A game's puzzle stats from outside its space, as the host's automatic
- * entry into their space comes at once or later: a driver fixture.
- */
 function statsSurface(entryScreen: string, gameId: string) {
   let screen = 'lobby';
   const taps: string[] = [];
@@ -37,7 +33,6 @@ function statsSurface(entryScreen: string, gameId: string) {
       wait: async () => shown(handle),
       expect: { visible: async () => shown(handle) },
       tap: async () => {
-        // Automatic entry can remove the prompt between a probe and a tap.
         if (screen === 'join') screen = 'games';
         expect(visible(handle)).toBe(true);
         taps.push(handle);

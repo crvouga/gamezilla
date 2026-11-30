@@ -73,8 +73,6 @@ export const LongMessageDetails: Story = {
     const details = await canvas.findByRole('region', {
       name: 'Error message',
     });
-    // regression: crash-details-asserted-before-fade-in
-    // The body enters from its transparent starting style (`.disclosurePanel`).
     await waitFor(() => expect(details).toBeVisible());
   },
 };

@@ -35,7 +35,6 @@ export function startPuzzleResult(
   };
 }
 
-/** The first result stays decided while the solver retries or reviews the board. */
 export function decidePuzzleResult(
   state: RoomState,
   outcome: PuzzleOutcomeKind,

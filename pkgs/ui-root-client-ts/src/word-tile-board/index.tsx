@@ -24,31 +24,16 @@ import { WordTileOverview } from './word-tile-overview';
 import { WordTileSquareDetails } from './word-tile-square-details';
 import { WordTileViewMenu } from './word-tile-view-menu';
 
-/** A square's printed bonus: letter or word, doubled or tripled, or the start. */
 export type WordTileSquare = 'DL' | 'TL' | 'DW' | 'TW' | 'start';
-/**
- * What a cell holds: nothing, a committed tile, a tentative tile of the
- * viewer's candidate (never anyone else's), or a tile committed last turn.
- */
 export type WordTileCellState = 'empty' | 'committed' | 'tentative' | 'recent';
 
 export type WordTileBoardCell = {
   readonly id: string;
-  /** The letter shown, `''` for an empty cell. */
   readonly letter: string;
-  /** The tile's value, `null` for an empty cell; a blank shows `0`. */
   readonly points: number | null;
   readonly square: WordTileSquare | null;
   readonly state: WordTileCellState;
-  /**
-   * The cell's whole accessible name, starting with what it shows (`C 3`, or
-   * the square's printed name `3W`), then where it is and its state.
-   */
   readonly label: string;
-  /**
-   * A short line for the chosen square's readout (`h8 · Start · Double
-   * word`); the readout shows `label` when absent.
-   */
   readonly detail?: string | undefined;
   readonly enabled: boolean;
 };
@@ -66,7 +51,6 @@ function sameCell(a: WordTileBoardCell, b: WordTileBoardCell): boolean {
   );
 }
 
-/** The next cells, keeping each previous object whose fields did not change. */
 export function reuseUnchangedCells(
   previous: readonly WordTileBoardCell[],
   next: readonly WordTileBoardCell[]
@@ -81,7 +65,6 @@ export function reuseUnchangedCells(
   return changed ? kept : previous;
 }
 
-/** The board's middle square, the tab stop until a square is chosen. */
 function centreIndex(
   board: Pick<WordTileBoardProps, 'rowLabels' | 'columnLabels'>
 ): number {
@@ -91,11 +74,6 @@ function centreIndex(
   );
 }
 
-/**
- * Read once per change: every square reads the list, and a caller that
- * computes it inline would otherwise rebuild it once per square. Unchanged
- * squares keep their previous object, so only changed squares update.
- */
 function createStableCells(
   read: () => readonly WordTileBoardCell[]
 ): () => readonly WordTileBoardCell[] {
@@ -127,7 +105,6 @@ function focusCell(root: HTMLDivElement | undefined, index: number): void {
     `[data-index="${index}"]`
   );
   cell?.focus();
-  // The overview narrows the viewport. Reveal the whole square after layout.
   cell?.scrollIntoView({
     block: 'nearest',
     inline: 'nearest',
@@ -135,7 +112,6 @@ function focusCell(root: HTMLDivElement | undefined, index: number): void {
   });
 }
 
-/** Focus a cell once the view it is about to be drawn in has settled. */
 function focusCellWhenSettled(
   root: () => HTMLDivElement | undefined,
   index: number
@@ -164,8 +140,6 @@ function createPrecisionCenter(
   enlarged: () => boolean,
   focusIndex: () => number
 ): (index?: number) => void {
-  // A caller that has just chosen a cell names it: the choice is not yet
-  // readable from `focusIndex`.
   const center = (index: number = focusIndex()): void => {
     const element = viewport();
     if (!element || !enlarged()) return;
@@ -178,14 +152,11 @@ function createPrecisionCenter(
     element.scrollTop +=
       bounds.top - clip.top - (element.clientHeight - bounds.height) / 2;
   };
-  // Center on zoom or resize, never when a pointer focuses a visible cell.
-  // Moving that cell between press and release can change the hit target.
   createEffect(
     () => (enlarged() ? viewport() : undefined),
     (element) => {
       if (!element) return undefined;
       const fit = () => {
-        // Classic scrollbars take room from the squares. Overlay bars report zero.
         element.style.setProperty(
           '--word-tile-gutter-x',
           `${element.offsetWidth - element.clientWidth}px`
@@ -203,26 +174,21 @@ function createPrecisionCenter(
   return center;
 }
 
-/** What a board's view tools read and do. */
 type BoardView = {
   readonly compact: () => boolean;
   readonly zoomed: () => boolean;
   readonly enlarged: () => boolean;
   readonly cells: () => readonly WordTileBoardCell[];
   readonly viewport: () => HTMLDivElement | undefined;
-  /** The chosen square's whole name, for its details readout. */
   readonly label: () => string;
-  /** The chosen square's short readout line, when its cell gives one. */
   readonly detail: () => string | undefined;
   readonly resize: (enlarged: boolean) => void;
   readonly locate: (id: string) => void;
 };
 
-/** The enlarged board's overview; Find a square opens the whole-board locator. */
 function BoardOverview(props: {
   board: WordTileBoardProps;
   view: BoardView;
-  /** Beside a wide screen's enlarged board, the chosen square's readout. */
   details?: boolean;
 }): JSX.Element {
   return (
@@ -254,7 +220,6 @@ function BoardOverview(props: {
   );
 }
 
-/** A phone's Board tools button and dialog: Fit, Enlarge and, enlarged, the overview. */
 function BoardViewMenu(props: {
   board: WordTileBoardProps;
   view: BoardView;
@@ -289,11 +254,6 @@ function BoardViewMenu(props: {
   );
 }
 
-/**
- * The board's view state: fitted or enlarged, the chosen square, and on a
- * phone whether its Board tools dialog is open. A view choice made in that dialog
- * closes it, and the square moves once it has let go of focus.
- */
 function createBoardView(props: WordTileBoardProps) {
   const [selectedIndex, setFocusIndex] = createSignal<number>();
   const focusIndex = () => selectedIndex() ?? centreIndex(props);
@@ -302,7 +262,6 @@ function createBoardView(props: WordTileBoardProps) {
   const enlarged = () => props.purpose !== 'locator' && (choice() ?? compact());
   const [viewing, setViewing] = createSignal(false);
   const cells = createStableCells(() => props.cells);
-  // The board element, set once by its ref: not reactive.
   let element: HTMLDivElement | undefined;
   const root = (): HTMLDivElement | undefined => element;
   const setRoot = (value: HTMLDivElement): void => {
@@ -382,7 +341,6 @@ export function WordTileBoard(props: WordTileBoardProps): JSX.Element {
   const measure = () => props.measure ?? 'full';
   return (
     <StackVertical gap="none">
-      {/* Wider than a phone, Fit and Enlarge stay in one place in both views. */}
       <Show when={placement() && !view.compact()}>
         <WordTileViewControls enlarged={view.zoomed()} onChange={view.resize} />
       </Show>

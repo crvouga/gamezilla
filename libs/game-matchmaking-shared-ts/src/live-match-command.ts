@@ -12,7 +12,6 @@ import {
   matchRoomTopic,
 } from './match-room';
 
-/** The room decides once; SQL can safely retry projecting that decision after a rollback. */
 export async function runLiveMatchCommand(
   rooms: RoomServicePort,
   game: MultiplayerGame,

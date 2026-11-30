@@ -16,11 +16,6 @@ import { applyRowImages } from './merge';
 import type { PushSubscriptions } from './push-subscriptions';
 import { filterScopesByTables, parsePush } from './push-subscriptions';
 
-/**
- * Local rows already reflect this push (row images applied, or the pushSeq
- * was consumed by an earlier apply / own upload ack). Fence the topic's
- * scopes at the push checkpoint so an older in-flight snapshot is dropped.
- */
 async function fenceScopesAtPush(
   bag: PushSubscriptions,
   topic: Topic,
@@ -76,7 +71,6 @@ async function tryApplyFanoutRows(
   }
 }
 
-/** pushSeq already recorded (fanout apply or upload ack floor) — consume without re-applying rows. */
 function isDuplicatePushSeq(lastPushSeq: string, pushSeq: string): boolean {
   return compareCheckpoint(pushSeq, lastPushSeq) === 0;
 }
@@ -106,8 +100,6 @@ export async function handlePush(
   const topicScopes = bag.topicToScopes.get(topic);
   if (topicScopes === undefined) return;
   if (payload.optimistic === true) {
-    // Peer hints have no authoritative order. Their rows may predate content
-    // already shown, so they wake a snapshot; committed pushes still apply rows.
     const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
     if (scopes.size > 0) bag.options.runtime.wakeScopes([...scopes]);
     return;
@@ -127,16 +119,12 @@ export async function handlePush(
     (isDuplicatePushSeq(lastPushSeq, payload.pushSeq) ||
       compareCheckpoint(payload.pushSeq, lastPushSeq) <= 0)
   ) {
-    // Already applied (fanout / refetch) or floored by our own upload ack —
-    // local rows hold these writes, so the fence is sound.
     await fenceScopesAtPush(bag, topic, payload);
     return;
   }
 
   const scopes = filterScopesByTables(bag, topicScopes, payload.tables);
   if (scopes.size === 0) return;
-  // Timed on this device's own clock, from hearing of the change until it is
-  // shown; an unshown change is judged bad at the deadline.
   const shown = beginSyncMeasurement('peer');
   if (await tryApplyFanoutRows(bag, topic, payload)) {
     shown(true);

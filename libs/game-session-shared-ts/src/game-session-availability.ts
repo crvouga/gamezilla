@@ -23,7 +23,6 @@ export const GameSessionAvailableAttr = ns.boolean(
   (value) => value !== false
 );
 
-/** Freeze shared clocks before unavailable work is fenced; local games keep running. */
 export function createGameSessionAvailabilityChange(
   rules: TurnGames
 ): NonNullable<
@@ -58,7 +57,6 @@ export function createGameSessionAvailabilityChange(
       ],
       effects: [
         ...gameSessionEffects(game, rules),
-        // Time away resumes counting toward a stand-in only once available.
         ...gameSessionStandInEffects(
           { ...state, ...GameSessionAbsenceAttr(absence) },
           game,

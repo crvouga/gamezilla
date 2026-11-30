@@ -1,7 +1,3 @@
-/**
- * End the provider's form-navigation chain before crossing to the app origin.
- * Refresh is handled after this HTML document loads, unlike an HTTP redirect.
- */
 export function oauthCallbackResponse(
   target: URL,
   requestUrl: string

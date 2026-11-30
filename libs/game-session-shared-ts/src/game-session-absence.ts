@@ -25,7 +25,6 @@ export const GameSessionAbsenceAttr = ns.json('absence-pause', (value) =>
     : gameSessionAbsenceSchema.parse(value)
 );
 
-/** A shift belongs to one uninterrupted absence, never a later departure. */
 export function gameSessionAwaySince(
   state: RoomState,
   person: string
@@ -36,7 +35,6 @@ export function gameSessionAwaySince(
   return since + (shift?.since === since ? shift.pausedMs : 0);
 }
 
-/** Retain only the part of each current absence spent outside shared pauses. */
 export function changeGameSessionAbsence(
   state: RoomState,
   available: boolean,

@@ -7,12 +7,10 @@ import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import type { GameSettingsPlace } from './game-settings';
 
-/** One row of a settings group: how it reads and the place it opens. */
 export type GameSettingsRowView = {
   readonly key: string;
   readonly title: JSX.Element;
   readonly caption?: JSX.Element | undefined;
-  /** The control's handle (`<game>-<group>-<row>`). */
   readonly testId: string;
   readonly opens: GameSettingsPlace;
 };

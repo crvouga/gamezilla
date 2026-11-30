@@ -10,13 +10,6 @@ import {
 } from './product-harness-screen';
 import { useProductHarnessSession } from './use-product-harness-session';
 
-/**
- * Harness screen root: harness controls over a window manager with one
- * panel per node of the running system.
- *
- * `nav` (window layout and each node's view) is controlled by the host so
- * it can sync to browser history.
- */
 export function HarnessConsoleApp(props: {
   readonly shell: Component<PreviewShellProps>;
   readonly ports: HarnessConsolePorts;

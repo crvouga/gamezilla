@@ -1,4 +1,4 @@
-// @io-wall-ok — owned browser child transport; private IPC only.
+// @io-wall-ok
 import type {
   Driver,
   DriverNode,
@@ -54,7 +54,6 @@ const NATIVE_VIEW_READS = new Set([
   'exposedControl',
 ]);
 
-/** Navigation metadata and controls scoped to the identified main document. */
 async function readNativeView(
   device: BrowserDevice,
   call: BrowserCall
@@ -88,7 +87,6 @@ function invokeScreencast(screencast: Screencast | undefined, method: string) {
 }
 
 function viewReceiver(device: BrowserDevice, method: string): object {
-  // A frame acknowledgement and a driver command share Bun's single CDP slot.
   return method === 'cdp' && device.screencast
     ? device.screencast
     : device.view;
@@ -102,8 +100,6 @@ async function invoke(
     return invokeScreencast(device.screencast, call.method);
   if (call.target === 'view' && call.method === 'navigate')
     await device.activateBeforeNavigate?.();
-  // Bun updates the native URL when navigation completes. Reading it does
-  // not execute JavaScript in the document the browser is tearing down.
   if (call.target === 'view' && NATIVE_VIEW_READS.has(call.method))
     return readNativeView(device, call);
   if (call.target === 'driver' && call.method === 'close')
@@ -140,14 +136,6 @@ type BrowserRequest<Open> = {
   readonly call?: BrowserCall;
 };
 
-/**
- * One device's request handler. `Bun.WebView` allows one `evaluate()` in
- * flight per view, and a driver call is a chain of them, so calls run one
- * after another: a call the parent sent while another still runs waits for
- * it instead of failing inside Bun with "an evaluate() is already pending".
- * Reading native navigation state and closing run at once — neither runs page code,
- * and closing is what ends a call stuck in the page.
- */
 export function createBrowserRequestHandler<Open>(
   open: (options: Open) => Promise<BrowserDevice>,
   send: (message: unknown) => void
@@ -208,7 +196,6 @@ export function createBrowserRequestHandler<Open>(
   return { handle, device: () => device };
 }
 
-/** Both harness and deployed-app adapters keep all native work in this child. */
 export function serveBrowserProcess<Open>(
   open: (options: Open) => Promise<BrowserDevice>
 ): void {

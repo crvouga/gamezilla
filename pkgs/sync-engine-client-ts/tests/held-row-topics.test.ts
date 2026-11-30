@@ -16,7 +16,6 @@ function databaseOf(tables: Readonly<Record<string, readonly QueryRow[]>>) {
   } as unknown as SqlClient;
 }
 
-// A membership names its room; the room's own row says whether it has ended.
 const topicMap = defineTopicMap({
   spaces: {
     topics: () => [],

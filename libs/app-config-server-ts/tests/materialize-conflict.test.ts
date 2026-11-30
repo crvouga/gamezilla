@@ -36,7 +36,6 @@ function database(failure: object) {
   return { db, attempts: () => attempts };
 }
 
-// regression: client-config-concurrent-materialization
 test('materialization recovers a PostgreSQL-confirmed serialization abort', async () => {
   const fixture = database({
     code: '40001',

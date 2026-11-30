@@ -1,11 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `ClientEnvProvider` — root of the product client tree. Projects the env's
- * nondeterminism ports (clock / timers / ids / server HTTP / mutation hold)
- * and its moderation
- * into the `@pkgs/*` Solid contexts so every screen reads them by hook.
- */
-
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { HttpClientProvider } from '@pkgs/http-client-client-ts/solid';
@@ -19,7 +11,6 @@ import { createContext, untrack, useContext } from 'solid-js';
 import type { ClientEnv } from './client-env';
 import type { AppSyncEnginePool } from './sync-engine-pool';
 
-/** `null` outside a provider: some trees mount without `createClient`. */
 const EnvContext = createContext<ClientEnv | null>(null);
 const PoolContext = createContext<AppSyncEnginePool>();
 
@@ -30,7 +21,6 @@ export type ClientEnvProviderProps = {
 };
 
 export function ClientEnvProvider(props: ClientEnvProviderProps): JSX.Element {
-  // Composition-root configuration: read once, not tracked.
   const env = untrack(() => props.env);
   const pool = untrack(() => props.syncEnginePool);
   const http: HttpClient = { fetch: env.server };
@@ -67,7 +57,6 @@ export function useClientEnv(): ClientEnv {
   return env;
 }
 
-/** Soft read for trees that may mount without createClient (harness console). */
 export function useOptionalClientEnv(): ClientEnv | undefined {
   return useContext(EnvContext) ?? undefined;
 }

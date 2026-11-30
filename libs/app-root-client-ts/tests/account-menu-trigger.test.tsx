@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The account menu in the app bar: the face alone, named as the menu. */
-
 import { afterEach, expect, mock, test } from 'bun:test';
 import { AppHeaderGlobalMenuView } from '@libs/app-root-client-ts/app-header-global-menu-view';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';

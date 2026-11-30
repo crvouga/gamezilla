@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
 import type { JSX } from '@solidjs/web';

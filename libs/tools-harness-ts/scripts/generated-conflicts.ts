@@ -1,32 +1,18 @@
-/**
- * Merge conflicts in files a tool writes are never resolved by hand: the
- * tool rebuilds them from the merged sources. `git-sync` uses this plan when
- * merging `origin/main` conflicts only in such files.
- *
- * Each rule says how the conflicted file is first settled (take trunk's copy,
- * or drop it from the index when it is no longer committed) and which command
- * rebuilds it once every other file has merged cleanly.
- */
-
 export type GeneratedRule = {
   readonly name: string;
   readonly matches: (path: string) => boolean;
-  /** `theirs`: start from trunk's copy. `untrack`: the file is no longer committed. */
   readonly settle: 'theirs' | 'untrack';
-  /** Rebuilds the file from the merged sources; `null` when settling is enough. */
   readonly rebuild: readonly string[] | null;
 };
 
 export const GENERATED_RULES: readonly GeneratedRule[] = [
   {
-    // `bun install` rewrites the lockfile from the merged package.json files.
     name: 'bun.lock',
     matches: (path) => path === 'bun.lock',
     settle: 'theirs',
     rebuild: ['bun', 'install'],
   },
   {
-    // Extracted from the source macros by `bun run i18n:compile`; gitignored.
     name: 'Lingui catalog',
     matches: (path) =>
       /^libs\/app-root-shared-ts\/locales\/[^/]+\/messages\.po$/u.test(path),
@@ -34,7 +20,6 @@ export const GENERATED_RULES: readonly GeneratedRule[] = [
     rebuild: ['bun', 'run', 'i18n:compile'],
   },
   {
-    // Derived from biome.json by `bun run cache:sync`.
     name: 'Biome scope slices',
     matches: (path) =>
       path === 'biome.shared.json' || path.endsWith('/biome-scope.json'),
@@ -44,14 +29,11 @@ export const GENERATED_RULES: readonly GeneratedRule[] = [
 ];
 
 export type GeneratedPlan = {
-  /** Conflicted paths a rule owns, with the rule that owns each. */
   readonly generated: readonly {
     readonly path: string;
     readonly rule: GeneratedRule;
   }[];
-  /** Conflicted paths a person (or agent) has to resolve. */
   readonly manual: readonly string[];
-  /** Rebuild commands to run once, in rule order. */
   readonly rebuilds: readonly (readonly string[])[];
 };
 
@@ -73,17 +55,12 @@ export function planGeneratedConflicts(
   return { generated, manual, rebuilds };
 }
 
-/** The git command that settles one generated file before it is rebuilt. */
 export function settleCommand(path: string, rule: GeneratedRule): string[] {
   return rule.settle === 'theirs'
     ? ['git', 'checkout', '--theirs', '--', path]
     : ['git', 'rm', '--cached', '--quiet', '--', path];
 }
 
-/**
- * How to finish the generated files by hand. With `settled`, they already
- * hold trunk's copy (or left the index) and only need rebuilding.
- */
 export function generatedConflictHint(
   plan: GeneratedPlan,
   settled = false

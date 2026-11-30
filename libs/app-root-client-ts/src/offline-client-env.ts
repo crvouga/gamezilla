@@ -23,7 +23,6 @@ import {
   setOriginAvailability,
 } from './origin-availability-for-env';
 
-/** How long a sign-in callback waits for the server's first answer. */
 const CALLBACK_CONNECT_WAIT_MS = 15_000;
 
 export type OfflineClientEnv = {
@@ -31,7 +30,6 @@ export type OfflineClientEnv = {
   readonly offline: OfflineNetworkController;
 };
 
-/** Replaces every client network-capable port with the voluntary-offline gate. */
 export function createOfflineClientEnv(
   source: ClientEnv,
   controller?: OfflineNetworkController
@@ -81,7 +79,6 @@ export function createOfflineClientEnv(
   return { env, offline };
 }
 
-/** Preserve null so sync can try again after client_config supplies the URL. */
 function configuredOfflinePubSub(
   source: ClientEnv,
   offline: OfflineNetworkController,
@@ -95,7 +92,6 @@ function configuredOfflinePubSub(
   return initial === null ? null : createOfflinePubSub(offline, open, initial);
 }
 
-/** Resolves when the server has answered; gives up after the callback's wait. */
 async function waitForServer(source: ClientEnv): Promise<void> {
   const abort = new AbortController();
   const timer = source.timers.setTimeout(

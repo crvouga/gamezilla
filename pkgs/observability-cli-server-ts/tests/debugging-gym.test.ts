@@ -180,7 +180,6 @@ describe('observability debugging gym', () => {
     expect(result.code).toBe(0);
     const text = result.text;
     expect(text).toStartWith('obs/v1\nsource: debugging-gym');
-    // The crash happened before sign-in: only the device and session tie it to her.
     expect(text).toContain('PROBLEMS (2');
     expect(text).toContain('[crash] client.error: Failed to fetch');
     expect(text).toContain(

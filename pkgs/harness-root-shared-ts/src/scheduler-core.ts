@@ -18,22 +18,10 @@ export type DrainContext = {
   readonly choiceRng?: SeededRng;
   readonly trace?: TraceRecorder;
   readonly inFlight: InFlightTask[];
-  /** Fired-Task counter for this drain; bounds every drain loop. */
   readonly budget: DrainBudget;
-  /** Shared across drains; see {@link DrainStats}. */
   readonly stats: DrainStats;
 };
 
-/**
- * Counts advances the drain made while wall work was still in flight.
- *
- * `drainInFlightWallWork` gives a starved process only so many macrotask turns
- * before it moves virtual time anyway, to avoid deadlocking on a task that is
- * really waiting for a future timer. On a contended machine that guess is
- * wrong often enough to matter: virtual time runs ahead of the work, and a
- * scenario's `until` budget drains without the system having progressed. The
- * count lets a waiter tell that apart from "the product never got there".
- */
 export type DrainStats = { starvedAdvances: number };
 
 export function pushTask(heap: Task[], item: Task): void {
@@ -41,7 +29,6 @@ export function pushTask(heap: Task[], item: Task): void {
   heap.sort((a, b) => a.at - b.at || a.id - b.id);
 }
 
-/** All heap entries sharing the earliest due time, if that time is ≤ now. */
 function dueAt(heap: Task[], now: number): Task[] {
   if (heap.length === 0 || heap[0]!.at > now) return [];
   const at = heap[0]!.at;
@@ -109,11 +96,6 @@ function deadlockMessage(ctx: DrainContext): string {
   );
 }
 
-/**
- * Fire one due Task (same-time ties resolved by the scheduling Step), then
- * wait until either the Task settles or the microtask queue is quiescent.
- * Unsettled Tasks stay in-flight (suspended on unmanaged promises).
- */
 export async function fireOneDue(ctx: DrainContext): Promise<boolean> {
   const now = ctx.clock.now();
   const due = dueAt(ctx.heap, now);
@@ -137,7 +119,6 @@ export async function fireOneDue(ctx: DrainContext): Promise<boolean> {
   return true;
 }
 
-/** Fire all currently-due Tasks one-at-a-time with quiescence between. */
 export async function fireDueTasks(ctx: DrainContext): Promise<number> {
   let steps = 0;
   const burstLimit = 10_000;
@@ -149,31 +130,6 @@ export async function fireDueTasks(ctx: DrainContext): Promise<number> {
   return steps;
 }
 
-/**
- * Max macrotask probes before advancing virtual time to unblock tasks that
- * await a future harness timer. High enough that multi-hop wall I/O (SQLite,
- * Promise chains via setImmediate) finishes at the *same* virtual `now` on
- * record and replay — advancing while that work is still pending makes
- * `scheduleAfter` deadlines drift and breaks Trace replay.
- *
- * A probe is one macrotask, so the ceiling is really "how many event-loop
- * turns can that I/O need". 64 was enough on an idle machine and not enough on
- * a busy one: with the harness suites running in parallel, a contended process
- * spent its 64 turns without the SQLite round-trip landing, virtual time moved
- * anyway, and scenario deadlines burned while nothing progressed — a flake
- * that looked like a slow product rather than a starved drain.
- *
- * The number is patience, not a deadline: the loop exits on the first probe
- * once the work has settled, so a high ceiling costs nothing on an idle
- * machine and only spends microseconds of macrotask turns on a starved one.
- * It is sized for the worst runner the gate runs on — two shared cores — not
- * for the laptop that writes the scenario. Deadlock is still caught, by
- * `settleOrDeadlock` and by the drain's fired-task budget. Raising it further
- * did not help: 4096 measured the same as 512, because past a point the drain
- * is no longer what is starved.
- *
- * TODO(dst-audit): D4 — replace with registered Effects (Phase 3.3).
- */
 const MAX_WALL_SPINS_BEFORE_ADVANCE = 512;
 
 function throwIfInFlightError(ctx: DrainContext): void {
@@ -185,11 +141,6 @@ function inFlightPending(ctx: DrainContext): boolean {
   return ctx.inFlight.some((t) => !t.settled);
 }
 
-/**
- * Give unsettled tasks wall-clock macrotask turns (and fire any newly due
- * harness Tasks they schedule) before the drain advances virtual time.
- * @returns true when no in-flight work remains
- */
 async function drainInFlightWallWork(ctx: DrainContext): Promise<boolean> {
   let spins = 0;
   for (;;) {
@@ -225,8 +176,6 @@ async function settleOrDeadlock(
     if (end !== undefined && nextAt > end) {
       throw new Error(deadlockMessage(ctx));
     }
-    // Moving the clock with work still in flight: the drain ran out of
-    // patience, not the simulation out of things to do.
     ctx.stats.starvedAdvances += 1;
     ctx.clock.set(nextAt);
     await fireOneDue(ctx);
@@ -251,19 +200,10 @@ export async function runForDuration(
       ctx.clock.set(end);
       return;
     }
-    // A callback can enqueue an overdue task while fireDueTasks yields.
-    // Fire it at the current time rather than moving the clock backwards.
     advanceToNextDue(ctx.heap, ctx.clock);
   }
 }
 
-/**
- * Time passes while nothing runs — a device asleep overnight, a closed
- * laptop: the work due now settles, the clock jumps `durationMs`, and every
- * Task that fell due meanwhile fires once at the far end, in due order. An
- * interval fires once on waking, not once per period it slept through, so a
- * day passes in the Tasks it takes to wake rather than a day of ticks.
- */
 export async function sleepForDuration(
   ctx: DrainContext,
   durationMs: number

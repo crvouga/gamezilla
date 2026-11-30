@@ -1,9 +1,3 @@
-/**
- * Steps for a space the app can't reach (`specs/spaces/space-unreachable`,
- * and the puzzle case in `specs/games/puzzle-attempt-resume`): the product
- * forgets a space while the host's device still holds it.
- */
-
 import { expect } from 'bun:test';
 
 import { restartApp } from '@libs/harness-ts/actions';
@@ -29,7 +23,6 @@ import {
 } from '@libs/spaces-harness-ts/spaces-ui-reads';
 
 const SECOND_MS = 1_000;
-/** How long a precondition this setup just built may take to show. */
 const SETTLES_MS = 20 * SECOND_MS;
 
 Given(
@@ -42,7 +35,6 @@ Given(
     await w.s.apply(returnToLobby, host);
     await w.s.apply(forgetSpace, link);
     await w.s.apply(restartApp, host);
-    // Precondition: the lobby still lists the space the product forgot.
     await w.s.apply(openSpacesTab, actor);
     await w.s.until((surf) => lobbySpaceCardVisible(surf, actor, link), {
       maxMs: SETTLES_MS,
@@ -78,7 +70,6 @@ When('{actor} tries again', async (w, actor: Actor) => {
   await w.s.apply(tryReachingSpaceAgain, actor);
 });
 
-// "is still told" reads the same screen after trying again.
 Then(
   "{actor} is (still )told the space can't be reached right now within {int} seconds",
   async (w, actor: Actor, seconds: number) => {

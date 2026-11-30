@@ -92,7 +92,6 @@ function world(
       moderation: shippedModerationRules(),
       mutationRegistry: {},
       openSqlClient,
-      // No live-update address is synced here: the engine stays poll-only.
       createPubSub: () => null,
       ...overrides,
     },
@@ -124,7 +123,6 @@ async function seedItem(client: SqlClient): Promise<void> {
   );
 }
 
-/** Lets queued work run until `done`, or fails the test. */
 async function settles(done: () => boolean): Promise<void> {
   for (let turn = 0; turn < 200; turn += 1) {
     if (done()) return;
@@ -165,7 +163,6 @@ test('an injected database keeps the production query refresh cadence', async ()
   expect(requests).toBe(initial + 1);
 });
 
-// regression: sqlite-boot-discards-durable-storage
 describe('an unavailable durable database', () => {
   test('reports an open failure without starting on empty storage', async () => {
     await expect(
@@ -227,7 +224,6 @@ test('starts opening saved data while application code is still loading', async 
   await expectUsable(await booting);
 });
 
-// regression: sqlite-boot-discards-durable-storage
 test('a new engine exposes saved rows before any network response', async () => {
   const db = await openMockingbird();
   const first = await boot(world(() => Promise.resolve(db)));
@@ -316,7 +312,6 @@ test.each(['direct', 'migration'] as const)(
     const first = await boot(world(() => Promise.resolve(db)));
     await seedItem(first.db);
     await first.disconnect();
-    // The OPFS store outlives a page's transport connection.
     const faulty = createFaultInjectingSqlClient({
       connect: () => db.connect(),
       disconnect: () => Promise.resolve(),

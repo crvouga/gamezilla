@@ -4,7 +4,6 @@ import { sideToMoveOf } from '@pkgs/chess-rules-shared-ts/fen';
 import { Chess } from 'chess.js';
 import { CHESS_PUZZLE_GAME } from './chess-puzzle-game';
 
-/** The platform's judge over chess, as the solver to move in `fen`. */
 function judgePuzzleMove(args: {
   fen: string;
   tokens: readonly string[];

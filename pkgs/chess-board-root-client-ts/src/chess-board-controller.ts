@@ -1,10 +1,3 @@
-import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
-/**
- * Wiring for {@link ChessBoard}: the rules model, the motion policy, piece
- * placement / drag, and the pointer + keyboard input. Solid owns only what
- * changes per move; the per-frame paths (drag, hover) are imperative.
- */
-
 import { ChessGame } from '@pkgs/chess-board-core-shared-ts/game';
 import type {
   BoardOrientation,
@@ -28,6 +21,7 @@ import {
 import type { PointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
 import { createPointerSession } from '@pkgs/chess-board-root-shared-ts/pointer-session';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
+import { observeElementResize } from '@pkgs/ui-root-client-ts/observe-element-resize';
 import {
   type Accessor,
   createEffect,
@@ -64,24 +58,16 @@ export type BoardController = {
   readonly cancelPress: () => void;
   readonly onKeyDown: (event: KeyboardEvent) => void;
   readonly activateSquare: (square: Square) => void;
-  /** A hit-grid square button took focus: the cursor follows it. */
   readonly onSquareFocus: (square: Square) => void;
-  /** Return keyboard ownership from the promotion picker to a square. */
   readonly focusSquare: (square: Square) => void;
 };
 
-/** Matches `@pkgs/ui-testing-solid-dom` `ELEMENT_LAYOUT_EVENT` (no dep edge). */
 const ELEMENT_LAYOUT_EVENT = 'ui-testing:element-layout';
 
-/** Preserve the parent dimension; percentages tile fractional cells exactly. */
 export function normalizeBoardSize(width: number): number {
   return Number.isFinite(width) && width > 0 ? width : 0;
 }
 
-/**
- * Host width in px. When the parent passes a fixed `size` prop, trust that
- * (no ResizeObserver). Fill-width mode observes the host.
- */
 function useBoardPx(
   el: Accessor<HTMLElement | undefined>,
   sizeProp: Accessor<number | undefined>
@@ -155,8 +141,6 @@ function createMotion(props: ChessBoardProps) {
     })
   );
   const animator = createPieceAnimator({
-    // Asked at each placement, which effects make: whether the page is
-    // hidden at that moment.
     animate: () => (untrack(env.hidden) ? null : env.animate),
     paintedTransform: env.paintedTransform,
   });
@@ -213,7 +197,6 @@ type Input = {
   readonly onKeyDown: (event: KeyboardEvent) => void;
 };
 
-/** Pointer (native listeners on the host) + keyboard. */
 function createInput(args: {
   readonly props: ChessBoardProps;
   readonly host: Accessor<HTMLElement | undefined>;
@@ -239,8 +222,6 @@ function createInput(args: {
     lifted: styles['lifted'] ?? '',
   });
   onCleanup(drag.dispose);
-  // The pointer reads the board as it is at each event, and when an effect
-  // ends a press: never as a dependency.
   const pointer = new BoardPointer({
     boardPx: () => untrack(parts.boardPx),
     orientation: () => untrack(parts.orientation),

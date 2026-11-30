@@ -33,7 +33,6 @@ function refusal(text: string): string | undefined {
   return result.valid ? undefined : result.issues[0]?.code;
 }
 
-/** Endpoint geometry alone: pair ids, labels and colors are not a board's notation. */
 function geometry(definition: NumberlinkDefinition) {
   return {
     size: [definition.width, definition.height],
@@ -254,7 +253,6 @@ test('future records are typed, preserved and safely refused by the rules', () =
     { kind: 'unknown', tag: 'zip.line', value: 'A2-C2' },
   ]);
   expect(formatNumberlinkNotation(notation)).toBe(text);
-  // Record order carries no meaning; the writer puts names in ASCII order.
   expect(
     formatNumberlinkNotation(
       parsed(

@@ -1,8 +1,6 @@
 import { expect, within } from 'storybook/test';
 
-/** Check discoverability before an interaction can scroll a hidden action into view. */
 export async function expectHillPassVisible(canvasElement: HTMLElement) {
-  // regression: quoridor-hill-forced-pass-clipped
   const canvas = within(canvasElement);
   const guidance = await canvas.findByTestId('game-session-board-wall-status');
   await expect(guidance).toHaveTextContent(/pass/i);
@@ -41,7 +39,6 @@ export async function expectHillPassVisible(canvasElement: HTMLElement) {
   return pass;
 }
 
-/** The destination stays named and inside the native viewport before input. */
 export async function expectHillDestinationVisible(canvasElement: HTMLElement) {
   const goal = within(canvasElement).getByTestId(
     'game-session-board-action-e5'

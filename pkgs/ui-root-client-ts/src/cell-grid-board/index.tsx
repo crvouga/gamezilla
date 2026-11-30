@@ -9,12 +9,7 @@ import styles from './cell-grid-board.module.css';
 import battleship from './cell-grid-board-battleship.module.css';
 import quoridor from './cell-grid-board-quoridor.module.css';
 
-/**
- * How a cell reads at a glance. Every tone also differs by its glyph and its
- * label, so colour never carries a state alone.
- */
 export type CellGridTone = 'open' | 'occupied' | 'quiet' | 'alert' | 'critical';
-/** A transient ring over the tone: the latest change, a pending choice, a preview. */
 export type CellGridEmphasis =
   | 'none'
   | 'recent'
@@ -24,25 +19,16 @@ export type CellGridEmphasis =
 export type CellGridEdge = 'top' | 'right' | 'bottom' | 'left';
 export type CellGridCell = {
   readonly id: string;
-  /** Shown in the cell; hidden from assistive technology (the label says it). */
   readonly arrivingShot?: boolean | undefined;
   readonly goal?: boolean | undefined;
   readonly glyph: string;
-  /** The cell's whole accessible name: where it is and what it holds. */
   readonly label: string;
   readonly tone: CellGridTone;
   readonly emphasis?: CellGridEmphasis | undefined;
-  /** Drawn with a heavy ring: part of a finished group. */
   readonly outlined?: boolean | undefined;
-  /** Whether activating it does anything. */
   readonly enabled: boolean;
-  /** Boundaries between cells; consecutive edges form a continuous barrier. */
   readonly edges?: readonly CellGridEdge[] | undefined;
   readonly previewEdges?: readonly CellGridEdge[] | undefined;
-  /**
-   * Four visual identities, also named by the cell's label and glyph. On a
-   * `checkered` board, `one` is a light piece and `two` a dark piece.
-   */
   readonly identity?: 'one' | 'two' | 'three' | 'four' | undefined;
 };
 export type CellGridBoardProps = {
@@ -129,7 +115,6 @@ export type CellGridSize = {
   readonly rows: number;
 };
 
-/** The cell a navigation key moves to from `index`, or `null` for any other key. */
 export function cellGridStep(
   event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey'>,
   index: number,
@@ -152,7 +137,6 @@ export function cellGridStep(
   return steps[event.key]?.() ?? null;
 }
 
-/** A checkered board's coordinates inside an edge square. */
 type CellCoordinates = {
   readonly row?: string | undefined;
   readonly column?: string | undefined;
@@ -168,7 +152,6 @@ function GridCell(props: {
 }): JSX.Element {
   const cell = () => props.board.cells[props.index];
   const id = () => cell()?.id ?? '';
-  // Squares alternate from a light top-left corner, as a board's do.
   const shade = (): 'light' | 'dark' => {
     const columns = Math.max(1, props.board.columnLabels.length);
     const row = Math.floor(props.index / columns);
@@ -216,8 +199,6 @@ function GridCell(props: {
         }}
         onBlur={() => props.board.onPreview?.(null)}
         onPointerEnter={(event) => {
-          // Touching a hull starts direct manipulation. A mouse-style hover
-          // would reflow placement guidance underneath the moving finger.
           if (
             event.pointerType === 'touch' &&
             props.board.battleshipSurface === 'fleet'
@@ -273,7 +254,6 @@ function range(count: number): readonly number[] {
  */
 export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
   const [focusIndex, setFocusIndex] = createSignal(0);
-  // Numbers, not objects: a new label array never remounts a cell.
   const rows = createMemo(() => range(props.rowLabels.length));
   const columns = createMemo(() => range(props.columnLabels.length));
   const coordinates = (row: number, column: number): CellCoordinates => ({
@@ -340,12 +320,10 @@ export function CellGridBoard(props: CellGridBoardProps): JSX.Element {
   );
 }
 
-/** One mark a board's cells can show, and what it means. */
 export type CellGridLegendItem = {
   readonly glyph: string;
   readonly tone: CellGridTone;
   readonly outlined?: boolean | undefined;
-  /** What the mark means (`Miss`). */
   readonly label: string;
 };
 

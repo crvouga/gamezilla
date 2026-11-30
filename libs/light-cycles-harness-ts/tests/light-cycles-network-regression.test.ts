@@ -7,7 +7,6 @@ import {
 
 test('the Quad arena converges after Carol reconnects and Alice receives delayed snapshots', async () => {
   // regression: light-cycles-quad-trail-validation-timeout
-  // First recording in the 200-case Nightly sweep (fast-check seed 424242).
   await verifyLightCyclesRecording(
     lightCyclesRecording(12, [
       { action: 'forgeCommand', args: ['stale-basis'] },
@@ -70,7 +69,6 @@ test('the scenario that found it: three riders away across a stalled authority a
 
 test('the five devices converge when the win arrives during reconnection', async () => {
   // regression: light-cycles-completed-arena-reported-stale
-  // Fast-check seed 714418046, case 159, after shrinking.
   const { outcome } = await observeLightCyclesRecording(
     lightCyclesRecording(1, [
       { action: 'advanceArena', args: [3518] },

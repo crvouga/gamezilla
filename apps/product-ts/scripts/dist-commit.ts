@@ -1,11 +1,7 @@
-// @io-wall-ok — reads the built web assets before the deploy uploads them.
+// @io-wall-ok
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/**
- * Fails unless a script in `dist` embeds `commitHash` (`VITE_COMMIT_HASH`),
- * so a bundle built without this commit's identity is never deployed as it.
- */
 export function assertDistBuiltFor(dist: string, commitHash: string): void {
   const built = readdirSync(dist, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))

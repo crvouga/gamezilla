@@ -79,7 +79,6 @@ test('scaled border regression maps the rendered far file', () => {
 });
 
 test('a resize awaiting observation uses the current scaled content box', () => {
-  // regression: chessboard-tiny-scaled-square-hit
   const node = document.createElement('div');
   node.style.width = '8px';
   node.style.boxSizing = 'border-box';

@@ -1,4 +1,4 @@
-// @io-wall-ok — trusted input with rendering settled before the next action.
+// @io-wall-ok
 import { expect, type Locator, type Page } from '@playwright/test';
 import { settleHeartsFrames } from '../metrics';
 import { pressRefusedCard } from '../refused-input';

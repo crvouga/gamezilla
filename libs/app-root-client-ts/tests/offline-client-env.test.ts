@@ -10,7 +10,6 @@ import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
 import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
 
 function networkEnv(overrides: Partial<ClientEnv> = {}): ClientEnv {
-  // These tests exercise the network ports; unrelated composition ports are unused.
   return {
     ...createInMemoryClientPorts(),
     ...createHarnessClock(),

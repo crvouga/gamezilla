@@ -1,4 +1,4 @@
-// @io-wall-ok — browser geometry evidence, including failed opening stories.
+// @io-wall-ok
 import type { Page, TestInfo } from '@playwright/test';
 import { retainEvidence } from './retained-evidence';
 
@@ -55,8 +55,6 @@ export async function recordGeometry(
         ancestors,
       };
     });
-    // Every visible block taller than 4px on the vertical path to the board,
-    // so a failed fit names which band spends the height.
     const bands = [];
     const board = document.querySelector(
       '[aria-label="Scrollable word board"]'
@@ -91,7 +89,6 @@ export async function recordGeometry(
       elements,
     };
   });
-  // Hosted attachments travel through a relay; a failed fit also prints its measurements.
   if (info.status !== info.expectedStatus)
     process.stdout.write(
       `[word-tiles-geometry] ${info.title} ${JSON.stringify(geometry)}\n`

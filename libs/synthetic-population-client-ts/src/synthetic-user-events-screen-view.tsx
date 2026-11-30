@@ -11,7 +11,6 @@ import {
   useRefreshAction,
 } from './synthetic-population-frame';
 
-/** Who a screen under a control panel is about: its id and name. */
 export type SyntheticUserName = {
   readonly id: string;
   readonly username: string;

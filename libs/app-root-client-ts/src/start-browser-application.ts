@@ -10,7 +10,6 @@ export type BrowserApplicationStarter = {
   readonly showFailure: (error: unknown) => void;
 };
 
-/** Recovers one transient dev-module failure, then exposes a permanent error. */
 export async function startBrowserApplication(
   starter: BrowserApplicationStarter
 ): Promise<void> {
@@ -28,11 +27,6 @@ export async function startBrowserApplication(
   }
 }
 
-/**
- * A short reference a person can quote: the build that failed plus a random
- * id for this one failure. Telemetry has not loaded at this layer, so the
- * build is what identifies the release; the id tells two reports apart.
- */
 export function startupFailureReference(
   build: string,
   createId: () => string
@@ -53,11 +47,6 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return node;
 }
 
-/**
- * Replaces the opening document with an actionable error.
- * Plain DOM in English: the app bundle (and its translations) failed to load.
- * Development names the Vite cause and the error; production says what to do.
- */
 export function showBrowserStartupFailure(args: {
   readonly document: Document;
   readonly reload: () => void;
@@ -65,8 +54,6 @@ export function showBrowserStartupFailure(args: {
   readonly reference: string;
   readonly error?: unknown;
 }): void {
-  // The feedback recorder is installed before the application import. Keep the
-  // displayed reference there even when telemetry or the opening shell is absent.
   args.document.dispatchEvent(
     new CustomEvent('product-crash', {
       detail: `App startup failed. Reference: ${args.reference}`,

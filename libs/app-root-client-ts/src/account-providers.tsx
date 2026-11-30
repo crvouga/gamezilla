@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 

@@ -1,10 +1,3 @@
-/**
- * An input's declared domain — the values the decision is specified over,
- * from the input's `inputValues`: a list of literals (`"guest","free","plus"`,
- * `true,false`) or a whole-number range (`[0..1000]`). Completeness and case
- * generation are exact because every domain is finite.
- */
-
 import type { FeelResult, FeelValue, UnaryTest } from './feel';
 import { parseUnaryTests, renderFeelValue } from './feel';
 
@@ -16,7 +9,6 @@ export type Domain =
   | { readonly kind: 'values'; readonly values: readonly FeelValue[] }
   | { readonly kind: 'range'; readonly min: number; readonly max: number };
 
-/** Parse `inputValues` text for an input of type `typeRef`. */
 export function parseDomain(
   text: string,
   typeRef: TypeRef
@@ -46,7 +38,6 @@ export function parseDomain(
   return { ok: true, value: { kind: 'values', values } };
 }
 
-/** Whether `value` is one the domain declares. */
 export function inDomain(domain: Domain, value: FeelValue): boolean {
   if (domain.kind === 'values') return domain.values.includes(value);
   return (
@@ -57,7 +48,6 @@ export function inDomain(domain: Domain, value: FeelValue): boolean {
   );
 }
 
-/** Whether `value` has the input's type (`null` fits every type). */
 export function fitsType(value: FeelValue, typeRef: TypeRef): boolean {
   return value === null || typeof value === typeRef;
 }

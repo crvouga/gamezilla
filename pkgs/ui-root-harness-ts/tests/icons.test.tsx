@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { HouseIcon, XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { OnColorProvider } from '@pkgs/ui-root-client-ts/on-color-context';

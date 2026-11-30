@@ -67,7 +67,6 @@ function useReclaimStalePuzzleHost(canDrive: Accessor<boolean>): void {
   );
 }
 
-/** True for the member the room recorded as the puzzle host (the one moving). */
 function usePuzzleHostIdentityMatch(): Accessor<boolean> {
   const myId = useMyId();
   const hostIdentity = useSpaceRoomSelector(PuzzlePlayAttr.hostIdentity.from);
@@ -124,10 +123,6 @@ function useStartPuzzleSessionOnMount(args: {
   );
 }
 
-/**
- * Suggest-by-drag for watchers: a move on the board becomes a synced
- * suggestion of the cells it names (one cell names both ends).
- */
 function usePuzzleRecommendDispatch(position: Accessor<string | null>): {
   recommendBump: Accessor<number>;
   onRecommendAction: (action: string) => void;
@@ -145,8 +140,6 @@ function usePuzzleRecommendDispatch(position: Accessor<string | null>): {
       const from = marks.from ?? marks.to;
       if (!game.puzzles.isCell(from) || !game.puzzles.isCell(marks.to)) return;
       dispatch(RecommendPuzzleMove({ from, to: marks.to }));
-      // The board applied the drag optimistically; bump the sync key so it
-      // snaps back to the room's position (the suggestion is only marks).
       setRecommendBump((n) => n + 1);
     },
     onClearMyRecommendation: (): void => {
@@ -284,8 +277,6 @@ function usePuzzlePlayerUi(args: {
   const recommendationProbe = createMemo(() =>
     recommendations
       .entries()
-      // A cell is the game's own name for it (a square, a count), so the
-      // two are kept apart.
       .map((entry) => `${entry.by}:${entry.from}-${entry.to}`)
       .join(',')
   );
@@ -367,12 +358,10 @@ function frozenPlayerModel(args: {
 export type PuzzlePlayerUiModel = ReturnType<typeof frozenPlayerModel>;
 
 export type PuzzlePlayerChromeModel = PuzzlePlayerUiModel & {
-  /** The attempt as the game's coach and companion see it. */
   readonly attempt: PuzzleAttempt;
   readonly coach: Accessor<PuzzleCoachLine | null>;
 };
 
-/** The attempt on the board, as the game's coach and companion read it. */
 function usePuzzleAttempt(p: PuzzlePlayerUiModel): PuzzleAttempt {
   return {
     puzzleId: p.puzzleId,

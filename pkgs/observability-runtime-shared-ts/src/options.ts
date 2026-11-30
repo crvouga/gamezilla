@@ -19,15 +19,9 @@ import type {
 import type { AttributeRedactor } from '@pkgs/observability-root-shared-ts/redaction';
 
 export type TelemetryOptions = {
-  /** Injected monotonic elapsed-time source; never domain/wall timestamps. */
   readonly monotonicNow?: () => number;
   readonly performanceTimers?: MeasurementTimers;
   readonly syncCohort?: () => SyncCohort;
-  /**
-   * The operating system family of the device a person's app runs on. Set only by device
-   * composition roots: with metrics on, it installs the experience recorder
-   * (`app.experience.target`) on `monotonicNow` and `performanceTimers`.
-   */
   readonly deviceOs?: ExperienceOsFamily;
   readonly serviceName: string;
   readonly serviceVersion: string;
@@ -35,20 +29,16 @@ export type TelemetryOptions = {
   readonly buildSha: string;
   readonly instanceId?: string;
   readonly exporter?: SpanExporter;
-  /** Exact OTLP/HTTP trace endpoint, including `/v1/traces`. */
   readonly otlpUrl?: string;
   readonly otlpHeaders?: Record<string, string>;
   readonly identity?: IdentitySource;
   readonly redact?: AttributeRedactor;
   readonly resourceAttributes?: Attributes;
   readonly spanProcessors?: readonly SpanProcessor[];
-  /** Head-sampling policy. The default records even an unsampled incoming context. */
   readonly sampler?: Sampler;
-  /** Standard OTel ID generator. Useful for deterministic test artifacts. */
   readonly idGenerator?: IdGenerator;
   readonly contextManager?: ContextManager;
   readonly registerGlobal?: boolean;
-  /** Explicit signal endpoints: never infer logs/metrics support from a trace URL. */
   readonly logsUrl?: string;
   readonly metricsUrl?: string;
   readonly logExporter?: LogRecordExporter;

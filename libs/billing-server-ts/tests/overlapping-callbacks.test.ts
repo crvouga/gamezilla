@@ -28,7 +28,6 @@ const ENDED: Membership = {
 };
 
 test('a callback read before a newer one committed never overwrites it', async () => {
-  // regression: billing-overlapping-callbacks-stale-write
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
   try {
@@ -41,7 +40,6 @@ test('a callback read before a newer one committed never overwrites it', async (
     await db.run(
       sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'customer-link'}, ${account}, ${'billing:stub'}, ${'cus_alice'})`
     );
-    // What the provider says right now; callbacks re-read it.
     let current = ACTIVE;
     const provider: MembershipBilling = {
       provider: 'stub',
@@ -68,8 +66,6 @@ test('a callback read before a newer one committed never overwrites it', async (
     };
     let app: ReturnType<BillingApp['build']>;
     let overtaken = false;
-    // The first callback has read "active". Before it writes, the membership
-    // ends and a second callback reports that and commits first.
     const racingDb = new Proxy(db, {
       get(target, key) {
         if (key === 'transaction')

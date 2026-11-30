@@ -1,13 +1,3 @@
-/**
- * The test-only private-setup consumer, written as any game is: a guessing
- * game whose sides each hide a number (`secret-pick-rules.ts`). It offers
- * game sessions, finding an opponent and history, so every shared suite and
- * specification for private setups runs for a second game beside
- * Battleship, through the same public contracts — and, its known victory
- * taking seven moves, so do the whole-game models Battleship's longer
- * victory cannot follow.
- */
-
 import type { GameClient } from '@libs/game-menu-client-ts/game-client';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type {
@@ -44,7 +34,6 @@ import {
 
 const SECRETS = ['n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9'];
 
-/** The guesses on offer, and the viewer's own hidden number when they have one. */
 function Board(props: GameBoardProps): JSX.Element {
   return (
     <div
@@ -68,7 +57,6 @@ function Board(props: GameBoardProps): JSX.Element {
   );
 }
 
-/** Choosing the hidden number. */
 function SetupBoard(props: GameSetupBoardProps): JSX.Element {
   return (
     <div data-testid={props.testId} data-setup={props.setup}>
@@ -168,7 +156,6 @@ type SecretPickRecord = {
   readonly guesses?: readonly string[];
 };
 
-/** The record read back without the game's code. */
 function readSecretPickRecord(record: string): ReadGameRecord {
   const read = JSON.parse(record) as SecretPickRecord;
   const [first, second] = read.metadata?.participants ?? [];
@@ -191,11 +178,6 @@ function readSecretPickRecord(record: string): ReadGameRecord {
   };
 }
 
-/**
- * Written from the game's own laws: the Owl hides nine and the Fox seven;
- * the Owl guesses one, two, three and seven, and the Fox one, two and four,
- * each told to go higher, until the Owl finds seven.
- */
 export const SECRET_PICK_FIXTURES: GameFixtures<typeof CAPABILITIES> = {
   setups: { white: 'n9', black: 'n7' },
   firstSideVictory: ['g1', 'g1', 'g2', 'g2', 'g3', 'g4', 'g7'],

@@ -8,50 +8,31 @@ import type { PongState } from '@libs/pong-shared-ts/pong-state';
 const config = pongConfig();
 const FACE = config.paddleInset + config.paddleWidth / 2 + config.ballRadius;
 
-/** What one display frame showed: the court, and which authority tick it belongs to. */
 export type FrameSample = {
   readonly at: number;
   readonly state: PongState | null;
   readonly tick: number | null;
-  /** The paddle this device's person guides, and the direction they held as the frame was drawn. */
   readonly own: 'left' | 'right';
   readonly held: -1 | 0 | 1;
 };
 
-/** The frames one display showed, judged as a person watching them would. */
 export type PongFrameReport = {
-  /** Frames where the ball was in flight. */
   readonly motionFrames: number;
-  /** Share of those frames that showed the ball where the previous frame did. */
   readonly frozenRatio: number;
-  /** Share of those frames whose ball step was off by more than half a frame's travel. */
   readonly snapRatio: number;
-  /** How far each frame's ball step was from one frame's travel, as a share of it. */
   readonly stepError: Percentiles;
-  /** Frames where the person held their paddle on its way, clear of the court's ends. */
   readonly ownFrames: number;
-  /** Share of those frames where their paddle leapt (over 1.5 frames' travel) or stalled (under half). */
   readonly ownSnapRatio: number;
-  /** Bounces off a wall or paddle shown between two frames. */
   readonly bounces: number;
-  /** Share of those bounces where neither frame showed the ball within one frame's travel of what it bounced off. */
   readonly missedContactRatio: number;
-  /** How close the shown ball came to what it bounced off, as a share of one frame's travel. */
   readonly contactGap: Percentiles;
-  /** Milliseconds from the authority reaching a court to the display showing it. */
   readonly stateAgeMs: Percentiles;
-  /** Milliseconds from a held control to the display showing the paddle move. */
   readonly inputLatencyMs: Percentiles;
-  /** Milliseconds between courts arriving at the device. */
   readonly arrivalIntervalMs: Percentiles;
   readonly errors: number;
   readonly evidence: PongFrameEvidence;
 };
 
-/**
- * How near the ball was shown to what it bounced off between two frames, in
- * frames of travel; null when nothing was bounced off or the rally changed.
- */
 function contactGap(
   before: PongState,
   after: PongState,
@@ -72,7 +53,6 @@ function contactGap(
       elapsedMs) /
     1000;
   if (travel === 0) return null;
-  // Whichever it bounced off, the nearer of the two shown balls tells.
   const near = (value: number, low: number, high: number) =>
     Math.min(Math.abs(value - low), Math.abs(value - high));
   if (after.feedback.paddles > before.feedback.paddles)
@@ -95,12 +75,6 @@ function contactGap(
   return null;
 }
 
-/**
- * How far the person's own paddle leapt beyond or fell short of its pace
- * between two frames while they held it on its way, as a share of one
- * frame's travel; null when they held nothing or it neared an end. A frame
- * just pressed may start anywhere from rest to full speed.
- */
 function ownStep(before: FrameSample, after: FrameSample): number | null {
   if (
     before.state === null ||
@@ -132,10 +106,8 @@ const sameRally = (a: PongState, b: PongState) =>
   a.feedback.walls === b.feedback.walls &&
   a.feedback.serves === b.feedback.serves;
 
-/** One judged moment: when the display showed it, and its value. */
 export type FrameEvidence = { readonly atMs: number; readonly value: number };
 
-/** Everything a display showed, one judged value per moment, for objectives. */
 export type PongFrameEvidence = {
   readonly ballPace: readonly FrameEvidence[];
   readonly bounceContact: readonly FrameEvidence[];
@@ -175,7 +147,6 @@ export function frameEvidence(input: {
     });
   }
   const interval = 1000 / input.tickRate;
-  // The authority's clock, seen from the device: its least delayed court.
   let offset = Number.POSITIVE_INFINITY;
   for (const court of input.received)
     offset = Math.min(offset, court.at - court.tick * interval);

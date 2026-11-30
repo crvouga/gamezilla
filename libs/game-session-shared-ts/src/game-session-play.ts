@@ -97,7 +97,6 @@ export function expireGameSession(
       );
 }
 
-/** The game at a new position: a phase of private commitments opens when its rules start one. */
 function openedCommitments(game: GameSession, rules: TurnGames): GameSession {
   const turns = rules.turnsForPosition(game.fen);
   return {
@@ -108,10 +107,6 @@ function openedCommitments(game: GameSession, rules: TurnGames): GameSession {
   };
 }
 
-/**
- * The game after the public action `uci`: a side's move, or the resolution
- * of every private commitment, which no side's clock pays for.
- */
 export function playGameSessionMove(
   game: GameSession,
   uci: string,
@@ -129,7 +124,6 @@ export function playGameSessionMove(
     game.moves.map((m) => m.uci)
   );
   if (move === null) return null;
-  // Played from a verified position, the new one needs no replay of its own.
   rememberGameSessionPosition(
     { fen: move.position, moves: [...game.moves, { uci, san: move.label }] },
     turns
@@ -163,8 +157,6 @@ export function playGameSessionMove(
     rules
   );
   if (move.winner === null) return moved;
-  // The rules name the result: a move can lose for its mover (a misère
-  // ending), and several sides can share a win (a tie for the best score).
   return finishGameSession(
     moved,
     gameSessionOutcome(move.winner, String(move.reason), game.sides),
@@ -249,8 +241,6 @@ export function playGameSessionChoice(
     case 'move':
       return playGameSessionMove(game, choice.uci, now, rules);
     case 'reclaim': {
-      // Between two commands is a safe point: a stand-in's wake still
-      // waiting finds the side its person's again and decides nothing.
       const side = gameSessionPersonSide(game, actor);
       return { ...game, standIns: game.standIns.filter((s) => s !== side) };
     }

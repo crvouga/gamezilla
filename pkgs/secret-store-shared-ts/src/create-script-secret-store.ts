@@ -1,10 +1,6 @@
 import { createEnvSecretStore } from './impl-env';
 import type { SecretStore } from './interface';
 
-/**
- * Run-side store: reads secrets already injected into `process.env`
- * by `secrets-run` / CI / local secret injection.
- */
 export function createScriptSecretStore(
   env: NodeJS.ProcessEnv = process.env
 ): SecretStore {

@@ -44,12 +44,10 @@ export type OnlineNowScreenViewProps = {
   readonly onRetry: () => void;
 };
 
-/** Whether the entry's name holds what was typed. */
 function matches(entry: OnlineNowEntryView, search: string): boolean {
   return entry.username.toLowerCase().includes(search.trim().toLowerCase());
 }
 
-/** The row's key and handle: its name, as a harness or a link names it. */
 function rowKey(entry: OnlineNowEntryView): string {
   return entry.username || entry.sessionId;
 }

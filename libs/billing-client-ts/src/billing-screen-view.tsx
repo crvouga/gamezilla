@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The billing screen as a function of its view model: no queries, no
- * network, so every tier × membership combination renders in a test and a
- * story.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';

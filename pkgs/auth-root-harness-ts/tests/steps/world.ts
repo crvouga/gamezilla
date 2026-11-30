@@ -1,18 +1,3 @@
-/**
- * The world a `specs/auth/` scenario runs in: one auth harness with four
- * devices, handed out to people the first time a step names them, plus the
- * account each person was last seen signed into, and the sign-in links
- * people asked for.
- *
- * Each person's outside accounts are fixed entries of the example app's
- * provider directories: Alice has a Google and an Apple account at different
- * addresses, Bob a Google account, Carol a Google account and an Apple
- * account at one unverified address, Dave an Apple account, and Eve a Google
- * and an Apple account at one verified address. Each person reads the
- * mailbox of their own email address (`alice@example.com` for Alice), and
- * nobody else's.
- */
-
 import type { ProviderStepArgs } from '@pkgs/auth-root-harness-ts/actions';
 import { auth } from '@pkgs/auth-root-harness-ts/system';
 import type {
@@ -43,30 +28,20 @@ const OUTSIDE_ACCOUNTS: Readonly<
   },
 };
 
-/** A Google account nobody in the scenarios holds. */
 export const SECOND_GOOGLE_ACCOUNT = 'wendy@workspace.test';
 
 export type SignInWorld = {
   readonly ctx: ScenarioContext;
   readonly s: Run<AuthSurface>;
-  /** Device key (`alice`, `alice#2`) → harness client id. */
   readonly devices: Map<string, string>;
-  /** The account each person was last seen signed into. */
   readonly accounts: Map<string, string>;
-  /** Outside accounts whose address changed (`bob:google` → address). */
   readonly moved: Map<string, string>;
-  /** The email address each sign-in link was asked for at, oldest first. */
   readonly asked: string[];
-  /**
-   * The sign-in link each person last asked for: its number among every
-   * link asked for, counting from 1.
-   */
   readonly links: Map<string, number>;
 };
 
 export const { Given, When, Then } = stepsFor<SignInWorld>();
 
-/** The address a person's outside account with a provider started with. */
 export function emailOf(actor: string, provider: OauthProviderId): string {
   const email = OUTSIDE_ACCOUNTS[provider][actor];
   if (email === undefined) {
@@ -75,7 +50,6 @@ export function emailOf(actor: string, provider: OauthProviderId): string {
   return email;
 }
 
-/** A person's device (`nth` 2 for their second one), handed out on first use. */
 export function device(w: SignInWorld, actor: string, nth = 1): string {
   const key = nth === 1 ? actor : `${actor}#${String(nth)}`;
   const known = w.devices.get(key);
@@ -88,14 +62,12 @@ export function device(w: SignInWorld, actor: string, nth = 1): string {
   return id;
 }
 
-/** From now on, the person uses the device another person used. */
 export function handOver(w: SignInWorld, from: string, to: string): string {
   const id = device(w, from);
   w.devices.set(to, id);
   return id;
 }
 
-/** The address a person's outside account with a provider has now. */
 export function currentEmailOf(
   w: SignInWorld,
   actor: string,
@@ -118,14 +90,12 @@ export function answers(
   };
 }
 
-/** The person signs in on their device with their own outside account. */
 export function onDevice(
   w: SignInWorld,
   actor: string,
   provider: OauthProviderId,
   options: {
     readonly extra?: Partial<ProviderAnswers>;
-    /** 2 for the person's second device. */
     readonly nth?: number;
   } = {}
 ): ProviderStepArgs {
@@ -137,12 +107,10 @@ export function onDevice(
   };
 }
 
-/** The email address whose mailbox a person reads: their own. */
 export function ownEmailAddress(actor: string): string {
   return `${actor}@example.com`;
 }
 
-/** The number of the sign-in link the person last asked for. */
 export function linkOf(w: SignInWorld, actor: string): number {
   const link = w.links.get(actor);
   if (link === undefined) {

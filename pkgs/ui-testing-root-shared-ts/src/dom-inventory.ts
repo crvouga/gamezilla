@@ -1,10 +1,6 @@
 import type { Inventory, InventoryItem } from './inventory';
 
-/** Self-contained so browser adapters can evaluate the same observation function. */
 export function readDomInventory(document: Document): Inventory {
-  // Every candidate shares most of its ancestors, and a computed style is the
-  // expensive read: decide each node once per inventory, not once per
-  // descendant.
   const decided = new Map<Element, boolean>();
   const hides = (node: Element): boolean => {
     if (

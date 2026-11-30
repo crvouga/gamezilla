@@ -5,10 +5,6 @@ import { BillingCheckoutReturnRoutes } from './billing-checkout-return-route';
 import { BillingCheckoutRoutes } from './billing-checkout-route';
 import { BillingPortalRoutes } from './billing-portal-route';
 
-/**
- * Checkout, portal and callback — the same three routes whichever provider
- * the host configured. Nothing here knows which one it is.
- */
 export class BillingApp {
   constructor(private readonly deps: BillingRouteDeps) {}
 

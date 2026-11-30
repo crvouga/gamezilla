@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * When a pending publication is confirmed its notice goes away; nothing the
- * person can tap may move because of that.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import { ContentPublicationControlsView } from '@libs/game-puzzle-client-ts/content-publication-controls-view';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';

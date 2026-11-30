@@ -1,4 +1,4 @@
-// @io-wall-ok — read-only stack plan adapter, safe in Node build-tool config.
+// @io-wall-ok
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { StackPlan } from './stack-plan';

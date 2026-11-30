@@ -4,7 +4,6 @@ import { type Accessor, createMemo } from 'solid-js';
 
 import { sharedLiveSpaceIdsSql } from './my-live-space-seat-sql';
 
-/** Live spaces the viewer can join: host, spaces_users ACL, or a friend's live space. */
 export function useJoinableLiveSpaceIds(): {
   readonly spaceIds: Accessor<readonly string[]>;
   readonly hostedIds: Accessor<ReadonlySet<string>>;

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useOptionalOriginAvailability } from '@pkgs/http-client-client-ts/solid';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';

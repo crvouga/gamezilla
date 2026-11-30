@@ -1,12 +1,3 @@
-/**
- * The daily matched game limit at the run's game: a guest's matched games
- * started today, of this game or another, count toward one allowance; past
- * it seeking an opponent is refused with an invitation to sign in, and a new
- * day or an account lifts it. The decision table holds every case
- * (`tests/dmn/daily-matched-game-limit.binding.ts`); these are its examples
- * on the screen a person uses.
- */
-
 import { expect } from 'bun:test';
 import { multiplayerRefusalCode } from '@libs/game-matchmaking-harness-ts/multiplayer-commands';
 import {
@@ -25,7 +16,6 @@ import { notWaiting, seeking } from './finding-an-opponent-world';
 import { anotherGame, gameOf } from './game-world';
 import { actingDevice, readyPeople } from './matched-game';
 
-/** `count` matched games of `game` started at `atMs`, all of them over. */
 async function started(
   w: HarnessWorld,
   actor: string,
@@ -40,7 +30,6 @@ async function started(
   });
 }
 
-/** The first instant of today: started then, a game counts toward today. */
 async function today(w: HarnessWorld): Promise<number> {
   return w.s.read(startOfToday);
 }
@@ -62,7 +51,6 @@ Given(
     });
   }
 );
-// The last instant of yesterday: one millisecond earlier would be today.
 Given(
   '{actor} is a guest who started {int} matched games before today',
   async (w, actor: string, count: number) => {
@@ -83,7 +71,6 @@ Given(
 Then(
   "{actor} is told no new matched game can start because today's matched game allowance is used",
   async (w, actor: string) => {
-    // The server decides the allowance, so its refusal arrives after the seek.
     expect(
       await w.s.until(
         (s) => multiplayerRefusalCode(s, actingDevice(w, actor)),
@@ -96,7 +83,6 @@ Then(
 Given('{actor} has stopped seeking an opponent', async (w, actor: string) => {
   await seeking(w, actor);
   await w.s.apply(stopSeekingOpponent, actor);
-  // Precondition guard: the search is over.
   await notWaiting(w, actor);
 });
 
@@ -113,7 +99,6 @@ Then(
 Then(
   '{actor} is not shown how many matched games remain today',
   async (w, actor: string) => {
-    // The hub has opened: its find command is there to be pressed.
     await w.s.until((s) => findOffered(s, actor), { pred: Boolean });
     expect(await w.s.read(matchedGamesLeftShown, actor)).toBeNull();
   }

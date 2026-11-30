@@ -1,10 +1,3 @@
-/**
- * Compile-time Lingui macros for Solid. `@lingui/babel-plugin-lingui-macro`
- * rewrites every import of this module (`macro.jsxPackage` in
- * `lingui.config.ts`) into `./runtime` calls, so nothing here runs in a
- * compiled build.
- */
-
 import type {
   LabeledExpression,
   MacroMessageDescriptor,

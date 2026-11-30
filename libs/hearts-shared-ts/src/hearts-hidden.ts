@@ -1,23 +1,9 @@
 import { type Card, DECK, parseCards, writeCards } from './hearts-cards';
 import { HEARTS_SIDES, type Seat } from './hearts-position';
 
-/**
- * What only the authority holds: every seat's cards and the state of the
- * shuffler that deals the next deal. A seed that can rebuild a hand is as
- * secret as the hand, so it never leaves the authority either; it is 128
- * bits drawn from the room's unpredictable source, so a player who knows
- * their own cards cannot search every seed for the others'. xoshiro128** is
- * not a cryptographic generator, though: the cards a match reveals are
- * evidence about its state, so its later deals resist casual inference, not
- * a determined solver (see docs/HEARTS_IMPLEMENTATION.md). Written
- * `<shuffler>|<South>|<West>|<North>|<East>`, the shuffler as four 32-bit
- * words joined by `.`, each seat's cards in deck order.
- */
 export type Shuffler = readonly [number, number, number, number];
 export type HeartsHidden = {
-  /** The shuffler's state (xoshiro128**), four 32-bit unsigned words, not all zero. */
   readonly shuffler: Shuffler;
-  /** The cards each seat holds now, in seat order. */
   readonly hands: readonly (readonly Card[])[];
 };
 
@@ -52,7 +38,6 @@ export function readHidden(text: string): HeartsHidden | null {
 const rotl = (x: number, k: number): number =>
   ((x << k) | (x >>> (32 - k))) >>> 0;
 
-/** One step of the shuffler (xoshiro128**): the next state and a number in [0, 1). */
 function next(state: Shuffler): {
   readonly state: Shuffler;
   readonly value: number;
@@ -69,7 +54,6 @@ function next(state: Shuffler): {
   return { state: [a2, b2, c2, d2], value: result / 4294967296 };
 }
 
-/** A shuffler seeded with four 32-bit words (all zero is replaced, as xoshiro needs). */
 export function shufflerFrom(words: readonly number[]): Shuffler {
   const state = [0, 1, 2, 3].map((i) => (words[i] ?? 0) >>> 0);
   return (state.every((word) => word === 0)
@@ -77,10 +61,6 @@ export function shufflerFrom(words: readonly number[]): Shuffler {
     : state) as unknown as Shuffler;
 }
 
-/**
- * The deck shuffled with `random` (Fisher–Yates, from the last card down):
- * fifty-one draws, each choosing which remaining card takes the next place.
- */
 export function shuffleDeck(random: () => number): Card[] {
   const deck = [...DECK];
   for (let at = deck.length - 1; at > 0; at -= 1) {
@@ -90,14 +70,12 @@ export function shuffleDeck(random: () => number): Card[] {
   return deck;
 }
 
-/** Thirteen cards to each seat, in seat order, from a shuffled deck. */
 export function handsOf(deck: readonly Card[]): Card[][] {
   return HEARTS_SIDES.map((_, seat) => [
     ...deck.slice(seat * 13, seat * 13 + 13),
   ]);
 }
 
-/** A deal from the hidden shuffler, and the shuffler after it. */
 export function dealFrom(shuffler: Shuffler): HeartsHidden {
   let state = shuffler;
   const deck = shuffleDeck(() => {
@@ -108,7 +86,6 @@ export function dealFrom(shuffler: Shuffler): HeartsHidden {
   return { shuffler: state, hands: handsOf(deck) };
 }
 
-/** The seat holding the two of clubs. */
 export function twoOfClubsSeat(hidden: HeartsHidden): Seat {
   const seat = hidden.hands.findIndex((hand) => hand.includes('2C'));
   if (seat < 0) throw new Error('every deal holds the two of clubs');

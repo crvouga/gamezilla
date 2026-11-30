@@ -6,10 +6,6 @@ import { pathToFileURL } from 'node:url';
 
 const SRC = join(import.meta.dirname, '../src');
 
-// regression: identity-module-not-node-loadable
-// Vite loads `vite.config.mts` with Node (`brandHtmlPlugin`), which resolves
-// a relative import only with its extension and imports JSON only with a
-// `type: 'json'` attribute. Either one missing broke `vite build`.
 for (const file of readdirSync(SRC).filter((name) => name.endsWith('.ts')))
   test(`${file} loads under Node with native extensions and JSON attributes`, () => {
     const run = spawnSync(

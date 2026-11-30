@@ -1,22 +1,3 @@
-/**
- * The membership lifecycle's stimuli, one scripted step at a time. One payer
- * (`BILLING_PAYER`) and a second device signed into the same account
- * (`BILLING_SECOND_DEVICE`); a stimulus is subscribing from the plans screen,
- * anything a tester does at the provider in test mode — a renewal, a failed
- * or recovered charge, a cancellation, a price switch, a redelivered webhook,
- * a resubscribe — or the second device dropping off / coming back on the
- * network. Every stimulus settles: the provider is read (which runs whatever
- * is due), then virtual time runs long enough for webhooks and sync pushes to
- * land. The lifecycle's standing properties
- * (`billing-lifecycle-properties.ts`) are checked after each one; the Quint
- * model `specs/billing/membership-lifecycle.qnt` drives them.
- *
- * Billing time moves on the provider's own clock, as a Stripe test clock
- * moves, not on the app's: a virtual hour of the whole app costs seconds of
- * real time (every heartbeat and poll fires), so days of grace are covered by
- * the plan resolver's own state-space tests (`@libs/permissions`), not here.
- */
-
 import { partition, restoreNetwork } from '@libs/harness-ts/actions';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
@@ -67,7 +48,7 @@ async function providerView(s: ProductHarness): Promise<ProviderView> {
   try {
     customer = await customerOf(s, accountId, provider);
   } catch {
-    return none; // Never checked out: the provider knows no customer yet.
+    return none;
   }
   const latest = (
     await providerSubscriptions(customer, membershipStripe(s, provider))
@@ -93,7 +74,6 @@ export async function billingDeviceOffline(
   return partitioned(s).some((pair) => pair.split('|').includes(actor));
 }
 
-/** What a tester could do at the provider right now, plus the network toggles. */
 export async function legalStimuli(
   s: ProductHarness
 ): Promise<readonly BillingStimulus[]> {
@@ -122,7 +102,6 @@ export async function legalStimuli(
   return out;
 }
 
-/** Let the provider run what is due, then let webhooks and pushes land. */
 export async function settleBilling(s: ProductHarness): Promise<void> {
   await providerView(s);
   for (let i = 0; i < SETTLE_STEPS; i += 1) {
@@ -153,11 +132,6 @@ async function stimulate(
   await settleBilling(s);
 }
 
-/**
- * One lifecycle step, scripted: `stimulus` must be one the provider's state
- * allows right now (`legalStimuli`), or the step fails — a caller that thinks
- * otherwise disagrees with the product about where the membership is.
- */
 export const billingStimulus = defineAction({
   name: 'billingStimulus',
   pool: false,

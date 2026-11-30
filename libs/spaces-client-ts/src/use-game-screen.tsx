@@ -20,15 +20,11 @@ import {
 } from './use-space-room-selector';
 
 export type GameScreen = {
-  /** The selected game's screen everyone in the space is shown. */
   readonly screen: Accessor<string>;
-  /** Show one of the selected game's screens to everyone in the space. */
   readonly show: (screen: string) => void;
-  /** Return everyone to the game's choices. */
   readonly showChoices: () => void;
 };
 
-/** The space-wide screen of the selected game; every game navigates through it. */
 function useSharedGameScreen(): GameScreen {
   const screen = useSpaceRoomSelector(GamesRoomAttr.screen.from);
   const dispatch = useSpaceRoomDispatch();

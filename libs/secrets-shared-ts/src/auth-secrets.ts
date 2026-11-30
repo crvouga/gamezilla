@@ -36,10 +36,6 @@ async function validateGoogleClientId(input: SecretInput): Promise<void> {
   requireNonEmpty(input.secretValue, 'WEB_CLIENT_GOOGLE_CLIENT_ID');
 }
 
-/**
- * Google must accept the secret with the stored client id at the Worker's
- * callback. Until the client id is stored there is nothing to pair it with.
- */
 async function validateGoogleClientSecret(input: SecretInput): Promise<void> {
   const clientSecret = input.secretValue.trim();
   requireNonEmpty(clientSecret, 'WEB_CLIENT_GOOGLE_CLIENT_SECRET');
@@ -71,11 +67,6 @@ export const AUTH_SECRET = new Secret({
   validate: validateAuthSecret,
 });
 
-/**
- * Bearer secret the synthetic journeys (`@apps/product-ts#health`) trade for a
- * session as the fixed synthetic-monitor user. The Worker reads it to enable
- * the hidden sign-in route; the health runner reads it to call that route.
- */
 export const SYNTHETIC_MONITOR_TOKEN = new Secret({
   name: 'SYNTHETIC_MONITOR_TOKEN',
   hint: 'Synthetic-monitor sign-in bearer (≥32 chars)',

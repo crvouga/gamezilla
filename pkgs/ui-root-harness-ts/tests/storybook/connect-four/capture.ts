@@ -1,8 +1,7 @@
-// @io-wall-ok — browser evidence adapter; measured time belongs to the browser.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 
-/** A real device can touch an ARIA-disabled inspection control. */
 export async function touchSpectatorColumn(page: Page) {
   const column = page.getByTestId('game-session-board-column-4');
   await expect(column).toHaveAttribute('aria-disabled', 'true');
@@ -12,7 +11,6 @@ export async function touchSpectatorColumn(page: Page) {
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-/** Same deterministic browser setup for every immutable review round. */
 export async function openBoard(
   page: Page,
   story: string,
@@ -25,9 +23,6 @@ export async function openBoard(
   );
   if (!isolatedPages.has(page)) {
     isolatedPages.add(page);
-    // Storybook's highlight addon rescans every element's computed style on
-    // each DOM mutation in the story root; that is harness cost, not board
-    // cost, so keep it out of input-to-frame timing.
     await page.addInitScript(() => {
       (
         globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
@@ -42,18 +37,14 @@ export async function openBoard(
     'true'
   );
   await expect(page.locator('.sb-errordisplay')).not.toBeVisible();
-  // The preview forwards every keydown to the manager; the board's own
-  // listeners are on its elements, so drop that forwarding from timings.
   await page.evaluate(() => {
     window.onkeydown = null;
   });
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Pages already set up to exclude Storybook harness overhead. */
 const isolatedPages = new WeakSet<Page>();
 
-/** Input-to-next-frame opportunity, not a physical display latency claim. */
 export async function measureDrop(
   page: Page,
   column: number,
@@ -139,7 +130,6 @@ export async function measureDrop(
   };
 }
 
-/** Keep all axe findings and target dimensions, including nonblocking findings. */
 export async function captureBoard(page: Page, info: TestInfo, name: string) {
   await page.addScriptTag({ content: axe.source });
   const { accessibility, incomplete, contrastDiagnostics } =
@@ -149,8 +139,6 @@ export async function captureBoard(page: Page, info: TestInfo, name: string) {
       const result = await (window as unknown as { axe: typeof axe }).axe.run(
         root
       );
-      // Undecided contrast is not a pass: keep why axe could not decide,
-      // plus a bounded look at the colors and the stack under each node.
       const contrast = result.incomplete.find(
         (rule) => rule.id === 'color-contrast'
       );
@@ -245,7 +233,6 @@ export async function captureBoard(page: Page, info: TestInfo, name: string) {
   ).toEqual([]);
   expect(columns).toHaveLength(7);
   expect(columns.every((column) => column.inViewport)).toBe(true);
-  // WCAG 2.2 AA target minimum; raw geometry also exposes the larger UI goal.
   expect(
     columns.every((column) => column.width >= 24 && column.height >= 24)
   ).toBe(true);

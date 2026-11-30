@@ -20,7 +20,6 @@ export type LeaveSpaceConfirmModalProps = {
   spaceName?: string | undefined;
 };
 
-/** The question, naming the space when its name is known. */
 function LeaveSpaceTitle(props: {
   readonly asHost: boolean;
   readonly spaceName: string | undefined;
@@ -61,8 +60,6 @@ export function LeaveSpaceConfirmModal(
     return props.operation();
   };
   const onPhaseChange = (transition: MutationStateTransition): void => {
-    // The phase change is the event: the engine is looked up once, when it
-    // arrives.
     const current = untrack(() => engine?.());
     if (current === undefined) return;
     if (transition.to === 'success') {
@@ -96,8 +93,6 @@ export function LeaveSpaceConfirmModal(
       submitLabel={
         asHost() ? <Trans>End space</Trans> : <Trans>Leave space</Trans>
       }
-      // Ending is for good; a guest's leave is not (they rejoin by link),
-      // so it asks with the ordinary primary action, not the red one.
       variant={asHost() ? 'destructive' : 'default'}
       operation={operation}
       onSuccess={onSuccess}

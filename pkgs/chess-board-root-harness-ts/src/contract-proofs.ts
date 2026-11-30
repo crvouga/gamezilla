@@ -1,6 +1,5 @@
 import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 
-/** Binding-side traceability; behavior remains defined by the linked specs. */
 export const CHESSBOARD_CONTRACT_PROOFS = {
   fen: ['board-authority.feature'],
   fenSyncKey: [

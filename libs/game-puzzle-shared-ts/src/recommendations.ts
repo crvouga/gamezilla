@@ -1,17 +1,8 @@
-/**
- * Spectator move suggestions: room-synced annotations keyed by the suggesting
- * member, each naming two cells of the game's board. Pure — the reducer and
- * the renderer both fold the same map. Which text is a cell is the game's
- * (`PuzzlesCapability.isCell`), checked where a suggestion is made.
- */
-
-/** At most one arrow per member, and at most this many members on the board. */
 export const PUZZLE_MAX_RECOMMENDATIONS = 8;
 
 export type PuzzleRecommendation = {
   readonly from: string;
   readonly to: string;
-  /** Monotonic insertion order; the eviction order when the cap is hit. */
   readonly seq: number;
 };
 
@@ -23,10 +14,8 @@ export type PuzzleRecommendationEntry = PuzzleRecommendation & {
   readonly by: string;
 };
 
-/** The longest cell name a suggestion carries. */
 const MAX_CELL_LENGTH = 16;
 
-/** A cell's shape on the wire: short text without whitespace. */
 export function isCellText(v: unknown): v is string {
   return (
     typeof v === 'string' &&
@@ -47,7 +36,6 @@ function readRecommendation(v: unknown): PuzzleRecommendation | null {
   return { from, to, seq };
 }
 
-/** Lenient parser for the room attr: anything malformed is dropped. */
 export function parseRecommendations(v: unknown): PuzzleRecommendationMap {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return {};
   const out: Record<string, PuzzleRecommendation> = {};
@@ -80,7 +68,6 @@ function evictOldest(current: Record<string, PuzzleRecommendation>): void {
   if (oldestKey !== null) delete current[oldestKey];
 }
 
-/** Record (or replace) one member's suggestion, evicting the oldest at the cap. */
 export function recommendMove(args: {
   readonly current: PuzzleRecommendationMap;
   readonly by: string;
@@ -93,7 +80,6 @@ export function recommendMove(args: {
   return next;
 }
 
-/** Drop one member's suggestion (their own clear, or their seat leaving). */
 export function clearRecommendation(
   current: PuzzleRecommendationMap,
   by: string
@@ -104,7 +90,6 @@ export function clearRecommendation(
   return next;
 }
 
-/** Stable (oldest-first) list so every client renders the same order. */
 export function sortedRecommendations(
   m: PuzzleRecommendationMap
 ): readonly PuzzleRecommendationEntry[] {

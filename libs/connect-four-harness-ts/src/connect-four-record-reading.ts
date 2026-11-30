@@ -1,6 +1,5 @@
 import type { ReadGameRecord } from '@libs/game-session-harness-ts/harness-game';
 
-/** The parts of a Connect Four record (JSON) the shared suites read. */
 type ConnectFourRecord = {
   readonly metadata?: {
     readonly participants?: readonly { readonly name?: string }[];
@@ -29,11 +28,6 @@ function clockChoiceOf(
     : `${String(clock.minutes)}+${String(clock.incrementSeconds)}`;
 }
 
-/**
- * A Connect Four game record read back: the two sides' names, the result,
- * the clock choice and every move as the column it was dropped in, counted
- * from 1.
- */
 export function readConnectFourRecord(record: string): ReadGameRecord {
   const read = JSON.parse(record) as ConnectFourRecord;
   const [first, second] = read.metadata?.participants ?? [];

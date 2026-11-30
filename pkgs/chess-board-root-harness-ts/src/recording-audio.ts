@@ -1,9 +1,3 @@
-/**
- * {@link AudioPlaybackPort} that plays nothing and records which board sound
- * started, by name (`move`, `capture`, …), so the harness can show the SFX
- * sequence as text.
- */
-
 import { chessSoundUrls } from '@pkgs/sounds-shared-ts/chess-sound-urls';
 import type {
   AudioPlaybackPort,
@@ -43,18 +37,10 @@ export function createRecordingAudio(): RecordingAudio {
         play() {
           setPlayed((prev) => [...prev, name]);
         },
-        pause() {
-          // Nothing is audible, so there is nothing to pause.
-        },
-        async seekTo() {
-          // Silent players have no position to seek.
-        },
-        replace() {
-          // The source is fixed per board sound.
-        },
-        remove() {
-          // No resources to release.
-        },
+        pause() {},
+        async seekTo() {},
+        replace() {},
+        remove() {},
       };
       return player;
     },
@@ -63,13 +49,9 @@ export function createRecordingAudio(): RecordingAudio {
     },
     subscribeStatus(_player, listener) {
       listener(IDLE);
-      return () => {
-        // Status never changes, so there is no listener to detach.
-      };
+      return () => {};
     },
-    async setAudioModeAsync() {
-      // No audio session to configure.
-    },
+    async setAudioModeAsync() {},
   };
   return { port, played, clear: () => setPlayed([]) };
 }

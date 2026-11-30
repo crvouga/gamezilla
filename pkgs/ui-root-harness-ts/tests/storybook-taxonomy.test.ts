@@ -2,12 +2,6 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-/**
- * The sidebar's conventions (README, "Sidebar organization"): the top level
- * is the level of abstraction, a product area is a folder inside a level,
- * and a folder's stories share its prefix.
- */
-
 const ROOT = resolve(import.meta.dirname, '../../..');
 const LEVELS = [
   'Foundations',
@@ -17,7 +11,6 @@ const LEVELS = [
   'Templates',
   'Screens',
 ];
-/** A component's exported name, then an optional lowercase qualifier. */
 const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*( [a-z][a-z ]*)?$/;
 
 type StoryFile = { path: string; title: string; id: string | undefined };
@@ -30,7 +23,6 @@ function storyFiles(): StoryFile[] {
   ])
     for (const path of new Bun.Glob(pattern).scanSync({ cwd: ROOT })) {
       const source = readFileSync(resolve(ROOT, path), 'utf8');
-      // The meta object: fixtures above it may carry a `title` of their own.
       const meta = source.slice(Math.max(0, source.indexOf('const meta')));
       const title = /^ {2}title: '([^']+)'/m.exec(meta)?.[1];
       if (title === undefined) throw new Error(`${path}: no meta title`);
@@ -89,7 +81,6 @@ test('screens live in libs as Screens/<Area>/<Screen>; the design system lives i
   ).toEqual([]);
 });
 
-/** Named for what it shows, not for a component: recipes and one game's surfaces. */
 function namedForItsSubject(title: string): boolean {
   if (title.startsWith('Organisms/Patterns/')) return true;
   return (
@@ -132,7 +123,6 @@ test("an area's stories share its prefix in every level", () => {
       )
     ).toEqual([]);
   }
-  // An area is never a level of its own, and never sits loose in a level.
   expect(
     where(
       stories.filter((story) =>
@@ -156,7 +146,6 @@ test('the sidebar lists the most composed level first and folds the building blo
   expect([...sorted.matchAll(/'([^']+)'/g)].map((match) => match[1])).toEqual([
     'Start here',
     'Screens',
-    // Nested under Screens: the Space area leads it.
     'Space',
     ...order.slice(1),
   ]);

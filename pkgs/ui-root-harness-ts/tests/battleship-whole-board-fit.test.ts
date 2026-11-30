@@ -11,7 +11,6 @@ function box(width: number, height: number): DOMRect {
   return { x: 0, y: 0, width, height } as DOMRect;
 }
 
-/** The 1440×844 desktop: a 534px board region, 552.125px of panels. */
 function fixedStage() {
   const cell = document.createElement('div');
   const stage = document.createElement('div');
@@ -28,8 +27,6 @@ function fixedStage() {
   content.append(whole);
   Object.defineProperty(region, 'clientHeight', { value: 534 });
   region.getBoundingClientRect = () => box(1180, 534);
-  // Each panel is 570px wide; before any fit the window's guess holds the
-  // board to 444px (100dvh − 25rem), which left the panels 18.125px over.
   const width = () =>
     Math.min(
       570,
@@ -38,7 +35,6 @@ function fixedStage() {
     );
   const drawn = () => width() + 0.125 + 108;
   whole.getBoundingClientRect = () => box(width(), width() + 0.125);
-  // Ten cells across, inside 28px of coordinates and edges.
   const aim = document.createElement('button');
   aim.setAttribute('data-cell', 'A1');
   aim.getBoundingClientRect = () =>
@@ -65,7 +61,6 @@ test('a whole board takes the height its fixed stage holds, so Fire stays in the
     expect(fit).toBe(425);
     whole.style.setProperty('--whole-board-fit', `${fit}px`);
     expect(drawn()).toBeLessThanOrEqual(534);
-    // Settled: measuring the fitted board again keeps it.
     window.dispatchEvent(new (eventConstructor(window))('resize'));
     flush();
     expect(owned.fit()).toBe(fit);
@@ -107,7 +102,6 @@ test('spare room grows the board, overflow shrinks it, never below readable', ()
 });
 
 test('a whole board never narrows its cells below aiming size to fit a short room', () => {
-  // 1280×800: the room fits a board of 30.6px cells; aiming needs 32px.
   const smallest = smallestWholeBoard({ boardWidth: 400, cellWidth: 37.2 });
   expect(smallest).toBe(349);
   expect(

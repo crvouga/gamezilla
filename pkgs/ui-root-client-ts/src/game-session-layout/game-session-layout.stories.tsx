@@ -58,7 +58,6 @@ export const StageCentred: StoryObj = {
   ),
 };
 
-/** One fixed stage, with what may come and go around its board. */
 function FixedStage(props: {
   readonly notice?: boolean;
   readonly sheet?: boolean;

@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 
-/** The signed-in player's saved feed choices (at most one row). */
 export const chessPuzzleFeedSettings = defineQuery({
   name: 'chessPuzzleFeedSettings',
   async run(ctx) {

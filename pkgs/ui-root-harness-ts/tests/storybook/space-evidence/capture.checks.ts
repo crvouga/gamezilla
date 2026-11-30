@@ -1,4 +1,4 @@
-// @io-wall-ok — hosted browser evidence and the built Storybook index.
+// @io-wall-ok
 import { readFileSync, writeFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { verifyStoryScenario } from '../verify-story-scenario';
@@ -21,7 +21,6 @@ const screens = new Set([
   ...boards.keys(),
 ]);
 
-// regression: quoridor-hill-camera-viewport
 for (const [width, height] of [
   [390, 844],
   [1280, 800],

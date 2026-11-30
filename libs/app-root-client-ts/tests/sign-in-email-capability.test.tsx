@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Email sign-in exists for Synthetic Users alone: a person is never offered it. */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
 import { createOfflineNetworkController } from '@libs/app-root-client-ts/offline-network-controller';
@@ -55,7 +52,6 @@ function signInBody(providers: readonly OauthProviderId[]): () => JSX.Element {
 
 type LinkRequired = Parameters<typeof SignInLinkRequiredContent>[0]['link'];
 
-/** A Google sign-in whose address matched an account that also has email. */
 const MATCHED_ACCOUNT: LinkRequired = Object.assign(
   new Error('auth: link_required'),
   {

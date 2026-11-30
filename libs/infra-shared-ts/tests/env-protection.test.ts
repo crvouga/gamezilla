@@ -10,10 +10,6 @@ import {
 import { ENV_FILES, PRODUCTION_ENV_NAMES } from '@libs/infra-shared-ts/envs';
 import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 
-/**
- * A third environment nobody wrote code for: only its env file. Everything
- * that decides production-ness must read `protection`, not the name.
- */
 function syntheticEnv(
   name: string,
   protection: EnvFile['protection']

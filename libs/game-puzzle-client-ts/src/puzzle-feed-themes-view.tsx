@@ -19,7 +19,6 @@ import type {
 
 const NO_THEMES: PuzzleFeedThemes = { choices: [], label: (theme) => theme };
 
-/** The themes whose name holds `query`, as the game names them. */
 function matchingThemes(
   themes: PuzzleFeedThemes,
   query: string
@@ -31,10 +30,6 @@ function matchingThemes(
   );
 }
 
-/**
- * The chosen themes after the shown ones were set to `shownChosen`: a theme
- * the search hides keeps its choice. In the game's own order.
- */
 function mergeChosen(
   themes: PuzzleFeedThemes,
   args: {
@@ -48,7 +43,6 @@ function mergeChosen(
   return themes.choices.filter((theme) => next.has(theme));
 }
 
-/** How many themes narrow the feed, in words. */
 function ChosenCount(props: { readonly count: number }): JSX.Element {
   return (
     <P variant="caption" tone="secondary">

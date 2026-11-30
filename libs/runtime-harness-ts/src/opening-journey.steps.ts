@@ -50,7 +50,6 @@ Then(
 
 Then('nothing on screen moved while the app opened', (w) => {
   const result = observedOpening(w);
-  // The in-process harness lays nothing out; only a browser can shift.
   if (result.kind === 'simulated') return;
   if (result.layoutShift !== 0) throw missed(result);
 });

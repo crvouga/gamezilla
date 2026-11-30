@@ -6,18 +6,12 @@ import {
 } from './privacy-dates';
 import type { AccountPrivacyRow } from './use-account-privacy';
 
-/** Where the person's export stands; changes on its own as time passes. */
 export type ExportPhase = 'none' | 'preparing' | 'overdue' | 'readyToReplace';
 
-/** What the export's download area shows, resolved by the container. */
 export type ExportDownloadState =
-  /** Nothing to download: no export, or one still being prepared. */
   | { readonly kind: 'none' }
-  /** The export route names another account's export. */
   | { readonly kind: 'ownerDenied' }
-  /** The ready export is past its download window. */
   | { readonly kind: 'expired' }
-  /** Downloading is denied, e.g. it needs a recent proof of the account. */
   | { readonly kind: 'denied'; readonly denial: DenialView }
   | {
       readonly kind: 'ready';
@@ -25,7 +19,6 @@ export type ExportDownloadState =
       readonly detail: string;
     };
 
-/** The export's phase at `nowMs`. */
 export function exportPhaseAt(
   row: AccountPrivacyRow | null,
   nowMs: number
@@ -43,7 +36,6 @@ export function exportPhaseAt(
   return 'none';
 }
 
-/** When `phase` next changes with only time passing, or `null`. */
 export function exportPhaseChangesAtMs(
   row: AccountPrivacyRow | null,
   phase: ExportPhase

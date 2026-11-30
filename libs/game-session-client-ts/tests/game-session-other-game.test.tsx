@@ -31,13 +31,11 @@ function session(id: string, status: GameSession['status']): GameSession {
   };
 }
 
-/** The space's bar: the showing screen's own title, else the opened game. */
 function Bar(): JSX.Element {
   const title = useSpacesNavTitle();
   return <output data-testid="bar">{title() ?? 'Chess'}</output>;
 }
 
-/** A game session screen opened from Chess, showing `current`. */
 function Opened(props: {
   readonly current: GameSession | null;
   readonly other: boolean;
@@ -79,7 +77,6 @@ function mount(first: GameSession | null, other: boolean) {
   };
 }
 
-// regression: game-session-named-by-opened-game
 test('a game of another game names the bar and says why until it ends', () => {
   const view = mount(session('one', 'configuring'), true);
   expect(view.bar()).toBe('Connect Four');
@@ -90,7 +87,6 @@ test('a game of another game names the bar and says why until it ends', () => {
   expect(view.why()).toBe(
     'A game of Connect Four is still under way in this space. It has to be finished or cancelled before a game of Chess can start.'
   );
-  // Its result is still Connect Four's; nothing is left to finish or cancel.
   view.show(session('one', 'completed'));
   expect(view.bar()).toBe('Connect Four');
   expect(view.why()).toBeNull();
@@ -128,7 +124,6 @@ test('the reason has a place on the lobby of either kind of game, with the Cance
   }
 });
 
-/** A game of another game under way, with the reason as the screen says it. */
 function mountPlayed(
   mode: 'vs-human' | 'vs-bot',
   place: GameSessionPlace
@@ -153,7 +148,6 @@ function mountPlayed(
 test('while the game is played the reason never lies over the board: it waits in the game menu, with one way to put it away', () => {
   for (const mode of ['vs-human', 'vs-bot'] as const) {
     mountPlayed(mode, { screen: 'stage' });
-    // The space's bar names the game; nothing is drawn on the board for it.
     expect(screen.queryByTestId(WHY)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Dismiss' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
@@ -166,7 +160,6 @@ test('while the game is played the reason never lies over the board: it waits in
     expect(menu?.contains(why)).toBe(true);
     expect(why.closest('[data-game-fixed="true"]')).toBeNull();
     expect(why.textContent).toContain('still under way');
-    // Beside the commands that finish or cancel it.
     expect(screen.queryByTestId('game-session-resign')).not.toBeNull();
     expect(screen.queryByTestId('game-session-cancel')).not.toBeNull();
     const notice = why.closest('[data-component="Notice"]');

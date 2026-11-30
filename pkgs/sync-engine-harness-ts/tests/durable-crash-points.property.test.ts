@@ -6,7 +6,6 @@ import {
 } from '@pkgs/sync-engine-harness-ts/durable-crash-sweep';
 import fc from 'fast-check';
 
-/** Above the boundary count of any seed: past the end means "no crash". */
 const MAX_BOUNDARY = 300;
 
 test('for any run seed and any crash point, no write is lost or doubled', async () => {

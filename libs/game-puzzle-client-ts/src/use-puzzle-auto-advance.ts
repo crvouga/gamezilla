@@ -5,11 +5,6 @@ import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { type Accessor, createEffect, onCleanup } from 'solid-js';
 import { usePuzzleFeedConfig } from './use-puzzle-feed-config';
 
-/**
- * §5 auto-advance: after a live solve (solving → solved, never a restored
- * or re-scrubbed solve), move to the next puzzle after the configured delay
- * (injected timers). Off by default; failures never auto-advance.
- */
 export function usePuzzleAutoAdvance(args: {
   status: Accessor<PuzzlePlayStatus | 'loading'>;
   canDrive: Accessor<boolean>;

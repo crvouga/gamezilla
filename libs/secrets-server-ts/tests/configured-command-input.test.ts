@@ -22,7 +22,6 @@ test('isolated full verification leaves fixture generation to its private child'
 });
 
 test('the fixture flag and command delimiter never become the executable', () => {
-  // regression: committed-brand-rebuild
   expect(
     configuredCommandInput(['--fixture', '--', 'bun', 'test'], undefined)
   ).toEqual({

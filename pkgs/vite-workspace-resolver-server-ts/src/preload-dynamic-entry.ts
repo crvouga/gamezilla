@@ -1,6 +1,5 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 
-/** The slice of a Rollup output chunk the preload tags are derived from. */
 export type PreloadChunk = {
   readonly type: 'chunk';
   readonly fileName: string;
@@ -19,7 +18,6 @@ function isChunk(output: BundleOutput | undefined): output is PreloadChunk {
   return output !== undefined && output.type === 'chunk';
 }
 
-/** `root` and every chunk it statically imports, bar the page's own script. */
 function staticClosure(
   bundle: Readonly<Record<string, BundleOutput>>,
   root: PreloadChunk
@@ -40,15 +38,8 @@ function staticClosure(
   return closure;
 }
 
-/**
- * `<link>` tags that make `index.html` fetch a dynamically imported entry —
- * its scripts and styles — alongside the script that imports it. Without
- * them the browser learns of the entry only after the importing script has
- * downloaded and run, so the two load one after the other.
- */
 export function dynamicEntryPreloadTags(args: {
   readonly bundle: Readonly<Record<string, BundleOutput>>;
-  /** Source path suffix of the dynamic entry, e.g. `/src/main.tsx`. */
   readonly entry: string;
   readonly base: string;
 }): HtmlTagDescriptor[] {
@@ -86,10 +77,6 @@ export function dynamicEntryPreloadTags(args: {
   ];
 }
 
-/**
- * Build plugin: `index.html` preloads the dynamic entry whose source path
- * ends with `entry`, in parallel with the script that imports it.
- */
 export function preloadDynamicEntry(entry: string): Plugin {
   let base = '/';
   return {
@@ -102,7 +89,6 @@ export function preloadDynamicEntry(entry: string): Plugin {
       order: 'post',
       handler(html, ctx) {
         if (ctx.bundle === undefined) return [];
-        // Vite already preloads what the page's own script imports.
         return dynamicEntryPreloadTags({
           bundle: ctx.bundle,
           entry,

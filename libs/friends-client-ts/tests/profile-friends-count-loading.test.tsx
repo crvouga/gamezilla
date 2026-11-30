@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The profile's friend count is a fact, so it never says "0" before this
- * device has read its friends.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
 import { ProfileFriendsCount } from '@libs/friends-client-ts/profile-friends-stats-view';
@@ -27,7 +22,6 @@ const ALICE_FRIENDSHIP = {
   friends_since: '2024-06-01T00:00:01.000Z',
 };
 
-/** A device whose friends read has not answered yet. */
 function slowFriendsRead() {
   let hydrated = false;
   let asked = false;

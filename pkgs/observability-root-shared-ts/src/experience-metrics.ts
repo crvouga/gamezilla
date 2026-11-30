@@ -1,16 +1,3 @@
-/**
- * What people experience on their own devices, and what the server owes them
- * in the background, judged where it happens against the thresholds the
- * live objectives in `specs/` name. Each event is counted once per target of
- * its stage as `good`, `bad` or `unknown`, so the stored series stay a small
- * fixed vocabulary (target × operating system × outcome) however many people use the
- * app, and an objective is the share of good among good and bad.
- *
- * Unknown evidence never counts as good: a measurement the device could not
- * take is `unknown`, and an operation that never finished is `bad` once its
- * longest threshold has passed.
- */
-
 import { createMetric, type MetricContract } from './metric-contract';
 
 export type ExperienceUnit = 'ms' | 'bytes' | 'score' | 'outcome';
@@ -18,12 +5,10 @@ export type ExperienceUnit = 'ms' | 'bytes' | 'score' | 'outcome';
 type Target<Stage extends string> = {
   readonly id: string;
   readonly stage: Stage;
-  /** The largest good value, in `unit`; `0` for a yes-or-no outcome. */
   readonly limit: number;
   readonly unit: ExperienceUnit;
 };
 
-/** Device targets. Their ids are the `app.experience.target` vocabulary. */
 export const EXPERIENCE_TARGETS = [
   { id: 'cold-launch-fast', stage: 'cold-launch', limit: 1_500, unit: 'ms' },
   { id: 'cold-launch-tail', stage: 'cold-launch', limit: 3_000, unit: 'ms' },
@@ -98,7 +83,6 @@ export const EXPERIENCE_TARGETS = [
 export type ExperienceStage = (typeof EXPERIENCE_TARGETS)[number]['stage'];
 export type ExperienceTargetId = (typeof EXPERIENCE_TARGETS)[number]['id'];
 
-/** Server targets. Their ids are the `app.service.target` vocabulary. */
 export const SERVICE_TARGETS = [
   {
     id: 'queued-work-starts',
@@ -147,7 +131,6 @@ export const SERVICE_TARGETS = [
 export type ServiceStage = (typeof SERVICE_TARGETS)[number]['stage'];
 export type ServiceTargetId = (typeof SERVICE_TARGETS)[number]['id'];
 
-/** The device's operating system family: phones and tablets by maker, everything else a desktop. */
 export const EXPERIENCE_OS_FAMILIES = ['desktop', 'ios', 'android'] as const;
 export type ExperienceOsFamily = (typeof EXPERIENCE_OS_FAMILIES)[number];
 
@@ -185,7 +168,6 @@ export const SERVICE_TARGET_METRIC: MetricContract = {
   },
 };
 
-/** How one value of a stage fares against one target. */
 export function judge(
   target: { readonly limit: number; readonly unit: ExperienceUnit },
   value: number | boolean | null
@@ -213,22 +195,11 @@ function targetsOf<T extends { readonly stage: string }>(
   return all.filter((target) => target.stage === stage);
 }
 
-/**
- * The device recorder. A telemetry composition root installs it once with
- * the device's operating system family and an injected monotonic clock; until then every
- * call records nothing.
- */
 export type ExperienceRecorder = {
-  /** Count one finished measurement of a stage (a duration, size or score; `true`/`false` for outcomes; `null` when it could not be measured). */
   readonly record: (
     stage: ExperienceStage,
     value: number | boolean | null
   ) => void;
-  /**
-   * Start timing a stage now (or `elapsedBeforeStartMs` ago). The returned
-   * finish counts it; an unfinished one counts as bad once its longest
-   * threshold has passed, exactly once.
-   */
   readonly begin: (
     stage: ExperienceStage,
     elapsedBeforeStartMs?: number
@@ -308,7 +279,6 @@ export function createExperienceRecorder(args: {
   });
 }
 
-/** Install the device recorder; the returned release uninstalls it. */
 export function installExperience(recorder: ExperienceRecorder): () => void {
   experience = recorder;
   return () => {
@@ -342,7 +312,6 @@ export type ServiceRecorder = {
   ) => void;
 };
 
-/** The server recorder: one per request or scheduled run, never global. */
 export function createServiceRecorder(
   metric: Record = createMetric(SERVICE_TARGET_METRIC)
 ): ServiceRecorder {

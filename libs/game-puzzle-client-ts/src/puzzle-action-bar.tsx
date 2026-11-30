@@ -21,13 +21,11 @@ export type PuzzleActionBarProps = PuzzleActionBarModel & {
 
 type ActionSlot = Exclude<PuzzleActionBarSlot, { id: 'skip' }>;
 
-/** Skipping, quiet text at the column's start in every solving state. */
 function SkipRow(props: {
   slot: Extract<PuzzleActionBarSlot, { id: 'skip' }> | undefined;
   onSkip: () => void;
   beside?: JSX.Element | undefined;
 }): JSX.Element {
-  // Skipping and looking back: two equal quiet buttons on one row.
   return (
     <StackHorizontal align="center" gap="sm">
       <Show when={props.slot}>
@@ -66,18 +64,12 @@ export function PuzzleActionBar(props: PuzzleActionBarProps): JSX.Element {
       (slot): slot is Extract<PuzzleActionBarSlot, { id: 'skip' }> =>
         slot.id === 'skip'
     );
-  // After a wrong move Retry is the one thing to do: it leads, and
-  // revealing and skipping follow under it, each the column's full width,
-  // in the same order on a phone and beside a wide board.
   const lead = (): ActionSlot | undefined =>
     actions().find((slot) => slot.id === 'retry' && slot.type === 'button');
   const bar = (): JSX.Element => (
     <Show
       when={lead() !== undefined}
       fallback={
-        // While solving the bar is one even row that keeps its height and
-        // place whatever the state: help, skipping the puzzle, and the way
-        // to look back through the moves.
         <StackHorizontal
           align="center"
           gap="sm"

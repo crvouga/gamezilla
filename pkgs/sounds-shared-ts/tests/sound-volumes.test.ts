@@ -14,7 +14,6 @@ describe('sound volumes', () => {
     }
   });
 
-  // regression: generated-source-tracked
   test('generated sound IDs and URLs match the checked-in metadata', () => {
     expect(Object.values(Sounds).flatMap(Object.values).sort()).toEqual(
       soundManifest.map((entry) => entry.id).sort()

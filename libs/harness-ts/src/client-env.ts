@@ -1,8 +1,3 @@
-/**
- * One harness `ClientEnv`. The client's only HTTP port is the load balancer —
- * it never holds a direct handle to a server instance.
- */
-
 import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
 import { setOriginAvailability } from '@libs/app-root-client-ts/origin-availability-for-env';
@@ -62,7 +57,6 @@ export type HarnessClientEnvDeps = {
   readonly appBuilds: HarnessAppBuilds;
   readonly accountReadyDelays: HarnessAccountReadyDelays;
   readonly syntheticUserDevices: HarnessSyntheticUserDevices;
-  /** Devices whose local database fails every call from their next opening. */
   readonly unusableDeviceData: ReadonlySet<string>;
 };
 
@@ -84,10 +78,6 @@ function clientSecureStorage(ns: string): ClientEnv['secureStorage'] {
   );
 }
 
-/**
- * The client's only server HTTP: the balancer, as its app build sends it,
- * answered as slowly as the device's account-ready delay says.
- */
 function clientServerFetch(deps: HarnessClientEnvDeps, id: string) {
   return accountReadyDelayFetch({
     delays: deps.accountReadyDelays,
@@ -165,10 +155,8 @@ export function makeHarnessClientEnv(
   });
   const browser = createHarnessBrowser({
     network: browserFetch,
-    // DOM types claim `location` always exists; under Bun it does not.
     appOrigin: () =>
       'location' in globalThis ? globalThis.location.origin : null,
-    // The actor id doubles as the harness username (client-a / client-b).
     onAuthSuccess: () =>
       setPendingSignupUsername(env.createAuthClient(env.server), id),
   });
@@ -203,7 +191,6 @@ export function makeHarnessClientEnv(
     },
     ...createInMemoryClientPorts(),
     serverUrl: HARNESS_SERVER_URL,
-    // The in-house IdP on the API origin, its window in the actor's browser.
     createAuthClient: (http) =>
       (authClient ??= createInhouseAuthClient({
         baseURL: HARNESS_SERVER_URL,
@@ -216,7 +203,6 @@ export function makeHarnessClientEnv(
         openAuthSession: browser.openAuthSession,
         callbackUrl: `${HARNESS_SERVER_URL}/sso-callback`,
       })),
-    // Read when the app starts: only a Synthetic User's host offers email.
     get emailSignIn() {
       return deps.syntheticUserDevices.has(id);
     },

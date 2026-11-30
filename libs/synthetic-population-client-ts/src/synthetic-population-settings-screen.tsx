@@ -21,7 +21,6 @@ function SettingsContent(): JSX.Element {
   const router = useRouter();
   const draft = useSyntheticPopulationConfiguration();
   const population = useSyntheticPopulationOverview();
-  // The form starts from the saved settings once; later reads keep the typing.
   createEffect(
     () => population.shown()?.config,
     (saved) => {

@@ -8,7 +8,6 @@ export type DevelopmentServices = {
   readonly [K in keyof StackServices]: StackServices[K] | null;
 };
 
-/** Read each service's published startup result. */
 export async function readDevelopmentServices(
   need: ServiceContext['need'],
   unavailable: (name: keyof StackServices, error: unknown) => void
@@ -26,7 +25,6 @@ export async function readDevelopmentServices(
   return Object.fromEntries(entries) as DevelopmentServices;
 }
 
-/** Addresses remain useful for reconnection and diagnostics when a service is down. */
 export function developmentManifest(
   plan: StackPlan,
   services: DevelopmentServices,

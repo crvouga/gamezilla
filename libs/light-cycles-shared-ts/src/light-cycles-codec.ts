@@ -17,11 +17,6 @@ import type {
 } from './light-cycles-state';
 import { isValidLightCyclesState } from './light-cycles-validate';
 
-/**
- * `L1;width;height;target;maxRounds;riders;phase;phaseTick;round;scores;
- * roundWinner;result;riders;crashes;trailRuns` — every field a canonical
- * token, so one state has exactly one encoding.
- */
 const VERSION = 'L1';
 const FIELDS = 15;
 const PHASES: Readonly<Record<LightCyclesPhase, string>> = {
@@ -98,7 +93,6 @@ function encodeState(state: LightCyclesState): string {
   ].join(';');
 }
 
-/** A canonical non-negative safe integer, or null. */
 function natural(token: string | undefined): number | null {
   if (token === undefined || !/^(0|[1-9][0-9]*)$/.test(token)) return null;
   const value = Number(token);
@@ -240,7 +234,6 @@ function decodeFields(
   };
 }
 
-/** One canonical, compact and strictly validated representation for checkpoints and snapshots. */
 export function lightCyclesCodec(
   config: LightCyclesConfig
 ): SimulationCodec<LightCyclesState> {

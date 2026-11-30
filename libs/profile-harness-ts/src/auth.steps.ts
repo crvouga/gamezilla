@@ -1,8 +1,3 @@
-/**
- * Signing in and out, which account a device is in, and the sign-in methods
- * the account screen lists — shared by the profile and account features.
- */
-
 import { expect } from 'bun:test';
 import { signInWithApple, signOut } from '@libs/harness-ts/auth-actions';
 import { Then, When } from '@libs/harness-ts/define';

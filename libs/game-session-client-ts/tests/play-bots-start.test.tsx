@@ -15,7 +15,6 @@ import {
 
 afterEach(cleanup);
 
-/** The filled commands a person could press now. */
 function filled(): (string | undefined)[] {
   return Array.from(
     document.querySelectorAll<HTMLElement>(
@@ -26,7 +25,6 @@ function filled(): (string | undefined)[] {
 
 const shown = (id: string): boolean => screen.queryByTestId(id) !== null;
 
-/** The creator has not said they are ready; nothing else holds the game back. */
 const UNREADY: FrameStart = {
   reason: { kind: 'unready', count: 1 },
   hostStarts: false,
@@ -34,7 +32,6 @@ const UNREADY: FrameStart = {
   canStart: true,
 };
 
-/** Play Bots before any game: nothing is set up in the space. */
 function entryProps(
   over: Partial<GameSessionScreenViewProps> = {}
 ): GameSessionScreenViewProps {
@@ -49,7 +46,6 @@ function entryProps(
   });
 }
 
-/** A set-up of the creator and one bot, the creator not yet ready. */
 function soloSetup(over: Partial<GameSessionScreenViewProps> = {}) {
   return setupProps(
     { screen: 'setup' },
@@ -61,7 +57,6 @@ const mountBots = (props: () => GameSessionScreenViewProps) =>
   mountFrame(props, 390, 'vs-bot');
 
 describe('Play Bots before any game', () => {
-  // regression: bot-game-start-needs-six-taps
   test('opens on one filled Start game, which starts a game in one press', () => {
     let starts = 0;
     const chosen: GameSessionInput[] = [];
@@ -79,12 +74,10 @@ describe('Play Bots before any game', () => {
     expect(screen.getByTestId('game-session-start').textContent).toBe(
       'Start game'
     );
-    // Nothing to get ready with first, and what is played is named.
     expect(shown('game-session-ready')).toBe(false);
     expect(screen.getByTestId('play-bots-mode').textContent).toContain(
       'Counting race'
     );
-    // The bots say what the press does.
     expect(screen.getByTestId('play-bots-opponent').textContent).toContain(
       'Start the game and we play.'
     );
@@ -130,7 +123,6 @@ describe('Play Bots before any game', () => {
     mountBots(() => entryProps({ canCreate: false }));
     expect(shown('game-session-start')).toBe(false);
     expect(shown('game-session-create')).toBe(false);
-    // No empty dock is left where the commands would be.
     expect(
       document.querySelector('[data-component="GameLobbyDock"]')
     ).toBeNull();
@@ -185,7 +177,6 @@ describe('a bot set-up where the creator is the only person', () => {
         }),
       })
     );
-    // The lone bot is the opponent to face: it speaks, and names its side.
     const card = screen.getByTestId('play-bots-black-choices');
     expect(card.dataset['component']).toBe('GameOpponentCard');
     expect(card.textContent).toContain('I play a steady game.');

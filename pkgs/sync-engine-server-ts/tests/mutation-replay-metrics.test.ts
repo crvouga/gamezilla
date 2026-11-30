@@ -48,8 +48,6 @@ function upload(id: string, name: string) {
 }
 
 // regression: mutation-replay-outcome-uncounted
-// Literal input: one mutation of each kind of ending: saved, repeated after
-// its verdict, turned down by the rules, and failed by the database.
 test('every replay is counted by what became of it, and a failure is the server own', async () => {
   const exporter = new InMemoryMetricExporter(
     AggregationTemporality.CUMULATIVE
@@ -139,9 +137,6 @@ test('every replay is counted by what became of it, and a failure is the server 
 });
 
 // regression: mutation-replay-conflict-counted-failed
-// Literal input: one upload of two writes, `save` then `race`; `race` loses a
-// serialization race (Postgres 40001) on its first attempt only, so the batch
-// is replayed whole and both writes are saved.
 test('a write saved after the server retried a lost race is counted once, as saved', async () => {
   const exporter = new InMemoryMetricExporter(
     AggregationTemporality.CUMULATIVE

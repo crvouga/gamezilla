@@ -5,13 +5,6 @@ import { MutationModal } from '@pkgs/ui-root-client-ts/mutation-modal';
 import type { JSX } from '@solidjs/web';
 import type { Accessor } from 'solid-js';
 
-/**
- * Wraps the sign-out {@link MutationModal}: runs the (offline-safe) `signOut`,
- * shows a loading state, then a dismissible "Signed out" success state. Only
- * unexpected programmer-error throws surface the retryable error state; the
- * provided `signOut` swallows offline / server-revoke failures so the happy
- * path (including offline) always reaches success.
- */
 export function useSignOutConfirmationModal(args: {
   signOut: () => Promise<void>;
   signOutConfirmOpen: Accessor<boolean>;

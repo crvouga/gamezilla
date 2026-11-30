@@ -1,13 +1,4 @@
-// @io-wall-ok — the browser's device identity, lifecycle, error, Event Timing and frame signals for what a person experiences on this device.
-/**
- * Installs every device experience measurement the page can take by itself.
- * A visit runs from the page's load (or its return to view) until it leaves
- * the screen; at its end the visit's outcome, its layout stability and any
- * launch still waiting are counted. The page goes hidden before it is
- * unloaded (or killed, on a phone), so hiding is the last reliable moment.
- * Hidden-time listeners run on the window's capture phase, ahead of the
- * telemetry flush the same event triggers.
- */
+// @io-wall-ok
 
 import {
   type ExperienceOsFamily,
@@ -28,7 +19,6 @@ import {
 } from './experience-rules';
 import { RECORDED_INTERACTION_TYPES } from './interaction-timing';
 
-/** The operating system family of the device this page runs on. */
 export function readDeviceOs(window: BrowserWindow): ExperienceOsFamily {
   const navigator = window.navigator as Navigator & {
     userAgentData?: { platform?: string };
@@ -40,10 +30,6 @@ export function readDeviceOs(window: BrowserWindow): ExperienceOsFamily {
   });
 }
 
-/**
- * The browser's next animation frame, and the next task after it: a message
- * the page posts to itself runs as a task of its own, unlike a promise.
- */
 export function browserPaintSchedulers(window: BrowserWindow): PaintSchedulers {
   const channel = new window.MessageChannel();
   const queued: (() => void)[] = [];
@@ -61,7 +47,6 @@ export function browserPaintSchedulers(window: BrowserWindow): PaintSchedulers {
 
 let layoutShift = 0;
 
-/** The page's cumulative layout shift so far, as Web Vitals computes it. */
 export function noteLayoutShift(value: number): void {
   if (Number.isFinite(value)) layoutShift = value;
 }
@@ -88,12 +73,6 @@ function dispatchedInputs(window: BrowserWindow): Map<string, number> | null {
   return dispatched;
 }
 
-/**
- * Every tap, click and key press, input to next paint. Event Timing reports
- * only those of 16 ms or more (rounded to 8 ms); the rest are the dispatched
- * count less the reported, each counted at the threshold, so fast inputs are
- * not left out of the share.
- */
 function observeInputs(window: BrowserWindow) {
   let baseline = dispatchedInputs(window);
   if (baseline === null || !supports(window, 'event')) return null;
@@ -131,11 +110,6 @@ function observeInputs(window: BrowserWindow) {
   };
 }
 
-/**
- * The browser reports a resize observer that could not deliver every
- * notification in one frame as an error; nothing failed, it delivers them in
- * the next frame.
- */
 function benign(event: Event): boolean {
   return (
     'message' in event &&
@@ -144,11 +118,6 @@ function benign(event: Event): boolean {
   );
 }
 
-/**
- * Where Event Timing is missing, each input is timed to the next paint by
- * the page itself; where it is present, only Event Timing counts, so no
- * input is counted twice.
- */
 function observeInputsToPaint(args: {
   readonly window: BrowserWindow;
   readonly paint: PaintSchedulers;
@@ -167,10 +136,6 @@ function createVisit(window: BrowserWindow) {
   let open = true;
   let failed = false;
   let layoutCounted = false;
-  // Only Chromium reports layout shifts. WebKit and Gecko expose no layout
-  // shift entries, and a page cannot tell what moved under a person from
-  // anything else it can observe, so there a visit's stability is not
-  // recorded at all: an unknown would count every visit as unstable.
   const layoutMeasured = supports(window, 'layout-shift');
   return {
     failed: () => {
@@ -184,7 +149,6 @@ function createVisit(window: BrowserWindow) {
         layoutShift = 0;
       }
     },
-    /** `true` the first time the open visit ends. */
     end: (): boolean => {
       if (!open) return false;
       open = false;
@@ -198,10 +162,8 @@ function createVisit(window: BrowserWindow) {
   };
 }
 
-/** Install the device measurements of this page; returns the release. */
 export function installDeviceExperience(args: {
   readonly window: BrowserWindow;
-  /** Monotonic: the navigation time origin is `0`, as for `performance.now`. */
   readonly now: () => number;
   readonly timers: IntervalTimers;
   readonly paint: PaintSchedulers;

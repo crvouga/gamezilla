@@ -1,4 +1,4 @@
-// @io-wall-ok — consume one downloaded archive; retain only the current job's evidence.
+// @io-wall-ok
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { archiveEntries, extractEvidence } from './verify-evidence-archive';

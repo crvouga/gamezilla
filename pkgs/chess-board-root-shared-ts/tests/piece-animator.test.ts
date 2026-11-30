@@ -16,7 +16,6 @@ type Slide = {
   finish?: () => void;
 };
 
-/** Web Animations stand-in: slides finish when the test advances time. */
 function createFakeAnimate() {
   const slides: Slide[] = [];
   const animate: AnimateTransform = (_element, from, to, durationMs) => {
@@ -79,16 +78,11 @@ const op: fc.Arbitrary<Op> = fc.oneof(
   })
 );
 
-/**
- * Reference model: one piece, the place it should rest, and whether a drag
- * holds it. Each step drives the real animator and checks it against this.
- */
 class AnimatorModel {
   private readonly fake = createFakeAnimate();
   private readonly el = document.createElement('div');
   private readonly animator = createPieceAnimator({
     animate: () => this.fake.animate,
-    // Mid-flight the piece is painted somewhere on the way: a fixed marker.
     paintedTransform: () => 'translate(12.5%, 12.5%)',
   });
   private resting: string | undefined;
@@ -108,7 +102,6 @@ class AnimatorModel {
     const started = this.fake.slides.length;
     this.resting = cell(target);
     this.animator.place(this.el, this.resting, { slide, durationMs: 150 });
-    // The pointer owns a grabbed piece: placement never moves it.
     if (this.grabbed) expect(this.el.style.transform).toBe(before);
     if (!slide) expect(this.fake.slides.length).toBe(started);
   }
@@ -131,7 +124,6 @@ class AnimatorModel {
   }
 
   private check(): void {
-    // At most one slide per piece, and it heads for the resting place.
     const running = this.fake.running();
     expect(running.length).toBeLessThanOrEqual(1);
     for (const s of running) {

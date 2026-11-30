@@ -1,8 +1,3 @@
-/**
- * A rename the host's device accepted offline, refused once the connection
- * comes back: the space screen says so in an inline notice.
- */
-
 import { expect } from 'bun:test';
 import { Then } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';

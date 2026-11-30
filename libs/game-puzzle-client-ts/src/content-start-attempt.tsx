@@ -18,7 +18,6 @@ import { useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 import { useContentPackChoiceReady } from './use-content-pack-choice-ready';
 
-/** The start command's words, read where they are drawn. */
 function useStartLabels(): MutationButtonLabels {
   const { t } = useLingui();
   return {
@@ -106,7 +105,6 @@ export function ContentStartAttempt(props: {
             />
           )}
         </Show>
-        {/* One filled command: continuing, when there is something to continue. */}
         <Button
           {...start.buttonProps}
           intent={selected() === undefined ? 'primary' : 'neutral'}

@@ -1,21 +1,3 @@
-/**
- * Which live checks stand behind each bounded context in `specs/`, so that
- * no alert can mean every context works in production. A context is watched
- * by every check named after it (`<context>.<feature>`, or the journey
- * `journeys.<context>-<…>`), so a game needs no entry here; any other
- * context with a `.feature` file is named here exactly once:
- *
- * - `watched`: the Health checks that exercise it in production. Each is
- *   counted by an objective's indicator, so its failure, or its silence
- *   (`evidence-freshness.ts`), alerts.
- * - `exempt`: nothing a person does reaches it in production, and why its
- *   failure still cannot go unnoticed.
- * - `unwatched`: a person depends on it in production but no live check
- *   exercises it yet. The list only shrinks (`tests/spec-coverage.test.ts`
- *   pins it): while it is not empty, no alert does not yet mean everything
- *   works, and `bun obs` / the README say which contexts are blind.
- */
-
 import type { SyntheticCheck } from './synthetic-checks';
 import { SYNTHETIC_CHECKS } from './synthetic-checks';
 
@@ -49,7 +31,6 @@ const GAME_JOURNEYS: readonly SyntheticCheck[] = [
   'journeys.word-tiles-start',
 ];
 
-/** Every bounded context in `specs/` that has behavior (`.feature` files). */
 export const SPEC_COVERAGE: Readonly<Record<string, ContextCoverage>> = {
   auth: watched('auth.sign-in', 'journeys.critical-journeys'),
   billing: watched('billing.payments', 'journeys.critical-journeys'),
@@ -126,7 +107,6 @@ export const SPEC_COVERAGE: Readonly<Record<string, ContextCoverage>> = {
   },
 };
 
-/** The checks named after `context`: its own features and its journeys. */
 export function derivedChecks(context: string): readonly SyntheticCheck[] {
   return SYNTHETIC_CHECKS.filter(
     (check) =>
@@ -135,7 +115,6 @@ export function derivedChecks(context: string): readonly SyntheticCheck[] {
   );
 }
 
-/** Contexts a person depends on that no live check exercises yet. */
 export function unwatchedContexts(): readonly string[] {
   return Object.entries(SPEC_COVERAGE)
     .filter(([, coverage]) => coverage.kind === 'unwatched')
@@ -143,11 +122,6 @@ export function unwatchedContexts(): readonly string[] {
     .sort();
 }
 
-/**
- * Everything wrong between `contexts` (the folders of `specs/` that hold a
- * `.feature`) and the coverage map, given the checks the live objectives'
- * indicators count.
- */
 export function specCoverageIssues(input: {
   readonly contexts: readonly string[];
   readonly countedChecks: ReadonlySet<string>;

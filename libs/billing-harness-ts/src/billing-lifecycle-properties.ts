@@ -1,16 +1,3 @@
-/**
- * Standing properties of the membership lifecycle, checked after every
- * lifecycle stimulus (`billing-lifecycle-stimuli.ts`):
- *
- * - the server's projection agrees with every subscription the provider holds
- *   for the payer (status, price, cancel flag);
- * - an account has at most one membership that is not over;
- * - every signed-in device that can reach the server holds exactly the
- *   server's rows (offline devices converge once back);
- * - the tier each device shows is what billing's membership reading makes
- *   of that device's own rows at the harness clock.
- */
-
 import {
   governingRow,
   rowGrantsMembership,
@@ -36,10 +23,6 @@ import { billingTier } from './billing-reads';
 
 const DEFAULT_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
 
-/**
- * Checked after each lifecycle stimulus; the setup before the first (sign-in,
- * spawning the second device) passes through states these do not describe.
- */
 function walkStep(action: CheckpointAction): boolean {
   return billingStimulus.is(action);
 }
@@ -56,7 +39,6 @@ function flag(value: Row['cancel_at_period_end']): boolean {
   return value === true || value === 1;
 }
 
-/** Rows as comparable values, keyed and sorted by subscription id. */
 function canonical(rows: readonly Row[]): readonly string[] {
   return rows
     .map((row) =>
@@ -85,7 +67,6 @@ async function payerAccount(s: ProductHarness): Promise<string | null> {
   return await accountIdOf(s, BILLING_PAYER);
 }
 
-/** The second device signs in with the payer's address, so it is their account. */
 async function deviceAccount(
   s: ProductHarness,
   actorId: string
@@ -114,7 +95,6 @@ export const billingServerAgreesWithProvider = defineProperty({
     const accountId = await payerAccount(s);
     if (accountId === null || s.harness.billing === null) return;
     const server = await rowsIn(s.harness.serverSql.sqlClient, accountId);
-    // Never checked out anywhere: nothing at a provider to agree with.
     const everywhere = await subscriptionsEverywhere(s, accountId);
     for (const sub of everywhere.flatMap((at) => at.subscriptions)) {
       const row = server.find((r) => r.provider_subscription_id === sub.id);

@@ -1,4 +1,4 @@
-// @io-wall-ok — CLI entry for the market research index.
+// @io-wall-ok
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const research = new Bun.Glob('{apps,libs,pkgs}/*/docs/**/MARKET_RESEARCH.md');

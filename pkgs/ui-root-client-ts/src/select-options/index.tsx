@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type {
   SelectOption,
@@ -78,7 +76,6 @@ function OptionSeparator(): JSX.Element {
   return <div class="box border-b border-border ml-4" aria-hidden="true" />;
 }
 
-/** Custom rows get the listbox semantics from a focusable shell. */
 function CustomOptionRow<T extends SelectValue>(props: {
   option: SelectOption<T>;
   selected: boolean;
@@ -185,8 +182,6 @@ export function SelectOptions<T extends SelectValue>(
         id={props.id}
         aria-label={props.label}
       >
-        {/* Rows stay by position. A press refreshes option objects before the
-            click, and a new node would drop the choice. */}
         <For keyed={false} each={props.options}>
           {(option, index) => (
             <SelectOptionEntry

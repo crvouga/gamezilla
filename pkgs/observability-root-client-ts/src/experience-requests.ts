@@ -3,7 +3,6 @@ import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { requestOutcome } from './experience-rules';
 
-/** Telemetry uploads are how the measurements leave; they are not measured. */
 const TELEMETRY_PATH = '/api/observability/';
 
 function requestUrl(input: RequestInfo | URL, base: string): URL | null {
@@ -22,12 +21,6 @@ function aborted(input: RequestInfo | URL, init: RequestInit | undefined) {
     : false;
 }
 
-/**
- * Count every request this device makes to the app's own API (`apiOrigin`)
- * as answered or not, as the device sees it. `online` says whether the device
- * thinks it has a connection; a request that fails while it does not is not
- * counted, nor is one its caller gave up.
- */
 export function measureApiRequests(
   inner: HttpFetch,
   args: { readonly apiOrigin: string; readonly online: () => boolean }

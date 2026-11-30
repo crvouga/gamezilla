@@ -2,7 +2,6 @@ export type BoardMove =
   | { kind: 'pawn'; from: string; to: string }
   | { kind: 'wall'; anchor: string; horizontal: boolean };
 
-/** Layout coordinates share an origin even when each square has its own wrapper. */
 function layoutPoint(cell: HTMLElement) {
   let x = 0;
   let y = 0;
@@ -15,7 +14,6 @@ function layoutPoint(cell: HTMLElement) {
   return { x, y };
 }
 
-/** Squares stay mounted. Mark only the pawn or four edges changed by this turn. */
 export function paintMove(board: HTMLElement, move: BoardMove) {
   const cell = (id: string) =>
     board.querySelector<HTMLElement>(`[data-cell="${id}"]`);

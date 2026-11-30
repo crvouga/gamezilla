@@ -206,8 +206,6 @@ test('the explorer renders every path color and its disabled state', () => {
   const [disabled, setDisabled] = createSignal(false);
   const view = render(() => <PathGridBoardExample disabled={disabled()} />);
   const root = view.getByRole('group', { name: 'Labeled path colors' });
-  // Each path is one cable line (its seat and glint are finish layers), so
-  // six lines in six distinct tones are every path color.
   const lines = [...root.querySelectorAll('polyline[data-path]')];
   expect(lines.length).toBe(6);
   const tones = new Set(lines.map((line) => line.getAttribute('data-tone')));
@@ -220,10 +218,7 @@ test('the explorer renders every path color and its disabled state', () => {
   view.unmount();
 });
 
-// regression: numberlink-board-oversized — a 5 × 5 Numberlink grid filled
-// its whole 540px column, each square over 100px, a poster beside a nearly
-// empty panel. A square is now at most 80px, so a small grid is a
-// comfortable board (400px for 5 × 5); a large one still fills its column.
+// regression: numberlink-board-oversized
 test('a square is at most 80px, so a small grid never fills a wide column', () => {
   const css = readFileSync(
     join(
@@ -252,7 +247,6 @@ test('an arrow pressed before the board has focus enters the board instead of be
   expect(document.activeElement).toBe(
     f.view.getByRole('button', { name: 'Cell 1' })
   );
-  // A field or a disabled board keeps its keys.
   const field = document.createElement('input');
   document.body.append(field);
   field.focus();

@@ -1,9 +1,3 @@
-/**
- * Shared victories in a four-player game session: the game's known lines to
- * a victory the first and third sides share and to the third side's alone
- * (`sharedVictories`), each ending on the fourth side's move.
- */
-
 import { expect } from 'bun:test';
 import { gameSessionView } from '@libs/game-session-harness-ts/game-session-probe';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
@@ -23,7 +17,6 @@ function sharedVictoriesOf(game: TurnHarnessGame) {
   return lines;
 }
 
-/** The winners a finished game session's result names, as `viewer` sees it. */
 async function winnersSeenBy(w: HarnessWorld, viewer: string): Promise<string> {
   const seen = await w.s.until((s) => gameSessionView(s, viewer), {
     pred: (shown) => shown.current?.status === 'completed',

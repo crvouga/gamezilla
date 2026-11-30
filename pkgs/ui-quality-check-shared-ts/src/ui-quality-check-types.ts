@@ -10,7 +10,6 @@ export interface CheckerOptions {
   readonly batchSize?: number;
   readonly concurrency?: number;
   readonly samplingFps?: number;
-  /** Mean RGB difference [0,1] on a 64×64 thumbnail; zero disables deduplication. */
   readonly dedupeThreshold?: number;
   readonly aggregation?: 'minimum' | 'confirmed';
   readonly confirmationWindowMs?: number;
@@ -33,7 +32,6 @@ export interface CheckerOptions {
 export interface FrameQuality {
   readonly timestampMs: number;
   readonly quality: number;
-  /** The frame reused an earlier near-identical frame's score. */
   readonly reused?: true;
   readonly detectorScores: readonly {
     detector: string;

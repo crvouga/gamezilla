@@ -1,6 +1,5 @@
 import type { ReadGameRecord } from '@libs/game-session-harness-ts/harness-game';
 
-/** The parts of a Battleship record (JSON) the shared suites read. */
 type BattleshipRecord = {
   readonly metadata?: {
     readonly participants?: readonly { readonly name?: string }[];
@@ -29,7 +28,6 @@ function clockChoiceOf(
     : `${String(clock.minutes)}+${String(clock.incrementSeconds)}`;
 }
 
-/** A Battleship record read back without the game's code: both fleets' people, the result, the clock and every shot. */
 export function readBattleshipRecord(record: string): ReadGameRecord {
   const read = JSON.parse(record) as BattleshipRecord;
   const [first, second] = read.metadata?.participants ?? [];

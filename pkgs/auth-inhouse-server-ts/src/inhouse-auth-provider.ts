@@ -1,11 +1,3 @@
-/**
- * The in-house IdP as an auth service. The product holds it exactly as it
- * would hold Clerk or WorkOS: through {@link AuthProviderModule}. It happens
- * to be hosted on the product API's origin (its `/auth/*` endpoints ride
- * along as {@link AuthProvider.handler}) and to keep its tables in the
- * product's Postgres (`idp_*`), but the product reads neither directly.
- */
-
 import { IDP_PROVIDER_LABEL } from '@pkgs/auth-inhouse-shared-ts/provider-label';
 import { buildAuthTrustedOrigins } from '@pkgs/auth-inhouse-shared-ts/trusted-origins';
 import type {
@@ -21,17 +13,10 @@ import type { EmailLinkDelivery } from './email-link-delivery';
 import { readInhouseAuthConfig } from './inhouse-auth-config';
 import { reconcileIdpPostgres } from './reconcile-idp-postgres';
 
-/** Where the IdP's endpoints sit under the API path. */
 const AUTH_PATH_PREFIX = '/auth';
 
-/** What a deployment chooses about the in-house IdP beyond its secrets. */
 export type InhouseAuthProviderOptions = {
-  /** How long a session lasts, independently of proof freshness. */
   readonly sessionLifetimeMs?: number;
-  /**
-   * Where emailed sign-in links go, built from the same env as the service
-   * (its HTTP egress and secrets). Absent → the service has no email sign-in.
-   */
   readonly emailLinks?: (
     env: AuthProviderEnv
   ) => EmailLinkDelivery | Promise<EmailLinkDelivery>;
@@ -68,7 +53,6 @@ async function createInhouseAuthProvider(
       : { syntheticMonitor: config.syntheticMonitor }),
     ...(emailLinks === undefined ? {} : { emailLinks }),
   });
-  // The handler receives the request's full URL, prefix included.
   const hosted =
     env.apiPathPrefix === '' ? app : new Hono().route(env.apiPathPrefix, app);
   return {
@@ -92,7 +76,6 @@ async function createInhouseAuthProvider(
   };
 }
 
-/** The in-house IdP as a deployment configures it. */
 export function inhouseAuthProviderWith(
   options: InhouseAuthProviderOptions
 ): AuthProviderModule {
@@ -108,11 +91,9 @@ export function inhouseAuthProviderWith(
   };
 }
 
-/** The in-house IdP with its defaults: social providers only, no email sign-in. */
 export const INHOUSE_AUTH_PROVIDER: AuthProviderModule =
   inhouseAuthProviderWith({});
 
-/** Deployments can choose a session lifetime independently of proof freshness. */
 export function inhouseAuthProvider(
   sessionLifetimeMs: number
 ): AuthProviderModule {

@@ -4,10 +4,6 @@ import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-fe
 import { type Accessor, createMemo } from 'solid-js';
 import type { FriendRequestOutcome } from './friend-request-feedback-view';
 
-/**
- * The last friend request to this person, kept beside their profile across
- * app reopening: still being shared while it is outstanding, or refused.
- */
 export function useFriendRequestFeedback(input: {
   readonly userId: Accessor<string>;
   readonly outgoingRequestId: Accessor<string | null>;

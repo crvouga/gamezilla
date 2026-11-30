@@ -29,7 +29,6 @@ export type ProfileEditScreenViewProps = {
   readonly onOpenAvatar: () => void;
 };
 
-/** Routes for the person's visible name and face, with a preview of their current choices. */
 function IdentityChoices(props: ProfileEditScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (

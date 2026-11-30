@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';

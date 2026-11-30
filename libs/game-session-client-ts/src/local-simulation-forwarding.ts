@@ -5,7 +5,6 @@ import {
 } from '@libs/game-simulation-shared-ts/simulation-messages';
 import type { SpaceOpenRoomEntry } from '@libs/spaces-client-ts/space-open-rooms-store';
 
-/** Sharing is transient on the room already owned by this screen; offline play keeps running. */
 export function forwardLocalSimulation(
   local: LocalSimulationSession,
   room: SpaceOpenRoomEntry['room']

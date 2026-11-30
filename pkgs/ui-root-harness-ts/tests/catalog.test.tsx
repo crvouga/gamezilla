@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { CatalogDetail } from '@pkgs/ui-catalog-client-ts/catalog-detail';
 import { CatalogDetailNav } from '@pkgs/ui-catalog-client-ts/catalog-detail-nav';

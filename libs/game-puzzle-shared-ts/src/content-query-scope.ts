@@ -2,7 +2,6 @@ import sql, { join, type Sql } from '@pkgs/sql-root-shared-ts/sql';
 import { z } from 'zod';
 import { contentId } from './content-types';
 
-/** Small pages bound both each response and the number of immutable bodies it carries. */
 export const CONTENT_PAGE_SIZE = 32;
 export const contentPageParams = z
   .object({
@@ -11,7 +10,6 @@ export const contentPageParams = z
     documentId: contentId.optional(),
   })
   .strict();
-/** Browse pages run newest publication first; the id breaks ties so pages never overlap. */
 export const PUBLISHED_PAGE_START = {
   beforeAt: '9999-12-31T23:59:59.999Z',
   beforeId: '',
@@ -28,7 +26,6 @@ export type PublishedPageCursor = {
   readonly beforeId: string;
 };
 
-/** The order Browse shows publications in, on the server and in the local mirror alike. */
 export const byNewestPublication = (
   a: { readonly id: string; readonly published_at: string | null },
   b: { readonly id: string; readonly published_at: string | null }

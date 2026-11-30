@@ -1,8 +1,3 @@
-/**
- * Run a generated portable program against one backend; enforce wire-safety
- * on every query/run result.
- */
-
 import type { ProgramStep } from './program';
 import {
   renderCount,

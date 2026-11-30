@@ -1,4 +1,4 @@
-// @io-wall-ok — isolated browser profile; canonical runner owns cleanup.
+// @io-wall-ok
 import { test } from '@playwright/test';
 import { attachHeartsText } from '../attachments';
 import { HEARTS_TIMING_CONDITIONS, openHearts } from '../evidence';
@@ -18,7 +18,6 @@ type CpuProfile = {
   readonly timeDeltas: readonly number[];
 };
 
-/** Self time per function, heaviest first: where the trick's CPU goes. */
 function heaviest(profile: CpuProfile, limit: number) {
   const byId = new Map(profile.nodes.map((node) => [node.id, node]));
   const self = new Map<string, number>();
@@ -42,7 +41,6 @@ test.use({
   hasTouch: true,
 });
 
-// Profiling slows the page, so it never shares a run with the timed trials.
 test('storybook integration: Hearts trick CPU profile at 4x for diagnosis', async ({
   page,
 }, info) => {

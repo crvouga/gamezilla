@@ -1,25 +1,3 @@
-/**
- * The alert rules Grafana evaluates, generated from the objective files, the
- * indicator catalog and the pipeline-health definitions, and written to
- * `alert-rules.generated.json` for OpenTofu to read. Nothing in that file is
- * written by hand: `bun run libs/observability-server-ts/scripts/slo-generate.ts`
- * rewrites it, and a test fails while it differs from this generator.
- *
- * An expression carries `__ENVIRONMENT__`, which OpenTofu replaces with the
- * environment it is applying, so one file serves every environment that
- * shares the metrics stack. Links are paths on the Grafana instance; OpenTofu
- * prefixes its URL.
- *
- * Three kinds of rule:
- *
- * - each objective's burn-rate policies (`slo` set), routed by tier and
- *   judged slice by slice (one alert per failing route group, check or
- *   probe);
- * - their companions (`companion-alerts`): failure counts and certificate
- *   expiry;
- * - the telemetry pipeline's own health (`pipeline-alerts`).
- */
-
 import type { AlertBundle } from '@pkgs/openslo-shared-ts/alert-policy';
 import { alertedObjective } from '@pkgs/openslo-shared-ts/alert-policy';
 import { budgetSpent } from '@pkgs/openslo-shared-ts/burn-rate';
@@ -67,7 +45,6 @@ import {
 } from './slo-promql';
 
 export type AlertRuleGroup = {
-  /** `fast` is evaluated every minute, `slow` every five. */
   readonly key: 'fast' | 'slow';
   readonly name: string;
   readonly interval_seconds: number;
@@ -104,8 +81,6 @@ function ruleFor(input: {
   const { slo, indicator, policy, conditions } = input;
   const objective = alertedObjective(slo);
   const longest = longestOf(conditions);
-  // Judged slice by slice: one failing route group, check or probe burns on
-  // its own and cannot hide inside a healthy total.
   const by = sliceLabel(indicator);
   const queriesOver = (window: string) =>
     windowQueries({
@@ -158,7 +133,6 @@ function ruleFor(input: {
   };
 }
 
-/** How long a firing expression must keep holding: longer for slower, quieter alerts. */
 function holdFor(
   policy: AlertPolicy,
   severity: 'critical' | 'warning',
@@ -168,7 +142,6 @@ function holdFor(
   return isFast(policy) ? (indicator.fastBurnHold ?? '2m') : '5m';
 }
 
-/** The fast burn is judged every minute; slower tiers look back hours or days. */
 function isFast(policy: AlertPolicy): boolean {
   return policy.name.endsWith('-fast-burn');
 }
@@ -188,7 +161,6 @@ export function generateAlertRules(
   const slow: AlertRule[] = [...budgetSpentRules(docs)];
   for (const slo of metricBackedSlos(docs)) {
     const indicator = metricIndicatorOf(slo);
-    // By label, not name: one objective's name can begin another's.
     for (const policy of bundle.policies.filter((p) =>
       p.labels['slo']?.includes(slo.name)
     )) {

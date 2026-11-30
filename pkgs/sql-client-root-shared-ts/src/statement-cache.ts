@@ -1,6 +1,5 @@
 const LIMIT = 256;
 
-/** Cache parsed statements per connection, never their bound values or results. */
 export function createStatementCache<Connection extends object, Statement>(
   prepare: (connection: Connection, text: string) => Statement
 ): (connection: Connection, text: string) => Statement {

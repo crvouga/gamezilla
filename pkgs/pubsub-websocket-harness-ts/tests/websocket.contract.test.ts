@@ -13,7 +13,6 @@ runPubSubContractTests(
     const loop = loopbackHub(logger);
     const io = selfAdvancingClock();
     return {
-      // As every adapter's fixture does: handed over once connected.
       make: async () => {
         const pubsub = createWebSocketPubSub({
           url: 'ws://hub.test/api/pubsub',
@@ -33,7 +32,6 @@ runPubSubContractTests(
         });
         return pubsub;
       },
-      // The server's publisher reaches the same hub through its binding.
       makePublishOnly: async () =>
         createHubPublisher({
           idFromName: (name) => ({ name }),

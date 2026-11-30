@@ -33,7 +33,6 @@ test('the puzzle king can move from e1 to f1 with guidance and square fitting en
 });
 
 // regression: chess-guidance-placement-contract-proof-missing
-// regression: chess-puzzle-board-shifts-on-outcome
 test('puzzle guidance follows the board, and expanding it retains the same board node', () => {
   const board = mountBoard({
     fen: 'rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5',

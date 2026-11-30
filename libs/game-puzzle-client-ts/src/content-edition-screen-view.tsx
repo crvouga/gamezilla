@@ -11,7 +11,6 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-/** The published edition, as the screen shows it. */
 export type ContentEditionSummary = {
   readonly id: string;
   readonly documentId: string;
@@ -38,7 +37,6 @@ export type ContentEditionScreenViewProps = {
   readonly onReturnToLibrary: () => void;
 };
 
-/** What the owner can do with their own publication. */
 function OwnerRows(props: ContentEditionScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (

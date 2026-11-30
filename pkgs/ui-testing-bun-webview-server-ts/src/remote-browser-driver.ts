@@ -6,7 +6,6 @@ import type { VisibleRegion } from './document-region';
 
 export type DocumentControls = Pick<Driver, 'get'> & {
   readonly visibleRegion: VisibleRegion;
-  /** A control the accessibility tree exposes, without running page script. */
   readonly exposedControl: (origin: string, testId: string) => Promise<boolean>;
 };
 
@@ -21,10 +20,6 @@ export type BrowserCall = {
   readonly method: string;
   readonly args: readonly unknown[];
 };
-/**
- * Reading native navigation state and closing run no page JavaScript: the browser
- * answers them even while another call is still running in the page.
- */
 export function runsNoPageCode(call: BrowserCall): boolean {
   return (
     (call.target === 'view' &&
@@ -64,7 +59,6 @@ function node(
     },
   };
 }
-/** Controls in the main tab, even when a popup contains the same test id. */
 export function documentControls(rpc: BrowserRpc): DocumentControls {
   return {
     get: (id) => node(rpc, [id], 'document-node'),
@@ -85,7 +79,6 @@ export function documentControls(rpc: BrowserRpc): DocumentControls {
   };
 }
 
-/** The same Driver interface, with all browser work remaining in its own process. */
 export function remoteBrowserDriver(rpc: BrowserRpc): Driver {
   const call = <T>(method: string, ...args: unknown[]) =>
     rpc<T>({ target: 'driver', path: [], method, args });

@@ -1,4 +1,3 @@
-/** Explicit verification opts out of deployment configuration; arguments stay verbatim. */
 export function configuredCommandInput(
   args: readonly string[],
   environmentMode: string | undefined

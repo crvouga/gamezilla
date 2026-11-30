@@ -6,10 +6,6 @@ import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import { usernameErrorLabel } from './username-error-label';
 
-/**
- * Where the person's last username change stands: still being shared
- * (online or waiting for a connection) or refused with the server's code.
- */
 export type UsernameChange =
   | { readonly status: 'pending'; readonly online: boolean }
   | { readonly status: 'rejected'; readonly code: string };

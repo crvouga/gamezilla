@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { GameOptionField } from '@pkgs/ui-root-client-ts/game-option-field';
@@ -114,7 +112,6 @@ function OptionFields(): JSX.Element {
   );
 }
 
-/** Setup: seat lists of 1, 2, 4 and 8 seats, and the option fields. */
 export default function GameFrameSetupExample(): JSX.Element {
   return (
     <ExampleRoot>

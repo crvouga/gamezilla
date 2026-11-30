@@ -8,7 +8,6 @@ import {
 } from './parse-extras';
 import type { PermissionPolicy, PolicyVersion, RoleSpec } from './policy';
 
-/** Result of parsing untrusted policy JSON. */
 export type PolicyParseResult<P extends string, L extends string> =
   | { readonly ok: true; readonly policy: PermissionPolicy<P, L> }
   | { readonly ok: false; readonly issues: readonly string[] };
@@ -258,11 +257,6 @@ function readHistory(
   return Object.freeze(out);
 }
 
-/**
- * Structural validation of untrusted policy JSON (config). Collects every issue
- * instead of throwing; an undeclared `grants` target and a `grants` cycle are
- * both rejected. `history` holds retained prior versions.
- */
 export function parsePolicy<
   P extends string = PermissionKey,
   L extends string = LimitKey,

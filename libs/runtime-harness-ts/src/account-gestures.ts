@@ -1,5 +1,3 @@
-/** What a signed-in person does: sign out, save their avatar, search people. */
-
 import { openGlobalMenu } from '@libs/harness-ts/driver-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { dismissDialogOutcome } from '@pkgs/ui-testing-root-shared-ts/dismiss-dialog-outcome';
@@ -44,7 +42,6 @@ export async function expectSignInOffered(ui: Driver): Promise<void> {
   await expectVisible(ui, Handles.accountSignIn);
 }
 
-/** Save `seed` as the avatar seed and leave the editor. */
 export function saveAvatar(seed: string): (ui: Driver) => Promise<void> {
   return async (ui) => {
     await openTab(ui, Handles.tabProfile);
@@ -62,7 +59,6 @@ export function saveAvatar(seed: string): (ui: Driver) => Promise<void> {
   };
 }
 
-/** Reopen the avatar editor and see `seed` kept. */
 export function expectAvatarSeed(seed: string): (ui: Driver) => Promise<void> {
   return async (ui) => {
     await tap(ui, Handles.profileEditAvatar);
@@ -83,7 +79,6 @@ export function searchPeople(query: string): (ui: Driver) => Promise<void> {
   };
 }
 
-/** The search settled on "no results" instead of spinning. */
 export async function expectNoSearchResults(ui: Driver): Promise<void> {
   await expectVisible(ui, Handles.searchEmpty);
   await ui

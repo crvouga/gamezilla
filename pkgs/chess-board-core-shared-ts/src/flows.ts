@@ -12,10 +12,6 @@ const WAIT_MS = 10_000;
 const POLL_MS = 100;
 const PIECE_XY_EPS = 1.5;
 
-/**
- * Square-oriented board flows. Authors speak algebraic squares; the Driver
- * only ever receives x/y ratios derived from layout + orientation.
- */
 export class ChessBoardFlows {
   private readonly boardTestId: string;
   private readonly probeTestId: string;

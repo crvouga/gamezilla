@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read # check out the proposed change
+  contents: read
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -30,7 +30,7 @@ env:
 
 defaults:
   run:
-    shell: ci-budget-shell {0}  # zizmor: ignore[misfeature] -- invokes bash with the remaining workflow budget
+    shell: ci-budget-shell {0}  # zizmor: ignore[misfeature]
 
 jobs:
   verify-end:
@@ -38,7 +38,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     permissions:
-      contents: read # check out the proposed change
+      contents: read
       actions: read # read the workflow deadline
       id-token: write # authenticate to the dev verification secret store
     steps:
@@ -47,7 +47,6 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          # Reserve ten seconds for checkout cleanup and verdict publication.
           STAGE_SECONDS: '110'
         run: |
           set -euo pipefail
@@ -113,6 +112,13 @@ jobs:
           export VERIFY_BRAND_IDENTITY_JSON="${PRODUCT_IDENTITY_JSON:-}"
           git diff --no-renames --diff-filter=AMT --name-only -z "$PR_BASE...$PR_HEAD" -- . |
             xargs -0 -r bun libs/tools-harness-ts/scripts/verify-brand-policy.ts
+      - name: Reject comments in changed source files
+        if: steps.scope.outputs.docs != 'true'
+        run: |
+          paths="$RUNNER_TEMP/source-comment-paths"
+          git diff --no-renames --diff-filter=AMT --name-only -z "$PR_BASE...$PR_HEAD" -- . > "$paths"
+          bun libs/tools-harness-ts/scripts/verify-source-comments.ts --stdin < "$paths"
+          python3 libs/tools-harness-ts/scripts/config-comments.py --stdin < "$paths"
       - name: Run the pull request gate
         env:
           VERIFY_DEADLINE_SECONDS: '120'

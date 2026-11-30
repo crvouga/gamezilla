@@ -135,7 +135,6 @@ const resyncs = createMetric({
   dimensions,
 });
 
-/** A frame later than this missed at least one 60 Hz refresh. */
 export const DROPPED_FRAME_MS = 1.5 * (1000 / 60);
 
 export function simulationReplicaMeasures(mode: 'room' | 'matched' | 'local') {
@@ -165,11 +164,9 @@ export function simulationReplicaMeasures(mode: 'room' | 'matched' | 'local') {
   };
 }
 
-/** Frame pacing of a live game's presentation: one call per presented frame. */
 export function simulationFrameMeasures(mode: 'room' | 'matched' | 'local') {
   const attributes = { 'game.mode': mode };
   return (intervalMs: number): void => {
-    // Every court drawn while a game that moves on its own is shown.
     recordExperience('play-frame', intervalMs);
     frameInterval(intervalMs / 1000, attributes);
     frames(1, attributes);
@@ -177,7 +174,6 @@ export function simulationFrameMeasures(mode: 'room' | 'matched' | 'local') {
   };
 }
 
-/** Histograms aggregate locally; there is no span or log for every tick. */
 export function simulationMeasures(mode: 'room' | 'matched' | 'local') {
   const attributes = { 'game.mode': mode };
   return (sample: {

@@ -1,4 +1,4 @@
-// @io-wall-ok — Chromium dispatches the two contacts of a native pinch.
+// @io-wall-ok
 import { expect, type Page, test } from '@playwright/test';
 import {
   markEvidencePhase,

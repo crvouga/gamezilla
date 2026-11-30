@@ -1,16 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `TabStrip` -- browser / IDE folder-tab chrome for shell and console.
- *
- * Muted strip + bottom hairline. Active tab merges into content (top radii,
- * side borders, covers hairline). Inactive tabs are flat with hairline
- * separators and hover. Closable tabs reveal close on hover (always on
- * active). Optional `leading` / `trailing` / `onAdd`. Keyboard shortcuts
- * when `keyboardScope` is true: mod+1..9, ctrl+tab / ctrl+shift+tab,
- * mod+alt+arrows, mod+w (close), mod+t (add). Arrow keys move selection
- * while focus is inside the `tablist`.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { PlusIcon } from '@pkgs/ui-root-client-ts/icons';
 import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
@@ -48,10 +35,8 @@ export type TabStripProps = {
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
-/** The cell element that shows the item with this id, when there is one. */
 type TabCellLookup = (id: string) => HTMLElement | undefined;
 
-/** Roving arrow-key navigation inside the tablist (WAI-ARIA tabs pattern). */
 function tablistArrowKey(
   key: string,
   items: readonly TabStripItem[],
@@ -69,7 +54,6 @@ function tablistArrowKey(
   return items[next]?.id ?? null;
 }
 
-/** Arrow keys select and focus the neighbouring tab. */
 function moveTabFocus(
   ev: KeyboardEvent,
   props: TabStripProps,
@@ -81,10 +65,7 @@ function moveTabFocus(
     ev.preventDefault();
     const host = ev.currentTarget;
     item.onClose();
-    // The caller's answer shows once its update has been applied: the tab is
-    // gone, or it is still there because the close is pending.
     onSettled(() => {
-      // One look at the items the caller settled on, not a subscription.
       const items = untrack(() => props.items);
       if (items.some((entry) => entry.id === item.id)) return;
       if (host instanceof HTMLElement)
@@ -105,7 +86,6 @@ function useSelectedTabVisibility(
   props: TabStripProps,
   cellOf: TabCellLookup
 ): void {
-  // Keep the selected tab in view when selection changes.
   createEffect(
     () => props.selectedId,
     (id) => {
@@ -119,7 +99,6 @@ function useSelectedTabVisibility(
   );
 }
 
-/** Own only tabs; adjacent native close buttons stay outside the logical tablist. */
 function TabListOwner(props: {
   items: readonly TabStripItem[];
   idBase: string;
@@ -142,9 +121,6 @@ function TabListOwner(props: {
 export function TabStrip(props: TabStripProps): JSX.Element {
   const { t } = useLingui();
   const idBase = `ui-tab-${createUniqueId()}`;
-  // Cells are kept by position: a cell stays in place while the item it
-  // shows changes, so an id is resolved to its position at the time of use
-  // (a read of the items as they are then, from handlers and effects).
   const cells: HTMLElement[] = [];
   const cellOf: TabCellLookup = (id) =>
     cells[untrack(() => props.items).findIndex((item) => item.id === id)];

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
 import type { Move } from '@pkgs/chess-board-core-shared-ts/types';
@@ -19,11 +17,6 @@ afterEach(() => {
   unmount = undefined;
 });
 
-/**
- * A parent that, inside `onMove`, updates its own state and relies on its
- * own effect having run — what a real screen does (the puzzle screen records
- * the outcome that way).
- */
 function mountParent() {
   const { clock, timers } = createHarnessClock();
   const [last, setLast] = createSignal<string | null>(null);
@@ -51,7 +44,6 @@ function mountParent() {
                 dataSet={{ testid: 'parent-board' }}
                 onMove={(m: Move) => {
                   setLast(`${m.from}${m.to}`);
-                  // A parent that needs its effect now settles its own write.
                   flush();
                   inOnMove.push(seenByEffect);
                 }}
@@ -86,9 +78,7 @@ function mountParent() {
   return { host, pointer, inOnMove };
 }
 
-// regression: chess-board-batched-onmove — gestures were wrapped in Solid
-// `batch` for one reactive flush, which also deferred the parent's effects
-// inside `onMove`; the puzzle screen's offline outcome was never recorded.
+// regression: chess-board-batched-onmove
 describe("the parent's onMove runs with its own effects", () => {
   test('after a drag-and-drop', () => {
     const board = mountParent();
@@ -113,7 +103,6 @@ describe("the parent's onMove runs with its own effects", () => {
       board.host.dispatchEvent(
         new KeyboardEvent('keydown', { key: k, bubbles: true })
       );
-    // Cursor starts on a1: walk to b1, pick up, walk to c3, drop.
     key('ArrowRight');
     key('Enter');
     key('ArrowRight');

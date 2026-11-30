@@ -119,10 +119,6 @@ export type TableDef<Name extends string = string> = {
   readonly kind: 'table';
 };
 
-/**
- * Declare a single domain table with optional per-table indexes and
- * `retiredColumns` tombstones.
- */
 export function defineTable<const T extends TableDefInput>(
   input: T
 ): TableDef<T['name']> {

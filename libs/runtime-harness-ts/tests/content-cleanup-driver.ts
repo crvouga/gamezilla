@@ -3,7 +3,6 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** What each small screen of the owner's library and builder shows. */
 const SCREENS: Readonly<Record<string, readonly string[]>> = {
   library: ['content-library', 'content-play-packs'],
   choices: ['game-choices', 'game-choice-puzzle-build'],
@@ -29,7 +28,6 @@ const SCREENS: Readonly<Record<string, readonly string[]>> = {
   success: ['content-author', 'content-withdraw-dismiss'],
 };
 
-/** Where each press leads, by the screen it is pressed on. */
 const LEADS: Readonly<Record<string, string>> = {
   'library:nav-back': 'choices',
   'choices:game-choice-puzzle-build': 'mine',
@@ -43,7 +41,6 @@ const LEADS: Readonly<Record<string, string>> = {
   'success:content-withdraw-dismiss': 'publish',
 };
 
-/** An owner's open Play puzzles: reopening the page would discard this location. */
 export function cleanupDriver() {
   let screen = 'library';
   let withdrawn = false;
@@ -91,7 +88,6 @@ export function cleanupDriver() {
       expect: {
         visible: async () => requireVisible(id),
         hidden: unused,
-        // The publish screen has settled on the published edition.
         text: async () => requireVisible(id),
       },
     }),

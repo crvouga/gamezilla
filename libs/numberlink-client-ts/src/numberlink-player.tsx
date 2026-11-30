@@ -77,7 +77,6 @@ function Drawing(props: {
           /{props.definition.width * props.definition.height} cells covered
         </Trans>
       </P>
-      {/* After the board, so finishing never moves the board. */}
       <Show when={solved()}>
         <Notice tone="success" dataSet={{ testid: 'numberlink-solved' }}>
           <P variant="bodyBold">
@@ -130,10 +129,7 @@ function Drawing(props: {
   );
 }
 
-/** The puzzle and its saved paths, or `null` when either cannot be read. */
 function createNumberlinkInput(props: PuzzlePlayerProps) {
-  // SQL watches can deliver new row objects without changing either input.
-  // Keep parsing behind primitive equality so that delivery preserves a gesture.
   const definition = createMemo(() => props.definition);
   const serializedState = createMemo(() => props.state);
   return createMemo(() => {

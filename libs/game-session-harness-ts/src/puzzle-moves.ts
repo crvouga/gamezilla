@@ -1,12 +1,3 @@
-/**
- * Moves on a puzzle board, for any game offering puzzles, made with the
- * game's own gesture (`automation.perform`) as a person makes them, and
- * chosen from the game's known puzzles — never asked of the platform: the
- * puzzle on the board is looked up among its game's known puzzles by id,
- * and its line, wrong move, refused move and opponent's move are the ones
- * its author wrote.
- */
-
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
@@ -24,7 +15,6 @@ import {
 const WAIT_MS = 15_000;
 const POLL_MS = 250;
 
-/** `game`'s known puzzles; a game offering none has no puzzle to name. */
 export function knownPuzzlesOf(
   game: TurnHarnessGame
 ): readonly PuzzleFixture[] {
@@ -33,9 +23,6 @@ export function knownPuzzlesOf(
   return known;
 }
 
-/**
- * "The game's known puzzle": its first known puzzle of two solver moves.
- */
 export function theKnownPuzzle(game: TurnHarnessGame): PuzzleFixture {
   const puzzles = game.shared.turnGame.capabilities.puzzles;
   if (puzzles === undefined) throw new Error(`${game.label} offers no puzzles`);
@@ -48,7 +35,6 @@ export function theKnownPuzzle(game: TurnHarnessGame): PuzzleFixture {
   return fixture;
 }
 
-/** `game`'s known puzzle `puzzleId`, or one of its more puzzles. */
 export function knownPuzzle(
   game: TurnHarnessGame,
   puzzleId: string
@@ -62,7 +48,6 @@ export function knownPuzzle(
   return fixture;
 }
 
-/** The known puzzle on the actor's board. */
 async function knownPuzzleOnBoard(
   s: ProductHarness,
   actorId: string,
@@ -73,14 +58,12 @@ async function knownPuzzleOnBoard(
   return knownPuzzle(game, id);
 }
 
-/** Perform `action` on the puzzle board with the game's own gesture. */
 async function perform(
   s: ProductHarness,
   actorId: string,
   game: TurnHarnessGame,
   action: string
 ): Promise<void> {
-  // A move is made on the board itself, not on the line's own place.
   await showPuzzleBoard(s, actorId);
   await game.shared.automation.turns.perform(
     await actorUi(s, actorId),
@@ -90,11 +73,6 @@ async function perform(
   await s.session.waitForIdle();
 }
 
-/**
- * Play the line's solver moves from where the board is until it shows move
- * `index` with the solver to move (the opponent's replies play by
- * themselves), or the puzzle is over.
- */
 async function reachMove(
   s: ProductHarness,
   actorId: string,
@@ -104,7 +82,6 @@ async function reachMove(
   const { game, fixture } = on;
   for (;;) {
     const now = await readPuzzleProbe(s, actorId);
-    // Over, or wrong: no move of the line is the solver's to play now.
     if (now !== null && now.status !== 'solving' && now.status !== 'loading')
       return;
     const probe = await waitSolverMayMove(s, actorId);
@@ -128,7 +105,6 @@ async function reachMove(
   }
 }
 
-/** Reach `move`'s place in the line, then play it there. */
 async function playFixtureMove(
   s: ProductHarness,
   actorId: string,
@@ -142,7 +118,6 @@ async function playFixtureMove(
   await perform(s, actorId, game, move.action);
 }
 
-/** Solve the puzzle on the board: the rest of its line's solver moves. */
 export const solveKnownPuzzle = scenarioAction({
   name: 'solveKnownPuzzle',
   act: async (s, actorId: string, gameId: string) => {
@@ -160,7 +135,6 @@ export const solveKnownPuzzle = scenarioAction({
   },
 });
 
-/** Play the next move of the solution and wait until play can continue. */
 export const playNextKnownMove = scenarioAction({
   name: 'playNextKnownMove',
   act: async (s, actorId: string, gameId: string) => {
@@ -179,7 +153,6 @@ export const playNextKnownMove = scenarioAction({
   },
 });
 
-/** Play the solver's next move of the line, without waiting for more. */
 export const playSolutionMove = scenarioAction({
   name: 'playSolutionMove',
   act: async (s, actorId: string, gameId: string) => {
@@ -190,7 +163,6 @@ export const playSolutionMove = scenarioAction({
   },
 });
 
-/** Play the known wrong move, where its author wrote it, and see it called. */
 export const playKnownWrongMove = scenarioAction({
   name: 'playKnownWrongMove',
   act: async (s, actorId: string, gameId: string) => {
@@ -204,7 +176,6 @@ export const playKnownWrongMove = scenarioAction({
   },
 });
 
-/** Bring the line to where the puzzle's refused move would be played. */
 export const reachKnownRefusedMove = scenarioAction({
   name: 'reachKnownRefusedMove',
   act: async (s, actorId: string, gameId: string) => {
@@ -214,14 +185,12 @@ export const reachKnownRefusedMove = scenarioAction({
   },
 });
 
-/** Try the move the game's rules do not allow there. */
 export const tryKnownRefusedMove = scenarioAction({
   name: 'tryKnownRefusedMove',
   act: (s, actorId: string, gameId: string) =>
     playFixtureMove(s, actorId, gameId, (fixture) => fixture.refusedMove),
 });
 
-/** Bring the line to where the opponent's move would be tried. */
 export const reachKnownOpponentMove = scenarioAction({
   name: 'reachKnownOpponentMove',
   act: async (s, actorId: string, gameId: string) => {
@@ -236,7 +205,6 @@ export const reachKnownOpponentMove = scenarioAction({
   },
 });
 
-/** Try a move for the opponent's side while the solver is to move. */
 export const tryKnownOpponentMove = scenarioAction({
   name: 'tryKnownOpponentMove',
   act: (s, actorId: string, gameId: string) =>
@@ -249,11 +217,6 @@ function knownOpponentMove(fixture: PuzzleFixture): PuzzleFixtureMove {
   return fixture.opponentMove;
 }
 
-/**
- * A wrong move wherever the solver is to move: the known wrong move there,
- * else a move the game's rules allow there that neither follows the line
- * nor wins.
- */
 export const playWrongMoveHere = scenarioAction({
   name: 'playWrongMoveHere',
   act: async (s, actorId: string, gameId: string) => {
@@ -274,10 +237,6 @@ export const playWrongMoveHere = scenarioAction({
   },
 });
 
-/**
- * A watcher suggests a move on their board: one the rules allow where the
- * host's puzzle is, that is not the line's next move.
- */
 export const suggestMoveToHost = scenarioAction({
   name: 'suggestMoveToHost',
   act: async (s, watcherId: string, gameId: string) => {
@@ -294,10 +253,6 @@ export const suggestMoveToHost = scenarioAction({
   },
 });
 
-/**
- * The known puzzle that can be won another way: the first whose author
- * wrote a winning move off its line.
- */
 export function puzzleWonAnotherWay(game: TurnHarnessGame): PuzzleFixture {
   const fixture = knownPuzzlesOf(game).find(
     (known) => known.wonAnotherWay !== undefined
@@ -307,10 +262,6 @@ export function puzzleWonAnotherWay(game: TurnHarnessGame): PuzzleFixture {
   return fixture;
 }
 
-/**
- * Win the puzzle on the board off its line: its author's other winning
- * move, played where they wrote it.
- */
 export const winKnownPuzzleAnotherWay = scenarioAction({
   name: 'winKnownPuzzleAnotherWay',
   act: (s, actorId: string, gameId: string) =>
@@ -321,10 +272,6 @@ export const winKnownPuzzleAnotherWay = scenarioAction({
     }),
 });
 
-/**
- * A move the rules allow at the line's `index` that is not right there: not
- * the line's move, no win, and no other way its author wrote to go on.
- */
 export function wrongMoveAt(
   game: TurnHarnessGame,
   fixture: PuzzleFixture,

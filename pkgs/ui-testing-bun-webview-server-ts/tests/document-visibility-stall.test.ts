@@ -3,7 +3,6 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { browserCallDiagnostics } from '@pkgs/ui-testing-bun-webview-server-ts/browser-call-diagnostics';
 import { chromeDocumentVisibility } from '@pkgs/ui-testing-bun-webview-server-ts/chrome-document-visibility';
 
-/** Chrome's view, which, like Bun.WebView, refuses a second pending cdp() by throwing. */
 function stallingView() {
   const reply = Promise.withResolvers<{ result: { value: boolean } }>();
   const methods: string[] = [];

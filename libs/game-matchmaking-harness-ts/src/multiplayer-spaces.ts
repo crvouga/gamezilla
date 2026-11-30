@@ -2,12 +2,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { playerIdOf } from '@libs/harness-ts/identity';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Which space the multiplayer screen belongs to. A signed-out device has no
- * account row; the space it is standing in is still the one on screen, so a
- * later sign-in invitation can show. A signed-in device uses a space it
- * belongs to, preferring the one in the address.
- */
 export function spaceIdForActor(
   accountId: string | null,
   membershipIds: readonly string[],
@@ -37,10 +31,6 @@ export async function multiplayerSpaceId(
   );
 }
 
-/**
- * Whether the person's account has ever hosted or joined a space, even one
- * that has since ended or that they left.
- */
 export async function everInASpace(
   s: ProductHarness,
   actor: string
@@ -55,7 +45,6 @@ export async function everInASpace(
   return rows.length > 0;
 }
 
-/** The open space the person hosts, if any. */
 export async function hostedSpaceId(
   s: ProductHarness,
   actor: string

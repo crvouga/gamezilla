@@ -1,11 +1,3 @@
-/**
- * The result of an attempt at every game's known puzzles, as the owner's
- * device records it and the server replays it: the rating moves once, in
- * the profile of the puzzle's game, however often the result is uploaded
- * (a device back online, a retried upload); a later attempt at the same
- * puzzle leaves the rating alone; and an attempt keeps its first result.
- */
-
 import { expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { puzzleOwnerKey } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
@@ -28,7 +20,6 @@ import { puzzleCase } from './puzzle-room';
 
 const PERSON = 'free account';
 
-/** A server, or a device's own database, for a signed-in person. */
 async function open(): Promise<ServerCase> {
   const input = { [DMN_INPUT.who]: PERSON };
   const db = await openConformanceDb([...BILLING_TABLES, ...PUZZLE_TABLES]);

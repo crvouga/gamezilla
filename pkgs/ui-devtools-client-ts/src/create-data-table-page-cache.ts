@@ -98,11 +98,6 @@ function createTableNav(args: {
   };
 }
 
-/**
- * Reactive page cache behind `DataTable`: tracks page index / sort, caches
- * page responses per `(orderBy, orderDir, offset, limit)`, and loads misses
- * through `createAsync` so in-flight work is aborted on dispose.
- */
 export function createDataTablePageCache<T>(args: {
   readonly loadPage: Accessor<DataTableLoadPage<T>>;
   readonly sourceKey: Accessor<string | number | undefined>;
@@ -149,8 +144,6 @@ export function createDataTablePageCache<T>(args: {
     };
   });
 
-  // Snapshot on purpose: a resolved page only applies if the table still
-  // shows the request (key + epoch) that started the load.
   createEffect(
     () => [request(), nav.epoch()] as const,
     ([staticRequest, staticEpoch]) => {
@@ -167,9 +160,7 @@ export function createDataTablePageCache<T>(args: {
         (entry) => {
           if (isCurrent()) setView(entryToView(entry));
         },
-        () => {
-          /* aborted on dispose */
-        }
+        () => {}
       );
     }
   );

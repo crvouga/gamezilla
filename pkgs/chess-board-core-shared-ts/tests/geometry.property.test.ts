@@ -69,7 +69,6 @@ test('resizing through arbitrary positive dimensions preserves logical destinati
   );
 });
 test('invalid geometry cannot create a square', () => {
-  // regression: chessboard-nonfinite-hit
   expect(xyToSquare(NaN, 20, 320, 'white')).toBeNull();
   expect(xyToSquare(20, 20, Infinity, 'black')).toBeNull();
 });

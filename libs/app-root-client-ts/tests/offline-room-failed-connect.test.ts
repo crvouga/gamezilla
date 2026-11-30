@@ -33,7 +33,6 @@ test('a room whose first connection fails keeps the adapter that will reconnect 
   await expect(room.connect()).rejects.toThrow('server unreachable');
   expect(destroys).toBe(0);
 
-  // The adapter's own retry gets through once the connection is back.
   (handlers as ClientTransportHandlers | null)?.onOpen?.();
   expect(opens).toBe(1);
 });

@@ -8,7 +8,6 @@ import type { GameLaw } from './game-rules-laws';
 import { law, must } from './game-rules-laws';
 import type { HarnessGame } from './harness-game';
 
-/** Continuous and hybrid endings come from independently authored expected positions. */
 export function simulationEndingReasons(game: HarnessGame): readonly string[] {
   const simulation = game.shared.registration.simulation;
   if (simulation === undefined) return [];
@@ -26,7 +25,6 @@ export function simulationEndingReasons(game: HarnessGame): readonly string[] {
   });
 }
 
-/** A live result record names its real participants and result, without inventing turn history. */
 export function simulationRecordLaws(game: HarnessGame): readonly GameLaw[] {
   if (game.shared.registration.simulation === undefined) return [];
   const history = game.shared.capabilities.history;

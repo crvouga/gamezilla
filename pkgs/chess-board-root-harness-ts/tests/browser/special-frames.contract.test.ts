@@ -88,7 +88,6 @@ function checkFrame(
 // regression: browser-frame-contract-host-capabilities
 // regression: chess-slide-overshoots-destination
 // regression: chess-browser-example-missing-tokens
-// regression: chess-board-shadow-partial-raster
 for (const fixture of SPECIAL_FRAMES)
   test(`${fixture.name} paints a coherent native path and independent final raster`, async () => {
     const chess = new Chess(fixture.fen);

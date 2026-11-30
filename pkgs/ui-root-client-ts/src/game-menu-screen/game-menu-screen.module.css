@@ -1,4 +1,3 @@
-/* The board motif and title identify the game above its action list. */
 .hero {
   display: flex;
   flex-direction: column;
@@ -17,9 +16,6 @@
   display: flex;
   min-width: 0;
 }
-/* One choice, read across: its picture, its name, a chevron centred at the
-   far edge. As tall as its words, so no card is mostly empty room. Paper
-   with a fine lower edge, like every choice a person presses. */
 .tile {
   position: relative;
   display: flex;
@@ -69,7 +65,6 @@
   justify-content: center;
   --ui-on-icon: var(--ui-color-text-secondary);
 }
-/* A phone keeps the rows' inner edge at the page's own inset. */
 @media (max-width: 767px) {
   .tile {
     gap: var(--ui-space-3);

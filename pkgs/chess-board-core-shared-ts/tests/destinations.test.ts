@@ -12,7 +12,6 @@ import fc from 'fast-check';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
-/** A position reached by random legal play (castles, promotions, e.p. …). */
 const positions = fc.array(fc.nat(), { maxLength: 160 }).map((picks) => {
   const chess = new Chess(START);
   for (const pick of picks) {

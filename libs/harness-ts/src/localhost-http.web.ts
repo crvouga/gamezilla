@@ -7,7 +7,6 @@ export type HarnessHttpListener = {
 
 export const ACTOR_HEADER = 'x-harness-actor';
 
-/** The web bundle cannot bind Bun.serve — use Node host / bun-webview sidecar. */
 export function listenHarnessHttpServer(
   _harness: Harness
 ): Promise<HarnessHttpListener> {

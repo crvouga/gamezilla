@@ -33,7 +33,6 @@ import { PERSON_SCHEMA } from './person-types';
 import type { TimeRange, TraceStore, TruncationNotice } from './types';
 
 const DEFAULT_WINDOW_MS = 30 * 60_000;
-/** Traces read for each search; `--all` raises it. */
 const TRACE_LIMIT = 200;
 const TRACE_LIMIT_ALL = 1_000;
 
@@ -42,49 +41,32 @@ export type PersonDirectory = {
 };
 
 export type PersonQuestion = {
-  /** Print every problem and timeline row, and read more traces. */
   readonly all?: boolean;
   readonly at: string;
   readonly name: string;
   readonly nowMs: number;
   readonly place?: string;
-  /** Rows to print before eliding; defaults to a screenful. */
   readonly rowCap?: number;
-  /**
-   * How the caller asks the same question again, for callers whose follow-up
-   * is not `bun obs person` (the MCP tool). Defaults to the CLI command.
-   */
   readonly rerun?: (question: RerunQuestion) => string;
-  /** The `--source` the caller used, repeated in the commands it prints. */
   readonly sourceFlag?: string;
-  /** A span this long gets a timeline row of its own. */
   readonly slowMs?: number;
   readonly windowMs?: number;
 };
 
 export type PersonTroubleReport = {
   readonly code: 0 | 1 | 2;
-  /** The structured report, the same facts as `text`. Absent without a directory. */
   readonly data?: PersonData;
   readonly range?: TimeRange;
-  /** Some span of the person's activity recorded an error. */
   readonly sawTrouble: boolean;
   readonly spanId?: string;
   readonly text: string;
   readonly traceId?: string;
-  /** The directory is missing. The caller says how to provide it. */
   readonly unavailable?: boolean;
   readonly userIds: readonly string[];
 };
 
-/** Everything a report is built from once the question has a clock. */
 export type PersonAsk = PersonQuestion & { readonly clock: LocalClock };
 
-/**
- * Reconstruct what happened to a person from their name, place and own clock:
- * every account of that name, the traces of each (and of the sessions and
- * devices seen on them), the problems first, then a chronological timeline.
- */
 export async function findPersonTrouble(
   store: TraceStore,
   directory: PersonDirectory | undefined,
@@ -97,7 +79,6 @@ export async function findPersonTrouble(
   return reportForAccounts(store, people, { ...question, clock });
 }
 
-/** The report for accounts that are already known, for callers with no directory. */
 export async function reportForAccounts(
   store: TraceStore,
   people: readonly ResolvedIdentity[],
@@ -125,7 +106,6 @@ type Found = {
   readonly spans: readonly NarrateSpan[];
 };
 
-/** Problems first, then the timeline, from the spans inside the window. */
 function activityData(
   base: PersonData,
   ask: PersonAsk,
@@ -319,7 +299,6 @@ function finish(
   };
 }
 
-/** A window with nothing in it: where else the accounts were seen. */
 async function quietReport(
   store: TraceStore,
   ask: PersonAsk,

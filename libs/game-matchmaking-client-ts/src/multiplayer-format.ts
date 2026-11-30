@@ -4,7 +4,6 @@ import {
   type TurnGames,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/** A clock as people read it: whole seconds left, rounded up, as m:ss. */
 export function clockLabel(ms: number): string {
   const seconds = Math.ceil(Math.max(0, ms) / 1000);
   return `${String(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
@@ -19,11 +18,6 @@ export type DailyClockParts =
   | { readonly unit: 'hours'; readonly hours: number; readonly minutes: number }
   | { readonly unit: 'seconds'; readonly ms: number };
 
-/**
- * A daily game's clock in the units people plan by: days and hours while a
- * day or more is left, then hours and minutes, then the ordinary `m:ss`.
- * Every unit is rounded up, so the clock never shows less than is left.
- */
 export function dailyClockParts(ms: number): DailyClockParts {
   const left = Math.max(0, ms);
   const minutes = Math.ceil(left / MINUTE_MS);
@@ -40,7 +34,6 @@ export function dailyClockParts(ms: number): DailyClockParts {
   return { unit: 'seconds', ms: left };
 }
 
-/** How long until a daily clock with `ms` left next reads differently. */
 export function dailyClockStepMs(ms: number): number {
   const parts = dailyClockParts(ms);
   const unit =
@@ -48,23 +41,16 @@ export function dailyClockStepMs(ms: number): number {
   return ((Math.max(1, ms) - 1) % unit) + 1;
 }
 
-/** One accepted move, and the position it led to. */
 export type MultiplayerMove = {
   readonly action?: string | undefined;
-  /** Moves played to reach the position after it: 1 for the first move. */
   readonly ply: number;
-  /** The move in algebraic notation: `Nf3`. */
   readonly san: string;
-  /** Round numbering for two seats; round and seat ordinals for larger rosters. */
   readonly numbering: string;
-  /** The move named by itself: `1. e4`, `1... e5`, or `1.3. e8`. */
   readonly name: string;
-  /** The position before it and the position after it. */
   readonly before: string;
   readonly after: string;
 };
 
-/** The accepted moves of a game, in the order they were played. */
 export function multiplayerMoves(
   game: Pick<MultiplayerGame, 'fen' | 'pgn'>,
   rules: TurnGames
@@ -91,10 +77,6 @@ export function multiplayerMoves(
   });
 }
 
-/**
- * The position after `ply` moves: the start of the game for none. Null when
- * the game never reached such a position.
- */
 export function positionAfter(
   moves: readonly MultiplayerMove[],
   ply: number
@@ -103,7 +85,6 @@ export function positionAfter(
   return moves[ply - 1]?.after ?? null;
 }
 
-/** The accepted moves in algebraic notation: `1. e4 e5 2. Nf3`. */
 export function moveListText(
   game: Pick<MultiplayerGame, 'fen' | 'pgn'>,
   rules: TurnGames

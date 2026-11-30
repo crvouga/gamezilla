@@ -1,10 +1,3 @@
-/**
- * A small layered (Sugiyama-style) graph layout: longest-path layers, a few
- * barycenter sweeps to reduce crossings, then left-to-right coordinates.
- * Deterministic: the same graph always lays out the same way, so a
- * regenerated page only changes when the infrastructure does.
- */
-
 export type LayoutNode = {
   readonly id: string;
   readonly width: number;
@@ -39,7 +32,6 @@ export type LayoutOptions = {
   readonly pad: number;
 };
 
-/** Edges that point to unknown nodes, loops and duplicates are dropped. */
 function cleanEdges(
   nodes: readonly LayoutNode[],
   edges: readonly LayoutEdge[]
@@ -59,7 +51,6 @@ function cleanEdges(
   return out;
 }
 
-/** Split edges into a DAG (kept) and back edges (reversed for layering). */
 function breakCycles(
   nodes: readonly LayoutNode[],
   edges: readonly LayoutEdge[]
@@ -147,7 +138,6 @@ function orderLayers(layers: string[][], forward: readonly LayoutEdge[]): void {
   }
 }
 
-/** Smooth left-to-right curve through the given points. */
 function curve(points: readonly { x: number; y: number }[]): string {
   const [first, ...rest] = points;
   if (first === undefined) return '';
@@ -174,12 +164,10 @@ const DUMMY_HEIGHT = 10;
 type Chains = {
   readonly nodes: LayoutNode[];
   readonly edges: LayoutEdge[];
-  /** Edge key → the dummy node ids its route passes through, in order. */
   readonly via: Map<string, string[]>;
   readonly layers: Map<string, number>;
 };
 
-/** Give every edge that skips layers a dummy node in each layer it crosses. */
 function chainLongEdges(
   forward: readonly LayoutEdge[],
   layerOf: ReadonlyMap<string, number>

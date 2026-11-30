@@ -10,13 +10,11 @@ import {
 } from './word-tiles-candidate';
 import type { WordTilesDraft } from './word-tiles-draft';
 
-/** Sends the draft's proposal, as it stands when pressed. */
 function propose(draft: WordTilesDraft): void {
   const proposal = candidateProposal(draft.candidate());
   if (proposal !== null) draft.props.onAction(proposal);
 }
 
-/** Choosing tiles to exchange: offered, or (while choosing) confirmed or called off. */
 function exchangeActions(draft: WordTilesDraft): readonly GameFrameAction[] {
   const interactive = draft.props.interactive;
   if (draft.candidate().exchange === null)
@@ -45,12 +43,6 @@ function exchangeActions(draft: WordTilesDraft): readonly GameFrameAction[] {
   ];
 }
 
-/**
- * What the seat can do with its draft: play it, take it back, step through
- * its edits, shuffle the rack, pass, or exchange tiles. Each id is the
- * control the Word Tiles automation presses (`${board}-${id}`). A watcher,
- * or anyone once the game is over, has none.
- */
 export function wordTilesActions(
   draft: WordTilesDraft,
   random: () => number
@@ -67,7 +59,6 @@ export function wordTilesActions(
         candidate.exchange === null &&
         (draft.preview()?.playable ?? false) &&
         candidateProposal(candidate) !== null,
-      // While tiles are chosen to exchange, confirming is the next step.
       ...(candidate.exchange === null ? { emphasis: 'primary' as const } : {}),
       run: () => propose(draft),
     },

@@ -2,7 +2,6 @@ import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-boa
 import { type Accessor, createEffect } from 'solid-js';
 import type { BoardController } from './chess-board-controller';
 import type { BoardPointer } from './chess-board-pointer';
-/** A gesture belongs to the position, orientation and geometry it started on. */
 export function watchBoardInput(
   props: ChessBoardProps,
   parts: Pick<BoardController, 'model' | 'orientation' | 'boardPx'> & {

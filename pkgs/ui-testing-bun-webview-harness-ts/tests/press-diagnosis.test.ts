@@ -11,7 +11,6 @@ afterAll(() => GlobalRegistrator.unregister());
 const TIMEOUT =
   'timeout waiting for \'[data-testid="space-end"]\' to be actionable';
 
-/** Tap `space-end` while the page reports `boxes` for it and `hit` at its centre. */
 async function tapFailure(
   boxes: () => DOMRect,
   hit: (end: Element) => Element

@@ -17,7 +17,6 @@ const tap = scenarioAction({
     (await actorUi(s, 'alice')).get(handle).tap(),
 });
 
-/** A fresh guest hosts a space and opens `game`'s Play Bots. */
 async function openPlayBots(game: string) {
   const s = await openConformanceHarness();
   try {
@@ -33,7 +32,6 @@ async function openPlayBots(game: string) {
 
 type World = Awaited<ReturnType<typeof openPlayBots>>;
 
-/** The game session under way, once the room has started it. */
 async function underWay(s: World) {
   const seen = await s.until((world) => gameSessionView(world, 'alice'), {
     pred: (view) => view.current?.status === 'active',
@@ -44,14 +42,11 @@ async function underWay(s: World) {
 }
 
 // regression: bot-game-start-needs-six-taps
-// Play Bots, then Start game: the creator and a bot in every other seat,
-// whether the game is played by turns or deals hidden hands to four seats.
 test.each(['chess', 'hearts'])(
   '%s against bots is under way one press after choosing Play Bots',
   async (id) => {
     await using s = await openPlayBots(id);
     const ui = await s.read((world) => actorUi(world, 'alice'));
-    // Choosing Play Bots creates nothing: there is no set-up to leave behind.
     expect((await s.read(gameSessionView, 'alice')).current).toBeNull();
     expect(await ui.get('game-session-ready').isVisible()).toBe(false);
     await s.apply(tap, 'game-session-start');
@@ -68,7 +63,6 @@ test('the options open the set-up, where Start game is still one press', async (
   await using s = await openPlayBots('chess');
   const ui = await s.read((world) => actorUi(world, 'alice'));
   await s.apply(tap, 'game-session-create');
-  // The bot, the clock and the sides are there to change before starting.
   await ui.get('play-bots-black-choices').expect.visible();
   await ui.get('play-bots-options').expect.visible();
   await ui
@@ -105,13 +99,11 @@ test('looking at Play Bots and going back leaves no set-up for the next game', a
   await using s = await openPlayBots('chess');
   const ui = await s.read((world) => actorUi(world, 'alice'));
   await ui.get('game-session-start').expect.visible();
-  // Back to chess's own choices, back to the games, then another game.
   await s.apply(goBackInGame, 'alice');
   await ui.get(Handles.gameChoices).expect.visible();
   await s.apply(goBackInGame, 'alice');
   await s.apply(pickGame, 'alice', 'connect-four');
   await s.apply(openGameChoice, 'alice', 'vs-bot');
-  // Connect Four's own Play Bots, not a set-up carried over from chess.
   await ui.get('play-bots-mode').expect.text('Connect Four', { exact: false });
   await ui.get('game-session-start').expect.visible();
   expect(await ui.get('play-bots-setup-seats').isVisible()).toBe(false);

@@ -1,6 +1,5 @@
 import { defineCatalog } from '@pkgs/permissions-shared-ts/catalog';
 
-/** Every boolean capability the product asks about. */
 export const PERMISSION = defineCatalog({
   adminAccess: 'admin:access',
   observatoryView: 'observatory:view',
@@ -53,56 +52,35 @@ export const PERMISSION = defineCatalog({
 });
 export type AppPermission = (typeof PERMISSION)[keyof typeof PERMISSION];
 
-/** Every counted cap the product evaluates against usage. */
 export const LIMIT = defineCatalog({
   hostedSpaces: 'spaces:hosted',
   unfinishedMultiplayerGames: 'chess:unfinished-multiplayer-games',
 });
 export type AppLimit = (typeof LIMIT)[keyof typeof LIMIT];
 
-/**
- * Catalogued `domain.verb` actions (§22.7). Sub code gates only through
- * these constants, so a typo'd action fails type-checking. (Pre-existing
- * colon-form `PERMISSION` ids stay as they are; both are policy keys.)
- */
 export const ACTION = defineCatalog({
   puzzleRatedSolve: 'puzzle.rated.solve',
   matchedGameStart: 'game.matched.start',
 });
 export type AppAction = (typeof ACTION)[keyof typeof ACTION];
 
-/** Actions that are counted against a windowed quota rather than granted. */
 export const QUOTA_ACTIONS = [
   ACTION.puzzleRatedSolve,
   ACTION.matchedGameStart,
 ] as const;
 export type AppQuota = (typeof QUOTA_ACTIONS)[number];
 
-/**
- * The quotas a device charges through the consumption ledger
- * (`consumeQuota`). `game.matched.start` is not one: its use is the matched
- * games the person started, counted where they are stored
- * (`decideMatchedGameAllowance`), so nothing can be charged for it.
- */
 export const LEDGER_QUOTA_ACTIONS = [ACTION.puzzleRatedSolve] as const;
 export type AppLedgerQuota = (typeof LEDGER_QUOTA_ACTIONS)[number];
 
-/** Every key a policy role may list under `permissions`. */
 export type AppPolicyKey = AppPermission | AppAction;
 
-/** Every key that is granted (decided), not consumed. */
 export type AppGrantKey = Exclude<AppPolicyKey, AppQuota>;
 
 export function isQuotaAction(action: string): action is AppQuota {
   return (QUOTA_ACTIONS as readonly string[]).includes(action);
 }
 
-/**
- * Every role a subject can hold. Roles are policy data: the baseline and plan
- * roles are assigned by their `when` fact predicates (`resolveSubject`), the
- * space roles by presence. Private to this package: nothing outside it names
- * a role, so no caller can branch on one.
- */
 export const ROLE = defineCatalog({
   admin: 'admin',
   baseline: 'baseline',

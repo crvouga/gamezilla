@@ -1,18 +1,3 @@
-/**
- * What a key does to a window layout. Every pointer gesture has a key here:
- * the keyboard is a full way to arrange windows, not a fallback.
- *
- * On a tab:
- * - Left / Right / Home / End show another tab of the window.
- * - Shift + Left / Right reorder the tab.
- * - Alt + arrow goes to the window on that side.
- * - Alt + Shift + arrow moves the panel to the window on that side, or to a
- *   new window there when the layout ends on that side.
- *
- * On a divider: arrows resize by a step (Shift for a large one), Home / End
- * go to the limits, Enter evens the split.
- */
-
 import {
   type WindowEdge,
   type WindowGroup,
@@ -37,11 +22,9 @@ const ARROW_EDGE: Readonly<Record<string, WindowEdge>> = {
   ArrowDown: 'bottom',
 };
 
-/** `aria-keyshortcuts` of a tab. */
 export const WINDOW_TAB_KEYSHORTCUTS =
   'ArrowLeft ArrowRight Home End Shift+ArrowLeft Shift+ArrowRight Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown Delete';
 
-/** `aria-keyshortcuts` of a divider. */
 export const WINDOW_SEPARATOR_KEYSHORTCUTS =
   'ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter';
 
@@ -89,7 +72,6 @@ function withinWindow(
     : { type: 'select', panel: next };
 }
 
-/** The command a key pressed on `panel`'s tab makes, or `null` for none. */
 export function windowTabKeyCommand(
   layout: WindowLayout,
   panel: string,
@@ -102,11 +84,9 @@ export function windowTabKeyCommand(
     : withinWindow(group, panel, key);
 }
 
-/** One arrow press moves a divider this share of its split. */
 export const WINDOW_RESIZE_STEP = 0.02;
 export const WINDOW_RESIZE_LARGE_STEP = 0.1;
 
-/** The command a key pressed on a divider makes, or `null` for none. */
 export function windowSeparatorKeyCommand(
   separator: {
     readonly split: string;
@@ -127,10 +107,6 @@ export function windowSeparatorKeyCommand(
   return delta === undefined ? null : { type: 'resize', split, index, delta };
 }
 
-/**
- * The command a key makes on a tab of a single tab bar that lists every
- * panel (a narrow screen): the arrows walk all panels, in reading order.
- */
 export function windowFlatTabKeyCommand(
   panels: readonly string[],
   panel: string,

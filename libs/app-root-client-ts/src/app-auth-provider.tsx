@@ -12,8 +12,6 @@ export function AppAuthProvider(props: {
 }): JSX.Element {
   const env = useClientEnv();
   const pool = useSyncEnginePool();
-  // An account's local data is its own database; an engine that is not open
-  // has nothing it could still share from here.
   const countUnshared = async (accountId: string): Promise<number | null> => {
     const engine = pool.peekReady(
       env.resolveDatabaseName({ userId: accountId })

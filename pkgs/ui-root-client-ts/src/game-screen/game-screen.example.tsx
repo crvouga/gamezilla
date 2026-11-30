@@ -11,7 +11,6 @@ import {
   ScreenExampleStage,
 } from '../../storybook/fixtures/screen-example-game';
 
-/** Game session: setup → play → result → another round. */
 export default function GameScreenExample(): JSX.Element {
   const [phase, setPhase] = createSignal('setup');
   return (

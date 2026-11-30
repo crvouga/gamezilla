@@ -10,11 +10,6 @@ import {
 } from '@libs/spaces-harness-ts/space-actions';
 import { openMultiplayer } from '@libs/synthetic-population-behavior-shared-ts/game-automation';
 
-/**
- * The registered game a synthetic-population spec names, by the name its
- * harness gives it ("chess", "Connect Four"); unnamed, the first registered
- * game offering matchmaking, which synthetic users play.
- */
 export function syntheticGame(name?: string): HarnessGame {
   const game =
     name === undefined

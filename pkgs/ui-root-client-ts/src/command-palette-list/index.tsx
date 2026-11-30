@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { createEffect, For, Show } from 'solid-js';
 import type { PaletteRow } from '../command-palette-filter';
@@ -43,7 +41,6 @@ export function CommandPaletteList(
   props: CommandPaletteListProps
 ): JSX.Element {
   let hostEl: HTMLElement | undefined;
-  /** Item-row ordinal for each row (headers get -1). */
   const ordinals = (): number[] => {
     let n = 0;
     return props.rows.map((row) => (row.kind === 'item' ? n++ : -1));

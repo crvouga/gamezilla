@@ -1,10 +1,3 @@
-/**
- * Windows refuses `rename` onto a transform cache entry another test worker is
- * replacing or reading (`EPERM`), so a realm that missed the cache at the same
- * moment as its sibling failed to load its screens there while POSIX replaced
- * the entry atomically. A busy entry is already (being) filled with the same
- * bytes, so the miss must still succeed and leave no tmp file behind.
- */
 import { afterEach, expect, test } from 'bun:test';
 import * as nodeFs from 'node:fs';
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';

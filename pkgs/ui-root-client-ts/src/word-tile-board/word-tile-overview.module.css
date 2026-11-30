@@ -1,7 +1,3 @@
-/* Reads as the action it is: accent ink, underlined and bold, at the full
-   44px target. Compact enough to share a row with Fit and Enlarge, with
-   square corners so its whole box takes the press. A native button, so it
-   can announce the dialog it opens. */
 .locator {
   display: inline-grid;
   place-items: center;
@@ -33,7 +29,6 @@
   stroke: var(--ui-color-game-word-tiles-muted);
   stroke-width: 0.04;
 }
-/* The board's bonus colours, so the overview reads the same. */
 .square[data-square="DL"] {
   fill: var(--ui-color-game-word-tiles-surface);
 }
@@ -124,8 +119,6 @@
   flex-wrap: wrap;
 }
 
-/* A phone's one row under the board: the Board tools button, then the chosen
-   square's details (two caption lines fit the button's height). */
 .bar {
   display: flex;
   align-items: center;

@@ -119,11 +119,6 @@ export class SyntheticPopulationAdministration {
     return accepted;
   }
 
-  /**
-   * Pauses or resumes every Synthetic User at once. A paused Synthetic User
-   * finishes its ongoing game and starts nothing new; the command is recorded
-   * once per operation, so a retried request changes nothing more.
-   */
   async commandAll(
     value: SyntheticPopulationBulkCommand,
     actorId: string

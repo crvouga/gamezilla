@@ -7,8 +7,6 @@
   min-height: 0;
 }
 
-/* The puzzle's one line of state under the coaching: one fixed height,
-   empty or full, so the board under it never moves. */
 .info {
   display: flex;
   align-items: center;
@@ -21,8 +19,6 @@
   white-space: nowrap;
 }
 
-/* Beside the board (a wide window) the line may wrap: nothing under it can
-   move the board there. */
 @container puzzle-frame (min-width: 880px) {
   .info {
     height: auto;
@@ -42,8 +38,6 @@
   }
 }
 
-/* A phone's line keeps to what fits: the puzzle's themes read beside a
-   wide board only, never cut mid-word here. */
 @container puzzle-frame (width < 880px) {
   .info [data-testid="chess-puzzle-feed-puzzle-themes"] {
     display: none;
@@ -68,8 +62,6 @@
   margin-inline: auto;
 }
 
-/* On short screens, board and commands share one scroll area. The board
-   keeps its full width and the actions follow it before the move history. */
 @media (max-height: 700px) {
   @container puzzle-frame (width < 880px) {
     .workspace[data-board-sizing="width"] {
@@ -91,8 +83,6 @@
     }
   }
 }
-/* A portrait phone packs the actions against the board. The column no
-   longer stretches to the foot of the screen and leaves a blank band. */
 @media (orientation: portrait) {
   @container puzzle-frame (width < 480px) {
     .workspace[data-board-sizing="width"] > .root {

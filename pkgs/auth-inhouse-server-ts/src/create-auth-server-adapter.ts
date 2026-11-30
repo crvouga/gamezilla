@@ -20,7 +20,6 @@ export type CreateAuthServerAdapterDeps = {
   readonly clock: Clock;
   readonly createId: CreateId;
   readonly secret: string;
-  /** Absent → the adapter recognizes no synthetic-monitor credential. */
   readonly syntheticMonitor?: SyntheticMonitorConfig;
 };
 
@@ -70,7 +69,6 @@ async function getUser(
   };
 }
 
-/** The in-house IdP behind {@link AuthServerPort}, reading its own tables. */
 export function createAuthServerAdapter(
   deps: CreateAuthServerAdapterDeps
 ): AuthServerPort {
@@ -88,7 +86,6 @@ export function createAuthServerAdapter(
         }),
     deleteUser: async (externalUserId) => {
       const tx = deps.getSql();
-      // Links still in the mail for the user's address go with the user.
       await tx.run(sql`
         DELETE FROM idp_email_links WHERE email IN (
           SELECT provider_user_id FROM idp_accounts

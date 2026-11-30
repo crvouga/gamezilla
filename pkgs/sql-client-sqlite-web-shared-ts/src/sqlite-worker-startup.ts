@@ -5,7 +5,6 @@ import {
   type SqliteWorkerHost,
 } from './sqlite-worker-host';
 
-/** Keep early RPCs queued, and answer them even if WASM initialization fails. */
 export function attachInitializingSqliteWorkerHost(
   port: SqliteWorkerPort,
   initialize: () => Promise<SqliteWorkerHost>

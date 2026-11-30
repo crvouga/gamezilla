@@ -1,13 +1,3 @@
-/**
- * Probe: a puzzle with no opponent. One person counts on by one, two or three and
- * solves a puzzle by reaching seven in the moves it allows; nobody replies.
- * Only the first side ever moves. Offers puzzles only.
- * Staying put is a legal action, but never advances the solution.
- *
- * Every move of a puzzle's line is the solver's. The shared suites consume
- * the same checked adapter as a game author supplies.
- */
-
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import type {
   PuzzleBoardProps,
@@ -58,7 +48,6 @@ function PuzzleBoard(props: PuzzleBoardProps) {
   createEffect(
     () => props.position,
     (position, before) => {
-      // Read when the position changes: turning sounds on replays nothing.
       if (!untrack(() => props.sound) || position === before) return;
       handles.move.play();
       if (position === 'solo-count:7w') handles.end.play();
@@ -164,7 +153,6 @@ const record = (
   themes: ['short'],
 });
 
-/** From three, two and two reach seven: both moves the solver's. */
 const TWO_TWOS: PuzzleFixture = {
   record: record('two-twos', 'solo-count:3w', ['two', 'two']),
   solverSide: 'white',
@@ -195,7 +183,6 @@ const ONE_TWO: PuzzleFixture = {
   wonAnotherWay: { at: 0, action: 'three' },
 };
 
-/** Authored arithmetic, independent of the platform judge and puzzle engine. */
 function morePuzzles(): readonly PuzzleFixture[] {
   const steps = { one: 1, two: 2, three: 3 };
   const lines: string[][] = [];

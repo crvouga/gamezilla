@@ -27,7 +27,6 @@ async function validateCfAccountId(input: SecretInput): Promise<void> {
     if (e instanceof Error && e.message.startsWith('Account')) throw e;
     if (e instanceof Error && e.message.startsWith('Token')) throw e;
     if (e instanceof Error && e.message.startsWith('Cloudflare')) throw e;
-    // Network blip — don't fail secret validation on transient errors.
   }
 }
 

@@ -1,18 +1,3 @@
-/**
- * Static shape of a Quint aggregate, before any trace is drawn or Apalache
- * runs. The default profile is offline-first: a device with no connection is a state
- * the model has to be able to reach and leave, and losing it has to change
- * what that device's own actions do. The same pass refuses a model that
- * cannot be checked — no invariant, an invariant that is literally `true`,
- * an invariant that names no state, an action `step` never calls, a variable
- * `init` never sets, a variable a person can observe that no invariant mentions.
- *
- * Operator state machines explicitly declare the maintenance profile and
- * retain the structural obligations without app-device connectivity.
- * `events.qnt` is a context's published language (types only), not an
- * aggregate, so it has nothing to check here.
- */
-
 import { lastSegment } from '@pkgs/os-shared-ts/slash-path';
 import { assignmentShapeIssues } from './shape-assignment';
 import { offlineShapeIssues } from './shape-connectivity';
@@ -30,7 +15,6 @@ import {
 function isTrivialInvariant(body: string): boolean {
   const eq = body.indexOf('=');
   if (eq === -1) return false;
-  // The last declaration's body runs to the module's closing brace.
   const rhs = body
     .slice(eq + 1)
     .trim()
@@ -189,10 +173,6 @@ function pushVarIssues(
   }
 }
 
-/**
- * What is wrong with an aggregate model, in source order. Empty for a
- * published `events.qnt` and for a model that already meets every rule.
- */
 export function modelShapeIssues(
   source: string,
   fileName: string
@@ -200,8 +180,6 @@ export function modelShapeIssues(
   const base = lastSegment(fileName);
   if (base === 'events.qnt') return [];
   const model = parseModel(source);
-  // Operator-maintenance models have no app devices. They still satisfy every
-  // structural obligation; ordinary product aggregates default to offline-first.
   const profiles = [
     ...model.header.matchAll(/^\/\/ @model-profile: (\S+)\s*$/gm),
   ];

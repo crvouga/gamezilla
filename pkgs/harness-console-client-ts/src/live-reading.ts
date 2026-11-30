@@ -1,15 +1,10 @@
 import { type Accessor, createMemo, createSignal, onCleanup } from 'solid-js';
 
-/** Something read again whenever it says it changed. */
 export type LiveSource<T> = {
   readonly read: () => T;
   readonly subscribe: (listener: () => void) => () => void;
 };
 
-/**
- * `source().read()` as a tracked value, read again on every notification.
- * Another source releases the subscription to the one before it.
- */
 export function createLiveReading<T>(
   source: Accessor<LiveSource<T>>
 ): Accessor<T> {
@@ -25,7 +20,6 @@ export function createLiveReading<T>(
   return createMemo(() => reading()());
 }
 
-/** A subscription that also notifies every `everyMs`, for sources that change unannounced. */
 export function subscribeWithPolling(
   subscribe: (listener: () => void) => () => void,
   timers: {

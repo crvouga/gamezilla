@@ -8,7 +8,6 @@ import { AnonUserService } from './anon-user-service';
 import { ExternalAccountRepository } from './external-account-repository';
 import { accountProvisionedEvent } from './telemetry';
 
-/** Transaction-scoped account provisioning. Open a transaction in a use case. */
 export class AccountProvisioningService {
   constructor(
     private readonly tx: SqlTx,
@@ -19,22 +18,9 @@ export class AccountProvisioningService {
     private readonly authServer: AuthServerPort
   ) {}
 
-  /**
-   * Resolves the immutable internal `users.id` for a primary-auth external user
-   * (caller must be inside a transaction).
-   *
-   * 1. Existing `auth_external_accounts` link → that `users.id` (switch).
-   * 2. Else if `upgradeUserId` is an anon user → upgrade in place.
-   * 3. Else mint a new non-anon `users` row.
-   *
-   * Concurrent callers race on unique `(provider, external_id)`;
-   * {@link ExternalAccountRepository.insertExternalAccountOrGet} resolves the
-   * winner via `ON CONFLICT`.
-   */
   async ensureInternalAccountIdForExternalUser(args: {
     readonly synthetic?: boolean;
     externalUserId: string;
-    /** Device-bound anon user to upgrade when this external id is new. */
     upgradeUserId?: string | null;
     now?: () => number;
     createId?: CreateId;
@@ -85,9 +71,7 @@ export class AccountProvisioningService {
     });
     assertUuid(ownerId, 'userId must be UUID');
 
-    // Race: another txn linked the external id to a different user.
     if (ownerId !== candidateUserId && candidateUserId === upgradeUserId) {
-      // Leave the anon row upgraded but unlinked; canonical owner wins.
     }
 
     if (ownerId === candidateUserId)

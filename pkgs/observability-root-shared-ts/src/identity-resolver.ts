@@ -7,20 +7,13 @@ export type ResolvedIdentity = {
 
 export interface IdentityResolver {
   resolve(identifier: string): Promise<ResolvedIdentity | null>;
-  /** Every account that goes by this name. Optional so existing resolvers stay valid. */
   resolvePeople?(name: string): Promise<readonly ResolvedIdentity[]>;
 }
 
 export type IdentityLookup = (value: string) => Promise<string | null>;
 
-/** Every account id that displays this name. The value is already normalized. */
 export type NameLookup = (value: string) => Promise<readonly string[]>;
 
-/**
- * Resolves operator-provided identity facts before querying telemetry. The
- * lookup functions own access to the product database; raw usernames, display
- * names and email addresses are never forwarded to a TraceStore.
- */
 export class LookupIdentityResolver implements IdentityResolver {
   readonly #byUsername: IdentityLookup;
   readonly #byEmail: IdentityLookup;

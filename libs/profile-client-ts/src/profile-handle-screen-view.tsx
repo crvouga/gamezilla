@@ -35,12 +35,6 @@ export type ProfileHandleScreenViewProps = {
   readonly onCancel: () => void;
 };
 
-/**
- * As-you-type moderation (the first level of the shared policy): a draft the
- * rules refuse is flagged before saving — saving it is refused all the same,
- * and says so; a saved name the rules no longer allow tells its owner which
- * stand-in name everyone sees instead.
- */
 function useUsernameHints(props: ProfileHandleScreenViewProps) {
   const { t } = useLingui();
   const moderation = useModeration();

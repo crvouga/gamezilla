@@ -1,6 +1,5 @@
 import XCTest
 
-/// Launches the built app in a simulator and finds its root view.
 final class AppSmokeTests: XCTestCase {
   override func setUp() {
     continueAfterFailure = false

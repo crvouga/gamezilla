@@ -5,9 +5,6 @@ import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { chessPresentation } from './chess-game-presentation';
 import { chessLesson } from './chess-lesson';
 
-/**
- * Chess contributes its board, notation, themes, sounds and puzzle coach.
- */
 export const chessGameClient = defineGameClient({
   shared: chessGameShared,
   title: 'Chess',

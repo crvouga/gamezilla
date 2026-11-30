@@ -6,7 +6,6 @@ import { createShakeDetector } from '../src/shake';
 const STILL: MotionSample = { x: 0, y: 0, z: 9.8 };
 const SAMPLE_MS = 50;
 
-/** Feeds motion at a phone's pace; counts how many shakes were noticed. */
 function feel(samples: readonly MotionSample[]): number {
   const { clock } = createHarnessClock();
   const shaken = createShakeDetector(clock);

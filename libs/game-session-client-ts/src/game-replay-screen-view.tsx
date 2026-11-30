@@ -43,18 +43,13 @@ import {
 } from './game-history-screen-view';
 import { ReplayMoveStrip } from './game-replay-move-strip';
 
-/** One player of the replayed game, with the seat they played. */
 export type GameReplayPlayer = GameHistoryPlayer & {
-  /** The seat's name in the game ("Red circle"). */
   readonly sideLabel: string;
   readonly swatch?: GameSeatLook | undefined;
-  /** The result went to this player's seat. */
   readonly winner: boolean;
-  /** The viewer. */
   readonly you: boolean;
 };
 
-/** One played move, as the game writes it, and the seat that made it. */
 export type GameReplayMove = {
   readonly label: string;
   readonly sideLabel?: string | undefined;
@@ -84,14 +79,11 @@ export type GameReplayScreenViewProps = {
   readonly onBack: () => void;
 };
 
-/** Keyboard shortcut hints fit alongside the step controls on larger screens. */
 const PHONE_QUERY = '(max-width: 767px)';
 
-/** A step through the moves is a full touch target. */
 const STEP_SIZE = 44;
 const STEP_PLATE = 'surfaceMuted';
 
-/** Which position the board shows, in words; never the game's result. */
 function ShownPosition(props: GameReplayScreenViewProps): JSX.Element {
   const last = () => props.moves.length;
   return (
@@ -110,8 +102,6 @@ function ShownPosition(props: GameReplayScreenViewProps): JSX.Element {
           </Show>
         </Show>
       </P>
-      {/* Always a second line, so the bar, and the board over it, keep one
-          height from the start to the end. */}
       <Show when={last() > 0}>
         <Show
           when={props.ply > 0 && props.ply < last()}
@@ -135,10 +125,6 @@ function ShownPosition(props: GameReplayScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The move that reached the shown position: its seat's swatch (named for a
- * listener) and the move in words ("● Column 4"), short enough for one line.
- */
 function ShownMove(props: GameReplayScreenViewProps): JSX.Element {
   const move = () => props.moves[props.ply - 1];
   return (
@@ -156,7 +142,6 @@ function ShownMove(props: GameReplayScreenViewProps): JSX.Element {
   );
 }
 
-/** The viewer's result in the step bar's second line at the final position: "You won". */
 function ReplayOutcome(props: {
   readonly outcome: GameHistoryOutcome;
 }): JSX.Element {
@@ -178,7 +163,6 @@ function ReplayOutcome(props: {
   );
 }
 
-/** The four steps through the moves, and the arrow keys that take them. */
 function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
   const last = () => props.moves.length;
   const seek = (ply: number): boolean => {
@@ -198,7 +182,6 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
     },
   });
   const keyboard = useHoverCapable();
-  // Key hints are for a keyboard beside a wide window, never a phone's bar.
   const phone = createMediaQuery(PHONE_QUERY);
   return (
     <Show when={last() > 0}>
@@ -270,7 +253,6 @@ function ReplaySteps(props: GameReplayScreenViewProps): JSX.Element {
   );
 }
 
-/** A replayed player's picture, as their seat shows it at the table. */
 function ReplayAvatar(props: {
   readonly player: GameReplayPlayer;
   readonly people?: FramePeople | undefined;
@@ -293,10 +275,6 @@ function ReplayAvatar(props: {
   );
 }
 
-/**
- * One player as the stage's seat strip shows them: picture, seat colour,
- * name, `You` for the viewer, and `Winner` at the final position.
- */
 function ReplaySeat(
   props: GameReplayScreenViewProps & { readonly player: GameReplayPlayer }
 ): JSX.Element {
@@ -333,11 +311,6 @@ function ReplaySeat(
   );
 }
 
-/**
- * Players in the stage's seat strips, the winner marked in words: as at
- * the table, the others over the board and the viewer under it (a watched
- * game: the first seat over, the rest under).
- */
 function ReplayPlayers(
   props: GameReplayScreenViewProps & {
     readonly place: 'over' | 'under';
@@ -364,13 +337,10 @@ function ReplayPlayers(
   );
 }
 
-/** Whose game it was and when: "Your game · 2d ago", "Watched · 2d ago". */
 function ReplaySubtitle(props: GameReplayScreenViewProps): JSX.Element {
   const ago = useRelativeTimeLabel(() => props.endedAt ?? '');
   return (
     <>
-      {/* One line at every position: the heading never moves the board,
-          and the result waits for the final position, in the step bar. */}
       <Show when={props.outcome === null} fallback={<Trans>Your game</Trans>}>
         <Trans>Watched</Trans>
       </Show>

@@ -1,5 +1,3 @@
-/** Seeded UUID-v4-shaped id mint (same shape as createHarnessAdapters createId). */
-
 export function createSeededCreateId(random: () => number): () => string {
   return () => {
     const bytes = new Uint8Array(16);

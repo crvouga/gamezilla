@@ -8,7 +8,6 @@ import fc from 'fast-check';
 
 const TYPE = asKeyword('test/cmd');
 
-/** Reference model: committed log is append-only until reset; queue is a replaced snapshot. */
 type Model = { entries: LogEntry[]; queue: QueuedCommand[] };
 type Real = InMemoryClientStorage;
 type Cmd = fc.AsyncCommand<Model, Real>;
@@ -18,7 +17,6 @@ async function expectAgrees(m: Model, r: Real): Promise<void> {
   const lastSeq = m.entries.length === 0 ? 0 : m.entries.at(-1)!.seq;
   expect(committed).toEqual({ lastSeq, entries: m.entries });
   expect(await r.loadQueued()).toEqual(m.queue);
-  // Loaded arrays are snapshots: mutating them must not reach storage.
   committed.entries.length = 0;
   (await r.loadQueued()).length = 0;
 }

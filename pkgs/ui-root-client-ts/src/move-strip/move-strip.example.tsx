@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { MoveStrip } from '@pkgs/ui-root-client-ts/move-strip';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';
 import { Code, P } from '@pkgs/ui-root-client-ts/text';

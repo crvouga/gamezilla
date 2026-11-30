@@ -22,13 +22,6 @@ export type ExecuteSqlStatements = (
   statements: readonly SqlStatement[]
 ) => Promise<readonly SqlStatementOutput[]>;
 
-/**
- * A complete statement batch commits together, or rolls back together.
- *
- * Statement text is operator-authored (the data notebook), already split at
- * its statement boundaries, and may carry comments and `;` / `--` inside
- * string literals, so it is spliced with `unsafe()`, not `raw()`.
- */
 export function executeSqlStatements(
   client: SqlClient,
   statements: readonly SqlStatement[]

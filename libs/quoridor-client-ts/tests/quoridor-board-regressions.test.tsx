@@ -21,7 +21,6 @@ import { fireEvent } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
-/** The board's props, everything but where it is and who may play. */
 const BOARD: Omit<
   GameBoardProps,
   'position' | 'interactive' | 'testId' | 'onAction'
@@ -199,7 +198,6 @@ test('the tools are the board’s actions, one pressed, and choosing one keeps t
 });
 
 // regression: quoridor-forced-pass-buried
-// Literal MustPass story trace from the frozen baseline.
 const FORCED_PASS = (
   'e2 a4 e8 i6 e1 b4 e7 i5 e2 c4 f7 i6 a1h d4 f6 i5 ' +
   'c7h d3 f5 a3h f7h e3 f4 c5h a7v d2v e4 g3h g1h e2v d1h a5v'
@@ -265,8 +263,6 @@ test('mandatory pass leads the tools and updates when the position changes', () 
 
 test('zero inventory disables both wall tools even when pawn moves remain', () => {
   // regression: quoridor-zero-wall-tools-enabled
-  // Modeled continuation, not claimed as the observed replay.
-  // Encoding records actions, so changing remaining directly would not survive decode.
   const game = replayQuoridor('hill', [
     ...FORCED_PASS.slice(0, 30),
     'd4',

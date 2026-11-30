@@ -16,7 +16,6 @@ import {
 } from './content-fixture';
 import { pileContent } from './pile-game';
 
-/** A game whose publication needs evidence, as Sokoban's does. */
 function provenPile(rulesVersion = 1): PuzzleContent {
   return {
     ...pileContent(),

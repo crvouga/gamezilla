@@ -8,7 +8,6 @@ import { GameSessionsAttr } from './game-session-state';
 import type { LocalSimulationRoom } from './simulation-local-session';
 import { CheckpointLocalSimulation } from './simulation-session-state';
 
-/** Why the room, as `snapshot` shows it, last refused a command on this device, or `''`. */
 export type LocalSimulationRefusal = (snapshot: RoomState) => string;
 
 export function dispatchLocalSimulation(
@@ -27,7 +26,6 @@ export function dispatchLocalSimulation(
     throw new Error(notice.reason);
 }
 
-/** A closing screen records its current pose once, through the same durable queue. */
 export function checkpointLocalProgress(options: {
   readonly room: LocalSimulationRoom;
   readonly refusal: LocalSimulationRefusal;
@@ -58,7 +56,6 @@ export function checkpointLocalProgress(options: {
   );
 }
 
-/** Both records enter the existing offline queue before another step can run. */
 export function chooseLocalSimulation(options: {
   readonly room: LocalSimulationRoom;
   readonly refusal: LocalSimulationRefusal;

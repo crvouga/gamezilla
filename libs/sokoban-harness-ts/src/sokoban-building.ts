@@ -16,7 +16,6 @@ import { type View, waitFor } from './sokoban-screen';
 import type { SokobanHarness } from './sokoban-system';
 
 const ALICE = 'alice:phone';
-/** The board before the last board edit, to tell a refused edit changed nothing. */
 const BEFORE = new WeakMap<SokobanHarness, string>();
 
 function buildingDocument(s: SokobanHarness): string {
@@ -25,11 +24,6 @@ function buildingDocument(s: SokobanHarness): string {
   return id;
 }
 
-/**
- * Alice's builder on one of its small screens, opened from its hub by its
- * row as a person does: the board with the game's editor unless another is
- * asked for.
- */
 export async function openSokobanBuilder(
   s: SokobanHarness,
   place: ContentScreenPlace = 'board'
@@ -86,7 +80,6 @@ export type SokobanTool =
   | 'remove-crate'
   | 'erase';
 
-/** Chooses a builder tool, then the square, as the author does. */
 export function editSquare(
   s: SokobanHarness,
   tool: SokobanTool,
@@ -107,7 +100,6 @@ export const resizeSokobanBoard = defineAction({
   name: 'resizeSokobanBoard',
   act: (s: SokobanHarness, columns: number, rows: number) =>
     editInBuilder(s, (view) => {
-      // On a phone the size is a closed row: open it, as the author does.
       if (view.queryByTestId('sokoban-resize') === null)
         fireEvent.click(view.getByTestId('sokoban-size-toggle'));
       fireEvent.input(view.getByLabelText('Columns'), {
@@ -124,7 +116,6 @@ export async function boardBeforeEdit(s: SokobanHarness): Promise<string> {
   return BEFORE.get(s) ?? (await builtDefinition(s));
 }
 
-/** What the builder says: a refused edit's reason and the corrections it lists. */
 export async function builderSays(s: SokobanHarness) {
   const view = await openSokobanBuilder(s);
   return {
@@ -142,7 +133,6 @@ export async function builderSays(s: SokobanHarness) {
 
 const PIECES = ['worker', 'crate'];
 
-/** The preview's squares as the specifications name them, row by row. */
 export async function previewWords(
   s: SokobanHarness
 ): Promise<readonly (readonly string[])[]> {

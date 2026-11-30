@@ -9,7 +9,6 @@ function isXmlChar(ch: string): boolean {
   return !control && code !== 0xfffe && code !== 0xffff;
 }
 
-/** Any text XML can carry: no forbidden control characters or non-characters. */
 const xmlText = fc
   .string({ unit: 'grapheme', maxLength: 30 })
   .filter((s) => [...s].every(isXmlChar) && s.isWellFormed());

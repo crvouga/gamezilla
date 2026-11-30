@@ -78,7 +78,6 @@ test('storybook integration: Sokoban touch swipe and cancellation preserve one-s
   }
 });
 
-// regression: sokoban-board-loses-outside-pointer-release
 test('storybook integration: Sokoban mouse taps and captured outside release', async ({
   page,
 }, info) => {
@@ -102,7 +101,6 @@ test('storybook integration: Sokoban mouse taps and captured outside release', a
   await capture(page, info, 'outside-release');
 });
 
-// regression: sokoban-static-preview-captures-navigation
 test('storybook integration: Sokoban static preview preserves native touch scrolling and tab order', async ({
   page,
 }, info) => {
@@ -116,7 +114,6 @@ test('storybook integration: Sokoban static preview preserves native touch scrol
   await capture(page, info, 'static-preview');
 });
 
-// regression: sokoban-save-queue-silently-drops-fifth-direction
 test('storybook integration: Sokoban queued input limit is explicit', async ({
   page,
 }, info) => {

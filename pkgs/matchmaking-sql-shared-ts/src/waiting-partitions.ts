@@ -1,12 +1,6 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * The pools that have someone waiting, in one statement. A formation pass
- * costs several statements, so a caller with many pools asks this first and
- * passes only over the pools that can form a match. Same predicate as the
- * rows a pass reads.
- */
 export async function waitingPartitions(
   tx: SqlTx,
   groupSize: number | readonly number[]

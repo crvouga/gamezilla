@@ -2,7 +2,6 @@ import type { SimulationHarnessFixtures } from '@libs/game-session-harness-ts/si
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import type { PongState } from '@libs/pong-shared-ts/pong-state';
 
-/** Literal court examples: ten units per tick at 600 units per second, and one decisive goal. */
 const opening: PongState = {
   targetScore: 1,
   phase: 'countdown',

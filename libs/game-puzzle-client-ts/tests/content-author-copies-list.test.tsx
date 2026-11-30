@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The builder's draft copies tell each copy apart before one is chosen. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { ContentAuthorCopiesListView } from '@libs/game-puzzle-client-ts/content-author-copies-list';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
@@ -9,8 +6,6 @@ import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-// regression: builder-copies-indistinguishable — every copy read "Saved
-// draft copy" under its title, so two copies could not be told apart.
 test('each copy says where it was kept, its check and its details', () => {
   const chosen: string[] = [];
   renderWithI18n(() => (

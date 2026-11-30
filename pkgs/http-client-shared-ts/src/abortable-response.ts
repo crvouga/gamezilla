@@ -1,4 +1,3 @@
-/** Keep HTTP cancellation attached until the response body finishes. */
 export function trackAbortableResponse(
   response: Response,
   signal: AbortSignal,

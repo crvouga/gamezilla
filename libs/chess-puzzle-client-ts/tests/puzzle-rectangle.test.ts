@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { puzzleRectangle } from '@libs/chess-puzzle-client-ts/puzzle-rectangle.example';
 
-/** Synthetic rectangles isolate coordinate conversion, not browser layout. */
 function fixture() {
   const outer = document.createElement('div');
   const canvas = document.createElement('div');

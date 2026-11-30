@@ -15,7 +15,6 @@ function jsonStatusIsOk(json: unknown): boolean {
   );
 }
 
-/** GET health URL; success is HTTP 2xx and JSON `{ status: 'ok' }`. */
 export async function probeHealthEndpoint(args: {
   readonly healthUrl: string;
   readonly fetch: HttpFetch;

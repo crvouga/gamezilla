@@ -101,7 +101,6 @@ function createDrawingFeedback(
 ) {
   const { t } = useLingui();
   const [feedback, setFeedback] = createSignal<string | null>(null);
-  // Every way a drawing can be abandoned says so in the same words.
   const cancelExplained = (explain: boolean): void => {
     const wasDrawing = gesture() !== null;
     cancel();
@@ -120,7 +119,6 @@ function createDrawingFeedback(
   };
 }
 
-/** A new puzzle, saved state or availability abandons any drawing in progress. */
 function cancelOnNewInput(ports: DrawingPorts, cancel: () => void): void {
   createEffect(
     () => [ports.definition(), ports.state(), ports.disabled()] as const,
@@ -130,10 +128,6 @@ function cancelOnNewInput(ports: DrawingPorts, cancel: () => void): void {
   );
 }
 
-/**
- * The drawing, shown as a signal and read as last set: several steps of one
- * gesture can land in the same event, before the signal shows the first.
- */
 function createGesture() {
   const [shown, setShown] = createSignal<{
     action: NumberlinkAction;
@@ -154,7 +148,6 @@ function createGesture() {
   };
 }
 
-/** A drawing is provisional until it finishes; only the game rules can accept its cells. */
 export function createNumberlinkDrawing(ports: DrawingPorts) {
   const { t } = useLingui();
   const drawing = createGesture();

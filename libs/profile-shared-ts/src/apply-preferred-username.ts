@@ -6,10 +6,6 @@ import type {
 
 import { normalizeUsername, validateUsername } from './username';
 
-/**
- * Overwrite a bootstrap (unclaimed) username with the create-account handle.
- * Does not set `username_changed_at`. Invalid or taken names are ignored.
- */
 export async function applyPreferredUsernameIfAvailable(
   tx: MutationDb,
   profileId: string,

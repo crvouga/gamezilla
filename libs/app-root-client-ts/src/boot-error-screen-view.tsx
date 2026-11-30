@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -10,11 +8,6 @@ import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Match, Switch } from 'solid-js';
 
-/**
- * Why the local database could not start: it hung past the watchdog
- * (`stuck`), another tab stopped sharing it (`otherTab`), or the open failed
- * outright (`failed`, told with its own message).
- */
 export type LocalDatabaseBootErrorKind = 'stuck' | 'otherTab' | 'failed';
 
 export type LocalDatabaseBootErrorScreenViewProps = {

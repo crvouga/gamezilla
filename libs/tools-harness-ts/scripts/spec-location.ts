@@ -1,8 +1,3 @@
-/**
- * Keeps product specifications in `specs/` while allowing test-only Quint
- * machinery to stay beside the code that exercises it.
- */
-
 export type SpecLocationFile = {
   readonly path: string;
   readonly text: string;
@@ -77,7 +72,6 @@ function markedModelProblems(
   return problems;
 }
 
-/** Product models stay in specs/; framework fixtures remain beside their tests. */
 export function specLocationProblems(
   files: readonly SpecLocationFile[],
   specDomains: ReadonlySet<string>,

@@ -11,7 +11,6 @@ export type MutationTxWrapper = (args: {
 export type CommittedMutations = {
   readonly db: SqlClient;
   readonly auth: ReplayAuth;
-  /** Includes already committed duplicate writes; excludes rejected writes. */
   readonly mutationIds: readonly string[];
 };
 
@@ -20,8 +19,6 @@ export type CommittedMutationListener = (
 ) => Promise<void>;
 
 export type MutationLifecycle = {
-  /** Decorate the captured transaction before authorization and domain work. */
   readonly wrapMutationTx?: MutationTxWrapper;
-  /** Awaited after commit and ordinary fanout, before acknowledging the request. */
   readonly onCommittedMutations?: CommittedMutationListener;
 };

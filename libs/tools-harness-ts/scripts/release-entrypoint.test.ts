@@ -4,7 +4,6 @@ import { join } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '../../..');
 
-// regression: cd-local-deployment-side-channel
 test('the local release runner refuses before launching credential or deployment tasks', () => {
   const manifest = JSON.parse(
     readFileSync(join(ROOT, 'package.json'), 'utf8')

@@ -1,12 +1,3 @@
-/**
- * Conformance never depends on the order games are listed or checked in:
- * the plan and matrix are the same row for row with the games reversed, a
- * game's laws give the same verdict whichever games stand beside it and
- * whichever game's laws ran first, and a faulty game is refused by the same
- * laws either way. Bounded: the reference game and its faulty copies are
- * cheap to check; the registered games stand beside them.
- */
-
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import type { GameLaw } from '@libs/game-session-harness-ts/game-rules-laws';
@@ -58,7 +49,6 @@ test('the plan and matrix are the same with the games in reverse order', async (
   expect([...reversed.problems].sort()).toEqual([...forward.problems].sort());
 });
 
-/** Which of `laws` hold, by name, checked in the order given. */
 function verdicts(laws: readonly GameLaw[]): Record<string, boolean> {
   const out: Record<string, boolean> = {};
   for (const law of laws)
@@ -82,7 +72,6 @@ test("a game's rules laws give one verdict whichever games stand beside it, in a
     );
     expect(reversed).toEqual(forward);
   }
-  // The faulty game is refused either way, and the sound one never.
   expect(
     Object.values(verdicts(gameRulesLaws(COUNTING_RACE_GAME, HARNESS_GAMES)))
   ).not.toContain(false);

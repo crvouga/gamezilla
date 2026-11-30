@@ -7,10 +7,6 @@ import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { useAuthClientPort } from './auth-client-provider';
 import { useSignOutIntent } from './sign-out-intent';
 
-/**
- * Leaves the account locally before asking the provider to revoke its session.
- * The bridge reconciles the new guest when the connection is available.
- */
 export function useSignOut(): () => Promise<void> {
   const log = useLogger('auth-sign-out');
   const port = useAuthClientPort();
@@ -20,8 +16,6 @@ export function useSignOut(): () => Promise<void> {
 
   return async () => {
     intent.expect();
-    // A saved session can precede provider hydration. Leave its data even
-    // when the provider never observed a signed-in session to end.
     await Promise.all([
       writeSecureStorageItem(store, LAST_LOCAL_ACCOUNT_ID_KEY, createId()),
       new SessionCapabilityStore(store).clear(),

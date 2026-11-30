@@ -1,8 +1,3 @@
-/**
- * A scenario the host names in `skip` is never registered: the host decides
- * what it cannot run beside its bindings, never in the feature.
- */
-
 import { expect, test } from 'bun:test';
 
 import { runFeature } from '@pkgs/gherkin-server-ts/bun-test';

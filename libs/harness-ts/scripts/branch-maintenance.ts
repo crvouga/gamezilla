@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — maintenance entry: GitHub CLI.
+// @io-wall-ok
 import { capture } from '@pkgs/os-server-ts/command';
 import type {
   BranchCleanupPort,
@@ -95,7 +95,6 @@ function githubPort(repo: string): BranchCleanupPort {
     archive: (_branch, sha) => archiveTip(root, sha),
     now: () => Date.now(),
     async remove(branch, expectedSha) {
-      // A lease makes deletion atomic: a concurrent push cannot lose work.
       const ref = `refs/heads/${branch}`;
       const result = capture('git', [
         '-c',

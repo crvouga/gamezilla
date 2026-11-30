@@ -23,17 +23,11 @@ type SpaceRoom = RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>;
 export type SpaceOpenRoomEntry = {
   readonly room: SpaceRoom;
   readonly clientId: string;
-  /**
-   * Whether this room is still the one its space should have. False from the
-   * moment the space's identity changes (a guest becoming its host, …) until
-   * the replacement opens: commands issued then wait for the replacement.
-   */
   readonly isCurrent: () => boolean;
 };
 
 type SpaceOpenRoomsApi = {
   readonly history: GameScreenHistory;
-  /** Imperative read (refs). Prefer {@link useSpaceOpenRoomEntry} in render. */
   readonly getEntry: (spaceId: string) => SpaceOpenRoomEntry | null;
   readonly dispatch: (spaceId: string, payload: RoomCommandPayload) => void;
   readonly viewingIds: Accessor<ReadonlySet<string>>;
@@ -99,9 +93,6 @@ export function SpaceOpenRoomsStoreProvider(props: {
     current: null,
   };
 
-  // The registry as of the latest commit. Imperative readers (dispatch, refs)
-  // use it so a command sent right after a commit reaches the room instead
-  // of the buffer the commit has already emptied.
   let committed: ReadonlyMap<string, SpaceOpenRoomEntry> = new Map();
 
   const setEntry: SpaceOpenRoomsRegistrySetter = (spaceId, entry) => {
@@ -128,8 +119,6 @@ export function SpaceOpenRoomsStoreProvider(props: {
     pendingRef.current.clear(spaceId);
   };
 
-  // Stable identity so dispatch consumers do not churn; entries notify via
-  // SpaceOpenRoomsEntriesContext instead.
   const history = new GameScreenHistory();
   const api: SpaceOpenRoomsApi = {
     history,
@@ -149,13 +138,10 @@ export function SpaceOpenRoomsStoreProvider(props: {
     getEntry: (spaceId) => committed.get(spaceId) ?? null,
     dispatch: (spaceId, payload) => {
       const entry = committed.get(spaceId);
-      // regression: space-command-lost-to-replaced-room
       if (entry?.isCurrent() === true) {
         entry.room.dispatch(payload);
         return;
       }
-      // Local Room still opening or being replaced: queue until the
-      // registry commits the room that stays.
       pendingRef.current.enqueue(spaceId, payload);
     },
   };
@@ -183,7 +169,6 @@ export function useSpaceOpenRooms(): SpaceOpenRoomsApi {
   return ctx;
 }
 
-/** Imperative registry commit — for slots and regression tests only. */
 export function useSpaceOpenRoomsRegistry(): SpaceOpenRoomsRegistrySetter {
   const setEntry = useContext(SpaceOpenRoomsRegistryContext);
   if (setEntry === null) {
@@ -201,13 +186,10 @@ export function useSpaceOpenRoomsPendingClear(): PendingClearer | null {
 export function useSpaceOpenRoomEntry(
   spaceId: string | Accessor<string>
 ): Accessor<SpaceOpenRoomEntry | null> {
-  // Read from the entries signal (not the stable dispatch API) so a Room
-  // commit notifies detail UI.
   const entries = useContext(SpaceOpenRoomsEntriesContext);
   return createMemo(() => entries().get(resolveSpaceId(spaceId)) ?? null);
 }
 
-/** Open local rooms, independently of which detail screen is being viewed. */
 export function useSpaceOpenRoomEntries(): Accessor<
   ReadonlyMap<string, SpaceOpenRoomEntry>
 > {

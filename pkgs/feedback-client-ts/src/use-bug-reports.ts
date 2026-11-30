@@ -8,7 +8,6 @@ type Source<T> = {
 };
 
 export function useSource<T>(source: Accessor<Source<T>>): Accessor<T> {
-  // One subscription per source: another source drops the one before it.
   const reading = createMemo<Accessor<T>>(() => {
     const current = source();
     const [changes, setChanges] = createSignal(0);

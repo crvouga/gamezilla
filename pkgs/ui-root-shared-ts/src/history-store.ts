@@ -1,8 +1,3 @@
-/**
- * MRU list of command ids with optional {@link Kv} persistence.
- * Framework-free; exposes `getSnapshot` / `subscribe` for Solid bridging.
- */
-
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
@@ -44,7 +39,6 @@ export class HistoryStore {
     this.limit = options.limit ?? COMMAND_HISTORY_DEFAULT_LIMIT;
   }
 
-  /** Stable array reference until the next mutation. */
   getSnapshot(): HistorySnapshot {
     return this.ids;
   }
@@ -60,7 +54,6 @@ export class HistoryStore {
     };
   }
 
-  /** Load persisted ids once; a no-op without `kv` or when already hydrated. */
   async hydrate(): Promise<void> {
     if (this.kv === null || this.hydrated) {
       this.hydrated = true;
@@ -74,7 +67,6 @@ export class HistoryStore {
     } catch {
       loaded = [];
     }
-    // Ids touched while the load was in flight stay most-recent.
     const local = this.ids;
     this.ids = [...local, ...loaded.filter((id) => !local.includes(id))].slice(
       0,
@@ -84,7 +76,6 @@ export class HistoryStore {
     this.emit();
   }
 
-  /** Move `id` to the front (most recent) and persist. */
   touch(id: string): void {
     const next = this.ids.filter((x) => x !== id);
     next.unshift(id);
@@ -103,8 +94,6 @@ export class HistoryStore {
     if (this.kv === null) return;
     try {
       await this.kv.put(this.storageKey, IDS_CODEC.encode([...this.ids]));
-    } catch {
-      // Persistence is best-effort; the in-memory list stays authoritative.
-    }
+    } catch {}
   }
 }

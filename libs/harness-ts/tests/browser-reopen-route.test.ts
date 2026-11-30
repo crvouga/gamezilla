@@ -8,7 +8,6 @@ const savedGame = '/game-session/pong?seat=left#court';
 const invitation = '/space/b20b88cb-801f-4eff-8c09-6e320313e673';
 
 // regression: browser-reopen-loads-game-twice
-// regression: finished-match-watcher-invitation-boot
 test.each([
   { initialPath: undefined, expected: savedGame },
   { initialPath: invitation, expected: invitation },

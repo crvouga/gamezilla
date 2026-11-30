@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   GameMoveList,
   type GameMoveListEntry,
@@ -18,7 +16,6 @@ import { ExampleSection } from '../../storybook/fixtures/example-section';
 const RED = { color: 'player7', mark: '●' } as const;
 const YELLOW = { color: 'player5', mark: '◆' } as const;
 
-/** Two seats in rotation, as Connect Four writes its columns. */
 function twoSeats(labels: readonly string[]): readonly GameMoveListEntry[] {
   return labels.map((label, index) => ({
     ply: index + 1,

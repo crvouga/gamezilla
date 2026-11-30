@@ -20,7 +20,6 @@ import { clockShown, daily } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
 import { finishedAt, readyPeople, timeControlFor, told } from './matched-game';
 
-/** Both people see a rematch offer from `offerer`. */
 async function rematchOfferedBy(w: HarnessWorld, offerer: string) {
   const by = await ownerOf(w, offerer);
   expect(
@@ -41,7 +40,6 @@ Given(
 Given(
   '{actor} has offered {actor} a rematch',
   async (w, offerer: string, offered: string) => {
-    // Without an earlier matched game, theirs has just finished.
     if (!inMatchedGame(w)) await finishedAt(w, offered, offerer, '5+0');
     expect(
       (await gameCommand(w, offerer, 'offerMultiplayerRematch')).result.ok
@@ -114,7 +112,6 @@ Then(
     );
   }
 );
-/** Both people see their matched game is played at `clock`. */
 async function playedAt(w: HarnessWorld, clock: string) {
   for (const person of pairOf(w)) {
     await w.s.apply(openFindingAnOpponent, person, gameOf(w).shared.id);

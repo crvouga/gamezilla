@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { AppStage } from '@pkgs/ui-devtools-client-ts/app-stage';
 import { fireEvent, screen } from '@solidjs/testing-library';
@@ -48,7 +46,6 @@ describe('AppStage', () => {
     expect(shownViews()).toEqual(['logs']);
     expect(mounts).toEqual({ alice: 1, bob: 1, logs: 1 });
 
-    // Back and forth mounts nothing a second time.
     setShown('bob');
     flush();
     setShown('logs');
@@ -104,7 +101,6 @@ describe('AppStage', () => {
     expect(onTap).toHaveBeenCalledTimes(1);
     fireEvent.pointerUp(handle, { button: 0, pointerId: 2 });
     expect(onTap).toHaveBeenCalledTimes(2);
-    // It opens nothing, so it says it opens nothing.
     expect(handle).not.toHaveAttribute('aria-haspopup');
     expect(handle).not.toHaveAttribute('aria-expanded');
   });
@@ -131,7 +127,6 @@ describe('AppStage', () => {
     expect(onTap).toHaveBeenCalledTimes(2);
     fireEvent.keyDown(handle, { key: 'ArrowDown' });
     fireEvent.keyDown(handle, { key: 'Enter', repeat: true });
-    // The click a pointer or a key also makes does not switch again.
     fireEvent.click(handle);
     expect(onTap).toHaveBeenCalledTimes(2);
   });

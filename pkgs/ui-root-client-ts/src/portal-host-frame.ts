@@ -1,10 +1,5 @@
-import { observeElementResize } from './observe-element-resize';
-/**
- * Window-space frame of a portal host plus a Solid signal that tracks it via
- * `ResizeObserver` (falls back to a one-shot measure when unavailable).
- */
-
 import { type Accessor, createEffect, createSignal } from 'solid-js';
+import { observeElementResize } from './observe-element-resize';
 
 export type PortalHostFrame = {
   x: number;
@@ -56,7 +51,6 @@ export function measureHostFrame(el: Element): PortalHostFrame {
   return { x: r.left, y: r.top, width: r.width, height: r.height };
 }
 
-/** Reactive window frame of `host()`; `ZERO_PORTAL_HOST_FRAME` until mounted. */
 export function createHostFrame(
   host: Accessor<HTMLElement | undefined>
 ): Accessor<PortalHostFrame> {

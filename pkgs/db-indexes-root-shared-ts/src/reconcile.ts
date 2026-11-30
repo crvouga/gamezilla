@@ -46,7 +46,6 @@ function appendTail(
 
 type UsageHolds = {
   readonly usage: UsageInfo[];
-  /** Indexes whose retirement window was refreshed by a newly observed use. */
   readonly refreshed: ReadonlySet<string>;
 };
 
@@ -78,7 +77,6 @@ async function refreshUsageHolds(
   return { usage, refreshed };
 }
 
-/** A drop planned before a use was observed is stale: the window restarted. */
 function withoutStaleDrops(
   actions: readonly PlanAction[],
   refreshed: ReadonlySet<string>,
@@ -226,10 +224,6 @@ async function runPlanActions(args: {
   }
 }
 
-/**
- * Analyze + execute within budgets. Resumable; crash-safe.
- * Same inputs + same port responses ⇒ same outputs (byte-identical).
- */
 export async function reconcileIndexes(args: {
   readonly manifest: WorkloadManifest;
   readonly db: DbPort;

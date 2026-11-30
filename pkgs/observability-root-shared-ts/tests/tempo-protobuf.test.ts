@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import { TempoTraceStore } from '@pkgs/observability-root-shared-ts/tempo';
 
 const TRACE_ID = '1b862c95558841b98a8e3648862b3b15';
-// Literal response from the live Tempo trace endpoint.
 const DOCUMENT = {
   batches: [
     {

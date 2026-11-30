@@ -1,7 +1,3 @@
-/**
- * Every legal move by every gesture, kept apart from the rest of the
- * move-emission contract so the two run side by side (`test:contract:0`).
- */
 import { expect, test } from 'bun:test';
 import {
   boardSystem,

@@ -5,11 +5,6 @@ type BundleOutput = {
   readonly fileName: string;
 };
 
-/**
- * `<link rel="preload">` tags for the emitted font files whose names match
- * `pattern`, so the browser fetches them with the document rather than after
- * the stylesheet that declares them has parsed.
- */
 export function fontPreloadTags(args: {
   readonly bundle: Readonly<Record<string, BundleOutput>>;
   readonly pattern: RegExp;
@@ -35,10 +30,6 @@ export function fontPreloadTags(args: {
     }));
 }
 
-/**
- * Build plugin: `index.html` preloads the font files matching `pattern`
- * (a subset the first screen paints, such as the Latin heading face).
- */
 export function preloadFont(pattern: RegExp): Plugin {
   let base = '/';
   return {

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import {
   createContext,
@@ -14,7 +12,6 @@ import { finishOpeningAfterFonts } from './finish-opening-after-fonts';
 type Opening = {
   readonly ready: () => void | (() => void);
   readonly quietActivity: () => boolean;
-  /** Runs `callback` once the app is on screen (now, if it is). */
   readonly afterReveal: (callback: () => void) => void;
 };
 
@@ -46,8 +43,6 @@ export function BrowserOpening(props: {
     if (opening === null) return;
     opening.remove();
     opening = null;
-    // Initial data can still be arriving. Give explicit actions their normal
-    // progress feedback without turning those outstanding reads into spinners.
     const options = { capture: true, signal: interactions.signal };
     root.addEventListener('click', resumeActivity, options);
     root.addEventListener('keydown', resumeActivity, options);

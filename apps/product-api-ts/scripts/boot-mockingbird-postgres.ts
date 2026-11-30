@@ -1,7 +1,4 @@
 // @io-wall-ok
-/**
- * Hang with Mockingbird Postgres + product migrate/seed for CI (`verify:api`).
- */
 
 import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
 import { runLocalMigrate } from './run-local-postgres-migrate';
@@ -17,6 +14,4 @@ const stop = () => {
 };
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
-await new Promise<void>(() => {
-  // keep alive
-});
+await new Promise<void>(() => {});

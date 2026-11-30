@@ -1,15 +1,9 @@
-/**
- * Auth snapshot for non-UI HTTP callers. Built from hooks at the
- * boundary — never read via global secure-storage getters.
- */
-
 export type ClientRequestAuth = {
   readonly sessionToken: string | null;
   readonly deviceId: string | null;
   readonly accountId: string | null;
 };
 
-/** Must match {@link ANON_ID_HEADER} in session-middleware. */
 const X_ANON_ID = 'x-anon-id';
 
 export function clientAuthHeaders(

@@ -1,64 +1,23 @@
-/**
- * The dragged piece is drawn by an *avatar*: one element per board that lives
- * in the browser's top layer (Popover API), or — where that is missing — a
- * fixed element at the maximum z-index on `<body>`. So it is above
- * everything on the page and never clipped by the board or any scrolling /
- * `overflow: hidden` ancestor: a piece dragged off the board stays visible.
- *
- * The avatar is placed straight from the pointer's viewport position, so a
- * `pointermove` is one `transform` write with no layout math. The real piece
- * stays on its square, faded (`liftedClass`), as the origin marker; on
- * release it takes over from the avatar's exact spot and settles from there.
- *
- * Writes happen in the event handler, not a later animation frame: browsers
- * already deliver `pointermove` once per frame, so deferring to rAF would
- * only add a frame of latency between finger and piece.
- */
-
-/**
- * Touch: the dragged piece is shown this much larger — a fingertip covers
- * about a square on a phone board, so a 1× piece would vanish under it.
- */
 export const TOUCH_ZOOM = 1.8;
-/**
- * Touch: where the finger holds the grown piece, as a fraction of its height
- * from the top — the base of the piece artwork (its feet sit at 42/48 of the
- * box). The whole piece shows above the finger and the drop square is the
- * one under the fingertip, right below the piece's base.
- */
 export const TOUCH_BASE_ANCHOR = 0.88;
 
-/** How the avatar sits on the pointer. */
 export type DragGeometry = {
-  /** One square in pixels. */
   readonly cellPx: number;
-  /** Avatar size in squares. */
   readonly zoom: number;
-  /** Pointer height inside the avatar, 0 (top) … 1 (bottom). */
   readonly anchorY: number;
 };
 
-/** Mouse / pen: the piece centred under the cursor, true size (chess.com). */
 export function dragGeometry(cellPx: number, touch: boolean): DragGeometry {
   return touch
     ? { cellPx, zoom: TOUCH_ZOOM, anchorY: TOUCH_BASE_ANCHOR }
     : { cellPx, zoom: 1, anchorY: 0.5 };
 }
 
-/**
- * The avatar's transform for a pointer at (x, y). The avatar is *sized*
- * (not scaled) to its zoom, so a grown piece is drawn crisp.
- */
 export function avatarTransform(x: number, y: number, g: DragGeometry): string {
   const side = g.cellPx * g.zoom;
   return `translate(${x - side / 2}px, ${y - side * g.anchorY}px)`;
 }
 
-/**
- * The real piece's transform that paints it exactly where the avatar is
- * (pointer at x, y in board pixels): same centre, grown by `scale` so its
- * settle animates the zoom away.
- */
 export function handoverTransform(
   x: number,
   y: number,
@@ -72,42 +31,28 @@ export function handoverTransform(
 }
 
 export type PieceDragClasses = {
-  /** Draws a piece from `data-piece` (the board's piece class). */
   readonly piece: string;
-  /** The avatar element. */
   readonly avatar: string;
-  /** The avatar under a finger: see-through, so the target square shows. */
   readonly avatarTouch: string;
-  /** The real piece while its avatar is out. */
   readonly lifted: string;
 };
 
 export type PieceDragBegin = {
   readonly element: HTMLElement;
-  /** Pointer position (viewport pixels). */
   readonly clientX: number;
   readonly clientY: number;
-  /** One square in pixels. */
   readonly cellPx: number;
   readonly touch: boolean;
 };
 
 export type PieceDrag = {
   readonly begin: (args: PieceDragBegin) => void;
-  /** Follow the pointer (viewport pixels). */
   readonly move: (clientX: number, clientY: number) => void;
-  /**
-   * Release: the real piece is put exactly where the avatar was, in board
-   * pixels from the board's *current* origin (viewport pixels — the page may
-   * have scrolled mid-drag), and returned so a settle / spring-back can
-   * start from there.
-   */
   readonly end: (origin: {
     readonly left: number;
     readonly top: number;
   }) => HTMLElement | null;
   readonly element: () => HTMLElement | null;
-  /** Remove the avatar from the page (board unmount). */
   readonly dispose: () => void;
 };
 
@@ -116,28 +61,19 @@ function createAvatar(doc: Document, classes: PieceDragClasses): HTMLElement {
   avatar.className = `${classes.piece} ${classes.avatar}`;
   avatar.setAttribute('aria-hidden', 'true');
   avatar.dataset['dragAvatar'] = '';
-  // Top layer where the engine has it (the DOM typings claim it always
-  // does; older engines keep the fixed / max z-index fallback).
   if ('showPopover' in avatar) avatar.setAttribute('popover', 'manual');
   doc.body.append(avatar);
   return avatar;
 }
 
-/** Popover calls throw on a state mismatch (already open / closed). */
 function togglePopover(avatar: HTMLElement, open: boolean): void {
   if (!avatar.hasAttribute('popover')) return;
   try {
     if (open) avatar.showPopover();
     else avatar.hidePopover();
-  } catch {
-    // Already in that state; the fixed / z-index fallback still applies.
-  }
+  } catch {}
 }
 
-/**
- * Hidden means `display: none` (the popover's own closed state, or ours in
- * the fallback): no box and no compositor layer between drags.
- */
 function showAvatar(avatar: HTMLElement): void {
   avatar.style.display = 'block';
   togglePopover(avatar, true);
@@ -189,7 +125,6 @@ export function createPieceDrag(classes: PieceDragClasses): PieceDrag {
       geometry = null;
       if (avatar !== null) hideAvatar(avatar);
       if (released === null || g === null) return released;
-      // Hand over: the piece appears where the avatar was, in board pixels.
       released.style.transform = handoverTransform(
         x - origin.left,
         y - origin.top,
@@ -209,14 +144,11 @@ export function createPieceDrag(classes: PieceDragClasses): PieceDrag {
 }
 
 export type HoverSquare = {
-  /** Ring the screen cell (col / row from the top-left, 0..7). */
   readonly show: (col: number, row: number) => void;
   readonly hide: () => void;
-  /** Touch: a large halo (the finger hides the square itself). */
   readonly setTouch: (touch: boolean) => void;
 };
 
-/** The ring under a dragged piece; writes only when the cell changes. */
 export function createHoverSquare(
   element: () => HTMLElement | undefined,
   touchClass: string

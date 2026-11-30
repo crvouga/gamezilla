@@ -49,7 +49,6 @@ export type PongState = {
   readonly ball: PongBall;
   readonly score: Readonly<Record<PongSide, number>>;
   readonly winner: PongSide | null;
-  /** Monotonic feedback counters survive snapshots sent less often than ticks. */
   readonly feedback: {
     readonly walls: number;
     readonly paddles: number;

@@ -54,7 +54,6 @@ test('with every server removed a request fails as one to a missing server, unti
   expect([...maps.servers.keys()]).toEqual([]);
   expect(harness.serverIds()).toEqual([]);
   expect(harness.loadBalancer.inspect().backends).toEqual([]);
-  // Nothing answers: the request is refused, not served by a leftover.
   const rejectedBefore = harness.loadBalancer.inspect().rejected;
   await expect(health()).rejects.toThrow();
   expect(harness.loadBalancer.inspect().rejected).toBe(rejectedBefore + 1);

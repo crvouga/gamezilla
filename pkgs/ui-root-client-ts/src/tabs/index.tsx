@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import {
   firstEnabledIndex,
@@ -20,7 +18,6 @@ import { useLayoutMode } from '../use-layout-mode';
 export type TabItem<V extends string = string> = {
   readonly value: V;
   readonly label: string;
-  /** A count or short note after the label (`12`, `New`), as a pill. */
   readonly badge?: string | number | undefined;
   readonly disabled?: boolean | undefined;
 };
@@ -92,7 +89,6 @@ function UnderlineRule(props: { selected: boolean }): JSX.Element {
   );
 }
 
-/** The first enabled tab's value: the selection before anyone picks. */
 function firstTabValue<V extends string>(
   items: readonly TabItem<V>[]
 ): V | undefined {
@@ -209,8 +205,6 @@ export function Tabs<V extends string = string>(
                 <span class="text textLabel whitespace-nowrap">
                   {item.label}
                 </span>
-                {/* A count pill apart from the label, never a number that
-                    reads as one more word of it ("Continue 2"). */}
                 <Show when={item.badge !== undefined}>
                   <span class="box self-center">
                     <Badge

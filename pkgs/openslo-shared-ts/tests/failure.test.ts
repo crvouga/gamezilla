@@ -32,7 +32,6 @@ const missed: ObjectiveFailure = {
     'observed 0.995548 (12302/12357 good events) vs target 0.9999; 12357 considered',
 };
 
-// regression: objective-failures-unnamed-environment
 describe('a failure message', () => {
   test('a missed objective names the environment, the file, and who answers it how', () => {
     expect(failureMessage(missed)).toBe(

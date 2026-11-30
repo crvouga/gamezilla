@@ -14,7 +14,6 @@ import {
 import type { HubNamespace } from './hub-publisher';
 import { createMemoryHubStore } from './memory-hub-store';
 
-/** An admitted socket, as the listener that upgrades it carries it. */
 export type HubSocketData = {
   readonly connId: string;
   readonly grants: readonly Topic[] | null;
@@ -25,21 +24,10 @@ type ListenerSocket = {
   close(code?: number, reason?: string): void;
 };
 
-/**
- * The hub held in process, for hosts without Durable Objects (the
- * localhost stack's API instances, test backends). Its `namespace` is
- * shaped like the Durable Object binding the gateway calls: an upgrade it
- * admits answers 101 and is recorded under the request's `upgradeHeader`
- * ticket, for the host's listener to finish (only a listener can upgrade).
- */
 export function createHubHost(args: {
   readonly createId: () => string;
   readonly logger: Logger;
   readonly upgradeHeader: string;
-  /**
-   * Where a publish goes. In process by default; a host that is one of
-   * several hands it to whichever one holds the sockets.
-   */
   readonly publishVia?: (request: Request) => Promise<Response>;
 }) {
   const sockets = new Map<string, ListenerSocket>();
@@ -55,7 +43,6 @@ export function createHubHost(args: {
     logger: args.logger,
   });
 
-  /** `POST /publish` with a `HubPublishBody`, fanned out here. */
   const publish = async (request: Request): Promise<Response> => {
     const body = await readHubPublish(request);
     if (body === null) return new Response(null, { status: 400 });
@@ -89,13 +76,11 @@ export function createHubHost(args: {
   return {
     namespace,
     publish,
-    /** The upgrade the binding admitted under `ticket`, taken once. */
     takeUpgrade(ticket: string): HubSocketData | undefined {
       const data = pending.get(ticket);
       pending.delete(ticket);
       return data;
     },
-    /** A connection that hears every topic (a test's or a fixture's). */
     service(): HubSocketData {
       return { connId: args.createId(), grants: null };
     },

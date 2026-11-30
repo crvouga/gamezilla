@@ -41,17 +41,11 @@ import {
 } from './word-tiles-panels';
 import type { WordTilesPreview } from './word-tiles-preview';
 
-/**
- * The board and, for a seat, its rack; a watcher is told racks stay private.
- * A word list that would not load is said in a toast, so the board never moves.
- */
 function SeatBoard(props: {
   draft: WordTilesDraft;
   position: WordTilesPosition;
   random: () => number;
 }): JSX.Element {
-  // Memoized: each square reads the list, so computing it inline would
-  // rebuild the whole board once per square on every change.
   const boardId = createUniqueId();
   const cells = createMemo(() =>
     boardCells(
@@ -64,7 +58,6 @@ function SeatBoard(props: {
   const tiles = createMemo(() =>
     rackTiles(props.draft.candidate(), props.draft.editable())
   );
-  // A function, so each branch mounts its own board.
   const board = (): JSX.Element => (
     <WordTileBoard
       dropBoardId={boardId}
@@ -96,7 +89,6 @@ function SeatBoard(props: {
   );
 }
 
-/** A watcher's workspace (its note that racks stay private) or a seat's. */
 function SeatWorkspace(props: {
   boardId: string;
   draft: WordTilesDraft;
@@ -185,11 +177,6 @@ function DraftBoard(props: {
   );
 }
 
-/**
- * Under the board, for a seat: the letter its blank plays, what the draft
- * would score (or why it cannot be played), and loading the word list again
- * when it would not load.
- */
 function DraftControls(props: {
   draft: WordTilesDraft;
   position: WordTilesPosition;
@@ -237,10 +224,6 @@ function DraftControls(props: {
   );
 }
 
-/**
- * Off turn, an empty draft says the player may plan ahead, in the same
- * reserved status line, so the board does not move when the turn passes.
- */
 function waitingPreview(
   draft: WordTilesDraft,
   preview: WordTilesPreview
@@ -259,16 +242,11 @@ function waitingPreview(
 
 type WordTilesSession = Required<GameFrameBoardSession<JSX.Element>>;
 
-/** What a seat's session reads besides its board props: its word list and shuffle. */
 export type WordTilesSessionInputs = {
   readonly lexicon: WordTilesDraft['lexicon'];
   readonly random: () => number;
 };
 
-/**
- * One seat's Word Tiles session: rack, draft actions, preview and blank chooser
- * stay together above the board. The frame receives no duplicate actions.
- */
 export function createWordTilesSession(
   props: GameBoardProps,
   inputs: WordTilesSessionInputs
@@ -309,11 +287,6 @@ export function WordTilesBoardView(
   return <session.Board />;
 }
 
-/**
- * A word list that would not load: a toast with its way forward, there
- * until the list loads (no close), floating under the top bar on a phone so
- * the rack, the status line and the actions stay clear.
- */
 function LexiconRecovery(props: { draft: WordTilesDraft }): JSX.Element {
   return (
     <ToastStack placement="top" persistent>

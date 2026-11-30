@@ -116,8 +116,6 @@ async function handleSweepResponse(
   ctx.onQueryNotice?.(entry.scope, null);
   if (response.status === 'denied') {
     await detachScope(ctx.getMergeDeps(), entry.scope);
-    // A denial clears its cache position, not the subscription. Identity or
-    // policy may change while it is held; the next event must reauthorize it.
     if (isCurrent()) {
       markSweepFirst(entry);
       ctx.onScopeSettled?.(entry.scope);

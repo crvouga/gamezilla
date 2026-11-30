@@ -16,20 +16,13 @@ import { type Accessor, createEffect, createMemo, untrack } from 'solid-js';
 import { useGameMark, WARNED_GAME } from './use-game-mark';
 import { useOfflineSince } from './use-offline-since';
 
-/** The side whose clock is low on time, as this device first saw it so. */
 export type LowOnTime = {
   readonly side: MultiplayerSide;
-  /** What that clock had left when this device first saw it low on time. */
   readonly leftMs: number;
 };
 
 type Seen = LowOnTime & { readonly turn: string };
 
-/**
- * The clock that is low on time in this game, if one is. It wakes once, at
- * the moment the running clock becomes low on time, and keeps the time left
- * it saw then: an announcement made from it is said once, not every second.
- */
 export function useLowOnTime(
   game: Accessor<MultiplayerGame>
 ): Accessor<LowOnTime | null> {
@@ -57,12 +50,6 @@ export function useLowOnTime(
   });
 }
 
-/**
- * The low on time warning: a sound for the person whose clock it is, once
- * per game on this device, when that clock first becomes low on time. A
- * daily game gives none, and the sounds preference silences it like any
- * other sound.
- */
 export function useLowOnTimeWarning(args: {
   readonly game: Accessor<MultiplayerGame>;
   readonly myId: Accessor<string>;
@@ -81,8 +68,6 @@ export function useLowOnTimeWarning(args: {
   createEffect(due, (gameId) => {
     if (gameId === null) return;
     warned.mark(gameId, true);
-    // The warning plays on the engine as it stands now, at the sounds
-    // preference of this moment.
     untrack(() => sounds.play(sounds.Sounds.gameplay.timerWarning));
   });
 }

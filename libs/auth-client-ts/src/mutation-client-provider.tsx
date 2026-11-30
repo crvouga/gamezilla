@@ -23,11 +23,6 @@ export function MutationClientProvider(
   const clock = useClock();
   const createId = useCreateId();
   const moderation = useModeration();
-  // Live env view: stable identity (bootstrap `ensure*` effects never re-fire)
-  // while identity fields resolve at mutate time — signing in upgrades the
-  // anon user in place, so a mount-time snapshot would pin `isAnon: true`
-  // forever and misreport the actor's tier. Each field is what stands when
-  // the write is made: whatever makes the write never comes to depend on it.
   const env: MutationEnv = {
     get actorId() {
       return untrack(() => auth.userId);

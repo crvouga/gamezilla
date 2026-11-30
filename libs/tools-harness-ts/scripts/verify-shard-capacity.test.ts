@@ -23,8 +23,6 @@ function task(
   };
 }
 
-// Actual proof estimates from Verify 40078571430; the other misses below
-// retain that run's 690-task count and 18,918 seconds of non-proof work.
 const PROOF_SECONDS = [
   232, 222, 148, 143, 137, 130, 125, 124, 123, 121, 118, 114, 112, 110, 107,
   106, 103, 95, 94, 93, 88, 84, 82, 76, 71, 70, 64, 53, 50, 46, 31, 28, 27, 26,
@@ -150,7 +148,6 @@ test('capped plans retain dependencies and coverage while proof runners share sp
         const bins = plan.shards.filter(
           (shard) => shard.stage === 'verifications'
         );
-        // Each runner can take four equal feature chains and at most one proof.
         expect(Math.max(...bins.map((bin) => bin.seconds))).toBeLessThanOrEqual(
           4 * featureSeconds + proofSeconds
         );

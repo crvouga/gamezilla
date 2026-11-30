@@ -32,10 +32,6 @@ export type SignInMethods = {
   readonly confirmRemove: () => Promise<void>;
 };
 
-/**
- * The signed-in account's sign-in methods and the port calls that connect or
- * remove one. Failures reject with the message the screen shows.
- */
 export function useSignInMethods(signedIn: Accessor<boolean>): SignInMethods {
   const { i18n } = useLingui();
   const capabilities = useSignInCapabilities();
@@ -50,7 +46,6 @@ export function useSignInMethods(signedIn: Accessor<boolean>): SignInMethods {
       ...(capabilities.google ? (['google'] as const) : []),
       ...(capabilities.apple ? (['apple'] as const) : []),
     ];
-    // A method linked earlier stays listed even if its provider is now off.
     const extra = linked
       .identities()
       .map((row) => row.provider)
@@ -58,9 +53,6 @@ export function useSignInMethods(signedIn: Accessor<boolean>): SignInMethods {
       .filter((provider) => !enabled.includes(provider));
     return [...enabled, ...extra];
   });
-  // Mint the link ticket as soon as the methods show, so tapping "Connect"
-  // opens the provider straight from the gesture (no network wait a popup
-  // blocker would punish).
   createEffect(
     () => signedIn(),
     (isSignedIn) => {

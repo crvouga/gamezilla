@@ -1,11 +1,3 @@
-/**
- * Ending a space, for every game offering game sessions: an unfinished
- * game session is cancelled without a winner, a completed result is kept
- * verbatim, and a game between two bots leaves no bot wake behind. People
- * see the ended space instead of the game, so these are checked on the
- * shared session's reaction to the space ending.
- */
-
 import { expect, test } from 'bun:test';
 import { GameSessionsChanged } from '@libs/game-session-shared-ts/game-session-commands';
 import { withGameSessions } from '@libs/game-session-shared-ts/game-session-definition';
@@ -64,7 +56,6 @@ forEveryGame(
       return ended;
     }
 
-    // Demoted from game-session-completion: the ended space has no game screen.
     // regression: game-session-ended-space-unobservable
     test('ending a space cancels its unfinished game without a winner', () => {
       const result = endSpace(active);

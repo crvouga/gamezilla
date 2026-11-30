@@ -5,10 +5,6 @@ export type WireSafetyViolation = {
   readonly reason: string;
 };
 
-/**
- * Wire oracle: rows must never contain bigint (the web engine throws
- * `Cannot convert BigInt to number` on Number(bigint) / JSON.stringify).
- */
 export function findWireSafetyViolations(
   value: unknown,
   path = '$'
@@ -21,7 +17,6 @@ export function findWireSafetyViolations(
     if (!Number.isFinite(value)) {
       return [{ path, reason: `non-finite number ${String(value)}` }];
     }
-    // Math.max must accept every number cell.
     void Math.max(0, value);
     return [];
   }

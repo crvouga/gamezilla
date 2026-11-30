@@ -52,10 +52,8 @@ test('an issue keeps the run that first went red and counts each later red run o
   expect(second).toContain(
     'Red since https://x/runs/1. Red runs since then: 2.'
   );
-  // A re-run job reports the same run again.
   expect(withRedHistory('## ❌ Release', second, 'https://x/runs/2')).toBe(
     second
   );
-  // The newest report replaces the last one; history is not stacked.
   expect(second.match(/Red since/g)).toHaveLength(1);
 });

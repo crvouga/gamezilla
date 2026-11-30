@@ -16,22 +16,13 @@ export type InteractionRecorderArgs = {
   status: Accessor<PuzzlePlayStatus | 'loading'>;
   solveIdx: Accessor<number>;
   interactions: Accessor<readonly PuzzleInteractionRow[]>;
-  /** The per-puzzle interaction read has landed (restore decisions wait for it). */
   interactionsReady: Accessor<boolean>;
-  /**
-   * Only the member driving the shared board owns the attempt. Spectators in
-   * the same space watch the room status change but must not be rated for it.
-   */
   canRecord: Accessor<boolean>;
   attemptKey: Accessor<string | null>;
 };
 
 type Ref<T> = { current: T };
 
-/**
- * Writes `started` once per room attempt — unless this puzzle already has a
- * pending play (a reload / return restores it: no second start, §5).
- */
 function useRecordStarted(args: {
   recorder: InteractionRecorderArgs;
   myId: Accessor<string>;
@@ -59,10 +50,6 @@ function useRecordStarted(args: {
   );
 }
 
-/**
- * Mirrors the solver's moves: each room status transition is compared with
- * what was seen before it on this puzzle, and with the last action pressed.
- */
 function useRecordMoves(args: {
   recorder: InteractionRecorderArgs;
   myId: Accessor<string>;
@@ -98,9 +85,6 @@ function useRecordMoves(args: {
       });
     lastUciRef.current = null;
   };
-  // One effect, so its steps keep their order: another puzzle forgets what
-  // was seen, then the transition is mirrored against what was seen before
-  // it, then the step it was compared with moves on.
   createEffect(
     (): Seen => ({
       puzzleId: r.puzzleId(),
@@ -132,12 +116,6 @@ function useRecordMoves(args: {
   };
 }
 
-/**
- * Mirrors room status transitions into this actor's append-only interaction
- * log. Writes are local-first mutations; a rejected write is logged with the
- * puzzle id so the rating gap is diagnosable instead of a silent no-op. The
- * rated outcome is written at most once per attempt (§5).
- */
 export function usePuzzleInteractionRecorder(args: InteractionRecorderArgs): {
   appendUsedHint: () => Promise<void>;
   setLastAction: (uci: string) => void;

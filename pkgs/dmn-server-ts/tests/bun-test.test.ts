@@ -1,9 +1,3 @@
-/**
- * The bridge end to end: the access table checked for validity and against
- * a stand-in product bound in three layers, with evidence recorded for every
- * obligation.
- */
-
 import './fixtures/access.binding';
 
 import { describe, expect, test } from 'bun:test';

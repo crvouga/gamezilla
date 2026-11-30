@@ -1,12 +1,3 @@
-/**
- * A game session's retained position and its accepted actions are one
- * record: for every game offering game sessions, a position the actions do
- * not replay to is refused before anyone plays or reviews from it, and the
- * stored game is left as it was. The position comes from the game's known
- * opening, replayed by its own rules; an action its rules refuse comes from
- * its known refused openings.
- */
-
 import { expect, test } from 'bun:test';
 import { recordedLine } from '@libs/game-session-harness-ts/played-rules';
 import { playGameSessionMove } from '@libs/game-session-shared-ts/game-session-play';

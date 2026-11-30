@@ -21,7 +21,6 @@ import {
 } from './example-person';
 
 const SECOND_MS = 1000;
-/** A hold that ends just short of a second. */
 const SHORT_HOLD_MS = 900;
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
@@ -58,7 +57,6 @@ export const useKeyboardAlone = defineAction({
   name: 'useKeyboardAlone',
   act: (world: World) => world.alice.useKeyboardAlone(),
 });
-/** Alice only listens; what she hears is read off what the app says aloud. */
 export const listenToApp = defineAction({
   name: 'listenToApp',
   act: (world: World) => world.app.settle(),
@@ -79,7 +77,6 @@ export const describeBug = defineAction({
   name: 'describeBug',
   act: (world: World, description: string) => world.alice.describe(description),
 });
-/** A description of exactly this many characters. */
 export const describeBugAtLength = defineAction({
   name: 'describeBugAtLength',
   act: (world: World, characters: number) =>
@@ -104,7 +101,6 @@ export const sendBugReport = defineAction({
   name: 'sendBugReport',
   act: (world: World) => world.alice.send(),
 });
-/** Describes, sends and puts the bug report away, however the sending went. */
 export const sendBugReportSaying = defineAction({
   name: 'sendBugReportSaying',
   act: (world: World, description: string) =>
@@ -126,24 +122,20 @@ export const shakePhone = defineAction({
     await world.app.settle();
   },
 });
-/** Three fingers held still on the app for one second. */
 export const threeFingerPress = defineAction({
   name: 'threeFingerPress',
   act: (world: World) => world.alice.holdFingers(3, SECOND_MS),
 });
-/** This many fingers held still on the app for one second. */
 export const holdFingersStill = defineAction({
   name: 'holdFingersStill',
   act: (world: World, fingers: number) =>
     world.alice.holdFingers(fingers, SECOND_MS),
 });
-/** This many fingers rested on the app and lifted before one second has passed. */
 export const liftFingersEarly = defineAction({
   name: 'liftFingersEarly',
   act: (world: World, fingers: number) =>
     world.alice.holdFingers(fingers, SHORT_HOLD_MS),
 });
-/** A right-click with the mouse on the thing the app calls this, then "Report a bug about this". */
 export const reportBugAbout = defineAction({
   name: 'reportBugAbout',
   act: (world: World, name: string) => world.alice.reportBugAbout(name),
@@ -156,7 +148,6 @@ export const turnOnShakeToReport = defineAction({
   name: 'turnOnShakeToReport',
   act: (world: World) => world.alice.setShake(true),
 });
-/** Alice tells her phone the app may notice shaking. */
 export const allowShakeToReport = defineAction({
   name: 'allowShakeToReport',
   act: (world: World) => world.alice.answerPhoneAboutShaking(true),
@@ -219,7 +210,6 @@ export const teamStopsReceiving = defineAction({
   name: 'teamStopsReceiving',
   act: (world: World) => world.app.team.setReceiving(false),
 });
-/** The team can receive again, and the device gets round to trying again. */
 export const teamReceivesAgain = defineAction({
   name: 'teamReceivesAgain',
   act: (world: World) => {
@@ -227,11 +217,9 @@ export const teamReceivesAgain = defineAction({
     return world.alice.wait(MAX_RETRY_MS);
   },
 });
-/** The device sends once more what it last sent, as after an answer that got lost. */
 export const deviceSendsAgain = defineAction({
   name: 'deviceSendsAgain',
   act: async (world: World) => {
-    // An offline device sends nothing, again or otherwise.
     if (!world.app.phone.connection.online()) return;
     await world.app.team.receiveAgain();
     await world.app.settle();
@@ -245,9 +233,7 @@ export const readNotice = (_world: World) => screen.notice();
 export const readToldAboutDebugInfo = (_world: World) =>
   screen.toldAboutDebugInfo();
 export const readShakeToReport = (_world: World) => screen.shakeToReport();
-/** What Alice's phone says about the app noticing shaking. */
 export const readPhoneAllows = (world: World) => world.app.phone.allowsMotion();
-/** The draft Alice's device holds, or `null` when it holds none. */
 export const readDraft = async (world: World) => {
   const draft = await world.app.draft();
   const kept = {
@@ -261,7 +247,6 @@ export const readToldToReportWithoutShaking = (_world: World) =>
 export const readScreenshotShowsBugReport = (world: World) =>
   world.app.phone.lastScreenshotShowsBugReport();
 
-/** What the last screenshot marks, by the name of the thing it marks; `null` for nothing. */
 export const readScreenshotMarks = (world: World): string | null => {
   const marked = world.app.phone.lastScreenshotMarks();
   if (marked === undefined) throw new Error('No screenshot was taken');
@@ -299,14 +284,12 @@ export const readHeardNotice = (_world: World) => screen.heardNotice();
 export const readHeardScreenshots = (_world: World) =>
   screen.heardScreenshots();
 
-/** What the issue holds under a heading: the text inside the fence that follows it. */
 function under(issue: string, heading: string): string {
   const from = issue.indexOf(heading);
   if (from < 0) return '';
   return /`{3,}\w*\n([\s\S]*?)\n`{3,}/.exec(issue.slice(from))?.[1] ?? '';
 }
 
-/** What the issue says the bug report is about: the thing's name, or `null` for nothing in particular. */
 function aboutIn(issue: string): string | null {
   if (issue.includes('**About** nothing in particular')) return null;
   return /\nName `([^`]*)`/.exec(issue)?.[1] ?? '';
@@ -318,7 +301,6 @@ const describedIn = (issue: string): string =>
 export const readTeamBugReportCount = async (world: World) =>
   (await world.app.team.received()).length;
 
-/** How many bug reports on the team's list of work say exactly this. */
 export const readTeamBugReportsSaying = async (
   world: World,
   description: string
@@ -327,7 +309,6 @@ export const readTeamBugReportsSaying = async (
     (received) => describedIn(received.issue) === description
   ).length;
 
-/** How many bug reports landed on the team's list of work today, as the team counts days. */
 export const readTeamBugReportsToday = async (world: World) => {
   const today = new Date(world.session.ports.clock.now())
     .toISOString()
@@ -337,7 +318,6 @@ export const readTeamBugReportsToday = async (world: World) => {
   ).length;
 };
 
-/** Who the issue says sent it: an account by name, or a guest. */
 function sentBy(issue: string) {
   const said = /\*\*Sent by\*\* (.*)/.exec(issue)?.[1] ?? '';
   return {
@@ -346,7 +326,6 @@ function sentBy(issue: string) {
   };
 }
 
-/** The newest bug report on the team's list of work, read off the issue itself. */
 export const readTeamBugReport = async (world: World) => {
   const newest = (await world.app.team.received()).at(-1);
   if (!newest) return null;
@@ -367,7 +346,6 @@ export const readTeamBugReport = async (world: World) => {
     namesVersion: details['app']?.['version'] === EXAMPLE_VERSION,
     fromGuest: sender.guest,
     namesAccount: sender.account === EXAMPLE_ACCOUNT,
-    /** The issue and the full report it links to: all the team can ever read. */
     everything: `${issue}\n${JSON.stringify(report)}`,
   };
 };

@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * What a window manager draws besides its windows: the panels themselves,
- * the preview of a drop, and the empty state.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { windowOfPanel } from '@pkgs/ui-devtools-shared-ts/window-layout';
 import type {
@@ -17,7 +11,6 @@ import { For, Show, untrack } from 'solid-js';
 import { useWindowManager } from '../window-manager-context';
 import { WINDOW_GAP, WINDOW_TAB_BAR_HEIGHT } from '../window-manager-types';
 
-/** Inside a window's border, below its tab bar. */
 function panelStyle(rect: WindowRect): JSX.CSSProperties {
   const inset = WINDOW_GAP / 2 + 1;
   return {

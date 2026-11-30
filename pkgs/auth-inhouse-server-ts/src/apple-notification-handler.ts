@@ -1,21 +1,3 @@
-/**
- * `POST /auth/apple/notifications` — Apple telling us the account holder did
- * something outside the app. Unauthenticated by transport, so the payload's
- * signature *is* the authentication; a replayed `jti` is acknowledged and
- * ignored.
- *
- * - `consent-revoked` — "Stop using Apple Account" with this app: treated as
- *   a sign-out everywhere. The identity stays linked, so signing in with
- *   Apple again returns to the same account.
- * - `account-delete` — the Apple Account is gone for good: its identity is
- *   removed; a user left with no identity is signed out everywhere.
- * - `email-disabled` / `email-enabled` — relay forwarding switched off / on.
- *
- * Every event but `consent-revoked` changes the user's identities, so once it
- * commits the product is told (`onUserChanged`) and pushes the new sign-in
- * methods to the user's devices.
- */
-
 import { IDP_PROVIDER_APPLE } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import type { Context } from 'hono';
 import type { AppleNotification } from './apple-notifications';
@@ -91,7 +73,5 @@ export async function handleAppleNotification(
   if (applied.result === 'applied' && applied.changedUserId !== null) {
     await ctx.deps.onUserChanged?.(applied.changedUserId);
   }
-  // Apple retries non-2xx deliveries; an identity we never linked is not a
-  // failure worth retrying.
   return c.json({ ok: true, result: applied.result }, 200);
 }

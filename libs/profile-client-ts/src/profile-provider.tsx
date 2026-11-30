@@ -8,11 +8,6 @@ import { createEffect, type ParentProps } from 'solid-js';
 
 import { ProfileEnsurer } from './ensure-profile';
 
-/**
- * Profile bootstrap: ensures a local profile row (with auto username) for the
- * current `users.id`. Upload via `/api/mutations` assigns uniqueness on
- * Postgres.
- */
 function ProfileEntityBootstrap(): JSX.Element {
   const myId = useMyId();
   const externalUserItem = createSecureStorageItemOptional(
@@ -22,16 +17,12 @@ function ProfileEntityBootstrap(): JSX.Element {
   const authClient = useAuthClientPort();
 
   createEffect(
-    // The bridge writes the provider identity only after the account is ready.
-    // An earlier anonymous bootstrap must leave the signup handoff pending.
     () => ({ id: myId(), externalId: externalUserItem.value() }),
     ({ id, externalId }) => {
       if (id.length === 0) return;
       void new ProfileEnsurer(mutationClient, authClient)
         .ensure(typeof externalId === 'string' ? externalId : null)
-        .catch(() => {
-          // Best-effort: re-asserted on the next identity change.
-        });
+        .catch(() => {});
     }
   );
 

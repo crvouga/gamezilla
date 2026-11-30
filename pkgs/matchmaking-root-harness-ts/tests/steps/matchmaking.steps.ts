@@ -1,9 +1,3 @@
-/**
- * Steps for waiting for a match, changing one's range and being matched:
- * each `{actor}` is a person of the example app's lobby, waiting under
- * their own name.
- */
-
 import { expect } from 'bun:test';
 import { tick } from '@pkgs/matchmaking-root-harness-ts/actions';
 import { NameAttr, RatingAttr } from '@pkgs/matchmaking-root-harness-ts/attrs';
@@ -27,9 +21,7 @@ import type {
 import type { MatchmakingWorld } from './world';
 import { Given, Then, When } from './world';
 
-/** The rating a person waits with when the scenario does not say. */
 const DEFAULT_RATING = 1500;
-/** The range a person waits with when the scenario does not say. */
 const DEFAULT_RANGE = 50;
 
 export async function waitsForMatch(
@@ -85,8 +77,6 @@ async function updateResult(
   return (await w.harness.read(lastUpdate)) as UpdateFormulasResult;
 }
 
-// --- Given ------------------------------------------------------------------
-
 Given('{actor} is waiting for a match', async (w, person: string) => {
   await waitsForMatch(w, person);
 });
@@ -133,8 +123,6 @@ Given(
   }
 );
 
-// --- When -------------------------------------------------------------------
-
 When(
   '{actor} waits for a match with a rating of {int}',
   async (w, person: string, rating: number) => {
@@ -156,8 +144,6 @@ When(
 When('matchmaking pairs people up', async (w) => {
   await w.harness.apply(tick, {});
 });
-
-// --- Then -------------------------------------------------------------------
 
 Then('{actor} is (still )waiting', async (w, person: string) => {
   expect((await standing(w, person))?.status).toBe('waiting');

@@ -1,9 +1,3 @@
-/**
- * Framework-free helpers for `ScreenBase`: header action partitioning,
- * breadcrumb derivation, and body content props. No Solid imports at runtime
- * (types only) so it unit-tests bare.
- */
-
 import type { JSX } from '@solidjs/web';
 import type {
   ActionBarItem,
@@ -39,7 +33,6 @@ export type ScreenBaseActionPartition = {
   textActions: ActionBarTextAction[];
 };
 
-/** Icon actions become `ActionBar` items; icon-less ones become text buttons. */
 export function partitionScreenBaseActions(
   actions: readonly ScreenBaseAction[]
 ): ScreenBaseActionPartition {
@@ -72,14 +65,12 @@ export function hasScreenBaseActions(
   return partition.iconItems.length > 0 || partition.textActions.length > 0;
 }
 
-/** Title shared by the TopBar / large title: the last crumb's `name`. */
 export function lastBreadcrumbTitle(
   breadcrumbs: readonly ScreenBaseBreadcrumb[]
 ): JSX.Element | undefined {
   return breadcrumbs[breadcrumbs.length - 1]?.name;
 }
 
-/** A crumb navigates when it has an explicit handler or a fallback route. */
 export function isNavigableBreadcrumb(crumb: ScreenBaseBreadcrumb): boolean {
   return crumb.onClick !== undefined || crumb.href !== undefined;
 }
@@ -90,7 +81,6 @@ export type ScreenBaseHeaderLayout = {
   showBack: boolean;
 };
 
-/** Compact header: title from the last crumb, back from the one before it. */
 export function deriveHeaderLayout(
   breadcrumbs: readonly ScreenBaseBreadcrumb[]
 ): ScreenBaseHeaderLayout {
@@ -108,7 +98,6 @@ export type BreadcrumbTrail = {
   current: ScreenBaseBreadcrumb | undefined;
 };
 
-/** Wide header: visible ancestors row + the current crumb as page title. */
 export function splitBreadcrumbTrail(
   breadcrumbs: readonly ScreenBaseBreadcrumb[]
 ): BreadcrumbTrail {
@@ -127,10 +116,6 @@ export function buildBodyContentProps(
   return { bodyClass, titleScroll };
 }
 
-/**
- * Whether the body must absorb the bottom safe-area inset itself. Pinned
- * chrome (footer / bottom bar) absorbs it instead when present.
- */
 export function bodyNeedsSafeBottom(p: {
   hasFooter: boolean;
   hasBottomBar: boolean;
@@ -138,12 +123,6 @@ export function bodyNeedsSafeBottom(p: {
   return !(p.hasFooter || p.hasBottomBar);
 }
 
-/**
- * What a scroll inside the screen body says about the header hairline:
- * `true` once a vertical scroller has left its top, `false` back at the top,
- * `undefined` for a scroller that cannot scroll vertically (a horizontal
- * carousel), which leaves the hairline as it was.
- */
 export function bodyScrolledPastTop(p: {
   scrollTop: number;
   scrollHeight: number;

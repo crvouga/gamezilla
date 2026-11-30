@@ -1,9 +1,3 @@
-/**
- * Friends steps: requests, the friends list, another person's profile,
- * blocking, and the live-space badge. Each step is one harness call or a fixed
- * short sequence; the wording says the intent, the harness layer does the UI.
- */
-
 import { expect } from 'bun:test';
 import { returnToTabs } from '@libs/harness-ts/auth-actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -69,7 +63,6 @@ import { prepareNamedFriend, setupFriendRequest } from './setup-friend-request';
 import { setupFriendsPair } from './setup-friends-pair';
 
 const SECOND_MS = 1_000;
-/** How long a decline takes to reach the person who asked. */
 const DECLINE_REACHES_MS = 15_000;
 
 function sameActor(expected: Actor, given: Actor, step: string): void {
@@ -83,8 +76,6 @@ async function accountId(w: HarnessWorld, actor: Actor): Promise<string> {
   if (id === null) throw new Error(`${actor} has no account`);
   return id;
 }
-
-// ---------------------------------------------------------------- requests
 
 Given('{actor} and {actor} are friends', async (w, a: Actor, b: Actor) => {
   await setupFriendsPair(w.s, a, b);
@@ -158,7 +149,6 @@ Given(
   '{actor} has cancelled the friend request to {actor}',
   async (w, actor: Actor, to: Actor) => {
     await w.s.apply(cancelFriendRequest, actor, to);
-    // The asker can ask again before the scenario does.
     await w.s.apply(backToTabs, actor);
     await w.s.apply(searchUntilAddOffered, actor, to, DECLINE_REACHES_MS);
   }
@@ -176,10 +166,6 @@ Then(
     expect(await w.s.read(recentDeclineRefusalShown, actor, other)).toBe(true);
   }
 );
-
-// ------------------------------------------------------------ friends list
-
-// A rename other people then look for (profile owns the act of renaming).
 
 When('{actor} opens their friends list', async (w, actor: Actor) => {
   await w.s.apply(openFriendsList, actor);
@@ -268,8 +254,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------------------- inbox
-
 Given('{actor} is viewing their inbox', async (w, actor: Actor) => {
   await w.s.apply(openInbox, actor);
 });
@@ -325,8 +309,6 @@ When(
     await w.s.apply(openAcceptedNotification, actor, other);
   }
 );
-
-// --------------------------------------------------- another person's profile
 
 When('{actor} looks up {actor}', async (w, actor: Actor, other: Actor) => {
   await w.s.apply(openPersonFromSearch, actor, other);
@@ -421,8 +403,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------------------ remove
-
 When('{actor} removes {actor}', async (w, actor: Actor, other: Actor) => {
   await w.s.apply(removeFriend, actor, other);
   await w.s.apply(returnToTabs, actor);
@@ -441,14 +421,11 @@ When(
   }
 );
 
-// ------------------------------------------------------------------- block
-
 async function block(
   w: HarnessWorld,
   actor: Actor,
   other: Actor
 ): Promise<void> {
-  // Someone looking at a space steps out of it (staying in it) to search.
   await w.s.apply(focusActor, actor);
   if (await w.s.read(activeSpaceVisible, actor))
     await w.s.apply(closeSpaceScreen, actor);
@@ -463,8 +440,6 @@ When('{actor} blocks {actor}', async (w, actor: Actor, other: Actor) => {
 });
 
 Given('{actor} has blocked {actor}', async (w, actor: Actor, other: Actor) => {
-  // Only a named account can be found and blocked; someone the scenario has
-  // not met yet becomes one first.
   if ((await w.s.read(signedInAccountOf, other)) === null)
     await prepareNamedFriend(w.s, other);
   await w.s.apply(setupBlock, actor, other);
@@ -497,8 +472,6 @@ Given(
 Then('{actor} can unblock {actor}', async (w, actor: Actor, other: Actor) => {
   expect(await w.s.read(unblockOffered, actor, other)).toBe(true);
 });
-
-// ------------------------------------------------------------------- gates
 
 Then('{actor} is told search needs an account', async (w, actor: Actor) => {
   expect(await w.s.read(searchNeedsAccount, actor)).toBe(true);
@@ -541,9 +514,6 @@ Then('{actor} can search for people', async (w, actor: Actor) => {
   expect(await w.s.read(peopleSearchOpen, actor)).toBe(true);
 });
 
-// -------------------------------------------------------------- live badge
-
-/** Bring `actor`'s friends list up and wait until it shows `host` as live. */
 async function untilShownLive(
   w: HarnessWorld,
   actor: Actor,

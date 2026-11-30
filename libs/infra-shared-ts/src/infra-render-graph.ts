@@ -1,5 +1,3 @@
-/** Draw a laid-out graph of cards as one inline SVG. */
-
 import type { LayoutEdge } from './infra-layout';
 import { layoutLayered } from './infra-layout';
 import { logoSvg } from './infra-render-logo';
@@ -9,7 +7,6 @@ export type Card = {
   readonly id: string;
   readonly title: string;
   readonly subtitle: string;
-  /** The first logo is the card's identity; the rest are chips. */
   readonly logos: readonly string[];
   readonly href: string | null;
   readonly tone: 'managed' | 'data' | 'external';

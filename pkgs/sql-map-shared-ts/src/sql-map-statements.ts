@@ -19,9 +19,6 @@ import { compileOrderBy } from './sql-map-order';
 import type { InsertValue, Query } from './sql-map-types';
 import { compileForUpdate, compileUnion, compileWith } from './sql-map-with';
 
-/**
- * Compiles a sql-map {@link Query} to a nested {@link Sql} fragment.
- */
 export function compileQuery(q: Query): Sql {
   assertQueryObject(q);
   if (q.union !== undefined || q.unionAll !== undefined) {

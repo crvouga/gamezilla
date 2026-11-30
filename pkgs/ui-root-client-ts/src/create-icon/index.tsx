@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
@@ -19,7 +18,6 @@ export type IconProps = {
 export type IconComponent = Component<IconProps>;
 
 const DEFAULT_SIZE = 20;
-/** Cascade-friendly default; {@link OnColorProvider} overrides per surface. */
 const DEFAULT_ICON_COLOR = 'var(--ui-on-icon)';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';

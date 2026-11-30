@@ -9,7 +9,6 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import type { RoomServer } from './room-server';
 
-/** Reached only through the host's private namespace binding. */
 export async function handleRoomService<
   S extends RoomState,
   C extends RoomCommandPayload,

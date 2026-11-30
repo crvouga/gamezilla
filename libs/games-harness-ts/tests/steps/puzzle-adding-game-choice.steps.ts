@@ -1,8 +1,3 @@
-/**
- * Choosing the game to add puzzles to: the games the team is offered, in
- * this environment or in one where no game offers a puzzle file.
- */
-
 import { expect } from 'bun:test';
 import { addPuzzlesOfGame } from '@libs/game-session-harness-ts/puzzle-file-game';
 import {

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 
 import googleMark from '../../assets/brand-logos/google-g.webp?inline';

@@ -3,7 +3,6 @@ import { runScopedCreateId } from '@libs/harness-ts/run-scope';
 import type { Lease } from '@libs/synthetic-population-server-ts/records';
 import { SyntheticPopulationSession } from '@libs/synthetic-population-server-ts/synthetic-population-session';
 
-/** Keep the fixture's ordinary owner alive while its real application runs. */
 export function maintainFixtureLease(s: ProductHarness, lease: Lease) {
   const timers = s.harness.server.timers;
   const sessions = new SyntheticPopulationSession(

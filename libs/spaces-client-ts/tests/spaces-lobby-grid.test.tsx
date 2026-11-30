@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The lobby's desktop cards each keep one column's width, a lone one too. */
-
 import { afterEach, expect, test } from 'bun:test';
 import type { SpaceCardData } from '@libs/spaces-client-ts/space-card-view';
 import { SpacesLobbyView } from '@libs/spaces-client-ts/spaces-lobby-view';
@@ -30,7 +27,6 @@ function mountWide(spaces: readonly SpaceCardData[], hosted: number) {
   )).container;
 }
 
-/** The cards laid two by two, and those across the full width. */
 function placement(container: HTMLElement, space: SpaceCardData): string {
   const card = container.querySelector(
     `[data-testid="${Handles.spaceLobbyCard(space.spaceId)}"]`
@@ -39,7 +35,6 @@ function placement(container: HTMLElement, space: SpaceCardData): string {
   return card.closest('[data-component="Grid"]') === null ? 'full' : 'paired';
 }
 
-// regression: lobby-lone-card-stretches-full-width
 test('an odd group, and a lone card, keep one column each', () => {
   const container = mountWide([HOSTED_SPACE, FRIEND_SPACE, JOINED_SPACE], 1);
   expect(placement(container, HOSTED_SPACE)).toBe('paired');

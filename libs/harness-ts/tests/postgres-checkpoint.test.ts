@@ -43,7 +43,6 @@ test('a Postgres checkpoint retains its dialect inside a transaction', async () 
 });
 
 test('a Postgres checkpoint loads a canonical JSON array as JSON', async () => {
-  // regression: postgres-checkpoint-json-array
   const server = openMemServerSql('json-checkpoint', { now: () => 1000 });
   const scope = createPostgresDbScope('public');
   const db = new SqlClientImplPg(server.pool!, scope);

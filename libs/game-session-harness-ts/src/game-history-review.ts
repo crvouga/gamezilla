@@ -1,15 +1,9 @@
-/**
- * A finished game's replay in the game's history: opening a record from the
- * list, and the position its board shows.
- */
-
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 
 const SHOWN = 'game-history-review-move';
 
-/** `actor` opens the most recent finished game listed in the history in front of them. */
 export const openGameHistoryRecord = scenarioAction({
   name: 'openGameHistoryRecord',
   act: async (s, actor: string) => {
@@ -21,7 +15,6 @@ export const openGameHistoryRecord = scenarioAction({
   },
 });
 
-/** The position the history's replay board shows `actor`, `null` without one. */
 export async function gameHistoryReviewPosition(
   s: ProductHarness,
   actor: string

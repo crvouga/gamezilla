@@ -1,8 +1,3 @@
-/**
- * One game session on two devices of the same account: the other device is
- * the same person signed in again, joined to the same space.
- */
-
 import { expect } from 'bun:test';
 import { openGameSessions } from '@libs/game-session-harness-ts/game-navigation';
 import { readGameSessionIdentity } from '@libs/game-session-harness-ts/game-session-identity';
@@ -30,10 +25,8 @@ import { current, identityOf, race } from './game-session-set-up-world';
 import { gameOf, sideOf, spaceLinkOf, turnGameOf } from './game-world';
 
 const SECOND_MS = 1000;
-/** How long the other device may take to show what the first one shows. */
 const CAUGHT_UP_MS = 5 * SECOND_MS;
 
-/** `actor` signs in on their other device and opens the same game session. */
 async function secondDevice(w: HarnessWorld, actor: Actor): Promise<string> {
   const device = otherDevice(actor);
   const game = await current(w);
@@ -51,7 +44,6 @@ async function secondDevice(w: HarnessWorld, actor: Actor): Promise<string> {
   return device;
 }
 
-/** What each of `actor`'s devices shows once `pred` holds on both. */
 async function bothDevices(
   w: HarnessWorld,
   actor: Actor,

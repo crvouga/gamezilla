@@ -40,21 +40,10 @@ export type {
   TrailSlot,
 } from '../trail-arena-types';
 
-/** Room outside the walls, in cells, for the focus ring drawn on them. */
 const WALL_ROOM = 0.3;
 
-/**
- * How much larger `heads="large"` draws each rider's head: a phone's cells
- * are about 8px, so a head two cells across is a 16px disc with a small
- * letter; at 1.4 it is about 23px across, its letter read at a glance.
- */
 export const LARGE_HEAD_SCALE = 1.4;
 
-/**
- * The ground's room around the grid, in cells: as far as a head on an edge
- * cell reaches past it (its nose, 1.6 head radii from the cell's centre),
- * so every rider, nose and all, is drawn inside the walls.
- */
 function groundRoom(board: TrailArenaProps): number {
   const scale = board.heads === 'large' ? LARGE_HEAD_SCALE : 1;
   return Math.round((1.6 * scale - 0.4) * 100) / 100;
@@ -64,12 +53,6 @@ function wallRoom(board: TrailArenaProps) {
   return Math.round((groundRoom(board) + WALL_ROOM) * 100) / 100;
 }
 
-/**
- * The arena's shape for its stylesheet: `--arena-fit` is the whole
- * drawing's width over its height (walls and the room around them), so a
- * room shorter than the arena is wide narrows it until the whole drawing
- * fits instead of running off the bottom. Nothing hangs outside its box.
- */
 function arenaShape(width: number, height: number, room: number) {
   return {
     '--arena-fit': String((width + 2 * room) / (height + 2 * room)),
@@ -119,8 +102,6 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       data-width={props.width}
       data-height={props.height}
       data-rider-count={props.riders.length}
-      // Sized by its width, in its own shape: a stage gives it a room it
-      // fits whole in, never one it is stretched to fill.
       data-board-sizing="width"
       data-board-drawing
       {...dataAttrs({ component: 'TrailArena', testid: props.testId })}
@@ -135,8 +116,6 @@ export function TrailArena(props: TrailArenaProps): JSX.Element {
       onPointerCancel={input.pointerUp}
       onLostPointerCapture={input.pointerUp}
     >
-      {/* The walls stand a head's reach out from the grid, inside the
-          arena's box: a rider on an edge cell is drawn whole, inside them. */}
       <svg
         ref={drawing}
         class={styles['drawing']}
@@ -262,8 +241,6 @@ function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
   return (
     <>
       <ArenaPatterns arenaId={props.arenaId} indices={TRAIL_RIDER_INDICES} />
-      {/* The arena's own ground, inside its walls: the walls are its one
-            frame, with no second card around them. */}
       <rect
         class={styles['ground']}
         fill={`url(#${props.arenaId}-deck)`}
@@ -316,7 +293,6 @@ function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
   );
 }
 
-/** Heads, then crash badges above them, so a crash is never hidden by a head. */
 function Markers(props: {
   riders: TrailArenaProps['riders'];
   crashes: TrailArenaProps['crashes'];
@@ -349,7 +325,6 @@ function Markers(props: {
   );
 }
 
-/** Ownership labels sit beyond the walls so they cannot hide a rider or trail. */
 function TouchRegions(props: {
   regions: TrailArenaProps['touchRegions'];
   testId: string;

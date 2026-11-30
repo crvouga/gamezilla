@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { LogLine } from '@pkgs/ui-root-client-ts/log-line';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';

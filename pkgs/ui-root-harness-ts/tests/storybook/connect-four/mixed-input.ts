@@ -1,7 +1,6 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { captureBoard, openBoard } from './capture';
 
-/** Retain the same focus/hover sequence before and after the input fixes. */
 export async function captureMixedInput(page: Page, info: TestInfo) {
   await openBoard(page, 'drop-a-disc');
   const focused = page.getByTestId('game-session-board-column-2');

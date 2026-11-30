@@ -1,6 +1,5 @@
 import { chessPuzzleCellFeedback } from '@libs/chess-puzzle-shared-ts/cell-feedback';
 
-/** Keep the hinted piece recognizable while retaining the shared marks. */
 export function puzzleBoardFeedback(
   marks: Parameters<typeof chessPuzzleCellFeedback>[0] & {
     readonly solution?: {

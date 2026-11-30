@@ -9,7 +9,6 @@ import {
   STORY_NO_STATS,
 } from './puzzle-stats-story.example';
 
-/** The stats' `log` place: every puzzle played, each opening its review. */
 const meta = {
   id: 'screens-puzzles-stats-log',
   title: 'Screens/Space/Puzzles/Stats log',

@@ -46,10 +46,6 @@ type StickySchemaArgs = Pick<
   | 'schemaEpoch'
 >;
 
-/**
- * Peer engines that share a donor DB must remigrate with the donor's sticky
- * upgrade schema. Pack baseline rejects leftover extras (e.g. undeclared columns).
- */
 function stickyFromSharedDb(
   ctx: BootedHarnessKernel,
   existingDb: AddClientArgs['existingDb']
@@ -236,7 +232,6 @@ function harnessClientBuildArgs(
   };
 }
 
-/** Add a client engine to the run and wait for first sync. */
 export async function addClientImpl(
   ctx: BootedHarnessKernel,
   clientArgs: AddClientArgs
@@ -252,8 +247,6 @@ export async function addClientImpl(
   const handle = await buildHarnessClient(
     harnessClientBuildArgs(ctx, args, ids)
   );
-  // Killed while opening: the engine may still finish building in memory,
-  // but a dead process never becomes a running client.
   if (
     ctx.durableCrashPoints
       .crashes()

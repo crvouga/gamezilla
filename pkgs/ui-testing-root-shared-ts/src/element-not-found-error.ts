@@ -1,6 +1,5 @@
 import { UiTestError } from './ui-test-error';
 
-/** A selector matched nothing (or too many elements) when one was required. */
 export class ElementNotFoundError extends UiTestError {
   readonly selectorDescription: string;
 

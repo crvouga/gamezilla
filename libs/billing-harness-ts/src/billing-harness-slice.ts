@@ -17,10 +17,6 @@ import {
   showSavedCancellationFeedback,
 } from './cancellation-feedback';
 
-/**
- * Billing in a harness. The offer boots the harness's payment provider node; the
- * server gets the host's adapter to it, exactly as production gets its providers'.
- */
 export const BILLING_HARNESS_SLICE: HarnessSlice = {
   name: 'billing',
   sub: BILLING_SUB,

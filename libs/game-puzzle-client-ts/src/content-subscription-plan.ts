@@ -68,7 +68,6 @@ function selectedRoots(selection: Selection) {
   return { attempt, rootIds, items };
 }
 
-/** Describes requested content only; subscriptions never enumerate the whole catalogue or history. */
 export function contentSubscriptionPlan(selection: Selection): Plan {
   const { gameId, subject: view, pages } = selection;
   const roots = selectedRoots(selection);

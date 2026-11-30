@@ -8,7 +8,6 @@ import { useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 import { useContentPlay } from './use-content-play';
 
-/** The pack's next unfinished puzzle after this one, once this one is solved. */
 export function useNextPuzzle(
   attempt: () => ContentAttempt,
   complete: () => boolean
@@ -26,7 +25,6 @@ export function useNextPuzzle(
     const at = items.findIndex(
       (item) => item.revisionId === attempt().source_id
     );
-    // The first unfinished puzzle after this one, then from the pack's start.
     const after = [...items.slice(at + 1), ...items.slice(0, Math.max(at, 0))];
     return (
       after.find(

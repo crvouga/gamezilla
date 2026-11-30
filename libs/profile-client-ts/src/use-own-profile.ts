@@ -10,7 +10,6 @@ import { useProfileRow } from './public-use-profile-row';
 import { useFirstSyncError } from './use-first-sync-error';
 import { useStandInName } from './use-stand-in-name';
 
-/** The identity a person can see on their profile and while choosing what to edit. */
 export function useOwnProfile() {
   const engine = useSyncEngine();
   const profileId = useMyProfileId();

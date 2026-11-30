@@ -39,7 +39,6 @@ function squareName(square: WordTileSquare): string {
   }[square];
 }
 
-/** A square's bonus as the short readout says it: `Start · Double word`. */
 function squareTitle(square: WordTileSquare): string {
   return {
     DL: t`Double letter`,
@@ -87,10 +86,6 @@ function cellLabel(
     .join(', ');
 }
 
-/**
- * The chosen square's short readout: where it is, then its bonus when empty
- * (`h8 · Start · Double word`) or the tile on it (`j8 · S 1`).
- */
 function cellDetail(
   cell: number,
   shown: Shown,
@@ -105,7 +100,6 @@ function cellDetail(
   return shown.blank ? `${tile} · ${t`Blank`}` : tile;
 }
 
-/** The board as the viewer sees it: committed tiles and their own tentative ones. */
 export function boardCells(
   position: WordTilesPosition,
   candidate: Candidate,
@@ -152,7 +146,6 @@ export function boardCells(
   });
 }
 
-/** The viewer's rack, in their own order, each tile described. */
 export function rackTiles(
   candidate: Candidate,
   editable: boolean

@@ -17,13 +17,10 @@ import {
 } from './live-sessions';
 import type { ObservatoryPorts } from './ports';
 
-/** One app online now, as the User Observatory lists it. */
 export type OnlineNowEntry = {
   readonly sessionId: string;
   readonly kind: LiveKind;
-  /** The Synthetic User's own id, for its control panel; `null` for a person. */
   readonly syntheticUserId: string | null;
-  /** A paused Synthetic User starts no new activity; never set for a person. */
   readonly paused: boolean;
   readonly username: string;
   readonly avatarConfig: string | null;
@@ -34,7 +31,6 @@ export type OnlineNowEntry = {
   readonly heartbeatAtMs: number;
 };
 
-/** What a watcher sees of someone online now, or that they have left. */
 export type LiveWatchView =
   | {
       readonly online: true;
@@ -49,12 +45,6 @@ const SHOWN: Readonly<Record<OnlineNowFilter, (kind: LiveKind) => boolean>> = {
   synthetic: (kind) => kind === 'synthetic',
 };
 
-/**
- * Who is online now and what each one's screen shows: the use case behind
- * the app's live-session reporter and the User Observatory. Whether an app
- * belongs to a Synthetic User is the Synthetic Population's to say; the app
- * never says.
- */
 export class UserObservatory {
   constructor(
     private readonly db: SqlClient,
@@ -120,7 +110,6 @@ export class UserObservatory {
     return sessionId !== null;
   }
 
-  /** Everyone online now, people or Synthetic Users as `filter` chooses. */
   async onlineNow(filter: OnlineNowFilter): Promise<OnlineNowEntry[]> {
     const rows = await new LiveSessions(this.db, this.ports).onlineNow();
     return (await this.entries(rows)).filter((entry) =>
@@ -128,10 +117,6 @@ export class UserObservatory {
     );
   }
 
-  /**
-   * The watcher looks at someone's screen: keeps the watch going and, when
-   * it starts one, records who watched whom and tells the watched app.
-   */
   async watch(sessionId: string, watcherId: string): Promise<LiveWatchView> {
     const result = await this.db.transaction(async (tx) => {
       const sessions = new LiveSessions(tx, this.ports);

@@ -1,9 +1,3 @@
-import { pressBrowserKey } from './browser-key';
-/**
- * Bun.WebView driver — localhost / headless browser actors.
- * Lazy-imported so UI tests never load Bun.WebView.
- */
-
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { readDomInventory } from '@pkgs/ui-testing-root-shared-ts/dom-inventory';
 import type {
@@ -13,6 +7,7 @@ import type {
 import type { Inventory } from '@pkgs/ui-testing-root-shared-ts/inventory';
 import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { DRIVER_KEY_TO_DOM } from '@pkgs/ui-testing-root-shared-ts/keys';
+import { pressBrowserKey } from './browser-key';
 import { BunWebviewDriverNode } from './bun-webview-driver-node';
 import type { BunWebView, BunWebviewHost } from './bun-webview-host';
 import type { PopupViewOptions } from './bun-webview-popups';
@@ -21,13 +16,9 @@ import { BunWebviewPopups } from './bun-webview-popups';
 export type BunWebviewDriverOptions = {
   readonly view: BunWebView;
   readonly baseUrl?: string;
-  /** Read a synchronous visibility predicate in the identified main document. */
   readonly readDocumentVisibility?: (expression: string) => Promise<boolean>;
-  /** When set, wraps `window.fetch` to send `x-harness-actor` for createHarnessNet partition. */
   readonly actorId?: string;
-  /** How popup windows are created (share the page's data store). */
   readonly popupOptions?: PopupViewOptions;
-  /** Bounds waits on unresponsive windows. */
   readonly timers: Timers;
 };
 
@@ -72,7 +63,6 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
     return (await this.popups.showing(selector)) ?? this.view;
   }
 
-  /** Per-document setup, re-run whenever the page loads a new document. */
   private async prepareDocument(): Promise<void> {
     const actorId = this.actorId;
     if (actorId === undefined) return;
@@ -94,7 +84,6 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
     this.view.close();
   }
 
-  /** Same-tab navigation already identifies the document containing its controls. */
   get(testId: string, scope?: 'document'): DriverNode {
     const host = scope === 'document' ? this.documentHost : this;
     return new BunWebviewDriverNode(host, [testId]);
@@ -105,8 +94,6 @@ export class BunWebviewDriver implements Driver, BunWebviewHost {
   }
 
   async snapshotHtml(): Promise<string | null> {
-    // Between one page and the next there is no document element: nothing
-    // to show, not an error.
     const html = await this.view.evaluate(
       'document.documentElement?.outerHTML ?? null'
     );

@@ -1,4 +1,4 @@
-// @io-wall-ok — measure trusted pointer motion in the hosted browser.
+// @io-wall-ok
 import type { Page } from '@playwright/test';
 
 export async function observeDragFrames(page: Page): Promise<void> {

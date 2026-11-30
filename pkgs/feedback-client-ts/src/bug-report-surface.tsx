@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { setupI18n } from '@lingui/core';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
@@ -49,8 +48,6 @@ export function BugReportSurfaceView(props: BugReportSurfaceViewProps) {
 
 function BugReportSurface(props: { controller: BugReportController }) {
   const state = useBugReportState(() => props.controller);
-  // Opening is told apart from every other change: a surface told again that
-  // it is open takes the focus back from the field a person is writing in.
   const open = createMemo(() => state().open);
   return (
     <BugReportSurfaceView
@@ -71,17 +68,12 @@ function BugReportSurface(props: { controller: BugReportController }) {
   );
 }
 
-/**
- * Renders the bug report into its own host, with its own words and
- * overlays, so it shows whatever has become of the app beside it.
- */
 export function renderBugReportSurface(
   host: HTMLElement,
   controller: BugReportController,
   ports: {
     readonly clock: Clock;
     readonly timers: Timers;
-    /** The app's right-click menu, where the device has a mouse to use it. */
     readonly contextMenu?: ContextMenuControl | undefined;
   }
 ): () => void {

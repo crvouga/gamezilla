@@ -50,11 +50,6 @@ type StepsProps = {
   readonly commands: MultiplayerGameCommands;
 };
 
-/**
- * Says the board shows an earlier position, and which: it is for reviewing
- * only, and one step returns to the game as it really stands. A listener
- * hears it when it appears and whenever the position changes.
- */
 function Reviewing(props: StepsProps): JSX.Element {
   return (
     <Show when={props.moves.reviewing}>
@@ -97,9 +92,6 @@ function Reviewing(props: StepsProps): JSX.Element {
   );
 }
 
-// Each label is short for the eye; a listener also hears where it leads.
-
-/** To either end of the game. */
 function ReviewEnds(props: StepsProps): JSX.Element {
   return (
     <>
@@ -136,7 +128,6 @@ function ReviewEnds(props: StepsProps): JSX.Element {
   );
 }
 
-/** One move back or forward through the positions of the game. */
 function ReviewSteps(props: StepsProps): JSX.Element {
   return (
     <>
@@ -172,7 +163,6 @@ function ReviewSteps(props: StepsProps): JSX.Element {
   );
 }
 
-/** A game that is over with a result can be kept: its record and final position. */
 function GameRecord(props: {
   readonly record: MultiplayerRecordView;
   readonly copy: (text: string) => Promise<void>;
@@ -200,10 +190,6 @@ function GameRecord(props: {
   );
 }
 
-/**
- * The move list and its steps. With the keyboard, the left and right
- * arrows step through the moves while this region has focus.
- */
 function MoveSteps(
   props: StepsProps & {
     readonly flip: MultiplayerGameView['flip'];

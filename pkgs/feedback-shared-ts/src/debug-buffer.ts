@@ -1,7 +1,6 @@
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { DebugEvent, DebugEventKind } from './types';
 
-/** Debug info covers the last 5 minutes. */
 export const DEBUG_WINDOW_MS = 5 * 60_000;
 export const MAX_BUFFERED_EVENTS = 300;
 export const MAX_EVENT_TEXT = 200;
@@ -9,16 +8,10 @@ const MAX_TROUBLE_TEXT = 4000;
 
 export type DebugBuffer = {
   readonly record: (kind: DebugEventKind, text: string) => void;
-  /** Brings back events kept from the app's last visit. */
   readonly restore: (events: readonly DebugEvent[]) => void;
-  /** The events of the last 5 minutes, oldest first. */
   readonly snapshot: () => readonly DebugEvent[];
 };
 
-/**
- * Always-on trail of what happened in the app. Bounded by age and by count,
- * so keeping it costs the same after a second as after a day.
- */
 export function createDebugBuffer(options: {
   readonly clock: Clock;
 }): DebugBuffer {

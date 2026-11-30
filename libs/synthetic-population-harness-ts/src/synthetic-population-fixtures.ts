@@ -1,8 +1,3 @@
-/**
- * Synthetic Populations a scenario starts from, built the fastest honest
- * way: the fixtures every scenario uses, then state written as the
- * Synthetic Population itself would have written it.
- */
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { notifyChannels } from '@pkgs/sync-engine-server-ts/notify-channels';
@@ -10,7 +5,6 @@ import { prepareSyntheticMatch } from './synthetic-match-fixtures';
 import { completeSyntheticGame } from './synthetic-population-control-actions';
 import { givenSyntheticUser } from './synthetic-user-fixtures';
 
-/** A Synthetic User, available, then every Synthetic User paused. */
 export const givenEverySyntheticUserPaused = scenarioAction({
   name: 'givenEverySyntheticUserPaused',
   act: async (s) => {
@@ -31,7 +25,6 @@ export const givenEverySyntheticUserPaused = scenarioAction({
   },
 });
 
-/** The person has just finished a game of `game` against the Synthetic User Cedar. */
 export const givenFinishedGameAgainst = scenarioAction({
   name: 'givenFinishedGameAgainst',
   act: async (s, game: string, name: string) => {

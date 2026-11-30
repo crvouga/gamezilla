@@ -47,7 +47,6 @@ export function renderCreateTable(
     }
     return `${c.name} ${typeSql}`;
   });
-  // Soft-delete column for portable programs.
   cols.push(`deleted_at ${dialect === 'postgres' ? 'timestamptz' : 'TEXT'}`);
   return raw(`CREATE TABLE ${table.name} (${cols.join(', ')})`);
 }
@@ -55,7 +54,6 @@ export function renderCreateTable(
 function bindColumnValue(table: LogicalTable, name: string, v: unknown): Value {
   const col = table.columns.find((c) => c.name === name);
   if (col?.type === 'json') {
-    // Always emit valid JSON text — bare "" is invalid jsonb on Postgres.
     return v === null || v === undefined ? null : JSON.stringify(v);
   }
   if (v !== null && typeof v === 'object' && !(v instanceof Uint8Array)) {

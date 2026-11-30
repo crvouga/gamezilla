@@ -3,7 +3,6 @@ import { For } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { GAME_TILE_MOTIFS, GameTile, GameTitleLockup } from './index';
 
-/** Every motif at row, name and card-face size, and the title lockup a game's menu opens with. */
 export default function GameTileExample(): JSX.Element {
   return (
     <ExampleRoot>

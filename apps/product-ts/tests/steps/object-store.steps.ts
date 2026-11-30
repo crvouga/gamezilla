@@ -1,5 +1,4 @@
-// @io-wall-ok — live health: the environment's R2 bucket.
-/** `specs/runtime/stored-files.feature`. */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { PRODUCT_CONFIG } from '@libs/db-shared-ts/product-config';
@@ -18,7 +17,6 @@ Then(
   }
 );
 
-/** The app's key writes, reads back and deletes a file under its root prefix. */
 Then('the app can keep an upload, show it again and remove it', async (w) => {
   const store = createS3ObjectStore({
     accessKeyId: requireSecret(S3SecretName.accessKeyId),

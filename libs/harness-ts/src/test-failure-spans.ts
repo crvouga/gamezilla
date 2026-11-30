@@ -40,11 +40,6 @@ function bounded(value: string, limit: number): string {
   return `${value.slice(0, limit - 1)}…`;
 }
 
-/**
- * Materialize runner failures as queryable spans after Bun has emitted JUnit.
- * Bun's preload hooks do not expose a stable current-test identity, especially
- * under parallel execution, while JUnit is the runner's authoritative mapping.
- */
 export function testFailureSpans(
   cases: readonly JunitCase[],
   options: TestFailureSpanOptions

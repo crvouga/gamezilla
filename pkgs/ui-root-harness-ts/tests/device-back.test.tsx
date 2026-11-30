@@ -48,7 +48,6 @@ test('device Back on a directly opened board stays in the space and Minimize rea
   ));
   try {
     expect(screen.getByText('Board backs 0')).toBeDefined();
-    // Happy DOM traverses history, while Bun owns the worker's window events.
     const WindowEvent = eventConstructor(window);
     const popState = () => window.dispatchEvent(new WindowEvent('popstate'));
     window.history.back();

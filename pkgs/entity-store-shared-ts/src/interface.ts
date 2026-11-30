@@ -23,9 +23,6 @@ export type EntityStoreKey = {
   readonly externalId: string;
 };
 
-/**
- * App-agnostic third-party JSON mirror. Backend-only — never synced to clients.
- */
 export interface EntityStore {
   upsert(args: EntityStoreUpsertArgs): Promise<void>;
   get(key: EntityStoreKey): Promise<EntityStoreRow | null>;

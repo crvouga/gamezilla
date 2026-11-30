@@ -49,13 +49,7 @@
   position: relative;
   display: grid;
 
-  /* A square is at most 80px, so a small grid (5 × 5) is a comfortable
-     board, not a poster across the column. */
   width: min(100%, calc(var(--path-columns) * 80px));
-  /* A host that bounds its height (a card's picture) says how tall the
-     board may be. Elsewhere the window bounds it: its height less the
-     page's title and the tools and actions under the board (about 27rem),
-     so Undo, Redo and Restart stay in view on a laptop; never under 16rem. */
   max-width: calc(
     var(--board-fit-block-size, max(16rem, 100dvh - 27rem)) *
     var(--path-columns) /
@@ -71,8 +65,6 @@
   touch-action: manipulation;
   user-select: none;
 }
-/* Hints and refusals below the board can wrap during a stroke. Anchor the
-   workspace at the top of its scroll area so the cells stay under the pointer. */
 [data-board-workspace="true"] [data-game-board-content]:has(.board) {
   margin-block-start: 0;
 }
@@ -87,8 +79,6 @@
   grid-template-rows: repeat(var(--path-rows), minmax(0, 1fr));
   transform-origin: top left;
 }
-/* Over the cells, clear of the corner: its 44px touch target stays inside
-   the board. */
 .fit {
   position: absolute;
   z-index: 5;
@@ -123,8 +113,6 @@
 .cell:focus-visible {
   outline: none;
 }
-/* Above the endpoint, with a dark inner edge, so focus stays visible on a
-   filled endpoint of the same hue. */
 .cell:focus-visible::before {
   content: "";
   position: absolute;
@@ -137,12 +125,6 @@
 .board[data-input="pointer"] .cell:focus-visible::before {
   content: none;
 }
-/* Paints over the paths, which paint over the grid lines (`.lines`).
-   Every size follows the cell (`--path-cell`), so a 20 × 20 board on a
-   phone keeps its labels inside their cells. A label sizes to whichever
-   is tightest: its preferred reading size, its longest line's width or
-   its line count. Labels up to two characters are rings; longer ones are tags,
-   which give their text the cell's full width. */
 .endpoint {
   --path-cell: calc(100cqw / var(--path-columns));
   --endpoint-border: min(var(--ui-space-1), calc(var(--path-cell) * 0.07));
@@ -181,14 +163,10 @@
 .endpoint-line {
   white-space: nowrap;
 }
-/* A joined pair fills its endpoints with the path's colour: done reads as
-   more solid than open, by fill and not by colour alone. */
 .cell[data-connected="true"] .endpoint {
   background-color: var(--path-color);
   color: var(--ui-color-background);
 }
-/* Above the cells' grid lines, so a path runs unbroken across cell
-   borders; the endpoints still sit on top of it. */
 .lines {
   position: absolute;
   z-index: 1;
@@ -197,11 +175,6 @@
   height: 100%;
   pointer-events: none;
 }
-/* One continuous stroke from cell to cell, joined or still open: a dashed
-   open path broke into separate capsules that read as a drawing fault. A
-   path still open ends in the board, its endpoints rings, not discs. */
-/* Thinner while unsaved: a cue by shape, not colour alone, and opaque, so
-   a dense board is not re-blended on every repaint while drawing. */
 .line[data-provisional="true"] {
   stroke-width: 12;
 }

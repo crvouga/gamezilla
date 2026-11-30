@@ -1,7 +1,6 @@
 // @io-wall-ok
 import { expect, test } from 'bun:test';
 
-/** Loopback origin for `wrangler dev` in this repo (`apps/product-api-ts` uses port 8788). */
 const DEFAULT_LOCAL_PREVIEW_API_ORIGIN = 'http://localhost:8788';
 
 test('api GET /health returns ok when the API is already running', async () => {

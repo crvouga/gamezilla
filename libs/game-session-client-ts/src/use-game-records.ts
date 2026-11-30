@@ -38,23 +38,16 @@ export type GameHistoryRecord = {
     readonly bot: boolean;
     readonly local: boolean;
   }[];
-  /** Won (by one side or jointly), drawn or cancelled. */
   readonly result: 'won' | 'draw' | 'aborted';
-  /** The sides the result went to: every side for a draw, none when cancelled. */
   readonly winners: readonly GameSide[];
   readonly reason: string;
   readonly moves: readonly RecordedMove[];
-  /** The viewer's own private setup in the game, when it has one; never another's. */
   readonly setup: string | null;
-  /** The viewer's own last hand in the game, when it deals hands; never another's. */
   readonly hand: string | null;
-  /** When the game ended, as an ISO instant; `null` when unknown. */
   readonly endedAt: string | null;
-  /** Found by matchmaking, rather than set up in the space. */
   readonly matched: boolean;
 };
 
-/** A matched game's row with the time it last changed: when it ended, once it has. */
 type FinishedMatch = MultiplayerGame & { readonly updated_at?: string | null };
 export function useGameRecords(gameId: () => string) {
   const myId = useMyId();
@@ -62,7 +55,6 @@ export function useGameRecords(gameId: () => string) {
   const local = useSpaceRoomSelector(GameSessionsAttr.from);
   const localSetups = useSpaceRoomSelector(GameSessionSetupsAttr.from);
   const localHands = useSpaceRoomSelector(GameSessionHandsAttr.from);
-  // Only the person's own setups ever reach this device.
   const ownSetups = createQuery(
     () => sql<{
       game_id: string;
@@ -70,7 +62,6 @@ export function useGameRecords(gameId: () => string) {
     }>`SELECT game_id, setup FROM chess_multiplayer_setups
     WHERE owner_id = ${myId()} AND deleted_at IS NULL`
   );
-  // And only their own dealt hands.
   const ownHands = createQuery(
     () => sql<{
       game_id: string;
@@ -121,7 +112,6 @@ export function useGameRecords(gameId: () => string) {
   return { records, statistics, isLoading: matches.isLoading };
 }
 
-/** The space's finished game sessions of the game, each with the viewer's own setup. */
 function customRecords(
   sessions: GameSessions,
   context: {
@@ -178,7 +168,6 @@ function customResult(
 ): Pick<GameHistoryRecord, 'result' | 'winners'> {
   if (game.status === 'cancelled') return { result: 'aborted', winners: [] };
   const winners = gameSessionWinners(game);
-  // An outcome naming no side reads as a draw, as it always has.
   return game.outcome === 'draw' || winners.length === 0
     ? { result: 'draw', winners: game.sides }
     : { result: 'won', winners };
@@ -195,7 +184,6 @@ function matchedResult(
     : { result: 'won', winners: [game.outcome] };
 }
 
-/** A person wins when the result goes to their side, alone or jointly. */
 function countResults(records: readonly GameHistoryRecord[], myId: string) {
   let wins = 0;
   let losses = 0;

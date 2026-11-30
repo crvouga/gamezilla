@@ -10,11 +10,6 @@ export type LexiconState =
   | { readonly status: 'ready'; readonly lexicon: Lexicon }
   | { readonly status: 'unavailable'; readonly reason: string };
 
-/**
- * The word list a game pins, decoded the first time a game needs it. While
- * it loads, or when it cannot, the board
- * says so: the preview is advisory and the authority still decides.
- */
 export function useWordTilesLexicon(key: Accessor<string>) {
   const [state, setState] = createSignal<LexiconState>({ status: 'loading' });
   const [attempt, setAttempt] = createSignal(0);

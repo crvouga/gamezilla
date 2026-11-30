@@ -1,11 +1,3 @@
-/**
- * Every game's run of a shared specification is its own: its test is named
- * for the game (`<scenario> [<game>]`, `<trace> [<game>]`) and its evidence
- * is recorded under the game's id (`scenario:<scenario> [<game id>]`,
- * `trace:<n> [<game id>]`), so no game's result can stand for another's.
- * The names and obligations come from the very functions the runners use.
- */
-
 import { expect, test } from 'bun:test';
 import { scenarioObligationId } from '@pkgs/gherkin-server-ts/evidence';
 import { runName, runObligation } from '@pkgs/quint-server-ts/trace-runs';
@@ -18,7 +10,6 @@ import {
 const SPECS = sharedSpecifications();
 const SCENARIO = 'A scenario every game shares';
 
-/** What a game's run of `uri` is named and recorded as. */
 function runsOf(uri: string) {
   return conformanceVariants(uri).map((variant) => ({
     variant,
@@ -62,7 +53,6 @@ test("no game's verdict can stand for another game's obligation", () => {
     ] as const)
       expect(new Set(runs.map((run) => run[key])).size).toBe(runs.length);
     for (const [index, recorded] of runs.entries()) {
-      // Evidence recorded by one game's run satisfies no other's.
       const theirs = new Set([
         recorded.scenarioObligation,
         recorded.traceObligation,
@@ -71,7 +61,6 @@ test("no game's verdict can stand for another game's obligation", () => {
         expect(theirs.has(other.scenarioObligation)).toBe(false);
         expect(theirs.has(other.traceObligation)).toBe(false);
       }
-      // Nor does it stand for the specification run once, without a game.
       expect(theirs.has(scenarioObligationId(SCENARIO))).toBe(false);
       expect(theirs.has(runObligation('trace:1', {}))).toBe(false);
     }

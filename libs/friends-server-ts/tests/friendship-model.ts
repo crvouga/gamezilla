@@ -1,9 +1,3 @@
-/**
- * Reference model of the friendship state machine: a few sets and a request
- * list, with each transition written as the product rule it enforces. The
- * property drives the same command against this model and the real mutations
- * and requires identical outcomes and identical live state.
- */
 import type { FriendsSnapshot } from './friendship-harness';
 
 export const RESEND_COOLDOWN_MS = 24 * 60 * 60 * 1000;
@@ -105,7 +99,6 @@ export function modelAccept(
   return 'ok';
 }
 
-/** Decline (recipient) or cancel (sender): close one pending request. */
 export function modelClose(
   m: FriendsModel,
   actor: string,

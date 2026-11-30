@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** What the not-found screen says, once, and where it offers to go. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { RouteStubScreenView } from '@libs/app-root-client-ts/route-stub-screen-view';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -34,7 +31,6 @@ function mountNotFound(
 test('not found says so once, as the head of its message, with a way to Spaces', () => {
   const went: string[] = [];
   mountNotFound(went, true);
-  // One heading: the page title. No second "nothing here" heading under it.
   expect(screen.queryByText("There's nothing at this address")).toBeNull();
   const headings = screen.getAllByRole('heading');
   expect(headings.map((h) => h.textContent)).toEqual(['Page not found']);
@@ -51,7 +47,6 @@ test('two ways out on one line, and a message that does not echo the title', () 
   expect(screen.queryByRole('button', { name: 'Profile' })).toBeNull();
   const spaces = screen.getByTestId(Handles.routeNotFoundAction);
   const back = screen.getByRole('button', { name: 'Go back' });
-  // Both in the one actions row, so neither is stranded on a line alone.
   const row = spaces.parentElement;
   expect(row?.contains(back)).toBe(true);
   expect(row?.getAttribute('data-testid')).not.toBe(Handles.routeNotFound);
@@ -70,11 +65,7 @@ test('without a screen to return to, there is no Go back', () => {
 });
 
 // regression: not-found-message-floats-from-title
-// regression: not-found-unit-not-centred — beside the sidebar the compass
-// and one sentence sat in the content's top-left corner under a title at
-// the top, the rest of the screen empty. The title, compass, sentence and
-// ways out are now one unit centred in the content area, so the message
-// can never drift away from the title it explains, on a phone or wide.
+// regression: not-found-unit-not-centred
 test.each([
   ['phone', undefined],
   ['wide', WIDE],
@@ -97,7 +88,6 @@ test.each([
         )
       )
     ).toBe(true);
-    // The header draws no second copy of the title.
     expect(screen.getAllByText('Page not found')).toHaveLength(1);
   }
 );

@@ -42,7 +42,6 @@ export async function localFind(input: FindLocalCase) {
   const db = await openConformanceDb([
     ...MULTIPLAYER_TABLES,
     ...SPACES_TABLES,
-    // Who searches: a Synthetic User searches at a waiting person's level.
     ...PROFILE_TABLES,
     billing,
     matchmakingActivePartitions,

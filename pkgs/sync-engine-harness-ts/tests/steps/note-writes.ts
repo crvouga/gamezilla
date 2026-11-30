@@ -1,8 +1,3 @@
-/**
- * Shared helpers for note steps (steps never call other steps). A note is
- * identified by its title; a person in a shared space writes into it.
- */
-
 import { setSpaceNote } from '@pkgs/sync-engine-harness-ts/membership-mutations';
 import {
   deleteNote,
@@ -14,7 +9,6 @@ import { mutate } from '@pkgs/sync-engine-harness-ts/regression-actions';
 import type { Device, SyncWorld } from './world';
 import { ensureDevice } from './world';
 
-/** How long a person would wait for a note to reach them. */
 export const SETTLE_MS = 15_000;
 
 export async function writeNote(
@@ -54,11 +48,6 @@ export async function writeAnnouncement(
   });
 }
 
-/**
- * A `Given` fact is settled: an online device's write has reached everyone
- * (the shared copy holds it, live or deleted as written). An offline
- * device's write waits on the device.
- */
 export async function settledWrite(
   w: SyncWorld,
   device: Device,

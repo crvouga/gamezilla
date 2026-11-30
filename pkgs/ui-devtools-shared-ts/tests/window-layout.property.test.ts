@@ -114,7 +114,6 @@ function expectTiled(layout: WindowLayout): void {
   }
 }
 
-/** What a command may do to the set of open panels. */
 function expectPanelsFollow(
   before: WindowLayout,
   after: WindowLayout,

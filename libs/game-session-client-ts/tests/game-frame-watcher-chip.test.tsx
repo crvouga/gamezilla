@@ -37,7 +37,6 @@ function seat(side: GameSide, name: string): FramePlaySeat {
   };
 }
 
-/** A real-time game's record: no turns, so no moves to list. */
 const RECORD: FrameRecord = {
   earlier: [],
   selection: 'live',
@@ -113,9 +112,7 @@ function mountPhone(viewerSide: GameSide | null): void {
   ));
 }
 
-// regression: watcher-rail-chip-says-you — on a phone at a table of three
-// or more, the rail's leading chip always said "You", so a spectator saw
-// another person's seat marked as their own.
+// regression: watcher-rail-chip-says-you
 test('phone rail: a watcher sees no "You"; the seated viewer still does', () => {
   mountPhone(null);
   const rail = document.querySelector('[data-component="GamePlayerRail"]');

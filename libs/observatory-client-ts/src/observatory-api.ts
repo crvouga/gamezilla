@@ -18,10 +18,8 @@ export function createObservatoryRpc(
   );
 }
 type Rpc = ReturnType<typeof createObservatoryRpc>;
-/** Whoever is online now, as the User Observatory reads it. */
 export type OnlineNowRead = InferResponseType<Rpc['live']['$get'], 200>;
 export type OnlineNowEntryView = OnlineNowRead['entries'][number];
-/** What a watcher sees of someone online now, or that they have left. */
 export type LiveWatchRead = InferResponseType<
   Rpc['live'][':id']['watch']['$post'],
   200

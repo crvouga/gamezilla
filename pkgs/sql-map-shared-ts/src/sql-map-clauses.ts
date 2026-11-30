@@ -46,8 +46,6 @@ function compileTableSrc(src: string | Query | OpCall): Sql {
   if (typeof src === 'string') {
     return columnIdent(src);
   }
-  // Query map or OpCall (TVF) — compileExpr parenthesizes queries; TVF OpCalls
-  // emit `FN(...)` without wrapping.
   if (isQuery(src)) {
     return compileExpr(src);
   }

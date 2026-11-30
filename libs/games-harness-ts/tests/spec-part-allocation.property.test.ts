@@ -22,8 +22,6 @@ test('bounded variant allocation preserves all work deterministically within fea
           [path]: variants,
         });
       });
-      // Every unit is individually feasible; one available part per unit
-      // guarantees capacity while hash collisions still exercise overflow.
       const count = units.length;
       const parts = partsOf(units, count);
       expect(partsOf([...units].reverse(), count)).toEqual(parts);

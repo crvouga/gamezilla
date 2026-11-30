@@ -1,9 +1,3 @@
-/**
- * A game the platform knows nothing about, for its puzzle suites: take one
- * or two stones from a pile, and whoever takes the last stone wins.
- * Positions are `<id>:<stones>:<side to move>`.
- */
-
 import type { PuzzleGame } from '@libs/game-puzzle-shared-ts/puzzle-setup';
 import type { PuzzlesCapability } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { GameRules, GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -17,7 +11,6 @@ const parse = (position: string) => {
 };
 const TAKES: Readonly<Record<string, number>> = { take1: 1, take2: 2 };
 
-/** The pile game under the id `id` (its positions name it). */
 export function pileRules(id: string): GameRules {
   const shape = new RegExp(`^${id}:\\d+:(white|black)$`);
   return {
@@ -48,7 +41,6 @@ export function pileRules(id: string): GameRules {
   };
 }
 
-/** The pile game's puzzles in `namespace`; a line naming `bad` is refused. */
 export function pilePuzzles(namespace: string): PuzzlesCapability {
   return {
     namespace,
@@ -58,7 +50,6 @@ export function pilePuzzles(namespace: string): PuzzlesCapability {
           ? { ok: false, reason: 'badMove', detail: 'the line names bad' }
           : { ok: true },
     },
-    // `TAKE1` is how a careless person spells it.
     judge: { canonical: (_position, action) => action.toLowerCase() },
     marks: (_position, action) => ({ from: null, to: action }),
     isCell: (cell) => cell.length > 0,
@@ -70,7 +61,6 @@ export const PILE_GAME: PuzzleGame = {
   puzzles: pilePuzzles('pile/'),
 };
 
-/** The same reference game also supplies independently authorable content. */
 export function pileContent(id = 'pile'): PuzzleContent {
   const rules = pileRules(id);
   const valid = (value: string): boolean =>

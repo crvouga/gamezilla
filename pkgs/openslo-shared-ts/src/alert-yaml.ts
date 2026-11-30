@@ -1,10 +1,3 @@
-/**
- * Write an alert bundle as OpenSLO v1 documents: AlertNotificationTarget,
- * then AlertCondition, then AlertPolicy, in the bundle's order, so the same
- * bundle is always the same text and a committed copy can be compared.
- * `parseOpenSlo` reads the text back.
- */
-
 import type { AlertBundle } from './alert-policy';
 import { AND_CONDITIONS_ANNOTATION } from './parse-alert';
 
@@ -14,7 +7,6 @@ const PLAIN = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 function scalar(value: string | number | boolean): string {
   if (typeof value !== 'string') return String(value);
-  // Text that reads as a number, or as true/false/null, stays text.
   const ambiguous =
     /^[-+.\d]/.test(value) || /^(true|false|null|~)$/i.test(value);
   return PLAIN.test(value) && !ambiguous ? value : JSON.stringify(value);
@@ -39,10 +31,6 @@ function header(
   ];
 }
 
-/**
- * A label with one value is written as text, which every OpenSLO reader
- * accepts (the reference CLI rejects a list); several values stay a list.
- */
 function labels(values: Readonly<Record<string, readonly string[]>>): Line[] {
   const keys = Object.keys(values);
   if (keys.length === 0) return [];

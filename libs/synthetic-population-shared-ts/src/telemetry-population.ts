@@ -1,9 +1,6 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Provisioned addresses are classified before their first normal sign-in.
- * Tombstones preserve this provenance; pausing or deleting a bot is not a
- * transition into genuine customer activity. Addresses never leave SQL. */
 export async function isSyntheticPopulationAddress(
   tx: SqlTx,
   email: string | null
@@ -15,7 +12,6 @@ export async function isSyntheticPopulationAddress(
   return rows.length > 0;
 }
 
-/** Reporting includes tombstones so deleting a bot cannot reclassify history. */
 export async function syntheticPopulationAccountIds(
   tx: SqlTx
 ): Promise<readonly string[]> {

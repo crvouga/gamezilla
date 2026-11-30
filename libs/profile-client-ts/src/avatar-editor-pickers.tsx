@@ -19,8 +19,6 @@ import { avatarStyle } from './avatar-style';
 import { buildThumbnailEnumOptions, humanizeOptionKey } from './option-helpers';
 import { ProfileDiceBearAvatar } from './public-profile-dicebear-avatar';
 
-/** The pickers of the avatar editor: style, each trait, background colors. */
-
 const PREVIEW_SIZE = 32;
 const RANDOM = '__random__' as const;
 
@@ -113,7 +111,6 @@ export function TraitCombobox(props: {
   onSelect: (variant: string | null) => void;
 }): JSX.Element {
   const { t } = useLingui();
-  // The field list only exists once the style's art has loaded.
   const thumbnailOptions = (variant: string): Record<string, unknown> => {
     const style = avatarStyle(props.styleKey);
     return style === undefined

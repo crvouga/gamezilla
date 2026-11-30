@@ -33,17 +33,11 @@ function AccountMenu(): JSX.Element {
   );
 }
 
-/** Hands a pill to the wide app bar for as long as it is mounted. */
 function PublishLiveSpace(props: { readonly pill: JSX.Element }): JSX.Element {
   usePublishLiveSpace(props.pill);
   return null;
 }
 
-/**
- * State C, as a story reaches it: the space minimized, the lobby showing,
- * and the space's live pill in the app bar (above the tab bar on a phone).
- * Pressing the pill reopens the space.
- */
 function MinimizedLobby(props: {
   readonly title: string;
   readonly onOpen: () => void;
@@ -85,14 +79,8 @@ function MinimizedLobby(props: {
   );
 }
 
-/**
- * A screen in a space whose Minimize works: it shrinks into its pill, and
- * reopening renders the story afresh (state B again), as the product's
- * route mounts the space anew.
- */
 function MinimizableSpace(props: {
   readonly title: string | undefined;
-  /** The story to mount afresh when the space reopens. */
   readonly storyId: string;
   readonly children: JSX.Element;
 }): JSX.Element {
@@ -148,7 +136,6 @@ function RouteBody(props: {
           {props.children}
         </MinimizableSpace>
       </Match>
-      {/* Already under its own frame, with the shell it claimed: bare. */}
       <Match when={props.route.spaceBody === 'story'}>{props.children}</Match>
     </Switch>
   );
@@ -160,8 +147,6 @@ function StoryFrame(props: {
   readonly route: StoryRoute;
   readonly admin: boolean;
 }): JSX.Element {
-  // Storybook supplies the screen during mount. Both shells can replace
-  // their compact layout after the theme measures the desktop viewport.
   const screen = untrack(() => props.story());
   if (untrack(() => props.admin)) return <AppFrame>{screen}</AppFrame>;
   return (
@@ -182,7 +167,6 @@ function StoryFrame(props: {
   );
 }
 
-/** Injected into the framework preview by the product's preview annotation. */
 export function StoryProductShell(props: {
   readonly story: () => JSX.Element;
   readonly id: string;

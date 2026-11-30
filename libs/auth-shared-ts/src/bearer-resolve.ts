@@ -60,11 +60,6 @@ function writeCachedAccountId(
   });
 }
 
-/**
- * Validates the bearer token via the auth server port and resolves the internal
- * account id. JWT verification always runs; only the device/account SQL lookup
- * is cached briefly.
- */
 export class BearerAuthResolver {
   constructor(
     private readonly sql: SqlClient,

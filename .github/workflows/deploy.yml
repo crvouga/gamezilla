@@ -1,39 +1,9 @@
 name: Release
 
-# Run title, identical shape in every workflow (enforced by
-# libs/tools-harness-ts/scripts/workflow-run-names.test.ts):
-#   <Workflow> · <trigger>
 run-name: "Release · ${{ inputs.rollback && 'rollback' || github.event_name == 'push' && 'push' || 'manual' }}"
 
-# Ships main to production, the one Worker `{namespace}-prod`. Verify PR is the
-# gate: Release does not verify the commit again.
-#
-# deploy-prd releases. Turbo runs, side by side where it can:
-#
-#   1. the build, then `wrangler versions upload` (the version takes no
-#      traffic), beside the expand-only schema migration and the release data
-#      steps (puzzle catalog, permission policy, billing offer);
-#   2. go-live: `wrangler versions deploy <id>@100%` (assets, API, Durable
-#      Objects and cron switch together) and a smoke check of `/api/health`
-#      on the apex and API hosts; on failure it redeploys the version that was
-#      live before, checks recovery on both hosts, and fails;
-#   3. the workload index reconcile, beside go-live (indexes change speed,
-#      not correctness).
-#
-# deploy-rollback rolls back: one Cloudflare API call sends all traffic to an
-# earlier version (`version_id`, or the newest earlier version no rollback
-# moved away from), then validates both hosts. Its sparse checkout and Node
-# need no installed application dependencies, so it
-# works when main itself cannot build, and it has its own concurrency group,
-# so it never waits behind a release and a pushed release never replaces it.
-# A release that finds production moved during its run (a rollback) does not
-# release over it.
-#
-# apps/product-ts/scripts/deploy.ts, libs/infra-server-ts/src/worker-release.ts,
-# libs/infra-server-ts/scripts/rollback.ts
-
 permissions:
-  contents: read # check out the code
+  contents: read
 
 on:
   push:
@@ -65,12 +35,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: production
-    # One release at a time; never interrupt an active migration or deploy.
     concurrency:
       group: deploy-main
       cancel-in-progress: false
     permissions:
-      contents: read # check out the code
+      contents: read
       actions: read # read the workflow creation time
       id-token: write # mint the OIDC token the secret store trusts
     env:
@@ -108,12 +77,8 @@ jobs:
           fi
       - name: Build, migrate, release and smoke-check production
         env:
-          # Turbo's product build embeds this commit, so the bundle the
-          # release uploads is the one built for it.
           VITE_COMMIT_HASH: ${{ github.sha }}
         run: timeout --kill-after=5 "$(( RELEASE_DEADLINE - $(date +%s) ))" bun run deploy:local
-      # After go-live, so it never delays traffic: the infrastructure map of
-      # what this run shipped, for review without a checkout (README "Map").
       - name: Render the infrastructure map
         run: timeout 60 bun run infra:map
       - name: Attach the infrastructure map
@@ -132,16 +97,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     environment: production
-    # Never queued behind a release, never replaced by a pushed one.
     concurrency:
       group: deploy-rollback
       cancel-in-progress: false
     permissions:
-      contents: read # check out the rollback script
+      contents: read
       id-token: write # mint the OIDC token the secret store trusts
     steps:
-      # Only the entry, dependency-free helpers, tool pin and env file.
-      # Application builds and dependency installation cannot block rollback.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -160,7 +122,7 @@ jobs:
           install_args: node
           cache_key_prefix: mise-rollback-v1
       - name: Prepare OIDC request URL
-        run: |  # zizmor: ignore[github-env] -- runner value only
+        run: |  # zizmor: ignore[github-env]
           if [[ "$ACTIONS_ID_TOKEN_REQUEST_URL" != *\?* ]]; then
             printf 'ACTIONS_ID_TOKEN_REQUEST_URL=%s?\n' "$ACTIONS_ID_TOKEN_REQUEST_URL" >> "$GITHUB_ENV"
           fi

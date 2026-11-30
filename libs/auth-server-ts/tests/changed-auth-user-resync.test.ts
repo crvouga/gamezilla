@@ -1,11 +1,3 @@
-/**
- * A device's time in an account (`auth_account_devices`) is live exactly
- * while the device is signed in there. When the auth service leaves an
- * account with no sign-in method (Apple deleted its only Apple account), it
- * ends every session of it, so the server records every device as gone at
- * once; and a device that left an account hears so in its own copy.
- */
-
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { ChangedAuthUserResync } from '@libs/auth-server-ts/changed-auth-user-resync';
 import { LinkedIdentityMirror } from '@libs/auth-server-ts/linked-identity-mirror';
@@ -86,7 +78,6 @@ describe('a device signed out of an account is signed into it nowhere', () => {
   let db: SqlClient;
   let anonUsers: AnonUserService;
 
-  /** Bob's account, signed in with Apple on his phone and his tablet. */
   async function bobOnTwoDevices(): Promise<string> {
     const { userId: account } = await anonUsers.ensureForDevice({
       deviceId: PHONE,

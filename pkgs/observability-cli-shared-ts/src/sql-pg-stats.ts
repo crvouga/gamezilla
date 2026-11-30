@@ -37,7 +37,6 @@ function statement(row: PgStatementRow): PgStatementStat {
   };
 }
 
-/** SELECT-only pg_stat_statements reader for an injected, restricted client. */
 export class SqlPgStatsSource implements PgStatsSource {
   readonly #db: Pick<SqlTx, 'query'>;
 

@@ -4,13 +4,6 @@ import { z } from 'zod';
 
 import { actorVisibleSpacesPredicateSql } from './actor-visible-spaces-sql';
 
-/**
- * One space, for whoever holds its link (`/space/<id>`). The id is the
- * capability: a public space's row reaches anyone who has it — a guest with
- * no account, someone who is not the host's friend — so the join screen can
- * offer Join. A private space answers only to the people `mySpaces` already
- * shows it to. Tombstones included, like every snapshot query.
- */
 export const spaceByLink = defineQuery({
   name: 'spaceByLink',
   params: z.object({ spaceId: z.string().min(1) }),

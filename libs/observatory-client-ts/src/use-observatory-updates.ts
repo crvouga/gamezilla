@@ -9,20 +9,14 @@ import {
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createEffect } from 'solid-js';
 
-/** Which notices a screen rereads on. */
 export type UpdateFilter = (notice: {
   type: string;
   sessionId: string | null;
 }) => boolean;
 
-/** Rereads only when someone online now arrives, moves or leaves. */
 export const PRESENCE_CHANGES: UpdateFilter = (notice) =>
   notice.type === LIVE_PRESENCE_CHANGED;
 
-/**
- * Best-effort invalidations; reconnect always rereads the authoritative typed
- * RPC. `accept` picks the notices this screen rereads on.
- */
 export function useObservatoryUpdates(
   refresh: () => unknown,
   accept: UpdateFilter,
@@ -71,10 +65,6 @@ export function useObservatoryUpdates(
   );
 }
 
-/**
- * Rereads every `everyMs` while no live-update channel is configured, so a
- * screen that must stay current does so even without one.
- */
 export function useRefreshWithoutUpdates(
   refresh: () => unknown,
   everyMs: number,

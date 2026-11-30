@@ -12,7 +12,6 @@ import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
 import { mountContentExample } from './mount-content-example';
 
-/** Play uses the registered non-grid player within the production shared shell. */
 export const playTwoStepsThroughScreen = defineAction({
   name: 'playTwoStepsThroughScreen',
   act: async (s: ContentHarness, clientId: string) => {
@@ -46,7 +45,6 @@ export const playTwoStepsThroughScreen = defineAction({
         attemptId: attempt.id,
         positionId: attempt.current_position_id,
       });
-      // The completion is recorded where the attempt stands: its progress.
       await openContentPlace(wait, view, 'progress');
       await waitForContent(s, () =>
         Promise.resolve(

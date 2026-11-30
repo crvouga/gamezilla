@@ -8,7 +8,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { onMultiplayerPlace } from './multiplayer-places';
 
-/** The visible match details, independent of their arrangement in the lineup. */
 export async function shownMultiplayerLineup(s: ProductHarness, actor: string) {
   await bringToFront(s, actor);
   return {
@@ -18,7 +17,6 @@ export async function shownMultiplayerLineup(s: ProductHarness, actor: string) {
   };
 }
 
-/** The search message and its separate, quietly updating elapsed counter. */
 export async function shownMultiplayerSearch(s: ProductHarness, actor: string) {
   await bringToFront(s, actor);
   const elapsed = await multiplayerText(
@@ -32,7 +30,6 @@ export async function shownMultiplayerSearch(s: ProductHarness, actor: string) {
       elapsed !== null && /^\d+$/.test(elapsed) ? Number(elapsed) : null,
   };
 }
-/** The finding-an-opponent details actually rendered on this device. */
 export async function opponentSearchPresentation(
   s: ProductHarness,
   actor: string
@@ -43,8 +40,6 @@ export async function opponentSearchPresentation(
     (await ui.get(id).isVisible()) ? ui.get(id).text() : null;
   const attribute = async (id: string, name: string) =>
     (await ui.get(id).isVisible()) ? ui.get(id).attribute(name) : null;
-  // The clock choices are a place of their own, one row from finding; a
-  // screen with a search or a game offers no such row, and so no choices.
   const clockChoices = await onMultiplayerPlace(
     s,
     actor,

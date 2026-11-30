@@ -13,7 +13,6 @@ test('storybook integration: pong-overhaul landscape court and the points fit af
   await page.setViewportSize({ width: 844, height: 390 });
   await openPong(page, 'paddle-movement');
   const court = page.getByRole('application', { name: 'Pong court' });
-  // Before anything is focused, the whole court already shows.
   const firstView = await court.evaluate((element) => ({
     bottom: element.getBoundingClientRect().bottom,
     height: innerHeight,
@@ -26,8 +25,6 @@ test('storybook integration: pong-overhaul landscape court and the points fit af
   }
   await expect(court).toBeFocused();
   const fit = await court.evaluate((element) => {
-    // A phone on its side: the stage drops its seat rows and the court
-    // shows the points on its own scoreboard, so it keeps its height.
     const frame = element.parentElement?.parentElement;
     const scoreboard = frame?.querySelector('[data-testid$="-scoreboard"]');
     if (!scoreboard) throw new Error("Missing the court's scoreboard");

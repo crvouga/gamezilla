@@ -1,4 +1,4 @@
-// @sql-vendor-ok — local SQLite client schema uses PRAGMA user_version.
+// @sql-vendor-ok
 import type { Schema } from '@pkgs/db-schema-root-shared-ts/types';
 import { readSqliteTableNames } from '@pkgs/db-schema-sqlite-shared-ts/catalog';
 import { dropSqliteTables } from '@pkgs/db-schema-sqlite-shared-ts/driver';
@@ -21,10 +21,6 @@ import {
 const VERSION_STRIDE = 1_000;
 const DURABLE_TABLES = new Set<string>(FRAMEWORK_DURABLE_TABLE_NAMES);
 
-/**
- * Target `PRAGMA user_version` after reconcile.
- * Product-harness snapshots store this to refuse restores after SCHEMA_EPOCH bumps.
- */
 export function getLocalSchemaTargetVersion(
   schemaEpoch: number = SCHEMA_EPOCH
 ): number {
@@ -32,9 +28,7 @@ export function getLocalSchemaTargetVersion(
 }
 
 export type LocalDomainSchema = {
-  /** Declarative domain schema reconciled onto the local database. */
   readonly domainSchema: Schema;
-  /** Domain table names wiped on CACHE clear / epoch bump. */
   readonly cacheTableNames: readonly string[];
 };
 
@@ -91,18 +85,12 @@ export type LocalMigratePhase =
   | 'done';
 
 export type MigrateLocalSchemaOptions = {
-  /** Override {@link SCHEMA_EPOCH} (harness / migrate testing). */
   readonly schemaEpoch?: number;
-  /** Boundary hook between migrate phases (harness crash injection). */
   readonly onLocalMigratePhase?: (
     phase: LocalMigratePhase
   ) => void | Promise<void>;
 };
 
-/**
- * Reconciles the local database and applies an epoch-triggered CACHE-only wipe.
- * Resolves `true` if a cache was recreated or an interrupted replay still has work.
- */
 export async function migrateLocalSchema(
   db: SqlClient,
   schema: LocalDomainSchema,

@@ -14,9 +14,7 @@ import {
 } from './person-spans';
 import type { TimelineKind, TimelineRow } from './person-types';
 
-/** A span this long, outside the database, is worth a row of its own. */
 export const DEFAULT_SLOW_MS = 1_000;
-/** Rows printed before the rest are elided; `--all` lifts it. */
 export const DEFAULT_ROW_CAP = 60;
 
 export type TimelineGap = { readonly elided: number };
@@ -27,11 +25,6 @@ type Described = {
   readonly text: string;
 };
 
-/**
- * The chronological story: what the person did and what the system did for
- * them. Database children are noise and stay in the per-trace summary, unless
- * they failed. Identical consecutive rows collapse into one with a repeat count.
- */
 export function timelineRows(
   spans: readonly NarrateSpan[],
   options: { readonly slowMs: number }
@@ -176,11 +169,6 @@ function roomRow(span: NarrateSpan): Described {
   };
 }
 
-/**
- * Cut rows to `cap`, keeping failures first and then the rows nearest the
- * instant that was asked about; the survivors stay in time order and each
- * run of cut rows is marked where it was.
- */
 export function capRows(
   rows: readonly TimelineRow[],
   cap: number,

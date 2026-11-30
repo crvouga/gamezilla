@@ -1,11 +1,3 @@
-/**
- * Live checks of the trail itself: that it is current, that every record says
- * which environment it came from, and that the requests which need an
- * account name that account. They read what the deployed app has already
- * written to Tempo, so they prove the pipeline end to end rather than that a
- * token is accepted. Used by `specs/runtime/request-records.feature`
- * (`apps/product-ts/tests/steps/traces.steps.ts`).
- */
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { PROBE_ENVIRONMENT } from '@pkgs/observability-root-shared-ts/deployment-environment';
 import { readEnvironmentSpanSources } from './app-trace-probe';
@@ -23,7 +15,6 @@ export type TrailWindow = {
 
 const SEARCH_LIMIT = 50;
 
-/** Routes that only answer someone the app knows. */
 const SIGNED_IN_ROUTES = '/api/(query|mutations)';
 
 function authorization(access: TrailAccess): string {
@@ -76,12 +67,6 @@ async function search(
   return body.traces ?? [];
 }
 
-/**
- * How long ago the newest scheduled outbox drain of this environment started,
- * or null when there is none in the window. The drain runs every minute with
- * no one using the app, so silence means the trail stopped, not that it was
- * quiet.
- */
 export async function newestTrailAgeMs(
   http: HttpClient,
   access: TrailAccess,
@@ -97,7 +82,6 @@ export async function newestTrailAgeMs(
   return starts.length === 0 ? null : input.nowMs - Math.max(...starts);
 }
 
-/** The environment names the trail currently holds records for. */
 export async function trailEnvironments(
   http: HttpClient,
   access: TrailAccess,
@@ -113,7 +97,6 @@ export async function trailEnvironments(
     .filter((value): value is string => typeof value === 'string');
 }
 
-/** Small trace references identifying who emitted an unowned environment label. */
 export async function trailEnvironmentSources(
   http: HttpClient,
   access: TrailAccess,
@@ -137,10 +120,6 @@ export async function trailEnvironmentSources(
   return found.flat();
 }
 
-/**
- * Environment names that no deployment owns. A record under one would be
- * missed by every per-environment query, dashboard and objective.
- */
 export function unknownEnvironments(
   found: readonly string[],
   deployed: readonly string[]
@@ -150,16 +129,10 @@ export function unknownEnvironments(
 }
 
 export type SignedInRequests = {
-  /** Answered with success on a route that needs an account. */
   readonly answered: number;
-  /** Of those, how many do not say whose request it was. */
   readonly nameless: number;
 };
 
-/**
- * Whether the requests that need an account say whose they were. Without it
- * the team cannot go from a person to what happened to them.
- */
 export async function signedInRequests(
   http: HttpClient,
   access: TrailAccess,
@@ -180,18 +153,10 @@ export async function signedInRequests(
 }
 
 export type BackgroundWork = {
-  /** Scheduled drains of the outbox that finished in the window. */
   readonly runs: number;
-  /** Of those, how many ended in an error. */
   readonly failed: number;
 };
 
-/**
- * How the scheduled outbox drain, which delivers everything the app does after
- * answering, has been ending. It runs every minute, so a window of a few
- * minutes holds a few runs; a drain failing most of the time was invisible
- * while no one used the one thing it was blocking.
- */
 export async function backgroundWork(
   http: HttpClient,
   access: TrailAccess,

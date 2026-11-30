@@ -1,14 +1,3 @@
-/**
- * The rated puzzles a case's person already started, as consumption-ledger
- * rows placed on the day boundary itself: "started today" at exactly UTC
- * midnight of the case's day (the first instant that counts), "started before
- * today" one millisecond earlier (the last instant that does not). A window
- * off by one millisecond either way changes the count, so the boundary is
- * part of every case.
- *
- * For tests and spec bindings only (a `root/` export).
- */
-
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { CaseInput } from './people';
@@ -19,16 +8,13 @@ const DAY_MS = 86_400_000;
 
 export type LedgerEntry = {
   readonly amount: number;
-  /** ISO instant, as the server stamps it. */
   readonly consumed_at: string;
 };
 
-/** UTC midnight starting the day `nowMs` is in. */
 export function utcMidnightOf(nowMs: number): number {
   return Math.floor(nowMs / DAY_MS) * DAY_MS;
 }
 
-/** The case's started puzzles: today's at midnight, earlier ones 1 ms before. */
 export function startedEntries(
   input: CaseInput,
   nowMs: number
@@ -48,7 +34,6 @@ export function startedEntries(
   ];
 }
 
-/** The same entries as synced ledger rows owned by `ownerId`. */
 export async function insertStarted(
   db: SqlClient,
   args: {

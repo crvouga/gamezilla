@@ -4,7 +4,6 @@ import { createHttpSpanExporter } from '@pkgs/observability-root-client-ts/http-
 test.each([200, 503])(
   'browser span export cancels HTTP %i before completion',
   async (status) => {
-    // regression: worker-http-response-body-leak
     let canceled = false;
     const exporter = createHttpSpanExporter({
       url: 'https://collector.example/v1/traces',

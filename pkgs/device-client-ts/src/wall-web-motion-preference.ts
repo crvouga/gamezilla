@@ -1,4 +1,4 @@
-// @io-wall-ok — browser device preference adapter, injected at composition.
+// @io-wall-ok
 
 import type { MotionPreferencePort } from '@pkgs/device-shared-ts/motion-preference';
 import { createMotionPreference } from '@pkgs/device-shared-ts/motion-preference';
@@ -15,7 +15,6 @@ export function wallWebMotionPreference(): MotionPreferencePort {
   };
 }
 
-/** Test builds change the injected preference instead of replacing matchMedia. */
 export function controllableWebMotionPreference() {
   const source = wallWebMotionPreference();
   const preference = createMotionPreference(source.reduced());

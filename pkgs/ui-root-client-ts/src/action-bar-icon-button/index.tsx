@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { dynamic, type JSX } from '@solidjs/web';
 import { createSignal, onCleanup, Show } from 'solid-js';

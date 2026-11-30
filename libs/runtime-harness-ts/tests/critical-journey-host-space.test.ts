@@ -1,7 +1,3 @@
-/**
- * Hosting a space ends leftover live spaces first. A free account hosts one,
- * and the production monitor account is reused across runs.
- */
 import { describe, expect, test } from 'bun:test';
 import { hostSpace } from '@libs/runtime-harness-ts/journey-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -20,12 +16,10 @@ type Screen = 'spaces' | 'profile' | 'settings' | 'join' | 'in-space' | 'ended';
 type World = {
   screen: Screen;
   spacesLeft: number;
-  /** The hosted-space list has heard from the server. */
   listReady: boolean;
   confirm: boolean;
   dismiss: boolean;
   created: boolean;
-  /** End is laid out on the bar; a late bar lands once it is waited on. */
   endLanded: boolean;
   profileReady: boolean;
   cardReady: boolean;
@@ -35,7 +29,6 @@ type World = {
 
 function tabVisible(world: World, id: string): boolean | undefined {
   const onTabs = world.screen === 'spaces' || world.screen === 'profile';
-  // The shell header stays up on pushed screens, including Join and Ended.
   if (id === Handles.statusCurrentUser) return true;
   if (id === Handles.tabSpaces || id === Handles.tabProfile) return onTabs;
   if (id === Handles.spaceCreate) return world.screen === 'spaces';
@@ -144,10 +137,8 @@ function node(world: World, id: string): DriverNode {
     },
     expect: {
       visible: () => {
-        // Waiting for the list is what settles it, the way sync does.
         if (id === Handles.spacesListReady) world.listReady = true;
         if (id === Handles.spaceCard(HOST)) world.cardReady = true;
-        // A lazy profile route may render after the tab tap returns.
         if (id === Handles.profileDisplayUsername) world.profileReady = true;
         if (id === Handles.spaceEnd) world.endLanded = true;
         assertState('visible');

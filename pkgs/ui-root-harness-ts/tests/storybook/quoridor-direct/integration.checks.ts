@@ -58,8 +58,6 @@ async function playFromBoard(page: Page, phone: boolean): Promise<void> {
   );
 }
 
-// The refusal under the board appears while the finger is still down; the
-// board must not move under it, or the release proposes another wall.
 async function pressWithoutLifting(
   page: Page,
   touch: Awaited<ReturnType<typeof input>>,

@@ -23,7 +23,6 @@ import {
 import { useFriendshipStatus } from './use-friendship-status';
 import { useRemoveFriend } from './use-remove-friend';
 
-/** Loading, unreachable (never synced), withdrawn, or shown. */
 function useFriendUserPresence(
   userProfile: ReturnType<typeof useFriendUserProfile>
 ): () => FriendUserPresence {

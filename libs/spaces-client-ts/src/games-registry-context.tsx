@@ -27,7 +27,6 @@ export type GamesRegistryProviderProps = {
 export function GamesRegistryProvider(
   props: ParentProps<GamesRegistryProviderProps>
 ): JSX.Element {
-  // Registry is composition-root configuration: read once, not tracked.
   const value = untrack(() => props.value);
   return (
     <GamesRegistryContext value={() => value}>
@@ -36,10 +35,6 @@ export function GamesRegistryProvider(
   );
 }
 
-/**
- * Read the registered games. Returns an empty list when no provider is
- * mounted (e.g. tests that don't exercise the game list).
- */
 export function useGamesRegistry(): readonly GameClientDefinition[] {
   return useContext(GamesRegistryContext)();
 }

@@ -12,7 +12,6 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 
-/** Socket-less work shares ordinary command validation, deduplication and durable commits. */
 export async function processInjectedCommand<
   C extends RoomCommandPayload,
   E extends RoomEvent,

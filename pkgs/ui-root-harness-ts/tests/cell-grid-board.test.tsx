@@ -162,7 +162,6 @@ test('each cell is a named button with a hidden glyph; only enabled cells activa
     },
   ]);
   flush();
-  // The same node updates in place, so focus is never lost to a remount.
   expect(at('small-cell-b1')).toBe(second);
   expect(second?.getAttribute('data-tone')).toBe('alert');
   expect(

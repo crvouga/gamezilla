@@ -151,7 +151,6 @@ describe('a bug report sent past the daily limit', () => {
       waiting: 1,
       description: '',
     });
-    // The team would take it at any moment; the device still waits for the day.
     device.answer = 'sent';
     const day = new Date(device.clock.now()).getUTCDate();
     const nextHourIsToday = () =>

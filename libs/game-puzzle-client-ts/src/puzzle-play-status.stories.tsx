@@ -11,10 +11,6 @@ import {
 } from './puzzle-screen-story.example';
 import { PuzzleStageScreenView } from './puzzle-stage-screen-view';
 
-/**
- * The feed's `status` place: why there is no puzzle on the board, and the
- * one thing to do about it.
- */
 const meta = {
   id: 'screens-puzzles-stage-status',
   title: 'Screens/Space/Puzzles/Stage status',

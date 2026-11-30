@@ -231,7 +231,6 @@ function memoryIo(remote: Record<string, string>): {
   return { io, files, fetches };
 }
 
-// prefetchArtifacts builds native paths; the fake store keys must match.
 const CACHE = join('/', 'cache');
 function cached(name: string): string {
   return join(CACHE, name);
@@ -340,7 +339,6 @@ describe('cache flag parts', () => {
 });
 
 describe('resolveRemoteHits', () => {
-  // `a#test` depends on `a#tc`; the local cache has neither, nor `b#tc`.
   const localPlan = planFromDryRun(
     dryRun([
       {

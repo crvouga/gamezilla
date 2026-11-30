@@ -46,8 +46,6 @@ describe('composeHarnessSlices', () => {
       FRIENDS,
       PROFILE,
     ]);
-    // Friends mounts above the inbox it registers a source into. Nothing in
-    // this composition owns `/`, so the harness's bare home mounts first.
     expect(composition.clients.map((c) => c.name)).toEqual([
       'harness-home',
       'profile',
@@ -68,9 +66,6 @@ describe('composeHarnessSlices', () => {
 
   // regression: harness-identity-population-table-missing
   test('identity finds the population table in a composition that lists no slices', () => {
-    // Literal failing input: `composeHarnessSlices('profile', [...])` without
-    // the population slice; every session then failed on
-    // `SELECT id FROM population_users WHERE email = ?`.
     expect(composeHarnessSlices('probe', []).app.tableNames).toContain(
       'population_users'
     );

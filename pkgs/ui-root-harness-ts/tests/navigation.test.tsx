@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { AppLogo } from '@pkgs/ui-root-client-ts/app-logo';
 import type { AppRouter } from '@pkgs/ui-root-client-ts/app-router';

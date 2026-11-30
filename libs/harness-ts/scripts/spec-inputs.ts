@@ -1,4 +1,4 @@
-// @io-wall-ok — fingerprints the complete inputs of each independently cached spec part.
+// @io-wall-ok
 import { createHash } from 'node:crypto';
 import {
   existsSync,
@@ -16,7 +16,6 @@ import { packageSpecUnits } from './replay-plans';
 import { partsOf, type SpecUnit } from './spec-parts';
 import { packageSpecs, type SpecManifest } from './spec-sources';
 
-/** Imported models participate even when they live outside the owning domain. */
 export function specSourceClosure(path: string): Record<string, string> {
   const files: Record<string, string> = {};
   const pending = [path];
@@ -53,7 +52,6 @@ export function specInputManifest(
   });
 }
 
-/** Regenerated before planning and execution; never a stale committed file. */
 export function writeSpecInputs(root: string): void {
   for (const tier of ['apps', 'libs', 'pkgs']) {
     for (const entry of readdirSync(join(root, tier), {
@@ -76,7 +74,6 @@ function writePackageInputs(dir: string, root: string): void {
     writeChanged(join(inputs, file), value);
 }
 
-/** A stale or absent fingerprint must never establish a complete Verify verdict. */
 export function specInputProblems(dir: string, root: string): string[] {
   return Object.entries(packageInputValues(dir, root)).flatMap(
     ([file, value]) => {

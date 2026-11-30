@@ -1,10 +1,4 @@
 // @io-wall-ok
-/**
- * Wall browser storage adapter — the only module that touches
- * `navigator.storage.getDirectory()` / `globalThis.caches` for object-store.
- * Composition roots call {@link createBrowserObjectStore}; everything else
- * receives the resulting {@link ObjectStore} by injection.
- */
 
 import type { CacheStorageLike } from '@pkgs/object-store-opfs-shared-ts/impl-cache-api';
 import { createCacheApiObjectStore } from '@pkgs/object-store-opfs-shared-ts/impl-cache-api';
@@ -21,7 +15,6 @@ function browserGlobals(): BrowserStorageGlobals {
   return globalThis as unknown as BrowserStorageGlobals;
 }
 
-/** `navigator.storage.getDirectory` bound to the navigator, or `null`. */
 export function wallOpfsRoot(): (() => Promise<OpfsDirHandle>) | null {
   const storage = browserGlobals().navigator?.storage;
   const getDirectory = storage?.getDirectory;
@@ -29,17 +22,12 @@ export function wallOpfsRoot(): (() => Promise<OpfsDirHandle>) | null {
   return () => getDirectory.call(storage);
 }
 
-/** `globalThis.caches`, or `null` when the Cache API is unavailable. */
 export function wallCacheStorage(): CacheStorageLike | null {
   const caches = browserGlobals().caches;
   if (caches === undefined || typeof caches.open !== 'function') return null;
   return caches;
 }
 
-/**
- * Browser {@link ObjectStore}: OPFS when available, Cache API otherwise.
- * Throws when neither storage surface exists (e.g. a non-browser runtime).
- */
 export function createBrowserObjectStore(options: {
   readonly baseDir: string;
 }): ObjectStore {

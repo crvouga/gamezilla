@@ -7,11 +7,6 @@ const SPACES = 30;
 const MEMBERS_PER_SPACE = 3;
 const ROWS = SPACES * MEMBERS_PER_SPACE;
 
-/**
- * A server database holding `SPACES` spaces of three members each, whose
- * `spaces_users` counts every row it hands out (a view over the stored rows
- * that calls back into the test for each one).
- */
 function countingDatabase(): {
   readonly client: SqlClientImplMockingbirdPostgres;
   readonly reads: () => number;
@@ -72,7 +67,6 @@ test("a person's space members are read in one pass over the memberships", async
       },
       {}
     );
-    // m7 hosts s7 and sits in s5, s6 and s7: their nine seats.
     expect(
       result['spaces_users']?.map((row) => String(row['id'])).sort()
     ).toEqual(
@@ -80,8 +74,6 @@ test("a person's space members are read in one pass over the memberships", async
         [0, 1, 2].map((seat) => `su${space.slice(1)}-${seat}`)
       )
     );
-    // Linear in the memberships stored, not in their square or cube: the
-    // nested form read every membership again for every row it tested.
     expect(reads()).toBeLessThanOrEqual(3 * ROWS);
   } finally {
     await client.disconnect();

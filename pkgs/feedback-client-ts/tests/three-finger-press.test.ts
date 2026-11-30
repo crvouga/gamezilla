@@ -8,11 +8,9 @@ import {
   THREE_FINGER_WOBBLE_PX,
 } from '../src/three-finger-press';
 
-/** This many fingers resting side by side. */
 const resting = (count: number): Finger[] =>
   Array.from({ length: count }, (_, id) => ({ id, x: 100 + id * 60, y: 300 }));
 
-/** A screen feeling for a three-finger press; counts how many it recognised. */
 function createScreen() {
   const { clock, timers } = createHarnessClock();
   const screen = { presses: 0 };
@@ -136,7 +134,6 @@ describe('telling a three-finger press from everything else hands do', () => {
   });
 });
 
-/** An app of its own in the page, feeling for a three-finger press on itself. */
 function createApp(timers: ReturnType<typeof createHarnessClock>['timers']) {
   const element = document.createElement('main');
   document.body.append(element);
@@ -179,7 +176,6 @@ function createApp(timers: ReturnType<typeof createHarnessClock>['timers']) {
         touch('touchstart', down.slice(0, index + 1), [finger]);
       return down;
     },
-    /** Whether a menu asked for now would be let through. */
     menuShows(): boolean {
       return element.dispatchEvent(
         new Event('contextmenu', { bubbles: true, cancelable: true })

@@ -8,7 +8,6 @@ export type PuzzleNavModel = {
   canGoForward: boolean;
 };
 
-/** Pure nav affordances from room attrs (ply-by-ply step back/forward). */
 export function puzzleNavFromState(args: {
   status: PuzzlePlayStatus | 'loading';
   solveIdx: number;
@@ -39,10 +38,6 @@ export function puzzleNavFromState(args: {
   };
 }
 
-/**
- * §7 scrubbing intents. `start` / `end` jump to the ends of the reached line;
- * `back` / `forward` move one ply.
- */
 export const PUZZLE_NAV_INTENT = {
   start: 'start',
   back: 'back',
@@ -53,10 +48,6 @@ export const PUZZLE_NAV_INTENT = {
 export type PuzzleNavIntent =
   (typeof PUZZLE_NAV_INTENT)[keyof typeof PUZZLE_NAV_INTENT];
 
-/**
- * §7 keyboard map: the arrows step one ply, Home / End jump to the ends.
- * Pure so the keymap is assertable without a DOM.
- */
 export function puzzleNavIntentFromKey(key: string): PuzzleNavIntent | null {
   switch (key) {
     case 'ArrowLeft':
@@ -74,14 +65,8 @@ export function puzzleNavIntentFromKey(key: string): PuzzleNavIntent | null {
   }
 }
 
-/** Below this the pointer travel is a tap or a vertical scroll, not a swipe. */
 export const PUZZLE_SWIPE_THRESHOLD_PX = 24;
 
-/**
- * §7 swipe map. Dragging left pulls the next ply in from the right (forward);
- * dragging right pulls the previous one back. A mostly-vertical drag is a
- * scroll and never scrubs.
- */
 export function puzzleNavIntentFromSwipe(args: {
   dx: number;
   dy: number;
@@ -94,11 +79,6 @@ export function puzzleNavIntentFromSwipe(args: {
   return args.dx < 0 ? PUZZLE_NAV_INTENT.forward : PUZZLE_NAV_INTENT.back;
 }
 
-/**
- * Absolute seek target for an intent inside the reached line
- * `[firstSolveIdx, furthestSolveIdx]`. `null` = the intent is a
- * no-op (already at that end, or nothing reached yet).
- */
 export function resolvePuzzleNavTarget(args: {
   intent: PuzzleNavIntent;
   solveIdx: number;
@@ -130,11 +110,6 @@ function navTarget(
   }
 }
 
-/**
- * §7: "the board animates on single steps, snaps on jumps". One ply either
- * way is a step; a move-list tap or a Home / End jump across more than one
- * ply snaps, because sliding several pieces at once reads as noise.
- */
 export function isPuzzleSeekAnimated(
   fromSolveIdx: number,
   toSolveIdx: number

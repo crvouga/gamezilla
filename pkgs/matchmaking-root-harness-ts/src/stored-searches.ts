@@ -11,7 +11,6 @@ export type StoredSearch = {
   readonly match_id: string | null;
 };
 
-/** A single committed snapshot of the store the example lobby writes. */
 export function storedSearches(s: MatchmakingHarness): Promise<StoredSearch[]> {
   return s.db.transaction((tx) =>
     tx.query(sql<StoredSearch>`

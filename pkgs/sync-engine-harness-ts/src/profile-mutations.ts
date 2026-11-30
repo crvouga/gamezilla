@@ -2,7 +2,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { z } from 'zod';
 
-/** Seed / claim a non-empty username for the actor's profile row. */
 export const setProfileUsername = defineMutation({
   name: 'setProfileUsername',
   args: z.object({ username: z.string().min(1) }),
@@ -19,11 +18,6 @@ export const setProfileUsername = defineMutation({
   },
 });
 
-/**
- * Bug-repro seed: INSERT empty username (ON CONFLICT DO NOTHING).
- * Write-capture fans out username='' to same-account peers unless framework
- * scrubbers drop incomplete profile images.
- */
 export const ensureProfileEmpty = defineMutation({
   name: 'ensureProfileEmpty',
   args: z.object({}),

@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The first screen shows the configured product mark and name.
 struct RootView: View {
   var body: some View {
     VStack {
@@ -32,7 +31,6 @@ struct RootView: View {
   }
 }
 
-/// Identifiers the smoke tests find the root view by.
 enum AccessibilityID {
   static let root = "root-view"
   static let title = "root-title"

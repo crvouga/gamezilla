@@ -1,6 +1,5 @@
 import type { AuthClientPort } from '@pkgs/auth-root-shared-ts/auth-client-port';
 
-/** The reference app keeps device identities; provider sign-in belongs to the auth example. */
 export function contentExampleAuth(): AuthClientPort {
   const outsideExample = () =>
     Promise.reject(

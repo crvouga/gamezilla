@@ -181,7 +181,6 @@ const shapes = fc.record({
   }),
 });
 
-/** Capability values must be distinct across decisions to be closed. */
 function distinct(shape: WorldShape): WorldShape {
   return {
     ...shape,

@@ -49,7 +49,6 @@ test('the schedule names only the shards with uncached work', () => {
   const schedule = verifySchedule(plan);
   expect(schedule.shards).toEqual([0, 1]);
   expect(schedule.consumers).toBe(false);
-  // Every other shard past the prerequisites is recorded from the cache.
   expect(schedule.cached).toEqual([
     ...Array.from({ length: 30 }, (_, i) => i + 2),
     33,
@@ -136,7 +135,6 @@ test('shards with work are numbered first, whatever shard the balance gave them'
     32,
     120
   );
-  // The balance's own order, reversed: the two shards with work come last.
   const verifications = plan.shards.filter(
     (shard) => shard.stage === 'verifications'
   );
@@ -164,10 +162,7 @@ test('shards with work are numbered first, whatever shard the balance gave them'
   );
 });
 
-// regression: github-verify-plan-output-secret-masking
 test('the matrix has one entry per shard with work and nothing a secret could match', () => {
-  // Verify run 38209389895 masked the digit 1: `[0,1]` would have been
-  // dropped, and every shard skipped.
   expect(shardMatrix({ shards: [] })).toBe('[]');
   for (const count of [1, 40, 64]) {
     const matrix = shardMatrix({
@@ -205,13 +200,11 @@ test('a fully cached plan schedules nothing and still accounts for every task', 
     const schedule = writeSchedule(plan, fixture, output);
     expect(schedule.shards).toEqual([]);
     expect(schedule.consumers).toBe(false);
-    // The job output the workflow builds the shard matrix from.
     expect(readFileSync(output, 'utf8')).toBe('shards=[]\nconsumers=-\n');
     const recorded = schedule.cached.map((index) => {
       const entries = archiveEntries(
         join(fixture, `.cache/verify-ci/cached/results-${index}.tar.gz`)
       );
-      // The verdict and report jobs read the same archives a shard uploads.
       expect(evidencePaths(entries, 'verdict', plan)).toEqual([
         `.cache/verify-ci/results/shard-${index}.json`,
       ]);
@@ -268,7 +261,6 @@ test('a scheduled stage that was skipped fails the verdict', () => {
     name: 'verify:shards',
     result: 'skipped',
   });
-  // Nothing the skipped shard owned has a verdict.
   expect(verdict.failures).toBe(plan.shards[0]!.tasks.length);
 });
 
@@ -287,7 +279,6 @@ test('skipped never passes without a plan, and no job can claim to be cached', (
     'unknown',
     'unknown',
   ]);
-  // The start always runs.
   expect(results('skipped', 'skipped', { shards: [] })).toEqual([
     'skipped',
     'cached',

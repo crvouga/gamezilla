@@ -22,7 +22,6 @@ export type PathGridLine = {
   readonly cells: readonly number[];
   readonly tone: PathGridTone;
   readonly connected: boolean;
-  /** Still being drawn: shown, but not yet saved. */
   readonly provisional?: boolean | undefined;
 };
 
@@ -58,7 +57,6 @@ export type PathGridBoardProps = {
 type Point = { readonly x: number; readonly y: number };
 type Grid = { readonly columns: number; readonly rows: number };
 
-/** Cells under a straight pointer segment, including crossed cells between samples. */
 export function pathGridSegment(from: Point, to: Point, grid: Grid): number[] {
   let x = Math.floor(from.x);
   let y = Math.floor(from.y);
@@ -75,7 +73,6 @@ export function pathGridSegment(from: Point, to: Point, grid: Grid): number[] {
   let crossY =
     dy === 0 ? Infinity : (sy > 0 ? y + 1 - from.y : from.y - y) / Math.abs(dy);
   const cells: number[] = [];
-  // A straight segment crosses at most one row and one column boundary per step.
   for (
     let n = 0;
     n < grid.columns + grid.rows && (x !== endX || y !== endY);
@@ -107,7 +104,6 @@ function gridPoint(
     : null;
 }
 
-// Older browsers deliver only the dispatched sample.
 function coalescedSamples(
   event: Partial<Pick<PointerEvent, 'getCoalescedEvents'>>
 ) {
@@ -145,28 +141,19 @@ function visitSamples(
   visit(event, sampleWithin(event, clip));
 }
 
-/**
- * Capture keeps a drag on the board, and is never owed: a pointer the
- * browser does not hold (a scripted one, or one already lifted) refuses
- * it, and is followed by the events that reach the board instead.
- */
 export function capturePointer(
   element: Element | undefined,
   pointer: number
 ): void {
   try {
     element?.setPointerCapture(pointer);
-  } catch {
-    // Not a pointer this browser holds.
-  }
+  } catch {}
 }
 
 function releasePointer(element: Element | undefined, pointer: number): void {
   try {
     element?.releasePointerCapture(pointer);
-  } catch {
-    // Not a pointer this browser holds.
-  }
+  } catch {}
 }
 
 function canStart(event: PointerEvent, props: PathGridBoardProps) {

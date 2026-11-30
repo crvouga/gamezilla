@@ -28,13 +28,6 @@ export function defineOutboxConsumer<P>(def: {
   };
 }
 
-/**
- * The consumers a server runs. The scheduled round records them as
- * subscriptions (`syncOutboxSubscriptions`); event writers then create their
- * deliveries. A consumer registered later receives the events written after
- * its first round, plus those within `OUTBOX_RECONCILIATION_WINDOW_MS` before
- * it. Older events are never delivered to it: nothing backfills them.
- */
 export class OutboxConsumerRegistry {
   private readonly byId = new Map<string, OutboxConsumerDef>();
   private readonly byType = new Map<string, OutboxConsumerDef[]>();

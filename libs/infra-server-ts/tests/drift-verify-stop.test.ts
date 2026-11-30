@@ -5,11 +5,13 @@ import { DRIFT_STOP_SIGNALS } from '@libs/infra-shared-ts/drift-process-policy';
 
 const SCRIPT = join(import.meta.dirname, '../scripts/drift-verify.ts');
 
-// regression: tofu-drift-sigkill-abandons-lock
 test('declared-environment drift interrupts before force-killing the process group', () => {
   const text = readFileSync(SCRIPT, 'utf8');
-  expect(text).toContain('DRIFT_STOP_SIGNALS');
-  expect(text).toContain(DRIFT_STOP_SIGNALS[0]);
-  expect(text).toContain(DRIFT_STOP_SIGNALS[1]);
+  const processGroupSignals = [
+    ...text.matchAll(
+      /process\.kill\(-child\.pid!, DRIFT_STOP_SIGNALS\[([01])\]\)/g
+    ),
+  ].map((match) => DRIFT_STOP_SIGNALS[Number(match[1])]);
+  expect(processGroupSignals).toEqual(['SIGINT', 'SIGKILL']);
   expect(text).not.toMatch(/process\.kill\([^)]*['"]SIGKILL['"]\s*\)/);
 });

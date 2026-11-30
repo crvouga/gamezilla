@@ -1,8 +1,3 @@
-/**
- * Whether the app should find this person over their hosting limit on its
- * own. A refused create counts only while its optimistic space is still
- * live; a saved refusal for a space rolled back by sync is not a new event.
- */
 export function hostingOverLimit(facts: {
   readonly live: readonly string[];
   readonly flagged: boolean;

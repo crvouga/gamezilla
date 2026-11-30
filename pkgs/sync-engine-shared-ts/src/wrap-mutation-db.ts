@@ -11,7 +11,6 @@ import { createWriteCaptureBag } from './write-capture';
 
 const FRAMEWORK_TABLE_SET: ReadonlySet<string> = new Set(FRAMEWORK_TABLE_NAMES);
 
-/** Non-domain tables writable from mutations that must not get managed columns. */
 const NON_DOMAIN_WRITE_TABLES: ReadonlySet<string> = new Set([
   ...FRAMEWORK_TABLE_NAMES,
   'outbox_events',
@@ -30,11 +29,6 @@ function withReturning(query: Sql<unknown>): Sql<QueryRow> {
   return sql<QueryRow>`${query} RETURNING *`;
 }
 
-/**
- * Wrap mutation tx: AST classify, NO_HARD_DELETE, managed-column inject,
- * RETURNING capture. Domain hard DELETE → MutationError. Captured writes feed
- * fanout + topic map.
- */
 export function wrapMutationDb(
   tx: MutationDb,
   env: MutationEnv

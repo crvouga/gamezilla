@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { NotificationProvider } from '@libs/notifications-shared-ts/notification-provider';
 import type { NotificationsClientDeps } from '@libs/notifications-shared-ts/notifications-actions';
 import type { JSX } from '@solidjs/web';
@@ -7,7 +5,6 @@ import { type Accessor, createContext, createMemo, useContext } from 'solid-js';
 
 export type NotificationsShellContextValue = {
   readonly userId: string;
-  /** Bearer + device headers are ready for notifications REST (may lag permission). */
   readonly isAuthReady: boolean;
   readonly deps: NotificationsClientDeps;
   readonly providers: readonly NotificationProvider[];

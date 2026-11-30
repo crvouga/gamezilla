@@ -2,16 +2,12 @@ import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import type { PreparedStatement, SqlClient } from './interface';
 
 export type FaultInjectingSqlClient = {
-  /** The client under test sees this. */
   readonly client: SqlClient & {
     resetDatabase: () => Promise<void>;
     onChanged: (listener: () => void) => () => void;
   };
-  /** Every call fails from now on, as a dead database does. */
   readonly breakWith: (make: () => Error) => void;
-  /** Only the next call fails; the database is otherwise healthy. */
   readonly failNextCallWith: (error: Error) => void;
-  /** Every call from now on never settles. */
   readonly hang: () => void;
   readonly notifyChanged: () => void;
   readonly calls: () => number;
@@ -24,7 +20,6 @@ type Mode =
   | { readonly kind: 'broken'; readonly make: () => Error }
   | { readonly kind: 'hung' };
 
-/** `inner` behind a switch that makes every call fail as a dead database does. */
 export function createFaultInjectingSqlClient(
   inner: SqlClient
 ): FaultInjectingSqlClient {

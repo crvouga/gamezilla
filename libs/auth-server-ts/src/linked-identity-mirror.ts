@@ -1,15 +1,3 @@
-/**
- * Mirrors the account's sign-in methods (Google, Apple) from the auth service
- * (`AuthServerPort.getUser`) into the synced `auth_external_accounts` table,
- * one row per provider, so the client reads them from local SQLite like any
- * other synced data.
- *
- * The auth service is the source of truth. A provider it no longer lists is
- * tombstoned (`deleted_at`), never hard-deleted; relinking revives the
- * user's row for that provider (possibly with a new subject), and an identity
- * that moved from another user is re-homed onto this one.
- */
-
 import type { AuthIdentity } from '@pkgs/auth-root-shared-ts/auth-identity';
 import { OAUTH_PROVIDER_IDS } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -26,7 +14,6 @@ type MirrorRow = {
   readonly deleted_at: string | null;
 };
 
-/** The synced row's `metadata`: what the account screen renders. */
 function identityMetadata(identity: AuthIdentity): Record<string, unknown> {
   return {
     email: identity.email,
@@ -100,11 +87,6 @@ export class LinkedIdentityMirror {
     `);
   }
 
-  /**
-   * Another user's stale row still names this identity; both it and this
-   * user's own row for the provider cannot hold `(provider, external_id)`, so
-   * the stale one is tombstoned under a retired subject.
-   */
   private async retire(row: MirrorRow, identity: AuthIdentity): Promise<void> {
     const nowIso = managedUpdatedAtIso(this.time.now);
     const retired = `${identity.providerUserId}:retired:${this.time.createId()}`;
@@ -131,8 +113,6 @@ export class LinkedIdentityMirror {
       await this.write(elsewhere.id, userId, identity);
       return;
     }
-    // A minted id, not `provider:subject`: the row outlives a subject change
-    // (relinking another account of the same provider) and must keep its id.
     const managed = managedInsertColumns(this.time.createId, this.time.now);
     await this.tx.run(sql<void>`
       INSERT INTO auth_external_accounts (

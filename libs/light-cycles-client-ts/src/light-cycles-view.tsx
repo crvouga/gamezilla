@@ -17,7 +17,6 @@ import type {
 
 const config = lightCyclesConfig();
 
-/** Why this device can or cannot steer its rider right now; a test and screen-reader hook. */
 export type LightCyclesSteering =
   | 'watching'
   | 'elsewhere'
@@ -85,7 +84,6 @@ const RIGHT_OF: Readonly<Record<TrailHeading, TrailHeading>> = {
   left: 'up',
 };
 
-/** Free cells before the first wall or trail, stepping from a head toward `heading`. */
 export function clearCells(
   state: LightCyclesState,
   x: number,
@@ -107,11 +105,6 @@ export function clearCells(
   return count;
 }
 
-/**
- * The room a steered rider has, for a listener: the free cells straight
- * ahead, to its left and to its right before a wall or a trail, which a
- * sighted player reads from the drawing.
- */
 function roomText(
   state: LightCyclesState,
   x: number,
@@ -124,10 +117,6 @@ function roomText(
   return t`Free cells: ${ahead} ahead, ${left} to the left, ${right} to the right.`;
 }
 
-/**
- * Readable on demand; never a live announcement on every simulation tick.
- * Riders steered on this device also hear their room to each side.
- */
 export function arenaDescription(
   state: LightCyclesState,
   controlled: readonly GameSide[] = []
@@ -159,13 +148,11 @@ function winnerText(winner: GameSide | 'draw'): string {
     : t`${riderName(winner)} wins the round.`;
 }
 
-/** Whole seconds until the riders move again: the result, then the countdown. */
 export function nextRoundSeconds(state: LightCyclesState): number {
   const ticks = config.roundOverTicks - state.phaseTick + config.countdownTicks;
   return Math.max(1, Math.ceil(ticks / config.tickRate));
 }
 
-/** Over the arena while the game is away, so the drawing never looks live. */
 export function awayOverlay(): TrailOverlay {
   return {
     title: t`Reconnecting`,
@@ -206,7 +193,6 @@ export function steeringOf(
   controls: GameSimulationControls | undefined,
   side: GameSide | undefined
 ): LightCyclesSteering {
-  // A finished game hands nobody steering controls: say why, rider or not.
   if (state.phase === 'completed') return 'finished';
   if (controls === undefined || side === undefined) return 'watching';
   if (controls.elsewhere?.includes(side) === true) return 'elsewhere';
@@ -242,11 +228,6 @@ export function steeringText(
   }
 }
 
-/**
- * `steeringText` in a few words for the stage's one line, so the line stays
- * one line on a phone and the arena under it never moves. `name` names the
- * rider or riders. The arena's spoken status keeps the whole sentence.
- */
 function steeringBrief(steering: LightCyclesSteering, name: string): string {
   switch (steering) {
     case 'watching':
@@ -268,7 +249,6 @@ function steeringBrief(steering: LightCyclesSteering, name: string): string {
   }
 }
 
-/** Riders sharing this device, named together (`Comet and Ember`). */
 function riderList(sides: readonly GameSide[]): string {
   const [first, second, ...rest] = sides.map(riderName);
   if (first === undefined || second === undefined) return first ?? '';
@@ -276,7 +256,6 @@ function riderList(sides: readonly GameSide[]): string {
   return t`${first} and ${second}`;
 }
 
-/** How this device rides, briefly: riders in the same state share one phrase. */
 function steeringPhrase(
   state: LightCyclesState,
   controls: GameSimulationControls | undefined
@@ -291,8 +270,6 @@ function steeringPhrase(
   const [kind] = kinds;
   if (kind !== undefined && kinds.every((each) => each === kind))
     return steeringBrief(kind, riderList(sides));
-  // Riders in different states (one out, one riding): each says it in
-  // fewer words still, so the two still make one line.
   return sides
     .map((side, index) => {
       const name = riderName(side);
@@ -304,12 +281,6 @@ function steeringPhrase(
     .join(' ');
 }
 
-/**
- * The stage's one line while the game is played: a round's winner and when
- * the next starts, else the round and how this device rides, briefly
- * (`Round 2 · You ride Comet.`). `null` once the game is over: its result
- * says it.
- */
 export function steeringLine(
   state: LightCyclesState,
   controls: GameSimulationControls | undefined

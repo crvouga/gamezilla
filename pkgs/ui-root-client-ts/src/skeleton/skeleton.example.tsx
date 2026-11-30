@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Skeleton, SkeletonContent } from '@pkgs/ui-root-client-ts/skeleton';
 import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';

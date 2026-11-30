@@ -1,6 +1,5 @@
 import type { VerifyTask } from './verify-shards';
 
-/** Reasons describe what was observed, not guesses about why an old key differs. */
 export function cacheDiagnostics(
   tasks: readonly VerifyTask[],
   responses: Readonly<Record<string, number>>

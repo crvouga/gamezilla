@@ -1,4 +1,4 @@
-// @io-wall-ok — OpenTofu CLI composition for a state-only retirement.
+// @io-wall-ok
 import {
   grafanaRetirementArgs,
   grafanaRetirementDenials,
@@ -15,17 +15,10 @@ import {
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofu, tofuInit } from './tofu-process';
 
-/**
- * Plans only the Grafana scope, without refresh: an archived instance cannot
- * answer a refresh, and an instance back from archive may hold views the
- * current token cannot read until the restore runs. Read before every
- * fully refreshed foundation plan, for retirement and for restore.
- */
 export async function planGrafanaScope(input: {
   paths: TofuPaths;
   target: Target;
   env: Record<string, string>;
-  /** false for read-only preview/drift so a killed runner cannot abandon state. */
   lock: boolean;
 }): Promise<PlanJson> {
   const { paths, target, env } = input;
@@ -49,19 +42,12 @@ export async function planGrafanaScope(input: {
   return JSON.parse(shown.stdout) as PlanJson;
 }
 
-/**
- * count=0 still refreshes archived Grafana objects, even with destroy=false.
- * Apply only a pure forget of the scope plan (`planGrafanaScope`).
- * Active/new instances continue through the ordinary fully refreshed plan.
- * A preview stops at retirement: its ordinary plan needs that state applied.
- */
 export async function retireArchivedGrafana(input: {
   paths: TofuPaths;
   target: Target;
   env: Record<string, string>;
   policyDir: string;
   preview: boolean;
-  /** The saved scope plan; it is the one applied. */
   plan: PlanJson;
 }): Promise<boolean> {
   const { paths, target, env, plan } = input;

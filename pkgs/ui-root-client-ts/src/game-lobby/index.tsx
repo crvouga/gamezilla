@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -11,12 +9,9 @@ import { SpeechBubble } from '../speech-bubble/index';
 import { useLayoutMode } from '../use-layout-mode';
 import styles from './game-lobby.module.css';
 
-/** One thing agreed about the game, as a tile on the mode card. */
 export type GameModeFact = {
   id: string;
-  /** What the fact is (`Clock`). */
   label: JSX.Element;
-  /** What it is set to (`10 min + 5 sec`). */
   value: JSX.Element;
   testId?: string | undefined;
 };
@@ -124,7 +119,6 @@ export type GameOpponentCardProps = {
 export function GameOpponentCard(props: GameOpponentCardProps): JSX.Element {
   const caption = createScreenSlot(() => props.caption);
   const choices = createScreenSlot(() => props.children);
-  // Under what it says, the name and the side share one line.
   const identity = (): JSX.Element => (
     <div
       class={styles['opponentWords']}
@@ -242,8 +236,6 @@ export function GameLobbyScreen(props: GameLobbyScreenProps): JSX.Element {
         paddingBottom="xl"
         gap="lg"
         measure="menu"
-        // On desktop the lobby starts on the frame column's edge, where
-        // every screen's content starts; a phone or tablet centres it.
         measureAlign={mode() === 'wide' ? 'start' : 'center'}
       >
         {props.children}

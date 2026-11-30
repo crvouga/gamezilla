@@ -15,14 +15,12 @@ const context = (tick: number) => ({
   random: () => 0,
 });
 const riding: ArenaState = { round: 2, ticks: 0, log: [], retired: [] };
-/** The step that begins a round: every seat rides again. */
 const beginRound = (state: unknown) => ({
   ...(state as ArenaState),
   retired: [],
 });
 
 test('a seat away past its grace is retired in the state the step that begins a round publishes', () => {
-  // regression: simulation-retirement-away-seat-rides-at-round-start
   const retirement = new SimulationRetirement(arenaSimulation);
   retirement.absent(['black'], 0);
   const step = retirement.wrap(beginRound);

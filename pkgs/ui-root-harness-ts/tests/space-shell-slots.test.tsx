@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import {
   SpaceActionBar,
@@ -24,12 +22,10 @@ import { fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { renderUi } from './render';
 
-/** Sheets open over the stage through the app's surface stack. */
 function renderSpace(ui: () => JSX.Element) {
   return renderUi(() => <SurfaceStackProvider>{ui()}</SurfaceStackProvider>);
 }
 
-/** A variable, not a literal: a literal `role` reads as an ARIA role to jsx-a11y. */
 const GUEST: SpaceRole = 'guest';
 const HOST: SpaceRole = 'host';
 const ME: SpacePerson = { id: 'me', kind: 'person', name: 'ana', you: true };
@@ -93,7 +89,6 @@ describe('SpaceShell slots', () => {
     expect(screen.getByTestId('b').getAttribute('aria-label')).toBe(
       'Back to Chess'
     );
-    // The bar is titled with the screen, not with the space.
     expect(screen.getByTestId('t').textContent).toBe('Chess');
     expect(
       screen.getByTestId('p').closest('[data-space-row="tools"]')
@@ -119,7 +114,6 @@ describe('SpaceShell slots', () => {
     expect(
       screen.getByRole('button', { name: 'Minimize space' })
     ).toBeDefined();
-    // No notice: no alert floats over the space.
     expect(document.querySelector('[data-component="SpaceNotice"]')).toBeNull();
   });
 });

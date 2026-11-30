@@ -7,7 +7,6 @@ const API = 'https://api.example.test';
 
 type Sent = { readonly method: string; readonly headers: Headers };
 
-/** An API answering every preflight and request with `cors` headers. */
 function api(cors: {
   readonly preflight?: Record<string, string>;
   readonly answer?: Record<string, string>;

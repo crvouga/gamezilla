@@ -1,4 +1,4 @@
-// @io-wall-ok — reads the committed dashboard sources.
+// @io-wall-ok
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';

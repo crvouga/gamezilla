@@ -7,7 +7,6 @@ import type {
 import { arbJsonObject, arbJsonValue } from '@pkgs/property-shared-ts/json';
 import fc from 'fast-check';
 
-/** Indices in [-1, maxIndex]: -1 and maxIndex sit just outside a 0..maxIndex-1 batch. */
 const arbIndex = (maxIndex: number): fc.Arbitrary<number> =>
   fc.integer({ min: -1, max: maxIndex });
 
@@ -45,7 +44,6 @@ export const arbNdjsonFrame = (maxIndex = 64): fc.Arbitrary<NdjsonFrame> =>
     arbNdjsonEndFrame()
   );
 
-/** Cut `bytes` at the given offsets (mod length) into consecutive chunks. */
 export function splitBytes(bytes: Uint8Array, cuts: number[]): Uint8Array[] {
   const points = [
     0,
@@ -61,7 +59,6 @@ export function splitBytes(bytes: Uint8Array, cuts: number[]): Uint8Array[] {
   return chunks;
 }
 
-/** A byte stream that emits `chunks` in order, then closes. */
 export function streamOf(chunks: Uint8Array[]): ReadableStream<Uint8Array> {
   return new ReadableStream<Uint8Array>({
     start(controller) {

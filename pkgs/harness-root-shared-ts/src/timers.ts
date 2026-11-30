@@ -3,10 +3,6 @@ import type { Scheduler } from './scheduler';
 
 type Handle = { readonly id: number; cancelled: boolean };
 
-/**
- * `Timers` port backed by the {@link Scheduler} — every timeout / interval is
- * a scheduled Task on the virtual clock.
- */
 export function createTimers(scheduler: Scheduler): Timers {
   let nextId = 1;
   const live = new Map<number, Handle>();

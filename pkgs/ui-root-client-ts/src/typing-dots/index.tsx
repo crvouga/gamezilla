@@ -1,9 +1,4 @@
-/** @jsxImportSource @solidjs/web */
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-
-/**
- * `TypingDots` -- chat "..." indicator. Three static dots (no keyframe loop).
- */
 
 import { resolveColor } from '@pkgs/ui-root-shared-ts/resolve-color';
 import type { JSX } from '@solidjs/web';

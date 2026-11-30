@@ -12,7 +12,6 @@ import { chooseConnectFourColumn } from '@libs/connect-four-shared-ts/connect-fo
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-/** Independent oracle: enumerate every contiguous four-cell window by endpoints. */
 function oracle(game: ConnectFour): number[] {
   const winners = new Set<number>();
   for (let a = 0; a < 42; a++)

@@ -1,4 +1,4 @@
-// @io-wall-ok — build entrypoint; published output has no workspace dependencies.
+// @io-wall-ok
 import { mkdir } from 'node:fs/promises';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { build } from 'esbuild';

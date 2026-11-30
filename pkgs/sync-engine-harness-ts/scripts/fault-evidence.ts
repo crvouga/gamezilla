@@ -1,11 +1,4 @@
-// @io-wall-ok — evidence entry point; writes the sweep summary and chart under .cache/.
-/**
- * Evidence for the offline-first fault sweep: run `--seeds` seeded runs of
- * the workload under every named fault profile and write a summary
- * (`.cache/fault-evidence/summary.json`) and a bar chart
- * (`.cache/fault-evidence/chart.svg`) of runs, fault moves and violations
- * per profile. Deterministic: the same seed range gives the same files.
- */
+// @io-wall-ok
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -29,7 +22,6 @@ function intArg(name: string, fallback: number): number {
   return Number.isInteger(raw) && raw > 0 ? raw : fallback;
 }
 
-/** `--seeds N` runs per profile; `--steps N` longest workload. */
 const MAX_STEPS = intArg('--steps', 14);
 
 async function summarize(

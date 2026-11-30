@@ -15,7 +15,6 @@ type Expansion = {
   draws: boolean;
 };
 
-/** Expand local definitions and record projections; unknown syntax stays with the solver. */
 export function frameExpression(module: QuintModule) {
   const state: Expansion = {
     definitions: new Map(

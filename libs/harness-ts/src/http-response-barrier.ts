@@ -4,7 +4,6 @@ import { observeHttpResponse } from './observe-http-response';
 type Phase = 'before' | 'after' | 'open';
 type Waiter = { readonly phase: Phase; readonly release: () => void };
 
-/** A crossing-port fault: a request or its acknowledgement cannot get through. */
 export class HttpResponseBarrier {
   private phase: Phase = 'before';
   private readonly waiters = new Set<Waiter>();

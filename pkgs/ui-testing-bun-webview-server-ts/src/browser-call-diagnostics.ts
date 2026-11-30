@@ -8,11 +8,8 @@ export type TraceBrowserCall = (
   report: (operation: string) => void
 ) => Promise<unknown>;
 
-// Fast calls send no extra IPC. A slow one can report even while the renderer
-// is silent; this timer runs in the child driving the renderer.
 const SLOW_CALL_MS = 5_000;
 
-/** Keep only driver source locations. Scripts, URLs and typed values stay out. */
 function driverLocations(stack: Error): string {
   const frames = (stack.stack ?? '').matchAll(
     /[/\\]ui-testing-bun-webview-shared-ts[/\\]src[/\\]([a-z-]+\.ts:\d+):\d+/g
@@ -23,7 +20,6 @@ function driverLocations(stack: Error): string {
   return location ? ` at ${location}` : '';
 }
 
-/** One device serializes its page calls. */
 export function browserCallDiagnostics(clock: Clock, timers: Timers) {
   let observe: ((name: OperationName) => (outcome: string) => void) | undefined;
 

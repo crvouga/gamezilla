@@ -20,7 +20,6 @@ const ALPHABET = [
   ...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_',
 ];
 
-/** Strings over the username alphabet, lengths straddling both bounds. */
 const arbWellFormed = fc
   .array(fc.constantFrom(...ALPHABET), { maxLength: USERNAME_MAX_LENGTH + 4 })
   .map((chars) => chars.join(''));

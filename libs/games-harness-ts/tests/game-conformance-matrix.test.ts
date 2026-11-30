@@ -1,15 +1,3 @@
-/**
- * The game × capability conformance matrix, derived from what each game
- * offers and which shared suites require a case of it, never from a list
- * kept by hand: a code suite is a file under `tests/conformance/<area>/`,
- * counted for a game only when it registers a case of it (read by planning,
- * `planCodeSuites`); a shared specification is any spec of `specs/games/` —
- * a feature, a Quint model, a decision table, a structure or an objective.
- * An offered capability no suite requires a case of fails; an unoffered one
- * owes nothing. The planner's own refusals are proven in
- * `game-conformance-plan.test.ts`.
- */
-
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,7 +31,6 @@ import { COUNTING_RACE_GAME } from './reference-game/counting-race-game';
 
 const TESTS = import.meta.dir;
 const SPECS_GAMES = join(TESTS, '../../../specs/games');
-/** Every shared suite; planning must run inside a test. */
 async function suites(): Promise<readonly ConformanceSuite[]> {
   return [
     ...codeConformanceSuites(await planCodeSuites(TESTS)),
@@ -147,7 +134,6 @@ test('a shared feature binds only games offering everything it shows', async () 
   expect(gameSessions.status).toBe('bound');
   if (gameSessions.status === 'bound') {
     expect(gameSessions.suites).toContain('specs/games/game-sessions.feature');
-    // The game's choices show finding an opponent, which it does not offer.
     expect(gameSessions.suites).not.toContain(
       'specs/games/game-choices.feature'
     );
@@ -166,7 +152,6 @@ test('a specification needing a trait binds only games whose fixtures show it', 
         game.fixtures.secondSideCannotWin !== undefined
     ).map((game) => game.label)
   );
-  // The reference game's sides can always win, so it owes nothing here.
   const [row] = conformanceMatrix([COUNTING_RACE_GAME], await suites());
   const gameSessions = row!.cells['vs-human'];
   if (gameSessions.status === 'bound')

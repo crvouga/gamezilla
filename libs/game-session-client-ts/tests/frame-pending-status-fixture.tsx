@@ -18,7 +18,6 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
-/** Deferred model boundary: exercises production status derivation, not transport. */
 export function pendingFrameModel() {
   const initial: GameSession = {
     ...newGameSession({
@@ -51,7 +50,6 @@ export function pendingFrameModel() {
     canCancel: () => false,
     awaySince: () => null,
   } as unknown as GameSessionScreenModel;
-  /** The connection as the frame reads it: online, waiting, offline-local or needed. */
   const setConnection = (
     state: 'online' | 'waiting' | 'offline-local' | 'needed'
   ) => {

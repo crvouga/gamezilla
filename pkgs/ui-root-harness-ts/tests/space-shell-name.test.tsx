@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { SpaceShell } from '@pkgs/ui-root-client-ts/space-shell';
 import type { SpaceRole } from '@pkgs/ui-root-client-ts/space-types';
@@ -7,7 +5,6 @@ import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
 import { screen } from '@solidjs/testing-library';
 import { renderUi } from './render';
 
-/** A variable, not a literal: a literal `role` reads as an ARIA role to jsx-a11y. */
 const GUEST: SpaceRole = 'guest';
 
 function renderShell(spaceName: string): void {

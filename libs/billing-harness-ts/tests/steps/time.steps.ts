@@ -1,8 +1,3 @@
-/**
- * Time and the connection: days going by for everyone, a device away from the
- * network for days, and paid access showing up within a bound.
- */
-
 import { openBilling } from '@libs/billing-harness-ts/billing-actions';
 import { billingTier } from '@libs/billing-harness-ts/billing-reads';
 import { letTimePass } from '@libs/harness-ts/actions';

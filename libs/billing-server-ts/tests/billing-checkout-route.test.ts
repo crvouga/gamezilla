@@ -17,7 +17,6 @@ const NOW = 1_700_000_000_000;
 
 type FakeRow = Record<string, unknown>;
 
-/** Minimal second provider; asserts the port is all the route depends on. */
 class StubBilling implements MembershipBilling {
   cancelMembership(): Promise<void> {
     return Promise.reject(new Error('cancellation is outside this fixture'));

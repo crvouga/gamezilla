@@ -1,6 +1,5 @@
 import type { CellGridEdge } from '@pkgs/ui-root-client-ts/cell-grid-board';
 
-/** The sides exposed to water, including where two separate ships touch. */
 export function hullEdges(
   cells: readonly string[],
   cell: string

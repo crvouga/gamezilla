@@ -8,7 +8,6 @@ import { uploadCatalogueSource } from '@libs/game-puzzle-client-ts/upload-catalo
 
 const HEADER =
   'Id,Position,Line,Rating,Deviation,Popularity,Plays,Themes,Url,Tags';
-/** A game's file: its header, and newer exports with one more column. */
 const SOURCE = {
   name: 'pile file',
   acceptsHeader: (columns: readonly string[]) =>

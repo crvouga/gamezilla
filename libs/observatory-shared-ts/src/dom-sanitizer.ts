@@ -1,12 +1,5 @@
 import { readDomInventory } from '@pkgs/ui-testing-root-shared-ts/dom-inventory';
 
-/**
- * The privacy guard on every picture of an app's screen that leaves it:
- * what the User Observatory shows of someone watched live, and what an
- * operator inspects of a Synthetic User. Nothing typed, nothing marked
- * private, no email address and nothing that runs survives.
- */
-
 export function redactDiagnostic(
   text: string,
   secrets: readonly string[] = []
@@ -53,10 +46,6 @@ const INSPECTION_ATTRIBUTES = new Set([
   'data-outcome',
 ]);
 
-/**
- * Attributes a watched screen never carries: anything that runs, navigates,
- * loads from elsewhere or holds what a person typed.
- */
 function screenAttributeKept(name: string, value: string): boolean {
   if (name.startsWith('on')) return false;
   if (
@@ -78,11 +67,6 @@ function screenAttributeKept(name: string, value: string): boolean {
   return true;
 }
 
-/**
- * What a sanitized capture is for: `inspection` keeps the accessible
- * structure an operator diagnoses with; `screen` also keeps the classes and
- * data attributes the screen is drawn with, so it can be shown as it looks.
- */
 export type SanitizeMode = 'inspection' | 'screen';
 
 function stripSensitive(root: HTMLElement): void {
@@ -117,13 +101,6 @@ function sanitizeAttributes(
   }
 }
 
-/**
- * Work is performed only for an explicit inspection request, or while the
- * app is watched live. Nothing a person typed, nothing marked
- * `data-sensitive` and no email address survives either mode. `source` is
- * the whole document, or the one element an app draws itself in when it
- * shares the document with others.
- */
 export function sanitizeDomSnapshot(
   source: Document | Element,
   secrets: readonly string[] = [],
@@ -154,7 +131,6 @@ export function sanitizeDomSnapshot(
   const root = element.cloneNode(true) as HTMLElement;
   stripSensitive(root);
   sanitizeAttributes(root, mode, redact);
-  // Text nodes are sanitized after attribute filtering; no input values survive.
   const visit = (node: Node): void => {
     if (node.nodeType === 3) node.textContent = redact(node.textContent ?? '');
     for (const child of Array.from(node.childNodes)) visit(child);

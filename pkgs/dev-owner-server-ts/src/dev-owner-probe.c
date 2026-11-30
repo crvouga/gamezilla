@@ -1,4 +1,3 @@
-/* macOS ownership-only environment probe; never prints other environment values. */
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #include <libproc.h>
@@ -16,7 +15,6 @@ static void probe(int pid, char *buffer, size_t capacity) {
     if (argc < 0) return;
     char *cursor = buffer + sizeof(argc);
     char *end = buffer + size;
-    /* Executable path, padding, then argc argument strings. */
     while (cursor < end && *cursor) cursor++;
     while (cursor < end && !*cursor) cursor++;
     for (int i = 0; i < argc && cursor < end; i++) {

@@ -15,8 +15,6 @@ const ENVELOPE_KEYS = new Set([
   'event.synthetic',
 ]);
 
-/** The exporter guard also covers third-party log instrumentation. Bodies and
- * scope attributes are never exported; named events require registered schemas. */
 export class GuardedLogExporter implements LogRecordExporter {
   readonly #violations: Counter | undefined;
   readonly #contracts: Map<string, EventContract>;

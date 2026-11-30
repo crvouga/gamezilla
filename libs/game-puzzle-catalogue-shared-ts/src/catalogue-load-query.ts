@@ -9,7 +9,6 @@ import {
   catalogueNamespaceSchema,
 } from './catalogue-load';
 
-/** One game's catalogue load, for the people who manage puzzles. */
 export const catalogueLoadQuery = defineQuery({
   name: CATALOGUE_LOAD_QUERY,
   params: z.object({ namespace: catalogueNamespaceSchema }),

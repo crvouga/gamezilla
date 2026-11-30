@@ -1,9 +1,3 @@
-/**
- * An invitation names who sent it, for every game offering game sessions:
- * a guest who joined from the space's link sees the host's name on it, the
- * name the host's own seat shows.
- */
-
 import { expect, test } from 'bun:test';
 import { openGameSessions } from '@libs/game-session-harness-ts/game-navigation';
 import { readGameSessionIdentity } from '@libs/game-session-harness-ts/game-session-identity';

@@ -18,11 +18,8 @@ import { GLYPHS, shipName } from './battleship-copy';
 import { hullEdges } from './battleship-hull';
 
 export type ShotGrid = {
-  /** The shots fired at this board, in order: public, never a fleet. */
   readonly shots: readonly Shot[];
-  /** Untargeted cells fire when activated. */
   readonly interactive: boolean;
-  /** The cell just fired at, waiting for its outcome. */
   readonly aiming: string | null;
 };
 
@@ -86,10 +83,6 @@ function openCell(cell: string, grid: ShotGrid): CellGridCell {
     label: grid.interactive ? t`Fire at ${label}` : t`${label}: not fired at`,
   };
 }
-/**
- * A board as everyone may see it: only the shots fired at it, with sunk
- * ships outlined where the shots place them. Nothing here reads a fleet.
- */
 export function shotGridCells(grid: ShotGrid): readonly CellGridCell[] {
   const shots = new Map(grid.shots.map((shot) => [shot.cell, shot]));
   const sunk = sunkShipCells(grid.shots);
@@ -161,7 +154,6 @@ function ownWaterCell(cell: string, missed: boolean): CellGridCell {
         label: t`${label}: open water`,
       };
 }
-/** The viewer's own board: their fleet and the shots fired at it. */
 export function fleetGridCells(
   fleet: Fleet,
   shots: readonly Shot[]
@@ -184,7 +176,6 @@ export function fleetGridCells(
   });
 }
 
-/** Keep a new shot's arrival on the board when the narrow aiming grid gives way to the whole fleet. */
 export function createShotGrid(read: Accessor<readonly CellGridCell[]>) {
   return createMemo<readonly CellGridCell[]>((previous) =>
     markArrivingShot(previous, read())

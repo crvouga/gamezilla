@@ -1,9 +1,3 @@
-# Backend, state encryption and provider pins for the foundation stack.
-#
-# State lives in an R2 bucket that a human created once (it cannot manage
-# itself); one object per environment, so one environment's plan can never
-# see or touch another's resources. Every state and plan file is encrypted.
-
 terraform {
   required_version = "~> 1.12"
 
@@ -50,9 +44,6 @@ terraform {
   }
 }
 
-# Credentials arrive as environment variables injected by `secrets-run`:
-# CLOUDFLARE_API_TOKEN, PLANETSCALE_SERVICE_TOKEN_ID, PLANETSCALE_SERVICE_TOKEN,
-# GRAFANA_CLOUD_ACCESS_POLICY_TOKEN.
 provider "cloudflare" {}
 
 provider "grafana" {}

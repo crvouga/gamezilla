@@ -1,7 +1,6 @@
 import type { ModelShapeIssue, ParsedModel } from './shape-model';
 import { byKind, issue } from './shape-model';
 
-/** Operators inside a parenthesized value cannot become action guards. */
 function outerExpression(source: string): string {
   let depth = 0;
   let outer = '';

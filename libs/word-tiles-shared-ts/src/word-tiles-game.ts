@@ -11,10 +11,6 @@ import {
 } from './word-tiles-rules';
 import { WORD_TILES_STARTER } from './word-tiles-starter';
 
-/**
- * Word Tiles, at a table of two, three or four: each size its own
- * registered mode sharing one implementation (family `word-tiles`).
- */
 function definition(rules: (typeof WORD_TILES_RULES)[2]) {
   return defineGame({
     rules,
@@ -27,7 +23,6 @@ function definition(rules: (typeof WORD_TILES_RULES)[2]) {
   });
 }
 
-/** What the server says of a matched game without the client's translations. */
 const NOTICE = {
   side: wordTilesSideLabel,
   timeoutDraw: (side) =>
@@ -42,10 +37,8 @@ const NOTICE = {
   readonly timeoutDraw: NonNullable<GameNoticeText['timeoutDraw']>;
 };
 
-/** Two players also find an opponent: matched games, ratings and records. */
 export const wordTilesGameShared = defineGame({
   rules: WORD_TILES_RULES[2],
-  // One-move challenges and the introductory pack, with every table size.
   puzzleContent: { ...wordTilesPuzzleContent, starter: WORD_TILES_STARTER },
   capabilities: {
     'vs-human': {},

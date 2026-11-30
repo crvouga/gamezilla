@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Solid contexts for the device ports that screens read by hook. */
-
 import type { ClipboardPort } from '@pkgs/device-shared-ts/clipboard';
 import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
@@ -29,7 +26,6 @@ export type HapticsProviderProps = ParentProps<{
 export const HapticsProvider: (props: HapticsProviderProps) => JSX.Element =
   HapticsContext.Provider;
 
-/** Injected haptic feedback (vibration on devices, recording in harnesses). */
 export function useHaptics(): HapticsPort {
   return HapticsContext.use();
 }

@@ -25,13 +25,10 @@ export function SpaceLivePill(props: SpaceLivePillProps): JSX.Element {
   const endedAt = useSpaceColumn(() => props.spaceId, SpaceField.endedAt);
   const title = useSpaceDisplayTitle(() => props.spaceId);
   const people = useOpenSpacePeople(() => props.spaceId);
-  // Treat only real timestamps as ended (empty/undefined → still live).
   const live = createMemo((): boolean => {
     const current = endedAt();
     return current === null || current.length === 0;
   });
-  // A device out of touch with the space (a guest who stepped out) gives
-  // no number; the pill then just says the space is live.
   const detail = (): string => {
     const count = people().length;
     return count > 0 ? t`${count} here` : t`live`;

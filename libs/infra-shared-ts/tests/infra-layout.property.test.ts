@@ -9,7 +9,6 @@ import fc from 'fast-check';
 
 const OPTIONS = { gapX: 40, gapY: 12, pad: 10 };
 
-/** A graph of up to 12 nodes with arbitrary edges, cycles and loops included. */
 const graph = fc.integer({ min: 1, max: 12 }).chain((n) =>
   fc.record({
     nodes: fc.constant(

@@ -44,7 +44,6 @@ async function seedSpace(db: SqlClient): Promise<void> {
   }
 }
 
-/** `person`, on their own install, sends `payload` to the space's room. */
 async function send(db: SqlClient, person: string, payload: Message) {
   const { clock, timers } = createHarnessClock({ startMs: Date.parse(NOW) });
   let ids = 0;
@@ -61,7 +60,6 @@ async function send(db: SqlClient, person: string, payload: Message) {
     seed: 1n,
   };
   const node = createInProcessRoomNode(env, { games: [], gateway });
-  // Participant admission is meaningful only while the host is online.
   const host = node.createTransport({
     topic: `space:${SPACE_ID}`,
     module: 'space',

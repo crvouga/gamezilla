@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * What the lobby card, the miniplayer and the join screen say about who is
- * in a space is one answer: the people its own People list counts, read
- * from the room this device holds for that space, on whichever screen.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
@@ -51,17 +44,10 @@ const NAMES: Readonly<Record<string, string>> = {
 
 type Room = SpaceOpenRoomEntry['room'];
 
-/** The host as the room lists them while their space is not on screen. */
 const HOST_IN_LOBBY: RoomActor = { id: HOST, clientId: 'away:host-device' };
-/** The host with their space on screen. */
 const HOST_IN_SPACE: RoomActor = { id: HOST, clientId: 'host-device' };
-/** The friend with the space on screen. */
 const FRIEND_IN_SPACE: RoomActor = { id: FRIEND, clientId: 'friend-device' };
 
-/**
- * The space's room as a device holds it, connected: who has a device in
- * it, and who has joined (holds a seat) whether or not they are looking.
- */
 function roomWith(args: {
   readonly roster: readonly RoomActor[];
   readonly joined: readonly string[];
@@ -85,7 +71,6 @@ function roomWith(args: {
   } as unknown as Room;
 }
 
-/** The rows this device's local data answers a read with. */
 function localRows(query: Sql<unknown>): readonly Record<string, unknown>[] {
   if (/FROM spaces AS s\s+INNER JOIN profile/.test(query.sql))
     return [{ username: NAMES[HOST] }];
@@ -114,7 +99,6 @@ function localRows(query: Sql<unknown>): readonly Record<string, unknown>[] {
   return [];
 }
 
-/** Local data that has answered every read, on a device that is online. */
 function localData(): SyncEngine {
   const answered = (rows: readonly Record<string, unknown>[]) => ({
     getSnapshot: () => rows,
@@ -132,7 +116,6 @@ function localData(): SyncEngine {
   } as unknown as SyncEngine;
 }
 
-/** Holds `room` for the space, as the app does for every space it is in. */
 function HeldRoom(props: { readonly room: Room | null }): JSX.Element {
   const setEntry = useSpaceOpenRoomsRegistry();
   createEffect(
@@ -146,10 +129,6 @@ function HeldRoom(props: { readonly room: Room | null }): JSX.Element {
   return null;
 }
 
-/**
- * One person's device outside the space's own screen (the lobby, any tab,
- * the join screen), holding `room` for the space or no room at all.
- */
 async function onDevice(
   viewer: string,
   room: Room | null,
@@ -188,22 +167,16 @@ async function onDevice(
       </ThemeProvider>
     </ClockProvider>
   ));
-  // The stored identity resolves, as it does before any screen paints.
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
   flush();
   return container;
 }
 
-/** The space's lobby card, wired to local data as the lobby wires it. */
 function LobbyCard(): JSX.Element {
   const space = useSpaceCardData(() => SPACE);
   return <SpaceCardView space={space()} onOpen={() => undefined} />;
 }
 
-/**
- * The join screen for the space, mounted as the space's route mounts it
- * and wired to local data, with the host's link as given.
- */
 function JoinScreen(props: {
   readonly connection: SpaceJoinConnection;
 }): JSX.Element {
@@ -242,7 +215,6 @@ function faces(container: HTMLElement): number {
   ).length;
 }
 
-/** What a surface says about who is in the space, if anything. */
 function saysAboutPeople(container: HTMLElement): string[] {
   const text = container.textContent ?? '';
   return [
@@ -272,8 +244,6 @@ test('a host in the lobby sees the guest who is in their space, on the card and 
 
 // regression: space-presence-copy-disagrees
 test('once the guest steps out, the card and the miniplayer both say only the host is there', async () => {
-  // The friend still holds their seat; they are just not in the space now,
-  // so its People list shows the host alone.
   const room = roomWith({ roster: [HOST_IN_LOBBY], joined: [FRIEND] });
   const card = await onDevice(HOST, room, () => <LobbyCard />);
   expect(saysAboutPeople(card)).toEqual(['No one else here']);
@@ -287,8 +257,6 @@ test('once the guest steps out, the card and the miniplayer both say only the ho
 
 // regression: space-presence-copy-disagrees
 test('a friend who stepped out of a space they joined is never told nobody is in it', async () => {
-  // Stepping out suspends the friend's connection: their device holds no
-  // room for the space, so it cannot say who is there and does not guess.
   const card = await onDevice(FRIEND, null, () => <LobbyCard />);
   expect(card.textContent).toContain('Hosted by jordan_plays');
   expect(saysAboutPeople(card)).toEqual([]);

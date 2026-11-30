@@ -1,4 +1,3 @@
-/** Bounds decoder work across every call made to one checker. */
 export class WorkLimiter {
   private active = 0;
   private readonly waiting: (() => void)[] = [];

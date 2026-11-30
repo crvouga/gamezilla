@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A lobby card names what pressing it does in one of two words: Open for a
- * space the viewer already belongs to, Join for someone else's.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { FriendLiveSpaceJoinView } from '@libs/spaces-client-ts/friend-live-space';
 import { SpaceCardView } from '@libs/spaces-client-ts/space-card-view';

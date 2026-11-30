@@ -1,14 +1,3 @@
-/**
- * A rated puzzle attempt's first result, for any game offering puzzles, as
- * it survives closing the app, losing the connection and a second device:
- * closing and reopening the app, reading the stats again on return, and the
- * result each device shows — its game log and the puzzle rating the stats
- * show, judged against an independent Glicko-2 update from a new solver's
- * 1500 by the known puzzle's own rating, never the product's own result
- * code. Two bookkeeping reads (the server's and a device's stored
- * result) only order a scenario's setup.
- */
-
 import { ensureActor, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import {
@@ -35,7 +24,6 @@ import {
 } from './puzzle-records';
 import { retryGamePuzzle } from './puzzle-screen';
 
-/** How an attempt's first result ended, as the puzzle rating counts it. */
 export type PuzzleResult =
   | 'Unfinished'
   | 'CleanSolve'
@@ -44,13 +32,11 @@ export type PuzzleResult =
   | 'ShownSolution'
   | 'Skipped';
 
-/** What one device shows of the attempt: its game log and rated result. */
 export type PuzzleResultShown = {
   readonly gameLog: string;
   readonly ratedResult: string;
 };
 
-/** The device's app closes, as swiping it away does; another comes to the front. */
 export const closePuzzleApp = scenarioAction({
   name: 'closePuzzleApp',
   act: async (s, device: string) => {
@@ -60,7 +46,6 @@ export const closePuzzleApp = scenarioAction({
   },
 });
 
-/** The device's app opens again, back in its own space. */
 export const reopenPuzzleApp = scenarioAction({
   name: 'reopenPuzzleApp',
   act: async (s, device: string, ownSpace: boolean) => {
@@ -69,7 +54,6 @@ export const reopenPuzzleApp = scenarioAction({
   },
 });
 
-/** Retry the finished puzzle on the board and solve it this time. */
 export const retryFinishedGamePuzzle = scenarioAction({
   name: 'retryFinishedGamePuzzle',
   act: async (s, device: string, gameId: string) => {
@@ -78,7 +62,6 @@ export const retryFinishedGamePuzzle = scenarioAction({
   },
 });
 
-/** The game's own puzzle stats, in the space, on a device back from away. */
 export const viewGamePuzzleStatsOnReturn = scenarioAction({
   name: 'viewGamePuzzleStatsOnReturn',
   act: async (s, device: string, gameId: string) => {
@@ -87,7 +70,6 @@ export const viewGamePuzzleStatsOnReturn = scenarioAction({
   },
 });
 
-/** Each open device among `devices` shows its own puzzle stats of `gameId`. */
 export const viewEachDevicePuzzleStats = scenarioAction({
   name: 'viewEachDevicePuzzleStats',
   act: async (s, devices: readonly string[], gameId: string) => {
@@ -99,10 +81,6 @@ export const viewEachDevicePuzzleStats = scenarioAction({
   },
 });
 
-/**
- * The result a puzzle rating and game log title show, from a new solver's
- * 1500, against the known puzzle's own rating and deviation.
- */
 function displayedResult(
   title: string | null,
   rating: number,
@@ -132,12 +110,6 @@ function displayedResult(
   return `Contradictory displayed result: ${String(title)}/${String(rating)}`;
 }
 
-/**
- * What `device`'s open stats of `gameId` show of the first attempt at
- * `puzzleId`, a known puzzle of the game: the game log's outcome and the
- * result its puzzle rating reflects ('contradictory' when they disagree or
- * the attempt counts more than once).
- */
 export async function readPuzzleResultShown(
   s: ProductHarness,
   device: string,
@@ -145,8 +117,6 @@ export async function readPuzzleResultShown(
   puzzleId: string
 ): Promise<PuzzleResultShown> {
   const { record } = knownPuzzle(turnHarnessGameOf(s, gameId), puzzleId);
-  // Everything here is on the stats' summary: the rating, the puzzles
-  // played, how many were rated and the latest logged puzzle.
   const title = await readStatsLatestTitle(s, device, puzzleId);
   const rating = await readStatsPuzzleRating(s, device);
   const { played } = await readStatsFigures(s, device);
@@ -192,10 +162,6 @@ async function storedResult(
   return resultName(ratings[0]?.outcome ?? null, ratings[0]?.score ?? null);
 }
 
-/**
- * The first result the server has counted (bookkeeping: a setup waits on
- * it to order a second device's arrival after it).
- */
 export async function readRecordedPuzzleResult(
   s: ProductHarness,
   actor: string,
@@ -206,7 +172,6 @@ export async function readRecordedPuzzleResult(
   return storedResult(s.harness.serverSql.sqlClient, owner, puzzle);
 }
 
-/** The first result a device has received (bookkeeping, as above). */
 export async function readLocalPuzzleResult(
   s: ProductHarness,
   actor: string,
@@ -219,10 +184,6 @@ export async function readLocalPuzzleResult(
   return storedResult(db, owner, puzzle);
 }
 
-/**
- * What each of `devices` shows of the attempt at `puzzle` while its stats
- * are read (only those `reading` names), and which are open and online.
- */
 export async function readPuzzleResultsShown(
   s: ProductHarness,
   args: {

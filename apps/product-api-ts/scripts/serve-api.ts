@@ -4,39 +4,25 @@ import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
-/**
- * Local `wrangler dev` for the API check, with short-startup retries.
- *
- * Under ephemeral-port pressure (many TIME_WAIT sockets from other local
- * stacks), wrangler fails at startup with
- * `connect EADDRNOTAVAIL 127.0.0.1:<inspector>`. Fail fast with a clear
- * message when TIME_WAIT is extreme; otherwise retry a couple of times.
- */
-
 const API_DIR = join(import.meta.dirname, '..');
 const API_PORT = 8788;
 const INSPECTOR_PORT = 9231;
 const MAX_ATTEMPTS = 3;
 const RETRY_MS = 1_500;
 const FAST_FAIL_MS = 8_000;
-/** Above this, local TCP binds for wrangler inspector almost always fail. */
 const BLOCKING_TIME_WAIT = 10_000;
 
 const children: ChildProcess[] = [];
 let shuttingDown = false;
 
-/** Signal wrangler and its esbuild children together; throws when the group is gone. */
 function killGroup(pid: number, signal: NodeJS.Signals): void {
   if (process.platform === 'win32') {
-    // No process groups on Windows: `taskkill /T` walks the tree by parent pid
-    // and `/F` is the only stop a console process tree honors.
     spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
       stdio: 'ignore',
       windowsHide: true,
     });
     return;
   }
-  // Negative PID = process group (spawned detached so wrangler + esbuild die together).
   process.kill(-pid, signal);
 }
 
@@ -49,9 +35,7 @@ function killChild(child: ChildProcess, signal: NodeJS.Signals): void {
   } catch {
     try {
       child.kill(signal);
-    } catch {
-      // already gone
-    }
+    } catch {}
   }
 }
 
@@ -130,20 +114,16 @@ function runWranglerOnce(): Promise<WranglerRun> {
       {
         cwd: API_DIR,
         stdio: 'inherit',
-        // New process group so shutdown can SIGTERM/SIGKILL wrangler + its esbuild children.
         detached: true,
       }
     );
     children.push(child);
     child.on('exit', (code) => {
-      // Reap the process group so a crashed wrangler cannot leave esbuild behind.
       const pid = child.pid;
       if (pid !== undefined) {
         try {
           killGroup(pid, 'SIGKILL');
-        } catch {
-          // group already gone
-        }
+        } catch {}
       }
       resolve({ code: code ?? 1, elapsedMs: wallClock.now() - startedAt });
     });

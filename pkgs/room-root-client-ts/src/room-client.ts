@@ -79,7 +79,6 @@ export type RoomCommandResult =
       readonly error: RoomError;
     };
 
-/** Local cache must be a contiguous log from seq 1; anything else is corrupt. */
 function assertHydratable(entries: readonly LogEntry[]): void {
   for (let i = 0; i < entries.length; i++) {
     if (entries[i]!.seq !== i + 1) {
@@ -100,14 +99,6 @@ function commandFrame(cmd: QueuedCommand): ClientToServerWire {
   };
 }
 
-/**
- * Client room: optimistic commands + durable queue; server is source of truth.
- *
- * Every inbound frame and every dispatch is applied to memory synchronously
- * (parse → fold → notify) so UI latency is one reduce, not a storage round
- * trip. Durable writes ride a write-behind serial ({@link RoomClientPersist})
- * whose queue snapshot semantics make the ghost-queue race impossible.
- */
 export class RoomClient<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -127,7 +118,6 @@ export class RoomClient<
       await r.hydrateLocal();
     } catch {
       try {
-        // Committed history can be fetched again; unsent choices cannot.
         await config.storage.resetCommitted();
         await r.hydrateLocal();
       } catch {
@@ -136,16 +126,11 @@ export class RoomClient<
     }
     r.attachTransport();
     try {
-      void Promise.resolve(config.transport.connect()).catch(() => {
-        // Admission never holds local state or optimistic commands hostage.
-      });
-    } catch {
-      // Stay offline; offline-first UI depends on returning the client.
-    }
+      void Promise.resolve(config.transport.connect()).catch(() => {});
+    } catch {}
     return r;
   }
 
-  /** Resolves on the first synced snapshot; rejects after `timeoutMs` (injected timers). */
   untilSynced(timeoutMs = 2000): Promise<void> {
     if (this.core.synced) return Promise.resolve();
     return new Promise<void>((resolve, reject) => {
@@ -240,7 +225,6 @@ export class RoomClient<
     this.captureSnapshotInputs();
   }
 
-  /** In-memory outbound command ids (DST durable-queue invariant). */
   getPendingQueueIds(): readonly string[] {
     const queue = this.core.queue;
     const ids = new Array<string>(queue.length);
@@ -248,12 +232,10 @@ export class RoomClient<
     return ids;
   }
 
-  /** Committed tip seq (DST post-converge lastSeq check). */
   getLastSeq(): number {
     return this.core.lastSeq;
   }
 
-  /** Await all scheduled room persistence, including client-owned live execution. */
   flushIo(): Promise<void> {
     return this.persist.flush();
   }
@@ -265,7 +247,6 @@ export class RoomClient<
     }, 'read');
   }
 
-  /** A changed optimistic state supersedes a frame waiting behind durable choices. */
   saveLiveCheckpoint(payload: RoomCommandPayload): Promise<boolean> {
     const display = this.core.display;
     const atSeq = this.core.lastSeq;
@@ -291,7 +272,6 @@ export class RoomClient<
 
   private notify(): void {
     this.captureSnapshotInputs();
-    // Reactive listeners can replace subscriptions while receiving a change.
     for (const fn of [...this.subscribers]) {
       if (this.subscribers.has(fn)) fn();
     }
@@ -369,7 +349,6 @@ export class RoomClient<
     }
   }
 
-  /** Inbound frames apply synchronously; persistence is write-behind. */
   private onWire(raw: unknown): void {
     if (this.destroyed) return;
     const msg = parseServerToClientWire(raw);
@@ -407,10 +386,6 @@ export class RoomClient<
     }
   }
 
-  /**
-   * Hot path: one `handle`, O(events) reduces, one notify, one send. The
-   * durable queue snapshot is persisted write-behind.
-   */
   dispatch(payload: C): string | null {
     if (this.destroyed) return null;
     if (this.core.queue.length >= MAX_PENDING_OUTBOUND_COMMANDS) {
@@ -444,7 +419,6 @@ export class RoomClient<
     };
   }
 
-  /** Transient input is refused while disconnected or catching up; it is never replayed offline. */
   sendSignal(payload: RoomCommandPayload): string | null {
     if (this.destroyed || !this.transport.isConnected || !this.core.synced)
       return null;
@@ -465,7 +439,6 @@ export class RoomClient<
     return this.signals.subscribe(listener);
   }
 
-  /** Server results identify their command, even when other choices overlap. */
   subscribeCommandResult(
     listener: (result: RoomCommandResult) => void
   ): () => void {
@@ -479,12 +452,10 @@ export class RoomClient<
     for (const listener of this.commandSubscribers) listener(result);
   }
 
-  /** Display state (committed ⊕ optimistic) plus `room/*` meta; stable ref while unchanged. */
   getSnapshot(): S {
     return readSnapshot(this.snapshot);
   }
 
-  /** Committed log; a fresh array only after the log actually changed (copy-on-read). */
   getLog(): readonly LogEntry<E>[] {
     const core = this.core;
     if (core.logView === null) core.logView = core.entries.slice();

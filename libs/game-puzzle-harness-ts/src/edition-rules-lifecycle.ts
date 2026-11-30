@@ -48,7 +48,6 @@ export const publishRiverEdition = defineAction({
   },
 });
 
-/** Bob starts an edition his phone has; one it lacks offline cannot start. */
 export const startRiverEdition = defineAction({
   name: 'startRiverEdition',
   act: async (s: ContentHarness, index: number) => {
@@ -66,7 +65,6 @@ export const startRiverEdition = defineAction({
   },
 });
 
-/** Bob reopens his saved attempt at an edition; other rules keep it closed. */
 export const resumeRiverEdition = defineAction({
   name: 'resumeRiverEdition',
   act: async (s: ContentHarness, index: number) => {
@@ -91,7 +89,6 @@ export const resumeRiverEdition = defineAction({
   },
 });
 
-/** The model numbers rules from 0, the product from 1. */
 export async function editionRulesState(s: ContentHarness) {
   const rules = s.rules.version - 1;
   const published = await riverEditions(s, ALICE);

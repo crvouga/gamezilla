@@ -10,10 +10,8 @@ import { governingSubscription, resolveAccessFacts } from './access-facts';
 import { parsePermissionPolicy } from './parse-permission-policy';
 import type { AppLimit, AppPolicyKey } from './permission-catalog';
 
-/** Read-only slice of a transaction or client (mutation `tx`, server db). */
 export type AccessReader = Pick<SqlClient, 'query'>;
 
-/** Whose facts: the mutation / request actor, as the session resolved it. */
 export type AccessIdentity = {
   readonly actorId: string;
   readonly accountId: string | null;
@@ -43,29 +41,17 @@ function policyOf(
   return parsePermissionPolicy(row === undefined ? null : row.value);
 }
 
-/**
- * The synced `permission_policy` row (current version plus retained history);
- * the shipped policy when absent or malformed. Same read on client and server.
- */
 export async function readPermissionPolicy(
   db: AccessReader
 ): Promise<PermissionPolicy<AppPolicyKey, AppLimit>> {
   return policyOf(await readAccessConfig(db));
 }
 
-/** Policy and facts for `identity`, from one config read. */
 export type AccessSnapshot = {
   readonly policy: PermissionPolicy<AppPolicyKey, AppLimit>;
   readonly facts: Facts;
 };
 
-/**
- * Policy plus facts for `identity`: sign-in state from the session identity
- * (signed in = not anonymous and bound to an account — the rule the server
- * always used), membership, grace and the billing switch from synced rows
- * (`billing_subscriptions`, `client_config`) so the optimistic local decision
- * and the server replay read the same inputs.
- */
 export async function readAccess(
   db: AccessReader,
   identity: AccessIdentity,
@@ -94,7 +80,6 @@ export async function readAccess(
       subscription: governingSubscription(subscriptions),
       nowMs,
       graceMs: config.billing_grace_period_ms,
-      // Judged as the server judges: the rows are as confirmed as they get.
       confirmedAtMs: nowMs,
       billingEnabled: config.billing_enabled,
     }),

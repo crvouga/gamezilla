@@ -29,7 +29,6 @@ function databases(handles: Map<string, HarnessSql>, id: string): Databases {
   return state;
 }
 
-/** The inspector follows the active account; engine connections stay bound to their own file. */
 function inspector(state: Databases): HarnessSql {
   const active = () => {
     if (state.active === null) throw new Error('Client database is not open');
@@ -54,13 +53,11 @@ function inspector(state: Databases): HarnessSql {
   };
 }
 
-/** Mirror production's per-account SQLite files, including returning to an earlier account. */
 export function harnessClientSql(input: {
   readonly id: string;
   readonly handles: Map<string, HarnessSql>;
   readonly clock: ClientEnv['clock'];
   readonly storage: ClientEnv['secureStorage'];
-  /** True while the device's data is unusable: every database call fails. */
   readonly unusable?: () => boolean;
 }): OpenSqlClient {
   const state = databases(input.handles, input.id);

@@ -1,8 +1,5 @@
 language js
 
-// §22.11 inside the puzzle sub: not even bare tier words as identifiers.
-// Perf: a whole-file substring test gates the tree walk. Every match must
-// contain one of these tokens, so files without them are skipped for ~free.
 file($body) where {
   $body <: or {
     includes "tier",

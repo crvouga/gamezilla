@@ -7,7 +7,6 @@ import { useSpaceCan } from './use-space-can';
 import { useSpaceCardData } from './use-space-card-data';
 
 export type RequestLeaveSpaceOptions = {
-  /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
   onSuccess?: () => void;
 };
 

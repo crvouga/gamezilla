@@ -1,4 +1,4 @@
-// @io-wall-ok — a live Battleship game between two synthetic people.
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { BATTLESHIP_PLAYABLE } from '@libs/battleship-harness-ts/battleship-playable';

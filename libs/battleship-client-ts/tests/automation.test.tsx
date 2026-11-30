@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { battleshipGameClient } from '@libs/battleship-client-ts/battleship-game-client';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
@@ -19,7 +18,6 @@ afterEach(async () => {
   driver = undefined;
 });
 
-/** The registered presentation's board, driven as the game automation drives it. */
 function boardDriver(played: string[], width = 390): SolidDomDriver {
   const time = createHarnessClock();
   const Board = battleshipGameClient.presentation.Board;

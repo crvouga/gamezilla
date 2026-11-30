@@ -1,9 +1,3 @@
-/**
- * The app as a person installs and opens it: opening it again without a
- * connection, addresses it does not have, and an install too old for the
- * product.
- */
-
 import { damageDeviceData, spawnActor } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
@@ -20,7 +14,6 @@ import {
 } from '@libs/runtime-harness-ts/app-lifecycle';
 
 const SECOND_MS = 1_000;
-/** An address no screen of the app answers. */
 const UNKNOWN_ADDRESS = '/no-such-place';
 
 Given('{actor} has opened the app before', async (w, actor: Actor) => {
@@ -42,7 +35,6 @@ Given(
   '{actor} has opened an address the app does not have',
   async (w, actor: Actor) => {
     await w.s.apply(openAddress, actor, UNKNOWN_ADDRESS);
-    // Precondition: the dead end is on screen before the scenario acts.
     await w.s.until((harness) => notFoundShown(harness, actor));
   }
 );
@@ -62,7 +54,6 @@ When('{actor} takes the way back to Spaces', async (w, actor: Actor) => {
   await w.s.apply(followNotFoundWayBack, actor);
 });
 
-/** Away from the product while it moved on: the app has not heard yet. */
 async function outdateWhileAway(w: HarnessWorld, actor: Actor): Promise<void> {
   await w.s.apply(spawnActor, actor);
   await cutConnection(w, actor);

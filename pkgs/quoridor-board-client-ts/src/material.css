@@ -1,4 +1,3 @@
-/* Timber perimeter, sand inlays and short upper-left relief share the icon's light. */
 [data-board-theme="quoridor"][data-fill] {
   background-color: var(--ui-color-game-quoridor-muted);
   background-image: var(--ui-finish-quoridor-timber);

@@ -1,10 +1,3 @@
-/**
- * The decision tables catch realistic violations (strategy § 21). Each test
- * seeds one fault into a disposable copy — an inverted permission, a moved
- * limit, a server that authorizes everything, a client gate that always
- * shows — and requires the spec comparison to report mismatches; the
- * shipped system, compared the same way, reports none.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   accessApplicationLayer,
@@ -83,14 +76,12 @@ function changeRole(role: string, change: (spec: Spec) => Spec): AppPolicy {
   } as AppPolicy;
 }
 
-/** Billing's own routes: the billing binding runs them, not this package. */
 const UNGOVERNED = {
   subscribe: 'the checkout route lives in billing',
   'use the billing portal': 'the portal route lives in billing',
   'see the billing plans': 'no server boundary: the plans are app data',
 };
 
-/** The routes whose request guard this package owns the decision for. */
 const ROUTES = {
   'get notifications': routeGuardOperation(PERMISSION.notificationsReceive),
   'wait for a match': routeGuardOperation(PERMISSION.matchmakingUse),
@@ -257,7 +248,6 @@ describe('seeded faults are caught', () => {
         },
       })
     );
-    // The answers are the product's; only the rows a refusal left differ.
     expect(result.mismatched).toBeGreaterThan(0);
     expect(new Set(result.reasons)).toEqual(
       new Set(['the layer threw: the refused operation changed stored rows'])
@@ -265,8 +255,6 @@ describe('seeded faults are caught', () => {
   });
 
   test('client gating broken: the device shows every sub', async () => {
-    // Mounted in the same device world as the real gate, but reading no
-    // decision: the sub is always there.
     const alwaysShown = clientGatingLayer({
       tables: TABLES,
       probe: () => () => ({ answer: 'yes' }),

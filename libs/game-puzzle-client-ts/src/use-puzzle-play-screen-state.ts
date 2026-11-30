@@ -53,17 +53,14 @@ export type PuzzlePlayScreenModel = {
   backToRoot: () => void;
   activePuzzleId: Accessor<string | null>;
   pickState: Accessor<PuzzlePickState>;
-  /** Watching the host's puzzle; owns no picker and no controls. */
   isSpectator: Accessor<boolean>;
   attemptSeed: Accessor<number>;
   readyGeneration: Accessor<number>;
   startNonce: Accessor<number>;
   onRequestNext: () => void;
   reselectActivePuzzleFromFeed: () => void;
-  /** Drop history / theme filters, then re-pick from the widened feed. */
   includeAllPuzzles: () => void;
   testLoadingStatus: Accessor<PuzzleTestLoadingStatusProps>;
-  /** Why the last start was denied (renders the denial surface). */
   startDenial: Accessor<Decision | null>;
 };
 
@@ -73,12 +70,7 @@ type PuzzlePlacement = {
   readyGeneration: Accessor<number>;
   startNonce: Accessor<number>;
   onRequestNext: () => void;
-  /**
-   * Put `puzzleId` (from a puzzle link) on the board as a new attempt,
-   * unless it is there already and not `over`.
-   */
   requestLinked: (puzzleId: string, over: boolean) => void;
-  /** A linked puzzle could not start (its denial is the gate's). */
   linkedDenied: Accessor<boolean>;
   next: ReturnType<typeof useNextPuzzleId>;
 };
@@ -99,13 +91,11 @@ type PlacementCommit = {
   readonly clearRoomPuzzle: () => void;
 };
 
-/** Apply one placement decision: arm a rated start, resume, or drop. */
 function applyPlacement(args: PlacementCommit): void {
   const { decision, seed } = args;
   if (decision.kind === 'place' && decision.armStart) {
     if (args.gatedSeedRef.current === seed) return;
     args.gatedSeedRef.current = seed;
-    // An unrated repeat uses no rated-puzzle start.
     const start = untrack(() => args.alreadyRated(decision.puzzleId))
       ? Promise.resolve(true)
       : args.gate.start(decision.puzzleId);
@@ -136,11 +126,6 @@ function applyPlacement(args: PlacementCommit): void {
   }
 }
 
-/**
- * Owns which puzzle is on screen. The room's puzzle id wins for spectators
- * and rejoins, including a finished attempt; the local picker fills the slot
- * after the person moves on or edits the feed.
- */
 type PuzzlePlacementInput = {
   myId: Accessor<string>;
   roomPuzzleId: Accessor<string | null>;
@@ -151,7 +136,6 @@ type PuzzlePlacementInput = {
   poolReady: Accessor<boolean>;
   canPick: Accessor<boolean>;
   gate: RatedStartGate;
-  /** Clears a finished puzzle when the next start is denied. */
   clearRoomPuzzle: () => void;
 };
 
@@ -161,7 +145,6 @@ type PlacementFacts = Omit<
 >;
 type PlacementBoard = Omit<PlacementCommit, 'seed' | 'decision'>;
 
-/** What a placement is decided from; `null` while the room cannot say yet. */
 function placementFacts(
   args: PuzzlePlacementInput,
   state: {
@@ -187,7 +170,6 @@ function placementFacts(
   };
 }
 
-/** Decide where the puzzle goes from the facts and what is placed, and do it. */
 function placeFrom(facts: PlacementFacts, board: PlacementBoard): void {
   applyPlacement({
     ...board,
@@ -268,7 +250,6 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
   const [readyGeneration, setReadyGeneration] = createSignal(0);
   const [startNonce, setStartNonce] = createSignal(0);
   const placedAttemptRef: { current: number } = { current: 0 };
-  /** Seed whose start is being consumed / was denied: never re-consumed. */
   const gatedSeedRef: { current: number | null } = { current: null };
 
   const commitAttempt = (seed: number, armStart: boolean): void => {
@@ -337,10 +318,6 @@ function usePuzzlePlacement(args: PuzzlePlacementInput): PuzzlePlacement {
   };
 }
 
-/**
- * A linked puzzle the day's allowance cannot start runs the denial's way
- * forward at once (signing in, for a guest), as the policy names it.
- */
 function useUnlockDeniedLink(args: {
   linkedDenied: Accessor<boolean>;
   denial: Accessor<Decision | null>;
@@ -354,11 +331,6 @@ function useUnlockDeniedLink(args: {
   );
 }
 
-/**
- * A space opened from a puzzle link (`?puzzle=<id>`) puts that puzzle on the
- * driver's board, then drops the request from the address so moving on
- * serves the feed again and reopening the link changes nothing.
- */
 function useLinkedPuzzleRequest(args: {
   canPick: Accessor<boolean>;
   activePuzzleId: Accessor<string | null>;
@@ -387,8 +359,6 @@ function useLinkedPuzzleRequest(args: {
         requested.current = request.linked;
         const over = untrack(() => isFinishedPuzzleStatus(args.roomStatus()));
         untrack(() => args.requestLinked(request.linked, over));
-        // A finished attempt leaves the board to be started again: the
-        // address keeps the request until that attempt is placed.
         if (over) return;
       }
       if (request.placed) untrack(() => router.replace(pathname()));
@@ -396,7 +366,6 @@ function useLinkedPuzzleRequest(args: {
   );
 }
 
-/** Puzzle links: place the linked puzzle, and unlock a denied one. */
 function useLinkedPuzzles(args: {
   canPick: Accessor<boolean>;
   placement: PuzzlePlacement;

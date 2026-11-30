@@ -2,13 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { START_FEN } from '@pkgs/chess-rules-shared-ts/fen';
 import { perft } from '@pkgs/chess-rules-shared-ts/moves';
 
-/**
- * Chess Programming Wiki perft positions. The move generator is chess.js; what
- * this suite pins is our wrapper and that the positions still reach castling,
- * en passant, promotion and pins — which each position does by depth 2–3.
- * Depths stop below 10k leaf nodes: the deeper counts re-verified chess.js
- * itself and cost 15 s (113 s on a loaded check run) for no coverage of ours.
- */
 const CASES: readonly [name: string, fen: string, counts: readonly number[]][] =
   [
     ['startpos', START_FEN, [20, 400, 8902]],

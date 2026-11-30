@@ -10,7 +10,6 @@ type UploadPart = (
   signal: AbortSignal
 ) => Promise<void>;
 
-/** Upload `file` part by part; the number of parts sent. */
 export async function uploadCatalogueSource(
   file: File,
   source: Pick<PuzzleCatalogueSource, 'name' | 'acceptsHeader'>,
@@ -36,7 +35,6 @@ export async function uploadCatalogueSource(
     chunks += 1;
     rows += part.rows;
     options.onProgress(rows);
-    // Reserve completion for publishing the shared manifest after all parts.
     options.onFileProgress?.(Math.min(consumed / Math.max(file.size, 1), 0.99));
   }
   options.signal.throwIfAborted();

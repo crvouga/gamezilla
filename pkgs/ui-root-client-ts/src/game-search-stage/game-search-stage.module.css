@@ -1,12 +1,9 @@
-/* The search, where the board will be: the stage is one column, the
-   board-sized area over the person's seat. */
 .stage {
   display: flex;
   flex-direction: column;
   gap: var(--ui-space-3);
   min-width: 0;
 }
-/* Reserve room for play and keep the search status and seat together. */
 .board {
   display: grid;
   place-items: center;
@@ -39,7 +36,6 @@
   text-align: center;
   overflow-wrap: anywhere;
 }
-/* Use the display, body and timing roles over the shaded board. */
 .title {
   margin: 0;
   font-family: var(--ui-text-display-family);

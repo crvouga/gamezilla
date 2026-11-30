@@ -31,7 +31,6 @@ export function syntheticPopulationPorts(s: ProductHarness) {
 export async function cedarUser(s: ProductHarness) {
   return syntheticUserNamed(s, 'Cedar');
 }
-/** The provisioned Synthetic User the scenario calls `name`. */
 export async function syntheticUserNamed(s: ProductHarness, name: string) {
   const users = await new SyntheticPopulationRepository(
     s.harness.serverSql.sqlClient,
@@ -41,17 +40,11 @@ export async function syntheticUserNamed(s: ProductHarness, name: string) {
   if (user === undefined) throw new Error(`${name} was not provided`);
   return user;
 }
-/**
- * A Synthetic User a worker holds the lease for, on its own application
- * host, that has not signed in: what a deployed worker has right after it
- * claims a user.
- */
 export const givenLeasedSyntheticUser = scenarioAction({
   name: 'givenLeasedSyntheticUser',
   act: async (s, name: string) => {
     const db = s.harness.serverSql.sqlClient;
     const ports = syntheticPopulationPorts(s);
-    // One more Synthetic User than the scenario has already named.
     const named = await db.query(
       sql<{
         id: string;
@@ -90,8 +83,6 @@ export const givenSyntheticUser = scenarioAction({
     await Promise.resolve(givenLeasedSyntheticUser.act(s, name));
     const db = s.harness.serverSql.sqlClient;
     const user = await syntheticUserSignIn(s, name);
-    // It signs in as a deployed Synthetic User does: on its own host, by
-    // the link in its internal inbox.
     await Promise.resolve(signInSyntheticUser.act(s, actor, user));
     const accountId = await signedInAccountOf(s, actor);
     const deviceId = await s.actors.get(actor)!.deviceId();

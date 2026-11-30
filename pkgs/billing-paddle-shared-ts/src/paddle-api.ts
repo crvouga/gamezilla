@@ -1,8 +1,3 @@
-/**
- * A minimal Paddle Billing REST client over an injected `fetch`: bearer auth,
- * the pinned API version, Paddle's `{ data, meta }` envelope and its error
- * envelope. No SDK, so it runs unchanged on Workers, Bun and in tests.
- */
 import { PaddleApiError } from './paddle-api-error';
 import type { PaddleEnvelope, PaddleErrorBody } from './wire';
 import {
@@ -16,7 +11,6 @@ export type PaddleFetch = (
   init?: RequestInit
 ) => Promise<Response>;
 
-/** Sandbox keys (`pdl_sdbx_…`) talk to the sandbox; everything else to live. */
 export function paddleOriginForApiKey(apiKey: string): string {
   return apiKey.startsWith('pdl_sdbx_')
     ? PADDLE_SANDBOX_ORIGIN
@@ -69,7 +63,6 @@ export class PaddleApi {
     return (await this.request<T>(method, path, body)).data;
   }
 
-  /** Every page of a list endpoint, following Paddle's `next` cursor. */
   async list<T>(path: string): Promise<readonly T[]> {
     const out: T[] = [];
     let next: string | null = path;
@@ -79,8 +72,6 @@ export class PaddleApi {
       >('GET', next);
       out.push(...envelope.data);
       const cursor = envelope.meta?.pagination;
-      // `next` is absolute at Paddle's origin; keep only path + query so the
-      // configured origin (a sandbox, a fake) is the one asked.
       next =
         cursor?.has_more === true && typeof cursor.next === 'string'
           ? `${new URL(cursor.next).pathname}${new URL(cursor.next).search}`

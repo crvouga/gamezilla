@@ -1,28 +1,3 @@
-/**
- * `specs/games/daily-puzzle-limit.dmn` against the permission system. The
- * daily puzzle limit is one allowance for every game offering puzzles, so
- * the decision and its gating are the platform's, and the rated result is
- * enforced in each game, its earlier starts those of another game:
- *
- * - application decision — the kernel's quota decision for the case's
- *   person (facts from the product's resolver), counting the case's started
- *   puzzles through the product's window and ledger arithmetic;
- * - server enforcement — the rated-puzzle consume replayed against a server
- *   database holding the person's started puzzles on the UTC day boundary
- *   (today's at midnight, earlier ones a millisecond before): allowed adds
- *   one ledger row, refused adds none and says why;
- * - server enforcement of the rated result in each game — the same server,
- *   the person's started puzzles those of another game offering puzzles, and
- *   a rated puzzle of this game played through as a device sends it: the
- *   start's consume, then the rated result (`ratePuzzleAttempt`), both
- *   replayed with the authorize hook. Both must be allowed or both refused;
- *   a refused case must leave no rated result (nor anything else) stored, so
- *   a result recorded past the limit fails the case;
- * - client gating — what the device answers when a rated puzzle is about to
- *   start (`usePermissions().can`), the same started puzzles in its synced
- *   ledger.
- */
-
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
 import type { TurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
@@ -53,10 +28,8 @@ import { turnGamesHeldTo } from '../conformance-world';
 
 const [consumeQuota] = PERMISSIONS_MUTATIONS;
 
-/** Every game offering puzzles: each one's starts count toward the same 20. */
 const GAMES = turnGamesHeldTo('specs/games/daily-puzzle-limit.dmn');
 
-/** The game whose puzzles were started before `game`'s: the next one round. */
 function otherGame(game: TurnHarnessGame): TurnHarnessGame {
   const index = GAMES.indexOf(game);
   const other = GAMES[(index + 1) % GAMES.length];
@@ -65,10 +38,6 @@ function otherGame(game: TurnHarnessGame): TurnHarnessGame {
   return other;
 }
 
-/**
- * The case's started puzzles as `game`'s rated starts, each of its own
- * puzzle, charged to the one ledger the way a device charges a start.
- */
 async function insertStartsOf(
   db: SqlClient,
   game: TurnHarnessGame,
@@ -95,10 +64,6 @@ async function insertStartsOf(
   }
 }
 
-/**
- * One more rated puzzle of `game`, started and finished the way a device
- * sends it, after the case's starts of another game.
- */
 function ratedResultServerLayer(game: TurnHarnessGame): DecisionLayer {
   const attempted = `${puzzleNamespaceOfGame(game)}attempted-puzzle`;
   const start = replayOperation(consumeQuota, (c) => ({

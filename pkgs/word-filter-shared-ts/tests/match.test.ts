@@ -15,17 +15,14 @@ describe('normalizeForMatch', () => {
 });
 
 describe('containsBlockedTerm', () => {
-  // regression: word-filter-repeat-bypass — runs of 3+ collapsed to ONE
-  // letter, so a doubled letter in the term (`gg`, `ss`) repeated past two
-  // never matched, and a run of exactly two was never collapsed.
+  // regression: word-filter-repeat-bypass
   test('refuses a term whose letters are repeated any number of times', () => {
     expect(containsBlockedTerm('faggggot')).toBe(true);
     expect(containsBlockedTerm('pusssy')).toBe(true);
     expect(containsBlockedTerm('fuuck')).toBe(true);
   });
 
-  // regression: word-filter-accent-bypass — NFKC kept `ü` composed and then
-  // dropped it as a separator, so `fück` read as `fck`.
+  // regression: word-filter-accent-bypass
   test('refuses a term disguised with accents', () => {
     expect(containsBlockedTerm('fück')).toBe(true);
   });

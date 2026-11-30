@@ -100,7 +100,6 @@ function walk(
   }
 }
 
-/** A route must remain for every unfinished pair, even before enumerating it. */
 function remainingReachable(search: Search, start: number): boolean {
   return search.pairs.slice(start).every((pair) => {
     const pending = [pair.endpoints[0]];

@@ -1,15 +1,4 @@
-// @io-wall-ok — development process entry.
-
-/**
- * `bun run dev` — one full localhost stack in the foreground. `bun run stack`
- * is the same command.
- *
- * The stack is a Turborepo run: `@apps/product-ts#dev` and, alongside it, one
- * persistent task per service (turbo.json). This launcher makes that run the
- * checkout's one supervised boot, hands every task the stack's options, sends
- * every task's output to one log file, and prints only where to look: the
- * product app, Storybook and that log.
- */
+// @io-wall-ok
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +10,6 @@ import { manifestPath } from './manifest';
 import { parseStackOptions } from './stack-options';
 import { stackRootDir } from './stack-plan-file';
 
-/** Persistent tasks each hold a slot; this leaves room for all of them. */
 const TASK_SLOTS = 32;
 const INSTANCE = 'dev';
 const LINK_POLL_MS = 250;
@@ -30,7 +18,6 @@ function record<T>(path: string): T | null {
   try {
     return JSON.parse(readFileSync(path, 'utf8')) as T;
   } catch {
-    // Not published yet, or mid-write.
     return null;
   }
 }
@@ -65,7 +52,6 @@ async function run(): Promise<number> {
   const args = process.argv.slice(2).filter((arg) => arg !== '--');
   const options = parseStackOptions(args);
   await enterDevOwner(repoRoot, import.meta.filename, args);
-  // Ignore a previous boot's manifest unless the supervisor reuses that boot.
   let sinceMs = Date.now();
   let ready = false;
   function announce(): void {
@@ -97,12 +83,9 @@ async function run(): Promise<number> {
       [
         'run',
         '@apps/product-ts#dev',
-        // A failed service must release the boot; a partial stack is not reusable.
         '--continue=never',
-        // Tasks see the developer's own environment, as the stack always has.
         '--env-mode=loose',
         `--concurrency=${String(TASK_SLOTS)}`,
-        // Every task's output, prefixed with its name, goes to the one log.
         '--ui=stream',
         '--log-prefix=task',
       ],

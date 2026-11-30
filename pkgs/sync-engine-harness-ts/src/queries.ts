@@ -3,13 +3,8 @@ import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 
 import { NOTES_ALL_TOPIC } from './topics';
 
-/** Folder id used as mid-session authorize gate for {@link notesOwnedQuery}. */
 export const NOTES_AUTH_GATE_FOLDER_ID = '__auth_gate__';
 
-/**
- * Global notes+folders hydrate — all harness clients share scope for
- * convergence checks. Snapshots include soft-deleted rows (tombstones).
- */
 export const notesAllQuery = defineQuery({
   name: 'notesAll',
   limit: 500,
@@ -39,7 +34,6 @@ export const notesAllQuery = defineQuery({
   },
 });
 
-/** Chess-scale hydrate for large-snapshot DST pins (limit above default 2k). */
 export const notesLargeAllQuery = defineQuery({
   name: 'notesLargeAll',
   limit: 2_500,
@@ -69,10 +63,6 @@ export const notesLargeAllQuery = defineQuery({
   },
 });
 
-/**
- * Always denied — used to exercise detachScope on query deny without wiping
- * domain rows hydrated by notesAll.
- */
 export const notesDeniedQuery = defineQuery({
   name: 'notesDenied',
   limit: 500,
@@ -103,9 +93,6 @@ export const notesDeniedQuery = defineQuery({
   },
 });
 
-/**
- * Hard row budget of 5 — truncation / limit scenarios.
- */
 export const notesLimitedQuery = defineQuery({
   name: 'notesLimited',
   limit: 5,
@@ -126,10 +113,6 @@ export const notesLimitedQuery = defineQuery({
   },
 });
 
-/**
- * Authorized while the gate folder is owned by the actor. Steal ownership
- * mid-session (setFolder) → next refetch returns denied.
- */
 export const notesOwnedQuery = defineQuery({
   name: 'notesOwned',
   limit: 500,
@@ -166,7 +149,6 @@ export const notesOwnedQuery = defineQuery({
   },
 });
 
-/** Notes-only hydrate — push table-filter wake scenarios. */
 export const notesOnlyQuery = defineQuery({
   name: 'notesOnly',
   limit: 500,
@@ -187,7 +169,6 @@ export const notesOnlyQuery = defineQuery({
   },
 });
 
-/** Folders-only hydrate — push table-filter wake scenarios. */
 export const foldersOnlyQuery = defineQuery({
   name: 'foldersOnly',
   limit: 500,
@@ -206,7 +187,6 @@ export const foldersOnlyQuery = defineQuery({
   },
 });
 
-/** Actor-scoped profile hydrate — same-account fanout scrub scenarios. */
 export const ownProfileQuery = defineQuery({
   name: 'ownProfile',
   limit: 1,

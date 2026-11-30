@@ -1,6 +1,5 @@
 import type { RoomFaultProfile } from './network';
 
-/** Mild fixed loss/reorder so `setFaults` perturbs without stalling sync. */
 export const MILD_NET_FAULTS: RoomFaultProfile = {
   dropProbability: 0.05,
   reorderProbability: 0.1,
@@ -8,7 +7,6 @@ export const MILD_NET_FAULTS: RoomFaultProfile = {
   latencyJitterMs: 5,
 };
 
-/** Mild net profiles the `setFaults` pool action draws from (reorder/dup included). */
 export const NET_FAULT_PROFILES: readonly RoomFaultProfile[] = [
   MILD_NET_FAULTS,
   {

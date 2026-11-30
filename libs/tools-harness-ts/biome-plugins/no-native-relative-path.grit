@@ -1,6 +1,5 @@
 language js
 
-// Perf: a whole-file substring test gates the tree walk.
 file($body) where {
   $body <: includes "node:path",
   $body <: includes "relative(",

@@ -1,4 +1,4 @@
-// @io-wall-ok — localhost stack composition root.
+// @io-wall-ok
 import { assertNonProdDatabaseUrl } from '@libs/db-shared-ts/database-url-policy';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
@@ -7,7 +7,6 @@ import { createPgPool } from '@pkgs/sql-client-postgres-server-ts/connect';
 import type { LocalAdminIdentity } from './local-admin-accounts';
 import { LocalAdminSeeder } from './local-admin-seeder';
 
-/** Resolve the simulated provider identities before the local admin Worker reads its roster. */
 export async function localAdminEnv(
   databaseUrl: string,
   identities: readonly LocalAdminIdentity[]

@@ -7,13 +7,8 @@ import {
   contentTap,
 } from '@libs/game-puzzle-harness-ts/content-journey-device';
 
-/** Driver reads between a choice and its rendered label; each is a round trip. */
 const LABEL_READS = 100;
 
-/**
- * `id`'s accessible label once it includes `expected`, or the last label read
- * when it never did, so a failure says what the cell shows instead.
- */
 async function labelBecomes(
   device: ContentJourneyDevice,
   id: string,
@@ -27,10 +22,6 @@ async function labelBecomes(
   return { ok: false, label };
 }
 
-/**
- * A resize shows its new size before its draft save settles, and a save that
- * settles after the next edit can replace it, so each edit waits for the save.
- */
 async function draftSaved(device: ContentJourneyDevice): Promise<void> {
   await device.ui
     .get('content-draft-save-status')
@@ -84,8 +75,6 @@ export async function drawNumberlinkJourneyRow(
   row: number
 ): Promise<void> {
   const first = row * 3;
-  // The departing editor has the same enabled cell handles. Establish the
-  // attempt destination before sending any keys, then keep them in its board.
   const attempt = device.ui.get('content-attempt');
   await attempt.wait('visible', device);
   const board = attempt.get('numberlink-board');
@@ -103,7 +92,6 @@ async function solve(device: ContentJourneyDevice): Promise<void> {
   for (const row of [0, 1, 2]) await drawNumberlinkJourneyRow(device, row);
 }
 
-/** A real visual editor and keyboard player, with no Numberlink rule approximation. */
 export const NUMBERLINK_JOURNEY_BOARD: ContentJourneyBoard = {
   edit,
   preview,

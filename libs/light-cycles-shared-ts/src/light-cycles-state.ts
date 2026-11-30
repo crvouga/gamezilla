@@ -9,13 +9,10 @@ import { lightCyclesSpawn } from './light-cycles-spawns';
 
 export type LightCyclesRider = {
   readonly seat: LightCyclesSeat;
-  /** 0..width-1 from the left. */
   readonly x: number;
-  /** 0..height-1 from the top. */
   readonly y: number;
   readonly heading: LightCyclesHeading;
   readonly alive: boolean;
-  /** Pending turns, oldest first, bounded by `maxQueuedTurns`. */
   readonly turns: readonly LightCyclesHeading[];
 };
 
@@ -27,7 +24,6 @@ export type LightCyclesPhase =
 export type LightCyclesCrashCause = 'wall' | 'trail' | 'contested' | 'retired';
 export type LightCyclesCrash = {
   readonly seat: LightCyclesSeat;
-  /** The cell the rider occupied when it was eliminated. */
   readonly x: number;
   readonly y: number;
   readonly cause: LightCyclesCrashCause;
@@ -44,23 +40,14 @@ export type LightCyclesState = {
   readonly height: number;
   readonly phase: LightCyclesPhase;
   readonly phaseTick: number;
-  /** 1-based. */
   readonly round: number;
-  /**
-   * Row-major, width * height characters: '.' for an empty cell, otherwise
-   * the owning seat's index '0'..'3'.
-   */
   readonly trails: string;
-  /** One per seat, in seat order. */
   readonly riders: readonly LightCyclesRider[];
-  /** One per seat, in seat order. */
   readonly scores: readonly number[];
   readonly targetScore: number;
   readonly maxRounds: number;
-  /** The last finished round's winner. */
   readonly roundWinner: LightCyclesSeat | 'draw' | null;
   readonly result: LightCyclesResult | null;
-  /** This round's eliminations, in the order they happened. */
   readonly crashes: readonly LightCyclesCrash[];
 };
 
@@ -78,7 +65,6 @@ export function cellIndex(
   return y * state.width + x;
 }
 
-/** The riders and trails of a fresh round: everyone alive on its rotated spawn. */
 export function lightCyclesRoundStart(
   seats: readonly LightCyclesSeat[],
   config: Pick<LightCyclesConfig, 'width' | 'height'>,
@@ -128,7 +114,6 @@ export function initialLightCyclesState(
   };
 }
 
-/** The heading a rider will have once its queued turns apply. */
 export function plannedHeading(rider: LightCyclesRider): LightCyclesHeading {
   return rider.turns.at(-1) ?? rider.heading;
 }

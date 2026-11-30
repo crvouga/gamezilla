@@ -4,7 +4,6 @@ import { fireEvent } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
 import { renderUi as render } from './render';
 
-/** The four-by-four board of the walk-through, 80px to a cell, at its place on a phone. */
 function fixture() {
   const log: string[] = [];
   const view = render(() => (
@@ -28,8 +27,6 @@ function fixture() {
     />
   ));
   const root = view.getByRole('group', { name: 'Path grid' });
-  // A browser captures only a pointer it holds: its own mouse (1) and the
-  // fingers now down. Any other id is refused, as Chrome refuses it.
   const held = new Set([1]);
   const holds = (id: number) => {
     if (!held.has(id))
@@ -73,7 +70,6 @@ function fixture() {
         pointerType: 'touch',
       })
     );
-  /** One finger dragged from one cell to another in eight samples. */
   const stroke = (from: number, to: number, pointerId: number) => {
     const [a, b] = [at(from), at(to)];
     pointer('pointerdown', a, pointerId);
@@ -93,7 +89,6 @@ function fixture() {
   return { view, root, log, held, at, pointer, stroke, transform };
 }
 
-/** Two fingers spread apart across the middle of the board. */
 function pinchOut(f: ReturnType<typeof fixture>) {
   f.held.add(2);
   f.pointer('pointerdown', f.at(5), 1);
@@ -104,10 +99,6 @@ function pinchOut(f: ReturnType<typeof fixture>) {
   flush();
 }
 
-/**
- * A trackpad pinch over the board: a wheel turn with Control held. The test
- * DOM's own wheel event carries neither modifier keys nor a position.
- */
 function wheelIn(f: ReturnType<typeof fixture>) {
   const wheel = new MouseEvent('wheel', {
     ctrlKey: true,
@@ -125,11 +116,7 @@ function wheelIn(f: ReturnType<typeof fixture>) {
   flush();
 }
 
-// regression: numberlink-board-stuck-zoomed — a stroke whose pointer the
-// browser would not capture (a scripted pointer) was never forgotten: its
-// contact stayed on the board at D4, so the next one-finger stroke (D3 to
-// C3) was read as a pinch against it and left the plane at
-// `translate(-41.4214%, -31.0013%) scale(1.41421)`, column A off-screen.
+// regression: numberlink-board-stuck-zoomed
 test('a stroke the browser cannot capture still draws, and leaves no contact for the next stroke to pinch against', () => {
   const f = fixture();
   f.stroke(14, 15, 7);
@@ -146,9 +133,7 @@ test('a stroke the browser cannot capture still draws, and leaves no contact for
   f.view.unmount();
 });
 
-// regression: numberlink-board-stuck-zoomed — nothing on screen returned a
-// magnified board to its fitted view: the only ways back were a second
-// pinch, a double tap, or a key the page did not deliver to the board.
+// regression: numberlink-board-stuck-zoomed
 test('a magnified board shows Fit board, which returns the whole board and keeps focus on it', () => {
   const f = fixture();
   const fit = () => f.view.queryByRole('button', { name: 'Fit board' });
@@ -157,7 +142,6 @@ test('a magnified board shows Fit board, which returns the whole board and keeps
   expect(f.transform()).not.toBe('none');
   const control = fit();
   if (control === null) throw new Error('A magnified board offers no way back');
-  // Pressing the control is not a stroke on the cell under it.
   f.log.length = 0;
   fireEvent(
     control,
@@ -176,14 +160,11 @@ test('a magnified board shows Fit board, which returns the whole board and keeps
   expect(f.log).toEqual([]);
   expect(f.transform()).toBe('none');
   expect(fit()).toBeNull();
-  // The cell the first finger landed on.
   expect(document.activeElement?.getAttribute('data-cell')).toBe('5');
   f.view.unmount();
 });
 
-// regression: numberlink-board-stuck-zoomed — the advertised 0 key fitted
-// the board only while a cell held focus, and zooming with a pinch or the
-// wheel left focus wherever it was, so the key did nothing.
+// regression: numberlink-board-stuck-zoomed
 test('0 fits a board magnified by the wheel or a pinch, from a cell or from Fit board', () => {
   const f = fixture();
   expect(f.root.contains(document.activeElement)).toBe(false);

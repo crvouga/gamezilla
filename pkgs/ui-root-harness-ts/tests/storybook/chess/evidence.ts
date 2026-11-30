@@ -1,8 +1,7 @@
-// @io-wall-ok — automated browser evidence observes browser timing and writes test artifacts.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 
-/** `system` lets the browser's motion preference decide; default is reduced. */
 export async function openChessStory(
   page: Page,
   id: string,
@@ -13,8 +12,6 @@ export async function openChessStory(
       ? route.continue()
       : route.abort()
   );
-  // Storybook's highlight addon rescans every element on each DOM change in
-  // the story root; it is dev tooling, so it must not inflate app timings.
   await page.addInitScript(() => {
     (
       globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
@@ -33,8 +30,6 @@ export async function openChessStory(
       'error'
     );
   } catch (error) {
-    // Retained artifacts are not always reachable: the failure message
-    // carries the board's layout chain into the hosted test log.
     throw new Error(
       `chess-geometry ${id} ${JSON.stringify(await boardGeometry(page))}`,
       { cause: error }
@@ -43,7 +38,6 @@ export async function openChessStory(
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** The first square and each ancestor's box, padding and overflow. */
 export async function boardGeometry(page: Page) {
   return page.evaluate(async () => {
     const root = document.querySelector('#storybook-root');
@@ -119,7 +113,6 @@ export async function captureChessState(
     const report = await (window as unknown as { axe: typeof axe }).axe.run(
       root
     );
-    // Incomplete results are retained: zero violations is not coverage.
     const summarize = (results: typeof report.incomplete) =>
       results.map((rule) => ({
         id: rule.id,
@@ -138,7 +131,6 @@ export async function captureChessState(
         ],
         targets: rule.nodes.slice(0, 20).map((node) => node.target),
       }));
-    // Bounded diagnostic for undecided contrast: what sits under each node.
     const contrast = report.incomplete
       .filter((rule) => rule.id === 'color-contrast')
       .flatMap((rule) => rule.nodes)
@@ -215,8 +207,6 @@ export async function measureChessInput(page: Page, info: TestInfo) {
       longTasks: number[];
       selected: string | null;
     }[] = [];
-    // Time to the document's bubble phase, then stop there: the preview's
-    // window keydown forwarding to the Storybook manager is not the app.
     let reached = 0;
     const atDocument = (event: KeyboardEvent) => {
       reached = performance.now();
@@ -224,7 +214,6 @@ export async function measureChessInput(page: Page, info: TestInfo) {
     };
     document.addEventListener('keydown', atDocument);
     source.focus();
-    // Sample 0 is cold; later samples repeat select after Escape cancels.
     for (let index = 0; index < 8; index += 1) {
       const longTasks: number[] = [];
       const observer = new PerformanceObserver((list) => {
@@ -247,7 +236,6 @@ export async function measureChessInput(page: Page, info: TestInfo) {
       press('Escape');
       await frames();
     }
-    // Leave e2 selected for the journey that follows, as a single sample did.
     press('Enter');
     await frames();
     document.removeEventListener('keydown', atDocument);

@@ -127,7 +127,6 @@ export async function keepNumberlinkOfflineWork(
       device,
       `content-pack-puzzle-${published.items[0]!.revisionId}`
     );
-    // The tile opens the puzzle's board; Back returns to the pack, then Play.
     await NUMBERLINK_JOURNEY_BOARD.preview(device);
     await leaveContentStage(device);
     await leaveContentStage(device);

@@ -21,9 +21,7 @@ type Receipt = {
   readonly client: string;
   readonly seq: number;
   readonly status: 'applied' | 'rejected';
-  /** Seconds after `T` it was stored. */
   readonly at: number;
-  /** Replay log records of its outcome, by event name, for one person. */
   readonly logged: readonly string[];
   readonly user: string;
 };
@@ -83,13 +81,10 @@ test('each confirmed change is checked for loss, duplication and order', async (
     alice('a1', 1, 1),
     alice('a2', 2, 2, { logged: [PERSISTED, PERSISTED] }),
     alice('a3', 3, 3, { logged: [] }),
-    // seq 5 was stored before seq 4: the device's order was not kept.
     alice('a5', 5, 4),
     alice('a4', 4, 5),
     alice('a6', 6, 6, { logged: [REJECTED], status: 'rejected' }),
-    // A refused change whose log says it was kept.
     alice('a7', 7, 7, { logged: [PERSISTED], status: 'rejected' }),
-    // Bob signed in on the same device later: his own sequence is apart.
     { ...alice('b1', 1, 8), user: 'bob' },
     { ...alice('b2', 2, 9), user: 'bob' },
   ]);

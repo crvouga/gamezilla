@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Combobox } from '@pkgs/ui-root-client-ts/combobox';
 import type { JSX } from '@solidjs/web';

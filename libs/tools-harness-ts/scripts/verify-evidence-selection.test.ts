@@ -27,7 +27,6 @@ const irrelevant = `.turbo/cache/${otherHash}.tar.zst`;
 const report =
   '.cache/verify-ci/failed-reports/apps/product-ts/.cache/harness-report/part-0/complete.json';
 
-// regression: reports-ci-aggregation-disk
 test('verdict and consumer extraction omit failed report payloads and unrelated caches', () => {
   const fixture = mkdtempSync(join(tmpdir(), 'evidence-'));
   const source = join(fixture, 'source');
@@ -38,7 +37,6 @@ test('verdict and consumer extraction omit failed report payloads and unrelated 
       writeFileSync(join(source, entry), '{}');
     }
     const archive = join(fixture, 'evidence.tar');
-    // Relative names: GNU tar (Git Bash on Windows) misreads `C:\…` paths.
     expect(
       spawnSync('tar', ['-cf', '../evidence.tar', ...entries], { cwd: source })
         .status

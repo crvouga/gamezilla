@@ -7,7 +7,6 @@ import { solveSokoban } from '@libs/sokoban-shared-ts/sokoban-solver';
 import { deviceLibrary, waitFor } from './sokoban-screen';
 import type { SokobanHarness } from './sokoban-system';
 
-/** A small board that a fixture can always prove and publish. */
 export const PLAIN_BOARD = JSON.stringify({
   format: 1,
   rows: ['#####', '#@$.#', '#####'],
@@ -46,7 +45,6 @@ export async function createSokobanDraft(
   return { documentId, draftId };
 }
 
-/** A shortest solution the real rules accept, found for fixture boards only. */
 export function witnessFor(definition: string): readonly string[] {
   const board = decodeSokobanBoard(definition);
   if (!board.valid) throw new Error('A fixture board must be readable');
@@ -56,7 +54,6 @@ export function witnessFor(definition: string): readonly string[] {
   return solution.actions;
 }
 
-/** Plays a playtest of the draft through the shared mutations, action by action. */
 export async function playtestByMutation(
   s: SokobanHarness,
   clientId: string,
@@ -86,7 +83,6 @@ export async function playtestByMutation(
   return attemptId;
 }
 
-/** Alice builds, proves and publishes a Sokoban puzzle; returns its edition. */
 export async function arrangePublishedSokoban(
   s: SokobanHarness,
   args: { readonly title: string; readonly definition: string }
@@ -148,7 +144,6 @@ export async function arrangePublishedPack(
   return draftId;
 }
 
-/** Waits until the device holds an edition, as its screens would show it. */
 export async function awaitEdition(
   s: SokobanHarness,
   clientId: string,

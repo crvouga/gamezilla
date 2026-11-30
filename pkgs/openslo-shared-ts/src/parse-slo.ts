@@ -1,10 +1,3 @@
-/**
- * An SLO document: the service, the indicator (by `indicatorRef` or inline),
- * one time window, the budgeting method and the objectives. Whether each
- * objective fits its indicator (`op`/`value` for thresholds only) is checked
- * once every SLI is known, in `parse`.
- */
-
 import type {
   BudgetingMethod,
   Objective,
@@ -215,7 +208,6 @@ function readTarget(at: Cursor, item: Mapping): number | null {
   return percent === null ? null : percent / 100;
 }
 
-/** `null` when absent; `undefined` when present but not a finite number. */
 function readValue(at: Cursor, item: Mapping): number | null | undefined {
   const value = item['value'];
   if (value === undefined) return null;

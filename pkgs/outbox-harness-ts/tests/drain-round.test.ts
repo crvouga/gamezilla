@@ -79,7 +79,6 @@ test('a crashed round holds the schedule only until its lease expires', async ()
       return 2;
     });
     await tookOver.done;
-    // The expired holder finishing must not free the successor's schedule.
     stuck.release();
     expect(await crashed).toEqual({ ran: true, value: undefined });
     expect(await runOutboxDrainRound(h.deps, async () => 3)).toEqual({

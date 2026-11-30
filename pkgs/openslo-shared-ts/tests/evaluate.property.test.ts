@@ -13,7 +13,6 @@ import {
   THRESHOLD_SLI,
 } from './objectives';
 
-/** Events spread over a little more than the 4 h window, so some fall outside. */
 const arbEvents = fc.array(
   fc.record({
     atMs: fc.integer({ min: NOW - 5 * HOUR, max: NOW + HOUR }),

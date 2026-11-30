@@ -1,10 +1,5 @@
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * Whether this device knows the space's host is not in the room: it is
- * connected and the room has said who is present. Before that, a choice
- * goes to the room, which decides.
- */
 export function gameSessionHostKnownAbsent(view: {
   readonly connected: boolean;
   readonly hasRoster: boolean;

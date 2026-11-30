@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A speech bubble kept to a fixed height (the coach over a phone's board)
- * cuts longer words short on screen. The whole message opens over what is
- * under the bubble, which never moves.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { SpeakingAvatar } from '@pkgs/ui-root-client-ts/speaking-avatar';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
@@ -15,7 +9,6 @@ afterEach(cleanup);
 const WRONG_MOVE =
   'That move would leave your pawn on h5 hanging: it can be captured without a recapture.';
 
-/** Give the words the layout a browser reports, then say so. */
 function layOut(words: HTMLElement, scrollHeight: number): void {
   Object.defineProperty(words, 'scrollHeight', {
     configurable: true,
@@ -27,8 +20,7 @@ function layOut(words: HTMLElement, scrollHeight: number): void {
 
 const WHOLE = { name: 'Show the whole message' };
 
-// regression: puzzle-coach-explanation-cut-on-phone — at 390px the coach's
-// one fixed line held 24px of a 72px explanation, with no way to the rest.
+// regression: puzzle-coach-explanation-cut-on-phone
 test('words a fixed-height bubble cuts short can be opened and read in full', () => {
   const [message, setMessage] = createSignal(WRONG_MOVE);
   renderUi(
@@ -45,16 +37,13 @@ test('words a fixed-height bubble cuts short can be opened and read in full', ()
   fireEvent.click(open);
   flush();
 
-  // The same live region now shows every word.
   expect(screen.getByText(WRONG_MOVE)).toBe(words);
   expect(words.style.overflow).not.toBe('hidden');
   expect(words.getAttribute('style') ?? '').not.toContain('line-clamp');
   const shut = screen.getByRole('button', { name: 'Show less of the message' });
   expect(shut).toHaveAttribute('aria-expanded', 'true');
-  // It opens over what is under the bubble: the bubble keeps its place.
   expect(words.parentElement?.className).toContain('absolute');
 
-  // New words start cut again.
   setMessage('The arrow shows the solution move.');
   flush();
   expect(words.style.overflow).toBe('hidden');

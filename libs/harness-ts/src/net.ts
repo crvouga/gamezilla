@@ -20,7 +20,6 @@ function pairKey(a: string, b: string): string {
   return a < b ? `${a}|${b}` : `${b}|${a}`;
 }
 
-/** Crash / partition over crossing ports only (server HTTP, pubsub, room). */
 export function createHarnessNet(opts?: {
   readonly isPartitioned?: (a: string, b: string) => boolean;
 }) {
@@ -90,7 +89,6 @@ export function createHarnessNet(opts?: {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    /** Gate one directed hop (`client-a → lb`, `lb → server-b`). */
     wrapHop(
       fromId: string,
       toId: string,

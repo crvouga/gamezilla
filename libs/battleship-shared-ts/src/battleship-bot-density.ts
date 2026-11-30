@@ -2,9 +2,7 @@ import { SHIPS } from './battleship-board';
 import { allPlacements, drawIndex } from './battleship-fleet';
 import type { ShotIntel } from './battleship-intel';
 
-/** How much more a placement through an unresolved hit counts, per hit. */
 const HIT_WEIGHT = 20;
-/** Each ship length's in-bounds placements, computed once. */
 const PLACEMENTS = new Map(
   [...new Set(SHIPS.map((ship) => ship.length))].map((length) => [
     length,
@@ -12,12 +10,6 @@ const PLACEMENTS = new Map(
   ])
 );
 
-/**
- * How many placements of the ships still afloat cover each cell, avoiding
- * misses and cells credited to sunk ships; a placement through unresolved
- * hits counts `HIT_WEIGHT` times more for each one it covers. Bounded:
- * at most 5 ships × 180 placements × 5 cells.
- */
 export function shotDensity(intel: ShotIntel): ReadonlyMap<string, number> {
   const unresolved = new Set(intel.unresolved);
   const density = new Map<string, number>();
@@ -37,7 +29,6 @@ export function shotDensity(intel: ShotIntel): ReadonlyMap<string, number> {
     }
   return density;
 }
-/** The legal cell most placements cover, ties drawn with `random`. */
 export function densestCell(
   intel: ShotIntel,
   random: () => number

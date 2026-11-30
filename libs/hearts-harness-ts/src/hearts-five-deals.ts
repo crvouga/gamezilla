@@ -1,13 +1,3 @@
-/**
- * A known Hearts game of five whole deals from the passing deal, after which
- * the cumulative scores stand at South 12, West 90, North 14 and East 14
- * (each deal South 2 or 3, West 18 — the queen of spades and five hearts —
- * North and East 2 or 3). Found once by searching each deal's passes and
- * plays for those penalty points, frozen here, and replayed through the
- * rules in this package's tests. Each line is a pass (every seat's three
- * cards in seat order) or one trick's four cards.
- */
-
 import type { HeartsLine } from './hearts-lines';
 import { PASSING_DEAL } from './hearts-tables';
 
@@ -83,11 +73,6 @@ const FIVE_DEALS: readonly string[] = [
   'JS 8H 7S KH',
 ];
 
-/**
- * Sixth deals played from those five, by the penalty points South, West,
- * North and East take in them (`'0,9,17,0'`): each a pass and its 52 cards,
- * found the same way and frozen here.
- */
 const SIXTH_DEALS: Readonly<Record<string, readonly string[]>> = {
   '0,9,17,0': [
     'commit:9DACAS|AHKS9H|KH3D8D|7D5C4D',
@@ -161,7 +146,6 @@ function played(lines: readonly string[]): string[] {
   );
 }
 
-/** The game once five deals are scored: the sixth deal awaits its passes. */
 export function fiveDealsScored(): HeartsLine {
   return {
     hands: PASSING_DEAL,
@@ -170,11 +154,6 @@ export function fiveDealsScored(): HeartsLine {
   };
 }
 
-/**
- * The sixth deal in which South, West, North and East take `taken` penalty
- * points, with only its last card still to be played; `null` when no known
- * sixth deal gives those points.
- */
 export function sixthDealButLastCard(
   taken: readonly number[]
 ): HeartsLine | null {
@@ -184,7 +163,6 @@ export function sixthDealButLastCard(
   return { ...five, history: [...five.history, ...played(sixth).slice(0, -1)] };
 }
 
-/** The sixth deal's last card in the known deal that gives `taken`. */
 export function sixthDealLastCard(taken: readonly number[]): string | null {
   return played(SIXTH_DEALS[taken.join(',')] ?? []).at(-1) ?? null;
 }

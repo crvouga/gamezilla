@@ -1,35 +1,14 @@
-/**
- * Legal destinations of one piece — what a pick-up paints as dots, what a
- * drop checks for promotion — at the cost of one move generation.
- *
- * chess.js's public answer (`moves({ square, verbose: true })`) builds a
- * `Move` per destination, and each `Move` computes its SAN (a full-board
- * legal-move generation for disambiguation) plus the FEN before and after
- * (a make / undo): a queen pick-up is ~20 full generations and ~40 FENs —
- * quadratic, on every tap, on a phone. The board only needs squares and two
- * flags, which chess.js's move generator already has.
- *
- * The generator is chess.js-internal (`_moves`), so it is read defensively:
- * where it is missing (a future chess.js), the public API answers instead,
- * slower but identical. `destinations.test.ts` pins the two as equal on
- * random positions and fails if the fast path goes away.
- */
-
 import type { Chess } from 'chess.js';
 
 import type { Square } from './types';
 
 export type Destination = {
   readonly to: Square;
-  /** Includes en passant even though its destination is empty. */
   readonly capture: boolean;
-  /** A pawn reaching the last rank (the four promotions collapse to one). */
   readonly promotion: boolean;
-  /** Castling: `k` kingside, `q` queenside. */
   readonly castle: 'k' | 'q' | null;
 };
 
-/** chess.js move-generator entry (0x88 squares, flag bits). */
 type InternalMove = {
   readonly from: number;
   readonly to: number;
@@ -41,7 +20,6 @@ type InternalGenerator = (options: {
   readonly legal: boolean;
 }) => readonly InternalMove[];
 
-// chess.js `BITS`.
 const PROMOTION = 16;
 const CAPTURE = 2 | 8;
 const KSIDE_CASTLE = 32;
@@ -49,7 +27,6 @@ const QSIDE_CASTLE = 64;
 
 const FILES = 'abcdefgh';
 
-/** 0x88 index → algebraic square. */
 function algebraic(square: number): Square {
   const file = FILES[square & 0xf] ?? 'a';
   const rank = 8 - (square >> 4);
@@ -62,7 +39,6 @@ function castleOf(flags: number): 'k' | 'q' | null {
   return null;
 }
 
-/** The internal generator bound to `chess`, or null where it is missing. */
 function internalGenerator(chess: Chess): InternalGenerator | null {
   const generate: unknown = Reflect.get(chess, '_moves');
   if (typeof generate !== 'function') return null;
@@ -73,7 +49,6 @@ function internalGenerator(chess: Chess): InternalGenerator | null {
     );
 }
 
-/** Whether this chess.js exposes the fast path. */
 export function hasFastDestinations(chess: Chess): boolean {
   return internalGenerator(chess) !== null;
 }
@@ -89,7 +64,6 @@ function collapse(moves: Iterable<Destination>): readonly Destination[] {
   return out;
 }
 
-/** One generation, no SAN, no FEN; null when the fast path is missing. */
 export function destinationsFromInternals(
   chess: Chess,
   from: Square
@@ -106,7 +80,6 @@ export function destinationsFromInternals(
   );
 }
 
-/** The public-API answer (slow; the fallback and the test oracle). */
 export function destinationsFromPublicApi(
   chess: Chess,
   from: Square
@@ -131,7 +104,6 @@ export function destinationsFrom(
   );
 }
 
-/** Whole-board legal destinations, generated once and reused with game status. */
 export function allDestinationsFrom(
   chess: Chess
 ): ReadonlyMap<Square, readonly Destination[]> {

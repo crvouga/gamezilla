@@ -10,7 +10,6 @@ async function openGame(page: Page, story: string, width: number) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Named facts and commands must fit their own surface without clipping. */
 async function containedItems(containers: Locator, selector: string) {
   return containers.evaluateAll(
     (elements, itemSelector) =>
@@ -51,15 +50,12 @@ test('storybook integration: three Word Tiles players keep every fact inside its
 }) => {
   const facts =
     '[data-component="GameSeatSwatch"], [data-component="GameSeatStat"], [data-component="Badge"]';
-  // A watcher's table: every seat's score (up to two digits) and rack count.
   await openGame(page, 'screens-games-word-tiles-board--three-players', 390);
   const chips = page.locator('[data-component="GamePlayerChip"]');
   await expect(chips).toHaveCount(3);
   await expect(chips.getByText('7 tiles', { exact: true })).toHaveCount(3);
   await expect(chips.getByText('10', { exact: true })).toBeVisible();
   expect(await containedItems(chips, facts)).toEqual([]);
-  // A seated player's own chip says one thing, `You` (their rack is in
-  // view under the seats); the other seats keep their rack counts.
   await openGame(
     page,
     'screens-games-word-tiles-board--three-player-match',
@@ -200,7 +196,6 @@ test('storybook integration: social chrome narrow breadcrumb preserves the curre
   expect(await containedItems(trail, '[aria-current="page"]')).toEqual([]);
 });
 
-// Edge-aligned status words must fit as actual glyph ranges, not just boxes.
 test('storybook integration: social chrome narrow steps keep status words inside the track', async ({
   page,
 }) => {

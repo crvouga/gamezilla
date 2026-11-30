@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Before a search: a hub of rows, the search's conditions and its one
- * command. The ratings and the guide are places of their own, the same on
- * a phone and wide.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import { cleanup, screen } from '@solidjs/testing-library';
 import { mountPlaces } from './multiplayer-places-fixture';
@@ -13,16 +6,12 @@ afterEach(cleanup);
 
 const WIDTHS = [390, 1440];
 
-// regression: matchmaking-columns-lopsided — wide, a 210px search card sat
-// beside a 500px rail of ratings and three paragraphs on how matchmaking
-// works, so the explanation outweighed the decision.
+// regression: matchmaking-columns-lopsided
 // regression: matchmaking-card-lonely
 // regression: matchmaking-columns-equal-weight
 // regression: matchmaking-card-too-wide
 // regression: matchmaking-search-stretched-legal-columns
-// regression: matchmaking-column-off-the-page-edge — every one of these was
-// a way one card failed to hold the search, the ratings and the guide at
-// once. The search no longer shares its screen: it is a menu-width hub.
+// regression: matchmaking-column-off-the-page-edge
 test('the search is a hub of rows and one command, with no ratings or guide beside it', () => {
   for (const width of WIDTHS) {
     const { container } = mountPlaces({ stage: 'idle', width });
@@ -39,7 +28,6 @@ test('the search is a hub of rows and one command, with no ratings or guide besi
       'multiplayer-open-ratings',
       'multiplayer-open-guide',
     ]);
-    // The match's choices are one section; how it works is its own, after.
     const sections = [
       ...container.querySelectorAll('[data-component="MenuSection"]'),
     ];
@@ -47,7 +35,6 @@ test('the search is a hub of rows and one command, with no ratings or guide besi
     expect(
       sections[1]?.contains(screen.getByTestId('multiplayer-open-guide'))
     ).toBe(true);
-    // One filled command, and it is finding an opponent.
     const filled = [
       ...container.querySelectorAll('button[data-variant="solid"]'),
     ].map((button) => button.getAttribute('data-testid'));
@@ -62,11 +49,9 @@ test('a game with clock choices adds one row showing the chosen clock, and choos
     props: { find: { players: 2, timed: true, timeControl: '5+0' } },
   });
   const row = screen.getByTestId('multiplayer-open-time-control');
-  // The clock is said in plain words; its shorthand is for the choices.
   expect(row.textContent).toContain('5 min');
   expect(row.getAttribute('data-time-control')).toBe('5+0');
   expect(row.textContent).toContain('Blitz');
-  // The choices are a place of their own, never on the hub.
   expect(screen.queryByTestId('multiplayer-time-control-10-0')).toBeNull();
   row.click();
   expect(screen.queryByTestId('multiplayer-find')).toBeNull();
@@ -82,8 +67,7 @@ test('a game with clock choices adds one row showing the chosen clock, and choos
   expect(screen.getByTestId('multiplayer-find-rated').textContent).toBe(
     'Rated'
   );
-  // regression: matchmaking-clock-said-twice — the clock was a tile on the
-  // card and the row's value. The row alone says a chosen clock.
+  // regression: matchmaking-clock-said-twice
   expect(screen.queryByTestId('multiplayer-find-clock')).toBeNull();
   expect(
     screen.getByTestId('multiplayer-find-conditions').textContent
@@ -101,18 +85,10 @@ test('choosing the clock already chosen returns to the search all the same', () 
   expect(screen.getByTestId('multiplayer-find')).toBeTruthy();
 });
 
-// regression: matchmaking-intro-wordy — the card said "Find someone to
-// play with." and "This search finds / A rated game with no clock" before
-// its one command.
+// regression: matchmaking-intro-wordy
 // regression: match-conditions-unlike-game-chips
 // regression: match-chips-look-pressable
-// regression: matchmaking-find-empty-canvas — the command sat far from the
-// thumb: it is docked at the foot of the screen.
-// regression: matchmaking-board-preview-dominates — a phone gave most of
-// the screen to a still picture of the board, and the card repeated the
-// clock and the rating as tiles over the rows that set them. The card is
-// one line of what is played for over the game's name and goal: no board,
-// no tiles.
+// regression: matchmaking-board-preview-dominates
 test('what is played opens the screen as one compact card, and the one command is docked', () => {
   for (const width of WIDTHS) {
     const view = mountPlaces({
@@ -133,7 +109,6 @@ test('what is played opens the screen as one compact card, and the one command i
       'Untimed'
     );
     expect(view.container.querySelectorAll('h1')).toHaveLength(1);
-    // The dock holds the command alone.
     const dock = view.container.querySelector(
       '[data-component="GameLobbyDock"]'
     );
@@ -143,7 +118,6 @@ test('what is played opens the screen as one compact card, and the one command i
     expect(find.getAttribute('data-size')).toBe('lg');
     expect(screen.queryByText('Find someone to play with.')).toBeNull();
     expect(screen.queryByText('This search finds')).toBeNull();
-    // Where the found game is played is said quietly, under how it works.
     const note = screen.getByTestId('multiplayer-find-space');
     expect(dock?.contains(note)).toBe(false);
     expect(
@@ -157,13 +131,9 @@ test('what is played opens the screen as one compact card, and the one command i
   }
 });
 
-// regression: matchmaking-phone-drops-guide — a phone left out "How
-// matchmaking works", which the wide card explains.
-// regression: matchmaking-guide-dominates — wide, the three points of the
-// guide sat open under the search and outweighed its one command.
-// regression: matchmaking-guide-nested-card — the guide then stood as a
-// sunken grey card inside the card. It is a place of its own, one row from
-// the search, with nothing to open or close on any size.
+// regression: matchmaking-phone-drops-guide
+// regression: matchmaking-guide-dominates
+// regression: matchmaking-guide-nested-card
 test('the guide is one row away on every size: three points, no disclosure', () => {
   for (const width of WIDTHS) {
     const view = mountPlaces({ stage: 'idle', width });
@@ -182,7 +152,6 @@ test('the guide is one row away on every size: three points, no disclosure', () 
       'Stop whenever you likeA search waits until you stop it or are matched.',
       "Only people you can playNever someone you've blocked, or who blocked you.",
     ]);
-    // Nothing to press: the guide is read, then Back.
     expect(
       screen.getByTestId('multiplayer-guide').querySelector('button')
     ).toBeNull();
@@ -190,11 +159,8 @@ test('the guide is one row away on every size: three points, no disclosure', () 
   }
 });
 
-// regression: provisional-rating-reads-as-error — "1512?" read like an
-// error: the "?" the spec keeps is a quiet glyph beside the number.
-// regression: provisional-rating-said-three-ways — the "?", a
-// "Provisional" tag and a footnote all said the rating was provisional.
-// The "?" stays, and the footnote alone says what it means.
+// regression: provisional-rating-reads-as-error
+// regression: provisional-rating-said-three-ways
 test('a provisional rating keeps its "?" quietly, explained once under it', () => {
   mountPlaces({ stage: 'idle' });
   screen.getByTestId('multiplayer-open-ratings').click();
@@ -214,10 +180,7 @@ test('a provisional rating keeps its "?" quietly, explained once under it', () =
   ).toBe('the “?” goes once your rating settles');
 });
 
-// regression: provisional-rating-loud — beside Find an opponent the
-// provisional rating drew an accent tag, a progress bar and a two-part
-// footnote, outweighing the search itself. There is no bar, and how far
-// the rating is from settling is one quiet line.
+// regression: provisional-rating-loud
 test('a provisional rating has no tag and no bar, and a settled one no "?"', () => {
   const view = mountPlaces({ stage: 'idle' });
   screen.getByTestId('multiplayer-open-ratings').click();
@@ -236,10 +199,7 @@ test('a provisional rating has no tag and no bar, and a settled one no "?"', () 
   expect(screen.queryByTestId('multiplayer-rating-game-settles')).toBeNull();
 });
 
-// regression: matchmaking-rating-focal-point — in the search's card the
-// rating "1512?" was set in the large stat figures, the brightest thing on
-// a screen whose task is finding an opponent. On the search it is a row's
-// quiet value; the figures are the ratings' own place.
+// regression: matchmaking-rating-focal-point
 test('on the search the rating is a quiet row value, never a stat', () => {
   for (const width of WIDTHS) {
     const { container } = mountPlaces({ stage: 'idle', width });
@@ -267,10 +227,7 @@ test('a game rated per speed shows the rating its chosen clock plays for', () =>
   );
 });
 
-// regression: multiplayer-empty-board-unavailable
-// regression: matchmaking-first-visit-reads-as-error — a first visit was
-// told "No multiplayer game is available to you." in a notice box, like a
-// failure. It is one quiet line under the card.
+// regression: matchmaking-first-visit-reads-as-error
 test('a first visit says quietly there is no game here yet, above the search it offers', () => {
   const view = mountPlaces({
     stage: 'idle',
@@ -288,7 +245,6 @@ test('a first visit says quietly there is no game here yet, above the search it 
     told.compareDocumentPosition(screen.getByTestId('multiplayer-find')) &
       Node.DOCUMENT_POSITION_FOLLOWING
   ).toBeTruthy();
-  // Once something was sought from here, the hub says nothing of the kind.
   view.set({ find: { players: 2, timed: false, timeControl: '5+0' } });
   expect(screen.queryByTestId('multiplayer-unavailable')).toBeNull();
 });

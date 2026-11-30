@@ -1,9 +1,3 @@
-/**
- * `specs/games/space-follows-the-host.feature`: the host picks the run's
- * game for the space and every device in it follows; a guest or an offline
- * device cannot choose it or leave it.
- */
-
 import { expect } from 'bun:test';
 import { putOtherDeviceInSpace } from '@libs/friends-harness-ts/space-idle.steps';
 import { rememberedSpaceGuests } from '@libs/friends-harness-ts/spaces.steps';
@@ -32,7 +26,6 @@ import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { gameOf } from './game-world';
 
 const SECOND_MS = 1000;
-/** How long the space takes to follow its host (the feature's 15 seconds). */
 const FOLLOW_MS = 15 * SECOND_MS;
 
 async function untilView(
@@ -50,7 +43,6 @@ async function untilView(
   ).toBe(view);
 }
 
-/** `host` and `guest` are in a space `host` created signed in. */
 async function hostWithGuest(
   w: HarnessWorld,
   host: Actor,
@@ -64,7 +56,6 @@ async function hostWithGuest(
   await w.s.apply(joinViaLink, guest, link);
 }
 
-/** `device` picks the game, which the space shows to `followers`. */
 async function picked(
   w: HarnessWorld,
   device: string,

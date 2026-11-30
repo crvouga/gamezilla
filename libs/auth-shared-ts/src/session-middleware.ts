@@ -10,7 +10,6 @@ import { appAuth, buildAppAuthContext } from './auth-context';
 import { BearerAuthResolver } from './bearer-resolve';
 import { assertDeviceId } from './device-id';
 
-/** Header carrying the install-scoped device id on HTTP / WebSocket requests. */
 export const ANON_ID_HEADER = 'x-anon-id';
 
 const UNAUTH_CLIENT_CONTEXT: AppClientContext = {};
@@ -27,7 +26,6 @@ async function buildAnonAppAuthContext(
   const state = await anonUsers.readUserAnonState(userId);
   if (!state.exists || !state.isAnon) return null;
   return buildAppAuthContext({
-    // Only a marked account is known to be synthetic; others stay unknown.
     ...(state.synthetic ? { synthetic: true } : {}),
     deviceId,
     accountId: userId,
@@ -36,14 +34,6 @@ async function buildAnonAppAuthContext(
   });
 }
 
-/**
- * Token-only request resolution. Session JWT in `Authorization: Bearer …` plus
- * {@link ANON_ID_HEADER} (install UUID) for `deviceId`; or anonymous
- * {@link AppAuthContext} when only `x-anon-id` is set and the device is bound
- * to a `users` row; or unauthenticated marker when neither applies.
- *
- * `sql` is passed per call because the client is request-scoped.
- */
 export class SessionAuth {
   constructor(
     private readonly authServer: AuthServerPort,
@@ -100,9 +90,6 @@ export class SessionAuth {
       );
       if (deleted.length > 0) return { accountDeleted: true };
     }
-    // Invalid/expired bearer must not block a bound anon device — otherwise
-    // stale IdP tokens poison sync and client_config (sign-in methods) never
-    // hydrates (chicken/egg: cannot sign in without methods from config).
     return (
       (await buildAnonAppAuthContext(sql, anonRaw, this.time)) ??
       UNAUTH_CLIENT_CONTEXT

@@ -22,10 +22,6 @@ const LlmCacheAttr = {
   json: Cache.json('json', parseJsonObject),
 } as const;
 
-/**
- * Decorates an {@link LlmProvider} with {@link Kv} read-through caching.
- * Same composition on server (OpenAI) and client (HTTP).
- */
 export class LlmProviderWithKvCache implements LlmProvider {
   constructor(
     private readonly delegate: LlmProvider,

@@ -23,16 +23,8 @@ const STATUS_ICON_SIZE = 16;
 
 type WrapMutation = (fn: () => Promise<void>) => () => Promise<void>;
 
-/** How a relationship status reads: its ink, and the glyph before it. */
 type RelationshipIntent = 'neutral' | 'success';
 
-/**
- * A relationship, not an action: words in the row's trailing slot (a check
- * and "Friends" in the success ink, or "Unavailable" in the secondary ink),
- * never a pill. Actions are pills, so
- * the two never read alike, and both end at the row's trailing edge,
- * centred on it.
- */
 function RelationshipStatus(props: {
   readonly label: JSX.Element;
   readonly intent: RelationshipIntent;
@@ -122,14 +114,6 @@ export function FriendRequestReceivedTag(): JSX.Element {
   return <Badge label={<Trans>Asked you</Trans>} intent="info" />;
 }
 
-/**
- * A request is out. At a row's end, "Cancel request" is the row's one
- * control (said in full, so it never reads as dismissing the screen): the
- * same small outlined pill as "Add friend" in the row above it, so every
- * row's action has one weight, one size and one trailing edge; the row's
- * "Request sent" status under the name says what is going on.
- * On a profile, the status sits over the outlined "Cancel request".
- */
 function renderPendingOutgoing(
   wrap: WrapMutation,
   mutations: FriendActionMutations,
@@ -174,11 +158,6 @@ function renderFriends(username: string | undefined): JSX.Element {
   );
 }
 
-/**
- * The Add pill's error face: the reason the server refused, when it gave one.
- * Every renderer here takes `t` from its own `useLingui()`: the macro compiles
- * only that binding, and a `t` passed in as an argument renders labels empty.
- */
 function useSendFailureLabel(): (code: string | null) => string {
   const { t } = useLingui();
   return (code) => {
@@ -220,10 +199,6 @@ function renderNone(
   );
 }
 
-/**
- * The controls for one relationship. `compact` is a list row's trailing
- * control: one small secondary pill (or a tag), so every row ends alike.
- */
 export function renderFriendActionPillsForStatus({
   status,
   mutations,

@@ -1,4 +1,3 @@
-/** SQLite on-disk / serialize() magic (16 bytes including NUL). */
 const SQLITE_HEADER = 'SQLite format 3\0';
 
 function flattenErrorText(error: unknown): string {
@@ -27,10 +26,6 @@ export function isNotADatabaseError(error: unknown): boolean {
   );
 }
 
-/**
- * Normalize RPC / S3 / TypedArray views into a tightly packed Uint8Array and
- * reject anything that is not a SQLite database image.
- */
 export function coerceSqliteDbBytes(input: unknown): Uint8Array {
   let view: Uint8Array;
   if (input instanceof Uint8Array) {

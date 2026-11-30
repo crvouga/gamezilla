@@ -22,7 +22,6 @@ const middle = (a: Point, b: Point) => ({
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
 
-/** Magnification lives on the columns; the instruction and fit control stay reachable. */
 function rackCamera(frame: HTMLElement, props: RackViewportProps) {
   let scale = 1;
   let x = 0;
@@ -104,8 +103,6 @@ function rackPointers(frame: HTMLElement, props: RackViewportProps) {
     props.preview(null);
   };
   function down(event: PointerEvent) {
-    // Only hardware pointers have a browser capture session. Programmatic
-    // activation and assistive clicks use the column button directly.
     if (!event.isTrusted || event.button !== 0) return;
     const column = rackColumnAt(frame, event);
     const playable =
@@ -283,6 +280,7 @@ function bindRack(frame: HTMLElement, props: RackViewportProps) {
   };
 }
 
+/** Magnification lives on the columns; the instruction and fit control stay reachable. */
 export function RackViewport(props: RackViewportProps): JSX.Element {
   const [frame, setFrame] = createSignal<HTMLDivElement>();
   createEffect(

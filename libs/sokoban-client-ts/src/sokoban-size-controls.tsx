@@ -21,7 +21,6 @@ export function SokobanSizeControls(props: {
 }): JSX.Element {
   const { t } = useLingui();
   const mode = useLayoutMode();
-  // The fields show the board's size again whenever the board changes.
   const [columns, setColumns] = createSignal(() => String(props.board.width));
   const [rows, setRows] = createSignal(() => String(props.board.height));
   const whole = (text: string): number =>

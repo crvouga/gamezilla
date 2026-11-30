@@ -1,4 +1,4 @@
-// @io-wall-ok — exercise the real Turbo input policy in a disposable workspace.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';

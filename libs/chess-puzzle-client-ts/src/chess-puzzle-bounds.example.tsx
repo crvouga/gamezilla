@@ -31,7 +31,6 @@ function cellBoundaries(cell: HTMLElement): Boundary[] {
   return result;
 }
 
-/** Assert every boundary before input, reporting all violations in one instrumented call. */
 export async function assertPuzzleBounds(canvasElement: HTMLElement) {
   const cells = canvasElement.querySelectorAll<HTMLElement>(
     'button[data-square]'
@@ -60,7 +59,6 @@ export async function assertPuzzleBounds(canvasElement: HTMLElement) {
   );
 }
 
-// regression: chess-puzzle-guidance-clips-first-rank
 export async function checkPuzzleFirstRank(canvasElement: HTMLElement) {
   await assertPuzzleBounds(canvasElement);
   const canvas = within(canvasElement);

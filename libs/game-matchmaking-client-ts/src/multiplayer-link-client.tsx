@@ -52,11 +52,6 @@ function RegisteredGameLink(props: { rules: TurnGames }): JSX.Element {
     </Show>
   );
 }
-/**
- * One route keeps existing game links stable and admits only games offering
- * matchmaking. The way back to an unfinished game, custom or matched, rides
- * along: docked above the tabs, and offered over every space.
- */
 export function createMultiplayerLinkClient(rules: TurnGames) {
   return defineSubClient({
     name: 'multiplayer-link',

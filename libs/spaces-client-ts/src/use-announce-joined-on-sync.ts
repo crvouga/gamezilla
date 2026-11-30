@@ -17,11 +17,6 @@ function dispatchJoinAnnounce(
   dispatch(AnnounceMemberJoined({ memberId }));
 }
 
-/**
- * Once per open-space session (after the room first syncs), announce join for the collaborative event log. Hosts that created the space
- * already have join_announced=1 — only room commands run. Joiners persist the
- * flag via markSpaceJoinAnnounced first.
- */
 export function useAnnounceJoinedOnSync(spaceId: Accessor<string>): void {
   const dispatch = useSpaceRoomDispatch();
   const myId = useMyId();
@@ -38,7 +33,6 @@ export function useAnnounceJoinedOnSync(spaceId: Accessor<string>): void {
       .mutate(markSpaceJoinAnnouncedMutation, { spaceId: id })
       .then((result) => {
         if (!result.ok) return;
-        // The optimistic row can trigger the effect before upload resolves.
         if (announcedSpaceRef.current === id) return;
         announcedSpaceRef.current = id;
         dispatchJoinAnnounce(dispatch, myId());

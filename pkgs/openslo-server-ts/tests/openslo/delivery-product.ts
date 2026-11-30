@@ -1,22 +1,12 @@
-/**
- * A deterministic stand-in for a product adapter: 28 days of note saves, one
- * every ten minutes up to {@link NOW_MS}, with a known baseline (1 in 500
- * notes lost, 1 in 50 slow at 350 ms) and optional seeded faults — slower
- * delivery everywhere, or an error burst in which every delivery fails.
- */
-
 import type { Measurement } from '@pkgs/openslo-shared-ts/evaluate';
 import type { Measure, MeasureContext } from '@pkgs/openslo-shared-ts/registry';
 
-/** Monday 2026-09-28 12:00 UTC. */
 export const NOW_MS = Date.UTC(2026, 8, 28, 12);
 const STEP_MS = 10 * 60_000;
 const SPAN_MS = 28 * 86_400_000;
 
 export type DeliveryFaults = {
-  /** Added to every delivery time. */
   readonly slowerByMs?: number;
-  /** Every note saved in `[fromMs, toMs]` is lost. */
   readonly burst?: { readonly fromMs: number; readonly toMs: number };
 };
 
@@ -48,7 +38,6 @@ export function deliveries(faults: DeliveryFaults = {}): readonly Delivery[] {
 const within = (context: MeasureContext) => (d: Delivery) =>
   d.atMs >= context.startMs && d.atMs <= context.endMs;
 
-/** One measure per SLI of `note-delivery.openslo.yaml`. */
 export function deliveryMeasures(
   faults: DeliveryFaults = {}
 ): Readonly<Record<string, Measure>> {

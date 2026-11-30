@@ -56,7 +56,6 @@ function relationshipSets(
   return result;
 }
 
-/** Shared relationships, including changes an offline person has not learned. */
 export async function sharedRelationships(
   s: ProductHarness,
   people: readonly string[]

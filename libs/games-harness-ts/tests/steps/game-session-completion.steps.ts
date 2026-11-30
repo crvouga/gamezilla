@@ -28,7 +28,6 @@ Given(
 Given(
   '{actor} has left the space after claiming the {gameSide}',
   async (w, person: string, side: GameSessionSide) => {
-    // The link the person can join from again later.
     remember(w, 'spaceLink', await w.s.read(readSpaceLink, hostOf(w)));
     await inSpace(w, person);
     await chosen(w, person, { operation: 'claim', side });
@@ -58,9 +57,7 @@ Then('neither side has an invitation', async (w) => {
   expect(game.black.kind).not.toBe('invitation');
 });
 Then('{actor} cannot make a move', async (w, actor: string) => {
-  // On a puzzle's board, the board takes no move.
   if (playsPuzzles(w, actor)) return boardTakesNoMove(w, actor);
-  // A guest watching a matched game has no side in it.
   if (inMatchedGame(w)) return onlyWatches(w, actor);
   await w.s.apply(openGameSessions, actor, gameOf(w).shared.id);
   const seen = await w.s.read(gameSessionView, actor);

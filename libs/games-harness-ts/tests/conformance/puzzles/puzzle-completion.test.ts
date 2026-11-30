@@ -1,13 +1,3 @@
-/**
- * How an attempt at every game's known puzzles ends in the space's puzzle
- * session: the clock runs from the start and stops at the end; solving,
- * a wrong move, a shown solution and a skip each decide the result once,
- * and nothing after it — a late or repeated move, another skip, the
- * solution shown — changes it; each start is its own attempt; and, for a
- * game whose puzzles show them, a win off the line or a transposed move
- * plays on in the room. Expected outcomes are the fixtures'.
- */
-
 import { describe, expect, test } from 'bun:test';
 import {
   PUZZLE_PLAY_STATUS,
@@ -51,13 +41,11 @@ forEveryTurnGame(import.meta.path, (game) => {
   const c = puzzleCase(game);
   const { long, layout } = c;
   const first = long.solution[0] ?? '';
-  /** `long` solved by the host, each move a tick later. */
   const solved = (from: RoomState = started(long)): RoomState =>
     long.solution.reduce(
       (state, action, index) => apply(state, move(action), HOST, 10 + index),
       from
     );
-  /** `long` with its wrong move played, the line followed up to it. */
   const wronged = (): RoomState => {
     let state = started(long);
     for (const action of long.solution.slice(

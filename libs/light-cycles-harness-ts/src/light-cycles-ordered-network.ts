@@ -16,23 +16,13 @@ type Frame = {
 };
 type Flow = { readonly frames: Frame[]; pumping: boolean; lastAt: number };
 
-/** Observes each frame once, as its sender hands it to the link. */
 export type OrderedNetworkTap = (
   from: EndpointId,
   to: EndpointId,
   payload: unknown
 ) => void;
 
-/**
- * A room link that behaves like one WebSocket per connection direction: frames
- * on a flow arrive in the order they were sent, exactly once, unless the
- * connection is interrupted (a partition loses what was in flight). Latency
- * and jitter delay a flow without ever overtaking an earlier frame. Loss,
- * duplication and reordering are refused: a single connection cannot do them,
- * so a scenario must interrupt the connection instead.
- */
 export type OrderedNetwork = Network & {
-  /** Frames queued, held or being delivered across every flow. */
   readonly queued: () => number;
 };
 
@@ -92,10 +82,6 @@ export function orderedNetwork(
     pump(key, flow);
   }
 
-  /**
-   * Like the kernel, only work that is due counts as in flight: a drain
-   * settles what has arrived and never waits out a link's latency.
-   */
   function due(): number {
     const now = scheduler.clock.now();
     let count = delivering;

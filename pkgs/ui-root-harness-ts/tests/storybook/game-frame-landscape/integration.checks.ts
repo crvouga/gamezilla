@@ -17,7 +17,6 @@ async function box(page: Page, selector: string, index = 0) {
   return rect;
 }
 
-/** The board, both seats and the way to the commands in view, side by side. */
 async function checkLandscapeFrame(page: Page) {
   await page.setViewportSize({ width: 844, height: 390 });
   await openStory(page, 'screens-games-chess-board--your-turn');
@@ -29,7 +28,6 @@ async function checkLandscapeFrame(page: Page) {
     const bounds = await seat.boundingBox();
     expect(bounds && bounds.y + bounds.height).toBeLessThanOrEqual(board.y);
   }
-  // The readable board scrolls within its room if a short screen cannot fit all ranks.
   const actions = await box(page, '[data-testid="game-session-commands"]');
   expect(actions.y).toBeGreaterThanOrEqual(board.y + board.height - 1);
   expect(actions.y + actions.height).toBeLessThanOrEqual(390);

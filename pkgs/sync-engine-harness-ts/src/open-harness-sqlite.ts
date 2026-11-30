@@ -12,9 +12,6 @@ export type HarnessSqliteBundle = {
   close(): Promise<void>;
 };
 
-/**
- * In-memory Bun SQLite for the harness server (same defineTable schema as prod).
- */
 export async function openHarnessSqliteServer(
   domain: LocalDomainSchema
 ): Promise<HarnessSqliteBundle> {

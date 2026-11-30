@@ -7,19 +7,12 @@ import {
 } from '@libs/game-session-shared-ts/game-session-state';
 import { createMemo, createRoot } from 'solid-js';
 
-/** What the room does with one choice: `'refuse'` answers it with a refusal. */
 type Answer = (choice: GameSessionChoice) => 'refuse' | undefined;
 
-/**
- * One person's choices against a room that applies them as the game's rules
- * do: a create opens a set-up of the person and a bot, readiness is recorded,
- * a start puts the game under way.
- */
 function botChoices(options: {
   readonly current?: GameSession | null;
   readonly setup?: { readonly complete: boolean };
   readonly answer?: Answer;
-  /** Runs once the room has opened the game a create asked for. */
   readonly onCreated?: (replace: (game: GameSession) => void) => void;
 }) {
   let current: GameSession | null = options.current ?? null;
@@ -83,7 +76,6 @@ const setUp = (over: Partial<GameSession> = {}): GameSession => ({
 const operations = (sent: readonly GameSessionChoice[]): string[] =>
   sent.map((choice) => choice.operation);
 
-// regression: bot-game-start-needs-six-taps
 test('one press from nothing creates the bot game, makes its creator ready and starts it', async () => {
   const rig = botChoices({});
   try {
@@ -110,7 +102,6 @@ test('a double press starts one game', async () => {
   try {
     await Promise.all([rig.choices.startBots(), rig.choices.startBots()]);
     expect(operations(rig.sent)).toEqual(['create', 'ready', 'start']);
-    // A press once the game is under way starts nothing more.
     await rig.choices.startBots();
     expect(operations(rig.sent)).toEqual(['create', 'ready', 'start']);
   } finally {
@@ -210,7 +201,6 @@ test('an arranged private setup goes with the readiness the press gives', async 
 
 test('a game another choice opened first is never made ready or started in its place', async () => {
   const other = setUp({ id: 'someone-elses' });
-  // The create is answered, and the room already shows another game.
   const rig = botChoices({ onCreated: (replace) => replace(other) });
   try {
     await rig.choices.startBots();

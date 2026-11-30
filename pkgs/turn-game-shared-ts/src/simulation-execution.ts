@@ -1,6 +1,5 @@
 import type { GameSide } from './game-rules';
 
-/** Durable execution progress shared by game capabilities; validation belongs to the product boundary. */
 export type SimulationExecution = {
   readonly epoch: string;
   readonly generation: number;

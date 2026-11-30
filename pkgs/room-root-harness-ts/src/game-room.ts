@@ -34,25 +34,6 @@ import {
   reduceNote,
 } from './game-room-notes';
 
-/**
- * The example app every test of the room framework drives: a game room
- * friends share. It keeps
- *
- * - a **tally** anyone in the room can add one to or take one off;
- * - an **owner**: the first person to claim the room, who alone can turn
- *   someone away — every command from a turned-away person is refused as
- *   unauthorized;
- * - a **timed match** between the identities `white` and `black`: starting
- *   it arms a scheduled "ran out of time" for the player to move, each move
- *   re-arms it for the opponent, and the room ends the match when it fires;
- * - **sealed notes**: a note sealed for one person reaches only them
- *   (`game-room-notes`), the room's private events.
- *
- * One kitchen-sink module on purpose: a new room capability grows this app
- * instead of adding another fixture (README.md, "One example app per
- * package").
- */
-
 export type Player = 'white' | 'black';
 
 export const MATCH_STATUS = {
@@ -65,7 +46,6 @@ export type MatchStatus = (typeof MATCH_STATUS)[keyof typeof MATCH_STATUS];
 
 const MATCH_STATUSES: readonly string[] = Object.values(MATCH_STATUS);
 
-/** Why the game room refuses a command: what the person is told. */
 export const REFUSAL = {
   alreadyOwned: 'the room already has an owner',
   onlyTheOwner: 'only the owner can turn someone away',
@@ -426,17 +406,14 @@ export const gameRoomModule = defineRoomModule<
   },
 });
 
-/** The tally everyone in the room shares. */
 export function readTally(state: RoomState): number {
   return tallyAttr.from(state);
 }
 
-/** The room's owner, or null while nobody has claimed it. */
 export function readOwner(state: RoomState): string | null {
   return ownerAttr.from(state);
 }
 
-/** Everyone the owner has turned away, sorted. */
 export function readTurnedAway(state: RoomState): readonly string[] {
   return turnedAwayAttr.from(state) as readonly string[];
 }
@@ -449,16 +426,10 @@ export function readPlayerToMove(state: RoomState): Player {
   return playerToMoveAttr.from(state) as Player;
 }
 
-/** The player who won on time, or null while nobody has. */
 export function readWinner(state: RoomState): Player | null {
   return winnerAttr.from(state) as Player | null;
 }
 
-/**
- * A player's time left at `now`, in whole seconds rounded up, as a match
- * clock shows it: the player to move's time runs down while the match is
- * playing and is 0 once it is over; the other player's time stands still.
- */
 export function readTimeLeftSeconds(
   state: RoomState,
   player: Player,
@@ -479,7 +450,6 @@ export function readTimeLeftSeconds(
   return Math.max(0, Math.ceil(left / 1000));
 }
 
-/** Whether the host has paused the shared match independently of its players. */
 export function readClocksPaused(state: RoomState): boolean {
   return (
     clocksPausedAttr.from(state) === 1 &&

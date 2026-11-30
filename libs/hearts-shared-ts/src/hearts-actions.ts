@@ -19,22 +19,11 @@ import {
   takenPoints,
 } from './hearts-tricks';
 
-/**
- * Public actions, as the authority records them:
- * - `QS` — the side to play plays the queen of spades;
- * - `QS+deal` — the deal's last card, after which a passing deal is dealt;
- * - `QS+deal:red` — the deal's last card, after which a deal without passing
- *   is dealt and red, holding the two of clubs, leads;
- * - `pass:red` — every side's three cards changed hands at once, and red
- *   now holds the two of clubs.
- * Nothing here names a card no reader has seen.
- */
 export type HeartsAction =
   | { readonly kind: 'pass'; readonly lead: Seat }
   | {
       readonly kind: 'card';
       readonly card: Card;
-      /** For the deal's last card when the match goes on: who leads a hold deal, `null` for a passing deal. */
       readonly next?: { readonly lead: Seat | null };
     };
 
@@ -66,11 +55,9 @@ export function writeHeartsAction(action: HeartsAction): string {
     : `${action.card}+deal:${sideOfSeat(action.next.lead)}`;
 }
 
-/** What one accepted action leads to, and how the move list names it. */
 export type HeartsStep = {
   readonly position: HeartsPosition;
   readonly label: string;
-  /** The seats sharing the lowest score once the match is over. */
   readonly winners: readonly Seat[] | null;
 };
 
@@ -83,7 +70,6 @@ function passed(position: HeartsPosition, lead: Seat): HeartsStep | null {
   };
 }
 
-/** The position once the deal's last card is played: scored, and the next deal or the end. */
 function dealEnded(
   position: HeartsPosition,
   next: { readonly lead: Seat | null } | undefined
@@ -136,11 +122,6 @@ function played(
   };
 }
 
-/**
- * The position after the public `action`, or `null` when the public position
- * refuses it. Which cards a side holds is checked by the authority, which
- * alone sees them (`resolveHeartsCard`).
- */
 export function stepHearts(
   position: HeartsPosition,
   text: string
@@ -152,7 +133,6 @@ export function stepHearts(
     : played(position, action);
 }
 
-/** The positions of `actions` from the start of a match, stopping at the first refused one. */
 export function replayHearts(actions: readonly string[]): HeartsStep[] {
   const steps: HeartsStep[] = [];
   let position = INITIAL_HEARTS;

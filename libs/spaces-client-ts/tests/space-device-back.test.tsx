@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The phone's Back does what the space bar's Back does, on every screen. */
-
 import { expect, test } from 'bun:test';
 import {
   DefineBackButton,
@@ -14,13 +11,11 @@ import { screen, waitFor } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, Show } from 'solid-js';
 
-/** A space two screens deep: the games, a game's choices, a puzzle. */
 function Space(): JSX.Element {
   const [depth, setDepth] = createSignal(2);
   return (
     <SpacesNavProvider>
       <output>Space screen {depth()}</output>
-      {/* The list of games offers no Back of its own: Back leaves the space. */}
       <Show when={depth() > 0}>
         <DefineBackButton onPress={() => setDepth((d) => d - 1)} />
       </Show>
@@ -28,9 +23,7 @@ function Space(): JSX.Element {
   );
 }
 
-// regression: space-device-back-leaves-space — the phone's Back on a game's
-// choices, a pack or a puzzle left the whole space for the Spaces lobby,
-// while the space bar's Back on the same screen went up one screen.
+// regression: space-device-back-leaves-space
 test('device Back goes up one screen inside a space and leaves it only from the top', async () => {
   const history = browserHistory();
   const original = history.get();
@@ -51,7 +44,6 @@ test('device Back goes up one screen inside a space and leaves it only from the 
   ));
   try {
     await screen.findByText('Space screen 2');
-    // Happy DOM traverses history, while Bun owns the worker's window events.
     const WindowEvent = eventConstructor(window);
     const popState = (): boolean =>
       window.dispatchEvent(new WindowEvent('popstate'));
@@ -59,7 +51,6 @@ test('device Back goes up one screen inside a space and leaves it only from the 
       window.history.back();
       popState();
     };
-    /** The router puts the space's address back, which a browser announces. */
     const stayedInSpace = async (): Promise<void> => {
       await waitFor(() =>
         expect(window.location.pathname).toBe('/space/friday')

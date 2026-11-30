@@ -1,10 +1,6 @@
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 
-/**
- * Uniform float in [0, 1). The only draw primitive the framework speaks.
- * Forks are independent streams; adding a fork never perturbs siblings.
- */
 export type Rng = {
   readonly next: () => number;
   readonly fork: (name: string) => Rng;
@@ -21,13 +17,10 @@ export function wrapSeeded(seeded: SeededRng): Rng {
   };
 }
 
-/** Expose the underlying SeededRng for kernel pieces that still need int/bool/pick. */
 export function asSeededRng(
   rng: Rng & { readonly _seeded?: SeededRng }
 ): SeededRng {
   if (rng._seeded !== undefined) return rng._seeded;
-  // Reconstruct via recording wrapper path — callers that need SeededRng
-  // should pass createRecordingRng / createRng which attach _seeded.
   throw new Error(
     'Rng: no SeededRng backing; use createRng / recording wrappers'
   );
@@ -86,8 +79,6 @@ export function createReplayingRng(draws: readonly number[]): ReplayingRng {
   const self: ReplayingRng = {
     next,
     fork() {
-      // Fork during replay still consumes from the same sequential stream
-      // so recorded draw counts match the original recording order.
       return self;
     },
     remaining: () => draws.length - i,

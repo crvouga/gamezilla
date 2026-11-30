@@ -25,23 +25,12 @@ import { synthesizeWithCache, ttsObjectKey } from './tts-synthesize';
 const TEXT_MAX_LEN = 5000;
 const HASH_PATTERN = /^[0-9a-f]{32}$/;
 
-/**
- * Auth gate. The host injects e.g. the API Worker's
- * `sessionAuth.resolveAuthContext`. There is no anonymous mode any more —
- * `POST /tts/synthesize` is always gated. Throwing from `requireAuth`
- * (typically `UnauthorizedError`) bubbles up to the host's global
- * `app.onError` for status mapping.
- */
 export type TtsRequireAuth = (req: Request) => Promise<unknown>;
 
 export type CreateTtsAppOptions = {
   readonly provider: TtsProvider;
   readonly objectStore: ObjectStore;
   readonly requireAuth: TtsRequireAuth;
-  /**
-   * Public URL prefix where the parent mounts this sub-app (e.g. `/api`).
-   * Used when building root-relative audio URLs in synthesize responses.
-   */
   readonly publicPathPrefix?: string;
 };
 
@@ -142,12 +131,6 @@ function parseSynthesizeBody(raw: unknown): ParsedSynthesizeBody {
   return { ok: true, text, voice, format };
 }
 
-/**
- * Audio URL is returned as a root-relative path (`/tts/audio/<hash>.<ext>`)
- * because `wrangler dev` rewrites `request.url` to the configured route's
- * custom domain even when serving on `127.0.0.1`. The client knows its real
- * `apiUrl` and resolves the absolute URL itself in `TtsClient.synthesize`.
- */
 function buildAudioPath(
   hash: string,
   format: TtsAudioFormat,
@@ -161,30 +144,10 @@ function audioCacheHeaders(contentType: string): Record<string, string> {
   return {
     'Content-Type': contentType,
     'Cache-Control': 'public, max-age=31536000, immutable',
-    // Required so COEP=`require-corp` documents (web SQLite / SharedArrayBuffer)
-    // can load this audio cross-origin via `<audio src>`. Without CORP, the browser
-    // silently blocks the resource and surfaces only "no supported source was found".
     'Cross-Origin-Resource-Policy': 'cross-origin',
   };
 }
 
-/**
- * Hono sub-app exposing the TTS HTTP surface.
- *
- * Routes:
- *   - `POST /tts/synthesize` — generate (or cache-hit) audio for a text.
- *     Always gated by `requireAuth`. Body must include `text`, `voice`, and
- *     `format`; missing or malformed fields return `400`.
- *   - `GET  /tts/audio/:hash` — stream the cached audio bytes (anonymous;
- *     audio URLs are content-addressed and not enumerable). The `:hash`
- *     param accepts a `.mp3` / `.wav` suffix as a hint to downstream caches /
- *     players; the suffix participates in the {@link ObjectStore} key so
- *     callers must pass back the URL the synthesize response returned
- *     (don't strip the extension).
- *
- * Mount at `/` on a parent app that supplies its own Bindings. The package
- * never declares Worker bindings of its own.
- */
 export function createTtsApp(options: CreateTtsAppOptions) {
   const { provider, objectStore, requireAuth, publicPathPrefix = '' } = options;
 

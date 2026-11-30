@@ -1,10 +1,3 @@
-/**
- * What the team does with the game's puzzle file on its loader: leaving
- * and reopening it, checking for the saved file again, choosing a file and
- * saving it, and asking to stop. A check, a save or a stop can be held or
- * failed at the device's network edge.
- */
-
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { catalogueSourceRequestPath } from './catalogue-load';
@@ -13,7 +6,6 @@ import { puzzleFileGameOf } from './puzzle-file-game';
 import { openPuzzleLoader, showLoaderPlace } from './puzzle-loader-places';
 import { surveyPuzzleSource } from './puzzle-source-ui';
 
-/** The request a device makes for the run's game's saved puzzle file. */
 function sourcePath(s: ProductHarness): string {
   return catalogueSourceRequestPath(puzzleFileGameOf(s).source);
 }
@@ -55,7 +47,6 @@ export const checkPuzzleFileAgain = scenarioAction({
   },
 });
 
-/** Choose a puzzle file of the run's game, or a file that is not one. */
 export const choosePuzzleFile = scenarioAction({
   name: 'choosePuzzleFile',
   act: async (s, invalid: boolean = false, actor: string = 'alice') => {
@@ -138,8 +129,6 @@ export const askToStopPuzzleLoading = scenarioAction({
   name: 'askToStopPuzzleLoading',
   act: async (s, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
-    // Stopping a save is beside its progress, on the place saving shows;
-    // stopping an addition is the hub's command.
     if (!(await ui.get('puzzle-load-stop').isVisible()))
       await showLoaderPlace(s, actor, 'load');
     if (await ui.get('puzzle-load-stop').isVisible())
@@ -165,10 +154,6 @@ export const confirmStoppingPuzzleLoading = scenarioAction({
   },
 });
 
-/**
- * A confirmed stop whose request has not answered: the modal shows that it is
- * working once the wait outlasts the quick-answer window, so wait for that.
- */
 export const awaitStoppingPuzzleLoading = scenarioAction({
   name: 'awaitStoppingPuzzleLoading',
   act: async (s, actor: string = 'alice') => {

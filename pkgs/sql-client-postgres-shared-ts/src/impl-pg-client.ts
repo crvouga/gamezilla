@@ -1,9 +1,3 @@
-/**
- * {@link SqlClient} over a single {@link Client} (one TCP session). For
- * Cloudflare Workers (TCP via nodejs_compat): construct per request; do not share
- * across requests.
- */
-
 import type {
   PostgresSqlClient,
   PreparedStatement,

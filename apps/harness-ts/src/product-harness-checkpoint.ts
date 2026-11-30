@@ -1,7 +1,3 @@
-/**
- * In-memory product-harness run checkpoint capture / restore.
- */
-
 import type { CheckpointSessionCtx } from '@libs/harness-ts/checkpoint-state';
 import {
   applyCheckpointFaults,

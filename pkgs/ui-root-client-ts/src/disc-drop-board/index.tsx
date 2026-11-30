@@ -84,7 +84,6 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
   const keyboardHelpId = createUniqueId();
   const thumbnail = useGameBoardPreview();
   const prompting = (): boolean => (props.prompt ?? '').length > 0;
-  // The prompt is kept while someone is to move, never on a preview.
   const promptLine = (): boolean => props.prompt !== undefined && !thumbnail();
   let root: HTMLDivElement | undefined;
   const input = createBoardInput(props, () => root);
@@ -123,8 +122,6 @@ export function DiscDropBoard(props: DiscDropBoardProps): JSX.Element {
           class={`${styles['prompt']} text textCaption`}
           data-testid={`${props.testId}-prompt`}
         >
-          {/* An empty line still holds a line box of the same height as a
-              written one, so the board never moves when the prompt clears. */}
           {input.promptText() || '\u00a0'}
         </p>
       </Show>
@@ -231,7 +228,6 @@ function createBoardInput(
   };
 }
 
-/** The board's keyboard controls, on a line whose space is always kept. */
 function KeyboardHelp(props: {
   id: string;
   text: string | undefined;
@@ -254,16 +250,9 @@ function describedBy(...ids: (string | undefined)[]): string | undefined {
   return ids.filter(Boolean).join(' ') || undefined;
 }
 
-/**
- * The column with keyboard focus, and the board's one Tab stop: the column
- * last focused keeps it, and the arrows, Home and End move between columns.
- */
 function createColumnFocus(clearPreview: () => void) {
   const [focused, setFocused] = createSignal<number | null>(null);
   const [tabStop, setTabStop] = createSignal(0);
-  // Whether focus came from the keyboard: it shows the keyboard help. A
-  // plain attribute, not a :has() rule, so the board's other changes never
-  // make the browser re-check it.
   const [keyboard, setKeyboard] = createSignal(false);
   const focus = (column: number | null, fromKeyboard = false): void => {
     setFocused(column);
@@ -276,7 +265,6 @@ function createColumnFocus(clearPreview: () => void) {
   return { focused, focus, tabStop, keyboard };
 }
 
-/** Once the game is over, bring the whole board into view, minimally. */
 function createFinishReveal(
   finished: () => boolean,
   board: () => HTMLElement | undefined
@@ -286,10 +274,6 @@ function createFinishReveal(
   });
 }
 
-/**
- * The prompt line: a full column targeted explains itself, a column that
- * would take the disc names where it lands, otherwise the plain prompt.
- */
 function boardPrompt(
   props: DiscDropBoardProps,
   at: number | null,
@@ -325,8 +309,6 @@ function DiscCell(props: {
   const index = () => props.row * props.board.columns + props.column;
   const disc = () => props.board.cells[index()] ?? 0;
   const arrived = createBoardArrival(() => disc() !== 0);
-  // A played disc carries its side's mark; the landing preview never does
-  // (a dashed, empty outline), so it can never be read as a disc played.
   const marker = () => (disc() !== 0 ? discMark(disc()) : '');
   return (
     <span
@@ -347,17 +329,10 @@ function DiscCell(props: {
     </span>
   );
 }
-/** The disc each side drops: its mark, inside its fill. */
 function discMark(disc: number): string {
   return disc === 1 ? '●' : disc === 2 ? '◆' : '';
 }
 
-/**
- * Above a column: its number, as the record writes its moves (counted from
- * 1). The column pointed at or focused rings its number in the dropping
- * side's colour (a hollow disc in the drop slot), over the column's tint
- * and the dashed outline where it would land. A preview draws no numbers.
- */
 function DropMarker(props: {
   board: DiscDropBoardProps;
   column: number;
@@ -376,19 +351,11 @@ function DropMarker(props: {
   );
 }
 
-/**
- * One column of a disc-drop board: a button that drops the dropping side's
- * disc into it, its cells from bottom to top, and its number above. Pointing
- * at or focusing it previews where the disc would land; a full column stays
- * focusable but refuses the drop and says it is full.
- */
 function Column(props: {
   board: DiscDropBoardProps;
   column: number;
   inspecting: boolean;
-  /** Drawn as a `GameBoardStage` preview: the discs alone. */
   thumbnail: boolean;
-  /** The board's single Tab stop; the other columns are reached by arrows. */
   tabStop: boolean;
   target: number | null;
   preview: (column: number | null) => void;
@@ -487,7 +454,6 @@ function nextColumn(key: string, column: number, count: number): number | null {
       : (column + (key === 'ArrowRight' ? 1 : count - 1)) % count;
 }
 
-/** Whether the browser shows a focus ring here: focus came from the keyboard. */
 function focusVisible(element: Element): boolean {
   try {
     return element.matches(':focus-visible');

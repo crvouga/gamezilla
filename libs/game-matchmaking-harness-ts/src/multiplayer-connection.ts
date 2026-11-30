@@ -3,7 +3,6 @@ import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { chooseOfflineCommand } from '@libs/harness-ts/offline-gestures';
 import { multiplayerClient } from './multiplayer-client';
 
-/** Ask the ordinary query transport to observe the changed network. */
 export const refreshMultiplayerConnection = scenarioAction({
   name: 'refreshMultiplayerConnection',
   act: async (s, actor: string) => {
@@ -20,7 +19,6 @@ export const refreshMultiplayerConnection = scenarioAction({
   },
 });
 
-/** Change one device's real HTTP and push reachability; leave its peers alone. */
 export const setMultiplayerConnection = scenarioAction({
   name: 'setMultiplayerConnection',
   act: async (s, actor: string, online: boolean) => {

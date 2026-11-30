@@ -15,7 +15,6 @@ When(
 Then(
   '{actor} sees {string} identified as a Synthetic User',
   async (w, actor: Actor, name: string) => {
-    // regression: synthetic-population-classification-before-profile-hydration
     await w.s.until(
       (s) => accountAutomationShown(s, actor, name.toLowerCase()),
       {

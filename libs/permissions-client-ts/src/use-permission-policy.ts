@@ -8,7 +8,6 @@ import type {
 import type { PermissionPolicy } from '@pkgs/permissions-shared-ts/policy';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** Live `permission_policy` from synced `client_config`; default when absent. */
 export function usePermissionPolicy({
   rows,
 }: ReturnType<typeof useClientConfig>): Accessor<

@@ -15,7 +15,6 @@ function http(
   return { kind: 'http', clientId, fault };
 }
 
-/** One boundary fault → a concrete move with seeded parameters. */
 export function toBoundaryMove(
   kind: BoundaryFault,
   rng: SeededRng,

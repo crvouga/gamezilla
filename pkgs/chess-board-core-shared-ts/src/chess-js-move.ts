@@ -1,5 +1,3 @@
-/** Map chess.js verbose moves onto the board {@link Move} shape. */
-
 import type {
   Color as ChessColor,
   Move as ChessJsMove,
@@ -12,7 +10,6 @@ function rookCastleFromSan(
   san: string | undefined
 ): { rookFrom: Square; rookTo: Square } | undefined {
   if (!san) return undefined;
-  // Queenside first: "O-O-O" contains substring "O-O"
   if (san.includes('O-O-O')) {
     return color === 'w'
       ? { rookFrom: 'a1', rookTo: 'd1' }

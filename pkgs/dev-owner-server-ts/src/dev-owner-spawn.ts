@@ -1,4 +1,4 @@
-// @io-wall-ok — stop-before-exec launch gate records leaders before application code runs.
+// @io-wall-ok
 import {
   type ChildProcess,
   execFileSync,

@@ -95,7 +95,6 @@ function reduce(state: RoomState, events: readonly Message[]): RoomState {
   return events.reduce((s, e) => ROOM.reduce(s, e), state);
 }
 
-/** The room decides `input` by `as` and commits it, failing on a refusal. */
 function decide(
   state: RoomState,
   as: string,
@@ -112,7 +111,6 @@ function decide(
   return { state: reduce(state, result.events), result };
 }
 
-/** What `person`'s device holds: only the events the room lets them read. */
 function seenBy(person: string, before: RoomState, events: readonly Message[]) {
   return events
     .filter((e) => {
@@ -140,7 +138,6 @@ function space(): RoomState {
   };
 }
 
-/** Four people seated and started; the room has dealt every hand. */
 function fourPeople(): { state: RoomState; dealt: readonly Message[] } {
   let state = decide(space(), 'alice', {
     operation: 'create',
@@ -197,7 +194,6 @@ test('a commitment is read by its person alone; everyone sees only that the side
     awaiting: ['white', 'red', 'blue'],
     committed: ['black'],
   });
-  // Bob's own device holds his commitment; Carol's and Eve's hold none.
   const bobDevice = seenBy('bob', before, events);
   expect(ownGameSessionCommitment(bobDevice, current(bobDevice), 'bob')).toBe(
     handOf(before, 'bob')[0]!
@@ -247,7 +243,6 @@ test('a commitment is final, names its phase, needs a seat, and holds up every m
     payload: command(once, { operation: 'move', uci: '1', ply: 0 }),
   });
   expect(reason(move)).toBe('every side chooses first');
-  // A device predicts nothing: the commitment goes to the room.
   const predicted = handle(DEVICE, state, {
     as: 'carol',
     payload: command(state, {
@@ -271,7 +266,6 @@ test('the last commitment resolves every one at once into one public action and 
   expect(current(after).moves).toHaveLength(1);
   expect(current(after).moves[0]!.uci).toMatch(/^passed:/);
   expect(current(after)).toMatchObject({ awaiting: [], committed: [] });
-  // Each side received the token passed by the side on its right.
   expect(handOf(after, 'bob')).toContain(given['alice']!);
   expect(handOf(after, 'alice')).toContain(given['dave']!);
   expect(GameSessionCommitmentsAttr.from(after)).toEqual({});
@@ -279,7 +273,6 @@ test('the last commitment resolves every one at once into one public action and 
   expect(
     events.filter((e) => GameSessionHandShown.is(e)).length
   ).toBeGreaterThan(0);
-  // The turn goes where the rules say: to whoever now holds the 8.
   const leader = current(after).turn;
   expect(
     ownGameSessionHand(after, current(after), current(after)[leader].person)
@@ -296,7 +289,6 @@ test('bots commit for their sides with only their own hands, one wake after anot
   state = started.state;
   const wakes = (effects: readonly RoomEffect[] | undefined) =>
     (effects ?? []).flatMap((e) => (e.type === 'schedule' ? [e] : []));
-  // The creator alone with bots practices solo: the device wakes its bots.
   expect(
     JSON.stringify(started.result.ok ? started.result.effects : [])
   ).not.toContain('"side":"black"');
@@ -315,8 +307,6 @@ test('bots commit for their sides with only their own hands, one wake after anot
       at: 2000,
     });
     if (!wake.ok) throw new Error(reason(wake));
-    // Practising alone, the creator's device decides as the room does, so
-    // it reads each bot's commitment too.
     const chosen = wake.events.find((e) => GameSessionCommitmentChosen.is(e));
     expect(ROOM.audience?.(chosen!)).toEqual(['alice']);
     state = reduce(state, wake.events);
@@ -359,7 +349,6 @@ test('a participant away for the grace period is played by a stand-in until they
   expect(JSON.stringify(effects)).toContain(
     String(5000 + GAME_SESSION_STAND_IN_MS)
   );
-  // Too early: the wake changes nothing.
   const early = handle(ROOM, away, {
     as: ROOM_SCHEDULER_IDENTITY,
     payload: StandInGameSession({ gameId: current(away).id }),
@@ -375,7 +364,6 @@ test('a participant away for the grace period is played by a stand-in until they
   if (!due.ok) throw new Error(reason(due));
   state = reduce(away, due.events);
   expect(current(state).standIns).toEqual(['black']);
-  // The stand-in commits for Bob's side; Bob himself may not while it plays.
   expect(JSON.stringify(due.effects)).toContain('"side":"black"');
   const own = handle(ROOM, state, {
     as: 'bob',
@@ -391,7 +379,6 @@ test('a participant away for the grace period is played by a stand-in until they
     payload: command(state, { operation: 'reclaim' }),
   });
   expect(reason(others)).toBe('no stand-in plays your side');
-  // Bob takes his side back; the stand-in's waiting wake then decides nothing.
   state = decide(state, 'bob', { operation: 'reclaim' }).state;
   expect(current(state).standIns).toEqual([]);
   const stale = handle(ROOM, state, {
@@ -431,7 +418,6 @@ test('a move is recorded as just what it adds, and every copy folding the log ho
     state = next;
   }
   expect(GameSessionsAttr.from(device)).toEqual(GameSessionsAttr.from(state));
-  // Each move's record stays the same size however long the game grows.
   expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThan(200);
 });
 
@@ -441,7 +427,6 @@ test("with another person at the table, nobody reads a bot's commitment", () => 
     mode: 'vs-human',
   }).state;
   state = decide(state, 'bob', { operation: 'claim', side: 'black' }).state;
-  // An earlier saved four-seat table can contain both people and bots.
   const bot = { kind: 'bot', person: '' } as const;
   state = {
     ...state,
@@ -474,7 +459,6 @@ test("in solo practice the creator's device records a bot's commitment from its 
   }).state;
   state = decide(state, 'alice', { operation: 'ready' }).state;
   state = decide(state, 'alice', { operation: 'start' }).state;
-  // Alice's device holds every hand in her practice game; it wakes the bot itself.
   const device = state;
   const wake = handle(DEVICE, device, {
     as: 'alice',

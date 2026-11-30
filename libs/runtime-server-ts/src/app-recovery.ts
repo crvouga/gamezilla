@@ -13,7 +13,6 @@ import sql, { ident, join } from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
 type RecoveryCopy = Readonly<Record<string, readonly Record<string, Value>[]>>;
-// Privacy journals and disclosed exceptions are authoritative live records.
 const JOURNALS = new Set([
   'profile_account_privacy',
   'profile_deletion_receipts',

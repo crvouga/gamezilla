@@ -1,8 +1,3 @@
-/**
- * Scoring: deals whose last card is still to be played, the deal's scores
- * as the cumulative scores change, and a Hearts game that is over.
- */
-
 import { expect } from 'bun:test';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import { playDealsLastCard } from '@libs/hearts-harness-ts/hearts-actions';
@@ -62,7 +57,6 @@ Given(
   }
 );
 
-/** The game once five deals are scored, its scores confirmed as the board shows them. */
 function afterFiveDeals(w: HeartsWorld, scores: readonly number[]): void {
   plan(w, { line: fiveDealsScored() });
   guard(w, async () => {
@@ -148,7 +142,6 @@ Then('the player who holds the two of clubs has the turn', async (w) => {
     ).toBe(holder[0] ?? null);
 });
 
-/** What the table's host sees once the deal's last card has been played. */
 function afterTheDeal(w: HeartsWorld) {
   const host = people(w)[0]!;
   const moves = remembered(w, host).screen.current?.moves.length ?? 0;
@@ -205,7 +198,6 @@ Then(
   }
 );
 
-/** Every player and watcher sees the game over, the same final scores, and `winners`. */
 async function everyoneSeesTheEnd(
   w: HeartsWorld,
   winners: (outcome: string) => boolean

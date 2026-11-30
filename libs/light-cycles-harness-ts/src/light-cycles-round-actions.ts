@@ -15,7 +15,6 @@ import { lightCyclesObserver, startedLightCycles } from './light-cycles-lineup';
 
 const SHOWN_MS = 2000;
 
-/** The score as the arena shows it: round wins in seat order, and the round. */
 function scoreHolds(
   board: LightCyclesBoardShown,
   wins: readonly number[],
@@ -28,7 +27,6 @@ function scoreHolds(
   );
 }
 
-/** A fresh countdown of `round` with the score at `wins`: the authority's own next-round arena. */
 function countdownOf(
   saved: LightCyclesState,
   wins: readonly number[],
@@ -44,7 +42,6 @@ function countdownOf(
     round,
     ...lightCyclesRoundStart(saved.seats, lightCyclesConfig(), round),
     scores,
-    // The round before was won by a leader, or drawn when fewer rounds were won than played.
     roundWinner:
       round === 1
         ? null
@@ -56,12 +53,6 @@ function countdownOf(
   };
 }
 
-/**
- * The game is under way with each rider on `wins` round wins after `rounds`
- * rounds (as many as were won, unless named), its next round counting down.
- * A game that shows exactly that already stays as it is; otherwise it
- * resumes from its saved live state holding that score.
- */
 export const arrangeRoundWins = scenarioAction({
   name: 'arrangeRoundWins',
   act: async (

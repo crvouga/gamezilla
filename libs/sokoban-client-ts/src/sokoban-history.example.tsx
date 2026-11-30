@@ -11,10 +11,6 @@ import type { JSX } from '@solidjs/web';
 import { createMemo, createSignal, Show, untrack } from 'solid-js';
 import { SokobanPlayerView } from './sokoban-player';
 
-/**
- * A pack puzzle's ways on, as its progress screen offers them, with where
- * the last one pressed asked to go (readable there, where they are pressed).
- */
 function StoryWayOn(props: {
   opened: string;
   nextTitle: string;
@@ -41,11 +37,8 @@ function StoryWayOn(props: {
   );
 }
 
-/** Story-only local position history; every forward move uses production rules. */
-/** The attempt's commands, styled as the production screen styles them. */
 function StoryControls(props: {
   disabled: boolean;
-  /** As production, commands that cannot help unreadable content are withheld. */
   readable: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -102,8 +95,6 @@ export function SokobanHistory(props: {
   nextTitle?: string;
 }) {
   const rules = sokobanPuzzleContent.rules;
-  // A resumed attempt can step back to where it started, as a saved
-  // attempt's history can.
   const [history, setHistory] = createSignal(
     untrack(() => {
       const start = rules.initial(props.definition);
@@ -114,14 +105,10 @@ export function SokobanHistory(props: {
   );
   const [cursor, setCursor] = createSignal(untrack(() => history().length - 1));
   const state = () => history()[cursor()] ?? props.state;
-  // As in production: complete while the board is solved; once solved, the
-  // completion stays saved and is said quietly after a restart.
   const complete = createMemo(() => rules.complete(props.definition, state()));
   const [completionSaved, setCompletionSaved] = createSignal(
     untrack(() => complete())
   );
-  // Story-only: where a way on was asked to go, so a journey can click it
-  // for real and read the destination (production navigates instead).
   const [opened, setOpened] = createSignal('');
   const open = (destination: string) => {
     setOpened(destination);
@@ -132,8 +119,6 @@ export function SokobanHistory(props: {
       puzzle={props.puzzle ?? TWO_CRATES_PUZZLE}
       complete={complete()}
       solvedBefore={completionSaved()}
-      // As production: the pack's next puzzle (once solved) and its
-      // overview, in the pack card.
       wayOn={
         <StoryWayOn
           opened={opened()}
@@ -150,7 +135,6 @@ export function SokobanHistory(props: {
           </VisuallyHidden>
           <SokobanPlayerView
             onReturnToLibrary={props.onOpenLibrary}
-            // A pack's puzzle: the screen offers the pack overview and next.
             context={{ kind: 'pack', shellOffersWayOn: true }}
             definition={props.definition}
             state={state()}

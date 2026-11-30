@@ -1,21 +1,4 @@
-/* Design tokens → Tailwind v4 `@theme`. The only utilities that exist are the
- * ones named here, and every one reads a `--ui-*` variable from `tokens.css`
- * (generated from `pkgs/ui-root-shared-ts/src/design-tokens.json`).
- *
- * Pulled in from `@pkgs/tailwind-shared-ts/tailwind.css` via `@import` so the
- * Tailwind compiler emits utilities. Do not import this file alone from app
- * entries: Vite would inject raw `@theme` into the browser and skip
- * generation.
- *
- */
-
 @theme {
-  /* Locked vocabulary. Tailwind's stock palette, type scale, weights,
-     leading, tracking, radii, shadows, easings, animations, measures and
-     breakpoints are cleared, so `text-red-500`, `font-black`, `rounded-3xl`,
-     `shadow-lg`, `ease-in-out`, `animate-spin` and `2xl:` do not exist and
-     cannot drift a screen. Arbitrary values (`text-[13px]`) and off-grid
-     steps (`gap-1.5`) are rejected by the lint (`design-vocabulary.ts`). */
   --color-*: initial;
   --text-*: initial;
   --font-*: initial;
@@ -35,16 +18,12 @@
   --perspective-*: initial;
   --aspect-*: initial;
 
-  /* Two faces: Nunito Sans for copy and labels, Fredoka (`display`) for
-     headlines, keys and numbers at 18px and up. Mono is for code only. */
   --font-sans: var(--ui-font-sans);
   --font-display: var(--ui-font-display);
   --font-mono: var(--ui-font-mono);
   --default-font-family: var(--ui-font-sans);
   --default-mono-font-family: var(--ui-font-mono);
 
-  /* The fixed scale 12 / 14 / 16 / 18 / 20 / 24 / 28 / 32 / 40, each with
-     its leading. */
   --text-xs: var(--ui-font-size-xs);
   --text-xs--line-height: var(--ui-leading-xs);
   --text-sm: var(--ui-font-size-sm);
@@ -71,8 +50,6 @@
   --leading-normal: var(--ui-line-height-normal);
   --leading-relaxed: var(--ui-line-height-relaxed);
 
-  /* Radius by role: 10 wells and board insets, 12 keys, 16 cards and
-     sheets, 999 pills. */
   --radius-sm: var(--ui-radius-sm);
   --radius-md: var(--ui-radius-md);
   --radius-lg: var(--ui-radius-lg);
@@ -83,26 +60,17 @@
   --radius-sheet: var(--ui-radius-sheet);
   --radius-bar: var(--ui-radius-bar);
 
-  /* One shadow for floating content; surface finishes are supplied by the theme. */
   --shadow-float: var(--ui-shadow-float);
 
-  /* Motion: 120ms feedback, 250ms state, one ease-out curve. */
   --ease-out: var(--ui-easing-standard);
   --default-transition-duration: var(--ui-duration-fast);
   --default-transition-timing-function: var(--ui-easing-standard);
 
-  /* The one set of breakpoints. Media queries cannot read custom properties,
-     so the values are written out; `theme-artifacts.test.ts` holds them to
-     `design-tokens.json`. */
   --breakpoint-sm: 640px;
   --breakpoint-md: 768px;
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
 
-  /* Token-named layout steps for the closed primitives (`gap-ui-sm`,
-     `px-ui-lg`, `max-w-ui-prose`, `min-h-ui-control-md`): each utility reads
-     the token variable, so a retune in design-tokens.json reaches every
-     `gap` / `padding` / `maxWidth` / `minHeight` prop. */
   --spacing-ui-none: var(--ui-space-none);
   --spacing-ui-xs: var(--ui-space-xs);
   --spacing-ui-sm: var(--ui-space-sm);

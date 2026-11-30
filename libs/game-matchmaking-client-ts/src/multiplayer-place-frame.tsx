@@ -7,7 +7,6 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import type { MultiplayerPlace, MultiplayerStage } from './multiplayer-places';
 
-/** What every place of finding an opponent is given by its shell. */
 export type MultiplayerPlaceFrame = {
   readonly stage: MultiplayerStage;
   readonly place: MultiplayerPlace;
@@ -19,10 +18,6 @@ export type MultiplayerPlaceFrame = {
   readonly notices: JSX.Element;
 };
 
-/**
- * How a place names itself to whatever drives the screen: the template's
- * one mark, with the stage and the place shown now.
- */
 function placeMark(
   frame: Pick<MultiplayerPlaceFrame, 'stage' | 'place'>
 ): Record<string, string> {
@@ -33,7 +28,6 @@ function placeMark(
   };
 }
 
-/** The screen id a place shows under: `matchmaking-<place>` (`matchmaking-home`, `matchmaking-stage`, …). */
 function placeScreenId(frame: Pick<MultiplayerPlaceFrame, 'place'>): string {
   return `matchmaking-${frame.place.screen}`;
 }

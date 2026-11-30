@@ -1,6 +1,5 @@
 import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 
-/** How a wire payload is mangled before delivery. */
 export type HarnessCorruptionVariant =
   | 'truncatedJson'
   | 'garbageString'

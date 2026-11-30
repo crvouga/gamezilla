@@ -9,7 +9,6 @@ const WAIT_MS = 10_000;
 
 type ActorDriver = Awaited<ReturnType<typeof actorUi>>;
 
-/** A painted row, nobody, offline, or sign-in. Not the spinner or list shell. */
 async function peopleSearchAnswered(ui: ActorDriver): Promise<boolean> {
   return peopleSearchShowsAnswer({
     loading: await ui.get(Handles.searchLoading).isVisible(),
@@ -20,10 +19,6 @@ async function peopleSearchAnswered(ui: ActorDriver): Promise<boolean> {
   });
 }
 
-/**
- * Move the clock across one keystroke debounce that the simulation actually
- * ran. A starved advance does not commit the username, so it is tried again.
- */
 async function advanceSearchDebounce(s: ProductHarness): Promise<void> {
   let waited = 0;
   while (waited < WAIT_MS) {
@@ -45,15 +40,10 @@ export const searchUsername = scenarioAction({
     await ui.get(Handles.tabSearch).tap();
     await ui.get(Handles.searchInput).expect.visible({ timeoutMs: WAIT_MS });
     const input = ui.get(Handles.searchInput);
-    // Drop the previous person before the next username is typed, so their
-    // row cannot be mistaken for this search's answer.
     await input.clear();
     await s.session.waitForIdle();
     await input.input(actorUsername(s, username));
     await s.session.waitForIdle();
-    // The previous person is still painted until this keystroke's debounce
-    // commits. Probing first would accept that person, and the next step's
-    // wall-clock wait would never fire the timer.
     await advanceSearchDebounce(s);
     await pollUntil(
       s,
@@ -67,11 +57,6 @@ export const searchUsername = scenarioAction({
   },
 });
 
-/**
- * Search for `text` again and again until search settles on nobody — what a
- * person does while a change (a block, a rename) reaches them. Fails after
- * `maxMs`.
- */
 export const searchUntilNobody = scenarioAction({
   name: 'searchUntilNobody',
   act: async (s, actorId: string, text: string, maxMs: number) => {

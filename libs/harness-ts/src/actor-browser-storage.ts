@@ -1,8 +1,6 @@
 // @io-wall-ok
 import { createIsolatedBrowserProcess } from '@pkgs/ui-testing-bun-webview-server-ts/wall-io';
-/** Browser devices retain cookies and local SQLite across application restarts. */
 export type ActorBrowserStorage = {
-  /** Address of the tab when this device was last closed. */
   reopenPath?: string;
   readonly browser: ReturnType<typeof createIsolatedBrowserProcess>;
   readonly dataStore: { readonly directory: string };
@@ -30,12 +28,6 @@ export async function createActorBrowserStorage(
 
 const DEVICE_FILES = /file ?system/i;
 
-/**
- * Overwrite every file the browser keeps for the page's private file system
- * (where the app's SQLite lives) with noise, keeping names and sizes, as a
- * damaged disk would. Call only while the app is closed. Throws when there is
- * nothing to damage: a damage that touched nothing proves nothing.
- */
 export async function damageActorBrowserStorage(
   storage: ActorBrowserStorage
 ): Promise<void> {

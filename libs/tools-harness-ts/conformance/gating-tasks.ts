@@ -1,17 +1,7 @@
-/**
- * Every task a turbo root task reaches, as turbo would schedule it: a
- * `pkg#task` id as named, a bare `task` for every package whose
- * `package.json` has that script (and the bare name itself), `^task` for
- * every package's `task` (an over-approximation of "my dependencies'"), and
- * each reached task's own `dependsOn` in turn. Pure over turbo.json's tasks
- * and each package's scripts.
- */
-
 export type TurboTasks = Readonly<
   Record<string, { readonly dependsOn?: readonly string[] }>
 >;
 
-/** Package name → its script names. */
 export type PackageScripts = ReadonlyMap<string, ReadonlySet<string>>;
 
 function configOf(tasks: TurboTasks, id: string): readonly string[] {
@@ -21,7 +11,6 @@ function configOf(tasks: TurboTasks, id: string): readonly string[] {
   return hash > 0 ? (tasks[id.slice(hash + 1)]?.dependsOn ?? []) : [];
 }
 
-/** The concrete ids a dependency names, from inside `owner` (a package or `//`). */
 function expand(
   dep: string,
   owner: string,
@@ -38,7 +27,6 @@ function expand(
   return out;
 }
 
-/** Every task id `root` (a `pkg#task` or `//#task` id) reaches, itself included. */
 export function reachableTasks(
   tasks: TurboTasks,
   scripts: PackageScripts,
@@ -49,7 +37,6 @@ export function reachableTasks(
   while (queue.length > 0) {
     const id = queue.pop() as string;
     const hash = id.indexOf('#');
-    // A bare name stands for every package's task, each reached on its own.
     if (hash <= 0) continue;
     for (const dep of configOf(tasks, id)) {
       for (const next of expand(dep, id.slice(0, hash), scripts)) {
@@ -62,7 +49,6 @@ export function reachableTasks(
   return seen;
 }
 
-/** Every task the sharded Verification schedules from its package-owned task list. */
 export function reachableVerifyTasks(
   tasks: TurboTasks,
   scripts: PackageScripts,

@@ -34,9 +34,7 @@ const checkpointInput = leaseSchema.extend({
 
 const claimSchema = z.object({
   workerId: z.string().uuid(),
-  /** The games the worker's Synthetic Users play, by registered game id. */
   games: z.array(z.string().min(1).max(64)).max(64).default([]),
-  /** Synthetic Users whose devices on this worker have no connection. */
   unreachable: z.array(z.string().uuid()).max(1000).default([]),
 });
 
@@ -54,7 +52,6 @@ export function createSyntheticPopulationWorkerRoutes(deps: WorkerRouteDeps) {
       zValidator(
         'json',
         workerHeartbeatSchema.extend({
-          /** The games the worker's Synthetic Users play, by registered game id. */
           games: z.array(z.string().min(1).max(64)).max(64).default([]),
         })
       ),
@@ -114,7 +111,6 @@ export function createSyntheticPopulationWorkerRoutes(deps: WorkerRouteDeps) {
     .route('/', createSignInRoutes(deps))
     .route('/', createSessionRecordingRoutes(deps));
 }
-/** The internal inbox has exactly one reader: the addressee's leased worker. */
 function createSignInRoutes(deps: WorkerRouteDeps) {
   return new Hono().post(
     '/take-sign-in-link',

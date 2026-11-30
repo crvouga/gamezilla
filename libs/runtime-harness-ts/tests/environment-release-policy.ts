@@ -12,8 +12,6 @@ export async function readPreparationPolicy(): Promise<PreparationPolicy> {
   const reportsFailure =
     /if ! workspace_system(?: "[^"\n]+")?; then/.test(preparation) &&
     preparation.includes('!!! mise install failed');
-  // Opening a workspace is prepare.sh's contract. Run may repair dependencies
-  // later without making a failed preparation close the editor environment.
   const openingHandlesFailure =
     opening.includes('if ! "') &&
     opening.includes('/setup.sh"; then') &&
@@ -69,7 +67,6 @@ async function workflow(file: string): Promise<Workflow> {
   ) as Workflow;
 }
 
-/** The status checks the `main` ruleset requires before a change merges. */
 async function requiredChecks(): Promise<readonly string[]> {
   const dir = `${REPOSITORY}/required-checks`;
   const contexts: string[] = [];
@@ -82,7 +79,6 @@ async function requiredChecks(): Promise<readonly string[]> {
   return contexts;
 }
 
-/** The `main` ruleset admits a change only through a pull request whose required checks passed. */
 async function mainTakesOnlyCheckedChanges(): Promise<boolean> {
   const module = await Bun.file(`${REPOSITORY}/main.tf`).text();
   const start = module.indexOf('resource "github_repository_ruleset" "main"');
@@ -113,11 +109,6 @@ function shipsOnlyMain(deploy: Workflow): boolean {
   );
 }
 
-/**
- * Release ships main and nothing else. Verify PR is the release check: the
- * `main` ruleset lets a change onto main only once that check passed, and a
- * failed check leaves the change off main, so Release never sees it.
- */
 export async function readReleasePolicy(): Promise<ReleasePolicy> {
   const [deploy, check, required, guarded] = await Promise.all([
     workflow('deploy.yml'),
@@ -131,8 +122,6 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
   const checkIsPerChange = group(check).includes(
     'github.event.pull_request.number'
   );
-  // The release job holds the release lock; a rollback is its own job with
-  // its own lock, so it never waits behind (or replaces) a release.
   const release = deploy.jobs[RELEASE_JOB];
   const activeReleaseIsProtected =
     release !== undefined &&
@@ -154,8 +143,6 @@ export async function readReleasePolicy(): Promise<ReleasePolicy> {
       Object.values(check.jobs).every(keepsActiveRun) &&
       Object.values(deploy.jobs).every(keepsActiveRun),
     underwayIsNotCancelled: activeReleaseIsProtected,
-    // Cancelling a release never runs a rollback: the rollback job runs only
-    // when someone dispatches one, never on a cancelled or failed release.
     noUndoOfStartedRelease:
       activeReleaseIsProtected &&
       Object.values(deploy.jobs).every(

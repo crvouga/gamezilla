@@ -1,8 +1,5 @@
 language js
 
-// Perf: a whole-file substring test gates the tree walk (every match contains
-// one of these tokens), and each snippet is tried only against its own node
-// kind instead of against every node in the file.
 file($body) where {
   $body <: or {
     includes "Date",

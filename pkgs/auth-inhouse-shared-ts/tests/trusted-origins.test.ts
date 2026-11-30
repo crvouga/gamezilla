@@ -17,10 +17,7 @@ describe('localhost OAuth callback origins', () => {
     ).toBe(true);
   });
 
-  // regression: localhost-oauth-callback-loopback-name — the stack planned
-  // its web origin as `http://127.0.0.1:5400`, the browser showed it as
-  // `http://localhost:5400`, and Continue with Google answered
-  // `invalid_callback_url`.
+  // regression: localhost-oauth-callback-loopback-name
   test('trusts a local web origin under every loopback name, on its own port only', () => {
     const trusted = buildAuthTrustedOrigins({
       apiBaseURL: 'http://127.0.0.1:39619',

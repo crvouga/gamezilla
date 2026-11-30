@@ -33,21 +33,11 @@ export type RunQueryDeps = {
   readonly db: Pick<SqlClient, 'query'>;
   readonly registry: QueryRegistry;
   readonly auth: RunQueryAuth;
-  /** Opaque monotonic token per response. */
   readonly nextCheckpoint: () => string;
-  /**
-   * When true, clipping a snapshot to the query limit throws instead of
-   * silently truncating (harness + non-production deployments).
-   */
   readonly strictQueryLimits?: boolean;
-  /**
-   * Told whenever a snapshot is clipped to its query limit, so a host can
-   * count truncation it would otherwise serve silently. Never sees rows.
-   */
   readonly onTruncated?: (clip: QueryTruncation) => void;
 };
 
-/** A snapshot clipped to its limit: which query, and the limit it hit. */
 export type QueryTruncation = {
   readonly queryName: string;
   readonly limit: number;
@@ -79,7 +69,6 @@ function enforceReadSql(query: Sql<unknown>, limit: number): Sql<QueryRow> {
   }
   let next: Sql<QueryRow> = query as Sql<QueryRow>;
   if (!classified.hasDeletedAtColumn && !classified.selectsStar) {
-    // Inject managed column for explicit column lists.
     next = sql<QueryRow>`SELECT *, deleted_at FROM (${query}) AS _sync_q`;
   }
   if (classified.hasLimit) {
@@ -87,7 +76,6 @@ function enforceReadSql(query: Sql<unknown>, limit: number): Sql<QueryRow> {
       'defineQuery.run must not include inline LIMIT; use the query limit field'
     );
   }
-  // One row past the limit tells a clipped snapshot from one that fits exactly.
   next = sql<QueryRow>`${next} LIMIT ${limit + 1}`;
   return next;
 }
@@ -139,7 +127,6 @@ async function runDefinedQuery(
     env,
   };
 
-  // authorize may use auth-scoped reads (including deleted_at filters).
   const authCtx = {
     db: {
       query: (query: Sql<unknown>) =>
@@ -148,7 +135,6 @@ async function runDefinedQuery(
     env,
   };
 
-  // Default deny-anon unless allowAnon or custom authorize.
   if (def.authorize !== undefined) {
     let ok: boolean;
     try {
@@ -161,9 +147,6 @@ async function runDefinedQuery(
     return { status: 'denied' };
   }
 
-  // Mint before reading: the checkpoint is a lower bound on the snapshot's
-  // position. A replay that commits after this mint publishes a higher
-  // checkpoint, so a client holding that push rejects this (older) snapshot.
   const checkpoint = deps.nextCheckpoint();
   const tables = await def.run(runCtx, params);
   let total = 0;

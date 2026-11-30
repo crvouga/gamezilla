@@ -5,7 +5,6 @@ import { createNetEffectRegistry } from './net-effect';
 import { registerKit } from './scenario-dispose-hook';
 import type { BootedHarnessKernel } from './types';
 
-/** Wire kernel ports into the public SyncHarnessRuntime facade. */
 export function buildKitFacade(k: BootedHarnessKernel): SyncHarnessRuntime {
   const faultApi = kitFaultApi(k.faults);
   const netEffects = createNetEffectRegistry();

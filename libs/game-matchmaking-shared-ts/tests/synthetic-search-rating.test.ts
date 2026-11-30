@@ -38,7 +38,6 @@ test('a Synthetic User searches at the level of the person waiting longest in it
       poolSignature: 'pool',
     })
   ).toBe(1180);
-  // Nobody waits in another pool: its own rating.
   expect(
     await searchRating(db, {
       ownerId: 'cedar',

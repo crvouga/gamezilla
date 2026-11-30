@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { TileRack, type TileRackTile } from '@pkgs/ui-root-client-ts/tile-rack';
 import {
   WordTileBoard,
@@ -61,7 +59,6 @@ function cells(tentative: ReadonlySet<number>): readonly WordTileBoardCell[] {
   });
 }
 
-/** A small board with a word on it and a rack placing tentative tiles. */
 export default function WordTileBoardExample(): JSX.Element {
   const [tentative, setTentative] = createSignal<ReadonlySet<number>>(
     new Set()

@@ -1,24 +1,11 @@
-/**
- * Workspace specifier resolution for the naming codemod — pure, no I/O.
- *
- * Maps `@pkgs/x/...` / `@libs/x/...` / `@apps/x/...` specifiers to repo paths
- * (and back) from two sources: the root tsconfig `paths` and each workspace
- * `package.json` (`name` + `exports`). Only what the codemod needs: find the
- * file a specifier points at, and rebuild the specifier for its new path.
- */
-
 export interface AliasRule {
-  /** Specifier prefix (`@pkgs/assistant/shared/`) or exact specifier. */
   readonly spec: string;
-  /** Repo path prefix the `*` lands in (`pkgs/assistant-shared-ts/`), or exact target. */
   readonly target: string;
-  /** Suffix appended after `*` on the target side (`.ts`), '' when none. */
   readonly targetSuffix: string;
   readonly exact: boolean;
 }
 
 export interface WorkspaceManifest {
-  /** Repo-relative package directory (`pkgs/assistant`). */
   readonly dir: string;
   readonly name?: string | undefined;
   readonly exports?: unknown;
@@ -77,7 +64,6 @@ function pushRules(
   }
 }
 
-/** Rules from tsconfig `compilerOptions.paths` (targets relative to the repo root). */
 export function rulesFromTsconfigPaths(
   paths: Readonly<Record<string, unknown>>
 ): AliasRule[] {
@@ -88,7 +74,6 @@ export function rulesFromTsconfigPaths(
   return out;
 }
 
-/** Rules from workspace manifests (`exports` subpaths, plus a bare `name/*` fallback). */
 export function rulesFromManifests(
   manifests: readonly WorkspaceManifest[]
 ): AliasRule[] {
@@ -120,11 +105,9 @@ export function rulesFromManifests(
 
 export interface AliasHit {
   readonly rule: AliasRule;
-  /** Repo path the specifier resolves to (before extension probing). */
   readonly path: string;
 }
 
-/** Candidate repo paths for a workspace specifier, most specific rule first. */
 export function resolveAlias(
   rules: readonly AliasRule[],
   spec: string
@@ -142,11 +125,6 @@ export function resolveAlias(
   return hits.sort((a, b) => b.rule.spec.length - a.rule.spec.length);
 }
 
-/**
- * Rebuild a specifier through the same rule for a moved target.
- * `newTarget` is the rule's target prefix after the plan (directories under a
- * package may be renamed too). Returns null when the new path escapes the rule.
- */
 export function specifierFor(
   rule: AliasRule,
   newRuleTarget: string,

@@ -13,7 +13,6 @@ function onNetwork<T>(
   listener: (data: T) => void
 ): void {
   view.addEventListener(type, (event) => {
-    // Bun's event declaration resolves to the constructor under the DOM lib.
     listener((event as unknown as { data: T }).data);
   });
 }
@@ -70,7 +69,6 @@ function socketEvidence(
   });
 }
 
-/** Sanitized transport evidence: names and row counts, never bodies or credentials. */
 export function browserNetworkEvidence(view: Bun.WebView): string[] {
   const lines: string[] = [];
   const requests = new Map<string, string>();
@@ -138,7 +136,6 @@ export function browserNetworkEvidence(view: Bun.WebView): string[] {
   return lines;
 }
 
-/** Bun permits one pending CDP command: collect bodies only after the failed gesture. */
 export async function readSyncResponseEvidence(
   view: Pick<Bun.WebView, 'cdp'>,
   lines: readonly string[]
@@ -170,9 +167,7 @@ export async function readSyncResponseEvidence(
           summary: syncResponseEvidence(event.url, body),
         })
       );
-    } catch {
-      // Chrome may already have discarded an old response body.
-    }
+    } catch {}
   }
   return summaries;
 }

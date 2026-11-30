@@ -1,6 +1,4 @@
-/** One-shot signup handle, scoped to the owning auth client. */
 const pendingUsernames = new WeakMap<object, string>();
-/** An auth client that wraps another holds the wrapped client's handle. */
 const wrappedClients = new WeakMap<object, object>();
 
 function owningClient(client: object): object {
@@ -15,7 +13,6 @@ function owningClient(client: object): object {
   return owner;
 }
 
-/** `wrapper` decorates `inner`: both name the one signup handle. */
 export function sharePendingSignupUsername(
   wrapper: object,
   inner: object

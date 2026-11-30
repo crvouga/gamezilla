@@ -9,7 +9,6 @@ export type ReleaseVerdict = {
   readonly status: 'pass' | 'fail';
   readonly problems: readonly ('failed' | 'unproven' | 'earlier-edition')[];
 };
-/** A release is approved only by complete automation for the requested edition. */
 export function checkRelease(input: {
   readonly edition: string;
   readonly required: readonly string[];

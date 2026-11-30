@@ -22,10 +22,8 @@ import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { inSpace, toldOf } from './game-session-set-up-world';
 import { backToGameSessions, gameOf, hostOf, spaceLinkOf } from './game-world';
 
-/** How long a membership change may take to reach the person's billing. */
 const MEMBERSHIP_MS = 20_000;
 
-/** `actor` opens the space link and asks for its game session as a device could. */
 export async function tryToWatch(
   w: HarnessWorld,
   actor: string,
@@ -37,7 +35,6 @@ export async function tryToWatch(
   });
 }
 
-/** `actor` sees no game session, and is shown nothing of it when asking. */
 export async function seesNoGameSession(
   w: HarnessWorld,
   actor: string
@@ -66,8 +63,6 @@ Given(
   }
 );
 Given("{actor}'s paid access has ended", async (w, person: Actor) => {
-  // Where to come back to, read before billing takes the person away: the
-  // game sessions, or the person's space when none is set up yet.
   const settingUp = w.memo.get('game-session-before') !== undefined;
   const ownSpace = settingUp ? null : await w.s.read(readSpaceLink, person);
   await w.s.apply(openBilling, person);

@@ -2,8 +2,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { multiplayerRefusalCode } from './multiplayer-commands';
 import { opponentSearchPresentation } from './multiplayer-presentation';
 
-// Normalize opaque rendered match ids by encounter order. A second match,
-// even on another person's device, is 2 and cannot masquerade as the first.
 const identities = new WeakMap<ProductHarness, Map<string, number>>();
 const REASONS: Readonly<Record<string, string>> = {
   OFFLINE: 'connection needed',
@@ -12,7 +10,6 @@ const REASONS: Readonly<Record<string, string>> = {
   limit_reached: 'finish first',
 };
 
-/** Visible searches, match identity, seats and ratings, plus command refusals. */
 export async function opponentSearchObservation(
   s: ProductHarness,
   people: readonly string[]

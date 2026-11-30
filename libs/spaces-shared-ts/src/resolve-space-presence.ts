@@ -1,7 +1,3 @@
-/**
- * Resolves whether this account has the space open locally.
- * Role uses account id vs `host_member_id` / `host_account_id`.
- */
 export type SpacePresence =
   | { readonly status: 'loading' }
   | { readonly status: 'active'; readonly role: 'host' | 'guest' }
@@ -21,13 +17,11 @@ function nonEmptyEqual(a: string, b: string): boolean {
   return a.length > 0 && b.length > 0 && a === b;
 }
 
-/** Host role from space host fields. */
 export function isViewerSpaceHost(
   spaceRow: SpaceRow | null | undefined,
   myId: string
 ): boolean {
   if (spaceRow === null || spaceRow === undefined) return false;
-  // Treat missing/`undefined` like SQL NULL (some drivers omit unset columns).
   if (spaceRow.ended_at != null) return false;
   return (
     nonEmptyEqual(spaceRow.host_member_id ?? '', myId) ||

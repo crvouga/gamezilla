@@ -1,7 +1,3 @@
-/**
- * Build MatchmakingImplSql replicas sharing one store + harness clock.
- */
-
 import type {
   Matchmaking,
   MatchmakingTuning,
@@ -14,7 +10,6 @@ import type { SeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 import { createSeededCreateId } from './create-id';
 import type { HarnessStore } from './store';
 
-/** Minimal clock — works with `@pkgs/harness-root-shared-ts` and `@pkgs/clock` HarnessClock. */
 export type ReplicaClock = {
   readonly now: () => number;
 };

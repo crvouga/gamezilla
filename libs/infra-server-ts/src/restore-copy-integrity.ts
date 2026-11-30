@@ -1,4 +1,3 @@
-/** Aggregate-only checks: never print personal data or saved game histories. */
 export async function copyIntegrityProblems(
   read: (query: string) => Promise<readonly { readonly violations: string }[]>
 ): Promise<readonly string[]> {

@@ -1,5 +1,3 @@
-/** Opening, reading, and setting aside a friend request in the inbox. */
-
 import { expect } from 'bun:test';
 import {
   archiveInboxItem,

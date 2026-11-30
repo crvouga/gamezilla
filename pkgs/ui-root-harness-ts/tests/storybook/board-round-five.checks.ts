@@ -1,4 +1,4 @@
-// @io-wall-ok — canonical static Storybook regression adapter.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
@@ -118,10 +118,6 @@ test('screens-games-sokoban-puzzle--corner-recovery regression sokoban-history-f
   if (!scenario) throw new Error('Missing phone scenario');
   await verifyStoryScenario(page, story.id, scenario);
 });
-
-// Related board components take the desktop matrix through their
-// `viewport-responsive` story tag, so `stories.checks.ts` captures them and
-// Storybook coverage owns their -1440 references.
 
 // regression: card-table-pass-prompt-covers-direction
 test('storybook integration: product-cardtable--states regression card-table-pass-prompt-covers-direction', async ({

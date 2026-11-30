@@ -140,14 +140,12 @@ test('after a call is stuck in the browser, later page calls fail at once naming
   );
   expect(f.clock.pendingOneShotCount()).toBe(0);
 
-  // The URL is read without page code, so it is still asked.
   const url = f.channel.request({
     call: { target: 'view', path: [], method: 'loadedUrl', args: [] },
   });
   f.receive({ id: 2, value: 'http://127.0.0.1:33333/' });
   expect(await url).toBe('http://127.0.0.1:33333/');
 
-  // Once the stuck call answers, the browser takes page calls again.
   f.receive({ id: 1, value: undefined });
   const next = f.channel.request({
     call: { target: 'node', path: ['x'], method: 'isVisible', args: [] },
@@ -157,7 +155,6 @@ test('after a call is stuck in the browser, later page calls fail at once naming
   await f.channel.close();
 });
 
-// regression: provider-marker-opener-evaluation
 test('a pending chooser probe uses the remaining provider deadline', async () => {
   const f = fixture();
   const call = {

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { AppBar } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import {

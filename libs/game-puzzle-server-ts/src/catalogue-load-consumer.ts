@@ -31,7 +31,6 @@ function failure(id: string, error: string, nowIso: string) {
     finished_at = ${nowIso} WHERE id = ${id}`;
 }
 
-/** One part loaded, or why the load fails on it. */
 async function loadPart(
   tx: SqlTx,
   options: {
@@ -57,7 +56,6 @@ async function loadPart(
     return {
       error: `The saved ${offer.source.name} is incomplete. Puzzles already added remain available.`,
     };
-  // Reading happens before SQL; a broken part fails without losing earlier parts.
   try {
     const counts = await loadCataloguePart(tx, {
       games: options.games,
@@ -71,11 +69,6 @@ async function loadPart(
   }
 }
 
-/**
- * Loads one part of a game's saved catalogue file per message, then asks
- * for the next, until the whole file is loaded, the load is stopped or a
- * part fails. Puzzles already added stay.
- */
 export function createCatalogueLoadConsumer(games: TurnGames) {
   const offers = new Map<string, CatalogueSourceOffer>(
     catalogueSources(games).map((offer) => [
@@ -88,7 +81,6 @@ export function createCatalogueLoadConsumer(games: TurnGames) {
     delivery: 'background',
     on: CatalogueLoadRequested,
     async handler(ctx, payload) {
-      // Stop and each part serialize on the load's row. A stopped or superseded load cannot write again.
       const rows = await ctx.tx.query(sql<LoadJob>`
         SELECT id, requested_by, object_key, total_chunks, completed_chunks FROM chess_puzzle_load
         WHERE source_etag = ${payload.uploadId} AND status = 'adding'

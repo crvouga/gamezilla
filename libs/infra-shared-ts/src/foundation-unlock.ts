@@ -2,10 +2,6 @@ import { envFile } from './envs';
 import type { TofuPaths } from './tofu-command';
 import { tofuCredentialEnvironment } from './tofu-command';
 
-/**
- * State-backend credentials only: `force-unlock` never talks to cloud
- * providers. An empty Infisical token satisfies the foundation schema.
- */
 export function foundationUnlockEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths,

@@ -167,8 +167,6 @@ describe('handleComboboxKeyNav', () => {
   test('Escape and letters are not handled here', () => {
     expect(run('Escape').handled).toBe(false);
     expect(run('a').handled).toBe(false);
-    // Arrows are still swallowed on an empty list (no caret jump), but the
-    // highlight is left alone; Enter on an empty list is not consumed.
     const empty = run('ArrowDown', { optionCount: 0 });
     expect(empty.handled).toBe(true);
     expect(empty.setHighlightedIndex).not.toHaveBeenCalled();

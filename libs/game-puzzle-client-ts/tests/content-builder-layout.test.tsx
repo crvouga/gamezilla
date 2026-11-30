@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The puzzle and pack builders as small screens: a hub of steps with one
- * next step, then a screen each for the details, the board, the preview,
- * publishing and the draft copies, all under one shell.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import {
   ContentAuthorScreenView,
@@ -78,12 +71,8 @@ function variants(): { validate: string | null; publish: string | null } {
   };
 }
 
-// regression: content-builder-two-primary-actions — Validate and Publish
-// were both filled, so the builder offered two equally loud next steps.
-// regression: builder-publish-three-button-weights — then the next step
-// was filled, Publish a text-only ghost and the other steps outlined, so
-// one tier of action came in three weights. Exactly one step is filled:
-// the next one.
+// regression: content-builder-two-primary-actions
+// regression: builder-publish-three-button-weights
 test('until the draft passes its check, Validate is the one filled step', () => {
   mount(() => publication());
   expect(variants().validate).toBe('solid');
@@ -95,12 +84,7 @@ test('once the draft passes its check, Publish is the one filled step', () => {
   expect(variants()).toEqual({ validate: 'outline', publish: 'solid' });
 });
 
-// regression: builder-publish-looks-ready-early — a Sokoban draft said
-// "Finish a playtest, then validate" while Validate was the filled button
-// and Publish an outline beside it, as available as any other step. The
-// playtest is now the one filled step until it proves the puzzle, and
-// Publish is never filled before the draft passes its check; the steps'
-// track marks it a later step.
+// regression: builder-publish-looks-ready-early
 test('until a playtest proves a puzzle, the playtest is the one filled step', () => {
   const next: boolean[] = [];
   mount(() =>
@@ -159,10 +143,7 @@ function row(
   );
 }
 
-// regression: pack-builder-shows-player-progress — the pack builder's
-// story staged a player's view of the pack (puzzles completed, a filled
-// "Continue" button), so building and playing read as one screen. The
-// builder's stage is the pack's puzzles, each with its editing tools.
+// regression: pack-builder-shows-player-progress
 test("a pack's puzzles are listed in order, each with its tools and no play controls", () => {
   mount(() => (
     <SurfaceStackProvider>
@@ -206,16 +187,8 @@ test("a pack's puzzles are listed in order, each with its tools and no play cont
   expect(screen.queryByText(/^Continue /)).toBeNull();
 });
 
-// regression: pack-builder-row-tools-squeeze-titles — each pack row held
-// Edit, move up, move down and remove side by side at its end: on a phone
-// they squeezed the title into a narrow column ("Publish it before / the
-// pack" on three lines), and wide they sat 700px from the titles across a
-// stretched row. Wide the list takes a board's measure with the ways to
-// add beside it.
-// regression: pack-row-three-controls — then a row still carried three
-// controls (a status pill, an "Edit" link and a "…" menu). The whole row
-// now opens its puzzle, its status a chip at its end, and the "…" menu,
-// the one other control, sits beside the row, never inside its button.
+// regression: pack-builder-row-tools-squeeze-titles
+// regression: pack-row-three-controls
 test('a pack row opens on a tap anywhere, its status a chip, the rest in one menu', () => {
   let opened = 0;
   mount(
@@ -246,7 +219,6 @@ test('a pack row opens on a tap anywhere, its status a chip, the rest in one men
   const [open, menu] = buttons;
   if (open === undefined || menu === undefined) throw new Error('no row');
   expect(open.getAttribute('data-component')).toBe('MenuRowAction');
-  // Its place in the pack's order leads the row.
   expect(open.textContent).toBe('2Puzzle bPublished');
   expect(
     open.querySelector('[data-testid="content-chip-status"]')
@@ -266,7 +238,6 @@ test('a pack row opens on a tap anywhere, its status a chip, the rest in one men
   expect(screen.getByTestId('content-pack-down').hasAttribute('disabled')).toBe(
     true
   );
-  // The list is the workbench's canvas: a board's measure beside its tools.
   const order = screen.getByTestId('content-pack-order');
   expect(order.closest('[data-component="ContentPackEditor"]')).not.toBeNull();
   expect(order.parentElement?.className).toContain('canvas');
@@ -326,7 +297,6 @@ function builder(
   );
 }
 
-/** What each place alone holds, by a handle of its own. */
 const OWN: Record<Place['screen'], string> = {
   details: 'content-title',
   board: 'editor',
@@ -335,13 +305,7 @@ const OWN: Record<Place['screen'], string> = {
   copies: 'copies',
 };
 
-// regression: pack-builder-steps-out-of-order — the builder was one wall of
-// rows, then a hub of step rows before the board. The builder now opens on
-// its board, laid out as a puzzle is played: the board, then one bar with
-// undo and redo, a preview, the draft copies and the one next step.
-// regression: builder-like-play — building looked nothing like playing, so
-// a pack's author learned two layouts. Both are a header, the board, and a
-// bar of commands under it.
+// regression: pack-builder-steps-out-of-order
 test('the builder opens on its board, with its commands in the bar under it', () => {
   const opened: Place[] = [];
   let left = 0;
@@ -381,7 +345,6 @@ test('the builder opens on its board, with its commands in the bar under it', ()
   ]);
   fireEvent.click(screen.getByTestId('content-author-leave'));
   expect(left).toBe(1);
-  // No step rows: the steps are commands of the bar.
   expect(document.querySelector('[data-component="MenuRow"]')).toBeNull();
   for (const place of PLACES.filter((entry) => entry.screen !== 'board'))
     expect(screen.queryByTestId(OWN[place.screen])).toBeNull();
@@ -400,7 +363,6 @@ test('every step is a screen of its own, holding only its own controls', () => {
     expect(root.getAttribute('data-screen')).toBe(
       `puzzle-pack-builder-${place.screen}`
     );
-    // No disclosure and no tabs hide part of any builder screen.
     expect(document.querySelector('[aria-expanded]')).toBeNull();
     expect(document.querySelector('[role="tab"]')).toBeNull();
     cleanup();
@@ -461,8 +423,6 @@ const STANDINGS: readonly [
   [{ kind: 'published', current: false }, 'Previously published', null, null],
 ];
 
-// A board to fix or a copy on its way has nothing to press: the line under
-// the bar says where the draft stands, and Publish stays quiet.
 test('the bar has at most one filled command: the next step, leading to where it is taken', () => {
   for (const [standing, value, testid, label] of STANDINGS) {
     const opened: Place[] = [];
@@ -507,11 +467,7 @@ test('the bar has at most one filled command: the next step, leading to where it
   }
 });
 
-// regression: builder-editing-tools-apart-from-stage — undo, redo and
-// preview sat under the stage beside nothing, and the playtest was a second
-// filled button. Undo and redo are the board's own command bar, right under
-// the stage they act on; the preview and publishing are screens of their
-// own, the playtest a step of publishing.
+// regression: builder-editing-tools-apart-from-stage
 test('undo and redo are the bar under the board; publishing is a screen of its own', () => {
   mount(() => builder({ kind: 'puzzle', place: { screen: 'board' } }));
   const stage = screen.getByTestId('content-author-stage');
@@ -542,9 +498,6 @@ test('undo and redo are the bar under the board; publishing is a screen of its o
   expect(screen.queryByTestId('editor')).toBeNull();
 });
 
-// The board is the screen, as a puzzle app's stage is: back to the steps,
-// the draft's title and its details in one header row; where the draft
-// stands in one line right above the board; undo and redo under it.
 for (const [size, name] of [
   [PHONE, 'a phone'],
   [DESKTOP, 'a desktop'],
@@ -598,14 +551,8 @@ test('a puzzle whose board cannot be played says so in the line above it', () =>
   expect(screen.queryByTestId('content-author-board-unplayable')).toBeNull();
 });
 
-// regression: builder-publish-bar-covers-content — the publish bar was a
-// sticky card inside the scroll area, so on both sizes it covered the
-// board's last row, the pack's puzzle list and the helper text under it.
-// regression: builder-publish-strip-clips-stage — then it was a strip
-// pinned under the scroll area, which cut the pack builder's "Create puzzle
-// in this pack" in half and hid the phone's Sokoban board. Publishing is
-// now a screen of its own, and the board's screen has nothing but the
-// board: nothing is pinned over either.
+// regression: builder-publish-bar-covers-content
+// regression: builder-publish-strip-clips-stage
 for (const [size, name] of [
   [PHONE, 'a phone'],
   [DESKTOP, 'a desktop'],
@@ -638,10 +585,7 @@ for (const [size, name] of [
     expect(document.querySelector('[data-component="StepFooter"]')).toBeNull();
   });
 
-// regression: builder-step-two-left-of-step-one — wide, the details sat in
-// the rail beside the stage, so "2 · Board" read left of "1 · Details".
-// The details are a form on a screen of their own; only the board (the
-// editor's own stage) and the preview (a game's) are stages.
+// regression: builder-step-two-left-of-step-one
 test('the details are a form of their own; only the board and the preview are stages', () => {
   for (const place of PLACES) {
     mount(() => builder({ place }));
@@ -663,10 +607,7 @@ test('the details are a form of their own; only the board and the preview are st
   expect(details.contains(screen.getByTestId('content-difficulty'))).toBe(true);
 });
 
-// regression: builder-details-before-canvas — on a phone the title,
-// description and difficulty fields filled the screen before any of the
-// board or the pack's puzzles. The board leads; the details are a screen
-// its header's details command opens.
+// regression: builder-details-before-canvas
 test('the details stay behind the header, never in front of the board', () => {
   const opened: Place[] = [];
   mount(() => builder({ onOpen: (place) => opened.push(place) }), PHONE);
@@ -703,15 +644,12 @@ test('the details form changes the draft as it is typed, and Done returns to the
   });
   expect(bodies).toEqual(['Weekday counts']);
   const done = screen.getByTestId('content-details-done');
-  // One Done on every step: a compact outline back to the steps.
   expect(done.getAttribute('data-variant')).toBe('outline');
   fireEvent.click(done);
   expect(opened).toEqual([{ screen: 'board' }]);
 });
 
-// regression: builder-proof-pill-floats — "Not proven yet" was a pill
-// floating over the publish buttons. Where the draft stands is the publish
-// screen's line of text, beside its actions.
+// regression: builder-proof-pill-floats
 test('the publish screen says where the draft stands in its own text', () => {
   mount(() =>
     builder({
@@ -741,11 +679,7 @@ const PLACE_NAMES: Record<Place['screen'], string> = {
   copies: 'Draft copies',
 };
 
-// regression: pack-builder-phone-list-buried — on a phone the pack
-// builder's title, a save line, the details and a row of three outlined
-// pills came before the pack's puzzles, which then sat behind the publish
-// strip. The save line is part of the subtitle under the draft's title, on
-// every builder screen, and the pack's puzzles follow it directly on theirs.
+// regression: pack-builder-phone-list-buried
 test('the shell shows on every place: the title, where it is, and the save line', () => {
   for (const place of PLACES.filter((each) => each.screen !== 'board')) {
     mount(() => builder({ place }), PHONE);
@@ -763,7 +697,6 @@ test('the shell shows on every place: the title, where it is, and the save line'
     );
     cleanup();
   }
-  // The board says the same in its own header and the line over the board.
   mount(() => builder({ place: { screen: 'board' } }), PHONE);
   expect(
     screen
@@ -822,14 +755,12 @@ test('a failed save, a conflicting copy and a refused publication are said on ev
       'Another device saved a different copy of this draft.'
     );
     expect(root.contains(screen.getByTestId('refusal'))).toBe(true);
-    // The notices come before the place's own content.
     expect(
       before(
         screen.getByTestId('refusal'),
         screen.getByTestId(OWN[place.screen])
       )
     ).toBe(true);
-    // The confirmation dialogs belong to the shell, outside the place.
     expect(root.contains(screen.getByTestId('confirms'))).toBe(false);
     cleanup();
   }
@@ -876,13 +807,7 @@ test('loading, denied, gone and missing are states of their own, each with a way
   expect(returned).toBe(2);
 });
 
-// regression: builder-playtest-remounts — the playtest step was rebuilt
-// each time the draft's check changed, so a started playtest lost its
-// "Open playtest" and the Sokoban journey could not open it. The playtest
-// is drawn where it stands (filled over the steps while it is next, then
-// in its done step), so it is drawn again only when that place changes,
-// never as the check changes; the playtest it started is the builder's to
-// keep (`ContentDraftPlaytest`'s `attemptId`), whichever screen is shown.
+// regression: builder-playtest-remounts
 test('in the steps, the playtest is drawn again only when its place changes', () => {
   const [validation, setValidation] = createSignal<
     'unchecked' | 'valid' | 'invalid' | null
@@ -924,10 +849,6 @@ test('in the steps, the playtest is drawn again only when its place changes', ()
   expect(screen.getAllByTestId('playtest').length).toBe(1);
 });
 
-// regression: builder-recovery-not-the-lead — with a save failed or a
-// conflicting copy, the builder still led with "Next: playtest", though
-// neither could go ahead. A failed save now leads with its own retry and a
-// conflict with choosing a copy.
 test('a failed save or a conflicting copy leads the bar instead of the next step', () => {
   const opened: Place[] = [];
   mount(() =>
@@ -957,9 +878,6 @@ test('a failed save or a conflicting copy leads the bar instead of the next step
   expect(filled.map((button) => button.textContent)).toEqual(['Save again']);
 });
 
-// regression: builder-step-no-way-back — the board and the preview had no
-// command back; only the details form had Done. The board's way back heads
-// it and leaves the builder; the preview ends with Done, back to the board.
 test('the board leads out of the builder and the preview back to the board', () => {
   let left = 0;
   mount(() =>
@@ -983,8 +901,6 @@ test('the board leads out of the builder and the preview back to the board', () 
   expect(opened).toEqual([{ screen: 'board' }]);
 });
 
-// regression: builder-denied-dead-end — someone who may not edit a draft
-// saw only why, with no way on; the missing and gone states had one.
 test('a denied builder says why and leads back to the puzzles', () => {
   let returned = 0;
   mount(() =>

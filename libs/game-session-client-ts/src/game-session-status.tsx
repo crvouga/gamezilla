@@ -37,12 +37,6 @@ import { useBotLevel } from './game-session-person';
 import { sideNames } from './side-names';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/**
- * The words and clocks the frame shows about the game session, read from
- * the screen's model for `PlayFriendScreenView`.
- */
-
-/** Moderated name for display, or `null` while it is unknown. */
 function shownName(
   moderation: AppModeration,
   username: string | null,
@@ -83,10 +77,6 @@ function drawnDescription(reason: string): string {
   return t`Game drawn.`;
 }
 
-/**
- * A game played in real time, in one line: paused, else how play goes on
- * where the game has words for it (`Round 2`); its arena shows the rest.
- */
 function realTimeDescription(
   game: GameSession,
   presentation: GamePresentation,
@@ -101,11 +91,6 @@ function realTimeDescription(
   );
 }
 
-/**
- * How the game stands, in one line. While a side is to move, the game's own
- * line about the turn (`frame.turnStatus`) replaces the default
- * `<Side> to move.` wherever it has one.
- */
 function gameStateDescription(
   game: GameSession,
   presentation: GamePresentation,
@@ -121,7 +106,6 @@ function gameStateDescription(
     if (game.awaiting.length > 0) {
       const chosen = game.committed.length;
       const total = game.awaiting.length + chosen;
-      // The person the game still waits on is told where to choose.
       return viewer !== null && game.awaiting.includes(viewer)
         ? t`Secret choices: ${chosen} of ${total} made. Make yours on the board.`
         : t`Secret choices: ${chosen} of ${total} made.`;
@@ -141,7 +125,6 @@ function gameStateDescription(
     : t`Waiting for participants and readiness.`;
 }
 
-/** Who holds the side, in plain words: as a listener hears it, and on a chip. */
 export function useSeatName(
   model: GameSessionScreenModel,
   side: GameSessionSide
@@ -163,7 +146,6 @@ export function useSeatName(
   };
 }
 
-/** What every side's seat calls whoever holds it, as plain words. */
 export function useSeatNames(
   model: GameSessionScreenModel
 ): Readonly<Record<GameSessionSide, () => string>> {
@@ -209,7 +191,6 @@ function clockLabel(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** Seconds left on `side`'s clock now; the full time while set up. */
 function secondsLeft(
   game: GameSession | null,
   side: GameSessionSide,
@@ -222,7 +203,6 @@ function secondsLeft(
     : Math.ceil(gameSessionTimeLeft(game, side, now) / 1000);
 }
 
-/** What `side`'s clock shows now (`4:59`), ticking while it runs. */
 export function useSideClock(
   model: GameSessionScreenModel,
   side: GameSessionSide
@@ -250,7 +230,6 @@ export function useSideClock(
   };
 }
 
-/** Every side's clock, ticking while it runs. */
 export function useSideClocks(
   model: GameSessionScreenModel
 ): Readonly<Record<GameSessionSide, Accessor<FrameClock | null>>> {
@@ -259,11 +238,6 @@ export function useSideClocks(
   ) as Record<GameSessionSide, Accessor<FrameClock | null>>;
 }
 
-/**
- * The line is only a default (`<Side> to move.`, or `Game in progress.`
- * while a real-time game runs): the game has no line of its own about the
- * turn (see `gameStateDescription`).
- */
 function plainTurnLine(
   game: GameSession,
   presentation: GamePresentation,
@@ -280,7 +254,6 @@ function plainTurnLine(
   );
 }
 
-/** Where the game stands, in one line; `null` with no game. */
 export function useFrameStatus(
   model: GameSessionScreenModel
 ): Accessor<FrameStatus | null> {
@@ -297,8 +270,6 @@ export function useFrameStatus(
       model.mySide(),
       nameOf
     );
-    // The viewer's own turn while the connection is needed: theirs, but not
-    // yet, so the line says both instead of naming their side.
     const turnOffline =
       plainTurn &&
       game.turn === model.mySide() &&
@@ -314,7 +285,6 @@ export function useFrameStatus(
             nameOf
           ),
       plainTurn: plainTurn && !turnOffline,
-      // While the viewer's choice is sent, it is no longer their turn to act.
       emphasis: frameViewerHeld(model)
         ? 'neutral'
         : statusEmphasis(game, model.mySide()),
@@ -327,7 +297,6 @@ export function useFrameStatus(
   });
 }
 
-/** The connection, as the offline notice words it. */
 export function frameConnection(
   model: Pick<GameSessionScreenModel, 'connected' | 'waiting' | 'canSubmit'>
 ): FrameConnection {
@@ -336,11 +305,6 @@ export function frameConnection(
   return model.canSubmit() ? 'offline-local' : 'needed';
 }
 
-/**
- * The viewer cannot act now, so nothing may say it is their move: their
- * choice is being sent, waits for the connection, or needs it. A local
- * game that can go on offline is not held.
- */
 export function frameViewerHeld(
   model: Pick<
     GameSessionScreenModel,
@@ -352,10 +316,6 @@ export function frameViewerHeld(
   return connection === 'needed' || connection === 'waiting';
 }
 
-/**
- * The viewer's own turn (or their own choice still awaited) is theirs; while
- * they play and another seat is to move, that seat is thinking.
- */
 function statusEmphasis(
   game: GameSession,
   mySide: GameSessionSide | null
@@ -374,7 +334,6 @@ function statusTone(game: GameSession): GameTurnPillTone {
     : 'neutral';
 }
 
-/** A person's moderated username, or `''` while it is unknown. */
 export function usePersonName(person: () => string): () => string {
   const name = useProfileColumn(person, 'username');
   const moderation = useModeration();

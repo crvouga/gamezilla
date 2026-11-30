@@ -105,7 +105,6 @@ test('every destructive action is rejected even when accompanied by an allowed a
   );
 });
 
-// regression: alerting-service-account-forbidden
 test('alerting management credentials are planned and permitted without widening the deployment scope', () => {
   for (const address of [
     'grafana_cloud_access_policy.alerting_management',
@@ -122,7 +121,6 @@ test('alerting management credentials are planned and permitted without widening
   }
 });
 
-// regression: alerting-role-replacement
 test('provisioner creation is allowed while replacing either credential remains forbidden', () => {
   for (const kind of [
     'grafana_cloud_stack_service_account',
@@ -189,7 +187,6 @@ const ADOPTION = readFileSync(
   'utf8'
 );
 
-/** The first stage whose plan names the address (or its module). */
 function stageOf(address: string): number {
   return ALERTING_STAGES.findIndex((stage) =>
     stage.addresses.some(
@@ -209,10 +206,6 @@ function lookupReads(lookup: string): string {
 }
 
 // regression: grafana-adoption-import-waits-on-new-token
-// Adopting what #1249 forgot in one plan looked each object up with a token
-// that plan created: the import had no id and OpenTofu refused the plan
-// ("Invalid for_each argument"). Each stage reads only credentials an earlier
-// stage put in state; `-target` leaves the later stages' imports out.
 test('each alerting stage adopts only what an earlier stage can read', () => {
   expect(ALERTING_STAGES.at(-1)).toBe(ALERTING_SCOPE);
   expect(alertingDeploymentPlanArgs(paths)).toEqual(
@@ -240,7 +233,6 @@ test('each alerting stage adopts only what an earlier stage can read', () => {
     expect(stageOf(credential)).toBeGreaterThanOrEqual(0);
     expect(stageOf(credential)).toBeLessThan(stageOf(adopts));
   }
-  // The access policies are looked up with the bootstrap credential alone.
   expect(ADOPTION).toContain('data "grafana_cloud_access_policies" "kept"');
   expect(stageOf('grafana_cloud_access_policy.alerting_management')).toBe(0);
 });

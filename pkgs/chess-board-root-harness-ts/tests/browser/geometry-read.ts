@@ -1,4 +1,3 @@
-/** Runs in the browser. Measurements are independent of board geometry helpers. */
 export const geometryRead = `(() => {
   const board = document.querySelector('[data-testid="browser-board"]');
   const bounds = board.getBoundingClientRect();

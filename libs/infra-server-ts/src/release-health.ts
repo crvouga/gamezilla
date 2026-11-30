@@ -1,4 +1,3 @@
-/** Preserve a forty-second propagation grace; at most seventy seconds per host. */
 export const SMOKE_ATTEMPTS = 6;
 export const SMOKE_INTERVAL_MS = 8000;
 export const SMOKE_PROBE_TIMEOUT_MS = 5000;
@@ -16,7 +15,6 @@ async function healthy(ports: HealthPorts, url: string): Promise<boolean> {
   return false;
 }
 
-/** Returns hosts that fail the same health verdict for release and recovery. */
 export async function smokeCheck(
   ports: HealthPorts,
   urls: readonly string[]

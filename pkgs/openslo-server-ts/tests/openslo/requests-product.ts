@@ -1,10 +1,3 @@
-/**
- * A deterministic stand-in for a request counter: ten requests a second up to
- * {@link REQUESTS_NOW_MS}, failing 1 in 5 000 at baseline, with an optional
- * outage in which every request fails. Counted per window, as a metrics
- * backend counts, never one request at a time.
- */
-
 import type {
   AlertingBinding,
   Measure,
@@ -15,7 +8,6 @@ const PER_SECOND = 10;
 const BASELINE = 1 / 5000;
 
 export type RequestFaults = {
-  /** Every request in `[fromMs, toMs]` fails. */
   readonly outage?: { readonly fromMs: number; readonly toMs: number };
 };
 

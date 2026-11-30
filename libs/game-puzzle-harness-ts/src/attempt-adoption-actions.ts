@@ -12,7 +12,6 @@ import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
 import { mountContentExample } from './mount-content-example';
 
-/** Deliver position rows before the independent current-attempt query. */
 function delayedHeads(engine: SyncEngine) {
   let held = false;
   const listeners = new Set<() => void>();
@@ -73,7 +72,6 @@ export const observeAttemptAdoption = defineAction({
       );
       delivery.hold();
       fireEvent.click(button());
-      // The saved positions are listed where the attempt stands: its progress.
       await openContentPlace(wait, view, 'progress');
       await waitForContent(s, async () => {
         const library = await readAttemptLibrary(client.db);
@@ -85,9 +83,6 @@ export const observeAttemptAdoption = defineAction({
           ) && view.queryAllByText(/Saved position/).length >= 2
         );
       });
-      // Back on the board (by the screen's own command: the host's Back
-      // waits for the save still in flight), the player plays on at once:
-      // the next move is queued onto the saved head, never its old parent.
       fireEvent.click(view.getByTestId('content-return-board'));
       s.notices.set('attempt-plays-ahead-of-head', String(!button().disabled));
       fireEvent.click(button());

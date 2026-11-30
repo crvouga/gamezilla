@@ -1,5 +1,3 @@
-/* Over the board, never the page: the stage's board is the overlay's frame,
-   so the board stays where it is and the overlay never moves the layout. */
 .overlay {
   position: absolute;
   inset: 0;
@@ -11,7 +9,6 @@
   border-radius: var(--game-board-corner, inherit);
   container-type: size;
 }
-/* The result: the final board dimmed behind one small card. */
 .result {
   position: relative;
   display: flex;
@@ -33,7 +30,6 @@
 }
 .card {
   position: relative;
-  /* Its own stacking context, so a win's confetti falls behind its words. */
   isolation: isolate;
   display: flex;
   flex-direction: column;
@@ -63,8 +59,6 @@
   gap: var(--ui-space-2);
   min-width: 0;
 }
-/* The way to the final board, in words on the result's own line: the
-   headline under it keeps the card's whole width. */
 .dismiss {
   position: absolute;
   top: calc(var(--ui-space-2) * -1);
@@ -127,8 +121,6 @@
   color: var(--ui-color-destructive);
 }
 
-/* A figure in the caption (a rating change) is the result's own number:
-   larger than a tag in a row, on the caption's line. */
 .cardTitle > p > :global(.badge) {
   min-height: 28px;
   margin-inline-start: var(--ui-space-1);
@@ -137,10 +129,6 @@
   vertical-align: middle;
 }
 
-/* A win is an event: the trophy pops in on the spring curve and throws one
-   ring of sparks in the seat and reward colors, then rests. Sparks are
-   decorative (the headline says who won), move on the compositor only, and
-   never play under reduced motion. */
 .trophy {
   position: relative;
   display: inline-flex;
@@ -230,9 +218,6 @@
       both;
   }
 }
-/* A phone's board (narrow or short): the card is a strip along the board's
-   top edge, so most of the final position stays in view under it, and the
-   standings fold behind their control (`result-card.module.css`). */
 @container (max-height: 336px) or (max-width: 480px) {
   .result {
     align-items: flex-start;
@@ -241,7 +226,6 @@
   .card {
     max-height: 60%;
   }
-  /* The headline says the outcome; its word above it waits for a listener. */
   .eyebrow {
     position: absolute;
     width: 1px;
@@ -264,20 +248,16 @@
     -webkit-line-clamp: 2;
   }
 }
-/* A short board also tightens the card. */
 @container (max-height: 336px) {
   .card {
     gap: var(--ui-space-2);
     padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
   }
-  /* The card's own quiet commands sit on one row of a narrow card. */
   .card :global(.btn[data-size="sm"]) {
     padding-inline: var(--ui-space-1);
   }
 }
-/* A narrow board: a headline of a whole sentence stays two lines or so. */
 @container (max-width: 300px) {
-  /* The close control keeps its name for a listener; only its cross shows. */
   .dismissWords {
     position: absolute;
     width: 1px;

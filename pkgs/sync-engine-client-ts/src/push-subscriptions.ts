@@ -34,13 +34,6 @@ export type AttachPushOptions = {
     params: unknown,
     ctx: QueryChannelsCtx
   ) => readonly Topic[];
-  /**
-   * Whether the broker can ever grant this person `topic`. A held row names
-   * every topic its change is published to, including other people's; a
-   * broker refuses those on every connect, and a session with one refused
-   * topic never settles. Omitted: every topic a row or query names is
-   * subscribed.
-   */
   readonly canSubscribe?: (topic: Topic, ctx: QueryChannelsCtx) => boolean;
 };
 
@@ -54,11 +47,8 @@ export type PushSubscriptions = {
   readonly topicUnsubs: Map<Topic, () => void>;
   readonly topicToScopes: Map<Topic, Set<string>>;
   readonly pendingTopicPushSeqs: Map<Topic, string>;
-  /** Pushes heard per topic, each shown once its refetch is swept in. */
   readonly pendingPeerShows: Map<Topic, Array<(shown: boolean) => void>>;
-  /** Row-derived topics per scope (live projection after merge). */
   readonly scopeRowTopics: Map<string, readonly Topic[]>;
-  /** Tables with `subscribeTopics` — local writes resync held-row topics. */
   readonly subscribeTables: ReadonlySet<string>;
   readonly disposers: Array<() => void>;
   lastTopicKey: string;
@@ -159,9 +149,6 @@ export function filterScopesByTables(
     if (!scopes.has(sub.scope)) continue;
     const query = bag.options.queryRegistry[sub.name];
     if (query === undefined) continue;
-    // Client never runs defineQuery.run locally, so hydrates stay [] until
-    // eagerly resolved. Unresolved → cannot prove non-overlap; wake the scope
-    // or table-filtered OOB pushes (e.g. outbox notifications) are dropped.
     if (
       query.hydrates.length === 0 ||
       query.hydrates.some((table) => tableSet.has(table))

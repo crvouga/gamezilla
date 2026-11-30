@@ -6,7 +6,6 @@ import {
   trailMark,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
 
-/** One published arena, decoded, with what the authority acknowledged. */
 export type ArenaSample = {
   readonly revision: number;
   readonly tick: number;
@@ -19,7 +18,6 @@ const MOVEMENT_TICKS = 3;
 const playing = (state: LightCyclesState) =>
   state.phase === 'countdown' || state.phase === 'running';
 
-/** Alive riders are inside the arena, on distinct cells, each on its own trail. */
 export function arenaViolations(sample: ArenaSample): string[] {
   const { state } = sample;
   const problems: string[] = [];
@@ -50,7 +48,6 @@ export function arenaViolations(sample: ArenaSample): string[] {
 
 type Steps = { readonly count: number; readonly exact: boolean };
 
-/** Movement steps from `a` to `b` inside one round: exact while riding, else a bound. */
 function movementSteps(a: ArenaSample, b: ArenaSample): Steps {
   if (a.state.phase === 'running' && b.state.phase === 'running')
     return {
@@ -100,10 +97,6 @@ function riderMoveViolations(
   return problems;
 }
 
-/**
- * A rider's turns only grow by commands its own seat had acknowledged; with
- * nothing new acknowledged its queue only drains, front first.
- */
 function commandViolations(
   a: ArenaSample,
   b: ArenaSample,
@@ -141,7 +134,6 @@ function scoreViolations(a: LightCyclesState, b: LightCyclesState): string[] {
   return problems;
 }
 
-/** What may change between two consecutive publications of one game. */
 export function transitionViolations(a: ArenaSample, b: ArenaSample): string[] {
   const problems: string[] = [];
   if (b.tick < a.tick) problems.push('the published tick went back');

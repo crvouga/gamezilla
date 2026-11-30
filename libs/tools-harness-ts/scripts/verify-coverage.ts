@@ -1,15 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — coverage reporter composition root
-/**
- * `bun run verify:coverage` — executive summary of how much of the workspace's
- * `src` code the `bun test` suite executes and how much of it it asserts on.
- *
- * Runs every package's `bun test` script segment (the package manifest stays
- * the source of truth for which files are in the suite) with bun coverage
- * enabled, then folds the per-run lcov into one report.
- *
- * Options: `--filter=<substring>` (repeatable), `--jobs=<n>`, `--verbose`.
- */
+// @io-wall-ok
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join, sep } from 'node:path';
@@ -26,7 +16,6 @@ import { formatDuration, renderReport, summarize } from './report';
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const ARTIFACT_DIR = join(REPO_ROOT, '.cache', 'coverage');
 const ARTIFACT_LABEL = '.cache/coverage';
-// Instrumented suites need a whole CPU budget to retain their ordinary deadlines.
 const DEFAULT_JOBS = 1;
 const FAILURE_TAIL_CHARS = 4000;
 
@@ -114,11 +103,6 @@ export function coverageWorkerEnv(
   };
 }
 
-/**
- * A test script segment runs under the shell `bun run` would use for it: `sh`
- * on POSIX, Bun's own shell on Windows (no POSIX shell is assumed there). Both
- * handle the segments' quoting, globs and `$(...)` substitutions.
- */
 export function scriptShellArgv(
   command: string,
   platform: NodeJS.Platform = process.platform

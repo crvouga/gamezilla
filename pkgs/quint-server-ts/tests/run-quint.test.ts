@@ -51,8 +51,6 @@ test.each(['on', 'off'])(
         env: { VERIFY_TIME_LIMITS: mode },
         timeoutMs: 1000,
       });
-      // The status this OS gives the terminated process: the signal on
-      // POSIX, a nonzero exit code on Windows, which has no signals.
       const native = await exitStatus(args);
       expect(native).toEqual(
         process.platform === 'win32'
@@ -69,7 +67,6 @@ test.each(['on', 'off'])(
   }
 );
 
-/** The exit status of `args` run directly, as the OS reports it. */
 function exitStatus(
   args: readonly string[]
 ): Promise<{ code: number | null; signal: NodeJS.Signals | null }> {
@@ -150,7 +147,6 @@ test('Windows keeps one PATH key, with the pinned JVM first', () => {
   expect(posix['PATH']?.endsWith('/usr/bin')).toBe(true);
 });
 
-/** Apalache servers started for the check in `cwd` (their SANY tmpdir is under it). */
 function serverProcesses(cwd: string): string[] {
   if (process.platform === 'win32') return [];
   const ps = Bun.spawnSync(['ps', '-axww', '-o', 'command='], {
@@ -168,7 +164,6 @@ function apalacheHome(): string {
   return pinned.home;
 }
 
-/** A stand-in for Quint: connects to the endpoint it was given, then waits. */
 const CONNECTS = `
   const at = process.argv.indexOf('--server-endpoint');
   const [host, port] = process.argv[at + 1].split(':');
@@ -186,7 +181,6 @@ test.each([
   async (_, holdMs, timeoutMs) => {
     const cwd = mkdtempSync(join(tmpdir(), 'quint-server-'));
     try {
-      // A file, not `-e`: Bun takes `--server-endpoint` after `-e` as its own.
       const script = join(cwd, 'quint.js');
       writeFileSync(script, CONNECTS);
       const run = await runQuint({

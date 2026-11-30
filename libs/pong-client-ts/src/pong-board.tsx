@@ -20,7 +20,6 @@ export function PongBoard(props: PongBoardViewProps): JSX.Element {
   return <PongBoardView {...props} />;
 }
 
-/** Teardown uses the last mounted control surface, never a disposed Dynamic's props. */
 function usePongInputRelease(
   current: () => GameSimulationControls | undefined
 ): void {

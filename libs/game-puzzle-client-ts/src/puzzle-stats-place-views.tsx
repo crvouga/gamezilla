@@ -18,7 +18,6 @@ import { PuzzleRatingHistory } from './puzzle-rating-history';
 import { PuzzleStatsCards } from './puzzle-stats-cards';
 import type { PuzzleStatsScreenViewProps } from './puzzle-stats-screen-view';
 
-/** A screen's own title, unless the host's bar already names it. */
 function titleOf(
   props: PuzzleStatsScreenViewProps,
   title: () => JSX.Element
@@ -26,7 +25,6 @@ function titleOf(
   return props.titled === false ? undefined : title();
 }
 
-/** The headline: the player's puzzle rating. */
 function StatsRating(props: PuzzleStatsScreenViewProps): JSX.Element {
   return (
     <StackVertical align="center" gap="sm">
@@ -43,7 +41,6 @@ function StatsRating(props: PuzzleStatsScreenViewProps): JSX.Element {
   );
 }
 
-/** How the latest logged puzzle went, with the puzzle's own rating. */
 function LatestPuzzle(props: { entry: PuzzleGameLogEntry }): JSX.Element {
   return (
     <Text
@@ -64,11 +61,6 @@ function LatestPuzzle(props: { entry: PuzzleGameLogEntry }): JSX.Element {
   );
 }
 
-/**
- * Onward from the summary, each row with its current value: the trend
- * with how many puzzles were rated, the log with its latest puzzle (or
- * that nothing was played).
- */
 function StatsRows(props: PuzzleStatsScreenViewProps): JSX.Element {
   const rated = (): number =>
     props.gameLog.filter((entry) => entry.rated).length;

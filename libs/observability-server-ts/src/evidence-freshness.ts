@@ -1,25 +1,3 @@
-/**
- * Alerts when evidence the team schedules stops arriving. An objective whose
- * indicator declares `evidence: 'schedule'` is judged from the team's own
- * checks or the server's scheduled work, which run whether anyone uses the
- * app or not. When they stop (the Health workflow is out of Actions minutes,
- * Synthetic Monitoring's checks were removed, the drain's cron stopped,
- * telemetry export broke), every objective they feed goes quiet instead of
- * failing, and no alert would no longer mean the app works. Each source
- * below pushes and then pages once it has been quiet for longer than its
- * schedule allows.
- *
- * People's own requests are never watched for silence (#358): with few
- * people, quiet is expected. Only production is watched, because only
- * production notifies and other environments run their checks on slower,
- * irregular schedules.
- *
- * A sliced source names each slice (check, probe) that stopped while the
- * others still report. A slice counts only once it has reported in the last
- * `SEEN_WITHIN`, so a check an environment never runs is not silence; a
- * source with nothing at all in its window fires on its own.
- */
-
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
 import { OUTBOX_DRAIN_RUNS_METRIC } from '@pkgs/observability-root-shared-ts/outbox-metrics';
 import type { OpenSloDoc } from '@pkgs/openslo-shared-ts/model';
@@ -46,34 +24,21 @@ import {
   PROBE_SUCCESS_METRIC,
 } from './synthetic-monitoring';
 
-/** How far back a slice must have reported to be expected now. */
 const SEEN_WITHIN = '3d';
 
 const RUNBOOK = `${REPOSITORY_URL}/libs/observability-server-ts/README.md#the-teams-evidence-has-gone-quiet`;
 
-/** One stream of scheduled evidence and how long it may be quiet. */
 export type EvidenceSource = {
   readonly key: string;
-  /** What produces it, in a sentence's subject. */
   readonly what: string;
-  /** The metric the rule reads. */
   readonly metric: string;
-  /** Other metrics the same runs write, whose indicators it also covers. */
   readonly alsoWrites: readonly string[];
   readonly scope: readonly Matcher[];
-  /** The dimension each slice is named by, or `null` for one stream. */
   readonly sliceBy: string | null;
-  /**
-   * How far back a slice must have reported to count as one the environment
-   * runs; longer than `page`. Three days when unset.
-   */
   readonly seenWithin?: string;
-  /** Quiet this long pushes. */
   readonly push: string;
-  /** Quiet this long pages. */
   readonly page: string;
   readonly owner: string;
-  /** Where to look first, after the runbook. */
   readonly firstLook: string;
   readonly investigate: string;
 };
@@ -96,11 +61,6 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
       },
     ],
     sliceBy: SYNTHETIC_CHECK_DIMENSION,
-    // Scheduled once a day (`health.yml`: hourly Actions crons were flagged
-    // as abuse). GitHub delays schedules by hours and a check yields to a
-    // deploy under way, so a day and two hours of quiet still means one run
-    // was missed, and two days means the next one was too. Both stay inside
-    // the three days a check counts as reported.
     push: '26h',
     page: '50h',
     owner: 'runtime',
@@ -121,7 +81,6 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
       },
     ],
     sliceBy: null,
-    // Twice a week (Monday and Thursday): four days apart at most.
     seenWithin: '14d',
     push: '5d',
     page: '8d',
@@ -174,7 +133,6 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
   },
 ];
 
-/** The series a source's rule selects, scoped to one environment. */
 function selectorOf(source: EvidenceSource): string {
   const metric = emittedMetric(source.metric);
   const name =
@@ -191,7 +149,6 @@ function selectorOf(source: EvidenceSource): string {
   return `${name}{${clauses.join(',')}}`;
 }
 
-/** Positive while the source (or one of its slices) has been quiet for `window`. */
 export function quietExpression(
   source: EvidenceSource,
   window: string
@@ -205,7 +162,6 @@ export function quietExpression(
   return `((${seen(source.seenWithin ?? SEEN_WITHIN)} unless ${seen(window)}) or ${nothing})`;
 }
 
-/** Whether `source` carries the events `indicator` is judged by. */
 export function sourceCovers(
   source: EvidenceSource,
   indicator: MetricIndicator
@@ -223,11 +179,6 @@ export function sourceCovers(
   });
 }
 
-/**
- * Every indicator whose evidence is the team's schedule must be watched by
- * a source, and no source may watch people's traffic: either mistake
- * breaks "no alert means the promise is kept".
- */
 export function freshnessIssues(): readonly string[] {
   const issues: string[] = [];
   for (const indicator of metricIndicators()) {
@@ -248,7 +199,6 @@ export function freshnessIssues(): readonly string[] {
   return issues;
 }
 
-/** Push, then page, when each source stops reporting in production. */
 export function evidenceFreshnessRules(
   docs: readonly OpenSloDoc[]
 ): readonly AlertRule[] {
@@ -269,7 +219,6 @@ export function evidenceFreshnessRules(
       severity,
       owner: source.owner,
       slo: '',
-      // The objectives it carries are tier 0; without it they are unjudged.
       tier: '0',
       route: routeOf(severity, 0),
       capability: 'evidence',

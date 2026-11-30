@@ -2,7 +2,6 @@ import { stopCatalogueLoad } from '@libs/game-puzzle-catalogue-shared-ts/catalog
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 
-/** Keep the last confirmed addition stage while its stop awaits a verdict. */
 export function useCatalogueLoadStop<
   T extends {
     status: string;

@@ -1,13 +1,8 @@
-// @io-wall-ok — browser verification adapter; all requests stay on the static server.
+// @io-wall-ok
 import { expect, type Page } from '@playwright/test';
 import axe from 'axe-core';
 import type { visualScenarios } from '../../storybook/scenarios';
 
-/**
- * The same readiness and accessibility contract for every canvas. A story is
- * never compared against a stored picture of itself: what it must show is
- * asserted by its own `play` function and by the checks that open it.
- */
 export async function verifyStoryScenario(
   page: Page,
   storyId: string,

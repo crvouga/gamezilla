@@ -1,10 +1,3 @@
-/**
- * People watching a puzzle of the run's game in its host's space: the host
- * drives it, a watcher sees every move and may suggest one, a watcher's own
- * move, skip or move-on changes nothing, and someone arriving late (or back
- * after the connection drops) sees the host's current board.
- */
-
 import { expect } from 'bun:test';
 import { joinSpaceFromLink } from '@libs/friends-harness-ts/spaces.steps';
 import { suggestMoveToHost } from '@libs/game-session-harness-ts/puzzle-moves';
@@ -47,7 +40,6 @@ async function watchProbe(w: HarnessWorld, actor: Actor) {
   return required(await w.s.read(readPuzzleWatch, actor), `${actor}'s puzzle`);
 }
 
-/** Wait until `actor` sees exactly one suggestion, and it is `watcher`'s. */
 async function untilOnlySuggestionBy(
   w: HarnessWorld,
   actor: Actor,
@@ -63,7 +55,6 @@ async function untilOnlySuggestionBy(
   return probe?.suggestions ?? [];
 }
 
-/** Wait until `watcher` is watching the puzzle now on `host`'s board. */
 async function untilWatching(
   w: HarnessWorld,
   watcher: Actor,
@@ -85,7 +76,6 @@ async function untilWatching(
   );
 }
 
-/** `second`'s board comes to show the position on `first`'s board. */
 async function untilBoardsAgree(
   w: HarnessWorld,
   first: Actor,
@@ -97,8 +87,6 @@ async function untilBoardsAgree(
     pred: (boards) => boards.first !== null && boards.first === boards.second,
   });
 }
-
-// ---------------------------------------------------------------- watching
 
 Given(
   "{actor} has joined the space from the link and is watching {actor}'s puzzle",
@@ -131,8 +119,6 @@ Then(
     const probe = await watchProbe(w, actor);
     expect(probe.role).toBe('host');
     expect(probe.spectating).toBe(false);
-    // The opponent's reply locks the board until it is played; a puzzle
-    // that move ended stays locked, which fails here.
     const seen = await w.s.until(
       async (surf) => {
         if ((await readPuzzleProbe(surf, actor))?.interactive === true)
@@ -170,13 +156,6 @@ Then(
   }
 );
 
-// ------------------------------------------- driving is the host's alone
-
-/**
- * The watcher sends the host's command for the host's puzzle, the way a
- * modified app would (a watcher's own app never offers it), and the room
- * answers. The host's board is noted first, for "the board is unchanged".
- */
 async function watcherAttempts(
   w: HarnessWorld,
   watcher: Actor,
@@ -208,8 +187,6 @@ When(
     await focusPuzzle(w, host);
     await rememberBoard(w, host);
     await w.s.apply(focusActor, watcher);
-    // A watcher is not offered Next: pressing it only if it shows is the
-    // attempt, and a Next that moved the host's puzzle on fails the Then.
     await w.s.apply(askForNextPuzzle, watcher);
   }
 );
@@ -242,8 +219,6 @@ Then(
     });
   }
 );
-
-// -------------------------------------------------------------- suggestions
 
 When(
   '{actor} suggests a move that is not the solution',

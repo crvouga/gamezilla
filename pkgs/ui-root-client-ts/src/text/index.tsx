@@ -1,32 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Text. A screen never picks a size, a weight or a face: it picks a
- * **role** (`variant`), and optionally a **tone**.
- *
- * | Component | Element | Default role |
- * | --- | --- | --- |
- * | `P` | `<p>` | `body` |
- * | `Text` | `<span>`, inline | `body` |
- * | `Strong` / `Em` | `<strong>` / `<em>`, inline | `inherit` |
- * | `Code` | `<code>`, inline | `mono` |
- * | `Time` | `<time>`, inline | `inherit` |
- *
- * `variant="inherit"` keeps the type of the surrounding text and changes
- * only what the other props ask for; use it for a run inside a `P` or a
- * heading (`<P variant="caption">{t`By`} <Text variant="inherit" tone="tint">{name()}</Text></P>`).
- *
- * Children are text content: strings, `<Trans>`, and the inline components
- * of this module. A layout component (`Stack*`, `Grid`, `Surface`) never goes
- * inside text; put the text inside the layout instead. Headings are
- * `H1`–`H6` in `./heading`.
- *
- * @example
- * ```tsx
- * <P variant="caption" tone="secondary" lines={2}>{summary()}</P>
- * <Text variant="label" numeral>{rating()}</Text>
- * ```
- */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -35,11 +6,6 @@ import { spaced } from '../layout-classes';
 import type { TextStyleProps } from '../text-classes';
 import { textStyleClass } from '../text-classes';
 
-/**
- * Role names of the product components that still take a `variant` of their
- * own. New code types text with {@link TextRole} and headings with
- * `HeadingSize`.
- */
 export type TextVariant =
   | 'body'
   | 'bodyBold'
@@ -48,7 +14,6 @@ export type TextVariant =
   | 'title'
   | 'subtitle'
   | 'heading'
-  /** Compact navigation bar title (stack headers, not page heroes). */
   | 'navigationTitle'
   | 'link'
   | 'mono';
@@ -66,15 +31,6 @@ export type TextElement =
   | 'code'
   | 'time';
 
-/**
- * The text roles, each one of the eight text styles: `body` (body 15/22),
- * `rowTitle` (body 15/22 at medium weight: a list row's or card's title, as
- * `MenuRow` sets it), `bodyBold` and `label` (body-strong 15/22 700),
- * `caption` and `footnote`
- * (caption 13/18, muted), `sectionLabel` (label 12/16 700, muted: the label
- * above a group), `stat` (stat 20/24, numbers only), `mono` (code and
- * identifiers only).
- */
 export type TextRole =
   | 'body'
   | 'rowTitle'
@@ -86,7 +42,6 @@ export type TextRole =
   | 'stat'
   | 'mono';
 
-/** Roles a text run may announce itself as. */
 export type TextAriaRole = 'status' | 'alert' | 'note' | 'presentation';
 
 export type TextProps = TextStyleProps & {
@@ -129,11 +84,8 @@ const ROLE: Readonly<Record<TextRole | 'inherit', string>> = {
 };
 
 type TextHostKind = {
-  /** Role when `variant` is unset. */
   readonly role: TextRole | 'inherit';
-  /** Flows inside a line of text instead of forming a block. */
   readonly inline: boolean;
-  /** Emphasis the element always carries. */
   readonly emphasis?: string;
 };
 
@@ -150,7 +102,6 @@ function textClass(kind: TextHostKind, text: TextProps): string {
   const role = text.variant ?? kind.role;
   return spaced([
     ROLE[role],
-    // A clamped run is a block: the clamp needs a box to cut.
     kind.inline && role !== 'inherit' && text.lines === undefined
       ? 'inline'
       : undefined,

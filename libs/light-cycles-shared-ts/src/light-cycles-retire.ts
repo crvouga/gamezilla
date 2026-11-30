@@ -1,10 +1,5 @@
 import type { LightCyclesState } from './light-cycles-state';
 
-/**
- * Eliminates an absent rider during countdown or play. Its trail stays and the
- * round's end is decided at the next movement step. Idempotent: any other
- * phase, seat or an already eliminated rider leaves the state unchanged.
- */
 export function retireLightCyclesRider(
   state: LightCyclesState,
   seat: string

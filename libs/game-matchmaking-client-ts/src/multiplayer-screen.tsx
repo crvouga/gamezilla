@@ -49,15 +49,12 @@ type ScreenProps = {
   readonly data: ReturnType<typeof useMultiplayerData>;
   readonly controls: ReturnType<typeof useMultiplayerControls>;
   readonly view: OwnBoard;
-  /** Leaves finding an opponent for the game's choices. */
   readonly onLeave: () => void;
   readonly onBackFromBoard: (personal: boolean) => void;
 };
 
-/** A placeholder for "no denial", which resolves to nothing shown. */
 const ALLOWED: Decision = { allowed: true, policyVersion: '' };
 
-/** A decision resolved to the view's denial, or `undefined` while allowed. */
 function useDenial(
   decision: () => Decision | null,
   testId: string
@@ -74,7 +71,6 @@ function useDenial(
   };
 }
 
-/** Today's matched games left, with its unlock as the way to unlimited. */
 function useGamesLeft(
   left: () => MatchedGamesLeft | null
 ): () => MatchedGamesLeftView | undefined {
@@ -93,7 +89,6 @@ function useGamesLeft(
   };
 }
 
-/** Whether the person may see this space's game, or its host's search. */
 function useMultiplayerAccess(data: ScreenProps['data']) {
   const presence = () => {
     if (!data.hostId() || !data.myId()) return null;
@@ -113,10 +108,6 @@ function useMultiplayerAccess(data: ScreenProps['data']) {
   return { pending, denial };
 }
 
-/**
- * The low on time warning sounds whichever place the device shows, so it
- * belongs to the screen and not to the board.
- */
 function LowOnTimeWarning(props: {
   readonly game: MultiplayerGame;
   readonly myId: string;
@@ -130,10 +121,6 @@ function LowOnTimeWarning(props: {
   return null;
 }
 
-/**
- * The matched game's stage, the view's `board` slot. Only the moves show
- * an earlier position: every other place shows the game as it stands.
- */
 function MatchBoard(
   props: ScreenProps & {
     readonly reviewing: boolean;
@@ -169,7 +156,6 @@ function MatchBoard(
   );
 }
 
-/** What the screen reads beside the game and the search: access, refusals, the stage. */
 function useMultiplayerScreen(props: ScreenProps) {
   const sync = useSyncEngine();
   useDeadlineSettle({
@@ -190,7 +176,6 @@ function useMultiplayerScreen(props: ScreenProps) {
     denial,
     stage,
     goal: () => goal(props.data.gameId()),
-    /** How the game ended, once it has. */
     result: () => {
       const game = props.data.game();
       return game === null || game.outcome === 'ongoing'
@@ -210,12 +195,10 @@ function useMultiplayerScreen(props: ScreenProps) {
     returnToGame: useReturnInsteadOfSeeking(props.controls.returnInstead),
     gamesLeft: useGamesLeft(props.controls.matchedGamesLeft),
     game: useMultiplayerGameView(props.data, props.view),
-    // The board's own words about live play, for the one status line.
     boardLine: createSignal<string | null>(null),
   };
 }
 
-/** The one line about the matched game, under its board. */
 function MatchStatus(
   props: Pick<ScreenProps, 'data'> & { readonly boardLine: string | null }
 ): JSX.Element {
@@ -264,7 +247,6 @@ function MatchedGameBack(
   );
 }
 
-/** Reads matchmaking for `MatchmakingScreenView`. */
 function MultiplayerContent(props: ScreenProps): JSX.Element {
   const data = props.data;
   const controls = props.controls;
@@ -275,7 +257,6 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
     props.view,
     screen.confirm.open
   );
-  // The person's own seat under the waiting board, built once.
   const you = searchYou(data.myId);
   const leave = (): void => {
     if (data.game() === null) props.onLeave();
@@ -346,7 +327,6 @@ function MultiplayerContent(props: ScreenProps): JSX.Element {
   );
 }
 
-/** A game's Find an opponent screen: wires `MatchmakingScreenView` to matchmaking. */
 export default function MultiplayerScreen(props: {
   motif: GameTileMotif;
   gameId: string;

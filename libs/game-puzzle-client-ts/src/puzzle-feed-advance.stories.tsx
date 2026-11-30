@@ -10,7 +10,6 @@ import {
 } from './puzzle-screen-story.example';
 import { PuzzleStageScreenView } from './puzzle-stage-screen-view';
 
-/** The feed's `feed-advance` place: what happens after a solve. */
 const meta = {
   id: 'screens-puzzles-home-advance',
   title: 'Screens/Space/Puzzles/Home advance',

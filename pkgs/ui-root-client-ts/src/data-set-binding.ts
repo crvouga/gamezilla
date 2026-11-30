@@ -1,9 +1,3 @@
-/**
- * Extra `data-*` attributes on a layout host or a `Pressable`: state a test
- * or a stylesheet reads off the element (`data-inbox-state="waiting"`).
- * Design-system internal.
- */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { createRenderEffect, onCleanup, untrack } from 'solid-js';
 
@@ -28,17 +22,9 @@ function attributesOf(
   return attributes;
 }
 
-/**
- * A `ref` callback that writes `host.dataSet` onto the host's element,
- * following it as it changes. Call in the component body
- * (`ref={bindDataSet(props)}`): a ref callback owns nothing, so the effect
- * that follows the set is created here. A host written without `dataSet`
- * pays nothing.
- */
 export function bindDataSet(
   host: DataSetProps
 ): (element: HTMLElement) => void {
-  // Whether a host was written with `dataSet` is its shape, read once.
   if (!untrack(() => 'dataSet' in host)) return NO_DATA_SET;
   let element: HTMLElement | undefined;
   let wanted: ReadonlyMap<string, string> = new Map();

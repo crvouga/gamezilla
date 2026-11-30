@@ -14,7 +14,6 @@ type LoginPorts = {
   ) => number;
 };
 
-/** A named login leaves other projects' sessions alone and binds only this checkout. */
 export async function loginProject(
   store: ObjectStore,
   repoRoot: string,

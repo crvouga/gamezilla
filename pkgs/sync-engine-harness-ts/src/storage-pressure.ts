@@ -9,7 +9,6 @@ type ArmState = {
   remaining: number;
 };
 
-/** Per-client one-shot storage / txn fault arms for DST. */
 export type StoragePressureController = {
   readonly arm: (
     clientId: string,

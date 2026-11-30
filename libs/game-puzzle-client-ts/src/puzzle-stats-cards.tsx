@@ -5,7 +5,6 @@ import { MetricStrip } from '@pkgs/ui-root-client-ts/metric-strip';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 
-/** A total, named by test id on the §15 P0 figures so scenarios can read it. */
 function StatValue(props: { value: string; testId?: string }): JSX.Element {
   return (
     <Text variant="inherit" testId={props.testId}>

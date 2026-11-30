@@ -1,8 +1,3 @@
-/**
- * What chess supplies to the platform's puzzle screens: its board, its
- * coach and the companion that speaks the attempt, its Lichess themes, its
- * notations and its sounds.
- */
 import {
   CHESS_MOVE_NOTATIONS,
   chessMoveNotationOf,
@@ -31,7 +26,6 @@ const ChessPuzzleAnnouncement = deferredComponent(
   'ChessPuzzleAnnouncement'
 );
 
-/** The attempt's moves said in words, for someone listening to the app. */
 function ChessPuzzleCompanion(props: {
   readonly attempt: PuzzleAttempt;
 }): JSX.Element {

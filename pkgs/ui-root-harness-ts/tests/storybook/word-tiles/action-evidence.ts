@@ -1,8 +1,7 @@
-// @io-wall-ok — automated browser timing adapter, never product code.
+// @io-wall-ok
 import { type Page, test } from '@playwright/test';
 import { markEvidencePhase } from './evidence';
 
-/** End-to-end task timing includes automation waits, asserted DOM state and two render opportunities. */
 export async function measuredStep(
   page: Page,
   name: string,

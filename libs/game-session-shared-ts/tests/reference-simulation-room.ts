@@ -49,8 +49,6 @@ export async function simulationRoom(simulation = raceSimulation()) {
     [definition],
     { now: time.clock.now, random: () => 0, authority: true }
   );
-  // Admission policy is covered by room's connection/grant suites; every admitted
-  // person reads here, while the execution adapter decides who controls a seat.
   const module = {
     ...composed,
     connectionView: () => ({ mode: 'full' as const }),

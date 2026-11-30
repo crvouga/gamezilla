@@ -22,8 +22,7 @@ function setupBoard(initial = '', locked = false) {
 const removeShown = () =>
   document.querySelector('[data-testid="polish-remove"]') !== null;
 
-// regression: battleship-remove-offered-with-nothing-placed — a disabled
-// Remove sat beside Rotate on an empty board.
+// regression: battleship-remove-offered-with-nothing-placed
 test('Remove is offered only for a placed ship', () => {
   const setup = setupBoard();
   expect(removeShown()).toBe(false);
@@ -37,8 +36,7 @@ test('Remove is offered only for a placed ship', () => {
   expect(setup()).not.toContain('carrier');
 });
 
-// regression: battleship-locked-fleet-said-twice — a locked fleet said
-// "All five ships placed. Your fleet is ready." and then that it was locked.
+// regression: battleship-locked-fleet-said-twice
 test('a locked fleet says it is locked once', () => {
   setupBoard(
     'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h',

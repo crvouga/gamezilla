@@ -19,7 +19,6 @@ export function pendingRoomChangeIds(
   return room.getPendingQueueIds();
 }
 
-/** Commands really queue on each device; their delivery is scheduled independently. */
 export const holdRoomChanges = defineAction<RoomHarness, [readonly string[]]>({
   name: 'holdRoomChanges',
   act: (s, people) => {
@@ -43,7 +42,6 @@ export const deliverQueuedRoomChange = defineAction<
 
 class InterruptedCommit extends Error {}
 
-/** Stop after atomic persistence but before the maker receives the accepted frame. */
 export const stopAsRoomChangeCounts = defineAction<
   RoomHarness,
   [QueuedRoomChange]
@@ -71,7 +69,6 @@ export const stopAsRoomChangeCounts = defineAction<
   },
 });
 
-/** Catch up the log before its possibly out-of-order acknowledgement. */
 export const hearRoomChangeCounted = defineAction<
   RoomHarness,
   [QueuedRoomChange]
@@ -101,7 +98,6 @@ export const hearRoomChangeCounted = defineAction<
   },
 });
 
-/** The actual accepted command IDs and durable pending queues, normalized by the binding. */
 export async function roomChangeReceipts(
   s: RoomHarness,
   changes: Readonly<Record<string, QueuedRoomChange>>

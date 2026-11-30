@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { PerfSnapshot } from '@libs/app-root-shared-ts/types';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { GaugeIcon } from '@pkgs/ui-root-client-ts/icons';

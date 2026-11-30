@@ -95,7 +95,6 @@ test('batched multiplayer routing preserves every row destination and filters cl
 });
 
 test('hosted-space routing reads fresh ownership and closure state on every call', async () => {
-  // regression: multiplayer-row-fanout-repeats-owner-lookups
   const db = SqlClientImplBunSqlite.openMemory();
   try {
     await db.run(sql`CREATE TABLE spaces (

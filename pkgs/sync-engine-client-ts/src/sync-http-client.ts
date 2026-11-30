@@ -22,15 +22,10 @@ export type SyncHttpFetch = (
   init?: RequestInit
 ) => Promise<Response>;
 
-/** Async session refresh — same role as reconnect `getFreshToken`. */
 export type GetFreshAuthToken = (options?: {
   readonly skipCache?: boolean;
 }) => Promise<string | null>;
 
-/**
- * Live identity/token getters injected from the host. Must not close over stale
- * render values — pass refs that track the latest hooks.
- */
 export type SyncClientAuth = {
   readonly getAccountId: () => string | null;
   readonly getDeviceId: () => string | null;
@@ -58,27 +53,19 @@ export type CreateSyncHttpClientOptions = {
   readonly fetchFn: SyncHttpFetch;
   readonly auth: SyncClientAuth;
   readonly getFreshAuthToken?: GetFreshAuthToken | undefined;
-  /** Defaults: `/api/query`, `/api/mutations`. */
   readonly paths?: SyncHttpClientPaths | undefined;
-  /** Extra header name for device/anon id. Default `x-anon-id`. */
   readonly anonIdHeader?: string | undefined;
   readonly timers: Timers;
   readonly now: () => number;
 };
 
 const FRESH_TOKEN_TIMEOUT_MS = 4_000;
-/** Refresh a bit before JWT exp to avoid a wasted 401 round-trip. */
 const TOKEN_EXPIRY_SKEW_MS = 30_000;
 const DEFAULT_PATHS: SyncHttpClientPaths = {
   query: '/api/query',
   mutations: '/api/mutations',
 };
 
-/**
- * True when the bearer can be sent without a proactive refresh race.
- * Opaque IdP tokens (`createId()` strings, not JWTs) are always valid here —
- * only JWT `exp` past skew forces a fresh-token race before the POST.
- */
 function sessionTokenLikelyValid(token: string, now: () => number): boolean {
   const parts = token.split('.');
   if (parts.length < 2) return true;
@@ -126,8 +113,6 @@ async function resolveBearerToken(
 ): Promise<string | null> {
   if (auth.getAccountId() === null) return null;
   const skipCache = options?.skipCache === true;
-  // Prefer secure-storage token only while JWT exp is still valid. Expired
-  // storage snapshots were causing 401→refresh on nearly every sync HTTP call
   if (!skipCache) {
     const cached = auth.getSessionToken();
     if (
@@ -198,10 +183,8 @@ function postJson(args: PostJsonArgs): Promise<Response> {
   });
 }
 
-/** Maps a refused sync response to the error its caller acts on. */
 async function throwForFailure(response: Response, path: string) {
   if (response.status === 401) {
-    // Malformed 401 bodies still map to auth errors (operating, not programmer).
     const json = (await response.json().catch(() => ({}))) as {
       readonly reason?: unknown;
       readonly message?: unknown;
@@ -267,8 +250,6 @@ async function postAuthedJson(
     deviceId,
   });
   if (response.status === 401 && options.getFreshAuthToken !== undefined) {
-    // regression: sync-upgrade-required-refreshes-session
-    // A protocol refusal cannot be repaired by changing the person's session.
     const refusal: unknown = await response.json().catch(() => null);
     if (
       typeof refusal === 'object' &&
@@ -284,8 +265,6 @@ async function postAuthedJson(
       deps,
       { skipCache: true }
     );
-    // Same dead IdP bearer after "refresh" — retry with anon headers only so
-    // public system topics (client_config) can hydrate and unblock sign-in.
     if (
       previous !== null &&
       bearer !== null &&
@@ -308,7 +287,6 @@ async function postAuthedJson(
   return response.json();
 }
 
-/** Authed POST helpers for `/api/query` and `/api/mutations`. */
 export function createSyncHttpClient(
   options: CreateSyncHttpClientOptions
 ): SyncHttpClient {

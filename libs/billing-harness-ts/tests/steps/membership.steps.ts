@@ -1,10 +1,3 @@
-/**
- * Membership lifecycle steps: what the provider does to a membership (period
- * ends, failed and recovered payments, cancellation, retries given up), what
- * the person does in the billing portal, and what their billing screen then
- * shows (state, plan, renewal date).
- */
-
 import { expect } from 'bun:test';
 
 import {
@@ -37,20 +30,16 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 const MONTHLY = 'subscription_monthly';
 const YEARLY = 'subscription_yearly';
 const PLANS = [MONTHLY, YEARLY] as const;
-/** Provider webhooks reach the device's screen within a few virtual seconds. */
 const SHOWN_WAIT = { maxMs: 60_000, stepMs: 1_000 } as const;
 
-/** Key of the renewal date the screen showed before the scenario's event. */
 const renewalKey = (actor: Actor) => `billing-renewal-before:${actor}`;
 
-/** Bring the billing screen into view if it is not already showing. */
 async function onBilling(w: HarnessWorld, actor: Actor): Promise<void> {
   if ((await w.s.read(membershipShown, actor)) === null) {
     await w.s.apply(openBilling, actor);
   }
 }
 
-/** Wait until the actor's billing screen shows a membership matching `match`. */
 async function shownWhere(
   w: HarnessWorld,
   actor: Actor,
@@ -77,7 +66,6 @@ async function expectPlan(
   });
 }
 
-/** Remember the renewal date on screen before an event that should move it. */
 async function rememberRenewal(w: HarnessWorld, actor: Actor): Promise<void> {
   const shown = await shownWhere(w, actor, (s) => s.periodEndMs !== null);
   remember(w, renewalKey(actor), shown.periodEndMs);
@@ -91,8 +79,6 @@ async function observe(
   await w.s.apply(observeMembership, actor, kind);
 }
 
-// ------------------------------------------------------ provider lifecycle
-
 When("{actor}'s billing period ends", async (w, actor: Actor) => {
   await rememberRenewal(w, actor);
   await observe(w, actor, 'period_end');
@@ -100,7 +86,6 @@ When("{actor}'s billing period ends", async (w, actor: Actor) => {
 
 Given("{actor}'s free trial has ended", async (w, actor: Actor) => {
   await observe(w, actor, 'period_end');
-  // "Has ended" is settled: the screen has left the trial behind.
   await shownWhere(
     w,
     actor,
@@ -143,7 +128,6 @@ Given(
   }
 );
 
-/** How long until the person's own clock reaches the membership's period end. */
 async function untilPeriodEnd(
   s: ProductHarness,
   actor: Actor
@@ -159,8 +143,6 @@ async function untilPeriodEnd(
 
 When("{actor}'s billing period has run out", async (w, actor: Actor) => {
   await w.s.apply(providerEvent, actor, 'run_out_period');
-  // A provider clock that was already ahead stops short of the person's
-  // own period end. Grace is counted on the person's clock.
   const gap = await w.s.read(untilPeriodEnd, actor);
   if (gap > 0) await w.s.apply(letTimePass, gap);
 });
@@ -170,7 +152,6 @@ Given("{actor}'s billing period has ended", async (w, actor: Actor) => {
   if (accountId === null) throw new Error(`${actor} is not signed in`);
   const before = await w.s.read(serverMembershipRow, accountId);
   await w.s.apply(providerEvent, actor, 'run_out_period');
-  // The provider's period ends even while the person's device is offline.
   await w.s.until((s) => serverMembershipRow(s, accountId), {
     maxMs: 60_000,
     pred: (row) =>
@@ -200,8 +181,6 @@ Given(
     await shownWhere(w, actor, (shown) => shown.state === 'delinquent');
   }
 );
-
-// ------------------------------------------------------ the billing portal
 
 When(
   '{actor} pays with a new card in the billing portal',
@@ -256,7 +235,6 @@ When(
   }
 );
 
-/** What the next renewal charges, once the screen marks a current plan. */
 async function renewalCents(w: HarnessWorld, actor: Actor): Promise<number> {
   await onBilling(w, actor);
   const plan = await w.s.until(
@@ -283,7 +261,6 @@ Given(
     for (let step = 0; step < COVERED_RENEWALS; step += 1) {
       const due = await renewalCents(w, actor);
       const shown = await shownWhere(w, actor, () => true);
-      // Nothing left (including 0 on a yearly plan) does not cover the charge.
       if (shown.creditCents < due) return;
       const before = shown.creditCents;
       await observe(w, actor, 'period_end');
@@ -298,8 +275,6 @@ Given(
     throw new Error(`${actor}'s Plus credit still covers the next renewal`);
   }
 );
-
-// ------------------------------------------------------ what the screen shows
 
 Then("{actor}'s membership is trialing", async (w, actor: Actor) => {
   await shownWhere(w, actor, (shown) => shown.state === 'trialing');
@@ -359,11 +334,6 @@ Then(
   }
 );
 
-/**
- * The same sentence is a Given and a Then. Matching ignores the keyword, so
- * one definition serves both: still on the yearly plan with nothing left,
- * switch to monthly; then the screen must show that credit.
- */
 Step(
   '{actor} has Plus credit from the yearly plan',
   async (w, actor: Actor) => {

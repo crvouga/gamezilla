@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { BattleshipBoard } from '@libs/battleship-client-ts/battleship-board';
 import { CELLS } from '@libs/battleship-shared-ts/battleship-board';
@@ -25,8 +24,6 @@ test('as a lobby’s picture the game is one side’s waters, with nothing to pr
       />
     </GameBoardPreviewContext>
   ));
-  // The pair's switch and its keys are taller than any room a picture is
-  // given: the board fitted to that room shrank to nothing.
   expect(
     container.querySelectorAll('[data-component="CellGridBoard"]')
   ).toHaveLength(1);

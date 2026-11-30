@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { NotebookStoreProvider } from '@pkgs/harness-console-client-ts/notebook-store-context';
 import { SqlNotebookPane } from '@pkgs/harness-console-client-ts/sql-notebook-pane';

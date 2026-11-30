@@ -1,9 +1,4 @@
 // @io-wall-ok
-/**
- * Dedicated-worker entry: hosts `@sqlite.org/sqlite-wasm` for exactly one owner
- * tab. Spawned via `spawn-sqlite-worker.ts`; the owner terminates it to drop
- * every OPFS handle.
- */
 
 import {
   isOpfsSahPoolSupported,

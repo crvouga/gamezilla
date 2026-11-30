@@ -164,7 +164,6 @@ export const EnlargedPlacement: Story = {
     if (!canvas.queryByTestId('game-session-setup-precision'))
       await userEvent.click(canvas.getByTestId('game-session-setup-enlarge'));
 
-    // regression: battleship-placement-unlabeled-complete-selection
     await expect(
       canvas.getByRole('button', { name: /^Ship to place:/ })
     ).toBeVisible();
@@ -238,7 +237,6 @@ export const EnlargedPlacement: Story = {
 export const SpatialRegionSelection: Story = {
   args: { initialPlacement: 'enlarged', setup: 'fleet:carrier@a1h' },
   play: async ({ canvasElement }) => {
-    // regression: battleship-round8-spatial-placement
     const canvas = within(canvasElement);
     await checkSetupWorkspace(canvasElement);
     await chooseSetupRegion(canvasElement, 'F–J / 6–10');

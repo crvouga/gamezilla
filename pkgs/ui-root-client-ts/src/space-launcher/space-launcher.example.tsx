@@ -15,7 +15,6 @@ import {
   spaceExamplePeople,
 } from '../../storybook/fixtures/space-example-people';
 
-/** Every game in the launcher, as data; the launcher never names one. */
 export const SPACE_EXAMPLE_LAUNCHER_GAMES: readonly SpaceLauncherGame[] = [
   {
     key: 'chess',
@@ -79,9 +78,7 @@ export const SPACE_EXAMPLE_LAUNCHER_GAMES: readonly SpaceLauncherGame[] = [
   },
 ];
 
-/** Who suggested which game: ana suggested Pong. */
 function withSuggestion(role: SpaceRole): readonly SpaceLauncherGame[] {
-  // The app has no guest suggestions: a guest's tiles carry no marks.
   if (role === 'guest') return SPACE_EXAMPLE_LAUNCHER_GAMES;
   return SPACE_EXAMPLE_LAUNCHER_GAMES.map((game) =>
     game.key === 'pong'
@@ -96,10 +93,6 @@ export type SpaceLauncherExampleProps = SpaceExampleSpies & {
   onSuggest?: ((key: string) => void) | undefined;
 };
 
-/**
- * bob's space while bob chooses a game, seen by `role`: the launcher as
- * the page of the space's stage template, as the app frames it.
- */
 export default function SpaceLauncherExample(
   props: SpaceLauncherExampleProps
 ): JSX.Element {
@@ -113,7 +106,6 @@ export default function SpaceLauncherExample(
           hostName={SPACE_EXAMPLE_HOST_NAME}
           present={people().length}
           games={withSuggestion(props.role)}
-          // The app's guest home shows no "host is looking" cue either.
           lookingAt={undefined}
           onChoose={(key) => props.onChoose(key)}
           onSuggest={props.onSuggest}

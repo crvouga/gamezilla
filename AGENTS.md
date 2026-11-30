@@ -17,6 +17,8 @@ Keep living competitor research with its product area. Follow the [market resear
 
 ## Hard Rules
 
+- **Remove implementation comments.** Give operations and intermediate values names that explain what they do. Express constraints in types, validation or executable examples, and put longer design decisions in the owning package's documentation. Verify PR rejects source comments. Retain only the inputs consumed by a tool (including Storybook's published API documentation), interpreter directives and required license notices.
+
 - **Continuous delivery has no exceptions.** Follow [the mandatory practices and compliance audit](docs/CD_PRACTICES.md). Earlier accepted-risk stage decisions are not waivers. Unverified criteria remain noncompliant; never report full compliance from policy text or a subset of passing checks.
 
 - **P0: CI duration is a release requirement.** Follow the [hosted duration budgets](docs/CI_REQUIREMENTS.md#hosted-duration-budgets). Use successful creation-to-verdict p95 and report failures and cancellations alongside it. Evaluate wall-clock impact before changing a workflow, dependency or test. Keep checks first-party, affected, cached and fail-fast. Meet the [delivery requirements](docs/CD_PRACTICES.md) within those budgets; do not omit deployability checks to fit. Stop outstanding checks at the ceiling and record the incomplete verdict. Hold a change that risks a ceiling until it fits.
@@ -243,7 +245,7 @@ Lint: oxlint (`oxlint.config.mts`, eslint-plugin-solid, type-aware via
 oxlint-tsgolint) runs the full Solid set on
 `libs/tools-harness-ts/port/solid-scope.json` `dirs` / `files`; product libs get
 `reactivityDirs` and `noDestructureDirs`. Suppress with
-`oxlint-disable-next-line <rule> -- reason`; unused suppressions fail.
+`oxlint-disable-next-line <rule>`. Unused suppressions fail.
 
 ### Mutation UX
 

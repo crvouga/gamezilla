@@ -14,7 +14,6 @@ function keyPart(value: string): string {
   ).join('-');
 }
 
-/** Device-local presentation memory; account puzzle history remains synced. */
 export function usePuzzleAttemptMemory() {
   const myId = useMyId();
   const spaceId = useSpaceRoomSessionId();

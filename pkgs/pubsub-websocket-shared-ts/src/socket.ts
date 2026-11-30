@@ -1,8 +1,6 @@
-/** What a pub/sub connection hears from its socket. */
 export type SocketHandlers = {
   readonly onOpen: () => void;
   readonly onMessage: (raw: string) => void;
-  /** Closed or failed; either way this socket is finished. */
   readonly onClose: () => void;
 };
 
@@ -11,7 +9,6 @@ export type SocketConnection = {
   close(): void;
 };
 
-/** Opens one WebSocket. Injected, so tests run the adapter in process. */
 export type OpenSocket = (
   url: string,
   handlers: SocketHandlers
@@ -28,10 +25,6 @@ type WebSocketConstructor = new (
   ): void;
 };
 
-/**
- * The platform's `WebSocket` (browsers, Bun, Workers). Text frames only:
- * the hub never sends binary.
- */
 export function platformSocket(
   WebSocketImpl: WebSocketConstructor
 ): OpenSocket {

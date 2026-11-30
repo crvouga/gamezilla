@@ -1,10 +1,8 @@
-// @io-wall-ok — browser timing probe, never product scheduling.
+// @io-wall-ok
 import type { Page } from '@playwright/test';
 
-/** One real input and the move count it must reach. */
 export type TimedStep = (page: Page, index: number) => Promise<number>;
 
-/** The board is focused once before timing; walking never changes focus. */
 export function walking(startingMoves: number): TimedStep {
   return async (page, index) => {
     await page.keyboard.press(index % 2 === 0 ? 'ArrowLeft' : 'ArrowRight');
@@ -12,8 +10,6 @@ export function walking(startingMoves: number): TimedStep {
   };
 }
 
-/** Resolve the two input targets before CPU throttling and observation.
- * Every Undo uses the real mouse at the button's resting position. */
 export async function withPushAndUndo(
   page: Page,
   measure: (step: TimedStep) => Promise<void>
@@ -35,7 +31,6 @@ export async function withPushAndUndo(
   try {
     await measure(async (browser, index) => {
       if (index % 2 === 0) {
-        // Clicking Undo moves focus away from the board.
         await board.focus();
         await browser.keyboard.press('ArrowRight');
         return 1;
@@ -48,7 +43,6 @@ export async function withPushAndUndo(
   }
 }
 
-/** Check every move after its frame before sending the next real input. */
 export async function runSokobanMoves(
   page: Page,
   step: TimedStep,
@@ -65,7 +59,6 @@ export async function runSokobanMoves(
   }
 }
 
-/** Same five-second count-assertion budget, sampled on frames without DOM queries. */
 export function readSokobanMoveFrame(element: Element, expected: number) {
   const deadline = performance.now() + 5000;
   return new Promise<string | null>((resolve) => {
@@ -79,7 +72,6 @@ export function readSokobanMoveFrame(element: Element, expected: number) {
   });
 }
 
-/** Resolve the count once outside timing, avoiding locator scans per move. */
 export async function prepareSokobanMoves(page: Page) {
   const count = await page.getByTestId('sokoban-counts').elementHandle();
   if (!count) throw new Error('Missing move count');

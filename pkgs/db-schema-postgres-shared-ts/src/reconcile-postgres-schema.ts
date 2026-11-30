@@ -9,12 +9,6 @@ import { postgres } from './driver';
 
 export type ReconcilePostgresSchemaOptions = PostgresDriverOptions;
 
-/**
- * Bring Postgres in line with a {@link Schema}: create tables, add columns,
- * backfill, drop non-PK `NOT NULL`, widen `int2`/`int4` integers to `bigint`,
- * drop engine defaults on managed columns, and reconcile package indexes.
- * Never drops a table or column, renames, or changes any other type.
- */
 export async function reconcilePostgresSchema(
   client: SqlClient,
   schema: Schema,

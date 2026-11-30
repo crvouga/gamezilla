@@ -11,7 +11,6 @@ import type { PuzzleMoveWriting } from './use-puzzle-notation';
 
 type HistoryPlyChipProps = {
   ply: PuzzleHistoryPly;
-  /** The move's number (`4.`, `4…`), or null when the turn needs none. */
   prefix: string | null;
   selected: boolean;
   interactive: boolean;
@@ -19,11 +18,6 @@ type HistoryPlyChipProps = {
   onSeek: (solveIdx: number) => void;
 };
 
-/**
- * The move's number inside its chip, quiet beside the move, so a reply
- * numbered on its own (`4…`) reads as one move, `4… g6`, never as a cut-off
- * label beside it.
- */
 function MoveNumberLabel(props: { label: string }): JSX.Element {
   return (
     <Text variant="label" tone="secondary" numeral>
@@ -33,7 +27,6 @@ function MoveNumberLabel(props: { label: string }): JSX.Element {
 }
 
 function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
-  // The current move is already shown: pressing it again does nothing.
   const handlePress = (): void => {
     if (props.selected) return;
     props.onSeek(props.ply.solveIdxAfter);
@@ -44,7 +37,6 @@ function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
       tint={!props.selected}
       testId={`chess-puzzle-move-ply-${props.ply.plyIndex}`}
       disabled={!props.interactive}
-      // The moves so far stay readable while they cannot be pressed.
       readableWhenDisabled
       onPress={handlePress}
       pressed={props.selected}
@@ -54,8 +46,6 @@ function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
           : `${props.prefix} ${props.ply.label}`
       }
     >
-      {/* The move on the board is what is chosen, in the selection's blue,
-          never the green that says a move was correct. */}
       <Surface
         tone={props.selected ? 'tint-subtle' : 'transparent'}
         radius="sm"
@@ -78,11 +68,6 @@ function HistoryPlyChip(props: HistoryPlyChipProps): JSX.Element {
   );
 }
 
-/**
- * Test-only marker on whichever chip the move list is highlighting, rendered
- * from the same `selected` branch as the highlight itself — so a scenario
- * asserts the §7 "current move highlighted" rule, not a parallel signal.
- */
 function SelectedPlyProbe(props: {
   ply: PuzzleHistoryPly;
   selected: boolean;

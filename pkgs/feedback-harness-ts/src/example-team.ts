@@ -18,12 +18,10 @@ const OUTAGE = 'example-team-not-receiving';
 const PAGE = 100;
 const AS_THE_TEAM = { headers: { Authorization: 'Bearer example' } };
 
-/** A bug report on the team's list of work: the issue GitHub holds, and the full report it links to. */
 export type ReceivedBugReport = {
   readonly report: BugReport | null;
   readonly issue: string;
   readonly labels: readonly string[];
-  /** When it landed on the team's list of work. */
   readonly receivedAt: string;
 };
 
@@ -34,7 +32,6 @@ type Issue = {
   readonly created_at: string;
 };
 
-/** Service time is the example's clock; the example moves it, never the service. */
 function serviceClock(clock: Clock) {
   return {
     now: () => clock.now(),
@@ -47,10 +44,6 @@ function serviceClock(clock: Clock) {
   };
 }
 
-/**
- * The team's side, whole and in memory: the real intake and the real issue
- * writer, in front of a simulated GitHub that keeps the issues as GitHub does.
- */
 export function createExampleTeam(clock: Clock) {
   const reports = new Map<string, BugReport>();
   let lastSent: (() => Promise<Response>) | null = null;
@@ -74,7 +67,6 @@ export function createExampleTeam(clock: Clock) {
     environment: 'example',
     apiOrigin: GITHUB,
   });
-  /** Every issue on the list of work, as anyone on the team would read them back from GitHub. */
   async function readIssues(): Promise<Issue[]> {
     await repositoryMade;
     const issues: Issue[] = [];
@@ -118,7 +110,6 @@ export function createExampleTeam(clock: Clock) {
   });
   const http: HttpClient = {
     fetch(input, init) {
-      // Without the device's own deadline, so it can be sent again after it.
       const { signal: _signal, ...sent } = init ?? {};
       lastSent = () => server(new Request(input, sent));
       return server(new Request(input, init));
@@ -126,7 +117,6 @@ export function createExampleTeam(clock: Clock) {
   };
   return {
     http,
-    /** The bug reports on the team's list of work, oldest first. */
     async received(): Promise<readonly ReceivedBugReport[]> {
       return (await readIssues()).map((issue) => ({
         report: reports.get(String(issue.number)) ?? null,
@@ -135,7 +125,6 @@ export function createExampleTeam(clock: Clock) {
         receivedAt: issue.created_at,
       }));
     },
-    /** What the device last sent arrives once more, as after an answer that got lost. */
     async receiveAgain(): Promise<void> {
       await lastSent?.();
     },

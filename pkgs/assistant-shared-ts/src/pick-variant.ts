@@ -20,10 +20,6 @@ function substitutePlaceholders(text: string, ctx: DialogueContext): string {
   });
 }
 
-/**
- * Picks a variant index with rotation + dedupe so consecutive picks for the
- * same lookup key do not repeat the previous variant.
- */
 export function pickDialogueVariantIndex(args: {
   readonly variantCount: number;
   readonly lookupKey: DialogueLookupKey;

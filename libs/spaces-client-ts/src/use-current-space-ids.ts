@@ -55,10 +55,6 @@ function currentSpacesSql(
   `;
 }
 
-/**
- * This install's locally-open live spaces (miniplayer).
- * Visibility is the SQL join of this device's open sessions × live spaces.
- */
 export function useCurrentSpaceIds(): {
   readonly entries: Accessor<readonly CurrentSpaceEntry[]>;
   readonly isLoading: Accessor<boolean>;
@@ -105,7 +101,6 @@ export function useCurrentSpaceIds(): {
   return { entries, isLoading: loading };
 }
 
-/** User ids used for space host/guest checks. */
 export function useReplicationIdentityIds(): Accessor<readonly string[]> {
   const myId = useMyId();
   return createMemo(() => (myId().length > 0 ? [myId()] : []));

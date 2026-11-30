@@ -1,4 +1,4 @@
-// @io-wall-ok — transfer only retained synthetic Storybook evidence, never credentials.
+// @io-wall-ok
 import { createPublicKey, randomBytes } from 'node:crypto';
 import {
   existsSync,

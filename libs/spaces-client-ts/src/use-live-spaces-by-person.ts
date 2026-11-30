@@ -14,11 +14,6 @@ type LiveSeatRow = {
   readonly user_id: string;
 };
 
-/**
- * Everyone this device knows to be in a live space, by their id: the space
- * they host (newest first), else one they are seated in. One read for a
- * whole list of people, where {@link useFriendLiveSpace} reads one.
- */
 export function useLiveSpacesByPerson(): Accessor<
   ReadonlyMap<string, FriendLiveSpace>
 > {

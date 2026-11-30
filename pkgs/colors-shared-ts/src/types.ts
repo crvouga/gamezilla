@@ -1,8 +1,3 @@
-/**
- * Typed color spaces. All RGB/HSL channel components are in `[0, 1]`.
- * Hue is degrees in `[0, 360)`.
- */
-
 export type Rgb = {
   readonly r: number;
   readonly g: number;
@@ -23,7 +18,6 @@ export type Hsla = Hsl & {
   readonly a: number;
 };
 
-/** Canonical working color (RGBA, channels in `[0, 1]`). */
 export type Color = Rgba;
 
 export function clamp01(value: number): number {
@@ -32,7 +26,6 @@ export function clamp01(value: number): number {
   return value;
 }
 
-/** Wrap hue into `[0, 360)`. */
 export function wrapHue(degrees: number): number {
   const wrapped = degrees % 360;
   return wrapped < 0 ? wrapped + 360 : wrapped;

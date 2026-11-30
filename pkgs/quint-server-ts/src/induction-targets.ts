@@ -4,7 +4,6 @@ import {
   type QuintEx,
 } from '@informalsystems/quint';
 
-/** Only bare references in a conjunction are immediate consequences. */
 function conjuncts(expression: QuintEx): readonly string[] {
   if (expression.kind === 'name') return [expression.name];
   if (
@@ -15,11 +14,6 @@ function conjuncts(expression: QuintEx): readonly string[] {
   return [];
 }
 
-/**
- * Prove a candidate's named conjuncts by conjunction elimination. Apalache
- * still proves the full candidate initially and under every transition;
- * every property not covered structurally retains its solver implication.
- */
 export function inductionTargets(input: {
   readonly source: string;
   readonly module: string;

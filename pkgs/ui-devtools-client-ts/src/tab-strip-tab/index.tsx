@@ -1,13 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Single folder-shaped tab cell for `TabStrip`.
- *
- * Layout is identical for active / inactive: same border box, height, padding,
- * and reserved separator / close slots. Visual differences are color / weight /
- * an out-of-flow hairline cover only. The tab and its close control are sibling
- * `<button>`s inside one chrome shell (buttons cannot nest in HTML).
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { XIcon } from '@pkgs/ui-root-client-ts/icons';
 import { dynamic, type JSX } from '@solidjs/web';

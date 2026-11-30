@@ -7,7 +7,6 @@ const read = (file: string) =>
 const hosts = read('hosts.css');
 const tokens = read('tokens.css');
 
-/** Every `font-family` a host role's own rules set. */
 function families(role: string): string[] {
   return hosts
     .split(`\n  .${role} {`)

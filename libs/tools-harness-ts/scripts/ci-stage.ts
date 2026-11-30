@@ -1,17 +1,5 @@
 const STAGES = new Set(['pr', 'release', 'nightly']);
 
-/**
- * The pull-request gate, and why each task cannot wait for Release. A pull
- * request runs them only where its own diff reaches, and only those that fit
- * inside its job (`pr-selection.ts`).
- * - `tc`, `lint`: main must compile and keep its boundaries, or every Release
- *   failure after it is noise.
- * - `test` and its partitions: a broken unit test of the changed code blocks
- *   every release behind it, and finding it takes seconds.
- * - `verify:secrets`: a credential that reaches main has leaked.
- * - `verify:actionlint`: a workflow that does not parse cannot run Release,
- *   so nothing would report it.
- */
 export const PR_TASKS: readonly string[] = [
   'tc',
   'lint',
@@ -22,7 +10,6 @@ export const PR_TASKS: readonly string[] = [
   '@libs/tools-harness-ts#verify:actionlint',
 ];
 
-/** Unset retains full local verification; unknown stages fail closed. */
 export function ciStageTasks(
   catalog: readonly string[],
   stage: string | undefined,
@@ -34,7 +21,6 @@ export function ciStageTasks(
     const filtered = catalog.filter(
       (task) => !task.startsWith('@pkgs/ui-root-harness-ts#ci:storybook:')
     );
-    // The first filtered shard also scheduled the story inventory check.
     return stage === 'nightly'
       ? [...filtered, '@pkgs/ui-root-harness-ts#storybook:coverage']
       : filtered;
@@ -44,11 +30,6 @@ export function ciStageTasks(
     : catalog;
 }
 
-/**
- * Whether an expanded task id (`@pkg#task`) is a gate task Release
- * blocks on, for workload reporting. Anything else (fresh-seed random
- * walks, benchmarks, visual corpora) is one of nightly's deeper groups.
- */
 export function isBlockingCiTask(
   id: string,
   catalog: readonly string[]
@@ -58,7 +39,6 @@ export function isBlockingCiTask(
   );
 }
 
-/** Blocking deployment checks. Manual branch diagnostics keep their full catalog. */
 export function deploymentTasks(catalog: readonly string[]): readonly string[] {
   const tasks = catalog.filter(
     (task) =>

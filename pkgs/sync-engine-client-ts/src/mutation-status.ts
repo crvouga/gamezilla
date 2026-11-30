@@ -3,10 +3,8 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 
 export type MutationStatus = 'pending' | 'confirmed' | 'rejected';
 
-/** Match a choice's argument fields, such as the person or document it concerns. */
 export type MutationFeedbackScope = Readonly<Record<string, string>>;
 
-/** Durable feedback for the latest accepted local choice of one kind. */
 export type MutationFeedback = {
   readonly mutationId: string;
   readonly status: MutationStatus;
@@ -15,12 +13,6 @@ export type MutationFeedback = {
   readonly message: string | null;
 };
 
-/**
- * Derive confirmation status for a mutation id.
- * - rejected: sync_engine_write_rejections row exists for this mutation_id
- * - pending: `sync_engine_mutations` queue row still exists
- * - confirmed: uploaded (queue row gone) and no rejection
- */
 export async function mutationStatus(
   db: Pick<SqlClient, 'query'>,
   mutationId: string
@@ -28,18 +20,15 @@ export async function mutationStatus(
   return (await mutationVerdict(db, mutationId)).status;
 }
 
-/** The server's answer for one mutation, with the reason when it refused. */
 export type MutationVerdict =
   | { readonly status: 'pending' | 'confirmed' }
   | {
       readonly status: 'rejected';
       readonly code: string;
       readonly message: string;
-      /** What the refusal carried for the device (e.g. a permission decision). */
       readonly meta?: Readonly<Record<string, unknown>> | undefined;
     };
 
-/** A stored rejection's meta, as the refusal sent it; anything else is none. */
 function parsedMeta(
   meta: unknown
 ): Readonly<Record<string, unknown>> | undefined {
@@ -70,7 +59,6 @@ export type MutationSettlement = {
   needsRepair: boolean;
 };
 
-/** The queue retirement and its refusal commit together; observe them in one read. */
 export function mutationSettlementQuery(mutationId: string) {
   return sql<SettlementRow>`
     SELECT (m.id IS NOT NULL AND m.deleted_at IS NULL) AS pending,
@@ -98,7 +86,6 @@ export function settlementFromRow(
       message: row.message,
       ...(meta === undefined ? {} : { meta }),
     },
-    // Older choices did not record their write set. Keep their repair barrier.
     needsRepair: row.optimistic_writes !== 0,
   };
 }
@@ -111,7 +98,6 @@ export async function readMutationSettlement(
   return settlementFromRow(row);
 }
 
-/** {@link mutationStatus} plus the rejection's code and message. */
 export async function mutationVerdict(
   db: Pick<SqlClient, 'query'>,
   mutationId: string
@@ -127,7 +113,6 @@ export type UnackedWriteRejection = {
   readonly meta: string | null;
 };
 
-/** Unacknowledged rejections for this client (uses synced `acknowledged` flag). */
 export async function listUnackedWriteRejections(
   db: Pick<SqlClient, 'query'>,
   clientId: string
@@ -146,7 +131,6 @@ export async function listUnackedWriteRejections(
   `);
 }
 
-/** Pending upload queue depth for this client. */
 export async function pendingMutationCount(
   db: Pick<SqlClient, 'query'>,
   clientId: string

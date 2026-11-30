@@ -16,7 +16,6 @@ const Ping = ns(
     isPlainRecord(value) && typeof value['n'] === 'number'
 );
 
-// regression: outbox-exhaustion-invisible
 test('a delivery parked after its last attempt is reported by the drain', async () => {
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();

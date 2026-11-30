@@ -14,13 +14,9 @@ import { createSignal, For, Show } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 export type GameLobbyExampleProps = {
-  /** How many people sit in the lobby. */
   players: number;
-  /** Whether the person has said they are ready. */
   ready: boolean;
-  /** A lobby with a line on how the game is won. */
   summary: boolean;
-  /** A lobby against a bot, whose strength is chosen on its card. */
   opponent?: boolean;
   onReady: () => void;
   onLeave: () => void;
@@ -57,7 +53,6 @@ function OpponentExample(): JSX.Element {
   );
 }
 
-/** A lobby: what is played, who is in, and the one command under the thumb. */
 export default function GameLobbyExample(
   props: GameLobbyExampleProps
 ): JSX.Element {

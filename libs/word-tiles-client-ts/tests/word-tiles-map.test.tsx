@@ -65,8 +65,7 @@ test('fifteen-column CAT/TOE board map locates a remote intersection without con
     view.getByRole('button', { name: 'View a1 to e5' }).textContent
   ).toContain('↖');
   const details = view.getByTestId('map-fixture-square-details');
-  // regression: word-tiles-square-details-raw-label — the readout showed
-  // the screen-reader string; it shows a short line and keeps the long one.
+  // regression: word-tiles-square-details-raw-label
   expect(details.querySelector('[aria-hidden="true"]')?.textContent).toBe(
     'h8 · A 1'
   );
@@ -123,7 +122,6 @@ test('CAT/TOE board locator announces its visible Find a square label', () => {
   );
 });
 
-/** Run `body` as a phone, whose view tools wait behind Board tools. */
 function asPhone(body: () => void): void {
   const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
   Object.defineProperty(window, 'matchMedia', {

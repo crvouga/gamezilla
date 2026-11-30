@@ -1,12 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 
-/**
- * Snapshot must include inactive rows. Deactivate sets `active = false` (not
- * soft-delete); merge has no absence GC, so filtering `active IS TRUE` here
- * leaves stale live cards on clients after accept/decline. Client inbox SQL
- * still filters `active IS TRUE` for display.
- */
 export const notificationsActive = defineQuery({
   name: 'notificationsActive',
   limit: 500,

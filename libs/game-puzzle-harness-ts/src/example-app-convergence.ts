@@ -24,7 +24,6 @@ function canonical(rows: readonly QueryRow[]): string {
   return JSON.stringify(ordered);
 }
 
-/** Every device holds exactly its authorized server view of the games' content. */
 export const contentClientsConverged =
   (gameIds: readonly string[]) =>
   async (args: {

@@ -1,9 +1,5 @@
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { GameDefinition, SharedGameModule } from './game';
-/**
- * The registered games and, once each, the shared modules they are played
- * through, bound to the rules of every registered turn game.
- */
 export function gameModules(
   games: readonly GameDefinition[]
 ): readonly GameDefinition[] {

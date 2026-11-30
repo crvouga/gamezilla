@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   Badge,
   type BadgeIntent,

@@ -33,16 +33,13 @@ export type ForgeryKind =
 
 type Forgery = {
   readonly kind: ForgeryKind;
-  /** Who sends it, over their own connection. */
   readonly sender: string;
-  /** The seat the command claims to steer. */
   readonly seat: LightCyclesSeat;
   readonly epoch?: string;
   readonly round?: number;
   readonly tick?: number;
 };
 
-/** A forged command per kind, or null when the arena has no basis for it yet. */
 function forgeryOf(
   kind: Exclude<ForgeryKind, 'retry' | 'unauthenticated'>,
   round: number,
@@ -57,12 +54,10 @@ function forgeryOf(
     case 'intruder':
       return { kind, sender: LIGHT_CYCLES_INTRUDER, seat: 'red' };
     case 'stale-round':
-      // A later round's command would become current as that round begins.
       return round > 1
         ? { kind, sender: alice, seat: 'white', round: round - 1 }
         : null;
     case 'stale-basis':
-      // Before the arena is older than the age limit, no basis is stale yet.
       return tick > 2 * MAX_AGE_TICKS
         ? {
             kind,
@@ -109,7 +104,6 @@ function submission(
   });
 }
 
-/** Alice's device frames a command on a connection the room does not know. */
 function sendUnauthenticated(
   world: LightCyclesWorld,
   latest: {
@@ -145,7 +139,6 @@ function sendUnauthenticated(
   );
 }
 
-/** Alice's application sends her last command again, unchanged. */
 function retryLastCommand(world: LightCyclesWorld): void {
   const alice = LIGHT_CYCLES_RIDERS.white;
   const last = world.tap.inputs.findLast(

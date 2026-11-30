@@ -2,7 +2,6 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { assertClear } from './word-tiles-geometry.example';
 import { boardViewButton, boardViewTools } from './word-tiles-view.example';
 
-/** Opens Board tools, then Find a square, and chooses `id` on its map. */
 async function findSquare(
   canvasElement: HTMLElement,
   testId: string,
@@ -18,9 +17,7 @@ async function findSquare(
   return cell;
 }
 
-/** The enlarged window holds whole squares, its scroll resting on a square's edge. */
 async function expectWholeSquares(cell: HTMLElement): Promise<void> {
-  // regression: word-tiles-enlarged-edge-slivers
   const board = cell.closest<HTMLElement>('[data-component="WordTileBoard"]');
   const viewport = board?.parentElement;
   if (!board || !viewport) throw new Error('Missing board window');
@@ -30,7 +27,6 @@ async function expectWholeSquares(cell: HTMLElement): Promise<void> {
   const columnAxis = board.querySelector('[data-axis="column"]');
   if (!rowAxis || !columnAxis)
     throw new Error('Missing board coordinate strips');
-  // The leading strip-to-square gap replaces the final square's absent gap.
   const across = viewport.clientWidth - rowAxis.getBoundingClientRect().width;
   const down =
     viewport.clientHeight - columnAxis.getBoundingClientRect().height;
@@ -42,11 +38,6 @@ async function expectWholeSquares(cell: HTMLElement): Promise<void> {
   });
 }
 
-/**
- * A phone's whole journey to a distant square and back: Board tools, Find
- * a square, a corner off screen, back to the centre star, then a tile
- * placed there. A wide screen, without Board tools, has nothing to check.
- */
 export async function findAndPlace(
   canvasElement: HTMLElement,
   testId: string
@@ -58,7 +49,6 @@ export async function findAndPlace(
     '[data-component="WordTileBoard"]'
   )?.parentElement;
   if (!viewport) throw new Error('Missing board window');
-  // The corner starts outside the window around the centre star.
   await expect(
     corner.getBoundingClientRect().right <=
       viewport.getBoundingClientRect().left + 1

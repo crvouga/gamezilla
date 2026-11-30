@@ -1,10 +1,3 @@
-/**
- * What the puzzle steps share, for the run's game: its known puzzles (the
- * independent oracle every expected move, position and label comes from),
- * the puzzle each person is on and the one before it, and the ways onto
- * the board and to the stats. No step definitions here.
- */
-
 import { expect } from 'bun:test';
 import { rulesTrail } from '@libs/game-session-harness-ts/game-puzzle-laws';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
@@ -59,19 +52,15 @@ import {
 import { turnGameOf } from './game-world';
 
 export const SECOND_MS = 1_000;
-/** How long a puzzle screen may take to settle when a step names no time. */
 export const SETTLE_MS = 20_000;
 
-/** The visible current position before the scenario chooses an earlier one. */
 export const puzzlePositionBeforeReviewKey = (actor: string): string =>
   `puzzle-position-before-review:${actor}`;
 
-/** The run's game's id, as its puzzles and choices are found by. */
 export function puzzleGameId(w: HarnessWorld): string {
   return turnGameOf(w).shared.id;
 }
 
-/** Someone with puzzle progress of their own has an account: sign in if not yet. */
 export async function withAccount(
   w: HarnessWorld,
   actor: string
@@ -87,21 +76,14 @@ export function required<T>(value: T | null | undefined, what: string): T {
   return value;
 }
 
-// --------------------------------------------------------- the puzzle on
-
 const currentKey = (actor: string) => `puzzle:${actor}`;
 const previousKey = (actor: string) => `puzzle-before:${actor}`;
 const LAST_PLAYER = 'puzzle-last-player';
 
-/** Whether `actor` has been on a puzzle in this scenario. */
 export function playsPuzzles(w: HarnessWorld, actor: string): boolean {
   return w.memo.has(currentKey(actor));
 }
 
-/**
- * Note the puzzle now on `actor`'s board as "that puzzle", and the one it
- * replaced as "the one before".
- */
 export async function trackPuzzle(
   w: HarnessWorld,
   actor: string
@@ -117,7 +99,6 @@ export async function trackPuzzle(
   return id;
 }
 
-/** Whose puzzle a step means when it names no one: the last one seen. */
 export function lastPuzzlePlayer(w: HarnessWorld): string {
   return required(
     w.memo.get(LAST_PLAYER) as string | undefined,
@@ -125,7 +106,6 @@ export function lastPuzzlePlayer(w: HarnessWorld): string {
   );
 }
 
-/** "That puzzle": the one `actor` was last seen on. */
 export function currentPuzzle(w: HarnessWorld, actor: string): string {
   return required(
     w.memo.get(currentKey(actor)) as string | undefined,
@@ -133,7 +113,6 @@ export function currentPuzzle(w: HarnessWorld, actor: string): string {
   );
 }
 
-/** "The one before": the puzzle the last move-on replaced. */
 export function previousPuzzle(w: HarnessWorld, actor: string): string {
   return required(
     w.memo.get(previousKey(actor)) as string | null | undefined,
@@ -141,15 +120,10 @@ export function previousPuzzle(w: HarnessWorld, actor: string): string {
   );
 }
 
-/** The known puzzle `actor` is on, as its author wrote it. */
 export function puzzleOn(w: HarnessWorld, actor: string): PuzzleFixture {
   return knownPuzzle(turnGameOf(w), currentPuzzle(w, actor));
 }
 
-/**
- * The positions of `fixture`'s line, its position before the setup move
- * first, asked of the game's rules alone.
- */
 export function lineOf(
   w: HarnessWorld,
   fixture: PuzzleFixture
@@ -157,7 +131,6 @@ export function lineOf(
   return rulesTrail(turnGameOf(w).shared.turnGame.rules, fixture.record);
 }
 
-/** How the game writes the line move `label` in its default notation. */
 export function writtenAs(w: HarnessWorld, label: string): string {
   const notation = turnGameOf(w).client.puzzles?.notation;
   const first = notation?.choices[0];
@@ -166,9 +139,6 @@ export function writtenAs(w: HarnessWorld, label: string): string {
     : notation.format(label, first);
 }
 
-// --------------------------------------------------------- into a puzzle
-
-/** Into `actor`'s space, starting one if they are in none. */
 async function intoSpace(w: HarnessWorld, actor: string): Promise<void> {
   await w.s.apply(focusActor, actor);
   if (!(await w.s.read(activeSpaceVisible, actor))) {
@@ -177,7 +147,6 @@ async function intoSpace(w: HarnessWorld, actor: string): Promise<void> {
   }
 }
 
-/** Open the game's puzzles in `actor`'s space, starting one if needed. */
 export async function enterPuzzles(
   w: HarnessWorld,
   actor: string
@@ -187,11 +156,6 @@ export async function enterPuzzles(
   return trackPuzzle(w, actor);
 }
 
-/**
- * Into `actor`'s space and onto a puzzle the scenario does not name, its
- * start charged: never the game's known puzzle while the game knows
- * another (`startUnnamedPuzzle`).
- */
 export async function enterUnnamedPuzzle(
   w: HarnessWorld,
   actor: string
@@ -201,10 +165,6 @@ export async function enterUnnamedPuzzle(
   return trackPuzzle(w, actor);
 }
 
-/**
- * Open the game's puzzles in `actor`'s space without waiting for a puzzle:
- * the feed may have none to serve.
- */
 export async function openPuzzles(
   w: HarnessWorld,
   actor: string
@@ -213,7 +173,6 @@ export async function openPuzzles(
   await w.s.apply(openGamePuzzlesNoWait, actor, puzzleGameId(w));
 }
 
-/** A `Given` needing a puzzle on the board opens one unless there is one. */
 export async function ensureOnPuzzle(
   w: HarnessWorld,
   actor: string
@@ -221,7 +180,6 @@ export async function ensureOnPuzzle(
   if (!playsPuzzles(w, actor)) await enterPuzzles(w, actor);
 }
 
-/** Open the specified position by its link and wait for that board to take a move. */
 export async function enterFixturePuzzle(
   w: HarnessWorld,
   actor: string,
@@ -249,11 +207,6 @@ export async function enterKnownPuzzle(
   await enterFixturePuzzle(w, actor, theKnownPuzzle(turnGameOf(w)));
 }
 
-/**
- * Bring `actor`'s board into view for a `Then` that reads it: back to the
- * game's puzzles in their space, or into a space of their own when they are
- * in none (a person just signed in).
- */
 export async function focusPuzzle(
   w: HarnessWorld,
   actor: string
@@ -269,7 +222,6 @@ export async function focusPuzzle(
   await w.s.apply(goBackToGamePuzzles, actor);
 }
 
-/** The puzzle rating `actor`'s stats show, once they show one. */
 export async function ratingOf(
   w: HarnessWorld,
   actor: string
@@ -284,7 +236,6 @@ export async function ratingOf(
   );
 }
 
-/** The game's puzzle stats on `actor`'s device, for a `Then` reading them. */
 export async function focusStats(
   w: HarnessWorld,
   actor: string
@@ -293,7 +244,6 @@ export async function focusStats(
   await w.s.apply(showGamePuzzleStats, actor, puzzleGameId(w));
 }
 
-/** The stats' game log on `actor`'s device, for a `Then` reading its rows. */
 export async function focusGameLog(
   w: HarnessWorld,
   actor: string
@@ -302,7 +252,6 @@ export async function focusGameLog(
   await w.s.apply(openPuzzleStatsPlace, actor, 'log');
 }
 
-/** The stats' rating trend on `actor`'s device, for a `Then` reading it. */
 export async function focusRatingTrend(
   w: HarnessWorld,
   actor: string
@@ -311,11 +260,8 @@ export async function focusRatingTrend(
   await w.s.apply(openPuzzleStatsPlace, actor, 'trend');
 }
 
-// ------------------------------------------------------- the board before
-
 const boardBeforeKey = (actor: string) => `puzzle-board-before:${actor}`;
 
-/** Note the position on `actor`'s board, for "the board is unchanged". */
 export async function rememberBoard(
   w: HarnessWorld,
   actor: string
@@ -326,7 +272,6 @@ export async function rememberBoard(
   );
 }
 
-/** The position {@link rememberBoard} noted on `actor`'s board. */
 export function boardBefore(w: HarnessWorld, actor: string): string {
   return required(
     w.memo.get(boardBeforeKey(actor)) as string | undefined,
@@ -334,9 +279,6 @@ export function boardBefore(w: HarnessWorld, actor: string): string {
   );
 }
 
-// ------------------------------------------------------ whose move it is
-
-/** The solver is to move on `actor`'s board: the puzzle takes their move. */
 export async function solverToMove(
   w: HarnessWorld,
   actor: string
@@ -349,7 +291,6 @@ export async function solverToMove(
   expect(probe?.status).toBe('solving');
 }
 
-/** `actor`'s board takes no move. */
 export async function boardTakesNoMove(
   w: HarnessWorld,
   actor: string
@@ -358,17 +299,12 @@ export async function boardTakesNoMove(
   expect((await w.s.read(readPuzzleProbe, actor))?.interactive).toBe(false);
 }
 
-// ------------------------------------------------------------- the pool
-
-/** Memo key: the puzzles `actor` failed, in the order played. */
 export const failedPuzzlesKey = (actor: string) => `puzzle-failed:${actor}`;
 
-/** "A theme of the game's known puzzle", as the feed can be limited to it. */
 export function feedTheme(w: HarnessWorld): string {
   return chosenFeedTheme(turnGameOf(w));
 }
 
-/** The run's game's pool is exactly `pool`, made of its known puzzles. */
 export async function writePool(
   w: HarnessWorld,
   pool: readonly PoolPuzzle[]
@@ -376,12 +312,10 @@ export async function writePool(
   await w.s.apply(writeKnownPuzzlePool, puzzleGameId(w), pool);
 }
 
-/** The ids of every puzzle in the run's game's pool. */
 export async function poolIds(w: HarnessWorld): Promise<readonly string[]> {
   return w.s.read(readCataloguePuzzles, puzzleNamespaceOfGame(turnGameOf(w)));
 }
 
-/** `themes` with `theme`, or without it. */
 export function themesWith(
   themes: readonly string[],
   theme: string,
@@ -393,12 +327,10 @@ export function themesWith(
 
 const themedKey = 'puzzle-pool:themed';
 
-/** Note the pool's puzzles with the theme the scenario names. */
 export function rememberThemed(w: HarnessWorld, ids: readonly string[]): void {
   w.memo.set(themedKey, ids);
 }
 
-/** The pool's puzzles with the theme the scenario names. */
 export function themedPuzzles(w: HarnessWorld): readonly string[] {
   return required(
     w.memo.get(themedKey) as readonly string[] | undefined,
@@ -406,7 +338,6 @@ export function themedPuzzles(w: HarnessWorld): readonly string[] {
   );
 }
 
-/** Open a puzzle authored at this rating so concurrent solvers can compare distinct puzzles. */
 export async function enterKnownPuzzleRated(
   w: HarnessWorld,
   actor: string,
@@ -422,10 +353,6 @@ export async function enterKnownPuzzleRated(
   await enterFixturePuzzle(w, actor, fixture);
 }
 
-/**
- * The puzzle the feed puts on `device`'s board, once the solver may play
- * it and `pred` holds of it, noted as "that puzzle".
- */
 export async function servedPuzzle(
   w: HarnessWorld,
   device: string,
@@ -446,7 +373,6 @@ export async function servedPuzzle(
   return trackPuzzle(w, device);
 }
 
-/** The catalogue's own rating of `puzzleId`. */
 export async function ownRatingOf(
   w: HarnessWorld,
   puzzleId: string
@@ -457,10 +383,6 @@ export async function ownRatingOf(
   ).rating;
 }
 
-/**
- * The game's puzzles on `actor`'s other device, in the space `actor`'s
- * account hosts; the other device.
- */
 export async function otherDevicePuzzles(
   w: HarnessWorld,
   actor: string
@@ -472,14 +394,8 @@ export async function otherDevicePuzzles(
   return device;
 }
 
-// ------------------------------------------------------------ the sounds
-
 const heardKey = (actor: string) => `puzzle-sounds-heard:${actor}`;
 
-/**
- * Note how many of the run's game's puzzle sounds `actor`'s device has
- * played so far, so a later step hears only what followed.
- */
 export async function noteSoundsSoFar(
   w: HarnessWorld,
   actor: string
@@ -490,7 +406,6 @@ export async function noteSoundsSoFar(
   );
 }
 
-/** How many puzzle sounds `actor` had heard when last noted. */
 export function soundsNoted(w: HarnessWorld, actor: string): number {
   return required(
     w.memo.get(heardKey(actor)) as number | undefined,

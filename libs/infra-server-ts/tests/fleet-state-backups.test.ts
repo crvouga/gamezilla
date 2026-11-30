@@ -15,7 +15,6 @@ const backup = readFileSync(
   'utf8'
 );
 
-// Each rule is `{ id = …, …, conditions = { prefix = "…" }, <transition> = … }`.
 const rules = [
   ...lifecycle.matchAll(
     /id\s*=\s*"([^"]+)"[\s\S]*?prefix\s*=\s*"([^"]*)"[\s\S]*?(delete_objects_transition|abort_multipart_uploads_transition)/g
@@ -33,9 +32,7 @@ test('the state bucket expires only state backups, never live state', () => {
       transition: 'delete_objects_transition',
     },
   ]);
-  // Live state is `<stack>/<env>.tfstate`; no stack is named `backups`.
   expect(STACKS).not.toContain('backups');
-  // The backup script writes inside the expiring prefix.
   expect(backup).toContain('const backupKey = `backups/');
 });
 

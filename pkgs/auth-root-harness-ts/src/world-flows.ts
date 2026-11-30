@@ -1,9 +1,3 @@
-/**
- * The world changing under the app: account holders acting at their
- * provider (revoking the app, deleting the account, switching relay
- * forwarding, changing their address), providers misbehaving, keys rotating.
- */
-
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -15,7 +9,6 @@ import { APPLE_CLIENT_ID } from './relying-party';
 import type { AuthSurface } from './types';
 import { grantOf } from './world';
 
-/** Apple's test-only control plane (`/__admin`). */
 async function appleAdmin(
   s: AuthSurface,
   path: string,
@@ -36,7 +29,6 @@ async function appleAdmin(
   }
 }
 
-/** The Apple account at `email`, the subject the app knows it by, and its grant. */
 async function appleAccount(s: AuthSurface, email: string) {
   const account = accountAt(s.store.idps.apple, email);
   if (account === null) return null;
@@ -44,10 +36,6 @@ async function appleAccount(s: AuthSurface, email: string) {
   return { id: account.id, sub: grant.subject, granted: grant.granted };
 }
 
-/**
- * "Stop using Apple Account" with this app: Apple tells an app it had
- * authorized, and every session of the identity's owner ends.
- */
 export async function appleConsentRevokedFlow(
   s: AuthSurface,
   email: string
@@ -64,11 +52,6 @@ export async function appleConsentRevokedFlow(
   }
 }
 
-/**
- * The Apple Account is deleted. Apple notifies only apps that still hold a
- * grant; the identity then goes, and a user left with nothing to sign in
- * with is signed out everywhere.
- */
 export async function appleAccountDeletedFlow(
   s: AuthSurface,
   email: string
@@ -86,7 +69,6 @@ export async function appleAccountDeletedFlow(
   }
 }
 
-/** Hide My Email forwarding turned off or on: only a relay address is told. */
 export async function appleRelayForwardingFlow(
   s: AuthSurface,
   email: string,
@@ -112,13 +94,11 @@ export async function appleRelayForwardingFlow(
   }
 }
 
-/** The address a Google account moves to when its holder changes it. */
 export function movedGoogleEmail(email: string): string {
   const at = email.indexOf('@');
   return `${email.slice(0, at)}.moved${email.slice(at)}`;
 }
 
-/** The holder changes their Google address; the subject stays. */
 export function googleEmailChangedFlow(s: AuthSurface, email: string): void {
   const google = s.store.idps.google;
   const account = accountAt(google, email);

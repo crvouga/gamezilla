@@ -8,7 +8,6 @@ import {
   STORY_STATS,
 } from './puzzle-stats-story.example';
 
-/** The stats' `summary` place: the rating and the totals at one glance. */
 const meta = {
   id: 'screens-puzzles-stats',
   title: 'Screens/Space/Puzzles/Stats',

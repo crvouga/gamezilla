@@ -1,18 +1,3 @@
-/**
- * The FEEL a decision table's cells are written in — the unary-tests subset
- * DMN tables use for input entries, and plain literals for output entries:
- *
- * - `-` matches anything;
- * - a literal matches itself: `"plus"`, `20`, `-1.5`, `true`, `false`, `null`
- *   (optionally written `= "plus"`);
- * - `< 20`, `<= 20`, `> 20`, `>= 20` compare against a number;
- * - `[0..19]`, `(0..20)`, `]0..20[`, `[0..20)` are number intervals, `[`/`]`
- *   closed at that end and `(`, `)` or an outward bracket open;
- * - `t1, t2` matches when any test does, `not(t1, t2)` when none does.
- *
- * Values are compared without coercion: `"20"` never matches `20`.
- */
-
 export type FeelValue = string | number | boolean | null;
 
 export type CompareOp = '<' | '<=' | '>' | '>=';
@@ -42,7 +27,6 @@ class FeelSyntaxError extends Error {}
 const NUMBER = /-?[0-9]+(\.[0-9]+)?/y;
 const KEYWORD = /(true|false|null)(?![A-Za-z0-9_.])/y;
 
-/** Parse an input entry (unary tests). */
 export function parseUnaryTests(text: string): FeelResult<UnaryTest> {
   return attempt(text, (s) => {
     if (s.text.trim() === '-') {
@@ -64,7 +48,6 @@ export function parseUnaryTests(text: string): FeelResult<UnaryTest> {
   });
 }
 
-/** Parse an output entry or a single value: a literal. */
 export function parseLiteral(text: string): FeelResult<FeelValue> {
   return attempt(text, (s) => {
     skipSpace(s);
@@ -72,7 +55,6 @@ export function parseLiteral(text: string): FeelResult<FeelValue> {
   });
 }
 
-/** Whether `value` passes `test`. */
 export function matches(test: UnaryTest, value: FeelValue): boolean {
   switch (test.kind) {
     case 'any':
@@ -92,7 +74,6 @@ export function matches(test: UnaryTest, value: FeelValue): boolean {
   }
 }
 
-/** Every number the test compares against, in order of appearance. */
 export function numericEndpoints(test: UnaryTest): number[] {
   switch (test.kind) {
     case 'equal':
@@ -109,7 +90,6 @@ export function numericEndpoints(test: UnaryTest): number[] {
   }
 }
 
-/** The literals the test compares for equality. */
 export function equalityLiterals(test: UnaryTest): FeelValue[] {
   switch (test.kind) {
     case 'equal':
@@ -122,7 +102,6 @@ export function equalityLiterals(test: UnaryTest): FeelValue[] {
   }
 }
 
-/** Whether the test compares numbers by order (`<`, intervals). */
 export function usesOrder(test: UnaryTest): boolean {
   if (test.kind === 'compare' || test.kind === 'interval') return true;
   if (test.kind === 'or' || test.kind === 'not') {
@@ -131,7 +110,6 @@ export function usesOrder(test: UnaryTest): boolean {
   return false;
 }
 
-/** A value as FEEL writes it: strings quoted, everything else bare. */
 export function renderFeelValue(value: FeelValue): string {
   return typeof value === 'string' ? JSON.stringify(value) : String(value);
 }

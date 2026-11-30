@@ -47,13 +47,11 @@ async function collectAll<T>(
   return out;
 }
 
-/** Settle after `ticks` microtasks — deterministic completion order, no timers. */
 async function afterTicks<T>(ticks: number, settle: () => T): Promise<T> {
   for (let i = 0; i < ticks; i += 1) await Promise.resolve();
   return settle();
 }
 
-/** One work unit: resolves with a value or rejects with any thrown value. */
 type Unit =
   | { readonly ok: true; readonly ticks: number; readonly value: unknown }
   | { readonly ok: false; readonly ticks: number; readonly error: unknown };

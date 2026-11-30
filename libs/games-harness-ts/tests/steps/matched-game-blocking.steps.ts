@@ -1,8 +1,3 @@
-/**
- * A block between two people seeking an opponent, before they are paired
- * or after: blocking itself is the Friends context's.
- */
-
 import {
   blockPerson,
   openPersonFromSearch,

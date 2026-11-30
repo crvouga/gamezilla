@@ -1,8 +1,3 @@
-/**
- * Spoken move / position announcements for screen readers (ARIA live region).
- * Pure string builders — the Solid host wires `aria-live`.
- */
-
 import type { Move, Piece, PieceType, Position, Square } from './types';
 
 const PIECE_NAMES: Record<PieceType, string> = {
@@ -18,19 +13,11 @@ export function pieceName(type: PieceType): string {
   return PIECE_NAMES[type] ?? 'Piece';
 }
 
-/**
- * Name of the piece that made `move`. `piece` is what stands on `move.to`
- * afterwards — after a promotion that is the new piece, but the pawn moved.
- */
 function moverName(move: Move, piece: Piece | null): string {
   if (move.promotion !== undefined) return pieceName('p');
   return piece !== null ? pieceName(piece.type) : 'Piece';
 }
 
-/**
- * e.g. "Knight takes e5, check" / "Pawn to e8, promotes to Queen". `piece` is
- * the piece on `move.to` once the move is made.
- */
 export function speakMove(args: {
   readonly move: Move;
   readonly piece: Piece | null;
@@ -61,7 +48,6 @@ export function speakMove(args: {
   return s;
 }
 
-/** Compact board description for "describe position". */
 export function describePosition(position: Position, turn: 'w' | 'b'): string {
   const parts: string[] = [];
   for (let i = 0; i < 64; i += 1) {

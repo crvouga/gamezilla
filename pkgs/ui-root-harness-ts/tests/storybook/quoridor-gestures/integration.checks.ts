@@ -6,7 +6,6 @@ import {
 import { gestureMetrics, observeDragFrames } from './metrics';
 import { center, input } from './native';
 
-// Recording options select the Playwright worker; both native viewports share its canvas.
 test.use({
   video: { mode: 'on', size: { width: 1440, height: 1024 } },
   trace: 'on',
@@ -114,7 +113,6 @@ for (const phone of [true, false]) {
         await capture('lifted-pawn');
       });
       await expect(cell('e2')).toHaveAttribute('data-identity', 'one');
-      // The pawn travels to its square; how long that takes is the design's.
       await expect(cell('e2').locator('span').first()).toHaveCSS(
         'animation-name',
         'quoridor-travel'

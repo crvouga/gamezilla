@@ -1,4 +1,4 @@
-// @io-wall-ok — local-only Synthetic Population capacity measurement entrypoint.
+// @io-wall-ok
 
 import { fileURLToPath } from 'node:url';
 import { disposeDomWindow } from '@pkgs/bun-test-solid-client-ts/register';

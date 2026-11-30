@@ -30,9 +30,6 @@ test('an unavailable durable database is reported instead of replaced with empty
 
 // regression: opfs-wipe-channel-renamed-across-versions
 test('the local database listens for recovery on the same channel in every version', async () => {
-  // A tab still running an older version only hears a recovery request sent
-  // on the channel it listens to: `<namespace>-opfs-wipe`, from the immutable
-  // technical namespace, never a name that changes with the code or the brand.
   let wipeChannel: string | undefined;
   const client = await open((_dbName, options) => {
     wipeChannel = options.wipeChannel;

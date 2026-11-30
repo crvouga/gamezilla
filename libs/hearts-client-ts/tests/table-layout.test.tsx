@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The Hearts table says each thing once: the seats' facts live on the
- * table, the players' strips name the seat each sits in, the turn line is
- * the frame's, and a pass being sent keeps its words.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -19,7 +13,6 @@ import { byTestId, renderBoard } from './render';
 
 afterEach(cleanup);
 
-/** South's first five clubs and eight hearts; the first deal passes left. */
 const HAND = '2C3C4C5C6C2H3H4H5H6H7H8H9H';
 
 function board(overrides: Partial<GameBoardProps> = {}) {
@@ -65,7 +58,6 @@ test('the table keeps its sentence for a listener and leaves the eye to the turn
   );
   expect(center.getAttribute('aria-live')).toBe('polite');
   expect(center.getAttribute('data-spoken-only')).toBe('true');
-  // Cards still on their way: the table alone says so, so it shows it.
   cleanup();
   board({ hand: null });
   expect(byTestId('hearts-center').getAttribute('data-spoken-only')).toBe(
@@ -92,10 +84,7 @@ test('while cards are passed the seats hold no room for a played card', () => {
   );
 });
 
-// regression: hearts-pass-status-contradicts — once three cards were sent
-// the button said "Passing your cards…" while the line beside the table
-// still told the person to choose three cards and the hand stayed open.
-// The line names the pass itself, and a pass on its way locks the hand.
+// regression: hearts-pass-status-contradicts
 test('a pass on its way locks the hand and the line never asks to choose again', () => {
   board();
   expect(byTestId('hearts-center').textContent).not.toContain('Choose');
@@ -114,9 +103,7 @@ test('a pass on its way locks the hand and the line never asks to choose again',
   expect(byTestId('hearts-center').textContent).not.toContain('Choose');
 });
 
-// regression: hearts-hand-greyed-while-passing — once three cards were sent
-// every other card dimmed, so the whole hand read as disabled. Only a card
-// the rules refuse dims; a card that waits keeps full contrast.
+// regression: hearts-hand-greyed-while-passing
 test('a pass on its way keeps the hand at full contrast; only a refused card dims', () => {
   board();
   for (const card of ['2C', '3C', '4C'])
@@ -126,15 +113,8 @@ test('a pass on its way keeps the hand at full contrast; only a refused card dim
   expect(byTestId('hearts-card-5C').getAttribute('data-refused')).toBe('false');
 });
 
-// regression: hearts-phone-hand-slivers — on a phone thirteen cards were
-// one fan of slivers with the suit's name printed sideways. The suit's name
-// is in each card's words, not printed on its edge.
-// regression: hearts-phone-hand-overlapping-rows — two staggered rows then
-// hid the corners of the first row's cards behind the second's.
-// regression: hearts-phone-hand-thin-strips — one row of thirteen then left
-// each card a 24px strip. The hand is two rows, the upper a card longer,
-// the lower half a step along and starting below the upper's corners; every
-// card stays a button of the one hand, in order.
+// regression: hearts-phone-hand-slivers
+// regression: hearts-phone-hand-overlapping-rows
 test('thirteen cards sit in two rows, every corner in view, each named by its suit', () => {
   board();
   const hand = byTestId('hearts-hand');
@@ -152,9 +132,7 @@ test('thirteen cards sit in two rows, every corner in view, each named by its su
   expect(byTestId('hearts-card-2H').textContent).toContain('♥');
 });
 
-// regression: hearts-pass-pending-primary — a pass on its way showed as a
-// filled primary button reading "Passing your cards…". The count chosen sits
-// beside an explicit Pass button, and once sent the button goes quiet.
+// regression: hearts-pass-pending-primary
 test('the count chosen sits beside the Pass button, which goes quiet once sent', () => {
   board();
   const action = () => byTestId('hearts-pass');
@@ -169,9 +147,7 @@ test('the count chosen sits beside the Pass button, which goes quiet once sent',
   expect(action().getAttribute('aria-busy')).toBe('true');
 });
 
-// regression: hearts-pass-centre-empty — while cards were passed the middle
-// of the table was bare felt. It says where the pass goes and fills a
-// place for each card as it is chosen.
+// regression: hearts-pass-centre-empty
 test('the middle of the table shows where the pass goes and the cards chosen', () => {
   board();
   const table = byTestId('hearts');
@@ -182,10 +158,6 @@ test('the middle of the table shows where the pass goes and the cards chosen', (
   expect(placed[0]?.textContent).toContain('♣');
 });
 
-// regression: hearts-record-card-only-a-sentence — beside a wide table the
-// record card said only "Pass three cards to the left." Hearts gives the
-// frame its passing order, the deal under way marked, and nothing once the
-// game is over.
 test('the passing order of the four deals, the one under way marked', () => {
   expect(heartsFrame.outline).toBe(heartsOutline);
   expect(heartsOutline(heartsRules.initial())).toEqual([
@@ -196,10 +168,7 @@ test('the passing order of the four deals, the one under way marked', () => {
   ]);
 });
 
-// regression: hearts-story-pass-already-sent — the "Pass three cards" story
-// pressed Pass itself, so the screen it showed had three cards chosen,
-// "Passing your cards…" and no button to pass them. It stops at the moment
-// before passing (the filled Pass button ready); a separate story sends.
+// regression: hearts-story-pass-already-sent
 test('the pass-three-cards story stops before passing; another story sends the pass', () => {
   const stories = readFileSync(
     join(import.meta.dirname, '../src/hearts-board.stories.tsx'),

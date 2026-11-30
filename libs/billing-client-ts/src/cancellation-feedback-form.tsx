@@ -33,7 +33,6 @@ export function CancellationFeedbackForm(
   createEffect(
     () => props.saved,
     (saved) => {
-      // An answer being edited is kept; only a newly saved one is adopted.
       if (saved === null || untrack(dirty)) return;
       setReason(saved.reason);
       setComment(saved.comment);

@@ -42,7 +42,6 @@ import { useContentLibrary } from './use-content-library';
 import { useContentPages } from './use-content-pages';
 import { useContentSubscriptions } from './use-content-subscriptions';
 
-/** The screens of what is open: one container per stage. */
 function ContentScreen(props: { subject: ContentSubject }): JSX.Element {
   const builder = () =>
     props.subject.kind === 'builder' ? props.subject : null;
@@ -70,7 +69,6 @@ function ContentScreen(props: { subject: ContentSubject }): JSX.Element {
   );
 }
 
-/** Shipped editions are part of every device's library, offline included. */
 function useGameLibrary(
   gameId: Accessor<string>,
   game: Accessor<PuzzleContent>
@@ -82,7 +80,6 @@ function useGameLibrary(
   return { library, isLoading: stored.isLoading };
 }
 
-/** Back from the library's hub names the game's choices it returns to. */
 function ContentBack(props: {
   onPress: () => void;
   atLibrary: boolean;
@@ -96,13 +93,6 @@ function ContentBack(props: {
   );
 }
 
-/**
- * What is open and the small screen shown of it. Opening something starts
- * on its home and asks first when unsaved work would be lost; Back goes one
- * place back, then to whatever it was opened from (a puzzle to its pack, a
- * playtest to its builder), and from the section's own list out of the
- * template.
- */
 function useContentNavigation(
   section: Accessor<ContentSection>,
   onBack: () => void

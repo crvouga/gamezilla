@@ -16,7 +16,6 @@ import {
   seedGameSessionDecision,
 } from './game-session-decision-operations';
 
-/** Every game the table holds for. */
 const GAMES = gamesHeldTo('specs/games/game-session-access.dmn');
 
 bindDecisions({

@@ -25,35 +25,19 @@ import { GameHistoryHomeScreen } from './game-history-home-screen';
 import { GameSettingsScreen } from './game-settings-screen';
 import { SHARED_GAME_SCREEN } from './shared-game-screens';
 
-/**
- * The game's choices and the template screens they open, in the one order
- * every game shares: finding an opponent, vs human, vs bot, puzzles, History
- * and stats (every look back, games and puzzles alike), then settings. Which screens exist follows the capabilities the
- * game's registration declares and the settings it declares as data; every
- * one of them is the platform's.
- */
-
 export type Offers = (capability: GameCapability) => boolean;
 
-/** A template screen of the platform, by its key in the space. */
 export type SharedScreen = {
   readonly screen: string;
   readonly Screen: () => JSX.Element;
 };
 
-/** A choice in the game's menu: the template screen it opens and how it reads. */
 export type GameChoiceItem = {
-  /** Its key in the space; also names its control (`game-choice-<screen>`). */
   readonly screen: string;
-  /** Rendered where the choice is offered (copy is rendered, never built ahead). */
   readonly title: () => JSX.Element;
   readonly caption: () => JSX.Element;
 };
 
-/**
- * Whether History and stats is a hub: the game keeps both played games and
- * puzzle stats, each a screen of its own behind it.
- */
 function historyHub(game: GameClient, offers: Offers): boolean {
   return offers('history') && game.puzzles !== undefined;
 }
@@ -142,10 +126,6 @@ export function sharedScreens(
   ];
 }
 
-/**
- * The puzzle content's screens: playing and building, each its own choice,
- * and its history when that is the game's only look back.
- */
 function contentScreens(
   game: GameClient,
   offers: Offers
@@ -164,7 +144,6 @@ function contentScreens(
   ];
 }
 
-/** The game's only look back is its puzzle content's. */
 function contentHistory(game: GameClient, offers: Offers): boolean {
   return (
     game.puzzleContent !== undefined &&
@@ -173,12 +152,10 @@ function contentHistory(game: GameClient, offers: Offers): boolean {
   );
 }
 
-/** Where the games' history lives: behind the hub, or as History and stats. */
 function gameHistoryScreen(hub: boolean): string {
   return hub ? SHARED_GAME_SCREEN.historyGames : SHARED_GAME_SCREEN.historyHome;
 }
 
-/** History and stats: the hub, when there is one, and the games' history. */
 function historyScreens(
   game: GameClient,
   offers: Offers,
@@ -218,7 +195,6 @@ function historyScreens(
   ];
 }
 
-/** The settings template, for a game that declares settings. */
 function settingsScreen(
   game: GameClient,
   back: () => void
@@ -239,10 +215,6 @@ function settingsScreen(
   ];
 }
 
-/**
- * The platform's puzzle screens, for a game offering puzzles. Behind the
- * History and stats hub, Back from the stats returns to the hub.
- */
 function puzzleScreens(hub: boolean, toHub: () => void): SharedScreen[] {
   return [
     { screen: SHARED_GAME_SCREEN.puzzlesHome, Screen: PuzzlePlayScreen },
@@ -259,10 +231,6 @@ function puzzleScreens(hub: boolean, toHub: () => void): SharedScreen[] {
   ];
 }
 
-/**
- * The one look back a game's menu offers: its played games and its puzzle
- * stats together, or whichever of them the game keeps.
- */
 function historyChoice(game: GameClient, offers: Offers): GameChoiceItem[] {
   if (historyHub(game, offers))
     return [
@@ -378,7 +346,6 @@ function sharedChoices(game: GameClient, offers: Offers): GameChoiceItem[] {
   ];
 }
 
-/** Every choice the game offers, in the one order every game shares. */
 export function gameChoices(
   game: GameClient,
   offers: Offers

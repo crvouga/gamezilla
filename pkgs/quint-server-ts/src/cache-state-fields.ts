@@ -1,7 +1,6 @@
 import type { Loc, QuintOpDef } from '@informalsystems/quint';
 import { cacheRecordFields, type SourceEdit } from './cache-record-fields';
 
-/** Share pre-state projections across every operator of their declaring module. */
 export function cacheStateFields(input: {
   readonly definitions: readonly QuintOpDef[];
   readonly insertion: number;

@@ -106,7 +106,6 @@ function dropPartition(
   });
 }
 
-/** Heal-before-drop: returns false if the send must abort (still partitioned). */
 function maybeHealOrKeepPartition(
   state: NetworkState,
   from: EndpointId,

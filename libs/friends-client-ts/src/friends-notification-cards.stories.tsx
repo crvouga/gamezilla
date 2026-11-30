@@ -17,11 +17,6 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { FriendAcceptedNotificationCard } from './friend-accepted-notification-card';
 import { FriendRequestNotificationCard } from './friend-request-notification-card';
 
-/**
- * Ids the space fixtures (`spaces-story.example.tsx`) give the same people,
- * so they wear the same face in every story. The viewer here is not avery:
- * avery is the one asking.
- */
 const AVERY_ID = '5a1e0000-0000-4000-8000-000000000001';
 const ROBIN_ID = '5a1e0000-0000-4000-8000-000000000004';
 
@@ -61,7 +56,6 @@ const ACCEPTED = storyNotification({
 const ACTIONS = storyCardActions();
 const defaultCard = storyDefaultCard(ACTIONS);
 
-/** Friends draws its own two cards; anything else gets the default card. */
 function renderCard(
   interaction: Notification,
   actions: NotificationCardActions
@@ -90,10 +84,6 @@ const SECTIONS = storySections([
   ['Yesterday', [ACCEPTED]],
 ]);
 
-/**
- * Friends' own inbox cards, shown in the inbox they appear in. The card is
- * the component under test; the inbox around it is the notifications view.
- */
 const meta = {
   id: 'screens-notifications-friends',
   title: 'Screens/Notifications/Friend notifications',

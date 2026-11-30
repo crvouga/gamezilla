@@ -14,7 +14,6 @@ import {
 } from './numberlink-editor-actions';
 
 function createEndpointSelection(board: Accessor<NumberlinkDefinition | null>) {
-  // A selection whose pair is gone falls to the board's first pair.
   const [selected, setSelected] = createSignal((before?: string): string => {
     const pairs = board()?.pairs ?? [];
     return pairs.some((current) => current.id === before)
@@ -56,7 +55,6 @@ function createEndpointRemoval(
   };
 }
 
-/** What the editor reads besides the shared builder's props: new pair ids. */
 export type NumberlinkEditorInputs = PuzzleEditorProps & {
   readonly createId: () => string;
 };

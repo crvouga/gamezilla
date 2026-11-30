@@ -1,11 +1,9 @@
-// @io-wall-ok — browser geometry check; the test runner owns the browser.
+// @io-wall-ok
 import { expect, type Locator, test } from '@playwright/test';
 import { openHearts } from '../evidence';
 
-/** A focus ring's reach outside its control: a 2px ring at a 2px offset. */
 const RING = 4;
 
-/** Pixels of the ring that a clipping ancestor cuts off, per side. */
 async function clippedRing(control: Locator) {
   return await control.evaluate((el, ring) => {
     const box = el.getBoundingClientRect();

@@ -1,9 +1,3 @@
-/**
- * Assembles the inventory of a component package from its sources: the
- * registry, every component module, the token document, the compiled
- * custom properties and every literal. File access is injected; the type
- * checker is opened by the caller over the package's own `tsconfig`.
- */
 import { lastSegment, slashPath } from '@pkgs/os-shared-ts/slash-path';
 import type ts from 'typescript';
 import { readComponents } from './inventory-components';
@@ -20,26 +14,21 @@ import type {
 } from './inventory-types';
 
 export type InventoryFiles = {
-  /** File names (not paths) directly inside `dir`. */
   readonly list: (dir: string) => readonly string[];
   readonly read: (path: string) => string | null;
 };
 
 export type InventorySources = {
   readonly repo: string;
-  /** The component package's `src/`. */
   readonly clientSrc: string;
   readonly storySources: readonly string[];
-  /** The logic package's `src/` (keyboard maps, token readers). */
   readonly sharedSrc: string;
-  /** Extra stylesheets outside `src/` (`skin.css`). */
   readonly extraStylesheets: readonly string[];
   readonly tokenDocument: string;
   readonly compiledTokens: string;
   readonly commit: string;
 };
 
-/** Generated files and data the literal scan must not read as source. */
 const NOT_SOURCE = new Set([
   'tokens.css',
   'token-names.ts',
@@ -57,7 +46,6 @@ function isComponentModule(name: string): boolean {
 }
 
 const stem = (name: string): string => name.replace(/\.(tsx?|css)$/, '');
-/** `path` under `repo`, `/`-separated whichever OS built either. */
 const relative = (repo: string, path: string): string => {
   const [root, file] = [slashPath(repo), slashPath(path)];
   return file.startsWith(`${root}/`) ? file.slice(root.length + 1) : file;
@@ -151,7 +139,6 @@ function readJson(files: InventoryFiles, path: string): unknown {
   return JSON.parse(text);
 }
 
-/** The whole inventory. */
 export function buildInventory(
   program: ts.Program,
   files: InventoryFiles,

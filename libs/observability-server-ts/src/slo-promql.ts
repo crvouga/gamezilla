@@ -1,18 +1,3 @@
-/**
- * PromQL for the indicator catalog, generated from the instrument contracts:
- * the metric names come from `prometheusSeries`, the labels from the
- * dimensions, the histogram bound from the bucket boundaries. Nobody types a
- * metric name here.
- *
- * Several environments share one metrics stack, so every query selects its
- * environment: by the label each point carries, or, for Synthetic
- * Monitoring, by the job name's environment suffix (`EnvironmentPlacement`).
- *
- * Every count can be split by one label (`by`), so an alert judges each
- * route group, check or probe on its own and one failing slice cannot hide
- * inside a healthy total.
- */
-
 import type { EmittedMetric } from './emitted-metrics';
 import { emittedMetric, labelOf } from './emitted-metrics';
 import type { Matcher, MetricIndicator } from './slo-indicators';
@@ -30,15 +15,10 @@ function selector(series: string, clauses: readonly string[]): string {
   return `${series}{${clauses.join(',')}}`;
 }
 
-/** The histogram bucket label for a bound: `0.5` → `"0.5"`, `1` → `"1"`. */
 export function bucketLabel(seconds: number): string {
   return JSON.stringify(String(seconds));
 }
 
-/**
- * The matchers that keep one environment's events of `scope`. A job-suffixed
- * metric's job matcher becomes `job=~"(<checks>)-<environment>"`.
- */
 export function scopeClauses(input: {
   readonly metric: EmittedMetric;
   readonly scope: readonly Matcher[];
@@ -59,20 +39,10 @@ export function scopeClauses(input: {
   ];
 }
 
-/** `sum` or `sum by (label)`. */
 function sum(by: string | null): string {
   return by === null ? 'sum' : `sum by (${by})`;
 }
 
-/**
- * Events a counter counted over `window`. A short-lived writer (a browser
- * page) may report a single sample that `increase` cannot see: growth of
- * series that already existed plus the first value of series that appeared
- * in the window counts each event once. The server's single metrics writer
- * states a new series, and every series after a gap in its exports, as zero
- * first, so for its long-lived totals that first value is never a count.
- * Either part may be empty; the `or`s keep whichever exists, slice by slice.
- */
 export function counterCount(input: {
   readonly series: string;
   readonly clauses: readonly string[];
@@ -88,19 +58,12 @@ export function counterCount(input: {
 }
 
 export type WindowQueries = {
-  /** Events that were good, summed over the window. */
   readonly good: string;
-  /** All events, summed over the window. */
   readonly total: string;
 };
 
-/** How far apart a sampled indicator's samples are re-read (one a minute). */
 const SAMPLE_STEP = '1m';
 
-/**
- * The two PromQL expressions that count an indicator's events over
- * `window`, in one series, or one per value of the label `by`.
- */
 export function windowQueries(input: {
   readonly indicator: MetricIndicator;
   readonly window: string;
@@ -154,15 +117,10 @@ export function windowQueries(input: {
   );
 }
 
-/** The label an indicator's alerts split by, if any. */
 export function sliceLabel(indicator: MetricIndicator): string | null {
   return indicator.sliceBy === null ? null : labelOf(indicator.sliceBy);
 }
 
-/**
- * The raw samples of a sampled indicator over `window`: each one a run of a
- * check, judged in time slices by the objective check.
- */
 export function sampleSelector(input: {
   readonly indicator: MetricIndicator;
   readonly window: string;
@@ -181,16 +139,10 @@ export function sampleSelector(input: {
   return `${selector(metric.series.value, scopeClauses({ metric, scope: indicator.scope, environment }))}[${window}]`;
 }
 
-/** Good over all; a slice with no good events at all is 0, never missing. */
 function share(good: string, total: string): string {
   return `((${good}) or (${total}) * 0) / (${total})`;
 }
 
-/**
- * The burn rate over a window as PromQL: how many times faster than the
- * objective allows the bad events are arriving. Slice by slice when the
- * queries are split; a slice in which nothing was good burns at its fastest.
- */
 export function burnExpression(input: {
   readonly queries: WindowQueries;
   readonly target: number;
@@ -199,10 +151,6 @@ export function burnExpression(input: {
   return `((1 - ${share(good, total)}) / ${numberText(1 - input.target)})`;
 }
 
-/**
- * The share of an objective's error budget still left over its window, as
- * PromQL (1 untouched, 0 spent, below 0 overspent).
- */
 export function budgetRemainingExpression(input: {
   readonly queries: WindowQueries;
   readonly target: number;
@@ -210,12 +158,10 @@ export function budgetRemainingExpression(input: {
   return `(1 - ${burnExpression(input)})`;
 }
 
-/** Bad events over the window: all events less the good ones, slice by slice. */
 export function badCount(queries: WindowQueries): string {
   return `((${queries.total}) - ((${queries.good}) or (${queries.total}) * 0))`;
 }
 
-/** A number as PromQL text with no float noise (`1 - 0.999` is `0.001`). */
 export function numberText(value: number): string {
   return String(Number(value.toPrecision(12)));
 }

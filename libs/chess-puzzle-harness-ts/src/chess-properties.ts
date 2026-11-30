@@ -10,10 +10,6 @@ type NextPuzzleModel = {
   readonly previousIdByActorId: Readonly<Record<string, string>>;
 };
 
-/**
- * After `moveOnToNextPuzzle`, the active puzzle id must differ from the
- * pre-update model. Other checkpoints only refresh the model from SoT.
- */
 export const nextPuzzleDifferent = defineProperty({
   name: 'nextPuzzleDifferent',
   setup: (): NextPuzzleModel => ({ previousIdByActorId: {} }),

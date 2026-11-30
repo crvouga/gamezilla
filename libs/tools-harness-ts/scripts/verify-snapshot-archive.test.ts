@@ -22,7 +22,6 @@ test('diagnostics retain failures and exclude the local credential cache', async
   );
   try {
     const archive = await archiveVerifySnapshot(root);
-    // Relative names: GNU tar (Git Bash on Windows) misreads `C:\…` paths.
     const tar = (...args: string[]) =>
       execFileSync('tar', args, { cwd: dirname(archive), encoding: 'utf8' });
     expect(tar('-tzf', basename(archive))).not.toContain('.cache/secrets');

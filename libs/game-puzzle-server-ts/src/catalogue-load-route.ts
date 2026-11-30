@@ -41,10 +41,6 @@ function partOf(c: Context): { readonly id: string; readonly part: number } {
   return { id: id.data, part };
 }
 
-/**
- * Each game's catalogue file: its bytes, uploaded in bounded parts, and the
- * saved file every environment loads from. Loading itself is a mutation.
- */
 export function createCatalogueLoadApp(
   clock: Clock,
   offers: readonly CatalogueSourceOffer[]

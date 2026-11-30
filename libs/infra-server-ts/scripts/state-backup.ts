@@ -1,11 +1,4 @@
-// @io-wall-ok — CLI helper: server-side copy of the state object before apply.
-/**
- * Before every apply, copy the environment's state object to
- * `backups/<stack>/<env>/<timestamp>.tfstate` in the same bucket. It is a
- * server-side copy of the already-encrypted object: the backup is exactly as
- * protected as the state, and a corrupted apply can be rolled back by copying
- * it back. The first apply of a new environment has nothing to back up.
- */
+// @io-wall-ok
 import {
   CopyObjectCommand,
   HeadObjectCommand,

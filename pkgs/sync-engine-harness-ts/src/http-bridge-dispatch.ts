@@ -365,7 +365,6 @@ async function dispatchMutations(args: {
   } satisfies HarnessHttpResponse);
 }
 
-/** Dispatch one HTTP request with optional response-loss / error faults. */
 export async function dispatchHarnessHttpRequest(args: {
   readonly payload: HarnessHttpRequest;
   readonly serverId: EndpointId;

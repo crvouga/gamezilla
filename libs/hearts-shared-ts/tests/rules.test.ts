@@ -16,11 +16,9 @@ import {
 import { finished, handOf, newTable, pass, play, turn } from './hearts-table';
 
 const hands = heartsRules.hands!;
-/** What the seat to play may play, knowing only its own cards. */
 const legal = (position: string, _side: string, hand: string) =>
   hands.proposals(position, hand);
 
-/** A table at the fourth deal (no passing) with the suits deal and `scores`. */
 function holdTable(scores: readonly number[]) {
   return newTable(SUITS_DEAL, holdDealStart(scores));
 }
@@ -67,7 +65,6 @@ describe('passing', () => {
     pass(table, 'red', 'QSKSAS');
     expect(table.actions).toEqual([]);
     pass(table, 'blue', '2H3H4H');
-    // Passing left: South to West, West to North, North to East, East to South.
     expect(table.actions).toEqual(['pass:black']);
     expect(handOf(table, 'black')).toContain('2C');
     expect(handOf(table, 'white')).toContain('2H');
@@ -120,7 +117,6 @@ describe('playing cards', () => {
       ...decodeHearts(holdDealStart([0, 0, 0, 0]))!,
       plays: ['2C', '3C', 'QS', '4C'],
     });
-    // West's three, North's queen and East's four follow South's two: East's club wins.
     const leader = heartsRules.play(
       encodeHearts({
         ...decodeHearts(holdDealStart([0, 0, 0, 0]))!,
@@ -152,8 +148,6 @@ describe('scoring and the match', () => {
   test('taking all twenty-six points shoots the moon: zero for the shooter, twenty-six for each other', () => {
     const table = holdTable([0, 0, 0, 0]);
     for (const card of suitsDealPlays().slice(0, -1)) play(table, card);
-    // The deal's last card is public only with what follows it: the next,
-    // passing, deal the authority deals at once.
     expect(heartsRules.play(table.position, 'AH', '', [])).toBeNull();
     expect(play(table, 'AH')).toBe(true);
     expect(table.actions.at(-1)).toBe('AH+deal');

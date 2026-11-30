@@ -11,14 +11,6 @@ import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 import type { TopicMapEntry } from '@pkgs/sync-engine-shared-ts/topic-map';
 import { z } from 'zod';
 
-/**
- * Who sits in the game session under way in a space, one row per person and
- * space, read on every device of that person: the game sessions themselves
- * live in the space's room, which a device outside the space never reads,
- * so this is how such a device knows there is a game session to return to.
- * A device in the space notes what its room says; the server checks it
- * against the room before keeping it.
- */
 export const gameSessionSeats = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_game_session_seats',
@@ -33,7 +25,6 @@ export const gameSessionSeats = defineTable({
 
 export const GAME_SESSION_SEATS_TABLES = [gameSessionSeats] as const;
 
-/** A row reaches only its owner's devices. */
 export const GAME_SESSION_SEATS_TOPIC_MAP = {
   chess_game_session_seats: {
     topics(row, ctx) {
@@ -42,7 +33,6 @@ export const GAME_SESSION_SEATS_TOPIC_MAP = {
   } satisfies TopicMapEntry,
 } as const;
 
-/** The people seated in a game session, each once, in order. */
 export function gameSessionSeatedPeople(game: GameSession): readonly string[] {
   const people = game.sides.flatMap((side) => {
     const seat = game[side];
@@ -56,14 +46,12 @@ export function gameSessionSeatedPeople(game: GameSession): readonly string[] {
 export const noteGameSessionSeatsArgs = z.object({
   spaceId: z.string().min(1),
   gameSessionId: z.string().min(1),
-  /** Who sits in it, when it is under way. */
   people: z.array(z.string().min(1)).max(8),
   underWay: z.boolean(),
 });
 
 export type NoteGameSessionSeats = z.infer<typeof noteGameSessionSeatsArgs>;
 
-/** What a device in the space notes about its room's game session now. */
 export function gameSessionSeatsNote(
   spaceId: string,
   games: GameSessions
@@ -79,7 +67,6 @@ export function gameSessionSeatsNote(
   };
 }
 
-/** Whether `note` says what the space's room holds. */
 export function gameSessionSeatsNoteHolds(
   note: NoteGameSessionSeats,
   games: GameSessions
@@ -97,11 +84,6 @@ export function gameSessionSeatsNoteHolds(
   );
 }
 
-/**
- * Note who sits in the space's game session: under way, each of its people
- * is seated in it there, and nobody is seated in an earlier one; finished,
- * nobody is seated in it any more.
- */
 export const noteGameSessionSeatsMutation = defineMutation({
   name: 'noteGameSessionSeats',
   args: noteGameSessionSeatsArgs,
@@ -134,7 +116,6 @@ export const noteGameSessionSeatsMutation = defineMutation({
   },
 });
 
-/** The person's own seats, on every device of theirs. */
 export const gameSessionSeatsQuery = defineQuery({
   name: 'gameSessionSeats',
   async run(ctx) {

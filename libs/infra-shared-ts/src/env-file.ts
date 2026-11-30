@@ -1,10 +1,3 @@
-/**
- * The environment file (`tofu/envs/<env>.tfvars.json`): the only place an
- * environment's identity lives. Both stacks read it, resolved
- * (`tofu-vars.ts`), as a `-var-file`; this schema mirrors their
- * `variables.tf` so `bun verify` can validate every env file — and the
- * invariants OpenTofu cannot express across files — without credentials.
- */
 import { z } from 'zod';
 import { GITHUB_REPOSITORY } from './global';
 import { resolveEnvVars } from './tofu-vars';
@@ -38,25 +31,10 @@ export const envFileSchema = z
         apex: hostname,
         web: hostname,
         api: hostname,
-        /**
-         * The host whose `/api/auth/callback/<provider>` is registered with
-         * Google: a custom domain on the product Worker. Unset means the
-         * providers call back the API host.
-         */
         auth: hostname.optional(),
       })
       .strict(),
-    /**
-     * Where new checkouts go when several providers' keys are present
-     * (rendered into the API Worker as `BILLING_PROVIDER`).
-     */
     billing: z.object({ provider: z.enum(['stripe', 'paddle']) }).strict(),
-    /**
-     * How often Grafana Synthetic Monitoring checks the environment from
-     * outside (stacks/bootstrap/alerting.tf). Every environment shares the
-     * stack's monthly allowance, so only production checks every minute;
-     * an environment that says nothing is checked every hour.
-     */
     synthetic_monitoring: z
       .object({ every_seconds: z.number().int().min(60).max(3600) })
       .strict()
@@ -70,7 +48,6 @@ export const envFileSchema = z
         foundation: z
           .object({
             secrets: z.array(z.string()).optional(),
-            /** Adopt the Grafana access policies Grafana kept (grafana-adoption.tf). */
             grafana_access_policies: z.boolean().optional(),
           })
           .catchall(id)
@@ -87,41 +64,28 @@ export const envFileSchema = z
 
 export type EnvFile = z.infer<typeof envFileSchema>;
 
-/** How carefully an environment is treated: `production` or `standard`. */
 export type EnvProtection = EnvFile['protection'];
 
-/**
- * Whether an environment is production. Derived from its `protection`, never
- * its name, so a new env file decides this for itself.
- */
 export function isProductionEnv(env: EnvFile): boolean {
   return env.protection === 'production';
 }
 
-/** Names of the production environments among `envs`. */
 export function productionEnvNames(
   envs: readonly EnvFile[]
 ): readonly string[] {
   return envs.filter(isProductionEnv).map((env) => env.env);
 }
 
-/** Resolves an env file's placeholders (`resolveEnvVars`), then validates it. */
 export function parseEnvFile(raw: unknown, source: string): EnvFile {
   const result = envFileSchema.safeParse(resolveEnvVars(raw));
   if (result.success) return result.data;
   throw new Error(`${source}: ${z.prettifyError(result.error)}`);
 }
 
-/** Every hostname an environment serves. */
 export function envHostnames(env: EnvFile): readonly string[] {
   return Object.values(env.hosts).filter((host) => host !== undefined);
 }
 
-/**
- * Identifiers of things that hold data or route users. Two environments
- * sharing one of these would let a plan for one mutate the other, so they
- * must be pairwise distinct across every env file.
- */
 export function statefulIdentities(
   env: EnvFile
 ): Readonly<Record<string, string>> {
@@ -135,10 +99,6 @@ export function statefulIdentities(
   return identities;
 }
 
-/**
- * Returns one message per identity two env files share; empty when the
- * environments are fully isolated from each other.
- */
 export function sharedIdentities(envs: readonly EnvFile[]): readonly string[] {
   const owner = new Map<string, string>();
   const clashes: string[] = [];
@@ -162,7 +122,6 @@ export type EnvOrigins = {
   readonly api: string;
 };
 
-/** `https://` origins of everything an environment serves. */
 export function envOrigins(env: EnvFile): EnvOrigins {
   return {
     apex: `https://${env.hosts.apex}`,
@@ -171,22 +130,12 @@ export function envOrigins(env: EnvFile): EnvOrigins {
   };
 }
 
-/**
- * Origin whose OAuth callback is registered with providers: the env file's
- * `hosts.auth` (a custom domain on the product Worker), else the API origin.
- */
 export function oauthCallbackOrigin(env: EnvFile): string {
   return env.hosts.auth === undefined
     ? envOrigins(env).api
     : `https://${env.hosts.auth}`;
 }
 
-/**
- * Plain-text vars the API Worker boots with, derived from the env file so a
- * new replica needs no hand-set configuration. Names match the bindings
- * `@libs/server-app` and `@pkgs/auth-inhouse` read
- * (`apps/product-api-ts/tests/wrangler-config.test.ts` pins them).
- */
 export function apiWorkerVars(env: EnvFile): Readonly<Record<string, string>> {
   return {
     API_URL: envOrigins(env).api,

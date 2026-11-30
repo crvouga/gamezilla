@@ -1,10 +1,3 @@
-/**
- * Draw the system overview as one inline SVG on a fixed grid: a delivery
- * strip of workflows, then a lane per scope with its panels left to right in
- * the order they are built. Fixed geometry and character-count text fitting
- * keep the drawing byte-identical for the same input.
- */
-
 import type { DeliveryWorkflow } from './infra-delivery';
 import { logoSvg } from './infra-render-logo';
 import { esc } from './infra-render-text';
@@ -27,12 +20,10 @@ const HEAD = 56;
 const ROW = 22;
 const CHIP_H = 20;
 const LINE = 16;
-/** Font size in px and weight factor of each text style fitted below. */
 const ADVANCE = { title: 14 * 1.06, name: 12 * 1.06, small: 11.5 } as const;
 
 const colX = (col: number): number => PAD + col * (COL_W + GAP);
 
-/** Approximate advance of one glyph in em for a sans-serif UI face. */
 function glyphEm(c: string): number {
   if (/[ijlft.,:;'|!I ]/.test(c)) return 0.3;
   if (/[mwMW@]/.test(c)) return 0.86;
@@ -47,7 +38,6 @@ function textWidth(text: string, size: number): number {
   return em * size;
 }
 
-/** The longest prefix of `text` (with an ellipsis) no wider than `px`. */
 function fit(text: string, px: number, size: number): string {
   if (textWidth(text, size) <= px) return text;
   let out = '';
@@ -58,7 +48,6 @@ function fit(text: string, px: number, size: number): string {
   return out === '' ? '' : `${out.trimEnd()}…`;
 }
 
-/** Greedy word wrap to lines of at most `max` characters. */
 function wrap(text: string, max: number): string[] {
   const lines: string[] = [];
   let line = '';
@@ -237,7 +226,6 @@ const VERB_LINE: Readonly<Record<string, string>> = {
   check: 'checks',
 };
 
-/** One line per verb: "applies bootstrap, fleet, foundation · prd". */
 function actionLines(w: DeliveryWorkflow): string[] {
   const byVerb = new Map<string, string[]>();
   for (const job of w.jobs) {

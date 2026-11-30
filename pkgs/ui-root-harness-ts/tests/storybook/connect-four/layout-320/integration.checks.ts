@@ -4,7 +4,6 @@ import { boardContext } from '../matrix';
 
 test.use(boardContext(320));
 
-/** Where the board and everything after it sit, in page coordinates. */
 async function layout(page: Page) {
   return page.evaluate(() => {
     const board = document.querySelector('[data-testid="game-session-board"]');
@@ -24,7 +23,6 @@ test('storybook integration: connect-four keyboard help never moves the page', a
   await openBoard(page, 'drop-a-disc');
   const column = page.getByTestId('game-session-board-column-1');
   const help = page.getByTestId('game-session-board-keyboard-help');
-  // The story's own play may leave a column focused; start from rest.
   await page.evaluate(() => {
     (document.activeElement as HTMLElement | null)?.blur();
   });
@@ -46,7 +44,6 @@ test('storybook integration: connect-four keyboard help never moves the page', a
   });
   await captureBoard(page, info, 'keyboard-help-reserved');
   expect(focused).toEqual(resting);
-  // One whole line at the narrowest width: nothing cut off.
   expect(fit.scrollWidth).toBeLessThanOrEqual(fit.clientWidth);
 });
 
@@ -74,7 +71,6 @@ test('storybook integration: connect-four win rings stay inside their cells', as
   expect(rings.length).toBeGreaterThanOrEqual(4);
   for (const ring of rings) {
     expect(ring.width).toBeGreaterThan(0);
-    // An outline reaches past its box by offset + width; keep it inside.
     expect(ring.offset + ring.width).toBeLessThanOrEqual(0);
   }
 });
@@ -123,7 +119,6 @@ test('storybook integration: connect-four discs and marks contrast with the hole
   });
   for (const disc of discs) {
     expect(disc).not.toHaveProperty('missing');
-    // WCAG 1.4.11: a graphic's identifying edge and its mark need 3:1.
     expect(disc.mark).toBeGreaterThanOrEqual(3);
     expect(disc.rim).toBeGreaterThanOrEqual(3);
   }

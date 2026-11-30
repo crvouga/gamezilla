@@ -96,7 +96,6 @@ test('batched formation facts preserve eligibility and colour balance for two- a
 
 test('consecutive formation examples leave no retained fixture history', async () => {
   // regression: formation-property-retains-history
-  // Nightly seed 2076662651 / 200 cases took 29.3s as old rows accumulated.
   const db = await openConformanceDb(MULTIPLAYER_TABLES);
   try {
     await checkHistory(db, [

@@ -1,4 +1,4 @@
-// @io-wall-ok — offline OpenTofu contract against its built-in provider.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';

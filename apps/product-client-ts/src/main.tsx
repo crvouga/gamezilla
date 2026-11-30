@@ -1,12 +1,6 @@
 import { monotonicClock } from '@pkgs/clock-shared-ts/wall';
 
-/** @jsxImportSource @solidjs/web */
-// @io-wall-ok — browser composition root
-/**
- * Web entry: builds the wall `ClientEnv` from browser APIs, creates the
- * client and mounts `client.App` (browser `Router`; the URL is the source of
- * truth). `pagehide` releases the sync engines (web OPFS handles).
- */
+// @io-wall-ok
 
 import { bootBrowserObservability } from '@libs/app-root-client-ts/boot-browser-observability';
 import { BrowserOpening } from '@libs/app-root-client-ts/browser-opening';
@@ -22,7 +16,6 @@ import '@pkgs/ui-root-client-ts/fonts';
 import '@pkgs/ui-root-client-ts/application.css';
 import { renderApplication } from '@pkgs/ui-root-client-ts/render-application';
 
-// Before anything runs a `using`: the native shell's web view is Safari's.
 polyfillDisposal();
 const offline = wallOfflineNetworkController();
 const clientEnv = wallClientEnv({

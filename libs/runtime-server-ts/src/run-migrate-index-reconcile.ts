@@ -11,7 +11,6 @@ import type {
 } from '@pkgs/db-indexes-root-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 
-/** Hard cap on reconcile rounds so a stuck deferred loop cannot hang forever. */
 export const MAX_MIGRATE_RECONCILE_ROUNDS = 64;
 
 export type RunMigrateIndexReconcileArgs = {
@@ -19,16 +18,10 @@ export type RunMigrateIndexReconcileArgs = {
   readonly db: DbPort;
   readonly clock: Clock;
   readonly logger: Logger;
-  /** Override per-round deadline (defaults to migrate preset). */
   readonly deadlineMs?: number;
-  /** Override round cap (tests). */
   readonly maxRounds?: number;
 };
 
-/**
- * Apply the full desired autoidx set using the migrate-complete preset.
- * Loops until remaining/deferred are empty; throws on failed actions or stall.
- */
 export async function runMigrateIndexReconcile(
   args: RunMigrateIndexReconcileArgs
 ): Promise<void> {

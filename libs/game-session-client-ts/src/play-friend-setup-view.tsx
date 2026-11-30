@@ -37,20 +37,11 @@ type Props = FramePlaceProps;
 
 const SEAT_AVATAR_SIZE = 48;
 
-/**
- * Holders whose readiness the seat shows: a person, or a guest here. A bot
- * is always ready and never what the game waits for, so its seat says
- * nothing about it.
- */
 function showsReadiness(seat: FrameSetupSeat): boolean {
   const kind = seat.holder.kind;
   return kind === 'person' || kind === 'local';
 }
 
-/**
- * Beside the holder's name: one tag for the host's own seat or the
- * viewer's seat at someone else's table.
- */
 function SeatTags(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   return (
     <>
@@ -72,7 +63,6 @@ function SeatTags(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   );
 }
 
-/** Under the holder's name: the side's look and name, then its clock. */
 function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   return (
     <StackHorizontal gap="sm" align="center" wrap>
@@ -92,11 +82,6 @@ function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   );
 }
 
-/**
- * Where the seat stands, at the row's end, as one tag every seat has in
- * the same place: ready or not for a person, else what holds the seat up
- * (an invitation not answered, an empty seat) or that a bot plays it.
- */
 function SeatState(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   const kind = () => props.seat.holder.kind;
   return (
@@ -124,7 +109,6 @@ function SeatState(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   );
 }
 
-/** Whether the seat's own place has anything for the viewer to do. */
 export function seatOpens(seat: FrameSetupSeat): boolean {
   return (
     seat.choices !== null ||
@@ -135,14 +119,9 @@ export function seatOpens(seat: FrameSetupSeat): boolean {
   );
 }
 
-/**
- * One seat as a row: who holds it, its side and readiness, its clock. A
- * seat the viewer may change opens its own place; any other only reads.
- */
 function SeatRow(
   props: Props & {
     readonly seat: FrameSetupSeat;
-    /** The viewer holds another seat, so this one is who they play. */
     readonly versus: boolean;
   }
 ): JSX.Element {
@@ -160,7 +139,6 @@ function SeatRow(
       }
       title={
         <StackHorizontal gap="sm" align="center">
-          {/* Across the table from the viewer: "vs", as a challenge reads. */}
           <Show when={props.versus}>
             <Text variant="inherit" tone="secondary">
               <Trans>vs</Trans>
@@ -173,8 +151,6 @@ function SeatRow(
               people={props.people}
             />
           </Text>
-          {/* Its own centred row: a `Badge` starts itself at the top of a
-              row, which would lift it above the name's centre line. */}
           <StackHorizontal gap="sm" align="center">
             <SeatTags seat={props.seat} />
           </StackHorizontal>
@@ -196,7 +172,6 @@ function SeatRow(
   );
 }
 
-/** An invitation the viewer holds, said where they land; answered in the dock. */
 function OwnInvitation(
   props: Props & { readonly seat: FrameSetupSeat }
 ): JSX.Element {
@@ -222,10 +197,6 @@ function OwnInvitation(
   );
 }
 
-/**
- * Answering one's own invitation, in the dock where the lobby's one thing
- * to do always is: accept (the filled command) or decline.
- */
 function InvitationAnswer(
   props: Props & { readonly setup: FrameSetup }
 ): JSX.Element {
@@ -261,7 +232,6 @@ function InvitationAnswer(
   );
 }
 
-/** The game's own options in a few words (`Classic · 3`), as the row's value. */
 function optionsSummary(options: FrameOptions): string {
   return options.groups
     .map((group) => {
@@ -274,7 +244,6 @@ function optionsSummary(options: FrameOptions): string {
     .join(' · ');
 }
 
-/** What is agreed about the game, each behind its own row. */
 function AgreedRows(
   props: Props & { readonly setup: FrameSetup }
 ): JSX.Element {
@@ -305,7 +274,6 @@ function AgreedRows(
               leading={<LockIcon size={20} />}
               title={<Trans>Your private setup</Trans>}
               caption={<Trans>Only you see it</Trans>}
-              // The row shows one word; a listener hears the whole sentence.
               value={
                 <Text
                   variant="inherit"
@@ -338,16 +306,10 @@ function AgreedRows(
   );
 }
 
-/** The viewer holds a seat, so every other seat is someone they play. */
 function seated(seats: readonly FrameSetupSeat[]): boolean {
   return seats.some((seat) => seat.own);
 }
 
-/**
- * The clock, first under the mode: the one choice that says what kind of
- * game this is, as the time control leads a challenge, in a row of its own
- * that opens the clock and the sides.
- */
 function ClockRow(props: Props & { readonly setup: FrameSetup }): JSX.Element {
   return (
     <Show when={props.setup.options?.clock}>
@@ -371,7 +333,6 @@ function ClockRow(props: Props & { readonly setup: FrameSetup }): JSX.Element {
   );
 }
 
-/** How many seats someone or something holds, of how many. */
 function seatedCount(seats: readonly FrameSetupSeat[]): number {
   return seats.filter((seat) => {
     const kind = seat.holder.kind;
@@ -379,21 +340,11 @@ function seatedCount(seats: readonly FrameSetupSeat[]): number {
   }).length;
 }
 
-/**
- * What is about to be played, at the head of the lobby: the game and how
- * it is won, and over them, in one line, that it is unrated and its clock
- * (when the clock has no row below). It pictures no board, so the seats
- * and what is agreed lead.
- */
 function LobbyMode(props: Props & { readonly setup: FrameSetup }): JSX.Element {
   return (
     <GameModeCard
-      // What is agreed is one compact line, not a panel: unrated, and the
-      // clock when it has no row of its own below.
       eyebrow={
         <>
-          {/* A dot stays with the fact before it, so a wrapped line
-              never starts with one. */}
           <Trans>Play with friends</Trans>
           {'\u00a0· '}
           <Text variant="inherit" testId="game-session-unrated">
@@ -415,10 +366,6 @@ function LobbyMode(props: Props & { readonly setup: FrameSetup }): JSX.Element {
   );
 }
 
-/**
- * The seat to fill while an open or closed seat holds the game back and the
- * viewer may choose who sits there: its own place offers the ways.
- */
 function fillSeatOf(
   props: Props & { readonly setup: FrameSetup }
 ): FrameFillSeat | undefined {
@@ -497,8 +444,6 @@ export function PlayFriendSetupPlace(
       <For each={props.setup.seats}>
         {(seat) => <OwnInvitation {...props} seat={seat} />}
       </For>
-      {/* An invitation to play says what to do; "watching" waits till
-          it is answered. */}
       <Show
         when={
           props.setup.seats.some((seat) => seat.invitation?.mine === true)
@@ -532,7 +477,6 @@ export function PlayFriendSetupPlace(
         </For>
       </MenuSection>
       <AgreedRows {...props} />
-      {/* Calling the game off: last on the page, quiet, and it asks first. */}
       <Show when={props.play.canCancel}>
         <GameActions sizing="fill">
           <Button

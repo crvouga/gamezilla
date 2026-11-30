@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Solid contexts for the device ports carried on `ClientEnv`. */
-
 import type { DevMenuPort } from '@libs/app-root-shared-ts/ports';
 import type { NetworkStatePort } from '@pkgs/device-shared-ts/network-state';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
@@ -15,7 +12,6 @@ export function DevicePortsProvider(props: {
   readonly devMenu: DevMenuPort;
   readonly children: JSX.Element;
 }): JSX.Element {
-  // Composition-root configuration: read once, not tracked.
   const network = untrack(() => props.network);
   const devMenu = untrack(() => props.devMenu);
   return (

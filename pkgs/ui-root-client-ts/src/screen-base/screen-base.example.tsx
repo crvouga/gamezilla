@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { BackIconButton } from '@pkgs/ui-root-client-ts/back-icon-button';
 import { FormActionsFooter } from '@pkgs/ui-root-client-ts/form-actions-footer';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
@@ -47,7 +45,6 @@ function Actions(): JSX.Element {
   );
 }
 
-/** Every top bar shape a screen can have, drawn in place. */
 function TopBarVariants(): JSX.Element {
   return (
     <>

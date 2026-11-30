@@ -47,7 +47,6 @@ type BoardProps = {
   readonly onBoardLine?: ((line: string | null) => void) | undefined;
 };
 
-/** Every seat but the one nearest the person, above the board. */
 function OtherSeats(props: {
   readonly game: MultiplayerGame;
   readonly position: string;
@@ -77,7 +76,6 @@ function OtherSeats(props: {
   );
 }
 
-/** What the harness and the tests read of the game from its stage. */
 function gameMark(
   props: BoardProps & { readonly canMove: boolean },
   shown: string
@@ -98,16 +96,11 @@ function gameMark(
 
 type StageProps = BoardProps & {
   readonly viewer: MultiplayerViewer;
-  /** The person's own side; White's for a watcher. */
   readonly ownSide: MultiplayerSide;
   readonly canMove: boolean;
   readonly simulation: ReturnType<typeof useMatchedSimulation>;
 };
 
-/**
- * What the game's board is given, read live. A draw offered to the person
- * waits for their answer (`drawToAnswer`), though their move declines it.
- */
 function useStageBoardProps(
   props: StageProps,
   nearSide: () => MultiplayerSide
@@ -176,15 +169,9 @@ function useStageBoardProps(
   };
 }
 
-/**
- * The board and the two seats around it, as this device shows them: seen
- * from the person's own side until they flip it, and on the current
- * position until they review an earlier one, which no piece can be moved on.
- */
 function BoardStage(props: StageProps): JSX.Element {
   const shown = () =>
     props.simulation.position() ?? props.view.earlier()?.fen ?? props.game.fen;
-  // The side nearest the person: their own, until they flip the board.
   const nearSide = (): MultiplayerSide =>
     props.view.flipped() ? otherSide(props.ownSide) : props.ownSide;
   const board = useStageBoardProps(props, nearSide);

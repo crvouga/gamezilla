@@ -52,7 +52,6 @@ test('a listener replacing its subscription receives each status change once', (
   let stop = () => {};
   const listener = (): void => {
     seen.push(store.status.getSnapshot().online);
-    // Bound the failing example so a live-set notification cannot hang the test.
     if (seen.length >= 3) return;
     stop();
     stop = store.status.subscribe(listener);

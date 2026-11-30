@@ -12,13 +12,11 @@ import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
 import { mountContentExample } from './mount-content-example';
 
-/** The creation scenario drives the actual shared builder; its assertions still read durable rows. */
 export const createContentThroughScreen = defineAction({
   name: 'createContentThroughScreen',
   act: async (s: ContentHarness, clientId: string, title: string) => {
     const view = await mountContentExample(s, clientId);
     try {
-      // Creating is under Build puzzles; the draft made opens on its board.
       await openLibraryEntry(contentWait(s), view, 'content-create-puzzle');
       await openBuilderDetails(s, view);
       fireEvent.input(view.getByLabelText('Title'), {

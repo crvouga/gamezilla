@@ -1,7 +1,6 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Live (non-tombstoned) friend peer ids — for UI / local SQL only. */
 export function friendIdsForMemberSql(
   memberId: string
 ): Sql<{ readonly friend_id: string }> {
@@ -16,10 +15,6 @@ export function friendIdsForMemberSql(
   `;
 }
 
-/**
- * Peer ids including friendship tombstones — for defineQuery.run hydrate
- * (must not filter deleted_at; tombstones must sync).
- */
 export function friendIdsForMemberIncludingTombstonesSql(
   memberId: string
 ): Sql<{ readonly friend_id: string }> {
@@ -33,12 +28,6 @@ export function friendIdsForMemberIncludingTombstonesSql(
   `;
 }
 
-/**
- * Spaces an actor may see via mySpaces hydrate: host, spaces_users membership,
- * a friend's space, or a friend who is a member of a live space (including
- * ended / friendship tombstones so soft-deletes still sync). Must not mention
- * deleted_at — enforced by defineQuery.run.
- */
 export function actorVisibleSpacesPredicateSql(
   actorId: string
 ): Sql<Record<string, unknown>> {
@@ -59,15 +48,6 @@ export function actorVisibleSpacesPredicateSql(
   `;
 }
 
-/**
- * Live spaces for pubsub ACL (not defineQuery.run — may filter deleted_at /
- * ended_at). Host, spaces_users membership, or a live friend's live space.
- */
-/**
- * Live spaces for pubsub ACL (not defineQuery.run — may filter deleted_at /
- * ended_at). Host, spaces_users membership, a live friend's live space, or a
- * live friend who is a member of the space.
- */
 export function actorVisibleLiveSpacesPredicateSql(
   actorId: string
 ): Sql<Record<string, unknown>> {

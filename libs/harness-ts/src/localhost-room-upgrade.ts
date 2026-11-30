@@ -7,7 +7,6 @@ import {
 type Bridge = ReturnType<typeof localhostRoomBridge>;
 export type HarnessRoomSocket = { transport: ClientTransport };
 
-/** Both native realms and browser hosts use the existing room gateway and wire bridge. */
 export async function forwardHarnessRoomRequest(
   request: Request,
   ports: {

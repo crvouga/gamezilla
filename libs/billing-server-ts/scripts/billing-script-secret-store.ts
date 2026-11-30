@@ -13,9 +13,6 @@ export type CreateBillingScriptSecretStoreOptions = {
   readonly now: () => number;
 };
 
-/**
- * Secret-store-backed store for Node/Bun billing CLI scripts.
- */
 export async function createBillingScriptSecretStore(
   options: CreateBillingScriptSecretStoreOptions
 ): Promise<SecretStore> {

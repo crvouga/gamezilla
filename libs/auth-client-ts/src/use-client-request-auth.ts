@@ -3,7 +3,6 @@ import { useCurrentAccountId } from './use-current-account-id';
 import { useDeviceId } from './use-device-id';
 import { useFreshAuthToken } from './use-fresh-auth-token';
 
-/** Builds a request-auth snapshot from the live secure-storage hooks. */
 export function useClientRequestAuth(): ClientRequestAuth {
   const sessionToken = useFreshAuthToken();
   const deviceId = useDeviceId();

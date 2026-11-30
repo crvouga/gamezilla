@@ -23,7 +23,6 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-/** The name of the one seat to move, for a watcher's line. */
 function moverName(props: Props): string | null {
   const seats = [props.table.near, ...props.table.others].filter(
     (seat): seat is FramePlaySeat => seat !== null && seat.deciding
@@ -31,17 +30,10 @@ function moverName(props: Props): string | null {
   return seats.length === 1 ? (seats[0]?.plainName ?? null) : null;
 }
 
-/** A game played in real time: no turns, so no moves and no seat to move. */
 function realTime(props: Props): boolean {
   return props.record !== null && !props.record.turns;
 }
 
-/**
- * Whether the line about the game is for a listener only: a real-time
- * game's default line only repeats the hint under its arena. A turn game's
- * line stays in view on the status band over the commands, so the band is
- * never a blank strip and says whose turn it is right by the commands.
- */
 function lineSpokenOnly(props: Props): boolean {
   const status = props.status;
   if (status === null || !status.plainTurn || status.sending) return false;
@@ -49,17 +41,7 @@ function lineSpokenOnly(props: Props): boolean {
   return realTime(props);
 }
 
-/**
- * The one line about the game, leading its commands (under the person's
- * own seat on a phone, heading the rail beside a wide board), never
- * between the board and the seats, so the board and the people around it
- * stay one unit that fits the window.
- */
 function PlayLine(props: Props): JSX.Element {
-  // The viewer's own plain turn reads "Your turn.", the sentence the
-  // matchmaking stage uses, beside the seat that says "Your move".
-  // Someone else's plain turn names the player, as a watcher's line does
-  // ("jordan_plays to move."), not only their pieces.
   const status = (): Props['status'] => {
     const line = props.status;
     if (line === null || !line.plainTurn) return line;
@@ -78,7 +60,6 @@ function PlayLine(props: Props): JSX.Element {
   );
 }
 
-/** Whether the game's commands place holds anything for this viewer. */
 export function commandsOffered(props: Props): boolean {
   return (
     props.play.canOfferDraw ||
@@ -89,10 +70,6 @@ export function commandsOffered(props: Props): boolean {
   );
 }
 
-/**
- * Offering a draw and resigning while the connection is away: still in
- * their places, held back, under the notice that says why.
- */
 function HeldActions(props: Props): JSX.Element {
   return (
     <>
@@ -118,15 +95,6 @@ function HeldActions(props: Props): JSX.Element {
   );
 }
 
-/**
- * What is done from the live board: the board's own actions, an answer the
- * game is waiting for (a draw offered, a win to claim), and the one way to
- * everything else, the game's commands.
- */
-/**
- * A stopped game's bar: the one way on, Reopen game, filled; offer and
- * resign wait until it runs again (the menu stays for the rest).
- */
 function StoppedActions(props: Props): JSX.Element {
   return (
     <GameActionBar items={[]} aria-label={t`Game actions`} width="content">
@@ -170,8 +138,6 @@ function LiveActions(props: Props): JSX.Element {
       dataSet={{ answering: String(props.play.canAnswerDraw) }}
     >
       <Show when={props.play.canAnswerDraw}>
-        {/* The answer the game waits for leads, filled; the bar it
-            replaces (offer, resign) is gone until it is given. */}
         <GameActionButton
           title={
             <Trans>
@@ -207,7 +173,6 @@ function LiveActions(props: Props): JSX.Element {
           operation={() => props.onChoose({ operation: 'offer' })}
         />
       </Show>
-      {/* An offered draw is answered first: resigning waits in the menu. */}
       <Show
         when={
           props.play.canResign &&
@@ -226,7 +191,6 @@ function LiveActions(props: Props): JSX.Element {
       <HeldActions {...props} />
       <Show when={commandsOffered(props)}>
         <Button
-          // Named in words: the bar's ••• is the space's menu, this is the game's.
           title={<Trans>Game menu</Trans>}
           variant="outline"
           intent="neutral"
@@ -278,7 +242,6 @@ export function PlayFriendStagePlace(props: Props): JSX.Element {
               align="center"
               testId="game-session-watching"
             >
-              {/* Whose move it is, as the matchmaking band says it. */}
               <Show
                 when={props.status?.plainTurn ? props.status : null}
                 fallback={
@@ -288,8 +251,6 @@ export function PlayFriendStagePlace(props: Props): JSX.Element {
                 }
               >
                 {(line) => (
-                  // The player to move by name, as the matchmaking band says
-                  // it; the side's words when no seat is to move.
                   <Show
                     when={moverName(props)}
                     fallback={

@@ -20,12 +20,6 @@ function generateOnce(seed: number | string | undefined): string {
   });
 }
 
-/**
- * Single-token username: capitalized adjective + animal + 3-digit number
- * (e.g. `BraveTiger482`). Pass `seed` for deterministic output in tests /
- * collision retries (`seed + attempt`). Candidates the content `rules` refuse
- * are regenerated from a derived seed.
- */
 export function generateRandomUsername(
   rules: ContentRules,
   seed?: number | string

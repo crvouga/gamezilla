@@ -9,7 +9,6 @@ export type SoundEngineOptions = {
   readonly muted?: boolean;
   readonly masterVolume?: number;
   readonly respectReducedMotion?: boolean;
-  /** Injected audio port (web / native adapter, or the in-memory harness port). */
   readonly audio: AudioPlaybackPort;
 };
 
@@ -38,22 +37,16 @@ async function warmPlayer(player: AudioPlayerLike): Promise<void> {
   try {
     await player.seekTo(0);
     player.pause?.();
-  } catch {
-    // Warmup is best-effort.
-  }
+  } catch {}
 }
 
 async function playFromStart(player: AudioPlayerLike): Promise<void> {
   try {
     try {
       await player.seekTo(0);
-    } catch {
-      // seek can fail before load; still try play
-    }
+    } catch {}
     playAudioOrIgnoreAutoplayBlock(() => player.play());
-  } catch {
-    // Released SharedObject / dispose races.
-  }
+  } catch {}
 }
 
 function isReducedMotionEnabled(): boolean {

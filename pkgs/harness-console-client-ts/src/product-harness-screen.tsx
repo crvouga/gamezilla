@@ -56,7 +56,6 @@ export function ProductHarnessScreen(props: {
   readonly state: ProductHarnessSessionState;
   readonly nav: HarnessConsoleNav;
   readonly shell: Component<PreviewShellProps>;
-  /** Retry boot after an error (chunk load / harness init). */
   readonly onReload?: () => void;
 }) {
   const readyState = () =>
@@ -96,7 +95,6 @@ export function ProductHarnessScreen(props: {
   );
 }
 
-/** Boot status block, centered on the canvas fill. */
 function CenteredState(props: { readonly children: JSX.Element }) {
   return (
     <Surface
@@ -111,15 +109,11 @@ function CenteredState(props: { readonly children: JSX.Element }) {
   );
 }
 
-/** The harness's own controls, each a surface its app opens. */
 type HarnessControls = 'nodes' | 'snapshots';
 
-/** An emulator's dashboard, as a view of its own beside the panels. */
 type EmulatorView = {
-  /** The view's id (`emulator:google`). */
   readonly id: string;
   readonly title: string;
-  /** Where a frame loads it from, or how it is opened in this page. */
   readonly from: string | (() => ProductHarnessEmulatorElement);
 };
 
@@ -138,7 +132,6 @@ function emulatorViews(session: ProductHarnessSession): EmulatorView[] {
   });
 }
 
-/** An emulator's dashboard: a frame on its address, or its own element. */
 function EmulatorDashboard(props: {
   readonly emulator: EmulatorView;
 }): JSX.Element {
@@ -171,8 +164,6 @@ function ReadyProductHarnessScreen(props: {
     nav: () => props.nav,
     keyboardPanel,
   });
-  // Mockingbird takes its surface list at mount. Later arrivals are inspectable
-  // in the Instances surface until the next boot.
   const nodes = untrack(view.panels);
   const dashboards = untrack(emulators);
   const fixedIds = new Set([...nodes, ...dashboards].map((item) => item.id));

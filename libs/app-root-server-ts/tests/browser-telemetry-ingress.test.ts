@@ -110,7 +110,6 @@ test('browser diagnostics use only configured endpoints and server-held credenti
 test.each([200, 503])(
   'browser telemetry proxy releases HTTP %i acknowledgements',
   async (status) => {
-    // regression: worker-http-response-body-leak
     let canceled = false;
     const http = new HttpResponseScope({
       fetch: async () =>

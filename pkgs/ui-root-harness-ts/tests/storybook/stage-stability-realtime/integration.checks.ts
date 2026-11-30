@@ -2,15 +2,6 @@ import { expect, type Page, test } from '@playwright/test';
 
 test.use({ trace: 'on' });
 
-/**
- * A game played in real time on one device, as its stage changes under the
- * person: the serve counts down, a rally runs, a point is scored and the
- * score changes, play pauses and the connection drops, the game ends on its
- * result. Each step is a story of the same person's stage; the page
- * switches between them in place, as the app keeps one page through a game.
- * Both the board's place and its drawing (the court, the arena) are held:
- * nothing written around the drawing may push it either.
- */
 const SEQUENCES = {
   pong: {
     drawing: '[data-testid="game-session-board-drawing"]',
@@ -53,7 +44,6 @@ async function ready(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Where the board and its drawing lie, in whole pixels. */
 async function stageRects(page: Page, drawing: string): Promise<Stage> {
   return page.evaluate((selector) => {
     const rect = (element: Element | null, name: string) => {
@@ -72,7 +62,6 @@ async function stageRects(page: Page, drawing: string): Promise<Stage> {
   }, drawing);
 }
 
-/** Shows another story in the same page, without reloading it. */
 async function switchTo(page: Page, storyId: string): Promise<void> {
   await page.evaluate((id) => {
     document
@@ -91,7 +80,6 @@ async function switchTo(page: Page, storyId: string): Promise<void> {
   await ready(page);
 }
 
-/** Steps through `game`'s stories at `viewport`: the arena never moves. */
 async function keepsArenaInPlace(
   page: Page,
   viewport: (typeof VIEWPORTS)[number],
@@ -103,8 +91,6 @@ async function keepsArenaInPlace(
   await page.goto(`/iframe.html?id=${first}&viewMode=story`);
   await ready(page);
   const start = await stageRects(page, sequence.drawing);
-  // A phone's arena takes the screen's whole width (its drawing keeps
-  // its own frame and the room around its walls inside that).
   if (viewport.width < 768)
     expect(start.board).toMatchObject({ x: 0, width: viewport.width });
   for (const story of rest) {
@@ -135,8 +121,6 @@ test('storybook integration: stage stability pong 390 keeps the arena where it i
 });
 
 // regression: space-action-bar-shrinks-without-keys
-// The space's floating action bar was taller with keys in it than with a
-// line of text, so the finished arena dropped 3px.
 test('storybook integration: stage stability pong 1440 keeps the arena where it is through the game', async ({
   page,
 }) => {
@@ -150,7 +134,6 @@ test('storybook integration: stage stability light cycles 390 keeps the arena wh
   await keepsArenaInPlace(page, PHONE, 'light cycles');
 });
 
-// regression: light-cycles-wide-keys-resize-arena
 test('storybook integration: stage stability light cycles 1440 keeps the arena where it is through the game', async ({
   page,
 }) => {

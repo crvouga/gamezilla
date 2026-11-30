@@ -10,14 +10,6 @@ import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-sha
 import { Hono } from 'hono';
 import { ALICE_EMAIL, simulatedGoogle } from './simulated-google';
 
-/**
- * Production registers one provider callback on its own `auth.<domain>`
- * host, a second hostname of the same deployment. A sign-in launched on the
- * API host finishes on the auth host and returns to the app with a code the
- * API host exchanges. The admin deployment shares production's database, so
- * a sign-in it launches finishes on the same auth host and returns to admin.
- */
-
 const AUTH_ORIGIN = 'https://auth.example.test';
 const API = 'https://api.example.test';
 const WEB = 'https://www.example.test';
@@ -81,7 +73,6 @@ async function bootProduction(): Promise<{ readonly wire: Wire }> {
     origin: IDP_URL,
     clientId: CLIENT_ID,
     clientSecret: CLIENT_SECRET,
-    // The one registration, on production's auth host.
     redirectUris: [REGISTERED_CALLBACK],
     clock,
   });
@@ -100,7 +91,6 @@ async function bootProduction(): Promise<{ readonly wire: Wire }> {
   const sql = SqlClientImplMockingbirdSqlite.open({ seed: 1 });
   await reconcileIdpSqlite(sql);
   const product = deployment({ sql, origin: API, wire, ids: 'prd' });
-  // One Worker answers both of production's hostnames.
   hosts.set(API, product);
   hosts.set(AUTH_ORIGIN, product);
   hosts.set(ADMIN, deployment({ sql, origin: ADMIN, wire, ids: 'admin' }));
@@ -151,7 +141,6 @@ describe('oauth callback origin (black-box)', () => {
     expect(authorize.searchParams.get('state')).not.toContain('.');
   });
 
-  // regression: dev-apex-oauth-callback-rejected
   test.each([WEB, APEX])(
     'a sign-in from %s finishes on the auth host and returns home',
     async (webOrigin) => {

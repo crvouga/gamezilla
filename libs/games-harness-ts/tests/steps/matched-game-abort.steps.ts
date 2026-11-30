@@ -18,7 +18,6 @@ Given(
   '{actor} has the first side against {actor} in a new {word} matched game and her phone has been offline since they were paired',
   async (w, first: string, second: string, clock: string) => {
     await readyPeople(w, [first, second]);
-    // Her other device stays online: what she sees is read there.
     w.memo.set(`multiplayer:viewer:${first}`, await otherDevice(w, first));
     await searchFor(w, first, timeControlFor(w, clock));
     await w.s.advanceTime(1);

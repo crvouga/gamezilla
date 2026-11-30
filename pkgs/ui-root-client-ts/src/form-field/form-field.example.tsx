@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';
 import { Radio, RadioGroup } from '@pkgs/ui-root-client-ts/radio-group';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';

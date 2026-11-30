@@ -51,7 +51,6 @@ function pieceChar(square: SokobanSquare, piece: 'worker' | 'crate'): string {
   return square === 'goal' ? '*' : '$';
 }
 
-/** One string per row; throws when a piece is off the board or off its footing. */
 export function sokobanBoardRows(board: SokobanBoard): string[] {
   const grid = board.squares.map((square) => TERRAIN_CHARS[square]);
   const place = (cell: Cell, piece: 'worker' | 'crate'): void => {

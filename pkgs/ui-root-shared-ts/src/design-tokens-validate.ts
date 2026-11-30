@@ -1,13 +1,3 @@
-/**
- * Shape check for a W3C Design Tokens tree: every leaf carries a `$value`
- * and a `$type` it can resolve (its own, the nearest group's, or the token
- * it aliases), every value fits its type, and every `{alias}` ends at a
- * token of the same type.
- *
- * Pure over the given tree; `tests/design-tokens.test.ts` runs it against
- * `design-tokens.json`.
- */
-
 import type { TokenTree } from './design-tokens';
 import { aliasPath, isTokenTree } from './design-tokens';
 
@@ -29,7 +19,6 @@ export type TokenIssue = { readonly path: string; readonly message: string };
 type FlatToken = {
   readonly path: string;
   readonly value: unknown;
-  /** Own or inherited `$type`; undefined when only an alias can supply it. */
   readonly type: string | undefined;
 };
 
@@ -82,7 +71,6 @@ function isFontFamily(value: unknown): boolean {
   );
 }
 
-/** A W3C shadow: a color (or `{alias}` to one) and four px dimensions. */
 function isShadow(value: unknown): boolean {
   if (!isTokenTree(value)) return false;
   if ('inset' in value && typeof value['inset'] !== 'boolean') return false;
@@ -102,7 +90,6 @@ const TYPOGRAPHY_PARTS = [
   'lineHeight',
 ] as const;
 
-/** A W3C typography: family, size, weight and line height, each an alias. */
 function isTypography(value: unknown): boolean {
   if (!isTokenTree(value)) return false;
   return TYPOGRAPHY_PARTS.every((part) => aliasPath(value[part]) !== undefined);
@@ -149,7 +136,6 @@ type Flat = {
   readonly issues: TokenIssue[];
 };
 
-/** Every token of the tree, with the `$type` it inherits from its groups. */
 function flatten(
   node: TokenTree,
   path: string,
@@ -189,7 +175,6 @@ function flatten(
 
 type Resolved = { readonly value: unknown; readonly type: string | undefined };
 
-/** The token an alias chain ends at, or the reason it does not end. */
 function resolve(
   token: FlatToken,
   tokens: ReadonlyMap<string, FlatToken>
@@ -214,7 +199,6 @@ function resolve(
   return 'alias is circular';
 }
 
-/** Every way `tree` departs from the format; empty when it is valid. */
 export function validateDesignTokens(tree: unknown): readonly TokenIssue[] {
   if (!isTokenTree(tree)) return [{ path: '', message: 'not an object' }];
   const out: Flat = { tokens: new Map(), issues: [] };
@@ -239,7 +223,6 @@ export function validateDesignTokens(tree: unknown): readonly TokenIssue[] {
   return issues;
 }
 
-/** Paths of every token in `tree`, in source order. */
 export function designTokenPaths(tree: unknown): readonly string[] {
   if (!isTokenTree(tree)) return [];
   const out: Flat = { tokens: new Map(), issues: [] };

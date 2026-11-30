@@ -1,14 +1,3 @@
-/**
- * Tiger Style (see the repo `README.md`): attribute tags for the sync entity store — keys validated
- * via {@link @pkgs/keyword-shared-ts}; never accept silently malformed attribute keys.
- *
- * Every attribute declares an explicit {@link DataType} so the SQL / wire
- * layer downstream (sync entity store) can reason about the storage shape (index
- * picking, CAST emission, validation, etc.) without re-deriving it from the
- * parser. The TypeScript value type produced by the parser is constrained to
- * match the declared data type, with paired `*OrNull` variants for the
- * nullable case.
- */
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { JoinDot, Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import {
@@ -18,34 +7,8 @@ import {
   namespacePrefixOf,
 } from '@pkgs/keyword-shared-ts/keyword';
 
-/** Flat state bag keyed by full attribute keys (`prefix/name`). */
 export type AttributeState = Record<Keyword, unknown>;
 
-/**
- * Declared storage shape of an attribute's value. The TypeScript value type
- * a tag produces is derived from this via {@link DataTypeValue}.
- *
- * - `text`: any UTF-8 string.
- * - `uuid`: string formatted as a UUID (parser is responsible for validating).
- * - `enum`: string from a closed set known at tag construction time.
- * - `date`: ISO-8601 calendar date (`YYYY-MM-DD`).
- * - `timestamp`: ISO-8601 instant (`YYYY-MM-DDTHH:MM:SS[.sss]Z`).
- * - `time`: ISO-8601 time-of-day (`HH:MM:SS`).
- * - `email`: RFC 5322-ish email string.
- * - `url`: absolute URL string.
- * - `integer`: safe integer (`Number.isSafeInteger`).
- * - `number`: finite JS number (`Number.isFinite`); use `integer` when the
- *   value never has a fractional part.
- * - `bigint`: JS `bigint`.
- * - `boolean`: JS `boolean`.
- * - `binary`: `Uint8Array`.
- * - `json`: plain object (`Record<string, unknown>`); use `array` for arrays.
- * - `array`: ordered list (`readonly E[]`).
- *
- * Parsers MUST produce values matching the declared shape (the TS signature
- * enforces this at compile time). The runtime does not re-validate parser
- * output; that is the parser's contract.
- */
 export type DataType =
   | 'text'
   | 'uuid'
@@ -63,10 +26,6 @@ export type DataType =
   | 'json'
   | 'array';
 
-/**
- * Maps {@link DataType} → the base TypeScript value type a non-nullable tag of
- * that data type produces.
- */
 export type DataTypeValue<D extends DataType> = D extends
   | 'text'
   | 'uuid'
@@ -91,21 +50,10 @@ export type DataTypeValue<D extends DataType> = D extends
               ? readonly unknown[]
               : never;
 
-/**
- * Parse and validate a raw stored value into `T`. May throw if invalid.
- */
 export type AttributeParser<T> = (value: unknown) => T;
 
-/**
- * Index intent attached to an {@link AttributeTag} via {@link AttributeTag.indexed}.
- * Storage / query engines use this to decide whether a covering generated
- * column + native btree should exist for the tag. Engines forbid indexing
- * `json`, `array`, and `binary` data types (no sane scalar column form).
- */
 export type AttributeIndexSpec = {
-  /** `true` when the engine should support ORDER BY on this attribute. */
   readonly sortable: boolean;
-  /** `true` when the value is unique within its entity type's partition. */
   readonly unique: boolean;
 };
 
@@ -116,51 +64,19 @@ export interface AttributeTag<
   Nullable extends boolean = boolean,
 > {
   readonly key: K & Keyword;
-  /** Declared storage shape (see {@link DataType}). */
   readonly dataType: D;
-  /**
-   * `true` when the parser may produce `null` (in addition to {@link DataType}
-   * values). Sync entity store / SQL emitters use this to decide whether a column
-   * may take SQL `NULL`.
-   */
   readonly nullable: Nullable;
-  /**
-   * For `dataType === 'enum'` only: the closed set of allowed string values
-   * declared at construction time. Empty tuple for all other data types.
-   */
   readonly enumValues: readonly string[];
-  /**
-   * Index intent (see {@link AttributeIndexSpec}). `null` for tags that do
-   * not opt into a covering generated column / index. Set via the fluent
-   * {@link AttributeTag.indexed} method.
-   */
   readonly index: AttributeIndexSpec | null;
   readonly parse: AttributeParser<T>;
-  /**
-   * Builds a single-key patch `{ [key]: parse(value) }` for entity store writes.
-   * Use {@link AttributeTag.parse} to validate raw input without wrapping.
-   */
   (value: unknown): { readonly [P in K & Keyword]: T };
-  /** Reads `state[key]` then parses (missing key yields `undefined`). */
   from(state: AttributeState): T;
-  /**
-   * Returns a tag with the same identity / parser / data type, but marked
-   * with an {@link AttributeIndexSpec}. Engines downstream (sync entity store)
-   * use this to provision a typed generated column + native btree so range
-   * / equality / ORDER BY queries hit the index instead of casting JSON TEXT.
-   *
-   * Calling {@link indexed} on a `json`, `array`, or `binary` tag crashes —
-   * those data types have no scalar column form.
-   *
-   * Idempotent: subsequent calls overwrite the spec, never accumulate.
-   */
   indexed(opts?: {
     readonly sortable?: boolean;
     readonly unique?: boolean;
   }): AttributeTag<T, K, D, Nullable>;
 }
 
-/** Generic / unbranded view used by sync entity store indexes, UI hooks, etc. */
 export type AnyAttributeTag<T = unknown> = AttributeTag<
   T,
   string,
@@ -168,7 +84,6 @@ export type AnyAttributeTag<T = unknown> = AttributeTag<
   boolean
 >;
 
-/** Convenience: tag built off a {@link AttributeNamespace} prefix + name. */
 export type NamespacedKey<
   Prefix extends string,
   Name extends string,
@@ -181,11 +96,6 @@ type TagOpts = {
   index?: AttributeIndexSpec | null;
 };
 
-/**
- * Data types for which {@link AttributeTag.indexed} would have no scalar
- * column form on Postgres. Indexing these crashes at the call site instead
- * of failing silently during schema reconciliation.
- */
 const UN_INDEXABLE_DATA_TYPES: ReadonlySet<DataType> = new Set<DataType>([
   'json',
   'array',
@@ -271,15 +181,8 @@ function createAttributeTag<
   return attr as AttributeTag<T, K, D, N>;
 }
 
-/**
- * Namespace bound to a kebab-namespaced keyword prefix. Each per-type method
- * returns an {@link AttributeTag} whose value type is constrained to the
- * declared {@link DataType}. The `*OrNull` variants allow the parser to also
- * produce `null` (mapped to SQL `NULL` downstream).
- */
 export interface AttributeNamespace<Prefix extends string = string> {
   readonly prefix: Prefix;
-  /** True when `key` is a full keyword whose namespace prefix equals this namespace's `prefix`. */
   ownsKey(key: string): boolean;
 
   text<const Name extends string, T extends string = string>(
@@ -302,12 +205,6 @@ export interface AttributeNamespace<Prefix extends string = string> {
     parse: AttributeParser<string | null>
   ): AttributeTag<string | null, NamespacedKey<Prefix, Name>, 'uuid', true>;
 
-  /**
-   * Enum attribute. `values` is the closed set of allowed strings; the parser
-   * must produce one of them. When `parse` is omitted, a default parser is
-   * synthesised that returns the input verbatim if it appears in `values`,
-   * else `values[0]` (the declared default).
-   */
   enum<
     const Name extends string,
     const V extends readonly [string, ...string[]],
@@ -511,11 +408,6 @@ function fullKeyFor<Prefix extends string, Name extends string>(
   return fullKey;
 }
 
-/**
- * Returns a `bind(name, parse) → AttributeTag` factory bound to one
- * `(dataType, nullable)` pair. Used to mass-produce the per-type namespace
- * methods (`text`, `boolean`, `integerOrNull`, …) with shared validation.
- */
 function makeSimple<
   Prefix extends string,
   D extends DataType,
@@ -611,10 +503,6 @@ function buildNamespace<Prefix extends string>(
   };
 }
 
-/**
- * Creates a namespace for attribute keys: `{prefix}/{name}` where `prefix` is
- * `segment0.segment1...` from the given kebab-case segments.
- */
 export function createAttrNamespace<const Segments extends readonly string[]>(
   ...segments: Segments
 ): AttributeNamespace<JoinDot<Segments>> {

@@ -26,7 +26,6 @@ test('an immediate assignment completes the ordinary search without requiring a 
     },
   } as unknown as OpenHarness);
   await run[Symbol.asyncDispose]();
-  // The clock is chosen on its own place, one row from the hub, then Find.
   expect(pressed).toEqual([
     'multiplayer-open-time-control',
     'multiplayer-time-control-2-1',

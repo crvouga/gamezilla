@@ -1,7 +1,5 @@
 language js
 
-// Shared sessions and matchmaking receive rules and presentation via ports.
-// Concrete game implementations and their catalog belong to composition roots.
 file($body) where {
   $body <: or {
     includes "chess",

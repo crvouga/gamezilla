@@ -1,14 +1,7 @@
-/**
- * Field readers for `parse`: each reads one field of a YAML mapping, and
- * either returns its value or adds a precise issue (`<where>: <field> …`)
- * and returns `null`. Nothing here throws.
- */
-
 import { parseDuration } from './window';
 
 export type Mapping = Readonly<Record<string, unknown>>;
 
-/** Where a reader is (`SLO note-delivery`) and the issues found so far. */
 export type Cursor = {
   readonly where: string;
   readonly issues: string[];
@@ -49,7 +42,6 @@ export function readString(
   return value;
 }
 
-/** An optional string: `null` when absent, an issue when not a string. */
 export function readOptionalString(
   at: Cursor,
   from: Mapping,
@@ -72,7 +64,6 @@ export function readBoolean(
   return value;
 }
 
-/** A number in `(min, max]`, or `null` (with an issue) otherwise. */
 export function readFraction(
   at: Cursor,
   input: {
@@ -117,7 +108,6 @@ export function readOneOf<T extends string>(
   );
 }
 
-/** `metadata.name` (kebab-case) and the optional `metadata.displayName`. */
 export function readMetadata(
   at: Cursor,
   from: Mapping

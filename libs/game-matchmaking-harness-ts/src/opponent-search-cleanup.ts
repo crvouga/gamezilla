@@ -40,7 +40,6 @@ async function stopShownSearches(s: ProductHarness): Promise<void> {
   }
 }
 
-/** Cancel only this scenario's unfinished searches before disposing its devices. */
 export function withOpponentSearchCleanup(run: OpenHarness): OpenHarness {
   let disposed = false;
   return {

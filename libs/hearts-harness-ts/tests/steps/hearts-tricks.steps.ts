@@ -1,9 +1,3 @@
-/**
- * Tricks: the tables the scenarios name (who has led what, what each hand
- * holds), cards played with the board's gestures, and the trick, the turn
- * and the hands as people see them.
- */
-
 import { expect } from 'bun:test';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import { playHeartsCard } from '@libs/hearts-harness-ts/hearts-actions';
@@ -39,12 +33,10 @@ import {
   trick,
 } from './hearts-world';
 
-/** The table and stage a Given names, unless an earlier Given chose the table. */
 function stage(w: HeartsWorld, name: string, fallback: HeartsTable): void {
   plan(w, { stage: name, table: planned(w).table ?? fallback });
 }
 
-/** `side`'s hand, once the table is set up, satisfies `check`. */
 function handOf(
   w: HeartsWorld,
   side: GameSide,
@@ -55,18 +47,15 @@ function handOf(
 
 const suit = (card: string) => card[1];
 
-/** Once set up, the trick shown has `side`'s `card` in it. */
 function inTrick(w: HeartsWorld, side: GameSide, card: string): void {
   guard(w, async () => {
     expect(trick(await sees(w, seated(w).white))[side]).toBe(card);
   });
 }
 
-/** Once set up, the first deal's `number`th trick, as the moves list it, held `card`. */
 function inFirstDealTrick(w: HeartsWorld, number: number, card: string): void {
   guard(w, async () => {
     const moves = (await sees(w, seated(w).white)).screen.current?.moves ?? [];
-    // The first deal's pass, then each trick's four cards.
     const cards = moves.slice(1 + (number - 1) * 4, 1 + number * 4);
     expect(cards.map((move) => move.uci)).toContain(card);
   });
@@ -213,7 +202,6 @@ When('{actor} leads {heartsCard}', async (w, actor: string, card: string) => {
   await w.s.apply(playHeartsCard, actor, card);
 });
 
-/** The person whose view of the trick a Then reads: the table's host. */
 function host(w: HeartsWorld): string {
   return people(w)[0]!;
 }

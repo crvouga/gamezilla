@@ -18,8 +18,6 @@ function task(id: string, dependencies: string[] = []): VerifyTask {
 
 // regression: verify-shard-budget-kill-skips-cache
 test('after a task outruns its budget, every task that can still pass is run so it reaches the cache', () => {
-  // The Release shard that lost its queue behind a 600 s journey (Verify run
-  // 40723916963): the journey was killed, the tasks after it never ran.
   const tasks = [
     task('journeys#test'),
     task('a#lint'),

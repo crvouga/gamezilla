@@ -81,7 +81,6 @@ function reading(s: ProductHarness): TrailReading | null {
   return value as TrailReading;
 }
 
-/** Observations when the team is reading a trail; otherwise nothing. */
 export const trailRead = (s: ProductHarness) => {
   const value = reading(s);
   return value?.kind === 'read' ? value.observations : null;

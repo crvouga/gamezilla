@@ -29,9 +29,7 @@ import {
 } from '@libs/light-cycles-harness-ts/light-cycles-riding-actions';
 
 const SECOND_MS = 1000;
-/** What the board shows at this step: well inside one 100 ms step. */
 const THIS_STEP_MS = 50;
-/** A countdown (3 s) and one step (100 ms): the next step comes within it. */
 const NEXT_STEP_MS = 3200;
 
 Given(
@@ -71,7 +69,6 @@ Given(
       riders: { [a]: first, [b]: second, [c]: third },
     })
 );
-/** A Given places the rider; a Then reads where the arena shows it. */
 Step(
   '{lightCyclesRider} is at column {int}, row {int} heading {lightCyclesHeading}',
   async (
@@ -184,7 +181,6 @@ Given(
   }
 );
 
-/** The direction the rider takes on its next step, whenever that step comes. */
 Then(
   "{lightCyclesRider}'s next step is (still ){lightCyclesHeading}",
   async (w, rider: LightCyclesRiderName, heading: LightCyclesDirection) => {

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { EmbeddedFrame } from '@pkgs/ui-root-client-ts/embedded-frame';
 import { Pane } from '@pkgs/ui-root-client-ts/pane';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';

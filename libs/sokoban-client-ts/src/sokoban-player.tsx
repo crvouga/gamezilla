@@ -79,7 +79,6 @@ function Steering(props: {
             feedback={feedback()}
             onReturnToLibrary={props.onReturnToLibrary}
           />
-          {/* Screen width does not tell us whether a keyboard is available. */}
           <DirectionPad
             size="sm"
             layout="arrows"
@@ -89,7 +88,6 @@ function Steering(props: {
               down: t`Move down`,
               left: t`Move left`,
             }}
-            // Presses while a move is being kept queue, as keys do.
             disabled={false}
             testId="sokoban-move"
             onDirection={(heading) => steering.steer(heading)}
@@ -114,7 +112,6 @@ export function SokobanPlayerView(
   }
 ): JSX.Element {
   const { t } = useLingui();
-  // Primitive inputs: a re-delivered row with the same text keeps the board.
   const definition = createMemo(() => props.definition);
   const state = createMemo(() => props.state);
   const board = createMemo(() => decodeSokobanBoard(definition()));
@@ -131,7 +128,6 @@ export function SokobanPlayerView(
       when={input()}
       fallback={
         <Notice tone="error" dataSet={{ testid: 'sokoban-unreadable' }}>
-          {/* Names the one way out the screen offers, or offers ours. */}
           <Switch
             fallback={
               <Trans>
@@ -163,7 +159,6 @@ export function SokobanPlayerView(
           position={value().position}
           disabled={props.disabled}
           onAction={props.onAction}
-          // The screen's own way on (pack or playtest) replaces ours.
           onReturnToLibrary={
             props.context?.shellOffersWayOn === true
               ? undefined

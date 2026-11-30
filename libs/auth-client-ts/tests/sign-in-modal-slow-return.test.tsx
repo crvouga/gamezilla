@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The sign-in dialog after a slow return from the provider: once the person
- * is signed in it keeps saying so until they dismiss it.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { SignInModal } from '@libs/auth-client-ts/sign-in-modal';
 import { useSignInPending } from '@libs/auth-client-ts/sign-in-pending';
@@ -18,7 +13,6 @@ import { signInReturnFixture } from './sign-in-lifecycle-fixture';
 
 afterEach(cleanup);
 
-/** The dialog as the app mounts it: shown while open or while pending. */
 function ReturnedDialog(props: {
   readonly open: boolean;
   readonly onClose: () => void;
@@ -62,12 +56,10 @@ async function returnSlowlyAndSignIn(openedByPerson: boolean) {
   return world;
 }
 
-/** A boolean, so a failure names the outcome instead of printing the page. */
 function shows(testId: string): boolean {
   return screen.queryByTestId(testId) !== null;
 }
 
-// regression: sign-in-success-then-timed-out
 test.each([
   ['the person opened', true],
   ['only the pending sign-in holds open', false],

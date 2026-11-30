@@ -1,17 +1,3 @@
-/**
- * Browser/Node-compatible HTTP client for the matchmaking app.
- *
- * Auth is delegated to a caller-supplied `getToken()` — the library never
- * stores credentials and never assumes a scheme; the returned string is sent
- * verbatim as the `Authorization` header.
- *
- * Formulas cross the wire as plain JSON ({@link FormulaWire}) since the
- * HTTP boundary cannot carry `AttributeTag` objects. Match completion is
- * surfaced by polling — `waitForMatch` resolves with the `matchId` the
- * server minted, which the caller typically uses as a downstream handle
- * (Durable Object name, room identifier, etc.) to bring the match online.
- */
-
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { FormulaWire } from '@pkgs/matchmaking-root-shared-ts/formula-wire';
 import type { JoinInputRaw } from '@pkgs/matchmaking-root-shared-ts/matchmaking';
@@ -49,12 +35,6 @@ export class MatchmakingClient {
     return this.request<JoinResult>('POST', '/join', input);
   }
 
-  /**
-   * Replaces a waiting participant's formulas without losing queue
-   * position. Resolves with `{ updated: true }` when the participant
-   * was still waiting; resolves with `{ updated: false }` (HTTP 404)
-   * when they're matched, swept, or unknown.
-   */
   async updateFormulas(
     requestId: string,
     participantId: string,

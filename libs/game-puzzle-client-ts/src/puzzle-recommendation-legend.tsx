@@ -10,7 +10,6 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, For, Show } from 'solid-js';
 
-/** A suggestion's chip label: the cells it names, e.g. `e2→e4`. */
 function suggestionLabel(entry: PuzzleRecommendationEntry): string {
   return `${entry.from}→${entry.to}`;
 }

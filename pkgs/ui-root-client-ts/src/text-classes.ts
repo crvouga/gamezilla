@@ -1,25 +1,12 @@
-/**
- * Class lookups for the text prop vocabulary (`tone`, `align`, `lines`,
- * `wrap`, …) shared by `Text`, the headings and the other text hosts.
- * Design-system internal.
- */
-
 import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
 import { spaced } from './layout-classes';
 
-/** Inline-axis alignment; `start` follows the script direction. */
 export type TextAlign = 'start' | 'center' | 'end';
 
-/** Line clamp: the text ends in an ellipsis after this many lines. */
 export type TextLines = 1 | 2 | 3 | 4 | 6;
 
-/**
- * `normal` wraps at spaces and breaks a word only when it cannot fit,
- * `nowrap` keeps one line, `break` may break anywhere (ids, URLs, hashes).
- */
 export type TextWrap = 'normal' | 'nowrap' | 'break';
 
-/** What every text host accepts beyond its role. */
 export type TextStyleProps = {
   /** Color role. Unset keeps the role's own color. */
   tone?: ColorTone | undefined;
@@ -80,7 +67,6 @@ function selectClass(selectable: boolean | undefined): string | undefined {
   return selectable ? 'select-text' : 'select-none';
 }
 
-/** Classes for the style props that are set. */
 export function textStyleClass(style: TextStyleProps): string {
   return spaced([
     toneClass(style.tone),

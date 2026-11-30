@@ -1,4 +1,3 @@
-/** Refuses direct application releases outside the main-only Release workflow. */
 export function requireReleaseWorkflow(
   environment: Readonly<Record<string, string | undefined>>
 ): void {

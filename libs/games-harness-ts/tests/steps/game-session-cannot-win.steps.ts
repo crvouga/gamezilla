@@ -1,8 +1,3 @@
-/**
- * A game session where the second side cannot win, along the game's known
- * line to such a position (`cannot-win-world`).
- */
-
 import { inMatchedGame } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { readGameSessionTime } from '@libs/game-session-harness-ts/game-session-clocks';
 import type { GameSessionLineup } from '@libs/game-session-harness-ts/game-session-lineup';
@@ -16,7 +11,6 @@ import { clockChoice, current } from './game-session-set-up-world';
 import { gameOf, setupGameSession } from './game-world';
 
 const SECOND_MS = 1000;
-/** Who plays the first side, who makes the line's last move. */
 const FIRST_SIDE = 'game-session-first-side';
 
 async function cannotWinGame(
@@ -44,8 +38,6 @@ Given(
   async (w, host: string, first: string) =>
     cannotWinGame(w, { host, first, second: host })
 );
-// The second side's clock runs once the first side makes the line's last
-// move, which leaves the second side still unable to win.
 Given(
   'the {gameSide} has one second left',
   async (w, side: GameSessionSide) => {

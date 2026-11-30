@@ -1,7 +1,6 @@
 import type { RoomSignalListener } from '@pkgs/room-root-shared-ts/signals';
 import type { RoomCommandPayload } from '@pkgs/room-root-shared-ts/types';
 
-/** No history/cache: a reconnect obtains fresh state from the live-session owner. */
 export class RoomSignalSubscriptions {
   private readonly listeners = new Set<RoomSignalListener>();
 

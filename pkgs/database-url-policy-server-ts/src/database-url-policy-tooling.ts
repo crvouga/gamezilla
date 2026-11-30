@@ -9,7 +9,6 @@ export type ToolingDatabaseUrlPolicyDeps = {
     input: RequestInfo | URL,
     init?: RequestInit
   ) => Promise<Response>;
-  /** The secrets envs that are production (the caller's decision). */
   readonly productionEnvs: readonly string[];
 };
 
@@ -35,10 +34,6 @@ async function readDatabaseUrlOf(
   }
 }
 
-/**
- * Tooling-only: every production secrets env's `DATABASE_URL` that can be
- * read, for Tiger dual-compare guards. Empty without `SECRETS_TOKEN`.
- */
 export async function resolveProductionDatabaseUrlsFromSecretStore(
   deps: ToolingDatabaseUrlPolicyDeps
 ): Promise<readonly string[]> {
@@ -50,7 +45,6 @@ export async function resolveProductionDatabaseUrlsFromSecretStore(
   return urls.filter((url): url is string => url !== null);
 }
 
-/** Tooling entrypoints: dual-fetch production `DATABASE_URL`s when `SECRETS_TOKEN` is set. */
 export async function assertNonProdDatabaseUrlForTooling(
   url: string,
   deps: ToolingDatabaseUrlPolicyDeps,

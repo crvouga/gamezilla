@@ -14,7 +14,6 @@ export const CRASH_EVENTS: readonly HarnessCrashEvent[] = [
   'onNextEngineOpenAfterCacheWipe',
 ];
 
-/** Excludes arms that need scripted sync-hold (hang in random sequences). */
 export const HARNESS_PBT_CRASH_EVENTS: readonly HarnessCrashEvent[] =
   CRASH_EVENTS.filter((e) => e !== 'afterNextSyncResponseDelivered');
 
@@ -51,7 +50,6 @@ export const PUBSUB_FAULTS_BASE: readonly HarnessPubsubFault[] = [
   { kind: 'duplicatePublish', count: 1 },
 ];
 
-/** Pubsub chaos arms; include `dropTopic` when the domain pack supplies one. */
 export function pubsubFaults(
   fuzzDropTopic?: string
 ): readonly HarnessPubsubFault[] {
@@ -94,7 +92,6 @@ export const SKEW_MS_VALUES = [
 
 export const HOLD_TRAFFIC: readonly HarnessTraffic[] = ['live', 'sync', 'all'];
 
-/** Mild fixed reorder/loss so `setFaults` perturbs without stalling sync. */
 export const MILD_NET_FAULTS = {
   dropProbability: 0.05,
   reorderWindow: 2,

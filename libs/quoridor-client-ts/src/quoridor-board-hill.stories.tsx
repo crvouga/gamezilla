@@ -35,15 +35,10 @@ import {
   expectQuoridorWallPreview,
 } from './quoridor-wall-preview.example';
 
-/** The King of the Hill position after `actions`, South first, then clockwise. */
 function hill(actions: readonly string[]): string {
   return encodeQuoridor(replayQuoridor('hill', actions));
 }
 
-/**
- * Every wall placed and South boxed in: no move and no wall is legal, so
- * South may only pass.
- */
 const BLOCKED = [
   'e2',
   'a4',
@@ -78,7 +73,6 @@ const BLOCKED = [
   'd1h',
   'a5v',
 ];
-/** South climbs to the hill while the others step away from it. */
 const SOUTH_TAKES_THE_HILL = 'e2 a4 e8 i6 e3 a3 d8 i7 e4 a2 c8 i8 e5'.split(
   ' '
 );
@@ -87,9 +81,6 @@ const meta = {
   id: 'screens-games-quoridor-hill',
   title: 'Screens/Space/Boards/Quoridor/King of the Hill',
   component: QuoridorBoard,
-  // A desktop capture is the 1440x900 desktop window, where the board's
-  // spatial checks (a 440px board, 44px squares) hold with every tool in
-  // view; a phone-height desktop frame would cut the board to fit.
   tags: ['autodocs', 'viewport-native-height'],
   render: (args, context) =>
     renderGameTable(
@@ -124,7 +115,6 @@ export const MustPass: Story = {
   args: { position: hill(BLOCKED) },
   parameters: { table: { moves: BLOCKED } satisfies GameTableStory },
   play: async ({ canvasElement }) => {
-    // regression: quoridor-hill-forced-pass-clipped
     await expectHillPassVisible(canvasElement);
   },
 };
@@ -163,7 +153,6 @@ export const Lost: Story = {
   },
 };
 
-/** Every accepted action goes through the production rules and paints a new position. */
 const renderHillJourney: NonNullable<Story['render']> = quoridorJourney({
   presentation: quoridorHillGameClient.presentation,
   sides: QUORIDOR_SIDES,
@@ -196,7 +185,6 @@ export const PassAndContinue: Story = {
   render: renderHillJourney,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // regression: quoridor-hill-forced-pass-clipped
     const pass = await expectHillPassVisible(canvasElement);
     await expectHillDestinationVisible(canvasElement);
     pass.focus({ preventScroll: true });
@@ -226,7 +214,6 @@ export const PassAndContinue: Story = {
 };
 
 /** Each of the four pawns moves, then South places a wall. */
-// regression: quoridor-hill-toolbar-wrap-clips-picker
 export const FourPlayerRound: Story = {
   render: renderHillJourney,
   play: async ({ canvasElement }) => {
@@ -258,7 +245,6 @@ export const FourPlayerRound: Story = {
     await expect(
       await canvas.findByTestId('game-session-board-wall-status')
     ).toHaveTextContent(/Preview only. Place wall to confirm/);
-    // regression: quoridor-hill-four-seat-confirm-below-fold
     await expectQuoridorWallPreview(canvasElement);
     await userEvent.click(canvas.getByTestId('game-session-board-wall-cancel'));
     await expect(

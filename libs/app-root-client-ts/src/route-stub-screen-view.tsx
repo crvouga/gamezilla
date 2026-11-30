@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ContentScreen } from '@pkgs/ui-root-client-ts/content-screen';
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
@@ -64,7 +62,6 @@ export function RouteStubScreenView(
       }
     >
       <ContentScreen screenId={props.screenId} breadcrumbs={breadcrumbs()}>
-        {/* On the page title's edge, so the title and the state line up. */}
         <EmptyState
           align="start"
           icon={InfoIcon}

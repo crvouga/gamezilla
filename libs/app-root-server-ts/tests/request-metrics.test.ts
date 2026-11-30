@@ -117,7 +117,6 @@ test('requests are counted by the route group that answered, with machine traffi
     'sync 2xx': 2,
     'machine 2xx': 1,
     'media 2xx': 1,
-    // A route no rule names, and a path nothing answers, count as people's.
     'app 2xx': 1,
     'app 4xx': 1,
   });

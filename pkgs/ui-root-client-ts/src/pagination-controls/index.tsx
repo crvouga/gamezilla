@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { PaginationWindowItem } from '@pkgs/ui-root-shared-ts/build-pagination-window';
 import { buildPaginationWindow } from '@pkgs/ui-root-shared-ts/build-pagination-window';
@@ -27,7 +25,6 @@ import {
 const DEFAULT_SIZE = 28;
 const DEFAULT_SIBLING_COUNT = 1;
 const ICON_SIZE = 14;
-/** Minimum touch target around each visual circle. */
 const HIT_TARGET = 44;
 
 export type PaginationControlsProps = {

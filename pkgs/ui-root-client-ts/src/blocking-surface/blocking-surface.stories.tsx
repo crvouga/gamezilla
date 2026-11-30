@@ -5,9 +5,6 @@ import { BlockingSurface } from './index';
 
 type SurfaceArgs = { label: string };
 
-// The surface's content is built in `render`, inside the story's providers:
-// a JSX element passed as an arg is created once at import, outside them,
-// and Storybook's arg handling never finishes rendering it.
 const meta = {
   id: 'components-feedback-blockingsurface',
   title: 'Molecules/BlockingSurface',

@@ -1,4 +1,4 @@
-// @io-wall-ok — reads the generated build artifacts.
+// @io-wall-ok
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -45,8 +45,6 @@ describe('generated brand artifacts', () => {
 
   test('every artifact follows a rebrand and keeps no trace of the old brand', () => {
     const synthetic = syntheticIdentity();
-    // External identifiers survive a rebrand by design (the bundle id may
-    // contain the old domain as text); everything else must follow it.
     const external = [
       synthetic.external.appleBundleId,
       synthetic.external.deepLinkScheme,
@@ -57,7 +55,6 @@ describe('generated brand artifacts', () => {
       for (const value of external) text = text.replaceAll(value, '');
       expect(text).not.toContain(PRODUCT.brand.name);
       expect(text).not.toContain(PRODUCT.brand.domain);
-      // …and shows the new brand (its name or its domain).
       const rendered = artifact.render(synthetic, COLOR_PALETTE.background);
       expect(
         rendered.includes(synthetic.brand.name) ||

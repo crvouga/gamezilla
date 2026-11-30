@@ -45,13 +45,6 @@ export const attemptCommandSchema = z.discriminatedUnion('kind', [
 ]);
 export type AttemptCommand = z.infer<typeof attemptCommandSchema>;
 
-/**
- * Entries record every accepted action. A state is kept for the first entry,
- * every `ATTEMPT_HISTORY_KEYFRAME`th entry and the cursor; any other position
- * is replayed from the keyframe before it. Many short moves then grow a saved
- * position linearly, not by a whole state per move. Histories that kept every
- * state remain readable.
- */
 export const ATTEMPT_HISTORY_KEYFRAME = 32;
 
 export const attemptHistorySchema = z

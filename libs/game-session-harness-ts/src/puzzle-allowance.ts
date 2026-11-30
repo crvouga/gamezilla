@@ -1,12 +1,3 @@
-/**
- * The daily puzzle limit as a scenario sets it up: the rated puzzle starts a
- * device has charged (`puzzle.rated.solve` in its synced quota ledger),
- * earlier starts of the same day written so a scenario need not drive twenty
- * boards through the UI, and the night passing to the next UTC day, when the
- * allowance starts again. The limit is one allowance for every game offering
- * puzzles: a start of any game's puzzle is charged to the same ledger.
- */
-
 import { deviceMutationEnv } from '@libs/auth-shared-ts/device-mutation-env';
 import { requireVirtualTime, sleepThroughTime } from '@libs/harness-ts/actions';
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
@@ -32,7 +23,6 @@ import {
   readPuzzleProbe,
 } from './puzzle-screen';
 
-/** The quota a rated puzzle start consumes, whichever game it is of. */
 const PUZZLE_START_QUOTA = ACTION.puzzleRatedSolve;
 
 const DAY_MS = 86_400_000;
@@ -52,7 +42,6 @@ function localSql(s: ProductHarness, actorId: string): SqlTx {
   return db;
 }
 
-/** Rated puzzle starts the actor's device has charged, oldest first. */
 export function readLocalPuzzleStartLedger(
   s: ProductHarness,
   actorId: string
@@ -65,10 +54,6 @@ export function readLocalPuzzleStartLedger(
   `);
 }
 
-/**
- * A known puzzle of `game` other than "the game's known puzzle", or null
- * when the game knows no other.
- */
 export function unnamedKnownPuzzleId(game: TurnHarnessGame): string | null {
   const named = theKnownPuzzle(game).record.id;
   return (
@@ -77,16 +62,6 @@ export function unnamedKnownPuzzleId(game: TurnHarnessGame): string | null {
   );
 }
 
-/**
- * The day's first rated puzzle start on a puzzle a scenario does not name:
- * a known puzzle of `gameId` other than "the game's known puzzle", opened
- * from its puzzle link (a first attempt, so it uses a puzzle start as a
- * feed's puzzle does). The feed would serve any puzzle, the named one
- * included, which a scenario naming it later must find unplayed. Done once
- * the puzzle is on the board, the solver to move and the start charged. A
- * game knowing no other puzzle gets the feed's, in the space the actor
- * hosts.
- */
 export const startUnnamedPuzzle = scenarioAction({
   name: 'startUnnamedPuzzle',
   act: async (s, actorId: string, gameId: string) => {
@@ -115,10 +90,6 @@ export const startUnnamedPuzzle = scenarioAction({
   },
 });
 
-/**
- * Earlier starts on the same day as the device's first one, on the server
- * and in the device's synced copy, until `allowance` starts are used.
- */
 export const useUpPuzzleStartsToday = scenarioAction({
   name: 'useUpPuzzleStartsToday',
   act: async (s, actorId: string, allowance: number) => {
@@ -175,20 +146,11 @@ async function writeEarlierStarts(
   }
 }
 
-/**
- * Virtual time left until the next UTC midnight, when the day's puzzle
- * allowance resets (the policy's `utcMidnight` boundary).
- */
 export function readMsUntilNextUtcDay(s: ProductHarness): number {
   const now = s.harness.clock.now();
   return DAY_MS - (now % DAY_MS);
 }
 
-/**
- * The night passes: every device and the server sleep until the next UTC
- * midnight (when the day's puzzle allowance resets), and whatever fell due
- * meanwhile runs once on waking.
- */
 export const sleepUntilNextUtcDay = scenarioAction({
   name: 'sleepUntilNextUtcDay',
   act: async (s) => {

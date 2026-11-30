@@ -11,7 +11,6 @@ import type {
   SimulationSessionView,
 } from './simulation-session-runtime';
 
-/** Only a successfully stored frame may be observed outside a persistent authority. */
 export function publishRecoverableSimulation(args: {
   readonly message: Message;
   readonly view: SimulationSessionView;

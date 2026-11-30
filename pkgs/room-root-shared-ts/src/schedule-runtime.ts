@@ -16,14 +16,9 @@ export type PendingSchedule = {
 };
 
 export type ScheduleWakePort = {
-  /** Arm a wake at absolute epoch ms (or clear when `at` is null). */
   readonly arm: (at: number | null) => void | Promise<void>;
 };
 
-/**
- * In-memory pending schedules + earliest-wake arming. DO persistence wraps
- * this and syncs KV on mutate; harness/client use {@link createTimerWakePort}.
- */
 export class ScheduleRuntime {
   private readonly pending = new Map<string, PendingSchedule>();
   private armedAt: number | null = null;
@@ -36,7 +31,6 @@ export class ScheduleRuntime {
     );
   }
 
-  /** Earliest pending entry without sorting (O(n), no allocation). */
   private earliest(): PendingSchedule | undefined {
     let best: PendingSchedule | undefined;
     for (const e of this.pending.values()) {
@@ -65,17 +59,12 @@ export class ScheduleRuntime {
     await this.rearm();
   }
 
-  /** Replace all pending (e.g. hydrate from KV). */
   async replaceAll(entries: readonly PendingSchedule[]): Promise<void> {
     this.pending.clear();
     for (const e of entries) this.pending.set(e.id, e);
     await this.rearm();
   }
 
-  /**
-   * Fire all due schedules (`at <= now`), returning them for inject.
-   * Caller must inject then call {@link rearm}.
-   */
   takeDue(now: number): PendingSchedule[] {
     const due: PendingSchedule[] = [];
     for (const e of this.list()) {
@@ -99,7 +88,6 @@ export class ScheduleRuntime {
   }
 }
 
-/** Timer-based wake for client + harness (uses injected Timers + Clock). */
 export function createTimerWakePort(args: {
   readonly clock: Clock;
   readonly timers: Timers;
@@ -150,7 +138,6 @@ export function createScheduleEffectHandler(args: {
   };
 }
 
-/** Fire due schedules through injectCommand as {@link ROOM_SCHEDULER_IDENTITY}. */
 export async function fireDueSchedules(args: {
   readonly runtime: ScheduleRuntime;
   readonly createId: CreateId;
@@ -159,8 +146,6 @@ export async function fireDueSchedules(args: {
   const due = args.runtime.takeDue(args.ctx.now);
   let index = 0;
   try {
-    // The old wake has fired. Rearm before an injected command can restore
-    // the same deadline, so its replacement does not reuse a consumed wake.
     await args.runtime.rearm();
     for (; index < due.length; index++) {
       const entry = due[index]!;
@@ -173,7 +158,6 @@ export async function fireDueSchedules(args: {
   } catch (error) {
     for (; index < due.length; index++) {
       const entry = due[index]!;
-      // Recovery may already have replaced this deadline from current state.
       if (args.runtime.get(entry.id) === undefined)
         await args.runtime.upsert(entry);
     }

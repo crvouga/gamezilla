@@ -36,7 +36,6 @@ function presentation(hill: boolean): GameClientPresentation {
     Board: QuoridorBoard,
     sideLabel: (side) => sideLabel(side, hill),
     frame: quoridorFrame(hill),
-    // The headline names the winner; this line is read by the loser too.
     endingDescription: (reason) =>
       reason === 'hill reached'
         ? t`The central hill was reached.`

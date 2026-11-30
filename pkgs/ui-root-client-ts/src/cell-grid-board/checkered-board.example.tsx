@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   CellGridBoard,
   type CellGridCell,
@@ -9,7 +7,6 @@ import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
-/** Draughts men on the dark squares: dark at the top, light at the bottom. */
 const MEN = [
   '.d.d.d.d',
   'd.d.d.d.',
@@ -31,7 +28,6 @@ const EMPTY: Square = {
   emphasis: 'none',
   word: 'empty',
 };
-/** What each mark in `MEN` puts on its square. */
 const SQUARES: Readonly<Record<string, Square>> = {
   d: { glyph: '●', tone: 'occupied', identity: 'two', word: 'dark man' },
   l: { glyph: '●', tone: 'occupied', identity: 'one', word: 'light man' },
@@ -66,7 +62,6 @@ function cells(): readonly CellGridCell[] {
   });
 }
 
-/** A checkered board with light and dark pieces, a hinted piece and a refused square. */
 export default function CheckeredBoardExample(): JSX.Element {
   return (
     <ExampleRoot>

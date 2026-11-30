@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import { collectTabbable } from '@pkgs/ui-root-shared-ts/focus-trap-logic';
@@ -26,7 +24,6 @@ import {
 } from '../surface-stack/index';
 import { useThemeLayout } from '../theme-context/index';
 
-/** What the trigger render prop is handed. */
 export type PopoverTriggerProps = {
   readonly onPress: () => void;
   readonly 'aria-haspopup': 'dialog';
@@ -34,7 +31,6 @@ export type PopoverTriggerProps = {
   readonly 'aria-controls': string | undefined;
 };
 
-/** Panel width: 240, 320 or 400, never wider than the viewport. */
 export type PopoverSize = 'sm' | 'md' | 'lg';
 
 export type PopoverProps = {
@@ -69,7 +65,6 @@ function contains(root: Element | undefined, target: EventTarget | null) {
   return root !== undefined && target instanceof Node && root.contains(target);
 }
 
-/** Focus in on open; Escape, outside press and focus return while open. */
 function usePopoverLifecycle(args: {
   panel: () => HTMLElement | undefined;
   anchor: () => HTMLElement | undefined;
@@ -207,7 +202,6 @@ function PopoverPanel(props: {
 export function Popover(props: PopoverProps): JSX.Element {
   const id = `popover-${createUniqueId()}`;
   const hostFrame = useSurfaceStackHostFrame();
-  // Its own state starts where the caller's `open` stood at the first render.
   const [own, setOwn] = createSignal(untrack(() => props.open ?? false));
   const [panel, setPanel] = createSignal<HTMLElement | undefined>();
   const [anchor, setAnchor] = createSignal<HTMLElement | undefined>();
@@ -229,7 +223,6 @@ export function Popover(props: PopoverProps): JSX.Element {
     if (!open() || el === undefined) return null;
     return windowRectToHostLocal(measureHostFrame(el), hostFrame());
   });
-  // A closing panel leaves from where it stood, and stops listening.
   const heldRect = createMemo(
     (prev: LayoutRect | null | undefined): LayoutRect | null =>
       anchorRect() ?? prev ?? null

@@ -33,7 +33,6 @@ function changeTone(entry: PuzzleGameLogEntry): ColorTone {
   return entry.delta > 0 ? 'success' : 'destructive';
 }
 
-/** The rating change the puzzle made, in the colour of its direction. */
 function GameLogChange(props: { entry: PuzzleGameLogEntry }): JSX.Element {
   return (
     <Text
@@ -75,7 +74,6 @@ export function PuzzleGameLogRow(props: PuzzleGameLogRowProps): JSX.Element {
         </Show>
       }
       title={
-        // The puzzle's own rating follows the outcome, a tone quieter.
         <Text
           variant="inherit"
           testId={`chess-game-log-row-${props.entry.puzzleId}-title`}

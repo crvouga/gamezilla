@@ -24,7 +24,6 @@ test('leaving the board cancels a trace before reentry can bridge cells', () => 
   try {
     f.pointer('pointerdown', 0);
     f.pointer('pointermove', 1);
-    // The 240px-high board ends before row 4 (index 9).
     f.pointer('pointermove', 9);
     f.pointer('pointermove', 2);
     f.pointer('pointerup', 2);

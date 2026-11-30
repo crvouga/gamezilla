@@ -1,6 +1,3 @@
-/* The divider is an invisible strip in the gap between two windows; a
-   hairline appears on hover, on keyboard focus and while it is dragged. */
-
 .separator {
   outline: none;
 }
@@ -19,7 +16,6 @@
   background: var(--color-tint);
 }
 
-/* A window's controls stay quiet until the window is used. */
 .controls {
   opacity: 0.55;
 }

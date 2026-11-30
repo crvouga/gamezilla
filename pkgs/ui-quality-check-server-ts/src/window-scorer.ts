@@ -11,7 +11,6 @@ type WindowJob = {
   targets: { windows: Float32Array[]; index: number }[];
 };
 
-/** Cache exact preprocessed windows; 8192 embeddings occupy at most 16 MiB. */
 export class WindowScorer {
   private readonly cache = new Map<string, Float32Array>();
   constructor(

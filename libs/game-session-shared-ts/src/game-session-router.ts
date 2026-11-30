@@ -72,12 +72,6 @@ export const GameSessionNoticeAttr = ns.json('notice', (v) =>
   v === undefined ? { commandId: '', reason: '' } : noticeSchema.parse(v)
 );
 
-/**
- * How every copy decides a solo choice: at the time the creator made it.
- * In a solo game with dealt hands every copy decides as the room — it
- * deals from the draws the creator's device made and resolves with the
- * hidden state its creator reads — so the device and the room agree.
- */
 function soloChoiceContext(
   state: RoomState,
   ctx: GameCommandContext,
@@ -90,7 +84,6 @@ function soloChoiceContext(
     return at;
   const draws = [...(payload.draws ?? [])];
   const dealt = gameSessionHidden(state, game) !== null;
-  // A start without the creator's draws is the room's alone to deal.
   if (!dealt && payload.draws === undefined) return at;
   return {
     ...at,
@@ -99,14 +92,8 @@ function soloChoiceContext(
   };
 }
 
-/**
- * A command's result as the room records it: moves appended recorded as
- * just what they add, with the stand-in wake the result needs.
- */
-/** Every game-session command, with the stand-in wake its result needs. */
 export function createGameSessionCommandRouter(rules: TurnGames) {
   function settled(state: RoomState, result: HandleResult): HandleResult {
-    // The stand-in wake reads the change before it is compacted.
     return compactGameSessionResult(
       state,
       withStandInEffects(state, result, rules)
@@ -180,10 +167,6 @@ export function createGameSessionCommandRouter(rules: TurnGames) {
     );
 }
 
-/**
- * The space holding `games` after a change answering `answer`'s command:
- * the private state of games no longer kept is let go.
- */
 function withGameSessions(
   state: RoomState,
   games: GameSessions,
@@ -205,7 +188,6 @@ function withGameSessions(
   );
 }
 
-/** The kept hands, then only the open phase's commitments. */
 function keptCommitmentsAndHands(
   state: RoomState,
   games: Parameters<typeof keptGameSessionHands>[1]

@@ -11,9 +11,6 @@ export const profileNs = createAttrNamespace('profile');
 
 export const PROFILE_ENTITY_TYPE = profileNs.prefix;
 
-/**
- * One profile per user (`users.id`).
- */
 export const ProfileAttr = {
   id: profileNs.uuid('id', readString),
   createdAt: profileNs.timestamp('created-at', readString),

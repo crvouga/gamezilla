@@ -5,7 +5,6 @@ export type SourceImport = {
   readonly typeOnly: boolean;
 };
 
-/** Parse module references so quotes, comments and multiline syntax cannot evade boundaries. */
 export function sourceImports(
   text: string,
   path = 'source.tsx'

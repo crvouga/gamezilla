@@ -2,7 +2,6 @@ import { actorUi } from './actor-ui';
 import type { ProductHarness } from './harness';
 import { actorHtml } from './observations';
 
-/** True when every tab the composed subs contribute is visible. */
 export async function tabsVisible(
   s: ProductHarness,
   actorId: string
@@ -17,10 +16,6 @@ export async function tabsVisible(
   return true;
 }
 
-/**
- * True when the actor's current page includes the screen `screenId` (its
- * `data-screen` marker, e.g. `more` for Settings, `spaces` for Spaces).
- */
 export async function onScreen(
   s: ProductHarness,
   actorId: string,

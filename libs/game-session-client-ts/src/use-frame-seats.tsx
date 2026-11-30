@@ -36,7 +36,6 @@ import {
 } from './game-session-status';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/** A participant as the frame names its holder. */
 export function holderOf(
   participant: GameSessionParticipant,
   level: BotDifficulty | undefined
@@ -52,10 +51,6 @@ export function holderOf(
   }
 }
 
-/**
- * Whether `side` decides now: its turn, or its secret choice still open.
- * The viewer's own seat stops deciding while their choice is being sent.
- */
 export function frameSeatDeciding(
   game: GameSession,
   side: GameSessionSide,
@@ -72,7 +67,6 @@ export function frameSeatDeciding(
     : game.turn === side;
 }
 
-/** One seat's identity, read live: who, their look, side and clock. */
 function useFrameSeat(model: GameSessionScreenModel) {
   const presentation = useGamePresentation();
   const gameSideLabel = useGameSideLabel();
@@ -91,7 +85,6 @@ function useFrameSeat(model: GameSessionScreenModel) {
   });
 }
 
-/** Out of play in the position, or a person away right now. */
 function seatState(
   model: GameSessionScreenModel,
   out: boolean,
@@ -104,7 +97,6 @@ function seatState(
     : null;
 }
 
-/** What one seat shows of the position the board shows. */
 type SeatReading = {
   readonly stat: GameSeatStat | null;
   readonly out: boolean;
@@ -134,12 +126,6 @@ function sameReadings(a: SeatReadings, b: SeatReadings): boolean {
   });
 }
 
-/**
- * Each seat's figure, facts and whether it is out, in the position the
- * board shows, changing only when one of them does: a game played in real
- * time shows a new position every display frame, while its seats change
- * only with the score, so the seats are not rebuilt every frame.
- */
 function useSeatReadings(
   model: GameSessionScreenModel,
   board: FrameBoard
@@ -166,11 +152,6 @@ function useSeatReadings(
   );
 }
 
-/**
- * The seats around the board while the game is played, in the position
- * the board shows: the other seats above, the viewer's own (or the first,
- * for a watcher) nearest them.
- */
 export function useFrameTable(
   model: GameSessionScreenModel,
   board: FrameBoard
@@ -226,7 +207,6 @@ export function useFrameTable(
   });
 }
 
-/** What the host may put in a seat; `null` when they may not change it. */
 function useSeatChoices(model: GameSessionScreenModel) {
   const rules = useTurnGames();
   return (
@@ -254,11 +234,6 @@ function useSeatChoices(model: GameSessionScreenModel) {
   };
 }
 
-/**
- * The other people in the space, each one press from a game with them
- * before there is a game; `null` when the viewer may not open a table and
- * invite to it.
- */
 export function useFrameOpponents(
   model: GameSessionScreenModel
 ): Accessor<readonly FrameInvitee[] | null> {
@@ -272,7 +247,6 @@ export function useFrameOpponents(
   });
 }
 
-/** Every seat while the game is set up, each with its choices. */
 export function useFrameSetupSeats(
   model: GameSessionScreenModel
 ): Accessor<readonly FrameSetupSeat[]> {
@@ -290,8 +264,6 @@ export function useFrameSetupSeats(
       host: holder.kind === 'person' && holder.person === game.creator,
       visiting: model.mySide() === side && !model.canConfigure(),
       own: model.mySide() === side,
-      // A bot or a guest on this device is ready by itself, as the start
-      // rule counts it; only a person gets ready.
       ready:
         holder.kind === 'bot' ||
         holder.kind === 'local' ||

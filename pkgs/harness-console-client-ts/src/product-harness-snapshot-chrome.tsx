@@ -74,11 +74,6 @@ function SnapshotChromeActions(props: {
     </>
   );
 }
-/**
- * The harness's own controls, on one surface: pick, save, reload and delete
- * snapshots, and open the command palette. Opened from a window's menu, so
- * the console spends no row of the screen on them.
- */
 export function ProductHarnessSnapshotSurface(props: {
   readonly session: ProductHarnessSession;
   readonly open: boolean;

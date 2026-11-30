@@ -44,8 +44,6 @@ const meta = {
     onChooseUsername: fn(),
     onRetry: fn(),
   },
-  // Slot content is JSX, so it is built at render time (inside the story's
-  // providers), never in module-level args.
   render: (args) => (
     <ProfileScreenView
       {...args}
@@ -185,7 +183,6 @@ export const LongName: Story = {
 export const QuickActions: Story = {
   play: async ({ args, canvasElement }) => {
     const page = within(canvasElement);
-    // regression: profile-quick-actions-space-navigation
     await expect(
       page.queryByRole('button', { name: 'Browse spaces' })
     ).not.toBeInTheDocument();

@@ -7,22 +7,9 @@ type Entry = {
 };
 
 export type ObjectStoreImplInMemoryOptions = {
-  /**
-   * DST fault knob: when set, the next mutating/read op throws this error
-   * (then clears). Missing-key semantics stay null/false/no-op when no fault.
-   */
   readonly onFault?: () => Error | null | undefined;
 };
 
-/**
- * In-process {@link ObjectStore} backed by a `Map`. Used by the conformance
- * suite in `interface.test.ts` and by sub unit tests that want to exercise
- * cache-then-generate flows without S3 / network.
- *
- * `put` defensively copies the input bytes so callers can reuse their buffer;
- * `get` returns a fresh `ReadableStream` per call so multiple readers don't
- * race over a single-use stream.
- */
 export class ObjectStoreImplInMemory implements ObjectStore {
   private readonly store = new Map<string, Entry>();
   private fault: (() => Error | null | undefined) | null;
@@ -32,7 +19,6 @@ export class ObjectStoreImplInMemory implements ObjectStore {
     this.fault = options?.onFault ?? null;
   }
 
-  /** Arm a one-shot transport fault for the next operation (DST). */
   armFault(error: Error): void {
     this.armedFault = error;
   }
@@ -86,13 +72,6 @@ export class ObjectStoreImplInMemory implements ObjectStore {
     this.store.delete(key);
   }
 
-  /**
-   * Materialises a `blob:` URL for the entry when the runtime supports
-   * `URL.createObjectURL` (browsers, Bun, JSDOM); returns `null` everywhere
-   * else (Workers, plain Node) and for missing keys. Callers that need a
-   * playable URL on those runtimes should fall back to {@link get} + manual
-   * conversion.
-   */
   async deleteMany(keys: readonly string[]): Promise<void> {
     for (const key of keys) await this.delete(key);
   }

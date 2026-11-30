@@ -38,7 +38,6 @@ export function humanizeOptionKey(key: string): string {
     .join(' ');
 }
 
-/** A single explicit choice, unless it is the style's entire default pool. */
 export function selectedVariantForField(
   field: Extract<SchemaField, { kind: 'enum' }>,
   current: unknown

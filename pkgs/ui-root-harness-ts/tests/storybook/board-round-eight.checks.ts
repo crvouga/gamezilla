@@ -1,4 +1,4 @@
-// @io-wall-ok — native static Storybook regression adapter.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { type Page, test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';

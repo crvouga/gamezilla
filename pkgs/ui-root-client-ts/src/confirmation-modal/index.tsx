@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -82,8 +80,6 @@ export function ConfirmationModal(props: ConfirmationModalProps): JSX.Element {
       closable={!submitting()}
       title={props.title}
       presentation="modal"
-      // Small: a confirmation is a narrower dialog of its own, never the
-      // same panel as a surface it is stacked over.
       size="small"
       inset
       dataSet={{ component: 'ConfirmationModal', ...props.dataSet }}

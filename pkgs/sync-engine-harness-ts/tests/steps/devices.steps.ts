@@ -1,8 +1,3 @@
-/**
- * Devices: going offline and back, crashing, reopening, a lost save reply,
- * and a person using more than one device.
- */
-
 import { expect } from 'bun:test';
 import { liveNotes } from '@pkgs/sync-engine-harness-ts/reads';
 import {
@@ -30,7 +25,6 @@ Given(
   }
 );
 
-/** Offline: no network, and the app knows it (online-only actions refuse). */
 Given('{device} is offline', async (w, device: Device) => {
   const id = await ensureDevice(w, device);
   await w.s.apply(online, id, false);
@@ -38,10 +32,6 @@ Given('{device} is offline', async (w, device: Device) => {
   w.offline.set(device, true);
 });
 
-/**
- * Cannot send: its requests to the server go nowhere (held, not refused),
- * while live updates still reach it.
- */
 Given('{device} cannot send', async (w, device: Device) => {
   const id = await ensureDevice(w, device);
   await w.s.apply(net, id, 'sync', 'hold');
@@ -61,7 +51,6 @@ Given('{device} has come back online', async (w, device: Device) => {
   w.offline.set(device, false);
 });
 
-/** Closing keeps the device's on-disk database; so does a crash. */
 When('{device} closes and reopens', async (w, device: Device) => {
   const id = await ensureDevice(w, device);
   await w.s.apply(restart, id, { preserveLocalDb: true });

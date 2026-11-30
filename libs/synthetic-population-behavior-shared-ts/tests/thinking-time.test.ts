@@ -38,7 +38,6 @@ test('every thinking time is 2 to 20 seconds and never repeats the previous whol
 });
 
 test('a draw that would repeat the previous second moves to another', () => {
-  // Bounds 6 to 7 seconds, a draw that would land on 6: the previous move took 6.
   const ms = drawThinkingMs({ minMs: 6_000, maxMs: 7_999 }, 6_200, () => 0);
   expect(Math.floor(ms / 1000)).toBe(7);
 });

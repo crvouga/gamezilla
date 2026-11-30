@@ -1,21 +1,10 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CI aggregation entry; reads job results, files the nightly issue.
-/**
- * The verdict `verify-nightly:end` gives a nightly run. Every group ran to its
- * own result, so one red group never hides another; any group that did not
- * succeed fails the night.
- *
- * Prints the table, appends it to `GITHUB_STEP_SUMMARY` with the artifact and
- * the command that runs each group again, and keeps one open issue for a red
- * `main`: opened on the first red night, rewritten by each later one, closed
- * by the next green night.
- */
+// @io-wall-ok
 import { appendFileSync } from 'node:fs';
 import { failureIssueTitle, fileFailureIssue } from './ci-failure-issue';
 import { GAME_SPEC_NIGHTS } from './nightly-game-spec-turn';
 import { NIGHTLY_SUITES } from './verify-profile';
 
-/** `needs`, as the workflow serializes it. */
 export type NeedsResults = Readonly<
   Record<string, { readonly result?: string }>
 >;
@@ -52,7 +41,6 @@ function groupSummary(name: string): string {
     : 'Unknown group';
 }
 
-/** Groups expected for the selected scope, including any missing from the workflow results. */
 export function nightlyGroupNames(selection = 'all'): readonly string[] {
   const names = ['gate', ...Object.keys(NIGHTLY_SUITES)];
   if (selection === 'all') return names;
@@ -115,10 +103,6 @@ export function nightlyGroups(
   }));
 }
 
-/**
- * What a pass does not say: a group that verifies only the night's turn of
- * its partitions passed that turn, not its whole suite.
- */
 export function scopeNotes(groups: readonly NightlyGroup[]): string[] {
   return groups
     .filter(
@@ -222,7 +206,6 @@ function main(env: NodeJS.ProcessEnv): number {
       : `Diagnostic scope: ${selection}. This is not a complete Nightly verdict.\n\n${report}`;
   if (env['GITHUB_STEP_SUMMARY'])
     appendFileSync(env['GITHUB_STEP_SUMMARY'], markdown);
-  // The next step records the same verdict in Grafana.
   if (env['GITHUB_OUTPUT'])
     appendFileSync(
       env['GITHUB_OUTPUT'],
@@ -235,7 +218,6 @@ function main(env: NodeJS.ProcessEnv): number {
     console.log(
       `::error title=verify-nightly:${group.name}::${group.result} — ${group.summary}`
     );
-  // Only a night on `main` speaks for `main`; a rehearsed branch files nothing.
   if (tracksNightlyIssue(selection, env['GITHUB_REF']))
     fileFailureIssue({
       repository,

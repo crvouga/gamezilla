@@ -1,9 +1,8 @@
-// @io-wall-ok — Vite's HTML transform reads local build inputs.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 
-/** Embed the fragment's local artwork while reading its markup, including in dev. */
 export function inlineDocumentImages(source: string, file: string): string {
   return source.replace(
     /\bsrc="(\.{1,2}\/[^"?#]+\.webp)\?inline"/g,
@@ -14,7 +13,6 @@ export function inlineDocumentImages(source: string, file: string): string {
   );
 }
 
-/** Keep first-paint styles and markup in the HTML response in dev and builds. */
 export function inlineDocumentFragments(
   files: Readonly<Record<string, string>>,
   renderCss: (css: string) => string
@@ -25,15 +23,14 @@ export function inlineDocumentFragments(
       order: 'pre',
       handler: (html: string) =>
         html.replace(
-          /(?:<!-- include ([a-z0-9-]+\.html) -->|\/\* include ([a-z0-9-]+\.css) \*\/)/g,
-          (_, htmlFile: string | undefined, cssFile: string) => {
-            const name = htmlFile ?? cssFile;
+          /<template data-fragment="([a-z0-9-]+\.(?:css|html))"><\/template>/g,
+          (_, name: string) => {
             const file = files[name];
             if (file === undefined)
               throw new Error(`Unknown document fragment: ${name}`);
             const source = readFileSync(file, 'utf8');
             return name.endsWith('.css')
-              ? renderCss(source)
+              ? `<style>${renderCss(source)}</style>`
               : inlineDocumentImages(source, file);
           }
         ),

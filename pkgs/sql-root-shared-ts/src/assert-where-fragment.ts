@@ -1,12 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-/**
- * Advances past a SQL string literal that begins at `start` (`sql[start]` must
- * be `'` or `"`). Doubled-quote escapes (`''`, `""`) are treated as
- * single-character literals as in SQLite/Postgres. Returns the index of the
- * character immediately after the closing quote (or `sql.length` if the
- * literal is unterminated, which the caller treats as an error elsewhere).
- */
 function skipStringLiteral(sql: string, start: number): number {
   const quote = sql[start];
   let i = start + 1;
@@ -24,12 +17,6 @@ function skipStringLiteral(sql: string, start: number): number {
   return i;
 }
 
-/**
- * Counts unquoted `?` placeholders in a SQL fragment. Skips any `?` inside
- * `'...'` or `"..."` string literals.  Used by {@link assertWhereFragment} to
- * verify that the placeholder count matches the bound parameter count before
- * the fragment is concatenated into a query.
- */
 export function countSqlPlaceholders(sql: string): number {
   let count = 0;
   let i = 0;
@@ -45,12 +32,6 @@ export function countSqlPlaceholders(sql: string): number {
   return count;
 }
 
-/**
- * Replaces every SQL string literal with a single sentinel `S` character so the
- * structural checks below cannot be confused by `?`/`()`/`,` characters inside
- * literals — and so adjacent commas separated by a literal aren't seen as a
- * "doubled comma" (e.g. `f(a, 'x', b)` -> `f(a, S, b)`).
- */
 function stripStringLiterals(sql: string): string {
   let out = '';
   let i = 0;
@@ -67,20 +48,8 @@ function stripStringLiterals(sql: string): string {
   return out;
 }
 
-/**
- * A SQL fragment paired with its bound parameters. `sql` is concatenated into a
- * larger statement (so it is interpolated, not parameterized) but every `?`
- * inside it is bound from `params` at execution time.
- */
 export type WhereFragment = { sql: string; params: unknown[] };
 
-/**
- * Detects `()` that is *not* preceded by a function identifier — i.e. an empty
- * `IN ()` / `VALUES ()` / bare `()`, but not the legitimate niladic call form
- * (`OVER()`, `NOW()`, `random()`, etc.) used by window/aggregate functions.
- *
- * The pattern uses a negative lookbehind to allow `<word>(\s*)`.
- */
 const BAD_EMPTY_PARENS = /(?<![A-Za-z0-9_])\(\s*\)/;
 
 function assertNoBadListShape(
@@ -160,20 +129,6 @@ function assertBalancedParens(
   );
 }
 
-/**
- * Validates a SQL fragment built dynamically by query builders.
- *
- * Catches the most common ways to accidentally produce invalid SQL:
- *   - Placeholder count mismatch with `params.length`.
- *   - Empty `()` (most often from an empty `IN ()` list, which Postgres rejects).
- *   - Double placeholders `??` (typically from a `placeholders.join(', ')`
- *     where the separator was forgotten).
- *   - Stray statement terminators or comment markers (`;`, `--`, `/* *​/`)
- *     inside an interpolated fragment.
- *
- * `assertWhereFragment` is intentionally cheap: O(n) over `sql` with no SQL
- * parsing.  It runs on every read so it must stay fast.
- */
 export function assertWhereFragment(
   fragment: WhereFragment,
   context?: Record<string, unknown>

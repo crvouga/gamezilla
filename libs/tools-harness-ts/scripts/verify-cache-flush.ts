@@ -5,7 +5,6 @@ type FlushPorts = {
   readonly after: (ms: number, callback: () => void) => () => void;
 };
 
-/** Stop tasks while allowing Turbo to finish uploading successful artifacts. */
 export function cacheFlushStop(ports: FlushPorts) {
   let stopping = false;
   let cancelled = false;

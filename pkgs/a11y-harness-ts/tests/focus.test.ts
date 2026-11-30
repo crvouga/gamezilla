@@ -1,5 +1,3 @@
-/** The sequential focus order on hand-picked pages (HTML § 6.6.3). */
-
 import { describe, expect, test } from 'bun:test';
 import {
   isFocusable,

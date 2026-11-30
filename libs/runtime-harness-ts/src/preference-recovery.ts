@@ -1,8 +1,3 @@
-/**
- * A saved preference survives an unfinished choice and a stretch of trouble.
- * Stimuli are what a person does; reads are what the app shows afterwards.
- */
-
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { HARNESS_PRIMARY_SERVER_ID } from '@libs/harness-ts/server-nodes';
@@ -11,7 +6,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 const TROUBLE_MS = 1_000;
 
-/** The app's machines fail and come back. The person is not moved. */
 export const runIntoTrouble = scenarioAction({
   name: 'runIntoTrouble',
   act: async (s, actorId: string) => {
@@ -23,7 +17,6 @@ export const runIntoTrouble = scenarioAction({
   },
 });
 
-/** From the tabs, open Profile. */
 export const leaveForProfile = scenarioAction({
   name: 'leaveForProfile',
   act: async (s, actorId: string) => {
@@ -31,7 +24,6 @@ export const leaveForProfile = scenarioAction({
   },
 });
 
-/** "spaces", "settings", or "profile", from the place the app is showing. */
 export async function preferencePlace(
   s: ProductHarness,
   actorId: string

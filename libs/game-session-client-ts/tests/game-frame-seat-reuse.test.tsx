@@ -40,7 +40,6 @@ function seat(side: GameSide, name: string): FramePlaySeat {
   };
 }
 
-/** A real-time game's record: no turns, so no moves to list. */
 const RECORD: FrameRecord = {
   earlier: [],
   selection: 'live',
@@ -105,7 +104,6 @@ function props(): GameSessionScreenViewProps {
   };
 }
 
-/** A real-time tick: every seat read afresh from a new position, same values. */
 function tick(
   table: FrameTable,
   wins: Partial<Record<GameSide, string>> = {}
@@ -121,11 +119,7 @@ function tick(
   };
 }
 
-// regression: realtime-seats-rebuilt-every-tick — a game played in real
-// time reads a new position many times a second, and every read built
-// every seat afresh, so each player's strip, avatar and figure were torn
-// down and rebuilt on every tick (most of Light Cycles' and Pong's
-// per-tick work beside the arena).
+// regression: realtime-seats-rebuilt-every-tick
 test('wide: a position-only tick keeps every player strip; a changed figure updates in place', () => {
   const time = createHarnessClock();
   const first = props().table;

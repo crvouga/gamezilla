@@ -1,13 +1,6 @@
-/**
- * Typed HTTP transport failures for DST parity.
- * Non-OK Response bodies stay as Response (caller checks status); these wrap
- * thrown transport failures from `fetch` (network down, abort, DNS, etc.).
- */
-
 import { HttpAbortError } from './http-abort-error';
 import { HttpNetworkError } from './http-network-error';
 
-/** True when `err` is an abort (DOMException / AbortError / our typed class). */
 export function isHttpAbortError(err: unknown): boolean {
   if (err instanceof HttpAbortError) return true;
   if (err instanceof Error && err.name === 'AbortError') return true;
@@ -21,7 +14,6 @@ export function isHttpAbortError(err: unknown): boolean {
   return false;
 }
 
-/** Classify a thrown `fetch` failure into a typed http-client error. */
 export function classifyHttpFetchError(err: unknown): Error {
   if (err instanceof HttpNetworkError || err instanceof HttpAbortError) {
     return err;

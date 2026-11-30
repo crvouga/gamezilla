@@ -5,15 +5,6 @@ import {
 } from './numberlink-notation-records';
 import type { Cell, NumberlinkIssue, Validation } from './numberlink-types';
 
-/**
- * NL1: one self-contained ASCII line per Numberlink board, read like a
- * chess FEN; grammar, bounds, extension records and a worked example are in
- * `docs/NUMBERLINK_NOTATION.md`. Every board has exactly one spelling.
- *
- *   notation = "NL1:" row 1*("/" row) *(";" record)
- *   row      = 1*(run / endpoint)   ; run: 1-20 empty cells; endpoint: A-Z, a-z
- *   record   = key "=" value        ; each key once, written in ASCII order
- */
 export const NUMBERLINK_NOTATION_VERSION = 'NL1';
 export const PAIR_LETTERS =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -21,7 +12,6 @@ const MAX_LENGTH = 2048;
 const MIN_SIZE = 2;
 const MAX_SIZE = 20;
 
-/** A pair named by its letter, endpoints in reading order. */
 export type NotationPair = {
   readonly letter: string;
   readonly endpoints: readonly [Cell, Cell];
@@ -30,7 +20,6 @@ export type NotationPair = {
 export type NumberlinkNotation = {
   readonly width: number;
   readonly height: number;
-  /** In letter order, which is the reading order of each pair's first endpoint. */
   readonly pairs: readonly NotationPair[];
   readonly records: readonly NumberlinkRecord[];
 };
@@ -41,7 +30,6 @@ function refuse(code: string, message: string): Refusal {
   return { valid: false, issues: [{ code, message }] };
 }
 
-/** Text in a versioned Numberlink notation rather than a JSON definition. */
 export function isNumberlinkNotation(text: string): boolean {
   return text.startsWith('NL');
 }
@@ -103,7 +91,6 @@ function parseRows(texts: readonly string[]): Validation<Row[]> {
   return { valid: true, value: rows };
 }
 
-/** Each letter twice, first met in alphabet order, so the names carry no choice. */
 function pairsOf(rows: readonly Row[]): Validation<NotationPair[]> {
   const found = new Map<string, Cell[]>();
   for (const [y, row] of rows.entries())
@@ -148,7 +135,6 @@ function versionOf(text: string): Validation<string> {
   return { valid: true, value: text.slice(match[0].length) };
 }
 
-/** Reads untrusted text; never throws, and refuses anything outside the grammar or its bounds. */
 export function parseNumberlinkNotation(
   text: string
 ): Validation<NumberlinkNotation> {
@@ -204,7 +190,6 @@ function formatRow(cells: readonly string[]): string {
   return run > 0 ? `${text}${run}` : text;
 }
 
-/** The one canonical spelling; refuses a structure the grammar cannot hold. */
 export function formatNumberlinkNotation(notation: NumberlinkNotation): string {
   const grid = letterGrid(notation);
   const rows = Array.from({ length: notation.height }, (_, y) =>
@@ -220,7 +205,6 @@ export function formatNumberlinkNotation(notation: NumberlinkNotation): string {
   return text;
 }
 
-/** Everything a notation says, independent of how its objects were built. */
 function shapeOf(notation: NumberlinkNotation): string {
   return JSON.stringify([
     notation.width,
@@ -242,11 +226,6 @@ function overlay(record: NumberlinkRecord): [Cell, string][] {
   return [];
 }
 
-/**
- * The board as rows of ASCII cells for people and language models: `.` an
- * empty cell, a letter an endpoint, `+` a bridge, `@` a teleporter and `*`
- * an item. Records follow on their own lines.
- */
 export function numberlinkAsciiBoard(notation: NumberlinkNotation): string {
   const grid = letterGrid(notation).map((cell) => (cell === '' ? '.' : cell));
   for (const record of notation.records)

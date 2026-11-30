@@ -1,18 +1,7 @@
-/**
- * Replay one Quint trace against the product: open the world, take each
- * state's action through the binding with the values Quint drew, and after
- * every step require the world to be in the state the model says it is in.
- * The first step the product disagrees with fails the trace, with the whole
- * trace, the variables that differ and what the world was asked to do. A
- * step the host cannot perform (`QuintWorld.isHostLimit`) ends the trace
- * there instead.
- */
-
 import type { ItfState, ItfTrace, QuintValue } from './itf';
 import { quintEqual, renderQuint } from './itf';
 import type { Picks, QuintBinding, QuintWorld, TraceContext } from './registry';
 
-/** `create(actor: "alice")` — how a step reads in reports and failures. */
 export function describeStep(state: ItfState): string {
   const picks = Object.entries(state.picks)
     .map(([name, value]) => `${name}: ${renderQuint(value)}`)
@@ -53,7 +42,6 @@ function mismatches(
   return out;
 }
 
-/** The part of a state the binding observes, as the report shows it. */
 function observedPart(
   state: ItfState,
   names: readonly string[] | null
@@ -85,7 +73,6 @@ export class TraceDivergence extends Error {
 export type TraceFailure = {
   readonly ctx: TraceContext;
   readonly trace: ItfTrace;
-  /** 0-based index of the failing state (0 is `init`). */
   readonly failedAt: number;
   readonly calls: readonly string[];
   readonly cause: unknown;
@@ -133,12 +120,6 @@ export type ReplayArgs = {
   readonly trace: ItfTrace;
   readonly world: QuintWorld<unknown>;
   readonly binding: QuintBinding<unknown>;
-  /**
-   * Aborted once the trace's test has timed out. Bun keeps running a timed-out
-   * body beside the next test, so the replay stops before its next step and
-   * frees its world; whatever it would still report would land on another
-   * trace, and the timeout has already failed this one.
-   */
   readonly abandoned?: AbortSignal;
 };
 
@@ -171,14 +152,8 @@ async function checkState(
   return names;
 }
 
-/**
- * Replay one trace in a fresh world, checking the model's state after every
- * step. Returns the binding's fingerprint of the end state (`null` without
- * one).
- */
 export async function replayTrace(args: ReplayArgs): Promise<string | null> {
   const { ctx, trace, world, binding } = args;
-  // regression: timed-out-trace-runs-on
   const abandoned = () => args.abandoned?.aborted === true;
   const w = await world.create(ctx);
   let failure: Error | undefined;
@@ -208,7 +183,6 @@ export async function replayTrace(args: ReplayArgs): Promise<string | null> {
         await (world.record === undefined ? run() : world.record(w, meta, run));
       } catch (cause) {
         if (world.isHostLimit?.(cause) !== true) throw cause;
-        // regression: wall-clock-time-travel-host-limit
         const rest = trace.states.length - index - 1;
         console.warn(
           `${ctx.specUri} ${ctx.title}: ${(cause as Error).message} at ${describeStep(state)} — ${String(rest)} later step(s) not replayed`
@@ -246,11 +220,6 @@ export async function replayTrace(args: ReplayArgs): Promise<string | null> {
   }
 }
 
-/**
- * Replay one trace twice, each in a fresh world, and require the binding's
- * fingerprint of the end state to agree: the same seed and trace must end
- * in the same state.
- */
 export async function replayTraceTwice(args: ReplayArgs): Promise<void> {
   const once = await replayTrace(args);
   const twice = await replayTrace(args);
@@ -261,11 +230,6 @@ export async function replayTraceTwice(args: ReplayArgs): Promise<void> {
   }
 }
 
-/**
- * Bound actions no trace took. A trace set that never takes an action says
- * nothing about it, so the model's run fails rather than passing vacuously —
- * draw more traces or longer ones, or drop the action from the binding.
- */
 export function untakenActions(
   binding: QuintBinding<unknown>,
   traces: readonly ItfTrace[]

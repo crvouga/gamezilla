@@ -45,7 +45,6 @@ export function QuoridorBoardTools(props: {
   );
 }
 
-/** Picker rows: full descriptions, filtered by coordinate alone. */
 export function quoridorTargetOptions(
   testId: string,
   tool: QuoridorTool,
@@ -57,7 +56,6 @@ export function quoridorTargetOptions(
       value: cell.id,
       label:
         tool === 'move' ? cell.label : quoridorBoundary(`${cell.id}${tool}`),
-      // Every wall label shares words like "above", so a letter would match them all.
       searchText: cell.id,
       dataSet: { testid: `${testId}-precise-${cell.id}` },
     }));

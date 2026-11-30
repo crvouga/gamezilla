@@ -10,7 +10,6 @@ export type DiagnosticLog = {
   readonly context?: Readonly<Record<string, unknown>>;
 };
 
-/** Only approved scalar attributes and the exception reach diagnostic exporters. */
 export function diagnosticAttributes(event: DiagnosticLog) {
   const values: Record<string, string | number | boolean> = {};
   for (const [key, value] of Object.entries(event.context ?? {})) {
@@ -39,14 +38,8 @@ export function diagnosticAttributes(event: DiagnosticLog) {
   });
 }
 
-/**
- * A warning or error without a request still needs a finished trace the
- * investigation CLI can find: it reads traces, not the log signal. Errors are
- * `runtime.error`; warnings are `runtime.warning`, searchable but not failures.
- */
 export function recordDiagnosticSpan(event: DiagnosticLog): void {
   if (event.severity !== 'error' && event.severity !== 'warn') return;
-  // Replay bytes belong to the trace: the independent log signal has a 512-character cap.
   const attributes = {
     ...diagnosticAttributes(event),
     ...reproductionAttributes(event.context?.['error']),

@@ -22,33 +22,13 @@ import type { SpaceRoomModule } from './space-module-context';
 export type CreateSpaceRoomParams = {
   spaceId: string;
   apiUrl: string;
-  /**
-   * Composed space {@link RoomModule}, constructed by the composition root
-   * via `createSpaceModule(name, [...])`. Threaded in (rather than imported here)
-   * so `@libs/spaces` stays game-agnostic.
-   */
   module: SpaceRoomModule;
-  /**
-   * Client {@link Kv} (e.g. `KvPlatform` — localStorage on web, a key-value
-   * store on native). Must not use `SecureStorage` / secure-store for this blob:
-   * room committed log + outbound queue exceed the 2048-byte per-value cap
-   * once a handful of entries accumulate.
-   */
   kv: Kv;
-  /** Member actor id (`accountId ?? deviceId`); space DO auth + local room handle. */
   myId: string;
   hostsSpace: boolean;
-  /** Install UUID — required with bearer JWT for `/room` device binding. */
   installId: string;
-  /** Per-tab client id for the live roster. */
   clientId: string;
-  /**
-   * Fresh bearer for `/room?token=` — called on every WebSocket open
-   * (including transport reconnects). May be async so the client can
-   * refresh a rotated JWT before the socket upgrade.
-   */
   getSessionToken: () => string | null | Promise<string | null>;
-  /** Injected by the client composition, including its offline boundary. */
   createTransport: CreateRoomTransport;
 };
 
@@ -65,11 +45,6 @@ export class SpaceRoomFactory {
     private readonly random: Random
   ) {}
 
-  /**
-   * Opens a space room client for local-first UI. Returns after local hydrate;
-   * the WebSocket may still be connecting (or offline). Callers must register
-   * the room client immediately so optimistic commands work while Connecting… shows.
-   */
   async create(params: CreateSpaceRoomParams): Promise<CreateSpaceRoomResult> {
     const {
       spaceId,
@@ -98,8 +73,6 @@ export class SpaceRoomFactory {
     const { committed, queue } = keyValueRoomClientKeywords(spaceId);
     const clientStorage = new KeyValueClientRoomStorage(kv, committed, queue);
 
-    // RoomClient.open is offline-first: hydrate + attach, connect in background.
-    // Connect failures do not reject — the room client stays usable locally.
     let stopSchedules = (): void => {};
     const room = await RoomClient.open({
       onDestroy: () => stopSchedules(),
@@ -129,8 +102,6 @@ export class SpaceRoomFactory {
       clock: this.clock,
       timers: this.timers,
       createId: this.createId,
-      // Game definitions separately recover host schedules from local state.
-      // Server effects remain recognized during optimistic command replay.
       effectHandlers: [
         {
           apply: (effect) =>

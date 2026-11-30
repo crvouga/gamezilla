@@ -15,7 +15,6 @@ import {
 
 afterEach(cleanup);
 
-/** The filled commands a person could press now. */
 function filled(): HTMLElement[] {
   return Array.from(
     document.querySelectorAll<HTMLElement>(
@@ -33,9 +32,6 @@ describe('the lobby', () => {
   // regression: setup-how-to-play-misaligned
   // regression: wide-setup-unbalanced
   // regression: setup-desktop-top-strip
-  // The setup's board preview and its "How to play" card were rearranged
-  // seven times. The lobby holds no board at all: the people, what is
-  // agreed and starting, in one column, on every size.
   test.each([390, 1440] as const)(
     'at %ipx the lobby holds no board preview and no instructions card',
     (width) => {
@@ -61,14 +57,12 @@ describe('the lobby', () => {
       const seats = screen.getByTestId('game-session-setup-seats');
       const rows = seats.querySelectorAll('[data-component="MenuRow"]');
       expect(rows).toHaveLength(2);
-      // One list: no card inside the card, and no control scattered in a row.
       expect(seats.querySelector('[data-component="GameSection"]')).toBeNull();
       expect(seats.querySelector('[data-component="Button"]')).toBeNull();
       const start = screen.getByTestId('game-session-start');
       expect(
         seats.compareDocumentPosition(start) & Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
-      // A bot is always ready and never what the game waits for.
       expect(rows[1]?.textContent).not.toContain('Ready');
       expect(rows[0]?.textContent).toContain('Ready');
     }
@@ -121,7 +115,6 @@ describe('the lobby', () => {
       true
     );
     expect(dock?.contains(screen.getByTestId('game-session-start'))).toBe(true);
-    // The dock is outside what scrolls.
     const scroller = document.querySelector('[data-component="ScrollView"]');
     expect(scroller?.contains(dock as Element)).toBe(false);
     expect(scroller?.contains(mode)).toBe(true);
@@ -159,15 +152,12 @@ describe('the lobby', () => {
       )
     );
     expect(screen.getByTestId('game-session-rules').textContent).toContain('3');
-    // In plain words, for someone who does not read `5+3`.
     expect(screen.getByTestId('game-session-options').textContent).toContain(
       '5 min + 3 sec'
     );
-    // The row shows one word; a listener hears the whole sentence.
     expect(screen.getByTestId('game-session-setup-status').textContent).toBe(
       'Your private setup is incomplete.'
     );
-    // Nothing is changed on the lobby itself.
     expect(shown('game-session-minutes')).toBe(false);
     expect(shown('game-session-setup-random')).toBe(false);
     fireEvent.click(screen.getByTestId('game-session-rules'));
@@ -240,8 +230,6 @@ describe('the lobby', () => {
     expect(filled().map((button) => button.dataset['testid'])).toEqual([
       'game-session-ready',
     ]);
-    // No start that cannot be pressed sits beside it, and the line
-    // speaks to the one person everyone waits for.
     expect(screen.queryByTestId('game-session-start')).toBeNull();
     expect(screen.getByTestId('game-session-startable').textContent).toBe(
       'Everyone else is in. Get ready to start.'
@@ -345,8 +333,6 @@ describe('the lobby', () => {
 
 describe('a seat', () => {
   // regression: setup-change-player-vague
-  // A seat's control said "Change player" and never said what it offered.
-  // The seat's own place names every choice in words.
   test('names every choice the host has, the holder it has marked', () => {
     mountFrame(() => setupProps({ screen: 'seat', side: 'black' }));
     const text = (id: string) => screen.getByTestId(id).textContent ?? '';
@@ -384,7 +370,6 @@ describe('a seat', () => {
     fireEvent.click(screen.getByTestId('game-session-black-open'));
     expect(chosen).toEqual([{ operation: 'open', side: 'black' }]);
     expect(screen.getByTestId('game-session-black-take')).toBeDisabled();
-    // A second press while the first is on its way sends nothing.
     fireEvent.click(screen.getByTestId('game-session-black-close'));
     expect(chosen).toHaveLength(1);
     expect(closed).toBe(0);
@@ -450,7 +435,6 @@ describe('the confirmation', () => {
       const acknowledgment = new Promise<void>((resolve) => {
         acknowledge = resolve;
       });
-      // Confirming finishes the game, which replaces the place at once.
       const choose = async (): Promise<void> => {
         setPhase(operation === 'resign' ? 'completed' : 'cancelled');
         await acknowledgment;
@@ -468,12 +452,10 @@ describe('the confirmation', () => {
             )
       );
       fireEvent.click(view.getByTestId(`game-session-${operation}`));
-      // The confirmation opens (over the game's menu sheet, for resign).
       expect(
         view.getByTestId(`game-session-${operation}-confirm`)
       ).toBeInTheDocument();
       fireEvent.click(view.getByTestId(`game-session-${operation}-confirm`));
-      // The place that asked is gone; the confirm is not.
       expect(view.queryByTestId(`game-session-${operation}`)).toBeNull();
       expect(view.queryAllByRole('dialog').length).toBeGreaterThan(0);
       acknowledge();
@@ -481,7 +463,6 @@ describe('the confirmation', () => {
       expect(view.getByText('Game finished')).toBeInTheDocument();
       fireEvent.click(done);
       expect(view.queryByTestId(`game-session-${operation}-done`)).toBeNull();
-      // The ended game's outcome is its own dialog over the final board.
       const outcome = view.getByRole('dialog', { name: 'Game over' });
       expect(
         outcome.contains(view.getByTestId('game-session-result-headline'))

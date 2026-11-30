@@ -60,7 +60,6 @@ function toCreateColumn(name: string, col: DeclaredColumn): CreateTableColumn {
   };
 }
 
-/** Physical SQLite type to re-declare for a preserved extra column. */
 function sqliteExtraType(physical: string): string {
   const upper = physical.toUpperCase();
   if (upper === 'INTEGER' || upper === 'REAL' || upper === 'BLOB') {
@@ -69,11 +68,6 @@ function sqliteExtraType(physical: string): string {
   return 'TEXT';
 }
 
-/**
- * Undeclared columns to preserve verbatim across a rebuild. The client is a
- * cache: an unknown column means a newer bundle wrote here, or a stale bundle
- * is running — never a reason to fail boot or drop data.
- */
 function extras(
   existing: IntrospectedTable,
   desired: Map<string, DeclaredColumn>,

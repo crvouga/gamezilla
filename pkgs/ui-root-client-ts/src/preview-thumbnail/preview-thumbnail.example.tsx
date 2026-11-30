@@ -32,7 +32,6 @@ function Board(): JSX.Element {
   );
 }
 
-/** A board preview at both sizes, a stacked collection, and an icon. */
 export default function PreviewThumbnailExample(): JSX.Element {
   return (
     <ExampleRoot>

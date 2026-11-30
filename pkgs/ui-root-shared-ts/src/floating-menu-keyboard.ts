@@ -1,12 +1,5 @@
-/**
- * Roving-focus math for `role="menu"` keyboard navigation (WAI-ARIA menu
- * pattern): arrows wrap, Home / End jump. Framework-free.
- */
-
-/** Index of the menu item to focus after `key`, or `null` when unhandled. */
 export function nextMenuItemIndex(args: {
   key: string;
-  /** Index of the currently focused item, or `-1` when focus is elsewhere. */
   current: number;
   count: number;
 }): number | null {

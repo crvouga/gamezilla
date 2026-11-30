@@ -1,10 +1,8 @@
-/** Structured Turbo output: preserve failing output without replaying successful suites. */
 import { taskBudgetSeconds } from './verify-budget';
 import type { StreamSnapshot } from './verify-shard-diagnosis';
 import type { VerifyTask } from './verify-shards';
 
 const TAIL_LINES = 40;
-/** Turbo's word that a task's command is over and non-zero. */
 const EXITED =
   /command finished with error|command .*exited|error: script .*exited with code [1-9]/;
 const FAILURE = new RegExp(`${EXITED.source}|^\\(fail\\)`);
@@ -19,7 +17,6 @@ function tailOf(output: string): string {
   return output.trimEnd().split('\n').slice(-TAIL_LINES).join('\n');
 }
 
-/** Turbo reports binary-script failures on its own source, outside the task's output. */
 function failedTaskIds(
   text: string,
   tasks: readonly VerifyTask[]
@@ -46,7 +43,6 @@ function failedTaskIds(
 
 type StreamEvent = { source: string; text: string; level: string };
 
-/** One structured Turbo line, or `null` for anything else. */
 function parseEvent(line: string): StreamEvent | null {
   try {
     const event = JSON.parse(line) as Partial<StreamEvent> | null;
@@ -58,12 +54,6 @@ function parseEvent(line: string): StreamEvent | null {
   }
 }
 
-/**
- * Turbo begins a task only once every task it depends on has succeeded. An
- * uncacheable task (`cache: false`) writes no artifact for `completed` to
- * find, so its dependent starting is how its end is seen; otherwise it would
- * stay "running" until its budget and be reported as a timeout.
- */
 function dependenciesFinished(
   task: VerifyTask,
   clocks: {
@@ -147,8 +137,6 @@ export function taskStream(
     );
     if (event.level === 'error' || FAILURE.test(event.text)) {
       reportFailure(event.source, event.text);
-      // The task is over once its script exits non-zero: it must not linger as
-      // "running" until its time budget and then be reported as a timeout.
       if (EXITED.test(event.text)) started.delete(event.source);
     }
   };
@@ -181,7 +169,6 @@ export function taskStream(
   return Object.assign(line, { tick, heartbeat, snapshot });
 }
 
-/** What the shard had done, was doing and had failed at, right now. */
 function streamSnapshot(
   context: Pick<StreamPorts, 'now' | 'env'>,
   started: ReadonlyMap<string, number>,
@@ -206,7 +193,6 @@ function streamSnapshot(
   };
 }
 
-/** Environment values never enter uploaded diagnostics; provider masking remains in effect too. */
 export function redactSecrets(text: string, env: NodeJS.ProcessEnv): string {
   let safe = text;
   for (const [key, value] of Object.entries(env))

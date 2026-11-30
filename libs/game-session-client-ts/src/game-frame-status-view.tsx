@@ -20,11 +20,6 @@ import type {
   FrameStatus,
 } from './game-frame-view-types';
 
-/**
- * The line a caption says: the game's own line, or, while the viewer's
- * choice is being sent, that it is being sent, in the same place, so the
- * screen never shows a second status row for it.
- */
 export function captionLine(status: FrameStatus): string {
   return status.sending ? t`Sending choice…` : status.description;
 }
@@ -51,10 +46,6 @@ export function FrameClockWords(props: {
   );
 }
 
-/**
- * The agreed clock: minutes + added seconds. An untimed game names what it
- * is played to instead, when it says (`First to 11`).
- */
 function TimeControlFact(props: { readonly status: FrameStatus }): JSX.Element {
   return (
     <Show
@@ -175,8 +166,6 @@ export function FrameConnectionView(props: {
   readonly beforeGame?: boolean | undefined;
 }): JSX.Element {
   return (
-    // No connection comes and goes: it floats with the screen's alerts,
-    // and stays, with no close, for as long as it holds.
     <ToastStack placement="above-actions" persistent>
       <FrameConnectionNotice
         connection={props.connection}
@@ -198,8 +187,6 @@ export function FrameConnectionNotice(props: {
 }): JSX.Element {
   return (
     <Show when={props.connection !== 'online'}>
-      {/* After the game it is one line over the commands it holds, in the
-          Game over card; during the game, an alert. */}
       <Show
         when={props.afterGame !== true}
         fallback={
@@ -305,8 +292,6 @@ export function FrameDrawOfferLine(props: {
   readonly play: FramePlay;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {
-  // Waiting for the person's answer, the offer takes the turn's own filled
-  // pill: it is the loudest thing on the bar until it is answered.
   return (
     <GameTurnPill
       live
@@ -426,7 +411,6 @@ export function FrameStageConditionLine(props: {
   );
 }
 
-/** Whether something holds the game up (see `FrameStageConditionLine`). */
 export function frameStageHeldUp(props: {
   readonly stopped: boolean;
   readonly connection: FrameConnection;
@@ -457,7 +441,6 @@ export function FrameWatchingView(props: {
   );
 }
 
-/** How many people are watching, as the title row words it. */
 export function frameWatchersLabel(count: number): string {
   return plural(count, {
     one: '# person watching',

@@ -1,23 +1,3 @@
-/**
- * Deterministic content-addressed cache key for TTS audio.
- *
- * The key is `SHA-256(canonicalJSON(input))`, hex-encoded and truncated to 32
- * chars (~128 bits — collision-resistant well past any plausible cache size).
- * Canonicalisation sorts object keys so callers building the input object in
- * different orders still hash to the same key.
- *
- * `providerId` is part of the input so the same `text` cached under a
- * different provider doesn't collide on the same key. The full `Voice`
- * discriminant (`name`, `provider`, `voiceId`, `model`) is folded in too —
- * renaming a `Voice` entry (or pointing it at a different ElevenLabs id)
- * counts as a different voice and invalidates the existing object-store cache.
- *
- * Uses `crypto.subtle` which is available in every runtime that hosts the
- * server (Workers, Bun, Node 18+, browsers). This module is `shared/` so it
- * also runs in the web client bundle for tests; production clients
- * never call it because the server is the single source of truth for the key.
- */
-
 import type { TtsAudioFormat } from './tts-types';
 import type { Voice } from './tts-voice';
 

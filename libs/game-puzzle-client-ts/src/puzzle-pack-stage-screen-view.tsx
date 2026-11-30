@@ -20,14 +20,8 @@ import {
 import type { ContentAttemptPlace } from './content-places';
 import type { PuzzleContentFrame } from './puzzle-content-client';
 
-/**
- * `loading`: the attempt asked for is still on its way; `gone`: no such
- * attempt here; `missing`: the attempt is kept but what it plays has not
- * reached this device; `ready`: the attempt on its board.
- */
 export type ContentAttemptStatus = 'loading' | 'gone' | 'missing' | 'ready';
 
-/** The saved attempt and what it plays, as the screen names them. */
 export type ContentAttemptSummary = {
   readonly id: string;
   readonly sourceId: string;
@@ -37,15 +31,12 @@ export type ContentAttemptSummary = {
   readonly description: string;
 };
 
-/** Where the puzzle sits in the pack it is played from. */
 export type ContentAttemptPack = {
   readonly title: string;
-  /** The puzzle's place in the pack, from 1. */
   readonly position: number;
   readonly total: number;
 };
 
-/** One of the game's figures for the attempt: its label and value. */
 export type AttemptFigure = {
   readonly key: string;
   readonly label: string;
@@ -111,10 +102,6 @@ export type PuzzlePackStageScreenViewProps = {
   readonly onReturnToLibrary: () => void;
 };
 
-/**
- * What stops play or needs the person first, on every place: rules this
- * app lacks, or a change that was not saved.
- */
 function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -147,10 +134,6 @@ function AttemptAlerts(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * What the puzzle asks ("Join each pair of numbers and fill every
- * square."), right above the board it is played on, at every size.
- */
 function AttemptRule(props: PuzzlePackStageScreenViewProps): JSX.Element {
   return (
     <Show when={props.attempt.description}>
@@ -159,11 +142,6 @@ function AttemptRule(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The game's figures for the attempt (`Connected pairs 2 · Moves 12`) as
- * one quiet line right above the board, where its status is read. A game
- * whose board draws its own figures says them there, not twice.
- */
 function AttemptFiguresLine(
   props: PuzzlePackStageScreenViewProps
 ): JSX.Element {
@@ -186,10 +164,6 @@ function AttemptFiguresLine(
   );
 }
 
-/**
- * Where the puzzle sits in its pack and how hard it is, on the header's own
- * line (`3 of 30`, `Easy`), so the title can stay the puzzle's name.
- */
 function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -210,14 +184,8 @@ function AttemptFacts(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The stage's one control onward: it opens where the attempt stands (its
- * pack, its figures, its saved positions), and is the filled command once
- * the puzzle is solved, when what comes next is there.
- */
 function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
-  // With the next puzzle in the bar, the progress stays the quiet way on.
   const lead = () => props.complete && props.next === undefined;
   return (
     <Button
@@ -234,7 +202,6 @@ function OpenProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** Why there is no board to play: the position, or the puzzle itself. */
 function Unopenable(props: PuzzlePackStageScreenViewProps): JSX.Element {
   return (
     <Notice tone="error">
@@ -257,7 +224,6 @@ function Unopenable(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The identifiers every place of one attempt carries. */
 function attemptDataSet(props: PuzzlePackStageScreenViewProps) {
   return {
     testid: 'content-attempt',
@@ -268,12 +234,6 @@ function attemptDataSet(props: PuzzlePackStageScreenViewProps) {
   };
 }
 
-/**
- * `attempt`: the stage. The puzzle's title and difficulty, what it asks,
- * the game's player on the saved position, one status line (the save), and
- * with the board its own commands (undo, redo, restart) and the one
- * control onward.
- */
 function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
   return (
     <GameScreen
@@ -317,7 +277,6 @@ function AttemptStage(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** `progress` under the attempt's title, with what needs the person first. */
 function AttemptProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -333,7 +292,6 @@ function AttemptProgress(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The attempt cannot be shown: why, and the way back to the puzzles. */
 function AttemptUnavailable(props: {
   gone: boolean;
   onReturnToLibrary: () => void;

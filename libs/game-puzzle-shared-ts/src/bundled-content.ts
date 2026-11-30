@@ -7,11 +7,9 @@ import type { PuzzleContentCatalog } from '@pkgs/turn-game-shared-ts/puzzle-cont
 import type { ContentLibrary } from './content-library';
 import type { ContentDocument, ContentRevision } from './content-types';
 
-/** Editions a game ships are published by no person. */
 export const BUNDLED_OWNER_ID = 'bundled';
 const PREFIX = 'bundled:';
 
-/** FNV-1a: any change to a shipped edition gives it another identity. */
 function fingerprint(text: string): string {
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index += 1) {
@@ -116,7 +114,6 @@ function shippedPack(
   return editions;
 }
 
-/** Project immutable shipped editions once per game and rules version. */
 export function bundledContent(
   gameId: string,
   game: PuzzleContent
@@ -134,7 +131,6 @@ export function isBundledContent(id: string): boolean {
   return id.startsWith(PREFIX);
 }
 
-/** Resolves a shipped edition or document by identity, for mutation replay. */
 export function findBundledContent(
   catalog: PuzzleContentCatalog,
   id: string

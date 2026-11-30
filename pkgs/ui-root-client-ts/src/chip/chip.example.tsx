@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Chip } from '@pkgs/ui-root-client-ts/chip';
 import { ClockIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';

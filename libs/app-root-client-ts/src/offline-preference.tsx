@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, onCleanup, untrack } from 'solid-js';

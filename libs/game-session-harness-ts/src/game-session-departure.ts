@@ -10,7 +10,6 @@ export const leaveGameSessionSpace = scenarioAction({
     if (!gameId || !departing.members.includes(departing.myId))
       throw new Error(`${actor} is not in the game session's space`);
     await Promise.resolve(leaveSpace.act(s, actor));
-    // The Leave confirmation can close before the host receives the departure.
     await pollUntil(
       s,
       async () => {

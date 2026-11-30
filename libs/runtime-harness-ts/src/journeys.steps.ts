@@ -1,10 +1,3 @@
-/**
- * Critical journey steps (`specs/journeys/`). Written once against the
- * world's {@link JourneyHost}, so the same definitions drive the simulated
- * app here (`@libs/runtime#test:spec`) and a real browser against production
- * (`@apps/product-ts#health` imports this file).
- */
-
 import { hostLimit, stepsFor } from '@pkgs/gherkin-shared-ts/registry';
 import {
   expectAvatarSeed,
@@ -34,7 +27,6 @@ import {
 
 const { Given, When, Then, Step } = stepsFor<JourneyWorld>();
 
-// Both the simulated and live owners discover the same journey bindings.
 const journeyModules = new Bun.Glob('*-journey.steps.ts').scanSync(
   import.meta.dir
 );
@@ -44,7 +36,6 @@ function avatarSeed(w: JourneyWorld): string {
   return `synthetic-${w.journey.runId}`;
 }
 
-/** Only a real browser can follow the identity provider out of the app. */
 function realBrowser(w: JourneyWorld): JourneyBrowser {
   if (w.journey.browser === null) {
     throw hostLimit('no real browser to follow the identity provider');
@@ -52,7 +43,6 @@ function realBrowser(w: JourneyWorld): JourneyBrowser {
   return w.journey.browser;
 }
 
-/** Solving needs the puzzle's answer, which only a test build shows. */
 function answersShown(w: JourneyWorld): void {
   if (!w.journey.showsPuzzleAnswers) {
     throw hostLimit('this app build does not show puzzle answers');

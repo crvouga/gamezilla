@@ -3,7 +3,6 @@ import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 
 import { useChessPuzzleSounds } from './use-chess-puzzle-sounds';
 
-/** Chess's sounds for an attempt's moments; the platform adds the haptics. */
 export function useChessPuzzleFeedback(): {
   onCorrectMove: () => void;
   onWrongMove: () => void;

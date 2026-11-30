@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Two overlapping trusted touch lifetimes, each steering its original half. */
 export async function sharedNativeTouch(page: Page) {
   const arena = page.getByTestId('game-session-board-arena');
   const bounds = await arena.boundingBox();

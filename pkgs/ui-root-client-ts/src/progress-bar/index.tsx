@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -9,10 +7,8 @@ import { Show } from 'solid-js';
 import { spaced } from '../layout-classes';
 import styles from './progress-bar.module.css';
 
-/** Fill color: `tint` for work in progress, or a finished outcome. */
 export type ProgressBarTone = 'tint' | 'success' | 'destructive';
 
-/** Track height: `sm` (4px) inside chrome, `md` (8px, default) on its own. */
 export type ProgressBarSize = 'sm' | 'md';
 
 export type ProgressBarProps = {
@@ -50,10 +46,6 @@ function clamp01(v: number): number {
   return Number.isNaN(v) ? 0 : Math.min(Math.max(v, 0), 1);
 }
 
-/**
- * The track is the line tone (`border`), a step off a raised card in both
- * themes: the sunken well vanished on a dark card.
- */
 function ProgressTrack(props: {
   known: boolean;
   value: number;
@@ -70,9 +62,6 @@ function ProgressTrack(props: {
       aria-label={props.label}
       aria-busy={props.known ? undefined : 'true'}
     >
-      {/* Our own fill, not the primitive's indicator: it spans the track
-          and scales to the value, so a change is a compositor transform
-          rather than a width that relayouts the bar. */}
       <span
         aria-hidden="true"
         class={spaced([

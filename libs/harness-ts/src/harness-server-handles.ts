@@ -9,7 +9,6 @@ function primaryServer(servers: HarnessServerNodes): HarnessServerNode {
   return node;
 }
 
-/** The API instances: spawn, drop and read them, and the primary's ports. */
 export function serverHandles(
   servers: HarnessServerNodes,
   net: Pick<HarnessNet, 'restart'>
@@ -27,7 +26,6 @@ export function serverHandles(
   return {
     async spawnServer(id) {
       const node = await servers.spawn(id);
-      // A respawned instance must not stay marked down from a prior crash.
       net.restart(node.id);
       return node.app;
     },

@@ -15,14 +15,9 @@ export const chessPuzzles = defineTable({
     themes: 'json',
     game_url: 'text',
     opening_tags: 'json',
-    /** Hash of FEN fields 1–4 + the line; null on rows seeded before §23. */
     position_key: 'text',
   },
-  // Pool / band reads filter on rating and order by popularity. Themes and
-  // opening tags are JSON arrays filtered on the client only (no server
-  // query reads them in Phase 1), so they carry no index.
   indexes: ['rating', 'popularity'],
-  // §23 dedupe: one row per position + solution, whatever its id.
   uniqueIndexes: ['position_key'],
   retiredColumns: [
     { name: 'sync_pool', type: 'boolean', note: 'not needed anymore' },
@@ -34,8 +29,6 @@ export const chessPuzzleProfiles = defineTable({
   name: 'chess_puzzle_profiles',
   columns: {
     owner_id: 'text',
-    // §8 Glicko-2 state. Rating and deviation are rounded and volatility is
-    // held in micros so nothing float ever reaches the wire (README.md).
     rating: 'integer',
     rating_deviation: 'integer',
     volatility_micros: 'integer',
@@ -43,11 +36,6 @@ export const chessPuzzleProfiles = defineTable({
   },
 });
 
-/**
- * §8 rating ledger: at most one row per (owner, puzzle), keyed by
- * `<ownerId>|<puzzleId>`. The primary key enforces "repeat attempts never
- * affect rating" for replays, duplicates and out-of-order uploads alike.
- */
 export const chessPuzzleRatingEvents = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_puzzle_rating_events',
@@ -95,11 +83,6 @@ export const chessPuzzleInteractions = defineTable({
   ],
 });
 
-/**
- * An account's puzzle feed choices, one row per owner keyed by the owner id,
- * so they survive a closed app and follow the account to its other devices.
- * `config` is the canonical JSON text of a `PuzzleFeedConfig`.
- */
 export const chessPuzzleFeedSettings = defineTable({
   domain: GAME_PLATFORM_NAMESPACE,
   name: 'chess_puzzle_feed_settings',
@@ -118,12 +101,6 @@ export const PUZZLE_TABLES = [
   chessPuzzleInteractions,
 ] as const;
 
-/**
- * The puzzle stores as the framework reads them: one shared, namespace-
- * partitioned table per concern. Framework code names a store through this
- * binding, never by its physical table, so a game or a rename touches only
- * this file.
- */
 export const puzzleStores = {
   ratingEvents: chessPuzzleRatingEvents.name,
 } as const;

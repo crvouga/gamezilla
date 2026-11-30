@@ -21,22 +21,12 @@ import { MATCHED_GAMES_LEFT_SHOWN_AT } from './permission-policy';
 import type { AccessIdentity, AccessReader } from './read-access';
 import { readAccess } from './read-access';
 
-/**
- * `specs/games/daily-matched-game-limit.dmn`: may the person start one more
- * matched game today? The use is the matched games they started (any game),
- * each counted at the instant it started, inside the quota's window; there is
- * no ledger to charge, so a search that never became a game uses nothing.
- * Callers pass only matched games that got under way: one aborted before it
- * was under way is not counted.
- */
 export function decideMatchedGameAllowance(
   policy: PolicyVersion<AppPolicyKey, AppLimit>,
   subject: Subject,
   args: {
-    /** When each of the person's matched games began (any stored form). */
     readonly startedAt: readonly unknown[];
     readonly nowMs: number;
-    /** Matched games asked for; `0` asks what is left right now. */
     readonly amount?: number;
   }
 ): Decision {
@@ -56,19 +46,11 @@ export function decideMatchedGameAllowance(
   });
 }
 
-/** How many matched games are left today, shown with its way to unlimited. */
 export type MatchedGamesLeft = {
   readonly left: number;
-  /** The refusal past what is left: its unlock is the way to unlimited. */
   readonly unlock: Decision;
 };
 
-/**
- * What a guest is told about today's allowance before reaching it: how many
- * matched games are left, once `MATCHED_GAMES_LEFT_SHOWN_AT` or fewer are and
- * at least one is. `null` otherwise — plenty left, none left (the refusal
- * says so), or no limit at all.
- */
 export function matchedGamesLeftShown(
   policy: PolicyVersion<AppPolicyKey, AppLimit>,
   subject: Subject,
@@ -90,7 +72,6 @@ export function matchedGamesLeftShown(
   };
 }
 
-/** Today's matched game allowance of `identity`, from their synced access. */
 async function allowanceOf(
   tx: AccessReader,
   identity: AccessIdentity,
@@ -109,11 +90,6 @@ async function allowanceOf(
   );
 }
 
-/**
- * Throws a permanent `MutationError` (code = the denial reason, meta = the
- * decision, whose way forward is signing in) when the actor, who began
- * matched games at `startedAt`, has used today's matched game allowance.
- */
 export async function requireMatchedGameAllowanceInMutation(
   ctx: { readonly tx: MutationDb; readonly env: MutationEnv },
   startedAt: readonly unknown[]
@@ -132,12 +108,6 @@ export async function requireMatchedGameAllowanceInMutation(
   );
 }
 
-/**
- * Whether another person, who began matched games at `startedAt`, may begin
- * one more today: a guest within today's matched game allowance, or an
- * account. Someone unknown here (never signed in on this server) is decided
- * as an account.
- */
 export async function otherPersonHasMatchedGameLeft(
   tx: MutationDb,
   person: {
@@ -161,13 +131,6 @@ export async function otherPersonHasMatchedGameLeft(
   ).allowed;
 }
 
-/**
- * Whether the actor may seek an opponent for one more matched game, from one
- * read of their access: the unfinished matched game limit first (they hold
- * `unfinished`), then today's matched game allowance (they started games at
- * `startedAt`). Throws a permanent `MutationError` (code = the denial reason,
- * meta = the decision, which offers its way forward) on a refusal.
- */
 export async function requireMatchedGameLimitsInMutation(
   ctx: { readonly tx: MutationDb; readonly env: MutationEnv },
   held: {

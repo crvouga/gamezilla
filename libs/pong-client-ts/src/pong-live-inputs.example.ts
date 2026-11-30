@@ -1,7 +1,6 @@
 import type { PongInput } from '@libs/pong-shared-ts/pong-state';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/** Story driver input, refreshed on simulation ticks like a connected replica. */
 export function createPongLiveInputs() {
   const held = new Map<GameSide, PongInput>();
   return {

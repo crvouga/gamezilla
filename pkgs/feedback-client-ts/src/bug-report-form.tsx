@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { MAX_DESCRIPTION_LENGTH } from '@pkgs/feedback-shared-ts/bug-report';
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -122,7 +120,6 @@ function Screenshots(props: BugReportFormViewProps) {
   );
 }
 
-/** Discarding cannot be undone, so it asks before it does. */
 function Discard(props: BugReportFormViewProps) {
   const [asking, setAsking] = createSignal(false);
   return (
@@ -256,8 +253,6 @@ function Done(props: BugReportFormViewProps) {
  * it, and send. Nothing else is asked of a person who just hit a bug.
  */
 export function BugReportFormView(props: BugReportFormViewProps) {
-  // Said aloud as it changes: what became of the bug report once it is sent,
-  // and until then how many screenshots it has. A refusal says itself.
   const said = () =>
     props.phase === 'done'
       ? props.notice && noticeText(props.notice)

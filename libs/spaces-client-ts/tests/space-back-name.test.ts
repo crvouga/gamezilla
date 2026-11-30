@@ -1,5 +1,3 @@
-/** Where the space's back control says it goes, from every screen. */
-
 import { expect, test } from 'bun:test';
 import { spaceBackName } from '@libs/spaces-client-ts/space-back-name';
 

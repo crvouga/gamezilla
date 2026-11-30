@@ -1,14 +1,3 @@
-/**
- * The secrets the OpenTofu foundation stack asserts (`human`) or writes
- * (`generated`, `derived`, `bootstrap`) in every environment's secret store,
- * and the account-wide ones a person enters once in the shared environment
- * (`shared`; every environment imports it — stacks/fleet), beside the
- * fleet-written ones there (`shared_derived`). `@libs/secrets`
- * checks its registry against this list. `placeholders` are the values
- * committed to git for local sidecars: a stored generated secret equal to one
- * is public and is replaced instead of adopted (`libs/infra/tests` pins them
- * to the sidecar packages' constants).
- */
 import secretNames from '../tofu/stacks/foundation/secrets.json';
 
 export type FoundationSecretNames = {

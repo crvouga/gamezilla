@@ -37,7 +37,6 @@ export async function layoutPlaceAndPreferences(
     sounds: await readSoundsOn(s, actor),
   };
 }
-/** Offered Settings controls can be addressed and operated at every viewport. */
 export async function layoutControlsReachable(
   s: ProductHarness,
   actor: string

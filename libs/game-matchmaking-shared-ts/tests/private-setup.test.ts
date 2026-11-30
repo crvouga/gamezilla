@@ -13,10 +13,6 @@ import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { GameRules } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/**
- * A tiny game with private setups, written for this test: each side hides
- * one number, and the first side wins by naming the second side's number.
- */
 const hidden: GameRules = {
   id: 'hidden',
   recognizes: (p) => /^hidden:(|g[1-9]:(found|missed))$/.test(p),

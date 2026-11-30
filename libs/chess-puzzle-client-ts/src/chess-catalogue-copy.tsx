@@ -2,7 +2,6 @@ import { lichessPuzzleSource } from '@libs/chess-puzzle-shared-ts/puzzle-records
 import type { CatalogueLoadCopy } from '@libs/game-puzzle-client-ts/catalogue-load-client';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 
-/** Chess's catalogue file, the Lichess puzzle database, as the loader names it. */
 export const chessCatalogueCopy: CatalogueLoadCopy = {
   title: () => <Trans>Load chess puzzles</Trans>,
   subtitle: () => (

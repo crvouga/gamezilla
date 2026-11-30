@@ -1,9 +1,3 @@
-/**
- * The value domain static evaluation works in. `UNKNOWN` is a plan-time
- * unknown: anything a provider computes. It propagates through operators and
- * functions; everything declared in configuration and tfvars is concrete.
- */
-
 export const UNKNOWN: unique symbol = Symbol('unknown');
 export type Unknown = typeof UNKNOWN;
 export type Value =
@@ -31,7 +25,6 @@ export function isList(value: Value): value is readonly Value[] {
   return Array.isArray(value);
 }
 
-/** Define `key` on `target` as a memoised getter; re-entry yields UNKNOWN. */
 export function defineLazy(
   target: Record<string, Value>,
   key: string,
@@ -75,12 +68,10 @@ export function truthy(value: Value): boolean {
   return Boolean(value);
 }
 
-/** Object keys in the order OpenTofu iterates them (lexicographic). */
 export function sortedKeys(value: { readonly [key: string]: Value }): string[] {
   return Object.keys(value).sort();
 }
 
-/** True when `value` or anything inside it is unknown. */
 export function containsUnknown(value: Value): boolean {
   if (isUnknown(value)) return true;
   if (isList(value)) return value.some(containsUnknown);
@@ -90,7 +81,6 @@ export function containsUnknown(value: Value): boolean {
   return false;
 }
 
-/** Code-unit comparison: the order OpenTofu sorts strings in. */
 export function compareText(a: string, b: string): number {
   if (a < b) return -1;
   return a > b ? 1 : 0;

@@ -14,7 +14,6 @@ import {
 const RED = { color: 'disc-one', mark: '●' } as const;
 const YELLOW = { color: 'disc-two', mark: '◆' } as const;
 
-/** Avery (Red circle, first) beat Jordan (Yellow diamond). */
 const PLAYERS: readonly GameReplayPlayer[] = [
   {
     person: PEOPLE.avery,
@@ -38,7 +37,6 @@ const PLAYERS: readonly GameReplayPlayer[] = [
   },
 ];
 
-/** Each drop as Connect Four writes it (its column), by alternating seats. */
 const MOVES: readonly GameReplayMove[] = WON_MOVES.map((column, index) => ({
   label: String(column + 1),
   ...(index % 2 === 0
@@ -46,7 +44,6 @@ const MOVES: readonly GameReplayMove[] = WON_MOVES.map((column, index) => ({
     : { sideLabel: 'Yellow diamond', swatch: YELLOW }),
 }));
 
-/** The replay with Connect Four's board at the move shown. */
 function atPly(args: GameReplayScreenViewProps) {
   const moves = WON_MOVES.slice(0, args.ply);
   return (
@@ -197,7 +194,6 @@ export const Journey: Story = {
   },
 };
 
-/** Twenty drops across the board before Avery resigned: a long game's middle. */
 const LONG_COLUMNS = [
   3, 2, 4, 1, 5, 0, 6, 3, 2, 4, 1, 5, 0, 6, 3, 2, 4, 1, 5, 0,
 ];

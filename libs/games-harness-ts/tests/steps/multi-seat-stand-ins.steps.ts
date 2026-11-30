@@ -1,9 +1,3 @@
-/**
- * Stand-ins in a game session of more than two sides: after 60 seconds away
- * a disclosed stand-in plays the person's side, refusing their own moves and
- * secret choices, until they take their side back with a connection.
- */
-
 import { expect } from 'bun:test';
 import { passMultiplayerTime } from '@libs/game-matchmaking-harness-ts/multiplayer-time';
 import { readGameSessionTime } from '@libs/game-session-harness-ts/game-session-clocks';
@@ -34,10 +28,6 @@ import {
 
 const SECOND_MS = 1_000;
 
-/**
- * `actor` loses the connection and stays away `ms` from when the host was
- * shown them going (a host's own absence counts at once).
- */
 async function awayFor(
   w: HarnessWorld,
   actor: string,
@@ -59,11 +49,6 @@ async function awayFor(
   await w.s.advanceTime(Math.max(0, ms - elapsed));
 }
 
-/**
- * `actor` stays away until a stand-in plays their side: shown on it, or
- * already having made the move their side was to make (a stand-in decides
- * at once, and a game its move finishes shows no stand-in any more).
- */
 async function standInPlays(w: HarnessWorld, actor: string): Promise<void> {
   const side = await sideShown(w, actor);
   const earlier = before(w).current;
@@ -79,11 +64,6 @@ async function standInPlays(w: HarnessWorld, actor: string): Promise<void> {
   expect(seen.current).not.toBeNull();
 }
 
-/**
- * The game session as it is once every stand-in has decided what it had to
- * decide right then (a secret choice, a move on its turn), remembered
- * before the act.
- */
 async function standInsSettled(w: HarnessWorld): Promise<void> {
   await w.s.until((s) => gameSessionView(s, hostOf(w)), {
     pred: (shown) => {
@@ -219,8 +199,6 @@ Then(
   '{actor} is told a stand-in plays his/her side until he/she takes back his/her side',
   async (w, actor: string) => toldOf(w, actor, 'a stand-in plays your side')
 );
-// Taking back names no side: it is always the person's own, and none of
-// theirs has a stand-in.
 Then(
   '{actor} is told he/she is already playing his/her own side',
   async (w, actor: string) => toldOf(w, actor, 'no stand-in plays your side')

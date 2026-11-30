@@ -23,56 +23,41 @@ import type {
 } from './content-places';
 import type { ContentCreateState } from './use-content-create';
 
-/**
- * A puzzle definition a row's thumbnail draws (a pack's: its first
- * puzzle's); absent when there is nothing to draw yet.
- */
 type ContentPreviewSource = {
   readonly preview?: string | undefined;
 };
 
-/** A shipped starter pack or a published puzzle or pack, as listed. */
 export type ContentLibraryEdition = Pick<
   ContentRevision,
   'id' | 'document_id' | 'kind' | 'title' | 'description' | 'difficulty'
 > &
   ContentPreviewSource & {
-    /** A pack's puzzles the person has solved; absent for a puzzle. */
     readonly progress?: ContentLibraryProgress | undefined;
   };
 
-/** One of the person's own drafts or publications. */
 export type ContentLibraryDraft = ContentPreviewSource & {
-  /** The document id. */
   readonly id: string;
   readonly kind: ContentKind;
-  /** The working copy's title; empty shows "Untitled draft". */
   readonly title: string;
   readonly status: 'draft' | 'published' | 'withdrawn';
 };
 
-/** A saved attempt or private playtest, with the title of what it plays. */
 export type ContentLibraryAttempt = ContentPreviewSource & {
   readonly id: string;
-  /** Empty when the source has not reached this device. */
   readonly title: string;
   readonly completed: boolean;
-  /** The difficulty its author gave the puzzle; empty when none. */
   readonly difficulty?: string | undefined;
-  /** The pack it was started in, and how much of that pack is solved. */
   readonly pack?:
     | (ContentLibraryProgress & { readonly title: string })
     | undefined;
 };
 
-/** Which lists have a further page to load. */
 export type ContentLibraryMore = {
   readonly owned: boolean;
   readonly attempts: boolean;
   readonly published: boolean;
 };
 
-/** A section's own small screens: play's packs, build's lists, the history. */
 export type ContentLibraryPlace =
   | ContentPlayPlace
   | ContentBuildPlace
@@ -122,7 +107,6 @@ export type PuzzlePacksHomeScreenViewProps = {
   readonly onMorePublished: () => void;
 };
 
-/** The screen's name: the choice it was opened from. */
 function usePlaceTitle(props: PuzzlePacksHomeScreenViewProps): () => string {
   const { t } = useLingui();
   return () =>
@@ -134,7 +118,6 @@ function usePlaceTitle(props: PuzzlePacksHomeScreenViewProps): () => string {
     })[props.place.screen];
 }
 
-/** What each small screen is for, in one line under its name. */
 function usePlaceSubtitle(props: PuzzlePacksHomeScreenViewProps): () => string {
   const { t } = useLingui();
   return () =>
@@ -146,10 +129,6 @@ function usePlaceSubtitle(props: PuzzlePacksHomeScreenViewProps): () => string {
     })[props.place.screen];
 }
 
-/**
- * What every library screen says first: a draft that could not be created,
- * with its retry, so the refusal stays whichever list is open.
- */
 function LibraryNotices(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const failed = () =>
@@ -182,7 +161,6 @@ function LibraryNotices(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
   );
 }
 
-/** The one small screen `place` names. */
 function LibraryPlace(props: PuzzlePacksHomeScreenViewProps): JSX.Element {
   return (
     <Switch>

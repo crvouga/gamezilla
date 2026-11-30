@@ -9,8 +9,6 @@ const read = (path: string) => readFileSync(join(TOFU, path), 'utf8');
 
 // regression: github-transfer-immutable-oidc-subject
 test('CI trust matches the transferred repository immutable OIDC subject', () => {
-  // The repository API resolves the former origin to the current owner
-  // (owner ID 49178412); the repository ID remains 1165464734.
   const [owner, repo] = PRODUCT.external.sourceRepository.split('/');
   const prefix = `repo:${owner}@49178412/${repo}@1165464734`;
   const github = GLOBAL.github;

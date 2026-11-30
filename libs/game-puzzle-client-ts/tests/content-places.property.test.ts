@@ -18,7 +18,6 @@ import {
 } from '@pkgs/turn-game-client-ts/screen-places';
 import fc from 'fast-check';
 
-/** Every property walks one section; play is the busiest. */
 const SECTIONS: readonly ContentSection[] = ['play', 'build', 'history'];
 const contentStageOf = (
   open: ContentSubject,
@@ -77,11 +76,9 @@ const step = fc.oneof(
 type Seen = {
   readonly subject: ContentSubject;
   readonly place: ContentPlace;
-  /** Back was pressed on a home: the template was left for the library, or out. */
   readonly left: boolean;
 };
 
-/** A device walking the template as `ContentExperience` does. */
 function walk(steps: readonly Step[]): Seen[] {
   let open: ContentSubject = { kind: 'library' };
   let opened: OpenedPlace<ContentStage, ContentPlace> | null = null;
@@ -215,11 +212,8 @@ describe('puzzle library places', () => {
         let trail: readonly ContentSubject[] = [{ kind: 'library' }];
         for (const next of opened) {
           trail = openContentSubject(trail, next);
-          // The section's list is always where the trail starts.
           expect(trail[0]).toEqual({ kind: 'library' });
-          // What was opened is what shows.
           expect(trail.at(-1)).toEqual(next);
-          // Nothing shows twice, and two boards never stack.
           const keys = trail.map((entry) => JSON.stringify(entry));
           expect(trail.filter((entry) => entry.kind === 'library').length).toBe(
             1

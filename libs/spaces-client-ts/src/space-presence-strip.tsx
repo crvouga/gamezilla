@@ -6,7 +6,6 @@ import { useConnectedSpaceRoster } from './use-connected-space-roster';
 import { useSpaceParticipantColors } from './use-space-participant-colors';
 import { useSpacePeople } from './use-space-people';
 
-/** One per participant: a member connected from two tabs is one person. */
 function useSpaceParticipants() {
   const roster = useConnectedSpaceRoster();
   const selfClientId = useSpaceRoomClientId();
@@ -17,11 +16,6 @@ function useSpaceParticipants() {
   );
 }
 
-/**
- * One face per person connected to the space room this device holds, with
- * their profile and participant color: what the people row and the games
- * list's "In this space" line both show.
- */
 export function useSpacePresenceFaces(
   spaceId: () => string
 ): () => readonly SpacePresenceFace[] {

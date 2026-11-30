@@ -21,7 +21,6 @@ function keyOf(fn: object, args: readonly unknown[]): string {
   return `${String(idOf(fn))}:${fingerprint(args as never)}`;
 }
 
-/** Push a memo frame for one probe / checkpoint. */
 export function pushMemoFrame(): void {
   stack.push({ cache: new Map() });
 }
@@ -30,10 +29,6 @@ export function popMemoFrame(): void {
   stack.pop();
 }
 
-/**
- * Call a read through the current memo frame (if any).
- * Outside a frame, calls live with no caching.
- */
 export async function memoRead<A extends unknown[], T>(
   fn: (s: never, ...args: A) => T | Promise<T>,
   surface: unknown,
@@ -50,7 +45,6 @@ export async function memoRead<A extends unknown[], T>(
   return value;
 }
 
-/** Snapshot of memo keys → values for transition coverage (JSON-ish). */
 export function snapshotMemo(): Record<string, unknown> {
   const frame = stack[stack.length - 1];
   if (frame === undefined) return {};

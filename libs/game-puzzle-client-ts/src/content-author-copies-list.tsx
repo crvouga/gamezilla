@@ -14,24 +14,17 @@ import { useContentLibraryState } from './content-library-context';
 import { ContentLoadMore } from './content-load-more';
 import { byContentId } from './use-content-pages';
 
-/** One kept copy of a draft, as its row tells it apart from the others. */
 export type ContentAuthorCopy = {
   readonly id: string;
   readonly title: string;
   readonly difficulty: string;
   readonly description: string;
-  /** Different work kept from another device. */
   readonly conflicted: boolean;
   readonly validation: ContentDraft['validation_status'];
 };
 
-/**
- * What sets a copy apart, under its title: where it was kept and its check
- * on one line, then its details on their own quieter line.
- */
 function CopyCaption(props: {
   copy: ContentAuthorCopy;
-  /** The copy being edited, said first. */
   current: boolean;
 }): JSX.Element {
   const { t } = useLingui();
@@ -109,7 +102,6 @@ export function ContentAuthorCopiesListView(props: {
               selected={copy.id === props.currentId}
               value={copy.id === props.currentId ? undefined : t`Use copy`}
               disabled={props.disabled && copy.id !== props.currentId}
-              // The copy being edited is marked, not offered.
               onClick={
                 copy.id === props.currentId
                   ? undefined

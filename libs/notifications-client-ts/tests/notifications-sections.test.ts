@@ -120,9 +120,7 @@ describe('buildNotificationSections', () => {
     expect(sections.map((section) => section.key)).toEqual(['today']);
   });
 
-  // regression: inbox-needs-you-out-of-order — Needs you read 9h, 2h, 25m,
-  // 1d: requests were listed after every turn, whatever their age. It is
-  // the most urgent first, then the newest among equally urgent notices.
+  // regression: inbox-needs-you-out-of-order
   test('Needs you lists the most urgent first, then the newest', () => {
     const waiting = (
       id: string,

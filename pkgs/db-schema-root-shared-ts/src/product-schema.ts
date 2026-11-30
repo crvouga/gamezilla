@@ -1,13 +1,6 @@
 import type { Schema } from './types';
 import { PRODUCT_COLUMN_TYPE_SET } from './types';
 
-/**
- * Enforce the product-schema profile on `appSchema`: the six portable tokens,
- * no engine-specific physical overrides, and portable tombstone types. The
- * local SQLite cache and the Postgres authority must agree on every column
- * shape, so a product table may not lean on a dialect-only type. Infra
- * schemas keep the full token set.
- */
 export function assertProductSchema(schema: Schema): void {
   const declared = schema._declared;
   const violations: string[] = [];

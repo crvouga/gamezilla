@@ -1,10 +1,4 @@
 // @io-wall-ok
-/**
- * Export a bounded chess_puzzles CSV load file from Postgres (typically prod).
- *
- *   SECRETS_ENV=prd bun run libs/secrets-server-ts/scripts/secrets-run.ts -- \
- *     bun run --filter @libs/chess-puzzle-server-ts export:puzzles-load -- --confirm-prod
- */
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -110,7 +104,6 @@ export async function exportChessPuzzlesLoadFile(
     const stored = await sqlClient.query(
       raw<ExportRow>(CHESS_PUZZLES_LOAD_EXPORT_SQL)
     );
-    // §23: only rows that pass the validation pass reach the load file.
     const tally = new PuzzleIngestTally();
     const rows = stored.flatMap((row) => {
       const tableRow = tally.accept(row);

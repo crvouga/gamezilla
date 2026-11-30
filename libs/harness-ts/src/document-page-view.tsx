@@ -1,13 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A vendor's own HTML page in the actor's browser: the payment provider's
- * hosted checkout and billing portal, the sign-in provider's screens. The
- * markup is the vendor's, as served; its scripts do not run (the pages work
- * without them, as the vendors' no-JavaScript paths do), and its forms submit
- * through the browser — a GET form loads its URL, a POST form posts its fields
- * — the way a browser submits them.
- */
-
 import type { JSX } from '@solidjs/web';
 import { onSettled } from 'solid-js';
 
@@ -25,7 +15,6 @@ export type DocumentPageProps = {
   readonly post: (action: string, fields: FormFields) => void;
 };
 
-/** The page body's nodes, adopted into `into`'s document, scripts dropped. */
 function bodyNodes(html: string, into: Document): Node[] {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   for (const node of doc.querySelectorAll('script, style, noscript')) {
@@ -46,7 +35,6 @@ function isSubmitter(node: EventTarget): node is Submitter {
   );
 }
 
-/** The form a submit button submits: its own, or the one its `form` names. */
 function formOf(button: Submitter, root: HTMLElement): HTMLFormElement | null {
   const named = button.getAttribute('form');
   if (named !== null) {
@@ -66,7 +54,6 @@ function isControl(node: Element): node is Control {
   );
 }
 
-/** One control's entry in the form data set, or `null` when it has none. */
 function entryOf(control: Control): readonly [string, string] | null {
   const name = control.getAttribute('name');
   if (name === null || name === '' || control.disabled) return null;
@@ -86,10 +73,6 @@ function entryOf(control: Control): readonly [string, string] | null {
   return [name, control.value];
 }
 
-/**
- * The form data set, in tree order: every named control inside the form or
- * pointing at it by `form`, and the submitter's own name and value.
- */
 function formFields(
   form: HTMLFormElement,
   submitter: Submitter,

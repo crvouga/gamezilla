@@ -1,14 +1,7 @@
-# Backend, state encryption and provider pins for the restore drill stack.
-#
-# Same R2 bucket and encryption as every other stack, one state object per
-# environment. The state is empty between drills: Infra's restore drill job
-# applies this stack, checks the copy, and destroys it again.
-
 terraform {
   required_version = "~> 1.12"
 
   required_providers {
-    # 1.12 is the first release with `planetscale_postgres_branch_backups`.
     planetscale = { source = "planetscale/planetscale", version = "~> 1.12" }
   }
 
@@ -46,7 +39,4 @@ terraform {
   }
 }
 
-# PLANETSCALE_SERVICE_TOKEN_ID and PLANETSCALE_SERVICE_TOKEN arrive from
-# `secrets-run` (see ../infra-server-ts/scripts/tofu.ts). The token needs
-# `restore_production_branch_backup` access to restore production's backup.
 provider "planetscale" {}

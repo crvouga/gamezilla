@@ -4,7 +4,6 @@ import type {
   SimulationStep,
 } from '@pkgs/turn-game-shared-ts/simulation';
 
-/** Continuous movement of the existing framework example's racing token. */
 export type RaceState = {
   readonly distance: number;
   readonly luck: number;

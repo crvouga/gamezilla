@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { MultiplayerGameRepository } from './game-repository';
 import { beginOpponentSearch } from './opponent-search';
 
-/** From a game that is over or aborted, look again at its time control in one step. */
 export const findNewOpponentMutation = defineMutation({
   name: 'findNewChessOpponent',
   requiresOnline: true,
