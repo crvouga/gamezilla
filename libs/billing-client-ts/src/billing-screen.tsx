@@ -41,7 +41,12 @@ import type { BillingView, BillingViewInput } from './billing-view-model';
 import { billingViewChangesAtMs, buildBillingView } from './billing-view-model';
 import { CancellationFeedbackSection } from './cancellation-feedback-section';
 import { type CheckoutReturn, useCheckoutReturn } from './checkout-return';
+import { confirmCheckoutReturn } from './confirm-checkout-return';
 import { openCheckout } from './open-checkout';
+import { usePlusWelcome } from './plus-welcome';
+import { PlusWelcomeModal } from './plus-welcome-modal';
+import { plusWelcomeDue } from './plus-welcome-state';
+import { useConfirmCheckout } from './use-confirm-checkout';
 import { useManageSubscription } from './use-manage-subscription';
 import { useMyMembershipRow } from './use-my-membership-row';
 import { useSubscribe } from './use-subscribe';
@@ -89,16 +94,26 @@ function useCheckoutReturnTracking(): CheckoutReturn {
   const pathname = usePathname();
   const router = useRouter();
   const clock = useClock();
+  const confirm = useConfirmCheckout();
+  const engine = useSyncEngine();
   createEffect(
     () => isPaidCheckoutReturn(params()[CHECKOUT_RETURN_PARAM]),
     (paidReturn) => {
       if (!paidReturn) return;
       // The mark in the address is the event; what is saved and where the
       // screen lives are only looked up when it arrives.
+      const query = untrack(params);
       if (untrack(checkoutReturn.returnedAtMs) === null) {
         checkoutReturn.mark(clock.now());
       }
       router.replace(untrack(pathname));
+      // The checkout id leaves with the address. Confirm it now so the
+      // membership does not wait for the provider's news.
+      void confirmCheckoutReturn({
+        params: query,
+        confirm,
+        refresh: () => void engine.refreshQueries(),
+      });
     }
   );
   return checkoutReturn;
@@ -118,6 +133,7 @@ export function BillingScreen(): JSX.Element {
   const engine = useSyncEngine();
   const clock = useClock();
   const [awaitingPlus, setAwaitingPlus] = createSignal(false);
+  const welcome = usePlusWelcome();
   // Checkout answers a hosting invitation. Confirming an existing membership
   // after a connection returns does not.
   createEffect(
@@ -178,6 +194,15 @@ export function BillingScreen(): JSX.Element {
         unlock: () => unlock.run(subscribeDecision()),
         checkAgain,
       }}
+      welcome={
+        <PlusWelcomeModal
+          open={plusWelcomeDue({
+            state: view().state,
+            welcomed: welcome.welcomed(),
+          })}
+          onClose={() => welcome.dismiss()}
+        />
+      }
     />
   );
 }

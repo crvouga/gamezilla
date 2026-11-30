@@ -21,6 +21,7 @@ function adapter(provider: string): MembershipBilling {
     openPortal: unused,
     readCallback: unused,
     readMembership: unused,
+    readPaidCheckout: unused,
   };
 }
 

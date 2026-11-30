@@ -479,6 +479,11 @@ export class PaddleMembershipBilling implements MembershipBilling {
     return subscription === null ? null : this.changeOf(subscription, false);
   }
 
+  /** Paddle's paid return does not name the checkout; its news carries it. */
+  readPaidCheckout(_sessionId: string): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   /**
    * What a subscription as Paddle reports it now means for the membership —
    * the one reading every callback, re-check and checkout shares. `null`

@@ -1,0 +1,97 @@
+/**
+ * A paid return names the checkout the person finished. Read that checkout
+ * at the provider and project the membership it created, so paid access does
+ * not wait for the provider's news.
+ */
+
+import type { BillingRouteDeps } from '@libs/billing-shared-ts/billing-route-deps';
+import { CustomerLinks } from '@libs/billing-shared-ts/customer-links';
+import type { MembershipBilling } from '@pkgs/billing-root-shared-ts/membership';
+import { isMembershipLive } from '@pkgs/billing-root-shared-ts/precedence';
+import { applyCurrentMembership } from './apply-membership-change';
+
+export type ConfirmPaidCheckoutResult =
+  | { readonly kind: 'confirmed' }
+  /** The provider does not know a paid checkout by that id. */
+  | { readonly kind: 'unknown' }
+  /** The checkout belongs to another account. */
+  | { readonly kind: 'taken' }
+  /** The provider could not be asked. */
+  | { readonly kind: 'unavailable' };
+
+/**
+ * Projects the live membership behind checkout `sessionId` for `accountId`.
+ * A checkout that is not paid, or not live, is `unknown` so the screen keeps
+ * waiting. The customer is linked when this return is the first time the
+ * account is known at the provider.
+ */
+export async function confirmPaidCheckout(args: {
+  readonly deps: BillingRouteDeps;
+  readonly provider: MembershipBilling;
+  readonly accountId: string;
+  readonly sessionId: string;
+}): Promise<ConfirmPaidCheckoutResult> {
+  const { deps, provider, accountId, sessionId } = args;
+  let paid: Awaited<ReturnType<MembershipBilling['readPaidCheckout']>>;
+  try {
+    paid = await provider.readPaidCheckout(sessionId);
+  } catch (error) {
+    deps.log.error('billing checkout return: provider unavailable', {
+      provider: provider.provider,
+      errorType: error instanceof Error ? error.name : typeof error,
+    });
+    return { kind: 'unavailable' };
+  }
+  if (paid === null) return { kind: 'unknown' };
+  if (paid.accountId !== null && paid.accountId !== accountId) {
+    return { kind: 'taken' };
+  }
+  if (!isMembershipLive(paid.change.membership.status)) {
+    return { kind: 'unknown' };
+  }
+  const sql = deps.getSqlClient();
+  const links = new CustomerLinks(sql);
+  const held = await links.customerOf(accountId, provider.provider);
+  if (held !== null && held !== paid.change.customerId) {
+    return { kind: 'taken' };
+  }
+  const owner = await links.accountOf(
+    provider.provider,
+    paid.change.customerId
+  );
+  if (owner !== null && owner !== accountId) return { kind: 'taken' };
+  if (held === null) {
+    const outcome = await sql.transaction((tx) =>
+      new CustomerLinks(tx).link({
+        accountId,
+        provider: provider.provider,
+        customerId: paid.change.customerId,
+        now: () => deps.clock.now(),
+        createId: deps.createId,
+      })
+    );
+    if (outcome.kind === 'taken') return { kind: 'taken' };
+    if (
+      outcome.kind === 'already' &&
+      outcome.customerId !== paid.change.customerId
+    ) {
+      return { kind: 'taken' };
+    }
+    await deps.notifyUser(accountId, 'billing:customer', [
+      'auth_external_accounts',
+    ]);
+  }
+  const applied = await applyCurrentMembership({
+    sql,
+    clock: deps.clock,
+    accountId,
+    change: paid.change,
+    read: () => provider.readMembership(paid.change.subscriptionId),
+  });
+  if (applied) {
+    await deps.notifyUser(accountId, 'billing:membership', [
+      'billing_subscriptions',
+    ]);
+  }
+  return { kind: 'confirmed' };
+}

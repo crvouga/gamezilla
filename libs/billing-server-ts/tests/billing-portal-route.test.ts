@@ -48,6 +48,10 @@ class StubBilling implements MembershipBilling {
     return Promise.resolve(null);
   }
 
+  readPaidCheckout(): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   readCallback(_input: ReadCallbackInput): Promise<CallbackResult> {
     return Promise.resolve({ kind: 'unverified' });
   }

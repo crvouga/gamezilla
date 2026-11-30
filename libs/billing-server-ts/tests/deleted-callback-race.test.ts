@@ -55,6 +55,7 @@ test('deletion committed after a callback reads the account prevents revival', a
       cancelMembership: async () => {},
       refundPayment: async () => {},
       readMembership: async () => null,
+      readPaidCheckout: async () => null,
       readCallback: async () => ({
         kind: 'membership',
         provider: 'stub',
