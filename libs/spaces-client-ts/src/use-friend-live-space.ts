@@ -30,6 +30,7 @@ export function useFriendLiveSpace(
       SELECT id, host_account_id, host_member_id
       FROM spaces
       WHERE ended_at IS NULL
+        AND deleted_at IS NULL
         AND (
           host_account_id = ${id}
           OR host_member_id = ${id}
