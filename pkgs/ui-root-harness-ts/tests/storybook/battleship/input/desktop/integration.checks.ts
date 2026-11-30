@@ -43,9 +43,7 @@ test('storybook integration: battleship desktop first view fits target and confi
       grid: await grid.boundingBox(),
       fire: await fire.boundingBox(),
       seat: await page.getByTestId('game-session-seat-near').boundingBox(),
-      controls: await page
-        .locator('[data-game-slot="controls"]')
-        .boundingBox(),
+      controls: await page.locator('[data-game-slot="controls"]').boundingBox(),
     }),
     contentType: 'application/json',
   });
