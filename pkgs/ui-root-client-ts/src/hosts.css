@@ -307,9 +307,12 @@
   }
 
   /* Ratings, clocks, prices, counts: the scoreboard. A modifier on any
-     role (`text textHeading textNumeral`); alone it keeps the body size. */
+     role (`text textHeading textNumeral`); alone it keeps the body size.
+     Numbers are Nunito Sans, whose figures are all one width: Fredoka's are
+     not, so a Fredoka clock jitters and a figure beside a caption sits on
+     its own line box. */
   .textNumeral {
-    font-family: var(--ui-font-display);
+    font-family: var(--ui-font-sans);
     font-weight: var(--ui-font-weight-semibold);
     font-variant-numeric: tabular-nums lining-nums;
   }

@@ -1,0 +1,4 @@
+{
+  "summary": "The premium table theme set `.textNumeral` in Fredoka, whose figures are not tabular, against the decision that every number is Nunito Sans. Scores and clocks could jitter, and a seat's `Wins 3` mixed two faces on one line, so its figure sat on its own line box and the four-seat identity checks counted two lines.",
+  "regressionTest": "pkgs/ui-root-client-ts/tests/numeral-face.test.ts"
+}
