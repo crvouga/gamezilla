@@ -58,7 +58,7 @@
     max-width: var(--game-board-measure);
   }
   :global([data-component="GameColumn"]:has([data-stage-align="center"]))
-  > :first-child {
+    > :first-child {
     width: 100%;
     max-width: var(--game-board-measure);
     margin-inline: auto;

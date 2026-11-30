@@ -91,11 +91,11 @@
   overflow: hidden;
 }
 .boardStage:not([data-preview="true"]):has([data-board-gutter="start"])
-> :not(.board) {
+  > :not(.board) {
   margin-inline-start: var(--ui-space-5);
 }
 .boardStage:not([data-preview="true"]):has([data-board-gutter="end"])
-> :not(.board) {
+  > :not(.board) {
   margin-inline-end: var(--ui-space-5);
 }
 .boardStage[data-viewport-fit="square"] {
@@ -372,7 +372,7 @@
     max-width: var(--game-search-split-measure);
   }
   .layout[data-has-stage="true"][data-has-aside="true"]
-  > :is(.setup, .controls, .rail),
+    > :is(.setup, .controls, .rail),
   .layout[data-has-stage="true"][data-has-setup="true"]
     > :is(.setup, .controls, .rail) {
     grid-column: 2;

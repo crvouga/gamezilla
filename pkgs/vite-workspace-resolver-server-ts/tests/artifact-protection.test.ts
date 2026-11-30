@@ -50,6 +50,6 @@ test('minified builds retain origin, suppress indexing and describe emitted byte
   expect(output.some((file) => file.fileName.endsWith('.map'))).toBe(false);
   const html = output.find((file) => file.fileName === 'index.html');
   if (html?.type !== 'asset') throw new Error('Missing HTML');
-  expect(String(html.source)).toContain('noindex, nofollow, nosnippet');
+  expect(String(html.source)).not.toContain('noindex');
   expect(String(html.source)).toContain(ARTIFACT_ORIGIN);
 });

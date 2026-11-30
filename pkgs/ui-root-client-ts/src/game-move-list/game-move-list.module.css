@@ -57,7 +57,7 @@
   white-space: nowrap;
 }
 .list[data-layout="table"][data-one-a-row="true"]
-.turn:has([aria-current="step"]) {
+  .turn:has([aria-current="step"]) {
   border-radius: var(--ui-radius-sm);
   background: var(--ui-color-tint-subtle);
 }
