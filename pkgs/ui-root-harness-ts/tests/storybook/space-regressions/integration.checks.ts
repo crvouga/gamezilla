@@ -169,17 +169,15 @@ test('screens-space-home--host-choosing regression space-canvas-restarts-in-cont
     // The canvas runs on behind the content; what it is painted with is
     // the design's (owner direction, 2026-11-30).
     await expectCanvasBehind(launcher);
-    await expectCanvasBehind(actions);
+    await expect(actions).toHaveAttribute('data-component', 'SpaceBar');
+    await expect(actions).not.toHaveCSS('background-image', 'none');
 
-    const row = await actions.boundingBox();
-    if (!row) throw new Error('Missing space header');
+    const row = await launcher.boundingBox();
+    if (!row) throw new Error('Missing space launcher');
     const wide = width === 1280;
-    // Desktop: the column's left edge; phone: where the header meets the stage.
-    // Both samples are in the empty inset, clear of the toolbar and game art.
+    // Compare the stage's canvas at its left inset, away from the painted bar.
     const left = wide ? Math.round(row.x) - 1 : 1;
-    const top = wide
-      ? Math.ceil(row.y) + 1
-      : Math.round(row.y + row.height) - 1;
+    const top = Math.ceil(row.y) + 1;
     const shot = await page.screenshot({
       path: info.outputPath(`game-picker-canvas-${width}.png`),
       scale: 'css',
