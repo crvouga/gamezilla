@@ -4,6 +4,7 @@ import {
   type GameTableStory,
   renderGameTable,
 } from '@libs/game-session-client-ts/game-frame-table.example';
+import { textLineTops } from '@libs/game-session-client-ts/game-session-geometry.example';
 import {
   LIGHT_CYCLES_SEATS,
   lightCyclesConfig,
@@ -468,13 +469,10 @@ async function quadIdentityLines(canvas: HTMLElement) {
   );
   await expect(labels.length).toBeGreaterThanOrEqual(8);
   for (const label of labels) {
-    const range = label.ownerDocument.createRange();
-    range.selectNodeContents(label);
-    const tops = new Set(
-      Array.from(range.getClientRects())
-        .filter((rect) => rect.width > 0 && rect.height > 0)
-        .map((rect) => Math.round(rect.top))
-    );
-    await expect(tops.size).toBe(1);
+    const tops = textLineTops(label);
+    await expect(
+      tops.size,
+      `one line for ${label.textContent}: tops ${[...tops].join(', ')}`
+    ).toBe(1);
   }
 }
