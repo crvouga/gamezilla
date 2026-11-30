@@ -16,7 +16,8 @@
     min-width: 0;
     min-height: 0;
     margin: 0;
-    padding: 0;
+    /* Every card keeps the one card inset; its contents set their own gap. */
+    padding: var(--ui-space-card);
   }
 
   .card,
@@ -80,13 +81,25 @@
   }
 
   .panelItem:first-child > .clickable {
-    border-start-start-radius: calc(var(--ui-radius-card) - 1px);
-    border-start-end-radius: calc(var(--ui-radius-card) - 1px);
+    border-start-start-radius: calc(
+      var(--ui-radius-card) -
+      var(--ui-space-hairline)
+    );
+    border-start-end-radius: calc(
+      var(--ui-radius-card) -
+      var(--ui-space-hairline)
+    );
   }
 
   .panelItem:last-child > .clickable {
-    border-end-start-radius: calc(var(--ui-radius-card) - 1px);
-    border-end-end-radius: calc(var(--ui-radius-card) - 1px);
+    border-end-start-radius: calc(
+      var(--ui-radius-card) -
+      var(--ui-space-hairline)
+    );
+    border-end-end-radius: calc(
+      var(--ui-radius-card) -
+      var(--ui-space-hairline)
+    );
   }
 
   .divider {
@@ -533,7 +546,7 @@
   .input[list]::-webkit-calendar-picker-indicator {
     width: 20px;
     height: 20px;
-    margin-left: 8px;
+    margin-left: var(--ui-space-sm);
     cursor: pointer;
     opacity: 1;
     background: var(--ui-color-icon);
