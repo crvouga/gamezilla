@@ -173,7 +173,7 @@ under every component. They live in
 | Component | Status |
 | --- | --- |
 | TopBar (+ TopBarTitle) | 🟡 |
-| Paper | ✅ |
+| BarSurface | ✅ |
 | AppBar | ✅ |
 | SpaceBar | ✅ |
 | BottomTabBar | ✅ |

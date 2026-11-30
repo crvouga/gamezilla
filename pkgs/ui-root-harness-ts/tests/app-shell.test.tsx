@@ -80,7 +80,7 @@ function renderShell(body: () => JSX.Element, size = WIDE) {
 }
 
 describe('AppBar', () => {
-  test('is a paper banner with a navigation of current-page buttons and the account', async () => {
+  test('is a floating banner with a navigation of current-page buttons and the account', async () => {
     const user = userEvent.setup();
     const onSettings = mock();
     renderUi(

@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 /**
- * Layout for the tab roots. Compact: the paper `AppTabBar` with any sub
+ * Layout for the tab roots. Compact: the floating `AppTabBar` with any sub
  * docks (a minimized space's pill) floating above it. Wide: the app bar
  * (`AppFrame` header, `AppBarHost`) owns tab navigation, and a dock
  * publishes its pill into it rather than drawing a row.

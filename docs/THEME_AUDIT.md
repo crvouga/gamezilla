@@ -1,6 +1,6 @@
-# Theme audit: premium game table and paper shell
+# Theme audit: premium game table and the floating shell
 
-Inventory taken on `main` at `44e9d6c745` before the paper shell change,
+Inventory taken on `main` at `44e9d6c745` before the floating-shell change,
 and re-measured after it. Counts come from
 `grep` over source (generated `tokens.css` reported separately) and from
 the lint rules named below; screen states come from the Storybook screen
@@ -36,35 +36,37 @@ amber, coral, mint and sky with their lips, text `#F4F2FF` / `#A9A4C8` /
 `#6F6A92`, toggle-on `#4B3FC4`, Fredoka 600 and Nunito Sans self-hosted,
 radii 10 / 12 / 16 / 999, the four elevation recipes and the spring curve.
 
-Added for the paper shell:
+Added for the floating shell. The bars are the table's own plastic, so no
+new surface colors were needed (an earlier cream "paper" draft was dropped
+for clashing with the app):
 
 | Token | Value | Note |
 | --- | --- | --- |
-| `paper`, `paperTop`, `paperShade`, `paperEdge`, `paperLip` | `#F3ECDD`, `#FBF7EE`, `#E9DFC8`, `#D9CDB4`, `#CDBF9F` | as briefed |
-| `ink` | `#2A2540` | as briefed |
-| `inkMuted` | `#625B7E` | briefed `#6B6488` is 4.17:1 on `paperShade`; darkened to hold AA (4.78:1) |
-| `inkDanger` | `#9C2F3A` | destructive words on paper; coral itself is ~2.5:1 on cream |
-| `paperLipDanger`, `inkHover`, `inkPress`, `primaryHalo`, `paperGloss`, `shadowContact` | – | washes, lips and shadow colors the recipes need |
-| `--ui-elev-paper`, `-paper-key`, `-paper-key-pressed`, `-glow`, `-status-light` | – | `--elev-paper` exactly as briefed |
-| `--ui-finish-paper`, `-paper-grain`, `-paper-key`, `-paper-key-danger`, `-paper-accent`, `-tape` | – | grain: fractal-noise SVG at 9% opacity |
+| `primaryHalo` | `primaryGlow` at 35% | the glow around the current destination |
+| `--ui-elev-bar` | card recipe, deeper cast shadow | the floating bars |
+| `--ui-elev-glow`, `--ui-elev-status-light` | – | the current tile's halo; the live pill's lit bead |
+| `--ui-finish-bar-accent`, `--ui-finish-tape` | – | a space's bar: raised plastic washed with `--ui-accent`, and its tape |
 | `--ui-radius-bar` | 18px | |
 | `--ui-bar-height`, `--ui-bar-tape` | 58px, 72px | |
 
-`palette-contrast.test.ts` now holds ink, ink-muted and the danger ink on
-every paper stop, the focus ring on paper, and the live pill's words in
-its well.
+`palette-contrast.test.ts` also holds the live pill's words and light in
+its well to AA.
 
 ## Components
 
 | Before | After |
 | --- | --- |
-| `AppHeaderIsland` (horizontal row and vertical sidebar), `sidebarRow`, breadcrumb pills in the header | `AppBar` (paper); the sidebar and the unused header-breadcrumb mode are deleted |
-| Space row 1 inside `SpaceShell` | `SpaceBar` (accent-tinted, taped paper) |
+| `AppHeaderIsland` (horizontal row and vertical sidebar), `sidebarRow`, breadcrumb pills in the header | `AppBar`; the sidebar and the unused header-breadcrumb mode are deleted |
+| Space row 1 inside `SpaceShell` | `SpaceBar` (raised, accent-washed, taped) |
 | `MiniPlayerDock` / `MiniPlayerBar` | `LiveSpacePill` (in the app bar, or docked above the phone tab bar) |
-| `TabBar` | `BottomTabBar` (paper, with a `dock` slot) |
+| `TabBar` | `BottomTabBar` (floating, with a `dock` slot) |
+| – | `BarSurface` surface primitive, `runShellTransition` |
 
-To hold the design system at its 475-file cache-hygiene cap, the shell family shares one stylesheet (`paper/paper.module.css`), `LiveSpacePill` is exported from `@pkgs/ui-root-client-ts/app-bar`, `SpaceBar` from `…/space-shell` and `runShellTransition` from `…/app-frame-chrome`.
-| – | `Paper` surface primitive, `Button variant="paper"`, `runShellTransition` |
+To hold the design system at its 475-file cache-hygiene cap, the shell
+family shares one stylesheet (`bar-surface/bar-surface.module.css`),
+`LiveSpacePill` is exported from `@pkgs/ui-root-client-ts/app-bar`,
+`SpaceBar` from `…/space-shell` and `runShellTransition` from
+`…/app-frame-chrome`.
 
 ## Screens and states captured
 
@@ -81,10 +83,10 @@ and chess also at 2560×1440.
 | Shell | A: app bar; B: space bar (chess); C: minimized, pill in the app bar / docked on a phone |
 | Games, mid-game | chess (and in check), Sokoban, Battleship, Numberlink, Connect Four, Hearts, Quoridor, Word Tiles, Pong, Light Cycles |
 | Game states | connection needed (offline), waiting for opponent |
-| Style guide | theme tokens, paper, buttons, switch, select, badges, avatar, tabs, progress, skeleton, modal, board materials |
+| Style guide | theme tokens, bar surface, buttons, switch, select, badges, avatar, tabs, progress, skeleton, modal, board materials |
 
 ## Follow-ups
 
 - The three ring outlines above should read a ring-width token.
-- A light theme is a second primitive set over the same roles; paper
-  already scopes its own ink, so it needs no change for it.
+- A light theme is a second primitive set over the same roles; the bars
+  read only roles, so they follow it.

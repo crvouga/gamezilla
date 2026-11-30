@@ -256,59 +256,6 @@
     --ui-on-fg-muted: var(--ui-color-text-secondary);
   }
 
-  /* Paper keys: printed on a paper bar, a cream face on a 2px lip of
-     darker card. Pressed, the face sinks onto the lip and the shadow
-     moves inside. The destructive key is washed with coral and printed in
-     its deep stop, which keeps AA on cream. */
-  .clickable.btn:is([data-face="neutral-paper"], [data-face="danger-paper"]) {
-    border-color: transparent;
-    background-image: var(--ui-key-face);
-    box-shadow: var(--ui-elev-paper-key);
-    color: var(--ui-key-ink);
-    --ui-on-fg: var(--ui-key-ink);
-    --ui-on-fg-muted: var(--ui-key-ink);
-    --ui-on-icon: var(--ui-key-ink);
-  }
-
-  .btn[data-face="neutral-paper"] {
-    --ui-key-face: var(--ui-finish-paper-key);
-    --ui-key-ink: var(--ui-color-ink);
-    --ui-lip: var(--ui-color-paper-lip);
-    background-color: var(--ui-color-paper-top);
-  }
-
-  .btn[data-face="danger-paper"] {
-    --ui-key-face: var(--ui-finish-paper-key-danger);
-    --ui-key-ink: var(--ui-color-ink-danger);
-    --ui-lip: var(--ui-color-paper-lip-danger);
-    background-color: var(--ui-color-paper-top);
-  }
-
-  .clickable.btn:enabled:active:is(
-    [data-face="neutral-paper"],
-    [data-face="danger-paper"]
-  ) {
-    box-shadow: var(--ui-elev-paper-key-pressed);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    @media (hover: hover) and (pointer: fine) {
-      .btn:enabled:hover:not(:active):is(
-          [data-face="neutral-paper"],
-          [data-face="danger-paper"]
-        ) {
-        transform: translateY(calc(var(--ui-space-hairline) * -1));
-      }
-    }
-
-    .btn:enabled:active:is(
-        [data-face="neutral-paper"],
-        [data-face="danger-paper"]
-      ) {
-      transform: translateY(calc(var(--ui-space-hairline) * 2));
-    }
-  }
-
   /* Locked: waits on an earlier step. No edge or fill, the label in the
      secondary ink behind its lock; it still presses (and says why). */
   .btn[data-face="locked"] {

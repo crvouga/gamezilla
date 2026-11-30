@@ -59,7 +59,7 @@ test('the space’s bar keeps the notifications bell in sight mid-game', () => {
   expect(row?.contains(screen.getByTestId('bell'))).toBe(true);
 });
 
-test('the space’s bar is paper taped at its corner, unlike the app bar', () => {
+test('the space’s bar wears its accent and tape, unlike the app bar', () => {
   renderInApp(shell);
   const bar = document.querySelector('[data-component="SpaceBar"]');
   expect(bar).not.toBeNull();

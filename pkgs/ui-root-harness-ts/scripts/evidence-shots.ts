@@ -203,8 +203,8 @@ export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
     viewports: ['desktop'],
   },
   {
-    name: 'style-paper',
-    story: 'foundations-paper--states',
+    name: 'style-bar-surface',
+    story: 'foundations-bar-surface--states',
     viewports: ['desktop'],
   },
   {

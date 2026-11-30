@@ -6,10 +6,10 @@ import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, Show } from 'solid-js';
 import { Badge } from '../badge/index';
+import styles from '../bar-surface/bar-surface.module.css';
+import { BarSurface } from '../bar-surface/index';
 import type { IconComponent } from '../create-icon/index';
 import { LinkHost } from '../link-host';
-import { Paper } from '../paper/index';
-import styles from '../paper/paper.module.css';
 
 export type BottomTabBarItem = {
   /** Stable key for the destination. */
@@ -160,7 +160,7 @@ function BottomTabBarButton(props: { item: BottomTabBarItem }): JSX.Element {
  * over label, pinned under the content on phones. A minimized space's
  * `LiveSpacePill` docks above it (`dock`).
  *
- * - **Look.** A floating `Paper` bar inset from the screen's edges, clear of
+ * - **Look.** A floating `BarSurface` bar inset from the screen's edges, clear of
  *   the bottom safe area. Each destination's picture sits in a 32px tile
  *   with its label underneath. The current tile is raised violet plastic on
  *   its lip and its label turns full ink and semibold. Each label box is held at its semibold width
@@ -193,7 +193,7 @@ export function BottomTabBar(props: BottomTabBarProps): JSX.Element {
       {...dataAttrs({ component: 'BottomTabBar', ...props.dataSet })}
     >
       {props.dock}
-      <Paper shape="bar" as="nav" label={props['aria-label']}>
+      <BarSurface shape="bar" as="nav" label={props['aria-label']}>
         <div class={styles['tabBarItems']}>
           <For each={props.items}>
             {(item) => (
@@ -207,7 +207,7 @@ export function BottomTabBar(props: BottomTabBarProps): JSX.Element {
             )}
           </For>
         </div>
-      </Paper>
+      </BarSurface>
     </div>
   );
 }

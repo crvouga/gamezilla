@@ -2,6 +2,10 @@
 
 import { AppBar, LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppLogo } from '@pkgs/ui-root-client-ts/app-logo';
+import {
+  type BarAccent,
+  BarSurface,
+} from '@pkgs/ui-root-client-ts/bar-surface';
 import { BottomTabBar } from '@pkgs/ui-root-client-ts/bottom-tab-bar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
@@ -13,7 +17,6 @@ import {
   UserIcon,
   UsersIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { Paper, type PaperAccent } from '@pkgs/ui-root-client-ts/paper';
 import { SpaceBar } from '@pkgs/ui-root-client-ts/space-shell';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
@@ -31,7 +34,7 @@ const NAV = [
   { id: 'profile', label: 'Profile', icon: UserIcon, active: false },
 ].map((item) => ({ ...item, onClick: noop }));
 
-const ACCENTS: readonly PaperAccent[] = [
+const ACCENTS: readonly BarAccent[] = [
   'primary',
   'amber',
   'coral',
@@ -39,80 +42,76 @@ const ACCENTS: readonly PaperAccent[] = [
   'sky',
 ];
 
-/** Paper itself: a bar, a sheet, each accent with tape, and its keys. */
+/** The bar itself: a bar, a sheet, each accent with tape, and its keys. */
 function MaterialSections(): JSX.Element {
   return (
     <>
-      <ExampleSection title="Paper: a bar and a sheet, ink on cream under a fine grain">
+      <ExampleSection title="BarSurface: a bar and a sheet in the table's plastic">
         <StackVertical gap="lg">
-          <Paper shape="bar">
-            <P variant="bodyBold">{'A paper bar'}</P>
-            <P variant="caption">{'Ink and its muted stop'}</P>
-          </Paper>
-          <Paper shape="sheet">
-            <P variant="bodyBold">{'A paper sheet'}</P>
-            <P>
-              {
-                'Text on paper prints in ink; links and focus in the deep brand stop.'
-              }
-            </P>
-          </Paper>
+          <BarSurface shape="bar">
+            <P variant="bodyBold">{'A bar'}</P>
+            <P variant="caption">{'Text and its secondary role'}</P>
+          </BarSurface>
+          <BarSurface shape="sheet">
+            <P variant="bodyBold">{'A sheet'}</P>
+            <P>{"Text, icons and focus keep the app's roles."}</P>
+          </BarSurface>
         </StackVertical>
       </ExampleSection>
-      <ExampleSection title="A space's paper: its accent and a strip of tape">
+      <ExampleSection title="A space's bar: raised plastic washed with its accent, and taped">
         <StackVertical gap="lg">
           <For each={ACCENTS}>
             {(accent) => (
-              <Paper shape="bar" accent={accent} tape>
+              <BarSurface shape="bar" accent={accent} tape>
                 <P variant="bodyBold">{`Accent: ${accent}`}</P>
-              </Paper>
+              </BarSurface>
             )}
           </For>
         </StackVertical>
       </ExampleSection>
-      <ExampleSection title="Paper keys: neutral and destructive, enabled and disabled">
-        <Paper shape="bar">
+      <ExampleSection title="Keys on a bar: secondary plastic, and coral outline to end">
+        <BarSurface shape="bar">
           <StackHorizontal gap="sm" align="center" wrap>
             <Button
               title="People"
               icon={UsersIcon}
               intent="neutral"
-              variant="paper"
+              variant="solid"
             />
             <Button
               title="Minimize"
               icon={Minimize2Icon}
               intent="neutral"
-              variant="paper"
+              variant="solid"
             />
             <Button
               title="End"
               icon={CircleStopIcon}
               intent="danger"
-              variant="paper"
+              variant="outline"
             />
             <Button
               title="People"
               icon={UsersIcon}
               intent="neutral"
-              variant="paper"
+              variant="solid"
               disabled
             />
             <Button
               title="End"
               icon={CircleStopIcon}
               intent="danger"
-              variant="paper"
+              variant="outline"
               disabled
             />
           </StackHorizontal>
-        </Paper>
+        </BarSurface>
       </ExampleSection>
     </>
   );
 }
 
-/** The shell drawn from paper: the three states, the pill and the tab bar. */
+/** The shell's bars: the three states, the pill and the tab bar. */
 function ShellSections(): JSX.Element {
   return (
     <>
@@ -171,7 +170,7 @@ function ShellSections(): JSX.Element {
           />
         </StackHorizontal>
       </ExampleSection>
-      <ExampleSection title="Phone: the tab bar on paper, the pill docked above it">
+      <ExampleSection title="Phone: the tab bar, the pill docked above it">
         <BottomTabBar
           aria-label="Navigation"
           dock={
@@ -197,8 +196,8 @@ function ShellSections(): JSX.Element {
   );
 }
 
-/** Every paper surface the shell draws, in every state it can be in. */
-export default function PaperExample(): JSX.Element {
+/** Every bar the shell draws, in every state it can be in. */
+export default function BarSurfaceExample(): JSX.Element {
   return (
     <ExampleRoot gap="xl">
       <MaterialSections />

@@ -11,6 +11,8 @@ import {
   useAppFrameNotifications,
 } from '../app-frame-chrome/index';
 import { BackIconButton } from '../back-icon-button/index';
+import barStyles from '../bar-surface/bar-surface.module.css';
+import { type BarAccent, BarSurface } from '../bar-surface/index';
 import { Button } from '../button/index';
 import type { IconComponent } from '../create-icon/index';
 import { IconButton } from '../icon-button/index';
@@ -21,8 +23,6 @@ import {
   SettingsIcon,
   UsersIcon,
 } from '../icons';
-import { Paper, type PaperAccent } from '../paper/index';
-import paperStyles from '../paper/paper.module.css';
 import { spaceDataSet } from '../space-data-set';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceRole } from '../space-types';
@@ -145,7 +145,7 @@ export type SpaceBarProps = SpaceShellChrome & {
   /** See `SpaceShellProps.nameAs`. */
   nameAs?: 'heading' | 'context' | undefined;
   /** The space's accent: its tape and the tint of its sheet. */
-  accent?: PaperAccent | undefined;
+  accent?: BarAccent | undefined;
 };
 
 type BarButtonProps = {
@@ -158,7 +158,10 @@ type BarButtonProps = {
   onPress: (() => void) | undefined;
 };
 
-/** One of the space's tools: a labeled paper key, an icon on a phone. */
+/**
+ * One of the space's tools: a labeled plastic key (a coral outline when it
+ * ends or leaves the space, as Resign does in a game), an icon on a phone.
+ */
 function BarButton(props: BarButtonProps): JSX.Element {
   const mode = useLayoutMode();
   const dataSet = () => spaceDataSet({ action: props.action }, props.testId);
@@ -188,7 +191,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
             aria-label={props.label}
             icon={props.icon}
             intent={props.destructive ? 'danger' : 'neutral'}
-            variant="paper"
+            variant={props.destructive ? 'outline' : 'solid'}
             onClick={press}
             dataSet={dataSet()}
           />
@@ -201,7 +204,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
 function SpaceTools(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
   return (
-    <div class={paperStyles['spaceBarTools']} data-space-row="tools">
+    <div class={barStyles['spaceBarTools']} data-space-row="tools">
       <BarButton
         action="people"
         label={t`People in this space`}
@@ -257,7 +260,7 @@ function Where(props: SpaceBarProps): JSX.Element {
     </span>
   );
   return (
-    <div class={paperStyles['spaceBarWhere']}>
+    <div class={barStyles['spaceBarWhere']}>
       <Show
         when={props.nameAs === 'context'}
         fallback={
@@ -287,9 +290,9 @@ function Where(props: SpaceBarProps): JSX.Element {
  * space is open (the two never stack, so the board keeps its height): back,
  * what the space is showing and the space's name, the app's status and its
  * notifications bell (an invitation is never invisible mid-game), then
- * People, Settings, Minimize and End (or Leave). It is the same paper as
- * the app bar but tinted with the space's accent and taped at its corner,
- * so a person always knows they are inside a space. Minimize shrinks the
+ * People, Settings, Minimize and End (or Leave). It is the app bar's
+ * plastic, but the lighter raised plate washed with the space's accent and
+ * taped at its corner, so a person always knows they are inside a space. Minimize shrinks the
  * space into its `LiveSpacePill` (`runShellTransition`).
  */
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
@@ -297,15 +300,15 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const globalStatus = useAppFrameGlobalStatus();
   const notifications = useAppFrameNotifications();
   return (
-    <div class={paperStyles['spaceBarFrame']}>
-      <Paper
+    <div class={barStyles['spaceBarFrame']}>
+      <BarSurface
         shape="bar"
         as="header"
         accent={props.accent ?? 'primary'}
         tape
         dataSet={{ component: 'SpaceBar', 'space-row': 'actions' }}
       >
-        <div class={paperStyles['spaceBarContext']}>
+        <div class={barStyles['spaceBarContext']}>
           <BackIconButton
             label={props.backLabel ?? t`Back to spaces`}
             size={44}
@@ -317,7 +320,7 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
           {notifications()}
         </div>
         <SpaceTools {...props} />
-      </Paper>
+      </BarSurface>
     </div>
   );
 }

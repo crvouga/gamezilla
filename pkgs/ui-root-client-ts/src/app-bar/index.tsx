@@ -13,10 +13,10 @@ import {
   useAppFrameGlobalTrailing,
   useAppFrameLiveSpace,
 } from '../app-frame-chrome/index';
+import styles from '../bar-surface/bar-surface.module.css';
+import { BarSurface } from '../bar-surface/index';
 import type { IconComponent } from '../create-icon/index';
 import { Maximize2Icon } from '../icons';
-import { Paper } from '../paper/index';
-import styles from '../paper/paper.module.css';
 
 /** One primary destination in the app bar or the phone's tab bar. */
 export type AppNavItem = {
@@ -81,7 +81,7 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
 }
 
 /**
- * `AppBar` -- the app's own bar when no space is open: a floating paper
+ * `AppBar` -- the app's own bar when no space is open: a floating plastic
  * sheet with the product's mark, the primary destinations (the current one
  * a raised tile of violet plastic, `aria-current="page"`), a minimized
  * space's `LiveSpacePill`, and the account in a well. An open space
@@ -99,7 +99,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
   const trailing = (): JSX.Element => props.trailing ?? globalTrailing();
   return (
     <div class={styles['appBarFrame']}>
-      <Paper
+      <BarSurface
         shape="bar"
         as="header"
         dataSet={{ component: 'AppBar', ...props.dataSet }}
@@ -116,7 +116,7 @@ export function AppBar(props: AppBarProps): JSX.Element {
         <Show when={trailing()}>
           {(node) => <div class={styles['appBarAccount']}>{node()}</div>}
         </Show>
-      </Paper>
+      </BarSurface>
     </div>
   );
 }
@@ -147,7 +147,7 @@ export type LiveSpacePillProps = {
 
 /**
  * `LiveSpacePill` -- a minimized space, still running: a dark well set into
- * the paper app bar with a status light, what is running and where it
+ * the app bar with a status light, what is running and where it
  * stands ("Chess · your turn"), and an expand glyph. Pressing it reopens
  * the space, which grows back out of the pill (a fade under reduced
  * motion). It replaces the bottom mini-player.

@@ -37,7 +37,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * State A, no space open: the paper bar with the product's mark, Spaces
+ * State A, no space open: the floating bar with the product's mark, Spaces
  * current on a raised violet tile, and the account in its well.
  */
 export const SpacesCurrent: Story = {

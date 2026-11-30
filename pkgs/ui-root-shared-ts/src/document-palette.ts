@@ -3,7 +3,6 @@ import type { ColorTokenName } from './colors-types';
 
 import { documentMetrics } from './document-metrics.ts';
 import { renderElevations } from './shadows.ts';
-import { svgToDataUri } from './svg-data-uri.ts';
 
 export const COLOR_TOKEN_NAMES = Object.keys(COLOR_PALETTE) as ColorTokenName[];
 
@@ -35,14 +34,6 @@ export function colorValue(name: ColorTokenName): string {
 
 /** The accent a space wears; `data-accent` elements set `--ui-accent`. */
 const ACCENT = `var(--ui-accent, ${colorVar('primary')})`;
-
-/**
- * Paper's fiber: fractal noise at 9% opacity, tiled. Its own color is
- * neutral, so it reads on whichever paper the palette names.
- */
-const PAPER_GRAIN = svgToDataUri(
-  '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>'
-);
 
 /**
  * Material finishes, called at build time by the stylesheet and first-paint
@@ -82,16 +73,9 @@ export function materialVariables() {
     'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${v('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${v('shadowInner')})`,
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
     'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
-    // Paper: the cream sheet the floating bars are cut from, under a fine
-    // grain, and the keys printed on it. A destructive paper key is washed
-    // with coral, never filled with it.
-    paper: vertical('paper', 'paperShade'),
-    'paper-grain': `url("${PAPER_GRAIN}")`,
-    'paper-key': vertical('paperTop', 'paperShade'),
-    'paper-key-danger': `linear-gradient(180deg, color-mix(in srgb, ${v('coral')} 10%, ${v('paperTop')}), color-mix(in srgb, ${v('coral')} 20%, ${v('paperShade')}))`,
-    // A space's paper wears its accent (`--ui-accent`, set per space with
-    // `data-accent`): a faint wash from the top, and a strip of tape.
-    'paper-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 7%, transparent), transparent 70%), ${vertical('paper', 'paperShade')}`,
+    // A space's bar is the raised plastic washed with the space's accent
+    // (`--ui-accent`, set per space with `data-accent`), and taped.
+    'bar-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 16%, transparent), transparent 75%), ${vertical('surfaceOverlay', 'surfaceElevated')}`,
     tape: `linear-gradient(180deg, ${v('highlightFaint')}, transparent), linear-gradient(color-mix(in srgb, ${ACCENT} 82%, transparent), color-mix(in srgb, ${ACCENT} 82%, transparent))`,
   };
 

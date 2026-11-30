@@ -62,7 +62,7 @@ function Header(): JSX.Element {
 export default function AppFrameExample(): JSX.Element {
   return (
     <ExampleRoot grow minHeight="md">
-      <ExampleSection title="State A: the paper app bar (wide); compact navigates from the BottomTabBar instead">
+      <ExampleSection title="State A: the app bar (wide); compact navigates from the BottomTabBar instead">
         <AppFrameChromeProvider
           globalTrailing={<p class="text textCaption">{'Avatar'}</p>}
         >

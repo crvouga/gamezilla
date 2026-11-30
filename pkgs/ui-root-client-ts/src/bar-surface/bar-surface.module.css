@@ -1,43 +1,19 @@
-/* Paper: a cream sheet floating over the table, lit from the upper left.
-   Inside it the text, icon, link and focus roles print in ink, so every
-   component set on paper reads without choosing a color of its own. */
-.paper {
-  --ui-color-text: var(--ui-color-ink);
-  --ui-color-text-secondary: var(--ui-color-ink-muted);
-  --ui-color-icon: var(--ui-color-ink-muted);
-  --ui-color-tint: var(--ui-color-primary-deep);
-  --ui-color-tint-hover: var(--ui-color-primary-lip);
-  /* The glow ring is too pale on cream; the deep brand stop keeps 3:1. */
-  --ui-color-focus-ring: var(--ui-color-primary-deep);
-  --ui-color-border: var(--ui-color-paper-edge);
-  /* Coral is too pale to read on cream; destructive words and icons print
-     in the deep danger ink. */
-  --ui-color-destructive: var(--ui-color-ink-danger);
-  --ui-color-interactive-hover: var(--ui-color-ink-hover);
-  --ui-color-interactive-press: var(--ui-color-ink-press);
-  /* Tailwind's theme colors resolve where they are declared (the root),
-     so the utility layer is pointed at the remapped roles here too. */
-  --color-text: var(--ui-color-text);
-  --color-text-secondary: var(--ui-color-text-secondary);
-  --color-icon: var(--ui-color-icon);
-  --color-tint: var(--ui-color-tint);
-  --color-tint-hover: var(--ui-color-tint-hover);
-  --color-focus-ring: var(--ui-color-focus-ring);
-  --color-border: var(--ui-color-border);
-  --color-destructive: var(--ui-color-destructive);
-  --color-interactive-hover: var(--ui-color-interactive-hover);
-  --color-interactive-press: var(--ui-color-interactive-press);
+/* The floating bars are the table's own violet plastic, lit from the
+   upper left like every card: the app bar and the phone's tab bar on the
+   panel finish, floating on a deeper shadow. Text, icons and focus keep
+   the app's roles. */
+.surface {
   position: relative;
   isolation: isolate;
   display: flex;
   min-width: 0;
-  color: var(--ui-color-ink);
-  background-color: var(--ui-color-paper);
-  background-image: var(--ui-finish-paper-grain), var(--ui-finish-paper);
-  box-shadow: var(--ui-elev-paper);
+  color: var(--ui-color-text);
+  background-color: var(--ui-color-surface);
+  background-image: var(--ui-finish-surface);
+  box-shadow: var(--ui-elev-bar);
 }
 
-.paper[data-shape="bar"] {
+.surface[data-shape="bar"] {
   align-items: center;
   gap: var(--ui-space-sm);
   min-height: var(--ui-bar-height);
@@ -45,31 +21,33 @@
   border-radius: var(--ui-radius-bar);
 }
 
-.paper[data-shape="sheet"] {
+.surface[data-shape="sheet"] {
   flex-direction: column;
   gap: var(--ui-space-md);
   padding: var(--ui-space-lg);
   border-radius: var(--ui-radius-sheet);
 }
 
-/* The accent a space wears (`--ui-accent`): a faint wash across the sheet
-   so a space's bar never reads as the app's own, and its tape. */
-.paper[data-accent] {
-  background-image: var(--ui-finish-paper-grain), var(--ui-finish-paper-accent);
+/* A space's bar is the lighter, raised plastic washed with the space's
+   accent (`--ui-accent`) and taped at its corner, so it never reads as the
+   app's own bar. */
+.surface[data-accent] {
+  background-color: var(--ui-color-surface-elevated);
+  background-image: var(--ui-finish-bar-accent);
 }
-.paper[data-accent="primary"] {
+.surface[data-accent="primary"] {
   --ui-accent: var(--ui-color-primary);
 }
-.paper[data-accent="amber"] {
+.surface[data-accent="amber"] {
   --ui-accent: var(--ui-color-amber);
 }
-.paper[data-accent="coral"] {
+.surface[data-accent="coral"] {
   --ui-accent: var(--ui-color-coral);
 }
-.paper[data-accent="mint"] {
+.surface[data-accent="mint"] {
   --ui-accent: var(--ui-color-mint);
 }
-.paper[data-accent="sky"] {
+.surface[data-accent="sky"] {
   --ui-accent: var(--ui-color-sky);
 }
 
@@ -89,7 +67,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .paper:hover .tape {
+  .surface:hover .tape {
     transform: rotate(-3deg);
     transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
   }
@@ -112,7 +90,7 @@
   min-width: 0;
 }
 
-/* A destination printed on the paper; the current one is a raised tile of
+/* A destination on the bar; the current one is a raised tile of
    violet plastic on its own lip, lit along its crown. */
 .appBarItem {
   display: inline-flex;
@@ -123,7 +101,7 @@
   border: 0;
   border-radius: var(--ui-radius-control);
   background-color: transparent;
-  color: var(--ui-color-ink-muted);
+  color: var(--ui-color-text-secondary);
   font-family: var(--ui-font-display);
   font-weight: var(--ui-font-weight-semibold);
   font-size: var(--ui-font-size-base);
@@ -144,7 +122,7 @@
 @media (hover: hover) and (pointer: fine) {
   .appBarItem:not([aria-current="page"]):hover {
     background-color: var(--ui-color-interactive-hover);
-    color: var(--ui-color-ink);
+    color: var(--ui-color-text);
   }
 }
 
@@ -175,7 +153,7 @@
   min-width: 0;
 }
 
-/* The account sits in a shallow well pressed into the paper. */
+/* The account sits in an inset well pressed into the bar. */
 .appBarAccount {
   display: flex;
   align-items: center;
@@ -183,8 +161,8 @@
   flex: none;
   padding: var(--ui-space-xs);
   border-radius: var(--ui-radius-full);
-  background-color: var(--ui-color-paper-shade);
-  box-shadow: var(--ui-elev-paper-key-pressed);
+  background-color: var(--ui-color-well);
+  box-shadow: var(--ui-elev-inset);
 }
 
 /* In a narrow window the labels give way and the destinations keep their art. */
@@ -265,7 +243,7 @@
 }
 
 /* ── pill ─────────────────────────────────────────── */
-/* A dark well set into the paper: the space still running, minimized. */
+/* A dark well set into the app bar: the space still running, minimized. */
 .livePill {
   display: inline-flex;
   align-items: center;
@@ -356,7 +334,7 @@
 }
 
 /* ── tabBar ─────────────────────────────────────────── */
-/* The phone's navigation: a paper bar floating over the foot of the
+/* The phone's navigation: a plastic bar floating over the foot of the
    screen, inset from its edges and clear of the home indicator. */
 .tabBarDock {
   display: flex;
@@ -374,7 +352,7 @@
 }
 
 /* The current destination's picture sits on a raised tile of violet
-   plastic; the rest are printed flat on the paper. */
+   plastic; the rest sit flat on the bar. */
 .tabBarIndicator {
   display: flex;
   align-items: center;

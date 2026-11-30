@@ -87,9 +87,9 @@ function AppFrameCompact(props: AppFrameProps): JSX.Element {
 /**
  * `AppFrame` -- the root shell. Only one bar shows at a time:
  *
- * - **A: the app.** Wide: the paper `AppBar` floats at the top of the
+ * - **A: the app.** Wide: the `AppBar` floats at the top of the
  *   column, inset from the window's edges. Compact: each routed screen
- *   draws its own title bar and the paper `BottomTabBar` navigates.
+ *   draws its own title bar and the `BottomTabBar` navigates.
  * - **B: a space is open.** Its `SpaceBar` replaces the app bar
  *   (`useSetAppFrameHeader(false)` plus the shell's own bar), so a game
  *   board keeps the window's full height.

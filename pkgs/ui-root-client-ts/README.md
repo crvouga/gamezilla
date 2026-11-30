@@ -28,18 +28,15 @@ Nunito Sans carries copy, labels and numbers (tabular figures). Fluent
 artwork identifies people, destinations and modes. The board is the
 colorful hero, and each game has its own material.
 
-The shell's bars are **paper**, a second material over the table: a cream
-sheet (`paper` to `paperShade`) under a fine fractal grain, a long cast
-shadow and a pressed lower edge (`--ui-elev-paper`), 58px tall with an 18px
-radius, floating inset from the window's edges and never full-bleed. `Paper`
-is the only way to draw it. Inside a sheet the text, icon, link, border and
-focus roles (and Tailwind's colors) print in ink (`ink`, `inkMuted`,
-`primaryDeep` for focus, `inkDanger` for destructive words), so components
-read on it without choosing a color. Keys printed on paper are
-`Button variant="paper"`: a cream face on a 2px lip, coral-washed for a
-destructive action. The live pill is a dark `well` set into the paper with
-a mint status light. A space's sheet takes its accent through
-`data-accent` (`--ui-accent`), which also colors its tape.
+The shell's bars float over the table in its own violet plastic, 58px tall
+with an 18px radius, inset from the window's edges and never full-bleed:
+the panel finish (`--ui-finish-surface`) on a deeper floating shadow
+(`--ui-elev-bar`). `BarSurface` is the only way to draw one, and text, icons
+and focus keep the app's roles on it. A space's bar is the lighter raised
+plastic washed with the space's accent (`--ui-finish-bar-accent`, from
+`data-accent` / `--ui-accent`) and taped at its corner. Its tools are the
+secondary plastic keys, with End or Leave as the coral outline key, as
+Resign is in a game. The live pill and the account sit in the dark `well`.
 
 Game-prefixed color tokens and `--ui-finish-<game>-*` finishes belong only to
 playing surfaces. Component-local variables scope them to the board, leaving
@@ -155,14 +152,14 @@ preserve its interactive target when changing the size of its glyph.
    Piece, slot and action finishes layer over the underlying seat or intent
    color. Overlay depth separates a sheet from the table.
 7. **One bar at a time.** The shell has three states, and only one bar
-   shows in each. **A, the app:** wide layouts float the paper `AppBar`
+   shows in each. **A, the app:** wide layouts float the `AppBar`
    (`AppFrame` `header`) at the top of the column: logo, one raised
    plastic tile per destination (`aria-current="page"` on the current one),
    the account in a well. Compact screens keep their own title/back bar and
-   navigate from the paper `BottomTabBar`. **B, a space is open:** its
+   navigate from the floating `BottomTabBar`. **B, a space is open:** its
    `SpaceBar` replaces the app bar (`useSetAppFrameHeader(false)`); the two
    never stack, so a board keeps the window's height. The space's bar is
-   paper tinted with the space's accent and taped at its corner, so a person
+   raised plastic washed with the space's accent and taped at its corner, so a person
    always knows they are inside a space, and it keeps the notifications
    bell in sight (`AppFrameChromeProvider` `notifications`). **C, a space is
    minimized:** the app bar returns with the space's `LiveSpacePill`
