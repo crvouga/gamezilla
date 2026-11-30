@@ -24,8 +24,8 @@ async function leavingCommand(ui: Driver): Promise<string> {
   return 'multiplayer-resign';
 }
 
-/** A monitor account survives failed runs; retire its previous search or game. */
-export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
+/** A waiting search stops; matching may replace it with a game first. */
+async function stopSearch(ui: Driver): Promise<void> {
   if (await ui.get('multiplayer-stop').isVisible()) {
     try {
       await tap(ui, 'multiplayer-stop');
@@ -42,6 +42,11 @@ export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
       .get('multiplayer-stop')
       .expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
   }
+}
+
+/** A monitor account survives failed runs; retire its previous search or game. */
+export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
+  await stopSearch(ui);
   if (!(await ui.get('multiplayer-game').isVisible())) return;
   if (
     (await ui.get('multiplayer-game').attribute('data-outcome')) !== 'ongoing'
@@ -49,29 +54,46 @@ export async function retirePreviousMultiplayer(ui: Driver): Promise<void> {
     return;
   // Aborting and resigning are among the game's commands, one press from
   // the board; whichever the game offers ends it.
+  let command: string;
   try {
     await tap(ui, 'multiplayer-open-commands');
-    await tap(ui, await leavingCommand(ui));
+    command = await leavingCommand(ui);
+    await tap(ui, command);
   } catch (error) {
     const outcome = await ui.get('multiplayer-game').attribute('data-outcome');
     if (!outcome || outcome === 'ongoing') throw error;
     return;
   }
+  if (await confirmLeaving(ui)) return;
+  const outcome = await ui.get('multiplayer-game').attribute('data-outcome');
+  if (outcome && outcome !== 'ongoing') {
+    await tap(ui, 'multiplayer-cancel');
+    return;
+  }
+  // Play can begin between Abort showing and its confirmation landing (a
+  // Pong rally starts on its own); the refused game now offers Resign.
+  if (command === 'multiplayer-abort') {
+    await tap(ui, 'multiplayer-cancel');
+    if (!(await ui.get('multiplayer-resign').isVisible()))
+      await tap(ui, 'multiplayer-open-commands');
+    await tap(ui, 'multiplayer-resign');
+    if (await confirmLeaving(ui)) return;
+  }
+  throw new Error(
+    'The multiplayer retirement was refused while the game is still ongoing'
+  );
+}
+
+/** Confirms the chosen command; false when the game refused it. */
+async function confirmLeaving(ui: Driver): Promise<boolean> {
   await tap(ui, 'multiplayer-confirm');
   await ui.get('multiplayer-dismiss').wait('visible', {
     timeoutMs: JOURNEY_WAIT_MS,
     visibleOr: ['multiplayer-confirm-error'],
   });
-  if (await ui.get('multiplayer-dismiss').isVisible()) {
-    await tap(ui, 'multiplayer-dismiss');
-    return;
-  }
-  const outcome = await ui.get('multiplayer-game').attribute('data-outcome');
-  if (!outcome || outcome === 'ongoing')
-    throw new Error(
-      'The multiplayer retirement was refused while the game is still ongoing'
-    );
-  await tap(ui, 'multiplayer-cancel');
+  if (!(await ui.get('multiplayer-dismiss').isVisible())) return false;
+  await tap(ui, 'multiplayer-dismiss');
+  return true;
 }
 
 /** A failed scenario must not leave a search to consume the next person's match. */
