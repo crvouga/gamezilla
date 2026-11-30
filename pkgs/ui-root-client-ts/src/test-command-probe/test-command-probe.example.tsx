@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { TestCommandProbe } from '@pkgs/ui-root-client-ts/test-command-probe';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';

@@ -1,7 +1,3 @@
-/* The floating bars are the table's own violet plastic, lit from the
-   upper left like every card: the app bar and the phone's tab bar on the
-   panel finish, floating on a deeper shadow. Text, icons and focus keep
-   the app's roles. */
 .surface {
   position: relative;
   isolation: isolate;
@@ -28,8 +24,6 @@
   border-radius: var(--ui-radius-sheet);
 }
 
-/* A space's bar is the lighter, raised plastic washed with the space's
-   accent (`--ui-accent`), so it never reads as the app's own bar. */
 .surface[data-accent] {
   background-color: var(--ui-color-surface-elevated);
   background-image: var(--ui-finish-bar-accent);
@@ -50,9 +44,6 @@
   --ui-accent: var(--ui-color-sky);
 }
 
-/* ── appBar ─────────────────────────────────────────── */
-/* The brand and the trailing group share the room either side equally, so
-   the destinations (or a subscreen's breadcrumbs) sit at the bar's center. */
 .appBarBrand {
   display: flex;
   align-items: center;
@@ -72,8 +63,6 @@
   max-width: 60%;
 }
 
-/* A destination on the bar; the current one is a raised tile of
-   violet plastic, set inside the bar with room above and below it. */
 .appBarItem {
   display: inline-flex;
   align-items: center;
@@ -126,7 +115,6 @@
   flex: none;
 }
 
-/* The live pill and the account, at the bar's trailing edge. */
 .appBarEnd {
   display: flex;
   align-items: center;
@@ -139,8 +127,8 @@
 .appBarLive {
   display: flex;
   justify-content: flex-end;
-  flex: 0 1 auto;
   min-width: 0;
+  padding-block-start: var(--ui-space-md);
 }
 
 .appBarAccount {
@@ -150,7 +138,6 @@
   flex: none;
 }
 
-/* In a narrow window the labels give way and the destinations keep their art. */
 @container app-bar (max-width: 880px) {
   .appBarItem {
     padding-inline: var(--ui-space-sm);
@@ -169,7 +156,6 @@
   width: 100%;
 }
 
-/* ── spaceBar ─────────────────────────────────────────── */
 .spaceBarFrame {
   container: space-bar / inline-size;
   width: 100%;
@@ -183,8 +169,6 @@
   min-width: 0;
 }
 
-/* The bar shows no title: what the space is showing is on the stage below
-   it. The heading and the space's name stay for assistive technology. */
 .spaceBarWhere {
   position: absolute;
   width: 1px;
@@ -203,15 +187,12 @@
   margin-inline-start: auto;
 }
 
-/* On a phone the tools close up. */
 @container space-bar (max-width: 600px) {
   .spaceBarTools {
     gap: var(--ui-space-none);
   }
 }
 
-/* ── pill ─────────────────────────────────────────── */
-/* A dark well set into the app bar: the space still running, minimized. */
 .livePill {
   display: inline-flex;
   align-items: center;
@@ -250,7 +231,6 @@
   }
 }
 
-/* The status light: a lit bead, never the only sign (the words say it). */
 .pillLight {
   flex: none;
   width: var(--ui-space-sm);
@@ -292,7 +272,6 @@
   color: var(--ui-color-text-secondary);
 }
 
-/* A compact return control above the phone navigation. */
 .livePill[data-placement="dock"] {
   align-self: flex-end;
   justify-content: flex-start;
@@ -301,9 +280,6 @@
   margin-inline-start: auto;
 }
 
-/* ── tabBar ─────────────────────────────────────────── */
-/* The phone's navigation: a plastic bar floating over the foot of the
-   screen, inset from its edges and clear of the home indicator. */
 .tabBarDock {
   display: flex;
   flex-direction: column;
@@ -319,8 +295,6 @@
   min-width: 0;
 }
 
-/* The current destination's picture sits on a raised tile of violet
-   plastic; the rest sit flat on the bar. */
 .tabBarIndicator {
   display: flex;
   align-items: center;

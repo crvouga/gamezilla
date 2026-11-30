@@ -1,103 +1,37 @@
-/**
- * How `test-spec.ts` splits one package's spec suite. Pure: the split depends
- * only on spec files and their owner-generated variant plans, so every part of one suite — each on its own CI
- * shard — computes the same assignment, and every scenario and trace runs in
- * exactly one part.
- *
- * Two levels. A spec becomes one or more *units* — test files — because
- * `bun test --parallel` spreads files over workers but runs one file's tests
- * in order: a long feature is sliced into files of ~{@link SLICE_SCENARIOS}
- * scenarios, a Quint model into {@link MODEL_SLICES} files of traces. Then
- * `--part k/n` takes its share of the units. Every other spec kind — a DMN
- * decision table, an Alloy structure, an OpenSLO objective — checks in one
- * file and is one unit of {@link VERIFY_WEIGHT}.
- *
- * A model its package plans (`tests/quint/replays.json`, see
- * `model-replays.ts`) is sized by the replays its tests run — every variant's,
- * in each check profile — rather than by a fixed count of drawn traces.
- */
-
 import type { ReplayPlan } from '@pkgs/quint-server-ts/trace-runs';
 import { sliceReplays } from '@pkgs/quint-server-ts/trace-runs';
 
 export type Part = { readonly index: number; readonly count: number };
 export type Slice = { readonly index: number; readonly count: number };
 
-/** One test file: a spec, or one slice of it. */
 export type SpecUnit = {
   readonly path: string;
   readonly slice?: Slice | undefined;
   readonly weight: number;
-  /** Exact feature expansion, projected from the owning suite's registry. */
   readonly variants?: number;
-  /** A planned model file's trace replays in each check profile. */
   readonly replays?: ModelReplays | undefined;
 };
 
-/**
- * Trace replays under the pull-request gate and under the nightly run, and
- * what one nightly replay costs in standard replays when its model measured
- * heavier ({@link PlannedModel}).
- */
 export type ModelReplays = {
   readonly pr: number;
   readonly nightly: number;
   readonly nightlyCost?: number;
 };
 
-/**
- * A model's entry in its package's plan: the {@link ReplayPlan} its draw is
- * checked against, and optionally `nightlyReplayCost` — how many standard
- * replays (the ~28 s on the 2-core runner that {@link PART_REPLAYS} assumes)
- * one of its nightly replays costs on average, measured on the hosted
- * runner. It sizes the model's nightly files and parts only: the gate
- * replays its cover, at most {@link MODEL_FILE_REPLAYS} per file, as before.
- * `model-replays.ts --write` keeps it; the draw never produces it.
- */
 export type PlannedModel = ReplayPlan & {
   readonly nightlyReplayCost?: number;
 };
 
-/** Scenarios per feature slice. */
 export const SLICE_SCENARIOS = 6;
-/** Minimum files one Quint model's traces are spread over. */
 export const MODEL_SLICES = 8;
 
-/**
- * Expected cost of a spec in scenario units, from the spec text alone: a
- * feature's scenarios plus each outline's example rows; a Quint model replays
- * 64 whole-world traces, measured at roughly two scenarios per trace.
- */
 export const MODEL_WEIGHT = 128;
-/** A decision table, structure or objective: one static check, one unit. */
 export const VERIFY_WEIGHT = 1;
-/** Scenario units one replayed whole-world trace costs (as in MODEL_WEIGHT). */
 export const TRACE_WEIGHT = 2;
-/** Most pull-request replays one planned model file holds: they run in order. */
 export const MODEL_FILE_REPLAYS = 4;
-/**
- * The nightly profile's per-task budget over the gate's (`taskBudgetScale`
- * in `libs/tools-harness-ts/scripts/verify-profile.ts`): a part may replay this many
- * times its gate load when the run explores.
- */
 export const NIGHTLY_REPLAY_SCALE = 4;
-/** Most files one planned model is spread over. */
 const MAX_MODEL_FILES = 64;
-/**
- * Most pull-request replays one part runs: a part of twelve took at most
- * 332 s on the 2-core runner replaying every one (Verify run 38187450396), so
- * sixteen stay near 443 s inside the 600 s cap; twenty was the miss. A
- * nightly part may run {@link NIGHTLY_REPLAY_SCALE} times as many, counted
- * in such standard replays: a model whose replays measured heavier records
- * its `nightlyReplayCost` ({@link PlannedModel}).
- */
 export const PART_REPLAYS = 16;
-/**
- * Most scenario units per planned part. A 50-unit shared-game part took
- * 360 seconds on Verify run 39467547837. Thirty keeps the same scenarios
- * and replays in smaller tasks, leaving startup and verdict time inside
- * the unchanged five-minute target. Every planned suite uses this cap.
- */
 export const PART_LOAD = 30;
 
 function isFeature(path: string): boolean {
@@ -130,10 +64,6 @@ export function specWeight(path: string, source: string): number {
   return Math.max(1, weight);
 }
 
-/**
- * The test files one spec runs as, each weighed. Large suites need smaller
- * model files so traces can spread over the suite's independently cached parts.
- */
 export function specUnits(
   path: string,
   source: string,
@@ -160,12 +90,6 @@ export function specUnits(
   }));
 }
 
-/**
- * A planned model's files: the fewest whose every file holds at most
- * {@link MODEL_FILE_REPLAYS} gate replays, each weighed by the heavier of its
- * gate load and its nightly load (in standard replays) over the nightly
- * budget.
- */
 export function plannedModelUnits(
   path: string,
   plan: PlannedModel
@@ -190,17 +114,10 @@ export function plannedModelUnits(
   });
 }
 
-/** A file's nightly replays in standard replays. */
 function nightlyLoad(replays: ModelReplays): number {
   return replays.nightly * (replays.nightlyCost ?? 1);
 }
 
-/**
- * The fewest files whose gate replays each stay within MODEL_FILE_REPLAYS and
- * whose nightly replays, in standard replays, each fit one part: a model that
- * draws far more traces than it covers replays them all nightly, which one
- * file cannot hold.
- */
 export function plannedModelFiles(plan: PlannedModel): number {
   const cost = plan.nightlyReplayCost ?? 1;
   const heaviest = (profile: 'pr' | 'nightly', count: number) =>
@@ -219,11 +136,6 @@ export function plannedModelFiles(plan: PlannedModel): number {
   return MAX_MODEL_FILES;
 }
 
-/**
- * A part's scenario units and its trace replays in each check profile; its
- * nightly replays count in standard replays, each weighed by its model's
- * measured cost.
- */
 export function partLoad(units: readonly SpecUnit[]): {
   readonly load: number;
   readonly pr: number;
@@ -249,13 +161,6 @@ function unitKey(unit: SpecUnit): string {
 
 type PartLoad = { load: number; units: SpecUnit[] };
 
-/**
- * Quint batches keep their bounded, balanced allocation and fill otherwise
- * empty hashed parts. Other specs keep stable path ownership when another
- * feature changes. Suites with a feature variant plan bound the expanded
- * load and move a hashed unit only when its owner is full. Part 0 also owns
- * `tests/harness`.
- */
 export function partOf(
   units: readonly SpecUnit[],
   part: Part
@@ -263,7 +168,6 @@ export function partOf(
   return partsOf(units, part.count)[part.index] ?? [];
 }
 
-/** Compute the complete immutable assignment once, in part-index order. */
 export function partsOf(
   units: readonly SpecUnit[],
   count: number
@@ -295,7 +199,6 @@ export function partsOf(
   );
 }
 
-/** Fill sparse path-hash gaps without increasing an existing part's load. */
 function fillEmptyParts(loads: readonly PartLoad[]): void {
   for (const empty of loads) {
     if (empty.units.length > 0) continue;
@@ -319,7 +222,6 @@ function fillEmptyParts(loads: readonly PartLoad[]): void {
   }
 }
 
-/** Feature paths keep their owner when another feature changes. */
 export function specOwner(path: string, count: number, slice = 0): number {
   const key = path.replaceAll('\\', '/').replace(/^(?:.*\/)?specs\//, '');
   let hash = 2166136261;
@@ -329,7 +231,6 @@ export function specOwner(path: string, count: number, slice = 0): number {
   return ((hash % count) + slice) % count;
 }
 
-/** Longest processing time onto the lightest part; ties break by unit key. */
 function placeOnLightest(
   loads: readonly PartLoad[],
   units: readonly SpecUnit[]
@@ -352,7 +253,6 @@ export type ModelDraw = {
   readonly maxSteps: number;
 };
 
-/** Two bounded workers prepare the same draws, with the largest work first. */
 export function modelDrawBatches(
   draws: readonly ModelDraw[]
 ): readonly (readonly ModelDraw[])[] {
@@ -372,7 +272,6 @@ export function modelDrawBatches(
     .filter((batch) => batch.length > 0);
 }
 
-/** Variant-aware suites retain a hash owner unless that part is already full. */
 function boundedSpecParts(
   units: readonly SpecUnit[],
   count: number
@@ -402,12 +301,10 @@ function boundedSpecParts(
   );
 }
 
-/** Assignment must not depend on the runner's locale or ICU version. */
 function comparePaths(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** Accumulate costs once; candidate searches never rescan already placed files. */
 function boundedOwner(
   loads: readonly ReturnType<typeof partLoad>[],
   owner: number,
@@ -425,7 +322,5 @@ function boundedOwner(
       return index;
     if (load.load < loads[lightest]!.load) lightest = index;
   }
-  // An undersized candidate still returns every unit, so the planning gate
-  // can reject its overfull parts while finding the minimum supported count.
   return lightest;
 }

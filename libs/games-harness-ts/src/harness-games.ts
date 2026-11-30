@@ -19,12 +19,6 @@ import {
   WORD_TILES_HARNESS_GAME,
 } from '@libs/word-tiles-harness-ts/word-tiles-harness-game';
 
-/**
- * Every registered turn game as the turn suites exercise it, in registry
- * order. The test composition root, beside `PLAYABLE_GAME_DEFINITIONS`: a game added
- * there without its harness game here fails the enrollment test, so every
- * game is held to every shared scenario and contract it offers.
- */
 export const HARNESS_GAMES: readonly HarnessGame[] = [
   CHESS_HARNESS_GAME,
   CONNECT_FOUR_HARNESS_GAME,

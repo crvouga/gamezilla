@@ -1,4 +1,4 @@
-// @io-wall-ok — CLI helper: run one browser partition of the stack suite, record what each run took.
+// @io-wall-ok
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
@@ -14,12 +14,6 @@ import {
   stackRuns,
 } from './stack-shards';
 
-/**
- * `apps/product-ts/.cache/stack-shard/shard.json`: the runner's partition,
- * its runs, each with its expected and measured seconds and its exit code.
- * Rewritten after every run, so a runner killed at its deadline still shows
- * what it reached.
- */
 const RECORD_PATH = join(
   import.meta.dirname,
   '../.cache/stack-shard/shard.json'
@@ -33,15 +27,12 @@ type RunRecord = {
   readonly exitCode: number | null;
 };
 
-/** One runner's partition and what it says about coverage. */
 export type PartitionPlan = {
-  /** 1-based, or `null` when this runner has no partition tonight. */
   readonly partition: number | null;
   readonly partitions: number;
   readonly night: number | null;
   readonly runs: readonly StackRun[];
   readonly expectedSeconds: number;
-  /** What this runner verifies of the suite, for the log and job summary. */
   readonly coverage: string;
 };
 
@@ -80,10 +71,6 @@ function coverageOf(
   return `Browser partition ${String(partition)} ${of} (UTC day ${String(night)}). A night runs ${String(tonight)} ${of} partitions, not the whole suite: every partition runs once in ${String(nights)} nights. Rerun this one with ${rerun(partition)}.`;
 }
 
-/**
- * The partition this runner verifies, or `null` for the whole suite (no
- * nightly runner and no named partition: `bun verify-nightly browser`).
- */
 export function planPartition(env: NodeJS.ProcessEnv): PartitionPlan | null {
   const slot = nightlyShard(env);
   const input = {
@@ -110,7 +97,6 @@ export function planPartition(env: NodeJS.ProcessEnv): PartitionPlan | null {
   };
 }
 
-/** Say what this runner verifies where a person reads it: the log and the job summary. */
 export function announcePartition(
   plan: PartitionPlan,
   env: NodeJS.ProcessEnv
@@ -123,7 +109,6 @@ export function announcePartition(
     appendFileSync(summary, `${plan.coverage}\n`);
 }
 
-/** Run a partition's `test:spec` processes; the first failure's code, else 0. */
 export async function runStackShard(
   env: NodeJS.ProcessEnv,
   plan: PartitionPlan

@@ -4,7 +4,6 @@ import type { LoopbackRoomHost } from '@pkgs/room-adapter-memory-shared-ts/loopb
 import { LoopbackRoomTransport } from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
 import fc from 'fast-check';
 
-/** One outbound frame: how long the host takes (microtask yields) and whether it throws. */
 type Frame = {
   readonly id: number;
   readonly yields: number;
@@ -79,7 +78,6 @@ describe('LoopbackRoomTransport properties', () => {
         frames.forEach((f) => {
           t.sendJson(f.id);
         });
-        // Drain microtasks until every frame has been answered or reported (bounded).
         for (
           let i = 0;
           i < 1000 && received.length + errors.length < frames.length;

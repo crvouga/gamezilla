@@ -4,7 +4,6 @@ import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-fe
 import { type Accessor, createMemo } from 'solid-js';
 import type { UsernameChange } from './username-change-feedback-view';
 
-/** The outcome remains visible after leaving the editor or reopening the app. */
 export function useUsernameChange(): Accessor<UsernameChange | null> {
   const feedback = useMutationFeedback(claimUsernameMutation.name);
   const engine = useSyncEngine();

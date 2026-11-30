@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -7,18 +5,13 @@ import { createMemo, For, Show } from 'solid-js';
 import { Button } from '../button/index';
 import { createScreenSlot } from '../screen-slot';
 
-/** One game action. */
 export type GameActionItem = {
-  /** Stable within the bar. */
   id: string;
   label: JSX.Element;
-  /** Shipped as `data-testid`. */
   testId: string;
   onPress: () => void;
   disabled?: boolean | undefined;
-  /** The one next step: the primary fill. */
   emphasis?: 'primary' | undefined;
-  /** A tool toggle: whether it is the chosen one. */
   pressed?: boolean | undefined;
 };
 

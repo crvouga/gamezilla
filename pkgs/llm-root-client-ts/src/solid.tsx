@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
 import { HttpLlmProvider } from '@pkgs/llm-root-shared-ts/http-llm-provider';
@@ -23,7 +22,6 @@ export type LlmContextProviderProps = ParentProps<{
 export function LlmContextProvider(
   props: LlmContextProviderProps
 ): JSX.Element {
-  // Composition-root configuration: read once, not tracked.
   const value = untrack(
     () =>
       new LlmProviderWithKvCache(

@@ -4,7 +4,6 @@ import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { DEVICE_ID_KEY, SESSION_TOKEN_KEY } from './auth-storage-keys';
 
-/** The same install capability that the client mutation boundary uses. */
 export function deviceMutationEnv(
   ownerId: string,
   ports: {

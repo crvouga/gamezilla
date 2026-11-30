@@ -1,6 +1,3 @@
-# Alerts remain visible in IRM without notifying any person.
-# Health, Release and Verify Nightly upsert GitHub issues for failures.
-
 terraform {
   required_providers {
     grafana = { source = "grafana/grafana" }
@@ -12,12 +9,6 @@ variable "brand_name" {
   description = "The name people see in the integration."
 }
 
-# What a notification says. Every generated rule carries its links as
-# annotations (observability-views/alerts.tf): runbook, dashboard, error logs
-# and failed traces in Grafana Explore, plus a `bun obs` command. These lines
-# put them in front of whoever answers, a person or an agent
-# reading the alert group through the IRM API: `key: value` lines, absolute
-# links, and the first thing to run.
 locals {
   alert_first = "{% if payload.get('alerts') %}{% set a = payload.alerts[0] %}{% else %}{% set a = {} %}{% endif %}{% if a.get('annotations') %}{% set ann = a.annotations %}{% else %}{% set ann = payload.get('commonAnnotations', {}) %}{% endif %}{% if a.get('labels') %}{% set lab = a.labels %}{% else %}{% set lab = payload.get('commonLabels', {}) %}{% endif %}"
   alert_title = "${local.alert_first}[{{ lab.get('environment', 'unknown') }}] {{ lab.get('alertname', payload.get('title', 'Alert')) }}{% if ann.get('slice') %} · {{ ann.slice }}{% endif %}"
@@ -44,7 +35,6 @@ locals {
 resource "grafana_oncall_integration" "alerts" {
   name = "${var.brand_name} alerts"
   type = "grafana_alerting"
-  # Every alert stays in the web inbox; no escalation chain delivers it.
   default_route {}
 
   templates {
@@ -73,8 +63,7 @@ resource "grafana_notification_policy" "this" {
       match = "=~"
       value = "page|push"
     }
-    contact_point = grafana_contact_point.irm.name
-    # Group related repeats without hiding a different failing capability.
+    contact_point   = grafana_contact_point.irm.name
     group_by        = ["environment", "route", "capability", "alertname"]
     group_wait      = "0s"
     group_interval  = "1m"

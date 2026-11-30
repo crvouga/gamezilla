@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `Pressable`, the element handles that replace DOM refs, and the one
- * function an app entry mounts with.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { eventConstructor } from '@pkgs/bun-test-solid-client-ts/native-event';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
@@ -210,7 +204,6 @@ describe('scroll targets', () => {
     }
   });
 
-  // regression: puzzle-move-strip-shifts-page
   test('a scroller-scoped reveal moves only the nearest scroller, on the axes it names', () => {
     const current = createScrollTarget();
     const original = HTMLElement.prototype.scrollIntoView;
@@ -250,7 +243,6 @@ describe('scroll targets', () => {
           scope: 'scroller',
         })
       ).toBe(true);
-      // Centred in the strip: 500 - (200 - 40) / 2.
       expect(strip.scrollLeft).toBe(420);
       expect(page.scrollLeft).toBe(0);
       expect(page.scrollTop).toBe(0);
@@ -302,7 +294,6 @@ describe('measure', () => {
   });
 });
 
-/** `window` keeps the runner's own dispatcher, which takes its own events. */
 function hidePage(): void {
   const PageEvent = eventConstructor(window);
   window.dispatchEvent(new PageEvent('pagehide'));

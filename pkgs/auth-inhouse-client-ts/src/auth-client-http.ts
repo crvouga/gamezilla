@@ -34,10 +34,6 @@ export function toVerified(body: SessionBody): VerifiedSession | null {
   };
 }
 
-/**
- * IdP Hono app mounts at `/auth/*` under the host `/api` prefix
- * (`createServer` → `.route('/api', …)`).
- */
 export function apiUrl(baseURL: string, path: string): string {
   const root = baseURL.replace(/\/$/, '');
   const normalized = path.startsWith('/') ? path : `/${path}`;
@@ -51,9 +47,7 @@ export function buildOauthLaunchUrl(args: {
   readonly baseURL: string;
   readonly provider: OauthProviderId;
   readonly callbackUrl: string;
-  /** Link to the signed-in account (a ticket from `POST /auth/link/ticket`). */
   readonly linkTicket?: string | undefined;
-  /** Finish a pending link by proving the matched account. */
   readonly pendingLink?: string | undefined;
 }): string {
   const url = new URL(apiUrl(args.baseURL, '/auth/oauth/launch'));

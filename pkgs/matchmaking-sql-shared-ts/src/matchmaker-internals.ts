@@ -1,9 +1,3 @@
-/**
- * Internal types and tiny helpers for the {@link Matchmaker} engine.
- *
- * @internal
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { asKeywordRecord } from '@pkgs/keyword-shared-ts/keyword';
 import type { FormulaWire } from '@pkgs/matchmaking-root-shared-ts/formula-wire';

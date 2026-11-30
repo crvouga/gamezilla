@@ -66,7 +66,6 @@ function ConsoleShell(props: {
   );
 }
 
-/** Console chrome only. Embedded product apps own their isolated providers. */
 export function RootApp(props: { readonly env: ConsoleEnv }): JSX.Element {
   return (
     <ClockProvider

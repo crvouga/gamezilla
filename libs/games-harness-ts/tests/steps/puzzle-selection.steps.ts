@@ -1,9 +1,3 @@
-/**
- * Choosing the next puzzle of the run's game: a pool made of its known
- * puzzles with the quality and ratings a scenario names, which of them the
- * feed serves, and what the solver's other device serves.
- */
-
 import { expect } from 'bun:test';
 import {
   knownPuzzlesOf,
@@ -28,7 +22,6 @@ import {
   writePool,
 } from './puzzle-world';
 
-/** Memo key: the pool's puzzle of each rating the scenario names. */
 const RATED = 'puzzle-pool:by-rating';
 
 function ratedPuzzle(w: HarnessWorld, rating: number): string {
@@ -36,14 +29,11 @@ function ratedPuzzle(w: HarnessWorld, rating: number): string {
   return required(ids[String(rating)], `a puzzle rated ${rating} in the pool`);
 }
 
-// ---------------------------------------------------------------- the pool
-
 Given(
   'the puzzle pool holds just one puzzle, with a popularity of {int}, played {int} times',
   async (w, popularity: number, plays: number) => {
     const { id } = theKnownPuzzle(turnGameOf(w)).record;
     await writePool(w, [{ id, popularity, plays }]);
-    // Precondition guard: that puzzle is the whole pool.
     expect(await poolIds(w)).toEqual([id]);
   }
 );
@@ -63,8 +53,6 @@ Given(
     );
   }
 );
-
-// ------------------------------------------------------- what is served
 
 Then(
   '{actor} is served a puzzle rated between {int} and {int}',
@@ -97,8 +85,6 @@ Then(
     expect(Math.abs(served - rating)).toBeLessThanOrEqual(within);
   }
 );
-
-// --------------------------------------------------------- another device
 
 When('{actor} opens puzzles on their other device', async (w, actor: Actor) => {
   await otherDevicePuzzles(w, actor);

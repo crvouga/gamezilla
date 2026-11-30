@@ -20,7 +20,6 @@ type Cells = {
   readonly themes?: string;
 };
 
-/** A Lichess CSV record (header names as in the published database). */
 function lichess(cells: Cells): Record<string, string> {
   return {
     PuzzleId: cells.id ?? 'p1',
@@ -44,12 +43,10 @@ function check(cells: Cells): PuzzleRejectionReason | 'ok' {
   return reasonOf(validateLichessPuzzleRow(lichess(cells)));
 }
 
-/** White to move ⇒ Black solves (Lichess mate-in-1, harness fixture `007hv`). */
 const BLACK_SOLVES = {
   fen: '6k1/5p1p/1p4p1/p1bN1p2/2Pq1P2/1P5P/1P1Q2P1/7K w - - 1 32',
   moves: 'd2c3 d4g1',
 };
-/** Black to move ⇒ White solves (harness web fixture `001KR`). */
 const WHITE_SOLVES = {
   fen: '6Qk/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K b - - 0 28',
   moves: 'h8g8 f1f8',
@@ -58,7 +55,6 @@ const CASTLE_FEN = (rights: string) =>
   `r3k3/8/8/8/8/8/8/R3K2R b ${rights} - 0 1`;
 const PROMOTION_FEN = '3r4/4P3/8/8/8/8/k7/4K3 b - - 0 1';
 const EN_PASSANT_FEN = '4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1';
-/** After d7d5 the e5 pawn is pinned along rank 5 (king a5, rook h5). */
 const PINNED_EN_PASSANT_FEN = '4k3/3p4/8/K3P2r/8/8/8/8 b - - 0 1';
 
 describe('validateLichessPuzzleRow — accepted rows (§4 model)', () => {
@@ -142,7 +138,6 @@ describe('validateLichessPuzzleRow — rejection reasons (§23)', () => {
   });
 
   test('invalidFen: castling rights in the FEN are wrong (§34)', () => {
-    // `K` claimed but the h1 rook is on g1.
     expect(
       check({
         fen: 'r3k3/8/8/8/8/8/8/R3K1R1 b KQq - 0 1',

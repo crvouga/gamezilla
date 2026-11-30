@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { WordTilesBoard } from '@libs/word-tiles-client-ts/word-tiles-board';
 import { wordTilesAutomation } from '@libs/word-tiles-shared-ts/word-tiles-automation';
@@ -24,7 +23,6 @@ afterEach(async () => {
   driver = undefined;
 });
 
-/** The registered presentation's board, driven as the game automation drives it. */
 function boardDriver(
   played: string[],
   hand = '11,0,82,98,25,77,69'
@@ -71,7 +69,6 @@ function boardDriver(
 }
 
 // regression: word-tiles-automation-collapsed-tools
-// Partition 115, seed 1 selected the literal pass proposal.
 test.each(['pass', 'swap:11.0'])(
   'automation performs %s from collapsed tools',
   async (proposal) => {

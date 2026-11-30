@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Share's Remove asks in the Share dialog itself, never a second dialog on top. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { useRemoveSpacePersonStep } from '@libs/spaces-client-ts/remove-space-person-step';
 import { SharingExample } from '@libs/spaces-client-ts/space-management.example';
@@ -45,7 +42,6 @@ function SharingAsHost(): JSX.Element {
   );
 }
 
-// regression: share-remove-confirm-stacked-dialogs
 test('Remove swaps the Share dialog to the confirm, and Cancel brings the list back', () => {
   const time = createHarnessClock();
   renderWithI18n(() => (
@@ -61,7 +57,6 @@ test('Remove swaps the Share dialog to the confirm, and Cancel brings the list b
   fireEvent.click(screen.getByTestId(Handles.spaceRemovePerson(JORDAN.id)));
   flush();
 
-  // One dialog, one close: the Share dialog itself, now asking.
   expect(screen.getAllByRole('dialog')).toHaveLength(1);
   expect(screen.getAllByTestId(Handles.spaceShareClose)).toHaveLength(1);
   expect(screen.getByRole('dialog', { name: 'Remove person?' })).toBeDefined();

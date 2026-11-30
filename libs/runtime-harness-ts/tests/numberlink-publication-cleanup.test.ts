@@ -46,7 +46,6 @@ test('publication cleanup withdraws from the current library without reloading i
     },
     settle: unused,
   };
-  // Existing ownership is the cleanup input; stop before creating new work.
   await expect(
     authorNumberlinkJourney(host, 'anonymous', ['river-document'])
   ).rejects.toThrow('Stop after cleanup registration');

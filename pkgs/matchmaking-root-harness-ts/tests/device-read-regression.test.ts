@@ -6,7 +6,6 @@ import {
 } from '@pkgs/matchmaking-root-harness-ts/lobby';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
 
-// regression: matchmaking-concurrent-device-reads
 test('Alice begins after all eight connected devices open their current views', async () => {
   await using s = await matchmaking.run({
     seed: 'eight-device-reads',

@@ -1,7 +1,6 @@
 import { processLifecycle } from '@pkgs/os-server-ts/process-lifecycle';
 import type { Device } from './live-browser';
 
-/** Read after measurement so collecting evidence cannot delay the opening. */
 export async function reportOpeningPerformance(
   view: Device['view'],
   profile: 'fresh' | 'returning'

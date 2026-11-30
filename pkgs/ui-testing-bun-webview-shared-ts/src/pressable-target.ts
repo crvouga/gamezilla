@@ -1,8 +1,3 @@
-/**
- * The match a person could press: shown, scrolled into view, and on top at
- * its centre. Stacked screens keep earlier screens mounted underneath, so the
- * first match in document order is often covered.
- */
 export function pressableTargetScript(
   selector: string,
   pressId: number

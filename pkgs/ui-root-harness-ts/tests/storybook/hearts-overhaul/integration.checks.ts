@@ -1,4 +1,4 @@
-// @io-wall-ok — canonical Storybook browser evidence; Playwright owns cleanup.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import { auditHearts, captureHearts, openHearts } from './evidence';
 import { saveHeartsMetrics, startHeartsMetrics } from './metrics';

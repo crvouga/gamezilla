@@ -3,7 +3,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** The live space a friend is in, and whether they are the one hosting it. */
 export type FriendLiveSpace = {
   readonly spaceId: string;
   readonly hosting: boolean;
@@ -15,10 +14,6 @@ type FriendLiveSpaceRow = {
   readonly host_member_id: string | null;
 };
 
-/**
- * The live space this friend is in, when it is already visible to the
- * client: the space they host, or one they are a seated member of.
- */
 export function useFriendLiveSpace(
   friendUserId: string | Accessor<string>
 ): Accessor<FriendLiveSpace | null> {
@@ -45,7 +40,6 @@ export function useFriendLiveSpace(
     `;
   });
   const row = createMemo(() => query.rows()[0] ?? null);
-  // Keyed on the space and the role, so a refreshed row never re-renders it.
   const spaceId = createMemo(() => row()?.id ?? null);
   const hosting = createMemo(() => {
     const current = row();

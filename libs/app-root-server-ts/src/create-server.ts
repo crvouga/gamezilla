@@ -169,12 +169,6 @@ async function createLlmAppForServer(env: ServerEnv) {
   return result;
 }
 
-/**
- * Where devices open their live-update socket: this API's own path, which
- * each device resolves against the API origin it already talks to (one
- * deployment serves both). None when the server has no publisher: nothing
- * would ever arrive.
- */
 function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
   return hasPublisher ? `${API_PATH_PREFIX}/pubsub` : null;
 }
@@ -220,10 +214,6 @@ function createSyncAppMount(
   });
 }
 
-/**
- * Endpoints the auth service answers on the API's own origin (a self-hosted
- * IdP), handed the raw request. A hosted service has none.
- */
 function mountAuthHandler(
   shell: Hono<ApiHonoEnv<AuthContext>>,
   auth: AuthProvider
@@ -283,8 +273,6 @@ function createServerRouter(args: {
     .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants));
 
-  // Whatever the composed subs contribute, in walk order. The shell
-  // mounts them; it does not know what any of them serves.
   const subRouters = servers.routers({
     authServer: auth.server,
     getSqlClient: () => {
@@ -300,23 +288,12 @@ function createServerRouter(args: {
 }
 
 export type CreateServerArgs = {
-  /** A server attached to another deployment reads the client configuration it owns. */
   readonly clientConfigOwner?: 'this-server' | 'external';
   readonly rooms?: import('@pkgs/room-root-shared-ts/room-service').RoomServicePort;
-  /** The folded sub set sync serves: schema, queries, topics, mutations. */
   readonly app: ComposedSubs;
-  /** The same subs' server halves: routes, outbox consumers, topics. */
   readonly servers: ComposedSubServers;
 };
 
-/**
- * Composes the server app from mounted sub-apps (`app.route()`).
- *
- * The shell owns the platform routes — health, auth, sync, pubsub tokens,
- * rooms, matchmaking, the vendor apps — and mounts whatever the composed
- * subs contribute on top. It names no sub, so the same function
- * serves the whole product and a single bounded context under test.
- */
 export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   const log = createAppLogger(env);
   registerTelemetryConsumers(args.servers, env);
@@ -339,7 +316,6 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
     createTtsAppForServer(env),
     createLlmAppForServer(env),
     createSyncAppMount(env, args.app, args),
-    // A game's rule data (a word list) loads before a mutation decides.
     prepareTurnGames(args.app.turnGames),
   ]);
 

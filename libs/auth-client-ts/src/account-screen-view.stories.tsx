@@ -21,7 +21,6 @@ const APPLE_HIDDEN: LinkedIdentity = {
   emailForwarding: true,
 };
 
-/** Google linked, Apple enabled but not connected. */
 const ONE_METHOD: SignInMethodsView = {
   status: 'ready',
   syncFailed: false,

@@ -7,7 +7,6 @@ import {
 } from '@pkgs/quint-shared-ts/wall';
 import fc from 'fast-check';
 
-// regression: local-verify-time-limits-stop-complete-proofs
 test('an unlimited deadline never overflows into an immediate cancellation', () => {
   const scheduled = spyOn(globalThis, 'setTimeout');
   try {

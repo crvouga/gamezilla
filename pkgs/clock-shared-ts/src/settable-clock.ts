@@ -6,11 +6,6 @@ export type SettableClockState = {
   readonly offsetMs: number;
 };
 
-/**
- * Clock a callee may move (set / advance / freeze) without touching its
- * injected source — the shape stateful test doubles (e.g. mockingbird
- * runtimes) take as `clock`. Moves are an offset over `source`.
- */
 export type SettableClock = Clock & {
   readonly set: (epochMs: number) => void;
   readonly advance: (deltaMs: number) => void;

@@ -67,13 +67,8 @@ export type ReplayMutationDeps = {
   readonly auth: ReplayAuth;
   readonly now: () => number;
   readonly createId: CreateId;
-  /** Host guard run before every mutation body (server replay only). */
   readonly authorize?: MutationAuthorize;
   readonly wrapMutationTx?: MutationTxWrapper;
-  /**
-   * The app's content rules at the time selected by the mutation,
-   * handed to its body as `env.contentRules`.
-   */
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
@@ -97,7 +92,6 @@ function originTraceId(traceparent: string | null): string | null {
     : (trace.getSpanContext(origin)?.traceId ?? null);
 }
 
-/** The replay log's record of each decided replay, by its outcome. */
 export const REPLAY_LOG_EVENTS = {
   persisted: EVENT.MUTATION_PERSISTED,
   rejected: EVENT.MUTATION_REJECTED,
@@ -194,8 +188,6 @@ async function applyReplayMutationInTxn(args: {
       auth: deps.auth,
       mutationId: m.id,
     }) ?? wrapped.tx;
-  // Permanent failures propagate through the replay transaction's rollback
-  // before a separate transaction records their durable rejection.
   await deps.authorize?.({
     name: m.name,
     args: parsedValue,
@@ -213,11 +205,6 @@ async function applyReplayMutationInTxn(args: {
   return { status: 'applied' as const, capture: wrapped.getCapture() };
 }
 
-/**
- * Replay one mutation against authoritative Postgres.
- * Permanent failures record sync_engine_write_rejections + sync_engine_mutations_applied rejected.
- * Infra errors rethrow for sync retry (idempotency makes retries safe).
- */
 async function replayMutationCore(
   deps: ReplayMutationDeps,
   m: MutationRow

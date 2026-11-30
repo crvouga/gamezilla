@@ -10,7 +10,6 @@ import { fourSeatRoom } from './four-seat-room';
 const AWAY_AT = 2_000;
 const DUE = AWAY_AT + GAME_SESSION_STAND_IN_MS;
 
-/** A four-seat game with Bob (black) to move, everyone here. */
 function bobToMove() {
   const room = fourSeatRoom();
   room.fill();
@@ -50,7 +49,6 @@ test("the creator cannot choose the move a stand-in makes for an away person's s
   );
   expect(dictated.ok).toBe(false);
   expect(room.current()).toEqual(before);
-  // The room itself decides for the stand-in.
   const decided = room.deliver(
     ROOM_SCHEDULER_IDENTITY,
     PlayGameSessionBot({
@@ -92,7 +90,6 @@ test('nobody gets a stand-in while the host is away, and the pause never counts 
   room.available(false, AWAY_AT + 10_000);
   expect(standIn(room, DUE).ok).toBe(true);
   expect(room.current().standIns).toEqual([]);
-  // Back after a 30-second pause: Bob's grace period ends 30 seconds later.
   const effects = room.available(true, AWAY_AT + 40_000);
   expect(effects).toContainEqual(
     expect.objectContaining({

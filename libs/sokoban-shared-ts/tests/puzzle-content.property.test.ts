@@ -115,7 +115,6 @@ test('a witness is no proof for a board edited after it', () => {
     const end = decodeSokobanPosition(board, replay.evidence.state);
     if (!end.valid) throw new Error('starter end unreadable');
     const goal = end.value.crates[0]!;
-    // Moving a goal to plain floor changes no move, only where crates belong.
     const spare = board.squares.indexOf('floor');
     const erased = eraseSokobanSquare(board, goal);
     if (!erased.valid) throw new Error('erase refused');

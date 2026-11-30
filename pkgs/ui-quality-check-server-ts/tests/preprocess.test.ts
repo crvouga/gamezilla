@@ -2,9 +2,6 @@ import { expect, test } from 'bun:test';
 import { imageWindows } from '@pkgs/ui-quality-check-server-ts/preprocess';
 import sharp from 'sharp';
 
-// regression: ui-quality-window-preprocessing-timeout
-// Cover every byte/channel and both window axes, including overlapping windows
-// and actual resize. The optimized path must retain the original tensor bits.
 test.each([
   [224, 224],
   [224, 448],

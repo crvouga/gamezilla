@@ -44,10 +44,6 @@ type RebuildArgs = {
   readonly backfills?: Readonly<Record<string, string>>;
 };
 
-/**
- * Emit SQLite DDL for a client operation. Rebuilds preserve every undeclared
- * column verbatim, so a stale or newer bundle never loses local data.
- */
 export function emitClientOperation(
   op: ClientOperation,
   declared: ReadonlyDeclaredSchema

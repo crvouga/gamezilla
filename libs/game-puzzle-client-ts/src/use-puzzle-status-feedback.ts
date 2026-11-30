@@ -13,7 +13,6 @@ export function usePuzzleStatusFeedback(args: {
   status: Accessor<PuzzlePlayStatus | 'loading'>;
   feedback: PuzzleFeedback;
 }): void {
-  // The status last seen on this puzzle; another puzzle starts from none.
   let seen: PuzzlePlayStatus | 'loading' | null = null;
 
   createEffect(

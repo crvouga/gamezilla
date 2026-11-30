@@ -26,11 +26,6 @@ export type OpenSpacePresence = {
   readonly ownIdle: Accessor<boolean>;
 };
 
-/**
- * The room this device holds for one space, wherever in the app it is read
- * from (the space's own screen, the lobby, the miniplayer, the join
- * screen), with who that room says is in the space.
- */
 function useOpenSpaceRoom(spaceId: Accessor<string>) {
   const entry = useSpaceOpenRoomEntry(spaceId);
   const room = () => entry()?.room ?? null;
@@ -65,19 +60,12 @@ function useOpenSpaceRoom(spaceId: Accessor<string>) {
   return { entry, roster, snapshot, live, people, online };
 }
 
-/**
- * Who a space counts as present, as its People list shows them: read from
- * the room this device holds for it, so every surface that says who is in
- * a space says the same. Empty while this device is not in touch with the
- * space (it holds no live room for it and is not its host).
- */
 export function useOpenSpacePeople(
   spaceId: Accessor<string>
 ): Accessor<readonly PresencePerson[]> {
   return useOpenSpaceRoom(spaceId).people;
 }
 
-/** Presence and idle for one open space, from the room this device holds. */
 export function useOpenSpacePresence(
   spaceId: Accessor<string>
 ): OpenSpacePresence {

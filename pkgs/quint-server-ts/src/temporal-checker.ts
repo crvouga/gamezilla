@@ -1,4 +1,4 @@
-// @io-wall-ok — compile with Quint, then own the pinned TLC JVM and its files.
+// @io-wall-ok
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { wallStopwatch } from '@pkgs/quint-shared-ts/wall';
@@ -9,7 +9,6 @@ import { QUINT_CLI } from './simulate';
 import type { TemporalOptions } from './temporal';
 import { temporalStep } from './temporal-step';
 
-/** The same complete proof, with liveness checked once after graph generation. */
 export async function runTemporalChecker(input: {
   readonly options: TemporalOptions;
   readonly apalacheHome: string;
@@ -59,8 +58,6 @@ export async function runTemporalChecker(input: {
     '-deadlock',
     '-workers',
     '2',
-    // Final checks every cycle of the complete graph; intermediate scans
-    // consume the proof deadline while repeatedly revisiting old prefixes.
     '-lncheck',
     'final',
     '-config',

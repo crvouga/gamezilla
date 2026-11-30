@@ -2,12 +2,7 @@ import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-// regression: short-landscape-command-bar-shifts-board — on a short
-// landscape phone (844x390) the command bar's least height was 52px, one
-// pixel under a 44px command with the bar's padding and rule, so a stage
-// with a full-height command drew the bar at 53px and a finished game's
-// result at 52px: the board above moved a pixel as the game ended. The
-// least height is now exactly one full-height command's.
+// regression: short-landscape-command-bar-shifts-board
 test("a short screen's command bar is never shorter than a full-height command", () => {
   const css = readFileSync(
     join(

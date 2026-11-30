@@ -22,7 +22,6 @@ const ROWS_FLEET =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
 const accept = setupRules.accept;
 
-/** Cells a ship of `length` would cover from `bow`, including off the board. */
 function reach(bow: Point, across: boolean, length: number): Point[] {
   return Array.from({ length }, (_, n) => ({
     c: bow.c + (across ? n : 0),
@@ -30,7 +29,6 @@ function reach(bow: Point, across: boolean, length: number): Point[] {
   }));
 }
 const onBoard = (p: Point) => p.c >= 0 && p.c < 10 && p.r >= 0 && p.r < 10;
-/** The other ships at the first free horizontal slots, row-major. */
 function fleetAround(ship: string, entry: string, taken: Point[]): string {
   const used = new Set(taken.filter(onBoard).map(token));
   const entries = new Map([[ship, entry]]);

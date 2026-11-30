@@ -1,4 +1,4 @@
-// @io-wall-ok — exchange complete immutable artifacts, never task working files.
+// @io-wall-ok
 import {
   constants,
   copyFileSync,
@@ -21,7 +21,6 @@ function artifacts(directory: string): string[] {
   );
 }
 
-/** Each run gets independent copies of previously completed cache entries. */
 export function restoreVerifyArtifacts(store: string, cache: string): void {
   mkdirSync(cache, { recursive: true });
   for (const archive of artifacts(store)) {
@@ -34,7 +33,6 @@ export function restoreVerifyArtifacts(store: string, cache: string): void {
   }
 }
 
-/** Publish only summary-confirmed passes; readers only see fully copied pairs. */
 export function publishVerifyArtifacts(
   cache: string,
   store: string,

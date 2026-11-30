@@ -1,4 +1,4 @@
-// @io-wall-ok — browser timing adapter; measurements never enter product code.
+// @io-wall-ok
 import type { Page, TestInfo } from '@playwright/test';
 import { attachJson } from './evidence';
 

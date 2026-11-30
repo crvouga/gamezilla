@@ -67,7 +67,6 @@ function replay(
   );
 }
 
-/** Each execution capability keeps its own fixture and fixed-step obligations, including hybrids. */
 export function gameSimulationLaws(
   game: SimulationHarnessGame,
   others: readonly HarnessGame[]

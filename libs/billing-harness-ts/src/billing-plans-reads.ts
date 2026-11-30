@@ -1,9 +1,3 @@
-/**
- * Reads for what the billing plans tell a person: each plan's price as the
- * screen words it, which plan is marked current, the free trial offered and
- * the one under way, and the way back from a failed payment.
- */
-
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { accountIdOf } from '@libs/harness-ts/identity';
 import { actorHtml, nodeText, visible } from '@libs/harness-ts/observations';
@@ -16,17 +10,11 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** One plan as the billing plans show it. */
 export type PlanShown = {
-  /** The price as shown, e.g. `$60.00`. */
   readonly amount: string;
-  /** What the price is for: `month` or `year`. */
   readonly per: 'month' | 'year' | null;
-  /** A yearly plan's price per month as shown, e.g. `$5.00`. */
   readonly perMonth: string | null;
-  /** The saving the plan's badge shows, in percent. */
   readonly savingPercent: number | null;
-  /** The plan is marked as the person's current plan. */
   readonly current: boolean;
 };
 
@@ -43,7 +31,6 @@ function perOf(terms: string | null): PlanShown['per'] {
   return null;
 }
 
-/** The plan with offer price `priceKey`, or `null` while it is not shown. */
 export async function planShown(
   s: ProductHarness,
   actorId: string,
@@ -67,7 +54,6 @@ export async function planShown(
   };
 }
 
-/** How many days of free trial the subscribe button offers, or `null`. */
 export async function freeTrialOffered(
   s: ProductHarness,
   actorId: string
@@ -78,21 +64,17 @@ export async function freeTrialOffered(
   return days === undefined ? null : Number(days);
 }
 
-/** A calendar day as `YYYY-MM-DD`, in the device's time zone. */
 function dayOf(ms: number): string {
   const date = new Date(ms);
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** The free trial under way, as the billing plans' status line tells it. */
 export type FreeTrialShown = {
-  /** The day the status line says the trial ends, as `YYYY-MM-DD`. */
   readonly endsOn: string | null;
   readonly daysLeft: number;
 };
 
-/** The free trial the status line tells of, or `null` when it tells none. */
 export async function freeTrialShown(
   s: ProductHarness,
   actorId: string
@@ -109,7 +91,6 @@ export async function freeTrialShown(
   };
 }
 
-/** The day the provider ends the actor's free trial, as `YYYY-MM-DD`. */
 export async function freeTrialEndDay(
   s: ProductHarness,
   actorId: string
@@ -120,10 +101,6 @@ export async function freeTrialEndDay(
   return endMs === null ? null : dayOf(endMs);
 }
 
-/**
- * The last day of paid access the status line tells, as `YYYY-MM-DD`, or
- * `null` when it tells none.
- */
 export async function paidAccessLastDayShown(
   s: ProductHarness,
   actorId: string
@@ -135,10 +112,6 @@ export async function paidAccessLastDayShown(
   return Number.isFinite(ms) ? dayOf(ms) : null;
 }
 
-/**
- * The day `days` days after the provider's period end for the actor's
- * membership, as `YYYY-MM-DD`.
- */
 export async function dayAfterPeriodEnd(
   s: ProductHarness,
   actorId: string,
@@ -149,7 +122,6 @@ export async function dayAfterPeriodEnd(
   return dayOf((await providerPeriodEndMs(s, accountId)) + days * DAY_MS);
 }
 
-/** The billing plans offer to pay with a new card in the billing portal. */
 export async function offeredNewCard(
   s: ProductHarness,
   actorId: string

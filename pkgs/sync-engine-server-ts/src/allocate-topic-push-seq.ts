@@ -5,19 +5,6 @@ import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { managedUpdatedAtIso } from '@pkgs/sync-engine-shared-ts/managed-columns';
 import { topicRowId } from '@pkgs/sync-engine-shared-ts/tables';
 
-/**
- * Allocate the next strictly monotonic pushSeq for a pubsub topic.
- *
- * Source of truth is Postgres `sync_engine_topic_seq`, advanced with an atomic upsert
- * so concurrent replays on the same topic serialize correctly. The wire value
- * is the decimal string of `n` (not Date.now()+ackSeq) so peers can detect gaps
- * with exact-next contiguous checks.
- *
- * Use `+ CAST(1 AS BIGINT)` (not bare `+ 1`): domain `integer` is physical
- * Postgres `bigint`, and mockingbird-postgres `toI8` can leave JS numbers in int8
- * slots so `number + bigint` throws in V8. `CAST` is portable (SQLite +
- * Postgres); `1::bigint` is Postgres-only and fails on harness SQLite servers.
- */
 export async function allocateTopicPushSeq(
   db: SqlClient,
   topic: Topic,
@@ -60,10 +47,6 @@ function dedupeTopics(topics: readonly Topic[]): Topic[] {
   return out;
 }
 
-/**
- * Allocate one pushSeq per unique topic (deduped, stable order).
- * Uses a single multi-row upsert when there are 2+ topics (one DB RTT).
- */
 export async function allocateTopicPushSeqs(
   db: SqlClient,
   topics: readonly Topic[],

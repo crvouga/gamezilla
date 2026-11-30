@@ -9,10 +9,8 @@ import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 // regression: hearts-unreachable-position
 test('a position play cannot reach is not a Hearts position', () => {
   for (const unreachable of [
-    // The fourth deal holds its cards: nobody passes.
     'hearts:4:pass:10,20,30,40:-::0,0,26,0',
     'hearts:8:pass:10,20,30,40:-::0,0,26,0',
-    // A finished match has a score at 100; one under way has none.
     'hearts:1:done:0,0,0,0:-::-',
     'hearts:2:pass:150,0,0,0:-::26,0,0,0',
     'hearts:6:play:100,0,0,0:0::26,0,0,0',

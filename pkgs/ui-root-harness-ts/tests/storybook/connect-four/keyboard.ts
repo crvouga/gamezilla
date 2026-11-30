@@ -4,7 +4,6 @@ import { captureBoard, openBoard } from './capture';
 const column = (page: Page, number: number) =>
   page.getByTestId(`game-session-board-column-${number}`);
 
-/** Anchor just before the board, then use native browser keyboard traversal. */
 export async function captureKeyboard(page: Page, info: TestInfo) {
   await openBoard(page, 'drop-a-disc');
   const board = page.getByTestId('game-session-board');
@@ -17,8 +16,6 @@ export async function captureKeyboard(page: Page, info: TestInfo) {
   await page.keyboard.press('Tab');
   await expect(column(page, 1)).toBeFocused();
   await captureBoard(page, info, 'keyboard-entry');
-  // One Tab stop: Tab leaves the board from any column, and Shift+Tab
-  // returns to the column last used.
   await page.keyboard.press('Tab');
   expect(
     await board.evaluate((node) => node.contains(document.activeElement))

@@ -1,4 +1,4 @@
-// @io-wall-ok — canonical browser evidence for the Word Tiles board.
+// @io-wall-ok
 import { expect, type Page, test } from '@playwright/test';
 import {
   auditAccessibility,
@@ -97,7 +97,6 @@ for (const input of ['mouse', 'touch', 'keyboard'] as const) {
   });
 }
 
-/** Row-label overflow on the fitted 1440x900 desktop opening. */
 async function fittedDesktop(page: Page) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openStory(page, 'opening');
@@ -132,7 +131,6 @@ test('storybook integration: word-tiles find a square looks like an action on th
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openStory(page, 'opening');
-  // A phone keeps the view tools behind one Board tools button under the board.
   const view = page.getByRole('button', {
     name: 'Board tools: zoom and find a square',
     exact: true,
@@ -189,7 +187,6 @@ test('storybook integration: word-tiles placing tiles does not move the board', 
   const region = page.getByRole('region', { name: 'Scrollable word board' });
   const before = await region.boundingBox();
   const rack = page.getByTestId('game-session-board-rack');
-  // C then A: CA is not in the word list, but its score breakdown appears.
   await rack.getByRole('button').nth(0).click();
   await page.getByTestId('game-session-board-cell-g8').click();
   await rack.getByRole('button').nth(1).click();
@@ -247,7 +244,6 @@ test('storybook integration: word-tiles desktop keeps the own seat above the boa
   const board = await box('game-session-board');
   const rack = await box('game-session-board-rack');
   const seat = await box('game-session-seat-near');
-  // 28rem fitted board, up from 23rem before the overhaul.
   expect(board.width).toBeGreaterThanOrEqual(440);
   expect(rack.top).toBeGreaterThan(board.bottom);
   expect(board.top).toBeGreaterThanOrEqual(seat.bottom);
@@ -324,7 +320,6 @@ test('storybook integration: word-tiles keyboard focus ring stands out on dark a
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await openStory(page, 'opening');
-  // b1 is an empty plain square (dark felt); a1 is a light bonus square.
   for (const id of ['b1', 'a1']) {
     const cell = page.getByTestId(`game-session-board-cell-${id}`);
     await cell.focus();
@@ -367,8 +362,6 @@ test('storybook integration: word-tiles the board stays put within its workspace
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openStory(page, 'two-player-match');
-  // Measured from the top of the Word Tiles workspace: the shared status
-  // card above it is outside this game's layout.
   const offset = async () =>
     page.evaluate(() => {
       const workspace = document.querySelector(

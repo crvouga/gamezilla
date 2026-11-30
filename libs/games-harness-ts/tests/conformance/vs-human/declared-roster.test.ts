@@ -16,7 +16,6 @@ import { forEveryTurnGame } from '../game-suite';
 
 const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 
-/** Exercise the real authority and event reducer for each declared roster. */
 function session(game: TurnHarnessGame) {
   const sides = gameSides(game.shared.turnGame.rules);
   const module = createSpaceModule(
@@ -24,7 +23,6 @@ function session(game: TurnHarnessGame) {
     [game.shared],
     {
       now: () => 0,
-      // A game with dealt hands is dealt its known deal, as every line expects.
       random:
         game.fixtures.knownDeal === undefined
           ? () => 0
@@ -91,7 +89,6 @@ forEveryTurnGame(import.meta.path, (game) => {
     for (const [ply, action] of game.fixtures.firstSideVictory.entries()) {
       const commitments = splitCommittedProposal(action);
       if (commitments !== null) {
-        // Every committing side commits its own part once; nobody moves meanwhile.
         const awaiting = [...room.current().awaiting];
         expect(awaiting).toHaveLength(commitments.length);
         for (const [index, side] of awaiting.entries()) {

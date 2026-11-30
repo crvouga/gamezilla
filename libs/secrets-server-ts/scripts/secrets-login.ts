@@ -1,4 +1,4 @@
-// @io-wall-ok — interactive login owns the CLI and binds this checkout only.
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';

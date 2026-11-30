@@ -4,7 +4,6 @@ import {
   expectFinalBoardReachable,
 } from './board-reachability';
 
-/** `story` is `<place>--<state>` of the game session's stories (`result--you-win`, `stage--your-turn`). */
 async function open(
   page: Page,
   story: string,
@@ -27,7 +26,6 @@ async function box(locator: Locator) {
   return value;
 }
 
-/** The control is what a tap or click at its centre reaches: nothing lies over it. */
 async function expectOnTop(control: Locator) {
   expect(
     await control.evaluate((element) => {
@@ -82,9 +80,6 @@ for (const screen of [
       ]) {
         expect(await page.getByTestId(id).count()).toBeLessThanOrEqual(1);
       }
-      // At most one filled command: the rematch, or the way back. The
-      // space's own bar (People, Settings, Minimize) is the shell's, not
-      // one of the game's commands.
       expect(
         await page
           .locator(
@@ -111,8 +106,6 @@ for (const screen of [
 }
 
 // regression: stage-result-card-covers-last-row
-// A caption of two lines grew the phone's outcome card up over the final
-// board's last row, winning disc included.
 test('storybook integration: closing the literal two-line outcome reveals the final board at 390', async ({
   page,
 }) => {
@@ -132,9 +125,6 @@ test('storybook integration: closing the literal two-line outcome reveals the fi
 });
 
 // regression: game-record-current-selection-labeled-live
-// A finished or offline game's record still said "Live". No place carries a
-// "Live" label any more: the play place is live by construction, and what is
-// not ordinary says so in its own words.
 for (const sample of [
   { story: 'stage--your-turn', says: null },
   { story: 'stage--connection-needed', says: 'Moves need a connection' },
@@ -192,7 +182,6 @@ for (const story of [
 }
 
 // regression: completed-game-next-actions-below-board
-// Exercise the frame's actual reactive transition, not only static end-state fixtures.
 // regression: game-session-result-covers-resign-done
 test('storybook integration: resigning from the game menu keeps one outcome and the confirmation acknowledgment, then the moves and back', async ({
   page,
@@ -211,7 +200,6 @@ test('storybook integration: resigning from the game menu keeps one outcome and 
   await expect(page.getByTestId('game-session-result-headline')).toContainText(
     'You lost'
   );
-  // How it ended is the result card's caption, under its headline.
   await expect(page.getByTestId('game-session-outcome')).toContainText(
     'You resigned.'
   );
@@ -276,7 +264,6 @@ test('storybook integration: literal drawn geometry has no winning line', async 
   await expectActionBelowBoard(page.getByTestId('game-session-rematch'), board);
 });
 
-/** The board's width in `story` at 1440 × 844. */
 async function boardWidth(page: Page, story: string) {
   await page.goto(`/iframe.html?id=${story}&viewMode=story`);
   await expect(page.locator('#storybook-root')).toHaveAttribute(
@@ -287,10 +274,6 @@ async function boardWidth(page: Page, story: string) {
   return (await box(page.getByTestId('game-session-board'))).width;
 }
 
-// The reported 1440 × 844 captures ended before the last row. The stage now
-// holds the whole final board in the first view, at the size it was played
-// on, beside the outcome; prove every final cell shows and stays shown as
-// the keyboard scrolls the screen, which a first-viewport PNG cannot do.
 for (const sample of [
   {
     story: 'screens-game-sessions-result--you-win',
@@ -312,7 +295,6 @@ for (const sample of [
   }, info) => {
     await page.setViewportSize({ width: 1440, height: 844 });
     const played = await boardWidth(page, sample.played);
-    // The finished board keeps the size it was played at: never shrunk.
     expect(await boardWidth(page, story)).toBe(played);
     const headline = page.getByTestId('game-session-result-headline');
     await expect(headline).toHaveCount(1);

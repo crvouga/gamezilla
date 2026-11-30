@@ -1,17 +1,11 @@
 #!/usr/bin/env bash
-# Start stack: repair checkout preparation when needed, replace any stack this
-# checkout already runs (healthy, broken or orphaned), then start the owned
-# local stack in the foreground. Rerunning always ends with one fresh stack.
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/install.sh"
-# Keep setup diagnostics in the linked log, including on a cold checkout.
 export WORKSPACE_LAUNCH_LOG="$WORKSPACE_PATH/.cache/localhost-stack/dev.log"
 mkdir -p "$(dirname "$WORKSPACE_LAUNCH_LOG")"
 : > "$WORKSPACE_LAUNCH_LOG"
-# Keep a terminal descriptor while setup owns stdout and stderr.
 exec 3>&1
-# Encode path bytes except URL-safe ASCII, preserving readable paths.
 log_url="file://$(printf '%s' "$WORKSPACE_LAUNCH_LOG" | LC_ALL=C od -An -v -tu1 |
   awk '{
     for (i = 1; i <= NF; i++) {
@@ -32,7 +26,6 @@ trap launch_failed EXIT
 exec 2>>"$WORKSPACE_LAUNCH_LOG"
 {
   workspace_prepare_launch
-  # Stop by checkout ownership before selecting ports so they can be reused.
   echo "==> stopping any stack this checkout already runs"
   bun libs/tools-harness-ts/scripts/kill-dev-stack.ts
   . "$(dirname "${BASH_SOURCE[0]}")/port.sh"

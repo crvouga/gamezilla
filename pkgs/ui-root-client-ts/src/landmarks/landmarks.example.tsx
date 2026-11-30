@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import {
   Article,

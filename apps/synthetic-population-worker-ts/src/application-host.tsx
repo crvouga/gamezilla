@@ -1,4 +1,4 @@
-// @io-wall-ok — isolated application composition root.
+// @io-wall-ok
 import { createClient } from '@libs/app-root-client-ts/create-client';
 import { createInMemoryClientPorts } from '@libs/app-root-client-ts/in-memory-client-ports';
 import { wallClientEnv } from '@libs/app-root-client-ts/wall-client-env';
@@ -31,14 +31,12 @@ export async function createApplicationHost(
     objectStore: devicePorts.objectStore,
     offline,
   });
-  // The ordinary HTTP health gate is registered against this environment identity.
   const env = Object.assign(wall, devicePorts, {
     openSqlClient: async () => {
       const db = SqlClientImplBunSqlite.openMemory();
       await db.connect();
       return db;
     },
-    // A Synthetic User's host is the one place the app offers email sign-in.
     emailSignIn: true,
   });
   await env.secureStorage.write(DEVICE_ID_KEY, input.deviceId);

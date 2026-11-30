@@ -1,12 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
-/**
- * Verify production edge serves Content-Encoding: br or gzip.
- * Warn-only by default; skip when offline.
- *
- * usage: verify-production-compression.ts [--origin=<web origin>]
- * (default: the production web origin, `https://www.<domain>`)
- */
+// @io-wall-ok
 import { webOrigin } from '@libs/product-identity-shared-ts/brand-hosts';
 
 const DEFAULT_ORIGIN = webOrigin();
@@ -44,14 +37,11 @@ async function main(): Promise<void> {
       } else {
         failed = true;
         console.warn(`${line} — WARN (expected br or gzip)`);
-        // Reporting only (exempt from no-ci-verdict.grit): an annotation, and
-        // the script exits 0 on every path.
         if (process.env['GITHUB_ACTIONS'] === 'true') {
           console.warn(`::warning::${line}`);
         }
       }
     }
-    // Always exit 0 in warn-only mode.
     void failed;
     process.exit(0);
   } catch (err) {

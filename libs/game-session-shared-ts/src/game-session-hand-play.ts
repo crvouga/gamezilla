@@ -20,16 +20,6 @@ import { changedGameSessions, refuseGameSession } from './game-session-result';
 import type { GameSession } from './game-session-state';
 import { GameSessionsAttr } from './game-session-state';
 
-/**
- * A game session whose authority deals hidden hands. The room deals as the
- * game starts and resolves every proposal with the hidden state; a device
- * predicting its own move shows nothing until the room answers, so no
- * device ever holds, or guesses, anything that depends on a hand it may not
- * see. A refused proposal changes nothing; its reason is the game's own
- * (`follow suit`), told only to the person who proposed it and worded by
- * the game's presentation (`refusalDescription`).
- */
-
 type Decision = {
   readonly state: RoomState;
   readonly ctx: GameCommandContext;
@@ -37,16 +27,10 @@ type Decision = {
   readonly rules: TurnGames;
 };
 
-/** How the room records a proposal: the public action and the private events it makes. */
 export type DecidedGameSessionMove =
   | { readonly action: string; readonly privately: readonly Message[] }
   | { readonly refusal: string };
 
-/**
- * The room's decision on `proposal` in `game`: resolved with the hidden
- * state for a game with dealt hands, with both setups for a game with
- * private setups, and the proposal itself otherwise.
- */
 export function decideGameSessionMove(
   state: RoomState,
   game: GameSession,
@@ -63,15 +47,13 @@ export function decideGameSessionMove(
   const hidden = gameSessionHidden(state, game);
   if (hidden === null) return { refusal: 'the hands are not dealt' };
   const resolution = hands.resolve(game.fen, proposal, hidden);
-  // A refusal reaches only the person who proposed: the game words why
-  // (`follow suit`), from their own hand and the public position.
   if ('refusal' in resolution) return { refusal: resolution.refusal };
   return {
     action: resolution.action,
     privately: gameSessionHandEvents(state, game, {
       hidden: resolution.hidden,
       hands,
-      all: false,
+      includeUnchangedHands: false,
     }),
   };
 }
@@ -99,7 +81,7 @@ function start(
       privately: gameSessionHandEvents(state, started, {
         hidden,
         hands,
-        all: true,
+        includeUnchangedHands: true,
       }),
     }
   );
@@ -111,7 +93,6 @@ function move(
 ): HandleResult {
   const { game, ctx, rules, state } = decision;
   if (game.status !== 'active') return refuseGameSession('move is illegal');
-  // A device's prediction: the proposal goes to the room, the board waits.
   if (!ctx.authority) return { ok: true, events: [] };
   const decided = decideGameSessionMove(state, game, choice.uci, rules);
   if ('refusal' in decided) return refuseGameSession(decided.refusal);
@@ -126,10 +107,6 @@ function move(
       );
 }
 
-/**
- * The dealt-hands decision for `choice`, or `null` when the choice is
- * decided like any other game's.
- */
 export function dealtHandsChoice(
   decision: Decision,
   choice: GameSessionChoice

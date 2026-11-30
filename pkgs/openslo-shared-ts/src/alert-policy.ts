@@ -1,26 +1,3 @@
-/**
- * The standard alert policy of an SLO, generated from the SLO itself.
- *
- * Multi-window, multi-burn-rate alerts (Google SRE Workbook, "Alerting on
- * SLOs"): a policy fires when a long window shows the budget burning fast
- * enough to matter and a short window shows it is still burning now. The
- * long window keeps a brief blip from paging; the short one stops the page
- * once the problem has gone. Nothing here is written per SLO: the same
- * tiers apply to every objective, scaled by its own target.
- *
- * | tier         | severity | burn   | long | short | budget spent (28d / 7d window) |
- * | ------------ | -------- | ------ | ---- | ----- | ------------------------------ |
- * | fast burn    | page     | 14.4x  | 1h   | 5m    | 2.1 % / 8.6 %                  |
- * | slow burn    | page     | 6x     | 6h   | 30m   | 5.4 % / 21.4 %                 |
- * | daily burn   | ticket   | 3x     | 1d   | 2h    | 10.7 % / 42.9 %                |
- * | budget drift | ticket   | 1x     | 3d   | 6h    | 10.7 % / 42.9 %                |
- *
- * The two page tiers together are the workbook's (and a hosted SLO
- * service's) fast-burn alert; the two ticket tiers its slow-burn alert. The
- * workbook states 2 %, 5 % and 10 % for a 30-day window; a shorter window
- * spends a larger share for the same burn rate (`budgetSpent`).
- */
-
 import type { Counts } from './burn-rate';
 import { burnRate, errorBudget, maxBurnRate } from './burn-rate';
 import { compare } from './evaluate';
@@ -36,7 +13,6 @@ import { parseDuration } from './window';
 export type BurnTier = {
   readonly name: string;
   readonly severity: string;
-  /** Times faster than sustainable. */
   readonly factor: number;
   readonly longWindow: string;
   readonly shortWindow: string;
@@ -86,7 +62,6 @@ export type AlertBundle = {
   readonly targets: readonly AlertNotificationTarget[];
 };
 
-/** The objective an SLO's alerts defend: its one and only. */
 export function alertedObjective(slo: Slo): Objective {
   const [only] = slo.objectives;
   if (only === undefined || slo.objectives.length !== 1) {
@@ -99,7 +74,6 @@ export function alertedObjective(slo: Slo): Objective {
 
 export function standardAlerts(input: {
   readonly slo: Slo;
-  /** Where the policies send alerts; none when only evaluating in memory. */
   readonly targets?: readonly AlertNotificationTarget[];
   readonly tiers?: readonly BurnTier[];
 }): AlertBundle {
@@ -147,7 +121,6 @@ function condition(input: {
   };
 }
 
-/** Why a bundle cannot work for an SLO; empty when it can. */
 export function bundleIssues(slo: Slo, bundle: AlertBundle): readonly string[] {
   const issues: string[] = [];
   const target = alertedObjective(slo).target;
@@ -184,7 +157,6 @@ export function bundleIssues(slo: Slo, bundle: AlertBundle): readonly string[] {
 export type ConditionReading = {
   readonly condition: AlertCondition;
   readonly counts: Counts;
-  /** `null` when nothing was counted in the window. */
   readonly burn: number | null;
   readonly holds: boolean;
 };
@@ -197,15 +169,6 @@ export type PolicyEvaluation = {
   readonly readings: readonly ConditionReading[];
 };
 
-/**
- * Judge one policy against counts per lookback window.
- *
- * - `no-data`: the longest window counted nothing at all. The pipeline, not
- *   the product, is the suspect; callers fail on it.
- * - `low-traffic`: the longest window saw fewer than `minimumEventsPerHour`
- *   per hour it covers, too few for a rate to mean anything.
- * - `firing`: every condition holds. Otherwise `quiet`.
- */
 export function evaluatePolicy(input: {
   readonly policy: AlertPolicy;
   readonly conditions: readonly AlertCondition[];
@@ -239,11 +202,6 @@ export function evaluatePolicy(input: {
   };
 }
 
-/**
- * A burn computed from counts carries float noise (144 bad of 10 000 against
- * a 0.1 % budget is 14.399999999999999, not 14.4), so a limit met exactly
- * must still count as met.
- */
 function steady(burn: number): number {
   return Number.isFinite(burn) ? Number(burn.toPrecision(12)) : burn;
 }
@@ -262,7 +220,6 @@ function stateOf(
   return readings.every((r) => r.holds) ? 'firing' : 'quiet';
 }
 
-/** One line a person can act on: which windows burn how fast. */
 export function describeReadings(
   readings: readonly ConditionReading[],
   target: number

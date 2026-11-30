@@ -1,7 +1,3 @@
-/**
- * Join a tagged-template call into one string using `.raw` so escapes like
- * `\dt` / `\d` survive ES2018 cooked-template rules (invalid escapes → undefined).
- */
 export function interpolateTaggedTemplate(
   strings: TemplateStringsArray,
   values: readonly unknown[]

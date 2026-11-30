@@ -1,11 +1,3 @@
-/**
- * The alerts on the telemetry pipeline itself: whether what the server
- * reports reaches the backend and fits its contracts. They belong to the
- * same generated rule set as the objectives' alerts, so they are read from
- * the same instrument catalog and carry the same owner, severity, runbook and
- * investigation command.
- */
-
 import { BILLING_CALLBACKS_METRIC } from '@pkgs/observability-root-shared-ts/billing-metrics';
 import {
   OUTBOX_DELIVERIES_EXHAUSTED_METRIC,
@@ -34,7 +26,6 @@ function counter(name: string): string {
 
 const README = `${REPOSITORY_URL}/libs/observability-server-ts/README.md`;
 
-/** Events of one environment in a window. */
 function windowedCount(name: string, matchers: string, window: string): string {
   return counterCount({
     series: counter(name),
@@ -57,11 +48,9 @@ type PipelineAlert = Pick<
   | 'summary'
   | 'investigate_command'
 > & {
-  /** Its own runbook section; the objectives' section otherwise. */
   readonly runbook_url?: string;
 };
 
-/** A pipeline alert is not about an objective, so it names none and spends no budget. */
 function pipelineRule(alert: PipelineAlert): AlertRule {
   return {
     key: alert.key,
@@ -72,7 +61,6 @@ function pipelineRule(alert: PipelineAlert): AlertRule {
     owner: alert.owner,
     slo: '',
     tier: '',
-    // The pipeline carries every objective's evidence, so it is judged as tier 0.
     route: alert.severity === 'critical' ? 'page' : 'push',
     capability: 'pipeline',
     covers: '',

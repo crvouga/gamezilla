@@ -49,13 +49,11 @@ import {
   newGameSession,
 } from './game-session-state';
 
-/** The game a new game session is of: the one asked for, else the space's. */
 function gameForChoice(state: RoomState, choice: GameSessionChoice): string {
   const explicit = choice.operation === 'create' ? choice.game : undefined;
   return explicit ?? GamesRoomAttr.selected.from(state) ?? '';
 }
 
-/** A rematch of the current game, or a new one of a game offering Game Sessions. */
 function createdGameSession(
   state: RoomState,
   ctx: GameCommandContext,
@@ -71,7 +69,6 @@ function createdGameSession(
     choice.operation === 'rematch' && game !== null
       ? rules.forPosition(game.fen).id
       : gameForChoice(state, choice);
-  // A game no longer offering game sessions is refused, rematches included.
   const mode =
     choice.operation === 'create' ? (choice.mode ?? 'vs-human') : game?.mode;
   if (mode === undefined || !rules.offers(id, mode)) return null;
@@ -99,8 +96,6 @@ export function handleGameSessionChoice(
 ): HandleResult {
   const games = GameSessionsAttr.from(state);
   const members = spaceSeatMemberIds(state);
-  // Domain membership also removes the authority of a connection admitted
-  // before a departure. Capability grants are checked at the room boundary.
   if (!members.includes(ctx.identity))
     return refuseGameSession('not in the space');
   const game = games.current;
@@ -173,12 +168,6 @@ function currentWake(
   );
 }
 
-/**
- * Whether someone other than the room chooses a move only the room may
- * choose: a stand-in's move for an away person's side, or a bot's whose hand
- * is the room's alone (every game with dealt hands but its creator's solo
- * practice). The creator's device predicts only its own bots' public moves.
- */
 function choosesRoomBotMove(
   game: GameSession | null,
   ctx: GameCommandContext,
@@ -195,7 +184,6 @@ function choosesRoomBotMove(
   );
 }
 
-/** Whether this copy cannot decide for the game's hands: it holds no hidden state. */
 function lacksHiddenState(
   state: RoomState,
   ctx: GameCommandContext,
@@ -209,7 +197,6 @@ function lacksHiddenState(
   );
 }
 
-/** The bot or stand-in playing `side` commits with that side's own hand alone. */
 function botCommitment(
   state: RoomState,
   ctx: GameCommandContext,
@@ -237,14 +224,12 @@ type BotWakeDecision = {
   readonly rules: TurnGames;
 };
 
-/** The bot's own choice on its wake: a commitment, or a move the room resolves. */
 function playBotWake(
   decision: BotWakeDecision,
   wake: GameSessionBotWake | GameSessionWake,
   at: number
 ): HandleResult {
   const { state, ctx, game, rules } = decision;
-  // A copy without the hidden state leaves the bot's turn to the room.
   if (lacksHiddenState(state, ctx, game, rules))
     return { ok: true, events: [] };
   if (game.awaiting.length > 0)
@@ -259,8 +244,6 @@ function playBotWake(
           hand: gameSessionHand(state, game, game.turn),
         });
   if (move === null) throw new Error('active bot game has no legal move');
-  // A bot proposes from the public position and its own hand; the room
-  // alone resolves it.
   const decided = decideGameSessionMove(state, game, move, rules);
   if ('refusal' in decided) return refuseGameSession(decided.refusal);
   const next = playGameSessionMove(game, decided.action, at, rules);

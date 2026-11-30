@@ -22,15 +22,6 @@ import {
 import type { GameSession } from './game-session-state';
 import { GameSessionsAttr, gameSessionPersonSide } from './game-session-state';
 
-/**
- * A game session whose sides prepare private setups. Readiness carries the
- * person's setup, which only they and the room read; the room draws a bot's
- * setup when the game starts. A move is decided by the room alone, with
- * both setups: a device predicting its own move checks it against the
- * public position and shows nothing until the room answers, so no device
- * ever holds, or guesses, an outcome that depends on another's setup.
- */
-
 type Decision = {
   readonly state: RoomState;
   readonly ctx: GameCommandContext;
@@ -60,8 +51,6 @@ function ready(
   const side = gameSessionPersonSide(game, ctx.identity);
   if (side === null) return refuseGameSession('not a participant');
   if (game.ready.includes(side)) {
-    // Becoming ready again, as in every game session, keeps the person ready
-    // with the setup they confirmed; only another setup is a change.
     const confirmed = ownGameSessionSetup(state, game, ctx.identity);
     const offered =
       choice.setup === undefined ? confirmed : setup.accept(choice.setup);
@@ -78,7 +67,6 @@ function ready(
   ]);
 }
 
-/** The room draws each bot's setup as the game starts; a device never does. */
 function start(
   decision: Decision,
   setup: PrivateSetupRules,
@@ -111,7 +99,6 @@ function start(
   );
 }
 
-/** The public action a proposal is recorded as, decided by the room with both setups. */
 export function publicGameSessionMove(
   state: RoomState,
   game: GameSession,
@@ -132,7 +119,6 @@ function move(
   const legal = rules.turnsForPosition(game.fen)?.legal(game.fen) ?? [];
   if (game.status !== 'active' || !legal.includes(choice.uci))
     return refuseGameSession('move is illegal');
-  // A device's prediction: the move goes to the room, the board waits.
   if (!ctx.authority) return { ok: true, events: [] };
   const action = publicGameSessionMove(state, game, choice.uci, rules);
   if (action === null) return refuseGameSession('move is illegal');
@@ -142,10 +128,6 @@ function move(
     : changed(decision, next, []);
 }
 
-/**
- * The private-setup decision for `choice`, or `null` when the choice is
- * decided like any other game's.
- */
 export function privateSetupChoice(
   decision: Decision,
   choice: GameSessionChoice

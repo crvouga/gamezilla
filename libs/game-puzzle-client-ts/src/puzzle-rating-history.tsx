@@ -8,7 +8,6 @@ import type { ColorTone } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Show } from 'solid-js';
 
-/** How many of the latest rated puzzles the history lists. */
 const RATING_HISTORY_LENGTH = 10;
 
 function signedDelta(delta: number): string {

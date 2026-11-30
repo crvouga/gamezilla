@@ -10,14 +10,8 @@ import type {
 import { type Accessor, createEffect, createSignal, untrack } from 'solid-js';
 import { cellOf } from './sokoban-board-view';
 
-/** Moves pressed while the last one is still being kept wait here, at most this many. */
 const QUEUE_LIMIT = 4;
 
-/**
- * Turns pressed directions into actions the rules accept. A refused move is
- * explained here and never sent; moves pressed while the previous one is
- * still being saved are kept in order and sent once it lands.
- */
 export function createSokobanSteering(args: {
   readonly board: Accessor<SokobanBoard>;
   readonly position: Accessor<SokobanPosition>;
@@ -25,7 +19,6 @@ export function createSokobanSteering(args: {
   readonly onAction: (action: string) => void;
 }) {
   type Refusal = { readonly code: string; readonly message: string };
-  // A refusal is about the position it was pressed on.
   const [refusal, setRefusal] = createSignal((): Refusal | null => {
     args.position();
     return null;
@@ -63,7 +56,6 @@ export function createSokobanSteering(args: {
       untrack(() => attempt(next));
     }
   );
-  /** A tap beside the worker steps toward it; any other tap does nothing. */
   const tap = (index: number): void => {
     const cell = cellOf(args.board(), index);
     const worker = args.position().worker;

@@ -10,7 +10,6 @@ import {
   checkPushSeqMonotonicPerTopic,
 } from './invariant-tracker';
 
-/** Revoke / dispose close the handle; seq checks must skip those clients. */
 export function isClosedDatabaseError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
   return /closed database|database has closed|already closed|database is closed/i.test(
@@ -18,7 +17,6 @@ export function isClosedDatabaseError(error: unknown): boolean {
   );
 }
 
-/** Auth revoke wipes close the handle; preserveLocalDb must not reuse it. */
 export async function isDbOpen(db: SqlClient): Promise<boolean> {
   try {
     await db.query(sql<{ ok: number }>`SELECT 1 AS ok`);
@@ -28,7 +26,6 @@ export async function isDbOpen(db: SqlClient): Promise<boolean> {
   }
 }
 
-/** Pending mutation seqs must be strictly increasing per client. */
 export async function checkSeqMonotonicity(
   db: SqlClient
 ): Promise<InvariantViolation | null> {
@@ -59,7 +56,6 @@ export async function checkSeqMonotonicity(
   return null;
 }
 
-/** Rejected mutation ids must not remain in the pending upload queue. */
 export async function checkRejectedNotPending(
   db: SqlClient
 ): Promise<InvariantViolation | null> {
@@ -91,7 +87,6 @@ export async function checkClientFrameworkInvariants(
   return checkCheckpointMonotonicPerScope(db);
 }
 
-/** Post-settle checks — only after restoreNetwork + domain convergence. */
 export async function checkPostInSyncInvariants(
   db: SqlClient
 ): Promise<InvariantViolation | null> {

@@ -109,9 +109,6 @@ function parseJsonObject(content: string): Readonly<Record<string, unknown>> {
   return parsed as Readonly<Record<string, unknown>>;
 }
 
-/**
- * OpenAI Chat Completions with `response_format.type = json_schema`.
- */
 export class OpenAiLlmProvider implements LlmProvider {
   readonly id = 'openai';
 

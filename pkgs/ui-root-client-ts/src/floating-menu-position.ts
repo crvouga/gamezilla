@@ -1,7 +1,6 @@
 import type { LayoutRect } from './portal-host-frame';
 
 const DEFAULT_GAP = 6;
-/** Minimum distance from the viewport edges. */
 const EDGE_MARGIN = 8;
 
 export type FloatingMenuInsets = {
@@ -14,11 +13,6 @@ export type FloatingMenuViewport = {
   height: number;
 };
 
-/**
- * The preferred side and alignment. The menu keeps its side unless the
- * panel does not fit there and does fit on the other side: then it flips,
- * so a menu never covers the control that opened it.
- */
 export type FloatingMenuPlacement =
   | 'bottom-end'
   | 'bottom-start'
@@ -26,24 +20,17 @@ export type FloatingMenuPlacement =
   | 'top-start';
 
 export type ComputeFloatingMenuPositionOptions = {
-  /** Anchor in host-local coordinates (see `windowRectToHostLocal`). */
   anchor: LayoutRect;
   menuHeight: number;
   menuWidth: number;
   insets: FloatingMenuInsets;
-  /** Host-local viewport (surface-stack layer size), not necessarily the window. */
   viewport: FloatingMenuViewport;
-  /** Defaults to `bottom-end`. */
   placement?: FloatingMenuPlacement | undefined;
   gap?: number | undefined;
 };
 
 export type FloatingMenuPosition = { top: number; left: number };
 
-/**
- * Whether the panel opens below its anchor: the preferred side when it fits
- * there or fits on neither side, else the other side.
- */
 function opensBelow(
   opts: ComputeFloatingMenuPositionOptions,
   preferBelow: boolean,
@@ -57,11 +44,6 @@ function opensBelow(
   return preferBelow ? fitsBelow || !fitsAbove : !fitsAbove && fitsBelow;
 }
 
-/**
- * Absolute top/left for a menu panel from its placement: on the preferred
- * side, flipped to the other side when only that one fits, then clamped
- * inside the viewport.
- */
 export function computeFloatingMenuPosition(
   opts: ComputeFloatingMenuPositionOptions
 ): FloatingMenuPosition {

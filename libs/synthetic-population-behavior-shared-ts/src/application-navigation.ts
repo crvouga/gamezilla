@@ -24,11 +24,9 @@ export async function observeAvailableSpaces(
 }
 
 export async function isMatchParticipant(driver: Driver): Promise<boolean> {
-  // The shared seat renders this control only for its authorized participant.
   return driver.get('multiplayer-colour').isVisible();
 }
 
-/** Back on the Spaces tab; `false` when the screen shows no way there. */
 async function returnToSpaces(driver: Driver): Promise<boolean> {
   await leaveSpace(driver);
   for (
@@ -44,11 +42,6 @@ async function returnToSpaces(driver: Driver): Promise<boolean> {
   return true;
 }
 
-/**
- * What going back to Spaces came to, when nothing it decided was on screen:
- * it opened Spaces, or the screen showed no way there either and it says
- * which control it lacked and for what, instead of claiming it opened Spaces.
- */
 export async function openSpaces(
   driver: Driver,
   decision: Pick<Decision, 'activity' | 'game'>
@@ -65,11 +58,6 @@ export async function openSpaces(
   };
 }
 
-/**
- * What it says when it could not look for the game and match choice a
- * person waits at (no way to the game on screen, or a clock the game does
- * not offer), before it does whatever else it can.
- */
 export function unanswered(
   demand: OpponentDemand
 ): Pick<ApplicationEvent, 'name' | 'action' | 'context'> {

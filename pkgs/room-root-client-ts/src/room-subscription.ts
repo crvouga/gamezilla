@@ -8,7 +8,6 @@ type Subscription = {
 
 const subscriptions = new WeakMap<Source, Subscription>();
 
-/** Every reader of a source shares one subscription, so one notification is one Solid update. */
 export function subscribeRoom(
   source: Source,
   listener: () => void

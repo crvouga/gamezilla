@@ -6,7 +6,6 @@ import type {
 import type { QueryRequest } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 
-/** Request body without routing metadata (client fills `replyTo`). */
 export type HarnessHttpRequestBody =
   | {
       readonly kind: 'query';
@@ -45,9 +44,7 @@ export type HarnessHttpResponse =
     };
 
 export type HarnessHandleMutationsOpts = {
-  /** Throw infra error inside the batch txn after this many mutations (0-based index). */
   readonly failInsideTxnAfter?: number;
-  /** Called when the in-txn fault arm is consumed. */
   readonly onArmed?: () => void;
 };
 

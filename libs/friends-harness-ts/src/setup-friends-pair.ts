@@ -5,10 +5,6 @@ import { acceptFriendRequest, openFriendsList } from './friends-actions';
 import { friendRowVisible } from './friends-ui-reads';
 import { setupFriendRequest } from './setup-friend-request';
 
-/**
- * Sign up two people and establish their friendship via UI. A signed-in
- * actor's username is their actor id, so `a` / `b` are both.
- */
 export async function setupFriendsPair(
   harness: Run<ProductHarness>,
   a = 'alice',

@@ -52,7 +52,6 @@ export function projectAttemptPosition(args: {
   return history === null ? null : projectAttemptHistory({ ...args, history });
 }
 
-/** Where a history stands on the board: its state and which steps it allows. */
 export function projectAttemptHistory(args: {
   readonly history: AttemptHistory;
   readonly definition: string;

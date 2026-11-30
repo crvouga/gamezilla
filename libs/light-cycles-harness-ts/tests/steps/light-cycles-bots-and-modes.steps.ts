@@ -48,7 +48,6 @@ import {
 } from '@libs/light-cycles-harness-ts/light-cycles-riding-actions';
 import { arrangeRoundWins } from '@libs/light-cycles-harness-ts/light-cycles-round-actions';
 
-/** A countdown (3 s) and one step (100 ms): the next step comes within it. */
 const NEXT_STEP_MS = 3200;
 const RESULT_MS = 2000;
 const SHOWN_MS = 5000;
@@ -224,7 +223,6 @@ Given(
     });
   }
 );
-// regression: game-session-navigation-offline-or-watching
 Given(
   "{actor}'s Light Cycles {lightCyclesMode} practice has {lightCyclesRider} on {int} round wins against a {lightCyclesBotLevel} bot with a target score of {int}",
   async (
@@ -240,7 +238,6 @@ Given(
   ) => {
     await w.s.apply(establishPractice, { actor, count, level, target });
     await w.s.apply(arrangeRoundWins, { [rider]: wins });
-    // The bot's rider is about to crash, whatever the bot steers.
     await w.s.apply(boxInBotRiders);
   }
 );

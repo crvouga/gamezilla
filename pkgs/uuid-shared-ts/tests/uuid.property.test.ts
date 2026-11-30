@@ -14,7 +14,6 @@ const hexOf = (length: number): fc.Arbitrary<string> =>
     .array(fc.constantFrom(...HEX), { minLength: length, maxLength: length })
     .map((chars) => chars.join(''));
 
-/** RFC 9562 shape: version nibble 1–8, variant nibble 8–b. */
 const arbUuid = fc
   .tuple(
     hexOf(8),
@@ -31,13 +30,11 @@ const arbUuid = fc
     return upper ? id.toUpperCase() : id;
   });
 
-/** Positions of the version and variant nibbles in the 36-char form. */
 const VERSION_AT = 14;
 const VARIANT_AT = 19;
 
 const arbUnit = fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true });
 
-/** A 48-bit epoch-millisecond timestamp. */
 const arbMs = fc.integer({ min: 0, max: 2 ** 48 - 1 });
 
 function throws(run: () => unknown): boolean {

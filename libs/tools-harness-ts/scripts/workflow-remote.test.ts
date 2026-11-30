@@ -25,7 +25,6 @@ describe('WORKFLOW_DISPATCH', () => {
     const deploy = readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8');
     expect(health).toContain('run: bun run health:local');
     expect(health).not.toContain('run: bun run health\n');
-    // Release runs the local runner under its deadline (`timeout …`).
     expect(deploy).toMatch(/^\s+run: (timeout .* )?bun run deploy:local$/m);
     expect(deploy).not.toContain('run: bun run deploy\n');
   });
@@ -44,7 +43,6 @@ describe('WORKFLOW_DISPATCH', () => {
     };
     expect(Object.keys(deploy.on)).toEqual(['push', 'workflow_dispatch']);
     expect(deploy.on['push']).toEqual({ branches: ['main'] });
-    // Concurrency is per job, so a rollback never queues behind a release.
     expect(deploy.concurrency).toBeUndefined();
     expect(Object.keys(deploy.jobs)).toEqual(['deploy-prd', 'deploy-rollback']);
     expect(deploy.jobs['deploy-prd']!.concurrency).toEqual({
@@ -61,8 +59,7 @@ describe('WORKFLOW_DISPATCH', () => {
     }
   });
 
-  // regression: rollback-needs-a-working-main — the rollback ran through the
-  // full setup on main's code, so a merge that broke setup broke rollback.
+  // regression: rollback-needs-a-working-main
   test('a dispatch rolls back without installing or building main', () => {
     const deploy = Bun.YAML.parse(
       readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8')

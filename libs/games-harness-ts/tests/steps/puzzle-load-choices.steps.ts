@@ -33,7 +33,6 @@ Given(
     await confirming(w, actor);
     await w.s.apply(controlStoppingPuzzleLoading, 'hold', actor);
     await w.s.apply(confirmStoppingPuzzleLoading, actor);
-    // regression: puzzle-stop-read-before-slow-loading
     await w.s.apply(awaitStoppingPuzzleLoading, actor);
   }
 );

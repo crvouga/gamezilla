@@ -9,11 +9,6 @@ import { z } from 'zod';
 import { attemptHistoryActions } from './attempt-history';
 import type { AttemptHistory, ContentAttempt } from './attempt-types';
 
-/**
- * Publication evidence is a record of accepted actions under one rules
- * version. It is never trusted: every use replays it through the game's
- * rules against the exact definition being checked.
- */
 const storedEvidenceSchema = z
   .object({
     rulesVersion: z.number().int().positive(),
@@ -31,7 +26,6 @@ export function encodeContentEvidence(
   });
 }
 
-/** Replays one record; `null` when it is unreadable, stale or not accepted. */
 export function replayContentEvidence(
   game: PuzzleContent,
   definition: string,
@@ -49,16 +43,10 @@ export function replayContentEvidence(
     );
     return replay.valid ? replay.evidence : null;
   } catch {
-    // Earlier drafts kept a claimed final state, which is not evidence.
     return null;
   }
 }
 
-/**
- * A playtest proves only the definition it played, under the rules it was
- * played with. Its accepted actions are replayed again here; its saved state
- * is never taken on trust.
- */
 export function playtestEvidence(args: {
   readonly game: PuzzleContent;
   readonly attempt: ContentAttempt;

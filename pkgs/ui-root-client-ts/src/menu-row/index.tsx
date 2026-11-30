@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -123,8 +121,6 @@ function MenuRowTrailing(props: {
       when={props.value !== undefined && props.value !== null}
       fallback={end()}
     >
-      {/* Capped so a long value never crowds the title out of the row.
-          Body size in the secondary ink: a value is read, not glossed. */}
       <div class="box flex-row items-center gap-2 max-w-9/20">
         <div
           class={`text text-text-secondary text-right shrink ${textStyleClass({ lines: props.valueLines ?? 1 })}`}
@@ -152,11 +148,8 @@ function MenuRowBody(
           {props.leading}
         </div>
       </Show>
-      {/* The text column draws the hairline above the row (`.panelRule`). */}
       <div class="panelRule box flex-1 min-w-0 flex-row items-center gap-3 py-3 pr-4">
         <div class="box flex-1 min-w-0 items-start">
-          {/* `div`, not `p`: callers pass their own text blocks, and a `p`
-              may not contain one. A long title ends in an ellipsis. */}
           <div
             class={[
               'text textBody textRowTitle line-clamp-1 max-w-full',
@@ -232,10 +225,8 @@ function MenuRowLink(
   );
 }
 
-/** `MenuRowAction`: the press target of a row whose accessory sits beside it. */
 type MenuRowPart = { readonly part?: 'action' | undefined };
 
-/** The host's `data-*`: the row's own, or its press target's beside an accessory. */
 function partAttrs(
   part: MenuRowPart['part'],
   dataSet: MenuRowProps['dataSet']
@@ -269,7 +260,6 @@ function MenuRowButton(props: MenuRowProps & MenuRowPart): JSX.Element {
   );
 }
 
-/** The row's press target: a link, or a button that acts or submits. */
 function MenuRowPressable(
   props: MenuRowProps & MenuRowPart & { host: MenuRowHost }
 ): JSX.Element {
@@ -283,11 +273,6 @@ function MenuRowPressable(
   );
 }
 
-/**
- * A pressable row with an accessory: the row's press target fills the
- * row, the accessory sits beside it on the same hairline, so neither
- * control nests in the other.
- */
 function MenuRowSplit(
   props: MenuRowProps & { host: MenuRowHost }
 ): JSX.Element {

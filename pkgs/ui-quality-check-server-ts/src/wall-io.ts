@@ -1,4 +1,4 @@
-// @io-wall-ok — public Node/Bun composition root; core code receives unpacked ports.
+// @io-wall-ok
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { homedir } from 'node:os';

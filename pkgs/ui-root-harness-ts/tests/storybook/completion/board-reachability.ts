@@ -5,7 +5,6 @@ import {
   type TestInfo,
 } from '@playwright/test';
 
-/** Report actual clipping, including the nested game scroller and outer host. */
 async function clippedFinalCells(page: Page): Promise<string[]> {
   return page.getByTestId('game-session-board').evaluate((board) => {
     const cells = board.querySelectorAll<HTMLElement>(
@@ -57,13 +56,7 @@ async function capture(page: Page, info: TestInfo, name: string) {
   await info.attach(name, { path, contentType: 'image/png' });
 }
 
-/**
- * The whole final board and its winning line show in the first view, and
- * stay shown while the keyboard scrolls the screen to its end and back:
- * the stage holds the board in place instead of letting it scroll away.
- */
 export async function expectFinalBoardReachable(page: Page, info: TestInfo) {
-  // The result place of the game session (`game-session-result`).
   const scroller = page.locator('[data-screen^="game-session"]');
   const board = page.getByTestId('game-session-board');
   await expect(scroller).toHaveCount(1);
@@ -100,7 +93,6 @@ export async function expectFinalBoardReachable(page: Page, info: TestInfo) {
   });
 }
 
-/** Preserve the actual board, its fit and its available room on a geometry failure. */
 export async function expectActionBelowBoard(action: Locator, board: Locator) {
   const actionBox = await action.boundingBox();
   const boardBox = await board.boundingBox();

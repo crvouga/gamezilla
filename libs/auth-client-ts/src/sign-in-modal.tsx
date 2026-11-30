@@ -1,18 +1,3 @@
-/**
- * Hosted sign-in surface. Shown from the user menu / commands when the user
- * chooses Sign in.
- *
- * Idle flow is a method picker (Google, and Apple where enabled). Every
- * method shares the session lifecycle; OAuth keeps its durable pending marker
- * across redirects. An address match asks the person to prove their existing
- * account before linking.
- *
- * This surface only lists the methods. Emailed sign-in links exist for
- * Synthetic Users alone: their form is a child surface
- * ({@link EmailSignInSurface}) that is mounted, and offered, only where the
- * device's own capability turns email on.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { AuthLinkRequiredError } from '@pkgs/auth-root-client-ts/auth-link-required-error';
 import type { SignInOptions } from '@pkgs/auth-root-shared-ts/auth-client-port';
@@ -76,7 +61,6 @@ function useResetOnClose(args: {
         return;
       }
       if (!wasVisibleRef.current) return;
-      // Closing is the event; the phase is only looked up when it happens.
       const phase = untrack(args.phase);
       if (phase === 'loading') return;
       if (phase === 'success') return;
@@ -86,15 +70,10 @@ function useResetOnClose(args: {
   );
 }
 
-/**
- * Open state of the email form's child surface. Starting an attempt closes
- * it, so the sign-in surface underneath shows the progress and the outcome.
- */
 function useEmailSurface(args: {
   visible: () => boolean;
   start: (runner: () => Promise<void>) => Promise<void>;
 }) {
-  // Starts closed again whenever the sign-in surface shows or hides.
   const [open, setOpen] = createSignal<boolean>(() => {
     args.visible();
     return false;
@@ -305,7 +284,6 @@ function StateArea(props: {
   outcome?: boolean;
 }): JSX.Element {
   return (
-    // The floor keeps the dialog's height across loading and outcome.
     <StackVertical
       justify="center"
       minHeight="state"

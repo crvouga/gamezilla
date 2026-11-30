@@ -15,18 +15,14 @@ import { createMemo, For, Show } from 'solid-js';
 import { useContentLibraryState } from './content-library-context';
 import { ContentPreview } from './content-preview';
 
-/** One of a pack's puzzles, as its preview lists it. */
 export type ContentPackPreviewItem = {
   readonly id: string;
-  /** Empty when the puzzle can no longer be read. */
   readonly title: string;
   readonly published: boolean;
 };
 
-/** The puzzle being previewed: where it sits in the pack, and its board. */
 export type ContentPackPreviewed = {
   readonly title: string;
-  /** Its place in the pack, from 1. */
   readonly position: number;
   readonly board: JSX.Element;
 };

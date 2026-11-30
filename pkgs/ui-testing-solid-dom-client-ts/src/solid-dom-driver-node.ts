@@ -33,7 +33,6 @@ import type { WaitPump } from './dom-wait';
 import { waitForDom } from './dom-wait';
 import { dispatchSettled } from './settle';
 
-/** What a node needs from its driver: the app port, waiting inputs, focus. */
 export type SolidDomNodeHost = {
   readonly clock: Clock;
   readonly pump: WaitPump;
@@ -45,7 +44,6 @@ export type SolidDomNodeHost = {
 
 const DEFAULT_SCROLL_AMOUNT = 100;
 
-/** Locator node for the solid-dom driver — resolves a testId path at action time. */
 export class SolidDomDriverNode implements DriverNode {
   readonly expect: DriverNode['expect'] = {
     visible: (options) => runExpectVisible(this, options),
@@ -161,10 +159,6 @@ export class SolidDomDriverNode implements DriverNode {
     );
   }
 
-  /**
-   * A parked actor's tree is detached, so a read focuses that screen first.
-   * A checkpoint may have parked it since the last action on it.
-   */
   async isVisible(): Promise<boolean> {
     await this.host.activate();
     return this.visibleNow();
@@ -198,7 +192,6 @@ export class SolidDomDriverNode implements DriverNode {
     return this.host.requireApp().isVisible(element);
   }
 
-  /** Resolved host node for the path, or `null` when any segment misses. */
   private queryElement(): HostNode {
     const app = this.host.requireApp();
     const [first, ...rest] = this.path;

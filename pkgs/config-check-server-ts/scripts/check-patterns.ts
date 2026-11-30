@@ -1,12 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — check CLI entry root (scripts/**).
-/**
- * `verify:patterns`: the independent pass over one package's own files.
- *
- * Run from a package directory. It parses that package and nothing else, so
- * the task runner caches it per package. `--json` prints the findings for
- * tooling; the verdict is the exit code either way.
- */
+// @io-wall-ok
 import { readCheckedPackage, readPackageFile } from '../src/package-files';
 import { isPatternSource, patternViolations } from '../src/patterns';
 

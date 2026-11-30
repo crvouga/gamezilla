@@ -78,7 +78,6 @@ Then('the game session remains under way with no new game', async (w) => {
   expect(now.status).toBe('active');
   expect(now.id).toBe(earlier.current?.id ?? '');
   expect(now.moves).toEqual([]);
-  // A start already acknowledged keeps the moment the game session began.
   if (earlier.current?.status === 'active')
     expect(now.startedAt).toBe(earlier.current.startedAt);
   expect((await view(w, hostOf(w))).history).toEqual(earlier.history);

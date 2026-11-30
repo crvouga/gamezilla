@@ -5,7 +5,6 @@ import type { SokobanHarness } from './sokoban-system';
 
 const BOB = 'bob:phone';
 
-/** The starter-pack model's view: pack positions, -1 for none. */
 export async function starterPackState(s: SokobanHarness) {
   const progress = await packProgressOnDevice(s, BOB, sokobanStarterPack.title);
   const offered =

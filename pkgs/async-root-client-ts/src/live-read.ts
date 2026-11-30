@@ -6,25 +6,13 @@ import {
   onCleanup,
 } from 'solid-js';
 
-/** A read kept current, with the states its caller draws itself. */
 export type LiveRead<T> = {
-  /** The last value read, kept while a later read runs or fails. */
   readonly shown: Accessor<T | undefined>;
-  /** A read is under way. */
   readonly loading: Accessor<boolean>;
-  /** The last read failed. */
   readonly failed: Accessor<boolean>;
-  /** Reads again; settles once the newest read ends, whether or not it failed. */
   readonly reread: () => Promise<void>;
 };
 
-/**
- * Reads `read(source())` whenever the source changes and whenever `reread`
- * asks. Callers draw their own loading and error states, so the read
- * never reaches the route's loading boundary (which would swap the whole
- * screen for a spinner on every live update). Only the newest read lands; an
- * `undefined` source reads nothing.
- */
 export function createLiveRead<S, T>(
   source: Accessor<S | undefined>,
   read: (source: S) => Promise<T>

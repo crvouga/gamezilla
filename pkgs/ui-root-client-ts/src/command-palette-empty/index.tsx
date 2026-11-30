@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { EmptyState } from '../empty-state/index';

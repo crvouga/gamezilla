@@ -53,8 +53,6 @@ Given('Alice has selected the piece on e2', async (w) => {
 });
 Given("Alice's capture from e4 to d5 is animating( again)", async (w) => {
   const retained = await w.read(readEarlierCompletion);
-  // The capture starts from a settled position: a replacement position
-  // slides its own pieces, and they have arrived before Alice moves.
   await w.apply(replacePosition, CAPTURE);
   await w.apply(finishAnimation);
   await w.apply(movePiece, 'e4', 'd5');
@@ -164,7 +162,6 @@ Then('Alice sees the knight slide from g1 to f3', async (w) =>
   expect(await w.read(readSlides)).toEqual(['wn:g1>f3@150'])
 );
 Then('Alice sees the pawn slide from e4 to e2', async (w) => {
-  // The one slide the replacement asked for: no other piece changed square.
   const slides = await w.read(readSlides);
   expect(slides.filter((slide) => slide.includes('>e2@'))).toEqual([
     'wp:e4>e2@150',

@@ -17,7 +17,6 @@ afterEach(() => {
   propagation.disable();
 });
 
-/** Interleaves concurrent requests without a clock. */
 async function yieldTurns(turns: number): Promise<void> {
   for (let turn = 0; turn < turns; turn += 1) await Promise.resolve();
 }
@@ -53,8 +52,6 @@ test('identity learned mid-request reaches the open spans and every later one', 
   );
   await runtime.forceFlush();
   const spans = byName(exporter);
-  // The request span was open when identity was learned; the span that had
-  // already ended was not, and is found through its trace.
   expect(spans.get('test.request')?.[ATTR.USER_ID]).toBe('user-1');
   expect(spans.get('test.request')?.[ATTR.APP_DEVICE_ID]).toBe('device-1');
   expect(spans.get('test.before_auth')?.[ATTR.USER_ID]).toBeUndefined();

@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-// Bun.Terminal is a POSIX pseudo-terminal: this runs in `test:posix`.
 const SCROLL_DOWN = '\u001b[B';
 
 describe('WORKFLOW_DISPATCH', () => {

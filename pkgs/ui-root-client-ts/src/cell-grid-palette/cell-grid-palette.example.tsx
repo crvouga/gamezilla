@@ -36,7 +36,6 @@ const TOOLS: readonly CellGridPaletteItem<Tool>[] = [
   { key: 'erase', label: 'Erase', tone: 'open', glyph: '✕' },
 ];
 
-/** A Sokoban builder's tools, each a swatch of the square it lays down. */
 export default function CellGridPaletteExample(props: {
   disabled?: boolean;
 }): JSX.Element {

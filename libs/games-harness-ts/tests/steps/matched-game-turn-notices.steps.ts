@@ -1,9 +1,3 @@
-/**
- * A daily game's turn notices and turn reminders, whichever game it is: the
- * person to move holds one, it comes back unread on their next turn and as a
- * turn reminder when they are low on time, and it leaves with their move.
- */
-
 import { expect } from 'bun:test';
 import { closeApp } from '@libs/game-matchmaking-harness-ts/matched-game-app.steps';
 import {
@@ -140,7 +134,6 @@ Given(
   }
 );
 
-/** The first side's first move is accepted while the second side is away. */
 async function firstMoveWhileAway(
   w: HarnessWorld,
   people: { readonly away: string; readonly mover: string },
@@ -168,25 +161,17 @@ Given(
     firstMoveWhileAway(w, { away, mover }, days, closeApp)
 );
 
-// --- Turn reminders --------------------------------------------------------
-
-/** Time left as a turn reminder words it. */
 const hoursLeft = (hours: number): string =>
   hours === 1 ? '1 hour' : `${String(hours)} hours`;
 const daysLeft = (days: number): string =>
   days === 1 ? '1 day' : `${String(days)} days`;
 
-/** The person opened the turn notice they hold, so it is no longer unread. */
 async function openedTurnNotice(w: HarnessWorld, actor: string) {
   await turnNoticeHeld(w, actor, {});
   await w.s.apply(givenOpenedTurnNotice, actor, noticeGame(w).id);
   await turnNoticeHeld(w, actor, { unread: false });
 }
 
-/**
- * A daily game after both first moves in which the first side, to move, has
- * only the named days left: the days before that have passed.
- */
 async function firstSideLowOnTime(
   w: HarnessWorld,
   people: { readonly first: string; readonly second: string },

@@ -8,11 +8,9 @@ import { evaluateQuota } from './evaluate-quota';
 import { LEDGER_QUOTA_ACTIONS } from './permission-catalog';
 import type { AccessIdentity } from './read-access';
 
-/** Max key length: attempt / run ids, never payloads. */
 const MAX_KEY_LENGTH = 200;
 
 export const consumeQuotaArgs = z.object({
-  /** Ledger row id minted by the caller so local and server rows agree. */
   id: z.string().min(1).max(MAX_KEY_LENGTH),
   quota: z.enum(LEDGER_QUOTA_ACTIONS),
   idempotencyKey: z.string().min(1).max(MAX_KEY_LENGTH),
@@ -23,7 +21,6 @@ export type ConsumeQuotaArgs = z.output<typeof consumeQuotaArgs>;
 
 type KeyRow = { readonly id: string };
 
-/** Denials carry the whole decision so the client can render it. */
 export type QuotaDenialMeta = { readonly decision: Decision };
 
 async function keyAlreadyConsumed(
@@ -38,19 +35,11 @@ async function keyAlreadyConsumed(
   return rows.length > 0;
 }
 
-/** When a consume is evaluated: window clock and policy-version clock. */
 export type ConsumeClock = {
   readonly nowMs: number;
   readonly clientAtMs: number;
 };
 
-/**
- * The one consume (§22.4), shared by the optimistic local apply and the
- * server's replay guard. Idempotent on (owner, key): an existing key is a
- * no-op. Otherwise evaluates the quota under the synced policy and facts and
- * appends a ledger row stamped `clock.nowMs`; a denial is a permanent
- * `MutationError` whose code is the reason and whose meta is the decision.
- */
 export async function applyConsume(
   tx: MutationDb,
   identity: AccessIdentity,
@@ -87,11 +76,6 @@ export async function applyConsume(
   `);
 }
 
-/**
- * Local apply: device clock (a hint). On server replay the host's guard has
- * already consumed this key with server time (`authorizeAppMutation`), so the
- * body is a no-op there; authoritative replay supplies `serverNow`.
- */
 export const consumeQuotaMutation = defineMutation({
   name: 'consumeQuota',
   args: consumeQuotaArgs,

@@ -1,13 +1,5 @@
-/**
- * Where a failing span sits in its trace: the spans that led to it and, for a
- * database statement, the operation, the table and the start of the
- * statement. Two transactions that abort each other show the same message;
- * the site names the statement that lost.
- */
-
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 
-/** A span of a `bun obs trace --json` answer, as far as a site needs it. */
 export type SiteSpan = {
   readonly spanId?: string;
   readonly parentSpanId?: string;
@@ -15,7 +7,6 @@ export type SiteSpan = {
   readonly attributes?: Readonly<Record<string, unknown>>;
 };
 
-/** Spans named above the failing one, nearest last. */
 const ANCESTORS = 4;
 const STATEMENT_CHARS = 160;
 
@@ -57,7 +48,6 @@ function statement(span: SiteSpan): string | null {
   return head === '' ? preview : `${head}: ${preview}`;
 }
 
-/** The failing span's place in its trace, and its statement when it ran one. */
 export function failingSpanSite(
   span: SiteSpan,
   spans: readonly SiteSpan[]

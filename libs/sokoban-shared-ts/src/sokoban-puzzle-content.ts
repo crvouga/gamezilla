@@ -29,8 +29,6 @@ function change(result: Validation<SokobanPosition>): PuzzleChange {
     : { accepted: false, issues: result.issues };
 }
 
-// Rule calls for a move share the same terrain. Keep one playable board,
-// privately, so concurrent games can evict it without affecting any result.
 let lastBoard:
   | { definition: string; checked: { valid: true; value: SokobanBoard } }
   | undefined;
@@ -79,10 +77,6 @@ function complete(definition: string, state: string): boolean {
   return read.valid && sokobanComplete(read.value.board, read.value.position);
 }
 
-/**
- * Proof is a completed playtest of exactly this board. The platform has
- * replayed the evidence under the current rules before asking.
- */
 function validatePublication(
   definition: string,
   evidence?: PuzzleEvidence

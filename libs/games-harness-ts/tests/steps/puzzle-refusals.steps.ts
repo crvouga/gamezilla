@@ -1,10 +1,3 @@
-/**
- * What a puzzle of the run's game refuses: a choice the solver sends for a
- * puzzle that is over, from an earlier position, before a retry or out of
- * the hints' order, as the space's room answers it; and stepping back
- * through the line to an earlier position.
- */
-
 import { expect } from 'bun:test';
 import type { HostPuzzleCommand } from '@libs/game-session-harness-ts/puzzle-room-probe';
 import {

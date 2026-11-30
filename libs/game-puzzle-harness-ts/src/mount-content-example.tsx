@@ -19,7 +19,6 @@ import { ContentExampleClient } from './content-example-client';
 import { ContentExampleHost } from './content-example-host';
 import type { ContentHarness } from './content-system';
 
-/** Mount the counting reference app over its real SQLite, mutation queue and sync engine. */
 export async function mountContentExample(
   s: ContentHarness,
   clientId: string,

@@ -1,11 +1,4 @@
-// @io-wall-ok — live health: Google OAuth client configuration.
-/**
- * `specs/auth/sign-in.feature`. Asks Google directly (no Worker, no sign-in).
- * Its authorize endpoint answers a registered redirect_uri with the sign-in
- * page and an unregistered one with an error page carrying
- * `redirect_uri_mismatch`. Its token endpoint refuses a code it never issued
- * as `invalid_grant` only once the client, its secret and the callback pass.
- */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import {
@@ -23,7 +16,6 @@ type Verdict =
   | 'invalid_client'
   | 'unknown';
 
-/** Google's error redirect carries a base64 protobuf naming the reason. */
 function verdictOf(location: string): Verdict {
   const url = new URL(location, 'https://accounts.google.com');
   if (!url.pathname.includes('/oauth/error')) return 'accepted';
@@ -75,11 +67,6 @@ Then(
   }
 );
 
-/**
- * The Worker redeems a sign-in's code with the client id and secret it was
- * deployed with (the secret store's current values) at the registered
- * callback; this redeems a code Google never issued the same way.
- */
 Then(
   'Google recognises the app when it finishes signing a person in',
   async (w) => {

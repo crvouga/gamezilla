@@ -1,8 +1,3 @@
-/**
- * Running out of time in a matched game where the second side cannot win,
- * along the game's known line to such a position (`cannot-win-world`).
- */
-
 import { expect } from 'bun:test';
 import { bothBoards } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import type { GameSessionSide } from '@libs/game-session-shared-ts/game-session-state';

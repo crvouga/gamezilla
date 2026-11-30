@@ -30,8 +30,6 @@ const actionSchema = z
   })
   .strict();
 
-// Every rule call for a move reads the same board. Keep the last one read,
-// privately, so a sequence of moves decodes its board once.
 let lastBoard:
   | { definition: string; checked: Validation<NumberlinkDefinition> }
   | undefined;
@@ -43,7 +41,6 @@ function readBoard(definition: string): Validation<NumberlinkDefinition> {
   return checked;
 }
 
-// A move starts from the progress the previous move wrote; keep that one too.
 let lastProgress:
   | {
       board: NumberlinkDefinition;
@@ -93,9 +90,7 @@ function apply(
         board.value,
         applyNumberlinkAction(board.value, progress.value, parsed.data)
       );
-  } catch {
-    /* An unreadable gesture is refused atomically. */
-  }
+  } catch {}
   return {
     accepted: false,
     issues: [
@@ -126,7 +121,6 @@ function complete(definition: string, state: string): boolean {
   return progress.valid && numberlinkComplete(board.value, progress.value);
 }
 
-/** A completed playtest replay proves the drawing; otherwise the bounded solver must. */
 function validatePublication(
   definition: string,
   evidence?: PuzzleEvidence

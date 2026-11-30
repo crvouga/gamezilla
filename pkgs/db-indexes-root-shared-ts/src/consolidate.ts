@@ -5,13 +5,6 @@ import { assertWithinLimit, LIMITS } from './limits';
 import { ownedIndexName } from './naming';
 import type { Candidate, Eval, SkippedItem, TableInfo } from './types';
 
-/**
- * Left-prefix coverage: kept covers cand iff same table, same-or-longer key
- * that shares cand's key as a prefix, and predicate equal.
- *
- * Complexity: O(C log C) sort + O(C * K) greedy where K ≤ maxIndexesPerTable
- * (bounded). Not O(C²) over unbounded C.
- */
 export function isPrefixCovered(kept: Candidate, cand: Candidate): boolean {
   assert.ok(kept !== undefined && cand !== undefined, 'candidates required');
   if (kept.definition.table !== cand.definition.table) return false;
@@ -173,10 +166,6 @@ function applyTableBudgets(
   return { kept, skipped };
 }
 
-/**
- * Global consolidation + per-table budget.
- * Sort longest-key first O(C log C); greedy keep if not prefix-covered.
- */
 export function consolidateCandidates(
   candidates: readonly Candidate[],
   evals: readonly Eval[],

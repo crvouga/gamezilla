@@ -7,10 +7,6 @@ import { archiveEntries, extractEvidence } from './verify-evidence-archive';
 import { packShardEvidence } from './verify-evidence-pack';
 
 // regression: verify-evidence-system-tar-windows
-// Verify runs 40596596039 and 40599165745: the Windows runner's tar could not
-// list the shards' archives, so verify:end read every verdict as missing. The
-// archives are Bun's own now, and their members carry their bytes (a lazy
-// Bun.file() member was packed empty).
 test('shard evidence packs, lists and extracts its exact bytes without a system tar', () => {
   const root = mkdtempSync(join(tmpdir(), 'evidence-tar-'));
   const restored = mkdtempSync(join(tmpdir(), 'evidence-restored-'));

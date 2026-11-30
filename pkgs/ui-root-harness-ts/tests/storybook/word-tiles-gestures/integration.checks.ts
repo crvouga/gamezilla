@@ -1,4 +1,4 @@
-// @io-wall-ok — hosted native input against the production match board.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import {
   markEvidencePhase,

@@ -21,7 +21,5 @@ test('storybook integration: Space settings keeps its frame height across tabs',
   if (!story) throw new Error(`Missing story: ${STORY_ID}`);
   const scenario = visualScenarios(story).find((item) => item.width === 390);
   if (!scenario) throw new Error('Missing Space settings 390px scenario');
-  // The story's play function switches General, People, Sharing and back and
-  // asserts the modal frame keeps one height; a failed play fails this check.
   await verifyStoryScenario(page, STORY_ID, scenario);
 });

@@ -1,9 +1,4 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A person's own profile says who they are with facts this device knows,
- * beside a small picture: never a hero-sized face echoing the header's.
- */
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, mock, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { ProfileScreenView } from '@libs/profile-client-ts/profile-screen-view';
@@ -29,7 +24,6 @@ const router: AppRouter = {
 
 const PHONE = { width: 390, height: 844 };
 
-/** Time stands still for the screen's clock. */
 const STILL = {
   clock: { now: () => Date.parse('2024-01-01T00:00:00.000Z') },
   timers: {
@@ -40,7 +34,10 @@ const STILL = {
   },
 };
 
-function mountProfile(friends: boolean): HTMLElement {
+function mountProfile(
+  friends: boolean,
+  onChangeAvatar = () => {}
+): HTMLElement {
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={STILL.clock} timers={STILL.timers}>
       <ThemeProvider fixedLayout={PHONE}>
@@ -58,6 +55,7 @@ function mountProfile(friends: boolean): HTMLElement {
                       <span data-testid={Handles.profileFriendsCount}>11</span>
                     ) : undefined
                   }
+                  onChangeAvatar={onChangeAvatar}
                   onEditProfile={() => undefined}
                   onOpenSettings={() => undefined}
                   onChooseUsername={() => undefined}
@@ -72,6 +70,15 @@ function mountProfile(friends: boolean): HTMLElement {
   ));
   return container;
 }
+
+// regression: profile-quick-actions-space-navigation
+test('profile quick actions open the avatar editor and omit space browsing', () => {
+  const changeAvatar = mock(() => {});
+  mountProfile(true, changeAvatar);
+  expect(screen.queryByRole('button', { name: 'Browse spaces' })).toBeNull();
+  screen.getByRole('button', { name: 'Change avatar' }).click();
+  expect(changeAvatar).toHaveBeenCalledTimes(1);
+});
 
 // regression: profile-identity-holds-no-facts
 test('the identity shows how many friends and when they joined', () => {

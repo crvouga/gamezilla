@@ -1,6 +1,5 @@
 import type { NumberlinkDefinition } from '@libs/numberlink-shared-ts/numberlink-types';
 
-/** Maximum board dimensions, with distinct labels sharing the same color. */
 export const DENSE_NUMBERLINK: NumberlinkDefinition = {
   format: 1,
   width: 20,
@@ -17,7 +16,6 @@ export const DENSE_NUMBERLINK: NumberlinkDefinition = {
   })),
 };
 
-/** Maximum label length; matching endpoints cannot be distinguished by color. */
 export const LONG_LABEL_NUMBERLINK: NumberlinkDefinition = {
   format: 1,
   width: 5,

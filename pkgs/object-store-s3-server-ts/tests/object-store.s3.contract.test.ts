@@ -1,6 +1,3 @@
-// Cached contract checks always use a private local Mockingbird S3, never credentials
-// or a shared bucket injected by the environment.
-
 import { afterAll, describe, expect, test } from 'bun:test';
 import { runObjectStoreContractTests } from '@pkgs/object-store-root-shared-ts/object-store-contract';
 import { normalizeObjectStoreRootPrefix } from '@pkgs/object-store-root-shared-ts/prefixes';

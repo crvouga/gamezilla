@@ -52,7 +52,6 @@ function parseEntries(raw: unknown): LogEntry[] | null {
   return raw as LogEntry[];
 }
 
-/** Blob port over synchronous `localStorage` (wrapped async for the codec). */
 function webCommittedLogBlobs(
   storage: WebStorage,
   prefix: string
@@ -82,15 +81,6 @@ function webCommittedLogBlobs(
   };
 }
 
-/**
- * Synchronous `localStorage`-backed room cache (topic-scoped keys). Web only.
- *
- * The committed log is persisted in fixed-size segments, so an append costs
- * one small segment write instead of re-serializing the whole history.
- *
- * Use {@link KeyValueClientRoomStorage} instead when the same code must run
- * in a non-DOM environment — `localStorage` is not available there.
- */
 export class WebClientStorage implements ClientRoomStorage {
   private readonly log: SegmentedCommittedLog;
   private readonly queueKey: string;

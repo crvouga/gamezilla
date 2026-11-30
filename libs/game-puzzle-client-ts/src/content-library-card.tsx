@@ -6,7 +6,6 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ContentThumbnail } from './content-thumbnail';
 
-/** How many of a pack's puzzles the person has solved. */
 export type ContentLibraryProgress = {
   readonly completed: number;
   readonly total: number;
@@ -26,7 +25,6 @@ export function ContentProgressLine(props: {
   solved?: boolean | undefined;
 }): JSX.Element {
   const { t } = useLingui();
-  // Non-breaking spaces keep the count one phrase when the line wraps.
   const count = () =>
     t`${props.progress.completed}\u00a0of\u00a0${props.progress.total}`;
   const solved = () => t`${count()}\u00a0solved`;

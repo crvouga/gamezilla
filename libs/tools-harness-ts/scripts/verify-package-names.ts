@@ -1,12 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — package manifest gate entry (`@libs/tools-harness-ts#ci:package-names`).
-/**
- * Fails when any workspace package breaks the name convention
- * (`package-names.ts`) or could license or publish proprietary code
- * (`package-licensing.ts`). Reads the manifests and lists each package root,
- * nothing else, so it is a few milliseconds and its cache key is only those
- * files.
- */
+// @io-wall-ok
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {

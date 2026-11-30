@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -25,17 +23,9 @@ export type SegmentedControlProps<K extends string = string> = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Inset between track edge and the selected segment (`p-1`). */
 const CONTAINER_PADDING = 4;
-/** Gap between segments (`gap-1`). */
 const SEGMENT_GAP = 4;
 
-/**
- * CSS geometry for the sliding indicator (pure; exported for tests). The
- * indicator sits on the first segment and slides by `transform`, a step of
- * its own width plus the gap per index, so a change of selection never
- * relays out the track.
- */
 export function segmentIndicatorCss(
   index: number,
   count: number
@@ -47,7 +37,6 @@ export function segmentIndicatorCss(
   return { width, left, transform };
 }
 
-/** Per-segment DOM id derived from the group's `dataSet.testid` (spec). */
 export function segmentTestId(
   groupTestId: string | undefined,
   key: string

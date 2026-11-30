@@ -12,7 +12,6 @@ import {
   replayConnectFour,
 } from './connect-four';
 import { BOT_DIFFICULTIES, chooseConnectFourColumn } from './connect-four-bot';
-/** Only the canonical one-character column identifiers enter accepted history. */
 export function parseConnectFourColumn(action: string): number | null {
   return action.length === 1 && /^[0-6]$/.test(action) ? Number(action) : null;
 }
@@ -77,7 +76,6 @@ export const connectFourBots: GameBots = {
     return column === null ? null : String(column);
   },
 };
-/** The downloaded record: its ruleset, the finished game and its columns. */
 export function connectFourRecord(
   position: string,
   _history: string,

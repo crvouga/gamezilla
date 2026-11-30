@@ -9,7 +9,6 @@ import {
 import { STORY_SIGNED_IN_IDENTITY } from './account-face-story.example';
 import { AppHeaderGlobalMenuView } from './app-header-global-menu-view';
 
-/** The menu sits at the header's end; the frame leaves room for it to open. */
 const withHeaderEnd = createJSXDecorator((Story) => (
   <StackVertical minHeight="screen" align="end" paddingX="md" paddingTop="sm">
     <Story />
@@ -38,7 +37,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Opens the menu from its trigger and waits for the Connectivity row. */
 async function openMenu(canvasElement: HTMLElement, status: string) {
   const canvas = within(canvasElement.ownerDocument.body);
   const trigger = await canvas.findByRole('button', { name: 'Account menu' });

@@ -1,7 +1,3 @@
-/**
- * HTTP headers required for SQLite WASM OPFS (SharedArrayBuffer isolation).
- */
-
 'use strict';
 
 const SQLITE_WEB_COOP = 'same-origin';

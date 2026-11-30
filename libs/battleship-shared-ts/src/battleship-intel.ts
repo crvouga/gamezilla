@@ -12,20 +12,12 @@ import {
   untargetedCells,
 } from './battleship-position';
 
-/**
- * What a side knows about the board it shoots at, from the public shots
- * alone: no fleet is ever an input, so nothing here can depend on one.
- */
 export type ShotIntel = {
-  /** The cells it may still shoot, row-major. */
   readonly legal: readonly string[];
   readonly targeted: ReadonlySet<string>;
   readonly misses: ReadonlySet<string>;
-  /** Cells credited to a ship it has sunk. */
   readonly attributed: ReadonlySet<string>;
-  /** Hits not credited to a sunk ship, in the order fired. */
   readonly unresolved: readonly string[];
-  /** Ships it has not sunk yet, in canonical order. */
   readonly afloat: readonly Ship[];
 };
 
@@ -48,14 +40,8 @@ function sunkRun(
         return cells;
     }
   }
-  // Shots no fleet explains still credit the sinking cell itself.
   return [shot.cell];
 }
-/**
- * The cells each sunk ship is credited with: the straight run of its length
- * through the sinking shot, of hits not yet credited, the first such run
- * with horizontal before vertical and the bow nearest the board's start.
- */
 export function sunkShipCells(
   shots: readonly Shot[]
 ): ReadonlyMap<ShipId, readonly string[]> {
@@ -73,7 +59,6 @@ export function sunkShipCells(
   }
   return sunk;
 }
-/** What the side to move knows about the board it shoots at. */
 export function shotIntel(battle: BattleshipPosition): ShotIntel {
   const shots = battle.shots[battle.turn];
   const sunk = sunkShipCells(shots);

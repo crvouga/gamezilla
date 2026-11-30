@@ -29,7 +29,6 @@ export type Context = MutationCommandContext & {
   readonly store: TraceStore;
 };
 
-/** Most traces a search reads under `--all`. */
 const ALL_LIMIT = 1_000;
 
 export function jsonResult(value: unknown): CommandResult {
@@ -51,10 +50,6 @@ export function rangeFor(
   );
 }
 
-/**
- * Search options that remember when a search stopped early, so the output can
- * say so. `--all` raises the limit; without it the store applies its own.
- */
 export function searching(args: ObsArgs): {
   readonly notes: string[];
   readonly options: SearchOptions;
@@ -84,7 +79,6 @@ export async function renderRefs(
     readonly notes?: readonly string[];
     readonly refs: readonly TraceRef[];
     readonly range: TimeRange;
-    /** What was searched for: an identifier, or a kind of activity. */
     readonly subject: string;
     readonly searched?: 'identifier' | 'activity';
   }

@@ -4,7 +4,6 @@ import type { RoomStorage } from '@pkgs/room-root-shared-ts/server-core-storage'
 import { ROOM_SERVICE_IDENTITY } from '@pkgs/room-root-shared-ts/service-identity';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 
-/** Called on the room serial chain; erase and cache invalidation commit atomically. */
 export async function eraseRoomIdentity(args: {
   readonly storage: RoomStorage;
   readonly topic: string;

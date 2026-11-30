@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ChromeBreadcrumb } from '@pkgs/ui-root-client-ts/chrome-breadcrumb';
 import { MonogramTile } from '@pkgs/ui-root-client-ts/monogram-tile';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';

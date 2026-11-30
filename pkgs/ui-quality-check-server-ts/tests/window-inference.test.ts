@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
-// regression: ui-quality-harness-source-resolution — fresh shards have no dist/harness.js; the public import must resolve source.
+// regression: ui-quality-harness-source-resolution
 import { WindowScorer } from '@pkgs/ui-quality-check-server-ts/window-scorer';
 import fc from 'fast-check';
 
@@ -25,7 +25,7 @@ function inference() {
 }
 
 test('repeated windows retain their contribution without repeating inference', async () => {
-  // regression: ui-quality-repeated-window-inference — 224×448 frames differ only in the first 100 rows; their bottom window is identical.
+  // regression: ui-quality-repeated-window-inference
   const model = inference();
   const scorer = new WindowScorer(model.run, 16);
   const first = await scorer.score([image(80), image(120)]);
@@ -75,7 +75,7 @@ test('an inference failure does not cache missing embeddings', async () => {
 });
 
 test('window scores are independent of reuse, eviction and inference batch size', async () => {
-  // regression: ui-quality-window-preprocessing-timeout — retain all 40 default cases (seed 424242) under the original 5-second deadline.
+  // regression: ui-quality-window-preprocessing-timeout
   await assertProperty(
     'window embeddings preserve all image scores',
     fc.asyncProperty(
@@ -87,9 +87,6 @@ test('window scores are independent of reuse, eviction and inference batch size'
       fc.integer({ min: 1, max: 4 }),
       async (tops, batchSize, capacity) => {
         const scorer = new WindowScorer(inference().run, batchSize, capacity);
-        // This inference fixture reads the first 512 red-channel values:
-        // the top window is `top`, the bottom window is uniformly 40.
-        // Compute the oracle independently instead of repeating preprocessing.
         const expected = tops.map((top) =>
           new Float64Array(512).fill(
             Math.fround((top / 255 - 0.48145466) / 0.26862954) +

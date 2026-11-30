@@ -1,20 +1,7 @@
-/**
- * The team's checks from outside, as metrics: every live feature the Health
- * run decides (the critical journeys and every `@synthetic` feature) is one
- * check, and each run records one sample per check — 1 when every scenario
- * it decided passed, 0 otherwise. An objective counts those samples, so a
- * check that did not run is no evidence, never a pass.
- *
- * The check names are a closed vocabulary (a metric label can never be an
- * open value); a test fails until a new live feature is named here and
- * assigned to an indicator in `slo-indicators.ts`.
- */
-
 import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
 import type { MetricContract } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { otlpGaugeRequest } from '@pkgs/observability-root-shared-ts/otlp-gauge';
 
-/** Each live feature's check name: `<context>.<feature stem>`. */
 export const SYNTHETIC_CHECKS = [
   'auth.sign-in',
   'battleship.battleship-health',
@@ -54,15 +41,8 @@ export const SYNTHETIC_CHECKS = [
   'spaces.spaces',
 ] as const;
 
-/**
- * The Infra workflow's restore drill (`infra.yml`, job `infra-restore-drill`): not a
- * feature Health runs, because it builds and removes infrastructure, but its
- * result is recorded beside the Health checks so its objective reads the same
- * evidence.
- */
 export const RESTORE_DRILL_CHECK = 'runtime.restoring-a-copy';
 
-/** Every check whose result is recorded: the features, then the drill. */
 export const RECORDED_CHECKS = [
   ...SYNTHETIC_CHECKS,
   RESTORE_DRILL_CHECK,
@@ -73,7 +53,6 @@ export type SyntheticCheck = (typeof SYNTHETIC_CHECKS)[number];
 
 export const SYNTHETIC_CHECK_DIMENSION = 'app.synthetic.check';
 
-/** One sample per check per Health run: 1 passed, 0 failed. */
 export const SYNTHETIC_CHECK_METRIC: MetricContract = {
   name: 'synthetic.check.result',
   description:
@@ -84,7 +63,6 @@ export const SYNTHETIC_CHECK_METRIC: MetricContract = {
   environmentScoped: true,
 };
 
-/** `specs/auth/sign-in.feature` → `auth.sign-in`; `null` for any other path. */
 export function checkOfFeature(featureUri: string): SyntheticCheck | null {
   const match = /^specs\/([a-z0-9-]+)\/([a-z0-9-]+)\.feature$/.exec(featureUri);
   if (match === null) return null;
@@ -94,10 +72,8 @@ export function checkOfFeature(featureUri: string): SyntheticCheck | null {
     : null;
 }
 
-/** A feature the run selected, and what its scenarios decided. */
 export type FeatureVerdict = {
   readonly featureUri: string;
-  /** Every decided scenario's status; empty when the feature decided none. */
   readonly statuses: readonly ('pass' | 'fail')[];
 };
 
@@ -106,12 +82,6 @@ export type CheckResult = {
   readonly passed: boolean;
 };
 
-/**
- * One result per selected feature that is a check. A feature that decided
- * no scenario (it crashed, or never started) failed: silence is not a pass.
- * A selected feature with no check name is an error, so a new live feature
- * cannot go unmeasured.
- */
 export function checkResults(
   verdicts: readonly FeatureVerdict[]
 ): readonly CheckResult[] {
@@ -131,18 +101,12 @@ export function checkResults(
   });
 }
 
-/** The `service.name` the Health run reports its checks as. */
 export const SYNTHETIC_SERVICE_NAME = technicalName(['health']);
 
-/**
- * The OTLP/JSON request that records one run's results: a gauge point per
- * check at `atMs`, stamped with the environment.
- */
 export function checkResultsRequest(input: {
   readonly results: readonly CheckResult[];
   readonly environment: string;
   readonly atMs: number;
-  /** The commit the run checked from. */
   readonly version: string;
 }): unknown {
   return otlpGaugeRequest({
@@ -157,7 +121,6 @@ export function checkResultsRequest(input: {
   });
 }
 
-/** `…/otlp/v1/traces` (the collector URL the secrets hold) → `…/otlp/v1/metrics`. */
 export function metricsEndpoint(collectorUrl: string): string {
   const base = collectorUrl.trim().replace(/\/+$/, '');
   const root = base.replace(/\/v1\/(traces|logs|metrics)$/, '');

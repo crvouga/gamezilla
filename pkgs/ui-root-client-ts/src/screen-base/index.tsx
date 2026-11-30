@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ScreenBaseCompact } from '../screen-base-compact/index';

@@ -1,10 +1,3 @@
-/**
- * A matched game whose play is interrupted for everyone, whichever game it
- * is: its clocks pause and spend nothing at any speed, moves and
- * resignations are refused, and resuming keeps its board, the time that
- * remained and one rated result.
- */
-
 import { expect } from 'bun:test';
 import { givenMultiplayerClock } from '@libs/game-matchmaking-harness-ts/matched-game-fixtures';
 import {
@@ -31,7 +24,6 @@ import { deviceOffline } from './matched-game-connection';
 const SECOND_MS = 1000;
 const PAUSE_CLOCKS = 'matched-game:pause-clocks';
 
-/** Play becomes unavailable, or available again, for both people. */
 async function availability(w: HarnessWorld, available: boolean) {
   const [first] = pairOf(w);
   const game = await matchedGameOf(w, first);
@@ -48,7 +40,6 @@ async function pause(w: HarnessWorld) {
   await availability(w, false);
 }
 
-/** `first` and `second`'s matched game at `clock`, after their first moves. */
 async function begun(
   w: HarnessWorld,
   people: readonly [string, string],

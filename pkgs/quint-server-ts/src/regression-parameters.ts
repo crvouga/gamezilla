@@ -26,7 +26,6 @@ function validateScope(
     );
 }
 
-/** A scoped pin must name a real complete case, never silently disappear. */
 export function validateRegressionScopes(
   regressions: readonly Regression[] | undefined,
   assignments: readonly ModelParameters[]
@@ -47,7 +46,6 @@ export function validateRegressionScopes(
   }
 }
 
-/** Planning and execution select the same pins in their original order. */
 export function bindingForParameters<W>(
   binding: QuintBinding<W>,
   parameters: ModelParameters

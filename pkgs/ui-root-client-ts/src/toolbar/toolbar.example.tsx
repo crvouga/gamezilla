@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { PlayIcon, PlusIcon } from '@pkgs/ui-root-client-ts/icons';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';

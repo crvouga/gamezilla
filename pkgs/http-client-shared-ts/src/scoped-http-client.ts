@@ -2,7 +2,6 @@ import { AsyncLocalStorage } from '@pkgs/async-local-shared-ts/async-local-stora
 import { HttpResponseScope } from './response-scope';
 import type { HttpClient } from './types';
 
-/** Scope isolation works for overlapping requests, including their waitUntil work. */
 export function createScopedHttpClient(inner: HttpClient) {
   const active = new AsyncLocalStorage<HttpResponseScope>();
   return {

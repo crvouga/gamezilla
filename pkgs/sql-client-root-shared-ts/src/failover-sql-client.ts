@@ -1,17 +1,3 @@
-/**
- * A {@link SqlClient} for a database that is only a cache. When the storage
- * under it fails (a corrupt file, a full disk, a dead worker, a lost owner
- * tab, a hung open) the client replaces it with a fresh disposable database
- * and carries on, so the cache can slow the app down but never stop it.
- *
- * What does not fail over: an error the database answered with (a
- * constraint, a syntax error) and an error the caller's own transaction body
- * threw. Those reach the caller, as they do on a healthy database.
- *
- * A call that met the failure runs again on the replacement. A transaction
- * body therefore runs again, so it must touch only the database it is given.
- */
-
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { PreparedStatement, RunResult, SqlClient } from './interface';
@@ -22,7 +8,6 @@ export type FailoverTimers = {
   readonly clearTimeout: (handle: unknown) => void;
 };
 
-/** What a browser database client adds on top of {@link SqlClient}. */
 export type ResettableSqlClient = SqlClient & {
   readonly resetDatabase?: () => Promise<void>;
   readonly onChanged?: (listener: () => void) => () => void;
@@ -30,17 +15,9 @@ export type ResettableSqlClient = SqlClient & {
 
 export type FailoverSqlClientOptions = {
   readonly primary: ResettableSqlClient;
-  /**
-   * Opens the replacement, connected. `reason` is the failure that made it
-   * needed (`undefined` when a reset empties a replacement already in use).
-   * Its own failure is the last resort.
-   */
   readonly openFallback: (reason: unknown) => Promise<SqlClient>;
-  /** Readies the replacement (schema) before any call reaches it. */
   readonly prepareFallback?: (fallback: SqlClient) => Promise<void>;
-  /** Told once, after the replacement is in place; never awaited. */
   readonly onFailover?: (reason: unknown) => void;
-  /** A call to the primary that outlasts this is a failure. */
   readonly deadline?: { readonly timers: FailoverTimers; readonly ms: number };
 };
 
@@ -69,7 +46,6 @@ function isObject(value: unknown): value is object {
   return typeof value === 'object' && value !== null;
 }
 
-/** Marks which side of a transaction an error came from. */
 type ErrorOrigins = {
   readonly fromClient: WeakSet<object>;
   readonly fromCaller: WeakSet<object>;
@@ -174,7 +150,6 @@ class Failover {
     }
     const previous = this.current;
     this.current = { client, fallback: true, generation: this.generation };
-    // The replaced database may be hung; releasing it must never block.
     void previous.client.disconnect().catch(() => undefined);
   }
 
@@ -186,9 +161,7 @@ class Failover {
         this.install(client, from);
         try {
           this.options.onFailover?.(reason);
-        } catch {
-          // Reporting the failover must not undo it.
-        }
+        } catch {}
       })
       .finally(() => {
         delete from.switching;
@@ -228,7 +201,6 @@ class Failover {
     }
   };
 
-  /** Explicit connect and reset wait for the preceding close. */
   private async reopen(client: SqlClient, fallback: boolean): Promise<Backend> {
     const generation = this.generation;
     await this.closing;

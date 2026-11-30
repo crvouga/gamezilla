@@ -15,15 +15,10 @@ import { Match, Show, Switch } from 'solid-js';
 import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import { PuzzleSettingsRow } from './puzzle-settings-row';
 
-/**
- * "Failed" with no theme: the window falls back to every synced puzzle, so
- * an empty feed means no puzzle was ever failed.
- */
 function isEmptyForNoFailedAttempts(config: PuzzleFeedConfig): boolean {
   return config.historyFilter === 'failed' && config.themes.length === 0;
 }
 
-/** Why the saved feed fits no puzzle. */
 function ExhaustedBody(props: { config: PuzzleFeedConfig }): JSX.Element {
   return (
     <Switch
@@ -52,10 +47,6 @@ function ExhaustedBody(props: { config: PuzzleFeedConfig }): JSX.Element {
   );
 }
 
-/**
- * The feed is exhausted. The one thing to do is to widen it when filters
- * narrow it, and to change its settings otherwise.
- */
 function ExhaustedState(props: PuzzleStageScreenViewProps): JSX.Element {
   const canWiden = (): boolean =>
     puzzleFeedHasNarrowingFilters(props.feed.saved);
@@ -80,7 +71,6 @@ function ExhaustedState(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/** Why no puzzle is on the board, each state on its own. */
 function StatusState(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Switch>

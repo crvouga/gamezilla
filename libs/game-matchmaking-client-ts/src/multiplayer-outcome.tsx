@@ -10,11 +10,6 @@ import {
 } from './multiplayer-status';
 import { useMultiplayerViewer } from './use-multiplayer-viewer';
 
-/**
- * How the matched game went for this device's person, from the game alone:
- * won, lost or drawn for someone who played it, `neutral` for a watcher and
- * for a game with no result (aborted, or still played).
- */
 export function multiplayerResultTone(
   game: Pick<MultiplayerGame, 'outcome'>,
   ownSide: string | null
@@ -28,7 +23,6 @@ export function multiplayerResultTone(
 
 type GameProps = { readonly game: MultiplayerGame; readonly myId: string };
 
-/** The result card's headline, in the words the line under the board uses. */
 function ResultTitle(props: GameProps): JSX.Element {
   const { viewer, winnerName } = useMultiplayerViewer(
     () => props.game,
@@ -44,7 +38,6 @@ function ResultTitle(props: GameProps): JSX.Element {
   );
 }
 
-/** Why it ended, a rematch offered to the person and their rating change. */
 function ResultCaption(props: GameProps): JSX.Element {
   const { viewer, winnerName } = useMultiplayerViewer(
     () => props.game,
@@ -61,7 +54,6 @@ function ResultCaption(props: GameProps): JSX.Element {
   );
 }
 
-/** The rating change for the result card's own row. */
 function ResultRating(props: GameProps): JSX.Element {
   const { viewer, winnerName } = useMultiplayerViewer(
     () => props.game,
@@ -77,7 +69,6 @@ function ResultRating(props: GameProps): JSX.Element {
   );
 }
 
-/** How `game` ended for this device's person, as the result card shows it. */
 export function multiplayerResultShown(
   game: MultiplayerGame,
   myId: string

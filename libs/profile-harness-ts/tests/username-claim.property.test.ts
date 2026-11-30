@@ -1,11 +1,3 @@
-/**
- * Usernames through the real profile mutations on SQLite:
- *
- * - `ensureProfile` always bootstraps a valid, unique username.
- * - `claimUsername` is model-checked: random claims (valid, invalid, taken,
- *   case/whitespace variants, the other user's name) and clock ticks across
- *   the change cooldown, against a two-user reference model.
- */
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import {
@@ -139,7 +131,6 @@ function other(user: User): User {
   return user === 'u1' ? 'u2' : 'u1';
 }
 
-/** The claim rules: validate, no-op on re-claim, cooldown, then uniqueness. */
 function modelClaim(m: Model, user: User, raw: string): string {
   const name = raw.trim().toLowerCase();
   const invalid = validateUsername(name, moderation);
@@ -173,7 +164,6 @@ function modelRows(m: Model): readonly ProfileRow[] {
   });
 }
 
-/** `$other` resolves at run time to the other user's current name. */
 const arbRaw = fc.oneof(
   fc.constantFrom(
     'alice',

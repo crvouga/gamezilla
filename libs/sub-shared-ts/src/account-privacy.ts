@@ -18,7 +18,6 @@ export const accountWithdrawalChanged = createMessageNamespace(
     isPlainRecord(value) && typeof value['accountId'] === 'string'
 );
 
-/** Each context owns the personal rows it exports, withdraws and erases. */
 export type AccountPrivacyContribution = {
   readonly name: string;
   readonly snapshot: (

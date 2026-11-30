@@ -6,7 +6,6 @@ import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-/** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
   return (
     (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''

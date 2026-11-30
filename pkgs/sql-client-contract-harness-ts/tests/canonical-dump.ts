@@ -1,8 +1,3 @@
-/**
- * Canonical dumps for cross-backend agreement.
- * Local type map (sql-client cannot depend on @pkgs/db-schema — cycle).
- */
-
 import { encodeSqlDumpCell } from '@pkgs/sql-client-root-shared-ts/cell-codec';
 import type { SqlDumpValue } from '@pkgs/sql-client-root-shared-ts/types';
 
@@ -89,7 +84,6 @@ function canonTemporal(
 function canonReal(value: unknown): SqlDumpValue | undefined {
   if (typeof value !== 'number') return undefined;
   if (!Number.isFinite(value)) return String(value);
-  // Cross-engine float text/binary differ in the last ULPs.
   return Math.round(value * 1e6) / 1e6;
 }
 
@@ -102,7 +96,6 @@ function canonJson(value: unknown): SqlDumpValue | undefined {
   }
 }
 
-/** Normalize dialect wire cells into a comparable dump value. */
 export function canonicalizeCell(
   value: unknown,
   columnType: LogicalColumnType

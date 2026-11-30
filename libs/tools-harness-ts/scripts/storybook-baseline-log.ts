@@ -2,7 +2,6 @@ const BEGIN = '\uE100';
 const END = '\uE101';
 const BYTE_BASE = 0xe000;
 
-/** Public binary diffs must survive ASCII secret-mask false positives in CI logs. */
 export function encodeBaselineLog(patch: string): string {
   const payload = Array.from(Buffer.from(patch, 'utf8'), (byte) =>
     String.fromCharCode(BYTE_BASE + byte)
@@ -10,7 +9,6 @@ export function encodeBaselineLog(patch: string): string {
   return `${BEGIN}\n${payload.match(/.{1,128}/g)?.join('\n') ?? ''}\n${END}`;
 }
 
-/** Ignore job/timestamp prefixes; reject incomplete log transfers. */
 export function decodeBaselineLog(log: string): string {
   const start = log.indexOf(BEGIN);
   const end = log.indexOf(END, start + 1);

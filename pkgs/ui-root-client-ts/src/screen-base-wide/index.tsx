@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createMemo, createUniqueId, Show } from 'solid-js';
@@ -36,7 +34,6 @@ type BodyProps = Pick<
 function WidePageHeader(
   props: ScreenBaseProps & {
     primary: ScreenBasePrimaryActionRender | undefined;
-    /** The app bar shows this subscreen's trail and heading. */
     trailInBar: boolean;
   }
 ): JSX.Element {
@@ -49,8 +46,6 @@ function WidePageHeader(
     !props.trailInBar &&
     props.titlePlacement !== 'content' &&
     props.breadcrumbs.length > 0;
-  // Actions sit on the title's line: centered on a lone title, at the foot
-  // of a trail whose ancestors sit above the title.
   const ancestorsAbove = () => showsTrail() && props.breadcrumbs.length > 1;
   return (
     <header
@@ -66,16 +61,12 @@ function WidePageHeader(
       data-component="ScreenBaseHeader"
     >
       {props.leading}
-      {/* The trail takes the row's room up to the actions, so a long title
-          uses the width before it ends in an ellipsis; without a trail a
-          spacer keeps the actions at the end. */}
       <Show
         when={showsTrail()}
         fallback={<div class="box flex-1" aria-hidden="true" />}
       >
         <ScreenBreadcrumbTrail breadcrumbs={props.breadcrumbs} />
       </Show>
-      {/* Centered on the title's line. */}
       <div
         class="box flex-row items-center gap-3"
         data-component="ScreenBaseHeaderActions"
@@ -178,8 +169,6 @@ function WideShell(
   );
   const titleId = createUniqueId();
   const titleInContent = () => props.titlePlacement === 'content';
-  // On a subscreen the app bar draws the trail, the page heading included,
-  // unless the screen's content holds its heading.
   const shellNavigation = usePublishScreenNavigation(
     () => props.breadcrumbs,
     titleInContent() ? undefined : titleId
@@ -199,8 +188,6 @@ function WideShell(
     <div
       ref={root}
       class="box flex-1 min-h-0 gap-2"
-      // Named by the heading the app bar holds: a region, since a plain
-      // container cannot carry a name.
       role={labelledByBar() ? 'region' : undefined}
       aria-labelledby={labelledByBar() ? titleId : undefined}
       {...dataAttrs({
@@ -229,7 +216,6 @@ function WideShell(
  * trail and heading move into the `AppBar` (`usePublishScreenNavigation`).
  */
 export function ScreenBaseWide(props: ScreenBaseProps): JSX.Element {
-  // Resolve JSX labels once under the screen's providers, before chrome reads them.
   const breadcrumbs = createMemo(() =>
     props.breadcrumbs.map((crumb) => ({ ...crumb }))
   );

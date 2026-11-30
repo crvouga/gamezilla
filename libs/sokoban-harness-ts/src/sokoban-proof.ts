@@ -18,7 +18,6 @@ const ALICE = 'alice:phone';
 const PUBLISHED = new WeakMap<SokobanHarness, Map<string, string>>();
 const NEEDS_PLAYTEST = 'Complete a playtest of this board before publication.';
 
-/** A person presses a control once it offers itself again: idle, or retry after a refusal. */
 async function waitIdle(
   s: SokobanHarness,
   view: View,
@@ -58,12 +57,7 @@ async function newestPlaytest(s: SokobanHarness): Promise<string | null> {
   );
 }
 
-/**
- * Starts a playtest from the builder; a board with corrections is refused
- * there: the builder withholds the playtest until they are made.
- */
 export async function playtestFromBuilder(s: SokobanHarness): Promise<void> {
-  // The playtest is a step of the builder's publish screen.
   const view = await openSokobanBuilder(s, 'publish');
   const earlier = await newestPlaytest(s);
   await waitIdle(s, view, 'content-start-playtest');
@@ -90,7 +84,6 @@ export const completeSokobanPlaytest = defineAction({
   },
 });
 
-/** Leaving before every crate is on a goal: the playtest stays unfinished. */
 export const stopSokobanPlaytest = defineAction({
   name: 'stopSokobanPlaytest',
   act: async (s: SokobanHarness) => {
@@ -114,7 +107,6 @@ export const publishSokobanDraft = defineAction({
   },
 });
 
-/** An app update with other rules closes every open screen, play included. */
 export const changeSokobanRules = defineAction({
   name: 'changeSokobanRules',
   act: (s: SokobanHarness) => {
@@ -146,7 +138,6 @@ export async function publicationWaiting(s: SokobanHarness): Promise<boolean> {
   return view.queryByTestId('content-publication-pending') !== null;
 }
 
-/** Bob's device offers the edition under the current rules. */
 export async function playableBy(
   s: SokobanHarness,
   clientId: string,

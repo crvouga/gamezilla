@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Generic demo app used only by this package's tests — built from `@pkgs/ui`
- * so the driver is exercised against real design-system DOM (data-testid on
- * wrappers, surface-stack portals, ScreenBase chrome). No product concepts.
- */
-
 import { setupI18n } from '@lingui/core';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import type { HarnessClockBundle } from '@pkgs/clock-shared-ts/harness-clock';
@@ -30,7 +23,6 @@ import { createSignal, Show } from 'solid-js';
 
 const COMPACT = { width: 390, height: 844 };
 
-/** Lingui + harness clock + theme, like `pkgs/ui-root-harness-ts/tests/render.tsx`. */
 export function DemoProviders(props: {
   harness: HarnessClockBundle;
   children: JSX.Element;
@@ -195,7 +187,6 @@ export function DemoApp(props: { harness: HarnessClockBundle }): JSX.Element {
   );
 }
 
-/** Fresh virtual clock per test plus a pump that flushes due harness timers. */
 export function createDemoClock(): HarnessClockBundle & {
   pump: () => Promise<void>;
 } {

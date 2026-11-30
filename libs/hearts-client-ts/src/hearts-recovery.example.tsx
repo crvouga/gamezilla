@@ -6,7 +6,6 @@ import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import { createSignal } from 'solid-js';
 import { renderHeartsTable } from './hearts-table.example';
 
-/** Reject one pass, then acknowledge the retry through the board's real reset contract. */
 export function renderPassRecovery(
   context: Parameters<typeof renderGameTable>[3]
 ) {

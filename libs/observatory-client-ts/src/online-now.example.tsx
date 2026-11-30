@@ -3,25 +3,19 @@ import { SETTINGS_FRAME_HTML } from './live-watch-frames.example';
 import type { OnlineNowEntryView } from './observatory-api';
 import type { OnlineNowScreenViewProps } from './online-now-screen-view';
 
-/** Story-only Online now and Live watch fixtures: fixed ids, real faces. */
-
-/** When the stories observe who is online now. */
 export const OBSERVED_AT = '2026-03-14T12:00:00.000Z';
 const OBSERVED_AT_MS = Date.parse(OBSERVED_AT);
 
-/** A face, serialized as a profile or persona stores it. */
 export function face(style: string, seed: string): string {
   return JSON.stringify({ style, seed, options: {} });
 }
 
-/** The Synthetic Users online now: their own ids, as their control panels name them. */
 const SYNTHETIC_USER_IDS = {
   Tobi_plays: '18294352-39a5-4cc7-a138-7de8e33c125a',
   quietpawn: 'b12c7e2b-2478-451a-a693-8d4ed2423dcb',
   sam_ortega: 'b0e43213-4803-4048-9f10-0968fa39f10d',
 } as const;
 
-/** Each app's session and account, by entry index. */
 const SESSIONS: Readonly<Record<number, readonly [string, string]>> = {
   1: [
     '0e7fedd8-5356-45d7-bee9-54bcdc1eec0f',
@@ -57,7 +51,6 @@ const SESSIONS: Readonly<Record<number, readonly [string, string]>> = {
   ],
 };
 
-/** One app online now; `overrides` shapes who and what. */
 export function onlineEntry(
   index: number,
   username: string,
@@ -83,15 +76,8 @@ export function onlineEntry(
   };
 }
 
-/** LenaPlays, the Synthetic User watched browsing Spaces. */
 const LENA_ID = 'e45f2336-af33-4a70-a713-b2138f9ac70a';
 
-/**
- * People and Synthetic Users online now, mixed as they come: looking for
- * an opponent, in Settings, browsing Spaces, mid-game, paused in people
- * search, on a profile. Each wears their own face; KofiGG's profile has
- * not synced, so shows initials.
- */
 export const ONLINE_NOW: readonly OnlineNowEntryView[] = [
   onlineEntry(1, 'maria_k', {
     avatarConfig: face('funEmoji', 'cb397e88-99a0-4f95-8578-e3f8ab28999c'),
@@ -142,7 +128,6 @@ export const ONLINE_NOW: readonly OnlineNowEntryView[] = [
   }),
 ];
 
-/** Online now as an operator who may watch sees it: everyone, unsearched. */
 export const ONLINE_NOW_SCREEN: OnlineNowScreenViewProps = {
   filter: 'everyone',
   search: '',
@@ -156,7 +141,6 @@ export const ONLINE_NOW_SCREEN: OnlineNowScreenViewProps = {
   onRetry: fn().mockName('onRetry'),
 };
 
-/** A sanitized picture of a watched phone: nightowl_88 in Settings. */
 export const FRAME_HTML = SETTINGS_FRAME_HTML;
 
 export { SPACES_FRAME_HTML } from './live-watch-frames.example';

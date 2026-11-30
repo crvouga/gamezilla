@@ -1,4 +1,3 @@
-/** A speed family; each has its own multiplayer rating. */
 export type ClockSpeed = 'bullet' | 'blitz' | 'rapid' | 'classical' | 'daily';
 
 export type MultiplayerRatingPool =
@@ -15,15 +14,10 @@ export const MULTIPLAYER_SPEEDS: readonly ClockSpeed[] = [
 ];
 
 export type TimeControl = {
-  /**
-   * Minutes each side starts with + increment seconds (`5+0`), or a daily
-   * time control's days for every move (`3d`).
-   */
   readonly id: string;
   readonly minutes: number;
   readonly incrementSeconds: number;
   readonly speed: MultiplayerRatingPool;
-  /** Days each person has for every move of a daily game; 0 otherwise. */
   readonly daysPerMove: number;
 };
 
@@ -53,12 +47,10 @@ function daily(daysPerMove: number): TimeControl {
   };
 }
 
-/** The id of the daily time control with this many days per move (`3d`). */
 export function dailyTimeControlId(daysPerMove: number): string {
   return `${String(daysPerMove)}d`;
 }
 
-/** The platform's turn-clock choices, for games that opt into them. */
 export const TIME_CONTROLS: readonly TimeControl[] = [
   control(1, 0, 'bullet'),
   control(2, 1, 'bullet'),
@@ -93,7 +85,6 @@ export function timeControlOf(
     : found;
 }
 
-/** The rating speed of `speed` in a game's clock namespace (`''` or `<id>/`). */
 export function gameSpeed(
   controlPrefix: string,
   speed: MultiplayerRatingPool
@@ -111,17 +102,14 @@ export function incrementMs(id: string | null | undefined): number {
   return (timeControlOf(id)?.incrementSeconds ?? 0) * 1000;
 }
 
-/** Days per move of a daily time control; 0 for every other one. */
 export function daysPerMoveOf(id: string | null | undefined): number {
   return timeControlOf(id)?.daysPerMove ?? 0;
 }
 
-/** A daily game gives each person days for every move instead of a bank. */
 export function isDailyTimeControl(id: string | null | undefined): boolean {
   return daysPerMoveOf(id) > 0;
 }
 
-/** A stable, selector-safe name for one time control (`5+0` → `5-0`). */
 export function timeControlKey(id: string): string {
   return id.replace('+', '-');
 }

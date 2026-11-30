@@ -13,13 +13,10 @@ import {
 import type { WordTilesSeatCount } from '../src/word-tiles-ruleset';
 import { BLANK, TILES } from '../src/word-tiles-tiles';
 
-/** Test-only builders: hidden states and boards written from letters, by hand. */
-
 export function lexicon(): Promise<Lexicon> {
   return loadLexicon(DEFAULT_LEXICON_KEY);
 }
 
-/** Distinct tile ids spelling `letters` (`?` a blank), none of `taken`. */
 export function idsOf(letters: string, taken: Set<number>): number[] {
   return [...letters].map((symbol) => {
     const tile = TILES.find((t) => t.symbol === symbol && !taken.has(t.id));
@@ -29,11 +26,6 @@ export function idsOf(letters: string, taken: Set<number>): number[] {
   });
 }
 
-/**
- * A hidden state whose racks hold `racks` (letters per seat), whose bag
- * starts with `bagFront` and then every other tile, and whose board holds
- * `board` tiles, keeping exactly `bagSize` tiles in the bag.
- */
 export function hiddenWith(spec: {
   readonly racks: readonly string[];
   readonly bagFront?: string;
@@ -50,13 +42,11 @@ export function hiddenWith(spec: {
   return {
     racks,
     bag: bag.slice(0, keep),
-    // Tiles left out of a smaller bag are on the board already.
     board: [...board, ...bag.slice(keep)],
     rng: [7, 7, 7, 7],
   };
 }
 
-/** A board with `words` written on it: `[first cell, direction, letters]`. */
 export function boardWith(
   words: readonly (readonly [string, 'across' | 'down', string])[]
 ): string {
@@ -70,7 +60,6 @@ export function boardWith(
   return cells.join('');
 }
 
-/** The position matching `hidden`: counts from it, board and scores as given. */
 export function positionFor(
   hidden: HiddenState,
   extra: Partial<WordTilesPosition> = {}
@@ -84,7 +73,6 @@ export function positionFor(
   };
 }
 
-/** `tile` written as a proposal entry on `cell` (a blank as `letter`). */
 export function at(cell: string, tile: number, letter = ''): string {
   return `${cell}=${tile}${TILES[tile]!.symbol === BLANK ? letter : ''}`;
 }

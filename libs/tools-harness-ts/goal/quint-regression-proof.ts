@@ -10,7 +10,6 @@ const OPEN = new Map([
   ['{', '}'],
 ]);
 
-/** Inspect literal registrations without evaluating arbitrary proof code. */
 function tokensOf(body: string): readonly string[] {
   return [
     ...body.matchAll(
@@ -52,7 +51,6 @@ function objectFields(tokens: readonly string[]): Fields | null {
   for (const field of splitFields(tokens.slice(1, -1))) {
     const name = quoted(field[0]) ?? field[0];
     if (name === undefined || fields.has(name)) return null;
-    // A shorthand field (`{ playMove }`) is `playMove: playMove`.
     if (field.length === 1 && IDENTIFIER.test(name)) fields.set(name, field);
     else if (field[1] === ':') fields.set(name, field.slice(2));
     else return null;
@@ -148,7 +146,6 @@ function literalRegistration(tokens: readonly string[], bugId: string) {
   return null;
 }
 
-/** Canonical pinned histories are example tests registered by the Quint runner. */
 export function quintRegressionProof(input: {
   readonly body: string;
   readonly bugId: string;

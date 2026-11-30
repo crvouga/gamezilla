@@ -1,6 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
 
-/** A desktop window as the preview defines it. */
 const DESKTOP = { width: 1440, height: 900 };
 
 async function open(page: Page, id: string) {
@@ -12,7 +11,6 @@ async function open(page: Page, id: string) {
   await page.evaluate(() => document.fonts.ready);
 }
 
-/** Every element with `testId` ends inside the first view, before any scroll. */
 async function inFirstView(page: Page, testId: string) {
   const box = await page.getByTestId(testId).first().boundingBox();
   if (box === null) throw new Error(`${testId} is not shown`);
@@ -20,9 +18,6 @@ async function inFirstView(page: Page, testId: string) {
   expect(box.y + box.height).toBeLessThanOrEqual(DESKTOP.height);
 }
 
-// At 1440x900 the board filled a 640px column, so the person's own seat
-// with "Take back my side" and a watcher's "You're watching" notice fell
-// below the window.
 // regression: game-frame-desktop-own-seat-below-fold
 test('storybook integration: game frame keeps the own seat, its actions and a watcher notice in a 1440x900 window', async ({
   page,
@@ -40,9 +35,6 @@ test('storybook integration: game frame keeps the own seat, its actions and a wa
   ).toBe(0);
 });
 
-// With the board bounded by the window, the board column kept its 1fr track
-// and the record rail its fixed width, leaving about 200px of empty band
-// between them at 1440x900.
 // regression: game-frame-desktop-board-rail-gap
 test('storybook integration: game frame record sits above the full-width board at 1440x900', async ({
   page,
@@ -50,7 +42,6 @@ test('storybook integration: game frame record sits above the full-width board a
   await page.setViewportSize(DESKTOP);
   await open(page, 'screens-game-sessions-stage--your-turn');
   const board = await page.locator('[data-game-board]').boundingBox();
-  // The rail's Moves card.
   const record = await page
     .locator('[data-component="GameSessionReview"]')
     .first()

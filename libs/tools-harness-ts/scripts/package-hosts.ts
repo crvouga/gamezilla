@@ -1,24 +1,4 @@
-// @io-wall-ok — reads workspace manifests to place packages on verification hosts.
-/**
- * Where a package is verified. A manifest's `"platforms"` names what its code
- * builds for; each platform needs a host that can build it. Turborepo knows
- * nothing about operating systems, so this is the one place that does:
- *
- * | platform | host    |
- * | -------- | ------- |
- * | `linux`  | `linux` |
- * | `macos`  | `macos` |
- * | `ios`    | `macos` |
- *
- * CI runs every job on a GitHub-hosted Ubuntu runner (`CI_RUNNER`), so it verifies
- * every package without `platforms` (`ciFilters`). Default local commands use that same portable set. A native package is
- * verified only by explicit host or package commands on a host that builds it.
- *
- * A package without `platforms` (TypeScript on Bun) runs anywhere Bun does
- * and is verified on the `linux` host. A package listing several hosts is
- * verified on each, with `turbo-host-key.json` in its native task inputs so
- * one host's verdict never answers for another's.
- */
+// @io-wall-ok
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -31,12 +11,6 @@ export const PLATFORMS = {
 export type Platform = keyof typeof PLATFORMS;
 export type Host = (typeof PLATFORMS)[Platform]['host'];
 
-/**
- * The runner label every CI job requests: the GitHub-hosted Ubuntu image, a fresh
- * VM per job. A pull request's code is untrusted (the
- * repository is public) and never runs on a machine a later job (a deploy)
- * reuses.
- */
 export const CI_RUNNER = 'ubuntu-24.04';
 
 const DEFAULT_HOSTS: readonly Host[] = ['linux'];
@@ -47,7 +21,6 @@ export function isPlatform(value: unknown): value is Platform {
 
 type Manifest = { readonly name?: string; readonly platforms?: unknown };
 
-/** The hosts that verify a package, from its declared platforms. */
 export function hostsOf(manifest: Manifest): readonly Host[] {
   if (!Array.isArray(manifest.platforms)) return DEFAULT_HOSTS;
   const hosts = new Set<Host>();
@@ -56,7 +29,6 @@ export function hostsOf(manifest: Manifest): readonly Host[] {
   return [...hosts].sort();
 }
 
-/** The host this process runs on, or undefined for one no package targets. */
 export function currentHost(
   platform: NodeJS.Platform = process.platform
 ): Host | undefined {
@@ -65,7 +37,6 @@ export function currentHost(
   return undefined;
 }
 
-/** Every workspace manifest under `apps/`, `libs/` and `pkgs/`. */
 export function workspaceManifests(root: string): readonly Manifest[] {
   const out: Manifest[] = [];
   for (const tier of ['apps', 'libs', 'pkgs']) {
@@ -80,11 +51,6 @@ export function workspaceManifests(root: string): readonly Manifest[] {
   return out;
 }
 
-/**
- * Turbo filters that keep a run to the packages `host` verifies: for the
- * default host every workspace package but the ones it cannot build (the
- * Apple-only ones), and for any other host exactly the packages that name it.
- */
 export function hostFilters(
   manifests: readonly Manifest[],
   host: Host
@@ -94,7 +60,6 @@ export function hostFilters(
   const off = manifests.filter((m) => named(m) && !hostsOf(m).includes(host));
   if (DEFAULT_HOSTS.includes(host))
     return [
-      // The workspace tiers, never the root package (whose scripts start turbo).
       '--filter=./apps/*',
       '--filter=./libs/*',
       '--filter=./pkgs/*',
@@ -103,11 +68,6 @@ export function hostFilters(
   return on.map((manifest) => `--filter=${manifest.name}`);
 }
 
-/**
- * Turbo filters for the CI gate: every workspace package that declares no
- * native `platforms`. A native toolchain (Swift, Xcode) needs a host CI does
- * not have.
- */
 export function ciFilters(manifests: readonly Manifest[]): readonly string[] {
   return [
     '--filter=./apps/*',
@@ -119,7 +79,6 @@ export function ciFilters(manifests: readonly Manifest[]): readonly string[] {
   ];
 }
 
-/** The host that verifies undeclared packages and the root-owned gates. */
 export function isDefaultHost(host: Host): boolean {
   return DEFAULT_HOSTS.includes(host);
 }
@@ -130,12 +89,6 @@ export function isHost(value: string): value is Host {
 
 export const HOST_KEY_FILE = 'turbo-host-key.json';
 
-/**
- * Native tasks hash `turbo-host-key.json` (gitignored): the operating system
- * and CPU their verdict holds for. Toolchain versions are already in the
- * hash through `mise.toml`, and the task wrappers refuse to run on anything
- * but those exact versions.
- */
 export function writeHostKey(
   root: string,
   key: { readonly platform: string; readonly arch: string } = {

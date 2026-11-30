@@ -8,13 +8,6 @@ export type LightCyclesSpawn = LightCyclesCell & {
   readonly heading: LightCyclesHeading;
 };
 
-/**
- * The four starting cells, in seat order, inset a quarter of the arena from
- * its edges and symmetric under a half turn: on the 40 x 28 arena (zero-based
- * x from the left, y from the top) 9/6 right, 30/21 left, 30/6 down and
- * 9/21 up — columns and rows 10/7, 31/22, 31/7 and 10/22 counted from one.
- * A mode uses the first n.
- */
 export function lightCyclesStarts(arena: {
   readonly width: number;
   readonly height: number;
@@ -31,7 +24,6 @@ export function lightCyclesStarts(arena: {
   ];
 }
 
-/** Round `round` (1-based) gives seat `seatIndex` the start (i + r - 1) mod n. */
 export function lightCyclesSpawn(
   arena: { readonly width: number; readonly height: number },
   count: LightCyclesRiderCount,

@@ -1,5 +1,3 @@
-/** CSS properties projected from the shared design tokens. */
-
 import { breakpoint } from './breakpoints';
 import { COLOR_PALETTE } from './color-palette';
 import type { ColorTokens } from './colors-types';
@@ -30,7 +28,6 @@ import {
 import { barSize, controlSize, iconSize, maxWidth, toggleSize } from './sizes';
 import { textStyleCssLines } from './typography';
 
-/** Palette-shaped map whose values are CSS variable references. */
 export const CSS_VAR_COLORS: ColorTokens = Object.fromEntries(
   COLOR_TOKEN_NAMES.map((name) => [name, colorVar(name)])
 ) as ColorTokens;
@@ -57,7 +54,6 @@ function paletteLines(): string[] {
     );
   }
   lines.push('  --ui-shadow-float: var(--ui-elev-overlay);');
-  // Default on-color cascade for icons/text outside an OnColorProvider.
   lines.push('  --ui-on-fg: var(--ui-color-text);');
   lines.push('  --ui-on-fg-muted: var(--ui-color-text-secondary);');
   lines.push('  --ui-on-icon: var(--ui-color-icon);');
@@ -98,21 +94,15 @@ function rootBlock(): string {
   return `:root {\n${lines.join('\n')}\n}`;
 }
 
-/** `55%` for the fraction `0.55`, without binary-float noise. */
 function percent(fraction: number): string {
   return `${Math.round(fraction * 1000) / 10}%`;
 }
 
-/**
- * The scales `token-names.ts` names (`SpaceToken`, `RadiusToken`, …), after
- * the raw scales so every older variable keeps its line.
- */
 function semanticScaleLines(): string[] {
   const px = (prefix: string, scale: Readonly<Record<string, number>>) =>
     Object.entries(scale).map(
       ([key, value]) => `  --ui-${prefix}-${key}: ${value}px;`
     );
-  // `none`, `sm` and `full` are already the raw steps of the same name.
   const rawRadii = new Set(Object.keys(borderRadius));
   const namedRadii = Object.fromEntries(
     Object.entries(radiusRole).filter(([key]) => !rawRadii.has(key))
@@ -138,11 +128,6 @@ function semanticScaleLines(): string[] {
   ];
 }
 
-/**
- * A custom property resolves its `var()`s where it is declared, so a key's
- * `--ui-lip` reaches the elevations only if they are declared on the key
- * too. Elements that set `--ui-lip` carry `data-face` or `data-lip`.
- */
 function lipBlock(): string {
   const lines = materialVariables()
     .filter(([, value]) => value.includes('var(--ui-lip'))
@@ -150,10 +135,6 @@ function lipBlock(): string {
   return `:where([data-face], [data-lip]) {\n${lines.join('\n')}\n}`;
 }
 
-/**
- * Likewise a space's accent (`--ui-accent`) reaches the bar finish
- * only on the element that sets it, which carries `data-accent`.
- */
 function accentBlock(): string {
   const lines = materialVariables()
     .filter(([, value]) => value.includes('var(--ui-accent'))
@@ -161,14 +142,6 @@ function accentBlock(): string {
   return `:where([data-accent]) {\n${lines.join('\n')}\n}`;
 }
 
-/** Full contents of `tokens.css`. Pure; the generator script writes it. */
 export function renderTokensCss(): string {
-  return (
-    [
-      '/* GENERATED from pkgs/ui-root-shared-ts/src/design-tokens.json — do not edit. */',
-      rootBlock(),
-      lipBlock(),
-      accentBlock(),
-    ].join('\n\n') + '\n'
-  );
+  return `${[rootBlock(), lipBlock(), accentBlock()].join('\n\n')}\n`;
 }

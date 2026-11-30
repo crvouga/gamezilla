@@ -7,13 +7,6 @@ import { openHarness as openSystemHarness } from '@libs/harness-ts/open-harness'
 import { composeHarnessSlices } from '@libs/harness-ts/slices';
 import { PROFILE_HARNESS_SLICE } from '@libs/profile-harness-ts/profile-harness-slice';
 
-/**
- * Profile on the platform: the Profile tab (the shell's home tab, which the
- * auth flows return to) and username / avatar editing. It also hosts the auth
- * specs, since auth is platform and the harness itself depends on it. Billing
- * is in because permissions reads its `billing_subscriptions` rows directly
- * (see README.md).
- */
 const PROFILE_SYSTEM = defineProductSystem(
   composeHarnessSlices('profile', [
     ACCOUNT_PRIVACY_HARNESS_SLICE,
@@ -28,7 +21,6 @@ export function openHarness(
   return openSystemHarness(PROFILE_SYSTEM, options);
 }
 
-/** Privacy traces control export worker completion and use sessions valid for their whole retention experiment. */
 const PROFILE_QUINT_SYSTEM = defineProductSystem({
   ...composeHarnessSlices('profile-quint', [
     {

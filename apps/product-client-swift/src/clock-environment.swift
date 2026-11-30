@@ -2,8 +2,6 @@ import ClockShared
 import SwiftUI
 
 extension EnvironmentValues {
-  /// The clock the composition root installs. A view that reads it before
-  /// one is installed fails loudly instead of falling back to the wall.
   @Entry var epochClock: any EpochClock = UninstalledEpochClock()
 }
 

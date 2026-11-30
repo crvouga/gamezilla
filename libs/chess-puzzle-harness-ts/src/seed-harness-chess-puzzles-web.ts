@@ -1,11 +1,3 @@
-/**
- * Browser-safe chess puzzle seed for the web harness host (`bun run dev` /
- * product-harness). Parses the inline CSV fixture and inserts through the
- * same fast path the Node load-file seeder uses, so the dev pool matches the
- * shape of production rows. Avoids `@libs/chess` seeder modules that pull
- * `import.meta` / Node paths into the web bundle.
- */
-
 import { PuzzleSeedFastPath } from '@libs/chess-puzzle-server-ts/fast-path';
 import { PuzzleIngestTally } from '@libs/chess-puzzle-server-ts/puzzle-ingest';
 import type { CatalogueRow } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
@@ -50,7 +42,6 @@ function splitCsvLine(line: string): string[] {
   return cells;
 }
 
-/** Minimal RFC4180-ish CSV parse for the inline fixture (quoted cells OK). */
 export function parseHarnessChessPuzzleCsv(
   text: string
 ): Record<string, string>[] {
@@ -78,7 +69,6 @@ export type SeedHarnessChessPuzzlesWebArgs = {
   readonly sqlClient: SqlClient;
   readonly now: () => number;
   readonly createId: () => string;
-  /** Optional pubsub wake so already-connected clients hydrate the new rows. */
   readonly notifySyncWake?: (args: {
     readonly topics: readonly string[];
     readonly tables?: readonly string[];
@@ -89,7 +79,6 @@ export type SeedHarnessChessPuzzlesWebArgs = {
 export async function seedHarnessChessPuzzlesWeb(
   args: SeedHarnessChessPuzzlesWebArgs
 ): Promise<void> {
-  // Same §23 validation pass + dedupe as every other ingest path.
   const tally = new PuzzleIngestTally();
   const rows: CatalogueRow[] = [];
   for (const record of parseHarnessChessPuzzleCsv(

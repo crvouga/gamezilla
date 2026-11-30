@@ -7,7 +7,6 @@ import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For, Show } from 'solid-js';
 
-/** A command an operator can send one Synthetic User. */
 export type SyntheticUserCommand = 'pause' | 'resume' | 'restart';
 
 type CommandCopy = {

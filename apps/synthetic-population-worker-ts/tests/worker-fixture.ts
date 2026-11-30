@@ -126,7 +126,6 @@ export function workerFixture() {
     refuseRenewal: () => {
       renewStatus = 409;
     },
-    /** Mail waiting in the leased user's internal inbox. */
     mail: (link: string) => {
       inboxLink = link;
     },

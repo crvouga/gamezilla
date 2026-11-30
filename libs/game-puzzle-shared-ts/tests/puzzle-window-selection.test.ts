@@ -1,9 +1,3 @@
-/**
- * Which puzzle comes next, run against a real SQLite catalog: the rating
- * window (±100 settled, ±200 provisional) first, then the unplayed puzzle
- * nearest the feed target, and never a puzzle below the quality bar.
- */
-
 import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import type { PuzzleCandidateRow } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';

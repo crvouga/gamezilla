@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { NumberStepper } from '@pkgs/ui-root-client-ts/number-stepper';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';

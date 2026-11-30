@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -32,7 +30,6 @@ export function CommandPaletteInput(
 ): JSX.Element {
   const { t } = useLingui();
   let inputEl: HTMLInputElement | HTMLTextAreaElement | undefined;
-  // A mount-time option: what it says when the field mounts is what counts.
   const focusOnMount = untrack(() => props.focusOnMount ?? true);
   onSettled(() => {
     if (focusOnMount) moveFocus(inputEl);

@@ -71,7 +71,6 @@ function SetupCommands(props: {
           orientation: props.setup.orientation(),
         }}
       />
-      {/* Offered only for a placed ship: nothing to remove, no Remove. */}
       <Show when={!props.locked && placed()}>
         <Button
           title={t`Remove`}
@@ -86,7 +85,6 @@ function SetupCommands(props: {
   );
 }
 
-/** The placement's next step, or why the last one was refused. */
 function SetupFeedback(props: {
   setup: SetupController;
   testId: string;
@@ -130,8 +128,6 @@ export function BattleshipSetupBoard(
   const setup = createSetupController(props);
   const statusId = createUniqueId();
   const phone = createMediaQuery('(max-width: 639px)');
-  // Read once: the opening layout is this mount's own, and a later resize
-  // or prop never overrides what the person chose since.
   const [enlarged, setEnlarged] = createSignal(
     untrack(
       () =>
@@ -153,7 +149,6 @@ export function BattleshipSetupBoard(
         open={enlarged()}
         onOpenChange={setEnlarged}
         progress={
-          // Locked, the notice above says it once; no second ready line.
           <Show when={!props.locked}>
             <P
               id={statusId}

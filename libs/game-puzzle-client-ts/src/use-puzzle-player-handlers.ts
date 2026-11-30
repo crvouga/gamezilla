@@ -13,11 +13,6 @@ import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
 import { useSpaceRoomDispatch } from '@libs/spaces-client-ts/use-space-room-selector';
 import type { Accessor } from 'solid-js';
 
-/**
- * An attempt is in flight while the player is still moving or has just gone
- * wrong. Leaving it keeps it pending in the room (restored on return, §5);
- * only Skip forfeits it.
- */
 export function isUnfinishedPuzzleStatus(
   status: PuzzlePlayStatus | 'loading'
 ): boolean {
@@ -26,7 +21,6 @@ export function isUnfinishedPuzzleStatus(
   );
 }
 
-/** Next is offered once the attempt is over (or the puzzle cannot be played). */
 export function isFinishedPuzzleStatus(
   status: PuzzlePlayStatus | 'loading'
 ): boolean {
@@ -65,11 +59,9 @@ function useHintSolutionHandlers(args: {
       dispatch(RevealPuzzleSolution({}));
       return;
     }
-    // Already arrowed: the last step of the same button is §6 "Show solution".
     dispatch(ShowPuzzleSolution({}));
   };
 
-  /** §6 "Show solution": the room plays the rest of the line out, then review. */
   const onSolution = (): void => {
     dispatch(ShowPuzzleSolution({}));
   };
@@ -98,7 +90,6 @@ export function usePuzzlePlayerHandlers(args: HandlersArgs): {
     args.onMoveRaw(action);
   };
 
-  /** An unfinished attempt stays pending in the room; a finished one is cleared. */
   const backToRoot = (): void => {
     if (!isUnfinishedPuzzleStatus(args.status())) {
       dispatch(ClearPuzzlePlay({}));
@@ -110,17 +101,11 @@ export function usePuzzlePlayerHandlers(args: HandlersArgs): {
     dispatch(ResetPuzzlePlay({}));
   };
 
-  /** Skip is a terminal forfeit; the recorder finalizes it from `skipped`. */
   const onSkip = (): void => {
     if (!isUnfinishedPuzzleStatus(args.status())) return;
     dispatch(SkipPuzzlePlay({}));
   };
 
-  /**
-   * One advance per finished puzzle: a second tap (double tap, or the result
-   * panel and the action bar both pressed) before the next puzzle lands is
-   * ignored.
-   */
   const nextRequestedForRef: { current: string | null } = { current: null };
   const onNext = (): void => {
     if (!isFinishedPuzzleStatus(args.status())) return;

@@ -1,9 +1,3 @@
-/**
- * The Paddle adapter against the shared membership contract, over the fake
- * Paddle REST origin (`@pkgs/billing-paddle/harness`): request encoding, the
- * envelope, error codes and Paddle's webhook signatures, end to end.
- */
-
 import type { FakePaddleSubscription } from '@pkgs/billing-paddle-harness-ts/fake-paddle';
 import { FakePaddle } from '@pkgs/billing-paddle-harness-ts/fake-paddle';
 import { PaddleMembershipBilling } from '@pkgs/billing-paddle-shared-ts/paddle-membership';
@@ -33,10 +27,6 @@ const LIVE = {
   pausedAtMs: null,
 } as const;
 
-/**
- * Paddle clears the billing period once a subscription is paused or
- * canceled, and says when it stopped instead.
- */
 const PADDLE_SHAPE: Readonly<
   Record<
     Exclude<
@@ -50,7 +40,6 @@ const PADDLE_SHAPE: Readonly<
   active: { ...LIVE, status: 'active' },
   canceling: { ...LIVE, status: 'active', scheduledChange: 'cancel' },
   renewal_failed: { ...LIVE, status: 'past_due' },
-  // Paddle cancels a subscription whose dunning runs out.
   retries_exhausted: {
     ...LIVE,
     status: 'canceled',

@@ -4,7 +4,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { mutationAppliedId } from '@pkgs/sync-engine-shared-ts/tables';
 import type { ReplayOutcome } from './replay-mutation';
 
-/** The permanent decision survives a lost response and rejection acknowledgement. */
 export async function storedReplayVerdict(
   tx: SqlTx,
   mutationId: string
@@ -13,7 +12,6 @@ export async function storedReplayVerdict(
     status: string;
     code: string | null;
     message: string | null;
-    // Text in SQLite; Postgres hands a jsonb column back already parsed.
     meta: unknown;
   }>(sql`
     SELECT a.status, r.code, r.message, r.meta

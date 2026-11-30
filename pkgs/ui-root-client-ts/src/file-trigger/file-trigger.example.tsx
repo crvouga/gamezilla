@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { FileTrigger } from '@pkgs/ui-root-client-ts/file-trigger';
 import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import { PaperclipIcon } from '@pkgs/ui-root-client-ts/icons';

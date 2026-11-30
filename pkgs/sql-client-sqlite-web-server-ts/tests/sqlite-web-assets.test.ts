@@ -53,7 +53,6 @@ test('flat client workers produce every asset referenced by the browser', async 
 
 // regression: dev-sqlite-workers-served-as-html
 test('a first dev start in a fresh checkout serves the workers it just emitted', async () => {
-  // An app whose `public/` holds no SQLite asset yet, as in a new worktree.
   const root = mkdtempSync(join(tmpdir(), 'sqlite-web-dev-'));
   const publicDir = join(root, 'public');
   mkdirSync(publicDir);
@@ -77,8 +76,6 @@ test('a first dev start in a fresh checkout serves the workers it just emitted',
     const address = server.httpServer?.address();
     const port =
       typeof address === 'object' && address !== null ? address.port : 0;
-    // The dev server answers an unknown path with `index.html`, and a worker
-    // handed HTML never starts: the app then runs without its real database.
     for (const path of [
       '/sql-workers/db-host-shared-worker.js',
       '/sql-workers/sqlite-worker.js',

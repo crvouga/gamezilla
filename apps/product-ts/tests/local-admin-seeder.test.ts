@@ -23,7 +23,6 @@ test.each(['google', 'apple'] as const)(
         secret: HARNESS_AUTH_SECRET,
       });
       const ensure = new EnsureInternalAccountUseCase(db, ports, auth);
-      // A kept database may already contain an account signed in before seeding.
       const first = await signIn('admin@gmail.com');
       const existingId = await ensure.execute({
         externalUserId: first.user.id,

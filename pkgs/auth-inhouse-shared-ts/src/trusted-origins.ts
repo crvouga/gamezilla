@@ -1,11 +1,5 @@
-/** The names one machine answers to as itself. */
 const LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'] as const;
 
-/**
- * A loopback http origin under every name of the same machine and port:
- * a stack that says `http://127.0.0.1:5400` is the page a person opens as
- * `http://localhost:5400`. Any other origin is itself alone.
- */
 function withLoopbackNames(origin: string): readonly string[] {
   let url: URL;
   try {
@@ -22,15 +16,9 @@ function withLoopbackNames(origin: string): readonly string[] {
   return LOOPBACK_HOSTS.map((host) => `http://${host}${port}`);
 }
 
-/**
- * Origins the IdP may redirect to after OAuth (native deep-link schemes +
- * web + API). A local stack's web origin is trusted under each loopback
- * name, since which one the browser shows is the person's choice.
- */
 export function buildAuthTrustedOrigins(args: {
   readonly apiBaseURL: string;
   readonly clientWebOrigins?: readonly string[];
-  /** Deep-link schemes of the native clients (`myapp` for `myapp://…`). */
   readonly clientSchemes: readonly string[];
 }): string[] {
   const origins = new Set<string>([
@@ -54,10 +42,6 @@ export function buildAuthTrustedOrigins(args: {
   return [...origins];
 }
 
-/**
- * True when `callbackUrl` is allowed for an OAuth return (scheme or http(s)
- * origin match against {@link buildAuthTrustedOrigins} entries).
- */
 export function isTrustedCallbackUrl(
   callbackUrl: string,
   trustedOrigins: readonly string[]

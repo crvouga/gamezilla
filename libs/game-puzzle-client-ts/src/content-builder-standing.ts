@@ -5,13 +5,6 @@ import {
   publicationNextStep,
 } from './content-publication-steps';
 
-/**
- * Where a draft stands on its way to being published, as the builder's hub
- * says it: the one step that comes next (`puzzles`: a pack's draft puzzles
- * are published first; `fix`: the board cannot be played yet; `playtest`;
- * `validate`; `publish`), or what became of the copy that was sent
- * (`reading`, `pending`, `published`).
- */
 export type ContentBuilderStanding =
   | { readonly kind: 'puzzles'; readonly waiting: readonly string[] }
   | { readonly kind: 'fix' }
@@ -24,18 +17,13 @@ export type ContentBuilderStanding =
 
 export type ContentBuilderStandingInput = {
   readonly kind: ContentKind;
-  /** The saved working copy's last check; null before it is saved. */
   readonly validation: 'unchecked' | 'valid' | 'invalid' | null;
-  /** A completed playtest proves this version can be finished (puzzles). */
   readonly proven: boolean;
-  /** A pack's puzzles that are still drafts, by title. */
   readonly waitingOn: readonly string[];
   readonly copyState: ContentPublicationCopyState;
-  /** `false` while the game cannot play the draft: correct it first. */
   readonly playable?: boolean | undefined;
 };
 
-/** The one step that comes next while the working copy is still a draft. */
 export function contentBuilderNextStep(
   input: ContentBuilderStandingInput
 ): PublicationStep {
@@ -48,7 +36,6 @@ export function contentBuilderNextStep(
   });
 }
 
-/** What became of a copy that was sent, or `null` while it is a draft. */
 function sentStanding(
   input: ContentBuilderStandingInput,
   next: PublicationStep
@@ -58,13 +45,11 @@ function sentStanding(
     return { kind: 'pending', connection: copy.connection };
   if (copy.kind === 'edition')
     return { kind: 'published', current: copy.current };
-  // A receipt still being read only matters once publishing is the step.
   return copy.kind === 'reading' && next === 'publish'
     ? { kind: 'reading' }
     : null;
 }
 
-/** Where the draft stands, from the same facts the publish screen shows. */
 export function contentBuilderStanding(
   input: ContentBuilderStandingInput
 ): ContentBuilderStanding {

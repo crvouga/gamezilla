@@ -14,16 +14,10 @@ export const minutesText = (minutes: number): string =>
 const secondsText = (seconds: number): string =>
   seconds === 1 ? t`1 second` : t`${seconds} seconds`;
 
-/** Two neighbouring units, the smaller left out when it is zero. */
 function pair(larger: string, smaller: string, rest: number): string {
   return rest === 0 ? larger : `${larger} ${smaller}`;
 }
 
-/**
- * Time left in words, for a listener: `10 seconds`, `6 hours`, `1 day 2
- * hours`. Rounded up to the smaller unit named, so it never says less than
- * is left.
- */
 export function timeLeftWords(ms: number): string {
   const seconds = Math.ceil(Math.max(0, ms) / SECOND_MS);
   if (seconds < MINUTE_S) return secondsText(seconds);

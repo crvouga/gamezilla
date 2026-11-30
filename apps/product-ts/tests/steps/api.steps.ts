@@ -1,5 +1,4 @@
-// @io-wall-ok — live health: the environment's API Worker, DNS and TLS.
-/** `specs/runtime/reaching-the-app.feature`, `serving-people.feature` and `specs/auth/sign-in.feature`. */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { resolve4, resolve6 } from 'node:dns/promises';
@@ -33,7 +32,6 @@ function certificateValidTo(host: string): Promise<number> {
   });
 }
 
-/** `application/health+json` body of `/api/health/ready`. */
 type ReadinessJson = {
   readonly status?: string;
   readonly checks?: Record<
@@ -42,7 +40,6 @@ type ReadinessJson = {
   >;
 };
 
-/** `name: output` for every readiness check that did not pass. */
 function failingChecks(body: ReadinessJson): string[] {
   const failing: string[] = [];
   for (const [name, results] of Object.entries(body.checks ?? {})) {
@@ -97,11 +94,6 @@ Then('everything the app needs to answer people is ready', async (w) => {
   expect(body.status).toBe('pass');
 });
 
-/**
- * A browser on www posts the one-time code to `/api/auth/session`. An unknown
- * code is refused, but the refusal must still be readable cross-origin — a
- * missing `Access-Control-Allow-Origin` silently breaks every sign-in.
- */
 When('a person on the web finishes signing in', async (w) => {
   const res = await w.http.fetch(`${w.origins.api}/api/auth/session`, {
     method: 'POST',
@@ -130,8 +122,6 @@ Then(
     const result = await waitForHttp(launch, {
       label: 'Google OAuth launch',
       maxWaitMs: WARMUP_MS,
-      // 404 = Google disabled, 400 = www untrusted, 503 = worker misconfigured:
-      // all are final answers, not warmup.
       accept: (r) =>
         r.status !== undefined &&
         r.status > 0 &&

@@ -1,7 +1,3 @@
-/**
- * Roster list: one row per connected client.
- */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { RoomActor } from '@pkgs/room-root-shared-ts/types';
 import { List, ListItem } from '@pkgs/ui-root-client-ts/list';
@@ -15,16 +11,13 @@ import { ParticipantColorRing } from '../participant-color-ring/index';
 
 export type PresenceRosterRow = {
   readonly client: RoomActor;
-  /** Who this is — a name, never a raw id. */
   readonly title: JSX.Element;
   readonly subtitle?: LocalizedString;
   readonly isYou?: boolean;
   readonly isThisTab?: boolean;
   readonly isHost?: boolean;
-  /** Here but not active lately: the dot dims to say so, beside its words. */
   readonly idle?: boolean;
   readonly badges?: JSX.Element;
-  /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   readonly dataSet?: Record<string, string> | undefined;
 };
 
@@ -35,6 +28,9 @@ export type PresenceRosterListProps = {
   dataSet?: ComponentDataSet;
 };
 
+/**
+ * Roster list: one row per connected client.
+ */
 export function PresenceRosterList(
   props: PresenceRosterListProps
 ): JSX.Element {

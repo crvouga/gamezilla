@@ -15,14 +15,6 @@ import { Show } from 'solid-js';
 import { FrameLobbyPage } from './game-frame-shell';
 import type { FramePlaceProps } from './game-session-screen-view';
 
-/**
- * Starting against bots, at the foot of the screen where the set-up keeps
- * its Start, under the bots that say what happens next. Start game is the
- * one filled command; the set-up, with the bots' strength, the clock and
- * the rules, is the quiet one beside it. A game whose
- * player arranges a private setup has that to do first, so its set-up is
- * the one command.
- */
 function EntryDock(props: FramePlaceProps): JSX.Element {
   const setUp = () => props.onChoose({ operation: 'create', mode: 'vs-bot' });
   return (

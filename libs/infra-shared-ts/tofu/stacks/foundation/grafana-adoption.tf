@@ -1,19 +1,3 @@
-# Adopting the access policies Grafana kept when OpenTofu forgot them (#1249
-# retired Grafana Cloud, #1284 dropped the forgets; both were reverted). Each
-# policy is looked up by name with the stack's own credential and imported.
-# Inert unless the env file sets `imports.foundation.grafana_access_policies`;
-# delete that entry once every policy is in state.
-#
-# Their tokens cannot be imported: Grafana never returns a token's secret
-# again. OpenTofu mints new ones (modules/observability), and the derived
-# OBSERVABILITY_* / OBS_* secrets take their values. The old tokens stay
-# valid in Grafana until someone deletes them there, so a Worker still
-# holding one keeps exporting until its next release.
-#
-# The views account and views are adopted by the release wrapper's restore
-# passes (observability-views.tf), which read this management token once it
-# is in state (`libs/infra-shared-ts/src/grafana-restore.ts`).
-
 locals {
   kept_policy_names = var.imports.foundation.grafana_access_policies ? {
     write      = module.names.traces_write_policy

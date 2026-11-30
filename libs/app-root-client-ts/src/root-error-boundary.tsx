@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Recovery sits inside the minimal theme root, outside sub providers. */
 import { i18n } from '@libs/app-root-shared-ts/i18n';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import type { JSX } from '@solidjs/web';
@@ -16,9 +14,7 @@ type RecoveryProps = {
 function announceCrash(error: Error): void {
   try {
     document.dispatchEvent(new CustomEvent('product-crash', { detail: error }));
-  } catch {
-    /* reporting enrichment cannot break the crash screen */
-  }
+  } catch {}
 }
 
 function CrashRecovery(
@@ -49,7 +45,6 @@ export function RootErrorBoundary(
   return (
     <Errored
       fallback={(error, reset) => (
-        // The shell's translations are provided inside the tree that crashed.
         <I18nProvider i18n={i18n}>
           <CrashRecovery
             error={error()}

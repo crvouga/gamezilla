@@ -8,7 +8,6 @@ import type { WriteCaptureBag } from '@pkgs/sync-engine-shared-ts/write-capture'
 import { createWriteCaptureBag } from '@pkgs/sync-engine-shared-ts/write-capture';
 import type { ProductHarness } from './harness';
 
-/** Keep the seeder's SQL results intact while capturing its write tables. */
 function captureClient(db: SqlClient, capture: WriteCaptureBag): SqlClient {
   const record = (query: Sql<unknown>) => {
     const statement = classify(query);
@@ -47,7 +46,6 @@ function captureClient(db: SqlClient, capture: WriteCaptureBag): SqlClient {
   };
 }
 
-/** Server fixtures publish committed writes through the owning topic map. */
 export async function writeServerFixture(
   s: ProductHarness,
   topicMap: TopicMap,
@@ -65,7 +63,6 @@ export async function writeServerFixture(
     topics: await topicsFromWriteCapture({
       topicMap,
       capture: snapshot,
-      // Server-authored fixtures have no acting device or account.
       ctx: {
         actorId: 'server-fixture',
         deviceId: 'server-fixture',

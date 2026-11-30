@@ -1,26 +1,18 @@
-// @io-wall-ok — fetch current registry evidence before running the pure cached gate.
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { redactSecrets } from './verify-shard-stream';
 
 export const AUDIT_SNAPSHOT = '.cache/verify-ci/audit.json';
-// No advisory is exempt: a high or critical advisory in the lockfile fails.
 export type AuditSnapshot = {
   version: 1;
   status: number;
   advisories: unknown;
   error?: string;
-  /** Registry verdict a `report` run did not enforce. */
   reported?: number;
 };
 
-/**
- * `enforce` fails the gate on a current advisory: pull requests and Verify
- * Nightly. `report` records the same evidence without failing it: Release
- * verifies a commit a pull request already cleared, and an advisory published
- * between the merge and the release is not a change to that commit.
- */
 export const ADVISORIES_ENV = 'VERIFY_ADVISORIES';
 
 export function advisoryMode(env: NodeJS.ProcessEnv): 'enforce' | 'report' {
@@ -30,7 +22,6 @@ export function advisoryMode(env: NodeJS.ProcessEnv): 'enforce' | 'report' {
   throw new Error(`${ADVISORIES_ENV}=${mode} is not enforce or report`);
 }
 
-/** The verdict a gate records for what the registry said. */
 export function recordVerdict(
   snapshot: AuditSnapshot,
   mode: 'enforce' | 'report'
@@ -39,7 +30,6 @@ export function recordVerdict(
   return { ...snapshot, status: 0, reported: snapshot.status };
 }
 
-/** Object key order is transport metadata, rather than an advisory change. */
 function ordered(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(ordered);
   if (value && typeof value === 'object')

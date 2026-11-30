@@ -16,7 +16,6 @@ afterEach(cleanup);
 
 const shown = (id: string): boolean => screen.queryByTestId(id) !== null;
 
-/** Whether `first` comes before `second` in the document. */
 function precedes(first: Element, second: Element): boolean {
   return Boolean(
     first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING
@@ -29,7 +28,6 @@ const stage = (): Element => {
   return found;
 };
 
-/** A game played in real time: no turns, so no moves. */
 const REAL_TIME = record([], { turns: false });
 
 const over = (place: GameSessionPlace = { screen: 'result' }) =>
@@ -67,11 +65,6 @@ describe('the play place', () => {
   // regression: game-rail-commands-detached
   // regression: game-rail-actions-ragged
   // regression: arena-commands-loose
-  // The replay steps and the game's commands were moved around the board
-  // and its rail five times. The play place holds neither: stepping
-  // through the moves is the moves place, and the game menu holds every
-  // command; the two a player reaches for mid-game (offer a draw, resign)
-  // are also one press away in the bar under the board.
   test.each([390, 1440] as const)(
     'at %ipx it holds the board, the seats, one line and one way to the commands',
     (width) => {
@@ -110,7 +103,6 @@ describe('the play place', () => {
     expect(view.queryByRole('dialog')).not.toBeNull();
   });
 
-  // regression: game-session-result-covers-resign-done
   test('the result opens after the resigning player dismisses Done', async () => {
     const [finished, setFinished] = createSignal(false);
     mountFrame(() =>
@@ -139,9 +131,6 @@ describe('the play place', () => {
   // regression: battleship-own-seat-below-fold
   // regression: phone-game-status-buried
   // regression: frame-sending-chip-shifts-layout
-  // The line about the turn sat between the board and the person's own
-  // seat, pushing the seat below the fold, then in a strip, then in a rail
-  // card. It leads the game's commands, said once, on every size.
   test.each([390, 1440] as const)(
     'at %ipx the turn is said once between the players and the board',
     (width) => {
@@ -181,8 +170,6 @@ describe('the play place', () => {
   // regression: phone-strip-first-move-reflow
   // regression: move-strip-chip-butts-arrow
   // regression: phone-record-said-twice
-  // A strip of the latest moves pinned above a phone's board was re-fitted
-  // six times. The complete record now has a bounded row of its own.
   test('the move history precedes the board in reading order', () => {
     mountFrame(() => frameProps());
     expect(
@@ -240,10 +227,6 @@ describe('the play place', () => {
   // regression: arena-rail-rows-misaligned
   // regression: arena-scores-loud
   // regression: arena-own-seat-unmarked
-  // Beside a wide real-time arena the seats became a scoreboard card with
-  // its own row rules. A real-time game has no moves card and no
-  // scoreboard: its seats sit around the arena on every size, the person's
-  // own nearest them.
   test.each([390, 1440] as const)(
     'at %ipx a real-time game has no moves card and its seats stay around the arena',
     (width) => {
@@ -339,7 +322,6 @@ describe('the play place', () => {
     const Seated = () => {
       const lend = useGameTableSeat();
       const player = lend?.('black');
-      // A seat's name follows the table; the test looks once, as it mounts.
       expect(untrack(() => player?.name)).toBe('jordan');
       expect(untrack(() => lend?.('blue').name)).toBeNull();
       return <>{player?.content}</>;
@@ -352,7 +334,6 @@ describe('the play place', () => {
           others: [playSeat('black', 'jordan'), playSeat('red', 'morgan')],
         },
       }),
-      // Made where the frame mounts it, inside the table that lends seats.
       get board() {
         return <Seated />;
       },
@@ -381,9 +362,6 @@ describe('the play place', () => {
     );
     expect(shown('game-session-agree')).toBe(true);
     expect(shown('game-session-reject')).toBe(true);
-    // regression: draw-offer-drops-turn-highlight — the person's seat lost
-    // its turn tint while the offer waited, though the board still took
-    // their move (playing on declines it). It stays the seat to move.
     expect(
       screen.getByTestId('game-session-white').getAttribute('aria-current')
     ).toBe('step');
@@ -416,8 +394,6 @@ describe('the play place', () => {
 
 describe('the game menu', () => {
   // regression: history-link-moves-around
-  // "History and stats" sat at the record's title, in its disclosure, and
-  // beside Resign. During play it is one row of the game menu.
   test('holds every command as a row, History and stats among them, once, in a sheet over the live board', () => {
     mountFrame(() => frameProps({ place: { screen: 'commands' } }));
     const menu = screen.getByRole('dialog', { name: 'Game menu' });
@@ -429,7 +405,6 @@ describe('the game menu', () => {
       'game-session-resume',
     ])
       expect(within(menu).getAllByTestId(row)).toHaveLength(1);
-    // A few commands are a sheet, never a page: the board stays behind it.
     expect(
       document.querySelector('[data-component="GameBoardStage"]')
     ).not.toBeNull();
@@ -468,7 +443,6 @@ describe('the moves place', () => {
     fireEvent.click(screen.getByTestId('game-session-review-first'));
     expect(sought).toEqual([1, 3, 0]);
     expect(shown('game-session-review-move-1')).toBe(true);
-    // The players stay above the reviewed position; play commands stay on the live board.
     const seat = screen.getByTestId('game-session-seat-near');
     expect(precedes(seat, screen.getByTestId('story-board'))).toBe(true);
     expect(seat.textContent).not.toContain('Your move');
@@ -507,10 +481,6 @@ describe('the moves place', () => {
 
 describe('the result place', () => {
   // regression: shared-board-terminal-buried
-  // The outcome is never buried under the board's stack, and never covers
-  // the final position: it heads the game's commands beside the board (on a
-  // phone, between the board and the bar), and the one rematch is a command
-  // of the bar, so neither moves the board.
   test.each([390, 1440] as const)(
     'at %ipx the outcome leads the commands beside the final board, with one real rematch',
     (width) => {
@@ -545,7 +515,6 @@ describe('the result place', () => {
   test('on a phone the ending is a dialog with the standings open in it', () => {
     mountFrame(() => over(), 390);
     const dialog = screen.getByRole('dialog', { name: 'Game over' });
-    // The dialog has room: the standings show in full, behind no control.
     expect(screen.queryByTestId('game-result-overlay-details')).toBeNull();
     expect(dialog.contains(screen.getByTestId('game-session-result'))).toBe(
       true

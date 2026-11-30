@@ -11,15 +11,8 @@ import {
 } from '@pkgs/sync-engine-harness-ts/regression-actions';
 import { untilExample } from '@pkgs/sync-engine-harness-ts/until';
 
-/**
- * regression: invariant-dirty-read — found by pending-rebase.property.test.ts.
- * The harness's framework-invariant check read the client DB with a bare query
- * while the upload-verdict transaction was half-applied (rejection row
- * stored, queue row not yet acked), so a refused replay of alice's queued
- * delete reported "rejected mutation still pending". The check now reads
- * through the serialized transaction queue. Timing-exact: keep every step.
- */
 describe('framework invariant check sees only committed verdicts', () => {
+  // regression: invariant-dirty-read
   test('refused replay of a queued delete does not trip rejected-not-pending', async () => {
     await using s = await exampleSystem.run({
       seed: 7101,

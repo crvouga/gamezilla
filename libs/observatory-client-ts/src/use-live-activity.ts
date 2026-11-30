@@ -15,16 +15,13 @@ import { type Accessor, createMemo } from 'solid-js';
 
 type ControlRow = { readonly time_control: string | null };
 
-/** A game's display name from its time control, or `null` when unknown. */
 function useGameName(): (control: string | null) => string | null {
   let rules: ReturnType<typeof useTurnGames> | null = null;
   let presentation: ReturnType<typeof useGamePresentation> | null = null;
   try {
     rules = useTurnGames();
     presentation = useGamePresentation();
-  } catch {
-    // An app without games still reports where it is.
-  }
+  } catch {}
   return (control) => {
     if (rules === null || presentation === null) return null;
     try {
@@ -35,11 +32,6 @@ function useGameName(): (control: string | null) => string | null {
   };
 }
 
-/**
- * What this app is doing right now, as the person sees it: where in the app
- * it is (never the route itself), and whether it is looking for an opponent
- * or playing, and which game. Read from the app's own data.
- */
 export function useLiveActivity(): Accessor<LiveHeartbeat> {
   const location = useLocation();
   const myId = useMyId();

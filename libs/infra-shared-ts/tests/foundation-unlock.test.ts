@@ -3,7 +3,6 @@ import { foundationUnlockEnvironment } from '@libs/infra-shared-ts/foundation-un
 
 const paths = { tofuDir: '/tofu', cacheDir: '/cache' };
 
-// regression: tofu-foundation-abandoned-lock
 test('foundation unlock uses only the encrypted state backend credentials', () => {
   const { env, missing } = foundationUnlockEnvironment(
     {

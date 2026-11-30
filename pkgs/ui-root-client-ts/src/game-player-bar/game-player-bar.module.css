@@ -1,12 +1,3 @@
-/*
- * A seat whose tags follow its name (`tagsPlacement="inline"`). The name,
- * its swatch and the turn are one line that never wraps: a long name is cut
- * short, never squeezed to nothing or broken a letter a line. The tags sit
- * after it while the strip has the room; on a narrow strip (a phone's seat
- * beside its clock) they always take a line of their own under the name, so
- * the seat is the same height whoever is to move. A `line` seat
- * (`tagsPlacement="line"`) is one line at every width (below).
- */
 .identity {
   container: seat-identity / inline-size;
 }
@@ -44,12 +35,6 @@
     flex-basis: 100%;
   }
 }
-/* `line`: one line, a tag's height. The name is its first item and is
-   never pushed off it (cut short only when longer than the whole line);
-   the turn's words and the tags after it are whole or gone: one that does
-   not fit wraps onto a second line, which the line's height hides. The
-   seat's tint and edge are its turn on the narrowest strip, its swatch its
-   side, so a five-letter name is never cut to make room for words. */
 .line.keep {
   flex-wrap: wrap;
   align-content: flex-start;
@@ -59,22 +44,15 @@
 .line.keep > .who {
   height: var(--ui-space-6);
 }
-/* Each tag is its own item of the line, so the seat drops only the tags
-   that do not fit, last first: an `Offline` beside a short name stays
-   when a second tag after it has no room. */
 .line.keep > .tags {
   display: contents;
 }
-/* Every mark sits on the name's centre line: a `Badge` starts itself at
-   the top of a row, which lifts it above a name taller than the pill. */
 .line > *,
 .who > *,
 .tags > * {
   align-self: center;
 }
 
-/* A seat's choices: a labelled pill, so it reads as "Change"
-   rather than an unexplained chevron. */
 .seatToggle {
   display: inline-flex;
   flex-direction: row;
@@ -94,7 +72,6 @@
   font-weight: var(--ui-font-weight-semibold);
   white-space: nowrap;
 }
-/* A 44px hit area around the 36px button. */
 .seatToggle::after {
   content: "";
   position: absolute;

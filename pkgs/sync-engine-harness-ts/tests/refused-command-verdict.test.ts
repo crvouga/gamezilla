@@ -160,7 +160,6 @@ test('the waiting abort receives the refusal already read from SQLite', async ()
       bus,
       query,
       scheduleNotify(notify) {
-        // SQLite has supplied the watched rows. A later database call is unavailable.
         if (committed)
           failNextCallWith(new Error('another database read was required'));
         notify();

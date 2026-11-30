@@ -1,11 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Top banner after this device's sign-in ended without the person asking
- * here: signed out everywhere from another device, or lapsed. It says so,
- * says when changes made here had not been shared and were not kept, and
- * offers to sign in again. Mount under `AuthModalsProvider`.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { DismissibleBanner } from '@pkgs/ui-root-client-ts/dismissible-top-banner';

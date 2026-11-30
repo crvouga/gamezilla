@@ -44,9 +44,6 @@ test('storybook integration: pong-overhaul spectator paddle boundaries remain vi
   await logVideo(page, 'spectator-contrast');
 });
 
-// axe leaves Pong's court text "incomplete" (bgOverlap): the drag hint ignores
-// pointers, so hit testing reaches the lane drawn beneath it. Check that text
-// against its real backgrounds instead, the lane taken fully opaque.
 test("storybook integration: pong-overhaul court text and the players' points meet 4.5:1 on their backgrounds", async ({
   page,
 }, info) => {
@@ -82,8 +79,6 @@ test("storybook integration: pong-overhaul court text and the players' points me
         fg: getComputedStyle(status).color,
         bg: opaque(status),
       });
-    // The points and their label, on the players' seats around the court:
-    // every element there that holds words of its own.
     for (const label of document.querySelectorAll(
       '[data-component="GameSeatStat"], [data-component="GameSeatStat"] *'
     ))
@@ -120,8 +115,6 @@ test("storybook integration: pong-overhaul court text and the players' points me
   }
 });
 
-// The court's focus ring was 1.55:1 against the light page and its sides
-// were clipped by the board.
 // regression: pong-focus-resize-releases-during-layout
 // regression: pong-court-focus-ring-faint-and-clipped
 test('storybook integration: pong-overhaul court focus ring is visible and whole', async ({
@@ -159,7 +152,6 @@ test('storybook integration: pong-overhaul court focus ring is visible and whole
     const canvas = parseColor(ring.canvas);
     if (!color || !canvas)
       throw new Error(`Unreadable ring ${JSON.stringify(ring)}`);
-    // Drawn inside the court's edge, on its own canvas, so nothing clips it.
     expect(ring.width).toBeGreaterThanOrEqual(2);
     expect(ring.offset).toBeLessThanOrEqual(-ring.width);
     expect(contrastRatio(color, canvas)).toBeGreaterThanOrEqual(3);

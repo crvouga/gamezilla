@@ -1,0 +1,4 @@
+{
+  "summary": "Opening the profile after Bob resigned the matched game against Alice crashed when the shared match labels loaded without localization compilation.",
+  "regressionTest": "specs/games/matched-game-profile.feature"
+}

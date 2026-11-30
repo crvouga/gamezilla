@@ -16,24 +16,12 @@ type Handler<TState, TCtx, TOutput, P = unknown> = (
   msg: Message<P>
 ) => TOutput;
 
-/**
- * Validator + handler fused into a single call site at registration time so
- * `dispatch` is one `Map.get` + one indirect call instead of fetching an entry
- * object and dereferencing two fields per message.
- */
 type CompiledHandler<TState, TCtx, TOutput> = (
   state: TState,
   ctx: TCtx,
   msg: Message
 ) => TOutput;
 
-/**
- * Dispatches a {@link Message} to a handler registered by {@link MessageTag}.
- * Replaces brittle `switch (msg.type)` with composable registration.
- *
- * When constructed with a {@link MessageNamespace}, {@link dispatch} and {@link has}
- * short-circuit for messages outside that namespace via a single `startsWith`.
- */
 export interface MessageRouter<TState, TCtx, TOutput> {
   on<P>(
     tag: MessageTag<P>,
@@ -48,11 +36,6 @@ export interface MessageRouter<TState, TCtx, TOutput> {
   has(msg: Message): boolean;
 }
 
-/**
- * O(N) prefix routing over several namespaced {@link MessageRouter}s, where N
- * is the number of children (typically a handful). Uses {@link createComposedMessageRouter};
- * this type has no {@link MessageRouter.on}.
- */
 export interface ComposedMessageRouter<TState, TCtx, TOutput> {
   dispatch(
     state: TState,
@@ -70,7 +53,6 @@ class MessageRouterImpl<TState, TCtx, TOutput>
     string,
     CompiledHandler<TState, TCtx, TOutput>
   >();
-  /** Pre-built `${prefix}/` so the dispatch hot path is a direct `startsWith`. */
   private readonly prefixSlash: string | undefined;
   private readonly namespacePrefix: string | undefined;
 
@@ -149,24 +131,12 @@ class MessageRouterImpl<TState, TCtx, TOutput>
   }
 }
 
-/**
- * Creates a message router. Pass a {@link MessageNamespace} from {@link createMessageNamespace}
- * so only types under that prefix are registered and considered by {@link MessageRouter.dispatch}.
- */
 export function createMessageRouter<TState, TCtx, TOutput>(
   namespace?: MessageNamespace
 ): MessageRouter<TState, TCtx, TOutput> {
   return new MessageRouterImpl<TState, TCtx, TOutput>(namespace);
 }
 
-/**
- * Routes `msg` to the child whose {@link MessageNamespace.prefix} matches the wire
- * prefix of `msg.type` (segment before `/`). Each child should usually be a namespaced
- * router from {@link createMessageRouter}(ns).
- *
- * For typical N (a handful of namespaces), a parallel-array `startsWith` scan beats a
- * `slice` + `Map.get` lookup because it avoids per-dispatch substring allocation.
- */
 export function createComposedMessageRouter<TState, TCtx, TOutput>(
   children: ReadonlyArray<{
     namespace: MessageNamespace;

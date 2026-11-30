@@ -16,7 +16,6 @@ function assertTableName(table: string): void {
   assert.ok(/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(table), `bad table: ${table}`);
 }
 
-/** Record own mutation write-set so a later snapshot can tombstone rejected inserts. */
 export async function recordOptimisticOwnRows(
   tx: SqlClient,
   mutationId: string,
@@ -63,7 +62,6 @@ export async function recordOptimisticOwnRows(
   }
 }
 
-/** Drop own markers after the server applied this mutation (row is real). */
 export async function clearOptimisticRowsForMutation(
   tx: SqlClient,
   mutationId: string,

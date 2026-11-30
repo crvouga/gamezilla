@@ -14,8 +14,6 @@ test('storybook integration: battleship targeting instructions label their surfa
 }, info) => {
   await openBattleStory(page, 'screens-games-battleship-board--opening');
   try {
-    // The region instruction heads the map; the cell instruction is the
-    // Fire control directly under the cells it asks for.
     const heading = page.getByText('Choose a region', { exact: true });
     const map = page.getByTestId('game-session-board-target-grid');
     const aim = page.getByTestId('game-session-board-aim-grid');
@@ -43,9 +41,6 @@ test('storybook integration: battleship targeting instructions label their surfa
 test('storybook integration: battleship shot history keeps the own seat on a phone', async ({
   page,
 }, info) => {
-  // Earlier shots add the move record above the board. The story's play
-  // checks Fire and the own seat fit before input (a failure fails the open);
-  // after the shot the key and own seat must still fit without scrolling.
   await openBattleStory(
     page,
     'screens-games-battleship-board--fire-a-shot',
@@ -70,12 +65,8 @@ test('storybook integration: battleship shot history keeps the own seat on a pho
   }
 });
 
-// In enlarged placement the space kept for a longer refusal sat between the
-// "Place in" heading and its guidance: a 40-60px dead band on a phone.
 // regression: battleship-placement-heading-band
 // regression: phone-floating-bars-crowd-stage
-// The floating bars took 34px more of a phone's height than the bars before
-// them, so the placement pad ended at 856px in an 844px window.
 test('storybook integration: battleship placement heading sits with its guidance on a phone', async ({
   page,
 }, info) => {
@@ -98,9 +89,6 @@ test('storybook integration: battleship placement heading sits with its guidance
   expect(grid.y - (guidance.y + guidance.height)).toBeLessThanOrEqual(8);
 });
 
-// After the rival sank a ship, the phone strip carried two-line caption and
-// move list ("…sank the Destroyer at B9. Your turn to fire." and "B9 sinks
-// the Destroyer"), pushing the own seat to 878px on a 390x844 screen.
 // regression: battleship-sink-line-pushes-seat
 test('storybook integration: battleship own seat stays on a phone after the rival sinks a ship', async ({
   page,
@@ -117,15 +105,12 @@ test('storybook integration: battleship own seat stays on a phone after the riva
   }
 });
 
-// Finished, the result card sat above a board sized for play, pushing the
-// fleet switch and the own seat below a 390x844 screen.
 // regression: battleship-phone-switch-clipped
 // regression: battleship-finished-board-pushes-seat
 // regression: battleship-finished-board-ignores-place-line
 test('storybook integration: battleship finished game keeps the switch and own seat on a phone', async ({
   page,
 }, info) => {
-  // A lost game opens on the viewer's own fleet, whose key is a row longer.
   for (const story of ['won', 'lost']) {
     await openBattleStory(
       page,

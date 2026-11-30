@@ -5,7 +5,6 @@ import {
 import { createTimedValue } from '@pkgs/clock-client-ts/solid';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** A rejected room update does not undo the activity on this device. */
 export function useOwnSpaceActivity(
   clientId: Accessor<string | undefined>,
   activity: Accessor<ActivityMap>,

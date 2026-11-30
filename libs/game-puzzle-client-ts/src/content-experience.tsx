@@ -41,7 +41,6 @@ import { useContentLibrary } from './use-content-library';
 import { useContentPages } from './use-content-pages';
 import { useContentSubscriptions } from './use-content-subscriptions';
 
-/** The screens of what is open: one container per stage. */
 function ContentScreen(props: { subject: ContentSubject }): JSX.Element {
   const builder = () =>
     props.subject.kind === 'builder' ? props.subject : null;
@@ -83,13 +82,6 @@ function ContentBack(props: {
   );
 }
 
-/**
- * What is open and the small screen shown of it. Opening something starts
- * on its home and asks first when unsaved work would be lost; Back goes one
- * place back, then to whatever it was opened from (a puzzle to its pack, a
- * playtest to its builder), and from the section's own list out of the
- * template.
- */
 function useContentNavigation(
   section: Accessor<ContentSection>,
   onBack: () => void

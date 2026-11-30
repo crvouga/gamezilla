@@ -7,7 +7,6 @@ const HAND = '4C JC AC 2D 6D TD QD 6S JS QS 6H 9H AH'.split(' ');
 const PREFIX = 'game-session-board-card-';
 const PASS = 'game-session-board-pass';
 
-/** A dealt hand becomes interactive when the pending room command settles. */
 function passingHand(ignoredCard?: string) {
   const base = journeyDiagnosticDriver({
     html: null,

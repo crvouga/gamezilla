@@ -1,24 +1,11 @@
 import { shouldDeferPuzzleAttemptPlacement } from './session-start-policy';
 
-/**
- * What the play screen shows while it owns no active puzzle:
- *
- *   - `ready`: a puzzle is placed; render the player.
- *   - `loading`: a pick is pending (identity, first hydrate, or query in flight).
- *   - `offline`: nothing local yet and the device is offline — the pool cannot
- *     hydrate until connectivity returns.
- *   - `limited`: the permission layer denied starting another puzzle — show
- *     the denial surface instead of a puzzle.
- *   - `empty`: the local pool has hydrated but nothing matches the feed
- *     (filters exhausted, or a rating band with no synced rows).
- */
 export type PuzzlePickState =
   | 'ready'
   | 'loading'
   | 'offline'
   | 'limited'
   | 'empty'
-  /** Spectator with nothing placed by the host yet. */
   | 'waiting';
 
 export function resolvePuzzlePickState(args: {
@@ -44,27 +31,16 @@ export type PuzzlePlacementArgs = {
   readonly room: string | null;
   readonly nextLoading: boolean;
   readonly placedSeed: number;
-  /** False for spectators: they only ever follow the room's puzzle. */
   readonly canPick: boolean;
-  /** A puzzle a puzzle link asked for, until it is placed. */
   readonly linked?: string | null | undefined;
-  /**
-   * False when the room's puzzle must not be resumed: it is finished, or its
-   * status has not arrived. Omitted means the room puzzle can be resumed.
-   */
   readonly roomResumable?: boolean;
 };
 
-/** The room puzzle, when this device should rejoin it instead of picking. */
 function roomToResume(a: PuzzlePlacementArgs): string | null {
   if (a.roomResumable === false || a.room === null) return null;
   return a.room;
 }
 
-/**
- * Nothing is on the board yet. A finished room puzzle waits to be cleared;
- * an unfinished one is rejoined; otherwise the feed's next puzzle is placed.
- */
 function placeOnEmptyBoard(a: PuzzlePlacementArgs): PuzzlePlacementDecision {
   if (a.seed !== a.placedSeed && a.room !== null) return { kind: 'none' };
   if (a.seed === 0 && a.room !== null) {
@@ -87,7 +63,6 @@ export type PuzzlePlacementDecision =
     }
   | { readonly kind: 'drop' };
 
-/** A watcher only ever follows the room's puzzle. */
 function decideAsWatcher(a: PuzzlePlacementArgs): PuzzlePlacementDecision {
   if (a.room !== null && a.room !== a.active) {
     return { kind: 'place', puzzleId: a.room, armStart: false };
@@ -98,7 +73,6 @@ function decideAsWatcher(a: PuzzlePlacementArgs): PuzzlePlacementDecision {
   return { kind: 'none' };
 }
 
-/** Pure placement rule for one reactive tick (see the screen effect). */
 export function decidePuzzlePlacement(
   a: PuzzlePlacementArgs
 ): PuzzlePlacementDecision {
@@ -135,11 +109,6 @@ export function decidePuzzlePlacement(
   return { kind: 'place', puzzleId: a.nextId, armStart: true };
 }
 
-/**
- * After "Next" the screen keeps the finished puzzle on screen until a
- * replacement is picked. When the pick settles with nothing, drop the active
- * puzzle so the empty state can take over instead of a dead Next button.
- */
 export function shouldDropExhaustedActivePuzzle(args: {
   readonly nextPuzzleId: string | null;
   readonly loading: boolean;

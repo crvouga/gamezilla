@@ -42,7 +42,6 @@ export function replicaIds(s: MatchmakingHarness): string[] {
   return [...s.replicas.keys()];
 }
 
-/** Every alias minted by the `join` action, in insertion order. */
 export function participantIds(s: MatchmakingHarness): Record<string, string> {
   return Object.fromEntries(s.refs) as Record<string, string>;
 }
@@ -58,7 +57,6 @@ export async function agreementViolations(
   }
 }
 
-/** Status of one raw participant id, read from `replicaId` (default first). */
 export async function statusById(
   s: MatchmakingHarness,
   participantId: string,
@@ -69,7 +67,6 @@ export async function statusById(
   );
 }
 
-/** Status of one aliased participant, read from `replicaId` (default first). */
 export async function statusOf(
   s: MatchmakingHarness,
   ref: string,
@@ -80,7 +77,6 @@ export async function statusOf(
   return asJson(await mmOf(s, replicaId).status(ownerOf(s, id), id));
 }
 
-/** Status of every aliased participant, keyed by alias. */
 export async function statuses(
   s: MatchmakingHarness,
   replicaId?: string
@@ -92,7 +88,6 @@ export async function statuses(
   return out;
 }
 
-/** One participant's status as seen by each replica, keyed by replica id. */
 export async function statusAcrossReplicas(
   s: MatchmakingHarness,
   participantId: string
@@ -126,7 +121,6 @@ export function lastHttp(s: MatchmakingHarness): JsonValue {
   return asJson(s.last.http);
 }
 
-/** True when any of `refs` is matched on `replicaId` (default first). */
 export async function matched(
   s: MatchmakingHarness,
   refs: readonly string[],
@@ -141,7 +135,6 @@ export async function matched(
   return false;
 }
 
-/** Stable digest of every aliased participant's match outcome. */
 export async function matchFingerprint(s: MatchmakingHarness): Promise<string> {
   const parts: string[] = [];
   for (const id of s.refs.values()) {

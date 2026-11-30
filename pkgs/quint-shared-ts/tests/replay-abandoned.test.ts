@@ -31,7 +31,6 @@ test('a trace whose test timed out stops at its next step and frees its world qu
     create: async () => ({}),
     dispose: async () => {
       disposed = true;
-      // What a property checked at dispose reports about a closed screen.
       throw new Error('global action menu not visible');
     },
   };
@@ -48,7 +47,6 @@ test('a trace whose test timed out stops at its next step and frees its world qu
         },
         daysPass: async () => {
           steps.push('daysPass');
-          // Bun's timeout passes while the step is still running.
           timedOut.abort();
           throw new Error('the browser closed');
         },

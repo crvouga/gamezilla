@@ -8,7 +8,6 @@ import {
 } from './game-home-screen-view';
 import { storyGame } from './game-menu-catalog.example';
 
-/** The shared choices of a two-player game named `name`. */
 function sharedChoices(name: string): readonly GameMenuChoiceView[] {
   return [
     {

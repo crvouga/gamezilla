@@ -1,15 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
-import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-import { Button as SdkButton } from '@ui-sdk/solid/button';
-/**
- * `CatalogDetailNav` -- slim prev / next controls for a catalog detail screen.
- *
- * Use inside a screen `footer` slot (app screens) or as the inner row of
- * {@link CatalogDetail}'s bottom chrome bar (embeds). Clamped at the ends
- * (buttons disabled); no wrap-around.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import {
@@ -20,7 +8,9 @@ import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';
 import { resolveCatalogNeighbor } from '@pkgs/ui-root-shared-ts/catalog-item';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
+import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import { dynamic, type JSX } from '@solidjs/web';
+import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createMemo } from 'solid-js';
 
 const NAV_VISUAL_SIZE = 36;

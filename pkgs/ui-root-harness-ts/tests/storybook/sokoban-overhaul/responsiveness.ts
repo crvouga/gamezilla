@@ -1,4 +1,4 @@
-// @io-wall-ok — browser performance instrumentation, never product timing.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import {
   prepareSokobanMoves,
@@ -11,7 +11,6 @@ import {
   withSokobanTiming,
 } from '../../../storybook/sokoban-timing-probe';
 
-/** How a timing run moves: walking from a move count, or its own steps. */
 export type TimingPlan =
   | number
   | { readonly step: TimedStep; readonly name: string };
@@ -27,9 +26,6 @@ export async function measureSokoban(
   const moves = await prepareSokobanMoves(page);
   await page.getByTestId('sokoban-board').focus();
   const cdp = await page.context().newCDPSession(page);
-  // Garbage left by the steps before timing (captures, video and trace) is
-  // not a move's: collected now, it cannot land as a long task on the first
-  // timed moves (a lone ~90 ms task on the hosted runner, runs 43126884057).
   await cdp.send('HeapProfiler.collectGarbage');
   await cdp.send('Emulation.setCPUThrottlingRate', { rate });
   try {
@@ -58,8 +54,6 @@ export async function measureSokoban(
       body: JSON.stringify(report, null, 2),
       contentType: 'application/json',
     });
-    // One line per condition in the job log, so the measurement is readable
-    // from the hosted run itself.
     process.stdout.write(
       `SOKOBAN_TIMING ${JSON.stringify({
         test: info.title,
@@ -79,9 +73,6 @@ export async function measureSokoban(
         parallelIndex: info.parallelIndex,
       })}\n`
     );
-    // Budgets: a move reaches the screen within two frames (one at most for
-    // most moves) at full speed, within three at 4x CPU slowdown, and no
-    // long task blocks input while moving.
     const frames = rate === 1 ? 2 : 3;
     expect(report.p95Ms ?? Infinity).toBeLessThanOrEqual(frames * 16.7);
     expect(samples.longTaskMs).toEqual([]);

@@ -1,9 +1,3 @@
-/**
- * Ordered registry of open surfaces (modals / sheets). Z-index grows
- * monotonically with open order; a surface that remounts while siblings stay
- * open returns to its previous slot (underlay remount case).
- */
-
 import { SURFACE_STACK_BASE, SURFACE_STACK_STEP } from './constants';
 
 export type SurfaceStackEntry = {
@@ -71,7 +65,6 @@ export function createSurfaceStackStore(): SurfaceStackStore {
     unregister: (id) => {
       const index = order.indexOf(id);
       if (index < 0) return;
-      // Remember slot only when siblings remain (underlay remount case).
       if (order.length > 1) restoreIndex.set(id, index);
       else restoreIndex.delete(id);
       order = order.filter((entryId) => entryId !== id);

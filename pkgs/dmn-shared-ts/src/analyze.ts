@@ -1,15 +1,3 @@
-/**
- * Static validity of a decision table over its declared domain (strategy
- * § 4.1): is it complete — does every input combination get an answer — and
- * is it consistent — does no combination get two?
- *
- * The walk goes input by input over the classes of {@link inputClasses},
- * carrying the rules that still match, and stops as soon as the answer below
- * is settled (no rule left: a gap for every value below; fewer than two
- * rules: no overlap below). Each finding names a concrete witness input and
- * the region it stands for (`-` for inputs that do not matter).
- */
-
 import type { DecisionInput } from './evaluate';
 import { ruleOutput } from './evaluate';
 import type { FeelValue } from './feel';
@@ -18,20 +6,16 @@ import type { DmnDecision, DmnRule } from './model';
 import type { InputClass } from './partition';
 import { inputClasses } from './partition';
 
-/** Input name → the class or value it covers, `-` for any. */
 export type Region = Readonly<Record<string, string>>;
 
 export type Gap = {
-  /** A concrete input no rule answers. */
   readonly input: DecisionInput;
   readonly region: Region;
 };
 
 export type Overlap = {
-  /** A concrete input more than one rule answers. */
   readonly input: DecisionInput;
   readonly region: Region;
-  /** The rules that all match it. */
   readonly rules: readonly string[];
 };
 
@@ -40,7 +24,6 @@ type Verdict = 'report' | 'prune' | 'descend';
 type Explore = {
   readonly decision: DmnDecision;
   readonly classes: readonly (readonly InputClass[])[];
-  /** What to do with a region, given the rules matching it. */
   readonly judge: (rules: readonly DmnRule[], complete: boolean) => Verdict;
   readonly report: (
     picks: readonly InputClass[],
@@ -48,7 +31,6 @@ type Explore = {
   ) => void;
 };
 
-/** Input combinations no rule matches (the table is incomplete). */
 export function gaps(decision: DmnDecision): Gap[] {
   const found: Gap[] = [];
   explore(decision, {
@@ -59,11 +41,6 @@ export function gaps(decision: DmnDecision): Gap[] {
   return found;
 }
 
-/**
- * Input combinations answered more than once where the hit policy forbids
- * it: under UNIQUE any two matching rules; under ANY two matching rules that
- * answer differently. FIRST and PRIORITY resolve overlaps by design.
- */
 export function overlaps(decision: DmnDecision): Overlap[] {
   if (decision.hitPolicy === 'FIRST' || decision.hitPolicy === 'PRIORITY') {
     return [];

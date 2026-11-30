@@ -30,7 +30,6 @@ test('repeated resignations and rematches never accumulate simulation timers', a
       await rig.advance(3);
       expect(rig.current().status).toBe('active');
       ids.add(rig.current().id);
-      // One owned simulation timer per running game.
       expect(rig.clock.pendingOneShotCount()).toBe(1);
       await choose('bob', { operation: 'resign' });
       expect(rig.current().status).toBe('completed');

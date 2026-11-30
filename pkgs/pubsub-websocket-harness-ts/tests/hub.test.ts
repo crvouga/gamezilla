@@ -83,7 +83,6 @@ test('unsubscribing, closing and vanishing sockets all stop delivery', async () 
   await h.hub.close('b');
   h.live.delete('c');
   expect(await h.hub.publish('t', '1')).toBe(0);
-  // The vanished socket's subscription was forgotten on the way.
   h.live.set('c', { send: () => undefined, close: () => undefined });
   expect(await h.hub.publish('t', '1')).toBe(0);
 });

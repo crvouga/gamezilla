@@ -5,7 +5,6 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, onSettled } from 'solid-js';
 import { IdentityBootScreenView } from './identity-boot-screen-view';
 
-/** Local identity normally binds immediately; a failed refresh must not hang. */
 export const IDENTITY_BOOT_DEADLINE_MS = 10_000;
 
 /** Runs the identity deadline and renders `IdentityBootScreenView`. */

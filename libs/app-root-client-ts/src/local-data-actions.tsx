@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { OPFS_WIPE_CHANNEL } from '@libs/app-env-client-ts/open-main-sql-client';
 import { SyncLocalDataActionsContext } from '@libs/auth-client-ts/sync-local-data-actions-context';
 import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-keys';
@@ -18,7 +16,6 @@ export type SyncLocalDataDeps = {
   readonly wipeWebOpfsAndReload: () => Promise<void>;
 };
 
-/** Wipes re-hydratable local data and reloads web or clears native session keys. */
 export async function clearLocalDatabaseAndReloadWithDeps(
   d: SyncLocalDataDeps
 ): Promise<void> {

@@ -14,7 +14,6 @@ type BrowserStorageEvidencePorts = {
   readonly timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>;
 };
 
-/** Read identifiers and directory names only; never open SQLite or enumerate storage values. */
 export async function captureBrowserStorageEvidence(
   ports: BrowserStorageEvidencePorts
 ): Promise<string> {
@@ -52,9 +51,7 @@ export async function captureBrowserStorageEvidence(
     state.pendingStartup = ports.startup.stages.filter((stage) =>
       pending.has(stage)
     );
-  } catch {
-    // An unavailable diagnostic helper must not replace the original failure.
-  }
+  } catch {}
   let stopped = false;
   let timer: unknown;
   const deadline = new Promise<void>((resolve) => {
@@ -75,9 +72,7 @@ export async function captureBrowserStorageEvidence(
         if (++scanned >= 32 || state.databases.length >= 8) break;
       }
       if (!stopped) state.opfs = 'available';
-    } catch {
-      // Preserve the original journey failure even when storage cannot be read.
-    }
+    } catch {}
   };
   try {
     await Promise.race([collect(), deadline]);
@@ -88,7 +83,6 @@ export async function captureBrowserStorageEvidence(
   }
 }
 
-/** Browser wall ports; the capture itself has injected I/O and a one-second deadline. */
 export const BROWSER_FAILURE_STORAGE = `(${captureBrowserStorageEvidence.toString()})({
   pathname: location.pathname,
   readIdentity: key => localStorage.getItem(key),
@@ -101,7 +95,6 @@ export const BROWSER_FAILURE_STORAGE = `(${captureBrowserStorageEvidence.toStrin
   timers: { setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms), clearTimeout: id => globalThis.clearTimeout(id) }
 })`;
 
-/** A parked renderer cannot hold failure reporting open indefinitely. */
 export async function readBrowserStorageEvidence(
   evaluate: (script: string) => Promise<unknown>,
   timers: Pick<Timers, 'setTimeout' | 'clearTimeout'>
@@ -126,7 +119,6 @@ export async function readBrowserStorageEvidence(
   }
 }
 
-/** Failure logs retain rendered state even when the release profile keeps no reports. */
 export function browserFailureSummary(html: string): string {
   const controls =
     html.match(/<[^>]*data-testid="multiplayer-[^"]+"[^>]*>/g) ?? [];
@@ -154,7 +146,6 @@ export function browserFailureSummary(html: string): string {
   });
 }
 
-/** Only rendered geometry and sanitized control identifiers, never input values. */
 export const BROWSER_FAILURE_LAYOUT = `(() => {
   const describe = el => el && ({ tag: el.tagName, component: el.dataset.component, testid: el.dataset.testid });
   return JSON.stringify({ visibility: document.visibilityState, width: innerWidth, height: innerHeight,
@@ -171,7 +162,6 @@ export const BROWSER_FAILURE_LAYOUT = `(() => {
     }) });
 })()`;
 
-/** CI retains the log tail: keep every device's screen after verbose transports. */
 export function browserFailureLog(
   details: readonly string[],
   summaries: readonly string[]

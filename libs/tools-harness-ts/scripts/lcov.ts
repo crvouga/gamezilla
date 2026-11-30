@@ -1,16 +1,14 @@
-// @io-wall-ok — coverage reporter composition root
+// @io-wall-ok
 import { relative, resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 export type FileCoverage = {
-  /** Instrumented line number → execution count (max observed across runs). */
   readonly lines: Map<number, number>;
   functionsFound: number;
   functionsHit: number;
 };
 
 export type LcovRecord = {
-  /** Absolute file path (resolved against the run's cwd). */
   readonly path: string;
   readonly coverage: FileCoverage;
 };
@@ -29,11 +27,6 @@ function parseNumber(text: string): number | undefined {
   return Number.isFinite(value) ? value : undefined;
 }
 
-/**
- * Parse a bun `lcov.info`. `baseDir` is the cwd of the test run, since bun
- * emits `SF:` paths relative to it (including `../<pkg>/src/...` for
- * workspace imports).
- */
 export function parseLcov(text: string, baseDir: string): LcovRecord[] {
   const records: LcovRecord[] = [];
   let current: FileCoverage | undefined;
@@ -85,11 +78,6 @@ export function parseLcov(text: string, baseDir: string): LcovRecord[] {
   return records;
 }
 
-/**
- * Fold a record into the cross-run index. Lines union by line number (covered
- * by any run wins); function totals take the best run per file, since bun's
- * lcov carries no `FN:` names to union on.
- */
 export function mergeInto(
   index: Map<string, FileCoverage>,
   record: LcovRecord
@@ -128,7 +116,6 @@ export function countFunctions(
   return { found: coverage.functionsFound, hit: coverage.functionsHit };
 }
 
-/** A file counts as reached once any instrumented line executed. */
 export function isReached(coverage: FileCoverage | undefined): boolean {
   if (coverage === undefined) return false;
   for (const hits of coverage.lines.values()) {
@@ -145,7 +132,6 @@ function formatHits(hits: ReadonlyMap<number, number>): string {
   return lines.join('\n');
 }
 
-/** Serialize the index as a single lcov file with repo-relative `SF:` paths. */
 export function formatLcov(
   index: ReadonlyMap<string, FileCoverage>,
   repoRoot: string

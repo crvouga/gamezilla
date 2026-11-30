@@ -1,4 +1,4 @@
-// @io-wall-ok — OpenTofu CLI composition for a state-only retirement.
+// @io-wall-ok
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { PlanJson } from '@libs/infra-shared-ts/plan-policy';
@@ -21,7 +21,6 @@ import {
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofu, tofuInit } from './tofu-process';
 
-/** The sources of the stack's `retired-*.tf` files. */
 export function stackRetirementSources(
   paths: TofuPaths,
   target: Target
@@ -32,12 +31,6 @@ export function stackRetirementSources(
     .map((file) => readFileSync(join(dir, file), 'utf8'));
 }
 
-/**
- * Applies the stack's retirements (`retired-*.tf`) before its ordinary plan,
- * which would refresh, and fail on, objects whose provider no longer answers.
- * Returns `pending` when a plan or drift found retirements it may not apply:
- * the ordinary plan cannot run until they are.
- */
 export async function applyRetirements(input: {
   paths: TofuPaths;
   target: Target;

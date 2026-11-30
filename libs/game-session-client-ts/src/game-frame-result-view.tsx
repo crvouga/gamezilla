@@ -20,7 +20,6 @@ export function FrameResultView(props: {
   readonly result: FrameResult;
   readonly people?: FramePeople | undefined;
 }): JSX.Element {
-  // Everyone level (a draw): each row says "Tied", never "1st" twice.
   const tied = (): boolean => {
     const standings = props.result.standings;
     return (
@@ -33,8 +32,6 @@ export function FrameResultView(props: {
       id: standing.id,
       place: standing.place,
       ordinal: tied() ? t`Tied` : undefined,
-      // The viewer's own row reads "You", as the headline ("You win")
-      // and every space screen say it.
       name: standing.you ? t`You` : standing.name,
       score: standing.score,
       you: standing.you,

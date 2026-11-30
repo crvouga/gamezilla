@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import {
@@ -22,8 +20,6 @@ import { FloatingTooltip } from '../floating-tooltip/index';
 import { useHoverCapable } from '../media-query';
 import styles from './tooltip.module.css';
 
-/** Static CSS placement — no measurement or auto-flip. Bare `top`/`bottom`
- *  center on the trigger; `*-start` / `*-end` pin to that edge. */
 export type TooltipPlacement =
   | 'left'
   | 'top'
@@ -66,9 +62,7 @@ function tooltipAlign(
 export type TooltipController = {
   show: () => void;
   hide: () => void;
-  /** DOM id of the bubble, for `aria-describedby` on the trigger. */
   id: string;
-  /** Reactive: whether the bubble is currently shown. */
   visible: () => boolean;
 };
 
@@ -151,14 +145,8 @@ function TooltipAnchor(props: {
   );
 }
 
-/** The least room a bubble keeps between itself and the screen's edge. */
 const EDGE_MARGIN_PX = 8;
 
-/**
- * How far to slide a bubble sideways so all of it is on screen: right when
- * it runs off the left edge, left when off the right; `0` when it fits. A
- * bubble wider than the screen keeps its start in view.
- */
 export function tooltipEdgeShift(
   bubble: { readonly left: number; readonly right: number },
   viewportWidth: number
@@ -180,9 +168,6 @@ function TooltipBubble(props: {
 }) {
   let bubble: HTMLDivElement | undefined;
   const [shift, setShift] = createSignal(0);
-  // A static bubble is placed by CSS against its trigger, so beside the
-  // screen's edge part of it would fall outside: slide it back in as it
-  // opens. A floating one is already placed within the viewport.
   createEffect(
     () => props.controller.visible() && props.floating !== true,
     (opened) => {
@@ -190,10 +175,7 @@ function TooltipBubble(props: {
       const view = bubble?.ownerDocument.defaultView;
       if (bubble === undefined || view == null) return;
       const rect = bubble.getBoundingClientRect();
-      // Nothing is laid out (no renderer): there is no edge to keep clear of.
       if (rect.width === 0) return;
-      // Where CSS alone put it: the last slide is taken back out, and reading
-      // it never makes this run again.
       const slid = untrack(shift);
       const placed = { left: rect.left - slid, right: rect.right - slid };
       setShift(tooltipEdgeShift(placed, view.innerWidth));

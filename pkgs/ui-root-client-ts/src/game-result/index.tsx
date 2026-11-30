@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -46,25 +44,17 @@ export function GameResultHeadline(props: {
   );
 }
 
-/** Whether a player is ready for the next round, as a word. */
 export type GameStandingReadiness = { label: JSX.Element; ready: boolean };
 
-/** One player's finish. */
 export type GameStandingRow = {
-  /** Stable key (the seat). */
   id: string;
-  /** 1 for the winner; equal places tie. */
   place: number;
-  /** The place as words; computed from `place` (`2nd`) when absent. */
   ordinal?: string | undefined;
   name: string;
-  /** The player's `Avatar` (32px). Defaults to the person placeholder. */
   avatar?: JSX.Element;
   score?: string | null | undefined;
   readiness?: GameStandingReadiness | null | undefined;
-  /** The viewer's own row. */
   you?: boolean | undefined;
-  /** Shipped as `data-testid` on the row. */
   testId?: string | undefined;
 };
 
@@ -99,7 +89,6 @@ const STANDING_TROPHY_SIZE = 20;
 function StandingRow(props: {
   row: GameStandingRow;
   scoreLabel: string | null | undefined;
-  /** Some placed ahead of others, so a winner's row carries the trophy. */
   ranked: boolean;
 }): JSX.Element {
   const { i18n } = useLingui();
@@ -192,13 +181,11 @@ export function GameStandings(props: GameStandingsProps): JSX.Element {
   );
 }
 
-/** One number of a solo run. */
 export type GameStatTile = {
   id: string;
   label: JSX.Element;
   value: JSX.Element;
   detail?: JSX.Element | undefined;
-  /** `data-*` for the tile (a test id, the value as automation reads it). */
   dataSet?: ComponentDataSet | undefined;
 };
 

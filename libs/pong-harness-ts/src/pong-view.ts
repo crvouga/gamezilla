@@ -17,19 +17,12 @@ function trailingNumber(text: string | null): number {
   return Number(value);
 }
 
-/** Scores, status and ball geometry are read from the same board a person sees. */
 export async function pongView(s: ProductHarness, actor = 'alice') {
   return readPongCourt(await actorUi(s, actor), PONG_BOARD);
 }
 
-/** Read the scoreboard without sampling ball and paddle positions during live play. */
 export async function readPongScoreboard(ui: Driver, board: string) {
-  // The court's status carries what it says as data, so readers never
-  // depend on its words; during live play only the spoken summary shows.
   const status = ui.get(`${board}-status`);
-  // regression: pong-court-read-before-reopened-board
-  // A reopened app draws the court a moment after it starts in a real
-  // browser; read it once it is shown, as a person looking at it would.
   await status.expect.visible();
   if ((await status.text()) === null)
     throw new Error('No Pong status is shown');
@@ -55,7 +48,6 @@ export async function pongScoreboard(s: ProductHarness, actor = 'alice') {
 
 export async function readPongCourt(ui: Driver, board: string) {
   const scoreboard = await readPongScoreboard(ui, board);
-  // The ball as the game plays it (court units), not as it is drawn.
   const ball = ui.get(`${board}-ball`);
   const radius = Number(await ball.attribute('data-ball-size')) / 2;
   const bounds = (await ui.get(`${board}-drawing`).attribute('viewBox'))
@@ -91,7 +83,6 @@ async function paddleFace(
     : x - radius;
 }
 
-/** The people named in this one-device lineup are Alice on Left and Bob on Right. */
 export async function pongPoints(
   s: ProductHarness,
   person: string

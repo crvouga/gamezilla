@@ -5,7 +5,6 @@ import type { MergeApplierDeps } from '@pkgs/sync-engine-client-ts/merge';
 import { SubscriptionRuntime } from '@pkgs/sync-engine-client-ts/subscription-runtime';
 import type { QueryResponse } from '@pkgs/sync-engine-shared-ts/v2';
 
-/** No scope has a stored hash, so every answer is taken as it comes. */
 const emptyDb = {
   query: async () => [],
   run: async () => undefined,
@@ -84,7 +83,6 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
     runtime.bumpGenerations();
     response.resolve([{ status: 'not_modified' }]);
     for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
-    // An ack without an in-flight read must not poll already settled scopes.
     runtime.bumpGenerations();
     for (let turn = 0; turn < 100; turn += 1) await Promise.resolve();
     await runtime.stopAndDrain();
@@ -104,7 +102,6 @@ describe('SubscriptionRuntime.wakeAllAndDrain', () => {
       db: emptyDb,
       postQueries: async (requests) => {
         sweeps += 1;
-        // Something else keeps waking the scope, sweep after sweep.
         if (sweeps < 10) rewake();
         else starved();
         return requests.map((): QueryResponse => ({ status: 'not_modified' }));

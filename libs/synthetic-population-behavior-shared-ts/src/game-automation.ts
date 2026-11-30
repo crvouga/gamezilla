@@ -6,11 +6,6 @@ import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 
 const FIND_AN_OPPONENT = Handles.gameChoice('multiplayer');
 
-/**
- * Resume the current game's choices before considering a fresh game choice.
- * A fresh choice takes a `preferred` game when the space offers one (a game
- * a person waits in, or a favorite), otherwise any game the space offers.
- */
 export async function openMultiplayer(
   driver: Driver,
   games: readonly { readonly rules: Pick<GamePositionRules, 'id'> }[],
@@ -38,11 +33,6 @@ export async function openMultiplayer(
 
 const PLACE_WAIT_MS = 1000;
 
-/**
- * The search's hub, where Find is: an idle screen opens on it once it has
- * read the game and the search, and a finished game keeps it one row from
- * its result.
- */
 async function openSearchHub(driver: Driver): Promise<void> {
   const hub = driver.get('multiplayer-find');
   await hub.wait('visible', { visibleOr: ['multiplayer-open-find'] });
@@ -51,11 +41,6 @@ async function openSearchHub(driver: Driver): Promise<void> {
   await hub.wait('visible');
 }
 
-/**
- * The search's hub when the screen shows it or the row to it (a finished
- * game's result keeps Find one row away). `false`, without moving, when
- * neither is on screen.
- */
 export async function reachSearchHub(driver: Driver): Promise<boolean> {
   const hub = driver.get('multiplayer-find');
   if (await hub.isVisible()) return true;
@@ -66,17 +51,10 @@ export async function reachSearchHub(driver: Driver): Promise<boolean> {
   return true;
 }
 
-/** The clock a time control names, without its game's clock namespace. */
 function clockOf(timeControl: string): string {
   return timeControl.split('/').at(-1) ?? '';
 }
 
-/**
- * The person's clock, chosen on its own place one row from the hub, which
- * returns to the hub with it. A game without clock choices has no such row.
- * `false` when the hub does not end up on the person's clock (one the game
- * does not offer): a search there would never meet the person.
- */
 async function chooseClock(driver: Driver, clock: string): Promise<boolean> {
   const row = driver.get('multiplayer-open-time-control');
   if (!(await row.isVisible())) return true;
@@ -96,13 +74,6 @@ async function chooseClock(driver: Driver, clock: string): Promise<boolean> {
   return clockOf((await row.attribute('data-time-control')) ?? '') === clock;
 }
 
-/**
- * Find an opponent for the game a person waits in, through the same
- * controls a person uses: back to the space's games when another game is
- * open, that game's menu, finding an opponent, the person's match choice,
- * then Find. `false` when the way there is not on screen, or the person's
- * match choice cannot be chosen: it never looks at another time control.
- */
 export async function findOpponentFor(
   driver: Driver,
   demand: OpponentDemand

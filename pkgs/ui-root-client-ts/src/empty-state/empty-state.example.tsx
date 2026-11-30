@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { EmptyState } from '@pkgs/ui-root-client-ts/empty-state';
 import {
   CompassIcon,

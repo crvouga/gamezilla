@@ -1,14 +1,3 @@
-/**
- * §35 full-database validation job: every puzzle's line is legal and ends on
- * the solver's move (plus the rest of the §23 pass and position dedupe).
- *
- *   bun run --filter @libs/chess-puzzle-server-ts validate:puzzles                  # DATABASE_URL
- *   bun run --filter @libs/chess-puzzle-server-ts validate:puzzles -- --source a.csv --source b.csv
- *   bun run --filter @libs/chess-puzzle-server-ts validate:puzzles -- --source https://database.lichess.org/lichess_db_puzzle.csv.zst
- *
- * `--db` validates the live `chess_puzzles` table (the default when no
- * `--source` is given). The script exits non-zero when any row is invalid.
- */
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { Clock } from '@pkgs/clock-shared-ts/types';

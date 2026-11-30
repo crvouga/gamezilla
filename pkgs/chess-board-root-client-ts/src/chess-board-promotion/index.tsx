@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Promotion picker stacked on the destination file. */
-
 import { chessBoardPromotionTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type {
   BoardOrientation,
@@ -32,21 +29,14 @@ export type ChessBoardPromotionProps = {
   readonly onCancel: () => void;
 };
 
-/** A named choice panel stays inside even the narrowest board. */
 const CELL = 'var(--chess-promotion-width, min(100%, max(37.5%, 144px)))';
 
 type StackLayout = {
   readonly style: JSX.CSSProperties;
   readonly kinds: readonly PromotionKind[];
-  /** Stacking up from the bottom edge: the cancel chip goes on top. */
   readonly cancelFirst: boolean;
 };
 
-/**
- * The named stack anchors to the promotion file and grows away from the
- * board edge. Percentages resolve against the host's
- * content box (the painted board), so no pixel measurement is involved.
- */
 function stackLayout(args: {
   to: Square;
   color: PieceColor;
@@ -144,8 +134,6 @@ function PromotionStack(props: {
       onCancel={props.onCancel}
     />
   );
-  // A board taller than a short landscape view can open its choices below
-  // the fold: reveal them at once, so every choice is visible on opening.
   const reveal = createScrollTarget();
   onSettled(() => {
     reveal.scrollIntoView({ behavior: 'instant' });
@@ -187,6 +175,7 @@ function PromotionStack(props: {
   );
 }
 
+/** Promotion picker stacked on the destination file. */
 export function ChessBoardPromotion(
   props: ChessBoardPromotionProps
 ): JSX.Element {
@@ -203,10 +192,6 @@ export function ChessBoardPromotion(
       style={{ 'background-color': props.theme.promotion.backdrop }}
       data-component="ChessBoardPromotion"
       role="presentation"
-      // The picker is modal: board gestures under it must not start a drag,
-      // select a square or capture the pointer away from these buttons. The
-      // board listens natively on its host, so these must be native too
-      // (delegated handlers would run after the host's).
       ref={(el) => {
         el.addEventListener('pointerdown', (e) => e.stopPropagation());
         el.addEventListener('contextmenu', (e) => e.preventDefault());

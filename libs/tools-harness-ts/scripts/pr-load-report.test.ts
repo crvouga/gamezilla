@@ -1,4 +1,4 @@
-// @io-wall-ok — exercise the public diagnostic CLI against disposable Git history.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync } from 'node:fs';

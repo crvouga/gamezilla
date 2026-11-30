@@ -1,10 +1,3 @@
-/**
- * Class lookups for the layout prop vocabulary in `layout-props.ts`. Each map
- * is a literal table keyed by the prop's union, so the stylesheet scanner
- * sees every class and the type checker sees every missing key.
- * Design-system internal.
- */
-
 import type {
   MaxWidthToken,
   RadiusToken,
@@ -94,7 +87,6 @@ const SURFACE: Readonly<Record<SurfaceTone, string>> = {
   transparent: 'bg-transparent',
 };
 
-/** Space-joined `parts`, skipping the unset ones. */
 export function spaced(parts: readonly (string | undefined)[]): string {
   return parts.filter((part) => part !== undefined && part !== '').join(' ');
 }

@@ -16,7 +16,6 @@ import { fireEvent, screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
-/** Worker B1, crate C1, goal E1; A1 is a wall. */
 const CORRIDOR = JSON.stringify({ format: 1, rows: ['#@$ .'] });
 
 function render(ui: () => JSX.Element, width = 390) {
@@ -161,7 +160,6 @@ test('the editor paints with its tools, refuses misplaced pieces and lists corre
   const board = decodeSokobanBoard(definition());
   expect(board.valid && board.value.worker).toBeNull();
   expect(view.queryByTestId('sokoban-correction-needs_worker')).not.toBeNull();
-  // On a phone the size is one closed row until it is opened.
   expect(view.queryByLabelText('Columns')).toBeNull();
   fireEvent.click(view.getByTestId('sokoban-size-toggle'));
   fireEvent.input(view.getByLabelText('Columns'), { target: { value: '3' } });
@@ -171,9 +169,7 @@ test('the editor paints with its tools, refuses misplaced pieces and lists corre
   );
 });
 
-// regression: sokoban-editor-tools-as-buttons — the eight tools were eight
-// separate pill buttons, the chosen one filled like a command. They are now
-// one named group of chips with the chosen tool marked.
+// regression: sokoban-editor-tools-as-buttons
 test('the editor offers its tools as one group, with the chosen tool marked', () => {
   const view = render(() => (
     <SokobanEditor
@@ -185,9 +181,7 @@ test('the editor offers its tools as one group, with the chosen tool marked', ()
   const group = view.getByRole('radiogroup', { name: 'Tool' });
   const chips = group.querySelectorAll('[role="radio"]');
   expect(chips).toHaveLength(8);
-  // regression: sokoban-editor-tools-text-only — the tools were text-only
-  // pills. Each is now a tile with a swatch of the square it lays down,
-  // drawn as the board draws it, over its name.
+  // regression: sokoban-editor-tools-text-only
   const swatch = (tool: string): Element | null =>
     view
       .getByTestId(`sokoban-tool-${tool}`)
@@ -248,14 +242,8 @@ test('the editor puts the tools above the board, the size beside it, pieces as t
   ).toEqual([null, 'three', 'one', 'four', 'two']);
 });
 
-// regression: sokoban-editor-board-below-config — on a phone the size
-// inputs, the undo row and two rows of tool pills filled the screen and
-// the board started below them. The size is now one closed row there,
-// the tools one picker, and what to correct follows the board.
-// regression: sokoban-editor-phone-size-over-board — once every tool showed
-// its name, the closed size row over the board pushed the board's last row
-// below a phone's fold. The size is set once, so on a phone it follows the
-// board, with the notes, and the board sits right under the tools.
+// regression: sokoban-editor-board-below-config
+// regression: sokoban-editor-phone-size-over-board
 test('on a phone the board follows its tools, then the size a closed row, the notes after it', () => {
   const view = render(() => (
     <SokobanEditor
@@ -276,14 +264,8 @@ test('on a phone the board follows its tools, then the size a closed row, the no
   expect(precedes(board, said)).toBe(true);
 });
 
-// regression: sokoban-direction-text-row — on a phone the movement
-// controls were a wrapping row of text buttons ("← Left", "↑ Up"), not
-// laid out the way the moves go. They are now a spatial pad of icon
-// buttons (up over left and right, down below), named for listeners.
-// regression: sokoban-phone-puzzle-too-tall — the pad's 48px buttons, the
-// commands and a headed puzzle card made a phone's Sokoban screen taller
-// than its viewport. The pad is now the 44px thumb pad (every button still
-// a full touch target), and the puzzle card is headed by the pack's place.
+// regression: sokoban-direction-text-row
+// regression: sokoban-phone-puzzle-too-tall
 test('on a phone the moves are a spatial pad of named icon buttons', () => {
   const { view, actions } = player();
   const pad = view.getByTestId('sokoban-move');
@@ -315,8 +297,6 @@ test('a maximum board has a close view that follows the worker and maps taps to 
   expect(view.getByRole('img', { name: 'G2: floor, worker' })).toBeTruthy();
   board.getBoundingClientRect = () =>
     ({ left: 0, top: 0, width: 288, height: 288 }) as DOMRect;
-  // The view stays put inside its margin: columns C to H, the worker on G,
-  // so the sixth column (H2) is the square beside it.
   fireEvent.pointerDown(board, { clientX: 264, clientY: 72 });
   fireEvent.pointerUp(board, { clientX: 264, clientY: 72 });
   expect(actions).toEqual(['r', 'r', 'r', 'r', 'r', 'r']);
@@ -364,7 +344,6 @@ test('changing from a close maximum board to a small board restores every square
 test('on a narrow phone each count keeps its label beside its number', () => {
   const { view } = player();
   const counts = view.getByTestId('sokoban-counts');
-  // A phone keeps the counts on two lines, so a longer number never re-wraps.
   expect(counts.textContent).toBe('Moves 0Pushes 0');
   expect(counts.querySelectorAll('.block')).toHaveLength(2);
   const unbroken = [

@@ -13,7 +13,6 @@ test('native realms authenticate, mutate profiles and inspect their own complete
   // regression: synthetic-population-client-health-gate
   // regression: synthetic-population-event-context-encoded
   // regression: synthetic-population-gameplay-requires-development-probe
-  // regression: synthetic-native-realms-incompatible-game-pools
   // regression: synthetic-users-stall-before-matched-game-allowance-query
   const backend = await runtimeBackend(2);
   const sessions: ManagedSession[] = [];
@@ -69,8 +68,6 @@ test('native realms authenticate, mutate profiles and inspect their own complete
       )!;
       const snapshot = inspectionSchema.parse(user.inspection);
       expect(snapshot.generation).toBe(realm.assignment.lease.generation);
-      // Each realm signed in with a link from its own inbox, and no trace of
-      // the link, or of any value it carried, is left to inspect.
       expect(realm.signInLinks).toHaveLength(1);
       const inspected = JSON.stringify(snapshot);
       for (const link of realm.signInLinks) {

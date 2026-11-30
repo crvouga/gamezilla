@@ -31,12 +31,6 @@ function takeHostile(args: HostileArgs): HarnessHttpFault | undefined {
   return undefined;
 }
 
-/**
- * Answer in place of the server when a hostile-network fault is armed for
- * this route: the request is lost, a captive portal answers 200 with a
- * sign-in page, or a proxy refuses with 403. Returns `'done'` when the
- * server must not see the request.
- */
 export function applyHostileNetworkFaults(
   args: HostileArgs
 ): 'continue' | 'done' {

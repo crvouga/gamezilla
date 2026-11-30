@@ -1,34 +1,17 @@
-/**
- * A snapshot read against a model's sigs: where each atom is declared, which
- * atoms each sig holds (a sig holds its own atoms and every subsig's), and
- * which field each relation names — plus everything that keeps the snapshot
- * from being a world at all (an unknown sig, a tuple of the wrong arity, an
- * atom no sig declares). Whether that world is *legal* is Alloy's call.
- */
-
 import { alloyAtomId } from './atom-id';
 import type { FieldInfo } from './receipt';
 import type { SigInfo } from './sigs';
 
 export type Snapshot = {
-  /** Names the snapshot in reports (`server database after seed 7`). */
   readonly label: string;
-  /** Sig name → the atoms declared in it (most specific sig; subset sigs list their members). */
   readonly atoms: Readonly<Record<string, readonly string[]>>;
-  /**
-   * Field (`host`, or `Space.host` when two sigs declare `host`) → tuples,
-   * each starting with the owning atom, as Alloy fields do.
-   */
   readonly relations: Readonly<Record<string, readonly (readonly string[])[]>>;
 };
 
 export type ResolvedWorld = {
   readonly problems: readonly string[];
-  /** Atom → the primary (non-subset) sig it is declared in. */
   readonly declaredIn: ReadonlyMap<string, string>;
-  /** The atoms a sig holds: its own, its subsigs', or a subset sig's listed ones. */
   readonly members: (sig: string) => ReadonlySet<string>;
-  /** Every field of the model with the tuples the snapshot gives it (maybe none). */
   readonly relations: ReadonlyMap<FieldInfo, readonly (readonly string[])[]>;
 };
 

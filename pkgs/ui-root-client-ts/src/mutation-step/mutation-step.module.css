@@ -1,7 +1,3 @@
-/* A mutation's phase swap (confirm -> success / error) glides to the new
-   height instead of jumping, on the dialog beat (200ms, standard curve).
-   Content is clipped only while the height moves, so focus rings stay
-   whole at rest. */
 .frame {
   transition: height var(--ui-duration-normal) var(--ui-easing-standard);
 }
@@ -10,7 +6,6 @@
   overflow: hidden;
 }
 
-/* The success disc settles in a beat after the body fades. */
 .frame[data-face="success"] [role="status"] > :first-child {
   animation: settle var(--ui-duration-normal) var(--ui-easing-standard)
     calc(var(--ui-duration-fast) / 2) both;

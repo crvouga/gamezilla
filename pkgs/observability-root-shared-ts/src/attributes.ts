@@ -16,9 +16,6 @@ import {
   ATTR_SERVICE_VERSION,
 } from '@opentelemetry/semantic-conventions';
 
-// Incubating conventions are copied, as OpenTelemetry advises: their entry
-// point is one module of every experimental attribute, and this file is on
-// the client boot path.
 export const ATTR = {
   USER_ID: 'user.id',
   SESSION_ID: 'session.id',

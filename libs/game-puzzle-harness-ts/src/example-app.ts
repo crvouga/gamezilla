@@ -33,12 +33,10 @@ const tables = uniqueTables([
   ...AUTH_TABLES,
 ]);
 
-/** A harness app over its games' real content sub, as each run's world has. */
 export function createContentApp(
   games: readonly {
     readonly id: string;
     readonly content: PuzzleContent;
-    /** A valid definition, for generated concurrent creations. */
     readonly sample: string;
   }[]
 ): SyncApp {
@@ -84,7 +82,6 @@ export function createContentApp(
   };
 }
 
-/** The counting reference app over one rules version. */
 export function createContentExampleApp(content: PuzzleContent): SyncApp {
   return createContentApp([
     { id: 'counting', content, sample: 'target:2' },

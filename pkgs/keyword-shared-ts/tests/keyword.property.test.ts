@@ -57,7 +57,6 @@ function throws(run: () => unknown): boolean {
   }
 }
 
-/** Segment-shaped candidates: keyword parts, near misses and valid segments. */
 const arbSegmentCandidate = fc.oneof(
   arbKebabSegment(),
   arbNearMissString(),

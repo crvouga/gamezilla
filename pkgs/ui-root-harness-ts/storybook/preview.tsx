@@ -24,14 +24,9 @@ import { storyReducedMotion } from './story-motion';
 import { trackStoryReadiness } from './story-readiness';
 import { untrackedStory } from './untracked-story';
 
-// Stories render source English from macro descriptors, without the product
-// catalog. Production builds drop Lingui's runtime compiler, so supply it or
-// `{name}` placeholders render verbatim. Product modules also translate
-// through the global instance (`t` from `@lingui/core/macro`).
 globalI18n.setMessagesCompiler(compileMessage);
 globalI18n.loadAndActivate({ locale: 'en', messages: {} });
 
-/** Navigation spies: screen stories record where a crumb or action would go. */
 function createStoryRouter(): AppRouter {
   return {
     push: fn().mockName('router.push'),
@@ -41,7 +36,6 @@ function createStoryRouter(): AppRouter {
   };
 }
 
-/** Screen fixtures use the same navigation and space views as production. */
 function withOptionalRouter(
   parameters: Record<string, unknown>,
   id: string,
@@ -153,7 +147,6 @@ export default {
       description: 'Reduced for stable screenshots; system follows the browser',
       toolbar: { icon: 'play', items: ['reduced', 'system'] },
     },
-    // Space screen stories read these; every other story ignores them.
     spaceGame: {
       description: 'Game shown by the Space screen stories',
       toolbar: {
@@ -185,13 +178,11 @@ export default {
     backgrounds,
     options: {
       storySort: {
-        // Inside a level, folders and components read A-Z.
         method: 'alphabetical',
         locales: 'en-US',
         order: [
           'Start here',
           'Screens',
-          // Everything seen inside a space leads its level.
           ['Space'],
           'Templates',
           'Organisms',

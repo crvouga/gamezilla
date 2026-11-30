@@ -13,7 +13,6 @@ test('storybook integration: a move table that shrinks after mount keeps its cur
     'data-story-ready',
     'true'
   );
-  // The table whose current move is its last, like a finished game.
   const table = page.locator('[data-layout="table"]', {
     has: page.locator('ol[aria-label="Latest moves"]'),
   });
@@ -31,8 +30,6 @@ test('storybook integration: a move table that shrinks after mount keeps its cur
         : `out of view (${String(Math.round(move.bottom - box.bottom))}px below)`;
     });
   await expect.poll(place).toBe('in view');
-  // The rail squeezes the table after mount (a height-capped board, fonts,
-  // a status line above it): the current move must come back into view.
   await table.evaluate((node) => {
     (node as HTMLElement).style.maxHeight = '80px';
   });

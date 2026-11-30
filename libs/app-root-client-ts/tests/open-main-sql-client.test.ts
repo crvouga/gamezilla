@@ -99,10 +99,7 @@ beforeEach(async () => {
   finished.length = 0;
 });
 
-// regression: dev-sqlite-workers-served-as-html
 test('a failed durable open is reported with its cause', async () => {
-  // This runtime has no worker to host SQLite, as in a page whose worker
-  // script could not load.
   const warnings: string[] = [];
   const logger = {
     debug: () => undefined,

@@ -1,9 +1,3 @@
-/**
- * What a person does on the billing screen and on the provider's hosted
- * pages: the pages' own `data-testid`s, a working test card, and the gestures
- * the billing actions share.
- */
-
 import { actorUi, pollUntil } from '@libs/harness-ts/actor-ui';
 import { type ProductHarness, productExtra } from '@libs/harness-ts/harness';
 import { partitioned, serverIds } from '@libs/harness-ts/observations';
@@ -13,10 +7,6 @@ import { billingButtonEnabled } from './billing-reads';
 
 export const BILLING_WAIT_MS = 20_000;
 
-/**
- * The `data-testid`s of Stripe's hosted checkout and billing portal, as the
- * Stripe mock serves them.
- */
 export const STRIPE_PAGE = {
   checkout: 'stripe-mock-checkout',
   checkoutCard: 'stripe-mock-card',
@@ -45,7 +35,6 @@ export const STRIPE_PAGE = {
   portalPayInvoice: 'stripe-mock-portal-pay-invoice',
 } as const;
 
-/** A working test card, as a person types it into a card form. */
 export const TEST_CARD = {
   number: '4242424242424242',
   expiry: '12 / 34',
@@ -53,7 +42,6 @@ export const TEST_CARD = {
   zip: '94107',
 } as const;
 
-/** Full-page checkout replaces the actor's document on a native browser. */
 async function waitForBillingOrigin(
   s: ProductHarness,
   actorId: string,
@@ -66,7 +54,6 @@ async function waitForBillingOrigin(
   );
 }
 
-/** Wait for the provider to hand the person back to the billing screen. */
 export async function backOnBilling(s: ProductHarness, actorId: string) {
   const host = productExtra(s).ui;
   if (host.kind === 'bun-webview')
@@ -80,12 +67,6 @@ export async function backOnBilling(s: ProductHarness, actorId: string) {
     .expect.visible({ timeoutMs: BILLING_WAIT_MS });
 }
 
-/**
- * Press one of the billing screen's own buttons once it accepts a press. Each
- * stays disabled on its "Opening…" face for a moment after it opened the
- * provider's page, and a press on a disabled button does nothing, so a person
- * back from the provider waits for it, as this does.
- */
 export async function pressBillingButton(
   s: ProductHarness,
   actorId: string,
@@ -110,7 +91,6 @@ export async function pressBillingButton(
     await waitForBillingOrigin(s, actorId, http.billingOrigin);
 }
 
-/** Keep a slow provider unconfirmed through the app's return-time lookup too. */
 function holdConfirmationLookups(s: ProductHarness): void {
   const cut = new Set(partitioned(s));
   for (const provider of billingProviders(s).all()) {
@@ -122,7 +102,6 @@ function holdConfirmationLookups(s: ProductHarness): void {
   }
 }
 
-/** On the provider's open checkout: type the working card and pay. */
 export async function payOnCheckoutPage(
   s: ProductHarness,
   actorId: string

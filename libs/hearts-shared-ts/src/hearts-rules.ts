@@ -48,14 +48,8 @@ import {
 } from './hearts-tricks';
 
 export const HEARTS_ID = 'hearts';
-/** The ending reason of a finished match. */
 export const HEARTS_REASON = 'lowest score';
 
-/**
- * The first deal, shuffled with the authority's own random (fifty-one
- * draws), then four 32-bit words more: a 128-bit seed for the shuffler kept
- * in the hidden state, which deals every later deal.
- */
 export function dealHearts(_position: string, random: () => number): string {
   const hands = handsOf(shuffleDeck(random));
   const words = [0, 1, 2, 3].map(() =>
@@ -64,13 +58,11 @@ export function dealHearts(_position: string, random: () => number): string {
   return writeHidden({ shuffler: shufflerFrom(words), hands });
 }
 
-/** `side`'s cards held now, as its seat sees them. */
 export function heartsHand(hidden: string, side: GameSide): string {
   const held = readHidden(hidden)?.hands[seatOfSide(side)] ?? [];
   return writeCards(held);
 }
 
-/** Whether `card` ends the deal without ending the match, so the authority deals again. */
 function dealsAgain(position: HeartsPosition, card: Card): boolean {
   if (position.plays.length !== 51) return false;
   const finished = { ...position, plays: [...position.plays, card] };
@@ -91,7 +83,6 @@ function withoutCard(
   };
 }
 
-/** The public action the side to play's card resolves to, with every hand. */
 function resolveHeartsCard(
   text: string,
   proposal: string,
@@ -120,11 +111,6 @@ function resolveHeartsCard(
   };
 }
 
-/**
- * A few of the passes `held` allows, bounded for the laws and drivers that
- * walk games with them: its cards in threes, lowest first, and its three
- * highest.
- */
 function somePasses(held: readonly Card[]): readonly string[] {
   if (held.length < 3) return [];
   const passes = new Set<string>();
@@ -134,7 +120,6 @@ function somePasses(held: readonly Card[]): readonly string[] {
   return [...passes];
 }
 
-/** Three distinct cards from the passing side's hand, written in deck order. */
 function acceptPass(
   text: string,
   _side: GameSide,
@@ -152,7 +137,6 @@ function acceptPass(
   return { commitment: writeCards(cards) };
 }
 
-/** Every side's three cards change hands at once; the two of clubs' new holder leads. */
 function resolvePasses(
   text: string,
   commitments: GameCommitments,
@@ -220,12 +204,6 @@ function playedPosition(
   };
 }
 
-/**
- * Hearts' rules over public positions and actions. The authority alone
- * resolves which cards a side holds (`heartsHands`); `play`, `replay`
- * and `moves` see only what everyone sees. The trick's winner leads the next
- * trick, so the rules name each next side (`turnOrder: 'rules'`).
- */
 export const heartsRules: GameRules = {
   id: HEARTS_ID,
   sides: HEARTS_SIDES,
@@ -246,7 +224,6 @@ export const heartsRules: GameRules = {
   replay: (actions, ply) => {
     const accepted = actions.slice(0, ply);
     const steps = replayHearts(accepted);
-    // A stored history the rules refuse is inconsistent, never a shorter game.
     if (steps.length !== accepted.length)
       throw new Error(`hearts: ${accepted[steps.length]} is not a move here`);
     return encodeHearts(steps.at(-1)?.position ?? INITIAL_HEARTS);

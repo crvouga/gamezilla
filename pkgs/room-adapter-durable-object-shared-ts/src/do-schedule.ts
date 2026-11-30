@@ -36,7 +36,6 @@ function isPendingSchedule(v: unknown): v is PendingSchedule {
   );
 }
 
-/** Arms the DO's single alarm to the earliest pending `at` across modules. */
 export class DoAlarmHub {
   private readonly earliestByModule = new Map<string, number | null>();
 
@@ -111,10 +110,6 @@ export async function persistScheduleCancel(
   await storage.delete(scheduleKey(ns, id));
 }
 
-/**
- * Schedule handler that mirrors pending entries into DO KV, then updates the
- * in-memory {@link ScheduleRuntime}.
- */
 export function createPersistingScheduleEffectHandler(args: {
   readonly storage: DurableObjectKvStorage;
   readonly moduleName: RoomModuleName;

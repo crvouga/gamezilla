@@ -187,7 +187,6 @@ test('the host steps a count option, which applies the choice it encodes', async
   fireEvent.click(
     screen.getByTestId('game-session-option-target-score-increase')
   );
-  // The chosen value shows while it is applied, and a second step waits.
   expect(value.getAttribute('aria-valuenow')).toBe('4');
   fireEvent.click(
     screen.getByTestId('game-session-option-target-score-increase')

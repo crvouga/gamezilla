@@ -1,11 +1,6 @@
 import type { MetricContract } from './metric-contract';
 import { createMetric } from './metric-contract';
 
-/**
- * Methods are collapsed to the ones that change data; everything else
- * (`HEAD`, `OPTIONS`, …) is `_OTHER`. Together with five status classes this
- * leaves room for eight route groups inside the series budget.
- */
 export const HTTP_METHODS = [
   'GET',
   'POST',
@@ -24,12 +19,6 @@ export type HttpMetricContracts = {
   readonly duration: MetricContract;
 };
 
-/**
- * What the server emits for every finished request, as contracts. The route
- * group vocabulary is the caller's: it names which kinds of traffic a product
- * wants to tell apart. Objectives and alerts read these same contracts, so
- * the names they query cannot drift from what is emitted.
- */
 export function httpMetricContracts(
   routeGroups: readonly string[]
 ): HttpMetricContracts {

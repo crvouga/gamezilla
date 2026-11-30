@@ -1,7 +1,3 @@
-/**
- * Shared portable contract — int8 wire-safety + basic DML — for every
- * in-process SqlClient (SQLite + Postgres with JSON1 compat).
- */
 import { afterEach, beforeEach, expect, test } from 'bun:test';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import type { TableDef } from '@pkgs/db-schema-root-shared-ts/define-table';
@@ -21,7 +17,6 @@ export type PortableClientFactory = () => SqlClient | Promise<SqlClient>;
 export type PortableContractOpts = {
   readonly dialect: 'sqlite' | 'postgres';
   readonly name: string;
-  /** Shared engines — do not disconnect between tests. */
   readonly shared?: boolean;
 };
 
@@ -139,7 +134,6 @@ function registerPostgresInt8CastTest(
   });
 }
 
-/** Example-based portable contract (int8 pin + soft-delete DML). */
 export function runPortableContractTests(
   factory: PortableClientFactory,
   opts: PortableContractOpts
@@ -155,15 +149,11 @@ export function runPortableContractTests(
   afterEach(async () => {
     try {
       await client.run(raw(`DROP TABLE IF EXISTS ${table}`));
-    } catch {
-      // ignore
-    }
+    } catch {}
     if (opts.shared === true) return;
     try {
       await client.disconnect();
-    } catch {
-      // already disconnected
-    }
+    } catch {}
   });
 
   registerInt8WireSafetyTest(() => client, table, opts);

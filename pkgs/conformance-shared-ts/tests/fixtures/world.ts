@@ -1,9 +1,3 @@
-/**
- * Closed worlds for the closure checks: a manifest and a repository that
- * describe the same product, every entry proven. `closedWorld` builds one
- * from a few choices, so a property can draw them.
- */
-
 import type {
   ClosureWorld,
   DecisionFacts,
@@ -21,9 +15,7 @@ import type {
 } from '@pkgs/conformance-shared-ts/proofs';
 
 export type WorldShape = {
-  /** Distinct context names; the first holds every non-behavior spec. */
   readonly contexts: readonly string[];
-  /** Per decision: its capabilities, or null for a decision answering one. */
   readonly decisions: readonly (readonly string[] | null)[];
   readonly environments: readonly string[];
   readonly gates: readonly string[];

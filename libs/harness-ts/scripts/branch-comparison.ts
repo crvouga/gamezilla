@@ -1,4 +1,3 @@
-/** GitHub cannot compare orphan history; that is absence of integration proof. */
 export function branchComparison(result: {
   readonly status: number | null;
   readonly stdout: string;

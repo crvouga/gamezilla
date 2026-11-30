@@ -1,23 +1,12 @@
-/**
- * How infrastructure changes reach the providers: the GitHub Actions
- * workflows, what starts each one, and what each job does to which stack or
- * Worker. Derived from the parsed workflow files and the infra package's
- * task table (`apply:<task>` → `--stack <stack>`), so a new job shows up on
- * the map without anyone listing it here. Pure.
- */
-
 import { z } from 'zod';
 import { compareText } from './hcl-value';
 
 export type Verb = 'apply' | 'release' | 'rollback' | 'check';
 
-/** What a job does, to a stack (`bootstrap`…) or to the `worker`. */
 export type DeliveryAction = {
   readonly verb: Verb;
   readonly target: string;
-  /** The environment it acts on; null for the global stacks. */
   readonly env: string | null;
-  /** The job runs only when a person asks for it. */
   readonly manual: boolean;
 };
 
@@ -71,7 +60,6 @@ type Rule = {
   ) => { verb: Verb; target: string; env?: string } | null;
 };
 
-/** Commands in a `run:` step that change or check deployed infrastructure. */
 const RULES: readonly Rule[] = [
   {
     pattern: /@libs\/infra-server-ts#(apply|drift):([\w-]+)/g,
@@ -123,7 +111,6 @@ function triggersOf(on: unknown): string[] {
 
 const pad = (n: string): string => n.padStart(2, '0');
 
-/** A cron line in words for the common shapes; anything else verbatim. */
 export function cronText(cron: string): string {
   const [min, hour, dom, month, dow] = cron.trim().split(/\s+/);
   const rest = `${dom} ${month} ${dow}`;
@@ -148,7 +135,6 @@ const TRIGGER_LABELS: Readonly<Record<string, string>> = {
   workflow_run: 'after a workflow',
 };
 
-/** A condition that holds only when a person sets a dispatch input. */
 function onRequest(condition: string | boolean | undefined): boolean {
   if (typeof condition !== 'string') return false;
   const bare = condition.replace(/^\s*\$\{\{|\}\}\s*$/g, '');
@@ -200,15 +186,10 @@ const PackageScripts = z.looseObject({
   scripts: z.record(z.string(), z.string()).default({}),
 });
 
-/** The script table of a parsed `package.json`. */
 export function scriptsOf(manifest: unknown): Record<string, string> {
   return PackageScripts.parse(manifest).scripts;
 }
 
-/**
- * `scripts` is the infra package's script table; `apply:x` and `drift:x`
- * resolve to the stack named by their `--stack` flag.
- */
 export function deliveryOf(
   sources: readonly WorkflowSource[],
   scripts: Readonly<Record<string, string>>
@@ -234,7 +215,6 @@ export function deliveryOf(
     });
 }
 
-/** Every action across the workflows, with the workflow that runs it. */
 export function deliveryActions(
   workflows: readonly DeliveryWorkflow[]
 ): { workflow: DeliveryWorkflow; job: DeliveryJob; action: DeliveryAction }[] {

@@ -1,4 +1,4 @@
-// @io-wall-ok — fixture authoring; committed PNGs are the test corpus.
+// @io-wall-ok
 
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';

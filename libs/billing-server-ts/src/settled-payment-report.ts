@@ -9,9 +9,6 @@ export type SettledPaymentTotal = {
   readonly netMinor: string;
 };
 
-/** Version 1: authoritative settled cash, grouped by currency and original
- * payment time in [from, until) UTC. Refunds reflect the current reconciled
- * evidence. These are cash totals, not recognized revenue or recurring value. */
 export async function settledPaymentReport(
   tx: SqlTx,
   window: {

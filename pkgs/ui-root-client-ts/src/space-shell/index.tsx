@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -30,13 +28,8 @@ import { ToastStack } from '../toast-stack/index';
 import { useLayoutMode } from '../use-layout-mode';
 import styles from './space-shell.module.css';
 
-/**
- * The `data-testid` of each row-1 control, so harness bindings keep their
- * handles whichever screen draws the shell.
- */
 export type SpaceShellTestIds = {
   back?: string | undefined;
-  /** The screen's title (the `h1`). */
   title?: string | undefined;
   name?: string | undefined;
   people?: string | undefined;
@@ -46,7 +39,6 @@ export type SpaceShellTestIds = {
   minimize?: string | undefined;
 };
 
-/** Row 1 of a space and what it opens, the same on every space screen. */
 export type SpaceShellChrome = {
   /** The space's name: the title of a screen that names nothing itself. */
   spaceName: string;
@@ -74,10 +66,6 @@ export type SpaceShellChrome = {
   testIds?: SpaceShellTestIds | undefined;
 };
 
-/**
- * What a whole space screen (a template) needs beyond its game: row 1 and
- * what the space can do for a person.
- */
 export type SpaceScreenChrome = SpaceShellChrome & {
   /**
    * A space action was chosen on a person (`SpacePersonActionId`:
@@ -125,8 +113,6 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
     >
       <SpaceBar {...props} />
-      {/* A notice comes and goes (a refused change, the host away): it
-          floats over the screen, never a row that pushes the stage. */}
       <ToastStack dataSet={{ component: 'SpaceNotice' }}>
         {props.notice}
       </ToastStack>
@@ -158,11 +144,6 @@ type BarButtonProps = {
   onPress: (() => void) | undefined;
 };
 
-/**
- * One of the space's tools: a labeled plastic key (a coral outline when it
- * ends or leaves the space, as Resign does in a game), an icon on a phone
- * whose name opens to its left.
- */
 function BarButton(props: BarButtonProps): JSX.Element {
   const mode = useLayoutMode();
   const dataSet = () => spaceDataSet({ action: props.action }, props.testId);
@@ -176,8 +157,6 @@ function BarButton(props: BarButtonProps): JSX.Element {
               label={props.label}
               size={44}
               tooltip="default"
-              // The tools close the bar's row: each name opens beside its
-              // key, in the row, never down over the stage's heading.
               tooltipPlacement="left"
               onClick={press}
               dataSet={dataSet()}

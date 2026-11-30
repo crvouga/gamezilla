@@ -1,5 +1,4 @@
-// @io-wall-ok — live health: the deployed app's own trace of one request.
-/** `specs/runtime/serving-people.feature` (skipped with `OBSERVABILITY_ENABLED=0`). */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import {
@@ -12,18 +11,7 @@ import { eventually, Then } from './define';
 import { requireSecret } from './live-world';
 import { wallWait } from './wall-wait';
 
-/**
- * The API runs beside its database (`databasePlacement` in
- * `libs/infra-shared-ts/src/wrangler.ts`), where opening a connection costs
- * a local handshake and a few short round trips: about 15 ms. From across the
- * country the same span measured 112 to 194 ms in Release's traces. 60 ms is
- * four times what a placed Worker needs and about half of the least a distant
- * one took, so it passes ordinary jitter and fails a Worker that is not beside
- * its data. The release journeys model that hop; this is the one place the
- * claim meets the deployed environment.
- */
 export const REACH_DATABASE_MS_LIMIT = 60;
-/** The quickest of a few, so one cold start does not decide it. */
 const PROBES = 3;
 const TRACE_WAIT_MS = 3 * 60 * 1000;
 const RETRY_MS = 10_000;

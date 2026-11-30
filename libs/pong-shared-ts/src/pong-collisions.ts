@@ -90,7 +90,6 @@ function bounceFromPaddle(
   };
 }
 
-/** Swept AABB for the square ball; tests every crossed surface, including at the speed cap. */
 export function movePongBall(
   ball: PongBall,
   config: PongConfig,
@@ -141,6 +140,5 @@ export function movePongBall(
       paddles++;
     }
   }
-  // Exhausting the safety bound holds at the last collision; it never tunnels.
   return { ball: current, scorer: null, walls, paddles };
 }

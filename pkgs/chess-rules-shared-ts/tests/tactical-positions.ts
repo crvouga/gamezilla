@@ -7,7 +7,6 @@ const cell = fc.record({
   color: fc.constantFrom('w', 'b'),
 });
 
-/** Independent sparse boards, including checks, pins and shared defenders. */
 export const tacticalPosition = fc
   .tuple(
     fc.uniqueArray(cell, {

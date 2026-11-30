@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -8,21 +6,14 @@ import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, Show } from 'solid-js';
 import { ChevronRightIcon } from '../icons';
 
-/** One place in a chrome bar's trail. */
 export type ChromeCrumb = {
-  /** The place's name, as written in the bar. */
   name: JSX.Element;
-  /** Present on a place the person can go to from here: a link. */
   onClick?: (() => void) | undefined;
-  /** A mark before the name (the place's tile). */
   leading?: JSX.Element | undefined;
-  /** `data-testid` on the name's text alone (never the mark). */
   nameTestId?: string | undefined;
-  /** `data-testid` on the link, when the crumb is one. */
   linkTestId?: string | undefined;
 };
 
-/** `navigationTitle` (17) in a compact bar, `subtitle` (21) in a wide one. */
 export type ChromeBreadcrumbSize = 'navigationTitle' | 'subtitle';
 
 export type ChromeBreadcrumbProps = {
@@ -42,7 +33,6 @@ const SEPARATOR_SIZE = 18;
 function CrumbBody(props: {
   crumb: ChromeCrumb;
   size: ChromeBreadcrumbSize;
-  /** The current place in the full ink; every other in the quiet one. */
   current: boolean;
 }): JSX.Element {
   return (

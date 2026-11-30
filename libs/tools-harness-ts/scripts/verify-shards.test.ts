@@ -295,9 +295,6 @@ test('imbalance validation warns about load and unknown concentration', () => {
 
 // regression: verify-dedicated-solver-balance-warning
 test('dedicated solver runners are not a pack imbalance', () => {
-  // Verify run 38239315522: proof runners of 9–86s sat beside an even pack,
-  // and the unknown-duration tasks lived on that pack. Comparing the proofs
-  // with the pack warned about max/min, the heaviest shard, and concentration.
   const solvers = [
     task('@apps/product-ts#test:contract', 86),
     task('@pkgs/matchmaking-root-harness-ts#verify:models', 9),
@@ -324,10 +321,6 @@ test('dedicated solver runners are not a pack imbalance', () => {
 
 // regression: verify-cold-corpus-overfills-forty-shards
 test('a cold corpus stays bounded at both forty and sixty-four runners', () => {
-  // Verify run 38328597240: 27 solver runners inside a cap of 40 packed the
-  // other 5034 estimated seconds into shards of 376s, which were still
-  // running at the 1200s deadline. Sharing spare proof capacity now keeps
-  // the heaviest shard near the average at both caps, with every task retained.
   const solvers = [
     task('@apps/product-ts#test:contract', 86),
     ...Array.from({ length: 26 }, (_, index) =>
@@ -360,14 +353,12 @@ test('a cold corpus stays bounded at both forty and sixty-four runners', () => {
   );
   for (const runners of [40, 64]) {
     const largest = heaviest(runners);
-    // After placing proofs, every remaining task costs six seconds.
     expect(largest).toBeLessThanOrEqual(Math.ceil(total / runners) + 6);
     expect(largest).toBeLessThanOrEqual(CI_RUN_DEADLINE_SECONDS);
   }
 });
 
 test('renderer setup only serves uncached native browser tasks', () => {
-  // regression: deploy-journeys-missing-pr-browser-gate
   expect(needsBrowser([task('@apps/product-ts#test:release-journeys:1')])).toBe(
     true
   );
@@ -453,7 +444,6 @@ test('a shard target starts only the runners the uncached work needs', () => {
   const started = plan.shards.filter(
     (shard) => shard.stage === 'verifications' && executes(shard)
   );
-  // 300 s of work at 120 s a shard, not thirty-two runners of ten seconds.
   expect(started.map((shard) => shard.index)).toEqual([0, 1, 2]);
   expect(started.map((shard) => shard.seconds)).toEqual([100, 100, 100]);
   expect(plan.shards).toHaveLength(34);
@@ -466,10 +456,6 @@ test('a shard target starts only the runners the uncached work needs', () => {
 
 // regression: verify-shard-width-counts-oversized-group
 test('a task longer than the shard target starts no runner for a few seconds of work', () => {
-  // Verify run 38198242466: a 133 s task and a 97 s task counted as four
-  // runners at 60 s a shard, so 15 s, 9 s and 2 s of work each paid a
-  // runner's setup. The 133 s task was the population image build, which
-  // the gate no longer runs; the duration stays as the oversized fixture.
   const plan = balanceShards(
     [
       task('@apps/product-ts#test:contract', 86),
@@ -526,16 +512,11 @@ test('a fully cached plan starts no shard, and a cold corpus uses every one', ()
 
 // regression: solver-timeout-ends-unrelated-tasks
 test('a narrowed plan leaves each uncached solver group alone on its runner', () => {
-  // Verify run 38190147513: the chess model verification outran its 600 s budget
-  // and the five spec parts queued behind it on shard 6 ended unrun.
   const plan = balanceShards(
     [
       task('@libs/chess-root-harness-ts#verify:models', 5),
-      // A part of a split models verification is a solver task like the whole.
       task('@libs/chess-root-harness-ts#verify:models:7', 5),
       task('@libs/profile-harness-ts#verify:models:2:8', 5),
-      // Verify run 38195467632: its thirteen proofs outran the task budget
-      // and 39 tasks queued on shard 25 ended unrun.
       task('@apps/product-ts#test:contract', 5),
       ...Array.from({ length: 6 }, (_, i) =>
         task(`@libs/chess-root-harness-ts#test:spec:${i}`, 50)
@@ -546,7 +527,6 @@ test('a narrowed plan leaves each uncached solver group alone on its runner', ()
     120
   );
   const started = plan.shards.filter(executes);
-  // Four solver runners, and 300 s of spec work at 120 s a shard.
   expect(started).toHaveLength(7);
   const solverShards = started.filter((shard) =>
     shard.tasks.some(
@@ -561,7 +541,6 @@ test('a narrowed plan leaves each uncached solver group alone on its runner', ()
     balanceShards([...plan.tasks].reverse(), 16, 120).shards
   );
   validatePlan(plan);
-  // With a runner for every shard already taken by a solver, the rest share.
   const crowded = balanceShards(
     [
       task('a#verify:models', 5),
@@ -575,7 +554,6 @@ test('a narrowed plan leaves each uncached solver group alone on its runner', ()
   validatePlan(crowded);
 });
 
-// regression: product-contract-outlasts-one-runner
 test('each product contract part stays alone on its runner', () => {
   const parts = Array.from({ length: 11 }, (_, index) =>
     task(`@apps/product-ts#test:contract:${String(index)}`, 20)
@@ -663,7 +641,6 @@ test('an unmeasured spec part is estimated from its own suite before the family'
   expect(
     estimateScheduledTask('@libs/runtime-harness-ts#test:spec:9', costs)
   ).toEqual({ seconds: 10, durationSource: 'family' });
-  // Its own measurement wins; a suite with no sample falls back to the family.
   expect(
     estimateScheduledTask('@libs/chess-root-harness-ts#test:spec:0', costs)
   ).toEqual({ seconds: 300, durationSource: 'history' });
@@ -724,8 +701,6 @@ test('a plan never starts more shards than the runners that can take them, and l
         const started = plan.shards.filter(
           (shard) => shard.stage === 'verifications' && shard.tasks.length > 0
         );
-        // More shards than runners only when the runners cannot hold the
-        // work inside a shard's deadline.
         if (started.length > Math.min(count, runners))
           expect(
             balanceShards(tasks, count, 720).shards.filter(
@@ -739,7 +714,6 @@ test('a plan never starts more shards than the runners that can take them, and l
             .flatMap((shard) => shard.tasks.map((t) => t.taskId))
             .sort()
         ).toEqual(tasks.map((t) => t.taskId).sort());
-        // The prerequisite stage keeps index `count`, which the workflow names.
         expect(
           plan.shards.find((shard) => shard.stage === 'prerequisites')?.index
         ).toBe(count);
@@ -762,8 +736,6 @@ test('four runners take a corpus that fits their deadline in four shards instead
   expect(Math.max(...started.map((s) => s.seconds))).toBe(540);
 });
 
-// Verify run 40577850573: 92 uncached proof parts each preferred a runner of
-// their own, so four runners still got 64 shards.
 test('proof lanes do not widen a small pool beyond what its deadline needs', () => {
   const tasks = [
     ...Array.from({ length: 90 }, (_, i) =>
@@ -828,8 +800,6 @@ test('cached tasks size nothing', () => {
   });
 });
 
-// Verify run 40577850573's pull-request share: 2,500 s of small tasks whose
-// longest is 132 s. Shards smaller than that group cannot finish sooner.
 test('more runners than useful shards start only the shards that shorten the run', () => {
   const tasks = Array.from({ length: 40 }, (_, i) =>
     task(`pkg-${i}#test`, i === 0 ? 132 : 60)

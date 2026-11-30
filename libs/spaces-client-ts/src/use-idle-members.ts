@@ -13,7 +13,6 @@ import {
   useSpaceRoomSelector,
 } from './use-space-room-selector';
 
-/** People whose every device in the space has been quiet for two minutes. */
 export function useIdleMemberIds(): Accessor<ReadonlySet<string>> {
   const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
   const activity = useSpaceRoomSelector(SpaceActivityAttr.activity.from);

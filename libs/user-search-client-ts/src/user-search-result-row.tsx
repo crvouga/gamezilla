@@ -15,7 +15,6 @@ export function UserSearchResultRow(
   props: UserSearchResultRowProps
 ): JSX.Element {
   const moderation = useModeration();
-  // The name as others may see it, so a masked name's initials never show.
   const shownName = (): string =>
     usernameText(moderation(), props.user.username, props.user.userId);
   return (

@@ -1,20 +1,4 @@
-// @io-wall-ok — CI evidence archives through Bun.Archive, so no OS tar is involved.
-/**
- * Packs, lists and extracts the `.tar.gz` archives Verify shards hand to
- * `verify:end`, in-process with `Bun.Archive`. The system `tar` differs by OS
- * (bsdtar on macOS and Windows' System32, GNU tar first on a Git Bash PATH)
- * and could not list the shards' archives on the Windows runner (Verify runs
- * 40596596039 and 40599165745), so every verdict read as missing.
- *
- * `verify-evidence-archive.ts` and `verify-evidence-pack.ts` run this with the
- * current Bun so their callers stay synchronous:
- *
- *   verify-evidence-tar.ts pack <archive> <root> <path>...
- *   verify-evidence-tar.ts list <archive>
- *   verify-evidence-tar.ts extract <archive> <root> <manifest of paths>
- *
- * Member names are the given `/`-separated paths relative to `root`.
- */
+// @io-wall-ok
 import {
   mkdirSync,
   readdirSync,
@@ -25,7 +9,6 @@ import {
 import { dirname, join } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
-/** Every file `path` names under `root`, a directory standing for the files under it. */
 function memberFiles(root: string, path: string): string[] {
   const absolute = join(root, path);
   if (!statSync(absolute).isDirectory()) return [slashPath(path)];
@@ -38,10 +21,6 @@ function memberFiles(root: string, path: string): string[] {
     );
 }
 
-/**
- * The archive members of `paths`, read now: `Bun.Archive` writes an empty
- * entry for a lazy `Bun.file()`, so each member is its bytes.
- */
 export function archiveMembers(
   root: string,
   paths: readonly string[]
@@ -71,7 +50,6 @@ export async function listArchive(archive: string): Promise<string[]> {
   return [...(await openArchive(archive)).keys()];
 }
 
-/** Writes the named members under `root`; a name the archive lacks is an error. */
 export async function extractArchive(
   archive: string,
   root: string,

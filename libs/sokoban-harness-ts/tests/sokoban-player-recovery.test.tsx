@@ -49,7 +49,6 @@ test('Undo, Redo and Restart positions invalidate a refusal from the previous po
   const { view, state, setState } = fixture();
   const start = state();
   const board = view.getByTestId('sokoban-board');
-  // A refusal floats in the alerts, which draw once the change settles.
   const key = (key: string) => {
     fireEvent.keyDown(board, { key });
     flush();
@@ -58,17 +57,17 @@ test('Undo, Redo and Restart positions invalidate a refusal from the previous po
   const cornered = state();
   key('ArrowLeft');
   expect(screen.queryByTestId('sokoban-refusal')).not.toBeNull();
-  setState(start); // Undo the corner push.
+  setState(start);
   flush();
   expect(screen.queryByTestId('sokoban-refusal')).toBeNull();
-  key('ArrowUp'); // Refusal at the restored position.
+  key('ArrowUp');
   expect(screen.queryByTestId('sokoban-refusal')).not.toBeNull();
-  setState(cornered); // Redo must clear that refusal too.
+  setState(cornered);
   flush();
   expect(screen.queryByTestId('sokoban-refusal')).toBeNull();
   key('ArrowLeft');
   expect(screen.queryByTestId('sokoban-refusal')).not.toBeNull();
-  setState(start); // Restart from the blocked corner.
+  setState(start);
   flush();
   expect(screen.queryByTestId('sokoban-refusal')).toBeNull();
 });

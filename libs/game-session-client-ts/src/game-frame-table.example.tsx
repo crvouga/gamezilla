@@ -1,11 +1,3 @@
-/**
- * Story-only: a game's board inside the real game frame
- * (`PlayFriendScreenView`), so every game's board stories show the screen a
- * person plays on — the title and facts, the seats around the board, the
- * play actions, the record and the result — exactly as the frame's own
- * stories do. A game supplies only its presentation; the frame data is read
- * from it as the app reads it. Production never imports this module.
- */
 import {
   AVERY,
   JORDAN,
@@ -42,10 +34,8 @@ import type {
 } from './game-frame-view-types';
 import { GAME_SESSION_PLACES } from './game-session-places';
 
-/** How a game's stories hand over its presentation. */
 export type GameTablePresentation = Omit<GamePresentation<JSX.Element>, 'id'>;
 
-/** Story args for a board: a seated, waiting player with no private state. */
 export function boardArgs(
   position: string,
   overrides: Partial<GameBoardProps> = {}
@@ -66,53 +56,27 @@ export function boardArgs(
   };
 }
 
-/** Board props no Storybook control can edit. */
 export const BOARD_CONTROLS_EXCLUDE = [
   'simulation',
   'onAction',
   'committed',
 ] as const;
 
-/**
- * What a story says about the game around its board, with
- * `parameters: { table: GameTableStory }`.
- */
 export type GameTableStory = {
-  /** The game's title above the board, as its menu names it; defaults to the presentation's name. */
   readonly title?: string;
-  /** A refused action, shown through the production frame's recovery notice. */
   readonly error?: string;
-  /** The person's own seat; `null` for a watcher. Defaults to the board's orientation. */
   readonly viewer?: GameSide | null;
-  /** The side to move. */
   readonly turn?: GameSide | null;
-  /** How a finished game ended. */
   readonly ending?:
     | {
         readonly winner: GameWinner;
         readonly reason: string;
       }
     | undefined;
-  /** The moves played to reach the position, as the game writes them. */
   readonly moves?: readonly string[];
-  /**
-   * `false` for a game played in real time: it has no turns, so its record
-   * lists no moves, as the app shows it. Defaults to `true`.
-   */
   readonly turns?: boolean;
-  /**
-   * `false` for a game whose rules, not a fixed rotation, say who plays next
-   * (a hand game such as Hearts): the app then names no seat beside a move.
-   * Defaults to `true`.
-   */
   readonly seatedMoves?: boolean;
-  /**
-   * The viewer's own choice is being sent, as the app's frame shows it while
-   * `model.submitting()`: the line says so and the viewer's seat stops
-   * deciding. Defaults to `false`.
-   */
   readonly sending?: boolean;
-  /** A timed game: the agreed control and each seat's clock as it reads now. */
   readonly timed?:
     | {
         readonly minutes: number;
@@ -120,11 +84,9 @@ export type GameTableStory = {
         readonly clocks: Readonly<Partial<Record<GameSide, string>>>;
       }
     | undefined;
-  /** The connection as the frame shows it; defaults to `online`. */
   readonly connection?: FrameConnection | undefined;
 };
 
-/** Who holds each side: the space stories' people, Avery first. */
 const HOLDERS = {
   white: { id: PEOPLE.avery, name: AVERY.name },
   black: { id: PEOPLE.jordan, name: JORDAN.name },
@@ -132,7 +94,6 @@ const HOLDERS = {
   blue: { id: PEOPLE.robin, name: ROBIN.name },
 } as const satisfies Record<GameSide, { id: string; name: string }>;
 
-/** A simulation can show newer board frames between the session's checkpoints. */
 type StoryBoardProps = GameBoardProps & { readonly livePosition?: string };
 
 type TableProps = GameTableStory & {
@@ -145,14 +106,12 @@ function viewerOf(props: TableProps): GameSide | null {
   return props.viewer === undefined ? props.board.orientation : props.viewer;
 }
 
-/** A timed seat's clock, running for the side to move until the game ends. */
 function seatClock(props: TableProps, side: GameSide): FrameClock | null {
   const value = props.timed?.clocks[side];
   if (value === undefined) return null;
   return { value, active: props.ending === undefined && side === props.turn };
 }
 
-/** One seat at the table, read from the game's frame as the app reads it. */
 function playSeat(props: TableProps, side: GameSide): FramePlaySeat {
   const seats = props.presentation.frame.seats;
   const position = props.board.position;
@@ -177,7 +136,6 @@ function playSeat(props: TableProps, side: GameSide): FramePlaySeat {
   };
 }
 
-/** The one line about the game: the game's own words, else `<Side> to move.` */
 function tableStatus(props: TableProps): FrameStatus {
   const viewer = viewerOf(props);
   const own = props.presentation.frame.turnStatus(
@@ -255,7 +213,6 @@ function withLine(status: FrameStatus, line: string | null): FrameStatus {
     : { ...status, description: line, plainTurn: false };
 }
 
-/** The moves so far, each behind the swatch of the seat that made it. */
 function tableRecord(props: TableProps): FrameRecord {
   const moves = props.moves ?? [];
   const movers = props.sides.map((side) => ({
@@ -279,7 +236,6 @@ function tableRecord(props: TableProps): FrameRecord {
   };
 }
 
-/** How the frame seats the players: as the game's own frame says. */
 function tableShape(props: TableProps): FrameTable['shape'] {
   if (props.presentation.frame.boardSeats === true) return 'board';
   return props.sides.length > 2 ? 'rail' : 'strip';
@@ -287,7 +243,6 @@ function tableShape(props: TableProps): FrameTable['shape'] {
 
 function GameFrameTable(props: TableProps): JSX.Element {
   const viewer = (): GameSide | null => viewerOf(props);
-  // The board session is made once, as the frame makes it when it mounts.
   const session = untrack(() => {
     const board: GameFrameBoardProps = merge(props.board, {
       get position() {
@@ -323,8 +278,6 @@ function GameFrameTable(props: TableProps): JSX.Element {
       connection={props.connection ?? 'online'}
       phase={phase()}
       viewerSide={viewer()}
-      // The board's own words about live play take the line, as the app's
-      // frame shows them (`useBoardLineStatus`).
       status={withLine(
         tableStatus(props),
         over() ? null : (session.line?.() ?? null)
@@ -364,12 +317,6 @@ function GameFrameTable(props: TableProps): JSX.Element {
   );
 }
 
-/**
- * What a game's board story renders: its board, given by the story's
- * args, in the game frame; the story says who is looking, whose turn it
- * is, the moves so far and how the game ended with
- * `parameters: { table: GameTableStory }`.
- */
 export function renderGameTable(
   presentation: GameTablePresentation,
   sides: readonly GameSide[],
@@ -387,13 +334,7 @@ export function renderGameTable(
   );
 }
 
-/**
- * A game's own setup board on the frame's private-setup place, as the
- * person arranging an incomplete setup sees it: under the screen's title
- * and over its dock, so a story measures the board where it is used.
- */
 export function GameSetupPlace(props: {
-  /** The game, as the screen names it. */
   readonly title: string;
   readonly setupBoard: JSX.Element;
 }): JSX.Element {
@@ -417,12 +358,6 @@ export function GameSetupPlace(props: {
   );
 }
 
-/**
- * The rounded tops of the lines a label's text sits on. Only text counts:
- * a block inside the label spans its whole line box, which starts above
- * the glyphs whenever the line height is taller than the face, so its top
- * is never a second line.
- */
 export function textLineTops(label: Element): Set<number> {
   const doc = label.ownerDocument;
   const walker = doc.createTreeWalker(label, NodeFilter.SHOW_TEXT);

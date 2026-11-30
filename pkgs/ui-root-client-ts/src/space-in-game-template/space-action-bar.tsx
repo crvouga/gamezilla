@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -10,13 +8,8 @@ import { SpaceMenuSheet } from '../space-menu-sheet/index';
 import type { SpaceGameAction } from '../space-types';
 import styles from './space-in-game-template.module.css';
 
-/** The most controls the bar shows at once, More included. */
 export const SPACE_ACTION_BAR_MAX = 3;
 
-/**
- * The bar's split: every action when they fit; else the first ones and the
- * rest behind More, so no more than {@link SPACE_ACTION_BAR_MAX} show.
- */
 export function spaceActionBarSplit(actions: readonly SpaceGameAction[]): {
   shown: readonly SpaceGameAction[];
   more: readonly SpaceGameAction[];

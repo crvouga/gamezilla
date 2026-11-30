@@ -38,7 +38,6 @@ export const savePuzzleContentDraftMutation = defineMutation({
         );
     }
     const body = args.body;
-    // Details-only edits keep the evidence; any use replays it against this definition.
     const evidence =
       parent.definition === body.definition ? parent.validation_solution : null;
     if (existing === null)

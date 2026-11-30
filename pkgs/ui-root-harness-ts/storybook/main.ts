@@ -1,4 +1,4 @@
-// @io-wall-ok — Storybook build composition root
+// @io-wall-ok
 
 import { existsSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -12,7 +12,6 @@ import { configureDocgen } from './docgen';
 import { previewAnnotations } from './entrypoints';
 
 const root = resolve(import.meta.dirname, '../../..');
-/** Design-system slices live in `pkgs/`; product screen views live in `libs/`. */
 const storyDirectories = ['pkgs', 'libs']
   .flatMap((tier) =>
     readdirSync(resolve(root, tier))

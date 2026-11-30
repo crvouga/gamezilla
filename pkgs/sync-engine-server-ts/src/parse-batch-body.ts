@@ -65,7 +65,6 @@ function parseQueryItem(value: unknown): QueryBatchItem | null {
   return item;
 }
 
-/** Parse POST /query body. Returns null on invalid shape. */
 export function parseQueryBatchBody(value: unknown): QueryBatchBody | null {
   if (!isPlainObject(value)) return null;
   const queries = value['queries'];
@@ -132,7 +131,6 @@ function parseMutationItem(value: unknown): MutationBatchItem | null {
   return { id, name, args, clientId, seq, createdAt, originTraceparent };
 }
 
-/** Parse POST /mutations body. Returns null on invalid shape or oversize batch. */
 export function parseMutationsBatchBody(
   value: unknown
 ): MutationsBatchBody | null {

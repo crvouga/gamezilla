@@ -5,10 +5,6 @@ import type {
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * D1Database binding shape. Matches the Cloudflare Workers D1 API.
- * Declared here so the shared package doesn't need @cloudflare/workers-types.
- */
 export interface D1Database {
   prepare(query: string): D1PreparedStatement;
   batch<T = unknown>(statements: D1PreparedStatement[]): Promise<D1Result<T>[]>;

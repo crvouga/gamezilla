@@ -14,11 +14,6 @@ import {
   withChessPuzzleBoardContext,
 } from './chess-puzzle-story.example';
 
-/**
- * The feed's `play` place in each of its states, drawn with the board its
- * puzzle feed plays on (chess's), so a state's board looks the way it will
- * in the app and the same from one state to the next.
- */
 const meta = {
   id: 'screens-puzzles-stage',
   title: 'Screens/Space/Puzzles/Stage',
@@ -34,7 +29,6 @@ const meta = {
   args: { ...PUZZLE_PLAY_STORY_ARGS, boardSizing: 'width' },
 } satisfies Meta<PuzzlePlayStoryArgs>;
 export default meta;
-// The render owns screen-fixture args; the production board owns this story slice.
 type Story = StoryObj<Omit<typeof meta, 'component'>>;
 
 /** The solver's turn after the setup move: find the best move for White. */

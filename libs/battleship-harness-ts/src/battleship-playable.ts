@@ -7,7 +7,6 @@ import {
   RED_FLEET,
 } from './battleship-fixtures';
 
-/** What any driver needs to play Battleship; it loads no client code. */
 export const BATTLESHIP_PLAYABLE: PlayableGame = {
   label: 'Battleship',
   shared: battleshipGameShared,
@@ -15,7 +14,6 @@ export const BATTLESHIP_PLAYABLE: PlayableGame = {
     setups: { white: BLUE_FLEET, black: RED_FLEET },
     firstSideVictory: BLUE_VICTORY,
     firstSideVictoryLabels: BLUE_VICTORY_LABELS,
-    // Off the board, malformed, and an outcome a person cannot claim.
     refusedOpenings: ['k1', 'a11', 'a0', 'f2:hit', ''],
   },
 };

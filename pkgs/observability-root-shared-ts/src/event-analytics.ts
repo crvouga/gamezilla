@@ -12,8 +12,6 @@ export type ReportingWindow = {
   readonly untilMs: number;
 };
 
-/** Event time, half-open UTC windows and logical identity make replay and late
- * arrival reproducible. Conflicting copies fail closed instead of picking one. */
 export function logicalEvents(
   events: readonly AnalyticsEvent[],
   window: ReportingWindow

@@ -1,14 +1,3 @@
-/**
- * Run a feature under `bun test`: one `describe` per feature, one `test` per
- * scenario — or per variant of it the host defines (`<scenario> [<label>]`)
- * — the registered world opened before and disposed after each.
- *
- * The runner-generated stub (`.cache/spec/<name>.feature.test.ts`) imports the
- * package's steps entry, reads the feature, and calls {@link runFeature}.
- * Given a `reportDir`, every scenario that passes or fails is recorded as
- * behavior evidence (`./evidence`).
- */
-
 import { describe, test } from 'bun:test';
 import type { Layer } from '@pkgs/conformance-shared-ts/evidence';
 import type { StepOutcome } from '@pkgs/gherkin-shared-ts/failure';
@@ -35,29 +24,12 @@ import { withScenarioCleanup } from './scenario-cleanup';
 
 export type RunFeatureOptions = {
   readonly packageName: string;
-  /** Feature path as reported (package-relative). */
   readonly featureUri: string;
-  /** Tag expression; scenarios outside it are not registered. */
   readonly tags?: string | undefined;
-  /**
-   * Scenario names this host cannot run; they are not registered. The host
-   * decides this beside its bindings — a spec never names where it runs.
-   */
   readonly skip?: readonly string[] | undefined;
-  /**
-   * Register only every `count`-th scenario from `index` (feature order), so
-   * one long feature can run as several test files in parallel. Every slice
-   * of a feature together registers each scenario exactly once.
-   */
   readonly slice?: Slice | undefined;
-  /** Per-scenario timeout; default is `bun test --timeout`. */
   readonly timeoutMs?: number | undefined;
-  /** Report bucket to record each decided scenario's evidence in. */
   readonly reportDir?: string | undefined;
-  /**
-   * The layer a passing scenario proves: `system` (default, the harness) or
-   * `release` (a live run against a deployment).
-   */
   readonly layer?: Layer | undefined;
 };
 
@@ -118,7 +90,6 @@ function scenarioContext(run: ScenarioRun): ScenarioContext {
   };
 }
 
-/** Run one step, through the world's own step wrapper when it has one. */
 async function runWorldStep(
   context: {
     world: unknown;
@@ -135,14 +106,12 @@ async function runWorldStep(
   }
 }
 
-/** The scenario's name as a failure reports it, naming its variant. */
 function runName(scenario: SpecScenario, ctx: ScenarioContext): string {
   return ctx.variant === undefined
     ? scenario.name
     : `${scenario.name} [${ctx.variant.label}]`;
 }
 
-/** The scenario's context for one variant of it, its test id naming the variant. */
 function variantContext(
   base: ScenarioContext,
   variant: ScenarioVariant
@@ -206,11 +175,6 @@ async function runScenario(
   );
 }
 
-/**
- * The scenario's test body: run it and, with a `reportDir`, record its
- * verdict. A scenario a host limit cut short proved nothing and records
- * nothing, like one the host skips.
- */
 async function scenarioTest(
   run: ScenarioRun,
   ctx: ScenarioContext,
@@ -241,7 +205,6 @@ async function scenarioTest(
   if (completed) record('pass');
 }
 
-/** The first line of what broke: the step's own error, not the report around it. */
 function failureDetail(error: unknown): string {
   if (error instanceof AggregateError && error.cause !== undefined)
     return failureDetail(error.cause);
@@ -251,7 +214,6 @@ function failureDetail(error: unknown): string {
   return text.split('\n')[0] ?? text;
 }
 
-/** Register the feature's scenarios with `bun test`. Call at module top level. */
 export function runFeature(source: string, options: RunFeatureOptions): void {
   const feature = parseFeature(source, options.featureUri);
   const selected = tagFilter(options.tags ?? process.env['SPEC_TAGS']);
@@ -275,11 +237,6 @@ export function runFeature(source: string, options: RunFeatureOptions): void {
   });
 }
 
-/**
- * The scenario's runs: once, or once per variant the host defines for it,
- * each its own test so a failure names its variant. A host offering no
- * variant for the scenario is a failing run, never a silent skip.
- */
 function scenarioRuns(
   run: ScenarioRun
 ): readonly { name: string; ctx: ScenarioContext | Error }[] {

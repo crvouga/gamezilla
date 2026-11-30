@@ -63,7 +63,6 @@ test('an unreadable trail is an error, not an empty one', async () => {
   ).rejects.toThrow('Tempo answered 401');
 });
 
-// regression: browser-traces-claim-their-own-environment
 test('an environment no deployment owns is named, the probes own are not', async () => {
   const http = tempo(() => ({
     body: {
@@ -95,7 +94,6 @@ test('requests that need an account but name none are counted', async () => {
   ).toEqual({ answered: 5, nameless: 2 });
 });
 
-// regression: outbox-failed-consumer-aborts-whole-drain
 test('a drain that mostly fails is counted, so it cannot hide behind quiet traffic', async () => {
   const http = tempo((url) => {
     const failures = (url.searchParams.get('q') ?? '').includes(

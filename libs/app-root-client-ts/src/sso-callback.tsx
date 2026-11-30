@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useAuthClientPort } from '@libs/auth-client-ts/auth-client-provider';
 import {
   readSignInPendingSync,
@@ -19,7 +18,6 @@ export default function SsoCallbackRoute(): JSX.Element {
       readSignInPendingSync(() => clock.now())
     );
     void (port.completeHostedAuthRedirect?.() ?? Promise.resolve())
-      // The auth session publishes failures for the resumed sign-in modal.
       .catch(() => undefined)
       .then(() => router.replace(target));
   });

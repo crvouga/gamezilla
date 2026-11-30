@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
 import { booleanKvCodec } from '@pkgs/kv-root-shared-ts/kv-state-codec';
@@ -21,21 +19,17 @@ const MUTED_CODEC = booleanKvCodec(MUTED_VALUE_ATTR);
 
 const DEFAULT_AVATAR_SIZE = 32;
 
-/** Reactive input handed to the injected speaker. */
 export type SpeakingAvatarSpeechArgs = {
   readonly text: string;
   readonly contextKey?: string | undefined;
-  /** `false` while muted, resolving, or when `text` is blank. */
   readonly enabled: boolean;
 };
 
-/** Playback signals the speaker exposes (a subset of `@pkgs/tts` `SpeakResult`). */
 export type SpeakingAvatarSpeech = {
   readonly isLoading: Accessor<boolean>;
   readonly isSpeaking: Accessor<boolean>;
 };
 
-/** Structurally `createSpeak` from `@pkgs/tts/solid`; called once at mount. */
 export type SpeakingAvatarSpeaker = (
   args: Accessor<SpeakingAvatarSpeechArgs>
 ) => SpeakingAvatarSpeech;
@@ -155,8 +149,6 @@ export function SpeakingAvatar(props: SpeakingAvatarProps): JSX.Element {
     'fixedHeight',
     'dataSet'
   );
-  // Audio wiring is composition-level configuration: read once.
-  // Named `create*` so the injected primitive is treated as a tracked scope.
   const createSpeech = untrack(() =>
     props.speak === false ? undefined : props.speaker
   );

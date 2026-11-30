@@ -54,7 +54,6 @@ test('reliable delivery waits for acknowledgement and preserves identity across 
   const first = consumer.handler(ctx, pending).then(() => {
     finished = true;
   });
-  // The SDK enters the exporter asynchronously. Microtasks are deterministic.
   for (let i = 0; i < 10 && acknowledgements.length === 0; i++)
     await Promise.resolve();
   expect(finished).toBe(false);

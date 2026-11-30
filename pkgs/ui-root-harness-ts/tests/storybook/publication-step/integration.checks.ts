@@ -100,7 +100,6 @@ async function assertPublicationDenial(page: Page, width: number) {
     return failures;
   });
   expect(failures).toEqual([]);
-  // The policy-supplied account verification action remains available.
   await expect(step.getByRole('button')).toHaveCount(1);
   await expect(
     step.getByRole('button', { name: 'Verify account' })

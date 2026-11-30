@@ -1,4 +1,4 @@
-// @io-wall-ok — isolated CI shard process composition root.
+// @io-wall-ok
 
 import {
   appendFileSync,
@@ -31,7 +31,6 @@ import { prepareStage, stageCachePaths } from './verify-stage-cache';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const DIRECTORY = join(ROOT, '.cache/verify-ci');
-/** `@pkgs/quint-shared-ts/wall` scales a proof's declared deadline by it. */
 const VERIFY_TIME_SCALE_ENV = 'QUINT_VERIFY_TIME_SCALE';
 
 const NOTHING_TO_EXECUTE: ShardExecution = {
@@ -56,8 +55,6 @@ export async function runShard(
   if (!shard) throw new Error(`Unknown shard ${index}`);
   const env = turboChildEnv();
   applyPlanContext(env, ROOT);
-  // A shard runs on the 2-core runner: a proof gets the same correction to
-  // its deadline that every task gets to its budget.
   env[VERIFY_TIME_SCALE_ENV] ??= String(SLOW_RUNNER_MULTIPLIER);
   const misses = shard.tasks.filter((task) => !task.hit);
   const prefetchStart = process.hrtime.bigint();
@@ -93,7 +90,6 @@ export async function runShard(
     running: execution.stream.running,
   });
   const actualMs = Number(process.hrtime.bigint() - start) / 1e6;
-  // A red shard says why, once, in plain words, as the last thing in its log.
   const diagnosis =
     verdict === 0
       ? null
@@ -124,7 +120,6 @@ export async function runShard(
   return verdict;
 }
 
-/** Records the shard's verdict for `verify:end`; returns its cache hits. */
 function writeResult(args: {
   index: number;
   shard: VerifyPlan['shards'][number];
@@ -154,7 +149,6 @@ function writeResult(args: {
   return hits;
 }
 
-/** Tasks Turbo itself recorded as failed, as opposed to ones cut off. */
 function failedVerdicts(
   results: readonly Result[]
 ): { taskId: string; exitCode: number }[] {
@@ -163,7 +157,6 @@ function failedVerdicts(
     .map((task) => ({ taskId: task.taskId, exitCode: task.exitCode }));
 }
 
-/** The report in the job log, an error annotation, and the run summary page. */
 function announceFailure(
   index: number,
   diagnosis: Diagnosis,
@@ -185,7 +178,6 @@ function transferEvidence(
   failed: boolean
 ): void {
   try {
-    // The `release` profile keeps no report: a failure is read from the job log.
     if (activeProfile(env).reports) {
       preserveFailedReports(results);
     }
@@ -245,7 +237,6 @@ function preserveFailedReports(results: readonly Result[]): void {
   }
 }
 
-/** The output bucket of a spec part (`test:spec:<k>`), root-relative. */
 function specBucket(taskId: string): string | null {
   const match = /^@(apps|libs|pkgs)\/([a-z0-9-]+)#test:spec:(\d+)$/.exec(
     taskId

@@ -106,7 +106,6 @@ test('live journey evidence lives in the package directory uploaded by CI', () =
 
 // regression: health-macos-offline-network
 // regression: recorded-desktop-viewport-includes-chrome-toolbar
-// regression: health-offline-existing-room-socket
 // regression: health-profile-deleted-between-devices
 test('a fresh live device can cut its network through Chrome', async () => {
   const commands: { method: string; params: unknown }[] = [];

@@ -5,7 +5,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/simulation';
 import { simulationInteger } from '@pkgs/turn-game-shared-ts/simulation';
 
-/** ASCII ordering avoids locale-dependent simultaneous-input resolution. */
 function compareInputs<I>(
   a: SimulationInput<I>,
   b: SimulationInput<I>
@@ -14,7 +13,6 @@ function compareInputs<I>(
   return a.sequence - b.sequence;
 }
 
-/** Bounded, tick-addressed mailbox. Ownership and value validation belong to the authority. */
 export class SimulationInputs<I> {
   private pending: SimulationInput<I>[] = [];
   private readonly acknowledged = new Map<string, number>();
@@ -60,7 +58,6 @@ export class SimulationInputs<I> {
       this.acknowledged.set(input.playerId, input.sequence);
   }
 
-  /** Whether this exact command was already applied or is waiting. */
   seen(playerId: string, sequence: number): boolean {
     return (
       sequence <= (this.acknowledged.get(playerId) ?? 0) ||
@@ -74,10 +71,6 @@ export class SimulationInputs<I> {
     return this.pending.filter((item) => item.playerId === playerId).length;
   }
 
-  /**
-   * Fences one absent player: its waiting inputs never apply, and their
-   * sequences count as answered so a returning device stops waiting for them.
-   */
   discard(playerId: string): void {
     for (const item of this.pending)
       if (

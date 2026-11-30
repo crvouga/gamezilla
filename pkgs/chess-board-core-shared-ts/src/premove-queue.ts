@@ -1,8 +1,3 @@
-/**
- * Configurable multi-premove queue (Phase 4). Framework-free; Solid / DOM
- * layers subscribe and render ghosts from {@link PremoveQueue.list}.
- */
-
 import type { Move, Square } from './types';
 
 export type QueuedPremove = {
@@ -13,7 +8,6 @@ export type QueuedPremove = {
 
 export type PremoveQueue = {
   list(): readonly QueuedPremove[];
-  /** False when the queue is at capacity or already contains this move. */
   enqueue(m: QueuedPremove): boolean;
   clear(): void;
   cancelLast(): void;

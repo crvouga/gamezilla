@@ -19,9 +19,6 @@ export function FriendActionPillsForStatus(props: {
     props.onChanged?.();
   };
 
-  // Re-render pills whenever status (or username) changes. A one-shot
-  // Show fallback stayed on "Add friend" after send succeeded because
-  // none → pending_outgoing keeps `when={blocked_by_them}` false.
   const view = createMemo(() => {
     const status = props.status;
     const pills = renderFriendActionPillsForStatus({

@@ -27,10 +27,6 @@ export function assertIsOwnedName(
   );
 }
 
-/**
- * Canonical bytes for hashing: table, cols(+order+collation+opclass),
- * include (sorted), predicate.
- */
 export function canonicalDefinition(def: IndexDefinition): string {
   assert.ok(def.table.length > 0, 'definition.table required');
   assert.ok(def.columns.length > 0, 'definition.columns required');
@@ -76,7 +72,6 @@ export function ownedIndexName(def: IndexDefinition): OwnedIndexName {
   return asOwnedIndexName(name);
 }
 
-/** Definitions that hash equal must produce the same name. */
 export function definitionsEqual(
   a: IndexDefinition,
   b: IndexDefinition

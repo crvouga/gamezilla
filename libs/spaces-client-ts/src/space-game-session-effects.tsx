@@ -18,7 +18,6 @@ export function SpaceGameSessionEffects(): JSX.Element {
           <For each={games}>
             {(game) => (
               <Show when={game.SessionEffects} keyed>
-                {/* Effects load with the game screens, after the opening. */}
                 {(Effects) => (
                   <Loading fallback={null}>
                     <Effects />

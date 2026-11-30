@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';

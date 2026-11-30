@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -19,10 +17,8 @@ import { createScreenSlot } from '../screen-slot';
 import line from './game-player-bar.module.css';
 import { SeatOptions, SeatOptionsToggle, useSeatOptions } from './seat-options';
 
-/** The one avatar size a seat uses, so both seats of a game line up. */
 export const GAME_PLAYER_AVATAR_SIZE = 40;
 
-/** The avatar size of a compact seat row (`density="compact"`). */
 export const GAME_PLAYER_COMPACT_AVATAR_SIZE = 32;
 
 export type GamePlayerBarProps = {
@@ -112,7 +108,6 @@ export type GamePlayerBarProps = {
   dataSet?: ComponentDataSet;
 };
 
-/** The words for the seat to move ("To move"), a pill on the name's line. */
 function PlayerTurn(props: { label: JSX.Element }): JSX.Element {
   return (
     <span
@@ -124,16 +119,12 @@ function PlayerTurn(props: { label: JSX.Element }): JSX.Element {
   );
 }
 
-/** Avatar, swatch and name, and the tags under them (or after the name). */
 function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
-  // Tags that resolve to nothing (every fact hidden) take no row.
   const tags = createScreenSlot(() => props.tags);
   const turnLabel = createScreenSlot(() => props.turnLabel);
   const nameTag = createScreenSlot(() => props.nameTag);
   const turn = (): boolean => props.active === true && turnLabel.present();
   const keep = (): boolean => props.tagsPlacement === 'line';
-  // A seat's state alone (Away, Out) follows the name on its line, so a seat
-  // never grows a row when it comes or goes and the board never moves.
   const inline = (): boolean =>
     props.tagsPlacement === 'inline' ||
     props.tagsPlacement === 'line' ||
@@ -146,7 +137,6 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
         styles['playerTags'],
         { 'shrink-0': inline(), [line['tags'] ?? '']: inline() },
       ]}
-      // After the name, the tags never wrap onto a second line.
       style={inline() ? { '--player-tags-wrap': 'nowrap' } : undefined}
     >
       <Show when={props.state}>
@@ -177,9 +167,6 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
           { [line['identity'] ?? '']: inline() },
         ]}
       >
-        {/* One line: the swatch, the name (cut short when long, its whole
-            self in the tooltip and to a listener) and the turn; the tags
-            follow it when they are inline and the strip has the room. */}
         <span class={[line['line'], { [line['keep'] ?? '']: keep() }]}>
           <span class={line['who']}>
             <Show when={props.swatch}>
@@ -199,13 +186,10 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
             <Show when={nameTag.present()}>
               <span class="shrink-0 box flex-row">{nameTag.content()}</span>
             </Show>
-            {/* The turn on the name's own line: the strip gains no row. */}
             <Show when={turn() && !keep()}>
               <PlayerTurn label={props.turnLabel} />
             </Show>
           </span>
-          {/* A `line` seat's turn follows the name, so the name keeps its
-              room first and the turn gives way (game-player-bar.module.css). */}
           <Show when={turn() && keep()}>
             <PlayerTurn label={props.turnLabel} />
           </Show>
@@ -249,7 +233,6 @@ function PlayerIdentity(props: GamePlayerBarProps): JSX.Element {
  */
 export function GamePlayerBar(props: GamePlayerBarProps): JSX.Element {
   const active = (): boolean => props.active === true;
-  // Controls that resolve to nothing (a false `<Show>`) take no room.
   const controls = createScreenSlot(() => props.children);
   const options = useSeatOptions(() => props.options);
   const compact = (): boolean => props.density === 'compact';
@@ -320,8 +303,6 @@ export function GamePlayerBar(props: GamePlayerBarProps): JSX.Element {
           </Show>
         }
       >
-        {/* Under the name, level with it: the toggle, then the seat's own
-            controls, one row of every control the seat has. */}
         <div class={styles['playerBelow']}>
           <SeatOptionsToggle
             state={options}

@@ -1,4 +1,4 @@
-// @io-wall-ok — verifies source discovery in a disposable tracked workspace.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';

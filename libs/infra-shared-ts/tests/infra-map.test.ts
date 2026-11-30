@@ -14,12 +14,6 @@ import { technicalName } from '@libs/product-identity-shared-ts/technical-names'
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import { systemOf } from './infra-system-sources';
 
-/**
- * The infrastructure map is derived from the OpenTofu source, so these tests
- * run it over the real tree: nothing declared may go missing from the page,
- * and nothing new may arrive without a name, a logo and (where one exists) a
- * console link.
- */
 const PKG = join(import.meta.dirname, '..');
 const SOURCE = /(\.tf|\.json|\.tftpl|\.hcl|\.rego)$/;
 const SKIP = new Set(['.terraform', 'node_modules', '.cache']);
@@ -47,7 +41,6 @@ const STACKS: readonly StackModel[] = [
 const SYSTEM = systemOf(MODEL);
 const HTML = renderInfraMap(MODEL, { digest: 'test', system: SYSTEM });
 
-/** Module directories a stack reaches, by following `source = "../…"`. */
 function reachableDirs(dir: string, into: Set<string>): void {
   if (into.has(dir)) return;
   into.add(dir);
@@ -66,7 +59,6 @@ function reachableDirs(dir: string, into: Set<string>): void {
   }
 }
 
-/** `resource "t" "n"` and `data "t" "n"` text-scanned, not parsed. */
 function declaredIn(dirs: ReadonlySet<string>): string[] {
   const found: string[] = [];
   for (const [path, text] of SOURCES) {
@@ -237,8 +229,6 @@ describe('infrastructure map model', () => {
     expect(
       removed.some((r) => r.address.includes('planetscale_neki_branch'))
     ).toBe(true);
-    // Only a type the plan policy lets an apply delete is ever destroyed on
-    // removal: the retired hosted Grafana SLOs.
     expect(
       removed.filter((r) => r.destroy).map((r) => r.address.split('.').at(-2))
     ).toEqual(['grafana_slo']);

@@ -7,7 +7,6 @@ import {
 import { sqliteWireValue } from '@pkgs/sync-engine-shared-ts/sqlite-wire-value';
 import fc from 'fast-check';
 
-/** Independent pre-instrumentation wire format oracle; never change to accept a new hash. */
 function originalHash(tables: Record<string, Record<string, unknown>[]>) {
   const parts = ['hqtv2'];
   for (const table of Object.keys(tables).sort()) {

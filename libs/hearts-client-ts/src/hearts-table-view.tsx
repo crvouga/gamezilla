@@ -62,10 +62,6 @@ export function tableCard(card: Card): CardTableCard {
   };
 }
 
-/**
- * The trick to show: the one under way, or, between tricks, the one just
- * taken (so everyone sees who took it until the next card is played).
- */
 function shownTrick(position: HeartsPosition) {
   const tricks = tricksOf(position);
   return tricks.at(-1) ?? null;
@@ -75,10 +71,6 @@ function trickPoints(cards: readonly Card[]): number {
   return cards.reduce((sum, card) => sum + cardPoints(card), 0);
 }
 
-/**
- * What a seat holds and has scored: its cards left, its score, and while
- * tricks are played the points it has taken this deal.
- */
 function seatFacts(position: HeartsPosition, seat: Seat): string[] {
   const held =
     position.phase === 'done' ? 0 : 13 - playedBy(position, seat).length;
@@ -92,7 +84,6 @@ function seatFacts(position: HeartsPosition, seat: Seat): string[] {
   return facts;
 }
 
-/** While cards are passed, whether the seat has passed or still chooses. */
 function seatStatus(
   position: HeartsPosition,
   seat: Seat,
@@ -102,7 +93,6 @@ function seatStatus(
   return committed.includes(sideOfSeat(seat)) ? t`Passed` : t`Choosing`;
 }
 
-/** The four seats, the viewer's own nearest. */
 export function tableSeats(
   board: Pick<
     GameBoardProps,
@@ -115,7 +105,6 @@ export function tableSeats(
   const near = seatOfSide(board.orientation);
   const trick = shownTrick(position);
   const deciding = seatToPlay(position);
-  // The trick just completed, until the next card: who took it.
   const taker = trick?.cards.length === 4 ? trickWinner(trick) : null;
   return POSITIONS.map((place, offset) => {
     const seat = seatAfter(near, offset);
@@ -130,7 +119,6 @@ export function tableSeats(
     }
     return {
       position: place,
-      // A player's own seat says so; a watcher has no seat of their own.
       name: offset === 0 && board.hand !== null ? t`${name} (you)` : name,
       facts,
       status: seatStatus(position, seat, board.committed),
@@ -146,7 +134,6 @@ export function tableSeats(
   });
 }
 
-/** Who has passed so far, by seat, as a sentence; never what they passed. */
 function passingProgress(committed: readonly GameSide[]): string {
   if (committed.length === 0) return t`Nobody has passed yet.`;
   const names = committed.map(heartsSeatName);
@@ -156,7 +143,6 @@ function passingProgress(committed: readonly GameSide[]): string {
   return t`${head} and ${last} have passed.`;
 }
 
-/** Every seat's score, named: `South 10, West 20, North 30, East 40`. */
 function namedScores(scores: readonly number[]): string {
   return scores
     .map((score, seat) => {
@@ -166,7 +152,6 @@ function namedScores(scores: readonly number[]): string {
     .join(', ');
 }
 
-/** The match's result: every final score, and who won with the lowest. */
 function finalResult(position: HeartsPosition): string {
   const scores = namedScores(position.scores);
   const winners = lowestSeats(position.scores).map((seat) =>
@@ -179,26 +164,17 @@ function finalResult(position: HeartsPosition): string {
   return t`The game is over. Final scores: ${scores}. ${head} and ${last} win.`;
 }
 
-/**
- * What the deal just played added to each score, while the next deal has
- * not yet had a card played: its last trick leaves the table with it.
- */
 function lastDeal(position: HeartsPosition): string {
   if (position.last === null || position.plays.length > 0) return '';
   const added = namedScores(position.last);
   return t`Last deal added: ${added}.`;
 }
 
-/** An unknown or blank identity keeps its meaningful seat label. */
 function playerName(side: GameSide, nameOf: GamePlayerName): string {
   const name = nameOf(side)?.trim();
   return name === undefined || name === '' ? heartsSeatName(side) : name;
 }
 
-/**
- * Who gets `viewer`'s pass this deal, by name (or seat when unnamed);
- * `null` for a watcher or a deal without passing.
- */
 export function passRecipient(
   position: string,
   viewer: GameSide | null,
@@ -211,11 +187,6 @@ export function passRecipient(
   return playerName(sideOfSeat(target), nameOf);
 }
 
-/**
- * Why a seated player's hand cannot be played while tricks are played and
- * it is not their turn: who plays next. `undefined` on their turn, while
- * passing, once the game is over, and for a watcher.
- */
 export function heartsWaiting(
   board: Pick<GameBoardProps, 'position' | 'hand' | 'orientation'>,
   nameOf: GamePlayerName
@@ -229,7 +200,6 @@ export function heartsWaiting(
   return t`Not your turn. ${next} plays next.`;
 }
 
-/** What the table is doing, naming the player independently of rendered seats. */
 export function tableCenter(
   board: Pick<GameBoardProps, 'position' | 'commitment' | 'committed'>,
   viewer: GameSide | null,
@@ -260,7 +230,6 @@ export function tableCenter(
   if (winner !== null && winning !== undefined) {
     const taker = playerName(sideOfSeat(winner), nameOf);
     const named = cardName(winning);
-    // The card's name inside the sentence: `the king of diamonds`.
     const card = `${named.charAt(0).toLocaleLowerCase()}${named.slice(1)}`;
     const outcome =
       sideOfSeat(winner) === viewer
@@ -282,11 +251,6 @@ export function tableCenter(
   return `${summary} ${turn} ${broken}`.trim();
 }
 
-/**
- * The viewer's held cards, each with whether the rules let them play or pass
- * it now, and why not. While passing, the chosen cards: the pass made, once
- * made, else the cards being chosen; while playing, a card acts at once.
- */
 export function handCards(
   board: Pick<
     GameBoardProps,
@@ -303,8 +267,6 @@ export function handCards(
   const myTurn = position?.phase === 'play' && seatToPlay(position) === seat;
   const refusal = (card: Card): string | undefined => {
     if (!myTurn) return undefined;
-    // Not this seat's turn: the hand waits as a whole (`heartsWaiting`),
-    // no card is refused by a rule.
     const reason = cardRefusal(position, seat, held, card);
     return reason === null ? undefined : heartsRefusal(reason);
   };

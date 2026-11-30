@@ -37,7 +37,6 @@ type Draft = {
   callbackDescription: string;
 };
 
-/** The one assertion the gate actually makes. */
 test('the shipped offer is sound', () => {
   expect(validatePlusMembershipOffer(PLUS_MEMBERSHIP_OFFER)).toEqual([]);
 });

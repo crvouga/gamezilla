@@ -38,7 +38,6 @@ export const loadEarlierAttemptsThroughScreen = defineAction({
   act: async (s: ContentHarness) => {
     const view = await mountContentExample(s, 'bob:phone');
     try {
-      // Every seeded attempt is unfinished: History lists them.
       await openContentSection(contentWait(s), view, 'history');
       await waitForContent(s, () =>
         Promise.resolve(

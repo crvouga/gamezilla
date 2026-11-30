@@ -36,7 +36,6 @@ async function openSeededServerSql(
   composition: HarnessComposition
 ): Promise<HarnessSql> {
   const { wallClock } = await import('@pkgs/clock-shared-ts/wall');
-  // Lazy: Node seed modules must not load in the web bundle.
   const { ensureHarnessMockingbirdPostgresSeed } = await import(
     './boot-harness-mockingbird-postgres'
   );
@@ -77,7 +76,6 @@ async function openRealPostgresSql(
   return postgresHandle(await isolatedPostgres(composition));
 }
 
-/** Stack mode owns no infrastructure — it attaches to what is already up. */
 async function openStackExtra(
   session: Session
 ): Promise<
@@ -101,8 +99,6 @@ async function openStackExtra(
     join(addresses.dataDir, 'room-service.token'),
     'utf8'
   );
-  // Fixtures hear and announce every topic through the stack's hub, on a
-  // service connection its room-service token admits.
   const accountTag = crypto.randomUUID().slice(0, 8);
   const serverEvents = createWebSocketPubSub({
     url: `${addresses.apiOrigin.replace(/^http/, 'ws')}/__pubsub-hub/service`,
@@ -144,14 +140,6 @@ async function openStackExtra(
   };
 }
 
-/**
- * Bun.WebView product host: wall time, localhost HTTP API + web origin.
- *
- * - `HARNESS_MODE=real` boots sidecars in-process and serves the harness balancer.
- * - `HARNESS_MODE=stack` attaches to a separately booted localhost stack, so the
- *   system under test is the real fleet behind its own balancer.
- * - otherwise seeded SQL with the model network (partition faults available).
- */
 export function bunWebviewRuntime(
   opts: BunWebviewRuntimeOptions
 ): Runtime<Ports & ProductExtra> {

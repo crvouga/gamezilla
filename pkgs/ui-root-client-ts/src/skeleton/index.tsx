@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -72,7 +70,6 @@ export function Skeleton(props: SkeletonProps): JSX.Element {
 
 export type SkeletonContentVariant = 'rows' | 'avatarText' | 'tiles' | 'board';
 
-/** How many rows or tiles a skeleton draws. */
 export type SkeletonCount = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type SkeletonContentProps = {
@@ -92,7 +89,6 @@ const DEFAULT_COUNT: Record<SkeletonContentVariant, SkeletonCount> = {
   board: 1,
 };
 
-/** Line lengths alternate so a column of rows does not read as a grid. */
 const TITLE_WIDTHS = ['60%', '45%', '70%'] as const;
 const LINE_HEIGHT = 14;
 const CAPTION_HEIGHT = 12;

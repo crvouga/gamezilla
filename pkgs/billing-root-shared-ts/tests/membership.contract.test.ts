@@ -1,9 +1,3 @@
-/**
- * The contract is provider-agnostic: a third, made-up provider with its own
- * vocabulary, ids and signature scheme passes the same suite Stripe and
- * Paddle run. Nothing in the port knows about any of them.
- */
-
 import type { ContractSituation } from '@pkgs/billing-root-shared-ts/contract-fixtures';
 import {
   CONTRACT_ENDED_AT_MS,
@@ -28,7 +22,6 @@ import type {
 } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
 import { describeMembershipBillingContract } from '@pkgs/billing-root-shared-ts/membership-billing-contract';
 
-/** The other provider's own words for a plan's state. */
 type Phase =
   | 'trial'
   | 'paid'
@@ -86,7 +79,6 @@ function sign(secret: string, t: number, body: string): string {
 
 type OtherProvider = {
   readonly plans: Map<string, Plan>;
-  /** How many times each holder's checkout page was closed. */
   readonly closed: Map<string, number>;
   down: boolean;
   newHolder(): string;
@@ -146,7 +138,6 @@ class OtherProviderBilling implements MembershipBilling {
         change: this.changeOf(live, false),
       });
     }
-    // One open checkout per holder: the same page until it is paid or closed.
     const page = this.world.closed.get(customerId) ?? 0;
     return Promise.resolve({
       kind: 'checkout',

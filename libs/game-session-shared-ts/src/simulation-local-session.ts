@@ -34,7 +34,6 @@ export type LocalSimulationRoom = {
   readonly saveLiveCheckpoint: (message: Message) => Promise<boolean>;
 };
 
-/** Offline execution uses the shared controller, local-choice queue and bounded live checkpoint. */
 export class LocalSimulationSession {
   private readonly session: SessionSimulation;
   private readonly unsubscribe: () => void;
@@ -48,7 +47,6 @@ export class LocalSimulationSession {
   constructor(
     private readonly options: {
       readonly room: LocalSimulationRoom;
-      /** Why the room last refused a command on this device, or `''`. */
       readonly refusal: LocalSimulationRefusal;
       readonly owner: string;
       readonly rules: TurnGames;
@@ -113,8 +111,6 @@ export class LocalSimulationSession {
     const room = this.options.room;
     const saved = await room.loadLiveCheckpoint();
     if (this.disposed) return;
-    // A game already under way runs on the device that saved it: another
-    // device of the same person shows it, but never runs it a second time.
     const current = GameSessionsAttr.from(room.getSnapshot()).current;
     if (
       current?.execution !== undefined &&
@@ -139,7 +135,6 @@ export class LocalSimulationSession {
     this.session.update(room.getSnapshot());
   }
 
-  /** A slow store holds the next wake behind one write instead of accumulating tick frames. */
   private persist(message: Message): Promise<boolean> {
     let saved = false;
     return this.enqueue(async () => {
@@ -158,7 +153,6 @@ export class LocalSimulationSession {
     return this.receiving && !this.disposed;
   }
 
-  /** Whether this game runs on another device of its owner, not this one. */
   runsElsewhere(): boolean {
     return this.elsewhere;
   }

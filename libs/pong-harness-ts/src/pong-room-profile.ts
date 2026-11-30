@@ -89,7 +89,6 @@ async function createProfile(
     ),
     topic: 'space:profile',
   });
-  // The room kit owns its measured session; the system owns the original session.
   session.onDispose(kit.dispose);
   (session as { waitForIdle: () => Promise<void> }).waitForIdle = kit.drain;
   const peers = new Map<string, Peer>();

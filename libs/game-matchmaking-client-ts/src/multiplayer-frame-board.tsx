@@ -26,8 +26,6 @@ export function MultiplayerFrameBoard(props: {
     frameActionItems(session().actions(), props.board.testId)
   );
   const line = createMemo(() => session().line?.() ?? null);
-  // The listener is read when a line is told, never tracked: a new
-  // listener alone repeats nothing.
   const tell = (value: string | null): void => {
     untrack(() => props.onLine)?.(value);
   };

@@ -20,11 +20,6 @@ export type PaneNavPatch = {
 
 export type PaneNavHistoryMode = 'push' | 'replace';
 
-/**
- * Where the console is, held by the host so it can live in the address: the
- * panel on show (`null` for the first client's), the view each node's
- * panel shows, keyed by panel id.
- */
 export type HarnessConsoleNav = {
   readonly show: string | null;
   readonly panes: Readonly<Record<string, PaneNavValue>>;

@@ -6,7 +6,6 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { RegisteredSimulation } from '@pkgs/turn-game-shared-ts/game-simulation';
 
-/** Refuse capabilities the platform does not offer, and placeholders. */
 function assertKeys(id: string, capabilities: object): void {
   for (const [key, value] of Object.entries(capabilities)) {
     if (!(GAME_CAPABILITIES as readonly string[]).includes(key))
@@ -61,7 +60,6 @@ function assertBots(
     throw new Error(`${id}: a bot difficulty is offered twice`);
 }
 
-/** Validate every advertised implementation before installing its sessions. */
 export function assertTurnGameCapabilities(
   id: string,
   capabilities: TurnGameCapabilities,

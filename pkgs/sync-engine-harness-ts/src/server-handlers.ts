@@ -36,7 +36,6 @@ export type HarnessServerHandlerCtx = {
   readonly nextCheckpoint: () => string;
   readonly rowImageFanout: boolean;
   readonly topicMap?: TopicMap;
-  /** When true, skip notifyChannels after a successful replay commit. */
   readonly shouldFailPublish?: () => boolean;
 };
 
@@ -66,7 +65,6 @@ async function notifyApplied(args: {
   return push.pushSeqs;
 }
 
-/** Build mutations HTTP handler for the harness server. */
 export function createHandleMutations(
   ctx: HarnessServerHandlerCtx
 ): (
@@ -118,7 +116,6 @@ export function createHandleMutations(
   };
 }
 
-/** Build query HTTP handler for the harness server. */
 export function createHandleQuery(
   ctx: HarnessServerHandlerCtx
 ): (request: QueryRequest, auth: HarnessServerAuth) => Promise<QueryResponse> {

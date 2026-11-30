@@ -1,15 +1,8 @@
-/** Integer arena cells and fixed ticks, independent of viewport pixels and display frequency. */
 export const LIGHT_CYCLES_CONFIG = Object.freeze({
   width: 40,
   height: 28,
   tickRate: 30,
-  /** A rider enters one cell every this many ticks (10 cells per second). */
   movementTicks: 3,
-  /**
-   * Every tick: a rider's cell steps then show the moment they happen, an
-   * even pace on every screen. Publishing every other tick showed steps of
-   * one cell every 3 ticks unevenly (two quick, then one slow).
-   */
   snapshotRate: 30,
   countdownTicks: 90,
   roundOverTicks: 60,
@@ -43,11 +36,9 @@ export function lightCyclesConfig(
     throw new Error('Light Cycles round limit must be an integer from 1 to 99');
   const width = overrides.width ?? LIGHT_CYCLES_CONFIG.width;
   const height = overrides.height ?? LIGHT_CYCLES_CONFIG.height;
-  // Smaller arenas exist for bounded model checking; products use 40 x 28.
   for (const size of [width, height])
     if (!Number.isSafeInteger(size) || size < 3 || size > 64)
       throw new Error('Light Cycles arena sides must be integers from 3 to 64');
-  // A model check may slow the riders so every waiting turn shows between steps.
   const movementTicks =
     overrides.movementTicks ?? LIGHT_CYCLES_CONFIG.movementTicks;
   if (
@@ -66,7 +57,6 @@ export function lightCyclesConfig(
   });
 }
 
-/** Seat tokens in canonical order; a trail cell stores its owner's index here. */
 export const LIGHT_CYCLES_SEAT_ORDER = [
   'white',
   'black',
@@ -76,7 +66,6 @@ export const LIGHT_CYCLES_SEAT_ORDER = [
 export type LightCyclesSeat = (typeof LIGHT_CYCLES_SEAT_ORDER)[number];
 export type LightCyclesRiderCount = 2 | 3 | 4;
 
-/** The only seat lists a game may use, by rider count. */
 export const LIGHT_CYCLES_SEATS = Object.freeze({
   2: Object.freeze(['white', 'black'] as const),
   3: Object.freeze(['white', 'black', 'red'] as const),
@@ -96,7 +85,6 @@ export function lightCyclesSeatIndex(seat: LightCyclesSeat): number {
   return LIGHT_CYCLES_SEAT_ORDER.indexOf(seat);
 }
 
-/** The seat list for one of the three layouts, or null for anything else. */
 export function lightCyclesSeatLayout(
   seats: readonly string[]
 ): (typeof LIGHT_CYCLES_SEATS)[LightCyclesRiderCount] | null {
@@ -111,7 +99,6 @@ export type LightCyclesRiderIdentity = {
   readonly mark: string;
 };
 
-/** Each rider is told apart by name and letter mark, never colour alone. */
 export const LIGHT_CYCLES_RIDERS: Readonly<
   Record<LightCyclesSeat, LightCyclesRiderIdentity>
 > = Object.freeze({

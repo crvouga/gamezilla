@@ -240,7 +240,6 @@ test('health generates feature and objective stubs with resolvable declared brid
       dirs,
       'prd'
     );
-    // regression: objective-failures-unnamed-environment
     expect(
       readFileSync(
         resolve(import.meta.dir, '..', objectiveStubs[0] ?? ''),
@@ -271,7 +270,6 @@ test('health generates feature and objective stubs with resolvable declared brid
   }
 });
 
-// regression: multiplayer-journey-parameter-registration
 // regression: game-session-journey-parameter-registration
 test('health loads its live entry and constructs the real S3 transport', () => {
   // regression: health-solid-preload-after-imports
@@ -636,7 +634,6 @@ describe('the live objectives', () => {
     }
   });
 
-  // regression: availability-objective-measured-from-ci-history-only
   test('a deployment whose metrics cannot be read fails every objective by name, never passes', async () => {
     await import('./../tests/openslo/index');
     const names = [

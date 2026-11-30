@@ -1,5 +1,3 @@
-/** OpenTofu/HashiCorp built-in resource kinds. */
-
 import type { Kind } from './infra-kind-helpers';
 
 export const OTHER_KINDS: Readonly<Record<string, Kind>> = {

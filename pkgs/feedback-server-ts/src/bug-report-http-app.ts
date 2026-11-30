@@ -13,10 +13,8 @@ export const MAX_REQUEST_BYTES =
   MAX_SCREENSHOTS * MAX_SCREENSHOT_BYTES + 1_000_000;
 
 type Options = {
-  /** Where received reports are recorded and their files kept. */
   readonly store: BugReportStore;
   readonly clock: Clock;
-  /** Every address the app itself is served from; no other page may send. */
   readonly allowedOrigins: readonly string[];
   readonly basePath?: string;
   readonly onFailure?: (error: unknown) => void;
@@ -42,7 +40,6 @@ async function readForm(request: Request): Promise<FormData | null> {
   }
 }
 
-/** Reads back an archived report or one of its pictures by unlisted address. */
 async function readArchive(
   store: BugReportStore,
   path: string,
@@ -65,7 +62,6 @@ async function readArchive(
   });
 }
 
-/** Whether the page asking is the app, and the one address the answer is for. */
 function admit(
   origin: string | null,
   allowedOrigins: readonly string[]
@@ -77,7 +73,6 @@ function admit(
     : { allowed: false, answerTo: fallback };
 }
 
-/** One part a received report needs, and what the team is told when it fails. */
 async function ready(
   options: Options,
   part: () => Promise<void>,
@@ -92,7 +87,6 @@ async function ready(
   }
 }
 
-/** Whether a bug report sent now would be recorded, without sending one. */
 async function health(
   options: Options,
   headers: Record<string, string>
@@ -116,12 +110,6 @@ async function health(
   );
 }
 
-/**
- * The whole backend of bug reporting: one address takes a report with its
- * pictures, and the archive under it serves them back to whoever holds the
- * issue. It needs no sign-in, so a person whose sign-in is broken can report.
- * `/health` under it answers once everything a report needs is in place.
- */
 export function createBugReportHttpApp(options: Options) {
   const basePath = validBasePath(options.basePath ?? BUG_REPORT_PATH);
   const intakes = new Map<string, ReturnType<typeof createBugReportIntake>>();

@@ -5,7 +5,6 @@ import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { answerOfRoomCommand } from '@libs/spaces-harness-ts/room-command-probe';
 import { readGameSessionIdentity } from './game-session-identity';
 
-/** Send every prepared choice before waiting for any one room answer. */
 export const raceGameSessionChoices = scenarioAction({
   name: 'raceGameSessionChoices',
   act: async (

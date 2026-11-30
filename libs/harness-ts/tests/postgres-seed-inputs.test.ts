@@ -23,7 +23,6 @@ function changedDeclarations(
 ): readonly Snapshot[] {
   const columns = snapshot.tables[table] ?? {};
   return [
-    // Non-key declared columns are nullable; adding one must invalidate a seed.
     {
       ...snapshot,
       tables: {
@@ -44,7 +43,6 @@ function changedDeclarations(
 }
 
 test('every migrated framework contributes complete declarations to seed compatibility', () => {
-  // regression: harness-seed-omits-framework-schema
   const composition = composeHarnessSlices('schema-inputs', []);
   const snapshots = harnessPostgresSchemas(composition.app).map((entry) =>
     entry.schema.snapshot()

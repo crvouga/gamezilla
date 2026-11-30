@@ -2,7 +2,6 @@ export type Point = { x: number; y: number };
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(high, value));
 
-/** Translation is measured in screen pixels from the fitted board's top left. */
 export class BoardCamera {
   scale = 1;
   private x = 0;
@@ -39,7 +38,6 @@ export class BoardCamera {
     this.paint();
   }
 
-  /** Keep the board point under the previous midpoint beneath the new one. */
   move(from: Point, to: Point, factor: number): void {
     const origin = this.origin();
     const scale = clamp(this.scale * factor, 1, 3);

@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * What a person sees while the app boots on a local database that is
- * missing, damaged, full, hung or gone: a recovery state that keeps saved data.
- */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { ClientEnv } from '@libs/app-env-client-ts/client-env';
 import { ClientEnvProvider } from '@libs/app-env-client-ts/client-env-context';
@@ -46,7 +40,6 @@ import { render } from '@solidjs/testing-library';
 
 type BootState = 'loading' | 'ready' | 'error' | 'stuck';
 
-/** Faults that mean the saved data itself can no longer be read. */
 const UNREADABLE_DATA: readonly (keyof typeof STORAGE_FAULTS)[] = [
   'corrupt',
   'notADatabase',
@@ -234,7 +227,6 @@ describe('booting the app', () => {
       else process.env['VITE_TEST_HOOKS'] = hooks;
     }
   });
-  // regression: deleted-account-stats-space-withdrawal
   test('a rejected bearer exposes the auth port’s ordinary and forced token refresh', async () => {
     const refreshes: unknown[] = [];
     let refresh: AuthClientPort['getFreshToken'] | undefined;
@@ -284,7 +276,6 @@ describe('booting the app', () => {
     b.unmount();
   });
 
-  // regression: unusable-device-data-blocks-opening
   test.each(UNREADABLE_DATA)(
     'opens when the durable database can no longer be read (%s)',
     async (name) => {

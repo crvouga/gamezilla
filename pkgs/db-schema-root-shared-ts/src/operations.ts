@@ -32,7 +32,6 @@ export type ServerOperation =
       readonly kind: 'backfill';
       readonly table: SchemaIdent;
       readonly column: SchemaIdent;
-      /** SQL expression assigned where column IS NULL. */
       readonly expression: string;
     }
   | {
@@ -52,7 +51,6 @@ export type ServerOperation =
       readonly column: SchemaIdent;
     }
   | {
-      /** Lossless `int2` / `int4` → `bigint` for a declared `integer`. */
       readonly kind: 'widen_integer';
       readonly table: SchemaIdent;
       readonly column: SchemaIdent;
@@ -72,13 +70,9 @@ export type ClientOperation =
   | {
       readonly kind: 'rebuild_table';
       readonly table: SchemaIdent;
-      /** Undeclared columns preserved across the rebuild (name → physical type). */
       readonly preserveExtras: Readonly<Record<string, string>>;
-      /** Columns copied from the old table into the new one. */
       readonly copyColumns: readonly (SchemaIdent | PhysicalIdent)[];
-      /** Optional rename map: newCol → oldCol for copy during rebuild. */
       readonly copyAliases?: Readonly<Record<string, string>>;
-      /** Backfill expressions for new columns after rebuild (column → expr). */
       readonly backfills?: Readonly<Record<string, string>>;
     };
 

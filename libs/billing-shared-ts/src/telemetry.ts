@@ -41,7 +41,6 @@ export const BILLING_TELEMETRY = [
   subscriptionProjectedEvent,
 ] as const;
 
-/** Snapshots never replace the payment ledger and must never be summed as revenue. */
 export async function recordPaymentTelemetry(
   tx: SqlTx,
   provider: string,

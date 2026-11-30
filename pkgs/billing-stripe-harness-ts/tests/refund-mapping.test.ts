@@ -1,9 +1,3 @@
-/**
- * A membership that ended after its last payment was refunded in full ends
- * with no paid time left, whichever event brings the news: the refund itself,
- * or the cancellation that follows it. A cancellation without a refund, or
- * after a partial one, keeps its paid time.
- */
 // regression: refund-kept-grace
 import { describe, expect, test } from 'bun:test';
 import { CONTRACT_OFFER } from '@pkgs/billing-root-shared-ts/contract-fixtures';
@@ -14,7 +8,6 @@ import { createStripeMembershipBilling } from '@pkgs/billing-stripe-server-ts/st
 const NOW_MS = 1_800_000_000_000;
 const DAY_MS = 86_400_000;
 
-/** A member ten days into a paid month, and the adapter reading their news. */
 async function paidMember() {
   const stripe = new StripeTestMode({ nowMs: NOW_MS });
   await stripe.seedPrices(
@@ -43,7 +36,6 @@ async function paidMember() {
     now: () => stripe.now(),
     transport: { origin: stripe.origin, fetch: stripe.fetch },
   });
-  /** What the adapter makes of the last `type` event about object `id`. */
   const read = async (type: string, id: string): Promise<CallbackResult> =>
     await billing.readCallback(
       await stripe.signed({

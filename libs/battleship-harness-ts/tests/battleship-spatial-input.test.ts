@@ -17,7 +17,6 @@ import { openHarness } from './open-battleship-harness';
 
 // regression: battleship-ready-fleet-disconnect-timeout
 // regression: battleship-locked-spatial-picker-harness
-// Literal model prefix: arranged fleet, Bob loses connection, rotates Carrier.
 test('a disconnected ready fleet does not open a disabled ship picker', async () => {
   await using s = await openHarness();
   await s.apply(createSpace, 'bob');

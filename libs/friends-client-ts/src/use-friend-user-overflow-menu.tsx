@@ -28,8 +28,6 @@ export function useFriendUserOverflowMenu(
       endsGroup: true,
       dataSet: { testid: Handles.friendBlock(user) },
     };
-    // Anyone can be blocked — a stranger who keeps asking most of all. Once
-    // blocked, the profile's Unblock pill is the only action left.
     if (status() === 'blocked_by_me' || status() === 'blocked_by_them') {
       return [];
     }

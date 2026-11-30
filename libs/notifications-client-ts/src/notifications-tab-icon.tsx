@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { BadgedIcon } from '@pkgs/ui-root-client-ts/badged-icon';
 import type { IconProps } from '@pkgs/ui-root-client-ts/create-icon';
 import { NotificationsArt } from '@pkgs/ui-root-client-ts/illustration';
@@ -8,7 +6,6 @@ import type { JSX } from '@solidjs/web';
 
 import { useNotificationsUnreadCountChrome } from './notifications-unread-count-chrome';
 
-/** `99+` past two digits; nothing when everything has been opened. */
 function unreadBadge(count: number): string | undefined {
   if (count <= 0) return undefined;
   return count > 99 ? '99+' : String(count);

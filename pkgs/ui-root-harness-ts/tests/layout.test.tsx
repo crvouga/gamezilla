@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import {
@@ -87,7 +85,6 @@ describe('TopBar', () => {
 });
 
 describe('AppFrame', () => {
-  // regression: storybook-sidebar-compact-viewport
   test.each([390, 768])(
     'AppFrame app bar is absent at compact width %d while content remains',
     (width) => {

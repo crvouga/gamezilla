@@ -37,10 +37,6 @@ type PlayProps = MultiplayerPlaceFrame & {
   readonly offline?: boolean | undefined;
 };
 
-/**
- * Whether the game's commands have anything to offer this person. The
- * moves are stepped through only once play has begun.
- */
 export function multiplayerHasCommands(
   game: MultiplayerGameView,
   stage: MultiplayerStage
@@ -62,7 +58,6 @@ export function MultiplayerCommandsControl(props: {
   return (
     <Show when={multiplayerHasCommands(props.game, props.stage)}>
       <Button
-        // Named in words: the bar's ••• is the space's menu, this is the game's.
         title={<Trans>Game menu</Trans>}
         variant="outline"
         intent="neutral"
@@ -74,10 +69,6 @@ export function MultiplayerCommandsControl(props: {
   );
 }
 
-// Each label is short for the eye. A listener, who cannot see which game the
-// row belongs to, also hears the rest of the sentence.
-
-/** A draw offered to the person waits for their answer, right under the board. */
 function DrawAnswer(props: PlayProps): JSX.Element {
   return (
     <Show when={props.game.draw === 'answer'}>
@@ -104,11 +95,6 @@ function DrawAnswer(props: PlayProps): JSX.Element {
   );
 }
 
-/**
- * The two commands a player reaches for mid-game, one press from the
- * board: offering a draw, and leaving (resigning, or aborting before play
- * begins), which asks first.
- */
 function QuickCommands(props: PlayProps): JSX.Element {
   return (
     <>
@@ -125,7 +111,6 @@ function QuickCommands(props: PlayProps): JSX.Element {
           dataSet={{ testid: 'multiplayer-offer-draw-now' }}
         />
       </Show>
-      {/* An offered draw is answered first: leaving waits in the menu. */}
       <Show when={props.game.draw === 'answer' ? null : props.game.leave}>
         {(leave) => (
           <Button
@@ -199,7 +184,6 @@ export function MatchmakingStageView(props: PlayProps): JSX.Element {
             {(moves) => (
               <GameSection
                 title={<Trans>Moves</Trans>}
-                // The same way into the moves as a game session's card.
                 footer={
                   <GameActions>
                     <Button

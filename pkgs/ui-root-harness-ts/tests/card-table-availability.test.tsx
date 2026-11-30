@@ -35,8 +35,6 @@ test('a refused nine of diamonds explains follow suit before activation and neve
   expect(view.getByText(reason, { selector: 'span' })).toBeTruthy();
   const card = view.getByTestId('9D');
   expect(card.title).toBe(reason);
-  // A refused card is only dimmed (no × mark): the reason is its title and
-  // the line above the hand.
   expect(
     card.getAttribute('aria-disabled') ?? card.getAttribute('disabled')
   ).not.toBeNull();

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { FormActionsFooter } from '@pkgs/ui-root-client-ts/form-actions-footer';
 import type { JSX } from '@solidjs/web';

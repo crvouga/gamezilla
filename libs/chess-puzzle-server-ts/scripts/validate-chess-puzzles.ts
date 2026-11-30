@@ -1,8 +1,4 @@
 // @io-wall-ok
-/**
- * §35 full-database validation job entry. See
- * `root/server/validate-chess-puzzles/chess-puzzle-validation-job.ts`.
- */
 import { fileURLToPath } from 'node:url';
 import {
   ChessPuzzleValidationJob,
@@ -33,6 +29,5 @@ const summary = await new ChessPuzzleValidationJob(
   }
 ).run();
 
-// Last stdout line: the machine-readable summary.
 process.stdout.write(`${JSON.stringify(summary)}\n`);
 if (summary.invalid > 0) process.exitCode = 1;

@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 
-/** Observe a loader request or old-code play completion without a timing guess. */
 export async function fontHandshake(
   page: Page
 ): Promise<{ boundary: Promise<string> }> {
@@ -44,7 +43,6 @@ export async function fontHandshake(
       childList: true,
     });
   });
-  // Wrap the promise so setup does not await the future browser boundary.
   return { boundary: boundary.promise };
 }
 

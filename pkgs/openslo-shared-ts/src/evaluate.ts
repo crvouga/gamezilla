@@ -1,25 +1,3 @@
-/**
- * Evaluate one objective of an SLO against a measurement of its indicator —
- * the pure comparison the bun-test bridge runs, exported so a product can
- * seed faults (degraded latency, an error burst) and see the objective fail.
- *
- * - A ratio indicator is measured as events (`good` or not); a threshold
- *   indicator as samples, each good when `value <op> objective.value`
- *   (p95 latency < 200 ms ⇔ ≥ 95 % of samples < 200).
- * - Only events inside the SLO's window at `nowMs` count (both ends
- *   inclusive, see `window`).
- * - Occurrences: good / total ≥ target.
- * - Timeslices: events bucket into `timeSliceWindow` slices from the window
- *   start; a slice with events is good when its own ratio ≥
- *   `timeSliceTarget`; good slices / slices ≥ target. Empty slices count
- *   neither way.
- * - A `totals` measurement is a ratio already counted over the window by
- *   the backend that holds the events (28 days of requests are not fetched
- *   one by one): Occurrences only, since slices need the events' times.
- * - No events in the window is no evidence: not met, marked `noEvidence`
- *   so a binding can choose to read it as quiet instead.
- */
-
 import type { Objective, Operator, Sli, Slo } from './model';
 import type { WindowBounds } from './window';
 import { parseDuration, windowBounds, withinBounds } from './window';
@@ -41,21 +19,16 @@ export type Measurement =
     }
   | {
       readonly kind: 'totals';
-      /** Events that were good, among `total`, counted over the SLO's window. */
       readonly good: number;
       readonly total: number;
     };
 
 export type Evaluation = {
   readonly met: boolean;
-  /** good / total (or good slices / slices); `null` when nothing was observed. */
   readonly observed: number | null;
-  /** The objective's target as a fraction. */
   readonly target: number;
-  /** Events or samples inside the window. */
   readonly considered: number;
   readonly detail: string;
-  /** Nothing was observed in the window: not met, but nothing failed either. */
   readonly noEvidence?: true;
 };
 
@@ -67,7 +40,6 @@ export type EvaluateInput = {
   readonly nowMs: number;
 };
 
-/** Ratios within this of a target reach it (so `99.9 / 100` is met by 999/1000). */
 const EPSILON = 1e-9;
 
 type Outcome = { readonly atMs: number; readonly good: boolean };
@@ -120,7 +92,6 @@ export function evaluateObjective(input: EvaluateInput): Evaluation {
   };
 }
 
-/** A pre-counted ratio: good / total against the target. */
 function evaluateTotals(input: EvaluateInput): Evaluation {
   const { objective, sli, slo, measurement } = input;
   if (measurement.kind !== 'totals') return notMet(objective, 0, 'not totals');
@@ -203,7 +174,6 @@ function countOccurrences(
   };
 }
 
-/** `good events`, or `samples lt 200` for a threshold. */
 function goodWhen(input: EvaluateInput): string {
   const { op, value } = input.objective;
   return input.sli.metric.kind === 'ratio' || op === null || value === null

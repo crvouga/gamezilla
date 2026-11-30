@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The billing screen's in-between states: a membership not known yet, a
- * paid checkout whose membership has not shown, a trial's last day, the last
- * day of paid access, and why opening checkout failed.
- */
 import { describe, expect, test } from 'bun:test';
 import type { BillingActions } from '@libs/billing-client-ts/billing-plan-actions';
 import { BillingRequestError } from '@libs/billing-client-ts/billing-request-error';
@@ -106,7 +100,6 @@ describe('billing screen: before the membership is known', () => {
 });
 
 describe('billing screen: back from paying at checkout', () => {
-  // regression: billing-checkout-return-shows-no-membership
   test('before the membership shows, the payment is being confirmed and no second checkout is offered', () => {
     const view = buildBillingView(account({ checkoutReturnedAtMs: NOW }));
     expect(view.state).toBe('none');
@@ -229,7 +222,6 @@ describe('billing screen: the last day of paid access', () => {
   const accessEnd = Date.parse(PERIOD_END) + GRACE_MS;
   const accessDay = new Date(accessEnd).toISOString().slice(0, 10);
 
-  // regression: billing-access-date-omits-grace
   test('a canceled membership keeps paid access through grace, and says so', () => {
     const view = buildBillingView(
       account({ row: row('active', true), graceMs: GRACE_MS })
@@ -299,7 +291,6 @@ describe('billing screen: why opening checkout failed', () => {
     return await screen.findByTestId(Handles.billingActionFailure);
   }
 
-  // regression: billing-checkout-failure-generic-copy
   test('an unreachable payment provider says nothing was charged and to try again', async () => {
     const failure = await failedWith(
       new BillingRequestError(

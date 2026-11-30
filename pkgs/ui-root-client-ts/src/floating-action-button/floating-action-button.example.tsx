@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { FloatingActionButton } from '@pkgs/ui-root-client-ts/floating-action-button';
 import { PlusIcon, SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';

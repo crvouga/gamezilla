@@ -7,8 +7,6 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { acknowledgementBytes } from './otlp-acknowledgement';
 
-/** Standard OTLP JSON with a strict acknowledgement. Unlike best-effort SDK
- * export, rejected records must fail a durable delivery so it can be retried. */
 export class AcknowledgedLogExporter implements LogRecordExporter {
   readonly #pending = new Set<Promise<void>>();
 

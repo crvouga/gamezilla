@@ -1,10 +1,3 @@
-/**
- * Who an actor is, outside the app: their Google address, and the product
- * account and username the server gave them. Everything here reads the
- * server, so it answers the same at every fidelity — including a localhost
- * stack, where each actor's own database lives inside their browser.
- */
-
 import { accountMutationEnv } from '@libs/auth-shared-ts/account-mutation-env';
 import {
   LAST_LOCAL_ACCOUNT_ID_KEY,
@@ -19,7 +12,6 @@ import type { ProductHarness } from './harness';
 import { productExtra } from './harness';
 import { harnessIdpEmail } from './idp';
 
-/** The Google address the person behind `actorId` signs in with. */
 export function actorEmail(s: ProductHarness, actorId: string): string {
   const http = productExtra(s).http;
   return http.kind === 'stack'
@@ -27,11 +19,6 @@ export function actorEmail(s: ProductHarness, actorId: string): string {
     : harnessIdpEmail(actorId);
 }
 
-/**
- * Which of the person's two Apple Accounts: the one registered with their
- * Gmail address (the same person as their Google account, by address) or
- * the iCloud one (a different address).
- */
 export type AppleAccountKind = 'gmail' | 'icloud';
 
 export function actorAppleEmail(
@@ -44,7 +31,6 @@ export function actorAppleEmail(
   return `${gmail.slice(0, gmail.indexOf('@'))}@icloud.com`;
 }
 
-/** The actor's product account id, or `null` before they have signed in. */
 export async function accountIdOf(
   s: ProductHarness,
   actorId: string
@@ -62,10 +48,6 @@ export async function accountIdOf(
   return rows[0]?.user_id ?? null;
 }
 
-/**
- * The actor's local database (their synced copy), wherever the actor runs,
- * or `null` before the app has opened one.
- */
 export function actorLocalSql(
   s: ProductHarness,
   actorId: string
@@ -75,12 +57,10 @@ export function actorLocalSql(
   return s.harness.clientSql(actorId)?.sqlClient ?? null;
 }
 
-/** The identity the device retains for local work, including a guest. */
 export async function deviceMemberIdOf(
   s: ProductHarness,
   actorId: string
 ): Promise<string | null> {
-  // A live browser keeps it in its own storage, not the in-process client's.
   const actor = s.actors.get(actorId);
   if (actor !== undefined) return actor.memberId();
   const env = await s.harness.client(actorId);
@@ -88,7 +68,6 @@ export async function deviceMemberIdOf(
   return typeof id === 'string' ? id : null;
 }
 
-/** The sign-in methods (providers) the server links to a product account. */
 export async function serverSignInMethodsOf(
   s: ProductHarness,
   accountId: string
@@ -106,12 +85,6 @@ export async function serverSignInMethodsOf(
   return rows.map((row) => row.provider);
 }
 
-/**
- * The sign-in methods as the device sees them: its synced mirror rows
- * (what the account screen renders). The local copy outlives a session, so
- * a device that has held several accounts keeps rows of each: pass
- * `accountId` to read only that account's, as the account screen does.
- */
 export async function localSignInMethodsOf(
   s: ProductHarness,
   actorId: string,
@@ -134,7 +107,6 @@ export async function localSignInMethodsOf(
   return rows.map((row) => row.provider);
 }
 
-/** The product account the device is signed in to, per its synced copy. */
 export async function localAccountIdOf(
   s: ProductHarness,
   actorId: string
@@ -149,11 +121,6 @@ export async function localAccountIdOf(
   return rows[0]?.user_id ?? null;
 }
 
-/**
- * The product account the device is signed in to, by the server's own
- * verdict: the device's bearer must name a live session. A revoked or
- * expired session reads as signed out even before the device notices.
- */
 export async function signedInAccountOf(
   s: ProductHarness,
   actorId: string
@@ -185,18 +152,12 @@ export async function signedInAccountOf(
   return expires > s.harness.clock.now() ? row.user_id : null;
 }
 
-/** Who a person plays as on the server: an account, or their guest identity. */
 export type PlayerIdentity = {
   readonly actorId: string;
   readonly accountId: string | null;
   readonly isAnon: boolean;
 };
 
-/**
- * The identity the server sees for `actorId`'s device: their account while
- * signed in, otherwise the device's own guest identity; `null` before the
- * app has one.
- */
 export async function playerIdentityOf(
   s: ProductHarness,
   actorId: string
@@ -210,7 +171,6 @@ export async function playerIdentityOf(
     : { actorId: guest, accountId: null, isAnon: true };
 }
 
-/** The id the server stores `actorId`'s play under (account or guest). */
 export async function playerIdOf(
   s: ProductHarness,
   actorId: string
@@ -218,15 +178,10 @@ export async function playerIdOf(
   return (await playerIdentityOf(s, actorId))?.actorId ?? null;
 }
 
-/** A server-trusted subject that plays as the account `accountId`. */
 export function accountPlayer(accountId: string): PlayerIdentity {
   return { actorId: accountId, accountId, isAnon: false };
 }
 
-/**
- * The mutation env a server use case runs with for `player`: their account,
- * or, for a guest, their guest identity, so permissions decide for a guest.
- */
 export function playerMutationEnv(
   player: PlayerIdentity,
   ports: Parameters<typeof accountMutationEnv>[1]

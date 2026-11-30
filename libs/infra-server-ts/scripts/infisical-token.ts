@@ -1,9 +1,4 @@
-// @io-wall-ok — CLI helper: resolves a token from CI OIDC or the local CLI login.
-/**
- * A bearer token for the OpenTofu Infisical provider: GitHub Actions OIDC
- * (the machine identity the secrets-auth action configured) or an explicit
- * token, else the developer's `infisical login` session.
- */
+// @io-wall-ok
 
 import { join } from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

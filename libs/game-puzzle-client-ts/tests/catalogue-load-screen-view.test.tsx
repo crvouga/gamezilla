@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The catalogue loader's contract: which place holds which control, and
- * what each named state shows.
- */
-
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import type {
   CatalogueLoadCopy,
@@ -109,7 +103,6 @@ const shown = (id: string): boolean => screen.queryByTestId(id) !== null;
 const disabled = (id: string): boolean =>
   screen.getByTestId(id).hasAttribute('disabled');
 
-/** Every control of the `source` place: none of them belongs on the hub. */
 const SOURCE_CONTROLS = [
   'puzzle-source-place',
   'puzzle-source-saved',
@@ -126,7 +119,6 @@ const SOURCE_CONTROLS = [
   'puzzle-source-progress',
 ];
 
-/** Every control of the `load` hub: none of them belongs on the source place. */
 const HUB_CONTROLS = [
   'puzzle-load-hub',
   'puzzle-load-pool',
@@ -276,8 +268,6 @@ describe('the source place', () => {
     expect(shown('puzzle-source-save')).toBe(false);
   });
 
-  // regression: catalogue-saved-dead-end — a saved file's place said to
-  // start loading but offered no way there except the trail.
   test('a saved file leads back to loading', () => {
     const onOpen = mock(() => undefined);
     source(SAVED, { onOpen });
@@ -417,10 +407,6 @@ describe('the confirmed stop', () => {
   });
 });
 
-// regression: catalogue-figures-unreadable — the pool and the load's
-// figures were bare digit runs (1246610), and the stop and the progress
-// sat under the figures at a phone's fold. Figures are grouped, and the
-// load's progress and its one command come before them.
 test('a load reads its progress and command first, then grouped figures', () => {
   loader({
     stage: 'loading',
@@ -441,10 +427,6 @@ test('a load reads its progress and command first, then grouped figures', () => 
   expect(before('puzzle-load-stop', 'puzzle-load-added')).toBe(true);
 });
 
-// regression: catalogue-failed-load-no-remedy — a failed load said why,
-// then offered only "Start loading", as if the same file would surely
-// work. It now says what is kept, leads with Load again and offers
-// replacing the file.
 test('a failed load leads with loading again and offers replacing the file', () => {
   const onOpen = mock(() => undefined);
   loader({
@@ -461,8 +443,6 @@ test('a failed load leads with loading again and offers replacing the file', () 
   expect(onOpen).toHaveBeenCalledWith({ screen: 'source' });
 });
 
-// regression: catalogue-check-failed-points-away — after a failed check the
-// hub said to open the file's row to try again; the retry is now beside it.
 test('a failed check offers checking again on the hub', () => {
   const onRecheck = mock(() => undefined);
   loader({
@@ -473,9 +453,6 @@ test('a failed check offers checking again on the hub', () => {
   expect(onRecheck).toHaveBeenCalledTimes(1);
 });
 
-// regression: catalogue-missing-file-path-implicit — with no file saved the
-// hub's only command was a disabled Start loading; choosing a file hid in
-// the file's row. It is now offered beside it.
 test('with no file saved the hub offers choosing one', () => {
   const onOpen = mock(() => undefined);
   loader({ source: MISSING, onOpen });

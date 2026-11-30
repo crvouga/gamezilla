@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { PickerSection } from '@pkgs/ui-root-client-ts/picker-section';
@@ -56,7 +54,6 @@ describe('select logic', () => {
       selectOptionText({ value: 'a', label: 'Apple', searchText: 'Fuji' })
     ).toBe('Fuji');
     expect(selectOptionText({ value: 42, label: <b>x</b> })).toBe('');
-    // Opaque rows never vanish from a filtered list.
     expect(
       filterSelectOptions([{ value: 42, label: <b>x</b> }], 'zzz')
     ).toHaveLength(1);
@@ -188,7 +185,6 @@ describe('Select', () => {
       'false'
     );
     expect(screen.getByRole('option', { name: 'Cherry' })).toBeDisabled();
-    // Focus lands on the selected option.
     expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus();
 
     fireEvent.click(screen.getByRole('option', { name: 'Date' }));
@@ -216,7 +212,6 @@ describe('Select', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fruit' }));
     expect(screen.getByRole('option', { name: 'Banana' })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
-    // Cherry is disabled and skipped.
     expect(screen.getByRole('option', { name: 'Date' })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('option', { name: 'Apple' })).toHaveFocus();

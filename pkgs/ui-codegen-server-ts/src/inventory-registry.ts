@@ -1,5 +1,3 @@
-/** Reads canonical CSF metadata; no runtime explorer registry. */
-
 import { posix } from 'node:path';
 import ts from 'typescript';
 import type { RegistryEntry } from './inventory-types';
@@ -97,7 +95,6 @@ function primaryComponent(source: ts.SourceFile): string | null {
   return component;
 }
 
-/** Story files, in stable path order. Imports identify the production modules. */
 export function readRegistry(
   stories: readonly { name: string; text: string }[]
 ): RegistryEntry[] {

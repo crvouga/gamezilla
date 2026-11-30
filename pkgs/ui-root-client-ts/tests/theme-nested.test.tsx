@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { ThemeProvider, useTheme } from '@pkgs/ui-root-client-ts/theme-context';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';

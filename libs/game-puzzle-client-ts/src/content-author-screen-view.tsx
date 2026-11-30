@@ -31,19 +31,11 @@ import {
 import type { ContentBuilderStanding } from './content-builder-standing';
 import type { ContentBuilderPlace } from './content-places';
 
-/**
- * `loading`: the library is still being read; `gone`: the document is not
- * (or no longer) in it; `missing`: its working copy has not reached this
- * device; `ready`: the builder.
- */
 export type ContentAuthorStatus = 'loading' | 'gone' | 'missing' | 'ready';
 
-/** Where the working copy's last save stands. */
 export type ContentDraftSave = {
   readonly saving: boolean;
-  /** Edits that still need to be saved. */
   readonly dirty: boolean;
-  /** Why the last save failed; the edits stay on screen. */
   readonly error: string | null;
 };
 
@@ -106,10 +98,6 @@ export type ContentAuthorScreenViewProps = {
   readonly onLeave: () => void;
 };
 
-/**
- * Where the working copy's last save stands, one quiet line under the
- * draft's title on every place: the builder's one live region.
- */
 function SaveLine(props: ContentAuthorScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -123,10 +111,6 @@ function SaveLine(props: ContentAuthorScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * What needs the author first, on every place: a failed save, a
- * conflicting copy, a refused publication.
- */
 function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -173,7 +157,6 @@ function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
           </Show>
         </Notice>
       </Show>
-      {/* On the publish screen the refusal is said once, with its fix. */}
       <Show when={!(props.place.screen === 'publish' && props.refused)}>
         {props.refusal}
       </Show>
@@ -181,7 +164,6 @@ function AuthorNotices(props: ContentAuthorScreenViewProps): JSX.Element {
   );
 }
 
-/** What the place is, said before the save line under the draft's title. */
 function usePlaceName(props: ContentAuthorScreenViewProps): () => string {
   const { t } = useLingui();
   return () => {
@@ -196,7 +178,6 @@ function usePlaceName(props: ContentAuthorScreenViewProps): () => string {
   };
 }
 
-/** The one small screen `place` names. */
 function AuthorPlace(props: ContentAuthorScreenViewProps): JSX.Element {
   return (
     <Switch>
@@ -219,19 +200,10 @@ function AuthorPlace(props: ContentAuthorScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The preview is a game stage; the board is the editor's own stage
- * (`BoardShell`); every other place is a menu column.
- */
 function isStage(screen: ContentBuilderPlace['screen']): boolean {
   return screen === 'preview';
 }
 
-/**
- * The board's one status line, right above the stage: where it is, where
- * the last save stands, and, for a puzzle whose board the game cannot play
- * yet, that it needs fixing.
- */
 function BoardStatus(props: ContentAuthorScreenViewProps): JSX.Element {
   const name = usePlaceName(props);
   return (
@@ -255,11 +227,6 @@ function BoardStatus(props: ContentAuthorScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * `board`: the builder itself, laid out as a puzzle is played. Back, the
- * draft's title and its details on top, the status line, the board, and in
- * the bar under it undo and redo, then the builder's own commands.
- */
 function BoardShell(props: {
   view: ContentAuthorScreenViewProps;
   dataSet: EditorStageScreenProps['dataSet'];
@@ -296,11 +263,6 @@ function BoardShell(props: {
   );
 }
 
-/**
- * The builder's shell around one place: the draft's title and its save
- * line, then what needs the author first, then the place. Each place is
- * its own screen, so opening one starts at its top with focus on it.
- */
 function AuthorShell(props: ContentAuthorScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const name = usePlaceName(props);
@@ -365,7 +327,6 @@ function AuthorShell(props: ContentAuthorScreenViewProps): JSX.Element {
   );
 }
 
-/** The way back to the puzzles from a builder that cannot open. */
 function ReturnToPuzzles(props: {
   onReturnToLibrary: () => void;
 }): JSX.Element {
@@ -381,7 +342,6 @@ function ReturnToPuzzles(props: {
   );
 }
 
-/** The draft cannot be shown: why, and the way back to the puzzles. */
 function AuthorUnavailable(props: {
   gone: boolean;
   onReturnToLibrary: () => void;

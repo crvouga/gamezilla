@@ -1,4 +1,3 @@
-/** Thrown when an authorization policy rejects an operation (HTTP 403). */
 export class ForbiddenError extends Error {
   override readonly name = 'ForbiddenError';
 

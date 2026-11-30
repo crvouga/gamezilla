@@ -3,7 +3,6 @@ import { judgePuzzleAction } from '@libs/game-puzzle-shared-ts/puzzle-judge';
 import { sideToMoveOf } from '@pkgs/chess-rules-shared-ts/fen';
 import { CHESS_PUZZLE_GAME } from './chess-puzzle-game';
 
-/** The platform's judge over chess, as the solver to move in `fen`. */
 function judgePuzzleMove(args: {
   fen: string;
   tokens: readonly string[];
@@ -20,7 +19,6 @@ function judgePuzzleMove(args: {
   });
 }
 
-// regression: puzzle-stored-mate-continues
 test('checkmate ends play even when contradictory data expects another reply', () => {
   const result = judgePuzzleMove({
     fen: '7k/RR6/8/8/p7/8/8/6K1 w - - 0 2',

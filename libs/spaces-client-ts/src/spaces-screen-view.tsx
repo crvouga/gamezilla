@@ -54,7 +54,6 @@ export function SpacesScreenView(props: SpacesScreenViewProps): JSX.Element {
       breadcrumbs={[{ name: <Trans>Spaces</Trans> }]}
       primaryAction={primaryAction()}
     >
-      {/* A refused create / end / leave floats over the lobby. */}
       <ToastStack placement="above-commands">{props.notice}</ToastStack>
       <SpacesLobbyView
         status={props.status}

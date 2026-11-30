@@ -21,7 +21,6 @@ function requireLocalStorage(): Storage {
   return globalThis.localStorage;
 }
 
-/** Transaction view: same backing store; nested {@link Kv.tx} is rejected. */
 export class KvImplWebTx implements Kv {
   async get(key: Keyword): Promise<KvRecord | null> {
     assertKvKey(key);

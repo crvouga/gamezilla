@@ -12,7 +12,6 @@ import {
 import { puzzleContentTopic } from './content-topic-map';
 import { contentId } from './content-types';
 
-/** Editions that were published remain readable; private drafts never enter this read. */
 export const puzzleContentEditions = defineQuery({
   name: 'puzzleContentEditions',
   params: contentEditionParams,
@@ -54,7 +53,6 @@ export const puzzleContentDraftCopies = defineQuery({
   },
 });
 
-/** One selected pack has at most 1,000 stable choices; children hydrate in edition batches. */
 export const puzzleContentPackItems = defineQuery({
   name: 'puzzleContentPackItems',
   params: z.object({ revisionId: contentId }).strict(),

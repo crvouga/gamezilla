@@ -89,7 +89,6 @@ function handle(
   return module.handle(state, { id: `c${commands}`, ts: 1000, payload }, as);
 }
 
-/** The room decides and commits `input` by `as`, failing on a refusal. */
 function decide(
   state: RoomState,
   as: string,
@@ -111,7 +110,6 @@ function reason(result: HandleResult): string {
   return result.ok ? '' : 'reason' in result.error ? result.error.reason : '';
 }
 
-/** Alice on the first side and Bob on the second, neither ready. */
 function twoPeople(): RoomState {
   const created = decide(space('secret-pick'), 'alice', {
     operation: 'create',

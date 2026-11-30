@@ -11,7 +11,6 @@ const meta = {
 export default meta;
 
 export const States: StoryObj = {
-  // Related board components keep a desktop reference beside the phone one.
   tags: ['viewport-responsive'],
   parameters: { controls: { disable: true } },
   render: () => <Example />,

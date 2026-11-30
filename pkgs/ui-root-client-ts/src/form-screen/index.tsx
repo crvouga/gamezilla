@@ -15,6 +15,8 @@ export type FormScreenProps = Pick<
   'screenId' | 'breadcrumbs' | 'dataSet'
 > &
   Pick<FormActionsFooterProps, 'submit' | 'cancel'> & {
+    /** Keep a short editor and its actions within the reading measure on desktop. */
+    width?: 'menu' | 'prose' | undefined;
     children: JSX.Element;
   };
 
@@ -43,7 +45,7 @@ export function FormScreen(props: FormScreenProps): JSX.Element {
       <ContentScreen
         screenId={props.screenId}
         breadcrumbs={props.breadcrumbs}
-        width="menu"
+        width={props.width ?? 'menu'}
         dataSet={{ component: 'FormScreen', ...props.dataSet }}
         footer={
           <FormActionsFooterView

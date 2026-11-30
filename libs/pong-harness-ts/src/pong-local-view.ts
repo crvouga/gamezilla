@@ -8,7 +8,6 @@ import { PONG_BOARD } from './pong-view';
 export type PongLocalStage = 'ready' | 'playing' | 'finished';
 export type PongLocalOpponent = 'person' | 'bot';
 
-/** The local game's lifecycle is separate from the ball's countdown and motion. */
 export async function pongLocalView(s: ProductHarness, actor = 'alice') {
   const screen = await readGameSessionScreen(s, actor);
   const current = screen?.current;
@@ -21,7 +20,6 @@ export async function pongLocalView(s: ProductHarness, actor = 'alice') {
             (await gameSessionStartOffered(s, actor))
           ? 'ready'
           : (current?.status ?? 'none');
-  // Before it starts, the game shows its lobby rather than the board.
   const place = await gameSessionPlace(s, actor);
   return {
     localStage: stage,

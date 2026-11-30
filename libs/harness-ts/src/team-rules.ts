@@ -1,10 +1,3 @@
-/**
- * The team's moderation rules for one simulated deployment. The rules ship
- * with the app. Connected devices receive a simulated release; disconnected
- * devices keep their installed rules until they reconnect. Each world holds
- * its own; nothing is shared between harnesses.
- */
-
 import type { ModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { moderationRulesOver } from '@libs/moderation-shared-ts/moderation-rules';
 import type { ContentKind, TeamRule } from '@libs/moderation-shared-ts/policy';
@@ -16,16 +9,13 @@ import type { Clock } from '@pkgs/clock-shared-ts/types';
 import { deviceTeamRules } from './device-team-rules';
 
 export type HarnessTeamRules = {
-  /** The latest release's rules, used by API instances. */
   readonly moderation: ModerationRules;
   forDevice(args: {
     readonly reachable: () => boolean;
     readonly subscribeReachability: (listener: () => void) => () => void;
   }): ModerationRules;
   dispose(): void;
-  /** The team stops allowing `name` as content of `kind`, from now on. */
   stopAllowing(kind: ContentKind, name: string): void;
-  /** The team starts allowing `name` as content of `kind` again. */
   startAllowing(kind: ContentKind, name: string): void;
 };
 

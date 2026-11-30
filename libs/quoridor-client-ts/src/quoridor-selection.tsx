@@ -32,11 +32,6 @@ type BoardState = {
 
 export type BoardViewProps = GameBoardProps & { readonly state: BoardState };
 
-/**
- * Why the chosen wall, or the host, refused the last attempt (`''` for
- * nothing refused): an alert over the screen, so the board and its tools
- * never move for it.
- */
 function refusalReason(props: BoardViewProps, wall: string | null): string {
   const game = props.state.game();
   const reason = wall === null ? null : wallRefusal(game, wall);
@@ -62,7 +57,6 @@ function boardMessage(
       return t`Tap the wall again to place it.`;
     return `${quoridorBoundary(action)}. ${quoridorWallMessage(reason, game.mode)}`;
   }
-  // A host refusal explains the last attempt; it outranks standing guidance.
   const refused = props.state.refusal();
   if (refused !== '') return refused;
   return (game.remaining[game.turn] ?? 0) === 0
@@ -155,7 +149,6 @@ export function createBoardSelection(props: BoardViewProps) {
     if (action === null || wallRefusal(game(), action) !== null) return;
     cancel();
     props.state.setRefusal('');
-    // The wall is spent: the next turn starts with the pawn tool.
     props.state.setTool('move');
     props.onAction(action);
   };

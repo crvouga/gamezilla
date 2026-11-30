@@ -27,13 +27,10 @@ import {
   ServerProductHarnessPanel,
 } from './product-harness-panel';
 
-/** What every node panel reads from the console around it. */
 export type HarnessNodeWindowContext = {
   readonly session: Accessor<ProductHarnessSession>;
   readonly revision: Accessor<number>;
-  /** An accessor: the host hands over a fresh value on every change. */
   readonly nav: Accessor<HarnessConsoleNav>;
-  /** The panel that owns the keyboard, when a panel does. */
   readonly keyboardPanel: Accessor<string | null>;
 };
 
@@ -42,7 +39,6 @@ export type NodeWindowProps = {
   readonly context: HarnessNodeWindowContext;
 };
 
-/** Shown for the moment between a node going and its panel closing. */
 function NodeGone(props: { readonly title: string }): JSX.Element {
   return (
     <Surface
@@ -144,11 +140,8 @@ function NodeBody(
   );
 }
 
-/** A server-side node: its views in a tab strip over the view on show. */
 function NodeWindow(props: NodeWindowProps): JSX.Element {
   const views = () => viewsForKind(props.panel.kind);
-  // A memo: the host hands over a fresh nav on every change, and a view
-  // that reads the pane must not start over when another window moved.
   const view = createMemo(() =>
     coerceDebuggerView(
       props.panel.kind,
@@ -177,10 +170,6 @@ function NodeWindow(props: NodeWindowProps): JSX.Element {
   );
 }
 
-/**
- * One node's panel, filling the room it is given: a client's app, or the
- * views of any other instance.
- */
 export function HarnessPanelView(props: NodeWindowProps): JSX.Element {
   return (
     <Show

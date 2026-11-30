@@ -1,8 +1,3 @@
-/**
- * When stdout/stderr are piped for capture, children often disable ANSI because
- * they are not a TTY. If the parent process is still attached to a terminal,
- * force color so mirrored live output matches `stdio: 'inherit'`.
- */
 export function withForcedColorEnv(
   base: NodeJS.ProcessEnv = process.env
 ): NodeJS.ProcessEnv {

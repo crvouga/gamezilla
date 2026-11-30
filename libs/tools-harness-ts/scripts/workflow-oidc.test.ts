@@ -59,7 +59,6 @@ test.each([
     requestUrl;
   const audience = sequence[fetchIndex]?.with?.['oidc-audience'];
   expect(audience).toBe('https://github.com/${{ github.repository_owner }}');
-  // The pinned action's OIDC client appends an ampersand unconditionally.
   const url = new URL(`${normalized}&audience=${encodeURIComponent(AUDIENCE)}`);
   expect(url.searchParams.getAll('audience')).toEqual([AUDIENCE]);
   expect(url.pathname).toBe(new URL(requestUrl).pathname);

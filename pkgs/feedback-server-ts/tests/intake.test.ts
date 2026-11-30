@@ -92,7 +92,6 @@ const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
 const picture = (bytes: Uint8Array<ArrayBuffer> | string = PNG): Blob =>
   new Blob([bytes], { type: 'image/png' });
 
-// regression: feedback-reload-repeats-submission
 test('a bug report sent again, or twice at once, is still one issue', async () => {
   const { issues, send } = backend();
   const [first, second] = await Promise.all([send(1), send(1)]);

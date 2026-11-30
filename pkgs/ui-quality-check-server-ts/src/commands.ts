@@ -1,4 +1,4 @@
-// @io-wall-ok — CLI composition root.
+// @io-wall-ok
 
 import type { Arguments } from '@pkgs/ui-quality-check-shared-ts/arguments';
 import { textReport } from '@pkgs/ui-quality-check-shared-ts/text';

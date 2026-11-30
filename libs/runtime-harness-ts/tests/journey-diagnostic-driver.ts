@@ -3,7 +3,6 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** A failed gesture's existing public screen, without product storage access. */
 export function journeyDiagnosticDriver(input: {
   readonly html: string | null;
   readonly visible: readonly string[];

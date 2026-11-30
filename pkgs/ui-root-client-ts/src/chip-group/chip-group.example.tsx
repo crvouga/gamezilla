@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ChipGroupOption } from '@pkgs/ui-root-client-ts/chip-group';
 import { ChipGroup } from '@pkgs/ui-root-client-ts/chip-group';
 import { ClockIcon } from '@pkgs/ui-root-client-ts/icons';
@@ -29,7 +27,6 @@ type Clock = '3' | '5' | '10';
 function SingleBlock(): JSX.Element {
   const [value, setValue] = createSignal<Intensity>('mid');
   const [clock, setClock] = createSignal<Clock>('5');
-  // Icons render inside the explorer's theme, so build them per mount.
   const clocks: readonly ChipGroupOption<Clock>[] = [
     { key: '3', label: '3 min', icon: <ClockIcon size={16} /> },
     { key: '5', label: '5 min', icon: <ClockIcon size={16} /> },

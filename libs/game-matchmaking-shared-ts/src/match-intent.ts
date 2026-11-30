@@ -27,7 +27,6 @@ const moveDecision = z.object({
   kind: z.literal('move'),
   revision: z.number().int().nonnegative(),
   uci: z.string().min(1).max(256),
-  /** Trusted server input only; never published in a room event. */
   setups: z
     .object({ white: z.string(), black: z.string() })
     .strict()
@@ -45,7 +44,6 @@ export type MatchIntent = z.infer<typeof intentSchema>;
 export function isMatchIntentKind(value: string): value is MatchIntent['kind'] {
   return value === 'move' || simpleKinds.safeParse(value).success;
 }
-/** Only the host may supply the authenticated actor; this is never a socket command. */
 export const DecideMultiplayerGame = createMessageNamespace('game-match')(
   'decide',
   (value): value is MatchIntent => intentSchema.safeParse(value).success
@@ -97,7 +95,6 @@ export function decideMatchIntent(
   }
 }
 
-/** Optional wire fields absent from a delivery are explicit nulls in the domain. */
 const NULLABLE_ROOM_FIELDS = [
   'red_id',
   'blue_id',
@@ -123,7 +120,6 @@ const NULLABLE_ROOM_FIELDS = [
   'setup_ready',
 ] as const satisfies readonly (keyof MatchRoomGame & keyof MultiplayerGame)[];
 
-/** Optional wire clock fields are normalized only at the domain decision boundary. */
 export function multiplayerGameFromRoom(game: MatchRoomGame): MultiplayerGame {
   const normalized: Record<string, unknown> = { ...game };
   for (const field of NULLABLE_ROOM_FIELDS)

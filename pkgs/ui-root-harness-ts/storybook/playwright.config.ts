@@ -1,4 +1,4 @@
-// @io-wall-ok — resolve the repository's pinned renderer
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import {
   CHROME_FOR_TESTING_TOOL,
@@ -29,6 +29,7 @@ export default defineConfig({
       : []),
     ...([
       'screen-art-review',
+      'profile-review',
       'game-art-review',
       'navigation-art-review',
       'list-icon-review',
@@ -58,8 +59,6 @@ export default defineConfig({
   fullyParallel: true,
   workers: 2,
   retries: 0,
-  // Nothing is compared against a committed picture. A run started by hand
-  // with --update-snapshots is a diagnostic one, which logs its media.
   updateSnapshots: 'none',
   use: {
     baseURL,

@@ -18,9 +18,7 @@ export type AccountPrivacyRow = {
 };
 
 export type AccountPrivacy = {
-  /** The caller's privacy row, `null` when there is none. */
   readonly row: Accessor<AccountPrivacyRow | null>;
-  /** True until the local read has answered once. */
   readonly isLoading: Accessor<boolean>;
 };
 

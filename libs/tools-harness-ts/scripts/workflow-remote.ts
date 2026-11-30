@@ -1,6 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — GitHub Actions CLI and git composition root.
-/** `bun health` and `bun deploy`: sync, run on GitHub Actions, await verdict. */
+// @io-wall-ok
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import type { GitSyncOptions } from './git-sync';
 import { gitSync, parseGitSyncArgs } from './git-sync';
@@ -16,10 +15,8 @@ const TRUNK = 'main';
 
 export type RemoteCommand = 'health' | 'deploy';
 
-/** How one laptop command maps onto its workflow. */
 export type WorkflowDispatch = {
   readonly workflow: string;
-  /** `branch` git-syncs the checkout; `trunk` only fast-forwards main. */
   readonly sync: 'branch' | 'trunk';
   readonly inputs: Readonly<Record<string, string>>;
 };
@@ -78,12 +75,6 @@ export type TtyHold = {
   release(): void;
 };
 
-/**
- * A scroll wheel delivers arrow keys (`^[[B` down, `^[[A` up). While a
- * watch is the foreground job those keys are echoed into the transcript
- * unless echo is off. `isig` stays on, so Ctrl-C is still a signal.
- * `release` puts the previous settings back.
- */
 export function holdTTY(): TtyHold {
   if (process.stdin.isTTY !== true) return { release() {} };
   const saved = sttyOk(['-g']);
@@ -136,7 +127,6 @@ type PreparedRun = {
   readonly sha: string;
 };
 
-/** Release ships `origin/main`. A message would commit the feature branch. */
 function prepareTrunk(options: GitSyncOptions): PreparedRun {
   if (options.message !== null || options.leaveConflicts) {
     throw new WorkflowRemoteError(
@@ -150,7 +140,6 @@ function prepareTrunk(options: GitSyncOptions): PreparedRun {
   };
 }
 
-/** Health runs on the synced checkout. */
 function prepareBranch(options: GitSyncOptions): PreparedRun {
   if (options.trunkOnly) {
     throw new WorkflowRemoteError('--trunk-only is not a workflow run.');
@@ -177,7 +166,6 @@ async function runCommand(argv: readonly string[]): Promise<number> {
     );
   const policy = WORKFLOW_DISPATCH[command];
   const { branch, sha } = prepareRun(policy, argv.slice(1));
-  // The repository the workflows run in (product identity, `external`).
   const target: GitHubTarget = {
     repository: PRODUCT.external.sourceRepository,
     workflow: policy.workflow,

@@ -1,4 +1,4 @@
-// @io-wall-ok — this observer runs from document creation in a disposable Chrome tab.
+// @io-wall-ok
 export type OpeningControls = {
   readonly settings: string;
   readonly menu: string;
@@ -39,7 +39,6 @@ function findExposed(selector: string, interactive = true) {
   return null;
 }
 
-/** Serialized into the measured document. All durations use its navigation time origin. */
 function observeOpening(
   controls: OpeningControls,
   exposed: typeof findExposed
@@ -72,7 +71,6 @@ function observeOpening(
     runtimeSettingsVisible: false,
     layoutShift: 0,
   };
-  // A shift right after a person's own input is the answer to it, not the app moving.
   new PerformanceObserver((entries) => {
     for (const entry of entries.getEntries()) {
       const shift = entry as PerformanceEntry & {

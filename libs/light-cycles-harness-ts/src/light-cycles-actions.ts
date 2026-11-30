@@ -48,7 +48,6 @@ import {
 import { arrangeRoundWins } from './light-cycles-round-actions';
 import { endRoundDrawn } from './light-cycles-round-over';
 
-/** Light Cycles' own testing-tool actions, beside every shared game action. */
 export const LIGHT_CYCLES_ACTIONS: readonly CatalogAction<ProductHarness>[] = [
   establishLightCyclesGame,
   establishEveryRiderReady,

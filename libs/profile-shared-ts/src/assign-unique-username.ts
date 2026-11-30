@@ -9,10 +9,6 @@ import { generateRandomUsername } from './username-generator';
 
 const MAX_USERNAME_ASSIGN_ATTEMPTS = 8;
 
-/**
- * Probe-then-update so we avoid unique-violation aborts inside the mutation
- * transaction (Postgres poisons the whole txn on 23505).
- */
 export async function assignUniqueUsernameIfEmpty(
   tx: MutationDb,
   profileId: string,

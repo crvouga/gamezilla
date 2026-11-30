@@ -1,22 +1,5 @@
-/**
- * Plays one decoded sound through the Web Audio API.
- *
- * Why not a media element: starting a second `HTMLMediaElement` while another
- * is starting blocks the page's main thread in WebKit — 60 to 520 ms measured
- * for two effects played back to back (a wrong puzzle move plays a move sound
- * and a refusal sound), which froze the board on every drop. A buffer source
- * starts in well under a millisecond and any number may overlap.
- *
- * The engine is injected, so this file touches no browser global: the port
- * builds the real one and tests pass a fake.
- */
 import type { AudioPlayerStatus } from './ports';
 
-/**
- * A sound asked for this long ago is no longer worth starting. Covers a
- * context that only resumes on a later gesture and a slow first download, so
- * a late effect never plays out of nowhere.
- */
 export const START_WINDOW_MS = 400;
 
 export type AudioBufferLike = { readonly duration: number };
@@ -36,7 +19,6 @@ export type AudioGainNodeLike = {
   disconnect(): void;
 };
 
-/** The part of `AudioContext` a buffer backend uses. */
 export type AudioContextLike = {
   readonly state: string;
   readonly currentTime: number;
@@ -53,13 +35,10 @@ export type AudioContextLike = {
 
 export type BufferAudioEngine = {
   readonly context: AudioContextLike;
-  /** The encoded bytes of the sound at `url`. */
   readonly load: (url: string) => Promise<ArrayBuffer>;
-  /** Milliseconds on any steady clock. */
   readonly now: () => number;
 };
 
-/** What a player's backend does for it, whichever way it makes sound. */
 export type PlayerBackend = {
   play(): void | Promise<void>;
   pause(): void;
@@ -70,9 +49,7 @@ export type PlayerBackend = {
 };
 
 export type PlayerBackendEvents = {
-  /** Loaded, started, paused or moved. */
   readonly changed: () => void;
-  /** Played to its end. */
   readonly ended: () => void;
 };
 
@@ -80,9 +57,6 @@ function decode(
   context: AudioContextLike,
   data: ArrayBuffer
 ): Promise<AudioBufferLike> {
-  // The callback form: older WebKit has no promise-returning decode. Newer
-  // engines return a promise as well, which rejects with the same error the
-  // callback already delivered; left alone it is an unhandled rejection.
   return new Promise((resolve, reject) => {
     const alsoReturned = context.decodeAudioData(data, resolve, reject);
     if (alsoReturned instanceof Promise) alsoReturned.catch(() => undefined);
@@ -91,16 +65,13 @@ function decode(
 
 type Playback = { readonly source: AudioSourceNodeLike; startedAt: number };
 
-/** One sound's playhead: what is loaded, what is sounding, where it resumes. */
 type Playhead = {
   readonly engine: BufferAudioEngine;
   readonly gain: AudioGainNodeLike;
   readonly events: PlayerBackendEvents;
   buffer: AudioBufferLike | null;
   playback: Playback | null;
-  /** Where playback starts next, in seconds. */
   offset: number;
-  /** When `play` was last asked for and has not started yet. */
   wantedAt: number | null;
   disposed: boolean;
 };
@@ -112,9 +83,7 @@ function stop(head: Playhead): void {
   current.source.onended = null;
   try {
     current.source.stop();
-  } catch {
-    // A source that never started cannot be stopped.
-  }
+  } catch {}
   current.source.disconnect();
 }
 
@@ -155,7 +124,6 @@ function load(head: Playhead, url: string): void {
       head.events.changed();
       startIfWanted(head);
     })
-    // An effect that cannot be fetched or decoded stays silent.
     .catch(() => undefined);
 }
 
@@ -193,8 +161,6 @@ export function createBufferBackend(args: {
         startIfWanted(head);
         return;
       }
-      // Suspended until the person's first gesture; `resume` inside one
-      // starts the context, and the sound with it.
       return context.resume().then(
         () => startIfWanted(head),
         () => undefined

@@ -13,7 +13,6 @@ import {
 } from '@pkgs/sync-engine-shared-ts/v2';
 
 test('a refused mutation rolls back its writes without discarding the other batch changes', async () => {
-  // regression: sync-refused-write-left-domain-changes
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {

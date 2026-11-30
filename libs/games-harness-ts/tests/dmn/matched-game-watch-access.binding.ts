@@ -24,13 +24,10 @@ import { bindDecisions } from '@pkgs/dmn-shared-ts/registry';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { gamesHeldTo } from '../conformance-world';
 
-/** Every game the table holds for. */
 const GAMES = gamesHeldTo('specs/games/matched-game-watch-access.dmn');
 
-/** The host's matched game of `game`, which the case asks to watch. */
 const watchedGame = (game: HarnessGame) => `watched-${game.shared.id}`;
 
-/** The space's host plays one matched game of `game` from that space. */
 function seedWatchedGame(game: HarnessGame) {
   return async (c: ServerCase) => {
     await seedPlaceInSpace(c);
@@ -46,10 +43,6 @@ function seedWatchedGame(game: HarnessGame) {
   };
 }
 
-/**
- * The server's grant for watching `game`'s matched game from its room: each
- * game is its own layer, so every case runs through every game.
- */
 function serverEnforcementIn(game: HarnessGame): DecisionLayer {
   return serverEnforcementLayer({
     tables: [...SPACE_TABLES, ...MULTIPLAYER_TABLES],

@@ -3,7 +3,6 @@ import { spaceByLink } from '@libs/spaces-shared-ts/space-by-link-query';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { scopeHash } from '@pkgs/sync-engine-shared-ts/canonical';
 
-/** Compare the guest's copy of the invitation with the server only after opening times out. */
 export async function describeSpaceLinkOpening(
   s: ProductHarness,
   actorId: string,

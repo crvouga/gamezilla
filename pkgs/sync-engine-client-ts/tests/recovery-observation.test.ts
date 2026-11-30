@@ -55,7 +55,7 @@ test('recovery waits for fresh scopes and durable verdicts, including acknowledg
   const { observation, resolve } = deferredBacklog();
   try {
     observation.start(['scope']);
-    observation.scopeSettled('scope'); // A pre-reconnect sweep cannot settle recovery.
+    observation.scopeSettled('scope');
     observation.acknowledged(['already-acked']);
     now = 1000;
     resolve([
@@ -69,7 +69,7 @@ test('recovery waits for fresh scopes and durable verdicts, including acknowledg
     expect(targets).toEqual([]);
     now = 2500;
     observation.acknowledged(['pending']);
-    expect(targets).toEqual(['bad', 'good']); // Includes the qualification wait.
+    expect(targets).toEqual(['bad', 'good']);
     observation.acknowledged(['pending']);
     expect(targets).toHaveLength(2);
   } finally {

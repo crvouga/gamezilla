@@ -1,6 +1,5 @@
 import type { RgbImage } from './detectors-types';
 
-/** Deterministic 64×64 RGB grid, with local tile differences to retain small defects. */
 export function fingerprint(image: RgbImage): Uint8Array {
   const out = new Uint8Array(64 * 64 * 3);
   for (let y = 0; y < 64; y++) {
@@ -46,7 +45,6 @@ export function similar(
   );
 }
 
-/** Only near-uniform neutral black/white is empty; saturated splash screens remain UI. */
 export function isEmpty(image: RgbImage): boolean {
   const samples = fingerprint(image);
   let min = 255;

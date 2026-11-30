@@ -11,10 +11,6 @@ import type {
   PubSubContractOptions,
 } from './contract-types';
 
-/**
- * Runs the PubSub semantics contract against a factory.
- * Compiles against port types only — adapters import this from `@pkgs/pubsub-contract-harness-ts/contract`.
- */
 export function runPubSubContractTests(
   name: string,
   factory: PubSubContractFactory,

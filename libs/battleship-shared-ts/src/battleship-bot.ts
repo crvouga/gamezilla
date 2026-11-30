@@ -25,7 +25,6 @@ function pick(cells: readonly string[], random: () => number): string | null {
 function distinct(cells: readonly string[]): readonly string[] {
   return [...new Set(cells)];
 }
-/** The first cells past each end of the run of `hits` through `cell` along `axis`. */
 function runEnds(
   cell: string,
   axis: Axis,
@@ -41,10 +40,6 @@ function runEnds(
   }
   return ends;
 }
-/**
- * Where to follow up unresolved hits: past the ends of a line of two or
- * more aligned hits first, else any unshot orthogonal neighbour.
- */
 function targetCells(intel: ShotIntel): readonly string[] {
   const hits = new Set(intel.unresolved);
   const open = (cell: string) => !intel.targeted.has(cell);
@@ -58,7 +53,6 @@ function targetCells(intel: ShotIntel): readonly string[] {
   if (lined.length > 0) return lined;
   return distinct(intel.unresolved.flatMap(orthogonalNeighbours).filter(open));
 }
-/** Hunt on one colour of the checkerboard: no ship fits between its cells. */
 function huntCells(intel: ShotIntel): readonly string[] {
   const parity = intel.legal.filter((cell) => {
     const at = cellCoordinates(cell)!;
@@ -70,10 +64,6 @@ function huntAndTarget(intel: ShotIntel, random: () => number): string | null {
   const targets = targetCells(intel);
   return pick(targets.length > 0 ? targets : huntCells(intel), random);
 }
-/**
- * The bot's shot at `position`, from the public shots alone — it is never
- * given a fleet. `null` exactly when the side to move has no legal shot.
- */
 export function chooseBattleshipShot(
   position: string,
   difficulty: BotDifficulty,

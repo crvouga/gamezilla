@@ -21,23 +21,14 @@ import {
   useRefreshWithoutUpdates,
 } from './use-observatory-updates';
 
-/** Without live updates, the list is read again this often. */
 const REFRESH_MS = 5_000;
 
-/** Who this device last chose to show online now. */
 const FILTER_KEY = asKeyword('observatory.online-now/filter');
 const FILTER_CODEC = enumKvCodec<OnlineNowFilter>(
   asKeyword('observatory.online-now/value'),
   ONLINE_NOW_FILTERS
 );
 
-/**
- * Whoever is online now, wired: reads the list per filter and again
- * whenever someone arrives, moves or leaves (or every few seconds where no
- * live updates are configured), and renders `OnlineNowScreenView`. The
- * filter is this device's remembered choice, so leaving Online now and
- * coming back shows what was chosen; the list is read once it is known.
- */
 function OnlineNowContent(): JSX.Element {
   const api = useObservatoryApi();
   const router = useRouter();
@@ -50,7 +41,6 @@ function OnlineNowContent(): JSX.Element {
     onHydrated: () => setFilterKnown(true),
   });
   const [search, setSearch] = createSignal('');
-  // The last list read stays in view when a later read fails.
   const list = createLiveRead(
     () => (filterKnown() ? filter() : undefined),
     (value) => api.onlineNow(value)

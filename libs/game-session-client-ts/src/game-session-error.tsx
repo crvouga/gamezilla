@@ -48,12 +48,6 @@ function errorText(reason: string): string {
   return messages[reason] ?? t`The choice could not be confirmed. Try again.`;
 }
 
-/**
- * A refused choice, as the person is told it: in the game's own words when
- * its rules gave the reason, otherwise the platform's; `''` for none.
- * `position` is the position the choice was made at, whose game words its
- * own refusals.
- */
 export function useRefusalText(): (
   reason: string,
   position?: string | undefined

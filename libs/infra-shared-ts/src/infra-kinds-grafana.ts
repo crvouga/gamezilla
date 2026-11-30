@@ -1,5 +1,3 @@
-/** Grafana Cloud resource kinds. */
-
 import type { Kind } from './infra-kind-helpers';
 import { GRAFANA_ADMIN, grafana, link, text } from './infra-kind-helpers';
 

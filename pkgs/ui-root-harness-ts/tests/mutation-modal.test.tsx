@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
 import { useMutationLifecycle } from '@pkgs/ui-root-client-ts/mutation-lifecycle';
@@ -49,7 +47,6 @@ describe('MutationModal', () => {
     const onClose = mock();
     const onSuccess = mock();
     const phases: string[] = [];
-    // Resolves on the injected harness timers so the phase flip is clock-driven.
     const r = mount({
       operation: () =>
         new Promise<void>((resolve) => {
@@ -72,14 +69,12 @@ describe('MutationModal', () => {
 
     fireEvent.click(submit);
     expect(phaseBand).toHaveAttribute('data-phase', 'loading');
-    // A quick answer never flashes the loading body: the confirm stays.
     r.clock.advance(LOADING_FACE_DELAY_MS - 1);
     expect(screen.queryByText('Ending…')).toBeNull();
     expect(screen.getByText('Everyone will leave.')).toBeInTheDocument();
     r.clock.advance(1);
     expect(await screen.findByText('Ending…')).toBeInTheDocument();
     // regression: mutation-modal-traps-unconfirmed-command
-    // Closing dismisses the observation, without cancelling a saved request.
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(
@@ -92,7 +87,6 @@ describe('MutationModal', () => {
     r.clock.advance(1);
     const success = await screen.findByTestId('success');
     expect(success).toHaveAttribute('role', 'status');
-    // Done, the surface is titled with the outcome, not the question.
     expect(
       screen.getByRole('dialog', { name: 'Space ended' })
     ).toBeInTheDocument();
@@ -171,7 +165,6 @@ describe('MutationModal', () => {
       expect(face).not.toHaveAttribute('data-swap');
 
       fireEvent.click(screen.getByTestId('submit'));
-      // A quick run keeps the confirm face: nothing swaps yet.
       expect(face).toHaveAttribute('data-state-key', 'idle');
       r.clock.advance(LOADING_FACE_DELAY_MS - 100);
       expect(await screen.findByTestId('success')).toBeInTheDocument();
@@ -181,7 +174,6 @@ describe('MutationModal', () => {
 
       measure(264);
       expect(frame.style.height).toBe('264px');
-      // No transition runs in the test DOM, so nothing is left clipped.
       expect(frame).not.toHaveAttribute('data-resizing');
     } finally {
       globalThis.ResizeObserver = original;
@@ -216,11 +208,9 @@ describe('MutationModal', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Could not rename');
     expect(alert).toHaveTextContent('room is locked');
-    // regression: multiplayer-retirement-pending-cancel
     expect(screen.getByTestId('refused-command')).toBe(alert);
     expect(onError).toHaveBeenCalledTimes(1);
 
-    // regression: multiplayer-finishes-before-abort-confirmation
     fireEvent.click(screen.getByTestId('cancel-refused-command'));
     expect(onClose).toHaveBeenCalledTimes(1);
 
@@ -251,8 +241,6 @@ describe('MutationModal', () => {
     expect(face).toHaveAttribute('data-state-key', 'error');
 
     fireEvent.click(screen.getByTestId('submit'));
-    // Pending, but quick: the refusal stays put rather than the confirm
-    // flashing back in between the error and the outcome.
     expect(face).toHaveAttribute('data-state-key', 'error');
     expect(screen.getByText('room is locked')).toBeInTheDocument();
     expect(screen.queryByText('Everyone will leave.')).toBeNull();
@@ -283,8 +271,6 @@ describe('MutationModal', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 
-  // regression: r66 rename-at-confirm-width — a form took a confirmation's
-  // inset on a phone, squeezing its field; only a pure confirm stays narrow.
   test('on a phone a form takes the full dialog width and a confirm stays inset', () => {
     const widths: Record<string, string | null> = {};
     for (const form of [true, false]) {

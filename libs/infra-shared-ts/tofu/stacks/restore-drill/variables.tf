@@ -1,16 +1,8 @@
-# The subset of the environment file the restore drill reads. The env file is
-# shared with the foundation stack, so every other key is declared too
-# (OpenTofu warns on an undeclared variable in a -var-file) but unused here.
-
-# ---- the drill ---------------------------------------------------------------
-
 variable "copy" {
   type        = bool
   default     = false
   description = "Whether the copy exists: the drill's restore step sets it (TF_VAR_copy=true), its removal step applies with it off."
 }
-
-# ---- global.tfvars.json (same for every environment) ----------------------
 
 variable "project" {
   type = string
@@ -48,8 +40,6 @@ variable "global_imports" {
   type    = any
   default = {}
 }
-
-# ---- envs/<env>.tfvars.json ---------------------------------------------------
 
 variable "env" {
   type = string
@@ -97,7 +87,6 @@ variable "hosts" {
     apex = string
     web  = string
     api  = string
-    # The OAuth callback host registered with Google (production only).
     auth = optional(string)
   })
 }
@@ -126,8 +115,6 @@ variable "state_passphrase" {
   sensitive = true
 }
 
-
-# The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }
@@ -141,4 +128,3 @@ variable "synthetic_monitoring" {
   type        = any
   description = "Read by the bootstrap stack from every env file (modules/synthetic-monitoring)."
 }
-

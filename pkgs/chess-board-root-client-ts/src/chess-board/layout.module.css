@@ -1,5 +1,3 @@
-/* Guidance has its natural height. The board plus its equal coordinate
-   gutters remains square and fits both remaining dimensions. */
 .square {
   width: 100%;
   aspect-ratio: 1;

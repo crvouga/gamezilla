@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JsonPath } from '@pkgs/ui-devtools-shared-ts/json-view-logic';
 import {

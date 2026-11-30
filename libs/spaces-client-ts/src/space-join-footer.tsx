@@ -14,8 +14,6 @@ function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
     labels: {
       get idle() {
         if (props.joinPending) return t`Check if I'm in`;
-        // Without a connection the command names what it needs, so it reads
-        // whole after the connection toast has gone.
         return props.needsConnection ? t`Reconnect and join` : t`Join space`;
       },
       get loading() {
@@ -36,7 +34,6 @@ function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
   return (
     <Button
       {...join.buttonProps}
-      // Joining is the table's reward key: amber, not the violet primary.
       intent="reward"
       flex={1}
       dataSet={{ testid: Handles.spaceJoin }}
@@ -44,18 +41,12 @@ function SpaceJoinButton(props: SpaceJoinScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * Join; while the host is away, the way back to Spaces instead, and Leave
- * for someone on the space's list.
- */
 function JoinPromptFooter(props: SpaceJoinScreenViewProps): JSX.Element {
   return (
     <StackHorizontal gap="sm">
       <Show
         when={props.connection === 'host-offline'}
         fallback={
-          // Back to Spaces on the left, outlined, and joining (or checking
-          // again, or trying again) filled on the right, in every state.
           <>
             <Show when={props.joinPending || props.needsConnection}>
               <Button
@@ -70,8 +61,6 @@ function JoinPromptFooter(props: SpaceJoinScreenViewProps): JSX.Element {
           </>
         }
       >
-        {/* The one way on, filled, on the right as in every Join and
-            recovery pair; leaving, outlined, beside it. */}
         <Show when={props.canLeave}>
           <Button
             title={<Trans>Leave space</Trans>}
@@ -92,10 +81,6 @@ function JoinPromptFooter(props: SpaceJoinScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * Offline: asks the server again, as "Reconnect and join" does when joining
- * needed the connection; the button says in place whether it is back.
- */
 function SpaceJoinRetryButton(props: {
   readonly onRetry: () => Promise<void>;
 }): JSX.Element {
@@ -144,7 +129,6 @@ export function SpaceJoinRecoveryActions(
         variant={offline() ? 'outline' : undefined}
         flex={1}
         onClick={() => props.onBackToSpaces()}
-        // The addresses its empty state's action had.
         dataSet={
           props.status === 'missing'
             ? { testid: Handles.spaceNotFoundBack }
@@ -170,8 +154,6 @@ export function SpaceJoinFooter(props: SpaceJoinScreenViewProps): JSX.Element {
       <Match when={props.status === 'live' && props.connection !== 'loading'}>
         <JoinPromptFooter {...props} />
       </Match>
-      {/* While the host's connection is checked, the way back waits
-          in the bar, as in every other state. */}
       <Match when={props.status === 'live' && props.connection === 'loading'}>
         <Button
           title={<Trans>Back to Spaces</Trans>}

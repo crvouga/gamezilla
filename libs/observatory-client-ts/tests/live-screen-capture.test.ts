@@ -43,7 +43,6 @@ test('a watched screen is only the app’s own, drawn as it looks', async () => 
   expect(frame.html).toContain('class="text-heading"');
   expect(frame.html).toContain('data-game-id="g-1"');
   expect(frame.html).toContain('style="width: 120px"');
-  // Another app sharing the document is never part of it.
   expect(frame.html).not.toContain("Alice's own screen");
 });
 

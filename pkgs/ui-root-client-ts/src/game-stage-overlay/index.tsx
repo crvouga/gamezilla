@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -11,10 +9,8 @@ import { createScreenSlot } from '../screen-slot';
 import styles from './game-stage-overlay.module.css';
 import card from './result-card.module.css';
 
-/** The sparks thrown off a won trophy, one burst as the card arrives. */
 const SPARKS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
-/** What a result says, on the board's card or beside the board. */
 export type GameResultCardProps = {
   /** How the game went for this person; `neutral` for someone watching. */
   tone: 'won' | 'lost' | 'drawn' | 'neutral';
@@ -56,8 +52,6 @@ function ResultDetails(props: {
 }): JSX.Element {
   const [open, setOpen] = createSignal(false);
   let body: HTMLDivElement | undefined;
-  // Opened, the person's own row (else the first) is brought into view
-  // inside a card that scrolls, so their answer is never cut off.
   const reveal = (): void => {
     const own =
       body?.querySelector<HTMLElement>('[data-you="true"]') ??
@@ -95,7 +89,6 @@ function ResultDetails(props: {
   );
 }
 
-/** Piece colors: the reward, brand and status primitives, never a new hue. */
 const COLORS = [
   'amber',
   'primary-glow',
@@ -107,7 +100,6 @@ const COLORS = [
 
 const PIECES = 28;
 
-/** One piece, placed by its index alone so every burst is the same. */
 function piece(index: number): JSX.CSSProperties {
   const lane = (index * 37) % 100;
   const drift = ((index * 29) % 9) - 4;
@@ -286,8 +278,6 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
         {...props}
         docked={false}
         dismiss={
-          // Named in words, not only a cross: closing is how the final
-          // board is seen, so the card says so.
           <SdkButton
             type="button"
             class={`text textCaption ${styles['dismiss']}`}
@@ -303,7 +293,6 @@ export function GameResultOverlay(props: GameResultOverlayProps): JSX.Element {
   );
 }
 
-/** The corner of the board an overlay lies over, so its dimming keeps the board's own shape. */
 export function boardCornerUnder(overlay: HTMLElement): string | undefined {
   const board = overlay.previousElementSibling;
   const view = overlay.ownerDocument.defaultView;

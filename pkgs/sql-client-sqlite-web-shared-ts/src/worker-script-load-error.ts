@@ -1,4 +1,3 @@
-/** Stale deploy / SW cache often serves `index.html` for `/sql-workers/*.js`. */
 export function workerScriptLoadError(event: ErrorEvent): Error {
   const raw = (event.message ?? '').trim();
   const hint =

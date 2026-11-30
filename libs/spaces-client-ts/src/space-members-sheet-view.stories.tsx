@@ -79,7 +79,6 @@ export const Settings: Story = {
         name: 'Space settings',
       })
     );
-    // regression: space-settings-modal-height
     const frame = dialog
       .getByRole('tab', { name: 'General' })
       .closest<HTMLElement>('[data-component="ModalContent"]');

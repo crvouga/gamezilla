@@ -37,11 +37,6 @@ function spaceRowByIdSql(spaceId: string): Sql<SpaceColumnRow> {
   `;
 }
 
-/**
- * Space column for `spaceId`. Uses {@link createQuery} (same path as profile
- * columns) — field-only subscriptions can stick on an empty snapshot after create and
- * leave host ids null forever (ID-suffix titles).
- */
 export function useSpaceColumn(
   spaceId: string | Accessor<string>,
   field: SpaceFieldColumn

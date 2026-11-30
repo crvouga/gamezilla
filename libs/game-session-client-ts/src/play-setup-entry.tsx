@@ -17,7 +17,6 @@ import type { FrameInvitee } from './game-frame-view-types';
 import type { FramePlaceProps } from './game-session-screen-view';
 import { PlayFriendPersonRow } from './play-friend-person-row';
 
-/** Opening the table, at the foot of the screen where its set-up keeps Start. */
 function EntryDock(props: FramePlaceProps): JSX.Element {
   return (
     <GameLobbyDock
@@ -49,11 +48,6 @@ function EntryDock(props: FramePlaceProps): JSX.Element {
   );
 }
 
-/**
- * The other people in the space, each one press from a game with them: the
- * press opens a table and invites them to its open seat. The room answers
- * in the lobby it opens, so a refusal is said there, over the open seat.
- */
 function Opponents(
   props: FramePlaceProps & { readonly listed: readonly FrameInvitee[] }
 ): JSX.Element {

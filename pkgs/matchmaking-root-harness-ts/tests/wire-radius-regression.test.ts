@@ -13,7 +13,6 @@ import type {
   StatusResult,
 } from '@pkgs/matchmaking-root-shared-ts/types';
 
-// regression: matchmaking-wire-radius-discarded
 test('Alice accepts five points over HTTP while Bob fifty points away accepts two hundred', async () => {
   await using s = await matchmaking.run({
     seed: 'wire-radius',

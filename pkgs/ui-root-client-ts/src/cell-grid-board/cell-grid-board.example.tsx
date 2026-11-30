@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   CellGridBoard,
   type CellGridCell,
@@ -68,7 +66,6 @@ function MarkingGrid(props: {
   );
 }
 
-/** Two labelled grids that cycle a cell's mark when it is pressed. */
 export default function CellGridBoardExample(props: {
   boardTheme?: 'battleship' | 'quoridor' | undefined;
 }): JSX.Element {

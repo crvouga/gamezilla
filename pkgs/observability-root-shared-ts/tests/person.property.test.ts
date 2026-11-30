@@ -50,7 +50,6 @@ const drawn = fc.record({
   tag: fc.constantFrom<Tag>('user', 'session', 'device', 'other', 'none'),
 });
 
-/** Every span of one trace carries that trace's tag, so ownership is a trace fact. */
 function tagsPerTrace(draws: readonly Drawn[]): Map<number, Tag> {
   const tags = new Map<number, Tag>();
   for (const draw of draws)
@@ -116,7 +115,6 @@ function inWindow(draw: Drawn): boolean {
   return Math.abs(draw.offsetMin * MINUTE) <= HALF_WINDOW;
 }
 
-/** What the account owns: its own traces, and the shared session or device ones once it was active. */
 function owned(draws: readonly Drawn[]): Set<number> {
   const tags = tagsPerTrace(draws);
   const active = draws.some((d) => inWindow(d) && tags.get(d.trace) === 'user');

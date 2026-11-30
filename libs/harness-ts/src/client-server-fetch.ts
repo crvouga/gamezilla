@@ -4,7 +4,6 @@ import { HttpNetworkError } from '@pkgs/http-client-shared-ts/http-network-error
 import { createHealthOriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 
-/** Normalize simulated wire failures and expose health-based account recovery. */
 export function harnessClientServerFetch(args: {
   readonly serverUrl: string;
   readonly fetch: HttpFetch;

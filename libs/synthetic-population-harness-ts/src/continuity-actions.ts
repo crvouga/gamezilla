@@ -32,11 +32,6 @@ export async function syntheticAvailable(s: ProductHarness) {
     (await ui.get(Handles.tabSpaces).isVisible())
   );
 }
-/**
- * The game screen once it shows a game: device work settles at the same
- * instant, so a screen still restoring its game reads as what it then shows,
- * while no time passes for the server to change what that is.
- */
 async function settledGameScreen(s: ProductHarness, actor: string) {
   const ui = await actorUi(s, actor);
   for (let turn = 0; turn < 100; turn++) {
@@ -46,11 +41,6 @@ async function settledGameScreen(s: ProductHarness, actor: string) {
   }
   throw new Error(`${actor}'s game screen never finished loading`);
 }
-/**
- * Cedar's game as its own space shows it. `position` is one the game was
- * seen in before: a space that went back to its launcher offers every game,
- * so Cedar opens the one it played, not the first one offered.
- */
 export async function syntheticGameShown(
   s: ProductHarness,
   position: string | null = null
@@ -60,7 +50,6 @@ export async function syntheticGameShown(
       ? undefined
       : gameForPosition(GAME_AUTOMATIONS, position).rules.id;
   await Promise.resolve(openSyntheticGame.act(s, 'cedar', played));
-  // regression: reopened-live-match-shows-stored-row-before-room
   await settledGameScreen(s, 'cedar');
   return syntheticContinuity(s);
 }

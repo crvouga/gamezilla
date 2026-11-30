@@ -1,17 +1,6 @@
-/**
- * `bun alerts`: what Health says needs attention now, read with nothing but
- * `gh`. The newest completed Health run on `main` whose `health:objectives`
- * job left its work items in the log (`HEALTH_ALERTS_V1`, written by
- * `scripts/health-alerts.ts`); a newer run without them (it yielded to a
- * deploy, was cancelled, or its evidence step never ran) is walked past and
- * named. Beside the work items: the run's failing check jobs
- * (`health:<env>` journeys and probes) with their failing scenarios.
- */
-
 import type { WorkItem, WorkItemsDocument } from './alert-work-items';
 import { decodeLogBlock, renderWorkItems } from './alert-work-items-render';
 
-/** Runs `gh <args>` and returns its stdout; throws when gh fails. */
 export type GhPort = (args: readonly string[]) => string;
 
 export type HealthRun = {
@@ -41,7 +30,6 @@ export type FailingCheck = {
 export type OpenAlerts = {
   readonly run: HealthRun;
   readonly ageMs: number;
-  /** Newer runs walked past, and why. */
   readonly skipped: readonly {
     readonly run: HealthRun;
     readonly why: string;
@@ -51,7 +39,6 @@ export type OpenAlerts = {
 };
 
 export const OBJECTIVES_JOB = 'health:objectives';
-/** How far back to look for a run with work items. */
 export const RUNS_SEARCHED = 20;
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
 
@@ -84,7 +71,6 @@ function jobsOf(gh: GhPort, run: HealthRun): readonly HealthJob[] {
   return parsed.jobs ?? [];
 }
 
-/** Scenario names bun reported failing (`(fail) <file> > <scenario> [12ms]`). */
 export function failingScenarios(log: string): readonly string[] {
   const names = new Set<string>();
   for (const line of log.split('\n')) {
@@ -118,9 +104,7 @@ function failingChecks(
           String(job.databaseId),
           '--log-failed',
         ]);
-      } catch {
-        // The job's log expired or never existed; its name and link remain.
-      }
+      } catch {}
       return {
         job: job.name,
         environment: document.environments.includes(env) ? env : null,
@@ -131,7 +115,6 @@ function failingChecks(
     });
 }
 
-/** Why a run has no work items, or its document and jobs. */
 function readRun(
   gh: GhPort,
   run: HealthRun

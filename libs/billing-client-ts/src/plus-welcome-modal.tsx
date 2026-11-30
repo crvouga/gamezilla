@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The one welcome a new Plus membership shows: what Plus adds, and a way to
- * carry on. Dismissing it is the person's own choice; the screen remembers
- * that so a later visit does not ask again.
- */
-
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';

@@ -67,7 +67,6 @@ test('Escape explains a canceled keyboard or mouse drawing like any other cancel
     const status = f.view.getByTestId('numberlink-drawing-status');
     const first = f.view.getByTestId('numberlink-board-cell-0');
     first.focus();
-    // A real Enter on a focused button clicks it; that click starts drawing.
     fireEvent.click(first, { detail: 0 });
     fireEvent.keyDown(first, { key: 'ArrowRight' });
     const next = f.view.getByTestId('numberlink-board-cell-1');

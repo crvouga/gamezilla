@@ -2,7 +2,6 @@ import { GameSessionsAttr } from '@libs/game-session-shared-ts/game-session-stat
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** The acknowledged game record, also retained when its space has ended. */
 export function readStoredGameSessions(s: ProductHarness, spaceId: string) {
   const state = s.harness.roomNode.inspect(`space:${spaceId}`)?.committedState;
   if (state === undefined)
@@ -10,7 +9,6 @@ export function readStoredGameSessions(s: ProductHarness, spaceId: string) {
   return GameSessionsAttr.from(state);
 }
 
-/** The committed game and independently stored space membership for Alloy. */
 export async function readStoredGameSessionWorld(
   s: ProductHarness,
   spaceId: string

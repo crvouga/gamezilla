@@ -15,7 +15,6 @@ import { NumberlinkPlayer, NumberlinkSupport } from './numberlink-player';
 const { rules } = numberlinkPuzzleContent;
 type ShippedPuzzle = (typeof numberlinkSeedPacks)[number]['puzzles'][number];
 
-/** A shipped puzzle by pack and position, with what its pack screen says of it. */
 function shipped(packIndex: number, position: number) {
   const pack = numberlinkSeedPacks[packIndex];
   const puzzle = pack?.puzzles[position - 1];
@@ -30,7 +29,6 @@ function shipped(packIndex: number, position: number) {
   return { puzzle, story, next: pack.puzzles[position]?.title };
 }
 
-/** The position after the puzzle's own witness, or the start. */
 function played(puzzle: ShippedPuzzle, solved: boolean): string {
   let change = rules.initial(puzzle.definition);
   for (const action of solved ? puzzle.witness : [])
@@ -49,7 +47,6 @@ function figures(definition: string, state: string) {
   }));
 }
 
-/** The shipped puzzle under the real rules: each committed gesture is applied and shown. */
 function CatalogAttempt(
   props: PuzzlePlayerProps & {
     readonly entry: ReturnType<typeof shipped>;

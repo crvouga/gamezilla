@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -8,18 +6,12 @@ import { Button } from '../button/index';
 import { ResponsiveSurface } from '../responsive-surface/index';
 import styles from './game-result-dialog.module.css';
 
-/** Whether the outcome's dialog is open, and the ways to close and reopen it. */
 export type GameResultDialogState = {
   readonly open: Accessor<boolean>;
   readonly close: () => void;
   readonly reopen: () => void;
 };
 
-/**
- * The outcome dialog's state: open as soon as a game ends (`present`), once
- * per ending; closed, it stays closed until the person asks for it again
- * or the next game ends.
- */
 export function createGameResultDialog(
   present: Accessor<boolean>
 ): GameResultDialogState {
@@ -58,12 +50,7 @@ export function GameResultDialog(props: {
     <ResponsiveSurface
       visible={props.state.open()}
       onClose={() => props.state.close()}
-      // Named "Game over" for a listener; on screen the outcome's own word
-      // (Victory, Defeat, Draw) leads the card, with no title row over it,
-      // so the card stays short over the final board.
       label={t`Game over`}
-      // A dialog, centred in the screen at every width (never a sheet);
-      // closing it shows the whole final position.
       presentation="modal"
       size="small"
       closeDataSet={{ testid: 'game-result-close' }}

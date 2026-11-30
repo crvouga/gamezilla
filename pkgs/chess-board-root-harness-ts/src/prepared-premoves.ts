@@ -28,7 +28,6 @@ for (const first of ['d2d4', 'g1f3']) {
   record(['e7e5', first, 'g8f6']);
   record(['e7e5', first, 'g8f6', first === 'd2d4' ? 'g1f3' : 'd2d4']);
 }
-/** Classify only complete canonical positions from the declared fixtures. */
 export function identifyPreparedPremove(fen: string): PreparedPremove {
   const position = prepared.get(fen);
   if (position === undefined)

@@ -34,12 +34,10 @@ export type ClassifiedColumnDelta = {
 export type ClassifiedDelta = {
   readonly drift: readonly DriftError[];
   readonly columnDeltas: readonly ClassifiedColumnDelta[];
-  /** Client: undeclared columns preserved verbatim across rebuilds. */
   readonly preservedExtras: readonly {
     readonly table: string;
     readonly column: string;
   }[];
-  /** Retired columns still physically present. */
   readonly retiredExtras: readonly {
     readonly table: string;
     readonly column: string;
@@ -53,9 +51,6 @@ type MutableClassified = {
   retiredExtras: { table: string; column: string }[];
 };
 
-/**
- * Tombstones for one table, in declaration order.
- */
 export function retiredColumnsOf(
   declared: ReadonlyDeclaredSchema,
   tableName: string
@@ -87,17 +82,6 @@ export function findColumn(
   return table.columns.find((c) => c.name === name);
 }
 
-/**
- * Compare a declared logical type against an introspected physical type for
- * one dialect. `actual` is the engine's physical type name (Postgres
- * `udt_name`, SQLite STRICT affinity).
- */
-/**
- * The engine type a declared column is expected to have. Drift compares
- * physical types, so this is also what a mismatch must report: the logical
- * token alone reads as `expected 'integer', found 'integer'` when a declared
- * `integer` (physical `bigint`) meets an `int4` column.
- */
 export function expectedPhysicalOf(
   expected: ColumnType,
   mode: 'postgres' | 'sqlite',
@@ -111,10 +95,6 @@ export function expectedPhysicalOf(
   );
 }
 
-/**
- * `int2` / `int4` stored for a declared `integer` with no physical override
- * widens to `bigint` in place. Every other type mismatch stays drift.
- */
 export function isLosslessIntegerWiden(
   expected: DeclaredColumn,
   physical: string,
@@ -235,8 +215,6 @@ function classifyExtraColumn(args: {
     return;
   }
   if (caps.dropRetired) {
-    // Client: local SQLite is a cache. Undeclared columns are preserved
-    // verbatim rather than treated as drift, so a stale bundle never bricks.
     out.preservedExtras.push({ table: tableName, column: col.name });
     return;
   }
@@ -385,10 +363,6 @@ function classifyMissingColumns(args: {
   }
 }
 
-/**
- * Pure compatibility classifier. Planners turn this into dialect operations
- * using {@link DialectCaps}; they never invent safety rules themselves.
- */
 export function classifyDelta(args: {
   readonly declared: ReadonlyDeclaredSchema;
   readonly catalog: IntrospectedCatalog;

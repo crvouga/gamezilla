@@ -2,7 +2,6 @@ import { join } from 'node:path';
 
 export const CHROME_FOR_TESTING_TOOL = 'http:chrome-for-testing';
 
-/** The executable inside an unpacked Chrome for Testing archive. */
 export function chromeForTestingBinary(
   installDir: string,
   platform: NodeJS.Platform = process.platform

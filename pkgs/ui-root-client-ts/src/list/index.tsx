@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -80,7 +78,6 @@ function ListItemContent(props: {
           {props.leading}
         </div>
       </Show>
-      {/* The text column draws the hairline above the item (`.panelRule`). */}
       <div class="panelRule box flex-1 min-w-0 flex-row items-center gap-3 py-3 pr-4">
         <div class="box flex-1 min-w-0 items-start">
           <p class="text textLabel line-clamp-1 max-w-full">{props.title}</p>

@@ -13,7 +13,6 @@ afterEach(cleanup);
 
 const WIDTH = 6;
 const HEIGHT = 4;
-/* Rider 0 owns a run of three and a cell below; rider 1 owns two separate cells. */
 const CELLS = ['000...', '0...1.', '......', '1.....'].join('');
 
 function rider(
@@ -262,7 +261,6 @@ test("a crash badge sits beside the crashed rider's letter, never over it", () =
     const scale = heads === 'large' ? LARGE_HEAD_SCALE : 1;
     const head = centre('arena-rider-1');
     const crash = centre('arena-crash-1');
-    // The badge's half-width: its farthest corner from its centre.
     const corners = (
       view
         .getByTestId('arena-crash-1')
@@ -272,7 +270,6 @@ test("a crash badge sits beside the crashed rider's letter, never over it", () =
       .match(/-?\d+(?:\.\d+)?/g)
       ?.map((value) => Math.abs(Number(value))) ?? [Number.NaN];
     const badge = Math.max(...corners);
-    // The letter is 1.3 cells tall on a head of radius one; keep its half clear.
     const clearance =
       Math.hypot(crash[0] - head[0], crash[1] - head[1]) - badge * scale;
     expect(clearance).toBeGreaterThan(0.65 * scale);

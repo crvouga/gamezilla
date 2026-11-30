@@ -10,7 +10,6 @@ export type AccountDeviceMetaGridProps = {
   readonly device: AccountDeviceView;
 };
 
-/** App version, then its build number in parentheses. */
 function appLabel(device: AccountDeviceView): string {
   const version = device.appVersion;
   const build = device.appBuildNumber;

@@ -1,19 +1,3 @@
-# The environment's secrets store (Infisical): asserts, generates and writes.
-#
-#   human     — entered by a person (`bun run secrets:seed`); ASSERTED present.
-#               OpenTofu never writes or deletes them.
-#   generated — minted once (random_password), then kept forever: a value
-#               already in the store wins over the generator, so adopting an
-#               existing environment never rotates it — unless the stored
-#               value is a `placeholder` (committed to git, hence public),
-#               which is replaced by the generator. Protected by the plan
-#               policy: only a standard environment's teardown deletes them.
-#   derived   — outputs of other resources (tokens, URLs); rewritten whenever
-#               their producer changes.
-#
-# The name lists live in JSON beside the stacks so `@libs/secrets`'s registry
-# can be checked against them in `bun verify` (libs/infra/tests).
-
 terraform {
   required_providers {
     infisical = { source = "infisical/infisical" }
@@ -116,17 +100,6 @@ locals {
   managed = merge(local.generated_values, var.derived)
 }
 
-# Write-only: the value is sent to Infisical but never stored in state. The
-# provider requires `value_wo_version` to only ever grow (it refuses a lower
-# one), so a digest of the value cannot serve as the version: a rotated value
-# may hash lower than its predecessor. Instead each secret carries a stamp that
-# is minted at plan time and frozen until the value's digest changes, which
-# replaces the stamp with a newer one. An unchanged value never shows up as
-# drift; a changed value is always written with a strictly greater version.
-#
-# The stamp is `YYYYMMDDhhmmss` followed by four zeros (~2e17): above any
-# version the retired 12-hex-digit digest scheme could have produced (<2.9e14),
-# so the first apply after the cut-over is an update, never a refusal.
 resource "terraform_data" "version" {
   for_each = nonsensitive(toset(keys(local.managed)))
 

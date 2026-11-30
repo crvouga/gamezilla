@@ -1,4 +1,4 @@
-// @io-wall-ok — automated Pong capture in real time, never a manual playthrough.
+// @io-wall-ok
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { timingTrace } from '../../../storybook/timing-trace';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
@@ -60,13 +60,10 @@ async function playLiveRally(
   });
   const court = page.getByRole('application', { name: 'Pong court' });
   await startPongMetrics(page);
-  // Nothing is focused: the first paddle key, held as a person taps,
-  // starts play on the court and moves the paddle.
   await page.keyboard.down('ArrowDown');
   await frames(page, 3);
   await page.keyboard.up('ArrowDown');
   await expect(court).toBeFocused();
-  // The rally is running: the ball moves from frame to frame.
   const ball = page.getByTestId('game-session-board-ball');
   const ballAt = async () =>
     `${await ball.getAttribute('data-ball-x')},${await ball.getAttribute('data-ball-y')}`;
@@ -78,9 +75,6 @@ async function playLiveRally(
     await frames(page, 12);
     await page.keyboard.up(key);
   }
-  // Twenty-four short taps, as a player correcting their aim does. A
-  // person's tap lasts several frames; a zero-length one would start and
-  // end inside one game tick and, correctly, move nothing.
   for (let i = 0; i < 24; i++) {
     const key = i % 2 === 0 ? 'ArrowUp' : 'ArrowDown';
     await page.keyboard.down(key);
@@ -105,7 +99,6 @@ async function playLiveRally(
   }
 }
 
-// Responsiveness while the ball moves, with the same three runs per condition.
 for (const condition of [
   { width: 390, height: 844, cpuRate: 4 },
   { width: 844, height: 390, cpuRate: 4 },
@@ -122,7 +115,6 @@ for (const condition of [
 }
 
 // regression: pong-rally-repaints-court-finish
-// regression: timing-probes-measure-trace-snapshots
 test('storybook integration: pong-overhaul live rally 1440 run 1', async ({
   page,
 }, info) => {
@@ -134,8 +126,6 @@ test('storybook integration: pong-overhaul live rally 1440 run 1', async ({
   });
 });
 
-// A held key stops moving the paddle when the window loses focus, and the
-// paddle stays still until a fresh press, although the key is still down.
 test('storybook integration: pong-overhaul live rally releases a held key on blur', async ({
   page,
 }, info) => {
@@ -175,8 +165,6 @@ test('storybook integration: pong-overhaul live rally releases a held key on blu
   await logVideo(page, 'live-rally-blur-release');
 });
 
-// Disconnecting stops control and drops held input; restoring gives control
-// back at once, and the paddle answers the next fresh press.
 test('storybook integration: pong-overhaul reconnect returns control promptly', async ({
   page,
 }, info) => {
@@ -193,7 +181,6 @@ test('storybook integration: pong-overhaul reconnect returns control promptly', 
   );
   await page.keyboard.up('ArrowUp');
   const restore = page.getByRole('button', { name: 'Restore connection' });
-  // Time, in the page, from the restoring click to the court taking input.
   await restore.evaluate((button) => {
     const court = document.querySelector('[data-component="PaddleCourt"]');
     if (!court) throw new Error('Missing Pong court');
@@ -234,7 +221,6 @@ test('storybook integration: pong-overhaul reconnect returns control promptly', 
   );
   const result = {
     restoreToControlMs: timing.interactive - timing.clicked,
-    // The journey advances only on input: nothing moves until a fresh press.
     stillUntilFreshPress: held === before,
     freshPressMoves: after < held,
   };
@@ -246,7 +232,6 @@ test('storybook integration: pong-overhaul reconnect returns control promptly', 
   await recordPong(page, info, 'reconnect-restored');
   expect(result.stillUntilFreshPress).toBe(true);
   expect(result.freshPressMoves).toBe(true);
-  // Control returns within a frame of restoring the connection.
   expect(result.restoreToControlMs).toBeLessThanOrEqual(16.7);
   await logVideo(page, 'reconnect-restored');
 });

@@ -15,11 +15,6 @@ export type CommentaryInput = {
   readonly puzzleId: string;
   readonly fen: string | null;
   readonly status: string;
-  /**
-   * The attempt's recorded outcome is already failed (a wrong move, or the
-   * solution shown, before this line was finished): finishing it is said
-   * as that, never praised as a clean solve.
-   */
   readonly attemptFailed: boolean;
   readonly solveIdx: number;
   readonly layoutKey: number;
@@ -100,7 +95,6 @@ function diagnosis(
   };
 }
 
-/** The finished line, in the words of the outcome the attempt has. */
 function finished(
   input: CommentaryInput,
   board: PositionStatus

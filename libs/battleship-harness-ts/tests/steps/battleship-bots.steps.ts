@@ -1,5 +1,3 @@
-/** Battleship against a bot. */
-
 import { expect } from 'bun:test';
 import {
   type BattleshipBotDifficulty,
@@ -26,9 +24,6 @@ Given(
   }
 );
 Then('the Battleship bot is ready with a complete fleet', async (w) => {
-  // The room readies a bot with its own fleet as the game starts; a start
-  // is refused while any side lacks one, so the bot's seat in a started
-  // game is the bot readied with its fleet.
   const game = (await sees(w, 'alice')).screen.current;
   expect(game?.status).toBe('active');
   expect(game?.black.kind).toBe('bot');

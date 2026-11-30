@@ -230,8 +230,6 @@ describe('BoardInteraction premoves', () => {
     interaction.setPlayerColor('w');
     interaction.tap('e2');
     interaction.tap('e4');
-    // Knight cannot jump to e3 (occupied by own pawn after e4… e3 empty actually).
-    // Nb1-b5 is never legal.
     interaction.drop('b1', 'b5');
     game.tryMove({ from: 'e7', to: 'e5' });
     const outcome = interaction.flushPremmove();
@@ -255,7 +253,6 @@ describe('BoardInteraction premove queue', () => {
 
     game.tryMove({ from: 'e7', to: 'e5' });
     expect(interaction.flushPremmove()?.kind).toBe('applied');
-    // Now black to move again: the second premove waits for its turn.
     expect(interaction.flushPremmove()).toBeNull();
     expect(interaction.getSnapshot().premves).toEqual([
       { from: 'f1', to: 'c4' },
@@ -268,7 +265,6 @@ describe('BoardInteraction premove queue', () => {
   });
 
   test('a premove whose piece was captured is dropped on your turn', () => {
-    // Black to move; white queues Ba2-d5, then black's knight takes a2.
     const { game, interaction, events } = setup(
       '4k3/8/8/8/8/2n5/B7/4K3 b - - 0 1'
     );

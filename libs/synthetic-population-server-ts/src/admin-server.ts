@@ -37,7 +37,6 @@ function routes(ctx: SubServerCtx) {
 
 export const SYNTHETIC_POPULATION_ADMIN_SERVER = defineSubServer({
   name: 'population-administration',
-  // Live notices reach whoever may view the Synthetic Population.
   pubsubTopics: async (ctx) =>
     (
       await decideGrantsOnServer(ctx.db, {

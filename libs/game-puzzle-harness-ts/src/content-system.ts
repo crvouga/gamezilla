@@ -70,12 +70,10 @@ export type PlaySelection = {
   readonly positionId: string;
 };
 
-/** One puzzle game as a harness world composes it: real rules, client and sub. */
 export type ContentHarnessGame = {
   readonly id: string;
   readonly title: string;
   readonly client: PuzzleContentClient;
-  /** The game's rules under a run's changeable rules version. */
   readonly content: (rules: ExampleRules) => PuzzleContent;
   readonly app: (content: PuzzleContent) => SyncApp;
   /**
@@ -96,7 +94,6 @@ export const COUNTING_GAME: ContentHarnessGame = {
 
 export type ContentHarness = SyncHarness & {
   readonly game: ContentHarnessGame;
-  /** This run's game rules; an app update may change their version. */
   readonly rules: ExampleRules;
   readonly content: PuzzleContent;
   readonly documents: Map<string, string>;
@@ -173,7 +170,6 @@ export const contentSystem = defineSystem<
   create: (session, args) => createContentWorld(session, args, COUNTING_GAME),
 });
 
-/** Four devices over one game's real sub, sync engine and screens. */
 export async function createContentWorld(
   session: Parameters<typeof createSyncHarness>[0],
   args: { readonly initialContent: boolean },

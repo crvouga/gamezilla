@@ -1,8 +1,3 @@
-/**
- * User / external board shapes (arrows + circles) and brush selection from
- * modifier keys (lichess / chessground-style).
- */
-
 import type { Square } from './types';
 
 export type BoardShape =
@@ -18,10 +13,6 @@ export type BoardShape =
 
 export type ShapeBrush = 'primary' | 'secondary' | 'alt' | 'danger';
 
-/**
- * Modifier → brush (chessground-adjacent): default green, Shift red, Alt blue,
- * Ctrl/Meta yellow.
- */
 export function brushFromModifiers(
   shift: boolean,
   alt: boolean,
@@ -40,10 +31,6 @@ function shapeKey(shape: BoardShape): string {
   return `circle:${shape.square}`;
 }
 
-/**
- * Toggle geometry: same key + same color removes; same key + new color
- * replaces; otherwise appends.
- */
 export function toggleShape(
   shapes: readonly BoardShape[],
   next: BoardShape

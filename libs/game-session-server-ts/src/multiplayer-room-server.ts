@@ -13,7 +13,6 @@ import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consu
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 
-/** Membership in either host's open space permits watching the same match. */
 export async function multiplayerRoomGrants(
   ctx: RoomGrantsCtx
 ): Promise<readonly string[]> {
@@ -49,8 +48,6 @@ export function registerMatchRoomConsumers(
     id: 'chess.match-room-state',
     on: MultiplayerGameChanged,
     handler: async (ctx, game) => {
-      // Read the latest committed projection so delayed deliveries cannot restore
-      // an earlier board, result or erased identity.
       const rows = await ctx.tx.query(sql<
         typeof game
       >`SELECT ${raw(MULTIPLAYER_GAME_COLUMNS.join(', '))}

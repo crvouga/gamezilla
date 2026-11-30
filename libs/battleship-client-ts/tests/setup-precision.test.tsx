@@ -8,7 +8,6 @@ import { createSignal } from 'solid-js';
 import { byTestId, renderBoard } from './render';
 
 test('a ready fleet can be repositioned in another enlarged region', async () => {
-  // regression: battleship-placement-unlabeled-complete-selection
   const [fleet, setFleet] = createSignal(
     'fleet:carrier@a1h;battleship@a3v;cruiser@c3v;submarine@e3v;destroyer@g3v'
   );

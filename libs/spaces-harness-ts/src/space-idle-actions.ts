@@ -10,7 +10,6 @@ const MINUTE_MS = 60_000;
 
 type Activity = { readonly actor: string; readonly at: number };
 
-/** Connection recovery includes this device's visible activity becoming current. */
 export const restoreSpaceConnection = scenarioAction({
   name: 'restoreSpaceConnection',
   act: async (s, actorId: string) => {
@@ -41,13 +40,11 @@ async function otherActivity(
     if (other === actorId || !(await activeSpaceVisible(s, other))) continue;
     const at = await ownActivityAt(s, other);
     if (at === null || now - at >= IDLE_AFTER_MS) continue;
-    // A device's partial quiet minute stays partial when another device waits.
     activities.push({ actor: other, at: Math.max(now, end - (now - at)) });
   }
   return activities.sort((a, b) => a.at - b.at);
 }
 
-/** This device waits; other devices keep their existing amount of quiet time. */
 export const stayIdle = scenarioAction({
   name: 'stayIdle',
   act: async (s, actorId: string, minutes: number) => {

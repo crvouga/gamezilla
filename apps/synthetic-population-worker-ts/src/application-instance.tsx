@@ -7,14 +7,12 @@ import {
 import { createApplicationHost } from './application-host';
 import type { RecordingInput } from './recorded-ui';
 
-/** Called inside one isolated realm, never on a shared DOM or module graph. */
 export async function createApplicationInstance(
   input: RecordingInput &
     SyntheticSignIn & {
       origin: string;
       deviceId: string;
       username: string;
-      /** The persona's avatar, as the profile stores it. */
       avatar: string;
       route: string;
     }
@@ -33,7 +31,6 @@ export async function createApplicationInstance(
       ...host,
       token,
       route: () => host.history.get(),
-      // Profile and gameplay writes start only after backend ownership binding.
       activate() {
         activation ??= (async () => {
           await configureProfile(host.driver, input);

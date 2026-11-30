@@ -1,8 +1,3 @@
-/**
- * Run the ACT rules over a subtree: every applicable element is checked
- * against every rule, and the failures come back in tree order.
- */
-
 import type { ActFailure, ActRule } from './act-rule';
 import {
   ariaHiddenNotFocusable,
@@ -22,7 +17,6 @@ import {
   menuitemName,
 } from './name-rules';
 
-/** Every rule this package checks, by ACT id. */
 export const ACT_RULES: readonly ActRule[] = [
   buttonName,
   linkName,
@@ -37,7 +31,6 @@ export const ACT_RULES: readonly ActRule[] = [
   ariaHiddenNotFocusable,
 ];
 
-/** The failures of `rules` (default {@link ACT_RULES}) in `root`, itself included. */
 export function auditTree(
   root: Element,
   rules: readonly ActRule[] = ACT_RULES
@@ -57,7 +50,6 @@ export function auditTree(
   return failures;
 }
 
-/** One line per failure: `97a4e1 Button has non-empty accessible name: button ""`. */
 export function formatFailure(failure: ActFailure): string {
   return `${failure.rule} ${failure.title} (WCAG ${failure.wcag.join(', ')}): ${failure.target}`;
 }

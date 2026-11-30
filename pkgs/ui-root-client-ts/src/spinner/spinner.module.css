@@ -1,11 +1,8 @@
-/* The socket stays still. Only the ticks turn, in whole steps for sharp edges
-   at small sizes. SpinnerProvider shares their phase across loading states. */
 .socket {
   background-image: var(--ui-finish-slot);
   box-shadow: var(--ui-elev-slot);
 }
 
-/* Busy controls already supply the face behind the moving ticks. */
 :global(button[aria-busy="true"]) .socket {
   background-image: none;
   box-shadow: none;
@@ -26,8 +23,6 @@
   }
 }
 
-/* Reduced motion: the ring holds still. The fading petals still read as
-   "working", without anything moving. */
 @media (prefers-reduced-motion: reduce) {
   .petals {
     animation: none;

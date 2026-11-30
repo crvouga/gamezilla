@@ -41,7 +41,6 @@ type GameArenaExampleProps = {
   onSearchingChange?: (searching: boolean) => void;
 };
 
-/** One example composes every game primitive without a game-specific dependency. */
 export default function GameArenaExample(
   props: GameArenaExampleProps = {}
 ): JSX.Element {

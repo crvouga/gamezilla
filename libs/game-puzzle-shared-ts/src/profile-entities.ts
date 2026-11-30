@@ -13,7 +13,6 @@ import {
   PUZZLE_VOLATILITY_MICROS_MIN,
 } from './rating';
 
-/** Sync entity type for per-user puzzle rating cache (one row per user). */
 export const PUZZLE_PROFILE_ENTITY_TYPE = 'chess.puzzle.profile';
 
 function readString(v: unknown): string {
@@ -49,9 +48,7 @@ const profNs = createAttrNamespace(
   'profile'
 );
 
-/** §8 Glicko-2 state, written only by the `ratePuzzleAttempt` mutation. */
 export const PuzzleProfileAttr = {
-  /** Indexed: profile rows are looked up by ownerId on every play start. */
   ownerId: profNs.text('owner-id', readNonEmptyString).indexed(),
   rating: profNs.integer(
     'rating',
@@ -69,7 +66,6 @@ export const PuzzleProfileAttr = {
       dflt: PUZZLE_RATING_DEFAULT_RD,
     })
   ),
-  /** Glicko-2 volatility × 1e6 (integers only on the wire). */
   volatilityMicros: profNs.integer(
     'volatility-micros',
     readBoundedInt({

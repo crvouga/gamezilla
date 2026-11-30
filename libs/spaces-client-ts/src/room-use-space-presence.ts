@@ -4,10 +4,6 @@ import { type Accessor, createMemo } from 'solid-js';
 import { useSpaceRoomClientId } from './space-room-context';
 import { useConnectedSpaceRoster } from './use-connected-space-roster';
 
-/**
- * Live connected-client roster from the authoritative room.
- * Multiple clients for the same member appear as multiple peer ids.
- */
 export function useSpacePresence(): {
   readonly peersByMemberId: Accessor<Map<string, string[]>>;
   readonly selfPeerId: Accessor<string | null>;

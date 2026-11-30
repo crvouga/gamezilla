@@ -1,11 +1,3 @@
-/**
- * Battleship boards read off rendered markup alone: each cell as its mark
- * (its tone), the words it is read out with (its label) and the glyph drawn
- * in it. It loads no client code and no harness, so a journey on a real
- * browser reads boards the same way as the simulated app does. Nothing here
- * reads a fleet or a stored row: a cell's ship is the one its label names.
- */
-
 import {
   CELLS,
   FLEET_CELL_COUNT,
@@ -13,22 +5,16 @@ import {
   type ShipId,
 } from '@libs/battleship-shared-ts/battleship-board';
 
-/** A cell's mark: open water, a ship of one's own, or what a shot found. */
 export type BattleshipMark = 'open' | 'ship' | 'miss' | 'hit' | 'sunk';
 
 export type BattleshipCellShown = {
   readonly mark: BattleshipMark;
-  /** The ship the cell's label names, `null` when it names none. */
   readonly ship: ShipId | null;
-  /** The words the cell is read out with. */
   readonly label: string;
-  /** What is drawn in the cell. */
   readonly glyph: string;
-  /** Whether pressing it does anything. */
   readonly enabled: boolean;
 };
 
-/** A board by cell (`a1` … `j10`); empty when it is not on screen. */
 export type BattleshipBoardShown = Readonly<
   Record<string, BattleshipCellShown>
 >;
@@ -60,16 +46,13 @@ function attributes(tag: string): ReadonlyMap<string, string> {
   return found;
 }
 
-/** The ship a cell's words name, if any. */
 function namedShip(label: string): ShipId | null {
   const words = label.toLowerCase();
-  // "Battleship" is also the game's name; a cell names it only as a ship.
   return (
     SHIP_IDS.find((ship) => new RegExp(`\\b${ship}\\b`).test(words)) ?? null
   );
 }
 
-/** Every cell button in `html` whose test id is `${prefix}${cell}`, by cell. */
 export function boardShownIn(
   html: string,
   prefix: string
@@ -93,15 +76,11 @@ export function boardShownIn(
   return board;
 }
 
-/** A person's two boards in a game: their own waters and their targeting. */
 export type BattleshipBoardsShown = {
-  /** Their fleet and the shots fired at it. */
   readonly own: BattleshipBoardShown;
-  /** What their own shots found. */
   readonly target: BattleshipBoardShown;
 };
 
-/** The own and targeting boards of the game board `board` in `html`. */
 export function boardsShownIn(
   html: string,
   board: string
@@ -112,7 +91,6 @@ export function boardsShownIn(
   };
 }
 
-/** The cells each ship of its owner sits on, as an own board shows them. */
 export function fleetShown(
   own: BattleshipBoardShown
 ): ReadonlyMap<ShipId, readonly string[]> {
@@ -126,7 +104,6 @@ export function fleetShown(
   return fleet;
 }
 
-/** Whether an own board shows its owner's whole fleet: every ship, every cell. */
 export function wholeFleetShown(own: BattleshipBoardShown): boolean {
   const fleet = fleetShown(own);
   return (
@@ -135,21 +112,12 @@ export function wholeFleetShown(own: BattleshipBoardShown): boolean {
   );
 }
 
-/** How a setup spells a ship on `cells` (`cruiser@b3v`): bow first, then its way. */
 function placement(ship: ShipId, cells: readonly string[]): string {
   const [bow, next] = cells;
   const across = next === undefined || next.slice(1) === bow?.slice(1);
   return `${ship}@${bow ?? ''}${across ? 'h' : 'v'}`;
 }
 
-/**
- * How many things the viewer's screen showed of the rival's fleet beyond
- * what the viewer's shots found: a targeting cell drawn or named as a ship
- * that no shot struck, and a ship the viewer has not sunk spelled where it
- * sits anywhere in what the viewer's screen holds (`viewerHtml`) — unless
- * the viewer's own fleet has the same placement. Zero when it stayed
- * private. It counts and names no cell, so a failure leaks nothing.
- */
 export function fleetSeenBeyondShots(input: {
   readonly viewerHtml: string;
   readonly viewer: BattleshipBoardsShown;

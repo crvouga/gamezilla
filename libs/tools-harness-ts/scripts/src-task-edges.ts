@@ -1,26 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — derives and writes each package's `src` task edges (`sync-src-edges`).
-/**
- * Which workspace packages a package's `src` hash inherits.
- *
- * `src` is the hash every dependent's `lint`, `tc` and `test` inherit through
- * `^src`, and it is itself `dependsOn: ["^src"]`: a change walks up the whole
- * dependency graph. Turborepo draws that graph from every dependency a
- * `package.json` declares, so a package that only uses a helper in its tests
- * or scripts (`removeTree` in a teardown), or declares one it no longer
- * imports, passed the helper's every edit on to everything that depends on
- * it, though nothing outside the package can see the helper through `src`.
- *
- * What a dependent can see of a package is what its `exports` reach: `src/`,
- * and the few directories an `exports` entry names besides it. A package that
- * declares workspace packages those directories never name therefore lists
- * its `src` edges itself, in its `turbo.json`: the declared workspace packages
- * the visible files name. Its own `lint`, `tc` and `test` keep `^src` over
- * every declared dependency, so a helper's tests still rerun.
- *
- * `bun run libs/tools-harness-ts/scripts/src-task-edges.ts` rewrites the
- * `turbo.json` files; `src-task-edges.test.ts` fails when they drift.
- */
+// @io-wall-ok
 import {
   existsSync,
   readdirSync,
@@ -33,19 +12,11 @@ import { isProductionSource } from './production-source';
 
 export type SrcPackage = {
   readonly name: string;
-  /** Repo-relative directory: `pkgs/clock-shared-ts`. */
   readonly dir: string;
-  /** Every workspace-or-not dependency the manifest declares, in any section. */
   readonly declared: ReadonlySet<string>;
-  /** Workspace packages named by a string in a non-test file a dependent can see. */
   readonly imported: ReadonlySet<string>;
 };
 
-/**
- * The `src` edges the package must declare, or undefined when every declared
- * workspace package is named by a visible file and the root `^src` is already
- * right. Workspace packages only; sorted.
- */
 export function srcDependsOn(
   pkg: SrcPackage,
   workspace: ReadonlySet<string>
@@ -65,10 +36,6 @@ export type TurboConfig = {
 
 const SCHEMA = 'https://v2-11-3.turborepo.dev/schema.json';
 
-/**
- * `config` with its `src` `dependsOn` set to `edges`, or removed when
- * `edges` is undefined. Undefined when nothing else is left in the file.
- */
 export function withSrcDependsOn(
   config: TurboConfig | undefined,
   edges: readonly string[] | undefined
@@ -98,7 +65,6 @@ const TIERS = ['apps', 'libs', 'pkgs'] as const;
 const NAMED_WORKSPACE_PACKAGE =
   /['"](@(?:apps|libs|pkgs)\/[a-z0-9-]+)(?:\/[^'"]*)?['"]/g;
 
-/** Production files, pruning colocated preview and baseline directories before I/O. */
 export function productionFilesUnder(directory: string): string[] {
   if (!existsSync(directory)) return [];
   const files: string[] = [];
@@ -121,12 +87,10 @@ function exportTargets(exports: unknown): string[] {
   return [];
 }
 
-/** `src/`, and each directory an `exports` entry reaches besides it. */
 export function visibleDirectories(exports: unknown): string[] {
   const directories = new Set(['src']);
   for (const target of exportTargets(exports)) {
     const directory = /^\.\/([^/*]+)\//.exec(target)?.[1];
-    // Generated directories (`.cache`) are not in a clean checkout.
     if (
       directory !== undefined &&
       !directory.startsWith('.') &&
@@ -195,7 +159,6 @@ function readTurboConfig(dir: string): TurboConfig | undefined {
     : undefined;
 }
 
-/** Every package whose `turbo.json` does not hold the edges it should. */
 export function srcEdgeDrift(
   packages: readonly SrcPackage[] = readWorkspace()
 ): Drift[] {
@@ -217,7 +180,6 @@ function writeEdges(dir: string, edges: readonly string[] | undefined): void {
   else writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
 }
 
-/** Rewrite every `turbo.json` that has drifted; how many were written. */
 export function syncSrcEdges(): number {
   const drift = srcEdgeDrift();
   for (const { dir, expected } of drift) writeEdges(dir, expected);

@@ -20,16 +20,10 @@ export type RecordingPortSeed = {
   readonly tables: readonly TableInfo[];
   readonly usage: readonly UsageInfo[];
   readonly metas: readonly OwnedMeta[];
-  /** Eval responses keyed by candidate name; missing → defaultImprovement. */
   readonly evals?: ReadonlyMap<string, Eval>;
   readonly defaultImprovement?: number;
 };
 
-/**
- * Pure canned DbPort for analyzer PBT — no mutable side effects on introspect.
- * execute/writeOwnedMeta record calls but do not mutate canned views unless
- * `mutable` is true (idempotence tests).
- */
 export class RecordingPort implements DbPort {
   private indexes: IndexInfo[];
   private tables: TableInfo[];
@@ -132,7 +126,6 @@ export class RecordingPort implements DbPort {
   }
 }
 
-/** Fixed clock for analyzer purity. */
 export function fixedClock(now: number): Clock {
   assert.ok(Number.isFinite(now), 'now finite');
   return { now: () => now };

@@ -2,7 +2,6 @@ import { Database } from 'bun:sqlite';
 import { expect, test } from 'bun:test';
 import { copyIntegrityProblems } from '@libs/infra-server-ts/restore-copy-integrity';
 
-/** Run the real aggregate queries over isolated literal SQL fixtures. */
 async function checkCopy(input: {
   readonly positionOwner: string;
   readonly positionDeleted: string | null;

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { TabStrip } from '@pkgs/ui-devtools-client-ts/tab-strip';
 import { Button } from '@pkgs/ui-root-client-ts/button';

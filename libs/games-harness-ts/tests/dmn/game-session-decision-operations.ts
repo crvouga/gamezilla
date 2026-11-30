@@ -1,4 +1,3 @@
-/** Real game-session operations behind the access decision table, for every offered game. */
 import type { HarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import {
   isSimulationHarnessGame,
@@ -63,7 +62,6 @@ async function fillExtraSides(w: RoomWorld) {
   }
 }
 async function prepare(w: RoomWorld, capability: string): Promise<void> {
-  // regression: game-session-decision-private-setup
   const join = (memberId: string) =>
     w.node.services.send(
       `space:${SPACE_ID}`,
@@ -96,7 +94,6 @@ async function prepare(w: RoomWorld, capability: string): Promise<void> {
     capability === 'cancel a game session' &&
     spacePresenceOf(w.c.input) === 'guest'
   ) {
-    // A participant cancels only a game between people, before each side moved.
     await choice(w, actor, { operation: 'claim', side: 'black' });
     await fillExtraSides(w);
     await choice(w, actor, readyFor(w, 'black'));
@@ -119,7 +116,6 @@ async function prepare(w: RoomWorld, capability: string): Promise<void> {
   );
   await choice(w, w.host, { operation: 'start' });
 }
-/** The strengths a game's bot offers: a game with one bot has none to choose. */
 function botDifficultiesOf(game: HarnessGame): readonly BotDifficulty[] {
   const capabilities = isTurnHarnessGame(game)
     ? game.shared.turnGame.capabilities
@@ -127,12 +123,6 @@ function botDifficultiesOf(game: HarnessGame): readonly BotDifficulty[] {
   return capabilities['vs-bot']?.bots.difficulties ?? [];
 }
 
-/**
- * Whether `game` offers the capability at all. The table holds "in every
- * game that offers them": a game with a single bot has nothing to
- * configure, so configuring a game session bot is asked only of games
- * whose bot plays at a chosen strength.
- */
 function offers(game: HarnessGame, capability: string): boolean {
   return (
     capability !== 'configure a game session bot' ||
@@ -219,10 +209,6 @@ async function performFor(game: HarnessGame, c: ServerCase): Promise<void> {
   }
 }
 
-/**
- * The capability's operation for each of `games`, which must all answer
- * alike: a refusal by one game alone is a failure naming it.
- */
 export function performGameSessionDecision(
   games: readonly HarnessGame[]
 ): ServerOperation {

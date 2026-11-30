@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Form } from '@pkgs/ui-root-client-ts/form';
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';
 import { Pressable } from '@pkgs/ui-root-client-ts/pressable';

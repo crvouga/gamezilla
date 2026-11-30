@@ -22,7 +22,6 @@ export const openSokobanLibrary = (
   section: ContentJourneySection
 ) => openContentLibrary(ui, 'sokoban', section);
 
-/** Builds, playtests and publishes one Sokoban puzzle through the app's builder. */
 async function authorSokobanPuzzle(
   host: JourneyHost,
   name: string,
@@ -50,7 +49,6 @@ export type SokobanAuthoring = {
   readonly owned: string[];
 };
 
-/** A fresh device opens the app and builds its first Sokoban puzzle. */
 export async function beginSokobanAuthoring(
   host: JourneyHost
 ): Promise<SokobanAuthoring> {
@@ -69,7 +67,6 @@ export async function beginSokobanAuthoring(
   return { first: await authorSokobanPuzzle(host, 'Lift', owned), owned };
 }
 
-/** Another puzzle, then a pack listing it before the first one, opened by the other person. */
 export async function publishSokobanPack(
   host: JourneyHost,
   authoring: SokobanAuthoring,

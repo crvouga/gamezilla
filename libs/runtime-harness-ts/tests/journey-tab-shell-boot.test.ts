@@ -8,8 +8,6 @@ import type {
 
 // regression: journey-tab-shell-tapped-under-boot-overlay
 test('a relaunched device is not tapped until its boot overlay is gone', async () => {
-  // The header's account control is visible while the boot overlay still
-  // covers the viewport; a tap then lands on the overlay.
   let booting = true;
   let tappedWhileBooting = false;
   const unused = (): never => {

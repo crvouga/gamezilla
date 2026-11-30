@@ -4,7 +4,6 @@ import { createLiveReportRoutes } from './live-routes';
 import type { SyntheticPopulationPortFactory } from './ports';
 import { authContext, observatoryPorts } from './request-ports';
 
-/** The app's own account and device; an unidentified request reports nothing. */
 async function identifyLiveDevice(request: Request) {
   const auth = await authContext(request);
   const accountId = auth?.myId ?? '';

@@ -11,7 +11,6 @@ import {
 export type TtsPlayerSnapshot = {
   readonly isPlaying: boolean;
   readonly currentUrl: string | null;
-  /** Total audio length in ms, or `null` until the player reports a duration. */
   readonly durationMs: number | null;
 };
 
@@ -27,16 +26,6 @@ function isIgnorablePlayError(error: unknown): boolean {
   return isAutoplayBlockedError(error) || isReleasedSharedObjectError(error);
 }
 
-/**
- * Framework-free playback state machine for TTS-served URLs over an
- * {@link AudioPlaybackPort}. `isPlaying` is true while the port reports
- * `playing` **or** for the lead-in window right after `play()` is issued,
- * so UI can align with audio starting instead of lagging a status tick.
- *
- * `play(url)` swaps the source, waits for `isLoaded`, seeks to 0, then plays.
- * `stop()` clears the requested URL so a queued autoplay from an in-flight
- * load / seek bails out instead of resuming audio after the pause.
- */
 class TtsPlayerControllerImpl implements TtsPlayerController {
   private readonly listeners = new Set<() => void>();
   private player: AudioPlayerHandle | null = null;
@@ -45,7 +34,6 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
   private currentUrl: string | null = null;
   private requestedUrl: string | null = null;
   private requestVersion = 0;
-  /** Request whose seek is in flight, including repeated URLs. */
   private seekingVersion: number | null = null;
   private playingLeadIn = false;
   private snapshot: TtsPlayerSnapshot = {
@@ -91,9 +79,7 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
     if (this.player !== null && this.currentUrl !== null) {
       try {
         this.player.pause();
-      } catch {
-        // Player may already be disposed (fast unmount / source swap).
-      }
+      } catch {}
     }
     this.notify();
   };
@@ -105,9 +91,7 @@ class TtsPlayerControllerImpl implements TtsPlayerController {
     this.unsubscribeStatus = null;
     try {
       this.player?.remove();
-    } catch {
-      // Released player races.
-    }
+    } catch {}
     this.player = null;
     this.listeners.clear();
   };

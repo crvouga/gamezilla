@@ -1,4 +1,3 @@
-# Existing repository, adopted by bootstrap; never recreated or destroyed.
 terraform {
   required_providers {
     github = { source = "integrations/github" }
@@ -41,48 +40,29 @@ variable "main_only_environments" {
 }
 
 resource "github_repository" "this" {
-  name            = var.name
-  visibility      = var.settings.visibility
-  homepage_url    = var.settings.homepage_url
-  has_issues      = var.settings.has_issues
-  has_projects    = var.settings.has_projects
-  has_wiki        = var.settings.has_wiki
-  has_discussions = var.settings.has_discussions
-  # integrations/github 6.13 sends allow_forking only when the argument
-  # changes. GitHub rejects that change on a user-owned private repository
-  # (422 Allow forks setting can only be changed on org-owned private
-  # repositories). Leave it unset so the refresh value stays put; an
-  # organization still applies var.settings.allow_forking.
-  allow_forking          = var.owner_is_organization ? var.settings.allow_forking : null
-  archive_on_destroy     = true
-  archived               = false
-  is_template            = false
-  allow_auto_merge       = true
-  allow_update_branch    = true
-  delete_branch_on_merge = true
-  # Squash only: one PR is one commit on main, titled by the PR title
-  # (Conventional Commits) with the PR body as its message.
-  allow_merge_commit = false
-  allow_squash_merge = true
-  allow_rebase_merge = false
-  # GitHub retains these values when merge commits are disabled; provider
-  # defaults otherwise produce a plan that an apply cannot reconcile.
+  name                        = var.name
+  visibility                  = var.settings.visibility
+  homepage_url                = var.settings.homepage_url
+  has_issues                  = var.settings.has_issues
+  has_projects                = var.settings.has_projects
+  has_wiki                    = var.settings.has_wiki
+  has_discussions             = var.settings.has_discussions
+  allow_forking               = var.owner_is_organization ? var.settings.allow_forking : null
+  archive_on_destroy          = true
+  archived                    = false
+  is_template                 = false
+  allow_auto_merge            = true
+  allow_update_branch         = true
+  delete_branch_on_merge      = true
+  allow_merge_commit          = false
+  allow_squash_merge          = true
+  allow_rebase_merge          = false
   merge_commit_title          = "PR_TITLE"
   merge_commit_message        = "PR_BODY"
   squash_merge_commit_title   = "PR_TITLE"
   squash_merge_commit_message = "PR_BODY"
   web_commit_signoff_required = false
 
-  # A public repository gets GitHub's secret scanning of every push and the
-  # whole history, and push protection that refuses a push adding a
-  # credential (both free there; a private repository needs paid Secret
-  # Protection, so it keeps them off). Making the repository public is the
-  # one edit `visibility` in global.tfvars.json, and the same apply turns
-  # these on. The required verification's gitleaks scan runs either way.
-  # Version 6.13 advertises code_security and
-  # secret_scanning_non_provider_patterns but omits them from both read and
-  # write; declaring them would cause perpetual drift. See
-  # README.md#infrastructure for the provider limitation.
   security_and_analysis {
     secret_scanning {
       status = var.settings.visibility == "public" ? "enabled" : "disabled"
@@ -94,8 +74,7 @@ resource "github_repository" "this" {
 
   lifecycle {
     prevent_destroy = true
-    # Descriptive metadata is outside policy. No policy settings are ignored.
-    ignore_changes = [description, topics]
+    ignore_changes  = [description, topics]
   }
 }
 
@@ -114,8 +93,6 @@ resource "github_repository_ruleset" "main" {
   target      = "branch"
   enforcement = "active"
 
-  # Explicit main still stays protected if somebody changes the default
-  # branch before OpenTofu restores it.
   conditions {
     ref_name {
       include = ["refs/heads/main"]
@@ -123,22 +100,6 @@ resource "github_repository_ruleset" "main" {
     }
   }
 
-  # Break glass: a repository admin (the maintainer) may merge a PR whose
-  # checks are red, but can never push to main directly. Agents, CI and apps
-  # are never bypass actors. GitHub refuses the Actions integration as an
-  # actor on a user-owned repository anyway.
-  bypass_actors {
-    actor_id    = 5
-    actor_type  = "RepositoryRole"
-    bypass_mode = "pull_request"
-  }
-
-  # Every change goes through a verified PR. A PR need not be up to
-  # date with main to merge: many concurrent agent branches made strict mode a
-  # constant update-and-rerun loop. Verify PR checks the merge commit at push
-  # time, and Release reruns the full gate on main before shipping.
-  # The repository has one maintainer, who cannot approve their own PRs, so
-  # approvals are not required (regression: repository-ruleset-solo-approval).
   rules {
     creation                = true
     deletion                = true
@@ -155,7 +116,7 @@ resource "github_repository_ruleset" "main" {
     }
 
     required_status_checks {
-      strict_required_status_checks_policy = false
+      strict_required_status_checks_policy = true
       dynamic "required_check" {
         for_each = { for check in local.required_checks : check.context => check }
         content {
@@ -171,9 +132,6 @@ resource "github_repository_ruleset" "main" {
   }
 }
 
-# Release tags (`release-<run>`) are history: never moved or deleted. GitHub
-# refuses the Actions integration as a bypass actor on a user-owned
-# repository, so creation stays open; Release creates them with its token.
 resource "github_repository_ruleset" "release_tags" {
   name        = "release-tags"
   repository  = github_repository.this.name
@@ -199,7 +157,6 @@ resource "github_repository_ruleset" "release_tags" {
   }
 }
 
-# Recovery tags preserve unmerged tips without retaining cleanup branches.
 resource "github_repository_ruleset" "archive" {
   name        = "recovery-tags"
   repository  = github_repository.this.name
@@ -219,10 +176,6 @@ resource "github_repository_ruleset" "archive" {
   }
 }
 
-# One file per label (labels/<slug>.json), so concurrent PRs never edit one
-# shared list. Labels outside this set, such as the dated `overnight:<date>`
-# labels /overnight creates, are left alone: an authoritative set would delete
-# them on every apply.
 locals {
   labels = { for label_file in fileset("${path.module}/labels", "*.json") : jsondecode(file("${path.module}/labels/${label_file}")).name => jsondecode(file("${path.module}/labels/${label_file}")) }
 }
@@ -235,7 +188,6 @@ resource "github_issue_label" "this" {
   color       = each.value.color
   description = each.value.description
 }
-
 
 resource "github_actions_variable" "this" {
   for_each = var.variables

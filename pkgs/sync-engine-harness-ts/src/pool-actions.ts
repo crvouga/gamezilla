@@ -1,16 +1,8 @@
-/**
- * Pool actions for the account-switch scenario. `createSyncEnginePool` hands
- * back live `SyncEngine` objects, which no read may return — so the
- * identity comparison happens inside the action and the run only ever sees the
- * boolean verdict.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 
 import type { SyncEnginePoolApi } from '@pkgs/sync-engine-client-ts/sync-engine-pool';
 import type { SyncHarness } from './scenario-system';
 
-/** One `getOrCreate` call: which identity, and which client owns the engine. */
 export type PoolActivation = {
   readonly identity: string;
   readonly clientId: string;
@@ -39,11 +31,6 @@ function engineOf(s: SyncHarness, clientId: string) {
   return client.getSyncEngine();
 }
 
-/**
- * `s.apply(poolActivate, pool, { identity: 'user-a', clientId: 'device-a' })`
- * — activate one identity and record whether the pool returned that client's
- * own engine.
- */
 export const poolActivate = defineAction({
   name: 'poolActivate',
   act: async (
@@ -61,10 +48,6 @@ export const poolActivate = defineAction({
   },
 });
 
-/**
- * Activate several identities concurrently through a deliberately slow create,
- * so an unserialized pool would overlap them.
- */
 export const poolActivateConcurrently = defineAction({
   name: 'poolActivateConcurrently',
   act: async (
@@ -96,12 +79,10 @@ export const poolActivateConcurrently = defineAction({
   },
 });
 
-/** True when the pool handed back that client's own engine for an identity. */
 export function poolMatched(s: SyncHarness, identity: string): boolean {
   return verdicts(s).matched.get(identity) ?? false;
 }
 
-/** How many creates ever ran concurrently — a serialized pool keeps this at 0. */
 export function poolOverlappingCreates(s: SyncHarness): number {
   return verdicts(s).overlappingCreates;
 }

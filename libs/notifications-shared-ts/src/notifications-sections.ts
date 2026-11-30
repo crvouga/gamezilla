@@ -18,7 +18,6 @@ function sectionKeyForDate(iso: string, now: () => number): string {
   return 'earlier';
 }
 
-/** The group of what waits on the person, ahead of the days. */
 export const NEEDS_YOU_SECTION_KEY = 'needs_you';
 
 const SECTION_TITLES: Record<string, string> = {
@@ -29,12 +28,6 @@ const SECTION_TITLES: Record<string, string> = {
   earlier: 'Earlier',
 };
 
-/**
- * Whether a notification waits on the person: an action-required item, in
- * the inbox and still active, that has an answer they can give now (or, like
- * a turn notice, asks them to open it). An invite whose every answer is
- * unavailable (the space is full) waits on nobody.
- */
 export function notificationNeedsYou(item: Notification): boolean {
   if (item.category !== 'action_required') return false;
   if (!item.isActive || item.isArchived || item.isDismissed) return false;
@@ -44,24 +37,12 @@ export function notificationNeedsYou(item: Notification): boolean {
   );
 }
 
-/**
- * The priority of a notice whose time is running out (a turn about to be
- * lost on time). The inbox lists by priority, so it comes before anything
- * else that needs the person, and its card says how little time is left.
- */
 export const TIME_CRITICAL_PRIORITY = 20;
 
-/** A notice that needs the person and whose time is running out. */
 export function notificationTimeCritical(item: Notification): boolean {
   return item.priority >= TIME_CRITICAL_PRIORITY && notificationNeedsYou(item);
 }
 
-/**
- * The order of what needs the person: the most urgent first (a notice whose
- * time is running out, then a turn or a request), and among equally urgent
- * ones the newest first, as the inbox query lists them
- * (`priority DESC, created_at DESC, id DESC`).
- */
 export function compareNeedsYou(a: Notification, b: Notification): number {
   if (a.priority !== b.priority) return b.priority - a.priority;
   if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
@@ -69,11 +50,6 @@ export function compareNeedsYou(a: Notification, b: Notification): number {
   return a.id < b.id ? 1 : -1;
 }
 
-/**
- * The inbox's groups: what needs the person first, by urgency and then
- * newest ({@link compareNeedsYou}), then everything else by day (today,
- * yesterday, this week, earlier) in the order given.
- */
 export function buildNotificationSections(
   items: readonly Notification[],
   now: () => number,

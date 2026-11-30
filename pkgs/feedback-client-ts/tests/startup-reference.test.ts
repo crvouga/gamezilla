@@ -5,7 +5,6 @@ import { BugReportStorage } from '@pkgs/feedback-client-ts/storage';
 import { createDebugBuffer } from '@pkgs/feedback-shared-ts/debug-buffer';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 
-// regression: startup-reference-missing-from-feedback
 test('startup reference reaches durable feedback trail without telemetry', async () => {
   const { clock, timers } = createHarnessClock();
   const store = new ObjectStoreImplInMemory();

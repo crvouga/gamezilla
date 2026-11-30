@@ -7,7 +7,6 @@ export type NotifyUserChannelsOptions = {
   readonly tables?: readonly string[];
 };
 
-/** Best-effort user-topic push after a non-replay DOMAIN write. */
 export async function notifyUserChannels(
   userIds: readonly string[],
   label: string,

@@ -1,10 +1,3 @@
-/**
- * Paddle prices regional amounts by *country* (`unit_price_overrides`), while
- * the offer prices them by *currency*. This is the bridge: the countries whose
- * buyers are charged each offer currency. A currency not listed here — one
- * Paddle does not settle in, or one not mapped yet — is left out of the
- * Paddle price, and those buyers pay the base price.
- */
 const EUROZONE = [
   'AT',
   'BE',

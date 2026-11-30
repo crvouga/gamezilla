@@ -1,46 +1,25 @@
-/**
- * The Hearts table read off rendered markup alone: each seat as the words it
- * is named with, its facts (cards held, score, whether it has passed),
- * whether it is marked as deciding, and the card it put in the trick (drawn
- * on its side of the trick in the middle of the table); the
- * viewer's hand, each card as its face and whether it is chosen or allowed;
- * the sentence the table says what it is doing in; and the pass control. It
- * loads no client code, so a real browser's page is read the same way.
- */
-
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 
 export type HeartsSeatShown = {
-  /** The words the seat is named with (`South (you)`). */
   readonly name: string;
-  /** Each fact as shown: `13 cards`, `Score 0`, `Passed`. */
   readonly facts: readonly string[];
-  /** Whether the seat is marked as deciding now, other than by colour. */
   readonly deciding: boolean;
-  /** The card the seat put in the trick shown, if any. */
   readonly played: string | null;
 };
 
 export type HeartsCardShown = {
   readonly card: string;
-  /** The words the card is read out with. */
   readonly label: string;
-  /** What its face shows, in order: rank, symbol and suit name. */
   readonly face: readonly string[];
-  /** Whether it is chosen to pass (or was passed). */
   readonly chosen: boolean;
-  /** Whether the rules let it be played or chosen now. */
   readonly allowed: boolean;
 };
 
 export type HeartsTableShown = {
   readonly seats: Readonly<Partial<Record<GameSide, HeartsSeatShown>>>;
   readonly hand: readonly HeartsCardShown[];
-  /** What the table says it is doing, in words. */
   readonly center: string;
-  /** The control that passes the chosen cards, when it is offered. */
   readonly pass: { readonly label: string; readonly enabled: boolean } | null;
-  /** Every card shown anywhere on the page, by its own mark. */
   readonly cardsOnPage: readonly string[];
 };
 
@@ -65,7 +44,6 @@ function attributes(tag: string): ReadonlyMap<string, string> {
   return found;
 }
 
-/** The words of `markup`, each run of text between tags its own. */
 function words(markup: string): string[] {
   return markup
     .split(/<[^>]*>/)
@@ -73,11 +51,6 @@ function words(markup: string): string[] {
     .filter((text) => text !== '');
 }
 
-/**
- * The card a seat put in the trick shown: the card marked as the seat's
- * own (`<seat>-played`) wherever the table draws it (in the middle of the
- * table, on the seat's side).
- */
 function playedShown(html: string, seat: string): string | null {
   for (const match of html.matchAll(/<span([^>]*)>/g)) {
     const attrs = attributes(match[1]!);
@@ -141,7 +114,6 @@ function passShown(html: string, board: string): HeartsTableShown['pass'] {
   return null;
 }
 
-/** The Hearts table `board` as `html` renders it. */
 export function heartsTableShownIn(
   html: string,
   board: string

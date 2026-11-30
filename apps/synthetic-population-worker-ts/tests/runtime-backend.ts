@@ -52,8 +52,6 @@ async function openRuntimeBackend(
   cleanup.defer(() => session.dispose());
   const wall = workerWallPorts();
   const token = `${wall.createId()}-${wall.createId()}`;
-  // As deployed, a Synthetic User's application runs on an origin the API
-  // trusts: sign-in links are only ever minted for a trusted callback.
   let bridge: ReturnType<typeof localhostRoomBridge> | null = null;
   let serve: (
     request: Request,
@@ -94,7 +92,6 @@ async function openRuntimeBackend(
             ),
     },
   });
-  // Drain admitted HTTP work while its harness and broker are still alive.
   cleanup.defer(() => {
     bridge?.dispose();
     return server.stop();

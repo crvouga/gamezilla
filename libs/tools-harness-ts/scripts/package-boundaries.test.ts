@@ -36,8 +36,6 @@ test('upstream workspace packages do not adopt product package categories', () =
   ).toEqual([
     'devDependencies names @pkgs/missing-category, whose name spells no category',
   ]);
-  // A language-neutral package (data, schemas) spells no category by design
-  // and is readable from every category.
   expect(
     categoryViolations(
       {

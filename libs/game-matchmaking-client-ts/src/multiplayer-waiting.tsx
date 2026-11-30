@@ -11,16 +11,12 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { timeControlWords } from './time-control-name';
 
-/** A search under way, as the person sees it. */
 export type MultiplayerSearchView = {
-  /** How many players a game seats, the person included. */
   readonly players: number;
   readonly gameName: string;
   readonly motif: GameTileMotif;
   readonly goal?: string | undefined;
-  /** Its time control as people write it (`5+0`); `null` when untimed. */
   readonly timeControl: string | null;
-  /** How long it has been looking; frozen while offline. */
   readonly seconds: number;
 };
 
@@ -102,16 +98,11 @@ export function MultiplayerStopSearch(props: {
   );
 }
 
-/** Who is searching, as their own seat shows them. */
 export type MultiplayerSearchYou = {
   readonly avatar: JSX.Element;
   readonly name: JSX.Element;
 };
 
-/**
- * The person's own seat under the waiting board: who they are, and the
- * clock they chose at the seat's far edge (an untimed game has none).
- */
 function SearchSeat(props: {
   readonly you: MultiplayerSearchYou;
   readonly timeControl: string | null;
@@ -181,9 +172,6 @@ export function MultiplayerWaiting(props: {
           when={props.offline !== true}
           fallback={
             <P variant="inherit" testId="multiplayer-waiting-offline">
-              {/* What still happens and what Stop does now: the search
-                  goes on by itself, and Stop, which needs the connection,
-                  is refused until it returns (the search keeps going). */}
               <Trans>
                 Your search is still open. Reconnect to see its progress or stop
                 it.
@@ -195,7 +183,6 @@ export function MultiplayerWaiting(props: {
         </Show>
       }
       elapsed={
-        // Held while offline: the time searched so far, not a running count.
         <>
           <Show when={props.offline === true}>
             <Trans>Searched</Trans>{' '}

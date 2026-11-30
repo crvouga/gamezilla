@@ -1,7 +1,6 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { isMessageEnvelope } from '@pkgs/message-shared-ts/message';
 
-/** One replaceable recovery value, independently bounded from the event log. */
 export const ROOM_LIVE_CHECKPOINT_MAX_BYTES = 1_048_576;
 export type RoomLiveCheckpoint = {
   readonly atSeq: number;
@@ -23,7 +22,6 @@ export function roomLiveCheckpoint(
   return structuredClone(checkpoint);
 }
 
-/** Corrupt recovery bytes never become an executable command. */
 export function parseRoomLiveCheckpoint(
   value: unknown
 ): RoomLiveCheckpoint | null {

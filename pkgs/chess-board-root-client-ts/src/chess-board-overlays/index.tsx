@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Promotion overlay + test probe for {@link ChessBoardView}. The probe (a
- * chess.js parse + JSON of the whole board state) exists only in dev / test
- * builds, so production pays nothing for it.
- */
-
 import type { ChessBoardProbeInteraction } from '@pkgs/chess-board-core-shared-ts/probe';
 import {
   chessBoardProbeTestId,
@@ -60,6 +53,11 @@ function ChessBoardProbe(args: {
   );
 }
 
+/**
+ * Promotion overlay + test probe for {@link ChessBoardView}. The probe (a
+ * chess.js parse + JSON of the whole board state) exists only in dev / test
+ * builds, so production pays nothing for it.
+ */
 export function ChessBoardOverlays(args: {
   readonly ctrl: BoardController;
   readonly boardTestId: Accessor<string>;

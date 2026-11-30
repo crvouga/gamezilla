@@ -24,14 +24,6 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { boardWith, idsOf, lexicon } from './word-tiles-fixtures';
 
-/**
- * The generator against a simple, independent exhaustive reference: every
- * set of up to three empty cells in one row or column, every ordering of
- * the rack's tiles on them, every letter a blank may play, kept when the
- * placement's geometry holds and every word it forms is in a small fixture
- * dictionary. Small racks keep the reference exhaustive; the production
- * search is bounded and makes no optimality claim beyond this.
- */
 const FIXTURE_WORDS = [
   'act',
   'acts',
@@ -82,7 +74,6 @@ function lineSubsets(board: string, size: number): number[][] {
         for (let i = from; i < empty.length; i++)
           choose(i + 1, [...picked, empty[i]!]);
       };
-      // A single tile lies on both lines through it; take it once.
       if (size > 1 || across) choose(0, []);
     }
   return subsets;
@@ -135,7 +126,6 @@ function shapesFor(board: string, size: number): number[][] {
   const cacheKey = `${board}:${size}`;
   const cached = legalCellSets.get(cacheKey);
   if (cached !== undefined) return cached;
-  // Geometry depends on the board and cell count, never on the rack.
   const shapes = lineSubsets(board, size).filter(
     (cells) =>
       evaluatePlacement(
@@ -188,7 +178,6 @@ function expectReferencePlacements(board: string, letters: string): void {
 
 // regression: word-tiles-reference-repeated-geometry
 test('replays the literal small-rack cases that exhausted the reference timeout', () => {
-  // Exact seed 424242 / 30-case run, before the property warms the geometry cache.
   const cases = [
     [2, 'A'],
     [1, 'C'],
@@ -225,7 +214,6 @@ test('replays the literal small-rack cases that exhausted the reference timeout'
     expectReferencePlacements(BOARDS[board], letters);
 });
 
-// A three-tile rack can repeat a symbol only while physical copies remain.
 function drawableRack(letters: readonly string[]): boolean {
   return TILE_KINDS.every(
     ({ symbol, count }) =>
@@ -284,7 +272,6 @@ describe('move generation', () => {
   // regression: word-tiles-bot-law-scores-unused-proposals
   test('the four opening examples stop at the same four placements as the full search', async () => {
     const { trie } = await lexicon();
-    // The two-seat conformance deal starts with N T S E S O W.
     const rack = [53, 83, 77, 18, 76, 64, 92];
     let branches = 0;
     const input = {

@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The space bar's Back names where it goes, from every game screen. */
-
 import { afterEach, expect, test } from 'bun:test';
 import {
   DefineBackButton,
@@ -17,7 +14,6 @@ import { createSignal, flush, Show } from 'solid-js';
 
 afterEach(cleanup);
 
-/** A screen the game's choices open, whose Back returns to them. */
 function OpenedScreen(): JSX.Element {
   const choices = useGameChoicesName();
   return <DefineBackButton onPress={() => undefined} label={choices()} />;
@@ -28,9 +24,7 @@ function BackLabel(): JSX.Element {
   return <output data-testid="back-label">{label() ?? 'Back'}</output>;
 }
 
-// regression: game-screens-back-unnamed — setup, matchmaking, boards and
-// puzzles offered only a bare Back (or, in the review sheets, none), so the
-// way back towards the space's games was not visible from a game screen.
+// regression: game-screens-back-unnamed
 test('a screen opened from a game’s choices names them on Back; the choices name the games', () => {
   const [opened, setOpened] = createSignal(true);
   const view = renderWithI18n(() => (
@@ -69,7 +63,6 @@ function Place(): JSX.Element {
   return <output data-testid="place">{place() ?? 'none'}</output>;
 }
 
-// regression: space-bar-competing-nav-controls
 test('the selected game names itself to the bar while its screens show', () => {
   const [chosen, setChosen] = createSignal(true);
   const view = renderWithI18n(() => (

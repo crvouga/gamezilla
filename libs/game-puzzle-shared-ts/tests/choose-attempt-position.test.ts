@@ -18,7 +18,6 @@ const CHOICE = {
 const chooseFor = (f: ContentFixture, args = CHOICE) =>
   f.db.transaction((tx) => choose.run({ tx, env: f.env }, args));
 
-// regression: puzzle-pending-position-rebase-loses-head
 test('choosing an earlier state keeps a fresh head that an older replay cannot revisit', async () => {
   await withContentFixture(async (f) => {
     await arrangeAttempt(f);
@@ -49,7 +48,6 @@ test('choosing an earlier state keeps a fresh head that an older replay cannot r
     expect(
       await readAttemptPosition(f.db, await fixtureAttempt(f), 'start')
     ).toEqual(start);
-    // A pending choice is also replayable after its expected head arrives in a snapshot.
     await f.db.run(
       sql`UPDATE puzzle_content_attempts SET current_position_id = ${'one'} WHERE id = ${'attempt'}`
     );

@@ -3,7 +3,6 @@ import type { PongBall, PongState } from './pong-state';
 
 type Bounds = { readonly low: number; readonly high: number };
 
-/** Where a ball bouncing between `low` and `high` is, from an unfolded position. */
 function fold(value: number, bounds: Bounds): number {
   const span = bounds.high - bounds.low;
   if (span <= 0) return value;
@@ -12,7 +11,6 @@ function fold(value: number, bounds: Bounds): number {
   return bounds.low + (phase <= span ? phase : period - phase);
 }
 
-/** One axis of a flight between two courts, with `bounces` reflections on it. */
 type Flight = {
   readonly from: number;
   readonly velocity: number;
@@ -21,10 +19,6 @@ type Flight = {
   readonly bounds: Bounds;
 };
 
-/**
- * `flight.to` with its reflections undone, travelling from a ball moving
- * with `flight.velocity`: the path between two courts is then straight.
- */
 function unfold(flight: Flight): number {
   const { to, bounces, velocity, bounds } = flight;
   if (bounces <= 0) return to;
@@ -38,7 +32,6 @@ function unfold(flight: Flight): number {
     : 2 * bounds.low - to - (bounces - 1) * span;
 }
 
-/** Reflections an unfolded ball has passed on its way to `at`, at most the flight's. */
 function passed(flight: Flight, at: number): number {
   if (flight.bounces <= 0) return 0;
   const span = flight.bounds.high - flight.bounds.low;
@@ -49,7 +42,6 @@ function passed(flight: Flight, at: number): number {
     : Math.min(flight.bounces, Math.floor(beyond / span) + 1);
 }
 
-/** Where the flight is at `t`, and how many of its reflections it has passed. */
 function along(flight: Flight, t: number) {
   const unfolded = flight.from + (unfold(flight) - flight.from) * t;
   return {
@@ -60,12 +52,6 @@ function along(flight: Flight, t: number) {
 
 const sign = (count: number) => (count % 2 === 0 ? 1 : -1);
 
-/**
- * The ball between two courts of one rally, and the bounces it has made by
- * then. Until it reaches what it bounces off, it keeps its old heading and
- * the bounce (and its sound) has not happened yet. A paddle's return sets a
- * new slope, so walls unfold only within one flight.
- */
 function ballBetween(
   courts: { readonly previous: PongState; readonly current: PongState },
   t: number,
@@ -120,12 +106,6 @@ function ballBetween(
   };
 }
 
-/**
- * The court between two received courts. The ball keeps to its real path:
- * a wall or paddle it bounced off between the two is reached, not cut
- * across, so a return is seen to touch the paddle. A serve, a point or the
- * end happens when playback reaches it.
- */
 export function createPongInterpolation(config: PongConfig) {
   const face = config.paddleInset + config.paddleWidth / 2 + config.ballRadius;
   const surfaces = {

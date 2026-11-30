@@ -28,11 +28,6 @@ import type {
 export type WebSqlTransport = {
   connect: () => Promise<ConnectResult>;
   disconnect: () => Promise<void>;
-  /**
-   * The page is being discarded or frozen: free the store's handles and tell
-   * the broker synchronously, because the async
-   * {@link WebSqlTransport.disconnect} never finishes in time.
-   */
   leaveOnUnload: () => void;
   request: <O extends RpcOp>(
     op: O,
@@ -44,7 +39,6 @@ export type WebSqlTransport = {
   getOwnerRuntime: () => OwnerRuntime | null;
 };
 
-/** The part of the Web Locks API a page uses to prove it is alive. */
 export type LivenessLocks = Pick<LockManager, 'request'>;
 
 type HeldLock = { readonly name: string; readonly release: () => void };
@@ -64,11 +58,6 @@ function tryHoldLock(
   });
 }
 
-/**
- * Hold the first free lock in `prefix:1`, `prefix:2`, … for as long as this
- * connection lives. No two live pages hold the same name, and the browser
- * frees it when the page goes, however it goes.
- */
 async function holdLivenessLock(
   locks: LivenessLocks | undefined,
   prefix: string
@@ -135,8 +124,6 @@ class SharedWorkerTransport implements WebSqlTransport {
       timers: this.timers,
     });
     const runtime = this.ownerRuntime;
-    // The broker already routes requests here. The runtime waits for open;
-    // keeping the old proxy role would silently discard those requests.
     this.role = 'owner';
     try {
       this.unsubOwnerChanged?.();
@@ -296,8 +283,6 @@ class SharedWorkerTransport implements WebSqlTransport {
       this.timers.clearTimeout(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
-    // Close OPFS before telling the broker — otherwise promoteOwner races the
-    // next tab's open against our still-live AccessHandlePoolVFS ("Invalid VFS state").
     await this.dropOwnership();
     try {
       const id = this.nextId();
@@ -316,9 +301,7 @@ class SharedWorkerTransport implements WebSqlTransport {
           });
         },
       });
-    } catch {
-      // best-effort
-    }
+    } catch {}
     this.port?.close();
     this.port = null;
     if (this.worker !== null) {
@@ -342,8 +325,6 @@ class SharedWorkerTransport implements WebSqlTransport {
       this.timers.clearTimeout(this.heartbeatTimer);
       this.heartbeatTimer = null;
     }
-    // Ownership starts before open() settles. Navigation during that open
-    // must release the worker and broker slot as well.
     if (this.port === null) {
       this.releaseLiveness();
       return;
@@ -424,18 +405,11 @@ export function createSharedWorkerTransport(args: {
   readonly workerUrl: string;
   readonly createOwnerRuntimeFn: TransportOwnerRuntimeFactory;
   readonly protocolVersion?: number;
-  /** Default: the page's `navigator.locks`. */
   readonly locks?: LivenessLocks;
 }): WebSqlTransport {
   return new SharedWorkerTransport(args);
 }
 
-/**
- * Start the SharedWorker database host before the first {@link
- * WebSqlTransport.connect}, so its script is running when that connect
- * arrives. The probe port closes at once; the broker only routes ports that
- * sent `connect`.
- */
 export function warmSharedWorkerHost(
   workerUrl: string,
   protocolVersion: number = SQL_DB_HOST_PROTOCOL_VERSION
@@ -446,7 +420,5 @@ export function warmSharedWorkerHost(
       name: sqlDbHostSharedWorkerName(protocolVersion),
       type: 'module',
     }).port.close();
-  } catch {
-    // connect() reports the failure and falls back to leader election.
-  }
+  } catch {}
 }

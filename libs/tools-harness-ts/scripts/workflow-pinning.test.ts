@@ -15,10 +15,6 @@ function workflowFiles(): string[] {
   return files;
 }
 
-// The repository is public: a moved tag on a third-party action would run new
-// code with this repository's OIDC token and secrets. Every action outside
-// this repository is pinned to a full commit SHA, with its release as a
-// comment so an update is readable (and Dependabot keeps both in step).
 test('every action from outside this repository is pinned to a commit SHA', () => {
   const unpinned: string[] = [];
   let external = 0;
@@ -51,9 +47,6 @@ function steps(file: string): Step[] {
   ];
 }
 
-// Nothing reaches a step's shell through an expression: a value a step needs
-// comes in through `env:`, so no text (a contributor's title, branch name or
-// commit message included) is ever spliced into a script.
 test('no run step interpolates an expression into its script', () => {
   const offenders: string[] = [];
   for (const file of workflowFiles())
@@ -94,11 +87,6 @@ function assertMetadataOnlyReporter(workflow: CompletionReporter): void {
   );
 }
 
-// A trigger that runs with this repository's privileges on behalf of a fork
-// (`pull_request_target`, `workflow_run`, comment and review events) would put
-// untrusted code next to secrets. Pull requests use `pull_request`, which
-// gives a fork no secret and no OIDC token. The completion reporter alone
-// may read run metadata, with no source checkout or run-controlled execution.
 test('no workflow has a privileged trigger a fork can start', () => {
   const privileged = [
     'pull_request_target',
@@ -120,8 +108,6 @@ test('no workflow has a privileged trigger a fork can start', () => {
   }
 });
 
-// A checkout that keeps the job token in `.git/config` hands it to every
-// later step, including dependency scripts. No job pushes with git.
 test('no checkout persists the job token', () => {
   const persisting: string[] = [];
   for (const file of workflowFiles())

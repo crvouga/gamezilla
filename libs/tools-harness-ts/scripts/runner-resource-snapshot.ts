@@ -1,4 +1,3 @@
-/** Linux resource counters, projected through bounded injected reads. */
 export type ResourceRead = (path: string, maxBytes: number) => string | null;
 export const RESOURCE_READ_BYTES = 4096;
 export const RESOURCE_MOUNT_BYTES = 16384;
@@ -53,7 +52,6 @@ function safePath(value: string): boolean {
   );
 }
 
-/** Resolve the process's v2 group against its actual mount, including namespace roots. */
 function cgroupDirectory(readFile: ResourceRead): string | null {
   const group = read(readFile, '/proc/self/cgroup')
     .split('\n')

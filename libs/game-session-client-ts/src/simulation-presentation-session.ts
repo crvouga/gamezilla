@@ -12,7 +12,6 @@ export type SimulationPresentation = {
 
 type Synced = { generation: string | undefined; ready: boolean };
 
-/** The display's own frame callback: a court is drawn once per screen refresh. */
 export type FrameScheduler = {
   readonly requestAnimationFrame: (callback: (at: number) => void) => number;
   readonly cancelAnimationFrame: (handle: number) => void;
@@ -21,12 +20,7 @@ export type FrameScheduler = {
 type PresentationOptions = {
   readonly simulation: RegisteredSimulation;
   readonly clock: Clock;
-  /**
-   * Frames tied to the display's refresh. Absent: the frames of the window
-   * showing the document, the same document whose visibility pauses play.
-   */
   readonly frames?: FrameScheduler;
-  /** Each presented frame's spacing, for frame pacing measures. */
   readonly framed?: (intervalMs: number) => void;
   readonly generation: () => string | undefined;
   readonly isReady: () => boolean;
@@ -39,7 +33,6 @@ type PresentationOptions = {
   readonly changed: (view: SimulationPresentation) => void;
 };
 
-/** The existing room signals feed one renderer-independent replica in every game mode. */
 export function connectSimulationPresentation(options: PresentationOptions) {
   const replica = new SimulationReplica({
     simulation: options.simulation,
@@ -101,11 +94,6 @@ export function connectSimulationPresentation(options: PresentationOptions) {
   };
 }
 
-/**
- * Readiness can arrive without a room change (a local session settles its own
- * queue), so the last refresh, not the last notification, says what the
- * replica was synchronized to; a court already resynchronized keeps its held input.
- */
 function subscribeSimulationRoom(
   options: PresentationOptions,
   view: { readonly replica: SimulationReplica; readonly synced: Synced },
@@ -124,7 +112,6 @@ function subscribeSimulationRoom(
   });
 }
 
-/** The frames of the window showing `ownerDocument`. */
 function documentFrames(ownerDocument: Document): FrameScheduler {
   const view = ownerDocument.defaultView;
   if (view === null)
@@ -135,11 +122,6 @@ function documentFrames(ownerDocument: Document): FrameScheduler {
   };
 }
 
-/**
- * One court per display refresh, drawn in the refresh's own frame callback:
- * a timer is neither tied to the display nor on time, so it shows some
- * courts twice and skips others.
- */
 function presentationFrames(options: {
   frames: FrameScheduler;
   framed?: (intervalMs: number) => void;

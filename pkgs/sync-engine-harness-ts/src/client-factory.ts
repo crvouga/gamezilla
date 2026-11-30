@@ -66,7 +66,6 @@ export type BuildHarnessClientArgs = {
   readonly faults?: EdgeFaultController;
   readonly storagePressure?: import('./storage-pressure').StoragePressureController;
   readonly durableCrashPoints?: DurableCrashPointController;
-  /** Reuse an existing serial SqlClient (preserveLocalDb restart). */
   readonly existingDb?: {
     readonly raw: SqlClient;
     readonly serial: SqlClient;
@@ -167,7 +166,6 @@ async function connectEngine(
   return { engine, mutationClient };
 }
 
-/** Build one local sync engine + mutation client on Bun SQLite. */
 export async function buildHarnessClient(
   args: BuildHarnessClientArgs
 ): Promise<HarnessClient> {
@@ -182,8 +180,6 @@ export async function buildHarnessClient(
     }
     db = serialInner;
   }
-  // The bundle keeps the unwrapped handle: a restart reopens the storage the
-  // killed process left, never the dead process's own handle.
   const bundleSerial = db;
   const crashPoints = args.durableCrashPoints;
   if (crashPoints?.tracks(args.id) === true) {
@@ -216,7 +212,6 @@ export async function buildHarnessClient(
     pubsubRemakeCount: args.pubsubRemakeCount,
     subscribedTopics: args.subscribedTopics,
     dispose: async (opts?: { readonly keepDb?: boolean }) => {
-      // Retire the transport before yielding to mutation/sweep draining.
       http.dispose();
       await engine.disconnect();
       if (opts?.keepDb === true) return;

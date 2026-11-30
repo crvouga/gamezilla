@@ -4,12 +4,6 @@ import { requireAdminAccess } from '@libs/permissions-shared-ts/require-permissi
 import { defineSubServer } from '@libs/sub-shared-ts/server';
 import { Hono } from 'hono';
 
-/**
- * Every administration request passes the admin permission first: a missing
- * or expired session is told to sign in, and an account without the grant is
- * forbidden. Each administration route still asks for its own permission.
- * Compose this ahead of the servers that mount under `/admin`.
- */
 export const ADMINISTRATION_GATE_SERVER = defineSubServer({
   name: 'administration',
   routes: () =>

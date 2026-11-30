@@ -15,11 +15,6 @@ import type { JSX } from '@solidjs/web';
 import { createQuoridorBoard } from './quoridor-board';
 import { PAWN_GLYPHS, quoridorPlayerName } from './quoridor-board-cells';
 
-/**
- * Each pawn's ink, as its name says: red, gold, green and black. Seat chips
- * draw the pawn on a square of the sand board, so chip and pawn match in
- * both app themes.
- */
 const PAWN_PAINTS: readonly FrameBoardPaint[] = [
   'pawn-one',
   'pawn-two',
@@ -29,11 +24,6 @@ const PAWN_PAINTS: readonly FrameBoardPaint[] = [
 
 const playerOf = (side: GameSide) => QUORIDOR_SIDES.indexOf(side);
 
-/**
- * Whose turn it is and where that pawn is heading: in Classic, the opposite
- * home row (South to row 9, North to row 1); in King of the Hill, e5 for
- * everyone. Nothing once the game is won.
- */
 function quoridorTurnStatus(
   position: string,
   viewer: GameSide | null
@@ -56,20 +46,11 @@ function quoridorTurnStatus(
     : t`${name} to move, heading for row ${row}.`;
 }
 
-/** Two or four pawns; beside each, the walls it has left to place. */
 export function quoridorFrame(hill: boolean): GameFrame<JSX.Element> {
   const sides = hill ? QUORIDOR_SIDES : QUORIDOR_SIDES.slice(0, 2);
   return {
     drawOffers: true,
-    // The board, its wall tools, the target picker and a proposed wall's
-    // Place and Cancel lay themselves out: the fixed view never narrows
-    // them (on a phone the board spans the screen's whole width), and they
-    // scroll inside the board's box, Place brought into view when a wall
-    // is proposed.
     boardWorkspace: true,
-    // On a phone both pawns are chips in one row over the board, as at the
-    // four-player hill, so the whole-width board keeps its tools and picker
-    // in its box under it.
     seatLayout: 'compact-rail',
     players: fixedPlayers(hill ? 4 : 2),
     options: [],

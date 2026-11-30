@@ -3,7 +3,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 
 import { entityStoreSchema } from './tables';
 
-/** Bring `entity_store` in line on SQLite without dropping undeclared tables. */
 export async function reconcileEntityStoreSqlite(
   client: SqlClient
 ): Promise<void> {

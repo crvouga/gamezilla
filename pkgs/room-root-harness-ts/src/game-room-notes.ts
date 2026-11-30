@@ -6,12 +6,6 @@ import {
 } from '@pkgs/message-shared-ts/message';
 import type { HandleResult, RoomState } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * The game room's sealed notes: a person seals a note for someone in the
- * room, and only that someone ever reads it. The room keeps every note;
- * everyone else's copy of the room holds no trace of its words.
- */
-
 type Note = { readonly to: string; readonly text: string };
 
 function isNote(p: unknown): p is Note {
@@ -59,12 +53,10 @@ export function reduceNote(state: RoomState, event: Message): RoomState | null {
   };
 }
 
-/** Only the person a note is sealed for reads it; every other event is public. */
 export function noteAudience(event: Message): readonly string[] | null {
   return NoteSealed.is(event) ? [event.payload.to] : null;
 }
 
-/** The notes sealed for `person`, as this copy of the room holds them. */
 export function readNotes(state: RoomState, person: string): readonly string[] {
   return notesAttr.from(state)[person] ?? [];
 }

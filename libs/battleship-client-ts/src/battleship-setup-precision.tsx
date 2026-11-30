@@ -38,7 +38,6 @@ function SetupShipPicker(props: {
 }): JSX.Element {
   const options = () => shipOptions(props.setup, props.testId);
   const placeholder = () => t`Choose a ship to reposition`;
-  // The accessible name starts with the visible label it shows.
   const pickerName = () => {
     const visibleLabel =
       options().find((option) => option.value === props.setup.selected())
@@ -131,10 +130,6 @@ function EnlargeToggle(props: PrecisionProps): JSX.Element {
   );
 }
 
-/**
- * The full board: from a wide screen the fleet's choices sit beside the
- * board, so every row and the way to enlarge stay above the fold.
- */
 function FullBoard(props: PrecisionProps): JSX.Element {
   return (
     <Stack
@@ -144,7 +139,6 @@ function FullBoard(props: PrecisionProps): JSX.Element {
       width="full"
     >
       <Show when={!props.locked}>
-        {/* Centred above the board when stacked, top-aligned beside it. */}
         <StackVertical align="center">
           <StackVertical gap="sm" align="start" maxWidth="form">
             {props.progress}
@@ -164,7 +158,6 @@ function FullBoard(props: PrecisionProps): JSX.Element {
 
 type Region = ReturnType<typeof createRegion>;
 
-/** A magnified bow picker; placement still validates against the full fleet. */
 function EnlargedBoard(
   props: PrecisionProps & { region: Region }
 ): JSX.Element {
@@ -236,7 +229,6 @@ function EnlargedBoard(
 
 /** The full board, or its magnified bow picker once enlarged. */
 export function SetupPrecision(props: PrecisionProps): JSX.Element {
-  // The region chosen lasts while the board is shown full and enlarged again.
   const region = createRegion(() => props.setup);
   return (
     <Show when={props.open} fallback={<FullBoard {...props} />}>

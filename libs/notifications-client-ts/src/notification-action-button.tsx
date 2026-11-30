@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type {
   NotificationAction,
@@ -14,10 +12,8 @@ import type { MutationStateTransition } from '@pkgs/ui-root-client-ts/mutation-l
 import { useMutationButton } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
 
-/** A card's one main answer (Join, Accept) or one of its other choices. */
 export type NotificationActionEmphasis = 'primary' | 'secondary';
 
-/** The card's main answer: its first action that does not take something away. */
 export function primaryNotificationActionId(
   actions: readonly NotificationAction[]
 ): string | undefined {

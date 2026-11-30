@@ -35,7 +35,6 @@ test('every event is written with a delivery for each consumer of its type, befo
           const expected: string[] = [];
           for (const [index, kind] of kinds.entries()) {
             const id = `event-${index}`;
-            // Each producer appends inside its own transaction.
             await h.db.transaction((tx) => h.append({ id, kind }, tx));
             for (const consumer of consumers)
               if ((consumer === 'pong-worker') === (kind === 'pong'))
@@ -65,7 +64,6 @@ test('an event appended outside an outbox writer instance gets its deliveries to
       })
     );
     expect(await pairs(h)).toEqual(['direct:pong-worker']);
-    // A replayed append adds nothing.
     await insertOutboxEvent(h.db, {
       id: 'direct',
       message: Pong({ n: 1 }),
@@ -82,7 +80,6 @@ test('a retired consumer stops receiving deliveries at write time', async () => 
   try {
     h.register(['ping-worker']);
     await syncOutboxSubscriptions(h.db, h.deps);
-    // The next release composes the server without the consumer.
     await syncOutboxSubscriptions(h.db, {
       ...h.deps,
       registry: new OutboxConsumerRegistry(),

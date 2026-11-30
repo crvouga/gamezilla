@@ -1,13 +1,3 @@
-/**
- * A private setup reaches only its person, for every game with private
- * setups, read where it leaves the platform: everything the space's room
- * sends each connection catching up from the start (what a reconnecting
- * device receives), and every row each device holds. The other participant,
- * a watcher and the creator receive neither setup of another; a bot's
- * setup reaches nobody; and what one person receives does not change when
- * only the other side's hidden setup does.
- */
-
 import { expect, test } from 'bun:test';
 import { hostedSpaceId } from '@libs/game-matchmaking-harness-ts/multiplayer-spaces';
 import { establishGameSession } from '@libs/game-session-harness-ts/game-session-lineup';
@@ -33,7 +23,6 @@ function knownSetups(game: TurnHarnessGame) {
   return setups;
 }
 
-/** A complete setup of the game's own drawing, other than `than`. */
 function anotherSetup(game: TurnHarnessGame, than: string): string {
   const setup = game.shared.turnGame.rules.setup;
   if (setup === undefined) throw new Error(`${game.label} has no setups`);
@@ -44,14 +33,12 @@ function anotherSetup(game: TurnHarnessGame, than: string): string {
   throw new Error(`${game.label} draws no other setup`);
 }
 
-/** The actual CI bootstrap delta belongs to both counterfactual inputs. */
 function withObservedPresence(checkpoint: PrivateSetupCheckpoint) {
   const creator = checkpoint.people.find(
     (person) => person.actor === checkpoint.creator
   );
   if (creator === undefined) throw new Error('No creator in paired checkpoint');
   // regression: private-setup-independent-bootstrap
-  // CI had 27 versus 29 entries: creator away at t+2, then available at t+100.
   const actor = { id: ROOM_PRESENCE_IDENTITY, clientId: 'scheduler' };
   const prefix = [
     {
@@ -134,7 +121,6 @@ forEveryTurnGame(
         const chosen = [...sent.matchAll(/"setup":"([^"]*)"/g)].map(
           (m) => m[1]
         );
-        // The creator receives only her own setup; the watcher none at all.
         expect(chosen).toEqual(person === 'alice' ? [white] : []);
       }
     }, 240_000);

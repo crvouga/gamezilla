@@ -1,7 +1,6 @@
-// @io-wall-ok — read-only evidence from the automated browser fixture.
+// @io-wall-ok
 import type { Page } from '@playwright/test';
 
-/** Bounded context for unresolved axe contrast checks; this does not clear them. */
 export async function contrastDiagnostic(page: Page, selectors: string[]) {
   return page.evaluate((targets) => {
     const describe = (element: Element) => {

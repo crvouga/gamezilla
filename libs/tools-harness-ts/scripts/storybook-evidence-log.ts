@@ -9,7 +9,6 @@ export const EVIDENCE_MANIFEST = `${STORYBOOK_RESULTS}relay-manifest.json`;
 const FILE_LIMIT = 20 * 1024 * 1024;
 const TOTAL_LIMIT = 512 * 1024 * 1024;
 
-/** Refuses a retained file that does not fit the bounded log transfer. */
 export function assertEvidenceFits(size: number, sentSoFar: number): void {
   if (size > FILE_LIMIT || sentSoFar + size > TOTAL_LIMIT)
     throw new Error('Evidence exceeds the bounded log transfer size');

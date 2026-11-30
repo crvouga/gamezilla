@@ -142,7 +142,6 @@ test("the time to reach the database is the connection span of the request's own
         span('http.server.request', 0, 90),
       ]),
   };
-  // Nanoseconds from the epoch do not survive floating point exactly.
   expect(Math.round((await readDatabaseOpenMs(http, credentials)) ?? -1)).toBe(
     40
   );

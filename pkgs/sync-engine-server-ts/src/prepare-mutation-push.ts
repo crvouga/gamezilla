@@ -32,7 +32,6 @@ function mergeCaptures(
       }
       for (const row of rows) {
         const id = String(row['id'] ?? '');
-        // The last mutation to write this id owns its published post-image.
         if (id.length > 0) byId.set(id, { ...row });
       }
     }
@@ -64,7 +63,6 @@ export async function prepareMutationPush(args: {
   const rows = args.rowImageFanout
     ? await fanoutRowsForCapture(db, capture)
     : undefined;
-  // One veto requires the whole batch to refetch through authorized queries.
   const publishImages =
     rows !== undefined && filterPublishableImages(rows, topicMap, ctx) === rows;
   const images = !publishImages

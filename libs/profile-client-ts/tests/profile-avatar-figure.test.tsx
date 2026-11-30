@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The picture on a person's own profile, as a listener hears it. */
-
 import { describe, expect, test } from 'bun:test';
 import { DeviceAvatar } from '@libs/profile-client-ts/device-avatar';
 import { ProfileAvatarFigure } from '@libs/profile-client-ts/profile-avatar-figure';

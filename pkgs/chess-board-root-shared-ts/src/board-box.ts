@@ -1,9 +1,3 @@
-/**
- * The painted board in viewport pixels: the host's content box (inside its
- * border), where squares, pieces and the hit grid are drawn. Measured once
- * per press (one layout read); every `pointermove` is then pure arithmetic.
- */
-
 import { toDisplayFileRank } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type {
   BoardOrientation,
@@ -16,18 +10,11 @@ export type BoardBox = {
   readonly size: number;
 };
 
-/** Board-local pixel point. */
 export type BoardPoint = {
   readonly x: number;
   readonly y: number;
 };
 
-/**
- * Measure at the start of a press. CSS width stays current before a queued
- * ResizeObserver delivery and preserves the fractional border-box width;
- * an observer's previous measurement cannot determine the current scale.
- * The press cache keeps style and layout reads out of pointer movement.
- */
 export function measureBoardBox(
   node: HTMLElement,
   fallbackPx: number
@@ -50,19 +37,10 @@ export function measureBoardBox(
 }
 
 export type BoardBoxCache = {
-  /** Measure (first call of a press) or return the cached box. */
   readonly get: (node: HTMLElement, fallbackPx: number) => BoardBox;
-  /** Forget the box and stop watching (press over). */
   readonly clear: () => void;
 };
 
-/**
- * The box is read once per press. It goes stale only if the page scrolls or
- * the window resizes mid-press (a mouse wheel during a drag); both just drop
- * the cache so the next event re-measures. The listeners exist only while a
- * box is cached — no observer is created per press (a ResizeObserver's
- * initial callback would re-measure right after every pick-up).
- */
 export function createBoardBoxCache(): BoardBoxCache {
   let cached: BoardBox | null = null;
   let win: Window | null = null;
@@ -102,7 +80,6 @@ export function toBoardPoint(
   return { x: event.clientX - box.left, y: event.clientY - box.top };
 }
 
-/** Screen cell under a board-local point, or null off the board. */
 export function cellAt(
   box: BoardBox,
   point: BoardPoint
@@ -115,7 +92,6 @@ export function cellAt(
   return { col: Math.floor(x / cell), row: Math.floor(y / cell) };
 }
 
-/** Square under a board-local point, or null off the board. */
 export function squareAt(
   box: BoardBox,
   point: BoardPoint,

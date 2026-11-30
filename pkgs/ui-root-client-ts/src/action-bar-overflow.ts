@@ -1,8 +1,3 @@
-/**
- * Adapters from `ActionBar` items / text actions to `OverflowMenuAction`s
- * (the row shape consumed by `OverflowMenuButton` / `FloatingMenu`).
- */
-
 import type {
   ActionBarItem,
   ActionBarOverflowMode,

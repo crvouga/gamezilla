@@ -1,22 +1,3 @@
-/**
- * The closed-world checks (strategy §§ 11, 18, 19, 22, 23): the manifest and
- * the repository describe the same product, and every entry of the manifest
- * has an automated check. Pure over plain facts — the repository's gate
- * reads the files, this decides — so every rule is property-testable.
- *
- * - Every `specs/<context>/` is a manifest context, and every context has one.
- * - Every capability is answered by the decision it names: a decision with a
- *   capability input lists it among its values, a decision without one is
- *   named by exactly one capability, and every capability value any decision
- *   lists is a manifest capability decided by that decision (§ 19).
- * - Every required kind of spec has a spec, and every spec is bound (§ 11).
- * - Every objective measures a service that is a manifest context (§ 19).
- * - The evidence map covers exactly the manifest's environments, public
- *   contracts, release gates and readiness requirements, and each of their
- *   proofs is automated (§ 23.8, 23.9); a public contract is proven by at
- *   least one spec of its own context.
- */
-
 import type { ConformanceManifest } from './manifest';
 import type { EvidenceMap, ProofWorld, SpecFile } from './proofs';
 import {
@@ -27,10 +8,8 @@ import {
 } from './proofs';
 
 export type DecisionFacts = {
-  /** The spec file the decision is in. */
   readonly specUri: string;
   readonly id: string;
-  /** The values of its capability input; null when it has none. */
   readonly capabilities: readonly string[] | null;
 };
 
@@ -42,13 +21,11 @@ export type ObjectiveFacts = {
 
 export type ClosureWorld = {
   readonly manifest: ConformanceManifest;
-  /** The context directories present under `specs/`. */
   readonly specDirectories: readonly string[];
   readonly specs: readonly SpecFile[];
   readonly decisions: readonly DecisionFacts[];
   readonly objectives: readonly ObjectiveFacts[];
   readonly evidence: EvidenceMap;
-  /** Every task id the release gate reaches. */
   readonly gatingTasks: ReadonlySet<string>;
 };
 
@@ -139,7 +116,6 @@ function decisionCapabilityProblems(
   return out;
 }
 
-/** § 19: capabilities and decision tables name each other exactly. */
 export function capabilityProblems(
   manifest: ConformanceManifest,
   decisions: readonly DecisionFacts[]
@@ -150,7 +126,6 @@ export function capabilityProblems(
   ];
 }
 
-/** § 11: every required kind has a spec; every spec is bound. */
 export function specKindProblems(
   world: Pick<ClosureWorld, 'manifest' | 'specs' | 'evidence'>
 ): readonly string[] {
@@ -204,7 +179,6 @@ function manifestIds(
   return manifest['production readiness'].require;
 }
 
-/** § 23.8/23.9: the evidence map and the manifest name the same ids. */
 export function mappingProblems(
   manifest: ConformanceManifest,
   evidence: EvidenceMap
@@ -264,7 +238,6 @@ function proofProblems(world: ClosureWorld): readonly string[] {
   ];
 }
 
-/** Every way the world is not closed; empty when it is. */
 export function closureProblems(world: ClosureWorld): readonly string[] {
   const { manifest } = world;
   return [

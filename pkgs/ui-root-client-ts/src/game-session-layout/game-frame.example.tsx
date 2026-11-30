@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { GameActionBar } from '@pkgs/ui-root-client-ts/game-action-bar';
@@ -132,7 +130,6 @@ const NEXT: Readonly<Record<Phase, { label: string; phase: Phase }>> = {
   over: { label: 'Rematch', phase: 'setup' },
 };
 
-/** The shared game frame: Setup → Play → Game over, watched by 12.4K. */
 export default function GameFrameExample(): JSX.Element {
   const [phase, setPhase] = createSignal<Phase>('setup');
   return (

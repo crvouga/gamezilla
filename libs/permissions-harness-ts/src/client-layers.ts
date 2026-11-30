@@ -1,13 +1,3 @@
-/**
- * The client gating layers this package can build whole: the access table's
- * (the decision the app renders a sub, its lock or its unlock from —
- * `useDecision`) and the daily puzzle limit's (what the app answers when a
- * rated puzzle is about to start — `usePermissions().can`, counting the
- * device's synced ledger).
- *
- * For tests and spec bindings only (a `root/` export).
- */
-
 import { useDecision } from '@libs/permissions-client-ts/use-can';
 import { usePermissions } from '@libs/permissions-client-ts/use-permissions';
 import { grantKeyOf } from '@libs/permissions-shared-ts/capabilities';
@@ -36,7 +26,6 @@ type ClientOptions = {
   readonly policy?: AppPolicy;
 };
 
-/** `access`, on the device: the live decision for the capability's key. */
 export function accessClientLayer(options: ClientOptions): DecisionLayer {
   return clientGatingLayer({
     ...options,
@@ -48,10 +37,6 @@ export function accessClientLayer(options: ClientOptions): DecisionLayer {
   });
 }
 
-/**
- * `daily-puzzle-limit`, on the device: whether the app lets the person start
- * another rated puzzle, with their started puzzles in the synced ledger.
- */
 export function dailyPuzzleLimitClientLayer(
   options: ClientOptions
 ): DecisionLayer {

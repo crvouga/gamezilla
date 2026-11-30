@@ -10,10 +10,8 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { bugReportIssue } from './issue-body';
 
 const JSON_TYPE = 'application/json';
-/** Where nothing is ever written: asked for only to prove the store answers. */
 const PROBE_KEY = 'health/probe';
 
-/** A bug report's files, each under `reports/<id>/`, as `bun feedback` reads them. */
 export function objectStoreBugReportAttachments(
   store: ObjectStore
 ): BugReportAttachments {
@@ -27,16 +25,10 @@ export function objectStoreBugReportAttachments(
   };
 }
 
-/** Where the bug reports taken from one device on one day (`2026-03-02`, UTC) are counted. */
 function takenFromDevice(day: string, reporterId: string): string {
   return `limits/${day}/reporters/${reporterId}/`;
 }
 
-/**
- * Bug reports recorded in an object store: the `.feedback/` folder in
- * development, and memory in tests. The readable report beside each one
- * stands in for the issue.
- */
 export function objectStoreBugReportRecords(
   store: ObjectStore,
   clock: Clock
@@ -91,7 +83,6 @@ export function objectStoreBugReportRecords(
   };
 }
 
-/** Records and files both in one object store: development and tests. */
 export function objectStoreBugReportStore(
   store: ObjectStore,
   clock: Clock

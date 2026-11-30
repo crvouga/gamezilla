@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { Checkbox } from '@pkgs/ui-root-client-ts/checkbox';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
@@ -65,7 +63,6 @@ describe('Switch', () => {
     fireEvent.click(el);
     expect(el).toHaveAttribute('aria-checked', 'true');
     expect(el.className).toMatch(/min-h-11/);
-    // On is the violet `toggle-on` track (`skin.css`, keyed on `data-on`).
     expect(track).toHaveAttribute('data-on', 'true');
   });
 
@@ -78,9 +75,6 @@ describe('Switch', () => {
     const el = screen.getByRole('switch', { name: 'Sound' });
     const track = el.querySelector('.switchTrack');
     const thumb = track?.firstElementChild;
-    // The knob is the on-primary white on both tracks (3:1 or more against
-    // the well and `toggle-on`, held by `palette-contrast.test.ts`), never a
-    // knob in the track's own color.
     expect(thumb?.className).toMatch(/\bbg-on-primary\b/);
     expect(track?.className).not.toMatch(/\bbg-on-primary\b/);
     fireEvent.click(el);
@@ -88,8 +82,7 @@ describe('Switch', () => {
     expect(thumb?.className).toMatch(/\bbg-on-primary\b/);
   });
 
-  // regression: ui-switch-testid-on-wrapper — the test id sat on a wrapper
-  // around the toggle, so tapping the switch by its id changed nothing.
+  // regression: ui-switch-testid-on-wrapper
   test('its test id names the toggle a person presses', () => {
     const [on, setOn] = createSignal(true);
     renderUi(() => (

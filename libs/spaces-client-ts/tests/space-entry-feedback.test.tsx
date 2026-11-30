@@ -84,8 +84,6 @@ test('an offline invitation explains the connection requirement once', () => {
   const view = mount(() => (
     <Join status="offline" connection="offline" needsConnection />
   ));
-  // Said once, as the screen's own state with the way back, never a
-  // banner over an empty page.
   expect(
     view.container.querySelectorAll('[data-testid="spaces-need-connection"]')
   ).toHaveLength(1);
@@ -95,7 +93,6 @@ test('an offline invitation explains the connection requirement once', () => {
   expect(view.container.textContent).toContain('Back to Spaces');
 });
 
-// regression: space-recovery-title-on-another-axis
 test('a join that cannot go on heads its centred message with the screen title, once', () => {
   const states: readonly SpaceJoinStatus[] = [
     'loading',

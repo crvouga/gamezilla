@@ -24,7 +24,6 @@ export type JourneyPackDraft = {
   existing: PublishedJourneyContent;
 };
 
-/** Creating a challenge within the ordinary pack builder, without publishing it. */
 export async function createJourneyPackWithPuzzle(args: {
   device: ContentJourneyDevice;
   title: string;
@@ -51,7 +50,6 @@ export async function createJourneyPackWithPuzzle(args: {
   await device.ui
     .get('content-draft-save-status')
     .expect.text('Saved on this device.', { ...device, exact: false });
-  // Back from the pack's puzzle returns to the pack it was made in.
   await leaveContentStage(device);
   if (
     (await contentAttribute(device, 'content-author', 'data-documentid')) !==
@@ -78,7 +76,6 @@ export async function createJourneyPackWithPuzzle(args: {
   };
 }
 
-/** The working pack reopened: itself, with its puzzles in the order chosen. */
 export async function observeJourneyPackDraft(
   device: ContentJourneyDevice,
   draft: JourneyPackDraft

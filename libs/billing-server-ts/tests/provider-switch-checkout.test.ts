@@ -80,7 +80,6 @@ async function world(old: MembershipBilling, next: MembershipBilling) {
 }
 
 test('a checkout at the new provider first closes the ones open at the old', async () => {
-  // regression: billing-provider-switch-leaves-old-checkout-payable
   const calls: string[] = [];
   const { db, checkout } = await world(
     provider('old', calls),

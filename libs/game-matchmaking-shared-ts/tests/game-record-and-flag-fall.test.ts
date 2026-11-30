@@ -1,9 +1,3 @@
-/**
- * What the framework owns around a game's own answers: when a matched
- * game's record is asked of the game (`history.record`), with what, and
- * how a flag fall reads the game's `canWin`. The game here is a stub whose
- * answers are fixed, so only the framework is under test.
- */
 import { describe, expect, test } from 'bun:test';
 import { gameRecord } from '@libs/game-matchmaking-shared-ts/game-record';
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
@@ -27,7 +21,6 @@ const rules: GameRules = {
   play: () => null,
   replay: () => 'stub:start',
   legal: () => [],
-  // A position naming a side's bare king: that side cannot win.
   canWin: (position, side) => !position.includes(`bare-${side}`),
   moves: () => [],
 };

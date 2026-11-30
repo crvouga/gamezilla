@@ -7,12 +7,9 @@ import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { SokobanEditor } from './sokoban-editor';
 import { TWO_CRATES } from './sokoban-player.example';
 
-/** The Sokoban editor as the stage of the shared puzzle builder. */
 function renderInBuilder(
   args: PuzzleEditorProps,
   onChange = args.onChange,
-  // A draft just opened has no edits of this session to undo; only a
-  // story that edits has some.
   undoable = false
 ) {
   return (

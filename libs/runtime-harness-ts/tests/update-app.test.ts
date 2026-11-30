@@ -3,7 +3,6 @@ import { createHarnessAppBuilds } from '@libs/harness-ts/app-build';
 import { updateApp } from '@libs/runtime-harness-ts/app-lifecycle';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/** A live browser device left offline by its own Work offline choice. */
 async function offlineBrowserDevice() {
   const did: string[] = [];
   const visible = new Set<string>([
@@ -29,7 +28,6 @@ async function offlineBrowserDevice() {
   const s = {
     harness: { appBuilds },
     session: {
-      // The real-time runtime: no modelled network to partition or heal.
       caps: new Set<string>(),
       network: {
         heal: () => {

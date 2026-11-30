@@ -1,11 +1,3 @@
-/**
- * Run any scripted scenario under a named fault profile: the wire hazards
- * come from the profile's runtime, the scenario body calls `chaos()` between
- * its own steps to let the seeded adversary strike, and once the body ends
- * the network heals and the standing offline-first invariants are checked
- * on the app's own recovery (nothing is nudged).
- */
-
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import type { SyncArgs } from './args';
 import { exampleSystem, faultProfileRuntime } from './example-app-system';
@@ -18,18 +10,14 @@ import { clientIds, inSync } from './sync-observations';
 import type { LedgerWrite } from './write-ledger';
 import { ledgerViolations, statusViolations } from './write-ledger';
 
-/** Virtual time the app gets to recover on its own once the network heals. */
 export const HEAL_BUDGET_MS = 10 * 60_000;
 const HEAL_STEP_MS = 1_000;
 
 export type FaultScenario = {
   readonly s: Run<SyncHarness>;
   readonly adversary: FaultAdversary;
-  /** One adversary turn: lift ended gaps, maybe strike again. */
   readonly chaos: () => Promise<readonly FaultMove[]>;
-  /** Writes the person was told were saved, for the no-loss check. */
   readonly ledger: LedgerWrite[];
-  /** Status violations seen at any `chaos()` turn. */
   readonly statusSeen: string[];
 };
 
@@ -38,11 +26,8 @@ export type FaultSweepOutcome = {
   readonly seed: number;
   readonly moves: readonly FaultMove[];
   readonly writes: number;
-  /** Empty when every offline-first invariant held. */
   readonly violations: readonly string[];
-  /** Virtual ms from heal until the devices agreed (null: never). */
   readonly convergedAfterMs: number | null;
-  /** Live note bodies by id on the server and on every device, after heal. */
   readonly notes: Readonly<Record<string, Readonly<Record<string, string>>>>;
 };
 
@@ -80,10 +65,6 @@ async function settledViolations(
   }
 }
 
-/**
- * Open the example system under `profile`, run `body`, heal, and report
- * every invariant the run broke. Same profile + seed + body ⇒ same run.
- */
 export async function runUnderFaultProfile(args: {
   readonly profile: FaultProfile;
   readonly seed: number;

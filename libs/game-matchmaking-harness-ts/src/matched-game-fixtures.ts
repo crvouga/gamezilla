@@ -1,11 +1,3 @@
-/**
- * What a matched-game scenario is given, set up directly where no person
- * could reach it in time — the fixture helpers a game's own harness may use
- * (`gameApi`). Each writes through the framework's own fixture transaction
- * and publishes the game to both people's devices, so the next move, flag
- * fall or result still goes through the real commands and sweep.
- */
-
 import { defaultMatchChoice } from '@libs/game-matchmaking-shared-ts/match-choice';
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
@@ -20,7 +12,6 @@ import {
 import { multiplayerFixture } from './multiplayer-fixtures-core';
 import { openFindingAnOpponent } from './opponent-seeking';
 
-/** Pair two real accounts using the registered choice, with the first on White. */
 export const pairGamePlayers = scenarioAction({
   name: 'pairGamePlayers',
   act: async (s, gameId: string, first: string, second: string) => {
@@ -43,11 +34,6 @@ export const pairGamePlayers = scenarioAction({
   },
 });
 
-/**
- * A legal pre-existing position after both first moves, the actor to move,
- * with this much time on each clock; the next move still uses the real
- * command.
- */
 export const givenMultiplayerPosition = scenarioAction({
   name: 'givenMultiplayerPosition',
   act: (
@@ -70,7 +56,6 @@ export const givenMultiplayerPosition = scenarioAction({
     }),
 });
 
-/** Time left on one side's clock, that side to move, its clock running from now. */
 export const givenMultiplayerClock = scenarioAction({
   name: 'givenMultiplayerClock',
   act: (
@@ -94,10 +79,6 @@ export const givenMultiplayerClock = scenarioAction({
     }),
 });
 
-/**
- * Matchmaking's formation pass pairs up everyone waiting who can be paired,
- * whatever the game and however many it seats, as the scheduled pass does.
- */
 export const pairUpWaitingPeople = scenarioAction({
   name: 'pairUpWaitingPeople',
   act: (s, actor?: string) => pairGameOpponents.act(s, actor),

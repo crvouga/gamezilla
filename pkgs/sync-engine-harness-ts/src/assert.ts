@@ -16,7 +16,6 @@ export type LiveFolder = {
   readonly owner_id: string;
 };
 
-/** Live (non-tombstoned) notes ordered by id. */
 export async function readLiveNotes(
   db: SqlClient
 ): Promise<readonly LiveNote[]> {
@@ -28,7 +27,6 @@ export async function readLiveNotes(
   `);
 }
 
-/** Live folders ordered by id. */
 export async function readLiveFolders(
   db: SqlClient
 ): Promise<readonly LiveFolder[]> {
@@ -40,7 +38,6 @@ export async function readLiveFolders(
   `);
 }
 
-/** Tombstone timestamp for a note id, or null if missing / live. */
 export async function readNoteTombstone(
   db: SqlClient,
   id: string
@@ -51,7 +48,6 @@ export async function readNoteTombstone(
   return rows[0]?.deleted_at ?? null;
 }
 
-/** Assert live notes on client match server (domain-only). */
 export async function expectNotesMatchServer(
   clientDb: SqlClient,
   serverDb: SqlClient
@@ -61,7 +57,6 @@ export async function expectNotesMatchServer(
   expect(local).toEqual([...server]);
 }
 
-/** Assert live folders on client match server (domain-only). */
 export async function expectFoldersMatchServer(
   clientDb: SqlClient,
   serverDb: SqlClient
@@ -71,7 +66,6 @@ export async function expectFoldersMatchServer(
   expect(local).toEqual([...server]);
 }
 
-/** Assert one live note body (and optional title). */
 export async function expectLiveNote(
   db: SqlClient,
   id: string,
@@ -87,7 +81,6 @@ export async function expectLiveNote(
   }
 }
 
-/** True when note id is live (present and not tombstoned). */
 export async function isLiveNote(db: SqlClient, id: string): Promise<boolean> {
   const rows = await db.query(sql<{ id: string }>`
     SELECT id FROM notes WHERE id = ${id} AND deleted_at IS NULL
@@ -95,7 +88,6 @@ export async function isLiveNote(db: SqlClient, id: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-/** Assert note is not live (absent or tombstoned). */
 export async function expectNoteNotLive(
   db: SqlClient,
   id: string
@@ -109,7 +101,6 @@ export type LiveOpenSession = {
   readonly device_id: string;
 };
 
-/** Live (non-tombstoned) open sessions ordered by id. */
 export async function readLiveOpenSessions(
   db: SqlClient
 ): Promise<readonly LiveOpenSession[]> {
@@ -121,7 +112,6 @@ export async function readLiveOpenSessions(
   `);
 }
 
-/** Assert this install has a live open session for `spaceId`. */
 export async function expectOpenSession(
   db: SqlClient,
   deviceId: string,
@@ -136,7 +126,6 @@ export async function expectOpenSession(
   expect(rows.length).toBe(1);
 }
 
-/** Assert no live open-session rows owned by a foreign device. */
 export async function expectNoForeignOpenSessions(
   db: SqlClient,
   localDeviceId: string
@@ -154,7 +143,6 @@ export type LiveSpace = {
   readonly owner_id: string;
 };
 
-/** True when space id is live (present and not tombstoned). */
 export async function isLiveSpace(db: SqlClient, id: string): Promise<boolean> {
   const rows = await db.query(sql<{ id: string }>`
     SELECT id FROM spaces WHERE id = ${id} AND deleted_at IS NULL
@@ -162,7 +150,6 @@ export async function isLiveSpace(db: SqlClient, id: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-/** Assert one live space exists (optional title / owner). */
 export async function expectLiveSpace(
   db: SqlClient,
   id: string,
@@ -181,7 +168,6 @@ export async function expectLiveSpace(
   }
 }
 
-/** Live username for a profile id, or null if missing / empty. */
 export async function readProfileUsername(
   db: SqlClient,
   profileId: string

@@ -1,15 +1,6 @@
-/**
- * Focusability and the sequential focus navigation order (HTML § 6.6.3):
- * which elements the Tab key visits, and in which order. Elements with a
- * positive `tabindex` come first in ascending value, then every element with
- * a zero `tabindex` (explicit or native) in tree order. Disabled, inert and
- * unrendered elements are never focusable; a radio group is one stop.
- */
-
 import { tagOf } from './roles';
 import { isInert, isRendered } from './visibility';
 
-/** HTML "rules for parsing integers": `null` when the attribute is not one. */
 export function parseTabIndex(raw: string | null): number | null {
   if (raw === null) return null;
   const match = /^[\t\n\f\r ]*([-+]?\d+)/.exec(raw);
@@ -36,7 +27,6 @@ function inDisabledFieldset(element: Element): boolean {
   return legend === undefined || !legend.contains(element);
 }
 
-/** Actually disabled (HTML § 4.10.18.5), so neither focusable nor operable. */
 export function isDisabled(element: Element): boolean {
   if (!DISABLEABLE.has(tagOf(element))) return false;
   return element.hasAttribute('disabled') || inDisabledFieldset(element);
@@ -53,7 +43,6 @@ function contentEditable(element: Element): boolean {
   return value === '' || value?.toLowerCase() === 'true';
 }
 
-/** Focusable by default, without a `tabindex` (HTML focusable areas). */
 export function isNativelyFocusable(element: Element): boolean {
   const tag = tagOf(element);
   if (tag === 'a' || tag === 'area') return element.hasAttribute('href');
@@ -66,21 +55,18 @@ export function isNativelyFocusable(element: Element): boolean {
   return contentEditable(element);
 }
 
-/** The element's tabindex value, or `null` when it is not focusable at all. */
 export function tabIndexOf(element: Element): number | null {
   const parsed = parseTabIndex(element.getAttribute('tabindex'));
   if (parsed !== null) return parsed;
   return isNativelyFocusable(element) ? 0 : null;
 }
 
-/** Focusable by a person or a script: rendered, not inert, not disabled. */
 export function isFocusable(element: Element): boolean {
   if (tabIndexOf(element) === null) return false;
   if (isDisabled(element) || isInert(element)) return false;
   return isRendered(element);
 }
 
-/** In the sequential focus navigation order: focusable with tabindex ≥ 0. */
 export function isSequentiallyFocusable(element: Element): boolean {
   return isFocusable(element) && (tabIndexOf(element) ?? -1) >= 0;
 }
@@ -103,7 +89,6 @@ function isChecked(element: Element): boolean {
   return (element as Partial<HTMLInputElement>).checked === true;
 }
 
-/** A radio group is one stop: its checked radio, else its first. */
 function collapseRadioGroups(order: readonly Element[]): Element[] {
   const groups = new Map<string, Element[]>();
   for (const element of order) {
@@ -121,12 +106,10 @@ function collapseRadioGroups(order: readonly Element[]): Element[] {
   );
 }
 
-/** Every element of `root` (itself included) in tree order. */
 export function treeOrder(root: Element): Element[] {
   return [root, ...Array.from(root.querySelectorAll('*'))];
 }
 
-/** The order the Tab key visits the sequentially focusable elements of `root`. */
 export function sequentialFocusOrder(root: Element): Element[] {
   const focusable = treeOrder(root).filter(isSequentiallyFocusable);
   const positive = focusable
@@ -147,13 +130,6 @@ function follows(element: Element, anchor: Element): boolean {
   return (anchor.compareDocumentPosition(element) & FOLLOWING) !== 0;
 }
 
-/**
- * Where Tab (or Shift+Tab when `backwards`) moves focus from `current`
- * within `root`: the next stop in {@link sequentialFocusOrder}, or `null`
- * when focus leaves `root` (past the last stop). From outside the order (the
- * body, or a `tabindex="-1"` element) it goes to the first stop after
- * `current` in tree order.
- */
 export function nextInFocusOrder(
   root: Element,
   current: Element | null,

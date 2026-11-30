@@ -4,11 +4,6 @@ import { HARNESS_CHESS_PUZZLES_WEB_CSV } from '@libs/chess-puzzle-harness-ts/che
 import { parseHarnessChessPuzzleCsv } from '@libs/chess-puzzle-harness-ts/seed-harness-chess-puzzles-web';
 import { PuzzleValidationReport } from '@libs/chess-puzzle-server-ts/puzzle-validation-report';
 
-/**
- * §35 validation over the browser-bundled puzzle fixture (the web harness host /
- * `bun run dev` pool). The file fixtures are covered by the `validate:puzzles`
- * script test in `@libs/chess`.
- */
 describe('harness web puzzle fixture', () => {
   test('every row passes the §23 validation pass', () => {
     const report = new PuzzleValidationReport();

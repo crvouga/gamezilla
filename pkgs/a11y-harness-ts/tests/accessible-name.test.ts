@@ -1,8 +1,3 @@
-/**
- * Examples from the W3C Accessible Name and Description Computation 1.2 and
- * its web-platform-tests (`accname/name/*`), plus the HTML-AAM native sources.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { accessibleName } from '@pkgs/a11y-shared-ts/accessible-name';
 import { byId, page } from './dom';

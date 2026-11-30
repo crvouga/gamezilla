@@ -23,11 +23,6 @@ import { useOfflineGameBrowse } from './use-offline-game-browse';
 import { useSpaceCan } from './use-space-can';
 import { useSpaceRoomSelector } from './use-space-room-selector';
 
-/**
- * A space opened with `?game=<id>` (a puzzle link, …) starts that game for
- * its host at once, as picking it from the list would. Mounted while the
- * list shows, as the list itself was.
- */
 function OpenLinkedGame(props: {
   readonly games: readonly GameClientDefinition[];
   readonly canSelectGame: boolean;
@@ -41,14 +36,12 @@ function OpenLinkedGame(props: {
       return props.games.find((g) => g.id === game)?.id;
     },
     (linked) => {
-      // Selecting reads the connection state at the moment the link opens.
       if (linked !== undefined) untrack(() => props.onSelectGame(linked));
     }
   );
   return null;
 }
 
-/** Every mode of `game`'s family, in the order registered; none for a game with one. */
 function gameModes(
   games: readonly GameClientDefinition[],
   game: GameClientDefinition
@@ -61,7 +54,6 @@ function gameModes(
   );
 }
 
-/** A guest tried to leave the host's game: only the host moves the space. */
 function HostChoosesNotice(): JSX.Element {
   return (
     <Text variant="caption" testId={Handles.spaceHostChoosesGame}>
@@ -86,13 +78,10 @@ export function GamesMainMenu(): JSX.Element {
     () => sessionUi.spaceId,
     PERMISSION.spacesSelectGame
   );
-  // The answer belongs to the game it was given on: a new game withdraws it.
   const [hostChooses, setHostChooses] = createSignal(() => {
     shownGame();
     return false;
   });
-  // A guest is told why going back did nothing, connected or not: only the
-  // host moves the space.
   const onBackToGames = (): void => {
     if (!canSelectGame()) {
       setHostChooses(true);

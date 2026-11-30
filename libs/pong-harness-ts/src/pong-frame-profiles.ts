@@ -7,12 +7,6 @@ const SAME_DEVICE = {
   dropProbability: 0,
 };
 
-/**
- * The devices Pong's objectives are judged on: a bot game on a phone whose
- * storage keeps up, on a slow phone (storage and timers both late), and two
- * people on their own devices on one network. Each runs 20 virtual seconds
- * of play at a 60 Hz display.
- */
 export const PONG_FRAME_PROFILES: Readonly<Record<string, PongFrameProfile>> = {
   'bot on a phone': {
     play: 'bot',
@@ -40,5 +34,4 @@ export const PONG_FRAME_PROFILES: Readonly<Record<string, PongFrameProfile>> = {
   },
 };
 
-/** Seeds each profile is played with. */
 export const PONG_FRAME_SEEDS = [1, 2, 3] as const;

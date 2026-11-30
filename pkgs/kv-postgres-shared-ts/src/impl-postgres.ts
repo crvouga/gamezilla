@@ -1,7 +1,3 @@
-/**
- * SQL-backed {@link Kv}. Schema via defineTable (`kvSchema`); not product appSchema.
- */
-
 import { hotAssert } from '@pkgs/assert-root-shared-ts/hot-asserts';
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import { assertNamespacedKeyword } from '@pkgs/keyword-shared-ts/keyword';
@@ -16,12 +12,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { KvImplPostgresTx } from './impl-postgres-tx';
 import { reconcileKvPostgres } from './reconcile-postgres';
 
-/**
- * Postgres-backed {@link Kv}.
- *
- * - **`new KvImplPostgres(sqlClient, now)`** — hot paths after reconcile.
- * - **`KvImplPostgres.open(...)`** — reconcile then construct.
- */
 export class KvImplPostgres implements Kv {
   constructor(
     private readonly sqlClient: SqlClient,
@@ -68,8 +58,6 @@ export class KvImplPostgres implements Kv {
     assertKvRecord(hotAssert(), value, 'kv postgres put');
     const iso = new Date(this.now()).toISOString();
     const payload = JSON.stringify(value);
-    // Avoid ON CONFLICT … DO UPDATE — mockingbird-postgres mishandles excluded.* on
-    // second upsert. UPDATE-then-INSERT matches soft-delete resurrect semantics.
     const updated = await this.sqlClient.run(
       sql<void>`
         UPDATE kv

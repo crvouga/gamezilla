@@ -33,26 +33,19 @@ import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { usePermissionInputs } from './use-permission-subject';
 import { usePrivacyDecision } from './use-privacy-decision';
 
-/** The single client permission API (§22.5). Reads are reactive. */
 export type Permissions = {
-  /** Decision for doing `action` now (a quota: consuming one more unit). */
   readonly can: (action: AppPolicyKey) => Decision;
-  /** Units left in the current window; `null` = unlimited / not metered. */
   readonly remaining: (quota: AppQuota) => number | null;
-  /** Optimistic local consume; the server replay is authoritative. */
   readonly consume: (
     quota: AppQuota,
     idempotencyKey: string,
     amount?: number
   ) => Promise<Decision>;
-  /** `can` + run `onDenied(decision)` when denied; returns `allowed`. */
   readonly gate: (
     action: AppPolicyKey,
     onDenied: (decision: Decision) => void
   ) => boolean;
-  /** Per-action UI treatment from config. */
   readonly treatment: (action: AppPolicyKey) => UiTreatment;
-  /** Config entry a denial's `unlockRef` points at. */
   readonly unlock: (decision: Decision) => UnlockEntry | undefined;
 };
 
@@ -68,10 +61,6 @@ function isDenialMeta(meta: unknown): meta is QuotaDenialMeta {
   return typeof decision === 'object' && decision !== null;
 }
 
-/**
- * The caller's permissions from local synced state only: the policy row,
- * facts and the consumption ledger. Nothing else in the client reads them.
- */
 export function usePermissions(): Permissions {
   const { policy, subject } = usePermissionInputs();
   const privacyDecision = usePrivacyDecision();

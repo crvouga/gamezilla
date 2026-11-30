@@ -6,7 +6,6 @@ import {
 } from '@libs/spaces-harness-ts/space-screen-read';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/** The handles a person can see, including a people list over the stage. */
 function screenHarness(handles: readonly string[]): ProductHarness {
   return {
     actors: new Map([
@@ -48,7 +47,6 @@ test.each(SCREENS)(
   'global offline status preserves the location of $title',
   async ({ handles, expected }) => {
     // regression: global-offline-status-misclassifies-space-screen
-    // regression: space-end-beside-everyday-controls
     const s = screenHarness([Handles.statusConnectionMissing, ...handles]);
     expect(await spaceScreenOf(s, 'bob')).toBe(expected);
   }

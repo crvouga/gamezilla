@@ -56,7 +56,6 @@ function part(root: HTMLElement, selector: string): HTMLElement {
 const tab = (root: HTMLElement, id: string): HTMLElement =>
   part(root, `[data-window-part="tab"][data-panel-id="${id}"]`);
 
-/** Panel ids of each window, in reading order, read from the DOM. */
 function windows(root: HTMLElement): string[] {
   return [
     ...root.querySelectorAll<HTMLElement>('[data-window-part="window"]'),
@@ -72,7 +71,6 @@ function windows(root: HTMLElement): string[] {
   );
 }
 
-/** Drags `id`'s tab to a point given as fractions of the manager's area. */
 async function dragTab(
   root: HTMLElement,
   id: string,

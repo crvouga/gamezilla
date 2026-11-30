@@ -158,7 +158,6 @@ test('a person waiting for an opponent decides the next activity', () => {
       );
       expect(decision.activity).toBe('matchmaking');
       // regression: synthetic-user-waiting-ignores-person
-      // Even one already waiting for another game goes to the person.
       expect(decision.game).toEqual(game);
       const leaving = chooseActivity(
         { ...INPUT, draining: true, waitingOpponents: [game] },

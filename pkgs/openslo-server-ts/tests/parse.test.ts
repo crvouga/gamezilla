@@ -1,4 +1,4 @@
-// @io-wall-ok — reads the fixture objective file.
+// @io-wall-ok
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -43,7 +43,6 @@ const slo = (spec: Doc = {}, name = 'delivery'): Doc => ({
   },
 });
 
-/** JSON is YAML: one document per item, `---` between them. */
 const yaml = (...docs: readonly Doc[]) =>
   docs.map((d) => JSON.stringify(d)).join('\n---\n');
 

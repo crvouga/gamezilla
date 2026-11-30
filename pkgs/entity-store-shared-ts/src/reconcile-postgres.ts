@@ -13,7 +13,6 @@ export type ReconcileEntityStorePostgresOptions = {
   readonly indexPhase?: ReconcilePostgresSchemaOptions['indexPhase'];
 };
 
-/** Bring `entity_store` in line on Postgres. */
 export async function reconcileEntityStorePostgres(
   client: SqlClient,
   options?: ReconcileEntityStorePostgresOptions

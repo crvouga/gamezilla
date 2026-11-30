@@ -1,8 +1,3 @@
-/**
- * Stack + promise-`finally` ALS used when `globalThis.AsyncLocalStorage` is
- * missing or non-constructable (browser).
- */
-
 export class StackAsyncLocalStorage<T> {
   private store: T | undefined;
   private readonly stack: Array<T | undefined> = [];

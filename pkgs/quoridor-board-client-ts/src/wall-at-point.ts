@@ -1,7 +1,5 @@
 import type { Point } from './board-camera';
 
-/** Map the playable lattice only. Headers, the outer rim and square centres
- * are never wall targets. Rectangles include the current zoom and pan. */
 export function wallAtPoint(board: HTMLElement, point: Point): string | null {
   const first = board
     .querySelector('[data-cell="a9"]')

@@ -1,15 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * On-color context -- propagates a contrast-safe foreground set down the tree.
- *
- * Colored surfaces (gradients, brand fills, avatars, solid buttons) wrap their
- * children in an {@link OnColorProvider}; text/CSS (`--ui-on-fg*`) and icons
- * (`useOnColor`) then pick a legible default color automatically.
- *
- * When no provider is present, colors fall back to the theme's normal
- * `text` / `textSecondary` / `icon` variables.
- */
-
 import type { OnColorSet } from '@pkgs/ui-root-shared-ts/contrast';
 import { bestOnColor } from '@pkgs/ui-root-shared-ts/contrast';
 import type { JSX } from '@solidjs/web';
@@ -18,7 +6,6 @@ import { useThemeTokens } from '../theme-context/index';
 
 const OnColorContext = createContext<Accessor<OnColorSet | null> | null>(null);
 
-/** Current contrast-safe foreground set (reactive). */
 export function useOnColor(): Accessor<OnColorSet> {
   const ctx = useContext(OnColorContext);
   const tokens = useThemeTokens();

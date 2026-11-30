@@ -28,7 +28,6 @@ When('Alice moves the keyboard through the bug report', (w) =>
 When('Alice describes the bug as {string}', (w, description: string) =>
   w.apply(describeBug, description)
 );
-// regression: feedback-dialog-host-focus
 Then("Alice's keyboard is in the bug report", async (w) =>
   expect(await w.read(readKeyboardInBugReport)).toBe(true)
 );
@@ -40,7 +39,6 @@ Then(
     expect(await w.read(readKeyboardVisits)).toEqual(shown);
   }
 );
-// regression: feedback-typing-steals-focus
 Then("Alice's keyboard stays on the description", async (w) =>
   expect(await w.read(readKeyboardOnDescription)).toBe(true)
 );

@@ -6,10 +6,6 @@ import {
   showContentHome,
 } from './content-journey-device';
 
-/**
- * The attempt a pack's tile, its next puzzle or a published puzzle's row
- * just opened; on a published puzzle's own page, a new one started there.
- */
 export async function startJourneyAttempt(
   device: ContentJourneyDevice
 ): Promise<string> {
@@ -23,7 +19,6 @@ export async function startJourneyAttempt(
   return contentAttribute(device, 'content-attempt', 'data-attemptid');
 }
 
-/** Reopens a saved attempt from History and stats, unfinished or solved. */
 export async function openJourneyAttempt(
   device: ContentJourneyDevice,
   id: string
@@ -35,7 +30,6 @@ export async function openJourneyAttempt(
     throw new Error('The saved attempt did not reopen at its own identity');
 }
 
-/** The board's own status line says the last move is kept. */
 export async function waitForJourneyPosition(
   device: ContentJourneyDevice
 ): Promise<void> {
@@ -44,10 +38,6 @@ export async function waitForJourneyPosition(
     .expect.text('Progress saved on this device.', { ...device, exact: false });
 }
 
-/**
- * Reads the attempt's completion record on its progress screen, then
- * returns to the board.
- */
 export async function expectJourneyCompletion(
   device: ContentJourneyDevice,
   text: string
@@ -62,7 +52,6 @@ export async function restartJourneyAttempt(
   await contentTap(device, 'content-restart');
   await contentTap(device, 'content-restart-confirm');
   await contentTap(device, 'content-restart-dismiss');
-  // Dismissing the saved outcome puts the fresh attempt on the board.
   await device.ui.get('content-restart-dismiss').wait('hidden', device);
   return contentAttribute(device, 'content-attempt', 'data-attemptid');
 }

@@ -14,10 +14,6 @@ export type NotificationsCtx = {
   readonly createId: CreateId;
 };
 
-/**
- * Transaction-scoped notifications writer. Construct inside outbox consumers /
- * use cases — never store on long-lived fields.
- */
 export class Notifications {
   constructor(private readonly ctx: NotificationsCtx) {}
 

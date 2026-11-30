@@ -3,7 +3,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import type { Accessor } from 'solid-js';
 
-/** Starting uses the pinned pack definition, without waiting for derived rows. */
 export function useContentPackChoiceReady(
   revisionId: Accessor<string>,
   packRevisionId: Accessor<string | null>

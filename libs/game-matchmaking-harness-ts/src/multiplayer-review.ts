@@ -6,11 +6,8 @@ import {
   showMultiplayerMoveList,
 } from './multiplayer-places';
 
-/** The seat below the board, nearest the person holding the device. */
 export type NearestMultiplayerSeat = {
-  /** The opponent's name and rating, when it is theirs. */
   readonly opponent: string | null;
-  /** Whose clock the seat carries: the first side's (`white`) or the second's. */
   readonly clock: 'white' | 'black' | null;
 };
 
@@ -30,11 +27,6 @@ export async function nearestMultiplayerSeat(
   };
 }
 
-/**
- * The earlier position a person's screen shows, as the number of moves
- * played to reach it: 0 at the start of the game. Null while their board
- * shows the current position.
- */
 export async function shownEarlierPosition(
   s: ProductHarness,
   actor: string
@@ -49,7 +41,6 @@ export async function shownEarlierPosition(
   }
 }
 
-/** The description a listener hears of the position being reviewed. */
 export async function shownReviewDescription(
   s: ProductHarness,
   actor: string
@@ -59,10 +50,6 @@ export async function shownReviewDescription(
   return (await description.isVisible()) ? await description.text() : null;
 }
 
-/**
- * The move list is in front of the person after this: the game in play
- * lists its moves, and a finished game's are one row from its result.
- */
 export async function bringMultiplayerMoveList(
   s: ProductHarness,
   actor: string
@@ -71,12 +58,6 @@ export async function bringMultiplayerMoveList(
   await showMultiplayerMoveList(s, actor);
 }
 
-/**
- * The person turns their own board around, or back: with the control
- * beside the moves they are stepping through, or from the game's commands,
- * which return to the game. A game that is over has no commands, and its
- * board is turned from its moves.
- */
 export async function pressFlipMultiplayerBoard(
   s: ProductHarness,
   actor: string
@@ -91,13 +72,11 @@ export async function pressFlipMultiplayerBoard(
   await flip.tap();
 }
 
-/** Where a person takes their own board in the move list. */
 export type MultiplayerReviewStep =
   | 'start'
   | 'back'
   | 'forward'
   | 'current'
-  /** The position after this many moves, chosen in the move list. */
   | number;
 
 const REVIEW_CONTROLS = {
@@ -107,14 +86,6 @@ const REVIEW_CONTROLS = {
   current: 'multiplayer-return-to-current',
 } as const;
 
-/**
- * The person reviews the matched game on the screen in front of them: goes
- * to the start, steps back or forward one move (with its control, or with
- * the keyboard's left or right arrow), returns to the current position, or
- * chooses a move in the move list. A move is chosen in the list the game in
- * play shows, which opens the moves on it; the steps are on the moves
- * themselves, opened first. The person stays there, reviewing.
- */
 export const reviewMultiplayerMoves = scenarioAction({
   name: 'reviewMultiplayerMoves',
   act: async (
@@ -141,11 +112,6 @@ export const reviewMultiplayerMoves = scenarioAction({
   },
 });
 
-/**
- * The position the board in front of the person shows, in the game's own
- * notation: an earlier position while they review one, else the current
- * position. Null without a matched game's board.
- */
 export async function shownBoardPosition(
   s: ProductHarness,
   actor: string

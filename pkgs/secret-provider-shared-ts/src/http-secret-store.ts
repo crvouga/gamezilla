@@ -22,15 +22,9 @@ export type InfisicalSecretStoreOptions = {
   readonly domain: string;
   readonly workspaceId: string;
   readonly env: string;
-  /** Service token or short-lived access token. */
   readonly token: string;
   readonly fetchFn: InfisicalFetch;
   readonly secretPath?: string;
-  /**
-   * Also read the secrets this environment imports from others, as the
-   * Infisical CLI and the secrets action do. A secret of the environment's
-   * own wins over an imported one, and a later import over an earlier.
-   */
   readonly includeImports?: boolean;
 };
 
@@ -82,8 +76,6 @@ function parseSecretsListBody(json: unknown): SecretRow {
     if (entry === null) continue;
     row[entry[0]] = entry[1];
   }
-  // Present only when the request asked for imports; never overrides a
-  // secret already read, so the last import and the environment's own win.
   const imports = (json as Record<string, unknown>)['imports'];
   for (const imported of Array.isArray(imports) ? imports.toReversed() : []) {
     const importedSecrets =
@@ -151,7 +143,6 @@ function buildWriteHeaders(token: string): Record<string, string> {
   };
 }
 
-/** Infisical returns 409 or 400 `"Secret already exist"` when POST hits an existing key. */
 function isSecretAlreadyExists(status: number, bodyText: string): boolean {
   if (status === 409) return true;
   if (status !== 400) return false;

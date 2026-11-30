@@ -72,7 +72,6 @@ describe('email link boundaries', () => {
       const late = await fixture.post('email/confirm', { token: lapsed });
       expect(late.status).toBe(401);
       expect(await late.json()).toEqual({ error: 'expired' });
-      // A lapsed link was spent by the attempt: it stays refused.
       expect(
         (await fixture.post('email/confirm', { token: lapsed })).status
       ).toBe(401);
@@ -121,11 +120,9 @@ describe('email link boundaries', () => {
         { status: 202, body: '{}' },
         { status: 202, body: '{}' },
       ]);
-      // Asking is not signing in: nobody new exists until a link is opened.
       expect(
         await fixture.db.query(sql<{ id: string }>`SELECT id FROM idp_users`)
       ).toHaveLength(1);
-      // The unserved address was never mailed, and holds no link to guess.
       expect(fixture.inbox.all()).toHaveLength(mailsBefore + 2);
       expect(fixture.inbox.latest(UNSERVED_ADDRESS)).toBeNull();
       expect(
@@ -151,13 +148,11 @@ describe('email link boundaries', () => {
               (await fixture.post('email/request', { email }, index % 2)).status
             ).toBe(202);
           }
-          // Served or not, the eleventh ask is refused alike.
           expect(
             (await fixture.post('email/request', { email }, 1)).status
           ).toBe(429);
         }
         expect(fixture.inbox.all()).toHaveLength(10);
-        // One address being throttled does not throttle another.
         expect(
           (await fixture.post('email/request', { email: 'bob@example.com' }))
             .status
@@ -229,7 +224,6 @@ describe('email link boundaries', () => {
       expect(
         (await fixture.post('email/confirm', { token }, 0, attacker)).status
       ).toBe(400);
-      // The refused confirm did not spend the link.
       expect(
         (
           await fixture.post('email/confirm', { token }, 0, {
@@ -294,7 +288,6 @@ describe('email link boundaries', () => {
       expect(
         await fixture.db.query(sql<{ id: string }>`SELECT id FROM idp_users`)
       ).toEqual([]);
-      // An address the host does not serve was never going to be mailed.
       expect(
         (await fixture.post('email/request', { email: UNSERVED_ADDRESS }))
           .status

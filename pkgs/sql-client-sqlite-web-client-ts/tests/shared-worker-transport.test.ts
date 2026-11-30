@@ -19,7 +19,6 @@ import type {
   DbChangedNotify,
 } from '@pkgs/sql-client-sqlite-web-shared-ts/rpc';
 
-/** Timers that never fire: heartbeats and RPC timeouts stay parked. */
 const parkedTimers: Timers = {
   setTimeout: () => 0,
   clearTimeout: () => undefined,
@@ -27,11 +26,6 @@ const parkedTimers: Timers = {
   clearInterval: () => undefined,
 } as unknown as Timers;
 
-/**
- * One SharedWorker broker shared by every "page". Messages hop a microtask,
- * like a real MessagePort; a discarded page's port never fires `close`
- * (WebKit has no MessagePort close event).
- */
 function installSharedWorker(
   options: {
     readonly liveness?: BrokerLiveness;
@@ -78,7 +72,6 @@ function installSharedWorker(
   return broker;
 }
 
-/** One browser's Web Locks: exclusive, first come first served, `ifAvailable`. */
 function fakeLocks(): LivenessLocks & {
   readonly watch: BrokerLiveness;
   readonly held: () => readonly string[];
@@ -160,7 +153,6 @@ function openPage() {
         listeners.set(type, listener);
       },
     },
-    // A discarded or frozen page never finishes its async disconnect.
     { disconnect: () => new Promise<void>(() => undefined) },
     transport,
     () => {
@@ -241,8 +233,6 @@ describe('shared-worker transport across page loads', () => {
     try {
       expect((await first.connect()).role).toBe('owner');
       expect((await next.connect()).role).toBe('proxy');
-      // Disconnect and the queued query reach the broker before its promotion
-      // message reaches the new owner page.
       first.leaveOnUnload();
       expect(
         await next.request('query', { sql: 'SELECT 1 AS kept', values: [] })
@@ -370,10 +360,7 @@ describe('shared-worker transport across page loads', () => {
     expect((await openPage().connect()).role).toBe('owner');
   });
 
-  // regression: sqlite-web-navigation-dead-owner — a same-tab navigation
-  // (the sign-in callback, any reload) left the previous page owning the
-  // store: discarded, or frozen in the back/forward cache still holding its
-  // OPFS handles. The next page waited on the dead owner and boot hung.
+  // regression: sqlite-web-navigation-dead-owner
   test('the next page in the tab owns the database at once', async () => {
     installSharedWorker();
     const first = openPage();
@@ -386,10 +373,7 @@ describe('shared-worker transport across page loads', () => {
     expect(first.storeReleased()).toBe(true);
   });
 
-  // regression: sqlite-throttled-owner-reaped — an app tab left in the
-  // background stopped heartbeating (hidden-tab timers run about once a
-  // minute), the broker reaped it while its worker still held the OPFS
-  // files, and every new tab was made owner and failed to open the database.
+  // regression: sqlite-throttled-owner-reaped
   test('a background owner whose heartbeats stop keeps serving the next tab', async () => {
     let now = 0;
     const locks = fakeLocks();

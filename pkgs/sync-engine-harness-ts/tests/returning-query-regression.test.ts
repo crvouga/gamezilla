@@ -6,7 +6,6 @@ import { exampleLocalSchema } from '@pkgs/sync-engine-harness-ts/local-schema';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 
 test('a mutation keeps the rows returned by its atomic write', async () => {
-  // regression: sync-mutation-returning-discarded
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {

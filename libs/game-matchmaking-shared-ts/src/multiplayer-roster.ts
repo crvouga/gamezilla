@@ -1,7 +1,6 @@
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { MultiplayerGame } from './game-state';
 
-/** Durable seat columns are opaque identities, independent of a game's visual labels. */
 export const MULTIPLAYER_SIDES = ['white', 'black', 'red', 'blue'] as const;
 export type MultiplayerRoster = Pick<
   MultiplayerGame,
@@ -51,7 +50,6 @@ export function withMultiplayerClock(
   return { ...game, [`${side}_ms`]: ms };
 }
 
-/** Consent is a set of actual participants; malformed stored consent grants none. */
 export function multiplayerVotes(
   game: MultiplayerRoster,
   stored: string | null | undefined
@@ -75,7 +73,6 @@ export function multiplayerVotes(
   }
 }
 
-/** The people filling a new game's declared seats, in seat order. */
 export type MultiplayerSeatOwners = {
   readonly whiteId: string;
   readonly blackId: string;
@@ -83,7 +80,6 @@ export type MultiplayerSeatOwners = {
   readonly blueId?: string;
 };
 
-/** Assign people to two to four declared seats; every seat gets exactly one person. */
 export function multiplayerSeatOwners(
   seats: readonly GameSide[],
   owners: readonly string[]
@@ -107,7 +103,6 @@ export function multiplayerSeatOwners(
   };
 }
 
-/** A rematch keeps everyone and moves each person one seat along the declared order. */
 export function rotatedSeatOwners(
   game: MultiplayerRoster,
   seats: readonly GameSide[]

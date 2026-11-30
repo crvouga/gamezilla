@@ -1,11 +1,3 @@
-/**
- * Every membership provider this product can bill through, in one list.
- * Composition roots — the API Worker, `billing:sync`, the secret registry —
- * iterate it and never name a provider, so adding, dropping or swapping one
- * is an edit here plus configuration. Nothing else in the product imports a
- * provider package (the `import-billing-vendor` lint rule).
- */
-
 import { PADDLE_MEMBERSHIP_PROVIDER } from '@pkgs/billing-paddle-shared-ts/provider-module';
 import type {
   MembershipProviderEnv,
@@ -19,7 +11,6 @@ import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 export const MEMBERSHIP_PROVIDER_MODULES: readonly MembershipProviderModule[] =
   [STRIPE_MEMBERSHIP_PROVIDER, PADDLE_MEMBERSHIP_PROVIDER];
 
-/** `MembershipProviderEnv.readSecret` over a secret store: trimmed, blank is unset. */
 export function membershipSecretReader(
   secretStore: SecretStore
 ): MembershipProviderEnv['readSecret'] {
@@ -30,7 +21,6 @@ export function membershipSecretReader(
   };
 }
 
-/** A module failed to build from its configuration. */
 export class MembershipProviderConfigError extends Error {
   constructor(provider: string, cause: unknown) {
     super(
@@ -40,11 +30,6 @@ export class MembershipProviderConfigError extends Error {
   }
 }
 
-/**
- * Builds every configured provider (in list order) and registers them with
- * the checkout provider `chooseCheckout` picks from their ids. `null` when
- * none is configured.
- */
 export async function createConfiguredMembershipProviders(args: {
   readonly env: MembershipProviderEnv;
   readonly chooseCheckout: (configured: readonly string[]) => string | null;

@@ -2,7 +2,6 @@ import type { ProductHarnessLogBuffer, ProductHarnessLogEntry } from './ports';
 
 const DEFAULT_CAPACITY = 500;
 
-/** Ring-buffer log sink for a product-harness node (client-a / server-a). */
 export function createProductHarnessLogBuffer(
   capacity = DEFAULT_CAPACITY
 ): ProductHarnessLogBuffer {

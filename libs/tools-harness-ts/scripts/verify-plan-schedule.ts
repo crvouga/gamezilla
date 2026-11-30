@@ -1,17 +1,4 @@
-// @io-wall-ok — CI scheduling adapter; records only shard indexes and cached task identities.
-/**
- * Which shards a Verify plan starts. A shard whose tasks are all cache hits has
- * nothing to execute, so no runner is started for it: `verify:start` records
- * its cached verdicts here and hands the workflow a matrix of the shards that
- * still have work. A cached result is a passed result for those exact
- * inputs, the same verdict the shard itself would have reported.
- *
- * The matrix is a `verify:start` job output, and GitHub drops a job output
- * that contains a masked secret (`github-verify-plan-output-secret-masking`).
- * One dev secret is the digit `1` (Verify run 38209389895), so the matrix
- * names no shard: the shards with work are numbered first, the matrix has
- * one entry for each, and shard N is the Nth matrix job.
- */
+// @io-wall-ok
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
@@ -21,15 +8,11 @@ import type { VerifyPlan, VerifyShard } from './verify-shards';
 import { executes, validatePlan } from './verify-shards';
 
 export type VerifySchedule = {
-  /** Verify-stage shards with at least one task to execute: `0..n-1`. */
   readonly shards: readonly number[];
-  /** Whether the fan-in stage has a task to execute. */
   readonly consumers: boolean;
-  /** Shards past the prerequisites with nothing to execute. */
   readonly cached: readonly number[];
 };
 
-/** Number the verify shards with work first, so the workflow starts `0..n-1`. */
 export function startedFirst(plan: VerifyPlan): VerifyPlan {
   const verifications = plan.shards.filter(
     (shard) => shard.stage === 'verifications'
@@ -46,10 +29,6 @@ export function startedFirst(plan: VerifyPlan): VerifyPlan {
   return started;
 }
 
-/**
- * Each punctuation-only entry carries a shared runner slot (-) and a unique
- * shard token (+). Rotate small matrices across slots as new runs arrive.
- */
 export function shardMatrix(
   schedule: Pick<VerifySchedule, 'shards'>,
   runId = 0
@@ -65,7 +44,6 @@ export function shardMatrix(
   );
 }
 
-/** One Turbo invocation hashes the whole graph before its producers write files. */
 export function deploymentPlan(plan: VerifyPlan): VerifyPlan {
   if (verifySchedule(plan).shards.length > 1) return plan;
   const seconds = plan.shards.reduce((sum, shard) => sum + shard.seconds, 0);
@@ -91,7 +69,6 @@ export function verifySchedule(plan: VerifyPlan): VerifySchedule {
   };
 }
 
-/** The result file a shard writes when every task it owns is a cache hit. */
 export function cachedShardResult(shard: VerifyShard) {
   if (executes(shard))
     throw new Error(`Shard ${shard.index} has uncached tasks`);
@@ -120,7 +97,6 @@ const ROOT = join(import.meta.dirname, '../../..');
 const DIRECTORY = '.cache/verify-ci';
 const CACHED = `${DIRECTORY}/cached`;
 
-/** Write one verdict archive per cached shard and the matrix to `output`. */
 export function writeSchedule(
   plan: VerifyPlan,
   root = ROOT,

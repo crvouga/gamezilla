@@ -43,11 +43,6 @@ import { useNotebookDoc } from './use-notebook-doc';
 import type { SchemaIndex, SchemaWakeSubscribe } from './use-schema-index';
 import { useSchemaIndex } from './use-schema-index';
 
-/**
- * Per-node SQL notebook. Replaces the table browser. Notebook SQL is
- * persisted via ObjectStore; results are in-memory. Writes go through the
- * live SqlClient and bypass sync-engine mutation replay (debug surface).
- */
 export function SqlNotebookPane(props: {
   readonly sqlClient: SqlClient;
   readonly nodeId: string;
@@ -110,7 +105,6 @@ export function SqlNotebookPane(props: {
   );
 }
 
-/** Loading / error block in place of the notebook. */
 function NotebookStatus(props: { readonly children: JSX.Element }) {
   return (
     <Surface tone="background" grow padding="2xl" gap="sm">

@@ -22,10 +22,6 @@ import {
 } from './room-client-core';
 import type { RoomClientPersist } from './room-client-persist';
 
-/**
- * Everything a wire applier needs, built once per client (not per frame).
- * Frames are applied synchronously; only persistence is deferred.
- */
 export type WireEnv<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -36,7 +32,6 @@ export type WireEnv<
   readonly persist: RoomClientPersist;
   readonly sendSync: () => void;
   readonly flushOutbound: () => void;
-  /** Ask to be admitted again; `false` when the refusal has to stand. */
   readonly readmit: () => boolean;
   readonly reportError: (err: RoomError | Error) => void;
   readonly notify: () => void;
@@ -99,10 +94,6 @@ export function applyWelcome(env: AnyWireEnv, msg: Welcome): void {
     return;
   }
 
-  // A batch answering an earlier request (a duplicate of a partial welcome
-  // the device already applied) adds nothing: the device's own request for
-  // the rest is in flight, so it waits for that rather than starting over.
-  // regression: room-stale-partial-welcome-resets-replica
   if (
     behindWithoutEntries &&
     msg.fromSeq < core.lastSeq &&
@@ -127,7 +118,6 @@ export function applyWelcome(env: AnyWireEnv, msg: Welcome): void {
   env.persist.appendCommitted(suffix);
   rebase(core);
   if (msg.lastSeq !== core.lastSeq) {
-    // Partial welcome (bounded batch) — keep progress, ask for the rest.
     env.notify();
     env.sendSync();
     return;
@@ -149,7 +139,6 @@ export function applyCommitted(env: AnyWireEnv, msg: Committed): void {
   const commandId = msg.commandId;
   if (first !== undefined) {
     if (first.seq <= core.lastSeq) {
-      // Duplicate / already-applied batch (dedup replay): only settle the ack.
       if (commandId !== undefined) {
         ackQueued(env, commandId);
         env.notify();
@@ -175,11 +164,6 @@ export function applyCommitted(env: AnyWireEnv, msg: Committed): void {
   env.notify();
 }
 
-/**
- * Whether the refusal settled the command. A refusal for a lapsed session
- * does not while the device can be admitted again: the command stays queued
- * and goes out once more on the connection opened afresh.
- */
 export function applyRejected(env: AnyWireEnv, msg: Rejected): boolean {
   if (isSessionExpired(msg.error) && env.readmit()) {
     env.core.synced = false;

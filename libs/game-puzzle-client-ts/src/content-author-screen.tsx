@@ -28,7 +28,6 @@ import {
 } from './use-content-author-workspace';
 import { useDeniedView } from './use-denied-view';
 
-/** What the view's builder props hold before there is a working copy. */
 const NO_BODY: ContentBody = {
   title: '',
   description: '',
@@ -37,7 +36,6 @@ const NO_BODY: ContentBody = {
 };
 const NO_SAVE = { saving: false, dirty: false, error: null } as const;
 
-/** `board`: the game's editor, or the pack's puzzles. */
 function AuthorStage(props: {
   document: ContentDocument;
   workspace: ContentAuthorWorkspace;
@@ -64,7 +62,6 @@ function AuthorStage(props: {
   );
 }
 
-/** `preview`: the puzzle on its board, or the pack's puzzles and one of them. */
 function AuthorPreview(props: {
   document: ContentDocument;
   workspace: ContentAuthorWorkspace;
@@ -89,7 +86,6 @@ function AuthorPreview(props: {
   );
 }
 
-/** `publish`: playtest (a puzzle), validate and publish, on the workspace. */
 function AuthorPublication(props: {
   document: ContentDocument;
   workspace: ContentAuthorWorkspace;
@@ -119,7 +115,6 @@ function AuthorPublication(props: {
   );
 }
 
-/** `board`: undo and redo, offered once this session's edits are kept. */
 function AuthorHistory(props: {
   workspace: ContentAuthorWorkspace;
 }): JSX.Element {
@@ -136,7 +131,6 @@ function AuthorHistory(props: {
   );
 }
 
-/** The builder for one working copy, wired to saves, history and copies. */
 function AuthorWorkspaceScreen(props: {
   document: ContentDocument;
   initial: ContentDraft;
@@ -238,8 +232,6 @@ export function ContentAuthorScreen(props: {
       .content()
       .drafts.find((entry) => entry.id === document()?.working_draft_id)
   );
-  // Independent SQL watches can deliver the new head before its draft row.
-  // Keep the workspace alive: only an explicit choice adopts another body.
   const initial = createMemo<ContentDraft | null>(
     (first) => first ?? draft() ?? null
   );
@@ -253,11 +245,9 @@ export function ContentAuthorScreen(props: {
   });
   const status = () => {
     if (data.isLoading()) return 'loading';
-    // A document asked for by id may still be on its way.
     if (document() === undefined) return data.isFetching() ? 'loading' : 'gone';
     return initial() === null ? 'missing' : 'ready';
   };
-  /** The builder's inputs, once it may open on a working copy. */
   const workspaceInput = createMemo(() => {
     const doc = document();
     const first = initial();

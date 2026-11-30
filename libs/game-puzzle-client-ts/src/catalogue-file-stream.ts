@@ -1,7 +1,6 @@
 import { Decompress } from 'fzstd';
 import { readCatalogueFile } from './catalogue-file-reading';
 
-/** A chosen file's bytes; streaming Zstandard keeps a whole database out of memory. */
 export function catalogueFileStream(
   file: File,
   name: string,

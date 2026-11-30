@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import {
@@ -13,8 +11,6 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
-
-/** Story-only DataTable fixtures: a small club's players. */
 
 export type Player = {
   readonly id: string;
@@ -85,7 +81,6 @@ export const PLAYER_COLUMNS: readonly TableColumn<Player>[] = [
 
 export type PlayerTableProps = DataTableProps<Player, 'everyone' | 'online'>;
 
-/** The players table in its ready state; stories override one state each. */
 export const PLAYER_TABLE: PlayerTableProps = {
   caption: 'Players',
   count: '5 players',
@@ -127,7 +122,6 @@ export const PLAYER_TABLE: PlayerTableProps = {
   testId: 'players',
 };
 
-/** A working table: search and the filter narrow the rows as typed. */
 export function LivePlayerTable(props: Partial<PlayerTableProps>): JSX.Element {
   const [query, setQuery] = createSignal('');
   const [shown, setShown] = createSignal<'everyone' | 'online'>('everyone');
@@ -169,7 +163,6 @@ export function LivePlayerTable(props: Partial<PlayerTableProps>): JSX.Element {
   );
 }
 
-/** The live table on its own, as the fixtures' mount check opens it. */
 export default function DataTableExample(): JSX.Element {
   return (
     <ExampleRoot>

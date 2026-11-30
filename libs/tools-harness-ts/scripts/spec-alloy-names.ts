@@ -1,23 +1,9 @@
-/**
- * The product-facing names of an Alloy structure (`specs/<domain>/*.als`):
- * its signatures and their fields. Like a Quint model's names, each must be
- * some term's `model` in the context's ubiquitous language, so
- * `spec-glossary.ts` hands them to the same verification (`@pkgs/gherkin/glossary`).
- *
- * A small regex reader, not a parser: comments are blanked (lines kept), then
- * every `[abstract|one|lone|some|var] sig A, B [extends C | in C] { … }` gives
- * its names, and each `name[, name]: <multiplicity> Type` at the top level of
- * its body gives fields. Facts, predicates and assertions are the structure's
- * own and need no term.
- */
-
 export type AlloyDeclaration = {
   readonly name: string;
   readonly kind: 'sig' | 'field';
   readonly line: number;
 };
 
-/** Blank `//`, `--` and block comments, keeping every newline and offset. */
 function stripComments(source: string): string {
   const blank = (text: string) => text.replace(/[^\n]/g, ' ');
   return source
@@ -36,7 +22,6 @@ function lineAt(text: string, index: number): number {
   return line;
 }
 
-/** The body of the sig whose `{` is at `open`, up to its matching `}`. */
 function bodyAt(text: string, open: number): string {
   let depth = 0;
   for (let i = open; i < text.length; i++) {
@@ -46,7 +31,6 @@ function bodyAt(text: string, open: number): string {
   return text.slice(open + 1);
 }
 
-/** Top-level comma-separated pieces of a sig body, with their offsets. */
 function pieces(
   body: string
 ): readonly { readonly text: string; readonly at: number }[] {
@@ -74,7 +58,6 @@ function fieldsOf(
   body: string
 ): AlloyDeclaration[] {
   const out: AlloyDeclaration[] = [];
-  // `a, b: set X` splits at the comma: carry names until a piece has a colon.
   let pending: { name: string; at: number }[] = [];
   for (const piece of pieces(body)) {
     const trimmed = piece.text.trim();
@@ -105,7 +88,6 @@ function fieldsOf(
   return out;
 }
 
-/** Every sig and field an Alloy source declares, in source order. */
 export function alloyNames(source: string): readonly AlloyDeclaration[] {
   const text = stripComments(source);
   const out: AlloyDeclaration[] = [];

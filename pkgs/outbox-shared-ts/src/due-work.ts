@@ -3,13 +3,6 @@ import { unleased } from './delivery-claim';
 import type { DrainOutboxDeps } from './drain';
 import { reconciledEvents } from './ensure-deliveries';
 
-/**
- * Does this drain's scope contain work due at this read's clock cutoff?
- * Include both existing deliveries and the events the drain would still give
- * a delivery (`reconciledEvents`). A later concurrent write or availability
- * time belongs to a subsequent observation, just as it does after an empty
- * drain pass.
- */
 export async function hasDueOutboxWork(
   args: Pick<
     DrainOutboxDeps,
@@ -31,8 +24,6 @@ export async function hasDueOutboxWork(
     ),
     ' UNION ALL '
   );
-  // Existing deliveries use their retry time and consumer id, even if the
-  // event disappeared or that consumer now subscribes to another event type.
   const rows = await args.db.query(sql<{ due_work: number }>`
     SELECT 1 AS due_work FROM outbox_deliveries d
     WHERE d.processed_at IS NULL AND d.deleted_at IS NULL

@@ -35,7 +35,6 @@ export function withinRunUntilBudget(args: {
   return true;
 }
 
-/** The labels still pending, hottest first — the storm's likely source. */
 function describeHeap(heap: readonly Task[]): string {
   const counts = new Map<string, number>();
   for (const task of heap) {
@@ -49,19 +48,10 @@ function describeHeap(heap: readonly Task[]): string {
   return top.length > 0 ? top : '(none)';
 }
 
-/** Fired-Task ceiling for one top-level drain (`runFor` / `waitForIdle`). */
 export const MAX_DRAIN_STEPS = 100_000;
 
-/** Fired-Task counter for one top-level drain. */
 export type DrainBudget = { steps: number };
 
-/**
- * Every drain path fires Tasks through `fireOneDue`, so counting there is what
- * bounds all of them. A Task that reschedules itself at the same virtual
- * instant never moves the clock, and before this budget the drain spun
- * forever: the process pinned a core, allocated, and no per-test timeout could
- * preempt it. Fail with the pending labels instead.
- */
 export function assertDrainBudget(
   budget: DrainBudget,
   heap: readonly Task[]

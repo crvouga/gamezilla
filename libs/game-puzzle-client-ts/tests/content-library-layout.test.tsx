@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The puzzle sections' own lists: Play puzzles (the named packs, then what
- * others published), Build puzzles (creating, then the person's drafts,
- * with their playtests behind it) and History and stats.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import {
   PuzzlePacksHomeScreenView,
@@ -82,7 +75,6 @@ const VIEW: PuzzlePacksHomeScreenViewProps = {
 
 type Screen = PuzzlePacksHomeScreenViewProps['place']['screen'];
 
-/** The section on one of its small screens. */
 function renderPlace(
   place: Screen,
   view: Partial<PuzzlePacksHomeScreenViewProps> = {}
@@ -92,7 +84,6 @@ function renderPlace(
 
 const PLACES = ['packs', 'creations', 'playtests', 'history'] as const;
 
-/** What only each screen holds. */
 const OWN: Record<(typeof PLACES)[number], readonly string[]> = {
   packs: ['content-bundled-bundled-1', 'content-published-revision-1'],
   creations: [
@@ -105,16 +96,9 @@ const OWN: Record<(typeof PLACES)[number], readonly string[]> = {
   history: ['content-attempt-attempt-1', 'content-attempt-attempt-2'],
 };
 
-// regression: content-library-one-long-page — playing, finished attempts,
-// publishing, drafts and playtests competed on one long page, then on a
-// hub of rows leading to lists. Playing, building and looking back are now
-// separate choices of the game, and no screen holds another's lists.
-// regression: content-library-scrolled-past-title — every list stacked in
-// one column, so opening the last published puzzle scrolled the title out
-// of view. Each section is a screen of its own.
-// regression: library-sections-hang-left — wide, "Finished" and the
-// playtests hung in one column under a two-column list. Playtests stand on
-// their own screen, apart from what was played.
+// regression: content-library-one-long-page
+// regression: content-library-scrolled-past-title
+// regression: library-sections-hang-left
 test('playing, building and looking back never share a screen', () => {
   for (const place of PLACES) {
     renderPlace(place);
@@ -133,10 +117,6 @@ test('playing, building and looking back never share a screen', () => {
   }
 });
 
-// regression: content-play-too-many-presses — a starter pack's puzzle took
-// a choice, a hub row, a pack, a puzzle page and a start button. Play
-// puzzles lists the packs themselves: a pack opens its grid, and a puzzle
-// on its own goes straight to its board.
 test('Play lists the named packs first, each with how far along it is', () => {
   const editions: string[] = [];
   const played: string[] = [];
@@ -157,8 +137,6 @@ test('Play lists the named packs first, each with how far along it is', () => {
     'content-published-revision-1',
     'content-published-revision-2',
   ]);
-  // A pack's progress is solved over total at the row's end, as in a level
-  // list, so packs compare at a glance.
   expect(
     screen
       .getByTestId('content-bundled-bundled-1')
@@ -185,10 +163,7 @@ test('a puzzle that could not be started is said first, with its retry', () => {
   expect(retried).toEqual(['again']);
 });
 
-// regression: library-continue-holds-finished — "Continue" listed finished
-// puzzles and private playtests beside the ones to pick up. History holds
-// what is unfinished and what is solved under their own titles; the
-// playtests of the person's drafts stay with building.
+// regression: library-continue-holds-finished
 test('History keeps unfinished and solved apart; playtests are their own list', () => {
   const section = (row: HTMLElement) =>
     row.closest('[data-component="PreviewCardGrid"]');
@@ -217,11 +192,8 @@ test('History keeps unfinished and solved apart; playtests are their own list', 
   );
 });
 
-// regression: content-library-scrolled-past-title — each saved attempt
-// repeated "Your progress is kept at this edition."
-// regression: library-engineer-copy — the note said "Each attempt keeps
-// your progress at the edition you started" and "Playtests change no
-// personal or pack progress". It is said plainly, once for its list.
+// regression: content-library-scrolled-past-title
+// regression: library-engineer-copy
 test('the history note is plain and said once for the list', () => {
   renderPlace('history', {
     attempts: [
@@ -252,10 +224,7 @@ test('the history note is plain and said once for the list', () => {
   expect(document.body.textContent).not.toContain('Playtests change no');
 });
 
-// regression: library-continue-sparse-desktop — wide, two unfinished
-// puzzles were two cards and then an empty page, later padded with
-// Browse's picks under "More to play". What is unfinished is one list in
-// History that never borrows from what others published.
+// regression: library-continue-sparse-desktop
 test('two unfinished puzzles are their list alone, never padded with picks', () => {
   renderWide('history', {
     attempts: [
@@ -321,12 +290,8 @@ test('each list loads its own next page', () => {
   expect(asked).toEqual(['published', 'owned', 'attempts', 'attempts']);
 });
 
-// regression: library-creation-before-continue — creating once came before
-// the list to continue. Creating now lives only in Build puzzles, first,
-// beside what the person has built.
-// regression: content-library-create-off-screen — on a phone the create
-// controls sat after every list, far below the first screen. They lead
-// Build, before the drafts.
+// regression: library-creation-before-continue
+// regression: content-library-create-off-screen
 test('Build leads with creating, then the drafts, then the playtests', () => {
   const opened: Screen[] = [];
   const created: string[] = [];
@@ -422,11 +387,7 @@ function chip(row: HTMLElement, testId: string): HTMLElement {
   return found;
 }
 
-// regression: content-library-mixed-values — the library was all text, and
-// one right-hand column mixed a difficulty ("Easy") with a kind ("Puzzle",
-// "Pack") and a status ("Draft") as if they were one kind of value. Each
-// row now leads with a picture of its board, and kind, difficulty and
-// status are chips of three distinct looks.
+// regression: content-library-mixed-values
 test('rows lead with their board and keep kind, difficulty and status apart', () => {
   const view: Partial<PuzzlePacksHomeScreenViewProps> = {
     published: [
@@ -472,16 +433,9 @@ test('rows lead with their board and keep kind, difficulty and status apart', ()
   expect(new Set(looks).size).toBe(3);
 });
 
-// regression: library-pack-progress-unlabelled — a finished puzzle's card
-// said "Weekend counts · Solved 1/3", which read as the puzzle's own
-// progress though it counts the pack's puzzles. The line now says "Pack:
-// Weekend counts · 1 of 3 solved".
-// regression: library-solved-progress-contradicts — a finished puzzle's
-// card read "Finished … 1 of 3 solved", as if it were itself unsolved.
-// regression: content-library-sparse-rows — each 960px row held a small
-// thumbnail and a title and nothing else, and on a phone "Thirteen
-// without …" was cut short. Each card shows the puzzle's difficulty and
-// its pack's progress, and its title wraps instead of being cut.
+// regression: library-pack-progress-unlabelled
+// regression: library-solved-progress-contradicts
+// regression: content-library-sparse-rows
 test('attempts say difficulty and pack progress, and titles are never cut short', () => {
   renderPlace('history', {
     attempts: [
@@ -553,10 +507,7 @@ function renderWide(
   ));
 }
 
-// regression: library-difficulty-one-blue — "Easy" and "Medium" were the
-// same blue tag, so how hard a puzzle is read only from its word. The usual
-// words now take tints that climb with them (easy green, medium amber, hard
-// red), and any other word an author chose stays the plain info tag.
+// regression: library-difficulty-one-blue
 test('difficulty tags take distinct tints that climb with how hard', () => {
   const difficulties = ['Easy', 'Medium', 'Hard', 'Tricky'];
   renderPlace('packs', {

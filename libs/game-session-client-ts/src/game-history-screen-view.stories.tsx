@@ -8,7 +8,6 @@ import {
   GameHistoryScreenView,
 } from './game-history-screen-view';
 
-/** Storybook's clock starts at 1_700_000_000_000; games end before it. */
 const NOW = 1_700_000_000_000;
 const HOUR = 3_600_000;
 const ago = (hours: number): string =>
@@ -27,7 +26,6 @@ const BOT: GameHistoryPlayer = {
   local: false,
 };
 
-/** Avery's view: each row names who Avery played and leads with Avery's result. */
 const RECORDS: readonly GameHistoryRow[] = [
   {
     id: 'game-4',
@@ -161,7 +159,6 @@ const ENDINGS = [
   { outcome: 'lost', label: 'By time' },
 ] as const;
 
-/** A season of play: two dozen finished games, newest first. */
 const MANY_RECORDS: readonly GameHistoryRow[] = Array.from(
   { length: 24 },
   (_, index) => ({

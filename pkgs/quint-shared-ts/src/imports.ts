@@ -1,4 +1,3 @@
-/** Import paths, excluding quoted examples and comments, including multiline imports. */
 export function quintImportPaths(source: string): string[] {
   const tokens =
     source.match(

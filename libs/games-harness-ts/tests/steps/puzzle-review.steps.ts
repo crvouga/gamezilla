@@ -1,10 +1,3 @@
-/**
- * Reviewing a played puzzle of the run's game from the game log, and
- * stepping through the line in place once its solution is shown. "Move N"
- * is the position after the Nth move of the line, with move N highlighted;
- * every position expected is the known puzzle's, asked of the game's rules.
- */
-
 import { expect } from 'bun:test';
 import { knownPuzzleLinePoint } from '@libs/game-session-harness-ts/puzzle-line-layout';
 import { solveKnownPuzzle } from '@libs/game-session-harness-ts/puzzle-moves';
@@ -45,13 +38,11 @@ import {
 type Direction = 'back' | 'forward';
 type End = 'start' | 'end';
 
-/** Open the review of `actor`'s current puzzle from the game log. */
 async function openReview(w: HarnessWorld, actor: Actor): Promise<void> {
   await focusStats(w, actor);
   await w.s.apply(openPuzzleReviewFromLog, actor, currentPuzzle(w, actor));
 }
 
-/** The review shows the authored point and highlights its move, when one exists. */
 async function expectReviewAt(
   w: HarnessWorld,
   actor: Actor,
@@ -84,7 +75,6 @@ When(
 Given(
   '{actor} is reviewing the solved puzzle at {puzzlePosition}',
   async (w, actor: Actor, point: PuzzleLinePoint) => {
-    // Onto the game's known puzzle first, unless already on a puzzle.
     if (!playsPuzzles(w, actor)) await enterKnownPuzzle(w, actor);
     await w.s.apply(focusActor, actor);
     await w.s.apply(solveKnownPuzzle, actor, puzzleGameId(w));
@@ -148,7 +138,6 @@ When(
   '{actor} jumps to the {end} of the revealed line',
   async (w, actor: Actor, end: End) => {
     await w.s.apply(focusActor, actor);
-    // The line is stepped through on its own place, behind the result.
     await w.s.apply(showPuzzleLine, actor);
     await w.s.apply(useReviewControl, actor, end);
   }
@@ -172,7 +161,6 @@ Given('the puzzle has since been retired', async (w) => {
   const actor = lastPuzzlePlayer(w);
   const puzzle = currentPuzzle(w, actor);
   await w.s.apply(retireCataloguePuzzle, puzzle);
-  // Precondition guard: the retirement has reached the solver's device.
   await w.s.until((surf) => isPuzzleRetiredOnDevice(surf, actor, puzzle), {
     maxMs: SETTLE_MS,
   });

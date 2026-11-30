@@ -7,7 +7,6 @@ import { initialLightCyclesState } from '@libs/light-cycles-shared-ts/light-cycl
 import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles-step';
 import { createSignal, onCleanup } from 'solid-js';
 
-/** Precompute real states so render profiling does not also profile bot search. */
 function motionTrace(count: 2 | 3 | 4) {
   const config = lightCyclesConfig();
   const step = createLightCyclesStep(config);
@@ -33,7 +32,6 @@ function motionTrace(count: 2 | 3 | 4) {
   return trace;
 }
 
-/** The existing Storybook virtual-time event replays each production state. */
 export function lightCyclesMotion(count: 2 | 3 | 4, canvas: HTMLElement) {
   const trace = motionTrace(count);
   const initial = trace[450];
@@ -41,8 +39,6 @@ export function lightCyclesMotion(count: 2 | 3 | 4, canvas: HTMLElement) {
   const [state, setState] = createSignal(initial);
   const tickRate = lightCyclesConfig().tickRate;
   let elapsed = 0;
-  // Start with accumulated trails, not an empty field. The recorded trace
-  // retains normal collisions, round transitions and countdowns.
   const advanceTime = (event: Event) => {
     const ms: unknown = (event as CustomEvent<unknown>).detail;
     if (typeof ms !== 'number' || !Number.isFinite(ms) || ms < 0) return;

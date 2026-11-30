@@ -6,7 +6,6 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
-/** Real SQLite (bun:sqlite) behind a client that records every statement. */
 function openSqlite() {
   const db = new Database(':memory:');
   db.run('PRAGMA foreign_keys = ON');
@@ -49,7 +48,6 @@ const profilesSlice = registerTables([
   }),
 ]);
 
-/** Tables another owner keeps in the same database, each with two indexes. */
 function addUnrelatedTables(db: Database, count: number): void {
   for (let i = 0; i < count; i++) {
     db.run(`CREATE TABLE other_${i} (id TEXT PRIMARY KEY, a TEXT, b TEXT)`);
@@ -68,7 +66,6 @@ function schemaSql(db: Database): unknown[] {
     .all();
 }
 
-/** The crash state after a rebuild's `RENAME` and `CREATE` committed. */
 function interruptRebuild(db: Database, table: string, ddl: string): void {
   db.run(`ALTER TABLE ${table} RENAME TO _old_${table}`);
   db.run(ddl);

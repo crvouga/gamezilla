@@ -1,17 +1,13 @@
-/** Accounting window of a consumable quota. */
 export type QuotaWindow = 'day' | 'week' | 'month' | 'rolling24h' | 'lifetime';
 
-/** Where calendar windows start: UTC midnight or the user's local midnight. */
 export type ResetBoundary = 'utcMidnight' | 'userLocalMidnight';
 
-/** A consumable allowance. `limit: null` = unlimited. */
 export type QuotaGrant = {
   readonly limit: number | null;
   readonly window: QuotaWindow;
   readonly resetBoundary?: ResetBoundary;
 };
 
-/** `[startMs, resetsAtMs)`; lifetime windows never reset (`resetsAtMs: null`). */
 export type WindowBounds = {
   readonly startMs: number;
   readonly resetsAtMs: number | null;
@@ -52,7 +48,6 @@ function zonedFields(ms: number, timeZone: string): Record<string, number> {
   return out;
 }
 
-/** Offset (local − UTC, ms) of `timeZone` at instant `ms`. */
 function zoneOffsetMs(ms: number, timeZone: string): number {
   const f = zonedFields(ms, timeZone);
   const asUtc = Date.UTC(
@@ -79,11 +74,9 @@ function localParts(ms: number, timeZone: string | null): LocalParts {
   return { y: f['year'] ?? 1970, m: (f['month'] ?? 1) - 1, d: f['day'] ?? 1 };
 }
 
-/** The instant of local midnight on the given calendar date. */
 function midnightMs(parts: LocalParts, timeZone: string | null): number {
   const naive = Date.UTC(parts.y, parts.m, parts.d);
   if (timeZone === null) return naive;
-  // Two passes converge across a DST transition (offset differs at the guess).
   const first = naive - zoneOffsetMs(naive, timeZone);
   return naive - zoneOffsetMs(first, timeZone);
 }
@@ -98,7 +91,6 @@ function addDays(parts: LocalParts, days: number): LocalParts {
 }
 
 function weekday(parts: LocalParts): number {
-  // 0 = Monday … 6 = Sunday (ISO weeks).
   return (new Date(Date.UTC(parts.y, parts.m, parts.d)).getUTCDay() + 6) % 7;
 }
 
@@ -123,11 +115,6 @@ function calendarBounds(
   };
 }
 
-/**
- * Window containing `nowMs`. Calendar windows start at UTC midnight, or at
- * local midnight in `timeZone` for `userLocalMidnight` (falls back to UTC when
- * no zone is known). DST days are 23 h / 25 h long, never shifted.
- */
 export function quotaWindowBounds(args: {
   readonly grant: QuotaGrant;
   readonly nowMs: number;

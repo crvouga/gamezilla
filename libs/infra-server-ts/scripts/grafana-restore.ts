@@ -1,4 +1,4 @@
-// @io-wall-ok — OpenTofu CLI composition for restoring an archived Grafana instance.
+// @io-wall-ok
 import type { GrafanaRestore } from '@libs/infra-shared-ts/grafana-restore';
 import {
   grafanaRestoreAccountArgs,
@@ -16,12 +16,6 @@ import { applyArgs, showArgs } from '@libs/infra-shared-ts/tofu-command';
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofu } from './tofu-process';
 
-/**
- * Restores the Grafana scope before the fully refreshed plan: untaint views
- * Grafana created but could not read back, adopt or create the account, and
- * return the environment the next plan runs with (the views pass when any
- * view is missing from state).
- */
 export async function restoreGrafana(input: {
   paths: TofuPaths;
   target: Target;
@@ -57,10 +51,6 @@ type PassInput = {
   lock: boolean;
 };
 
-/**
- * The credential pass: adopt the management policy Grafana kept and mint its
- * token, so the account pass can look the account up.
- */
 async function mintManagementCredential(input: PassInput): Promise<void> {
   console.log(
     '[infra] Grafana management credential missing from state: adopting its policy and minting a token'
@@ -75,7 +65,6 @@ async function mintManagementCredential(input: PassInput): Promise<void> {
   });
 }
 
-/** Plan one restore pass, refuse it on any denial, back state up, apply. */
 async function applyPass(
   input: PassInput,
   pass: {
@@ -112,10 +101,6 @@ async function applyPass(
     fail(`Grafana restore: ${label} apply failed`);
 }
 
-/**
- * The account pass: import the account Grafana kept and give it a new
- * token, so the views pass can read what else was kept.
- */
 async function adoptKeptGrafanaAccount(input: PassInput): Promise<void> {
   console.log(
     '[infra] Grafana views account missing from state: adopting the one Grafana kept, or creating it'

@@ -205,7 +205,6 @@ Then(
       expect(current).not.toMatchObject({ title });
       return;
     }
-    // With no earlier attempt to keep apart, starting it shows that it starts.
     await w.run.apply(startStandaloneAttempt, 'bob:phone', { title });
     expect(await w.run.read(currentAttemptView, 'bob:phone')).toMatchObject({
       title,

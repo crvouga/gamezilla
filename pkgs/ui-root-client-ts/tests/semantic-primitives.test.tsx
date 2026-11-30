@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Text, headings, landmarks, lists and the small semantic hosts: the element
- * is the meaning, the props are tokens.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
 import { Divider } from '@pkgs/ui-root-client-ts/divider';

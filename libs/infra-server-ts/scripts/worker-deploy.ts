@@ -1,16 +1,4 @@
-// @io-wall-ok — deploy helper shared by the Worker apps' deploy scripts.
-/**
- * Ships a Worker to the environment in `SECRETS_ENV`. The config is
- * `wrangler.toml` rendered for the environment (its name, local Durable
- * Object binding and the ids of resources OpenTofu made for it); secrets
- * upload with the version. Hostnames are not wrangler's: OpenTofu binds them.
- * Nothing here ever deletes a Worker — a Durable Object migration error fails
- * the release.
- *
- * The application Worker releases as a version (`src/worker-release.ts`):
- * upload (beside the migration), then deploy at 100%, smoke-check, and roll
- * back on failure. Rolling back by hand is `scripts/rollback.ts`.
- */
+// @io-wall-ok
 import {
   appendFileSync,
   mkdirSync,
@@ -28,6 +16,7 @@ import type {
 import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
+import { SMOKE_PROBE_TIMEOUT_MS } from '../src/release-health';
 import {
   currentVersionId,
   goLive,
@@ -51,7 +40,6 @@ function readBaseConfig(appDir: string): WranglerConfig {
   ) as WranglerConfig;
 }
 
-/** Writes `<appDir>/.cache/wrangler.<label>.json`; returns its path. */
 function writeConfig(
   appDir: string,
   label: string,
@@ -97,11 +85,7 @@ function readOutput(path: string): WranglerResult['output'] {
     .map((line) => JSON.parse(line) as Record<string, unknown>);
 }
 
-/** Wrangler, the health probe and the clock, as the release's ports. */
 function releasePorts(accountId: string): ReleasePorts {
-  // Wrangler searches every parent directory for a config, so run it where
-  // no ancestor holds the app's unrendered wrangler.toml (whose name is the
-  // `{namespace}` placeholder). Name-only commands then read no config.
   const cacheDir = resolve(import.meta.dir, '../../..', '.cache', 'wrangler');
   mkdirSync(cacheDir, { recursive: true });
   return {
@@ -134,7 +118,7 @@ function releasePorts(accountId: string): ReleasePorts {
     probe: async (url) => {
       try {
         const response = await fetch(url, {
-          signal: AbortSignal.timeout(10_000),
+          signal: AbortSignal.timeout(SMOKE_PROBE_TIMEOUT_MS),
         });
         if (response.status !== 200) return false;
         const body = (await response.json()) as { status?: unknown };
@@ -159,7 +143,6 @@ function writeSummary(lines: readonly string[]): void {
   if (summary) appendFileSync(summary, `${lines.join('\n')}\n`);
 }
 
-/** What the upload phase hands the go-live phase, in `<appDir>/.cache`. */
 type UploadRecord = {
   readonly message: string;
   readonly previous: string | null;
@@ -170,10 +153,6 @@ function uploadRecordPath(appDir: string): string {
   return join(appDir, '.cache', 'release-upload.json');
 }
 
-/**
- * Runs `use` with the release request: the rendered config and a secrets
- * file that exists only for the call.
- */
 async function withRequest<T>(
   options: {
     readonly appDir: string;
@@ -205,10 +184,6 @@ async function withRequest<T>(
   }
 }
 
-/**
- * Upload phase: records the live version, then uploads this release as a
- * version that takes no traffic. Runs while the database migrates.
- */
 export async function uploadAppWorker(options: {
   readonly appDir: string;
   readonly secrets: Readonly<Record<string, string>>;
@@ -228,11 +203,6 @@ export async function uploadAppWorker(options: {
   });
 }
 
-/**
- * Go-live phase, after the migration: sends all traffic to the uploaded
- * version, smoke-checks `/api/health` on the apex and API hosts, and rolls
- * back to the version that was live before if either does not answer.
- */
 export async function goLiveAppWorker(options: {
   readonly appDir: string;
   readonly secrets: Readonly<Record<string, string>>;

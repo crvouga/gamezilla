@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
@@ -35,14 +34,12 @@ function documentChange(view: EditorView, value: string) {
   );
 }
 
-/** External updates stay outside the local undo history. */
 function replaceDocument(view: EditorView, value: string): void {
   view.updateState(
     view.state.apply(documentChange(view, value).setMeta('addToHistory', false))
   );
 }
 
-/** Points the field at the open suggestion list and its selected row. */
 function describeSuggestions(
   field: Element,
   listId: string,
@@ -60,7 +57,6 @@ function describeSuggestions(
 
 type Suggestion = EditorSuggestion | null;
 
-/** Names one suggestion, so a dismissed one stays dismissed. */
 function marked(match: EditorSuggestion): string {
   return `${match.from}:${match.query}`;
 }
@@ -90,7 +86,6 @@ function useEditor(props: MarkdownEditorProps) {
     },
     submit: () => props.onSubmit?.(),
   });
-  /** Builds the view in `host`; returns its teardown. */
   const mount = (host: HTMLElement): (() => void) => {
     const current = createMarkdownView({
       host,
@@ -129,7 +124,6 @@ function useEditor(props: MarkdownEditorProps) {
       current: view(),
       value: props.value,
       commands: props.commands ?? [],
-      // What the view's own callbacks read when it is told to update.
       shown: [
         props.disabled,
         props.invalid,
@@ -139,7 +133,6 @@ function useEditor(props: MarkdownEditorProps) {
     }),
     ({ current, value, commands }) => {
       if (!current) return;
-      // The view reads the props above through its callbacks as it updates.
       untrack(() => sync(current, value, commands));
     }
   );

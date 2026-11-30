@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The inbox is one list on every size: what needs the person first, then
- * the Activity timeline, every heading on the edge the title and the
- * filter chips start on.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
@@ -30,7 +24,6 @@ const router: AppRouter = {
   canGoBack: () => false,
 };
 
-/** Time stands still: no card's "1h ago" ticks during a test. */
 const STILL = {
   clock: { now: () => Date.parse('2023-11-14T22:00:00.000Z') },
   timers: {
@@ -102,7 +95,6 @@ function renderInbox(size: { width: number; height: number }): HTMLElement {
   return container;
 }
 
-/** The heading's inset from the list's own edge, as the classes give it. */
 function insetsBetween(heading: HTMLElement, body: Element): string[] {
   const insets: string[] = [];
   let node: HTMLElement | null = heading;
@@ -126,7 +118,6 @@ test('on a desktop Needs you leads the list under All, with no side column', () 
   const activity = screen.getByRole('heading', { name: 'Activity' });
   expect(body?.contains(needsYou)).toBe(true);
   expect(body?.contains(activity)).toBe(true);
-  // Needs you comes first, Activity under it.
   expect(
     needsYou.compareDocumentPosition(activity) &
       Node.DOCUMENT_POSITION_FOLLOWING
@@ -144,9 +135,7 @@ test('on a phone every heading starts on the list edge, like the title and chips
   }
 });
 
-// regression: notifications-filter-chip-echoes-heading — under All the
-// "Needs you" filter chip sat right above the "Needs you" heading, the same
-// words twice. The chip says "Action needed"; no chip repeats a heading.
+// regression: notifications-filter-chip-echoes-heading
 test('no filter chip repeats a heading of the list under it', () => {
   renderInbox(DESKTOP);
   const chips = screen.getAllByRole('radio').map((chip) => chip.textContent);
@@ -161,9 +150,7 @@ test('no filter chip repeats a heading of the list under it', () => {
   }
 });
 
-// regression: inbox-count-badge-floats — the "4" beside Needs you kept to
-// its own top (a badge's `self-start`), so it sat 4px above the heading's
-// middle. It sits in a box of its own the heading row centres.
+// regression: inbox-count-badge-floats
 test('the Needs you count is centred on its heading', () => {
   renderInbox(DESKTOP);
   const count = screen.getByTestId('notifications-group-count');

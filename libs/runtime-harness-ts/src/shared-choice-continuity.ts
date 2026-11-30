@@ -7,7 +7,6 @@ import {
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/** A real online-only choice: joining another person's existing space. */
 export const prepareSharedChoice = scenarioAction({
   name: 'prepareSharedChoice',
   act: async (s, actor: string) => {

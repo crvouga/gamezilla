@@ -17,10 +17,6 @@ const TONES: readonly PathGridTone[] = [
   'purple',
 ];
 
-/**
- * All six pair tones, connected and unfinished lines, editing and read-only
- * states. With `onTraceStart` the board can be drawn on, and so magnified.
- */
 export default function PathGridBoardExample(
   props: Pick<
     PathGridBoardProps,

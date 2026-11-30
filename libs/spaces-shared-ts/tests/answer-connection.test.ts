@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { onlineAfterRefresh } from '@libs/spaces-shared-ts/answer-connection';
 
 describe('onlineAfterRefresh', () => {
-  // regression: journey-host-stuck-on-own-join
   test('answers from the status it has when the sweep never finishes', async () => {
     const online = await onlineAfterRefresh({
       originAnswered: () => Promise.resolve(),

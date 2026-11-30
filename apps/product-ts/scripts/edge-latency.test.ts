@@ -19,6 +19,5 @@ test('messages sent together arrive one latency later, in order', async () => {
   expect(arrived).toEqual([]);
   clock.advance(1);
   for (let flush = 0; flush < 5; flush++) await settled();
-  // A network delays each message; it does not send one per round trip.
   expect(arrived).toEqual([1, 2, 3]);
 });

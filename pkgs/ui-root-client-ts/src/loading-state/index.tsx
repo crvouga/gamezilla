@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -25,11 +23,6 @@ export type LoadingStateProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/**
- * The spinner size a `LoadingState` of `variant` shows by default. A
- * whole-screen load stands alone in an empty viewport, where 24px reads as a
- * speck, so `fill` takes `lg`.
- */
 export function loadingStateSpinnerSize(
   variant: StateBlockVariant | undefined
 ): NonNullable<SpinnerProps['size']> {

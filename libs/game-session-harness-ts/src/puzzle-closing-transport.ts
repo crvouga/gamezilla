@@ -4,7 +4,6 @@ import { apiUrlToRoomWebSocketUrl } from '@libs/spaces-shared-ts/space-room-url'
 import { WebSocketRoomTransport } from '@pkgs/room-adapter-web-shared-ts/websocket-transport';
 import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 
-/** A connection admitted before the app closes, retained until its finish commits. */
 export async function puzzleClosingTransport(
   s: ProductHarness,
   actor: string,

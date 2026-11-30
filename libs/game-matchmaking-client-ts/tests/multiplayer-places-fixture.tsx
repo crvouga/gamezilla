@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** `MatchmakingScreenView` moved by its own place machine, for tests. */
-
 import { mock } from 'bun:test';
 import {
   MatchmakingScreenView,
@@ -27,7 +24,6 @@ import { createEffect, createSignal, flush } from 'solid-js';
 
 const accepted = () => mock(() => Promise.resolve());
 
-/** A two-player game in play, as the person to move may act on it. */
 export const GAME: MultiplayerGameView = {
   players: 2,
   leave: 'resign',
@@ -46,7 +42,6 @@ export const GAME: MultiplayerGameView = {
   record: null,
 };
 
-/** The same game over with a result. */
 export const FINISHED: MultiplayerGameView = {
   ...GAME,
   leave: null,
@@ -115,11 +110,6 @@ function base(): Omit<
   };
 }
 
-/**
- * Mount the view in `stage`, on its home or on `open`, at a window `width`.
- * The returned handle changes the stage and the view's arguments, as the
- * data would, and reads the place shown.
- */
 export function mountPlaces(options: {
   readonly stage: MultiplayerStage;
   readonly open?: Exclude<MultiplayerPlace['screen'], 'ratings'>;
@@ -181,7 +171,6 @@ export function mountPlaces(options: {
     ...view,
     props,
     place: () => place().screen,
-    /** The bar's Back: false from a stage's home, where it leaves. */
     back: () => {
       const went = back();
       flush();

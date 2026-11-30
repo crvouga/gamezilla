@@ -8,7 +8,6 @@ import { type Accessor, createSignal } from 'solid-js';
 import { useContentGame } from './content-game-context';
 import { useContentLibraryState } from './content-library-context';
 
-/** A puzzle that could not be started, and why. */
 export type ContentPlayFailure = {
   readonly revisionId: string;
   readonly packRevisionId: string | null;
@@ -16,21 +15,13 @@ export type ContentPlayFailure = {
 };
 
 export type ContentPlay = {
-  /**
-   * Puts the person on the puzzle's board in one press: their saved attempt
-   * at it (from this pack first), or a new one started and opened.
-   */
   readonly play: (revisionId: string, packRevisionId: string | null) => void;
-  /** The puzzle being started, while its attempt is being saved. */
   readonly starting: Accessor<string | null>;
   readonly failure: Accessor<ContentPlayFailure | null>;
-  /** Tries the failed start again. */
   readonly retry: () => void;
-  /** The person may play. */
   readonly allowed: Accessor<boolean>;
 };
 
-/** The saved attempt at a puzzle to open again: from this pack first, newest first. */
 function savedAttempt(
   data: ReturnType<typeof useContentLibraryState>,
   revisionId: string,
@@ -50,7 +41,6 @@ function savedAttempt(
   )?.id;
 }
 
-/** Playing a puzzle from a pack's grid, a list, or the board's Next. */
 export function useContentPlay(): ContentPlay {
   const { t } = useLingui();
   const game = useContentGame();

@@ -5,11 +5,6 @@ import type { OriginAvailability } from './origin-availability';
 import { requestHref } from './origin-href';
 import type { HttpFetch } from './types';
 
-/**
- * Fail an interactive origin request immediately while it is unavailable.
- * Background owners may explicitly wait on OriginAvailability; the request
- * itself is never retained for execution after the caller has moved on.
- */
 export function createOriginAwareFetch(args: {
   readonly fetch: HttpFetch;
   readonly availability: OriginAvailability;

@@ -1,5 +1,5 @@
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
-// @sql-vendor-ok — SQLite rebuild uses PRAGMA foreign_keys / legacy_alter_table.
+// @sql-vendor-ok
 
 import { asPhysicalIdent } from '@pkgs/db-schema-root-shared-ts/index-fingerprint';
 import { planClient } from '@pkgs/db-schema-root-shared-ts/plan-client';
@@ -12,10 +12,6 @@ import { emitClientOperation } from './emit';
 export type SqliteOwnership = 'whole-db' | 'declared-only';
 
 export type SqliteDriverOptions = {
-  /**
-   * `declared-only` (default): leave undeclared tables alone (coexist with framework tables).
-   * `whole-db`: drop undeclared tables — the bound DB is wholly owned.
-   */
   readonly ownership?: SqliteOwnership;
 };
 
@@ -23,13 +19,8 @@ export type SqliteDriver = {
   reconcile(): Promise<void>;
 };
 
-/** Staging prefix for a row-preserving rebuild (`_old_<table>`). */
 const STAGING_PREFIX = '_old_';
 
-/**
- * A cache reset discards the current table and any interrupted rebuild of it.
- * Keep the staging convention inside the SQLite adapter.
- */
 export async function dropSqliteTables(
   client: SqlClient,
   names: readonly string[],
@@ -51,22 +42,6 @@ export async function dropSqliteTables(
   }
 }
 
-/**
- * Finish any rebuild interrupted between `RENAME` and `DROP`.
- *
- * A staging table only ever holds the pre-rebuild rows, including retired
- * columns, so it always wins: drop whatever partial table exists under the real
- * name, rename staging back, and let the normal plan converge from a clean
- * state. Recovery therefore cannot lose data.
- *
- * Only staging tables of owned tables are recovered: under `declared-only`
- * another owner's `_old_<name>` is not ours to rename over its `<name>`.
- *
- * Runs inside the same pragma bracket `runRebuild` uses: with `foreign_keys`
- * ON (the real client default) the `DROP` would delete the partial table's rows
- * and trip child `REFERENCES`, and the `RENAME` would rewrite those clauses to
- * point at a staging name. Either failure throws on every boot.
- */
 async function recoverStagedRebuilds(
   client: SqlClient,
   owns: (table: string) => boolean
@@ -118,17 +93,9 @@ async function readForeignKeysEnabled(client: SqlClient): Promise<boolean> {
 async function setPragma(client: SqlClient, statement: string): Promise<void> {
   try {
     await client.run(raw(statement));
-  } catch {
-    // SQLite backend without the pragma (e.g. legacy_alter_table on an old
-    // wasm build). Domain tables never depend on FK enforcement, so the only
-    // loss is FK-repoint protection on rebuild — never copy correctness.
-  }
+  } catch {}
 }
 
-/**
- * Run the rebuild with foreign keys off (their clauses must not be rewritten
- * to point at the staging table) and legacy ALTER semantics on.
- */
 async function runRebuild(
   client: SqlClient,
   statements: readonly Sql<unknown>[]
@@ -148,15 +115,6 @@ async function runRebuild(
   }
 }
 
-/**
- * SQLite schema reconciler.
- *
- * The client is a cache plus an upload queue, so undeclared columns are
- * preserved verbatim rather than treated as drift; declared-column type or
- * nullability mismatch still fails. Retired columns may be dropped on the
- * row-preserving rebuild. Undeclared tables are dropped only under
- * `ownership: 'whole-db'`.
- */
 export function sqlite(
   schema: Schema,
   client: SqlClient,
@@ -171,12 +129,6 @@ export function sqlite(
         client,
         (table) => ownership === 'whole-db' || declaredNames.has(table)
       );
-      // Do not wrap in `client.transaction()`: SQLite auto-commits DDL
-      // (CREATE/ALTER/DROP), which fights the web SQLite backend's BEGIN/COMMIT
-      // and surfaces as "Error finalizing statement" on OPFS. Interrupted
-      // rebuilds are recovered by the staging sweep above.
-      // The plan reads columns and indexes of declared tables only; undeclared
-      // tables need just their names (dropped under `whole-db`).
       const catalog = await readSqliteCatalog(client, declaredNames);
       const plan = planClient(declared, catalog, { ownership });
       if (!plan.ok) {

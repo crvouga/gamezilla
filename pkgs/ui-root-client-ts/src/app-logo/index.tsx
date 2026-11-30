@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -25,7 +23,6 @@ export type AppLogoProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Width:height ratio used when rendering the wordmark text element. */
 const WORDMARK_HEIGHT_RATIO = 0.7;
 
 /**

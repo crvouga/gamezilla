@@ -1,25 +1,13 @@
-/**
- * Does Google still accept the app's OAuth client? Finishing a sign-in trades
- * Google's one-time code for tokens with the client id, secret and registered
- * callback. Trading a code Google never issued proves the rest without a
- * person: Google answers `invalid_grant` only once the client, its secret and
- * its callback all pass, and names whichever of them failed otherwise.
- */
-
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { oauthCallbackOrigin } from '@libs/infra-shared-ts/env-file';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
-/** Google's token endpoint, where the Worker redeems a sign-in's code. */
 export const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
-/** Where the Worker mounts Google's callback under the callback origin. */
 const GOOGLE_CALLBACK_PATH = '/api/auth/callback/google';
 
-/** A PKCE verifier of legal length; the Worker sends one with every code. */
 const PROBE_CODE_VERIFIER = 'health-probe-code-verifier-0123456789abcdefghijk';
 
-/** The redirect URI the Worker registers with Google for `env`. */
 export function googleRedirectUri(env: EnvFile): string {
   return `${oauthCallbackOrigin(env)}${GOOGLE_CALLBACK_PATH}`;
 }
@@ -51,10 +39,6 @@ const REFUSALS: Readonly<Record<string, string>> = {
     "Google does not accept the app's callback for this client (redirect_uri_mismatch)",
 };
 
-/**
- * Google's answer to a code it never issued. Recognised only on
- * `invalid_grant`: the client and secret passed and just the code was bad.
- */
 export function classifyGoogleCodeExchange(
   status: number,
   text: string
@@ -76,7 +60,6 @@ export function classifyGoogleCodeExchange(
   };
 }
 
-/** Trade `code`, which Google never issued, the way the Worker trades a real one. */
 export async function exchangeUnissuedGoogleCode(args: {
   readonly http: HttpClient;
   readonly clientId: string;

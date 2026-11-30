@@ -13,11 +13,6 @@ import { stampIdentity } from '@pkgs/observability-root-shared-ts/identity';
 import type { IdentityScope } from '@pkgs/observability-root-shared-ts/identity-scope';
 import { scopeOf } from '@pkgs/observability-root-shared-ts/identity-scope';
 
-/**
- * Gives every span the identity of the work it belongs to: the process-wide
- * source (a browser has one person) and the ambient scope (a server handles
- * many people at once, so each request binds its own).
- */
 export class IdentitySpanProcessor implements SpanProcessor {
   readonly #identity: IdentitySource | undefined;
   readonly #scopes = new WeakMap<object, IdentityScope>();

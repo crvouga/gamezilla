@@ -19,7 +19,6 @@ import {
   startServer,
 } from './server-rig';
 
-// regression: synthetic-user-room-session-not-renewed
 test('a command refused for a lapsed session leaves no verdict and is accepted once its device is admitted again', async () => {
   const rig = await startServer();
   const lapsed = connectPerson(rig, 'alice', ['session-until:0']);
@@ -52,7 +51,6 @@ test('a command refused for what it is keeps its verdict, lapsed session or not'
   expect(rig.storage.dedup.size).toBe(1);
 });
 
-// regression: synthetic-user-room-session-not-renewed
 test('a device refused for a lapsed session opens its connection afresh and sends the command once more', async () => {
   const rig = await openClient();
   rig.transport.connect();
@@ -60,12 +58,10 @@ test('a device refused for a lapsed session opens its connection afresh and send
   change(rig, 1);
   const id = commandId(rig, 1);
   rig.transport.deliver(rejectedFrame(id, sessionExpired()));
-  // Not a verdict: nothing is undone or reported, and it asks to be admitted.
   expect(rig.transport.reconnects).toBe(1);
   expect(rig.room.getPendingQueueIds()).toEqual([id]);
   expect(rig.errors).toEqual([]);
   expect(readTally(rig.room.getSnapshot())).toBe(1);
-  // Admitted again, the same command goes out once more.
   rig.transport.deliver(welcome([]));
   expect(sentCommands(rig).map((sent) => sent.id)).toEqual([id, id]);
 });

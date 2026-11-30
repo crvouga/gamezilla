@@ -91,7 +91,6 @@ describe('stack plan', () => {
       parseStackOptions(['--instance', 'alpha', '--keep-data'])
     );
     expect(existsSync(kept)).toBe(true);
-    // What the last boot's services published is stale either way.
     await expect(awaitService(keeping, 'web', 20)).rejects.toThrow(
       'timed out waiting for web'
     );

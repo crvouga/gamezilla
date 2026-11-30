@@ -1,11 +1,3 @@
-/**
- * The environment the model reasons about: what each provider will say about
- * an account, and whether a round trip can succeed at all given the faults
- * switched on. Read from the provider nodes directly — their directories and
- * their grants (what each has granted the example app) — because they are
- * the world, not the system under test.
- */
-
 import type { AuthErrorCode } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
@@ -15,28 +7,20 @@ import { accountAt } from './providers';
 import { APPLE_CLIENT_ID, GOOGLE_CLIENT_ID } from './relying-party';
 import type { AuthStore, ProviderAnswers } from './types';
 
-/** Allowed id_token skew at the relying party (see its JWKS verifier). */
 const TOLERANCE_S = 60;
-/** The relying party refuses an id_token issued further ahead than this. */
 const MAX_FUTURE_IAT_S = 300;
-/** The providers' id_tokens live this long. */
 const ID_TOKEN_LIFETIME_S = 3600;
 
 export function clientIdOf(provider: OauthProviderId): string {
   return provider === 'apple' ? APPLE_CLIENT_ID : GOOGLE_CLIENT_ID;
 }
 
-/** What the provider has granted the example app for `accountId`. */
 export type ProviderGrant = {
   readonly subject: string;
   readonly granted: boolean;
   readonly emailChoice: 'share' | 'hide' | null;
 };
 
-/**
- * The provider's own account of the grant: the subject the app is (or would
- * be) issued, whether it holds a consent, and Apple's address choice.
- */
 export async function grantOf(
   idp: AuthIdp,
   provider: OauthProviderId,
@@ -49,11 +33,6 @@ export async function grantOf(
   return grant;
 }
 
-/**
- * What the relying party will learn if `email` signs in at `provider`, or
- * `null` when no such account exists there. Apple's address choice is made
- * once per grant: an existing grant's choice wins over today's answer.
- */
 export async function seenIdentity(
   store: AuthStore,
   provider: OauthProviderId,
@@ -82,10 +61,6 @@ export async function seenIdentity(
   };
 }
 
-/**
- * Whether the consent card will be shown (and so a "deny" answer bites):
- * Apple asks every time; Google only until the app holds a grant.
- */
 async function consentShown(
   store: AuthStore,
   provider: OauthProviderId,
@@ -104,7 +79,6 @@ function exchangeFails(
 ): boolean {
   if (faults.tokenEndpoint !== 'ok') return true;
   if (provider === 'google') return faults.userinfoEndpoint !== 'ok';
-  // Apple is verified by id_token: the key and the clock matter.
   const skew = faults.idTokenClockSkewSeconds;
   return (
     faults.idTokenSignedWithUnknownKey ||
@@ -113,11 +87,6 @@ function exchangeFails(
   );
 }
 
-/**
- * `null` when the provider leg of a round trip will succeed; otherwise the
- * error the app ends up with (`cancelled` covers the person backing out,
- * an unknown address, and a provider that refuses on their behalf).
- */
 export async function providerVerdict(
   store: AuthStore,
   provider: OauthProviderId,

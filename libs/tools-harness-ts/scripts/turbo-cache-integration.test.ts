@@ -192,7 +192,6 @@ test('real Turbo restores remote outputs and invalidates only changed inputs and
     const args = [`--cache=${mode}`, '--output-logs=full'];
     expect(await invoke(root, env, args)).toContain('0 cached, 3 total');
     expect(artifacts.size).toBe(3);
-    // regression: turbo-remote-artifact-url — query the same team scope the CLI wrote.
     const stored = await hashes(root, env);
     expect(
       await wallArtifactQuery(env)([...Object.values(stored), 'missing'])

@@ -1,10 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * A SQLite file as a simulated vendor's storage (the `sqlite` option every
- * `@crvouga/mockingbird-service-*` runtime takes), so a stack started with
- * kept data finds its vendors as it left them.
- */
+// @io-wall-ok
 
 import { Database } from 'bun:sqlite';
 

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   WINDOW_EDGES,
@@ -48,7 +46,6 @@ const MOVE_ICON: Readonly<Record<WindowEdge, IconComponent>> = {
   bottom: ArrowDownIcon,
 };
 
-/** Split and move rows: the menu's equivalents of dragging the active tab. */
 function arrangeActions(
   api: WindowManagerApi,
   text: WindowManagerText,
@@ -90,11 +87,6 @@ function arrangeActions(
   );
 }
 
-/**
- * The rows of a window's menu. They act on the window's visible panel and
- * reach everything a drag does, so the menu is the keyboard and
- * screen-reader path to the same layouts.
- */
 export function useWindowMenuActions(
   windowId: () => string
 ): () => readonly OverflowMenuAction[] {

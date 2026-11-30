@@ -1,27 +1,12 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
+// @io-wall-ok
 
-/**
- * API integration verification orchestrator: ensures wrangler on :8788 is healthy,
- * then runs `@apps/product-api-ts` `test:integration`.
- *
- * When `/api/health` is already OK (`bun dev`), runs tests
- * immediately. Otherwise starts `serve:api`, waits, runs tests, then
- * frees the API port. Self-contained for CI and local — the deploy turbo
- * graph no longer has a separate "Start API" workflow step.
- *
- * Release only (`@apps/product-api-ts#verify:api` in the deploy graph; not part of
- * `bun verify`).
- *
- * Invoked via `bun run --filter @apps/product-api-ts verify:api` under `secrets-run`.
- */
 import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, existsSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { killOrphanEsbuildServices } from '@pkgs/dev-owner-server-ts/kill-orphan-esbuild';
 
-/** Loopback origin for `wrangler dev` in this repo (`apps/product-api-ts` uses port 8788). */
 const DEFAULT_LOCAL_PREVIEW_API_ORIGIN = 'http://localhost:8788';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
@@ -30,7 +15,6 @@ const API_LOG_PATH = join(REPO_ROOT, '.verify-api.log');
 const DEFAULT_WAIT_MS = 240_000;
 const POLL_MS = 500;
 
-/** Like `curl -sf --max-time 2`: any response below 400 within 2 s is healthy. */
 async function probeApiHealth(): Promise<boolean> {
   try {
     const response = await fetch(HEALTH_URL, {
@@ -95,8 +79,6 @@ async function waitForApiHealth(
 
 function killProcessGroup(pid: number, signal: NodeJS.Signals): void {
   if (process.platform === 'win32') {
-    // No process groups on Windows: `taskkill /T` walks the tree by parent pid
-    // and `/F` is the only stop a console process tree honors.
     spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
       stdio: 'ignore',
       windowsHide: true,
@@ -108,9 +90,7 @@ function killProcessGroup(pid: number, signal: NodeJS.Signals): void {
   } catch {
     try {
       process.kill(pid, signal);
-    } catch {
-      // already gone
-    }
+    } catch {}
   }
 }
 
@@ -119,8 +99,6 @@ function startApi(): {
   readonly exited: Promise<number>;
 } {
   const logFd = openSync(API_LOG_PATH, 'w');
-  // Detached = own process group so we can kill wrangler + esbuild together.
-  // Do NOT unref — keep a handle and tear the group down in `stop`.
   const child = spawn(
     'bun',
     ['run', '--filter', '@apps/product-api-ts', 'serve:api'],
@@ -142,7 +120,6 @@ function startApi(): {
         killProcessGroup(pid, 'SIGTERM');
         killProcessGroup(pid, 'SIGKILL');
       }
-      // Fallback if the group leader already exited but listeners remain.
       killOrphanEsbuildServices({ commandIncludes: REPO_ROOT });
     },
     exited,
@@ -166,8 +143,6 @@ async function main(): Promise<void> {
   if (await probeApiHealth()) {
     process.exit(runIntegrationTests());
   }
-
-  // Reclaim stale wrangler listeners from prior local / CI verify runs.
 
   process.stdout.write('[verify-api] API not running — starting…\n');
   const api = startApi();

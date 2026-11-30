@@ -1,5 +1,3 @@
-/** The states a scenario starts the run's game's puzzle file from. */
-
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import {
   choosePuzzleFile,
@@ -30,7 +28,6 @@ export const prepareSavingPuzzleFile = scenarioAction({
   },
 });
 
-/** Alice's loader checks for the saved puzzle file, its answer held. */
 export const beginCheckingPuzzleFile = scenarioAction({
   name: 'beginCheckingPuzzleFile',
   act: async (s) => {

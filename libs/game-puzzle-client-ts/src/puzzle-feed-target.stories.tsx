@@ -10,7 +10,6 @@ import {
 } from './puzzle-screen-story.example';
 import { PuzzleStageScreenView } from './puzzle-stage-screen-view';
 
-/** The feed's `feed-target` place: the rating the feed aims at. */
 const meta = {
   id: 'screens-puzzles-home-target',
   title: 'Screens/Space/Puzzles/Home target',

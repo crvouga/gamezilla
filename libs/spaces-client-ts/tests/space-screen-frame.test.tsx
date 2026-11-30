@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Every screen in a space sits in the space's own rows, loading included. */
-
 import { afterEach, expect, test } from 'bun:test';
 import {
   type SpaceDetailStatus,
@@ -107,7 +104,6 @@ test('a screen not on a template sits under the space’s top bar, with no row o
   const { container } = renderFrame('ready', () => (
     <StackVertical testId="board">{null}</StackVertical>
   ));
-  // Who is here is the top bar's first action, never a row over the screen.
   expect(container.querySelector('[data-space-row="people"]')).toBeNull();
   expect(
     container.querySelector('[data-component="SpacePeopleRow"]')
@@ -120,7 +116,6 @@ test('a screen not on a template sits under the space’s top bar, with no row o
   const stage = container.querySelector('[data-space-row="stage"]');
   expect(stage?.getAttribute('data-scroll')).toBe('fixed');
   expect(stage?.contains(byTestId(container, 'board'))).toBe(true);
-  // The screen's own heading is the page's first; the bar's title is not one.
   expect(container.querySelector('h1, h2, [role="heading"]')).toBeNull();
   expect(byTestId(container, Handles.spaceTitle)?.textContent).toBe('Chess');
 });

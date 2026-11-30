@@ -1,12 +1,3 @@
-/**
- * Identities (`idp_accounts`): who can sign in as which user — one row per
- * provider account or emailed-link address.
- *
- * Addresses are stored lowercased so matching is plain equality, and the
- * provider's verification is stored with them — a verified Google address and
- * an unverified one are not the same claim, and linking depends on that.
- */
-
 import type { SignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import { isSignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
@@ -48,7 +39,6 @@ type RawIdentityRow = {
   readonly last_sign_in_at: unknown;
 };
 
-/** Engines hand booleans back as `true`, `1`, `'1'` or `'t'`. */
 function flag(value: unknown, fallback: boolean): boolean {
   if (value === null || value === undefined) return fallback;
   return value === true || value === 1 || value === '1' || value === 't';
@@ -60,7 +50,6 @@ function iso(value: unknown): string | null {
 }
 
 function mapRow(row: RawIdentityRow): IdentityRow {
-  // Only the linker writes this column, and only with a sign-in method id.
   if (!isSignInMethodId(row.provider)) {
     throw new Error(`idp_accounts: unknown provider ${row.provider}`);
   }
@@ -107,7 +96,6 @@ export class IdentityRepository {
     return row === undefined ? null : mapRow(row);
   }
 
-  /** A user's identities, oldest link first. */
   async listForUser(userId: string): Promise<IdentityRow[]> {
     const rows = await this.db.query(sql<RawIdentityRow>`
       SELECT ${COLUMNS} FROM idp_accounts
@@ -117,10 +105,6 @@ export class IdentityRepository {
     return rows.map(mapRow);
   }
 
-  /**
-   * Identities elsewhere that claim `email` (relay addresses excluded: a
-   * relay is unique to one Apple account and one developer team).
-   */
   async findByEmail(email: string): Promise<IdentityRow[]> {
     const rows = await this.db.query(sql<RawIdentityRow>`
       SELECT ${COLUMNS} FROM idp_accounts
@@ -130,12 +114,6 @@ export class IdentityRepository {
     return rows.map(mapRow).filter((row) => !row.isPrivateEmail);
   }
 
-  /**
-   * Attach an identity to `userId`. Concurrent callbacks race on the unique
-   * `(provider, provider_user_id)`; the loser adopts the winner's owner.
-   *
-   * @returns the user the identity belongs to after the insert.
-   */
   async insert(userId: string, identity: ProviderIdentity): Promise<string> {
     const now = isoFromMs(this.clock.now());
     await this.db.run(sql`
@@ -158,10 +136,6 @@ export class IdentityRepository {
     return owner.userId;
   }
 
-  /**
-   * What the provider says now: the address can change under a stable
-   * subject, and a name Apple sent once must not be erased by its silence.
-   */
   async refresh(identity: ProviderIdentity): Promise<void> {
     const now = isoFromMs(this.clock.now());
     await this.db.run(sql`
@@ -210,7 +184,6 @@ export class IdentityRepository {
     `);
   }
 
-  /** `true` when this provider event was already applied (and records it). */
   async seenEvent(args: {
     readonly provider: string;
     readonly jti: string;

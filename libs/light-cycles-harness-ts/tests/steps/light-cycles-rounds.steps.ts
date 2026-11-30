@@ -15,7 +15,6 @@ import {
 import { arrangeRoundWins } from '@libs/light-cycles-harness-ts/light-cycles-round-actions';
 import { onStartingCells } from '@libs/light-cycles-harness-ts/light-cycles-starting-cells';
 
-/** The round result shows for 2 seconds; everyone sees it within that. */
 const RESULT_MS = 2000;
 
 Given(
@@ -38,13 +37,11 @@ Then(
   }
 );
 
-/** A Given sets the score; a Then reads it from the arena. */
 Step('no rider has a round win', async (w) => {
   if (settingUp(w)) await w.s.apply(arrangeRoundWins, {});
   const shown = Object.values(await w.s.read(roundWinsShown));
   expect(shown.every((wins) => wins === 0)).toBe(true);
 });
-/** A Given sets the score; a Then reads it from the arena. */
 Step(
   '{lightCyclesRider} (still )has {int} round win(s) and {lightCyclesRider} has {int}',
   async (

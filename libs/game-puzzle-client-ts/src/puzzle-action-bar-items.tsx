@@ -28,12 +28,10 @@ type Slot<Id extends PuzzleActionBarSlot['id']> = Extract<
   { id: Id }
 >;
 
-/** One escalating help button: Hint, then Solution. */
 function HintButton(props: {
   slot: Slot<'hint'>;
   hintStage: HintStage;
   onHint: () => void;
-  /** One of an even row of buttons: small, sharing the row equally. */
   row?: boolean | undefined;
 }): JSX.Element {
   return (
@@ -65,8 +63,6 @@ function RetryButton(props: {
   onRetry: () => void;
   fullWidth?: boolean | undefined;
 }): JSX.Element {
-  // After a wrong move retrying is the thing to do; once the puzzle is
-  // over it is the quieter second choice beside Next.
   const prominent = (): boolean => props.slot.type === 'button';
   return (
     <Button
@@ -156,7 +152,6 @@ export function PuzzleSkipButton(props: {
     <Button
       title={<Trans>Skip puzzle</Trans>}
       intent="neutral"
-      // A quiet bordered button: its edge lines up with the column's.
       variant="outline"
       size={props.size}
       flex={props.flex}

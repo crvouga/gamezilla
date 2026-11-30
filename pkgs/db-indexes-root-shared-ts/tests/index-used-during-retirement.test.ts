@@ -10,7 +10,6 @@ import { fixedClock, RecordingPort } from './recording-port';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const STALE = asOwnedIndexName('autoidx_notes_deadbeef');
 
-/** A port whose scan counter rises between its first and later reads. */
 class UsedWhileRetiringPort extends RecordingPort {
   private reads = 0;
 

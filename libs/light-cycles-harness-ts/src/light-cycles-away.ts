@@ -20,24 +20,17 @@ import { steerRider } from './light-cycles-person-steering';
 import { steeringShown } from './light-cycles-reads';
 import { reachRoundRiding } from './light-cycles-riding-actions';
 
-/** An away person's rider crashes after 3 seconds; a little more lets every board show it. */
 const AWAY_CRASH_MS = 4000;
 const WIDTH = 40;
 const HEIGHT = 28;
 
-/** `person`'s device has no connection from now on: they are away. */
 export const goAway = scenarioAction({
   name: 'goAway',
   act: (s, person: string) => loseConnection(s, person),
 });
 
-/** How long a device that reconnects takes to show the game as it is now. */
 const CAUGHT_UP_MS = 5000;
 
-/**
- * `person`'s device reaches everyone again; time runs until it shows the
- * game as it is now, no longer as it was when the connection went.
- */
 export const comeBack = scenarioAction({
   name: 'comeBack',
   act: async (s, person: string) => {
@@ -71,7 +64,6 @@ const SIDES: Readonly<
   right: ['up', 'down'],
 };
 
-/** How many open cells lie ahead of `from` in `heading`, before an edge or a trail. */
 function openRoad(
   taken: ReadonlySet<string>,
   from: { readonly column: number; readonly row: number },
@@ -92,11 +84,6 @@ function openRoad(
   return cells;
 }
 
-/**
- * Everyone still here keeps their rider riding, as a person would: a rider
- * two cells from an edge or a trail turns toward the side with more open
- * road.
- */
 async function keepRiding(
   s: ProductHarness,
   board: Awaited<ReturnType<typeof lightCyclesBoardShown>>
@@ -115,7 +102,6 @@ async function keepRiding(
   }
 }
 
-/** The rider `person` rides. */
 function riderOf(s: ProductHarness, person: string): LightCyclesRiderName {
   const index = lightCyclesLineup(s).seats.findIndex(
     (holder) => 'person' in holder && holder.person === person
@@ -124,10 +110,6 @@ function riderOf(s: ProductHarness, person: string): LightCyclesRiderName {
   return LIGHT_CYCLES_RIDER_NAMES[index]!;
 }
 
-/**
- * Round `round` is under way and `people` lose their connection in it;
- * time runs until each of their riders has crashed for being away.
- */
 export const stayAwayInRound = scenarioAction({
   name: 'stayAwayInRound',
   act: async (s, people: readonly string[], round: number) => {
@@ -155,18 +137,10 @@ export const stayAwayInRound = scenarioAction({
   },
 });
 
-/** Whether `person` can steer their own rider on their device now, and what it says. */
 export async function ownRiderSteering(s: ProductHarness, person: string) {
   return steeringShown(s, person, riderOf(s, person));
 }
 
-/**
- * `watcher` watches the game from the creator's space with a connection.
- * A person joins a space only while its host is there. With the host away,
- * everyone away comes back while the watcher joins and they all go away
- * again together, so they have been away equally long from the moment this
- * is set up, as they were before.
- */
 export const watchWithConnection = scenarioAction({
   name: 'watchWithConnection',
   act: async (s, watcher: string) => {

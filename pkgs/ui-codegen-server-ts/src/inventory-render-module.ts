@@ -1,8 +1,3 @@
-/**
- * Renders one component module of the inventory: its registry entries, its
- * components and props, and what its markup says about states, ARIA,
- * events and keys.
- */
 import { code, table } from './inventory-markdown';
 import type {
   AttributeFact,
@@ -57,7 +52,6 @@ function componentBlock(component: ComponentFact): string[] {
   ];
 }
 
-/** The markdown for one module. */
 export function renderModule(
   module: ModuleFact,
   entries: readonly string[]

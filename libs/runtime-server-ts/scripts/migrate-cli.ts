@@ -1,10 +1,5 @@
 // @io-wall-ok
 // @api-wall-ok
-/**
- * CLI entry for root `bun run db:migrate` and Release's migrate phases
- * (`--phase=schema` before go-live, `--phase=indexes` beside it).
- * Tests/CI boot `@pkgs/postgres-mockingbird-server-ts` then migrate via `@libs/runtime`.
- */
 
 import { migratePostgresApp } from '@libs/runtime-server-ts/migrate';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';

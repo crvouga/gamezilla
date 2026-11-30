@@ -15,8 +15,6 @@ export type PendingTelemetryEvent = {
   readonly traceparent?: string;
 };
 
-/** Each domain creates a tag from its own contract. The existing transactional
- * outbox owns retries and durable identity; no parallel event queue is needed. */
 export function createEventOutbox<C extends EventContract>(contract: C) {
   const message = createMessageNamespace('telemetry', contract.owner)(
     `${contract.name.replaceAll('.', '-')}-v${contract.version}`,

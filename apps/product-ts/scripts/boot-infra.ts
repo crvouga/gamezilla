@@ -1,6 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/** The backing services an API instance shares with its peers. */
+// @io-wall-ok
 
 import { join } from 'node:path';
 import { runLocalMigrate } from '@apps/product-api-ts/scripts/run-local-postgres-migrate';
@@ -25,29 +23,22 @@ import { startObservabilityStack } from './start-observability-stack';
 
 export type InfraHandles = {
   readonly databaseUrl: string;
-  /**
-   * The production-shaped link the API nodes use instead of `databaseUrl`;
-   * null when the stack reaches Postgres directly.
-   */
   readonly databaseLink: DatabaseLink | null;
   readonly s3Endpoint: string | null;
   readonly observabilityCollectorUrl: string | null;
   readonly observabilityTraceDir: string | null;
   readonly observabilityTempoUrl: string | null;
   readonly observabilityGrafanaUrl: string | null;
-  /** Environment the API instances need to reach all of the above. */
   readonly env: Readonly<Record<string, string>>;
   stop(): Promise<void>;
 };
 
-/** A port the kernel just handed out, free for the listener about to bind. */
 async function freshPort(): Promise<number> {
   const reservation = reservePort();
   await reservation.release();
   return reservation.port;
 }
 
-/** Postgres with the app schema and, when requested, the local sample data. */
 export async function startPostgres(args: {
   readonly port: number;
   readonly dataDir: string;
@@ -82,13 +73,8 @@ export function startOpenAi(args: { readonly port: number }) {
   return createOpenAiServer({ port: args.port });
 }
 
-/** Where the stack's bug reports become issues: a repository on a simulated GitHub. */
 const BUG_REPORT_REPOSITORY = { owner: 'localhost', name: 'bug-reports' };
 
-/**
- * GitHub, simulated (`@crvouga/mockingbird-service-github`), holding the one
- * repository the stack's bug reports are written to as issues.
- */
 export async function startGitHub(args: { readonly port: number }) {
   const server = await createGitHubServer({ port: args.port });
   const made = await fetch(`${server.url}/__admin/github/repositories`, {
@@ -105,7 +91,6 @@ export async function startGitHub(args: { readonly port: number }) {
   return server;
 }
 
-/** The outside services every stack simulates: OpenAI and GitHub. */
 async function startOutsideServices() {
   const openai = await startOpenAi({ port: await freshPort() });
   try {
@@ -124,7 +109,6 @@ async function startOutsideServices() {
   }
 }
 
-/** Where each backing service answers; null for one this stack runs without. */
 export type InfraAddresses = {
   readonly databaseUrl: string;
   readonly openAiUrl: string;
@@ -137,7 +121,6 @@ export type InfraAddresses = {
   } | null;
 };
 
-/** Environment the API instances need to reach the backing services. */
 export function infraEnv(infra: InfraAddresses): Record<string, string> {
   return {
     LOCALHOST_STACK: '1',
@@ -182,8 +165,6 @@ export async function bootInfra(args: {
       ? await startDatabaseLink({
           upstreamUrl: postgres.url,
           ...PRODUCTION_DATABASE,
-          // STACK_DATABASE_PROFILE=1: keep every statement of each request,
-          // so the costliest can be read in full (`profileOf`).
           ...(process.env['STACK_DATABASE_PROFILE'] === '1'
             ? { statementSample: 1000 }
             : {}),

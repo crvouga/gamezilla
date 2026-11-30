@@ -1,9 +1,3 @@
-/**
- * Right-button shapes: drag draws an arrow (previewed live, snapping to
- * squares), a click on one square rings it; modifier keys pick the brush.
- * Drawing the same shape again erases it ({@link toggleShape}).
- */
-
 import type {
   BoardShape,
   ShapeBrush,
@@ -15,7 +9,6 @@ import type {
 } from '@pkgs/chess-board-core-shared-ts/types';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 
-/** The arrow being drawn, from its origin to the square under the pointer. */
 export type ShapePreview = {
   readonly from: Square;
   readonly to: Square;
@@ -25,14 +18,11 @@ export type ShapePreview = {
 export type UserShapes = {
   readonly shapes: Accessor<readonly BoardShape[]>;
   readonly arrows: Accessor<readonly BoardArrow[]>;
-  /** Arrow under construction (only once it leaves its origin square). */
   readonly preview: Accessor<ShapePreview | null>;
   readonly toggle: (from: Square, to: Square, brush: ShapeBrush) => void;
   readonly begin: (from: Square, brush: ShapeBrush) => void;
-  /** The pointer is over `square` (null: off the board). */
   readonly hover: (square: Square | null) => void;
   readonly end: (to: Square | null) => void;
-  /** Abandon the stroke in progress. */
   readonly abort: () => void;
   readonly clear: () => void;
 };

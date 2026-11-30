@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { waitTextMatches } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-// regression: pong-playability-read-during-reconnection
 test('one sample accepts either playable Pong announcement while the connection changes', () => {
   const playing = {
     text: ['Serve in', 'Keep the ball in play.'],

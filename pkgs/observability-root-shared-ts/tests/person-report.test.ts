@@ -430,7 +430,6 @@ describe('the structured report', () => {
 });
 
 describe('searches that stop early say so', () => {
-  // regression: obs-tempo-search-truncates-silently
   test('more traces than the limit is announced in the text and in the structure', async () => {
     const many: FixtureSpan[] = Array.from({ length: 250 }, (_, index) => ({
       trace: 1_000 + index,

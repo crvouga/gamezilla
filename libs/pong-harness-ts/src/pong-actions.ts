@@ -11,7 +11,6 @@ import {
   pongView,
 } from './pong-view';
 
-/** Alice and the second local person share one device; no second account is invented. */
 export const establishLocalPong = scenarioAction({
   name: 'establishLocalPong',
   act: (s, active: boolean = true, targetScore: number = 2) =>
@@ -40,7 +39,6 @@ export const beginLocalPong = scenarioAction({
   act: begin,
 });
 
-/** Prepare both paddles for the next serve through their ordinary controls. */
 async function countdown(s: ProductHarness): Promise<void> {
   await pollUntil(
     s,
@@ -73,13 +71,6 @@ async function positionPaddles(
   await ui.get(`${PONG_BOARD}-black-control`).input(String(right));
 }
 
-/**
- * Guide both paddles toward the ball. The point that ends the game takes
- * both paddle controls off the court, and can land between reading the
- * court and guiding: a guide that finds no control because the game is
- * over is that point, not a failure.
- */
-// regression: pong-final-point-removes-paddle-controls
 async function guidePaddles(
   s: ProductHarness,
   left: number,
@@ -100,7 +91,6 @@ async function guidePaddles(
   }
 }
 
-/** Play until the next actual point. The score oracle is the scenario/model, not this strategy. */
 async function winPoint(s: ProductHarness, paddle: PongPaddle): Promise<void> {
   const initial = await pongView(s);
   const before = initial.score;
@@ -132,7 +122,6 @@ type PongScoreSetup = {
   readonly playing?: boolean;
 };
 
-/** Build a scoring precondition with ordinary controls, never an injected position or result. */
 export const arrangePongScore = scenarioAction({
   name: 'arrangePongScore',
   act: async (s, setup: PongScoreSetup) => {

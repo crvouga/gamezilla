@@ -1,10 +1,3 @@
-/**
- * The signed-in user's sign-in methods: list them, unlink one, mint the
- * ticket that authorizes linking another, or — when a sign-in parked an
- * identity behind an address match — decline linking and make it its own
- * account.
- */
-
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import type { AuthIdentity } from '@pkgs/auth-root-shared-ts/auth-identity';
 import type { SignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
@@ -83,11 +76,6 @@ async function unlinkIn(
   });
 }
 
-/**
- * Remove one sign-in method. The last one cannot go — the account would be
- * unreachable. A provider is told the app gave the grant up (Apple requires
- * it), best effort: a provider outage must not block the unlink.
- */
 export async function handleUnlink(
   c: Context,
   ctx: AuthAppCtx
@@ -103,7 +91,6 @@ export async function handleUnlink(
   if (result === 'last') {
     return c.json({ error: AUTH_ERROR.lastIdentity }, 409);
   }
-  // Only a provider holds a grant to give up.
   const token = result.removed?.refreshToken ?? null;
   const revoked =
     token === null || !isOauthProviderId(provider)
@@ -136,7 +123,6 @@ export async function handleLinkTicket(
   );
 }
 
-/** "Keep them separate": the parked identity becomes its own account. */
 export async function handleCreateSeparate(
   c: Context,
   ctx: AuthAppCtx

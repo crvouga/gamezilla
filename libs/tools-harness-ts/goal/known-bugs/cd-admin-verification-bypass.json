@@ -1,0 +1,4 @@
+{
+  "summary": "The main ruleset allowed repository administrators to merge a pull request with failed required checks, bypassing the authoritative automated delivery verdict.",
+  "regressionTest": "libs/infra-server-ts/tests/repository-policy.test.ts"
+}

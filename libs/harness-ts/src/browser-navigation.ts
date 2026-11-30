@@ -8,7 +8,6 @@ export type BrowserNavigation = {
   ): Promise<string>;
 };
 
-/** Observe document replacement with the live journey's existing 250 ms cadence. */
 export function createBrowserNavigation(args: {
   readonly readUrl: () => Promise<string>;
   readonly clock: Clock;
@@ -23,9 +22,7 @@ export function createBrowserNavigation(args: {
         try {
           lastUrl = await args.readUrl();
           if (match(lastUrl)) return lastUrl;
-        } catch {
-          // Replacing a document can briefly make URL evaluation unavailable.
-        }
+        } catch {}
         if (args.clock.now() >= deadline) {
           throw new Error(
             `no matching navigation within ${String(timeoutMs)}ms (current URL: ${lastUrl})`

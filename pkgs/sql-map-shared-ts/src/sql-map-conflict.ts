@@ -6,9 +6,6 @@ import { columnIdent } from './sql-map-ident';
 import { SQL_MAP_LIST_SEP } from './sql-map-list-sep';
 import type { OnConflict } from './sql-map-types';
 
-/**
- * Compiles optional INSERT `ON CONFLICT` clause.
- */
 export function compileOnConflict(onConflict: OnConflict | undefined): Sql {
   if (onConflict === undefined) {
     return empty;

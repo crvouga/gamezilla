@@ -192,6 +192,5 @@ test('a shipped entry reads as its ASCII board, solved board and edition', () =>
       ],
     },
   ]);
-  // A published edition carries the board, never the solved board.
   expect(JSON.stringify(entry)).not.toContain('AAAAA/BBCCD/BEECD/BBEED/DDDDD');
 });

@@ -1,6 +1,5 @@
 import { GAME_HOME_SCREEN } from '@libs/spaces-shared-ts/games';
 
-/** Places actually shown on this device. A rematch or a reopened board is the same screen. */
 export class GameScreenHistory {
   private readonly visits = new Map<
     string,

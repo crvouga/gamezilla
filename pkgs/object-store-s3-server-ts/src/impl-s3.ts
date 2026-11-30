@@ -43,7 +43,6 @@ function isS3NotFound(err: unknown): boolean {
   return s3HttpStatus(err) === 404;
 }
 
-/** S3-compatible stores may answer DeleteObject on absent keys with 403. */
 function isS3AccessDenied(err: unknown): boolean {
   if (err === null || typeof err !== 'object') return false;
   if (
@@ -126,12 +125,6 @@ function bytesStream(bytes: Uint8Array): ReadableStream<Uint8Array> {
   });
 }
 
-/**
- * Low-level {@link ObjectStore} backed by an S3-compatible API.
- * Keys are passed through verbatim — callers must not use this directly;
- * compose via {@link createS3ObjectStore} so every key is scoped under an
- * injected root prefix.
- */
 class ObjectStoreImplS3 implements ObjectStore {
   private readonly client: S3Client;
   private readonly namespace: string;
@@ -152,10 +145,8 @@ class ObjectStoreImplS3 implements ObjectStore {
         secretAccessKey: config.secretAccessKey,
       },
       forcePathStyle: true,
-      // Older S3-compatible stores reject default flexible checksums (501).
       requestChecksumCalculation: 'WHEN_REQUIRED',
       responseChecksumValidation: 'WHEN_REQUIRED',
-      // Directory-bucket session auth is AWS-only; keep SigV4 for S3-compatible stores.
       disableS3ExpressSessionAuth: true,
     });
   }
@@ -229,12 +220,9 @@ class ObjectStoreImplS3 implements ObjectStore {
     } catch (err: unknown) {
       if (isS3NotFound(err)) return;
       if (isS3AccessDenied(err)) {
-        // Idempotent delete: if the object is already gone, treat as success.
         try {
           if (!(await this.head(key))) return;
-        } catch {
-          // Keep the original AccessDenied when presence cannot be confirmed.
-        }
+        } catch {}
       }
       throw err;
     }
@@ -292,11 +280,6 @@ class ObjectStoreImplS3 implements ObjectStore {
   }
 }
 
-/**
- * Returns an S3-backed {@link ObjectStore} with the configured root prefix
- * applied. Sub code receives logical keys; the wrapper maps them to
- * `<rootPrefix><sub>/…` in the bucket.
- */
 export function createS3ObjectStore(config: S3ObjectStoreConfig): ObjectStore {
   const rootPrefix = normalizeObjectStoreRootPrefix(config.rootPrefix);
   return new ObjectStoreWithPrefix(

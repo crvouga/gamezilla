@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   TileBoard,
   type TileBoardDirection,
@@ -22,7 +20,6 @@ const STEP: Readonly<Record<TileBoardDirection, [number, number]>> = {
 const terrainAt = (column: number, row: number) =>
   LAYOUT[row]?.[column] === '#' ? 'solid' : 'open';
 
-/** A walled room: steer the ring-bearer with arrows, W A S D, swipes or taps. */
 export default function TileBoardExample(): JSX.Element {
   const [at, setAt] = createSignal({ column: 1, row: 1 });
   const move = (direction: TileBoardDirection): void => {

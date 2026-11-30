@@ -1,9 +1,3 @@
-/**
- * The relying party's own headless walker against the simulated provider's
- * rendered screens (`./support/simulated-google`): no knowledge of the IdP's
- * markup beyond "there are forms here".
- */
-
 import { describe, expect, test } from 'bun:test';
 import type {
   HeadlessButton,
@@ -23,7 +17,6 @@ const REDIRECT_URI = 'https://app.test/api/auth/callback/google';
 
 type Wire = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** The provider, behind a browser that keeps its cookies. */
 function bootIdp(): Wire {
   const google = simulatedGoogle({
     origin: ORIGIN,
@@ -67,7 +60,6 @@ function authorizeUrl(): string {
   return `/o/oauth2/v2/auth?${params.toString()}`;
 }
 
-/** The form holding a button that `matches`, and that button. */
 function withButton(
   forms: readonly HeadlessForm[],
   matches: (button: HeadlessButton) => boolean

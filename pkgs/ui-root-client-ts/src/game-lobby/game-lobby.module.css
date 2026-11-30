@@ -1,4 +1,3 @@
-/* A lobby: the column scrolls, the dock under it never does. */
 .screen {
   display: flex;
   flex: 1;
@@ -7,9 +6,6 @@
   min-width: 0;
   min-height: 0;
 }
-/* What is about to be played: a quiet card at the head of the lobby, on
-   the surface like every panel (flat: hairline, no wash), so the choices
-   under it lead. */
 .mode {
   display: flex;
   flex-direction: column;
@@ -35,9 +31,6 @@
 .summary {
   color: var(--ui-color-text-secondary);
 }
-/* What is agreed: tiles in one row, each a label over its value, split by
-   hairlines. A tile is as wide as its words need, and the room left over
-   is shared, so a long value (`10 min + 5 sec`) keeps one line. */
 .facts {
   display: flex;
   margin: 0;
@@ -65,9 +58,6 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
-/* Who is about to be played: the opponent's picture beside what it says,
-   its name under them, then how it plays. One card, on the surface like
-   the mode card over it. */
 .opponent {
   display: flex;
   flex-direction: column;
@@ -106,8 +96,6 @@
 .opponentCaption {
   color: var(--ui-color-text-secondary);
 }
-/* The dock: a bar across the foot of the screen, its column at the same
-   measure as the lobby above it. */
 .dock {
   display: flex;
   flex: none;
@@ -122,7 +110,6 @@
 .dock[data-inset="true"] {
   padding-inline: var(--ui-space-4);
 }
-/* On desktop the dock's column starts where the lobby's does. */
 .dock[data-inset="false"] {
   justify-content: flex-start;
 }
@@ -141,7 +128,6 @@
   min-width: 0;
   text-align: center;
 }
-/* The commands, each the dock's full width: the filled one first. */
 .dockActions {
   display: flex;
   flex-direction: column;
@@ -153,8 +139,6 @@
   width: 100%;
   max-width: none;
 }
-/* Wide: the dock closes the column, right under the lobby, with no bar of
-   its own; the column still scrolls when it outgrows the pane. */
 .screen[data-wide="true"] > :first-child {
   flex: 0 1 auto;
 }
@@ -164,13 +148,11 @@
   background: none;
 }
 
-/* A line said between the card and the rows keeps their words' inset. */
 .screen [data-component="ScrollViewContent"] > p,
 .screen [data-component="ScrollViewContent"] > [data-component] > p {
   padding-inline: var(--ui-space-4);
 }
 
-/* The last row of a docked lobby keeps a gap above the dock. */
 .screen:has(> .dock) [data-component="ScrollViewContent"] {
   padding-bottom: var(--ui-space-4);
 }

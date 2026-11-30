@@ -10,11 +10,9 @@ export const SYNC_ENGINE_TOPIC_SEQ = 'sync_engine_topic_seq';
 export const SYNC_ENGINE_RECEIPT_CHECKS = 'sync_engine_receipt_checks';
 export const SYNC_ENGINE_OBSERVABILITY_EVENTS =
   'sync_engine_observability_events';
-/** Client-only: peer rows applied from optimistic MQTT (healed on snapshot). */
 export const SYNC_ENGINE_OPTIMISTIC_PEER_ROWS =
   'sync_engine_optimistic_peer_rows';
 
-/** Server idempotency row — `id` equals `mutation_id`. */
 export const syncEngineMutationsApplied = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_mutations_applied',
@@ -25,11 +23,9 @@ export const syncEngineMutationsApplied = defineTable({
     status: 'text',
   },
   uniqueIndexes: ['mutation_id'],
-  // created_at: the reconciliation pass reads receipts in the order they came.
   indexes: [['client_id', 'seq'], 'created_at'],
 });
 
-/** Server + client audit of permanent mutation rejections. */
 export const syncEngineWriteRejections = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_write_rejections',
@@ -44,11 +40,6 @@ export const syncEngineWriteRejections = defineTable({
   indexes: ['client_id', 'mutation_id'],
 });
 
-/**
- * How far the server's reconciliation of confirmed changes has read the
- * receipts, so each is checked once: the last receipt checked, by its
- * creation time and id. One row per check — `id` names it.
- */
 export const syncEngineReceiptChecks = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_receipt_checks',
@@ -58,7 +49,6 @@ export const syncEngineReceiptChecks = defineTable({
   },
 });
 
-/** Server monotonic pushSeq allocator — `id` equals `topic`. */
 export const syncEngineTopicSeq = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_topic_seq',
@@ -69,7 +59,6 @@ export const syncEngineTopicSeq = defineTable({
   uniqueIndexes: ['topic'],
 });
 
-/** Client durable mutation upload queue. */
 export const syncEngineMutations = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_mutations',
@@ -87,7 +76,6 @@ export const syncEngineMutations = defineTable({
   indexes: [['client_id', 'seq'], 'cache_replay_required'],
 });
 
-/** Append-only server event truth for offline mutation causality. */
 export const syncEngineObservabilityEvents = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_observability_events',
@@ -110,7 +98,6 @@ export const syncEngineObservabilityEvents = defineTable({
   ],
 });
 
-/** Client scope checkpoint metadata — `id` equals `scope_hash`. */
 export const syncEngineScopeMeta = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_scope_meta',
@@ -123,7 +110,6 @@ export const syncEngineScopeMeta = defineTable({
   uniqueIndexes: ['scope_hash'],
 });
 
-/** Client pushSeq floor per topic — `id` equals `topic`. */
 export const syncEnginePushApplied = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_push_applied',
@@ -134,7 +120,6 @@ export const syncEnginePushApplied = defineTable({
   uniqueIndexes: ['topic'],
 });
 
-/** Client optimistic peer row markers — `id` equals `table_name:row_id`. */
 export const syncEngineOptimisticPeerRows = defineTable({
   domain: 'sync_engine',
   name: 'sync_engine_optimistic_peer_rows',
@@ -161,22 +146,18 @@ export const syncEngineLocalSchema = registerTables([
   syncEngineOptimisticPeerRows,
 ]);
 
-/** Deterministic PK for mutations_applied rows. */
 export function mutationAppliedId(mutationId: string): string {
   return mutationId;
 }
 
-/** Deterministic PK for topic_seq / push_applied rows. */
 export function topicRowId(topic: string): string {
   return topic;
 }
 
-/** Deterministic PK for scope_meta rows. */
 export function scopeMetaId(scopeHash: string): string {
   return scopeHash;
 }
 
-/** Deterministic PK for optimistic peer marker rows. */
 export function optimisticPeerRowId(tableName: string, rowId: string): string {
   return `${tableName.length}:${tableName}${rowId.length}:${rowId}`;
 }

@@ -2,16 +2,11 @@ import type { Assistant } from '@pkgs/assistant-shared-ts/engine';
 
 export type AssistantSpeakingUpdate = {
   readonly message: string | null;
-  /** When true, bubble shows typing dots (LLM / coach line in flight). */
   readonly bubbleResolving?: boolean;
 };
 
 const sinks = new WeakMap<object, (u: AssistantSpeakingUpdate) => void>();
 
-/**
- * Pushes the latest coach line to the {@link SpeakingAvatarAssistant} that
- * subscribed for this `assistant` instance (WeakMap keyed by identity).
- */
 export function emitAssistantSpeakingMessage<TPayload>(
   assistant: Assistant<TPayload>,
   message: string | null,

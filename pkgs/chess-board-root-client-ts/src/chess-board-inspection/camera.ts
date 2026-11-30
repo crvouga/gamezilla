@@ -1,10 +1,8 @@
-/** Positions are fractions of the fitted board. Resizing preserves the view. */
 export type Point = { readonly x: number; readonly y: number };
 export type Camera = Point & { readonly scale: number };
 export const FIT: Camera = { scale: 1, x: 0, y: 0 };
 export const CENTER: Point = { x: 0.5, y: 0.5 };
 
-/** Keep the board point under the old midpoint beneath the new midpoint. */
 export function reframe(
   view: Camera,
   from: Point,

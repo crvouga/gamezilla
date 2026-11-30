@@ -1,4 +1,4 @@
-// @io-wall-ok — inspect the public workflow/action input contracts.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -70,7 +70,6 @@ test('configured builds check source spellings after identity materialization', 
   );
 });
 
-// regression: auth-shard-missing-solver
 test('verification installs the pinned solver before running selected tasks', () => {
   const workflow = readFileSync(
     join(root, '.github/workflows/verify-full.yml'),

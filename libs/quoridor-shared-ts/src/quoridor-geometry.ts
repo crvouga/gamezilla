@@ -83,7 +83,6 @@ const GOALS = {
   south: Array.from({ length: 9 }, (_, column) => column),
 } as const;
 const TOPOLOGIES = new WeakMap<readonly string[], WallTopology>();
-/** Candidate walls are rebuilt during legality checks and bot scoring; retain only a bounded working set. */
 const RECENT_TOPOLOGIES = new Map<string, WallTopology>();
 const MAX_RECENT_TOPOLOGIES = 256;
 
@@ -118,7 +117,6 @@ function topology(walls: readonly string[]): WallTopology {
   return recent;
 }
 
-/** One reverse breadth-first search supplies every pawn and candidate square's exact distance. */
 function distanceField(board: WallTopology, goal: Goal): Int16Array {
   const held = board.distances[goal];
   if (held !== undefined) return held;
@@ -161,7 +159,6 @@ export function quoridorConnected(
   return (topology(walls).blocked[a]! & (1 << direction)) === 0;
 }
 
-/** Distance ignores temporary pawn occupancy, as required when preserving paths. */
 export function quoridorDistance(
   game: Quoridor,
   player: number,

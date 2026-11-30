@@ -44,7 +44,6 @@ function floodComponent(
   }
 }
 
-/** Every square is labelled by the smallest square in its full component. */
 function components(walls: readonly string[]) {
   const labels = new Int16Array(81).fill(-1);
   for (let cell = 0; cell < 81; cell++)
@@ -60,8 +59,6 @@ test('with at most two walls a central witness preserves every connected compone
     const game = { ...newQuoridor('hill'), walls };
     let legal = 0;
     for (const candidate of WITNESSES) {
-      // All four preserve the graph, even when the existing walls conflict
-      // with each other or the candidate overlaps/crosses an existing wall.
       expect({
         walls,
         candidate,

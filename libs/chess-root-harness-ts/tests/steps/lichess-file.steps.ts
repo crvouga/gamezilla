@@ -1,9 +1,3 @@
-/**
- * Chess's puzzle file is a Lichess file: saving one, and refusing a file
- * that is not one. Adding puzzles from any game's file is the Games
- * context's (`@libs/games-harness-ts` puzzle file steps).
- */
-
 import { expect } from 'bun:test';
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
 import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
@@ -43,8 +37,6 @@ Given(
 Then(
   '{actor} is offered to add puzzles from the saved Lichess file',
   async (w, actor: Actor) => {
-    // Adding puzzles is the hub's command: wait for it there, then look
-    // over both places.
     await w.s.apply(openLoaderPlace, actor, 'load');
     await w.s.until((s) => readPuzzleSource(s, actor), {
       pred: (source) => source.startOffered,

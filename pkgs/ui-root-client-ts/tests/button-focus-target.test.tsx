@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** `Button` accepts a focus target like `Pressable` and `TextInput`. */
-
 import { expect, test } from 'bun:test';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';

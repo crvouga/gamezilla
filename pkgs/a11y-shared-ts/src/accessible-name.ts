@@ -1,27 +1,14 @@
-/**
- * The accessible name of an element: what a screen reader says it is.
- * W3C Accessible Name and Description Computation 1.2 § 4.3.2, steps 2A–2I,
- * with the HTML-AAM native sources (label, `alt`, `value`, legend, caption,
- * figcaption, SVG `<title>`, `title`, `placeholder`). CSS generated content
- * is not read (no layout engine).
- */
-
 import { isBlock } from './blocks';
 import { NAME_FROM_CONTENT_ROLES, roleOf, tagOf } from './roles';
 import { isHiddenFromAt } from './visibility';
 
 type Walk = {
-  /** The element whose name is being computed. */
   readonly root: Element;
-  /** Inside an `aria-labelledby` traversal: its references are not followed again. */
   readonly inLabelledBy: boolean;
-  /** The traversal started at a hidden referenced node: hidden nodes count. */
   readonly includeHidden: boolean;
-  /** Below the root (name from content, a label, or a reference). */
   readonly recursing: boolean;
 };
 
-/** Collapse whitespace runs and trim, as every name is presented. */
 export function normalizeName(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
@@ -79,7 +66,6 @@ function selectedText(node: Element): string {
   return options.map((option) => option.textContent ?? '').join(' ');
 }
 
-/** 2C: a control embedded in another widget's label speaks its value. */
 function embeddedValue(node: Element): string | null {
   const role = roleOf(node);
   if (role === 'textbox' || role === 'searchbox') return fieldValue(node);
@@ -160,7 +146,6 @@ const CHILD_CAPTIONS: Readonly<Record<string, string>> = {
   table: 'caption',
 };
 
-/** 2E: the host language's own label for the element. */
 function nativeName(node: Element, walk: Walk): string | null {
   const tag = tagOf(node);
   if (tag === 'input') {
@@ -176,7 +161,6 @@ function nativeName(node: Element, walk: Walk): string | null {
   return nonEmpty(caption) ? caption : null;
 }
 
-/** 2F: the text of the node's children, each named in turn. */
 function contentName(node: Element, walk: Walk): string {
   let out = '';
   for (const child of node.childNodes) {
@@ -193,7 +177,6 @@ function contentName(node: Element, walk: Walk): string {
   return out;
 }
 
-/** 2I: the tooltip attribute, then an input's placeholder. */
 function tooltip(node: Element): string {
   for (const name of ['title', 'placeholder', 'aria-placeholder']) {
     const value = node.getAttribute(name);
@@ -231,7 +214,6 @@ function nameOf(node: Element, walk: Walk): string {
   return tooltip(node);
 }
 
-/** The element's accessible name, whitespace-normalized; `''` when it has none. */
 export function accessibleName(element: Element): string {
   return normalizeName(
     nameOf(element, {

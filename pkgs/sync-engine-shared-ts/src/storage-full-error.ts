@@ -1,4 +1,3 @@
-/** Thrown when local SQLite rejects a write (quota / SQLITE_FULL). */
 export class SqliteStorageFullError extends Error {
   override readonly name = 'SqliteStorageFullError';
   constructor(message = 'SQLITE_FULL') {

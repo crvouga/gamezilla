@@ -1,14 +1,3 @@
-/**
- * What must hold after every step, whatever happened:
- *
- * - no divergence between the system and the model was recorded;
- * - identities in the store are exactly the model's (same owner, address);
- * - no user holds two identities from one provider;
- * - every session belongs to a user, and a user with no way to sign in holds
- *   no session;
- * - every device is signed in as exactly the user the model says (or none).
- */
-
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import { sessionUserOf } from './checks';
@@ -126,7 +115,6 @@ export async function assertAuthInvariants(
   if (violations.length > 0) throw new Error(violations.join('\n'));
 }
 
-/** Canonical dump of the store + device bearers — the determinism fingerprint. */
 export async function authFingerprint(surface: AuthSurface): Promise<string> {
   const store = requireStore(surface.store);
   const users = await store.sql.query(

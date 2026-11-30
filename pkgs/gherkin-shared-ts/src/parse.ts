@@ -1,9 +1,3 @@
-/**
- * Feature file → scenarios, on the official Gherkin parser. A scenario here is
- * a compiled pickle (Background folded in, Outline rows expanded) with the
- * keyword and line of every step kept for reports.
- */
-
 import {
   AstBuilder,
   compile,
@@ -20,9 +14,7 @@ import {
 export type StepType = 'Context' | 'Action' | 'Outcome' | 'Unknown';
 
 export type SpecStep = {
-  /** Keyword as written, trimmed: `Given`, `And`, `*`, … */
   readonly keyword: string;
-  /** Resolved kind (`And` / `But` take the previous step's). */
   readonly type: StepType;
   readonly text: string;
   readonly line: number;
@@ -31,12 +23,10 @@ export type SpecStep = {
 };
 
 export type SpecScenario = {
-  /** Source declaration, shared by every expanded row of one outline. */
   readonly declarationLine: number;
   readonly declarationName: string;
   readonly name: string;
   readonly line: number;
-  /** Feature tags folded in, as Gherkin does (`@domain:x`, `@regression:bug-1`). */
   readonly tags: readonly string[];
   readonly steps: readonly SpecStep[];
 };
@@ -127,7 +117,6 @@ function toScenario(
   };
 }
 
-/** Parse one feature file. Throws a Gherkin parse error with line numbers. */
 export function parseFeature(source: string, uri: string): SpecFeature {
   const newId = IdGenerator.incrementing();
   const parser = new Parser(

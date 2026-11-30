@@ -4,9 +4,7 @@ import {
   type FriendUserScreenViewProps,
 } from './friend-user-screen-view';
 
-/** The local relationship updates before the success modal is dismissed. */
 export function FriendUserSuccessExample(props: FriendUserScreenViewProps) {
-  // Seeded from the story's args, and reseeded when a control changes them.
   const [status, setStatus] = createSignal(() => props.status);
   const [confirming, setConfirming] = createSignal(() => props.confirming);
   const remove = async () => {

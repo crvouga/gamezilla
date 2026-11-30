@@ -1,6 +1,5 @@
 type ExportResult = { readonly code: number; readonly error?: Error };
 
-/** Plain records may wait; invocation-owned I/O starts only when the host flushes. */
 export class FlushExportQueue<T> {
   private records: T[] = [];
   private closed = false;

@@ -15,10 +15,8 @@ import type { JSX } from '@solidjs/web';
 import { For, Show } from 'solid-js';
 import { harnessNodeIcon } from './node-chrome';
 
-/** A surface the harness app opens to set the world up. */
 export type HarnessHomeTool = 'nodes' | 'snapshots' | 'commands';
 
-/** A view the harness app opens: an instance's panel or an emulator's dashboard. */
 export type HarnessHomeView = {
   readonly id: string;
   readonly title: string;
@@ -39,11 +37,8 @@ function ViewRow(props: {
   );
 }
 
-/** Navigation within the Instances surface of the preview. */
 export function HarnessHome(props: {
-  /** Every running instance, along the request path. */
   readonly panels: readonly HarnessPanelRef[];
-  /** The vendor emulators that have a dashboard to show. */
   readonly emulators: readonly HarnessHomeView[];
   readonly onShow: (view: string) => void;
   readonly onOpen: (tool: HarnessHomeTool) => void;

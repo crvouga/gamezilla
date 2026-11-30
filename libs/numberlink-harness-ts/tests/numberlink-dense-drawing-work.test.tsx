@@ -13,10 +13,6 @@ function rowPath(row: number, length: number) {
 }
 
 // regression: numberlink-dense-drawing-rewrites-every-cell
-// Each drawing step on a 20 × 20 board relabelled all 400 cells and rebuilt
-// every path's SVG node, so sustained drawing at 390px with 4× CPU
-// throttling overran its 30 second budget. One step must touch only the
-// cell it adds and update the drawn path's existing node in place.
 test('extending a path on the densest board rewrites only the cell it adds', () => {
   const finished = Array.from({ length: 19 }, (_, row) => rowPath(row + 1, 20));
   const [state, setState] = createSignal<NumberlinkState>({

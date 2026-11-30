@@ -1,10 +1,3 @@
-/**
- * "Sign-in methods": which providers sign in to this account, with the
- * address each one shares, and the actions to connect another or remove one.
- * The account keeps at least one; a provider the server has not enabled is
- * not offered.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type {
   OauthProviderId,
@@ -24,18 +17,10 @@ import { RemoveMethodControl, SignInMethodRow } from './sign-in-method-row';
 import { UnlinkMethodModal } from './unlink-method-modal';
 import type { LinkedIdentity } from './use-linked-identities';
 
-/** The account's sign-in methods as the section shows them. */
 export type SignInMethodsView = {
-  /** Whether the linked identities are still being read. */
   readonly status: 'loading' | 'ready';
-  /** The first sync failed, so methods may be missing. */
   readonly syncFailed: boolean;
-  /** Methods on the account, one per provider. */
   readonly identities: readonly LinkedIdentity[];
-  /**
-   * Providers to list, in display order: the enabled ones, then any linked
-   * earlier whose provider is now off.
-   */
   readonly providers: readonly OauthProviderId[];
 };
 
@@ -78,7 +63,6 @@ export function SignInMethodsSection(
           footer={<RemoveMethodFooter removable={removable()} />}
           footerInside
         >
-          {/* Only a Synthetic User's account ever holds an email method. */}
           <Show when={identities().find((row) => row.provider === 'email')}>
             {(identity) => (
               <EmailMethodRow
@@ -112,11 +96,6 @@ export function SignInMethodsSection(
   );
 }
 
-/**
- * What Remove does, as the methods card's last row: it stops that method
- * signing in, and the account keeps at least one, which is why the only one
- * cannot go.
- */
 function RemoveMethodFooter(props: {
   readonly removable: boolean;
 }): JSX.Element {
@@ -156,7 +135,6 @@ function EmailMethodRow(props: {
           onRemove={props.onRemove}
         />
       }
-      // Its address is private: never part of a screen watched live.
       dataSet={{
         testid: Handles.accountSignInMethod('email'),
         sensitive: 'true',

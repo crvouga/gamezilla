@@ -1,12 +1,3 @@
-/**
- * Audit snapshots of persisted state against a structure model: is each one
- * a legal world? Every snapshot that can be pinned becomes a predicate
- * appended to the model, and Alloy runs them all in one JVM; a snapshot is
- * legal iff Alloy finds its instance. This is the comparison the
- * `@pkgs/alloy/bun-test` bridge gates on — product packages call it directly
- * to prove a corrupted snapshot is caught.
- */
-
 import { join } from 'node:path';
 import type { SigInfo } from '@pkgs/alloy-shared-ts/sigs';
 import { stripAlloyComments } from '@pkgs/alloy-shared-ts/sigs';
@@ -22,29 +13,20 @@ import { execAlloy, probeSigs } from './alloy-cli';
 export type SnapshotVerdict = {
   readonly label: string;
   readonly legal: boolean;
-  /** Why it is not legal; empty when it is. */
   readonly problems: readonly string[];
 };
 
 export type AuditOptions = {
-  /** The `.als` model text. */
   readonly modelSource: string;
   readonly snapshots: readonly Snapshot[];
-  /**
-   * The model's sigs, as {@link execAlloy} returned them when the model was
-   * checked. Without them one more JVM reads them from the model.
-   */
   readonly sigs?: readonly SigInfo[];
-  /** File stem for Alloy's messages. Default `model`. */
   readonly name?: string;
-  /** Keep the generated `.als` and the receipt here. */
   readonly workDir?: string;
 };
 
 const ILLEGAL =
   'Alloy finds no legal world equal to this snapshot: it breaks a fact or a field multiplicity of the model';
 
-/** Snapshot commands share the widest integer scope declared by the model. */
 function integerScope(source: string): number {
   const scopes = [...stripAlloyComments(source).matchAll(/\b(\d+)\s+Int\b/g)];
   return Math.max(4, ...scopes.map((scope) => Number(scope[1])));
@@ -107,10 +89,6 @@ export async function auditSnapshots(
   });
 }
 
-/**
- * Every illegal snapshot with its atoms, relations and problems, or `null`
- * when all are legal — the message the bridge fails with.
- */
 export function illegalSnapshotReport(
   snapshots: readonly Snapshot[],
   verdicts: readonly SnapshotVerdict[]

@@ -1,4 +1,4 @@
-// @io-wall-ok — automated review captures and browser performance observations.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import {
   captureBoard,
@@ -24,8 +24,6 @@ export function defineReview(width: number) {
     const cpuRate = width < 768 ? 4 : 1;
     await openBoard(page, 'drop-a-disc');
     await captureBoard(page, info, 'two-disc-drop');
-    // Throttle only the measured drops; audits and screenshots are not
-    // interactions and would otherwise exhaust the test budget on phones.
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
     await startTiming(page);
     const samples: Awaited<ReturnType<typeof measureDrop>>[] = [];

@@ -39,7 +39,6 @@ const NUMBERED_PACK: ContentEditionSummary = {
   description: 'Twelve warehouse puzzles, in order.',
 };
 
-/** Renders the view with a fresh start control and body per mount. */
 function render(args: ContentEditionScreenViewProps) {
   return (
     <ContentEditionScreenView

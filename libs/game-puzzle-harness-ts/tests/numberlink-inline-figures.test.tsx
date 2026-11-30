@@ -7,7 +7,6 @@ import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 import { fireEvent } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 
-/** The attempt on its board, with "Progress" opening where it stands. */
 function fixture(initial: 'panel' | 'board' | undefined) {
   const [placement, setPlacement] = createSignal(initial);
   const [place, setPlace] = createSignal<ContentAttemptPlace>({
@@ -58,7 +57,6 @@ test('a board that presents its figures omits the repeated panel figures', () =>
     expect(view.getByTestId('content-position-save-status').textContent).toBe(
       'Progress saved on this device.'
     );
-    // Where the attempt stands does not repeat what the board presents.
     fireEvent.click(view.getByTestId('content-open-progress'));
     expect(view.getByTestId('puzzle-attempt-panel')).toBeDefined();
     expect(view.queryByTestId('puzzle-attempt-figures') === null).toBe(true);
@@ -73,7 +71,6 @@ test('a board that presents its figures omits the repeated panel figures', () =>
 test('other puzzle consumers retain panel figures by default and explicit choice', () => {
   const { view, setPlacement } = fixture(undefined);
   try {
-    // The panel is where the attempt stands: its progress screen.
     expect(view.queryByTestId('puzzle-attempt-figures') === null).toBe(true);
     fireEvent.click(view.getByTestId('content-open-progress'));
     expect(view.getByTestId('puzzle-attempt-figures').textContent).toContain(

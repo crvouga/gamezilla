@@ -1,9 +1,3 @@
-/**
- * The 15 × 15 board: cells, their names and the bonus squares. Cell `n`
- * is row `floor(n / 15)` (row 1 at the top), column `n % 15` (column `a` at
- * the left); it is written `<column><row>`, so the centre is `h8`.
- */
-
 export const BOARD_SIZE = 15;
 export const CELL_COUNT = BOARD_SIZE * BOARD_SIZE;
 export const CENTER_CELL = 7 * BOARD_SIZE + 7;
@@ -29,23 +23,12 @@ export function cellName(cell: number): string {
   return `${COLUMNS[cellColumn(cell)]}${cellRow(cell) + 1}`;
 }
 
-/** The cell `name` (`h8`) names, or `null` when it is not a board cell. */
 export function parseCell(name: string): number | null {
   const match = /^([a-o])([1-9]|1[0-5])$/.exec(name);
   if (match === null) return null;
   return cellAt(Number(match[2]) - 1, COLUMNS.indexOf(match[1]!));
 }
 
-/**
- * The bonus-square layout, given once for the cells with `row <= column <= 7`
- * of the upper-left quadrant; the board repeats it under every reflection
- * across its middle row, middle column and diagonals, so it is symmetric by
- * construction. The layout is original to this game: eight triple-word
- * squares on the edges, four squares from each corner; double-word
- * squares near the edges and on the diagonals; the centre is a double-word
- * square. 8 triple-word, 13 double-word, 12 triple-letter and 28
- * double-letter squares.
- */
 const CANONICAL_BONUS_SQUARES: readonly (readonly [
   number,
   number,
@@ -95,7 +78,6 @@ function buildBonusSquares(): ReadonlyMap<number, BonusSquare> {
   return squares;
 }
 
-/** Every bonus square, by cell. */
 export const BONUS_SQUARES: ReadonlyMap<number, BonusSquare> =
   buildBonusSquares();
 
@@ -111,7 +93,6 @@ export function wordMultiplier(square: BonusSquare | null): number {
   return square === 'DW' ? 2 : square === 'TW' ? 3 : 1;
 }
 
-/** The orthogonal neighbours of `cell` that are on the board. */
 export function neighbours(cell: number): readonly number[] {
   const row = cellRow(cell);
   const column = cellColumn(cell);

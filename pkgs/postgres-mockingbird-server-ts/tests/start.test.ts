@@ -4,7 +4,6 @@ import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/s
 import { SQL } from 'bun';
 
 // regression: native-postgres-missing-icu
-// This starts the public service and queries it through the production driver.
 test('starts an isolated Postgres wire server without native binaries', async () => {
   const a = await startMockingbirdPostgres({
     port: 0,

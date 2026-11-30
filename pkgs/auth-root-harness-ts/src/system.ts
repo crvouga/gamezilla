@@ -19,13 +19,11 @@ function range(n: number): number[] {
   return Array.from({ length: n }, (_, i) => i);
 }
 
-/** Typed topology for one auth run. */
 export type AuthArgs = {
   readonly fabric: AuthFabric;
   readonly clientCount: number;
 };
 
-/** mockingbird-sqlite, two devices. */
 export const AUTH_ARGS: AuthArgs = {
   fabric: 'mockingbird-sqlite',
   clientCount: 2,
@@ -48,7 +46,6 @@ export function fabric(s: AuthSurface): AuthFabric {
   return s.store.fabric;
 }
 
-/** Per-device bearer (null when signed out on that device). */
 export async function clientBearers(
   s: AuthSurface
 ): Promise<Record<string, string | null>> {
@@ -57,7 +54,6 @@ export async function clientBearers(
   return out;
 }
 
-/** The user a device is signed in as, per the store (null when none). */
 export async function signedInUser(
   s: AuthSurface,
   clientId: string
@@ -66,7 +62,6 @@ export async function signedInUser(
   return actor === undefined ? null : await sessionUserOf(s, actor);
 }
 
-/** Verified session behind a bearer — null when expired / revoked / unknown. */
 export async function sessionUser(
   s: AuthSurface,
   bearer: string
@@ -75,29 +70,24 @@ export async function sessionUser(
   return verified === null ? null : { externalUserId: verified.externalUserId };
 }
 
-/** Flow coverage: how often each predicted outcome was observed. */
 export function outcomeCounts(s: AuthSurface): Record<string, number> {
   return { ...s.outcomes };
 }
 
-/** How the device's last auth step ended. */
 export function lastOutcome(s: AuthSurface, clientId: string) {
   return s.clients.get(clientId)?.last ?? null;
 }
 
-/** The sign-in methods on the device's account, as the client lists them. */
 export async function identitiesOf(s: AuthSurface, clientId: string) {
   const actor = s.clients.get(clientId);
   if (actor === undefined) return [];
   return await actor.port.listIdentities().catch(() => []);
 }
 
-/** Whether the device is being asked to prove an address match. */
 export function awaitingProof(s: AuthSurface, clientId: string): boolean {
   return (s.clients.get(clientId)?.pendingLink ?? null) !== null;
 }
 
-/** One account on record and the outside accounts that get into it. */
 export type AccountOnRecord = {
   readonly id: string;
   readonly methods: readonly {
@@ -106,11 +96,6 @@ export type AccountOnRecord = {
   }[];
 };
 
-/**
- * Every account on record, oldest first, with its sign-in methods — what
- * each account holder's own devices list, read without needing any device
- * to be online.
- */
 export async function accountsOnRecord(
   s: AuthSurface
 ): Promise<AccountOnRecord[]> {
@@ -133,7 +118,6 @@ export async function accountsOnRecord(
   }));
 }
 
-/** Canonical store dump — the determinism fingerprint. */
 export async function storeFingerprint(s: AuthSurface): Promise<string> {
   return authFingerprint(s);
 }
@@ -154,11 +138,6 @@ export const invariantsHold = defineProperty({
   },
 });
 
-/**
- * One auth app over mockingbird-sqlite / mockingbird-postgres, a Google-flavored and an
- * Apple-flavored provider, and `clientCount` devices running the production
- * client port.
- */
 export const auth = defineSystem<AuthSurface, AuthArgs>({
   name: 'auth.idp',
   args: AUTH_ARGS,

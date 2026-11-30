@@ -10,7 +10,6 @@ import type {
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { SpaceRoomModule } from './space-module-context';
 
-/** Recover schedules from local state, including after an offline app restart. */
 export function startSpaceHostSchedules(
   room: RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>,
   module: SpaceRoomModule,

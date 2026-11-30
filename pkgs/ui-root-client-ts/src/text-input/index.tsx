@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import {
@@ -13,7 +11,6 @@ import { bindElementTargets } from '../element-targets';
 import type { FocusTarget } from '../focus';
 import { spaced } from '../layout-classes';
 
-/** `default` is the outlined field; `embedded` sits flush in a composed editor. */
 export type TextInputVariant = 'default' | 'embedded';
 
 export type TextInputProps = Omit<
@@ -85,7 +82,6 @@ function FieldFooter(props: {
   );
 }
 
-/** Props the wrapper or the field reads by name; the rest reach the input as written. */
 const OWN_KEYS = [
   'label',
   'error',
@@ -113,9 +109,7 @@ function fieldType(input: TextInputProps): string {
 }
 
 function Field(props: {
-  /** The text input's own props, read where each is used. */
   input: TextInputProps;
-  /** Attaches the element to the input's handles. */
   targets: (element: HTMLElement) => void;
   hasError: boolean;
   hasAdornment: boolean;
@@ -138,8 +132,6 @@ function Field(props: {
         props.input.ref?.(element);
       }}
       class={spaced([
-        // 44px tall, 16px text inset; a leading adornment (16px pad, ~20px
-        // glyph, 8px gap) pushes the text to 44px (`pl-11`).
         'input min-h-11 py-2 pr-4 text-base',
         props.hasAdornment ? 'pl-11' : 'pl-4',
         props.hasError ? 'inputError' : undefined,

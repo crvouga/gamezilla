@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { MultiplayerGameRepository } from './game-repository';
 import { runLiveMatchCommand } from './live-match-command';
 
-/** Host-invoked projection, deliberately absent from the client mutation registry. */
 export const synchronizeLiveMatchMutation = defineMutation({
   name: 'synchronizeLiveMatch',
   args: z.object({ gameId: z.string().min(1), requestId: z.string().min(1) }),

@@ -7,9 +7,6 @@ import { useCreateSpace } from './use-create-space';
 import { useSpacesListReady } from './use-spaces-list-ready';
 import { useSpacesLobby } from './use-spaces-lobby';
 
-/**
- * Start locally, or show the hosting limit's invitation to Plus.
- */
 function useStartSpace(): () => Promise<void> {
   const router = useRouter();
   const createSpace = useCreateSpace();

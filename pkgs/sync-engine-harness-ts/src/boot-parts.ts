@@ -32,7 +32,6 @@ export type CreateBootRuntimeArgs = {
   readonly deps: BootRuntimeDeps;
   readonly clientOpts: HarnessClientOpts;
   readonly boundaryFaults?: EdgeFaultController;
-  /** Framework-owned network (framework systems wrap `@pkgs/harness-root-shared-ts`'s kernel). */
   readonly network: SyncNetwork;
 };
 
@@ -56,7 +55,6 @@ export function createBootRuntime(args: CreateBootRuntimeArgs) {
     clientOpts.faults !== undefined ||
     clientOpts.dstFaults === true
   ) {
-    // Explicit clientOpts win; otherwise keep framework networkFaults.
     network.setDefaultFaults(resolveKitFaults(args));
   }
   const broker = createHarnessPubSubBroker({
@@ -113,7 +111,5 @@ export function resolveAuthForDevice(
 }
 
 export function makeNextId(rng: SeededRng): () => string {
-  // Every framework row uses the same injected allocator. Keep the stream
-  // UUID-shaped so internal-table ids satisfy the same invariant as wall ids.
   return createSeededCreateId(rng.fork('ids').random);
 }

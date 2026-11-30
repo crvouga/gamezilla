@@ -7,11 +7,6 @@ import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import { openHarness as openSystemHarness } from '@libs/harness-ts/open-harness';
 import { composeHarnessSlices } from '@libs/harness-ts/slices';
 
-/**
- * Billing's composition plus the lifecycle stimuli and their standing
- * properties. Kept out of the billing slice itself so other suites and the
- * whole-app explore do not pay for the provider reads every checkpoint makes.
- */
 const BILLING_LIFECYCLE_SYSTEM = defineProductSystem(
   composeHarnessSlices('billing', [
     {

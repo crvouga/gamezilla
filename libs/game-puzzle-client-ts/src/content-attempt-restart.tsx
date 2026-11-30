@@ -15,10 +15,6 @@ type RestartRequest = {
   readonly positionId: string;
 };
 
-/**
- * Restarting one attempt, for as long as its screens are open: the request
- * waiting to be confirmed, and the new attempt once it is saved.
- */
 export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
   const { t } = useLingui();
   const game = useContentGame();
@@ -41,7 +37,6 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
     setCreated(args.attemptId);
   };
   return {
-    /** Asks to restart; the attempt's shell confirms first. */
     ask: (): void => {
       setRequest({
         earlierAttemptId: attempt().id,
@@ -54,9 +49,7 @@ export function useContentAttemptRestart(attempt: Accessor<ContentAttempt>) {
       setRequest(null);
     },
     restart,
-    /** The restarted attempt, once saved. */
     created,
-    /** Puts the restarted attempt on the board, at its beginning. */
     open: (): void => {
       const id = created();
       if (id !== null) game.open({ kind: 'attempt', attemptId: id });

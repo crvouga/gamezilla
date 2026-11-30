@@ -63,7 +63,6 @@ describe('postgres physical override end-to-end', () => {
       if (!idempotent.ok) return;
       expect(idempotent.operations).toEqual([]);
 
-      // Declared integer with no physical override is bigint, so int4 widens.
       const plain = defineSchema({
         tables: { metrics: { rating: 'integer' } },
       });

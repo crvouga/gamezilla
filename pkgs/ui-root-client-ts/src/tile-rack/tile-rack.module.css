@@ -1,6 +1,3 @@
-/* Seven 44px targets share one row down to a 320px phone: targets meet edge
-   to edge and each tile's face is drawn inside its own target, so faces keep
-   a visible gap without overlapping hit areas. */
 .frame {
   container-type: inline-size;
   min-width: 0;
@@ -14,9 +11,6 @@
   gap: 0;
   padding: var(--ui-space-1);
 }
-/* The tray is painted behind the tiles with the well radius; the rack box
-   itself stays square, because a rounded box hands a hit two pixels inside
-   its corner to whatever is under it. */
 .rack::before {
   content: "";
   position: absolute;
@@ -56,7 +50,6 @@
   inset: calc(var(--ui-space-1) / 2);
   z-index: -1;
 }
-/* The same tile face stays under the pointer when it leaves the rack. */
 .tile::before,
 .floating {
   border: var(--ui-space-hairline) solid var(--ui-color-board-card-ink);

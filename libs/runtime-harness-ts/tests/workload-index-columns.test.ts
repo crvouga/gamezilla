@@ -9,7 +9,6 @@ import { MANAGED_IMPLICIT_COLUMN_NAMES } from '@pkgs/db-schema-root-shared-ts/ty
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { extractWorkload } from '@pkgs/sync-engine-shared-ts/extract-workload';
 
-// regression: index-join-column-wrong-table
 test('fresh database workload reconciliation uses only declared columns', async () => {
   const schema = appSchema.snapshot();
   const clock = createHarnessClock(0);

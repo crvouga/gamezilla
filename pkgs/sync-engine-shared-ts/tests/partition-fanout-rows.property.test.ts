@@ -42,7 +42,6 @@ function topicMap(batch: boolean): TopicMap {
   return { notes: entry, folders: entry };
 }
 
-/** Membership in each row's own destinations, independent of batch grouping. */
 function oracle(rows: Readonly<Record<string, readonly QueryRow[]>>) {
   const known = Object.entries(rows).filter(([table]) => table !== 'ignored');
   const topics = [
@@ -80,7 +79,6 @@ test('batch row routing equals individual destinations through vetoes and repeat
 });
 
 test('a batch keeps earlier and later owners of one id on their own channels', async () => {
-  // regression: multiplayer-row-fanout-repeats-owner-lookups
   const previous = {
     id: 'same',
     topics: ['user:alice', 'user:alice'],

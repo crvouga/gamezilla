@@ -13,7 +13,6 @@ async function endDay(f: Fixture, userId: string) {
   await setDay(f, userId, false);
 }
 
-/** The user's daily schedule has it online now (`on`), or is over. */
 async function setDay(f: Fixture, userId: string, on: boolean) {
   const rows = await f.db.query(
     sql<{
@@ -63,7 +62,6 @@ test('a Synthetic User whose day is over drains, and no longer counts towards th
     await endDay(f, first.lease.userId);
     const renewal = await renewSyntheticUser(f.db, f.ports, first.lease);
     expect(renewal?.draining).toBe(true);
-    // Finishing its game, it leaves room for another to come online now.
     const second = await f.controller.claim(f.workers[1]!, GAMES);
     expect(second).not.toBeNull();
     expect(second?.lease.userId).not.toBe(first.lease.userId);
@@ -121,7 +119,6 @@ test('a place that frees up goes to the Synthetic User kept away longest, not th
     await setDay(f, newest!, false);
     const online = (await f.controller.claim(f.workers[0]!, GAMES))!;
     expect(online.lease.userId).toBe(oldest!);
-    // The newest is kept away first, the middle one a second later.
     await setDay(f, newest!, true);
     expect(await f.controller.claim(f.workers[1]!, GAMES)).toBeNull();
     f.clock.set(f.clock.now() + 1000);

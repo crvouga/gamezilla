@@ -1,4 +1,4 @@
-// @io-wall-ok — OS process-environment adapter returns only ownership stamps.
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import {
   existsSync,
@@ -69,9 +69,7 @@ export function ownerEnvironments(pids: number[]): Map<number, OwnerStamp> {
           boot: boot ?? null,
           cwd: readlinkSync(`/proc/${pid}/cwd`),
         });
-    } catch {
-      /* process exited or belongs to another OS user */
-    }
+    } catch {}
   }
   return stamps;
 }

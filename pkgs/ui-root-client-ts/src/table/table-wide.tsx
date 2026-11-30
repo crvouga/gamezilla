@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { definePrimitive } from '@ui-sdk/core';
@@ -53,7 +51,6 @@ const actionRow = definePrimitive({
 
 const { Root: ActionRow } = createParts(actionRow, { root: 'tr' });
 
-/** What both layouts draw from: the rows already in their order. */
 export type TableBodyProps<R> = {
   readonly columns: readonly TableColumn<R>[];
   readonly rows: readonly R[];
@@ -94,7 +91,6 @@ function WideRow<R>(props: { table: TableBodyProps<R>; row: R }): JSX.Element {
   );
 }
 
-/** A column's header: quiet footnote type, a button when it can sort. */
 function HeaderCell<R>(props: {
   table: TableBodyProps<R>;
   column: TableColumn<R>;

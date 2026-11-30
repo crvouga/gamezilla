@@ -32,7 +32,6 @@ function asksForMenu(event: KeyboardEvent): boolean {
   return event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey);
 }
 
-/** Where a menu the keyboard asked for opens: under the focused thing, inside the window. */
 function underFocus(element: Element): ContextMenuPoint {
   const box = element.getBoundingClientRect();
   const view = element.ownerDocument.defaultView;
@@ -43,17 +42,6 @@ function underFocus(element: Element): ContextMenuPoint {
   };
 }
 
-/**
- * The app's own right-click menu on a computer: what the browser's menu
- * does that a page may do, and "Report a bug about this".
- *
- * Only a mouse opens it, and the ContextMenu key or Shift+F10 at the
- * focused thing; a finger or a pen keeps whatever a long press does. The
- * browser's own menu stays one step away: Shift+right-click, a second
- * right-click while this one is open, a page that handled the right-click
- * itself (`preventDefault`), and anything inside `data-native-context-menu`
- * all get it.
- */
 export function installContextMenu(options: {
   readonly document: Document;
   readonly browser: BrowserPort;
@@ -63,7 +51,6 @@ export function installContextMenu(options: {
   const listeners = new Set<() => void>();
   let current = CLOSED;
   let lastPointer: string | null = null;
-  /** The keyboard opened the menu; the browser may still raise its own for that key. */
   let keyboardOpened = false;
 
   function set(next: ContextMenuState): void {
@@ -80,7 +67,6 @@ export function installContextMenu(options: {
   ): boolean {
     const target = readMenuTarget(element);
     if (!target) return false;
-    // Named as it is now, before choosing an item can move the focus or the selection.
     const subject = describeSubject(target, pointer);
     const groups = contextMenuGroups(target, {
       browser,
@@ -103,7 +89,6 @@ export function installContextMenu(options: {
       return;
     }
     if (menu.defaultPrevented) return;
-    // A second right-click while ours is open gets the browser's own.
     if (current.open) {
       close();
       return;
@@ -128,7 +113,6 @@ export function installContextMenu(options: {
     [document, 'pointerdown', onPointerDown, true],
     [document, 'contextmenu', onContextMenu, false],
     [document, 'keydown', onKeyDown, false],
-    // The page moved from under the menu: what it pointed at is somewhere else now.
     [document, 'scroll', close, true],
     [view, 'resize', close, false],
     [view, 'blur', close, false],

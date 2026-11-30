@@ -1,4 +1,4 @@
-// @io-wall-ok — bug report backend composition root; no product bootstrap
+// @io-wall-ok
 
 import { createApiObjectStore } from '@libs/app-root-server-ts/object-store';
 import type { ApiWorkerEnv } from '@libs/app-root-shared-ts/env';
@@ -24,14 +24,12 @@ import { objectStoreBugReportAttachments } from '@pkgs/feedback-server-ts/object
 class NotConfigured extends Error {}
 
 const CHECK_EVERY_MS = 5 * 60_000;
-/** When the issue destination last answered a check, in this Worker's memory. */
 let destinationCheckedAt = 0;
 
 type Notes = NonNullable<GitHubBugReportRecordsOptions['notes']>;
 
 const SESSION = /^[a-zA-Z0-9_-]{8,64}$/;
 
-/** What this repository's own tools make of a bug report. */
 const agentNotes: Notes = (report) => {
   const session = report.debugInfo.details.find(
     (detail) => detail.name === 'session'
@@ -51,11 +49,6 @@ const agentNotes: Notes = (report) => {
   ];
 };
 
-/**
- * Every address this environment serves the app from: the ones it declares,
- * else the one its API address implies, and this address when the app and
- * the API are served together.
- */
 function appOrigins(env: ApiWorkerEnv, origin: string): readonly string[] {
   const bindings = workerEnvToSecretRecord(env);
   const declared = ['WEB_CLIENT_ORIGIN', 'WEB_CLIENT_APEX_ORIGIN']
@@ -71,10 +64,6 @@ function appOrigins(env: ApiWorkerEnv, origin: string): readonly string[] {
   ];
 }
 
-/**
- * Takes a bug report without starting the product, so a product that cannot
- * start can still be reported.
- */
 export async function handleRootBugReport(
   request: Request,
   env: ApiWorkerEnv
@@ -108,8 +97,6 @@ export async function handleRootBugReport(
         requireCredentials: true,
       })
     ).withPrefix('bug-reports');
-    // The repository admin token, used as is: GitHub mints no narrower
-    // token from it without a GitHub App.
     const token = env.GITHUB_ADMIN_TOKEN?.trim();
     const repository = env.FEEDBACK_GITHUB_REPOSITORY?.trim();
     const apiOrigin = env.FEEDBACK_GITHUB_API_ORIGIN?.trim();
@@ -130,7 +117,6 @@ export async function handleRootBugReport(
           find: (id) => github.find(id),
           countOnDay: (day, reporterId) => github.countOnDay(day, reporterId),
           record: (report) => github.record(report),
-          // Anyone may ask; GitHub is asked at most once in a while.
           async check() {
             if (wallClock.now() - destinationCheckedAt < CHECK_EVERY_MS) return;
             await github.check();
@@ -144,7 +130,6 @@ export async function handleRootBugReport(
       onFailure: (error) => console.error('bug report not received', error),
     })(request);
   } catch (error) {
-    // Which part is missing is no secret, and it is what the team needs to hear.
     const reason =
       error instanceof NotConfigured
         ? 'GITHUB_ADMIN_TOKEN or FEEDBACK_GITHUB_REPOSITORY is not set'
@@ -161,12 +146,6 @@ let recordSend:
   | ((sent: { readonly status: number; readonly durationMs: number }) => void)
   | null = null;
 
-/**
- * One bug report sent from a device, counted for the objectives in
- * `specs/feedback/sending-bug-reports.openslo.yaml`. Counting loads the
- * telemetry only after the answer is ready and never changes it, so a
- * product whose telemetry cannot start still takes bug reports.
- */
 export async function countedBugReportSend(
   request: Request,
   env: ApiWorkerEnv,

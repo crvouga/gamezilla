@@ -37,7 +37,6 @@ for (const [mode, goal] of [
         ? { width: 390, height: 844 }
         : { width: 1080, height: 1000 },
     });
-    // regression: quoridor-lesson-wall-controls
     test('storybook integration: Quoridor wall lesson advances after a direct placement and retry', async ({
       page,
     }, info) => {

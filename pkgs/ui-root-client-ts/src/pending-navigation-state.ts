@@ -17,14 +17,12 @@ type Departure = {
   affected: readonly PendingOperation[] | undefined;
 };
 
-/** One confirmation covers the operations interrupted by a single departure. */
 export function createPendingNavigation() {
   const [operations, setOperations] = createSignal<Registration[]>([]);
   const [destination, setDestination] = createSignal<Departure | null>(null);
   const blocked = createMemo(() =>
     operations().some((operation) => operation.pending() && !operation.approved)
   );
-  // The departure that may leave now: every operation it waits on finished.
   const cleared = (): Departure | null => {
     const departure = destination();
     if (departure === null) return null;
@@ -48,7 +46,6 @@ export function createPendingNavigation() {
     proceed: () => void,
     affected?: readonly PendingOperation[]
   ): void => {
-    // Asked at the moment of leaving, often from inside an effect.
     if (!untrack(blocked)) {
       proceed();
       return;

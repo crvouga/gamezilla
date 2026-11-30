@@ -3,11 +3,8 @@ import type { Clock, Timers } from './types';
 export type HarnessClock = Clock & {
   readonly advance: (ms: number) => void;
   readonly set: (ms: number) => void;
-  /** Set absolute time and drop pending harness timers (time-travel restore). */
   readonly reset: (ms: number) => void;
-  /** Absolute ms of the soonest pending timer, or null if the heap is empty. */
   readonly nextDueAt: () => number | null;
-  /** Count of pending one-shot timers (intervals do not count). */
   readonly pendingOneShotCount: () => number;
 };
 
@@ -29,19 +26,12 @@ export type HarnessClockBundle = {
 
 let taskCheckpoint: (() => void) | undefined;
 
-/**
- * A real event loop drains its microtasks after every timer callback, and UI
- * runtimes apply their queued updates there. Virtual time fires callbacks
- * back to back, so a host that renders registers that drain here (the DOM
- * test preload does) and each fired timer is followed by it.
- */
 export function setHarnessTaskCheckpoint(
   checkpoint: (() => void) | undefined
 ): void {
   taskCheckpoint = checkpoint;
 }
 
-/** Virtual clock + timers for simulation (no wall `Date` / `setTimeout`). */
 export function createHarnessClock(
   args: CreateHarnessClockArgs = {}
 ): HarnessClockBundle {

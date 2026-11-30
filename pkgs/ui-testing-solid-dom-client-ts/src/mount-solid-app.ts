@@ -8,18 +8,14 @@ import { createSolidDomRenderedApp } from './renderer-solid-dom';
 
 export type MountSolidAppOptions = {
   readonly document: Document;
-  /** Parent for the actor container; defaults to `document.body`. */
   readonly parent?: HTMLElement | undefined;
-  /** `data-actor` value on the container; defaults to `"app"`. */
   readonly actorId?: string | undefined;
   readonly layoutProvider?: LayoutProvider | undefined;
   readonly user?: UserEvent | undefined;
   readonly activate?: (() => void | Promise<void>) | undefined;
-  /** Called after the Solid root is disposed and the container removed. */
   readonly onUnmount?: (() => void) | undefined;
 };
 
-/** Actor container sized to the phone frame so inline layout math has a box. */
 export function createActorContainer(
   document: Document,
   actorId: string
@@ -31,7 +27,6 @@ export function createActorContainer(
   container.style.height = `${MULTI_APP_ACTOR_FRAME.height}px`;
   container.style.position = 'relative';
   container.style.overflow = 'hidden';
-  // Flex column so the app root stretches to the frame in HTML snapshots.
   container.style.display = 'flex';
   container.style.flexDirection = 'column';
   return container;
@@ -42,7 +37,6 @@ export type SolidMount = {
   readonly dispose: () => void;
 };
 
-/** Render `component` into a fresh actor container under `parent`. */
 export function mountSolidRoot(
   component: () => JSX.Element,
   document: Document,
@@ -61,10 +55,6 @@ export function mountSolidRoot(
   };
 }
 
-/**
- * Mount a Solid component as a standalone {@link RenderedApp}: one container
- * appended to `document.body`, disposed on `unmount`.
- */
 export function mountSolidApp(
   component: () => JSX.Element,
   options: MountSolidAppOptions

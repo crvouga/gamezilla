@@ -16,7 +16,6 @@ import { usePuzzleRatingFeedback } from './use-puzzle-rating-feedback';
 
 const noopRating = (): void => {};
 
-/** This play's rating change, from the synced ledger and interactions. */
 function usePuzzleShownRatingChange(
   puzzleId: Accessor<string>
 ): Accessor<PuzzleShownRatingChange> {
@@ -36,11 +35,6 @@ function usePuzzleShownRatingChange(
   };
 }
 
-/**
- * How the attempt on the board went, for its result: the rated outcome
- * once the ledger has it, the puzzle's own rating and themes, and what the
- * attempt did to the rating (or that it is a repeat and cannot).
- */
 export function usePuzzleResult(p: PuzzlePlayerChromeModel): {
   readonly model: Accessor<PuzzleResultModel>;
   readonly ratingChange: Accessor<PuzzleShownRatingChange>;
@@ -58,7 +52,6 @@ export function usePuzzleResult(p: PuzzlePlayerChromeModel): {
   return { model, ratingChange };
 }
 
-/** One feedback cue per distinct rated outcome, a late rating included. */
 function RatingFeedback(props: {
   readonly completion: Accessor<PuzzleCompletion>;
   readonly enabled: Accessor<boolean>;

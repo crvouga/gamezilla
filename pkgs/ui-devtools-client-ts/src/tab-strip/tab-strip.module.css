@@ -1,7 +1,3 @@
-/* Close affordance: hidden on inactive tabs until hover / focus-within;
-   always visible on the active tab and on touch-only devices. Instant
-   opacity toggles (no transition) for low-end Android. */
-
 .close {
   opacity: 0;
   pointer-events: none;

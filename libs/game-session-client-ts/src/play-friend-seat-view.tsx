@@ -30,13 +30,11 @@ type SeatProps = Props & {
   readonly choices: FrameChoices;
 };
 
-/** The choices that name only the seat. */
 type SeatOperation = Exclude<
   Extract<GameSessionInput, { side: unknown }>['operation'],
   'invite' | 'difficulty'
 >;
 
-/** One choice about the seat, as the room takes it. */
 function seatChoice(
   props: SeatProps,
   operation: SeatOperation
@@ -44,7 +42,6 @@ function seatChoice(
   return () => props.onChoose({ operation, side: props.seat.side });
 }
 
-/** The viewer's own part in the seat: sitting, leaving, an invitation. */
 function OwnSeatRows(props: SeatProps): JSX.Element {
   const side = () => props.seat.side;
   const invitation = () => props.seat.invitation;
@@ -104,7 +101,6 @@ function OwnSeatRows(props: SeatProps): JSX.Element {
   );
 }
 
-/** People who may sit here. A bot is never a choice on this screen. */
 function HolderRows(
   props: SeatProps & { readonly offered: FrameSeatChoices }
 ): JSX.Element {
@@ -237,7 +233,6 @@ export function FrameInvitePlace(
                 invitee={invitee}
                 people={props.people}
                 caption={
-                  // Says what a press does: it sends the invitation.
                   invitee.disabled ? (
                     <Trans>Already seated</Trans>
                   ) : (

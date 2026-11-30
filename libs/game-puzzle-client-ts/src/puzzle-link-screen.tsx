@@ -1,9 +1,3 @@
-/**
- * What a puzzle link opens to: the puzzle on the person's board in their
- * space, or why not — puzzles need a connection, the puzzle is no longer
- * available, or the person cannot open another space.
- */
-
 import { puzzleIdOfRouteParam } from '@libs/game-puzzle-shared-ts/puzzle-link';
 import { puzzleNamespaceOf } from '@libs/game-puzzle-shared-ts/puzzle-namespace';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
@@ -21,7 +15,6 @@ import { useDeniedView } from './use-denied-view';
 import type { PuzzleLinkOpening } from './use-puzzle-link-opening';
 import { usePuzzleLinkOpening } from './use-puzzle-link-opening';
 
-/** The registered game whose puzzles are in the namespace of `puzzleId`. */
 function gameOfPuzzle(turnGames: TurnGames, puzzleId: string): string | null {
   const namespace = puzzleNamespaceOf(puzzleId);
   return (
@@ -52,12 +45,10 @@ export function PuzzleLinkScreen(props: {
   );
 }
 
-/** Opens the link's puzzle in the game it is from. */
 function PuzzleLinkOpener(props: {
   readonly puzzleId: () => string;
   readonly gameId: string;
 }): JSX.Element {
-  // The game of a link is fixed while it shows: read once.
   const opening = usePuzzleLinkOpening(
     props.puzzleId,
     untrack(() => props.gameId)
@@ -65,12 +56,10 @@ function PuzzleLinkOpener(props: {
   return <PuzzleLinkOutcome opening={opening.opening} retry={opening.retry} />;
 }
 
-/** The view's status; no space to open the puzzle in is its denial. */
 function linkStatus(opening: PuzzleLinkOpening): PuzzleLinkStatus {
   return opening.kind === 'spaceLimited' ? 'denied' : opening.kind;
 }
 
-/** Opening the link, or why it cannot open. */
 function PuzzleLinkOutcome(props: {
   readonly opening: () => PuzzleLinkOpening;
   readonly retry: () => void;

@@ -1,9 +1,3 @@
-/**
- * What the two people of a Battleship journey saw of each other's fleet,
- * read off each device's screen alone, so the same read runs on the
- * simulated app and on a real browser against a deployed environment.
- */
-
 import {
   type BattleshipBoardsShown,
   boardsShownIn,
@@ -32,7 +26,6 @@ async function screenShown(ui: Driver): Promise<ScreenShown> {
     .expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
   const html = await ui.snapshotHtml();
   const boards = boardsShownIn(html ?? '', Handles.multiplayerBoard);
-  // Without the person's own fleet on screen there is nothing to compare.
   if (!wholeFleetShown(boards.own)) {
     const fleet = fleetShown(boards.own);
     const context = {
@@ -59,11 +52,6 @@ async function screenShown(ui: Driver): Promise<ScreenShown> {
   return { html: html ?? '', boards };
 }
 
-/**
- * How many things each person's screen shows of the other's fleet beyond
- * what their own shots found (see {@link fleetSeenBeyondShots}): counts
- * only, so a failure writes no cell of anyone's fleet to a log.
- */
 export async function battleshipFleetsSeenBeyondShots(
   host: Pick<JourneyHost, 'act' | 'actAsGuest'>
 ): Promise<{ readonly host: number; readonly guest: number }> {

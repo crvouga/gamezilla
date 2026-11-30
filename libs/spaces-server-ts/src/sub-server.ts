@@ -1,12 +1,3 @@
-/**
- * What spaces contributes to a server: the room topics an actor may subscribe
- * to, and what they may do in a space's live room (the grants the room
- * gateway admits their connection with).
- *
- * The platform grants every actor their own topic; a space is a second place
- * their rows arrive from, and only spaces knows which spaces they are in.
- */
-
 import { roomTopic } from '@libs/spaces-shared-ts/space-room-topic';
 import { SPACE_TELEMETRY } from '@libs/spaces-shared-ts/telemetry';
 import { defineSubServer } from '@libs/sub-shared-ts/server';
@@ -17,10 +8,6 @@ import { registerSpaceRestrictions } from './space-restrictions';
 import { spaceRoomGrants } from './space-room-grants';
 import { registerSpaceWithdrawal } from './space-withdrawal-consumer';
 
-/**
- * `blocks` is the friends context's published block relation; without it
- * (a composition with no friends) nobody in a space is restricted.
- */
 export function createSpacesServer(
   rooms: RoomServicePort,
   blocks: SpaceBlockRelation | null = null

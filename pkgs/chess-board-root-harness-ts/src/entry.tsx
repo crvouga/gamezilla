@@ -1,5 +1,4 @@
-// @io-wall-ok — browser contract example composition root and measurement clock.
-/** @jsxImportSource @solidjs/web */
+// @io-wall-ok
 import './styles.css';
 import { setupI18n } from '@lingui/core';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
@@ -105,7 +104,6 @@ function tapAt(clientX: number, clientY: number): void {
       })
     );
 }
-/** Freeze native compositor animations on virtual time, before a paint. */
 function freeze(ms: number): void {
   for (const animation of document.getAnimations()) {
     animation.pause();
@@ -165,7 +163,7 @@ const api = {
     new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
 };
 declare global {
-  // oxlint-disable-next-line typescript/consistent-type-definitions -- DOM Window augmentation requires interface merging.
+  // oxlint-disable-next-line typescript/consistent-type-definitions
   interface Window {
     boardExample: typeof api;
     boardExampleLoaded: () => void;

@@ -36,7 +36,6 @@ export const GAME_SESSION_PRIVACY: AccountPrivacyContribution = {
   withdraw: withdrawMultiplayer,
   erase: async (ctx) => {
     await eraseMultiplayer(ctx);
-    // Where the person sat stays with nobody once the account is gone.
     await ctx.tx.run(sql`UPDATE chess_game_session_seats
       SET deleted_at = ${ctx.env.now().toISOString()}
       WHERE owner_id = ${ctx.env.actorId} AND deleted_at IS NULL`);

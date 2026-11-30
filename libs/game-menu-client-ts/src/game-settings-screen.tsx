@@ -25,7 +25,6 @@ import {
   GameSettingsScreenView,
 } from './game-settings-screen-view';
 
-/** What the person may do, for every permission the tree's rows name. */
 function useSettingsPermissions(
   tree: GameSettingsTree
 ): (permission: AppGrantKey) => boolean {
@@ -38,12 +37,10 @@ function useSettingsPermissions(
   return (permission) => decisions.get(permission)?.() ?? false;
 }
 
-/** The root group's name. */
 function SettingsTitle(): JSX.Element {
   return <Trans>Settings</Trans>;
 }
 
-/** One group of the tree as `GameSettingsScreenView` draws it. */
 function GameSettingsGroup(props: {
   gameId: string;
   node: GameSettingsNode;
@@ -89,7 +86,6 @@ export function GameSettingsScreen(props: {
   settings: GameSettings;
   onBack: () => void;
 }): JSX.Element {
-  // A game's settings are declared once, when it is defined.
   const tree = untrack(() => gameSettingsTree(props.settings));
   const nav = useScreenPlace(tree.places, () => 'open' as const);
   const can = useSettingsPermissions(tree);

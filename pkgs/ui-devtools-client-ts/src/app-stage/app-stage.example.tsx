@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   AppStage,
   type AppStageView,
@@ -9,7 +7,6 @@ import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { createSignal, untrack } from 'solid-js';
 import { ExampleRoot } from '../../../ui-root-client-ts/storybook/fixtures/example-root';
 
-/** A stand-in for a whole app: a title, and a count that shows it kept its state. */
 function Screen(props: {
   readonly name: string;
   readonly note: string;
@@ -60,11 +57,9 @@ const VIEWS: readonly AppStageView[] = [
 ];
 
 export type AppStageExampleProps = {
-  /** The view on show when the example opens. Default `alice`. */
   readonly shown?: string | undefined;
 };
 
-/** A stage with two live devices and one view behind them. */
 export function AppStageDemo(props: AppStageExampleProps): JSX.Element {
   const [shown, setShown] = createSignal(untrack(() => props.shown) ?? 'alice');
   const at = () => VIEWS.findIndex((view) => view.id === shown());

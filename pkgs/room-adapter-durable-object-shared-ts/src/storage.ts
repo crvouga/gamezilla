@@ -17,22 +17,10 @@ import type { RoomDoMeta } from './storage-migrate';
 import { migrateLegacyBlobToV3, putEntriesBatched } from './storage-migrate';
 import type { DurableObjectKvStorage } from './types';
 
-/**
- * Room log persisted in a Durable Object's KV `storage` binding.
- *
- * v3 stores one key per event and per dedup outcome (plus a tiny meta key).
- * SQLite-backed DOs cap each string/BLOB/row at 2 MB — the old monolithic
- * `room.do/state-v2*` blob hit that limit on long-lived rooms. On first
- * access, any legacy blob is split into v3 keys and deleted.
- *
- * Pass {@link RoomModuleName} to isolate keys when one DO hosts several
- * modules; omit it to use the unscoped namespace.
- */
 export class DurableObjectRoomStorage implements RoomStorage {
   private readonly ns: RoomDoKeyNs;
   private migratePromise: Promise<void> | null = null;
   private migrated = false;
-  /** Cached `meta.lastSeq`; this storage is the topic's single writer. */
   private lastSeq: number | null = null;
 
   constructor(

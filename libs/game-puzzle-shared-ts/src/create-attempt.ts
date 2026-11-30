@@ -22,11 +22,9 @@ export type AttemptSource = {
   readonly definition: string;
   readonly mode: 'ordinary' | 'playtest';
   readonly packRevisionId: string | null;
-  /** The rules the source is played under: an edition's, or the current rules for a draft. */
   readonly rulesVersion: number;
 };
 
-/** An edition plays only under the rules it was published with; saved attempts stay kept. */
 export function requireAttemptRules(
   game: PuzzleContent,
   rulesVersion: number

@@ -38,7 +38,6 @@ function spec(
   };
 }
 
-/** The spec units each run of `runs` executes, as `test-spec.ts` selects them. */
 function unitsRun(
   packages: readonly StackPackage[],
   runs: readonly StackRun[]
@@ -70,7 +69,6 @@ const PACKAGES = [light, heavy, serial];
 describe('the browser partitions', () => {
   test('a light suite runs whole on one runner', () => {
     expect(packageRuns(light)).toEqual([
-      // 16 weight over two workers, at half a second each.
       { dir: 'pkgs/light', part: null, seconds: RUN_OVERHEAD_SECONDS + 4 },
     ]);
     expect(runArgs(packageRuns(light)[0]!)).toEqual([]);
@@ -102,8 +100,6 @@ describe('the browser partitions', () => {
   test('part 0 keeps the code tests even when it holds no spec', () => {
     const units = features('coded', [6, 6, 6]);
     const coded = spec('libs/coded', units, 300, {
-      // Every spec lands past part 0, which `test-spec.ts` still gives the
-      // package's `tests/harness`.
       partsAt: (count) =>
         Array.from({ length: count }, (_, part) =>
           count === 1
@@ -118,11 +114,9 @@ describe('the browser partitions', () => {
   });
 
   test('a unit runs its scenarios in order, so it bounds its part', () => {
-    // A stack-serial suite has one worker for its 24 weight.
     expect(packageRuns(serial)).toEqual([
       { dir: 'libs/serial', part: null, seconds: RUN_OVERHEAD_SECONDS + 480 },
     ]);
-    // One long feature is one file: no split runs it faster.
     const single = spec('libs/single', features('single', [40]), 60);
     expect(packageRuns(single)).toEqual([
       { dir: 'libs/single', part: null, seconds: RUN_OVERHEAD_SECONDS + 2400 },
@@ -151,7 +145,6 @@ describe('the browser partitions', () => {
     const fullest = (n: number) => Math.max(...planStackShards(runs, n).loads);
     expect(fullest(count)).toBeLessThanOrEqual(SHARD_SECONDS);
     expect(fullest(count - 1)).toBeGreaterThan(SHARD_SECONDS);
-    // A run no split can shorten gets a partition of its own.
     const single = stackRuns([
       spec('libs/single', features('single', [40]), 60),
     ]);
@@ -173,7 +166,6 @@ describe('the nightly rotation', () => {
       seen.push(...tonight.map(Number));
     }
     expect(new Set(seen).size).toBe(partitions);
-    // More runners than partitions: the extra one has nothing to run.
     expect(rotatedPartition({ index: 3, count: 4 }, 0, 3)).toBeNull();
   });
 

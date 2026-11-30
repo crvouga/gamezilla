@@ -1,6 +1,5 @@
 import type { Scheduler as VirtualScheduler } from '@pkgs/harness-root-shared-ts/scheduler';
 
-/** Poll target for room kit wait helpers — predicates only. */
 export type UntilPredicate = () => boolean | Promise<boolean>;
 
 export type WaitUntilOptions = {
@@ -29,10 +28,6 @@ function withFlush(kit: WaitKit, pred: UntilPredicate): UntilPredicate {
   };
 }
 
-/**
- * Advance virtual time until `pred` is true. Returns completion timestamp.
- * Room-aware: optional aux IO flush before each poll (loopback transports).
- */
 export async function waitUntil(
   kit: WaitKit,
   pred: UntilPredicate,
@@ -69,7 +64,6 @@ export async function waitUntil(
   );
 }
 
-/** Advance virtual time for `forMs` and fail if `pred` becomes true. */
 export async function waitNever(
   kit: WaitKit,
   pred: UntilPredicate,

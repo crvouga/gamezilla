@@ -1,8 +1,3 @@
-/**
- * The laws every turn game's rules keep, whatever the game: the shared
- * lifecycles hold, check, replay and show a game only through them.
- */
-
 import { test } from 'bun:test';
 import { gameRulesLaws } from '@libs/game-session-harness-ts/game-rules-laws';
 import { CONFORMANCE_GAMES } from '../../conformance-world';

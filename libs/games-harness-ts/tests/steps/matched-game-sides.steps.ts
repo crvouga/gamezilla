@@ -1,8 +1,3 @@
-/**
- * Sides shared out by side balance: each person's earlier matched games of
- * the run's game, finished with a result, decide who gets the second side.
- */
-
 import { searchFor } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { Given } from '@libs/harness-ts/define';
 import { finishedAt, readyPeople, timeControlFor } from './matched-game';

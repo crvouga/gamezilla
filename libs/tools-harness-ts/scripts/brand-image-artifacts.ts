@@ -25,7 +25,6 @@ function iconContainer(png: Buffer, size: number): Buffer {
   return Buffer.concat([header, png]);
 }
 
-/** Install icons keep the brand background. Launch images start on the app canvas. */
 export async function renderBrandImage(
   artifact: BrandImageArtifact,
   identity: ProductIdentity
@@ -37,7 +36,6 @@ export async function renderBrandImage(
       side * (artifact.path.endsWith('.ico') ? 1 : artifact.splash ? 0.28 : 0.8)
     )
   );
-  // A tiny mark can opt out of details smaller than one raster pixel.
   const mark = await sharp(Buffer.from(renderBrandMark(identity)), {
     svg: {
       stylesheet: markSize <= 16 ? '.fine-detail { display: none }' : undefined,

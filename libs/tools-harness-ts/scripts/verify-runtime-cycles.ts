@@ -1,4 +1,4 @@
-// @io-wall-ok — audits tracked workspace module references for Nightly.
+// @io-wall-ok
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -34,9 +34,7 @@ function localTarget(
         .map((path) => join(pkg.dir, path))
         .find((path) => existsSync(path));
     }
-  } catch {
-    // A missing file or private subpath has no resolved module edge.
-  }
+  } catch {}
   return undefined;
 }
 

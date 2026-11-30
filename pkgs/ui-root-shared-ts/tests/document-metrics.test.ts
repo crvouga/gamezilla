@@ -40,7 +40,6 @@ test('opening typography, radius and materials resolve before the application st
     expect(initial.get(name)).toBe(resolve(final, name));
   }
   for (const value of initial.values()) {
-    // `var(--ui-lip, …)` is a slot a variant fills; its fallback is checked.
     for (const alias of value?.matchAll(/var\((--[\w-]+)\)/g) ?? []) {
       expect(initial.has(alias[1])).toBe(true);
       expect(initial.get(alias[1])).toBe(final.get(alias[1]));

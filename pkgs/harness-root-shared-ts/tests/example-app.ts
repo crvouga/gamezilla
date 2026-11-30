@@ -1,11 +1,3 @@
-/**
- * The one example app every `@pkgs/harness-root-shared-ts` test drives (README.md
- * § "One example app per package"): a counter and a small key-value store
- * store. It uses every capability the framework offers —
- * sampled and guarded actions and a property — so a test that needs a
- * variation configures it (extra `properties`) instead of forking it.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 import { defineRuntime } from '@pkgs/harness-root-shared-ts/define-runtime';

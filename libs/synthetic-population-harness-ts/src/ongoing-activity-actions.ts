@@ -5,13 +5,8 @@ import { carryOnSyntheticUsers } from './live-synthetic-users';
 import { playSyntheticCurrentGame } from './play-current-game';
 import { syntheticBoardOf } from './synthetic-user-reads';
 
-/** After a game, a while: long enough for anything it does next to show. */
 const AFTER_GAME_MS = 30_000;
 
-/**
- * Cedar continues what it is doing: its ongoing game to a result, or, once
- * its game is over, whatever it does next, carrying on as deployed.
- */
 export const continueSyntheticActivity = scenarioAction({
   name: 'continueSyntheticActivity',
   act: async (s) => {
@@ -54,10 +49,6 @@ export async function observeOngoingActivity(
   };
 }
 
-/**
- * The scenario's Synthetic Users carry on for `ms`, as deployed ones do
- * while nothing a scenario names happens.
- */
 export const syntheticUsersCarryOn = scenarioAction({
   name: 'syntheticUsersCarryOn',
   act: async (s, ms: number) => {

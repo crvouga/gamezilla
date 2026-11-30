@@ -80,10 +80,6 @@ function sortQueries(queries: readonly WorkloadQuery[]): WorkloadQuery[] {
   return sorted;
 }
 
-/**
- * Ingest + validate manifest. Allocates output up front from input sizes.
- * O(S) in statement count.
- */
 export function ingestManifest(manifest: WorkloadManifest): IngestResult {
   assert.ok(manifest !== undefined, 'manifest required');
   assert.ok(manifest.version === 1, 'manifest.version must be 1');

@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Placeholder screen for routes whose Solid port has not landed yet, and the
- * `*` not-found screen. A real `ScreenBase` so header chrome, breadcrumbs and
- * the tab bar behave exactly as they will for the ported screen.
- */
-
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import {

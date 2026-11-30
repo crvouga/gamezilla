@@ -1,4 +1,3 @@
-/** A workspace asset keeps its identity across file and Vite browser origins. */
 export function soundSourceKey(source: string): string {
   try {
     const url = new URL(source);

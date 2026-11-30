@@ -5,7 +5,6 @@ export type HarnessPubsubFault =
   | {
       readonly kind: 'corruptPubsubPayload';
       readonly variant: HarnessCorruptionVariant;
-      /** Only the next publish on this topic (default: the next publish). */
       readonly topic?: Topic;
     }
   | {

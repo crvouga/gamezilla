@@ -4,12 +4,6 @@ import {
   LAST_LOCAL_ACCOUNT_ID_KEY,
   SESSION_TOKEN_KEY,
 } from '@libs/auth-shared-ts/auth-storage-keys';
-import { createSignal } from 'solid-js';
-import { createBrowserNavigation } from './browser-navigation';
-/**
- * Per-actor UI launch / teardown for the product system runtime.
- */
-
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import {
@@ -20,7 +14,9 @@ import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { MultiAppSolidDomSession } from '@pkgs/ui-testing-solid-dom-client-ts/multi-app-solid-dom-session';
 import { createSolidDomDriver } from '@pkgs/ui-testing-solid-dom-client-ts/solid-dom-driver';
 import { type MemoryHistoryAdapter, memoryHistory } from '@solidjs/router';
+import { createSignal } from 'solid-js';
 import type { ActorBrowserStorage } from './actor-browser-storage';
+import { createBrowserNavigation } from './browser-navigation';
 import type { Harness } from './create-harness';
 import { inProcessDevice, webviewDevice } from './device-probes';
 import type { HarnessActor } from './harness';
@@ -39,11 +35,6 @@ export type ActorEntry = {
   readonly closeResources: () => Promise<void>;
 };
 
-/**
- * Solid DOM driver for one in-process actor. Waits are pump-driven (the harness's
- * virtual `runFor`), deadlines run on the wall clock so virtual-time stepping
- * never eats the wait budget.
- */
 async function createSolidDomClientDriver(args: {
   readonly harness: Harness;
   readonly id: string;
@@ -122,9 +113,6 @@ async function launchWebview(
   args: LaunchActorArgs & { ui: Extract<ProductUi, { kind: 'bun-webview' }> }
 ) {
   const webOrigin = args.ui.webOrigin;
-  // Each actor is its own device: its own on-disk storage (cookies, OPFS
-  // for the app's SQLite), shared with its popups. A reopened tab loads
-  // its saved address on its first navigation.
   if (args.browserStorage === undefined)
     throw new Error('Browser devices require persistent device storage');
   const { dataStore, reopenPath } = args.browserStorage;
@@ -136,7 +124,6 @@ async function launchWebview(
   });
   const view = browser.view;
   const device = webviewDevice(view);
-  // The web app's secure storage is the page's localStorage.
   const stored = (key: string) => async () => {
     const value = await view.evaluate(
       `localStorage.getItem(${JSON.stringify(key)})`
@@ -149,7 +136,6 @@ async function launchWebview(
   const raw = browser.driver;
   const pageSql = webviewLocalSql(view);
   const localSql = () => pageSql;
-  // The device's requests leave its own page, so its build is set there.
   const appBuild = webviewAppBuild(view, args.harness.appBuilds, args.id);
   const closeResources = async () => {
     appBuild.stop();
@@ -231,8 +217,6 @@ async function launchSolid(
   const { viewport, changeViewport } = reactiveViewport(runFor);
   const setViewport = changeViewport;
   const localSql = () => args.harness.clientSql(args.id)?.sqlClient ?? null;
-  // A provider sending the browser back lands on that address in the app, as
-  // the web app's full-page return does.
   const stopReturns = args.harness
     .browser(args.id)
     .onReturnToApp((path) => history.set({ value: path, replace: true }));
@@ -301,12 +285,8 @@ async function navigateActor(
 export async function closeActorEntry(entry: ActorEntry): Promise<void> {
   try {
     await entry.raw.close();
-  } catch {
-    // ignore teardown races
-  }
+  } catch {}
   try {
     await entry.closeResources();
-  } catch {
-    // ignore teardown races
-  }
+  } catch {}
 }

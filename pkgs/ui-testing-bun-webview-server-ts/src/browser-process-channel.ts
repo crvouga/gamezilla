@@ -1,4 +1,4 @@
-// @io-wall-ok — live browser process transport with a bounded request lifetime.
+// @io-wall-ok
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { IsolatedWorker } from '@pkgs/os-server-ts/wall-isolated-worker';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
@@ -9,7 +9,6 @@ import { type BrowserCall, runsNoPageCode } from './remote-browser-driver';
 
 const BROWSER_REQUEST_MS = 90_000;
 
-/** The UI-testing failures callers tell apart by class, by name. */
 const UI_ERRORS: Readonly<Record<string, { readonly prototype: Error }>> = {
   ElementNotFoundError,
   NotImplementedError,
@@ -17,17 +16,11 @@ const UI_ERRORS: Readonly<Record<string, { readonly prototype: Error }>> = {
   UiTestError,
 };
 
-/**
- * An error the browser process threw, as its own class again: only its
- * name and message cross the process boundary, and callers tell a missing
- * element (`ElementNotFoundError`) from any other failure by its class.
- */
 export function reviveBrowserError(
   name: string | undefined,
   message: string,
   options?: { readonly cause?: unknown }
 ): Error {
-  // regression: browser-process-error-class-lost
   const error = new Error(message, options);
   const known = name === undefined ? undefined : UI_ERRORS[name];
   if (known === undefined) return error;
@@ -35,19 +28,16 @@ export function reviveBrowserError(
   error.name = name as string;
   return error;
 }
-/** What a call was asked to do, without its arguments (they may be typed secrets). */
 function describeCall(call: BrowserCall): string {
   return `${call.target} ${call.path.join('/').slice(0, 240)} ${call.method.slice(0, 80)}`;
 }
 
-/** A failed call, said with what it was asked to do, as its own class. */
 function callFailure(call: BrowserCall | undefined, error: Error): Error {
   if (call === undefined) return error;
   const message = `${describeCall(call)}: ${error.message}`;
   return reviveBrowserError(error.name, message, { cause: error });
 }
 
-/** A call the browser has not answered within its deadline. */
 function noAnswer(
   call: BrowserCall | undefined,
   stage: string,
@@ -61,11 +51,6 @@ function noAnswer(
   );
 }
 
-/**
- * A call the parent stopped waiting for still runs in the browser, which
- * does one page call at a time: every later one would wait out its own
- * deadline behind it. Until its answer arrives they fail at once, naming it.
- */
 function stuckCallGuard() {
   let stuck: {
     readonly id: number;
@@ -205,7 +190,6 @@ export function browserProcessChannel<Open>(
   };
 }
 
-/** IPC cannot serialize trailing undefined arguments. */
 function serializableCall(call: BrowserCall | undefined) {
   if (call === undefined) return {};
   return {

@@ -39,8 +39,6 @@ export function WordTileRegions(props: {
           aria-label={t`Whole board overview; outline shows the enlarged area`}
           {...dataAttrs({ component: 'WordTileOverview' })}
         >
-          {/* Index keeps one rect per square, so a placement updates two
-              attributes instead of rebuilding all 225 rects. */}
           <For keyed={false} each={props.cells}>
             {(cell, index) => (
               <rect

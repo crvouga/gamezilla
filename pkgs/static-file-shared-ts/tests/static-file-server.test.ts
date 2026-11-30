@@ -41,7 +41,6 @@ describe('createStaticFileHandler', () => {
     const handler = createStaticFileHandler({
       getFile: () => new Blob(['nope']),
     });
-    // URL with ..%2f decodes to path containing ..
     const res = await handler(mockRequest('/..%2f..%2fetc/passwd'));
     expect(res.status).toBe(403);
   });

@@ -1,8 +1,3 @@
-/**
- * Placing a fleet, becoming ready and starting: the setup board's gestures,
- * the readiness and start controls, and what the person is told.
- */
-
 import { expect } from 'bun:test';
 import {
   askForRandomFleet,
@@ -36,7 +31,6 @@ import {
   sideOf,
 } from './battleship-world';
 
-/** Who places which ship, which way, from which cell, as the scenario says it. */
 type Placing = [actor: string, ship: string, direction: string, cell: string];
 
 function placementNamed(ship: string, direction: string, cell: string) {
@@ -56,7 +50,6 @@ async function readyWithRandomFleet(
 }
 
 Given('{actor} is placing her Battleship fleet', async (w) => setupPlacing(w));
-// The keyboard is the When's; the fleet is placed on the same board.
 Given(
   '{actor} is placing her Battleship fleet with the keyboard alone',
   async (w) => setupPlacing(w)
@@ -173,7 +166,6 @@ Then('{actor} is told ships cannot share a cell', async (w, actor: string) => {
 Then(
   '{actor} is told her/his fleet cannot change while she/he is ready',
   async (w, actor: string) => {
-    // The fleet's own place says it; a person told so is looking at it.
     await w.s.apply(showFleetSetup, actor);
     expect(await w.s.read(battleshipFleetLockedShown, actor)).toBe(true);
   }
@@ -197,7 +189,6 @@ Then(
     const board = (await sees(w, actor)).setup;
     for (const ship of SHIP_IDS) {
       const cells = shipCells(board, ship);
-      // Every cell names one ship, so a whole ship on the board shares none.
       expect(cells).toHaveLength(SHIP_LENGTHS[ship]);
       const columns = new Set(cells.map((cell) => cell[0]));
       const rows = new Set(cells.map((cell) => cell.slice(1)));

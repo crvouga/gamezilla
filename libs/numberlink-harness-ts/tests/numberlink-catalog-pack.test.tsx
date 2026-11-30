@@ -41,7 +41,6 @@ async function click(s: ContentHarness, view: View, id: string) {
   fireEvent.click(view.getByTestId(id));
 }
 
-/** How many paths the attempt's saved progress holds. */
 async function savedPaths(
   s: ContentHarness,
   attemptId: string | null
@@ -56,7 +55,6 @@ async function savedPaths(
   return Number(progress?.['connectedPairs'] ?? 0);
 }
 
-/** Draws one witness path with the board's keyboard: choose, step, finish. */
 async function draw(
   s: ContentHarness,
   view: View,
@@ -149,7 +147,6 @@ const playShippedPuzzle = defineAction({
     if (!board.valid) throw new Error(`${title} cannot be read`);
     for (const [index, action] of puzzle.witness.entries()) {
       await draw(s, view, { width: board.value.width, action });
-      // Each path is saved before the next is drawn, as a person waits for it.
       await waitForContent(
         s,
         async () => (await savedPaths(s, attemptId)) === index + 1
@@ -169,7 +166,6 @@ const openNewPack = defineAction({
   act: async (s: ContentHarness) => {
     const view = await mountContentExample(s, 'alice:phone');
     try {
-      // A pack made under Build puzzles opens on its puzzles straight away.
       await click(s, view, 'game-choice-puzzle-build');
       await click(s, view, 'content-create-pack');
       await waitForContent(
@@ -220,7 +216,6 @@ const catalogSystem = defineSystem<ContentHarness>({
     ),
 });
 
-// regression: numberlink-pack-editor-offers-starter-catalog
 test('a fresh pack offers no addable puzzles before anyone publishes one', async () => {
   await using run = await catalogSystem.run({
     seed: 'numberlink-new-pack',

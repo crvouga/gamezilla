@@ -8,7 +8,6 @@ import { createLightCyclesStep } from '@libs/light-cycles-shared-ts/light-cycles
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createSignal, onCleanup } from 'solid-js';
 
-/** Virtual simulation time; the production step owns every transition. */
 export function createLightCyclesJourney(
   count: 2 | 3 | 4,
   initially: {
@@ -18,9 +17,6 @@ export function createLightCyclesJourney(
 ) {
   const config = lightCyclesConfig();
   const step = createLightCyclesStep(config);
-  // The simulation itself is plain data, stepped as it is asked to; the
-  // signal only shows where it stands, so it can be stepped while a story
-  // is being built as well as from an input.
   let current = initialLightCyclesState(config, LIGHT_CYCLES_SEATS[count]);
   let tick = 0;
   function stepBy(ticks: number, playerId?: GameSide, value?: unknown): void {
@@ -63,7 +59,6 @@ export function createLightCyclesJourney(
 }
 export type LightCyclesJourney = ReturnType<typeof createLightCyclesJourney>;
 
-/** Follow one production round through turns, a wall crash and the next start. */
 export function advanceFollowClock(
   journey: LightCyclesJourney,
   canvas: HTMLElement,

@@ -5,7 +5,6 @@ import type {
 } from '@pkgs/sync-engine-server-ts/mutation-lifecycle';
 import { drainAndNotifyOutbox } from './outbox-drain';
 
-/** Neither a wire client id nor a guessed foreign mutation id selects another actor's work. */
 export function mutationOutboxCausation(
   actorId: string,
   mutationId: string

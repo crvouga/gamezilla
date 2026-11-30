@@ -28,7 +28,6 @@ import {
 import { matchingMultiplayerRoomGame } from './multiplayer-room-game';
 import type { MatchRoomClient } from './use-match-room';
 
-/** Names one run of inputs: a new epoch or input generation is a new run. */
 function executionGeneration(
   execution: SimulationExecution | undefined
 ): string | undefined {
@@ -37,7 +36,6 @@ function executionGeneration(
     : `${execution.epoch}:${execution.inputGeneration}`;
 }
 
-/** Matched play uses its already-open authoritative room, including viewers with no paddle. */
 export function useMatchedSimulation(
   current: Accessor<MultiplayerGame>,
   room: Accessor<MatchRoomClient | null>,
@@ -58,9 +56,6 @@ export function useMatchedSimulation(
       ? current().id
       : ''
   );
-  // The connection under way and whether this device is online live outside
-  // the graph: a connection made while online is refreshed once, whichever
-  // of the two effects runs first.
   let refresh: (() => void) | null = null;
   let connected = false;
   createEffect(online, (now) => {
@@ -122,10 +117,6 @@ export function useMatchedSimulation(
   };
 }
 
-/**
- * Handlers keep the sides these controls offer: a board releasing its input
- * while it is disposed must not read (and so rerun) the tree.
- */
 function matchedControls(
   sides: GameSimulationControls['sides'],
   shown: SimulationPresentation,

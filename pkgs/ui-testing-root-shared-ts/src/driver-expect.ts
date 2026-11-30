@@ -5,7 +5,6 @@ import type {
   WaitTextCondition,
 } from './driver';
 
-/** Minimal host for shared expect wrappers — only {@link wait}. */
 type ExpectHost = {
   wait(
     state: WaitState | WaitTextCondition,
@@ -13,7 +12,6 @@ type ExpectHost = {
   ): Promise<void>;
 };
 
-/** Shared expect implementations — thin wrappers over {@link ExpectHost.wait}. */
 export async function runExpectVisible(
   node: ExpectHost,
   options?: AssertionOptions

@@ -76,9 +76,6 @@ describe('boardRoomFit', () => {
   });
 
   test('a board with a caption of a set height settles before it is shown', () => {
-    // A board over a caption of a set height (Connect Four's drop hint) is
-    // not one shape either, but narrowing does shorten it: the tries settle
-    // on a width that fits, and only that width is shown.
     const connectFour = {
       width: 320,
       height: 360,

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { dynamic } from '@solidjs/web';
 import { redo, undo } from 'prosemirror-history';
 import type { Command } from 'prosemirror-state';

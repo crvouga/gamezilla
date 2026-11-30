@@ -9,7 +9,6 @@ import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import type { CatalogueLoadJob } from './catalogue-load-client';
 
-/** Counts and times in the person's own locale: `1,198,400`, `Nov 14, 2023, 10:10 PM`. */
 export function useCatalogueFormat(): {
   readonly count: (value: number) => string;
   readonly time: (iso: string) => string;
@@ -26,7 +25,6 @@ export function useCatalogueFormat(): {
   };
 }
 
-/** How the latest load stands, in a word, said to a screen reader as it changes. */
 function ResultStatus(props: { job: CatalogueLoadJob }): JSX.Element {
   return (
     <StackVertical
@@ -35,7 +33,6 @@ function ResultStatus(props: { job: CatalogueLoadJob }): JSX.Element {
       aria-atomic
       testId="puzzle-load-status"
     >
-      {/* Why it failed is said under the progress; this is the one word. */}
       <Notice
         tone={
           props.job.status === 'finished'
@@ -66,10 +63,6 @@ function ResultStatus(props: { job: CatalogueLoadJob }): JSX.Element {
   );
 }
 
-/**
- * What a load still running, stopped or failed means for the person: a
- * failed load's own reason, then what can be done about it.
- */
 function ProgressNote(props: { job: CatalogueLoadJob }): JSX.Element {
   return (
     <Switch>

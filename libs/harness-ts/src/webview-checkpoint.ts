@@ -6,7 +6,6 @@ import type { ActorCheckpointPort } from './client-checkpoint';
 type View = { evaluate(script: string): Promise<unknown> };
 const HOOK = `globalThis[${JSON.stringify(TEST_LOCAL_SQL_GLOBAL)}]`;
 
-/** The browser's own SQL and durable storage, rather than a headless client. */
 export function webviewCheckpoint(
   view: View,
   openLink: (path: string) => Promise<void>
@@ -21,8 +20,6 @@ export function webviewCheckpoint(
   return {
     async capture() {
       await ready();
-      // The queue is part of the device snapshot, including offline writes.
-      // The later server snapshot retains the verdicts for uploads that raced it.
       const sql = await view.evaluate(`${HOOK}.dump()`);
       if (typeof sql !== 'string')
         throw new Error('Device SQL dump unavailable');
@@ -53,7 +50,6 @@ export function webviewCheckpoint(
       })()`);
       await openLink(path);
       await ready();
-      // Parsing the host's JSON keeps it data when transported into the page.
       await view.evaluate(
         `${HOOK}.restore(${JSON.stringify(dump)}).then(() => true)`
       );

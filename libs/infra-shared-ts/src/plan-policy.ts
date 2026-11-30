@@ -1,24 +1,12 @@
-/**
- * The stateful-resource plan gate (`policy/stateful.rego`), evaluated by
- * conftest against `tofu show -json <plan>`. The runner is injected so the
- * wrapper script and tests share one evaluation path.
- */
-
 export type PlanJson = {
   readonly resource_changes?: readonly {
     readonly address: string;
     readonly mode: 'managed' | 'data';
     readonly type: string;
     readonly change: { readonly actions: readonly string[] };
-    /** Why a resource is replaced, e.g. `replace_because_tainted`. */
     readonly action_reason?: string;
   }[];
   readonly variables?: Record<string, { readonly value: unknown }>;
-  /**
-   * Set only on a plan of the `restore-drill` stack: its branch and role are
-   * a disposable copy of a backup, which the policy lets that stack delete.
-   * Not part of `tofu show` output.
-   */
   readonly restore_drill?: true;
 };
 

@@ -1,9 +1,3 @@
-/**
- * Schema-drift contract: once the example app is remigrated under another
- * schema version, a replica still on the old one refuses to join with the
- * public MatchmakingSchemaDriftError.
- */
-
 import { Database } from 'bun:sqlite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import {
@@ -42,7 +36,6 @@ describe('MatchmakingImplSql - schema drift', () => {
     dispose();
   });
 
-  // regression: matchmaking-schema-change-loses-accepted-wait
   test('a conflicting schema refuses to replace accepted waiting state', async () => {
     const db = new Database(':memory:');
     const sqlClient = new SqlClientImplBunSqlite(db);
@@ -88,7 +81,6 @@ describe('MatchmakingImplSql - schema drift', () => {
           formulas: [ratingWithin(50)],
         })
       ).rejects.toBeInstanceOf(MatchmakingSchemaDriftError);
-      // regression: matchmaking-schema-drift-second-attempt
       await expect(
         byRegion.join({
           ownerId: 'alice',

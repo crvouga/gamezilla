@@ -16,18 +16,8 @@ import { SpaceUnreachableScreenView } from './space-unreachable-screen-view';
 import { useSpaceDisplayTitle } from './use-space-display-title';
 import { useSpaceRoomSelector } from './use-space-room-selector';
 
-/**
- * How long a device with a connection waits for its space before asking the
- * room gateway whether the space's room will take it. The space's own copy
- * on the device shows meanwhile.
- */
 export const SPACE_REACH_WAIT_MS = 10_000;
 
-/**
- * How often a device whose space still has not answered asks again, while
- * the gateway does not refuse it (a room reconnecting, a session being
- * renewed, a server restarting).
- */
 export const SPACE_REACH_RECHECK_MS = 30_000;
 
 type SpaceReach = {
@@ -35,17 +25,6 @@ type SpaceReach = {
   readonly tryAgain: () => void;
 };
 
-/**
- * Whether the space can't be reached: its room has not answered for
- * {@link SPACE_REACH_WAIT_MS} while the device had a connection, and the
- * room gateway then refused the device. Silence alone is never enough: a
- * room socket reconnecting on its backoff, a session being renewed or a
- * server restarting all leave the room quiet for a while, and the space is
- * still there, so the device keeps its own copy and asks again every
- * {@link SPACE_REACH_RECHECK_MS}. Without a connection the device keeps using
- * its own copy, as a host does offline; once the space answers, it is
- * reachable again. Trying again waits afresh.
- */
 export function useSpaceReach(spaceId: Accessor<string>): SpaceReach {
   const timers = useTimers();
   const engine = useSyncEngine();
@@ -61,7 +40,6 @@ export function useSpaceReach(spaceId: Accessor<string>): SpaceReach {
       asks,
       waitedMs: SPACE_REACH_WAIT_MS + (asks - 1) * SPACE_REACH_RECHECK_MS,
     };
-    // regression: space-unreachable-while-room-reconnects
     if (admission.verdict === 'refused') {
       logger.warn('Space declared unreachable', {
         ...context,
@@ -87,7 +65,6 @@ export function useSpaceReach(spaceId: Accessor<string>): SpaceReach {
         setUnreachable(false);
         return;
       }
-      // Read once: declaring the space unreachable must not start a new wait.
       if (state === 'offline' || untrack(unreachable)) return;
       let live = true;
       let asks = 0;

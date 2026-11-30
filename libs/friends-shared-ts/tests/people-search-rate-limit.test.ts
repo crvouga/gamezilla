@@ -1,10 +1,4 @@
 // regression: people-search-rate-shared-server
-/**
- * People search kept one rate-limit map for the whole process, keyed only by
- * account id. Parallel spec harnesses share that process, and quint traces
- * mint the same account ids, so one trace's searches emptied the next
- * trace's results. Each server's clock is its own bucket.
- */
 import { describe, expect, test } from 'bun:test';
 import { FRIENDS_QUERIES } from '@libs/friends-shared-ts/queries';
 import {

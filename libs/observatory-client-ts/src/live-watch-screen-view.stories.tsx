@@ -11,9 +11,7 @@ import {
   SPACES_FRAME_HTML,
 } from './online-now.example';
 
-/** nightowl_88, a person in Settings. */
 const NIGHTOWL = ONLINE_NOW[1]!;
-/** LenaPlays, a Synthetic User browsing Spaces. */
 const LENA = ONLINE_NOW[2]!;
 const FRAME = { html: FRAME_HTML, capturedAtMs: Date.parse(OBSERVED_AT) };
 const SPACES_FRAME = {

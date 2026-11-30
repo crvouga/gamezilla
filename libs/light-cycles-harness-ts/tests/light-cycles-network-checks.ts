@@ -37,7 +37,6 @@ const FORGERIES: readonly ForgeryKind[] = [
 const step = (action: string, ...args: unknown[]): Step => ({ action, args });
 const peer = fc.constantFrom(...PEERS);
 
-/** One scenario step over the system's actions; every argument is JSON. */
 export const lightCyclesStep: fc.Arbitrary<Step> = fc.oneof(
   {
     weight: 5,
@@ -88,7 +87,6 @@ export const lightCyclesStep: fc.Arbitrary<Step> = fc.oneof(
   { weight: 1, arbitrary: fc.constant(step('joinLateSpectator')) }
 );
 
-/** The recording a failure replays from: seed, then every step, then settling. */
 export function lightCyclesRecording(
   seed: number,
   steps: readonly Step[]
@@ -102,11 +100,6 @@ export function lightCyclesRecording(
   };
 }
 
-/**
- * Replays a recording through the system, whose properties check every
- * checkpoint. A failure carries the recording, so it replays exactly with
- * `lightCyclesNetworkSystem.replay(recording)`.
- */
 export async function verifyLightCyclesRecording(
   recording: Recording
 ): Promise<void> {
@@ -118,7 +111,6 @@ export async function verifyLightCyclesRecording(
     );
 }
 
-/** Applies a recording by hand to read what it observed. */
 export async function observeLightCyclesRecording(recording: Recording) {
   const actions = new Map(
     LIGHT_CYCLES_NETWORK_ACTIONS.map((action) => [action.name, action])

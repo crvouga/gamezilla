@@ -1,4 +1,3 @@
-/** Bounded least-recently-used map (Map insertion order is recency). */
 export class Lru<V> {
   private readonly entries = new Map<string, V>();
 

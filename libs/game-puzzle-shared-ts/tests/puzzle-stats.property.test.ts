@@ -4,11 +4,6 @@ import { derivePuzzleStats } from '@libs/game-puzzle-shared-ts/stats';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-/**
- * §15 stats figures (played, solved, accuracy) fold the rated attempts only:
- * relations that must hold for any history, never a restatement of the fold.
- */
-
 const arbOutcome = fc.constantFrom<PuzzleRatingEvent['outcome']>(
   'solved',
   'failed',

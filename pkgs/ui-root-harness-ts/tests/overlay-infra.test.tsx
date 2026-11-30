@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { FadeSwitch } from '@pkgs/ui-root-client-ts/fade-switch';
 import { FocusTrap } from '@pkgs/ui-root-client-ts/focus-trap';
@@ -52,8 +50,6 @@ describe('FocusTrap', () => {
       'aria-modal',
       'true'
     );
-    // Focus opens on the dialog itself (no ring on a control yet); Tab
-    // then walks its controls and wraps.
     expect(screen.getByRole('dialog', { name: 'Dialog' })).toHaveFocus();
     await user.tab();
     expect(screen.getByTestId('a')).toHaveFocus();
@@ -152,8 +148,6 @@ describe('OverlayPortal', () => {
       .closest('[data-component="OverlayPortalHost"]');
     if (host === null) throw new Error('not portaled into the overlay host');
     expect(cssOf(host)).toContain('z-index:1000000');
-    // Host must carry `.boxNone` (pointer-events: none + children auto) so the
-    // absolute fill never blocks the app underneath when empty.
     expect([...host.classList].some((c) => c.includes('boxNone'))).toBe(true);
   });
 

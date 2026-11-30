@@ -1,17 +1,9 @@
-/**
- * Framework-free ranking + grouping for the command palette: fuzzy-filter
- * the registry by the query, or (empty query) list recent commands first and
- * the rest grouped by category.
- */
-
 import type { MatchRange } from '@pkgs/ui-root-shared-ts/fuzzy-match';
 import { fuzzyMatch } from '@pkgs/ui-root-shared-ts/fuzzy-match';
 import type { CommandGroup, RegisteredCommand } from './types';
 import { commandSearchText, isCommandVisible } from './types';
 
-/** Title of the leading section when the query is empty and history exists. */
 export const RECENT_SECTION_TITLE = 'Recent';
-/** Fallback category for commands without one. */
 export const DEFAULT_CATEGORY = 'Commands';
 
 export type PaletteHeaderRow = {
@@ -83,7 +75,6 @@ function headerRow(title: string, key: string): PaletteHeaderRow {
   return { kind: 'header', key, title };
 }
 
-/** Flatten candidates (already sorted by category) into header + item rows. */
 function groupByCategory(candidates: readonly Candidate[]): PaletteRow[] {
   const rows: PaletteRow[] = [];
   let lastCategory: string | undefined;
@@ -150,10 +141,6 @@ function buildRecentRows(
   return rows;
 }
 
-/**
- * Build grouped rows for the palette: fuzzy results by category when the
- * query is set; otherwise an optional Recent section, then categories.
- */
 export function buildPaletteRows(
   commands: readonly RegisteredCommand[],
   query: string,
@@ -170,12 +157,10 @@ export function buildPaletteRows(
   };
 }
 
-/** Item rows only, in display order (the keyboard-selectable sequence). */
 export function selectableRows(rows: readonly PaletteRow[]): PaletteItemRow[] {
   return rows.filter((r): r is PaletteItemRow => r.kind === 'item');
 }
 
-/** Collapse rows back into `{ title, commands }` sections. */
 export function groupPaletteRows(rows: readonly PaletteRow[]): CommandGroup[] {
   const groups: { title: string; commands: RegisteredCommand[] }[] = [];
   for (const row of rows) {

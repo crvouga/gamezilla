@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { CodeEditor } from '@pkgs/ui-root-client-ts/code-editor';
 import type {

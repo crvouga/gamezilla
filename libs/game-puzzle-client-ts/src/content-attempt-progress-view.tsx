@@ -14,7 +14,6 @@ import type {
   PuzzlePackStageScreenViewProps,
 } from './puzzle-pack-stage-screen-view';
 
-/** Where the attempt stands in the game's own figures, under the pack's bar. */
 function AttemptFigures(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -35,7 +34,6 @@ function AttemptFigures(props: PuzzlePackStageScreenViewProps): JSX.Element {
   );
 }
 
-/** A solved attempt (not a playtest) whose last change is kept. */
 function completionSaved(props: PuzzlePackStageScreenViewProps): boolean {
   return (
     props.complete &&
@@ -66,7 +64,6 @@ export function ContentAttemptSaveStatus(
   );
 }
 
-/** `Puzzle 3 of 4 in Warehouse basics`, for a puzzle played from a pack. */
 function PackPlace(props: { pack: ContentAttemptPack }): JSX.Element {
   return (
     <Text variant="inherit" testId="puzzle-attempt-pack-place">
@@ -77,7 +74,6 @@ function PackPlace(props: { pack: ContentAttemptPack }): JSX.Element {
   );
 }
 
-/** How far through its pack this puzzle is, as a bar under its place. */
 function PackTrack(props: { pack: ContentAttemptPack }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -90,13 +86,6 @@ function PackTrack(props: { pack: ContentAttemptPack }): JSX.Element {
   );
 }
 
-/**
- * The puzzle panel, what is useful first: its heading says where the
- * puzzle sits in its pack ("Puzzle 3 of 4 in Warehouse basics", or "This
- * puzzle" on its own) over a bar of how far through the pack it is and the
- * pack's way on, then the game's own figures for the attempt, the save
- * status in one short quiet line, a playtest's note and the completion.
- */
 function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -119,7 +108,6 @@ function AttemptPanel(props: PuzzlePackStageScreenViewProps): JSX.Element {
         </StackHorizontal>
       </Show>
       <AttemptFigures {...props} />
-      {/* A saved completion carries the save line in its own notice. */}
       <Show when={!completionSaved(props)}>
         <ContentAttemptSaveStatus {...props} />
       </Show>

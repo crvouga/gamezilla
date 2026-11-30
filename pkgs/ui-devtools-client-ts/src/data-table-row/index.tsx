@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   DATA_TABLE_ROW_HEIGHT,
@@ -63,7 +61,6 @@ function DataTableCell<T>(props: {
   readonly row: T;
   readonly density: DataTableDensity;
   readonly onClick: (() => void) | undefined;
-  /** Only the first data cell of a clickable row joins the tab order. */
   readonly tabbable: boolean;
 }): JSX.Element {
   const inner = () => ({

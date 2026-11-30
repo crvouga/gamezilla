@@ -1,4 +1,4 @@
-// @io-wall-ok — standalone API composition root.
+// @io-wall-ok
 
 import { resolveOptions } from '@pkgs/ui-quality-check-shared-ts/config';
 import type {
@@ -115,7 +115,6 @@ async function useChecker<T>(
   return run(await defaultChecker);
 }
 
-/** Release the shared model used by configuration-free convenience calls. */
 export async function disposeDefaultChecker(): Promise<void> {
   const checker = defaultChecker;
   defaultChecker = undefined;

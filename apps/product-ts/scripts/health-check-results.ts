@@ -1,15 +1,3 @@
-/**
- * Record a health run's verdicts as the team's checks from outside: one
- * sample of `synthetic.check.result` per live feature the run selected (1
- * when every scenario it decided passed), sent to the environment's metrics
- * backend over OTLP. The service level objectives count these samples
- * (`libs/observability-server-ts/src/synthetic-checks.ts`).
- *
- * A run whose results cannot be recorded, or never become queryable, fails:
- * the objectives would otherwise be judged without them while nothing
- * alerts. Transport, clock and credentials are injected by `health.ts`.
- */
-
 import {
   emittedMetric,
   labelOf,
@@ -27,14 +15,12 @@ import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth';
 import type { PrometheusClient } from '@pkgs/observability-root-shared-ts/prometheus';
 
-/** The secrets that let a run write to the environment's metrics backend. */
 const COLLECTOR = {
   url: 'OBSERVABILITY_COLLECTOR_URL',
   user: 'OBSERVABILITY_COLLECTOR_USER',
   token: 'OBSERVABILITY_COLLECTOR_TOKEN',
 } as const;
 
-/** Each selected feature's decided scenario statuses, from the run's evidence. */
 export function featureVerdicts(input: {
   readonly featureUris: readonly string[];
   readonly records: readonly EvidenceRecord[];
@@ -51,7 +37,6 @@ export type RecordOutcome =
   | {
       readonly recorded: true;
       readonly checks: number;
-      /** The check names written, to read back. */
       readonly names: readonly string[];
     }
   | { readonly recorded: false; readonly reason: string };
@@ -89,11 +74,6 @@ export async function recordCheckResults(input: {
   };
 }
 
-/**
- * POST one OTLP/JSON metrics request to the environment's metrics backend,
- * with the collector credentials its secrets hold. Never throws: an outcome
- * that did not record says why.
- */
 export async function sendMetrics(input: {
   readonly body: string;
   readonly secrets: ReadonlyMap<string, string>;
@@ -134,7 +114,6 @@ export async function sendMetrics(input: {
       reason: `the metrics backend answered ${String(response.status)}: ${text.slice(0, 240)}`,
     };
   }
-  // OTLP answers 200 with a partial rejection when it refused some points.
   if (/"rejectedDataPoints"\s*:\s*"?[1-9]/.test(text)) {
     return {
       recorded: false,
@@ -144,7 +123,6 @@ export async function sendMetrics(input: {
   return { recorded: true };
 }
 
-/** How long after a write its samples may take to become queryable. */
 const CONFIRM_ATTEMPTS = 12;
 const CONFIRM_INTERVAL_MS = 15_000;
 
@@ -152,13 +130,6 @@ export type ConfirmOutcome =
   | { readonly confirmed: true }
   | { readonly confirmed: false; readonly reason: string };
 
-/**
- * Read back what a run recorded. The metrics gateway acknowledges a write
- * before storing it, and drops it later when the stack is at its
- * active-series limit, so an acknowledged write is not evidence. Every
- * recorded check must be queryable for this run's version, or the
- * objectives are judged without it and no alert can mean the app works.
- */
 export async function confirmCheckResults(input: {
   readonly checks: readonly string[];
   readonly environment: string;

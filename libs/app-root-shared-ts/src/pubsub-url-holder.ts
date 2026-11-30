@@ -1,4 +1,3 @@
-/** Mutable live-update socket URL for sync-engine `createPubSub` (sync factory). */
 export type PubSubUrlHolder = {
   url: string | null;
 };

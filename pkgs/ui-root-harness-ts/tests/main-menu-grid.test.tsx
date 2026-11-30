@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { MainMenuScreen } from '@pkgs/ui-root-client-ts/main-menu-screen';
 import { screen } from '@solidjs/testing-library';
@@ -62,8 +60,7 @@ describe('balanced grids', () => {
 });
 
 describe('tiles', () => {
-  // regression: space-game-cards-underfilled — wide, the space's games were
-  // two-column cards with one-line descriptions, each mostly empty room.
+  // regression: space-game-cards-underfilled
   test('four games are four tiles in one row, each read top to bottom with two lines of what it is', () => {
     renderUi(
       () => (
@@ -90,7 +87,6 @@ describe('tiles', () => {
       'Two players, one board, turn by turn.'
     )[0];
     expect(caption?.className).toMatch(/\bline-clamp-2\b/);
-    // The picture heads the tile, above the name.
     const picture = screen.getByTestId('tile-a');
     const title = screen.getByText('Board duel');
     expect(

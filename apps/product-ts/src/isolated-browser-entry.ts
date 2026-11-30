@@ -1,4 +1,4 @@
-// @io-wall-ok — owned live browser child process; private IPC only.
+// @io-wall-ok
 import { serveBrowserProcess } from '@pkgs/ui-testing-bun-webview-server-ts/browser-process-server';
 import { openBrowserTab } from './live-browser-tab';
 

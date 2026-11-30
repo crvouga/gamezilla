@@ -6,13 +6,6 @@ import type {
 } from './interface';
 import { SecretMissingError } from './secret-missing-error';
 
-/**
- * Composes two stores with precedence: `primary` first, then `fallback`.
- *
- * Writes always go to `primary` — the fallback is intentionally read-only from
- * this class's perspective (e.g. a process-env source that you don't want to
- * mutate). If the primary cannot write, the error from primary propagates.
- */
 export class CombinedSecretStore implements SecretStore {
   constructor(
     private readonly primary: SecretStore,

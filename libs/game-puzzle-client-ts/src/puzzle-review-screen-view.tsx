@@ -6,10 +6,6 @@ import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 
-/**
- * `unselected`: no puzzle picked from the log; `unavailable`: the puzzle is
- * not on this device yet; `ready`: its board and line can be replayed.
- */
 export type PuzzleReviewStatus = 'unselected' | 'unavailable' | 'ready';
 
 export type PuzzleReviewScreenViewProps = {
@@ -26,7 +22,6 @@ export type PuzzleReviewScreenViewProps = {
   readonly onBackToLog: () => void;
 };
 
-/** How the reviewed attempt went; "Puzzle review" before the log has it. */
 function ReviewTitle(props: {
   outcome: PuzzleOutcomeKind | null | undefined;
 }): JSX.Element {
@@ -45,7 +40,6 @@ function ReviewTitle(props: {
   );
 }
 
-/** The puzzle's own rating, once the puzzle is known. */
 function ReviewSubtitle(props: { rating: number }): JSX.Element {
   return (
     <Show when={props.rating > 0}>

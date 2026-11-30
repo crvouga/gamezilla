@@ -1,14 +1,3 @@
-/**
- * The daily puzzle limit at the run's game's puzzles: a guest's puzzles
- * start until the day's limit (online or not), the puzzle on the board can
- * still be finished, the next one is refused with an invitation rather than
- * an error, and a new day brings a fresh allowance; accounts never meet a
- * limit. The limit is one allowance for every game offering puzzles; the
- * earlier starts of the day are written to the one ledger
- * (`@libs/game-session-harness-ts/puzzle-allowance`), and the decision table
- * holds every case of it (`tests/dmn/daily-puzzle-limit.binding.ts`).
- */
-
 import { expect } from 'bun:test';
 import {
   readLocalPuzzleStartLedger,
@@ -37,10 +26,8 @@ import {
   trackPuzzle,
 } from './puzzle-world';
 
-/** The shipped policy's rated puzzle starts a guest gets per day (GOAL). */
 const GUEST_DAILY_PUZZLE_STARTS = 20;
 
-/** On a puzzle after `starts` puzzle starts today, this one included. */
 async function afterStartsToday(
   w: HarnessWorld,
   actor: Actor,
@@ -50,7 +37,6 @@ async function afterStartsToday(
   await w.s.apply(useUpPuzzleStartsToday, actor, starts);
 }
 
-/** `starts` puzzles played today, the last one solved. */
 async function playedToday(
   w: HarnessWorld,
   actor: Actor,
@@ -93,7 +79,6 @@ Given(
   async (w, actor: Actor) => {
     await playedToday(w, actor, GUEST_DAILY_PUZZLE_STARTS);
     await w.s.apply(moveOnWithoutWaiting, actor);
-    // Precondition guard: the limit took the board's place.
     await w.s.until((surf) => isPuzzleLimitShown(surf, actor), {
       maxMs: SETTLE_MS,
     });
@@ -106,7 +91,6 @@ Given(
     await w.s.apply(focusActor, actor);
     await w.s.apply(moveOnToNextPuzzle, actor);
     await trackPuzzle(w, actor);
-    // Precondition guard: this start is the day's twentieth.
     const starts = await w.s.read(readLocalPuzzleStartLedger, actor);
     expect(starts.length).toBe(GUEST_DAILY_PUZZLE_STARTS);
     await w.s.apply(solveKnownPuzzle, actor, puzzleGameId(w));

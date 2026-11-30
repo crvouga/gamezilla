@@ -29,7 +29,6 @@ import {
 } from './types';
 
 export type PlanServerOptions = {
-  /** Restrict the plan to table DDL or index DDL (default `all`). */
   readonly operations?: 'all' | 'table' | 'index';
 };
 
@@ -48,8 +47,6 @@ function createTableColumns(
   for (const [name, col] of Object.entries(declared.tables[table]!)) {
     columns.push(toCreateColumn(name, col));
   }
-  // Tombstoned columns are still materialized: that is what guarantees an
-  // older client can always read them from a fresh database.
   for (const retired of retiredColumnsOf(declared, table)) {
     if (retired.name in declared.tables[table]!) continue;
     columns.push({
@@ -116,8 +113,6 @@ export function planIndexOperations(
     if (desiredIndexNames.has(branded)) continue;
     drops.push({ kind: 'drop_index', name: branded });
   }
-  // Drops before creates: an invalid index still occupies its name, so it must
-  // be removed before `CREATE INDEX` can take the name back.
   return [...drops, ...creates];
 }
 

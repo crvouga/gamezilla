@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -10,7 +8,6 @@ import { ChevronDownIcon } from '../icons';
 import { createScreenSlot } from '../screen-slot';
 import seat from './game-player-bar.module.css';
 
-/** A seat's secondary choices and whether they are open. */
 export type SeatOptionsState = {
   readonly id: string;
   readonly open: Accessor<boolean>;

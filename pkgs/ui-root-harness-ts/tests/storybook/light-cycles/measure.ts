@@ -11,7 +11,6 @@ type MeasuredWindow = Window & {
   stopLightCyclesMeasurements: () => void;
 };
 
-/** Browser instrumentation only. Two animation frames bound a paint opportunity. */
 export async function startMeasurements(page: Page): Promise<void> {
   await page.evaluate(() => {
     const target = window as unknown as MeasuredWindow;
@@ -53,7 +52,6 @@ export async function startMeasurements(page: Page): Promise<void> {
   });
 }
 
-/** Trusted key events advance the existing deterministic production-step fixture. */
 async function measureSteeringTrial(page: Page) {
   await page.getByTestId('game-session-board-arena').focus();
   await startMeasurements(page);
@@ -77,10 +75,8 @@ async function measureSteeringTrial(page: Page) {
   return finishMeasurements(page);
 }
 
-/** Fresh six-input trials per case, so a p95 over them is not just the slowest input. */
 export const STEERING_TRIALS = 4;
 
-/** Keep every measured input inside active play, including Quad's earlier round end. */
 export async function measureSteering(page: Page, cpuRate = 1) {
   const cdp = await page.context().newCDPSession(page);
   const all = {

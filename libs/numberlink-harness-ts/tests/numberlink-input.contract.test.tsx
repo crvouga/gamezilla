@@ -144,7 +144,6 @@ test('endpoint removal keeps the confirmed identity when incoming content change
   f.view.unmount();
 });
 
-// regression: numberlink-endpoint-controls-clipped
 test('endpoint picker preserves its handles, changes only the chosen endpoint and advances selection', () => {
   const f = editorFixture();
   const first = f.view.getByTestId('numberlink-move-first');

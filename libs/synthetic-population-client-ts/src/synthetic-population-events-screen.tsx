@@ -9,7 +9,6 @@ function EventsContent(): JSX.Element {
   const population = useSyntheticPopulationOverview();
   return (
     <SyntheticPopulationEventsScreenView
-      // UI driver actions are a Synthetic User's own record, not the population's.
       events={population
         .shown()
         ?.events.filter((event) => event.event !== 'UiDriverAction')}

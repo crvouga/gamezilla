@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Command registration: `useRegisterCommands(() => [...])` keeps a reactive
- * list of commands registered while the owner lives; `RegisterCommand` is
- * the declarative single-command form.
- */
-
 import type { JSX } from '@solidjs/web';
 import {
   type Accessor,
@@ -21,11 +14,6 @@ function toRegistered(cmd: Command, version: number): RegisteredCommand {
   return { ...cmd, _version: version };
 }
 
-/**
- * Register every command returned by `commands()`; re-registers when the
- * accessor changes and removes commands that disappear. Unregisters all on
- * cleanup.
- */
 export function useRegisterCommands(
   commands: Accessor<readonly Command[]>
 ): void {
@@ -34,8 +22,6 @@ export function useRegisterCommands(
   let version = 0;
   let registeredIds = new Set<string>();
 
-  // Each command is copied where it is read, so a change to any of its
-  // fields registers it again.
   const current = (): Command[] => commands().map((cmd) => ({ ...cmd }));
   createEffect(current, (next) => {
     version += 1;

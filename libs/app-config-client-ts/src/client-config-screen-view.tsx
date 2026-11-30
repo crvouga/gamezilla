@@ -26,7 +26,6 @@ export type ClientConfigScreenViewProps = {
   readonly rows: readonly ClientConfigDbRow[];
 };
 
-/** Grouped read-only view of the synced `client_config` rows. */
 function ClientConfigEntityCard(
   props: ClientConfigScreenViewProps
 ): JSX.Element {

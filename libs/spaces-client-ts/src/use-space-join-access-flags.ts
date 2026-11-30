@@ -9,7 +9,6 @@ function readId(id: IdLike): string | null {
   return typeof id === 'function' ? id() : id;
 }
 
-/** True when the viewer has a local spaces_users ACL row for this space. */
 export function useHasSpaceUserLocal(
   spaceId: string | Accessor<string>,
   userId: IdLike

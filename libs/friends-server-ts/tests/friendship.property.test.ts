@@ -1,10 +1,3 @@
-/**
- * Model-based test of the friendship state machine: random walks of
- * send / accept / decline / cancel / remove / block / unblock (and clock
- * ticks across the 24h resend cooldown) between three users, run against the
- * real mutations on SQLite and against `friendship-model.ts`. Every step must
- * agree on the outcome code and on the live friendships, requests and blocks.
- */
 import { describe, expect, test } from 'bun:test';
 
 import { acceptFriendRequestMutation } from '@libs/friends-shared-ts/accept-friend-request-mutation';
@@ -42,7 +35,6 @@ const USERS = ['u_a', 'u_b', 'u_c'] as const;
 type Real = { readonly db: SqlClient };
 type Step = fc.AsyncCommand<FriendsModel, Real>;
 
-/** `null` names a request id that was never created. */
 function pickRequest(
   m: FriendsModel,
   ref: number | null

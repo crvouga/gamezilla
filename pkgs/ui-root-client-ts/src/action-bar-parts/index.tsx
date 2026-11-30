@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -89,13 +87,10 @@ export function ActionBarOverflowTrigger(props: {
   const moreLabel = (): string => t`More`;
   const slotWidth = (): number => props.slotWidth ?? props.buttonSize;
   const iconSize = (): number => actionBarGlyphSize(props.buttonSize);
-  // ⋯: more of this bar's actions, never the app's navigation (≡).
   const menuIcon = (): JSX.Element => (
     <EllipsisIcon size={iconSize()} color="icon" />
   );
   return (
-    // `dataSet` (the caller's handle) goes on the control a person presses,
-    // not this wrapper: a tap on the wrapper reaches no click handler.
     <div
       class="box"
       {...dataAttrs({ component: 'ActionBarOverflowTrigger' })}
@@ -180,10 +175,6 @@ function ActionBarInlineItem(props: {
   );
 }
 
-/**
- * The `ref` callback that reports a rendered inline element's box to the
- * bar's width budget.
- */
 export type ActionBarTrack = (id: string) => (el: HTMLElement) => void;
 
 export function ActionBarIconItems(props: {

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { ModalSize } from '@pkgs/ui-root-shared-ts/modal-size';
@@ -15,7 +13,6 @@ import { ContentEdgePaddingProvider } from '../content-edge-padding/index';
 import { OnColorReset } from '../on-color-context/index';
 import { useThemeLayout } from '../theme-context/index';
 
-/** Spacing-scale step for default {@link ModalContent} padding (`p-5` → 20px). */
 export const MODAL_CONTENT_PADDING_STEP = 5;
 
 const MODAL_HEIGHT_PX: Record<ModalSize, number> = {
@@ -47,7 +44,6 @@ export type ModalContentProps = {
   children?: JSX.Element | undefined;
 };
 
-/** Viewport-capped max height for centered modal content. */
 export function useModalContentMaxHeight(
   maxHeight: () => number | undefined
 ): () => number {

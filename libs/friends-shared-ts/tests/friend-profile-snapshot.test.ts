@@ -8,7 +8,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 
 test('friend profiles carry the same username uniqueness value as own profiles', async () => {
-  // regression: profile-snapshot-stale-username-claim
   const db = await openConformanceDb([...FRIENDS_TABLES, ...PROFILE_TABLES]);
   const stamp = '2026-10-01T00:00:00.000Z';
   try {

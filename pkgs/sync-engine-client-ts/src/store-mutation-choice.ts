@@ -1,7 +1,6 @@
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** A saved local choice; completed refusals are never pending uploads. */
 export type StoredMutationChoice = {
   readonly id: string;
   readonly name: string;

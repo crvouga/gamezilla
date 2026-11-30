@@ -1,8 +1,3 @@
-/**
- * Puzzles the team added from the game's puzzle file reaching a solver:
- * broken ones never do.
- */
-
 import { expect } from 'bun:test';
 import {
   addPuzzlesInPlaceOfPool,

@@ -57,7 +57,6 @@ export const saveNotebookQuestion = scenarioAction({
     const state = tools(s);
     await state.notebookStore.save(doc);
     state.notebook = doc;
-    // A newly saved question has not been run, so a previous answer is gone.
     state.notebookRun = null;
   },
 });
@@ -120,7 +119,6 @@ export const editNotebookQuestion = scenarioAction({
             })
           : removeCell(doc, 'original');
     await state.notebookStore.save(state.notebook);
-    // Changing, moving, copying, or removing a question drops the old answer.
     state.notebookRun = null;
   },
 });

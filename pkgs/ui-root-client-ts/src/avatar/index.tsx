@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -28,7 +26,6 @@ export {
   YOUR_AVATAR_TONE,
 } from './avatar-identity';
 
-/** The named avatar diameters, on the 4px grid. */
 export const AVATAR_SIZES = {
   xs: 24,
   sm: 32,
@@ -39,7 +36,6 @@ export const AVATAR_SIZES = {
 
 export type AvatarSizeName = keyof typeof AVATAR_SIZES;
 
-/** Diameter in px for a named step or a pixel size. */
 export function avatarSizePx(
   size: number | AvatarSizeName | undefined
 ): number {
@@ -47,10 +43,8 @@ export function avatarSizePx(
   return typeof size === 'number' ? size : AVATAR_SIZES[size];
 }
 
-/** Who holds the place the avatar shows. */
 export type AvatarKind = 'person' | 'bot' | 'guest' | 'emptySeat';
 
-/** The seat colors a game may give its places, in seat order. */
 export const AVATAR_SEAT_COLORS = [
   'player1',
   'player2',
@@ -76,11 +70,6 @@ const SEAT_RING: Readonly<Record<AvatarSeatColor, string>> = {
 };
 
 const QUIET_PLATE = 'surfaceMuted';
-/**
- * A person with no picture and no tint wears the default plate: the warm
- * amber-to-ember gradient (`--ui-finish-avatar`, painted in `skin.css`) over
- * its shaded stop, whose color picks the ink.
- */
 const DEFAULT_PLATE = 'avatarBottom';
 const QUIET_RING = 'outline';
 const BOT_INK = 'icon';
@@ -89,7 +78,6 @@ type AvatarRing =
   | (typeof AVATAR_TONES)[number]['ring']
   | typeof YOUR_AVATAR_TONE.ring;
 
-/** The 3:1 ring an initials face wears, one class per ring token. */
 const INITIALS_RING: Readonly<Record<AvatarRing, string>> = {
   outline: 'border border-outline',
   info: 'border border-info',
@@ -159,7 +147,6 @@ function isNonEmpty(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-/** Whether a person's plate is the default gradient: no picture, no tint. */
 function wearsDefaultPlate(
   props: AvatarProps,
   tinted: boolean,
@@ -173,7 +160,6 @@ function wearsDefaultPlate(
   );
 }
 
-/** Whether the face is initials that its `tintKey` should tint. */
 function tintedInitials(props: AvatarProps, kind: AvatarKind): boolean {
   return (
     isNonEmpty(props.tintKey) &&
@@ -186,7 +172,6 @@ function tintedInitials(props: AvatarProps, kind: AvatarKind): boolean {
   );
 }
 
-/** Whether the face is initials on one of the avatar's own plates. */
 function initialsFace(props: AvatarProps, kind: AvatarKind): boolean {
   return (
     isNonEmpty(props.initials) &&
@@ -197,10 +182,6 @@ function initialsFace(props: AvatarProps, kind: AvatarKind): boolean {
   );
 }
 
-/**
- * The ring: the seat color, the empty seat's dashes, an initials face's
- * tone ring, or the hairline.
- */
 function ringClass(
   avatar: Pick<AvatarProps, 'kind' | 'seatColor' | 'ring' | 'accentRing'>,
   initialsRing: AvatarRing | undefined
@@ -219,7 +200,6 @@ function ringClass(
     : INITIALS_RING[initialsRing];
 }
 
-/** The name the avatar is announced by, or `undefined` when decorative. */
 function useAvatarName(props: AvatarProps): () => string | undefined {
   const { t } = useLingui();
   return () => {
@@ -235,7 +215,6 @@ function useAvatarName(props: AvatarProps): () => string | undefined {
   };
 }
 
-/** The small mark at a guest's lower end. */
 function GuestMark(props: { size: number }): JSX.Element {
   const diameter = (): number =>
     Math.max(12, Math.round((props.size * 0.4) / 4) * 4);

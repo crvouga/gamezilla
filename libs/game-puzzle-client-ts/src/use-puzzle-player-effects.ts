@@ -4,14 +4,12 @@ import { type Accessor, createEffect, untrack } from 'solid-js';
 import { usePuzzleFeedback } from './use-puzzle-feedback';
 import { usePuzzleStatusFeedback } from './use-puzzle-status-feedback';
 
-/** Status + correct-move SFX only — no decorative flash / crown timers. */
 export function usePuzzlePlayerEffects(args: {
   puzzleId: Accessor<string>;
   solveIdx: Accessor<number>;
   status: Accessor<PuzzlePlayStatus | 'loading'>;
 }): void {
   const feedback = usePuzzleFeedback();
-  // The step last seen on this puzzle; another puzzle starts from none.
   let seenSolveIdx: number | null = null;
 
   usePuzzleStatusFeedback({

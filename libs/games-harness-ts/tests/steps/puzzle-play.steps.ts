@@ -1,10 +1,3 @@
-/**
- * Playing a puzzle of the run's game: onto the board, its moves, a wrong
- * move and a retry, hints, the shown solution, skipping, the clock, moving
- * on, and leaving and coming back. Every move and every expected position
- * is the game's known puzzle's, as its author wrote it.
- */
-
 import { expect } from 'bun:test';
 import {
   playKnownWrongMove,
@@ -70,10 +63,8 @@ import {
 } from './puzzle-world';
 
 const clockAtSolveKey = (actor: string) => `puzzle-clock-at-solve:${actor}`;
-/** Memo key: who last played a move of the line on their board. */
 const LAST_MOVER = 'puzzle-last-mover';
 
-/** Solve the puzzle on the board, noting its clock at the solve. */
 async function solve(w: HarnessWorld, actor: Actor): Promise<void> {
   await w.s.apply(focusActor, actor);
   await w.s.apply(solveKnownPuzzle, actor, puzzleGameId(w));
@@ -100,8 +91,6 @@ async function untilState(
     pred: (shown) => shown === state,
   });
 }
-
-// ------------------------------------------------------------ on the board
 
 Given('{actor} is playing puzzles in their space', async (w, actor: Actor) => {
   await enterPuzzles(w, actor);
@@ -149,8 +138,6 @@ Then(
     expect(prompt?.toLowerCase()).toContain('move');
   }
 );
-
-// ------------------------------------------------------------------ solving
 
 When('{actor} solves the puzzle', async (w, actor: Actor) => {
   await solve(w, actor);
@@ -206,7 +193,6 @@ Then(
   async (w) => {
     const actor = String(w.memo.get(LAST_MOVER));
     await focusPuzzle(w, actor);
-    // The setup move, the solver's move and the reply: move 3 of the line.
     const replied = lineOf(w, puzzleOn(w, actor))[3];
     await w.s.until((surf) => readPuzzleBoardPosition(surf, actor), {
       maxMs: SETTLE_MS,
@@ -214,8 +200,6 @@ Then(
     });
   }
 );
-
-// ------------------------------------------------------------ wrong moves
 
 When('{actor} plays a wrong move', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
@@ -299,8 +283,6 @@ Then(
   }
 );
 
-// ----------------------------------------------------------------- retrying
-
 When('{actor} retries the puzzle', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
   await w.s.apply(retryGamePuzzle, actor);
@@ -318,8 +300,6 @@ Then('{actor} is not offered to retry', async (w, actor: Actor) => {
   await focusPuzzle(w, actor);
   expect((await w.s.read(readPuzzleControls, actor)).retryOffered).toBe(false);
 });
-
-// -------------------------------------------------------------------- hints
 
 When('{actor} asks for a hint', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
@@ -354,8 +334,6 @@ Then("{actor}'s hint shows the solution move", async (w, actor: Actor) => {
   await focusPuzzle(w, actor);
   expect(await w.s.read(readPuzzleHelp, actor)).toBe('solution');
 });
-
-// ------------------------------------------------- the solution, skipping
 
 When('{actor} shows the solution', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
@@ -413,8 +391,6 @@ Given(
   }
 );
 
-// --------------------------------------------------------------- the clock
-
 Then(
   "{actor}'s puzzle clock shows at least {int} seconds",
   async (w, actor: Actor, seconds: number) => {
@@ -435,8 +411,6 @@ Then(
     );
   }
 );
-
-// --------------------------------------------------------------- moving on
 
 When('{actor} asks for the next puzzle', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
@@ -500,7 +474,6 @@ Then(
   '{actor} is not offered the puzzle that is over',
   async (w, actor: Actor) => {
     await focusPuzzle(w, actor);
-    // Going back tracked the new puzzle: the one over is "the one before".
     expect(await w.s.read(readPuzzleOnBoard, actor)).not.toBe(
       previousPuzzle(w, actor)
     );
@@ -517,8 +490,6 @@ Given(
   }
 );
 
-// ------------------------------------------------ leaving and coming back
-
 Given(
   "{actor} has left the puzzle for the game's choices",
   async (w, actor: Actor) => {
@@ -530,8 +501,6 @@ Given(
 When('{actor} goes back to the puzzles', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
   await w.s.apply(goBackToGamePuzzles, actor);
-  // A puzzle on the board replaces the one noted before; the daily puzzle
-  // limit puts none there.
   if ((await w.s.read(readPuzzleOnBoard, actor)) !== null)
     await trackPuzzle(w, actor);
 });
@@ -540,8 +509,6 @@ When('{actor} reopens the app on the puzzle', async (w, actor: Actor) => {
   await w.s.apply(restartApp, actor);
   await w.s.apply(returnToOwnSpace, actor);
 });
-
-// ------------------------------------------------------------------ account
 
 Given(
   '{actor} has since come back online and signed in with Google',

@@ -32,7 +32,6 @@ function readWebUserAgent(): string | null {
   return normString(globalThis.navigator.userAgent);
 }
 
-/** Collects web device metadata; stays CLIENT-only. */
 export function collectDeviceSnapshot(): DeviceSnapshot {
   return {
     platform: 'web',
@@ -47,10 +46,6 @@ export function collectDeviceSnapshot(): DeviceSnapshot {
   };
 }
 
-/**
- * Ensures a `devices` row exists locally with id + created_at (first launch),
- * then on every launch refreshes `last_seen_at` and any changed device metadata.
- */
 export class EnsureDeviceEntity {
   constructor(private readonly mutationClient: MutationClient) {}
 

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';

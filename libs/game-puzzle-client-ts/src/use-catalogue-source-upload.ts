@@ -7,7 +7,6 @@ import { createEffect, createSignal, onCleanup } from 'solid-js';
 import { useCatalogueSourceApi } from './catalogue-source-api';
 import { saveCatalogueSource } from './save-catalogue-source';
 
-/** Choosing a catalogue file on this device and saving it as the shared one. */
 export function useCatalogueSourceUpload(
   source: PuzzleCatalogueSource,
   saved: (value: SavedCatalogueSource | null) => void

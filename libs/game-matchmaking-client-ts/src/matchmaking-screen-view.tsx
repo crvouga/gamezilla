@@ -37,9 +37,6 @@ import type {
 } from './multiplayer-waiting';
 import type { UnfinishedGame } from './use-unfinished-game';
 
-/**
- * The place supplies the board's information band and any private setup.
- */
 export type MultiplayerBoardSlot = (slots: {
   information: JSX.Element;
   setup?: JSX.Element;
@@ -105,10 +102,6 @@ export type MatchmakingScreenViewProps = {
 
 type Props = MatchmakingScreenViewProps;
 
-/**
- * Resigning and aborting ask first. The dialog is the shell's, so it stays
- * through the game ending under it and the result taking the screen.
- */
 function ConfirmModal(props: Props): JSX.Element {
   return (
     <MutationModal
@@ -144,7 +137,6 @@ function ConfirmModal(props: Props): JSX.Element {
   );
 }
 
-/** What the shell gives every place: where it stands and the notices. */
 function frameOf(props: Props): MultiplayerPlaceFrame {
   return {
     get stage() {
@@ -167,8 +159,6 @@ function frameOf(props: Props): MultiplayerPlaceFrame {
           online={props.online}
           searching={props.stage === 'searching'}
           docked={props.place.screen === 'home' && props.returnTo === undefined}
-          // The live stage (its menu is a sheet over it) says no
-          // connection on its own status line.
           playing={
             props.stage === 'playing' &&
             (props.place.screen === 'stage' ||
@@ -180,7 +170,6 @@ function frameOf(props: Props): MultiplayerPlaceFrame {
   };
 }
 
-/** Why there is nothing to do, and what to do about it. */
 function StatusPlace(props: Props): JSX.Element {
   return (
     <MultiplayerStatusView
@@ -192,7 +181,6 @@ function StatusPlace(props: Props): JSX.Element {
   );
 }
 
-/** The search's hub. */
 function FindPlace(props: Props): JSX.Element {
   return (
     <MatchmakingHomeView
@@ -214,7 +202,6 @@ function FindPlace(props: Props): JSX.Element {
   );
 }
 
-/** Choosing the clock returns to the hub with it. */
 function TimeControlPlace(props: Props): JSX.Element {
   return (
     <MultiplayerTimeControlView
@@ -228,7 +215,6 @@ function TimeControlPlace(props: Props): JSX.Element {
   );
 }
 
-/** The wait, while there is a search. */
 function SearchingPlace(props: Props): JSX.Element {
   return (
     <Show when={props.search}>
@@ -245,7 +231,6 @@ function SearchingPlace(props: Props): JSX.Element {
   );
 }
 
-/** The matched game's private setups, while it waits for them. */
 function PrivateSetupPlace(props: Props): JSX.Element {
   return (
     <Show when={props.game}>
@@ -264,7 +249,6 @@ function PrivateSetupPlace(props: Props): JSX.Element {
   );
 }
 
-/** The matched game in play. */
 function PlayPlace(props: Props): JSX.Element {
   return (
     <Show when={props.game}>
@@ -273,8 +257,6 @@ function PlayPlace(props: Props): JSX.Element {
           {...frameOf(props)}
           title={props.title}
           board={props.board}
-          // No connection holds the game up: said on the status line, where
-          // it stays in view and covers no seat.
           status={
             <Show when={props.online} fallback={<MultiplayerOfflineLine />}>
               {props.status}
@@ -290,7 +272,6 @@ function PlayPlace(props: Props): JSX.Element {
   );
 }
 
-/** The matched game's commands. */
 function CommandsPlace(props: Props): JSX.Element {
   return (
     <Show when={props.game}>
@@ -308,7 +289,6 @@ function CommandsPlace(props: Props): JSX.Element {
   );
 }
 
-/** The matched game's moves. */
 function MovesPlace(props: Props): JSX.Element {
   return (
     <Show when={props.game}>
@@ -326,7 +306,6 @@ function MovesPlace(props: Props): JSX.Element {
   );
 }
 
-/** The matched game's result. */
 function ResultPlace(props: Props): JSX.Element {
   return (
     <Show when={props.game}>
@@ -347,7 +326,6 @@ function ResultPlace(props: Props): JSX.Element {
   );
 }
 
-/** The one switch: the place shown, each a small screen of its own. */
 function Places(props: Props): JSX.Element {
   return (
     <Switch>
@@ -376,7 +354,6 @@ function Places(props: Props): JSX.Element {
         <PlayPlace {...props} />
       </Match>
       <Match when={props.place.screen === 'commands'}>
-        {/* The game's menu is a sheet over the live stage. */}
         <PlayPlace {...props} />
         <CommandsPlace {...props} />
       </Match>

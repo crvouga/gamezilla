@@ -4,11 +4,6 @@ import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-rea
 import { Notice } from '@pkgs/ui-root-client-ts/notice';
 import type { JSX } from '@solidjs/web';
 
-/**
- * Why the server refused a publication, in local words, by its first
- * finding's code (a remote message is never shown): what went wrong, that
- * the draft is kept, and what to do before publishing again.
- */
 export function useRefusalReason(): (issue: string | null) => string {
   const { t } = useLingui();
   return (issue) => {

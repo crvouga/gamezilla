@@ -6,7 +6,6 @@ import type {
 import type { CatalogueLoadScreenViewProps } from './catalogue-load-screen-view';
 import type { CatalogueSourceView } from './catalogue-load-view';
 
-/** The words a game gives the loader: here a Lichess puzzle database. */
 export const STORY_LOAD_COPY: CatalogueLoadCopy = {
   title: () => 'Load chess puzzles',
   subtitle: () =>
@@ -19,7 +18,6 @@ export const STORY_LOAD_COPY: CatalogueLoadCopy = {
 
 const FILE = 'lichess_db_puzzle.csv.zst';
 
-/** The shared file is saved and its last check found it. */
 export const STORY_SOURCE_SAVED: CatalogueSourceView = {
   status: 'saved',
   filename: FILE,
@@ -29,28 +27,24 @@ export const STORY_SOURCE_SAVED: CatalogueSourceView = {
   upload: null,
 };
 
-/** The last check found no shared file. */
 export const STORY_SOURCE_MISSING: CatalogueSourceView = {
   ...STORY_SOURCE_SAVED,
   status: 'missing',
   filename: null,
 };
 
-/** A file is chosen on this device and not saved yet. */
 export const STORY_SOURCE_CHOSEN: CatalogueSourceView = {
   ...STORY_SOURCE_MISSING,
   status: 'chosen',
   chosen: FILE,
 };
 
-/** The chosen file is uploading. */
 export const STORY_SOURCE_UPLOADING: CatalogueSourceView = {
   ...STORY_SOURCE_CHOSEN,
   status: 'uploading',
   upload: { progress: 0.42, puzzles: 1_640_000 },
 };
 
-/** A load adding puzzles in batches. */
 export const STORY_LOAD_JOB: CatalogueLoadJob = {
   status: 'adding',
   source: FILE,
@@ -65,7 +59,6 @@ export const STORY_LOAD_JOB: CatalogueLoadJob = {
   finishedAt: null,
 };
 
-/** The loader's hub, ready to load from a saved file, inside a space. */
 export const STORY_LOAD_ARGS = {
   frame: { kind: 'embedded' },
   copy: STORY_LOAD_COPY,

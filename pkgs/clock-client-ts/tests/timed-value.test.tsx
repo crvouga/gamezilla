@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A time-dependent value re-reads itself at the instant it changes, with one
- * timer and no polling.
- */
 // regression: grace-end-never-reached-open-screen
 import { describe, expect, test } from 'bun:test';
 import { ClockProvider, createTimedValue } from '@pkgs/clock-client-ts/solid';
@@ -34,7 +29,6 @@ describe('createTimedValue', () => {
     expect(clock.pendingOneShotCount()).toBe(1);
     clock.advance(1);
     expect(read()).toBe('free');
-    // Time alone never changes it again: no timer is left behind.
     expect(clock.pendingOneShotCount()).toBe(0);
   });
 });

@@ -27,7 +27,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The pack's three counting puzzles; the last is still a draft. */
 const PACK_ITEMS: readonly ContentPackPreviewItem[] = [
   { id: 'puzzle-count-to-five', title: 'Count to five', published: true },
   { id: 'puzzle-count-to-seven', title: 'Count to seven', published: true },

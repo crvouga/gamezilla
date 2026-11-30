@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { TextLinkTone } from '@pkgs/ui-root-client-ts/text-link';

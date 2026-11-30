@@ -1,23 +1,3 @@
-/**
- * How the browser suite (`test:stack`) divides into partitions, one
- * runner's work each. A partition is a list of `test:spec` processes, a
- * light package whole or a heavy one as `--part k/n` parts. A part is the
- * split `test-spec.ts` itself computes (`partsOf` over the package's spec
- * units), so the plan never names an empty part and, over every partition,
- * every spec unit runs exactly once. The plan reads only the specs and the
- * rates below, never the machine, so every runner computes the same plan.
- *
- * Packages run one after another on a runner, and a unit (one test file)
- * runs its scenarios in order on one worker, so a part costs its longest
- * unit or its whole load spread over the runner's workers, whichever is
- * more. Parts are placed longest first onto the least loaded partition, in
- * as few partitions as hold {@link SHARD_SECONDS} each.
- *
- * The whole suite is far more than one night's runners hold, so Verify
- * Nightly runs a few partitions a night ({@link rotatedPartition}) and the
- * whole suite over successive nights.
- */
-
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { packageSpecInventory } from '@libs/harness-ts/replay-plans';
@@ -30,63 +10,30 @@ import {
 } from '@libs/harness-ts/spec-sources';
 import type { NightlyShard } from './nightly-shard';
 
-/** One `test:spec` process on a shard's stack. */
 export type StackRun = {
-  /** Repo-relative package directory. */
   readonly dir: string;
-  /** `--part k/n` (0-based), or `null` for the package's whole suite. */
   readonly part: Part | null;
-  /** Expected wall seconds on a hosted runner. */
   readonly seconds: number;
 };
 
-/** What the plan knows of one spec package. */
 export type StackPackage = {
   readonly dir: string;
-  /** Spec workers one of its `test:spec` processes runs on a stack runner. */
   readonly workers: number;
-  /** Stack seconds one unit of spec weight costs. */
   readonly secondsPerWeight: number;
-  /** The package's parts when its suite is split `count` ways (`partsOf`). */
   readonly partsAt: (count: number) => readonly (readonly SpecUnit[])[];
-  /** Whether it has `tests/harness` code tests, which part 0 runs. */
   readonly codeTests: boolean;
 };
 
 export type StackPlan = {
   readonly shards: readonly (readonly StackRun[])[];
-  /** Expected seconds of each partition, in partition order. */
   readonly loads: readonly number[];
 };
 
-/**
- * Spec workers on a stack runner: the hosted runner's 4 CPUs less the two
- * `specWorkerCeiling` keeps for the stack and the OS. Fixed here, not read
- * from the machine, so every runner plans alike.
- */
 export const STACK_WORKERS = 2;
-/** Starting one `test:spec` process: stubs, preloads, the first world. */
 export const RUN_OVERHEAD_SECONDS = 30;
-/**
- * The expected work a partition is sized for, and the most one part may
- * hold: 24 minutes, so checkout, setup and the stack's boot keep a runner
- * near half an hour.
- */
 export const SHARD_SECONDS = 1440;
-/**
- * A package no night has measured yet is rated as a multi-player game
- * suite, so it is split rather than under-planned.
- */
 export const UNMEASURED_SECONDS_PER_WEIGHT = 120;
 
-/**
- * Stack seconds per unit of spec weight, measured on the hosted runner: a
- * package's summed scenario times over its spec weight (Verify Nightly runs
- * 45374726964 and 45595122814). Packages those runs stopped at their first
- * failure are rated by their passing scenarios. A night's
- * `apps/product-ts/.cache/stack-shard/` records each run's estimate beside
- * its measured seconds, the evidence to update these by.
- */
 export const STACK_SECONDS_PER_WEIGHT: Readonly<Record<string, number>> = {
   'apps/product-ts': 60,
   'libs/battleship-harness-ts': 75,
@@ -116,14 +63,12 @@ export const STACK_SECONDS_PER_WEIGHT: Readonly<Record<string, number>> = {
   'pkgs/sync-engine-harness-ts': 2.6,
 };
 
-/** The spec packages in `dirs` (repo-relative), as the plan sees them. */
 export function readStackPackages(
   repoRoot: string,
   dirs: readonly string[]
 ): readonly StackPackage[] {
   return dirs.map((dir) => {
     const packageDir = join(repoRoot, dir);
-    // The inventory `test-spec.ts --part` splits, read the same way.
     const inventory = packageSpecInventory(
       packageDir,
       packageSpecs(packageDir, repoRoot)
@@ -159,7 +104,6 @@ function runsAt(pkg: StackPackage, count: number): readonly StackRun[] {
     return [{ dir: pkg.dir, part: null, seconds: partSeconds(pkg, units) }];
   }
   return pkg.partsAt(count).flatMap((units, index) => {
-    // `test-spec.ts` refuses an empty part; part 0 always has the code tests.
     if (units.length === 0 && !(index === 0 && pkg.codeTests)) return [];
     const part = { index, count };
     return [{ dir: pkg.dir, part, seconds: partSeconds(pkg, units) }];
@@ -170,10 +114,6 @@ function longestRun(runs: readonly StackRun[]): number {
   return Math.max(0, ...runs.map((run) => run.seconds));
 }
 
-/**
- * The fewest parts whose longest fits {@link SHARD_SECONDS}; when a unit
- * alone outgrows it, the split with the shortest longest part.
- */
 export function packageRuns(pkg: StackPackage): readonly StackRun[] {
   const whole = pkg.partsAt(1)[0] ?? [];
   const units = Math.max(1, whole.length);
@@ -195,14 +135,12 @@ function byCost(a: StackRun, b: StackRun): number {
   );
 }
 
-/** Every package's runs, longest first. */
 export function stackRuns(
   packages: readonly StackPackage[]
 ): readonly StackRun[] {
   return packages.flatMap(packageRuns).sort(byCost);
 }
 
-/** `runs`, longest first onto the least loaded of `count` partitions. */
 export function planStackShards(
   runs: readonly StackRun[],
   count: number
@@ -219,10 +157,6 @@ export function planStackShards(
   return { shards, loads };
 }
 
-/**
- * The fewest partitions whose fullest holds at most {@link SHARD_SECONDS};
- * a run alone above it gets a partition of its own.
- */
 export function partitionCount(runs: readonly StackRun[]): number {
   const total = runs.reduce((sum, run) => sum + run.seconds, 0);
   let count = Math.max(
@@ -237,12 +171,6 @@ export function partitionCount(runs: readonly StackRun[]): number {
   return count;
 }
 
-/**
- * The partition (0-based) a nightly runner holds: on UTC day `night`, the
- * `slot.count` runners take the next `slot.count` partitions in turn, so
- * every partition runs once in `ceil(partitions / slot.count)` nights.
- * `null` when there are more runners than partitions.
- */
 export function rotatedPartition(
   slot: { readonly index: number; readonly count: number },
   night: number,
@@ -252,24 +180,15 @@ export function rotatedPartition(
   return (night * slot.count + slot.index) % partitions;
 }
 
-/** What one browser runner verifies. */
 export type PartitionChoice =
   | { readonly kind: 'whole' }
   | { readonly kind: 'idle' }
   | {
       readonly kind: 'partition';
-      /** 0-based. */
       readonly index: number;
-      /** The UTC day that chose it, or `null` when a person named it. */
       readonly night: number | null;
     };
 
-/**
- * A named partition (`BROWSER_PARTITION`, 1-based) is a diagnostic of that
- * one; a runner of the nightly matrix (`NIGHTLY_SHARD`) takes its turn on
- * the run's UTC day (`NIGHTLY_NIGHT`), and refuses to guess one it was not
- * given; with neither, the whole suite runs, as `bun verify-nightly browser`.
- */
 export function choosePartition(
   input: {
     readonly slot: NightlyShard;
@@ -300,7 +219,6 @@ export function choosePartition(
     : { kind: 'partition', index, night };
 }
 
-/** The `test:spec` arguments of one run. */
 export function runArgs(run: StackRun): readonly string[] {
   return run.part === null
     ? []

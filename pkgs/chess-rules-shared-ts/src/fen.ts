@@ -1,8 +1,3 @@
-/**
- * FEN parse / serialize with per-field validation. Structural checks are ours
- * (so errors name the broken field); position legality (king count, side not to
- * move in check, pawns on back ranks) is delegated to chess.js `validateFen`.
- */
 import { validateFen } from 'chess.js';
 
 export type Color = 'w' | 'b';
@@ -10,9 +5,7 @@ export type Color = 'w' | 'b';
 export type FenFields = {
   readonly placement: string;
   readonly sideToMove: Color;
-  /** `-` or a subset of `KQkq` in that order. */
   readonly castling: string;
-  /** `-` or a square on rank 3 / 6. */
   readonly enPassant: string;
   readonly halfmoveClock: number;
   readonly fullmoveNumber: number;
@@ -111,7 +104,6 @@ function structuralError(parts: readonly string[]): FenError | null {
   return null;
 }
 
-/** Parses all six FEN fields; the error names the first broken field. */
 export function parseFen(fen: string): FenParseResult {
   const parts = fen.trim().split(/\s+/);
   if (parts.length !== 6) {
@@ -146,7 +138,6 @@ export function parseFen(fen: string): FenParseResult {
   };
 }
 
-/** Piece letter on `square` (`e1`) of a structurally valid placement, or null. */
 function pieceOn(placement: string, square: string): string | null {
   const file = square.charCodeAt(0) - 97;
   const rank = Number(square[1]);
@@ -163,7 +154,6 @@ function pieceOn(placement: string, square: string): string | null {
   return null;
 }
 
-/** King square + rook square each castling right requires (standard chess). */
 const CASTLING_HOMES: Readonly<
   Record<string, { king: string; rook: string; k: string; r: string }>
 > = {
@@ -195,7 +185,6 @@ function enPassantConsistencyError(fields: FenFields): FenError | null {
   const ep = fields.enPassant;
   if (ep === '-') return null;
   const file = ep[0] ?? '';
-  // White to move ⇒ Black just double-pushed: pawn on rank 5, ep on rank 6.
   const white = fields.sideToMove === 'w';
   const pawnSquare = `${file}${white ? 5 : 4}`;
   const originSquare = `${file}${white ? 7 : 2}`;
@@ -217,12 +206,6 @@ function enPassantConsistencyError(fields: FenFields): FenError | null {
   return null;
 }
 
-/**
- * Cross-field consistency chess.js does not check: every castling right has
- * its king and rook on their home squares, and an en-passant square sits
- * behind a pawn that just double-pushed. `null` when consistent. Takes the
- * fields of a successful {@link parseFen}.
- */
 export function fenConsistencyError(fields: FenFields): FenError | null {
   return castlingConsistencyError(fields) ?? enPassantConsistencyError(fields);
 }
@@ -238,25 +221,15 @@ export function serializeFen(fields: FenFields): string {
   ].join(' ');
 }
 
-/**
- * Side to move from a FEN's second field, without full validation — for hot
- * paths (board orientation) that already hold a known-good FEN. Missing or
- * malformed fields read as white.
- */
 export function sideToMoveOf(fen: string): Color {
   const parts = fen.trim().split(/\s+/);
   return parts[1] === 'b' ? 'b' : 'w';
 }
 
-/**
- * FEN fields 1–4 (placement, side to move, castling, en passant): what makes
- * two positions the same position, whatever their move clocks say.
- */
 export function positionPartOf(fen: string): string {
   return fen.trim().split(/\s+/).slice(0, 4).join(' ');
 }
 
-/** True when both FENs describe the same position (fields 1–4 equal). */
 export function isSamePosition(a: string, b: string): boolean {
   return positionPartOf(a) === positionPartOf(b);
 }

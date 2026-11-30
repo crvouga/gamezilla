@@ -35,7 +35,6 @@ function validPhase(state: PongState, config: PongConfig): boolean {
   );
 }
 
-/** One canonical validated state representation for checkpoints and live snapshots. */
 export function pongCodec(config: PongConfig): SimulationCodec<PongState> {
   const paddle = z
     .object({

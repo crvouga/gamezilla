@@ -11,7 +11,6 @@ import {
   reusableStripeCheckout,
 } from './stripe-checkout-reuse';
 
-/** Cross-process retries share a customer and checkout operation at Stripe. */
 export async function startStripeCheckout(args: {
   readonly stripe: Stripe;
   readonly offer: PlusMembershipOffer;
@@ -73,8 +72,6 @@ export async function startStripeCheckout(args: {
       cancel_url: input.returnUrl,
     },
     {
-      // Concurrent readers see the same predecessor. A closed checkout advances
-      // the key, allowing another attempt without replaying an expired URL.
       idempotencyKey: `membership-checkout:${customer}:${checkout.generation}`,
     }
   );

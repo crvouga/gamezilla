@@ -1,4 +1,4 @@
-// @sql-vendor-ok — Postgres schema reconcile uses information_schema / pg_advisory_*.
+// @sql-vendor-ok
 
 import { pgTypeToToken } from '@pkgs/db-schema-root-shared-ts/type-map';
 import type {
@@ -157,7 +157,6 @@ export function createSchemaSql(schemaName: string): Sql<unknown> {
   return raw(`CREATE SCHEMA IF NOT EXISTS ${quotePgIdent(schemaName)}`);
 }
 
-/** Fixed package advisory lock keys (session-level). */
 export const ADVISORY_LOCK_CLASS = 882_771;
 export const ADVISORY_LOCK_ID = 1;
 

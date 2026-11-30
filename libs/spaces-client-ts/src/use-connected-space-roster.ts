@@ -17,13 +17,11 @@ import {
   useSpaceRoomSelector,
 } from './use-space-room-selector';
 
-/** Current shared presence follows the host; an offline host sees themselves. */
 export function useConnectedSpaceRoster(): Accessor<readonly RoomActor[]> {
   const roster = useNamedRoomRoster(SPACE_ROOM_NAME);
   const connected = useSpaceRoomSelector(RoomMetaAttr.isConnected.from);
   const synced = useSpaceRoomSelector(RoomMetaAttr.isSynced.from);
   const spaceId = useSpaceRoomSessionId();
-  // A standalone presence strip has no space identity to hydrate.
   if (!useHasSpaceRoomSession())
     return createMemo(() => (connected() && synced() ? roster() : []));
   const seats = useSpaceRoomSelector(SpaceMembersRoomAttr.seats.from);

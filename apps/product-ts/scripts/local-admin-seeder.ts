@@ -10,7 +10,6 @@ import type {
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { LocalAdminIdentity } from './local-admin-accounts';
 
-/** Local fixture accounts use ordinary identity linking and account provisioning. */
 export class LocalAdminSeeder implements DatabaseSeeder {
   accountIds: readonly string[] = [];
 

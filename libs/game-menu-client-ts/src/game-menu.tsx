@@ -50,7 +50,6 @@ function GameChoices(props: {
   const Subtitle = dynamic(() => props.game.subtitle);
   return (
     <>
-      {/* Back names where it goes: the space's list of games, or the menu. */}
       <DefineBackButton
         onPress={() => {
           if (!nav.back()) props.onBackToGames();
@@ -71,13 +70,6 @@ function GameChoices(props: {
   );
 }
 
-/**
- * A space opened from a game's multiplayer link goes straight to finding an
- * opponent for its host — once, so going back still leads to the choices.
- * The link is spent as it is followed: the address keeps only the space, so
- * reopening the app or coming back to the space on this device leaves the
- * space on whatever it shows by then.
- */
 function useOpenLinkedMultiplayer(
   navigation: GameScreen,
   offered: () => boolean
@@ -109,10 +101,6 @@ function useOpenLinkedMultiplayer(
   );
 }
 
-/**
- * Everything around the game's screens: the platform's puzzle frame (the
- * feed, a puzzle link) for a game offering puzzles.
- */
 function GameFrame(props: {
   game: GameClient;
   children: JSX.Element;
@@ -128,13 +116,6 @@ function GameFrame(props: {
   );
 }
 
-/**
- * The selected game in a space: its choices and every template screen they
- * open, shown alike to everyone in the space. The same component serves
- * every game; the game supplies its definition, and the capabilities its
- * shared registration declares and the settings it declares as data decide
- * which template screens exist. No screen is the game's own.
- */
 type GameMenuProps = {
   game: GameClient;
   onBackToGames: () => void;
@@ -167,9 +148,7 @@ function GameMenuContent(props: GameMenuProps): JSX.Element {
     <GameFrame game={props.game}>
       <GameSessionSeatsNote />
       <StackVertical grow self="stretch">
-        {/* What another sub offers over the space (the way back to a game). */}
         <SpaceOffer />
-        {/* A Back from a screen the choices open names them by the game. */}
         <GameChoicesName name={props.game.title}>
           <FadeSwitch stateKey={navigation.screen()}>
             <Shown />

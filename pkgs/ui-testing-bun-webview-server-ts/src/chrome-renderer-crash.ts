@@ -3,11 +3,6 @@ import type { BunWebView } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webv
 type ChromeView = BunWebView &
   Pick<Bun.WebView, 'url' | 'title' | 'loading' | 'cdp'>;
 
-/**
- * Chrome keeps a page whose renderer died attached and answers none of its
- * commands, and Bun.WebView settles its pending calls only when the target
- * detaches. A crash would otherwise look like a page that stopped answering.
- */
 export function chromeRendererCrash(view: EventTarget) {
   let crash: Error | null = null;
   const waiting = new Set<(error: Error) => void>();
@@ -33,7 +28,6 @@ export function chromeRendererCrash(view: EventTarget) {
   };
 }
 
-/** The view whose page calls fail as soon as its renderer crashes. */
 export function crashAwareView(view: EventTarget & ChromeView): ChromeView {
   const settle = chromeRendererCrash(view);
   return {

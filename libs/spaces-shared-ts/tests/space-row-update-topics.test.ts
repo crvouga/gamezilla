@@ -17,7 +17,6 @@ function project(
 ) {
   return topicsFromHeldRows({
     topicMap: SPACES_TOPIC_MAP,
-    // mySpaces/spaceByLink hydrate spaces independently of mySpaceUsers.
     liveRowsByTable: { spaces },
     held: { spaces, spaces_users: memberships },
     entryTopics: ['user:bob'],

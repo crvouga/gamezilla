@@ -7,22 +7,6 @@ import type { WordTilesPosition } from './word-tiles-position';
 import { RULESET } from './word-tiles-ruleset';
 import { BLANK, tileOf } from './word-tiles-tiles';
 
-/**
- * A bot sees what its seat may see — the public position and its own rack —
- * and the public lexicon. It proposes like a person, and the authority
- * checks its proposal like anyone's. Strength differs only by documented
- * search and selection limits:
- *
- * | strength | trie steps searched | chooses among |
- * | --- | --- | --- |
- * | easy | 5 000 | the lower-scoring half of what it found, at random |
- * | medium | 40 000 | the three best-scoring found, at random |
- * | hard | 300 000 | the best score, then the better tiles kept |
- *
- * Without a placement it exchanges (when the bag allows) its worst tiles,
- * else it passes. Ties break by the seeded `random`, so a replay decides
- * alike; no strength reads another rack or the bag.
- */
 export const BOT_BUDGETS: Readonly<Record<BotDifficulty, number>> = {
   easy: 5_000,
   medium: 40_000,
@@ -35,7 +19,6 @@ function pick<T>(items: readonly T[], random: () => number): T {
   ]!;
 }
 
-/** How much worse a rack left behind is: duplicates, a lone Q, vowel imbalance. */
 export function leavePenalty(rack: readonly number[]): number {
   const symbols = rack.map((id) => tileOf(id)?.symbol ?? '');
   const counts = new Map<string, number>();
@@ -73,14 +56,12 @@ function select(
   );
 }
 
-/** The tiles a stuck bot returns: everything but blanks and S. */
 function exchangeChoice(rack: readonly number[]): readonly number[] {
   const kept = new Set([BLANK, 'S']);
   const out = rack.filter((id) => !kept.has(tileOf(id)?.symbol ?? ''));
   return out.length > 0 ? out : rack;
 }
 
-/** The proposal a bot of `difficulty` makes at `position` holding `hand`. */
 export function chooseWordTilesProposal(input: {
   readonly position: WordTilesPosition;
   readonly hand: string;

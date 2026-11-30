@@ -7,7 +7,6 @@ import { ActionNotEnabled } from '@pkgs/harness-root-shared-ts/probe';
 
 type Applied = { readonly name: string; readonly args: readonly unknown[] };
 
-/** A run whose `partition` does what `outcome` says, on a host with `caps`. */
 function runOn(caps: readonly string[], outcome: 'enabled' | 'refused') {
   const applied: Applied[] = [];
   const s = {
@@ -24,8 +23,6 @@ function runOn(caps: readonly string[], outcome: 'enabled' | 'refused') {
 
 // regression: browser-cut-connection-host-limit
 test('a live browser cuts its connection through the app instead of stopping at a host limit', async () => {
-  // A stack browser has no modelled network, yet `partition` is enabled on
-  // it: it chooses the app's own Work offline command.
   const run = runOn([], 'enabled');
   await cutConnection(run.w, 'alice');
   expect(run.applied).toEqual([{ name: 'partition', args: ['alice'] }]);
@@ -50,7 +47,6 @@ test('a host on which partition is not enabled is a host limit', async () => {
   expect(isHostLimit(thrown)).toBe(true);
 });
 
-// regression: wall-clock-time-travel-host-limit
 test('letting days pass on the wall clock is a host limit, not a failed sleep', async () => {
   let slept = false;
   const s = {

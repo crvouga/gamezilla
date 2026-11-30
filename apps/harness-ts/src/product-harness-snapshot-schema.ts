@@ -1,9 +1,3 @@
-/**
- * Zod schemas for product-harness ObjectStore snapshots.
- * Server/client SQL blobs are opaque `mixed-pgmm-sqlm` JSON envelopes
- * (mockingbird-postgres PGMM + mockingbird-sqlite SQLM).
- */
-
 import { z } from 'zod';
 
 export const productHarnessLogicalSqlDumpSchema = z.object({
@@ -38,7 +32,6 @@ const productHarnessSnapshotManifestLegacyShared = {
   skewByAddress: z.record(z.string(), z.number()),
   downAddresses: z.array(z.string()),
   evictedAddresses: z.array(z.string()),
-  /** Optional for legacy sticky snaps; load path defaults by blob magic. */
   sqlFormat: z
     .enum(['mixed-pgmm-sqlm', 'sqlm', 'sqlite3-image', 'logical'])
     .optional(),
@@ -48,7 +41,6 @@ const productHarnessSnapshotManifestLegacyShared = {
   }),
 } as const;
 
-/** Legacy manifests (pre dynamic-topology). Treated as incompatible at load. */
 export const productHarnessSnapshotManifestV1Schema = z.object({
   version: z.literal(1),
   ...productHarnessSnapshotManifestLegacyShared,
@@ -60,7 +52,6 @@ export const productHarnessSnapshotManifestV2Schema = z.object({
   ...productHarnessSnapshotManifestLegacyShared,
 });
 
-/** Current: records the API fleet shape alongside the client set. */
 export const productHarnessSnapshotManifestV3Schema = z.object({
   version: z.literal(3),
   localSchemaVersion: z.number().int(),
@@ -78,7 +69,6 @@ export const productHarnessSnapshotIndexSchema = z.object({
   snapshots: z.array(productHarnessSnapshotInfoSchema),
 });
 
-/** mockingbird-sqlite exportDatabaseBytes payload (SQLM envelope). */
 function hasSqlmMagic(bytes: Uint8Array): boolean {
   return (
     bytes.length >= 4 &&
@@ -89,7 +79,6 @@ function hasSqlmMagic(bytes: Uint8Array): boolean {
   );
 }
 
-/** mockingbird-postgres exportDatabaseBytes payload (PGMM envelope). */
 function hasPgmmMagic(bytes: Uint8Array): boolean {
   return (
     bytes.length >= 4 &&
@@ -135,7 +124,6 @@ export const productHarnessMockingbirdPostgresDumpSchema = z.object({
     .refine((b64) => b64HasMagic(b64, hasPgmmMagic)),
 });
 
-/** Namespaced client KV dump (`dumpNamespacedKvWeb`). */
 export const productHarnessClientKvDumpSchema = z.record(
   z.string(),
   z.string()

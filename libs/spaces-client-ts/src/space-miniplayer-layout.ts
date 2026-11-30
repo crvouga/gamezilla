@@ -1,4 +1,3 @@
-/** True when the miniplayer has nothing to show (no live open spaces). */
 export function isSpaceMiniplayerHidden(args: {
   activeSpaceCount: number;
 }): boolean {
@@ -18,10 +17,6 @@ export type MiniplayerMode =
       readonly primarySpaceId: string;
     };
 
-/**
- * Resolves how the miniplayer should render for the current live space list.
- * `spaceIds` is expected newest-first.
- */
 export function resolveMiniplayerMode(
   spaceIds: readonly string[]
 ): MiniplayerMode {

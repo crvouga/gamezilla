@@ -131,8 +131,6 @@ describe('space title policy', () => {
 
 // regression: reserved-brand-name-with-digits
 test('a product name with digits in it is reserved in every spelling', () => {
-  // A brand ending in digits was not refused: names drop trailing digits
-  // word by word, the product's names were not read the same way.
   const isReserved = reservedNameMatcher(['Studio 54']);
   for (const name of [
     'Studio 54',

@@ -1,11 +1,3 @@
-/**
- * Details a newer app version gives a note: a colour (`notes.color`, the
- * extra-column variant) and tags (the `tags` table of the extra-table
- * variant). No mutation the baseline server accepts carries them, so a
- * version that has them keeps them on the device (or, for the team, on the
- * server once it runs that version) and the sync engine must not lose them.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { requireClient } from './regression-support';
@@ -16,7 +8,6 @@ function dbOf(s: SyncHarness, nodeId: string) {
   return nodeId === 'server' ? s.server.db : requireClient(s, nodeId).db;
 }
 
-/** `s.apply(colourNote, 'alice', 'n1', 'green')` — on a colour version. */
 export const colourNote = defineAction({
   name: 'colourNote',
   act: async (
@@ -31,7 +22,6 @@ export const colourNote = defineAction({
   },
 });
 
-/** `s.apply(tagNote, 'alice', 'n1', 'shopping')` — on a tagging version. */
 export const tagNote = defineAction({
   name: 'tagNote',
   act: async (
@@ -48,7 +38,6 @@ export const tagNote = defineAction({
   },
 });
 
-/** Live tag labels on one note (`nodeId` must be on a tagging version). */
 export async function noteTags(
   s: SyncHarness,
   nodeId: string,

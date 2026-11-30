@@ -1,16 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Solid bindings for {@link Kv}: a provider plus `createKvState`, the
- * `createSignal`-like primitive persisted via {@link Kv}.
- *
- * `createKvState` hydrates from `kv.get(key)` (async, non-blocking) and writes
- * `kv.put(key, codec.encode(next))` on every change. Without a `<KvProvider>`
- * it degrades to an in-memory signal so isolated previews / tests don't crash.
- *
- * Race safety: a generation counter is bumped on every `set`. A late `get`
- * result whose generation no longer matches is dropped — it cannot clobber a
- * local write that landed after the hydrate started.
- */
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { Kv, KvRecord } from '@pkgs/kv-root-shared-ts/interface';
@@ -30,7 +17,6 @@ const KvContext = defineContext<Kv>('Kv');
 
 export type KvProviderProps = ParentProps<{ readonly value: Kv }>;
 
-/** Injects the platform {@link Kv} backend (web / test fake) for the tree. */
 export const KvProvider: (props: KvProviderProps) => JSX.Element =
   KvContext.Provider;
 
@@ -38,34 +24,20 @@ export function useKv(): Kv {
   return KvContext.use();
 }
 
-/** Ambient {@link Kv} or `undefined` when no provider is mounted. */
 export function useKvOptional(): Kv | undefined {
   return KvContext.useOptional();
 }
 
 export type KvStateOptions<T> = {
-  /** Namespaced row key, e.g. `asKeyword('ui.prefs/speaking-avatar-muted')`. */
   readonly key: Keyword;
-  /** Initial value before hydrate; also the fallback for missing / undecodable records. */
   readonly default: T;
-  /** Translates between `T` and a single-row {@link KvRecord}. */
   readonly codec: KvStateCodec<T>;
-  /** When `false`, behaves like `createSignal` even if a provider is mounted. */
   readonly persist?: boolean;
-  /**
-   * Fires once the persisted read has settled (value applied, missing, or
-   * failed). With no Kv provider it fires on a microtask. Not called after
-   * unmount.
-   */
   readonly onHydrated?: () => void;
 };
 
 export type KvStateSetter<T> = (next: T | ((prev: T) => T)) => void;
 
-/**
- * Pure helper: the codec's decoded value or `null` if the record is missing /
- * malformed (caller falls back to default).
- */
 export function decodePersistedRecord<T>(
   record: KvRecord | null,
   codec: KvStateCodec<T>
@@ -100,13 +72,11 @@ export function createKvState<T>(
   const log = createLogger({ name: 'kv-state', now: clock.now });
   const enabled = kv !== undefined && persist;
 
-  // Boxed: a `T` that is itself a function must stay a value, not a derivation.
   const [box, setBox] = createSignal<{ readonly value: T }>(
     { value: defaultValue },
     { equals: (previous, next) => previous.value === next.value }
   );
   const value = (): T => box().value;
-  // The value last written: an updater sees it before Solid publishes the write.
   let latest = defaultValue;
   const write = (next: T): void => {
     latest = next;

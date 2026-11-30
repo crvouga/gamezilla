@@ -1,23 +1,10 @@
-/**
- * The matched games a person already started, set up where playing each one
- * through would take a scenario too long: each is stored as the matched game
- * it was, started at the given instant against a stand-in opponent and since
- * drawn by agreement, so it is over and only counts toward the daily matched
- * game limit. The person takes the second side first and then alternates,
- * so the earlier games never leave them owed the second side next.
- * Written through the framework's own fixture transaction.
- */
-
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { multiplayerFixture } from './multiplayer-fixtures-core';
 
 export type StartedMatchedGames = {
-  /** How many matched games were started. */
   readonly count: number;
-  /** The game's starting position (which game they were of). */
   readonly fen: string;
-  /** The instant every one of them started. */
   readonly atMs: number;
 };
 
@@ -50,7 +37,6 @@ export const givenStartedMatchedGames = scenarioAction({
 
 const DAY_MS = 86_400_000;
 
-/** UTC midnight that began the scenario's day: the first instant of "today". */
 export function startOfToday(s: {
   readonly harness: { readonly clock: { now(): number } };
 }): number {

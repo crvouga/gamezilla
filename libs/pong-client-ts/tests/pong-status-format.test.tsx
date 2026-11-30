@@ -47,7 +47,6 @@ test('the court status is formatted once per change of its words, not once per f
     format.mock.calls.filter((call) =>
       JSON.stringify(call).includes('Serve in')
     ).length;
-  // Thirty frames inside one countdown second: only the paddles move.
   for (let frame = 1; frame <= 30; frame++)
     setPosition(
       pongPositionCodec.encode({
@@ -62,7 +61,6 @@ test('the court status is formatted once per change of its words, not once per f
   const seconds = Math.ceil(start.countdown / config.tickRate);
   expect(view.getByText(`Serve in ${seconds}`)).toBeDefined();
   expect(serves()).toBeLessThanOrEqual(1);
-  // The next countdown second still rewords it.
   setPosition(
     pongPositionCodec.encode({
       ...start,

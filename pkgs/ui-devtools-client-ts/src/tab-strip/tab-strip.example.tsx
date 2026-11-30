@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { TabStrip } from '@pkgs/ui-devtools-client-ts/tab-strip';
 import type { TabStripItem } from '@pkgs/ui-devtools-client-ts/tab-strip-types';
 import {

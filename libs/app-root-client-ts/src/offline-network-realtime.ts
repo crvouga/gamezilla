@@ -17,7 +17,6 @@ type Subscription = {
   detach: (() => void) | null;
 };
 
-/** A push connection that is physically absent while voluntary offline is on. */
 export function createOfflinePubSub(
   offline: OfflineNetworkController,
   open: () => PubSub | null,
@@ -116,7 +115,6 @@ function relayHandlers(
   };
 }
 
-/** Room transport that destroys its socket synchronously when offline is chosen. */
 export function createOfflineRoomTransport(
   offline: OfflineNetworkController,
   open: () => ClientTransport
@@ -143,8 +141,6 @@ export function createOfflineRoomTransport(
       onOpen: () => relay.onOpen?.(),
       onClose: () => {
         if (inner !== live) return;
-        // The adapter still owns reconnect timers after its socket closes.
-        // Retain it so an offline transition can destroy those timers too.
         relay.onClose?.();
       },
       onError: (error) => relay.onError?.(error),
@@ -156,8 +152,6 @@ export function createOfflineRoomTransport(
     if (destroyed) throw new Error('room transport destroyed');
     wanted = true;
     if (offline.isOffline()) throw offlineNetworkError();
-    // An attempt that fails leaves the adapter in place: it owns the retries
-    // that bring the room back when the connection does.
     await Promise.resolve((inner ?? attach()).connect());
   };
   const stopOffline = offline.subscribe((isOffline) => {

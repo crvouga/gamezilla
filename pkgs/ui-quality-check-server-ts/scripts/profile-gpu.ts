@@ -1,4 +1,4 @@
-// @io-wall-ok — optional macOS device profiler; no runtime dependency on platform tools.
+// @io-wall-ok
 import { writeFile } from 'node:fs/promises';
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { startProcess } from '@pkgs/os-server-ts/streaming-process';

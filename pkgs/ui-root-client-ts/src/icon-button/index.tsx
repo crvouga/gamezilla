@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -13,25 +11,16 @@ import { useThemeTokens } from '../theme-context/index';
 import type { TooltipPlacement } from '../tooltip/index';
 import { Tooltip, useTooltipTrigger } from '../tooltip/index';
 
-/**
- * `icon` a glyph; `avatar` a face in a hairline ring; `faces` a row of faces
- * that carry their own rings (an avatar stack), so no ring of its own.
- */
 export type IconButtonVariant = 'icon' | 'avatar' | 'faces';
 
-/** How the button exposes its `label` as a tooltip. */
 export type IconButtonTooltipMode = 'default' | 'hover' | 'none';
 
-/** Border width on each side for `variant="avatar"`. */
 export const ICON_BUTTON_AVATAR_BORDER_WIDTH = 2;
 
-/** Minimum pointer target (WCAG 2.5.5 / platform HIG). */
 export const ICON_BUTTON_MIN_HIT_TARGET = 44;
 
-/** How long a flashed tooltip stays visible after a click. */
 export const ICON_BUTTON_TOOLTIP_FLASH_MS = 1200;
 
-/** Recommended child size for avatar content: `size - border * 2`. */
 export function iconButtonAvatarContentSize(size: number): number {
   return size - ICON_BUTTON_AVATAR_BORDER_WIDTH * 2;
 }
@@ -88,7 +77,6 @@ function hitBoxClass(): string {
   return 'items-center justify-center rounded-full bg-transparent';
 }
 
-/** The hit area grows with the disc but never drops below 44px. */
 function hitBoxStyle(size: number): JSX.CSSProperties {
   const hit = Math.max(size, ICON_BUTTON_MIN_HIT_TARGET);
   return { 'min-width': `${hit}px`, 'min-height': `${hit}px` };
@@ -101,12 +89,9 @@ function discStyle(args: {
   isFaces: boolean;
   borderColor: string;
 }): JSX.CSSProperties {
-  // Faces bring their own rings: the disc only sizes them, unpainted.
   if (args.isFaces) {
     return { height: `${args.size}px`, 'min-width': `${args.size}px` };
   }
-  // Avatar ring uses padding (not borderWidth) so the disc stays exactly
-  // `size` tall — borderWidth inflated the box next to icon siblings.
   if (args.isAvatar) {
     return {
       height: `${args.size}px`,
@@ -135,16 +120,10 @@ function IconButtonFace(
   const isFaces = (): boolean => props.variant === 'faces';
   const paintedIcon = (): boolean =>
     props.background !== undefined && !isAvatar() && !isFaces();
-  /** CSS variable for the disc's fill. */
   const bgCss = (): string =>
     props.background === undefined
       ? 'transparent'
       : (resolveColor(props.background, tokens.colors) ?? props.background);
-  /**
-   * Concrete palette color for contrast math. `var(--ui-*)` is unparseable, so
-   * feeding it to {@link OnColorProvider} would fall back to ON_DARK and leave
-   * light-on-light icons when the fill is a light tint.
-   */
   const bgContrast = (): string =>
     props.background === undefined
       ? 'transparent'

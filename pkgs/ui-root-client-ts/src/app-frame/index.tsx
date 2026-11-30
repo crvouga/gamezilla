@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import {
@@ -23,15 +21,11 @@ export type AppFrameProps = {
 
 function AppFrameWideColumn(props: AppFrameProps): JSX.Element {
   const header = useAppFrameHeader(() => props.header ?? null);
-  // One column for every screen: tab screens, game stages and an open space
-  // (its own bar included) all share one leading edge.
   const ownChrome = useAppFrameHeaderOverridden();
   return (
     <ContentEdgePaddingProvider step={0}>
       <div
         class="box flex-1 min-h-0 min-w-0 w-full mx-auto max-w-ui-wide px-4 pt-4 pb-4 gap-4"
-        // A space's bar and the gap under it: what a board fitting the
-        // window height leaves for that chrome.
         style={{
           '--ui-host-chrome-block-size': ownChrome()
             ? 'calc(var(--ui-bar-height) + var(--ui-space-sm))'
@@ -94,7 +88,7 @@ function AppFrameCompact(props: AppFrameProps): JSX.Element {
  *   (`useSetAppFrameHeader(false)` plus the shell's own bar), so a game
  *   board keeps the window's full height.
  * - **C: a space is minimized.** The app bar returns with the space's
- *   `LiveSpacePill` in it (on a phone the pill docks above the tab bar).
+ *   `LiveSpacePill` below it (on a phone the pill docks above the tab bar).
  *
  * Regions (`data-region` on each box AppFrame draws):
  *

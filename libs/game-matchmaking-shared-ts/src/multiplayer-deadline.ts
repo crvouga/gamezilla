@@ -10,7 +10,6 @@ import { multiplayerDeadlineMs } from './multiplayer-clock';
 
 const messages = createMessageNamespace(GAME_PLATFORM_NAMESPACE, 'outbox');
 
-/** A game may end by itself at this time: a missed first move or a flag. */
 export const MultiplayerDeadline = messages(
   'multiplayer-deadline',
   (value: unknown): value is { readonly gameId: string } =>
@@ -19,10 +18,8 @@ export const MultiplayerDeadline = messages(
     value['gameId'].length > 0
 );
 
-/** Existing outbox deadlines also project live results without requiring another player action. */
 export const LIVE_MATCH_PROJECTION_MS = 5_000;
 
-/** The scheduled sweep settles the game at its deadline, whoever is online. */
 export async function scheduleMultiplayerDeadline(
   tx: SqlTx,
   game: MultiplayerGame,

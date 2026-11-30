@@ -1,8 +1,3 @@
-/**
- * Shared helpers for `node-postgres` ({@link Pool} / {@link Client}) backed
- * {@link SqlClient} implementations.
- */
-
 import type {
   PostgresSqlClient,
   PreparedStatement,
@@ -32,7 +27,6 @@ export function readLastInsertRowid(
   return 0;
 }
 
-/** node-pg may omit `rows` on multi-statement simple queries (e.g. SET + DDL). */
 export function pgQueryRows<T = Record<string, unknown>>(
   res: QueryResult
 ): T[] {
@@ -58,7 +52,6 @@ export function pgRunResultFromQuery(res: QueryResult): RunResult {
   };
 }
 
-/** `PoolClient` or `Client` — anything that can run parameterized queries. */
 export type PgExecutor = Pick<PoolClient, 'query'>;
 
 export type PgSearchPathPinQueryArgs = {
@@ -69,13 +62,6 @@ export type PgSearchPathPinQueryArgs = {
   params?: unknown[] | undefined;
 };
 
-/**
- * Runs SQL on pooler connections with the correct `search_path` pin strategy.
- * Parameterized statements cannot bundle `SET search_path` (Postgres rejects
- * multi-command prepared statements); those get a separate pin query first.
- * For {@link Pool} callers, pin + query share one checked-out client so Neon
- * transaction poolers do not split SET and the follow-up across backends.
- */
 function isPgPool(queryable: PgExecutor): queryable is Pool {
   const candidate = queryable as Pool;
   return (
@@ -84,11 +70,6 @@ function isPgPool(queryable: PgExecutor): queryable is Pool {
   );
 }
 
-/**
- * Runs one statement on Neon/PgBouncer transaction poolers where session GUCs
- * do not survive separate round trips. Wraps SET LOCAL in BEGIN/COMMIT so the
- * pin and the statement share one backend and node-pg returns query rows.
- */
 async function pgQueryOnPinnedSession(
   executor: PgExecutor,
   dbScope: PostgresDbScope,
@@ -143,7 +124,6 @@ export async function pgQueryWithOptionalSearchPathPin(
 
 export type PgRawSearchPathPinQueryArgs = {
   queryable: PgExecutor;
-  /** Native `query` — bypasses pool pin wrappers on the wire round-trip. */
   execQuery: PgExecutor['query'];
   dbScope: PostgresDbScope;
   pinSearchPathEachQuery: boolean;
@@ -151,10 +131,6 @@ export type PgRawSearchPathPinQueryArgs = {
   values?: unknown[] | undefined;
 };
 
-/**
- * Like {@link pgQueryWithOptionalSearchPathPin} for callers that already use
- * native `$1` placeholders (Kysely / raw `pg` pool queries).
- */
 export async function pgRawQueryWithSearchPathPin(
   args: PgRawSearchPathPinQueryArgs
 ): Promise<QueryResult> {
@@ -206,15 +182,6 @@ function pinPgExecutorQuery(
   }) as PgExecutor['query'];
 }
 
-/**
- * Wraps checked-out `PoolClient`s so every query pins `search_path` on
- * Neon/PgBouncer pooler URLs. Kysely and legacy auth talk to the pool
- * directly and bypass {@link SqlClientImplPg}'s per-query pin.
- *
- * Only {@link Pool.connect} is patched — never {@link Pool.query}. Wrapping
- * `pool.query` deadlocks on `max: 1` pools because the pin path calls the
- * native `pool.query` while the outer wrapped call still holds the slot.
- */
 export function wrapPgPoolWithSearchPathPin(
   pool: Pool,
   dbScope: PostgresDbScope
@@ -247,12 +214,8 @@ export function createPgSessionClient(
 ): PostgresSqlClient {
   const self: PostgresSqlClient = {
     dbScope,
-    connect: async () => {
-      /* connection owned by pool */
-    },
-    disconnect: async () => {
-      /* caller releases poolClient */
-    },
+    connect: async () => {},
+    disconnect: async () => {},
     query: async <T extends Record<string, unknown>>(
       query: Sql<T>
     ): Promise<T[]> => {

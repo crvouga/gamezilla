@@ -1,4 +1,3 @@
-/** Public chess presentation surfaces; motion injection belongs to fixtures. */
 const PUBLIC_BOARD = new Set([
   '@pkgs/chess-board-root-client-ts/chess-board',
   '@pkgs/chess-board-root-client-ts/chess-board-frame',

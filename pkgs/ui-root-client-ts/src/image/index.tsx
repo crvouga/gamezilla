@@ -1,18 +1,13 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { RadiusToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import { radiusClass, spaced } from '../layout-classes';
 
-/** Frame shape, width over height. */
 export type ImageRatio = 'square' | '4:3' | '16:9' | 'auto';
 
-/** `cover` fills the frame and crops, `contain` fits the whole picture. */
 export type ImageFit = 'cover' | 'contain';
 
-/** Frame width: 64, 128, 256 or the parent's width. */
 export type ImageSize = 'sm' | 'md' | 'lg' | 'full';
 
 export type ImageLoadState = 'loading' | 'loaded' | 'error';
@@ -91,9 +86,6 @@ function pictureClass(image: ImageProps, state: ImageLoadState): string {
  * ```
  */
 export function Image(props: ImageProps): JSX.Element {
-  // Every new file starts over from `loading`. A file the document already
-  // holds can report `load` or `error` while `src` is being set, inside the
-  // render that sets it, so the write is allowed there.
   const [state, setState] = createSignal(
     (): ImageLoadState => {
       void props.src;

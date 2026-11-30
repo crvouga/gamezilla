@@ -1,10 +1,3 @@
-/**
- * A host can run a scenario once per variant it defines (one per subject the
- * scenario holds for): each variant is its own test in a fresh world, named
- * `<scenario> [<label>]`, recording its own verdict, so a failure names the
- * variant and the others still run and report.
- */
-
 import { afterAll, expect, test } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

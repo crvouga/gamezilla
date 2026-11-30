@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Mounts every Storybook example once. This is the test that
- * catches API drift between `<name>.example.tsx` and its component.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';

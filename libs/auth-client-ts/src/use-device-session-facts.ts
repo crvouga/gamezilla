@@ -5,10 +5,6 @@ import { useHasAuthSession } from './access-facts';
 import type { DeviceSessionFacts } from './account-device-view';
 import { useMyDeviceId } from './use-current-user';
 
-/**
- * This install's device id and its local session (secure storage, not the
- * IdP's `useSession`): all a device screen can know about any session.
- */
 export function useDeviceSessionFacts(): Accessor<DeviceSessionFacts> {
   const currentDeviceId = useMyDeviceId();
   const hasSession = useHasAuthSession();

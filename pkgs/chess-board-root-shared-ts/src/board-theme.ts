@@ -11,10 +11,6 @@ import {
   parseColor,
 } from '@pkgs/ui-root-shared-ts/contrast';
 
-/**
- * Promotion chrome sits on the board, so it follows square colors — never the
- * app color scheme (dark app + dark surface makes black pieces unreadable).
- */
 function defaultPromotionPalette(squares: {
   lightSquare: string;
   darkSquare: string;
@@ -28,7 +24,6 @@ function defaultPromotionPalette(squares: {
   };
 }
 
-/** Board squares and interaction ink are shared by puzzles, matches and previews. */
 export function defaultBoardTheme(): BoardTheme {
   const {
     boardLight: lightSquare,
@@ -85,7 +80,6 @@ export function mergeBoardTheme(
   };
 }
 
-/** `a` moved `amount` (0..1) of the way to `b`, both `#rrggbb`; `a` as given otherwise. */
 function mixHex(a: string, b: string, amount: number): string {
   const parse = (hex: string) =>
     /^#[0-9a-f]{6}$/i.test(hex)
@@ -103,7 +97,6 @@ function mixHex(a: string, b: string, amount: number): string {
     .join('')}`;
 }
 
-/** A tonal ink when it reads as normal text on `square`, else the best plain ink. */
 function readableInk(tonal: string, square: string): string {
   const ink = parseColor(tonal);
   const surface = parseColor(square);
@@ -112,7 +105,6 @@ function readableInk(tonal: string, square: string): string {
     : bestOnColor(square).fg;
 }
 
-/** Coordinate labels derive from the actual squares, including custom boards. */
 function coordinateInks(theme: BoardTheme): Record<string, string> {
   return {
     '--chess-coord-on-light': readableInk(
@@ -126,10 +118,6 @@ function coordinateInks(theme: BoardTheme): Record<string, string> {
   };
 }
 
-/**
- * The focus ring's inner band: of the plain inks, the one whose weaker
- * contrast over the two squares is higher, so the ring reads on both.
- */
 function focusBand(theme: BoardTheme): string {
   const light = parseColor(theme.lightSquare);
   const dark = parseColor(theme.darkSquare);
@@ -141,10 +129,6 @@ function focusBand(theme: BoardTheme): string {
   return weakest(ON_DARK.fg) > weakest(ON_LIGHT.fg) ? ON_DARK.fg : ON_LIGHT.fg;
 }
 
-/**
- * Host CSS custom properties — only the ones the stylesheet reads (badge and
- * arrow colours are SVG attributes, not variables).
- */
 export function boardThemeToCssVars(theme: BoardTheme): Record<string, string> {
   return {
     '--chess-sq-light': theme.lightSquare,

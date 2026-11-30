@@ -3,7 +3,6 @@ import type {
   DurableObjectKvTransaction,
 } from '@pkgs/room-adapter-durable-object-shared-ts/types';
 
-/** A persistence port with rollback and literal interrupted-write boundaries. */
 export class MemoryKv implements DurableObjectKvStorage {
   values = new Map<string, unknown>();
   interruptAfterEventWrite = false;

@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Annotation arrows in board-unit space. Colors resolve against
- * `theme.arrows` keys or pass through as raw CSS colors. The arrow being
- * right-dragged is drawn live (lighter) until it is committed.
- */
-
 import {
   ARROW_DEFAULT_OPACITY,
   arrowDashArray,
@@ -35,7 +28,6 @@ export type ChessBoardArrowsProps = {
   readonly preview: Accessor<ShapePreview | null>;
 };
 
-/** A preview reads as "not yet drawn". */
 const PREVIEW_OPACITY = 0.5;
 
 export function resolveArrowColor(
@@ -54,7 +46,6 @@ function Arrow(props: {
   readonly token: 'arrow' | 'arrow-preview';
   readonly opacity?: number;
 }): JSX.Element {
-  // Geometry follows the orientation: a flip redraws the arrow.
   const geometry = createMemo(() =>
     boardArrowGeometry(props.arrow, BOARD_UNITS, props.orientation())
   );
@@ -85,6 +76,11 @@ function Arrow(props: {
   );
 }
 
+/**
+ * Annotation arrows in board-unit space. Colors resolve against
+ * `theme.arrows` keys or pass through as raw CSS colors. The arrow being
+ * right-dragged is drawn live (lighter) until it is committed.
+ */
 export function ChessBoardArrows(props: ChessBoardArrowsProps): JSX.Element {
   return (
     <Show when={props.arrows().length > 0 || props.preview() !== null}>

@@ -122,7 +122,6 @@ describe('modelTaskProblems', () => {
       `libs/a/package.json: "verify:models:1" must be "${part(1)}"`,
       'libs/a/turbo.json: verify:models:1 inputs must include "$TURBO_ROOT$/specs/b/*.qnt" so a model change re-verifies @libs/a',
     ]);
-    // A part holds at least one model, and a part needs a declared split.
     expect(
       modelTaskProblems(pkg, split, undefined, { ...parts, count: 3 })
     ).toEqual([
@@ -251,7 +250,6 @@ describe('specPackages', () => {
       for (const path of pkg.objectives) {
         const owned =
           path.endsWith('.openslo.yaml') && inDomain(path, pkg.domains);
-        // A live package also runs every `# live` objective, wherever it sits.
         const borrowed = borrowsLive && liveFiles.has(path);
         expect(owned || borrowed).toBe(true);
       }

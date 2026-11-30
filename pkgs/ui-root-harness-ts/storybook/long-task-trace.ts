@@ -1,7 +1,6 @@
-// @io-wall-ok — browser trace diagnosis, never product timing.
+// @io-wall-ok
 import type { CDPSession } from '@playwright/test';
 
-/** One Chromium trace event, as `Tracing.dataCollected` reports it. */
 export type TraceEvent = {
   name: string;
   ph: string;
@@ -19,8 +18,6 @@ export type TraceEvent = {
       cpuProfile?: {
         nodes?: {
           id: number;
-          // Chrome leaves `url` out for frames with no script, such as
-          // `(program)`, `(idle)` and `(garbage collector)`.
           callFrame: {
             functionName?: string;
             url?: string;
@@ -36,13 +33,9 @@ export type TraceEvent = {
 };
 
 export type LongTaskBreakdown = {
-  /** Wall time of the main-thread task, in ms. */
   wallMs: number;
-  /** CPU time the thread actually ran inside it, in ms. */
   threadMs: number | null;
-  /** Nested trace events inside it, total wall ms by name. */
   events: [string, number][];
-  /** CPU profile samples inside it, self time ms by function. */
   selfTime: [string, number][];
 };
 
@@ -63,7 +56,6 @@ function top(totals: Map<string, number>): [string, number][] {
     .map(([name, micros]) => [name, round(micros / 1000)]);
 }
 
-/** A profiled frame's name, with its file and line when it ran a script. */
 function frameLabel(frame: {
   functionName?: string;
   url?: string;
@@ -74,7 +66,6 @@ function frameLabel(frame: {
   return file ? `${name} ${file}:${(frame.lineNumber ?? 0) + 1}` : name;
 }
 
-/** CPU samples per renderer thread, at trace timestamps. */
 function cpuSamples(events: readonly TraceEvent[]) {
   const profiles = new Map<
     string,
@@ -115,11 +106,6 @@ function cpuSamples(events: readonly TraceEvent[]) {
   return [...profiles.values()];
 }
 
-/**
- * Every renderer main-thread task of at least `minimumMs`, with what ran
- * inside it: its CPU time against its wall time (a gap is time the thread was
- * descheduled), the nested trace events and the CPU samples.
- */
 export function summarizeLongTasks(
   events: readonly TraceEvent[],
   minimumMs = 50
@@ -207,7 +193,6 @@ const CATEGORIES = [
   'blink.user_timing',
 ];
 
-/** Records a Chromium trace around `run`; resolves with its events. */
 export async function traceWindow(
   cdp: CDPSession,
   run: () => Promise<void>

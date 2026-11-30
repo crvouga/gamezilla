@@ -3,7 +3,6 @@ import { clockLeftMs } from '@libs/game-matchmaking-shared-ts/multiplayer-clock'
 type ClockGame = Parameters<typeof clockLeftMs>[0];
 type Pair = readonly [number, number];
 
-/** Check the stated instant and the later live display independently. */
 export function matchedClockObservation(input: {
   readonly game: ClockGame;
   readonly referenceAt: number;

@@ -9,7 +9,6 @@ import { queryRegistry } from '@pkgs/sync-engine-shared-ts/queries-registry';
 import type { ContentFixture } from './content-fixture';
 import { withContentFixture } from './content-fixture';
 
-/** The same example data on the native in-process SQL port keeps a large transport contract fast. */
 export const withContentQueryFixture = (
   run: (fixture: ContentFixture) => Promise<void>
 ) => withContentFixture(run, SqlClientImplBunSqlite.openMemory());
@@ -17,7 +16,6 @@ export const withContentQueryFixture = (
 const stamp = '2026-10-23T00:00:00.000Z';
 export const contentQueryId = (index: number): string =>
   `p${String(index).padStart(4, '0')}`;
-/** Pairs of neighbouring documents share a publication minute, so the id breaks their tie. */
 export const contentQueryPublishedAt = (index: number): string =>
   new Date(Date.parse(stamp) + Math.floor(index / 2) * 60_000).toISOString();
 
@@ -32,7 +30,6 @@ export async function insertRows(
     );
 }
 
-/** A literal catalogue larger than the default snapshot budget, with many old copies of its first puzzle. */
 export async function seedLargeContentCatalogue(
   fixture: ContentFixture
 ): Promise<void> {

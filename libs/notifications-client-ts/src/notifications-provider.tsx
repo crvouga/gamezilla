@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useConfigService } from '@libs/auth-client-ts/config-service-context';
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { useDeviceId } from '@libs/auth-client-ts/use-device-id';
@@ -18,7 +17,6 @@ import { useNotificationSources } from './notification-sources';
 import { NotificationsProviderRegistry } from './notifications-provider-registry';
 import { NotificationsUnreadCountLiveBridge } from './notifications-unread-count-live-bridge';
 
-/** Must match {@link ANON_ID_HEADER} in libs/auth session-middleware. */
 const X_ANON_ID = 'x-anon-id';
 
 async function resolveNotificationsBearer(
@@ -95,8 +93,6 @@ export function AppNotificationsProvider(props: {
   const deps = useNotificationsClientDeps();
   const sources = useNotificationSources();
 
-  // Nothing arrives for someone who may not receive notifications, whatever
-  // subs registered.
   const providers = createMemo(() => (canReceive() ? sources() : []));
 
   return (

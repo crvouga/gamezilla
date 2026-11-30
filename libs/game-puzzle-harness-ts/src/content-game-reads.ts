@@ -17,11 +17,6 @@ import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
 import { contentClient } from './content-actions';
 import type { ContentHarness } from './content-system';
 
-/**
- * What a game's harness reads from one device, as its screens see it: the
- * game's content (shipped editions included), saved play, positions and pack
- * progress. Games read through these rather than the platform's storage.
- */
 export async function contentOnDevice(
   s: ContentHarness,
   clientId: string
@@ -47,7 +42,6 @@ export async function workingDefinitionOnDevice(
   );
 }
 
-/** The editions people can discover for the game on the device. */
 export async function discoveredOnDevice(
   s: ContentHarness,
   clientId: string
@@ -55,7 +49,6 @@ export async function discoveredOnDevice(
   return discoverContent(await contentOnDevice(s, clientId), s.game.id);
 }
 
-/** An attempt's played definition and its current saved state. */
 export async function attemptOnDevice(
   s: ContentHarness,
   clientId: string,

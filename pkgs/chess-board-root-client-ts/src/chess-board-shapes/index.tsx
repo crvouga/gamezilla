@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Circle marks + the arrow layer for user / parent shapes.
- */
-
 import type {
   BoardShape,
   ShapeBrush,
@@ -44,6 +39,9 @@ export type ChessBoardShapesProps = {
 
 type Circle = Extract<BoardShape, { kind: 'circle' }>;
 
+/**
+ * Circle marks + the arrow layer for user / parent shapes.
+ */
 export function ChessBoardShapes(props: ChessBoardShapesProps): JSX.Element {
   const circles = createMemo(() =>
     props.shapes().filter((s): s is Circle => s.kind === 'circle')
@@ -56,8 +54,6 @@ export function ChessBoardShapes(props: ChessBoardShapesProps): JSX.Element {
       onToggle={props.onToggle}
       onClear={props.onClear}
     >
-      {/* Only when there are circles: an empty layer above the pieces would
-          still be composited over every sliding piece. */}
       <Show when={circles().length > 0}>
         <svg
           class={`${styles['layer']} ${styles['svgLayer']} ${styles['shapes']}`}

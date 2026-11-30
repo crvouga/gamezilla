@@ -78,7 +78,6 @@ async function createNetworkPong(session: Session) {
       changed: (view) => {
         const previous = views.get(owner);
         views.set(owner, view);
-        // Repeated paints retain the same scores; inspect each position transition once.
         if (previous?.position === view.position) return;
         const state =
           view.position === null
@@ -147,7 +146,6 @@ export const impairPongDelivery = defineAction({
       held?.restore();
       for (const effect of effects) effect.restore();
     }
-    // Reliable room metadata is recovered through the normal reconnect/welcome path.
     await s.kit.recoverAll();
   },
 });

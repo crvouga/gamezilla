@@ -1,12 +1,5 @@
 language js
 
-// a property's verdict is a function of the code alone.
-// `fc.assert` / `fc.check` / `fc.sample` / `fc.statistics` draw from an
-// unseeded generator unless the caller remembers to pass one, so the same
-// tree can pass on one run and fail on the next — and turbo caches whichever
-// verdict it saw first. `assertProperty` (`@pkgs/property-shared-ts`) is the one entry
-// point: it pins the seed and run count for every machine. Importing the
-// runners by name (`import { assert } from 'fast-check'`) is the same escape.
 or {
   `fc.$method($args)` as $call where {
     $method <: or {

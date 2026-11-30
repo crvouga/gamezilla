@@ -1,10 +1,3 @@
-/**
- * Private setups, in a game session and in a matched game alike: having one
- * complete or not, changing it, and who can see it — each person their own,
- * nobody anyone else's, read on their screen and in what reaches their
- * device.
- */
-
 import { expect } from 'bun:test';
 import { inMatchedGame } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { shownBoardPosition } from '@libs/game-matchmaking-harness-ts/multiplayer-review';
@@ -43,13 +36,11 @@ import {
 
 const BEFORE_CHANGE = 'private-setup:before-change';
 
-/** The private setup `actor`'s own screen shows them, as one value. */
 async function ownShown(w: HarnessWorld, actor: string) {
   if (inMatchedGame(w)) return w.s.read(ownMatchedPrivateSetup, actor);
   return w.s.read(gameSessionPrivateSetupShown, actor);
 }
 
-/** `viewer` sees none of `hidden` on their screen, and none reaches their device. */
 async function seesNone(
   w: HarnessWorld,
   viewer: string,
@@ -74,7 +65,6 @@ Given("{actor}'s private setup is incomplete", async (w, actor: string) =>
   leaveSetupIncomplete(w, actor)
 );
 
-// The change is to a complete setup other than every one the game knows.
 When('{actor} changes his/her private setup', async (w, actor: string) => {
   w.memo.set(BEFORE_CHANGE, await ownShown(w, actor));
   const setup = anotherCompleteSetup(turnGameOf(w), [
@@ -120,8 +110,6 @@ Then(
     await seesNone(w, viewer, [await setupOf(w, owner)]);
   }
 );
-// Her own setup reaches her and the other's does not; play revealed the
-// position after her first move, which the board in front of her shows.
 Then(
   "{actor} sees her own private setup and what play revealed of {actor}'s",
   async (w, actor: string, other: string) => {
@@ -143,7 +131,6 @@ Then(
   }
 );
 
-/** `viewer`'s screen shows `person` ready. */
 async function seesReady(w: HarnessWorld, viewer: string, person: string) {
   const side = await sideOfPerson(w, person);
   if (inMatchedGame(w)) {

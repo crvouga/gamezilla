@@ -1,5 +1,3 @@
-/** Human-readable labels for Lichess puzzle theme ids. */
-
 export function formatChessPuzzleThemeLabel(themeId: string): string {
   const spaced = themeId
     .replace(/([a-z])([A-Z])/g, '$1 $2')

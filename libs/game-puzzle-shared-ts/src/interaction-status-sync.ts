@@ -46,11 +46,6 @@ function appendMoveIfNeeded(ctx: SyncCtx): void {
   });
 }
 
-/**
- * Mirrors one room status transition into the append-only interaction log:
- * the solver's move (right or wrong). Starts and decided results are
- * recorded separately, so results survive navigation and restoration.
- */
 export function syncInteractionForRoomStatus(args: SyncCtx): void {
   if (args.myId.length === 0 || args.status === 'loading') return;
   appendMoveIfNeeded(args);

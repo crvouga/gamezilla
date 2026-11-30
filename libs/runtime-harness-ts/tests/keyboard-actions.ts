@@ -1,11 +1,3 @@
-/**
- * How a person gets around the app: by pointer (the default), or by the
- * keyboard alone once they are said to be using it. Opening a tab or
- * Settings and coming back from Settings go through whichever the person
- * uses; by keyboard that is Tab to the control, then Enter (and the arrow
- * keys inside a menu), exactly the keys a keyboard user presses.
- */
-
 import {
   actorPage,
   keyboardElement,
@@ -31,7 +23,6 @@ import {
 
 const WAIT_MS = 15_000;
 
-/** The tabs a person can open, by name. */
 export const TAB_HANDLES = {
   spaces: Handles.tabSpaces,
   notifications: Handles.tabNotifications,
@@ -54,7 +45,6 @@ async function pressKey(
   await s.session.waitForIdle();
 }
 
-/** Open a tab by pointer, or Tab to it and press Enter. */
 export const openTabAs = scenarioAction({
   name: 'openTabAs',
   act: async (s, actorId: string, tab: TabName) => {
@@ -68,7 +58,6 @@ export const openTabAs = scenarioAction({
   },
 });
 
-/** In the open account menu, arrow down to Settings and press Enter. */
 async function chooseSettingsInMenu(
   s: ProductHarness,
   actorId: string
@@ -87,10 +76,6 @@ async function chooseSettingsInMenu(
   await pressKey(s, actorId, 'enter');
 }
 
-/**
- * Open Settings by pointer, or: Tab to the account menu, Enter, arrow down to
- * Settings, Enter. Where the keyboard was just before is remembered.
- */
 export const openSettingsAs = scenarioAction({
   name: 'openSettingsAs',
   act: async (s, actorId: string) => {
@@ -108,7 +93,6 @@ export const openSettingsAs = scenarioAction({
   },
 });
 
-/** Leave Settings for the tabs: the back control, by pointer or by keyboard. */
 export const comeBackFromSettings = scenarioAction({
   name: 'comeBackFromSettings',
   act: async (s, actorId: string) => {
@@ -123,7 +107,6 @@ export const comeBackFromSettings = scenarioAction({
   },
 });
 
-/** Put the keyboard at the start of the page, then press Tab until it leaves. */
 export const moveKeyboardThroughPage = scenarioAction({
   name: 'moveKeyboardThroughPage',
   act: async (s, actorId: string) => {

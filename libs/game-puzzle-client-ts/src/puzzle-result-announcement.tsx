@@ -1,9 +1,3 @@
-/**
- * The platform's live region about a puzzle attempt's results, for every
- * game: a wrong move, the solve, the solution shown or a skip, and the
- * rating change, said in words for someone listening to the app.
- */
-
 import type { PuzzleResultPart } from '@libs/game-puzzle-shared-ts/puzzle-result-announcement';
 import { puzzleResultAnnouncement } from '@libs/game-puzzle-shared-ts/puzzle-result-announcement';
 import { Handles } from '@libs/test-ids-shared-ts/handles';

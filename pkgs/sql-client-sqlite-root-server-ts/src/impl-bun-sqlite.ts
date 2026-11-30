@@ -31,14 +31,11 @@ export class SqlClientImplBunSqlite implements SqlClient {
     return new SqlClientImplBunSqlite(db);
   }
 
-  /** Ephemeral in-memory DB for Bun-hosted harness clients. */
   static openMemory(): SqlClientImplBunSqlite {
     return new SqlClientImplBunSqlite(new Database(':memory:'));
   }
 
-  /** Restore from a prior {@link serializeBytes} image. */
   static openFromBytes(bytes: Uint8Array): SqlClientImplBunSqlite {
-    // bun:sqlite accepts Uint8Array at runtime; typings only list string paths.
     return new SqlClientImplBunSqlite(new Database(bytes as unknown as string));
   }
 
@@ -47,8 +44,12 @@ export class SqlClientImplBunSqlite implements SqlClient {
   }
 
   importBytes(bytes: Uint8Array): void {
-    this.db.close(false);
+    this.closeAfterStatementsFinish();
     this.db = new Database(bytes as unknown as string);
+  }
+
+  private closeAfterStatementsFinish(): void {
+    this.db.close(false);
   }
 
   async connect(): Promise<void> {
@@ -62,8 +63,7 @@ export class SqlClientImplBunSqlite implements SqlClient {
 
   disconnect(): Promise<void> {
     try {
-      // false: sqlite3_close_v2 — defer close until statements finish; close(true) throws "database is locked".
-      this.db.close(false);
+      this.closeAfterStatementsFinish();
       return Promise.resolve();
     } catch (err) {
       assert.ok(false, 'Database disconnection failed', { error: err });

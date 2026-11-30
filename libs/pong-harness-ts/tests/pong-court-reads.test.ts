@@ -12,7 +12,6 @@ import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-no
 
 import { openHarness } from './open-pong-harness';
 
-/** A court as a reopened browser shows it: absent until the board draws. */
 function reopenedCourt(): Driver {
   let drawn = false;
   const values: Record<string, Record<string, string>> = {
@@ -36,7 +35,6 @@ function reopenedCourt(): Driver {
     ({
       expect: {
         visible: async () => {
-          // The wait is what gives the reopened app time to draw.
           drawn = true;
         },
       },
@@ -60,7 +58,6 @@ test('a reopened app is read once its court is shown', async () => {
   expect(court.stage).toBe('playing');
 });
 
-/** A paddle control the finished board has already taken away. */
 function takenAwayControl(): DriverNode {
   return {
     input: () =>

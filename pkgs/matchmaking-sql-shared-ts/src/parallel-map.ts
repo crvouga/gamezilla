@@ -1,16 +1,3 @@
-/**
- * Bounded-concurrency Promise.all. Runs `worker(item, index)` for each
- * input in parallel up to `limit` simultaneous in-flight tasks.
- * Preserves input order in the result array. Aborts cleanly when
- * `signal` is supplied and flips to aborted between tasks — lanes
- * that haven't started yet exit immediately and leave their result
- * slot `undefined` (callers must handle that case).
- *
- * Used by the per-partition fan-out drains in `matchmaker.ts`. Lives
- * in its own file so `matchmaker.ts` stays under the file size cap.
- *
- * @internal
- */
 export async function parallelMap<T, R>(
   items: readonly T[],
   limit: number,

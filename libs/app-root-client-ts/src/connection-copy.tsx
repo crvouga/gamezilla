@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * What the shell says about the connection, per {@link ConnectionCause}.
- * One place so the header notice and Connection in Settings agree.
- */
-
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { createOriginAvailabilitySnapshot } from '@pkgs/http-client-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -16,7 +10,6 @@ import {
 import { useOfflinePreference } from './offline-preference';
 import { createNetworkOnline } from './use-connectivity';
 
-/** Live cause from the device, the work-offline choice and the product's reachability. */
 export function createConnectionCause(
   syncLive: Accessor<boolean> = () => false
 ): Accessor<ConnectionCause> {
@@ -32,7 +25,6 @@ export function createConnectionCause(
     });
 }
 
-/** The header notice's words for a missing connection. */
 export function useConnectionNoticeLabel(): (cause: ConnectionCause) => string {
   const { t } = useLingui();
   const productName = PRODUCT_NAME;
@@ -45,7 +37,6 @@ export function useConnectionNoticeLabel(): (cause: ConnectionCause) => string {
   };
 }
 
-/** Connection in Settings: the status in a few words. */
 export function useConnectionStatusLabel(): (cause: ConnectionCause) => string {
   const { t } = useLingui();
   const productName = PRODUCT_NAME;
@@ -58,7 +49,6 @@ export function useConnectionStatusLabel(): (cause: ConnectionCause) => string {
   };
 }
 
-/** Connection in Settings: what the status means and what happens next. */
 export function useConnectionExplanation(): (cause: ConnectionCause) => string {
   const { t } = useLingui();
   const productName = PRODUCT_NAME;
@@ -75,10 +65,6 @@ export function useConnectionExplanation(): (cause: ConnectionCause) => string {
   };
 }
 
-/**
- * `t` must come from `useLingui()` in this scope: the macro compiles only
- * that binding, so a `t` passed in as an argument renders every label empty.
- */
 export function useConnectivityStatusLabel(): (
   status: StatusDotStatus
 ) => string {

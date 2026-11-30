@@ -1,11 +1,3 @@
-/**
- * Gather each failing objective's evidence with its own investigate command
- * (read-only `bun obs` searches, `--json`, the command's bounded window and
- * the store's result limit) and open a few example traces, inside one time
- * budget. Nothing here can fail the caller: a query that cannot run becomes
- * evidence that says why.
- */
-
 import type { ObjectiveFailure } from '@pkgs/openslo-shared-ts/failure';
 import type { AlertEvidence, WorkItemsDocument } from './alert-work-items';
 import {
@@ -23,26 +15,20 @@ import {
 } from './alert-work-items';
 
 export type ObsOutcome = {
-  /** Exit code, or `null` when the process was stopped (deadline). */
   readonly code: number | null;
   readonly stdout: string;
   readonly stderr: string;
 };
 
 export type EvidencePorts = {
-  /** Runs `bun obs <args>` with CI's credentials. */
   readonly obs: (args: readonly string[]) => ObsOutcome;
-  /** Receives sanitized evidence before the next potentially blocking query. */
   readonly report: (evidence: AlertEvidence) => void;
   readonly nowMs: () => number;
-  /** No query starts after this. */
   readonly deadlineMs: number;
 };
 
-/** Traces opened per work item for their error messages. */
 const OPENED_TRACES = 3;
 
-/** What `bun obs` said when it failed, its preamble and hints left out. */
 function whatObsSaid(text: string): string {
   const lines = text
     .split('\n')
@@ -110,7 +96,6 @@ export function collectEvidence(
   return evidence;
 }
 
-/** Every failure as work items, most urgent first, each with its evidence. */
 export function buildWorkItemsDocument(input: {
   readonly failures: readonly ObjectiveFailure[];
   readonly environments: readonly string[];

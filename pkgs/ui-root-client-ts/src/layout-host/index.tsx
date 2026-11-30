@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type {
   RadiusToken,
@@ -28,7 +26,6 @@ import type { Responsive } from '../responsive';
 import type { SpacingProps } from '../space-classes';
 import { spacingClass } from '../space-classes';
 
-/** Everything a layout box accepts. */
 export type LayoutProps = SpacingProps &
   FlexItemProps &
   FlexContainerProps &
@@ -42,7 +39,6 @@ export type LayoutProps = SpacingProps &
     children?: JSX.Element | undefined;
   };
 
-/** What a painted box adds. */
 export type PaintProps = {
   /** Fill role. */
   tone?: SurfaceTone | undefined;
@@ -93,7 +89,6 @@ function hostClass(host: LayoutHostProps): string {
  * Design-system internal; screens compose `Stack*` and `Surface`.
  */
 export function LayoutHost(props: LayoutHostProps): JSX.Element {
-  // `of` is the host component's own props object, the same one for its life.
   const of = untrack(() => props.of);
   const targets = bindElementTargets(of);
   const dataSet = bindDataSet(of);

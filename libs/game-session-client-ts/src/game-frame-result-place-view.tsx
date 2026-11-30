@@ -20,13 +20,6 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-/**
- * What comes next once the game is over. Someone who played (or may set up
- * the next game) is offered the rematch, the one filled command, and a new
- * game with other choices; a player who may not start one, and someone
- * watching, go back to the space. Anyone
- * may step through the moves or open the space's history.
- */
 function NextActions(props: Props): JSX.Element {
   return (
     <GameActionBar aria-label={t`What next`} items={[]} width="content">
@@ -44,25 +37,19 @@ function NextActions(props: Props): JSX.Element {
         <Show
           when={props.next.canCreate}
           fallback={
-            // A player who may not start the next game still has a way on:
-            // the card says the host starts the rematch.
             <Button
               title={<Trans>Back to the space</Trans>}
-              // The one way on for someone who may not start the rematch:
-              // filled, as the watcher's is.
               variant="solid"
               onClick={() => props.onBack()}
               dataSet={{ testid: 'game-session-back' }}
             />
           }
         >
-          {/* A cancelled game had no result to replay: New game leads. */}
           <Show
             when={props.phase === 'cancelled'}
             fallback={
               <>
                 <GameActionButton
-                  // After a refusal the same button says it tries again.
                   title={
                     <Show
                       when={props.error !== ''}
@@ -153,16 +140,11 @@ export function FrameResultPlace(
           place: props.place.screen,
         }}
         notices={
-          // Said in the Game over dialog above Rematch while it is open, and
-          // over the commands once it is closed: never a card of its own.
           <>
             <FrameConnectionNotice connection={props.connection} afterGame />
             <FrameErrorView text={props.error} line />
           </>
         }
-        // The card says how the game ended over the stage's foot (heading
-        // the rail beside a wide board), so the final board keeps the live
-        // board's place; a listener hears it from the frame's own line.
         sheet={
           <Show when={!props.confirming}>
             <FrameOutcomeCard {...props} />

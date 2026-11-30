@@ -1,15 +1,6 @@
-/**
- * Why opening checkout or the billing portal failed, in the terms the screen
- * explains it in. Read from the answer's status alone, so it holds whatever
- * the body says.
- */
-
 export type BillingRequestFailure =
-  /** The account already has a membership (checkout answers 409). */
   | 'has_membership'
-  /** The payment provider could not be reached or answered nothing (5xx). */
   | 'provider_unavailable'
-  /** Anything else: a refusal or an answer the app does not understand. */
   | 'failed';
 
 export class BillingRequestError extends Error {
@@ -28,15 +19,10 @@ export function billingFailureOf(status: number): BillingRequestFailure {
   return 'failed';
 }
 
-/** The failure behind `error`, or `null` when it is not a billing request's. */
 export function billingFailureIn(error: unknown): BillingRequestFailure | null {
   return error instanceof BillingRequestError ? error.failure : null;
 }
 
-/**
- * The provider page `res` sends the person to; throws a
- * {@link BillingRequestError} for any other answer.
- */
 export async function providerUrlFrom(
   res: Response,
   what: 'checkout' | 'portal'

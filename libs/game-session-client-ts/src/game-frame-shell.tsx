@@ -17,16 +17,9 @@ import type { GameSessionScreenViewProps } from './game-session-screen-view';
 
 type Choose = (input: GameSessionInput) => Promise<void>;
 
-/** A command that finishes the game, so it is confirmed first. */
 export type FrameConfirmOperation = 'cancel' | 'resign';
 
-/**
- * The frame's one confirmation, owned by the frame and not by the place
- * that asked for it: the confirmed choice finishes the game, which takes
- * the place away, and the dialog must still say it worked.
- */
 export type FrameConfirm = {
-  /** The command being confirmed, with the press that asked: a new press replaces a dialog left on its error step. */
   readonly asked: Accessor<{
     readonly operation: FrameConfirmOperation;
     readonly session: number;

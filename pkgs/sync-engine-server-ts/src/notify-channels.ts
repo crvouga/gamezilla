@@ -6,39 +6,20 @@ import type { PushMessage, QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 import { allocateTopicPushSeqs } from './allocate-topic-push-seq';
 
 export type NotifyChannelsOptions = {
-  /**
-   * Null for a writer that cannot reach the transport (a release script):
-   * the pushSeqs are still allocated, so subscribers see the gap at the next
-   * push and repair by reading.
-   */
   readonly pubsub: PubSub | null;
-  /** Allocates strictly monotonic per-topic pushSeqs (hosts never touch sequences). */
   readonly sql: SqlClient;
   readonly topics: readonly Topic[];
-  /** Captured write tables — client filters scopes by query `hydrates` overlap. */
   readonly tables?: readonly string[];
-  /** Post-replay row images (lossy fanout optimization). */
   readonly rows?: Readonly<Record<string, readonly QueryRow[]>>;
-  /** Row images already partitioned by the authoritative topic map. */
   readonly rowsByTopic?: ReadonlyMap<
     Topic,
     Readonly<Record<string, readonly QueryRow[]>>
   >;
-  /** Included in warn logs when publish fails. */
   readonly label?: string;
   readonly now: () => number;
-  /** Shared with query snapshots; minted after the domain write committed. */
   readonly checkpoint?: string;
 };
 
-/**
- * Allocate pushSeqs via `sql`, then await transport acceptance of each push.
- *
- * Await this while `sql` is still connected (request-scoped clients are
- * disconnected when the handler returns). HTTP publication belongs to that
- * invocation too. Publish stays best-effort: failures
- * are logged, never retried, and never thrown.
- */
 export async function notifyChannels(
   options: NotifyChannelsOptions
 ): Promise<void> {
@@ -68,19 +49,15 @@ export async function notifyChannels(
   }
 }
 
-/** Publish with pre-allocated pushSeqs (mutation replay txn / harness internals). */
 export async function publishPushMessages(options: {
   readonly pubsub: PubSub;
   readonly pushSeqs: ReadonlyMap<Topic, string>;
   readonly tables?: readonly string[];
-  /** Same row bag on every topic (legacy). Prefer {@link rowsByTopic}. */
   readonly rows?: Readonly<Record<string, readonly QueryRow[]>>;
-  /** Per-topic row images from topic-map partition. */
   readonly rowsByTopic?: ReadonlyMap<
     Topic,
     Readonly<Record<string, readonly QueryRow[]>>
   >;
-  /** Query-checkpoint minted after the replay committed (see `PushMessage`). */
   readonly checkpoint?: string;
   readonly label?: string;
 }): Promise<void> {

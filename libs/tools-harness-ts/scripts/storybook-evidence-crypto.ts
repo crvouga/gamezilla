@@ -8,7 +8,6 @@ import {
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { decodeBaselineLog, encodeBaselineLog } from './storybook-baseline-log';
 
-/** Only the recipient holding the local private key can inspect captured traces. */
 export function sealEvidence(
   plaintext: string,
   publicKey: string,

@@ -26,40 +26,29 @@ import {
 
 type Handler = (data: unknown) => void;
 
-/**
- * Query parameters that identify the connecting person, asked for before
- * every connection. `fresh` is set when the last attempt ended before the
- * hub admitted it, so a credential that may have expired is renewed.
- */
 export type WebSocketPubSubCredentials = (
   fresh: boolean
 ) => Promise<Readonly<Record<string, string>>>;
 
 export type WebSocketPubSubOptions = {
-  /** The hub's WebSocket address (`ws:` / `wss:`). */
   readonly url: string;
   readonly credentials: WebSocketPubSubCredentials;
   readonly openSocket: OpenSocket;
   readonly timers: Timers;
-  /** Reconnect jitter. */
   readonly random: () => number;
   readonly logger: Logger;
   readonly reconnect?: { readonly baseMs?: number; readonly maxMs?: number };
-  /** How often an idle connection proves it is still there. */
   readonly keepaliveMs?: number;
 };
 
-/** Full-duplex pub/sub over one WebSocket to a fan-out hub. */
 export function createWebSocketPubSub(options: WebSocketPubSubOptions): PubSub {
   return new WebSocketPubSub(options);
 }
 
 type Live = {
   readonly socket: SocketConnection;
-  /** Topics wanted when the credentials were asked for. */
   readonly wantedAtConnect: readonly Topic[];
   admitted: boolean;
-  /** A keepalive went out and nothing has come back since. */
   awaitingPong: boolean;
 };
 
@@ -92,7 +81,6 @@ class WebSocketPubSub implements PubSub {
     assertValidTopic(topic);
     const payload = encodePayload(data);
     await this.waitUntilConnected();
-    // A topic the grants do not name is never sent: the hub would drop it.
     if (!this.grants.isGranted(topic)) {
       throw new PubSubPublishError(
         `Publish error: ${topic} is not granted to this connection`
@@ -229,7 +217,6 @@ class WebSocketPubSub implements PubSub {
       return;
     }
     if (frame.op === 'refused') {
-      // Every refusal of one batch ends in the same reconnect: say so once.
       if (this.reconnectTimer === null) {
         this.options.logger.warn('subscription refused; reconnecting', {
           topic: frame.topic,
@@ -241,11 +228,6 @@ class WebSocketPubSub implements PubSub {
     this.dispatch(frame.topic, frame.data);
   }
 
-  /**
-   * Once admitted: every wanted topic the grants name. A topic they were
-   * asked about and refused is left out; one wanted since asks for a fresh
-   * connection.
-   */
   private subscribeGranted(): void {
     const wanted = [...this.topics.keys()];
     const withheld = this.grants.withheld(wanted);
@@ -278,7 +260,6 @@ class WebSocketPubSub implements PubSub {
     this.markReadyIfSettled();
   }
 
-  /** Connected only once the hub confirmed every wanted subscription. */
   private markReadyIfSettled(): void {
     if (
       this.closed ||
@@ -317,7 +298,6 @@ class WebSocketPubSub implements PubSub {
     this.keepaliveTimer = this.options.timers.setInterval(() => {
       if (this.live !== live) return;
       if (live.awaitingPong) {
-        // Nothing came back for a whole interval: the path is gone.
         live.socket.close();
         this.connectionLost(live);
         return;

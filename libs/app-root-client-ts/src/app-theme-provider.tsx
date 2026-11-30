@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The visual shell and motion preference stay mounted during crash recovery. */
 import type { MotionPreferencePort } from '@pkgs/device-shared-ts/motion-preference';
 import { KvProvider } from '@pkgs/kv-root-client-ts/solid';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';

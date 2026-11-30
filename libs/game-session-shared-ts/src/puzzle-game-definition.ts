@@ -2,7 +2,6 @@ import type { GameDefinition, GameOwnRoom } from '@libs/spaces-shared-ts/game';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 import type { PuzzleContent } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-/** Authored puzzles alone: no position rules, sessions or artificial turn engine. */
 export type PuzzleOnlyGame = {
   readonly id: string;
   readonly puzzleContent: PuzzleContent;
@@ -10,7 +9,6 @@ export type PuzzleOnlyGame = {
   readonly rules?: never;
 };
 
-/** A game with independent puzzle capabilities and no artificial turn engine. */
 export class DefinedPuzzleGame implements GameDefinition {
   readonly #defined = true;
   readonly id: string;

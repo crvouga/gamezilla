@@ -5,7 +5,6 @@ import { t } from '@lingui/core/macro';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { CardSuit } from '@pkgs/ui-root-client-ts/card-table';
 
-/** The seats, clockwise from the first: South, West, North, East. */
 export function heartsSeatName(side: GameSide): string {
   const names: Readonly<Record<GameSide, string>> = {
     white: t`South`,
@@ -23,7 +22,6 @@ export const SUIT_NAMES: Readonly<Record<Suit, CardSuit>> = {
   H: 'hearts',
 };
 
-/** A suit's name as a card shows it under its symbol, in the reader's language. */
 export function suitName(suit: Suit): string {
   const names: Readonly<Record<Suit, string>> = {
     C: t`clubs`,
@@ -34,7 +32,6 @@ export function suitName(suit: Suit): string {
   return names[suit];
 }
 
-/** The rank as a card shows it: `10` for the ten. */
 export function rankText(card: Card): string {
   return card.startsWith('T') ? '10' : card.charAt(0);
 }
@@ -58,7 +55,6 @@ function rankName(card: Card): string {
   return names[card.charAt(0)] ?? card.charAt(0);
 }
 
-/** A card's full name, `Queen of spades`. */
 export function cardName(card: Card): string {
   const rank = rankName(card);
   const suits: Readonly<Record<Suit, string>> = {
@@ -84,7 +80,6 @@ export function passWaiting(): string {
   return t`Your cards are chosen. Waiting for every player to pass.`;
 }
 
-/** What a person is told when Hearts' rules refuse their card or pass. */
 export function heartsRefusal(reason: string): string | undefined {
   const refusals: Readonly<Record<string, string>> = {
     'not your turn': t`It is not your turn to play.`,
@@ -99,7 +94,6 @@ export function heartsRefusal(reason: string): string | undefined {
   return refusals[reason];
 }
 
-/** Where the cards go, beside who gets them: `on your left`. */
 function passSide(direction: PassDirection): string {
   const sides: Readonly<Record<PassDirection, string>> = {
     left: t`on your left`,
@@ -110,7 +104,6 @@ function passSide(direction: PassDirection): string {
   return sides[direction];
 }
 
-/** The pass button, named by who gets the cards: `Pass to jordan_plays`. */
 export function passActionTo(
   direction: PassDirection,
   recipient: string | null
@@ -119,7 +112,6 @@ export function passActionTo(
   return t`Pass to ${recipient}`;
 }
 
-/** Over the pass places: who gets the cards, and where they sit. */
 export function passHeadingTo(
   direction: PassDirection,
   passed: boolean,
@@ -133,7 +125,6 @@ export function passHeadingTo(
     : t`Passing to ${recipient}, ${side}`;
 }
 
-/** The passing instruction: the direction, then who gets the cards. */
 export function passInstructionTo(
   direction: PassDirection,
   recipient: string | null
@@ -149,7 +140,6 @@ export function passInstructionTo(
   return instructions[direction];
 }
 
-/** The pass button, named by where the cards go: `Pass left`. */
 export function passAction(direction: PassDirection): string {
   const actions: Readonly<Record<PassDirection, string>> = {
     left: t`Pass left`,
@@ -160,10 +150,6 @@ export function passAction(direction: PassDirection): string {
   return actions[direction];
 }
 
-/**
- * Over the places for the pass in the middle of the table: where the cards
- * go, while they are chosen (`To the left`) and once passed.
- */
 export function passHeading(direction: PassDirection, passed: boolean): string {
   const choosing: Readonly<Record<PassDirection, string>> = {
     left: t`Passing to the left`,
@@ -180,7 +166,6 @@ export function passHeading(direction: PassDirection, passed: boolean): string {
   return (passed ? sent : choosing)[direction];
 }
 
-/** A deal in the passing order: where its cards go (`Pass left`, `No passing`). */
 export function passPlan(direction: PassDirection): string {
   const plans: Readonly<Record<PassDirection, string>> = {
     left: t`Pass left`,

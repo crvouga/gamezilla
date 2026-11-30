@@ -9,11 +9,6 @@ import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-/**
- * A device notes who sits in its space's game session; the game sessions live
- * in the space's room, which only the server reads, so the replay keeps a
- * note only when the room says the same.
- */
 export function gameSessionSeatsGuard(
   rooms: Pick<RoomServicePort, 'read'>
 ): MutationAuthorize {

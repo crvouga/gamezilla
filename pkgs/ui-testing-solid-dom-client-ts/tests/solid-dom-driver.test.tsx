@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import { TimeoutError } from '@pkgs/ui-testing-root-shared-ts/timeout-error';
 import { UiTestError } from '@pkgs/ui-testing-root-shared-ts/ui-test-error';
@@ -19,7 +17,6 @@ function demoDriver(): SolidDomDriver {
   });
 }
 
-/** The error `promise` rejects with; fails if it resolves. */
 async function rejection(promise: Promise<unknown>): Promise<unknown> {
   return promise.then(
     () => {

@@ -3,11 +3,6 @@ import { joinViaLink } from '@libs/spaces-harness-ts/space-actions';
 import { waitSpaceOutcome } from '@libs/spaces-harness-ts/space-ui';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/**
- * Bob opens a space link on a device that is not in the space: the space's
- * loading shell (its bar, ⋯ included, over a loading body) shows first, for
- * `loadingPolls` polls, then the join prompt.
- */
 function linkOpening(loadingPolls: number) {
   let polls = 0;
   const shown = (): ReadonlySet<string> =>
@@ -41,12 +36,6 @@ describe('a space link settles on what the person can do there', () => {
   });
 });
 
-/**
- * A live page, read one look at a time: the loading shell for the first
- * `shellReads` reads, then the join prompt still opening (nothing to act
- * on) until `advanceTime` has run `openingPolls` times, then Join. After a
- * press on Join, Bob is inside.
- */
 function liveLinkOpening(shellReads: number, openingPolls: number) {
   let reads = 0;
   let polls = 0;
@@ -91,8 +80,6 @@ function liveLinkOpening(shellReads: number, openingPolls: number) {
 describe('a live page changes between two looks at it', () => {
   // regression: space-loading-shell-gone-between-reads
   test('a loading shell that gives way between reads is not being inside', async () => {
-    // Read 1 (Join) and read 2 (the bar) see the loading shell; read 3, the
-    // loading body, already sees the join prompt opening.
     const { s } = liveLinkOpening(2, 3);
     expect(await waitSpaceOutcome(s, 'bob', 'the link')).toBe(
       Handles.spaceJoin

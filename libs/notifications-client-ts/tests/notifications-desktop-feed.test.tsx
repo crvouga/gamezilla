@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A desktop inbox reads as a feed across the content column, with each
- * card's answers beside its words and its "…" right after them; a phone
- * stacks the answers under the words, with when the card came on their row.
- */
 import { afterEach, expect, mock, test } from 'bun:test';
 import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
@@ -103,7 +97,6 @@ function card(): JSX.Element {
   );
 }
 
-/** The column holding the card's words (its `-open` target). */
 function wordsColumn(): Element | null {
   return (
     screen
@@ -112,13 +105,8 @@ function wordsColumn(): Element | null {
   );
 }
 
-// regression: notifications-desktop-rows-too-wide — the inbox once spread
-// a card's words and its "…" 500px apart; the answers and "…" now sit
-// together at the row's end (see the next test).
-// regression: notifications-column-stops-short — held to a 720px reading
-// measure, the inbox stopped at x=1080 while every other page runs to the
-// content column's end. It takes the column every collection does, from
-// the breadcrumb's edge, header included.
+// regression: notifications-desktop-rows-too-wide
+// regression: notifications-column-stops-short
 test('a desktop inbox takes the content column every page has', () => {
   const container = mount(DESKTOP, () => (
     <NotificationsScreenView
@@ -138,7 +126,6 @@ test('a desktop inbox takes the content column every page has', () => {
   const body = container.querySelector('[data-component="CollectionBody"]');
   expect(body).not.toBeNull();
   expect(body?.closest('[style*="max-width"]')).toBeNull();
-  // Nothing centres it apart from the breadcrumb's edge either.
   expect(body?.closest('[style*="margin"]')).toBeNull();
 });
 
@@ -148,7 +135,6 @@ test('on a desktop a card answers beside its words, not under them', () => {
   const words = wordsColumn();
   const accept = screen.getByTestId(`${CARD}-accept`);
   expect(words?.contains(accept)).toBe(false);
-  // The answers sit between the words and the "…", on one row.
   const row = screen.getByTestId(CARD);
   expect(row.contains(accept)).toBe(true);
   expect(row.contains(words)).toBe(true);
@@ -160,10 +146,7 @@ test('on a phone the answers stay stacked under the words', () => {
   expect(wordsColumn()?.contains(accept)).toBe(true);
 });
 
-// regression: inbox-phone-rows-tall — on a phone four cards that need the
-// person filled the whole view (title, a caption line for the time, the
-// answers on a row of their own), pushing Activity under the fold. A card
-// with answers carries its time at the end of their row, one line fewer.
+// regression: inbox-phone-rows-tall
 test('on a phone a card with answers says when it came on their row', () => {
   mount(PHONE, card);
   const metas = screen.getAllByTestId('notification-card-meta');
@@ -173,10 +156,7 @@ test('on a phone a card with answers says when it came on their row', () => {
   const accept = screen.getByTestId(`${CARD}-accept`);
   const row = accept.closest('[data-component="StackHorizontal"]');
   expect(row?.contains(meta)).toBe(true);
-  // The words keep only the title.
   expect(screen.getByTestId(`${CARD}-open`).contains(meta)).toBe(false);
-  // The "…" shares the title's row, so the answers' row runs under both
-  // instead of beside the menu's column (Accept, Decline and the time fit).
   const menu = screen.getByTestId(Handles.notificationsCardMenu(CARD));
   const titleRow = screen.getByTestId(`${CARD}-open`).parentElement;
   expect(titleRow?.contains(menu)).toBe(true);

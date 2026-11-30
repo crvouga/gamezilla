@@ -2,7 +2,6 @@ import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-// topic-map-db: a game's accepted people wake all open spaces they host, including watchers awaiting a match.
 export async function multiplayerTopics(
   owners: readonly string[],
   db?: MutationDb
@@ -10,7 +9,6 @@ export async function multiplayerTopics(
   return (await multiplayerTopicsByRow([owners], db))[0]!;
 }
 
-/** One fresh hosted-space read with each input row's destinations kept separate. */
 export async function multiplayerTopicsByRow(
   ownersByRow: readonly (readonly string[])[],
   db?: MutationDb

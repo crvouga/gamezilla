@@ -25,34 +25,16 @@ import { createMemo, Match, Show, Switch } from 'solid-js';
 import type { GameMenuPlace } from './game-menu-places';
 import { SHARED_GAME_SCREEN } from './shared-game-screens';
 
-/** The row that opens how to play; it names its control like a choice. */
 export const HOW_TO_PLAY_CHOICE = 'how-to-play';
 
-/** One choice in a game's menu: the screen it opens and how it reads. */
 export type GameMenuChoiceView = {
-  /** Its key in the space; also names its control (`game-choice-<screen>`). */
   readonly screen: string;
   readonly title: JSX.Element;
   readonly caption: JSX.Element;
 };
 
-/**
- * The quiet choices: looking back (history, puzzle stats), settings and
- * how to play. Every other choice is a way to play.
- */
-export const GAME_CHOICE_EMPHASIS: Readonly<
-  Record<string, 'quiet' | undefined>
-> = {
-  [SHARED_GAME_SCREEN.historyHome]: 'quiet',
-  [SHARED_GAME_SCREEN.puzzleHistoryHome]: 'quiet',
-  [SHARED_GAME_SCREEN.puzzleStats]: 'quiet',
-  [SHARED_GAME_SCREEN.settings]: 'quiet',
-  [HOW_TO_PLAY_CHOICE]: 'quiet',
-};
-
 const ICON: Readonly<Record<string, IconComponent>> = {
   [SHARED_GAME_SCREEN.puzzlesHome]: PuzzleArt,
-  // A game keeping only puzzle stats offers them as its History and stats.
   [SHARED_GAME_SCREEN.puzzleStats]: StatsArt,
   [SHARED_GAME_SCREEN.puzzlePacksHome]: PuzzleArt,
   [SHARED_GAME_SCREEN.puzzleBuildHome]: ThemeArt,
@@ -82,7 +64,6 @@ export type GameHomeScreenViewProps = {
   readonly onOpen: (place: GameMenuPlace) => void;
 };
 
-/** One row of the menu as `GameMenuScreen` draws it. */
 function menuChoice(
   choice: GameMenuChoiceView,
   onClick: () => void
@@ -92,18 +73,11 @@ function menuChoice(
     title: choice.title,
     caption: choice.caption,
     icon: ICON[choice.screen] ?? GamesArt,
-    emphasis: GAME_CHOICE_EMPHASIS[choice.screen],
     dataSet: { testid: Handles.gameChoice(choice.screen) },
     onClick,
   };
 }
 
-/**
- * The game's choices, then how to play when the game says how. The first
- * way to play leads as the primary control: `choices` arrive in the one
- * order every game shares, finding an opponent first, then vs human, vs bot,
- * then puzzles.
- */
 function GameMenuHub(props: GameHomeScreenViewProps): JSX.Element {
   const choices = createMemo((): GameMenuChoice[] => [
     ...props.choices.map((choice) =>
@@ -136,9 +110,7 @@ function GameMenuHub(props: GameHomeScreenViewProps): JSX.Element {
 
 /**
  * A game's menu in a space, presentational: a hub of the template screens
- * the game offers. The first way to play (finding an opponent, else vs
- * human, else vs bot, else puzzles) is the one primary control, the other ways to play
- * are full-width rows, followed by history, settings and how to play.
+ * the game offers, with the same treatment for every destination.
  * How to play is a small place of its own behind the hub,
  * opened by its row.
  * `GameMenu` decides which choices the game offers, opens the screen each

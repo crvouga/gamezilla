@@ -1,4 +1,3 @@
-/** Bound artifact downloads and decompression separately from task execution. */
 export function verifyCacheConcurrency(
   env: NodeJS.ProcessEnv,
   fallback: number

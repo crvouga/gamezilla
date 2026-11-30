@@ -22,26 +22,17 @@ import { createRoomHarnessRuntime } from '@pkgs/room-root-harness-ts/create-room
 const game = lightCyclesDuelShared;
 const simulation = game.registration.simulation!;
 
-/** Who rides, on what device. */
 export type LightCyclesFrameProfile = RealtimeDeviceProfile & {
-  /** `bot`: one person against a bot, run on their own device. `two-devices`: two people, run by the room. */
   readonly play: 'bot' | 'two-devices';
 };
 
-/** How evenly one display showed the riders move, as a person watching would judge it. */
 export type LightCyclesFrameReport = {
-  /** Cell steps seen while riding. */
   readonly steps: number;
-  /** The time a rider takes to cross one cell. */
   readonly cellMs: number;
-  /** Share of steps shown a whole display frame or more off the rider's even pace. */
   readonly unevenRatio: number;
-  /** Share of frames where a rider was shown crossing more than one cell at once. */
   readonly leapRatio: number;
-  /** Milliseconds between one shown step of a rider and its next. */
   readonly stepIntervalMs: Percentiles;
   readonly errors: number;
-  /** For each shown step, when, and its milliseconds off the rider's even pace. */
   readonly evidence: readonly {
     readonly atMs: number;
     readonly value: number;
@@ -126,7 +117,6 @@ async function createFrameRide(
 
 export type LightCyclesFrames = Awaited<ReturnType<typeof createFrameRide>>;
 
-/** Each person turns as a hard bot would, judging the arena they see, at most every cell. */
 function ride(
   s: LightCyclesFrames,
   device: LightCyclesFrames['devices'][number]
@@ -144,7 +134,6 @@ function ride(
     device.connection.replica.control(device.side, input);
 }
 
-/** Every step the display showed so far, rider by rider. */
 type Steps = {
   readonly last: Map<
     string,
@@ -156,7 +145,6 @@ type Steps = {
   leaps: number;
 };
 
-/** The riders' cells as one refresh shows them: each step and how far it is off pace. */
 function recordSteps(
   steps: Steps,
   shown: LightCyclesState,
@@ -183,7 +171,6 @@ function recordSteps(
   }
 }
 
-/** Ride for the profile's duration and judge how evenly the first device showed the riders move. */
 export async function measureLightCyclesFrames(
   s: LightCyclesFrames
 ): Promise<LightCyclesFrameReport> {

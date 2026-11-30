@@ -9,11 +9,6 @@ import type { StoragePressureKind } from './storage-pressure';
 import type { HarnessTraffic } from './traffic';
 import type { AddClientArgs } from './types';
 
-/**
- * Scripted-pin / dispatch surface — domain ops over the live sync surface.
- * Waiting / converge / invariants are reads + `s.until` / properties — not
- * methods on this surface.
- */
 export type SyncHarnessBase = {
   readonly seed: bigint;
   readonly rng: SeededRng;
@@ -25,7 +20,6 @@ export type SyncHarnessBase = {
   readonly advance: (ms: number) => Promise<void>;
   readonly pendingEventCount: () => number;
   readonly isSchedulerQuiescent: () => boolean;
-  /** Heal network / infra / reconnect clients — stimulus only. */
   readonly recoverAll: () => Promise<void>;
   readonly clearEdgeFaults: () => void;
   readonly tamperLocalStorage: (
@@ -43,6 +37,5 @@ export type SyncHarnessBase = {
   readonly addClient: (args: AddClientArgs) => Promise<HarnessClient>;
   readonly brokerCrash: () => void;
   readonly brokerRestart: () => Promise<void>;
-  /** Role → node ids (`client` → live clients, `server` → `['server']`). */
   readonly nodeIds: (role: string) => readonly string[];
 };

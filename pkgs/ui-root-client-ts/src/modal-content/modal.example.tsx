@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ConfirmationModal } from '@pkgs/ui-root-client-ts/confirmation-modal';
 import { ModalContent } from '@pkgs/ui-root-client-ts/modal-content';
@@ -16,7 +14,6 @@ import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 const noop = (): void => undefined;
 
-/** The dialog anatomy drawn in place. */
 function DialogAnatomy(): JSX.Element {
   return (
     <div class="box gap-4 p-4 bg-scrim rounded-card">

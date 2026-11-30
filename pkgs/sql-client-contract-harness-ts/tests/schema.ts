@@ -26,7 +26,6 @@ const COLUMN_TYPES: readonly LogicalColumnType[] = [
   'date',
 ];
 
-/** Keep in sync with `@pkgs/db-schema` `RESERVED_SCHEMA_KEYWORDS` (+ `id`). */
 const RESERVED_IDENT = new Set([
   'all',
   'analyse',
@@ -130,7 +129,6 @@ const IDENT = fc
   .stringMatching(/^[a-z][a-z0-9_]{0,11}$/)
   .filter((s) => !RESERVED_IDENT.has(s));
 
-/** Monotonic table ids — shrink must not reuse names on shared engines. */
 let tableSeq = 0;
 
 export function nextTableName(): string {
@@ -159,7 +157,6 @@ export const arbLogicalTable = (name: string): fc.Arbitrary<LogicalTable> =>
       columns: [{ name: 'id', type: 'text' as const }, ...columns],
     }));
 
-/** One table with unique sample name (shared engines stay open). */
 export const arbLogicalSchema = (): fc.Arbitrary<LogicalSchema> =>
   arbLogicalTable('t').map((table) => ({
     tables: [{ ...table, name: nextTableName() }],

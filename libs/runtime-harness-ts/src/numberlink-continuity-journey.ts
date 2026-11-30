@@ -59,7 +59,6 @@ async function finishAndContinue(
   await drawNumberlinkJourneyRow(device, 2);
   await expectJourneyCompletion(device, 'Completion saved');
   await contentTap(device, 'content-next-puzzle');
-  // The solved board stays until the next puzzle's attempt has opened.
   await device.ui.get('content-attempt-complete').wait('hidden', device);
   const next = await startJourneyAttempt(device);
   await drawNumberlinkJourneyRow(device, 0);

@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { formatRunningTasks, parsePs, runningTasks } from './running-tasks';
 
-// `ps -axo pid=,ppid=,etime=,command=` under turbo-ci-run: the npm `turbo`
-// shim (100) spawns the Go binary (101), whose children are the tasks; a
-// task's own children (bun test workers) are not tasks.
 const PS = `
     1     0 10-02:00:00 /sbin/launchd
    50     1    20:05 bun run libs/tools-harness-ts/scripts/turbo-ci-run.ts verify

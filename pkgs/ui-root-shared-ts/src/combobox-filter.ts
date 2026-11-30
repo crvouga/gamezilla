@@ -1,17 +1,9 @@
-/**
- * Framework-free option filtering for {@link Combobox}.
- */
-
 import type {
   ComboboxFilterOption,
   ComboboxOption,
   ComboboxValue,
 } from './combobox-types';
 
-/**
- * Case-insensitive `includes` on `searchText`, else on a string `label`.
- * Options with neither always match (the parent owns filtering for them).
- */
 export function defaultFilterOption<T extends ComboboxValue>(
   option: ComboboxOption<T>,
   query: string
@@ -27,7 +19,6 @@ export function defaultFilterOption<T extends ComboboxValue>(
   return true;
 }
 
-/** Apply `filterOption` (default {@link defaultFilterOption}) to every option. */
 export function filterComboboxOptions<T extends ComboboxValue>(
   options: readonly ComboboxOption<T>[],
   query: string,
@@ -37,7 +28,6 @@ export function filterComboboxOptions<T extends ComboboxValue>(
   return options.filter((option) => predicate(option, query));
 }
 
-/** Highlight index kept in range after the option list changes. */
 export function clampHighlightedIndex(prev: number, count: number): number {
   if (count <= 0) return 0;
   return Math.min(Math.max(prev, 0), count - 1);

@@ -22,7 +22,6 @@ import {
 import { useFriendUserOverflowMenu } from './use-friend-user-overflow-menu';
 import { friendUserBreadcrumbName } from './use-friend-user-profile';
 
-/** Which confirm-first danger action is asking, if any. */
 export type FriendUserConfirming = 'remove' | 'block' | null;
 
 export type FriendUserScreenViewProps = {
@@ -53,7 +52,6 @@ export type FriendUserScreenViewProps = {
   readonly onBlock: () => Promise<void>;
 };
 
-/** Remove friend / Block, in the header overflow, once the profile is shown. */
 function useHeaderActions(props: FriendUserScreenViewProps) {
   const menuActions = useFriendUserOverflowMenu(
     () => props.status,

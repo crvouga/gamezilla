@@ -8,13 +8,11 @@ import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { current, identityOf, toldOf } from './game-session-set-up-world';
 import { anotherGame, before, gameOf, hostOf, view } from './game-world';
 
-/** The host of the space the scenario is in, however it was set up. */
 function spaceHostOf(w: HarnessWorld): string {
   return String(w.memo.get('spaceHost') ?? hostOf(w));
 }
 
 When('{actor} creates a game session', async (w, actor: string) => {
-  // regression: chess-custom-client-schedules — a guest's first create.
   const host = spaceHostOf(w);
   w.memo.set('game-session-host', host);
   await w.s.apply(createGameSessionIn, gameOf(w).shared.id, { host, actor });

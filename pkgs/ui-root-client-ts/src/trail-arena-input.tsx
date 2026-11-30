@@ -19,7 +19,6 @@ const ARROWS: Readonly<Record<string, TrailHeading>> = {
   arrowleft: 'left',
 };
 
-/** By character first, then by key position, so ZQSD layouts steer too. */
 const LETTERS: Readonly<Record<string, TrailHeading>> = {
   w: 'up',
   d: 'right',
@@ -31,10 +30,8 @@ const LETTERS: Readonly<Record<string, TrailHeading>> = {
   keya: 'left',
 };
 
-/** Pixels a touch travels before it counts as a swipe. */
 const SWIPE_DISTANCE = 24;
 
-/** How many local riders this device steers: none, one or two. */
 export function controlledSlots(controls: TrailControls): number {
   let count = 0;
   for (const rider of controls.riders) if (rider.controlSlot !== null) count++;
@@ -61,17 +58,8 @@ function swipeHeading(dx: number, dy: number): TrailHeading | undefined {
 
 type Swipe = { slot: TrailSlot; x: number; y: number };
 
-/**
- * Raw device events end here; consumers receive a heading and the local
- * rider slot it steers. Arrow keys steer slot 0; WASD steers slot 1 when
- * two riders share the keyboard, and slot 0 otherwise. A swipe steers the
- * rider on its side of the arena: the WASD rider on the left half when two
- * share the screen.
- */
 export function trailArenaInput(props: TrailControls) {
   const swipes = new Map<number, Swipe>();
-  // A held finger belongs to the control session in which it began. A
-  // reconnect, round break or ownership change requires a fresh gesture.
   let previousSession = '';
   createEffect(
     () =>
@@ -245,12 +233,12 @@ export function ArenaInspection(props: InspectionProps) {
   }
   return (
     <>
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- This spatial application accepts captured pointers and keyboard pan commands. */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div
         class={styles['inspectionViewport']}
         role="application"
         aria-label={t`Inspect arena. Pinch to zoom, then drag to pan. Use plus or minus to zoom, arrow keys to pan, and Home to fit.`}
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Keyboard users focus the spatial application to pan and zoom it.
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
         tabindex={0}
         ref={(element) => {
           surface = element;

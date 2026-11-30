@@ -8,7 +8,6 @@ import {
   trailMark,
 } from './light-cycles-state';
 
-/** One rider's intended next cell; it may lie outside the arena. */
 export type LightCyclesProposal = {
   readonly seat: LightCyclesSeat;
   readonly x: number;
@@ -18,14 +17,11 @@ export type LightCyclesProposal = {
 export type LightCyclesMoveCrash = Exclude<LightCyclesCrashCause, 'retired'>;
 
 export type LightCyclesMoveOutcome = LightCyclesProposal & {
-  /** null when the rider entered its target cell. */
   readonly crash: LightCyclesMoveCrash | null;
 };
 
 export type LightCyclesMovement = {
-  /** The pre-step trails plus every survivor's target. */
   readonly trails: string;
-  /** One per proposal, sorted by canonical seat order. */
   readonly outcomes: readonly LightCyclesMoveOutcome[];
 };
 
@@ -51,13 +47,6 @@ function crashOf(
   return (claims.get(index) ?? 0) >= 2 ? 'contested' : null;
 }
 
-/**
- * Resolves every proposal simultaneously against the pre-step trails: a
- * target outside the arena is a wall crash, an occupied target a trail crash
- * (which also covers head swaps and old heads), and an empty target claimed
- * by two or more riders crashes all of them. The result does not depend on
- * the order of `proposals`.
- */
 export function resolveMovement(
   arena: LightCyclesArena,
   proposals: readonly LightCyclesProposal[]

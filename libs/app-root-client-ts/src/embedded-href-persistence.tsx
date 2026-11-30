@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Embedded-only: mirror the memory router's location into client Kv so the next
- * spawn (and snapshot remount with seeded history) restores the same path.
- */
-
 import { writeEmbeddedHref } from '@libs/app-root-shared-ts/embedded-href';
 import { useKv } from '@pkgs/kv-root-client-ts/solid';
 import { useLocation } from '@solidjs/router';

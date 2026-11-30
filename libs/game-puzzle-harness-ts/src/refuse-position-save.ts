@@ -1,5 +1,4 @@
 import sql, { type Sql } from '@pkgs/sql-root-shared-ts/sql';
-/** Fail just the local position insert, leaving the attempt readable and retryable. */
 export async function refusePositionSave(db: {
   run(statement: Sql<unknown>): Promise<unknown>;
 }) {

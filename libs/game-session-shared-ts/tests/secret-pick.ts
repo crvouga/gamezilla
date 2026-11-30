@@ -5,13 +5,6 @@ import type {
   PlayedPosition,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/**
- * The smallest game with private setups: each side hides a number from one
- * to nine, then the sides take turns guessing the other's. A guess is told
- * "higher", "lower" or found, and finding it wins. A guess is proposed as
- * `g<n>`; the room records it as `g<n>:higher`, `g<n>:lower` or `g<n>:found`.
- */
-
 const PREFIX = 'pick:';
 const GUESSES = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 const OUTCOMES = ['higher', 'lower', 'found'] as const;

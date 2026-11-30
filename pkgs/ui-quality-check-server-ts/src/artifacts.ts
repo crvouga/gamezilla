@@ -89,8 +89,6 @@ async function pngBytes(
           '-threads',
           '1',
           '-ss',
-          // Seek before the half-millisecond rounding boundary, so an upward
-          // rounded source PTS cannot silently extract the following frame.
           (Math.max(0, timestampMs - 0.5) / 1000).toFixed(6),
           '-protocol_whitelist',
           'file,pipe',

@@ -1,9 +1,3 @@
-/**
- * SQL-backed matchmaking engine: portable CRUD + app-layer match passes.
- *
- * @internal
- */
-
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { AttributeState } from '@pkgs/attribute-shared-ts/attribute';
 import { assertKeywordRecord } from '@pkgs/keyword-shared-ts/keyword';

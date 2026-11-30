@@ -1,4 +1,3 @@
-/** Composition alone chooses which definition owns the stored unprefixed namespace. */
 export function assertGameNamespaceOwner(
   games: readonly {
     readonly id: string;

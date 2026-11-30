@@ -13,7 +13,6 @@ const world = fc
   })
   .map((input) => ({
     ...input,
-    // The overlapping drain starts before one of the first drain's deliveries.
     pause: input.pause % Math.min(input.first, input.events),
   }));
 

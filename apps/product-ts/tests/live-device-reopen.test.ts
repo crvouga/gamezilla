@@ -7,8 +7,6 @@ import {
 
 // regression: live-device-reopen-returns-before-new-document
 test('reopening a device returns only after the new page replaced the old one', async () => {
-  // launch() resolves while the old page is still shown; the reload commits
-  // a few polls later and only then can boot cover the header.
   let page: Record<string, unknown> = {};
   let pollsUntilCommit = -1;
   const view = {

@@ -1,16 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
-/**
- * Whole-repo naming sweep: Markdown docs are `SCREAMING_SNAKE_CASE.md`, every
- * other file and directory is `lower-kebab-case` (rules + exemptions:
- * `libs/tools-harness-ts/naming/naming-rules.ts`). `bun verify` applies the same rules per
- * package inside `lint`; this sweep backs `bun run lint:naming`, the
- * `naming:fix` post-write gate.
- *
- * Built to be as fast as the process can start: one `git ls-files` (index
- * read, honours .gitignore), no fs walk, no stat, each directory judged once.
- * Fix violations with `bun run naming:fix` (dry run) / `--write`.
- */
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 

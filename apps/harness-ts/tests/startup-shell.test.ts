@@ -9,7 +9,6 @@ const opening = inlineDocumentFragments(
   withDocumentPalette
 );
 
-// regression: startup-shell-palette-drift
 test('the boot screen paints design tokens and the activity indicator', async () => {
   const html = await Bun.file(join(import.meta.dir, '..', 'index.html')).text();
   expect(

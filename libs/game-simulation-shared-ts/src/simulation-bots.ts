@@ -9,7 +9,6 @@ export type SimulationBot<S, I> = {
   readonly input: (state: S, context: SimulationContext) => I;
 };
 
-/** Continuous bots run headlessly through the same validated input shape as people. */
 export function withSimulationBots<S, I>(
   step: SimulationStep<S, I>,
   bots: readonly SimulationBot<S, I>[],

@@ -1,9 +1,3 @@
-/**
- * Account deletion and personal-data exports for game sessions. The world's
- * `beforeAccountDeletion` (in `index.ts`) gives a deleted account a custom
- * game of the run's game before the deletion completes.
- */
-
 import { expect } from 'bun:test';
 import { readExportedGameSessions } from '@libs/game-session-harness-ts/game-session-export';
 import { recordedLine } from '@libs/game-session-harness-ts/played-rules';
@@ -26,7 +20,6 @@ import {
 const DELETED_GAME = 'deleted-game-session-id';
 const DELETED_LINK = 'deleted-game-session-link';
 
-/** `actor`, whose account is about to be deleted, has a game session set up. */
 export async function gameSessionBeforeDeletion(
   w: HarnessWorld,
   actor: string
@@ -59,7 +52,6 @@ Then(
     await seesNoGameSession(w, actor);
   }
 );
-// regression: game-session-personal-export-omits-games
 Then(
   "{actor}'s personal-data export includes the game session's choices, moves and result",
   async (w, actor: string) => {

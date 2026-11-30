@@ -1,9 +1,8 @@
-// @io-wall-ok — hosted browser input timing.
+// @io-wall-ok
 import { expect, type Locator, type TestInfo } from '@playwright/test';
 
 type PanSample = { elapsed: number; changed: boolean };
 
-/** One real input at a time. The frame counts only if the camera has moved. */
 export async function measurePan(
   board: Locator,
   info: TestInfo,

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { asLocalized } from '@pkgs/i18n-shared-ts/localized-string';
 import { Chip } from '@pkgs/ui-root-client-ts/chip';
@@ -33,7 +31,6 @@ describe('Chip / ChipGroup', () => {
     renderUi(() => <Chip label="All" selected onClick={onClick} />);
     const el = screen.getByRole('button', { name: 'All' });
     expect(el).toHaveAttribute('aria-pressed', 'true');
-    // `skin.css` `.clickable.chip` fixes the 32px pill height.
     expect(el.className).toMatch(/\bchip\b/);
     fireEvent.click(el);
     expect(onClick).toHaveBeenCalledTimes(1);
@@ -234,7 +231,6 @@ describe('FormActionsFooter', () => {
   });
 });
 
-// regression: google-brand-desaturated
 test('Google sign-in uses the vendor dark button and full-color mark', () => {
   renderUi(() => <SocialSignInButton provider="google" onClick={() => {}} />);
   const button = screen.getByRole('button', { name: 'Continue with Google' });

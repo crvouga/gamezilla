@@ -23,11 +23,9 @@ import { render } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 
 export type SignInReturnOptions = {
-  /** How long the person stayed at the provider before coming back. */
   readonly returnedAfterMs?: number;
 };
 
-/** A device that comes back from the provider with its sign-in pending. */
 export async function signInReturnFixture(options: SignInReturnOptions = {}) {
   const time = createHarnessClock();
   const store = createSecureStorageStore(createInMemorySecureStorage());
@@ -72,7 +70,6 @@ export async function signInReturnFixture(options: SignInReturnOptions = {}) {
     },
   };
   const Router = createRouter({ routes: [], history: memoryHistory() });
-  /** The app context a returned sign-in resumes in. */
   function Providers(props: { readonly children: JSX.Element }): JSX.Element {
     return (
       <Router>

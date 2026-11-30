@@ -18,7 +18,6 @@ import { createEffect, createSignal, onCleanup, untrack } from 'solid-js';
 import { createLiveReport } from './live-report-client';
 import { useLiveActivity } from './use-live-activity';
 
-/** Whether one of this account's watch rows names this device, still running. */
 function useWatchedHere(): () => boolean {
   const accountId = useCurrentAccountId();
   const deviceId = useDeviceId();
@@ -40,8 +39,6 @@ function useLiveReportClient() {
   const auth = useClientRequestAuth();
   const http = useHttpClient();
   const host = useThemeHost();
-  // Each report carries whatever holds when it is sent: a beat or a frame
-  // starts from an effect, and a changed credential must not restart it.
   return createLiveReport({
     root: () => untrack(host),
     baseUrl: config.getApiUrl(),
@@ -51,12 +48,6 @@ function useLiveReportClient() {
   });
 }
 
-/**
- * Tells the server, on a heartbeat and whenever it moves, that this app is
- * online now and where; while someone watches it live, also sends what its
- * screen shows about once a second. Only this app's own data leaves it, and
- * never what was typed or marked private.
- */
 function useLiveSessionReport(): void {
   const report = useLiveReportClient();
   const activity = useLiveActivity();
@@ -66,7 +57,6 @@ function useLiveSessionReport(): void {
   const [watched, setWatched] = createSignal(false);
   let beat: unknown;
   let generation = 0;
-  // A move starts a new beat, so a repeated beat always carries the latest.
   const heartbeat = async (doing: LiveHeartbeat) => {
     timers.clearTimeout(beat);
     generation += 1;

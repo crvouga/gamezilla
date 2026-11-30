@@ -7,7 +7,6 @@ export function readGameSessionTime(s: ProductHarness): number {
   return s.harness.clock.now();
 }
 
-/** The clock a person sees, read from the rendered clock rather than recalculated. */
 export async function readGameSessionSeconds(
   s: ProductHarness,
   actor: string,

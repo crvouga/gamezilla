@@ -6,10 +6,6 @@ import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import { friendRequestErrorLabel } from './friend-request-error-label';
 
-/**
- * Where the last friend request to this person stands: still being shared
- * (online or waiting for a connection) or refused with the server's code.
- */
 export type FriendRequestOutcome =
   | { readonly status: 'pending'; readonly online: boolean }
   | { readonly status: 'rejected'; readonly code: string };

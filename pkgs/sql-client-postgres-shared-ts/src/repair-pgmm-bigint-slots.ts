@@ -1,10 +1,3 @@
-/**
- * PGMM hydrate packs int8 / timestamptz micros that fit float64 as JS
- * `number` (PACK_INT). mockingbird-postgres arithmetic and timestamp format then
- * throw `Cannot mix BigInt and other types` (V8) / `Invalid mix of BigInt`
- * (Bun). Coerce those slots back to bigint after snapshot open.
- */
-
 type RepairTable = {
   readonly columns: readonly { readonly type: unknown }[];
   materializeSlab(): void;

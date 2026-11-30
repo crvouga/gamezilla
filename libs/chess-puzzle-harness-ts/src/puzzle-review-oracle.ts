@@ -1,6 +1,5 @@
 import { Chess } from 'chess.js';
 
-/** Canonical chess, independently replayed without the product's FEN trail. */
 export function canonicalReviewPosition(
   line: { readonly fen: string; readonly moves: string },
   move: number

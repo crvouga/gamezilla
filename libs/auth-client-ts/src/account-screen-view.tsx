@@ -53,12 +53,6 @@ export type AccountScreenViewProps = {
   readonly onConfirmSignOutEverywhere: () => Promise<void>;
 };
 
-/**
- * The account's one irreversible choice, set apart at the foot under its own
- * "Danger zone" label in the destructive ink: Delete account (opens what
- * deletion removes, where it is confirmed). Signing out everywhere is a
- * security step, not a loss, so it sits with Devices and Sign out instead.
- */
 function AccountDangerZone(props: {
   readonly onOpenDeletion: () => void;
 }): JSX.Element {

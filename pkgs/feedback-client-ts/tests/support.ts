@@ -14,7 +14,6 @@ export const PNG = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
 ]);
 
-/** Lets everything already asked for run, without moving the clock. */
 export function settle(): Promise<void> {
   return new Promise((resolve) => setImmediate(resolve));
 }
@@ -31,7 +30,6 @@ export type Sent = {
   readonly pictures: readonly ScreenshotFile[];
 };
 
-/** A device with bug reporting on it, and a team whose answers the test chooses. */
 export function createDevice(store = new ObjectStoreImplInMemory()) {
   const { clock, timers } = createHarnessClock({ startMs: 1_700_000_000_000 });
   const sent: Sent[] = [];
@@ -40,7 +38,6 @@ export function createDevice(store = new ObjectStoreImplInMemory()) {
     clock,
     sent,
     answer: 'sent' as SendOutcome,
-    /** What each screenshot was asked to mark, in the order taken. */
     highlights: [] as (ScreenshotOptions['highlight'] | null)[],
     capture: (): Promise<ScreenshotFile | null> =>
       Promise.resolve({ contentType: 'image/png', bytes: PNG }),

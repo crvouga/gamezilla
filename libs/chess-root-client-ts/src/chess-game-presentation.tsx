@@ -20,7 +20,6 @@ const ChessBoard = deferredComponent(
   'ChessBoard'
 );
 
-/** How a chess game ended, by the reason its rules give. */
 function chessEnding(reason: string): string | undefined {
   const descriptions: Readonly<Record<string, string>> = {
     checkmate: t`By checkmate.`,
@@ -36,7 +35,6 @@ const UCI = /^([a-h][1-8])([a-h][1-8])[qrbn]?$/;
 
 type BoardMove = NonNullable<ComponentProps<typeof ChessBoard>['lastMove']>;
 
-/** A move as its from and to squares, read from the UCI the game writes. */
 export function chessMoveSquares(
   action: string | null | undefined
 ): BoardMove | null {
@@ -79,11 +77,9 @@ export const chessPresentation: GameClientPresentation = {
   sideLabel: (side) => (side === 'white' ? t`White` : t`Black`),
   frame: {
     drawOffers: true,
-    // Square board with a seat above and below: fit both in the first view.
     boardFit: 'square',
     players: fixedPlayers(2),
     options: [],
-    // Open and filled circles identify the mover independently of the piece.
     seats: lookOnlySeats((side) => ({ mark: side === 'white' ? '○' : '●' })),
     createBoard: boardOnly(ChessGameBoard),
     turnStatus: () => null,

@@ -57,7 +57,6 @@ test('all eight jobs use the same Playwright allocation with smaller end partiti
   mkdirSync(cache, { recursive: true });
   const dir = mkdtempSync(join(cache, 'visual-shard-contract-'));
   try {
-    // One case per 87 from the 6,960-case census. Discovery never starts a browser.
     const total = 80;
     writeFileSync(
       join(dir, 'inventory.spec.ts'),

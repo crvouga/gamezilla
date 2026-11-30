@@ -8,7 +8,6 @@ import {
 import type { LightCyclesState } from '@libs/light-cycles-shared-ts/light-cycles-state';
 import type { RoomHarnessRuntime } from '@pkgs/room-root-harness-ts/api';
 
-/** Quad riders, each on their own device, in seat order. */
 export const LIGHT_CYCLES_RIDERS = {
   white: 'alice',
   black: 'bob',
@@ -34,7 +33,6 @@ export function decodeArena(position: string): LightCyclesState | null {
   return LIGHT_CYCLES_QUAD_CODEC.decode(position);
 }
 
-/** Round 1 already riding, so the first tick meets moving riders. */
 export function ridingQuadPosition(targetScore = 3): string {
   return LIGHT_CYCLES_QUAD_CODEC.encode({
     ...lightCyclesStart(4, targetScore),
@@ -42,7 +40,6 @@ export function ridingQuadPosition(targetScore = 3): string {
   });
 }
 
-/** The input generation a device's room says is current, as its replica checks it. */
 export function deviceGeneration(
   kit: RoomHarnessRuntime,
   id: string

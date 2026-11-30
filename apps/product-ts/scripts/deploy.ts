@@ -1,21 +1,8 @@
 #!/usr/bin/env bun
-// @io-wall-ok — deploy CLI entry.
-/**
- * Releases the application Worker for the environment in `SECRETS_ENV`: one
- * version with assets, API, rooms and schedules, in two phases.
- *
- *   deploy.ts upload    uploads the version (no traffic) while the database
- *                       migrates (`@apps/product-ts#release:upload`)
- *   deploy.ts go-live   after the migration: deploys it at 100%, smoke-checks
- *                       and rolls back on failure (`@apps/product-ts#deploy`)
- *
- * The assets
- * are the ones Turbo's `@apps/product-ts#build` left in `dist`, built for this
- * environment's API and commit; they are deployed as they are, never rebuilt.
- * Hostnames belong to the OpenTofu edge stack (`infra.yml`).
- */
+// @io-wall-ok
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { requireReleaseWorkflow } from '@libs/infra-server-ts/release-context';
 import {
   activeEnvFile,
   goLiveAppWorker,
@@ -88,6 +75,7 @@ assert.ok(
   'product-worker: deploy.ts takes `upload` or `go-live`',
   { phase }
 );
+requireReleaseWorkflow(process.env);
 const commitHash = resolveCommitHash();
 const env = activeEnvFile();
 const secrets = { ...(await workerSecrets()), BUILD_SHA: commitHash };

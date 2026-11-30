@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { BoardFit } from '@pkgs/ui-root-client-ts/board-fit';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';

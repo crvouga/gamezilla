@@ -1,9 +1,3 @@
-/**
- * What one device does, each step predicted by the model first and checked
- * after. Every flow goes through the production client port, so the check is
- * end to end: client adapter → auth app → provider → callback → exchange.
- */
-
 import { AUTH_PENDING_LINK_TTL_MS } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';
@@ -40,7 +34,6 @@ function now(s: AuthSurface): number {
   return s.session.ports.clock.now();
 }
 
-/** A successful outcome: the actor must now be signed in as `allowed`. */
 async function settleSignedIn(
   s: AuthSurface,
   actor: ActorState,
@@ -79,7 +72,6 @@ async function settleLinkRequired(
     identity: args.seen,
     expiresAtMs: now(s) + AUTH_PENDING_LINK_TTL_MS,
   });
-  // What the app tells the person: the account can be proven with these.
   const proofs = identitiesOf(s.model, target);
   actor.pendingLink = {
     token: outcome.token,
@@ -93,7 +85,6 @@ export async function settlePrediction(args: {
   readonly actor: ActorState;
   readonly context: string;
   readonly seen: SeenIdentity;
-  /** The identity that joins on `linked` (the parked one, when confirming). */
   readonly joining: SeenIdentity;
   readonly prediction: Prediction;
   readonly outcome: ActorOutcome;
@@ -124,7 +115,6 @@ export async function settlePrediction(args: {
   attachIdentity(s.model, user, args.joining);
 }
 
-/** Sign in, or — with `pendingToken` — prove the account a link waits on. */
 export async function signInFlow(
   s: AuthSurface,
   actor: ActorState,
@@ -140,7 +130,6 @@ export async function signInFlow(
     ? await providerVerdict(s.store, provider, answers, seen)
     : null;
   const outcome = await runClient(actor, () => actor.port.signIn(provider));
-  // Starting a sign-in drops the device's current session first.
   s.model.sessions.delete(actor.id);
   if (!actor.online) {
     expectOutcome(s, context, outcome, 'failed');
@@ -215,7 +204,6 @@ export async function confirmPendingFlow(
   });
 }
 
-/** "Keep them separate": the parked identity becomes its own account. */
 export async function declinePendingFlow(
   s: AuthSurface,
   actor: ActorState

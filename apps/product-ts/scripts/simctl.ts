@@ -120,7 +120,6 @@ export function findDeviceByName(name: string): SimDeviceRecord | undefined {
   return listDevices().find((device) => device.name === name);
 }
 
-/** CoreSimulator data dir for a UDID. Missing means the device is a ghost. */
 function coreSimulatorDataDir(udid: string): string {
   return join(
     homedir(),
@@ -156,9 +155,7 @@ export function createDevice(
 export function shutdownDevice(udid: string): void {
   try {
     execFileSync('xcrun', ['simctl', 'shutdown', udid], { stdio: 'pipe' });
-  } catch {
-    // Already shut down.
-  }
+  } catch {}
 }
 
 export function deleteDevice(udid: string): void {

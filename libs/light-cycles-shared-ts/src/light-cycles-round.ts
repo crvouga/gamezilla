@@ -5,7 +5,6 @@ import {
   lightCyclesRoundStart,
 } from './light-cycles-state';
 
-/** The single highest scorer, or a draw between equal leaders. */
 export function lightCyclesLeader(
   state: Pick<LightCyclesState, 'seats' | 'scores'>
 ): LightCyclesSeat | 'draw' {
@@ -29,7 +28,6 @@ function matchResult(
   return null;
 }
 
-/** Scores a finished round once: the lone survivor wins it, nobody left is a draw. */
 export function finishLightCyclesRound(
   state: LightCyclesState
 ): LightCyclesState {
@@ -53,7 +51,6 @@ export function finishLightCyclesRound(
     : { ...scored, phase: 'completed', result };
 }
 
-/** A fresh arena for the next round; scores carry over. */
 export function startNextLightCyclesRound(
   state: LightCyclesState,
   config: Pick<LightCyclesConfig, 'width' | 'height'>

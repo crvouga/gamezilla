@@ -10,7 +10,6 @@ function lostDatabaseOwner(error: unknown): boolean {
   return false;
 }
 
-/** Reconnect the saved store when its previous page exits during startup. */
 export async function initializeWithOwnerHandoff<T>(
   db: SqlClient,
   initialize: () => Promise<T>,
@@ -23,8 +22,6 @@ export async function initializeWithOwnerHandoff<T>(
     onHandoff();
     await db.disconnect();
     await db.connect();
-    // Initialization is idempotent; individual SQL writes are never replayed.
-    // A second loss is reported through the normal startup recovery screen.
     return initialize();
   }
 }

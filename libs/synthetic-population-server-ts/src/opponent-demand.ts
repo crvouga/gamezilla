@@ -6,17 +6,7 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { SyntheticPopulationPorts } from './records';
 import { isoAt, jsonValue } from './records';
 
-/**
- * A person searching this long with nobody found is waiting for a Synthetic
- * User: long enough for two people looking for the same game to be paired
- * with each other first.
- */
 export const WAITING_GRACE_MS = 2_000;
-/**
- * What a Synthetic User is doing when it can become a person's opponent:
- * anything but playing, its own wait for an opponent included (a person
- * looking for the same game would already have been paired with it).
- */
 const AVAILABLE = [
   'browsing',
   'hosting',
@@ -34,7 +24,6 @@ type Search = {
 };
 type Available = { id: string; account_id: string; personality: unknown };
 
-/** The registered game a waiting search's pool names (`<game id>.<choice>`). */
 function gameOf(data: unknown): string | null {
   const value = jsonValue(data);
   if (typeof value !== 'object' || value === null) return null;
@@ -59,14 +48,6 @@ async function latestOpponent(
   return game.white_id === person ? game.black_id : game.white_id;
 }
 
-/**
- * The people a Synthetic User should become the multiplayer opponent of
- * (`mine`), and the games where people wait for another one (`reserved`),
- * which it leaves alone:
- * everyone searching with nobody found is given one available Synthetic
- * User, in the order they started searching, a different one from their
- * latest opponent whenever another is available.
- */
 export async function waitingOpponentsFor(
   tx: SqlTx,
   ports: SyntheticPopulationPorts,

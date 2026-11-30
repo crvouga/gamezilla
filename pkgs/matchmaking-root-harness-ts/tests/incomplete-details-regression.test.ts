@@ -14,9 +14,6 @@ import type {
 } from '@pkgs/matchmaking-root-shared-ts/types';
 
 // regression: matchmaking-incomplete-wait-blocks-pairing
-// Carol waits without a rating, ahead of Alice and Bob who are compatible.
-// Comparing Carol's missing rating threw out of the pairing pass, so
-// nobody was paired.
 test('a wait missing its rating cannot block two compatible people', async () => {
   await using s = await matchmaking.run({
     seed: 'incomplete-wait',

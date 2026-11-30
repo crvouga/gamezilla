@@ -31,11 +31,6 @@ import type { MultiplayerData } from './use-multiplayer-data';
 import type { OwnBoard } from './use-own-board';
 import { useShownName } from './use-shown-name';
 
-/**
- * What a game that is over with a result offers to keep: its game record,
- * naming the people as the person copying sees them now, and its final
- * position. An unfinished or aborted game offers neither.
- */
 function useGameRecord(
   game: Accessor<MultiplayerGame | null>
 ): Accessor<MultiplayerRecordView | null> {
@@ -56,7 +51,6 @@ function useGameRecord(
   });
 }
 
-/** An offer made by another person of the game waits for this one. */
 function offeredTo(
   game: MultiplayerGame,
   myId: string,
@@ -70,10 +64,6 @@ function offerOf(open: boolean, offered: boolean): MultiplayerOffer {
   return offered ? 'answer' : 'offer';
 }
 
-/**
- * The moves and the position this device shows, each move beside the look
- * of the seat that made it.
- */
 function movesOf(
   view: OwnBoard,
   lookOf: (ply: number) => GameSeatLook | undefined
@@ -86,11 +76,6 @@ function movesOf(
   };
 }
 
-/**
- * The matched game as `MatchmakingScreenView` shows it: which commands its
- * state allows this person, its moves and what it offers to keep. `null`
- * without a game.
- */
 export function useMultiplayerGameView(
   data: MultiplayerData,
   view: OwnBoard
@@ -141,7 +126,6 @@ export function useMultiplayerGameView(
   });
 }
 
-/** The matched game's commands, wired to matchmaking and this device's board. */
 export function useMultiplayerGameCommands(
   controls: MultiplayerControlsModel,
   view: OwnBoard,

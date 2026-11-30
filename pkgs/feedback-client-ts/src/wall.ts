@@ -1,4 +1,4 @@
-// @io-wall-ok — standalone browser adapter
+// @io-wall-ok
 
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { createCacheApiObjectStore } from '@pkgs/object-store-opfs-shared-ts/impl-cache-api';
@@ -13,7 +13,6 @@ import type { ConnectionPort, MotionPort } from './ports';
 import { browserPort } from './wall-browser';
 import { browserScreenshotPort } from './wall-screenshot';
 
-/** Long enough after starting that it never competes with the app for the connection. */
 const PREPARE_AFTER_MS = 8000;
 
 type PermissionedMotion = {
@@ -25,7 +24,6 @@ function browserMotion(): MotionPort {
     .DeviceMotionEvent;
   const ask = motion?.requestPermission?.bind(motion);
   return {
-    // A pointer that is a finger: a desktop reports motion support it does not have.
     available: motion !== undefined && matchMedia('(pointer: coarse)').matches,
     needsPermission: ask !== undefined,
     requestPermission: async () =>
@@ -54,13 +52,8 @@ const browserConnection: ConnectionPort = {
   },
 };
 
-/**
- * Starts bug reporting in a browser, then the app. Bug reporting comes
- * first and stands apart, so an app that fails to start can be reported.
- */
 export function bootBrowserBugReports(options: {
   readonly endpoint: string;
-  /** The version of the app a bug report names. */
   readonly build?: string;
   readonly startApplication: () => Promise<unknown>;
   readonly applicationErrorEvent?: string;
@@ -76,7 +69,6 @@ export function bootBrowserBugReports(options: {
     host,
     endpoint: options.endpoint,
     http: options.http ?? { fetch: globalThis.fetch.bind(globalThis) },
-    // Private browsing may offer no storage: a bug can still be reported, just not kept.
     store:
       'caches' in globalThis
         ? createCacheApiObjectStore({
@@ -91,7 +83,6 @@ export function bootBrowserBugReports(options: {
     connection: browserConnection,
     motion: browserMotion(),
     providers: browserDetails(window, options.build ?? 'unknown'),
-    // A device with a mouse gets the app's right-click menu; a finger keeps its own.
     browser: browserPort(window),
     ...(options.applicationErrorEvent
       ? { applicationErrorEvent: options.applicationErrorEvent }

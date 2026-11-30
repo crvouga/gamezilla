@@ -58,7 +58,6 @@ const env = {
   DATABASE_URL: 'postgres://fixture:fixture@localhost/fixture',
   OBSERVABILITY_ENABLED: '0',
 };
-// A scheduled event is the first invocation in this isolate: no HTTP warmup.
 await worker.scheduled!(
   { cron: '*/1 * * * *', scheduledTime: 0, noRetry: false },
   env,

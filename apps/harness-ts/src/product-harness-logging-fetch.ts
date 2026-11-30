@@ -2,11 +2,6 @@ import { requestMethod, requestPath } from '@libs/harness-ts/http-request';
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import type { ProductHarnessLogBuffer } from '@pkgs/harness-console-shared-ts/ports';
 
-/**
- * Mirror client HTTP onto the actor log and the balancer's ingress access log.
- * Which instance served a request is recorded separately, from the balancer's
- * own route feed (see `bindLoadBalancerRouteLogs`).
- */
 export function loggingFetch(
   fetchFn: ServerHttp,
   logs: ProductHarnessLogBuffer,

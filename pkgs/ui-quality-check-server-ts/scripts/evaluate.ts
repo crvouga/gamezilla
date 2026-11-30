@@ -1,4 +1,4 @@
-// @io-wall-ok — explicit offline model evaluation; never downloads or changes a test run.
+// @io-wall-ok
 
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';

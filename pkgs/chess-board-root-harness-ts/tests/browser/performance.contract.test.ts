@@ -35,16 +35,6 @@ test('the public benchmark can scrub 200 plies and mount twenty boards without e
   expect(sounds).toEqual([]);
 });
 
-// Every board size and orientation is pressed 20 times, and all 120 presses
-// are judged together at p95 (`ordered[Math.floor(n * 0.95)]`), as the
-// Numberlink and Sokoban timing checks judge their inputs. A hosted runner
-// shares its CPUs with other tasks, so a few presses land behind someone
-// else's work: single presses of 61.5ms, and a piece not yet moved after two
-// frames, in Verify Nightly runs 46244331472, 46252269060, 46258365589 and
-// 46268797242, with the board unchanged. Those are the first presses after a
-// size or orientation change (two in a row in run 46336803580, one with its
-// two frames 17.5ms apart), so the presses are pooled rather than judged per
-// condition. p95 of 120 tolerates five slow presses; six fail.
 const PRESSES_PER_CONDITION = 20;
 const CONDITIONS = 6;
 
@@ -63,6 +53,11 @@ function pressCaptureScript(width: number, orientation: string) {
     };
     for (let press = 0; press < ${PRESSES_PER_CONDITION}; press++) {
       api.reset({fen:${JSON.stringify(CAPTURE)},size:${width},orientation:${JSON.stringify(orientation)},showCoordinates:false});
+      // A person can't press a board before it appears (owner decision on the
+      // Verify Nightly gate, runs 46415080816 and 46410074732). One frame
+      // callback runs before the mounted board is drawn; the second runs after
+      // that frame painted it, so the press no longer pays for the first draw.
+      await api.paint();
       await api.paint();
       const board = document.querySelector('[data-testid="browser-board"]');
       const from = center(board.querySelector('[data-square="e4"]'));
@@ -94,8 +89,6 @@ function expectCaptureResponse(
     expect(sample.fen).toBe(expectedFen);
     expect(sample.pieces).toBe(31);
   }
-  // Moving toward the target within two frames is judged like the timings:
-  // only the presses beyond p95 may not have started moving yet.
   const notMoved = samples.filter((sample) => !sample.approachedTarget);
   expect(notMoved.length, evidence).toBeLessThanOrEqual(
     samples.length - 1 - p95Index(samples.length)

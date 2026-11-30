@@ -1,8 +1,3 @@
-/**
- * Windows refuses `rename` onto a file another process is replacing at the
- * same moment (`EPERM`), so concurrent puts of one key failed there while
- * POSIX replaced the file atomically. A put must outlast a busy destination.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

@@ -1,6 +1,5 @@
 import { roomServiceClient } from './create-room-service';
 
-/** API nodes and spec fixtures reach the same topic owner as a stack browser. */
 export function localRoomServiceRequest(
   request: Request,
   apiOrigin: string | undefined,

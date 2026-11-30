@@ -3,35 +3,16 @@ import type {
   NdjsonFrame,
 } from '@pkgs/ndjson-shared-ts/frames';
 
-/**
- * Maps a thrown error from one indexed work unit to a wire-level
- * {@link NdjsonErrorFrame}. The caller controls status, message, kind,
- * and context so domain-specific failures (auth rejection, crash with
- * structured context, …) round-trip without leaking through generic
- * 500 frames.
- */
 export type NdjsonErrorMapper = (
   index: number,
   error: unknown
 ) => NdjsonErrorFrame;
 
-/**
- * Issue every indexed work unit in parallel and yield NDJSON frames in
- * completion order, terminating with a single `end` frame.
- *
- * Per-item errors become inline `error` frames (built via {@link mapError})
- * so a slow / forbidden item never blocks faster siblings sharing the same
- * request. The stream still completes with `end` even when every item
- * fails — clients rely on `end` to differentiate a graceful close from a
- * truncated transport.
- */
 export async function* streamParallelIndexed<T>(
   count: number,
   runAtIndex: (index: number) => Promise<T>,
   mapError: NdjsonErrorMapper
 ): AsyncIterable<NdjsonFrame<T>> {
-  // `ok` discriminates, not `error !== undefined`: a unit may reject with
-  // `undefined`, and that is still a failure the client must see.
   type Pending = Promise<
     | { readonly index: number; readonly ok: true; readonly result: T }
     | { readonly index: number; readonly ok: false; readonly error: unknown }

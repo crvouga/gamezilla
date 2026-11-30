@@ -1,9 +1,3 @@
-/**
- * A `RoomServer` on the example game room over counting storage, with one
- * recording connection per person (connection id and client id = their
- * name).
- */
-
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { AddOne, gameRoomModule } from '@pkgs/room-root-harness-ts/game-room';
 import { RoomServer } from '@pkgs/room-root-server-ts/room-server';
@@ -22,7 +16,6 @@ export type ServerRig = {
   readonly server: RoomServer<RoomState, Message, Message, string>;
   readonly storage: CountingRoomStorage;
   readonly connections: Map<string, Connection>;
-  /** Log-tip reads storage had served once the server finished starting. */
   readonly tipReadsAtStart: number;
 };
 
@@ -57,7 +50,6 @@ export async function startServer(
   };
 }
 
-/** Connect `person`, admitted with `grants` (none by default). */
 export function connectPerson(
   rig: ServerRig,
   person: string,
@@ -80,7 +72,6 @@ export function connection(rig: ServerRig, person: string): Connection {
   return found;
 }
 
-/** An add-one command frame with the given command id. */
 export function addOneCommand(id: string): Record<string, unknown> {
   return {
     v: WIRE_VERSION,

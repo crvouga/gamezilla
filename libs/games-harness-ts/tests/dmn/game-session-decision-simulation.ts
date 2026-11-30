@@ -70,7 +70,6 @@ function signal(w: Context, from: Connection, payload: Message): string {
 }
 
 async function settle(w: Context): Promise<void> {
-  // Live presence may commit its new input fence after the connection's welcome.
   for (let turn = 0; turn < 4; turn++) await w.node.services.read(w.topic);
 }
 
@@ -97,8 +96,6 @@ async function submit(
   owner: Connection,
   actor: Connection
 ): Promise<void> {
-  // One device steers a person's seats; the probe's device claims it, as
-  // "Ride from this device" does, before its control is judged.
   signal(w, actor, ClaimSimulationControl({ version: 1 }));
   await settle(w);
   const before = await snapshot(w, owner);
@@ -135,7 +132,6 @@ async function submit(
     );
 }
 
-/** Exercise the real typed signal path, including admission, grants and the live input fence. */
 export async function performSimulationControlDecision(
   w: Context
 ): Promise<void> {

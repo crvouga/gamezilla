@@ -24,7 +24,6 @@ import {
 } from './light-cycles-lineup';
 import { steerRider, steerWhenOffered } from './light-cycles-person-steering';
 
-/** One step is 100 ms; a wait this short never mistakes a later step for it. */
 const STEP_POLL_MS = 10;
 const ARENA_SHOWN_MS = 2000;
 const COUNTDOWN_MS = 5000;
@@ -34,7 +33,6 @@ const HEIGHT = 28;
 
 const plans = new WeakMap<ProductHarness, LightCyclesArenaPlan>();
 
-/** The person who sees the arena for the harness. */
 function observer(s: ProductHarness): string {
   return lightCyclesObserver(s);
 }
@@ -74,12 +72,6 @@ function merged(
   };
 }
 
-/**
- * The arena the scenario states so far, every rider riding at the pace of a
- * game under way: the riders a person rides are set one cell behind and the
- * arena's next step brings them where the scenario puts them; a rider a bot
- * rides is set on its cell itself, since a bot chooses its own steps.
- */
 export const placeLightCyclesArena = scenarioAction({
   name: 'placeLightCyclesArena',
   act: async (s, change: Partial<LightCyclesArenaPlan>) => {
@@ -105,7 +97,6 @@ export const placeLightCyclesArena = scenarioAction({
   },
 });
 
-/** Time runs until every riding rider has taken one more step. */
 export const takeNextStep = scenarioAction({
   name: 'takeNextStep',
   act: async (s) => {
@@ -126,7 +117,6 @@ export const takeNextStep = scenarioAction({
   },
 });
 
-/** Time runs until the round's countdown is over and riding begins. */
 export const endCountdown = scenarioAction({
   name: 'endCountdown',
   act: async (s) => {
@@ -151,7 +141,6 @@ type Toward = {
   readonly cells: number;
 };
 
-/** The way to the nearest edge a rider can turn to, and how far it is. */
 export function nearestEdge(rider: {
   readonly column: number;
   readonly row: number;
@@ -171,12 +160,6 @@ export function nearestEdge(rider: {
     .reduce((best, way) => (way.cells < best.cells ? way : best));
 }
 
-/**
- * Each named rider's person steers it toward the nearest edge; time runs
- * until each has crashed. A rider a bot rides, or whose person is away, is
- * steered by nobody: time runs until it crashes by itself. Riders crashing
- * `together` must be the same distance from their edges.
- */
 function steeredBySomeone(s: ProductHarness, rider: LightCyclesRiderName) {
   const person = personOf(s, rider);
   return person !== null && !isAway(s, person);
@@ -208,7 +191,6 @@ async function crash(
     s,
     async () => {
       const shown = await lightCyclesBoardShown(s, observer(s));
-      // A round can end before every one of them has crashed.
       return shown.round !== board.round ||
         (shown.phase !== 'running' && shown.phase !== 'countdown') ||
         names.every(
@@ -257,13 +239,8 @@ async function liveShown(s: ProductHarness): Promise<void> {
   );
 }
 
-/**
- * The round under way ends: every riding rider a present person rides but
- * the first crashes; riders nobody steers crash on their own.
- */
 async function endRound(s: ProductHarness): Promise<void> {
   const board = await lightCyclesBoardShown(s, observer(s));
-  // A rider whose person is away is steered by nobody: it retires by itself.
   const steered = board.riders.filter((rider) => {
     const person = personOf(s, rider.name);
     return rider.riding && person !== null && !isAway(s, person);
@@ -277,7 +254,6 @@ async function endRound(s: ProductHarness): Promise<void> {
   await phaseShown(s, 'round-over');
 }
 
-/** Advance to the requested round. Steering can begin during countdown or riding. */
 async function reachRound(
   s: ProductHarness,
   round: number,
@@ -292,8 +268,6 @@ async function reachRound(
       (board.phase === 'countdown' ||
         (phase === 'playable' && board.phase === 'running'))
     ) {
-      // A game just started reaches the device a moment later: until then
-      // the arena says it is reconnecting, not how long the countdown has.
       if (!board.live) await liveShown(s);
       return;
     }
@@ -310,7 +284,6 @@ export const reachRoundCountdown = scenarioAction({
   act: (s, round: number) => reachRound(s, round, 'countdown'),
 });
 
-/** Rounds are played until round `round` is under way, its countdown over. */
 export const reachRoundRiding = scenarioAction({
   name: 'reachRoundRiding',
   act: async (s, round: number) => {
@@ -319,7 +292,6 @@ export const reachRoundRiding = scenarioAction({
   },
 });
 
-/** Every other rider crashes in round `round`, so `winner` wins it; its result shows. */
 export const winRound = scenarioAction({
   name: 'winRound',
   act: async (s, winner: LightCyclesRiderName, round: number) => {
@@ -337,7 +309,6 @@ export const winRound = scenarioAction({
   },
 });
 
-/** One step before round `round` ends, `actor` steers `rider` `heading`. */
 export const steerAsRoundEnds = scenarioAction({
   name: 'steerAsRoundEnds',
   act: async (
@@ -380,7 +351,6 @@ export const steerAsRoundEnds = scenarioAction({
   },
 });
 
-/** Rounds are played until round `round` has just ended: its result shows. */
 export const reachRoundEnd = scenarioAction({
   name: 'reachRoundEnd',
   act: async (s, round: number) => {
@@ -394,17 +364,12 @@ export const reachRoundEnd = scenarioAction({
   },
 });
 
-/** Edge cells a rider heading left is boxed in at, with the trails around it. */
 const BOXES = [
   { row: 26, trails: [25, 27] },
   { row: 22, trails: [21, 23] },
   { row: 18, trails: [17, 19] },
 ] as const;
 
-/**
- * Every rider a bot rides heads into the edge of the arena from a cell
- * boxed in by trails: whatever the bot steers, its next step crashes it.
- */
 export const boxInBotRiders = scenarioAction({
   name: 'boxInBotRiders',
   act: async (s) => {

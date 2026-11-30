@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { bindDataSet } from '../data-set-binding';
@@ -14,7 +12,6 @@ import { spacingClass } from '../space-classes';
 
 export type GridColumns = 1 | 2 | 3 | 4 | 6 | 12;
 
-/** Block-axis alignment of each cell's content. */
 export type GridAlign = 'start' | 'center' | 'end' | 'stretch';
 
 export type GridProps = SpacingProps &

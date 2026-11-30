@@ -1,9 +1,3 @@
-/**
- * Pong's conformance adapter names two of its own score targets, so the
- * shared game-session suites change a choice where Pong has no turn clock;
- * the adapter is refused without them, or with ones Pong does not offer.
- */
-
 import { expect, test } from 'bun:test';
 import { assertHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import { PONG_HARNESS_GAME } from '@libs/pong-harness-ts/pong-harness-game';

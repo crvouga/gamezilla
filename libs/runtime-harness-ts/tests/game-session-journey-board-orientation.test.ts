@@ -5,7 +5,6 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/** The shipped board has square buttons but no debug JSON probe. */
 function productionBoard(side: 'white' | 'black' | null): Driver {
   const unused = (): never => {
     throw new Error('production board has no debug probe');

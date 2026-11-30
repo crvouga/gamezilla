@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// @io-wall-ok — CLI process entrypoint.
+// @io-wall-ok
 import { parseArguments } from '@pkgs/ui-quality-check-shared-ts/arguments';
 import { errorMessage } from '@pkgs/ui-quality-check-shared-ts/errors';
 import { HELP } from '@pkgs/ui-quality-check-shared-ts/help';

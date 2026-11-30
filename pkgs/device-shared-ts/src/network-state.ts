@@ -1,9 +1,3 @@
-/**
- * Network reachability port. The browser adapter
- * ({@link ./web-network-state.ts}) derives it from `navigator.onLine` +
- * `online` / `offline` events; harnesses use {@link createInMemoryNetworkStatePort}.
- */
-
 export type NetworkStateType =
   | 'NONE'
   | 'UNKNOWN'
@@ -35,7 +29,6 @@ export type NetworkState = {
 
 export type NetworkStatePort = {
   readonly getState: () => Promise<NetworkState>;
-  /** Listener is invoked immediately with the current state, then on change. */
   readonly subscribe: (listener: (state: NetworkState) => void) => () => void;
 };
 
@@ -48,13 +41,10 @@ export function networkStateNone(): NetworkState {
 }
 
 export type InMemoryNetworkStatePort = NetworkStatePort & {
-  /** Update without notifying (next `getState` sees it). */
   readonly setState: (next: NetworkState) => void;
-  /** Update and notify subscribers. */
   readonly emit: (next: NetworkState) => void;
 };
 
-/** Harness / test {@link NetworkStatePort} with force-state knobs. */
 export function createInMemoryNetworkStatePort(
   initial: NetworkState = networkStateWifi()
 ): InMemoryNetworkStatePort {

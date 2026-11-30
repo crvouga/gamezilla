@@ -3,10 +3,6 @@ import { productExtra } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { defineProperty } from '@pkgs/harness-root-shared-ts/define-property';
 
-/**
- * People search must not leave the focused actor on an eternal "Searching…"
- * spinner after the run has drained timers + in-process HTTP.
- */
 export const searchDoesNotHang = defineProperty({
   name: 'searchDoesNotHang',
   check: async (s: ProductHarness) => {

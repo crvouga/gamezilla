@@ -17,15 +17,11 @@ import { paintCells, rider } from './trail-arena-example-data';
 export type SpaceExampleLightCyclesMoment = 'riding' | 'betweenRounds';
 
 export type SpaceExampleLightCyclesOptions = {
-  /** Who is looking: the host is `bob`, a guest is `you` (ana). */
   role?: SpaceRole | undefined;
-  /** Defaults to `riding`. */
   moment?: SpaceExampleLightCyclesMoment | undefined;
-  /** Every action lands here by its id. */
   onAction?: ((id: string) => void) | undefined;
 };
 
-/** Riders by story person id: bob rides first, ana second. */
 const RIDER_OF_ID: Readonly<Record<string, 0 | 1>> = { bob: 0, you: 1 };
 const TRAIL: readonly GameSeatColor[] = ['trail-one', 'trail-two'];
 const PLAYER: readonly AvatarSeatColor[] = ['player1', 'player2'];
@@ -139,7 +135,6 @@ function play(
   };
 }
 
-/** Light Cycles as a `SpaceGame`: 2 to 4 riders, modes, no bots. */
 export function spaceExampleLightCycles(
   options: SpaceExampleLightCyclesOptions = {}
 ): SpaceGame {

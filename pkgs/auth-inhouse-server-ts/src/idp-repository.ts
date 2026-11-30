@@ -25,7 +25,6 @@ export type IdpSessionRow = {
   readonly expires_at: string;
 };
 
-/** What an OAuth round trip is for. */
 export type OauthIntent = 'sign_in' | 'link';
 
 export type OauthStateRow = {
@@ -38,7 +37,6 @@ export type OauthStateRow = {
   readonly nonce: string;
   readonly link_user_id: string | null;
   readonly pending_link_id: string | null;
-  /** Set once the provider callback has minted an exchange code. */
   readonly user_id: string | null;
 };
 
@@ -51,10 +49,6 @@ export function isLive(expiresAt: string, nowMs: number): boolean {
   return Number.isFinite(expiresMs) && expiresMs > nowMs;
 }
 
-/**
- * Users, sessions, OAuth round trips and link tickets. Identities live in
- * {@link IdentityRepository}. Transaction-scoped: callers hand it a `SqlTx`.
- */
 export class IdpRepository {
   constructor(
     private readonly db: SqlTx,
@@ -166,7 +160,6 @@ export class IdpRepository {
     `);
   }
 
-  /** Sign a user out everywhere. */
   async deleteSessionsForUser(userId: string): Promise<void> {
     await this.db.run(sql`
       DELETE FROM idp_sessions WHERE user_id = ${userId}
@@ -219,15 +212,10 @@ export class IdpRepository {
     return { ...row, intent: row.intent === 'link' ? 'link' : 'sign_in' };
   }
 
-  /** A state is single use: an error outcome burns it too. */
   async deleteOauthState(id: string): Promise<void> {
     await this.db.run(sql`DELETE FROM idp_oauth_states WHERE id = ${id}`);
   }
 
-  /**
-   * One provider token exchange per state. The loser of a double form post
-   * resumes the row instead of exchanging Apple's code again.
-   */
   async claimOauthState(id: string): Promise<boolean> {
     const pending = `pending:${this.createId()}`;
     const rows = await this.db.query(sql<{ id: string }>`
@@ -239,12 +227,6 @@ export class IdpRepository {
     return rows.length === 1;
   }
 
-  /**
-   * Mint the code the app exchanges for a session. The provider `state`
-   * stays so a second form post can find this row. Consuming the code
-   * deletes the row, and a resume replaces the hash so only the latest
-   * code works.
-   */
   async attachExchangeCode(args: {
     readonly stateId: string;
     readonly userId: string;
@@ -284,7 +266,6 @@ export class IdpRepository {
 
   async createLinkTicket(args: {
     readonly userId: string;
-    /** The bearer of the session asking to link. */
     readonly sessionToken: string;
   }): Promise<{
     readonly ticket: string;
@@ -308,10 +289,6 @@ export class IdpRepository {
     return { ticket, expiresAtMs };
   }
 
-  /**
-   * The user a ticket was minted for, once — and only while the minting
-   * session is still live; `null` when unknown, stale, or orphaned.
-   */
   async consumeLinkTicket(ticket: string): Promise<string | null> {
     const tokenHash = hashAuthSecret(this.secret, ticket);
     const rows = await this.db.query(sql<{

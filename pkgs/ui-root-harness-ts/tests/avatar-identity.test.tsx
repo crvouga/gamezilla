@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import {
   AVATAR_TONES,
@@ -21,7 +19,6 @@ import { cssOf, mustQuery, renderUi } from './render';
 const TEXT = 4.5;
 const NON_TEXT = 3;
 
-/** An opaque ring against the surface under it. */
 function ringContrast(ring: ColorTokenName, under: ColorTokenName): number {
   const colors = COLOR_PALETTE;
   const front = parseColor(colors[ring]);
@@ -32,7 +29,6 @@ function ringContrast(ring: ColorTokenName, under: ColorTokenName): number {
   return contrastRatio(front, back);
 }
 
-/** Ink on a (possibly translucent) plate laid on the surface under it. */
 function inkContrast(
   ink: ColorTokenName,
   plate: ColorTokenName,

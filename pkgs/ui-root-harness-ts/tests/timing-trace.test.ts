@@ -7,12 +7,10 @@ import {
   timingTrace,
 } from '../storybook/timing-trace';
 
-// Evaluates the same self-contained functions Playwright sends to the browser.
 const page = {
   evaluate: (callback: () => unknown) => Promise.resolve().then(callback),
 } as unknown as Pick<Page, 'evaluate'>;
 
-/** The global Playwright's trace DOM snapshotter installs in a traced page. */
 async function withSnapshotter<T>(run: () => Promise<T>): Promise<T> {
   const key = `${TRACE_SNAPSHOT_GLOBAL_PREFIX}8a1f`;
   Object.assign(window, { [key]: {} });

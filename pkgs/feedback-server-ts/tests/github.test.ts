@@ -30,7 +30,6 @@ type Issue = {
   readonly labels: readonly { readonly name: string }[];
 };
 
-/** Service time is the test's clock; the test moves it, never the service. */
 function serviceClock(clock: Clock) {
   return {
     now: () => clock.now(),
@@ -43,7 +42,6 @@ function serviceClock(clock: Clock) {
   };
 }
 
-/** One intake over GitHub: a Worker that remembers nothing of the last. */
 function intake(
   http: HttpClient,
   clock: Clock,
@@ -68,7 +66,6 @@ function intake(
   });
 }
 
-/** The intake and the issue writer in front of a simulated GitHub holding `team/app`. */
 async function backend(repository = 'team/app') {
   const { clock } = createHarnessClock({
     startMs: Date.parse('2026-03-02T10:00:00.000Z'),
@@ -121,7 +118,6 @@ async function backend(repository = 'team/app') {
     gitHub,
     http,
     send,
-    /** The bug reports, found the way an agent picking one up finds them. */
     async openBugReports(): Promise<readonly Issue[]> {
       const response = await http.fetch(
         `${GITHUB}/repos/team/app/issues?labels=bug-report&state=open&per_page=100`,

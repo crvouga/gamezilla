@@ -1,14 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI entry: reads the OpenTofu source tree, writes the page.
-/**
- * Writes `libs/infra-shared-ts/.cache/infra-map.html`: the infrastructure
- * map, derived entirely from `libs/infra-shared-ts/tofu` (and the deletion
- * allow-list beside it), the GitHub Actions workflows that apply it and the
- * Worker's wrangler file. Needs no credentials, no state and no network, and
- * the same sources always produce the same bytes.
- *
- *   bun run infra:map
- */
+// @io-wall-ok
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -26,7 +17,6 @@ const WORKFLOWS = '.github/workflows';
 const WRANGLER = 'apps/product-ts/wrangler.toml';
 const INFRA_TASKS = 'libs/infra-server-ts/package.json';
 
-/** Files the map reads: configuration, tfvars, templates, lock files, policy. */
 const SOURCE = /(\.tf|\.json|\.tftpl|\.hcl|\.rego)$/;
 const SKIP = new Set(['.terraform', 'node_modules', '.cache']);
 
@@ -44,7 +34,6 @@ function collect(dir: string, into: Map<string, string>): void {
 const readRepo = (path: string): string =>
   readFileSync(join(REPO_ROOT, path), 'utf8');
 
-/** Repository-relative path → text, for everything outside the package. */
 function repoSources(): Map<string, string> {
   const files = new Map<string, string>();
   for (const name of readdirSync(join(REPO_ROOT, WORKFLOWS)).sort()) {

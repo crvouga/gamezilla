@@ -63,7 +63,6 @@ function profileLabel(
   return label.length > 0 ? label : profile.userId.slice(0, 8);
 }
 
-/** The name, with where a typed search matched emphasised. */
 function FriendUserRowName(props: {
   readonly label: string;
   readonly highlight: string | undefined;
@@ -154,7 +153,6 @@ export function FriendUserRow(props: FriendUserRowProps): JSX.Element {
     >
       {(onPress) => (
         <StackHorizontal align="center" gap="sm" paddingY="sm" self="stretch">
-          {/* The handle marks what a person presses, so a driver's tap lands. */}
           <Pressable
             onPress={() => onPress()()}
             direction="horizontal"

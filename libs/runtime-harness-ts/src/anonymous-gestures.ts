@@ -1,5 +1,3 @@
-/** What a signed-out person does: the app opens, Google sign-in starts. */
-
 import { openGlobalMenu } from '@libs/harness-ts/driver-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -12,7 +10,6 @@ import {
 } from './journey-gestures';
 import type { JourneyBrowser } from './journey-types';
 
-/** Past the boot screen, on the tabs. */
 export async function appBooted(ui: Driver): Promise<void> {
   await atTabShell(ui);
   await ui
@@ -36,8 +33,6 @@ function googleAuthorizationUrl(
 ): URL | null {
   try {
     let parsed = new URL(url);
-    // Google can replace the authorization endpoint with its account chooser.
-    // That page carries the original request directly or in `continue`.
     for (let hop = 0; hop < 4; hop += 1) {
       if (parsed.origin !== expectedOrigin) return null;
       if (parsed.searchParams.has('redirect_uri')) return parsed;
@@ -51,10 +46,6 @@ function googleAuthorizationUrl(
   }
 }
 
-/**
- * The current tab hands the person to Google with our callback. It stops at
- * the configured provider's door; signing in with an external account is not needed.
- */
 export async function expectGoogleHandOff(
   browser: JourneyBrowser
 ): Promise<void> {

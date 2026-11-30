@@ -1,10 +1,3 @@
-/**
- * The billing routes over every combination the app can hit them with:
- * provider configured or not × caller (anonymous, signed in with no customer,
- * signed in with a linked customer) × what the provider answers. Each case
- * pins the HTTP status and every side effect — provider calls, customer
- * links, projection writes and sync pushes.
- */
 import { describe, expect, test } from 'bun:test';
 import { BillingApp } from '@libs/billing-server-ts/billing-app';
 import type {
@@ -32,7 +25,7 @@ type CallbackAnswer =
 class Denied extends Error {}
 
 type World = {
-  readonly links: Map<string, string>; // customerId → accountId
+  readonly links: Map<string, string>;
   readonly runs: string[];
   readonly providerCalls: string[];
   readonly notified: string[];
@@ -44,7 +37,6 @@ function openWorld(caller: Caller): World {
   return { links, runs: [], providerCalls: [], notified: [] };
 }
 
-/** What an outbox insert is for: the projection's telemetry or its re-check. */
 function outboxRun(query: {
   readonly sql: string;
   readonly values: unknown[];
@@ -80,7 +72,6 @@ function worldSql(world: World): SqlClient {
       } else if (text.startsWith('INSERT INTO billing_subscriptions')) {
         world.runs.push(`project:${String(query.values[8])}`);
       } else if (text.startsWith('INSERT INTO outbox_deliveries')) {
-        // The appended event's deliveries, written in the same transaction.
       } else {
         world.runs.push(outboxRun(query));
       }
@@ -182,7 +173,6 @@ function appFor(
       return Promise.resolve();
     },
   }).build();
-  // The API's error handler maps an auth denial to 401 and anything else to 500.
   return new Hono()
     .route('/', inner)
     .onError((error, c) =>
@@ -245,9 +235,7 @@ function expectedCheckout(caller: Caller, session: SessionAnswer): Outcome {
   if (caller === 'anonymous') return { status: 401, ...NONE };
   const customer = caller === 'customer' ? 'cus_linked' : 'null';
   const providerCalls = [`checkout:${customer}`];
-  // An outage is a plain 503 the app can explain, never a bare 500.
   if (session === 'throws') return { status: 503, ...NONE, providerCalls };
-  // A new customer is linked (and pushed) even when the provider sent no url.
   const linked = caller === 'no_customer';
   return {
     status: session === 'ok' ? 200 : 502,
@@ -261,7 +249,6 @@ function expectedPortal(caller: Caller, session: SessionAnswer): Outcome {
   if (caller === 'anonymous') return { status: 401, ...NONE };
   if (caller === 'no_customer') return { status: 404, ...NONE };
   const providerCalls = ['portal:cus_linked'];
-  // An outage is a plain 503 the app can explain, never a bare 500.
   if (session === 'throws') return { status: 503, ...NONE, providerCalls };
   return { status: session === 'ok' ? 200 : 502, ...NONE, providerCalls };
 }
@@ -271,11 +258,9 @@ function expectedCallback(caller: Caller, callback: CallbackAnswer): Outcome {
     return { status: 500, ...NONE, providerCalls: ['callback'] };
   if (callback === 'unverified')
     return { status: 400, ...NONE, providerCalls: ['callback'] };
-  // Callbacks carry no session: the caller only matters through the link.
   const projects = callback === 'membership_linked' && caller === 'customer';
   return {
     status: 200,
-    // A projected callback asks the provider again after writing.
     providerCalls: projects ? ['callback', 'callback'] : ['callback'],
     runs: projects
       ? ['project:active', 'telemetry:subscription', 'recheck:scheduled']

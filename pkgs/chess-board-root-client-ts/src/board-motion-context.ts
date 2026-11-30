@@ -1,9 +1,3 @@
-/**
- * Where the board reads its {@link BoardMotionEnvironment}: a
- * {@link BoardMotionProvider} (tests record slides through one), else the
- * browser's own ({@link createWallMotionEnvironment}).
- */
-
 import type {
   AnimateTransform,
   BoardMotionEnvironment,
@@ -16,11 +10,6 @@ const BoardMotionContext = createContext<BoardMotionEnvironment | null>(null);
 
 export const BoardMotionProvider = BoardMotionContext;
 
-/**
- * A sliding piece eases out into its square and never passes it: the
- * spring's overshoot would carry it past the destination, and a capture's
- * attacker would back away from its target as it settled.
- */
 const SLIDE_EASING = easing.standard;
 
 function webAnimate(): AnimateTransform | null {
@@ -31,9 +20,6 @@ function webAnimate(): AnimateTransform | null {
       [{ transform: from }, { transform: to }],
       { duration: durationMs, easing: SLIDE_EASING }
     );
-    // `cancel()` rejects `finished` with an AbortError. Browsers mark that
-    // rejection handled; happy-dom does not, so a cancelled slide would
-    // surface as an unhandled rejection. Cancelling is expected here.
     animation.finished.catch(() => undefined);
     return {
       cancel: () => animation.cancel(),
@@ -72,7 +58,6 @@ function hiddenSignal(): () => boolean {
   return hidden;
 }
 
-/** The running browser's motion capabilities. Call inside a Solid owner. */
 export function createWallMotionEnvironment(): BoardMotionEnvironment {
   return {
     animate: webAnimate(),
@@ -85,7 +70,6 @@ export function createWallMotionEnvironment(): BoardMotionEnvironment {
   };
 }
 
-/** Provided environment, else the browser's. Call inside a Solid owner. */
 export function useBoardMotionEnvironment(): BoardMotionEnvironment {
   return useContext(BoardMotionContext) ?? createWallMotionEnvironment();
 }

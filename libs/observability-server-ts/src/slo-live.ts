@@ -1,15 +1,3 @@
-/**
- * Measure the metric-backed indicators of the catalog against a live metrics
- * backend. Each measure counts good and total events over the window it is
- * asked for (an SLO's 7 days, or an alert's 5 minutes), by the catalog's
- * PromQL, and answers `totals` for the objective check. A share of samples
- * (each a run of a check from outside) answers one event per run instead,
- * so its objective can be judged in time slices. A backend that
- * answers nothing is zero events, which the check reads as no evidence; a
- * backend that cannot be reached or refuses the query is an error with its
- * reason. Neither is ever a pass.
- */
-
 import { ObservabilitySecretName } from '@libs/observability-shared-ts/secret-names';
 import type { PrometheusClient } from '@pkgs/observability-root-shared-ts/prometheus';
 import { PrometheusQueryError } from '@pkgs/observability-root-shared-ts/prometheus';
@@ -32,10 +20,6 @@ const NAMES = [
   ObservabilitySecretName.tempoToken,
 ] as const;
 
-/**
- * The read credentials for the metrics backend, or the setup error that
- * names what is missing and where it comes from.
- */
 export function metricSettings(
   vars: Readonly<Record<string, string | undefined>>
 ): MetricSettings {
@@ -52,10 +36,8 @@ export function metricSettings(
   };
 }
 
-/** One measure per named indicator, all answering from the same backend. */
 export function metricMeasures(input: {
   readonly client: PrometheusClient;
-  /** The environment whose requests are counted (`deployment.environment.name`). */
   readonly environment: string;
   readonly slis: readonly string[];
 }): Readonly<Record<string, Measure>> {
@@ -86,16 +68,10 @@ export function metricMeasures(input: {
   return measures;
 }
 
-/**
- * The run a sample belongs to. A Health run records every check at one
- * moment; Synthetic Monitoring's checks run on their own clocks, so a
- * minute is one round of them.
- */
 function runOf(indicator: MetricIndicator, atMs: number): number {
   return indicator.cadence === 'sparse' ? atMs : Math.floor(atMs / 60_000);
 }
 
-/** Whether one sample is good: the check read 1, or it was within the bound. */
 function goodSample(indicator: MetricIndicator, value: number): boolean {
   if (!Number.isFinite(value)) {
     throw new PrometheusQueryError(
@@ -107,11 +83,6 @@ function goodSample(indicator: MetricIndicator, value: number): boolean {
     : value >= 1;
 }
 
-/**
- * Every run of the window, good when every check in it was good. One check
- * failing in every run (one broken game among thirteen) makes every run bad,
- * so it burns the budget as fast as the whole app failing would.
- */
 function samplesOf(
   indicator: MetricIndicator,
   environment: string,
@@ -172,12 +143,10 @@ function measureOf(
       sum(queries.good, endMs),
       sum(queries.total, endMs),
     ]);
-    // Two series are extrapolated separately, so good can pass total by a hair.
     return { kind: 'totals', good: Math.min(good, all), total: all };
   };
 }
 
-/** `sum()` answers one sample, or none when nothing matched. */
 function total(values: readonly number[]): number {
   let sum = 0;
   for (const value of values) {

@@ -1,20 +1,4 @@
-// @io-wall-ok — lint rule over a package's own files, run by lint-package.ts (scripts/**).
-/**
- * A declared workspace dependency no file in the package uses.
- *
- * Turbo builds its task graph from `package.json`, so a declared dependency is
- * a cache invalidation: every change to it reruns this package's `tc`, `lint`,
- * `test` and `test:spec`, and everything downstream. One that nothing imports
- * buys that cost for nothing — the shell that once declared a board widget,
- * the app that declared every sub it no longer names. The opposite
- * mistake, importing what is not declared, is Biome's
- * `noUndeclaredDependencies`.
- *
- * "Used" is textual and generous: the package name followed by a quote,
- * backtick or `/` anywhere in the package's tracked sources, configs or
- * `package.json` scripts. Bun symlinks every workspace package at the root, so
- * dropping one never breaks resolution; it only narrows the graph.
- */
+// @io-wall-ok
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -32,11 +16,6 @@ function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-/**
- * Declared `@apps/*` / `@libs/*` / `@pkgs/*` dependencies of the package at
- * `pkgDir` that none of `files` (package-relative, as `git ls-files` lists
- * them) mentions.
- */
 export function unusedWorkspaceDependencies(
   pkgDir: string,
   files: readonly string[]

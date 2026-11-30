@@ -47,7 +47,6 @@ async function checkGoogleSignIn(
           );
         if (id === 'oauth-mock-chooser') return index <= 1;
         if (id === 'oauth-mock-consent') return index === 2;
-        // The named region is already exposed while its entrance animation has opacity zero.
         return !staleTitle && id === accountButton && index === 0;
       },
       tap: async () => {
@@ -106,7 +105,6 @@ async function checkGoogleSignIn(
         starvedAdvances: () => 0,
       },
       advanceTime: async () => {
-        // The provider waits for a person on the chooser and consent form.
         if (index === 1 || index === 3 || index === 4) index += 1;
       },
       waitForIdle: async () => {},
@@ -129,7 +127,6 @@ async function checkGoogleSignIn(
 }
 
 // regression: provider-chooser-navigation
-// regression: provider-marker-opener-evaluation
 // regression: chrome-provider-title-escape
 test.each(['·', String.raw`\u00b7`])(
   'Google chooser and consent are answered once with native title separator %s',

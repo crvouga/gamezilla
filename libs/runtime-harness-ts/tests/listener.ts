@@ -1,10 +1,3 @@
-/**
- * The app as someone listening to it hears it, and as someone using the
- * keyboard alone moves through it: each control's role and name, the ACT
- * rules' verdict on the page, the picture on the profile, and where the
- * keyboard is.
- */
-
 import {
   actorPage,
   keyboardElement,
@@ -25,7 +18,6 @@ import { roleOf } from '@pkgs/a11y-shared-ts/roles';
 import { isHiddenFromAt } from '@pkgs/a11y-shared-ts/visibility';
 import { useKeyboard } from './people';
 
-/** The person opens the app and listens to it instead of looking. */
 export const listenToApp = scenarioAction({
   name: 'listenToApp',
   act: async (s, actorId: string) => {
@@ -33,7 +25,6 @@ export const listenToApp = scenarioAction({
   },
 });
 
-/** The person opens the app and uses it with the keyboard alone from now on. */
 export const useKeyboardAlone = scenarioAction({
   name: 'useKeyboardAlone',
   act: async (s, actorId: string) => {
@@ -44,13 +35,10 @@ export const useKeyboardAlone = scenarioAction({
 });
 
 export type Heard = {
-  /** Every control on the page, as a listener hears it (`button "Profile"`). */
   readonly controls: readonly string[];
-  /** Every ACT rule failure on the page. */
   readonly problems: readonly string[];
 };
 
-/** What a listener hears of the page the person is on. */
 export async function pageHeard(
   s: ProductHarness,
   actorId: string
@@ -68,11 +56,6 @@ function heardAs(element: Element): PictureHeard {
   return { role: roleOf(element) ?? 'none', name: accessibleName(element) };
 }
 
-/**
- * What a listener hears for the picture on the person's profile: the
- * nearest picture around it or in it that is not hidden from them, or what
- * the picture itself is (`presentation`) when nothing is heard.
- */
 export async function profilePictureHeard(
   s: ProductHarness,
   actorId: string
@@ -91,7 +74,6 @@ export async function profilePictureHeard(
   return heardAs(heard ?? avatar.querySelector('img') ?? avatar);
 }
 
-/** The screen the keyboard is on (`more` for Settings), or `null`. */
 export async function keyboardScreen(
   s: ProductHarness,
   actorId: string
@@ -101,7 +83,6 @@ export async function keyboardScreen(
   return element?.closest('[data-screen]')?.getAttribute('data-screen') ?? null;
 }
 
-/** Where the keyboard is (`spaces: button "Account menu"`), or `null`. */
 export async function keyboardIsOn(
   s: ProductHarness,
   actorId: string
@@ -109,7 +90,6 @@ export async function keyboardIsOn(
   return keyboardPlace(await actorPage(s, actorId));
 }
 
-/** Every stop the keyboard should make on the page, in reading order. */
 export async function keyboardStopsShown(
   s: ProductHarness,
   actorId: string

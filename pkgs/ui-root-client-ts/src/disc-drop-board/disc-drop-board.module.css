@@ -58,15 +58,11 @@
   color: var(--ui-color-text);
   overflow: hidden;
 }
-/* On a portrait phone all seven hit targets share the available width.
-   The fixed stage scrolls the board if its instructions need more room. */
 @media (orientation: portrait) and (max-width: 767px) {
   [data-game-fixed="true"] [data-game-board-content]:has(.board) {
     max-width: none;
   }
 }
-/* Across a wide Connect Four table the seats can share the band above
-   the record, leaving room for the top and bottom rows at the same time. */
 @media (min-width: 880px) {
   [data-game-board-stage]:has(.board) [data-game-players] {
     display: flex;
@@ -93,17 +89,12 @@
 .column[aria-disabled="true"] {
   cursor: default;
 }
-/* On the narrowest phones, spend the board's own spacing on the seven hit
-   areas; the game's `narrowest` page inset supplies the rest. */
 @media (max-width: 359px) {
   .board {
     padding-inline: var(--ui-space-hairline);
     column-gap: 0;
   }
 }
-/* The column pointed at or focused while the board takes a drop: one
-   quiet wash down its whole height, under its cells. It is the column's
-   only mark; the disc waiting in its landing cell is the other signal. */
 .column {
   position: relative;
   isolation: isolate;
@@ -128,9 +119,6 @@
   outline: 2px solid var(--ui-color-focus-ring);
   outline-offset: -2px;
 }
-/* What to do now, in one line under the columns: it keeps its height
-   while someone else is to move, so the board never moves with the turn.
-   In the board's own ink, not its muted blue, so it reads on the blue. */
 .prompt {
   grid-column: 1 / -1;
   grid-row: 2;
@@ -140,8 +128,6 @@
   color: var(--ui-color-text);
   text-align: center;
 }
-/* Keyboard controls, shown while a column has keyboard focus. Its one line
-   is always reserved, so showing it never moves the board or what is below. */
 .keyboardHelp {
   visibility: hidden;
   grid-column: 1 / -1;
@@ -158,9 +144,6 @@
 .board[data-keyboard-help="true"] .keyboardHelp {
   visibility: visible;
 }
-/* A column's number, quiet; the column pointed at rings it in the dropping
-   side's colour, a hollow disc waiting in the drop slot above the column:
-   the disc in hand, never one on the board. */
 .drop {
   position: relative;
   display: flex;
@@ -204,22 +187,17 @@
   color: var(--ui-color-text);
 }
 .cell {
-  /* The hole's own colour, which also sets a landing preview off the board. */
   --disc-hole: var(--ui-color-background);
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  /* A square whatever its disc holds, so a full board is as tall as an
-     empty one. */
   min-height: 0;
   border-radius: 50%;
   background: var(--ui-finish-connect-four-hole);
-  /* The slot shadow softens the upper lip while the lower edge catches light. */
   box-shadow:
     var(--ui-elev-slot),
     inset 0 0 0 var(--ui-space-hairline) var(--ui-color-text-secondary);
   overflow: visible;
-  /* The mark scales with the cell, so a small board's disc holds it whole. */
   container-type: inline-size;
 }
 .disc {
@@ -232,7 +210,6 @@
   line-height: 1;
   transition: opacity var(--ui-duration-slow) var(--ui-easing-standard);
 }
-/* A checker fills its socket with a rounded outer lip and a recessed stamp. */
 .cell[data-disc="1"] .disc,
 .cell[data-disc="2"] .disc {
   position: relative;
@@ -249,16 +226,10 @@
   background-color: var(--ui-color-warning);
   color: var(--ui-color-background);
 }
-/* Where the disc would land: an empty hole ringed by a thick dashed edge
-   of the dropping side's colour, set off from the board by a dark halo and
-   breathing slowly, so it reads against the board. No fill and no mark: a
-   played disc is always solid, so the outline can only read as a disc to
-   come. */
 .cell[data-preview-disc="1"] .disc,
 .cell[data-preview-disc="2"] .disc {
   box-sizing: border-box;
   border: 4px dashed var(--disc-preview);
-  /* The light inner rim keeps a red preview readable on the hole. */
   box-shadow:
     0 0 0 2px var(--disc-hole),
     inset 0 0 0 2px var(--ui-color-text-secondary);
@@ -269,10 +240,6 @@
 .cell[data-preview-disc="2"] {
   --disc-preview: var(--ui-color-warning);
 }
-/* The winning four: each disc drawn smaller, inside a dark gap and a ring
-   of the board's ink at the cell's edge, so it reads unlike the thin rim
-   every disc carries. All inside the cell, clear of neighbours and of the
-   focused column's outline; every disc stays at full colour. */
 .cell[data-winning="true"] {
   outline: 3px solid var(--ui-color-text);
   outline-offset: -3px;
@@ -282,15 +249,11 @@
   block-size: 68%;
   font-size: min(var(--ui-font-size-xl), 34cqi);
 }
-/* The last disc played is ringed in the board's accent, so what changed
-   reads at a glance (a winning four keeps its own ring). */
 .cell[data-last="true"]:not([data-winning="true"]) .disc {
   box-shadow:
     inset 0 0 0 2px var(--ui-color-text-secondary),
     0 0 0 3px var(--ui-color-tint);
 }
-/* The last disc played falls the column's height under gravity: slow at
-   the top, fastest as it lands. */
 .cell[data-arrived][data-last="true"] .disc {
   animation: disc-drop var(--ui-duration-slow) linear;
 }
@@ -331,7 +294,6 @@
   }
 }
 
-/* A stamped face leaves a raised rim around the seat mark. */
 .cell:not([data-disc="0"]) .disc::before {
   content: "";
   position: absolute;
@@ -393,7 +355,6 @@
 .viewport[data-aiming="true"] .drop:not([data-disc="0"]) .number {
   transform: translateY(var(--ui-space-hairline));
 }
-/* The keyboard guidance already reserves this space below the rack. */
 .inspect {
   position: absolute;
   inset-block-end: var(--ui-space-1);

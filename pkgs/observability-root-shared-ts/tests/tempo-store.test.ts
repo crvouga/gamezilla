@@ -13,10 +13,6 @@ type FakeTrace = {
 const NOW_MS = Date.parse('2026-10-21T09:00:00.000Z');
 const HOUR = { startMs: NOW_MS - 3_600_000, endMs: NOW_MS };
 
-/**
- * Tempo as the live service behaves: a search returns the first page of
- * whatever matched, in no order a caller can rely on.
- */
 function fakeTempo(traces: readonly FakeTrace[]) {
   const searches: URL[] = [];
   const store = new TempoTraceStore({
@@ -59,7 +55,7 @@ function searchOf(url: URL, traces: readonly FakeTrace[]): unknown[] {
       if (wanted === null) return true;
       return trace.attributes?.[wanted[1] ?? ''] === wanted[2];
     })
-    .sort((a, b) => a.atMs - b.atMs) // the oldest page, not the newest
+    .sort((a, b) => a.atMs - b.atMs)
     .slice(0, limit)
     .map((trace) => ({
       traceID: traceIdOf(trace.id),
@@ -77,7 +73,6 @@ function busyHour(): FakeTrace[] {
 }
 
 describe('recent activity from Tempo', () => {
-  // regression: obs-last-omits-newest-error-trace
   test('the newest error trace is returned first even when 130 quiet traces share the hour', async () => {
     const { store } = fakeTempo(busyHour());
     const refs = await store.recent(HOUR);
@@ -124,7 +119,6 @@ describe('trace ids from Tempo', () => {
         const url = new URL(input);
         if (url.pathname === '/api/search') {
           return Response.json({
-            // Tempo lists this id without its leading zero.
             traces: [{ traceID: 'a1d8b860c7d3954f3d61077a354bf79' }],
           });
         }
@@ -144,7 +138,6 @@ describe('trace ids from Tempo', () => {
 });
 
 describe('searching by session and device', () => {
-  // regression: obs-session-device-search-ignores-window
   test('are bounded by the asked window, not a fixed lookback', async () => {
     const { searches, store } = fakeTempo([]);
     await store.findBySession('s-1', HOUR);

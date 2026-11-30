@@ -1,10 +1,3 @@
-/**
- * The puzzle rating at the run's game's puzzles: a rating settled or
- * provisional before the scenario, two solvers compared after puzzles of
- * known rating, the rating floor and ceiling, a solve offline and on two
- * devices, and the stats that show it.
- */
-
 import { expect } from 'bun:test';
 import { PUZZLE_RATING_SCALE } from '@libs/game-session-harness-ts/puzzle-fixtures';
 import {
@@ -44,7 +37,6 @@ import {
   withAccount,
 } from './puzzle-world';
 
-/** Memo key: how each puzzle of a played run ended, in order. */
 const resultsKey = (actor: string) => `puzzle-results:${actor}`;
 
 async function seedRating(
@@ -56,7 +48,6 @@ async function seedRating(
   await w.s.apply(seedPuzzleRating, actor, puzzleGameId(w), state);
 }
 
-/** `device`'s stats come to show a rating `holds` of. */
 async function untilRating(
   w: HarnessWorld,
   device: string,
@@ -70,7 +61,6 @@ async function untilRating(
   });
 }
 
-/** `other`'s stats come to label the rating as `device`'s stats do. */
 async function untilSameRating(
   w: HarnessWorld,
   device: string,
@@ -89,13 +79,9 @@ async function untilSameRating(
   });
 }
 
-// ---------------------------------------------- a rating before the scenario
-
 Given(
   "{actor}'s puzzle rating is one rated puzzle from settling",
   async (w, actor: Actor) => {
-    // The deviation on the provisional threshold: one more rated attempt
-    // settles it.
     await seedRating(w, actor, {
       rating: PUZZLE_RATING_SCALE.start,
       ratingDeviation: PUZZLE_RATING_SCALE.provisionalDeviation,
@@ -107,7 +93,6 @@ Given(
 Given(
   "{actor}'s puzzle rating has settled at {int}",
   async (w, actor: Actor, rating: number) => {
-    // As settled as a rating gets: the deviation at its floor.
     await seedRating(w, actor, {
       rating,
       ratingDeviation: PUZZLE_RATING_SCALE.deviationFloor,
@@ -119,7 +104,6 @@ Given(
 Given(
   '{actor} is a new solver with a provisional {int} puzzle rating',
   async (w, actor: Actor, rating: number) => {
-    // No rated attempt yet: the deviation at its ceiling.
     await seedRating(w, actor, {
       rating,
       ratingDeviation: PUZZLE_RATING_SCALE.startDeviation,
@@ -127,8 +111,6 @@ Given(
     });
   }
 );
-
-// ------------------------------------------------- puzzles of known rating
 
 Given(
   '{actor} is solving a puzzle rated {int}',
@@ -152,8 +134,6 @@ Given(
     await w.s.apply(playKnownWrongMove, actor, puzzleGameId(w));
   }
 );
-
-// ------------------------------------------------------- the rating itself
 
 Then(
   "{actor}'s puzzle rating is above {int}",
@@ -192,8 +172,6 @@ Then(
   }
 );
 
-// -------------------------------------------------- offline, two devices
-
 Given('{actor} has solved a puzzle while offline', async (w, actor: Actor) => {
   await ensureOnPuzzle(w, actor);
   await cutConnection(w, actor);
@@ -215,8 +193,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------------------ stats
-
 Given(
   '{actor} has solved {int} puzzles and failed {int}',
   async (w, actor: Actor, solved: number, failed: number) => {
@@ -231,7 +207,6 @@ Given(
       if (played < solved) {
         await w.s.apply(solveKnownPuzzle, actor, puzzleGameId(w));
       } else {
-        // A wrong move, then the puzzle skipped: failed.
         failedIds.push(await trackPuzzle(w, actor));
         await w.s.apply(playKnownWrongMove, actor, puzzleGameId(w));
         await w.s.apply(skipGamePuzzle, actor);
@@ -286,8 +261,6 @@ Then(
       (surf) => readStatsRatingHistory(surf, actor),
       { maxMs: SETTLE_MS, pred: (ratings) => ratings.length === count }
     );
-    // Oldest first: each solve raised the rating and each failure lowered
-    // it, and the last is the rating the stats show now.
     expect(await w.s.read(readStatsRatingDirections, actor)).toEqual(results);
     expect(history.at(-1)).toBe(await ratingOf(w, actor));
   }

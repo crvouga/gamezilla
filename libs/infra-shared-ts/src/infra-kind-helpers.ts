@@ -1,5 +1,3 @@
-/** Shared types and link builders for the resource-kind catalogs. */
-
 import type { Value } from './hcl-value';
 import { isList, isObject, isUnknown } from './hcl-value';
 
@@ -21,7 +19,6 @@ export type LinkContext = {
   readonly vars: Readonly<Record<string, Value>>;
 };
 
-/** Something outside OpenTofu a resource points at (e.g. a Worker script). */
 export type ExternalRef = {
   readonly title: string;
   readonly name: string;
@@ -37,7 +34,6 @@ export type Kind = {
   readonly external?: (ctx: LinkContext) => ExternalRef | null;
 };
 
-/** A plain string at `path`, or null when absent, unknown or not a string. */
 export function text(
   root: Value | undefined,
   ...path: string[]

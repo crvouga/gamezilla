@@ -1,9 +1,3 @@
-/**
- * Profile screens reached by their address alone, the way a pasted link or a
- * reload reaches them: nothing in the app led there, so the way out cannot
- * be "wherever the person came from".
- */
-
 import {
   actorUi,
   ensureActor,
@@ -14,10 +8,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 const PRESS_WAIT_MS = 2_000;
 
-/**
- * Open the app on `path` (a first open starts there; an open app is sent
- * there from outside, as the address bar does).
- */
 export const openProfileAddress = scenarioAction({
   name: 'openProfileAddress',
   act: async (s, actorId: string, path: string) => {
@@ -29,7 +19,6 @@ export const openProfileAddress = scenarioAction({
   },
 });
 
-/** Press the control with test id `control` on the screen the actor is on. */
 export const pressProfileControl = scenarioAction({
   name: 'pressProfileControl',
   act: async (s, actorId: string, control: string) => {
@@ -39,7 +28,6 @@ export const pressProfileControl = scenarioAction({
   },
 });
 
-/** The address the actor's app is on. */
 export async function profileAddress(
   s: ProductHarness,
   actorId: string
@@ -48,7 +36,6 @@ export async function profileAddress(
   return (await s.actors.get(actorId)?.currentPath()) ?? null;
 }
 
-/** Edit profile is the screen in front. */
 export async function profileEditShown(
   s: ProductHarness,
   actorId: string

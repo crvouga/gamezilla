@@ -33,15 +33,12 @@ export const SYNTHETIC_POPULATION_HARNESS_SLICE: HarnessSlice = {
         clock: { now: () => workerNow(ctx.clock) },
       }),
   }),
-  // A scenario sees exactly the Synthetic Population it builds, also on a
-  // stack an earlier scenario already populated.
   beforeScenario: (s) =>
     retireEarlierPopulation(s.harness.serverSql.sqlClient, {
       clock: s.harness.clock,
       createId: runScopedCreateId(s),
       notify: async () => undefined,
     }),
-  // As deployed: sign-in mail for Synthetic Users stays in the internal inbox.
   emailLinks: (env) =>
     syntheticPopulationSignInMail({
       getDb: env.getSql,

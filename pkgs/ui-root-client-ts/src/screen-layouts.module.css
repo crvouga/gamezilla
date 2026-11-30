@@ -34,9 +34,6 @@
 .identity > * {
   max-width: 100%;
 }
-/* An identity whose picture stands apart (a profile with a rail): on a
-   phone the same centered column; in a wide band the picture, the words
-   and the actions in one line. */
 .identityAvatar {
   display: flex;
   flex-shrink: 0;
@@ -57,9 +54,6 @@
   flex-shrink: 0;
   gap: var(--ui-space-2);
 }
-/* A profile: identity, then its sections. Stacked on a phone; side by side
-   once the column is wide enough, the identity a card in a fixed left
-   column. */
 .profileFrame {
   container-type: inline-size;
   align-self: stretch;
@@ -93,10 +87,6 @@
     column-gap: var(--ui-space-2xl);
     align-items: start;
   }
-  /* Beside the sections the identity is a card: one panel whose top is on
-     the same line as the first section's label and whose height is its own
-     content, so the face never floats in an empty box stretched to the
-     sections' height. */
   .profile[data-split="true"] > .profileAside > .identity {
     box-sizing: border-box;
     padding: var(--ui-space-xl) var(--ui-space-lg);
@@ -114,9 +104,6 @@
 .profileRail:empty {
   display: none;
 }
-/* With a rail, a phone's identity is a compact panel read from the start
-   edge: a small picture, and beside it the name and its facts over the
-   actions, so the picture never echoes the header's at hero size. */
 .profile[data-rail="true"] > .profileAside > .identity {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -140,14 +127,7 @@
 .profile[data-rail="true"] > .profileAside > .identity > .identityActions {
   grid-column: 2;
 }
-/* With a rail, the identity is a band across the top on a tablet's
-   column: a panel with the picture at its start, the name and its facts
-   beside it (read from the start edge, not centered) and the actions at
-   its end. */
 @container (min-width: 40rem) and (max-width: 55.99rem) {
-  /* A band across the whole column: its edges are the columns' edges
-     below, so the page reads as one grid instead of a short card beside
-     empty space. */
   .profile[data-rail="true"] > .profileAside > .identity {
     display: flex;
     align-self: stretch;
@@ -172,12 +152,6 @@
     align-self: center;
   }
 }
-/* A desktop column reads in one order: the identity as the page's own
-   header (the picture, the name over its facts, Edit profile right after
-   the words), unframed, so no card stands short beside the sections and no
-   band runs empty to the far edge; then two columns whose tops are on one
-   line, the main sections taking what is left and the rail (friends,
-   settings) wide enough for its rows' captions on one line. */
 @container (min-width: 56rem) {
   .profile[data-rail="true"] {
     display: grid;
@@ -199,8 +173,6 @@
     border-radius: 0;
     background: transparent;
   }
-  /* Tops on one line: the face beside the name, Edit profile on the
-     name's line, the facts under the name. */
   .profile[data-rail="true"] > .profileAside > .identity > .identityAvatar {
     align-self: flex-start;
   }
@@ -215,10 +187,6 @@
     margin-inline-start: var(--ui-space-lg);
   }
 }
-/* A desktop column (the whole frame column) has room for the sections
-   side by side: the first (the most timely, such as who is playing now)
-   down the left, the rest stacked beside it, so the page is one composed
-   block level with the identity card instead of a long strip. */
 @container (min-width: 56rem) {
   .profile[data-split="true"] > .profileSections {
     display: grid;
@@ -231,7 +199,6 @@
     grid-row: span 2;
   }
 }
-/* The puzzle's frame: what the wide template measures, filling the screen. */
 .puzzleFrame {
   container: puzzle-frame / inline-size;
   display: flex;
@@ -242,15 +209,10 @@
   min-height: 0;
   min-width: 0;
 }
-/* One column as wide as a board can use, centered: the feed, the board, the
-   move list and the actions stay together instead of spanning a wide frame.
-   A wider-than-square board widens the column by its aspect ratio. */
 .puzzle {
   display: flex;
   flex: 1;
   flex-direction: column;
-  /* The coaching, the board, its move list and the actions each keep a
-     breath apart, so the coach's card never touches the board. */
   gap: var(--ui-space-3);
   align-self: stretch;
   width: 100%;
@@ -269,11 +231,6 @@
   flex-shrink: 0;
   min-width: 0;
 }
-/* The board's well: as tall as the board it holds (its width over the
-   board's aspect ratio), shrinking only when the screen is too short, so
-   the move list and the actions sit right under the board and any spare
-   room falls below them. The page inset on both sides keeps the board off
-   the screen's edges and centered. */
 .well {
   box-sizing: content-box;
   display: flex;
@@ -300,15 +257,10 @@
   max-height: 100%;
   overflow: hidden;
 }
-/* On a phone the title opens the column at the page's inset, its facts
-   on the same line, so the mode is named without costing the board a row
-   of its own. */
 .title {
   padding-inline: var(--ui-space-lg);
   padding-top: var(--ui-space-2);
 }
-/* The title and its facts share one line, the facts after the title as a
-   game screen's are, wrapping only when the line is too short. */
 .puzzleHeading {
   display: flex;
   flex-wrap: wrap;
@@ -323,12 +275,9 @@
   gap: var(--ui-space-2);
   min-width: 0;
 }
-/* The wide panel's card; a phone has no panel. */
 .panelCard {
   display: none;
 }
-/* Live regions, probes and dialogs: after everything, taking no room of
-   their own. */
 .overlay {
   display: flex;
   flex-direction: column;
@@ -337,13 +286,6 @@
 .overlay:empty {
   display: none;
 }
-/* Wide: the game screens' template. The title over both columns; the
-   board on the left, as tall as the window leaves it (never under a usable
-   320px, never past 720px, a square board sized as a game's board is, and
-   never so wide the panel loses its room); beside
-   it a panel column wide enough for the prompt to read in a line or two:
-   the header (the feed, the prompt), the actions right under the prompt,
-   then the move list and the legend. */
 @container puzzle-frame (min-width: 880px) {
   .puzzle {
     --puzzle-panel-measure: var(--ui-max-width-panel);
@@ -380,9 +322,6 @@
     flex: none;
     max-width: none;
   }
-  /* A square board takes one size on every game screen: the measure a
-     game's board takes beside its rail (`game-ui.module.css`), so a chess
-     puzzle's board and a chess game's are the same size in one window. */
   .puzzle[data-square="true"] {
     --puzzle-board-block: clamp(
       320px,
@@ -393,13 +332,7 @@
       ),
       560px
     );
-    /* As wide as a game's board and rail (the column the host's bar and
-       every game screen share), its tracks from that column's start, so
-       the title, the board and the bar above all begin on one edge. */
     max-width: calc(560px + var(--ui-space-6) + var(--puzzle-panel-measure));
-    /* The panel takes the rest of that column, so when the window leaves
-       the board under 560px the panel still ends on the column's edge, as
-       a game's rail and every other screen do. */
     grid-template-columns:
       min(
         var(--puzzle-board-block),
@@ -424,9 +357,6 @@
   .puzzle > .header {
     padding-top: var(--ui-space-5);
   }
-  /* One card from the header to just under the last region, as the game
-     screens' record panel is: the prompt, its actions and the moves read
-     as one group instead of floating beside the board. */
   .panelCard {
     display: block;
     grid-column: 2;
@@ -457,13 +387,8 @@
   }
 }
 
-/* A desktop menu section: its label in a column of its own beside the
-   rows (the desktop settings idiom), the label's first line level with the
-   first row's title. */
 .sectionAside {
   display: grid;
-  /* A narrow label column keeps each label near its rows; the rows end on
-     the same right edge as every other desktop page. */
   grid-template-columns: 176px minmax(0, 1fr);
   column-gap: var(--ui-space-4);
   align-items: start;
@@ -477,7 +402,6 @@
   padding-top: var(--ui-space-4);
 }
 
-/* A collection and, on desktop, its context column. */
 .collectionSplit {
   display: flex;
   flex: 1;
@@ -504,8 +428,6 @@
   overflow-y: auto;
 }
 
-/* Opt-in puzzle boards keep their width through outcome and help changes.
-   The whole puzzle scrolls on short hosts; secondary prose cannot shrink it. */
 .puzzle[data-board-sizing="width"] {
   overflow: auto;
 }
@@ -549,13 +471,6 @@
     order: 6;
   }
 }
-/* Width-sized boards stop pushing a tablet's Hint, Retry and Next below
-   the fold (about 420px for title, coach, guidance and actions), never under
-   320px. A short landscape window puts the board in a left column at the
-   window height (less the 53px bar, the board's 48px guidance and 3px), so
-   the guidance stays in view too; the rest reads down the right while the
-   board column stays put. A portrait phone is taller than that cap: the
-   board takes the width of the column, and the actions follow it. */
 @container puzzle-frame (width < 880px) {
   .puzzle[data-board-sizing="width"] > .well > .board {
     max-width: max(320px, calc(100dvh - 420px));

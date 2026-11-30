@@ -27,7 +27,6 @@ import { installThreeFingerPress } from './three-finger-press';
 export type MountBugReportsOptions = {
   readonly window: Window;
   readonly document: Document;
-  /** An element of its own, outside the app, so the app's fate is not its own. */
   readonly host: HTMLElement;
   readonly endpoint: string;
   readonly http: HttpClient;
@@ -38,14 +37,8 @@ export type MountBugReportsOptions = {
   readonly screenshot: ScreenshotPort;
   readonly connection: ConnectionPort;
   readonly motion: MotionPort;
-  /** The device and the version of the app, and whatever else helps reproduce a bug. */
   readonly providers: readonly DiagnosticProvider[];
-  /** An event the app dispatches on the document, carrying trouble it caught itself. */
   readonly applicationErrorEvent?: string;
-  /**
-   * What the browser's own right-click menu does. Given, a right-click with
-   * a mouse opens the app's menu instead, with "Report a bug about this".
-   */
   readonly browser?: BrowserPort;
 };
 
@@ -59,13 +52,6 @@ function shortcut(open: () => void): (event: Event) => void {
   };
 }
 
-/**
- * Starts bug reporting: debug info is kept from here on, and the bug report
- * opens on request, on a shake, on a three-finger press anywhere on
- * `document`, on Ctrl/Cmd+Shift+B, or from the right-click menu about one
- * thing on the screen. Mount it before the app starts, so a bug in starting
- * the app can itself be reported.
- */
 export function mountBugReports(options: MountBugReportsOptions) {
   const { window, document, clock, timers } = options;
   const debug = createDebugBuffer({ clock });

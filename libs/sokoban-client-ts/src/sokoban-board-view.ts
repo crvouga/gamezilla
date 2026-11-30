@@ -12,7 +12,6 @@ import type {
 import type { useSokobanWords } from './use-sokoban-words';
 
 type Words = ReturnType<typeof useSokobanWords>;
-/** Pieces stand where the position says, or where the board starts them. */
 type Pieces = {
   readonly worker: Cell | null;
   readonly crates: readonly Cell[];
@@ -29,7 +28,6 @@ export function cellOf(board: SokobanBoard, index: number): Cell {
   return { x: index % board.width, y: Math.floor(index / board.width) };
 }
 
-/** `C1: goal, crate` — every tile says where it is and what stands on it. */
 export function squareLabel(
   board: SokobanBoard,
   pieces: Pieces,
@@ -47,7 +45,6 @@ export function squareLabel(
   return `${squareName(cell)}: ${words.square(square)}${piece}`;
 }
 
-/** The part of a board on show: its first column and row, and its size. */
 export type BoardWindow = {
   readonly left: number;
   readonly top: number;
@@ -62,7 +59,6 @@ export function indexInWindow(cell: Cell, shown: BoardWindow): number {
   return y * shown.columns + x;
 }
 
-/** Terrain and translated square names stay valid until the view, board or locale changes. */
 export function createSokobanTiles(
   board: SokobanBoard,
   words: Words,
@@ -81,7 +77,6 @@ export function createSokobanTiles(
     squareWords.set(square, word);
     return word;
   };
-  // Only the squares on show: a close view builds 36, not the whole board.
   const terrain = Array.from(
     { length: shown.columns * shown.rows },
     (_, at) => {
@@ -117,7 +112,6 @@ export function createSokobanTiles(
   };
 }
 
-/** Crates keep their array position, so each glides as it is pushed. */
 export function sokobanPieces(
   board: SokobanBoard,
   pieces: Pieces
@@ -146,13 +140,6 @@ export function sokobanPieces(
   ];
 }
 
-/**
- * Where a window of `size` squares starts along one axis so it follows the
- * worker: it stays put while the worker is at least one square from its
- * edge, and centres on the worker only when the worker nears an edge. A
- * step inside the window then changes two squares, not all of them, and
- * the view does not slide under the player on every move.
- */
 export function followAxis(
   previous: number | undefined,
   size: number,

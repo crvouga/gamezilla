@@ -16,7 +16,6 @@ export type PublishedJourneyPack = PublishedJourneyContent & {
   items: readonly PublishedJourneyContent[];
 };
 
-/** Add in one order, then change it before preview and publication. */
 export async function authorJourneyPack(args: {
   device: ContentJourneyDevice;
   title: string;
@@ -55,7 +54,6 @@ export async function observeJourneyPack(
   completed = 0
 ): Promise<void> {
   await device.ui.get('content-pack-puzzles').expect.visible(device);
-  // A listener hears each tile's place in the pack before its name.
   for (const [index, item] of pack.items.entries()) {
     const label =
       (await device.ui

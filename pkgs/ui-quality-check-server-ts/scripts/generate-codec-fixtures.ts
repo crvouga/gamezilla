@@ -1,4 +1,4 @@
-// @io-wall-ok — small deterministic-input decoder contract fixture generator.
+// @io-wall-ok
 import { mkdir, writeFile } from 'node:fs/promises';
 import { startProcess } from '@pkgs/os-server-ts/streaming-process';
 import ffmpeg from 'ffmpeg-static';

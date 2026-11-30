@@ -1,14 +1,16 @@
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { SpaceBarDestinations } from './app-bar-host';
 import { SpaceBarDestinationsExample } from './space-bar-destinations.example';
 
 const meta = {
   id: 'shell-space-bar-destinations',
-  title: 'Shell/Space bar destinations',
-  component: SpaceBarDestinationsExample,
+  title: 'Screens/Shell/Space bar destinations',
+  component: SpaceBarDestinations,
   tags: ['viewport-responsive'],
   args: { onNavigate: fn() },
-} satisfies Meta<typeof SpaceBarDestinationsExample>;
+  render: (args) => <SpaceBarDestinationsExample {...args} />,
+} satisfies Meta<Parameters<typeof SpaceBarDestinationsExample>[0]>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 

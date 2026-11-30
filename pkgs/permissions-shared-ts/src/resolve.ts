@@ -14,11 +14,6 @@ function roleSpec(policy: PolicyVersion, role: RoleId): RoleSpec {
   return spec;
 }
 
-/**
- * Transitive, order-preserving role closure: subject roles first, then each
- * role's `grants` in pre-order. Throws `UnknownRoleError` for a role the
- * policy does not define and `RoleCycleError` when `grants` form a cycle.
- */
 export function resolveRoleClosure(
   policy: PolicyVersion,
   roles: readonly RoleId[]
@@ -42,7 +37,6 @@ export function resolveRoleClosure(
   return out;
 }
 
-/** Union of `permissions` over the subject's role closure (closure order). */
 export function permissionsOf(
   policy: PolicyVersion,
   subject: Subject
@@ -65,11 +59,6 @@ function mergeCap(
   return Math.max(existing, next);
 }
 
-/**
- * Merged caps over the subject's role closure. A limit key appears only if some
- * role declares it; merge is most-permissive (`null` beats any number, two
- * numbers take `Math.max`).
- */
 export function limitsOf(
   policy: PolicyVersion,
   subject: Subject
@@ -98,10 +87,6 @@ function mergeGrant(
   return next.limit > existing.limit ? next : existing;
 }
 
-/**
- * Merged quotas over the subject's closure: the grant with the largest limit
- * wins whole (window and boundary come with it); `null` (unlimited) beats all.
- */
 export function quotasOf(
   policy: PolicyVersion,
   subject: Subject
@@ -117,7 +102,6 @@ export function quotasOf(
   return out;
 }
 
-/** Merged numeric parameters: most permissive (`null` = unlimited) wins. */
 export function paramsOf(
   policy: PolicyVersion,
   subject: Subject
@@ -133,11 +117,6 @@ export function paramsOf(
   return out;
 }
 
-/**
- * Actions denied by restrictions whose predicate matches the subject's facts,
- * each with the reason its denial reports. The first matching restriction (in
- * policy key order) names the reason.
- */
 export function restrictedOf(
   policy: PolicyVersion,
   subject: Subject
@@ -153,11 +132,6 @@ export function restrictedOf(
   return out;
 }
 
-/**
- * Facts in, roles out: every role whose `when` matches `facts` (policy key
- * order), plus `extraRoles` (e.g. per-resource presence roles). Code never
- * picks a role by name for a subject — the policy's predicates do.
- */
 export function resolveSubject(
   policy: PolicyVersion,
   facts: Facts,

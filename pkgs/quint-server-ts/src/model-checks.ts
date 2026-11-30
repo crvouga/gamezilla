@@ -1,10 +1,4 @@
-// @io-wall-ok — the check it registers runs the Quint CLI.
-/**
- * The model-wide check of a model run, before any trace reaches the product:
- * the model type checks. Apalache's exhaustive check (`./verify`) depends on
- * the model's text alone, so it runs in the package's models check
- * (`verify:models`), cached on the model's text, not in the spec suite.
- */
+// @io-wall-ok
 
 import { test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -14,11 +8,9 @@ import type { RecordObligation } from './model-evidence';
 import { decide } from './model-evidence';
 import { typecheck } from './typecheck';
 
-/** Spawns the Quint CLI: ~0.5 s idle, a few seconds under a loaded gate. */
 const TYPECHECK_TIMEOUT_MS = 30_000;
 
 export type ModelChecksInput = {
-  /** Absolute path of the `.qnt` model. */
   readonly specPath: string;
   readonly record: RecordObligation;
 };

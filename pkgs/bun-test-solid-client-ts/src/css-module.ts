@@ -1,10 +1,5 @@
 import { transform } from 'lightningcss';
 
-/**
- * lightningcss's class-name pattern, from its placeholders. Absolute worktree
- * paths must never affect snapshots or report replay, so the name is the
- * file's base name, a content hash and the local class.
- */
 const CLASS_NAME_PATTERN = [
   'harness',
   '[name]',
@@ -12,7 +7,6 @@ const CLASS_NAME_PATTERN = [
   '[local]',
 ].join('-');
 
-/** CSS module names shared by the DOM preload and offline report compiler. */
 export function compileCssModule(filename: string, source: string) {
   const result = transform({
     filename,

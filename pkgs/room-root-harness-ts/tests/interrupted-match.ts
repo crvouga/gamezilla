@@ -8,7 +8,6 @@ import type { RoomHarness } from '@pkgs/room-root-harness-ts/harness';
 import { dispatch } from '@pkgs/room-root-harness-ts/room-actions';
 import type { RoomCommandPayload } from '@pkgs/room-root-shared-ts/types';
 
-/** Queue the real choice, then stop after persistence and before confirmation. */
 export async function interruptedMatchChoice(
   s: Run<RoomHarness>,
   person: string,

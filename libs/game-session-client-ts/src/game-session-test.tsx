@@ -58,16 +58,12 @@ export function GameSessionTest(props: {
           live: props.review.live(),
           mySide: props.model.mySide(),
           waiting: props.model.waiting(),
-          // The person's own private setup as the screen shows it: what
-          // their setup board holds and what their game board draws.
           privateSetup: props.model.privateSetup.has()
             ? {
                 arranged: props.model.privateSetup.draft(),
                 own: props.model.privateSetup.own(),
               }
             : null,
-          // The person's own hand in a game with dealt hands, as their
-          // board receives it; never another side's.
           ownHand: props.model.ownHand(),
           ownCommitment: props.model.ownCommitment(),
           away: props.model.away(),

@@ -1,8 +1,3 @@
-/**
- * The puzzle profile other devices receive is the whole rating state:
- * rating, deviation and volatility. A device that got only part of it would
- * rate its next puzzle from a different state than the device that earned it.
- */
 import { expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { chessPuzzleProfile } from '@libs/game-puzzle-shared-ts/profile-query';

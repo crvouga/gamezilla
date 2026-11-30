@@ -1,4 +1,4 @@
-// @io-wall-ok — the conformance adapter discovers registered verification campaigns.
+// @io-wall-ok
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SpecFile } from '@pkgs/conformance-shared-ts/proofs';
@@ -9,7 +9,6 @@ import {
 } from '../scripts/spec-campaigns';
 import { REPO_ROOT } from '../scripts/spec-packages';
 
-/** Campaign modules are verified together, without claiming product conformance. */
 export function campaignBindings(
   gatingTasks: ReadonlySet<string>,
   root = REPO_ROOT

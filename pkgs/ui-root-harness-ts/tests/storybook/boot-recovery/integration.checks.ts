@@ -5,7 +5,6 @@ for (const [width, height] of [
   [768, 1024],
   [1440, 900],
 ] as const) {
-  // regression: boot-recovery-reset-without-confirmation
   test(`storybook integration: local reset is explicit at ${width}/dark`, async ({
     page,
   }) => {

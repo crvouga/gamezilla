@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -7,15 +5,12 @@ import { createUniqueId, Match, Show, Switch } from 'solid-js';
 import { ChipGroup } from '../chip-group/index';
 import { NumberStepper } from '../number-stepper/index';
 
-/** One value of a choice. */
 export type GameOptionChoice = {
   value: string;
   label: JSX.Element;
-  /** Shipped as the chip's `data-testid`. */
   testId?: string | undefined;
 };
 
-/** A line under a count: a `hint` (the range) or an `error`. */
 export type GameOptionMessage = {
   text: JSX.Element;
   tone?: 'hint' | 'error' | undefined;
@@ -57,7 +52,6 @@ function testIdSet(testId: string | undefined): ComponentDataSet | undefined {
   return testId === undefined ? undefined : { testid: testId };
 }
 
-/** The setting and its value as a row of text. */
 function ReadOnlyOption(props: {
   label: string;
   value: JSX.Element;

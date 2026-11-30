@@ -78,7 +78,6 @@ export function SpaceScreenOverlays(props: {
         visible={editing()}
         onClose={() => setRenaming(false)}
       />
-      {/* Held so the dialog fades out still naming the person. */}
       <Show when={removed()} keyed>
         {(person) => (
           <RemoveSpacePersonModal

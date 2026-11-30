@@ -10,15 +10,12 @@ import {
 } from './sqlite-worker-client';
 import { workerScriptLoadError } from './worker-script-load-error';
 
-/** A spawned dedicated worker: message port plus hard teardown. */
 export type SqliteWorkerHandle = SqliteWorkerPort & {
   terminate: () => void;
-  /** Browser `Worker.onerror` — script parse/load failures (HTML-as-JS). */
   onerror?: ((event: ErrorEvent) => void) | null;
 };
 
 export type SqliteWorkerSqlOwner = SqlOwner & {
-  /** Result of the most recent successful `open` (null when closed). */
   getOpenInfo: () => SqliteWorkerOpenResult | null;
 };
 
@@ -100,8 +97,6 @@ class SqliteWorkerSqlOwnerImpl implements SqliteWorkerSqlOwner {
     if (live === null) return;
     this.live = null;
     this.openInfo = null;
-    // Keep a synchronous teardown handle while graceful close awaits RPC.
-    // A pagehide release can run before either the RPC or timer settles.
     this.closing.add(live);
     let timeout: unknown;
     try {
@@ -111,9 +106,7 @@ class SqliteWorkerSqlOwnerImpl implements SqliteWorkerSqlOwner {
           timeout = this.timers.setTimeout(resolve, 1000);
         }),
       ]);
-    } catch {
-      // worker already gone; terminate below
-    }
+    } catch {}
     this.timers.clearTimeout(timeout);
     this.closing.delete(live);
     this.terminate(live);
@@ -133,7 +126,6 @@ class SqliteWorkerSqlOwnerImpl implements SqliteWorkerSqlOwner {
     const generation = ++this.generation;
     await this.closeLive();
     this.assertGeneration(generation);
-    // A fresh worker owns the VFS long enough to wipe it, then dies with it.
     const live = this.spawn();
     this.closing.add(live);
     try {
@@ -154,11 +146,6 @@ class SqliteWorkerSqlOwnerImpl implements SqliteWorkerSqlOwner {
   }
 }
 
-/**
- * {@link SqlOwner} backed by a dedicated worker running `@sqlite.org/sqlite-wasm`
- * over the OPFS SyncAccessHandle pool VFS. Terminating the worker releases
- * every OPFS handle, which is what makes in-process wipe possible.
- */
 export function createSqliteWorkerSqlOwner(args: {
   readonly dbName: string;
   readonly timers: Timers;

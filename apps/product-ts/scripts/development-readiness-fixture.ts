@@ -1,6 +1,5 @@
 import type { ServiceContext } from './dev-services';
 
-/** A fixed startup plan; no listener, environment file or database is opened. */
 export const DEVELOPMENT_PLAN: ServiceContext['plan'] = {
   options: {
     instanceId: 'dev',

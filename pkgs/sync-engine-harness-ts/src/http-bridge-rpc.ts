@@ -24,7 +24,6 @@ export type CreateHarnessHttpRpcArgs = {
   readonly pending: HarnessHttpPending;
 };
 
-/** One-shot request/response over {@link SyncNetwork} with timeout. */
 export function createHarnessHttpRpc(
   args: CreateHarnessHttpRpcArgs
 ): (req: HarnessHttpRequestBody) => Promise<HarnessHttpResponse> {
@@ -42,7 +41,6 @@ export function createHarnessHttpRpc(
         );
       });
     });
-    // Schedule only — never await delivery (avoids drain-loop deadlock).
     args.network.send(args.clientId, args.serverId, {
       ...req,
       replyTo: args.clientId,
@@ -51,7 +49,6 @@ export function createHarnessHttpRpc(
   };
 }
 
-/** Fail in-flight RPCs as a network drop so disconnect can drain without the scheduler. */
 export function abortAllPending(
   pending: HarnessHttpPending,
   message: string

@@ -20,7 +20,6 @@ import {
   ApplySpaceRestrictions,
 } from './space-service-command';
 
-/** Grants the spaces gateway decides; games contribute their own grants. */
 export const SPACE_ROOM_GRANT_KEYS = [
   PERMISSION.spacesSelectGame,
   PERMISSION.spacesLeave,
@@ -47,7 +46,6 @@ function spaceCommandGrant(msg: Message): RequiredGrant | null {
   return null;
 }
 
-/** Every sub supplies the capability associated with its commands. */
 export function createSpaceRoomAuthorizer(
   games: readonly GameDefinition[]
 ): (

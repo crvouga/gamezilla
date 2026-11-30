@@ -16,7 +16,6 @@ export const PREFIX = '/api';
 const SECRET = 'auth-system-secret-0123456789abcdef';
 export const TOKEN = 'synthetic-monitor-token-0123456789abcdef';
 export const CALLBACK = `${WEB}/sso-callback`;
-/** 2026-01-01T00:00:00Z */
 const START_MS = 1_767_225_600_000;
 
 type Booted = {

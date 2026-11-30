@@ -10,7 +10,6 @@ export type ProfileRow = {
   readonly account_kind: string | null;
 };
 
-/** Canonical profile row SELECT — shared by {@link useProfileRow} and column hooks. */
 export function profileRowByIdSql(profileId: string): Sql<ProfileRow> {
   return sql<ProfileRow>`
     SELECT id, created_at, username, username_changed_at, avatar_config, account_kind

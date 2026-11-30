@@ -36,7 +36,6 @@ function rename(ids: readonly string[]) {
   };
 }
 
-// regression: chess-replay-opaque-account-ids
 test('CI trace 1 compares the same people despite different account ids and SQL order', () => {
   const people = new Map([
     ['86b078ed-ac9a-41d6-ac04-594aef178186', 'alice'],

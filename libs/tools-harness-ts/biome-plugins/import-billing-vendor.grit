@@ -1,14 +1,5 @@
 language js
 
-// The app knows billing only through the membership port (@pkgs/billing-root-shared-ts).
-// A provider package (Stripe, Paddle), a vendor SDK or a simulated vendor
-// (the Stripe mock) is imported only where an adapter is chosen and built —
-// composition roots, harnesses, scripts, the secret registry — never by
-// product code, so no product path can branch on which provider it holds.
-// Matches every static import / export-from source, dynamic import() and
-// require() specifier.
-// Perf: a whole-file substring test gates the tree walk. Every match must
-// contain one of these tokens, so files without them are skipped for ~free.
 file($body) where {
   $body <: or {
     includes "billing-",

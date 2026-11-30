@@ -8,7 +8,6 @@ import { cleanup, render } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-/** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
   return (
     (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
@@ -28,7 +27,6 @@ function contrast(a: string, b: string): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
-/** The token a utility class paints with: `bg-game-light-cycles-ink` → `gameLightCyclesInk`. */
 function tokenOf(utility: string, prefix: string): string {
   return utility
     .slice(prefix.length)
@@ -54,9 +52,7 @@ const COLORS: readonly GameSeatColor[] = [
 
 const CARDS = ['surface', 'surfaceMuted', 'background'] as const;
 
-// regression: seat-swatch-light-paint-vanishes-on-card — in the light theme
-// a light paint (Light Cycles' ink rider, its accent, a pale disc) sat on a
-// white card at about 1.1:1 to 2.2:1, so the swatch all but vanished.
+// regression: seat-swatch-light-paint-vanishes-on-card
 test('every painted seat swatch stands out from every card at 3:1 or more', () => {
   for (const color of COLORS) {
     const view = render(() => <GameSeatSwatch look={{ color, mark: 'V' }} />);

@@ -1,4 +1,3 @@
-/** Preserve unrelated Node flags while setting the client build heap limit. */
 export function withNodeMaxOldSpaceSize(
   env: NodeJS.ProcessEnv,
   mb: number

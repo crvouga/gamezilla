@@ -24,7 +24,6 @@ type StepCopy = {
 export type LessonStep = StepCopy & {
   readonly Board: (props: PracticeBoardProps) => JSX.Element;
   readonly initial: () => string;
-  /** A refused attempt leaves the practice position and goal in place. */
   readonly play: (position: string, action: string) => string | null;
   readonly reachedGoal?: (position: string) => boolean;
 };
@@ -33,7 +32,6 @@ export type GameLesson = readonly [LessonStep, LessonStep, ...LessonStep[]];
 
 type MatchBoard = (props: GameBoardProps) => JSX.Element;
 
-/** A match board receives just this exercise's position and local input. */
 export function practiceBoard(
   Board: MatchBoard,
   options: {

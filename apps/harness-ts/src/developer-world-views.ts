@@ -14,7 +14,6 @@ import {
 } from './console-nav';
 import { tools } from './developer-tools-state';
 
-/** The console's panels for a world of these devices. */
 function worldPanels(devices: readonly string[]): readonly string[] {
   return harnessPanels({ clients: devices, servers: [], rooms: [] }).map(
     (panel) => panel.id
@@ -33,13 +32,11 @@ export const chooseWorldDevice = scenarioAction({
   act: (s, id: string, address = false) => {
     const show = harnessPanelId('client', id);
     const state = tools(s);
-    // By address: what a link to that device parses to, whoever is there.
     state.consoleNav = address
       ? parseConsoleNav(buildConsoleSearch({ ...DEFAULT_CONSOLE_NAV, show }))
       : applyConsoleNavPatch(state.consoleNav, { show });
   },
 });
-/** The devices whose app the team sees: the one on show. */
 export const shownWorldDevices = (s: ProductHarness): readonly string[] => {
   const shown = shownHarnessClient(
     resolveHarnessView(

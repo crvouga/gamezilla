@@ -9,7 +9,6 @@ import {
   expectQuoridorWallPreview,
 } from './quoridor-wall-preview.example';
 
-/** Full-size choices move all four pawns in turn. */
 export async function playHillPreciseCoordinates(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));
@@ -31,10 +30,6 @@ export async function playHillPreciseCoordinates(canvasElement: HTMLElement) {
   }
 }
 
-/**
- * Rotation preserves the full d4 proposal until cancellation or explicit commit.
- * A separate journey from the pawn moves so each fits the story deadline on a throttled phone.
- */
 export async function playHillWallPreview(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   await userEvent.click(canvas.getByTestId('game-session-board-coordinates'));

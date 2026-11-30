@@ -4,7 +4,6 @@ import type { Accessor } from 'solid-js';
 
 import type { CompletionResult } from './sql-completion';
 
-/** Completions under a SQL cell; the editor keeps the keyboard. */
 export function SqlCompletionPopup(props: {
   readonly result: CompletionResult;
   readonly selectedIndex: Accessor<number>;

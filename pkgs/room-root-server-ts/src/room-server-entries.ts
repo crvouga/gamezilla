@@ -8,7 +8,6 @@ import type {
 
 const crash: Assert = Assert.crash();
 
-/** The one committed batch shape, validated before persistence or reduction. */
 export function committedRoomEntries<E extends RoomEvent>(args: {
   readonly events: readonly E[];
   readonly base: number;

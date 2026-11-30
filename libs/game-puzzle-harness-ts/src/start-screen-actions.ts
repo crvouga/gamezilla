@@ -17,7 +17,6 @@ export const startPublishedThroughScreen = defineAction({
     const db = contentClient(s, clientId).db;
     let revisionId = '';
     try {
-      // Play puzzles asks for what is published, so it reaches the device.
       await openContentSection(contentWait(s), view, 'play');
       await waitForContent(s, async () => {
         const edition = discoverContent(
@@ -28,7 +27,6 @@ export const startPublishedThroughScreen = defineAction({
         revisionId = edition.id;
         return true;
       });
-      // Published puzzles are listed under Play puzzles; one press plays.
       await openLibraryEntry(
         contentWait(s),
         view,

@@ -111,8 +111,6 @@ export async function deriveScopeRowTopics(args: {
     args.queryRegistry,
     subTables
   );
-  // A row may defer to another held table (a membership to its room's row),
-  // so every subscription-driving table is read, not just the active hydrates.
   const allLive =
     driving.length > 0 ? await loadLiveRows(args.db, [...subTables]) : {};
 

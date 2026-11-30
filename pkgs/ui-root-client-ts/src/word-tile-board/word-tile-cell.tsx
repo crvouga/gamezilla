@@ -14,8 +14,6 @@ function BoardCell(props: {
   onFocusIndex: (index: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
-  // Unchanged squares keep their object, so this square's bindings rerun
-  // only when the square itself changes.
   const cell = createMemo(() => props.cells()[props.index]);
   const arrived = createBoardArrival(
     () => cell()?.state === 'committed' || cell()?.state === 'recent'
@@ -102,8 +100,6 @@ export function BoardRows(props: {
   onFocusIndex: (index: number) => void;
   onKey: (event: KeyboardEvent, index: number) => void;
 }): JSX.Element {
-  // Holds the focused index alone, so a focus move updates the square left
-  // and the square entered, not every square.
   const focused = createProjection<Record<number, boolean>>((draft) => {
     const index = props.focusIndex();
     for (const key of Object.keys(draft)) draft[Number(key)] = false;

@@ -1,4 +1,4 @@
-// @io-wall-ok — development process environment.
+// @io-wall-ok
 import { parseStackOptions } from './stack-options';
 
 export function devStackOptions() {

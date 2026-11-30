@@ -9,7 +9,6 @@ test.use({
   trace: 'on',
 });
 
-// regression: sokoban-wide-touch-screen-hides-steering
 test('storybook integration: Sokoban wide touch pad keeps full targets and sends one move per tap', async ({
   page,
 }, info) => {

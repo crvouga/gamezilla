@@ -3,8 +3,6 @@ import { LAST_LOCAL_ACCOUNT_ID_KEY } from '@libs/auth-shared-ts/auth-storage-key
 import { registerSokobanRecovery } from '@libs/runtime-harness-ts/sokoban-recovery.steps';
 import type { LiveWorld } from './live-world';
 
-// Serialized into the disposable actor's page. A second port joins the running
-// database broker as a proxy, so the TEMP trigger belongs to the app's connection.
 async function runOnOwner(dbName: string, sql: string): Promise<void> {
   const worker = new SharedWorker('/sql-workers/db-host-shared-worker.js', {
     name: 'sql-db-host-v1',

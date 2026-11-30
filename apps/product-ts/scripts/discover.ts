@@ -2,7 +2,6 @@ import { join, sep } from 'node:path';
 
 const TEST_GLOB = new Bun.Glob('**/*.test.{ts,tsx}');
 
-/** Heuristic: property tests import fast-check / assertProperty. */
 const PBT_MARKERS = [
   "from 'fast-check'",
   'from "fast-check"',
@@ -18,9 +17,7 @@ export async function discoverPbtTests(repoRoot: string): Promise<string[]> {
       cwd: join(repoRoot, base),
       onlyFiles: true,
     })) {
-      // Scans yield native separators; selections are repo-relative POSIX.
       const rel = scanned.split(sep).join('/');
-      // Skip harness and contract paths; PBT lives in unit/scenario suites.
       if (
         rel.includes('/tests/harness/') ||
         /\.contract\.test\.tsx?$/.test(rel)
@@ -37,7 +34,6 @@ export async function discoverPbtTests(repoRoot: string): Promise<string[]> {
   return files.sort();
 }
 
-/** Determinism replays vary HARNESS_SEED. Ordinary units run in their package. */
 export async function discoverSeededTests(repoRoot: string): Promise<string[]> {
   const tests = new Bun.Glob('{pkgs,libs}/*/tests/**/*.test.{ts,tsx}');
   const files: string[] = [];

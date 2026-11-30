@@ -4,7 +4,6 @@ import { join } from 'node:path';
 
 const SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
 
-/** The `clamp(…)` a declaration of `property` sets after `from` in `css`. */
 function clampAfter(css: string, from: string, property: string): string {
   const start = css.indexOf(property, css.indexOf(from));
   const open = css.indexOf('clamp(', start);
@@ -17,10 +16,7 @@ function clampAfter(css: string, from: string, property: string): string {
   throw new Error(`no clamp for ${property}`);
 }
 
-// regression: board-measure-mismatch — at one window a chess game's board
-// was 540px and a chess puzzle's 560px: the game sized its board to the
-// window's height less its chrome, the puzzle by its own rule. A square
-// puzzle board now takes the game board's measure.
+// regression: board-measure-mismatch
 test("a square puzzle board takes a game board's measure", () => {
   const game = readFileSync(join(SRC, 'game-ui.module.css'), 'utf8');
   const puzzle = readFileSync(join(SRC, 'screen-layouts.module.css'), 'utf8');

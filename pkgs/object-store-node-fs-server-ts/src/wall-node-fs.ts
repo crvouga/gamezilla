@@ -1,8 +1,4 @@
 // @io-wall-ok
-/**
- * Wall Node/Bun filesystem adapter — the only product module allowed to import
- * `node:fs/promises`. Pass into {@link ./impl-node-fs.ts createNodeFsObjectStore}.
- */
 import {
   mkdir,
   readdir,

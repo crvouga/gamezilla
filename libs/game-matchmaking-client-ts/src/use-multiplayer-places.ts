@@ -26,10 +26,6 @@ import {
 import type { MultiplayerControlsModel } from './use-multiplayer-controls';
 import type { MultiplayerData } from './use-multiplayer-data';
 
-/**
- * The stage finding an opponent stands in, from the game and the search
- * the space's host holds and whether this person may see them.
- */
 export function useMultiplayerStage(
   data: MultiplayerData,
   denied: Accessor<boolean>,
@@ -62,21 +58,11 @@ type Shown = {
   readonly place: MultiplayerPlace;
 };
 
-/**
- * The place this device shows within the stage. A stage change forgets the
- * place opened before it, so returning to an earlier stage opens on its
- * home too; the one exception is `multiplayerPlaceKept`. Leaving the moves,
- * by Back, by opening another place or by a stage change that does not
- * keep them, calls `leaveMoves`: the board returns to the game as it
- * stands.
- */
 export function useMultiplayerPlaces(
   stage: Accessor<MultiplayerStage>,
   leaveMoves: () => void
 ): ScreenPlaceNavigation<MultiplayerPlace> {
   const nav = useScreenPlace(MULTIPLAYER_PLACES, stage);
-  // What was last settled on: a kept place counts as shown before the
-  // navigation that opens it reports back.
   let before: Shown | undefined;
   const settle = (shown: Shown): Shown => {
     if (before === undefined) return shown;
@@ -88,8 +74,6 @@ export function useMultiplayerPlaces(
       }
       nav.home();
     }
-    // Leaving the moves is a command given now: whatever it reads, it reads
-    // as of this moment.
     if (before.place.screen === 'moves' && shown.place.screen !== 'moves')
       untrack(leaveMoves);
     return shown;
@@ -103,7 +87,6 @@ export function useMultiplayerPlaces(
   return nav;
 }
 
-/** What a new search from this screen is for, at the clock this device chose. */
 export function useMultiplayerFind(data: MultiplayerData) {
   const rules = useTurnGames();
   const [timeControl, setTimeControl] = createSignal(DEFAULT_TIME_CONTROL);
@@ -119,7 +102,6 @@ export function useMultiplayerFind(data: MultiplayerData) {
   return { find, choose: setTimeControl };
 }
 
-/** The resign or abort waiting to be confirmed, and carrying it out. */
 export function useMultiplayerConfirm(
   data: MultiplayerData,
   controls: MultiplayerControlsModel

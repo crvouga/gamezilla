@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { withDocumentPalette } from '@pkgs/ui-root-shared-ts/document-palette';
+import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts/inline-document-fragments';
 
 const repoRoot = join(import.meta.dirname, '../../..');
 
@@ -21,16 +22,25 @@ describe('development client startup', () => {
   });
   test('paints immediately while Vite prepares the client graph', () => {
     // regression: dev-cold-load-white-screen
+    const opening = inlineDocumentFragments(
+      {
+        'browser-opening.css': join(
+          repoRoot,
+          'pkgs/ui-root-client-ts/src/browser-opening.css'
+        ),
+        'browser-opening.html': join(
+          repoRoot,
+          'libs/app-root-client-ts/src/browser-opening.html'
+        ),
+      },
+      withDocumentPalette
+    );
     for (const app of ['product-client-ts', 'product-ts']) {
-      const html = source(`apps/${app}/index.html`).replace(
-        '/* include browser-opening.css */',
-        withDocumentPalette(
-          source('pkgs/ui-root-client-ts/src/browser-opening.css')
-        )
+      const html = opening.transformIndexHtml.handler(
+        source(`apps/${app}/index.html`)
       );
-      expect(html).toContain('<!-- include browser-opening.html -->');
+      expect(html).toContain('data-startup-shell');
       expect(html).not.toContain('startup-shell-caption');
-      // The canvas role reads its primitive, which carries the color.
       expect(html).toContain('--ui-color-background:var(--ui-color-bg)');
       expect(html).toContain(`--ui-color-bg:${COLOR_PALETTE.background}`);
       expect(html).not.toContain('animation:');
@@ -75,7 +85,6 @@ describe('development client startup', () => {
     }
   });
 
-  // regression: dev-fsevents-starves-client
   test('both web hosts use the workspace watcher policy', () => {
     for (const app of ['product-client-ts', 'product-ts']) {
       const config = source(`apps/${app}/vite.config.mts`);

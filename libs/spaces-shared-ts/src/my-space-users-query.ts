@@ -5,10 +5,6 @@ export const mySpaceUsers = defineQuery({
   name: 'mySpaceUsers',
   async run(ctx) {
     const actor = ctx.env.actorId;
-    // The spaces the actor hosts or sits in, read once as a derived table
-    // and joined to their seats. A nested `IN (…)` filter was evaluated
-    // again for every membership row, so this read grew with the square (or,
-    // nested twice, the cube) of every membership ever made.
     const rows = await ctx.db.query(sql`
       SELECT
         su.id,

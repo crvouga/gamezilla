@@ -14,14 +14,11 @@ import { Show } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 
 export type GameSearchStageExampleProps = {
-  /** The person chose a clock: its words show on their seat. */
   timed: boolean;
-  /** No connection: a still mark and the offline words. */
   offline: boolean;
   onStop: () => void;
 };
 
-/** A search under way: the stage where the board will be, and Stop in the dock. */
 export default function GameSearchStageExample(
   props: GameSearchStageExampleProps
 ): JSX.Element {

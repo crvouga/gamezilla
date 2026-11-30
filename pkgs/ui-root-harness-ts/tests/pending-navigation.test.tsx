@@ -136,7 +136,6 @@ function reloadIsBlocked(): boolean {
 
 async function startSaving(app: { clock: { advance: (ms: number) => void } }) {
   fireEvent.click(screen.getByTestId('save'));
-  // The spinner shows only once the wait is long enough to notice.
   app.clock.advance(LOADING_FACE_DELAY_MS);
   await screen.findByRole('button', { name: 'Saving' });
 }
@@ -286,7 +285,6 @@ test.each([false, true])(
     const provider = new Promise<string>((resolve) => {
       provide = resolve;
     });
-    // The browser dispatches `beforeunload` inside the call that leaves.
     const heldDepartures: boolean[] = [];
     const Router = createRouter({
       routes: [

@@ -26,14 +26,6 @@ import { steeringFor } from './light-cycles-steering-policy';
 import { type TimerProbe, timerProbe } from './light-cycles-timer-probe';
 import { LightCyclesWireTap } from './light-cycles-wire-tap';
 
-/**
- * The fixed virtual workload: four riders on their own devices plus
- * `spectators` watchers; every link 40 ms ± 10 ms each way, in order; each
- * alive rider turns toward open road every 500 ms; one rider away for 1 s
- * from a third of the window; one 200 ms stall of the authority host at
- * half; one batch of five refused commands at two thirds. The target score
- * is 9, so no window ends the game.
- */
 export const LIGHT_CYCLES_PROFILE_WORKLOAD = Object.freeze({
   latencyMs: 40,
   jitterMs: 10,
@@ -50,7 +42,6 @@ export type ProfilePeer = {
   readonly id: string;
   readonly seat: LightCyclesSeat | null;
   readonly replica: SimulationReplica;
-  /** Virtual ms from publication to this device accepting it. */
   readonly ages: number[];
 };
 
@@ -64,7 +55,6 @@ export type LightCyclesProfile = {
   sample: ReturnType<typeof summarize> | null;
 };
 
-/** A device's replica on the production snapshot path, without a renderer. */
 function addPeer(profile: LightCyclesProfile, id: string): ProfilePeer {
   const { kit, session, tap } = profile;
   const replica = new SimulationReplica({
@@ -152,7 +142,6 @@ function steer(profile: LightCyclesProfile): void {
   }
 }
 
-/** The away rider's device comes back and asks for a current arena, as a screen does. */
 async function rejoin(profile: LightCyclesProfile): Promise<void> {
   await profile.kit.node(AWAY).reconnect();
   profile.peers.get(AWAY)!.replica.reset();
@@ -181,7 +170,6 @@ async function runWorkload(
   }
 }
 
-/** Riding starts and every device holds a current arena before measuring. */
 export const primeLightCyclesProfile = defineAction({
   name: 'primeLightCyclesProfile',
   act: async (profile: LightCyclesProfile) => {

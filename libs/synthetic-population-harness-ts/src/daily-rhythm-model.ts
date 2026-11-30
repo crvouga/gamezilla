@@ -1,9 +1,3 @@
-/**
- * The daily-rhythm model's Synthetic Users — Cedar, Maple and Birch — held
- * online by the deployed worker, their days beginning and ending. On every
- * beat the worker renews and lets go of those it holds and brings online
- * the Synthetic User kept away longest whenever there is room.
- */
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import {
@@ -53,7 +47,6 @@ async function rowNamed(s: ProductHarness, name: string): Promise<Row> {
   return row;
 }
 
-/** Its day, as its persona says: on (`now` within it) or over. */
 async function setDay(s: ProductHarness, name: string, on: boolean) {
   const row = await rowNamed(s, name);
   const persona = personaOf(row);
@@ -67,7 +60,6 @@ async function setDay(s: ProductHarness, name: string, on: boolean) {
   );
 }
 
-/** Cedar, Maple and Birch, none of them on their daily schedule, with the desired population. */
 export const givenDailyRhythm = scenarioAction({
   name: 'givenDailyRhythm',
   act: async (s, desired: number) => {
@@ -91,13 +83,11 @@ export const givenDailyRhythm = scenarioAction({
   },
 });
 
-/** Rather than live through hours, the Synthetic User's daily schedule begins now. */
 export const dayBegins = scenarioAction({
   name: 'dayBegins',
   act: (s, name: string) => setDay(s, name, true),
 });
 
-/** The Synthetic User's device loses its connection, or has it again. */
 export const deviceConnection = scenarioAction({
   name: 'deviceConnection',
   act: async (s, name: string, connected: boolean) => {
@@ -105,13 +95,11 @@ export const deviceConnection = scenarioAction({
   },
 });
 
-/** Rather than live through hours, the Synthetic User's daily schedule is over now. */
 export const dayEnds = scenarioAction({
   name: 'dayEnds',
   act: (s, name: string) => setDay(s, name, false),
 });
 
-/** The held Synthetic User starts a game, or its game reaches its result. */
 export const playsGame = scenarioAction({
   name: 'playsGame',
   act: async (s, name: string, playing: boolean) => {
@@ -119,7 +107,6 @@ export const playsGame = scenarioAction({
   },
 });
 
-/** What the daily-rhythm model names: whose day it is, who is online now or kept away, and who plays. */
 export async function observeDailyRhythm(s: ProductHarness) {
   const now = s.harness.clock.now();
   const leased = await s.harness.serverSql.sqlClient.query(

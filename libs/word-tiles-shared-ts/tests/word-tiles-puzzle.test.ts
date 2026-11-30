@@ -58,7 +58,6 @@ describe('one-move challenges', () => {
     expect(low.accepted).toBe(true);
     if (!low.accepted) return;
     expect(rules.complete(def, low.state)).toBe(false);
-    // Another placement is judged on the same frozen board, not after the first.
     const again = rules.apply(def, low.state, 'play:j8=0');
     expect(again.accepted && rules.complete(def, again.state)).toBe(false);
   });

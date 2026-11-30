@@ -23,7 +23,6 @@ export type SyntheticPopulationEventsTableProps = {
   readonly onRetry: () => void;
 };
 
-/** One event's correlation and context, read-only, over the table. */
 function EventDetail(props: {
   event: SyntheticPopulationEventView | null;
   onClose: () => void;

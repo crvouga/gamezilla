@@ -10,7 +10,6 @@ type RoomNamespace = {
   get(id: object): { fetch(request: Request): Promise<Response> };
 };
 
-/** The API composition root supplies its private Room namespace binding. */
 export function createRoomService(
   namespace: RoomNamespace | undefined
 ): RoomServicePort {

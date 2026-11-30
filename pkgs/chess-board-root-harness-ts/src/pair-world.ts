@@ -44,7 +44,6 @@ export function mountPair(w: BoardWorld) {
   return pair;
 }
 
-/** Address a real mounted board and settle its injected asynchronous ports. */
 export async function observePairInput(
   w: BoardWorld,
   name: PairSide,

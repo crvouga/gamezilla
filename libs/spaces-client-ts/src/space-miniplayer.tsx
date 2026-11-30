@@ -15,7 +15,6 @@ import { useSpaceMiniplayerVisibleSpaceIds } from './use-space-miniplayer-visibl
 
 type Placement = 'bar' | 'dock';
 
-/** The pill for what is minimized: one space, or a count of several. */
 function LivePill(props: {
   readonly placement: Placement;
   readonly single: string | null;
@@ -44,7 +43,6 @@ function LivePill(props: {
   );
 }
 
-/** Hands the pill to the wide app bar for as long as it is mounted. */
 function PublishToAppBar(props: { readonly pill: JSX.Element }): JSX.Element {
   usePublishLiveSpace(props.pill);
   return null;

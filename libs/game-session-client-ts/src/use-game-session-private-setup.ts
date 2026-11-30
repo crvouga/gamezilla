@@ -8,12 +8,6 @@ import { useTurnGames } from '@pkgs/turn-game-client-ts/turn-games-context';
 import { useRandom } from '@pkgs/uuid-client-ts/solid';
 import { type Accessor, createMemo, createSignal } from 'solid-js';
 
-/**
- * The person's own private setup in the space's game session, for a game
- * whose sides prepare one: the setup this device holds (theirs alone), the
- * arrangement they are making before they are ready, and whether it is one
- * complete setup. Nothing here ever holds another side's setup.
- */
 export function useGameSessionPrivateSetup(
   current: Accessor<GameSession | null>,
   myId: Accessor<string>
@@ -42,7 +36,6 @@ export function useGameSessionPrivateSetup(
       : (own() ?? '');
   });
   return {
-    /** Whether the game session's sides prepare private setups. */
     has: (): boolean => setupRules() !== undefined,
     own,
     draft,

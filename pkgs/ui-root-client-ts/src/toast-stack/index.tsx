@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { t } from '@lingui/core/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -50,7 +48,6 @@ export type ToastStackProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** The alerts' words, so a new or changed alert shows again once closed. */
 function alertsKey(nodes: readonly unknown[]): string {
   return nodes
     .map((node) => (node instanceof Node ? (node.textContent ?? '') : ''))
@@ -74,8 +71,6 @@ function alertsKey(nodes: readonly unknown[]): string {
  * ```
  */
 export function ToastStack(props: ToastStackProps): JSX.Element {
-  // A stack inside another's alerts (a feature's own alerts passed on as a
-  // session's notices) adds its alerts to that stack, never a second one.
   const nested = useContext(InStack);
   return (
     <Show when={!nested} fallback={props.children}>
@@ -95,13 +90,10 @@ function StackBody(props: ToastStackProps): JSX.Element {
   );
   const key = createMemo(() => alertsKey(nodes()));
   const [dismissed, setDismissed] = createSignal<string | null>(null);
-  // A changed alert clears the dismissal; until that write lands, the old
-  // dismissal (a different key) already lets the new alert show.
   createEffect(key, (now) => {
     if (now !== untrack(dismissed)) setDismissed(null);
   });
   const shown = (): boolean => nodes().length > 0 && dismissed() !== key();
-  // A clearing alert fades out still showing its words.
   const held = createMemo((prev: readonly unknown[] | undefined) =>
     nodes().length > 0 ? nodes() : (prev ?? [])
   );

@@ -12,7 +12,6 @@ import { renameSpaceMutation } from '@libs/spaces-shared-ts/rename-space-mutatio
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-/** Changes made in a space, told inside that space. */
 const IN_SPACE_CHANGES: readonly string[] = [
   renameSpaceMutation.name,
   endSpaceMutation.name,
@@ -21,7 +20,6 @@ const IN_SPACE_CHANGES: readonly string[] = [
   removeSpaceUserMutation.name,
 ];
 
-/** Changes that leave the person outside a space, told on the lobby. */
 const LOBBY_CHANGES: readonly string[] = [
   createSpaceMutation.name,
   endSpaceMutation.name,

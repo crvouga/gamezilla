@@ -56,7 +56,6 @@ const gameSchema = z.object({
   setup_ready: z.string().nullable().optional(),
   execution: simulationExecutionSchema.optional(),
 });
-/** The accepted game a match room shares. Clock fields travel with a timed game. */
 export type MatchRoomGame = z.infer<typeof gameSchema>;
 export const MultiplayerGameChanged = createMessageNamespace('chess-match')(
   'game-changed',
@@ -68,7 +67,6 @@ export function matchRoomGame(state: RoomState): MatchRoomGame | null {
   return parsed.success ? parsed.data : null;
 }
 
-/** Readiness only grows: a delayed delivery never takes a chosen setup back. */
 function readinessWithdrawn(
   current: MatchRoomGame,
   game: MatchRoomGame
@@ -78,8 +76,6 @@ function readinessWithdrawn(
   return current.revision === game.revision && sides(current) > sides(game);
 }
 
-/** One accepted match, shared by the clients in both spaces. Only mutation
- * deliveries can change its board; connected watchers cannot forge events. */
 export const matchRoomModule = defineRoomModule<
   RoomState,
   Message,

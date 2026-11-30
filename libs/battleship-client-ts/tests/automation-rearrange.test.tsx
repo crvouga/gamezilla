@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { BattleshipSetupBoard } from '@libs/battleship-client-ts/battleship-setup-board';
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
@@ -19,7 +18,6 @@ const BLUE =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
 const RED =
   'fleet:carrier@f2h;battleship@f4h;cruiser@f6h;submarine@f8h;destroyer@f10h';
-/** A fleet whose ships lie where Red's carrier goes before it moves. */
 const CROSSING =
   'fleet:carrier@b1h;battleship@g2v;cruiser@a5h;submarine@a7h;destroyer@a9h';
 
@@ -29,7 +27,6 @@ afterEach(async () => {
   driver = undefined;
 });
 
-/** The setup board holding `initial`, driven as the game automation drives it. */
 function setupBoardDriver(initial: string) {
   const time = createHarnessClock();
   const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
@@ -110,7 +107,6 @@ test('phone multiplayer setup arranges the literal fleet through the default pre
   }
 });
 
-// regression: harness-package-tests-default-five-second-timeout
 // regression: battleship-inert-overview-skips-harness-input
 // regression: battleship-carrier-setup-lineup-timeout
 test('the setup adapter attempts Carrier at G1 through the visible precision controls', async () => {

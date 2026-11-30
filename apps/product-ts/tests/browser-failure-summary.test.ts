@@ -11,7 +11,6 @@ const ACCOUNT = 'a63ba7ed-145a-4b8c-8161-eed141a55334';
 const DEVICE = 'd0228b57-28c8-4971-93cd-a3e70f62ab83';
 const STARTUP = { read: () => '', stages: BROWSER_STARTUP_STAGES };
 
-// regression: client-startup-pending-stage-missing
 test('failure evidence retains pending boot stages without copying arbitrary diagnostic values', async () => {
   const { timers } = createHarnessClock();
   const result = await captureBrowserStorageEvidence({
@@ -130,7 +129,6 @@ test('unavailable or stalled browser storage cannot mask the original failure', 
 });
 
 // regression: journey-failure-screen-truncated
-// Shard 42 lost the host's Numberlink screen behind two transport dumps.
 test('a bounded CI log tail retains both device screens after transport evidence', () => {
   const host = 'browser failure state (host): content-author';
   const peer = 'browser failure state (peer): puzzle-content-edition';

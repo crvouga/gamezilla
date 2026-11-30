@@ -1,9 +1,3 @@
-/**
- * Relations the accessible name computation keeps on random names and
- * contents (AccName 1.2 § 4.3.2): the precedence of its sources, hidden
- * content never speaking, and whitespace normalization.
- */
-
 import { describe, expect, test } from 'bun:test';
 import {
   accessibleName,
@@ -21,7 +15,6 @@ const text = fc
 
 const spoken = text.filter((value) => value.trim().length > 0);
 
-/** A button holding `content` as text, and a separate labelling span. */
 function button(content: string): { document: Document; button: Element } {
   const document = page();
   const element = document.createElement('button');

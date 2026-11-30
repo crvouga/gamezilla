@@ -5,9 +5,6 @@ import { journeyScreensDriver } from './journey-screens-driver';
 const PUBLISH = ['content-author', 'content-author-publish'] as const;
 
 // regression: journey-withdraw-pressed-while-publication-reads
-// Verify Nightly 43408857120: the Numberlink offline journey's cleanup pressed
-// Withdraw while its publication was still read, with View above it; View
-// went, and the press hit the builder beside Withdraw.
 test('withdraws once the publication read settles, not while View still sits above Withdraw', async () => {
   const device = journeyScreensDriver({
     start: 'library',
@@ -23,7 +20,6 @@ test('withdraws once the publication read settles, not while View still sits abo
         'content-author-stage',
         'content-open-publish',
       ],
-      // A press here lands where Withdraw is about to leave.
       checking: [
         ...PUBLISH,
         'content-publication-status',
@@ -44,7 +40,6 @@ test('withdraws once the publication read settles, not while View still sits abo
     textArrives: { 'checking:content-publication-status': 'published' },
     expectText: ({ id }, value, options) => {
       expect(id).toBe('content-publication-status');
-      // Both settled labels end so; neither in-flight one does.
       for (const label of ['Published', 'Previously published'])
         expect(label.includes(value)).toBe(true);
       for (const label of ['Checking publication', 'Awaiting confirmation'])

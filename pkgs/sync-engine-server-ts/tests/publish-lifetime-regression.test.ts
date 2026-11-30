@@ -3,7 +3,6 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { publishPushMessages } from '@pkgs/sync-engine-server-ts/notify-channels';
 
 // regression: push-publish-outlives-request
-// A slow accepted publish must finish before the caller releases its HTTP scope.
 test('push publication retains request ownership until the publisher completes', async () => {
   let accept!: () => void;
   const accepted = new Promise<void>((resolve) => {

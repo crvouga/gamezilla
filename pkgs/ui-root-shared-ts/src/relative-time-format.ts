@@ -1,29 +1,16 @@
-/**
- * Framework-free relative-time bucketing for {@link useRelativeTimeLabel}.
- *
- * Returns structured parts so the component can localise them with Lingui
- * (`just now`, `{n}m ago`, `{n}h ago`, `{n}d ago`).
- */
-
 export type RelativeTimeParts =
   | { readonly kind: 'justNow' }
   | { readonly kind: 'minutes'; readonly value: number }
   | { readonly kind: 'hours'; readonly value: number }
   | { readonly kind: 'days'; readonly value: number }
-  /** `at` was not parseable; render the trimmed source string verbatim. */
   | { readonly kind: 'raw'; readonly value: string };
 
-/** How often a live label re-evaluates. */
 export const RELATIVE_TIME_TICK_MS = 30_000;
 
 const MINUTE_MS = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 
-/**
- * Bucket `at` (ISO or any `Date.parse`-able string) relative to `nowMs`.
- * Future or sub-minute differences resolve to `justNow`.
- */
 export function relativeTimeParts(
   at: string,
   nowMs: number

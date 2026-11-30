@@ -1,8 +1,3 @@
-/**
- * Performance monitor ports — injected from the wall adapter (`wall.ts`).
- * Product / UI code never calls `performance.now` or rAF directly.
- */
-
 export type PerfSnapshot = {
   readonly fps: number;
   readonly slowFramePct: number;
@@ -40,7 +35,6 @@ export const EMPTY_PERF_SNAPSHOT: PerfSnapshot = {
   heapMb: null,
 };
 
-/** No-op sampler for harness / hosts without a frame loop / tests. */
 export function createNoopPerfSampler(): PerfSampler {
   return {
     start: () => undefined,

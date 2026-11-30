@@ -11,11 +11,6 @@ import {
   puzzleReviewEvtNs,
 } from './puzzle-review-selection';
 
-/**
- * The game a puzzle's position belongs to, among the registered games: the
- * one game recognising it (positions name exactly one game), refused when
- * that game does not offer puzzles.
- */
 export function puzzleGamesOf(games: TurnGames): PuzzleGameLookup {
   return (position) => {
     if (!games.games.some((game) => game.rules.recognizes(position)))
@@ -29,15 +24,6 @@ export function puzzleGamesOf(games: TurnGames): PuzzleGameLookup {
   };
 }
 
-/**
- * The space's puzzle session, installed once in every space whose games
- * offer puzzles (`defineGame` declares it for a game with
- * `capabilities.puzzles`): one host solves a puzzle of any such game while
- * the space watches and suggests, and the puzzle the space reviews from its
- * stats. Its room state and messages keep their durable names
- * (`chess.puzzle.*`, `chess-puzzle-play-cmd` / `-evt`, and the review's
- * `chess.main-menu.selected-review-*` in `chess-cmd` / `chess-evt`).
- */
 export const PUZZLE_SESSIONS: SharedGameModule = {
   id: 'puzzle-session',
   bind: (games) => ({

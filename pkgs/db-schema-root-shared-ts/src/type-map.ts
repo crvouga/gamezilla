@@ -18,8 +18,6 @@ export const SQLITE_TYPE_SQL: Record<ColumnType, SqlitePhysicalType> = {
   text: 'TEXT',
   integer: 'INTEGER',
   boolean: 'INTEGER',
-  // ISO-8601 strings on the wire (Postgres timestamptz → JSON). STRICT rejects
-  // TEXT into INTEGER, so local physical type must be TEXT.
   timestamp: 'TEXT',
   json: 'TEXT',
   real: 'REAL',
@@ -28,7 +26,6 @@ export const SQLITE_TYPE_SQL: Record<ColumnType, SqlitePhysicalType> = {
   date: 'TEXT',
 };
 
-/** information_schema `udt_name` values that map to a logical token. */
 export const PG_UDT_TO_TOKEN: Readonly<Record<string, ColumnType>> = {
   uuid: 'uuid',
   text: 'text',
@@ -43,7 +40,6 @@ export const PG_UDT_TO_TOKEN: Readonly<Record<string, ColumnType>> = {
   date: 'date',
 };
 
-/** Map information_schema / pg type names back to logical tokens. */
 export function pgTypeToToken(
   udtName: string,
   dataType: string
@@ -79,12 +75,6 @@ export function normalizeSqliteType(
   }
   return null;
 }
-/**
- * Alias → canonical physical type. Canonical values are exactly the forms
- * used by {@link PG_TYPE_SQL} plus the allowlisted overrides in
- * `physical-types.ts`, so a declared column and an introspected `udt_name`
- * compare equal iff they are the same physical type.
- */
 export const PG_PHYSICAL_ALIASES: Readonly<Record<string, string>> = {
   int8: 'bigint',
   float8: 'double precision',
@@ -93,7 +83,6 @@ export const PG_PHYSICAL_ALIASES: Readonly<Record<string, string>> = {
   'timestamp with time zone': 'timestamptz',
 };
 
-/** Canonicalize a Postgres physical type name (`udt_name` or declared form). */
 export function normalizePgPhysical(value: string): string {
   const lower = value.toLowerCase();
   return PG_PHYSICAL_ALIASES[lower] ?? lower;

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   type ComponentDataSet,
@@ -19,7 +17,6 @@ import { Maximize2Icon } from '../icons';
 import { BreadcrumbPills } from '../screen-breadcrumb-trail/pills';
 import styles from './bar-surface.module.css';
 
-/** The accent a space wears on its bar: a faint wash. */
 export type BarAccent = 'primary' | 'amber' | 'coral' | 'mint' | 'sky';
 
 export type BarSurfaceProps = {
@@ -67,14 +64,12 @@ export function BarSurface(props: BarSurfaceProps): JSX.Element {
   );
 }
 
-/** One primary destination in the app bar or the phone's tab bar. */
 export type AppNavItem = {
   readonly id: string;
   readonly label: string;
   readonly icon: IconComponent;
   readonly active: boolean;
   readonly onClick: () => void;
-  /** DOM `data-*` identifiers for the destination. */
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
@@ -115,8 +110,6 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
           color={props.item.active ? 'onPrimary' : 'textSecondary'}
         />
       </span>
-      {/* Current or not, the label is the same face and weight, so
-          selecting a destination never moves the row. */}
       <span
         class={styles['appBarItemLabel']}
         data-slot="label"
@@ -132,7 +125,7 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
  * `AppBar` -- the app's own bar when no space is open: a floating plastic
  * sheet with the product's mark, the primary destinations centered (the
  * current one a raised tile of violet plastic, `aria-current="page"`), a
- * minimized space's `LiveSpacePill`, and the account. On a subscreen (a
+ * account. A minimized space’s `LiveSpacePill` sits on its own row below. On a subscreen (a
  * screen with ancestors) the destinations give way to its breadcrumbs. An open space
  * replaces it with its `SpaceBar`; the two never stack. Wide layouts only:
  * a phone navigates from the `BottomTabBar`.
@@ -173,12 +166,14 @@ export function AppBar(props: AppBarProps): JSX.Element {
           </div>
         </Show>
         <div class={styles['appBarEnd']}>
-          <div class={styles['appBarLive']}>{live()}</div>
           <Show when={trailing()}>
             {(node) => <div class={styles['appBarAccount']}>{node()}</div>}
           </Show>
         </div>
       </BarSurface>
+      <Show when={live()}>
+        {(node) => <div class={styles['appBarLive']}>{node()}</div>}
+      </Show>
     </div>
   );
 }
@@ -198,7 +193,7 @@ export type LiveSpacePillProps = {
   /** Reopens the space. */
   onOpen: () => void;
   /**
-   * `bar` (default): set into the app bar. `dock`: compact chip above a
+   * `bar` (default): below the app bar. `dock`: compact chip above a
    * phone's tab bar.
    */
   placement?: 'bar' | 'dock' | undefined;
@@ -208,7 +203,7 @@ export type LiveSpacePillProps = {
 };
 
 /**
- * `LiveSpacePill` -- a minimized space, still running: a dark well set into
+ * `LiveSpacePill` -- a minimized space, still running: a separate return control below
  * the app bar with a status light, what is running and where it
  * stands ("Chess · your turn"), and an expand glyph. Pressing it reopens
  * the space at once, without a transition. It replaces the bottom

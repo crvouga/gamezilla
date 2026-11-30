@@ -9,10 +9,8 @@ import {
   syncEngineMutations,
 } from '@pkgs/sync-engine-shared-ts/tables';
 
-/** Bump to wipe CACHE tables on next open (hard-cutoff schema change). */
 export const SCHEMA_EPOCH = 12;
 
-/** Retired local tables dropped on epoch migrate (legacy + pre-prefix names). */
 export const RETIRED_LOCAL_TABLES = [
   '_row_scopes',
   '_upload_state',
@@ -47,7 +45,6 @@ async function backfillLocalMutationColumns(db: SqlClient): Promise<void> {
   }
 }
 
-/** Apply local framework defineTable schema (declared-only ownership). */
 export async function ensureFrameworkSchema(db: SqlClient): Promise<void> {
   await reconcileSqliteSchema(db, syncEngineLocalSchema, {
     ownership: 'declared-only',
@@ -57,7 +54,6 @@ export async function ensureFrameworkSchema(db: SqlClient): Promise<void> {
 
 const queueSchema = registerTables([syncEngineMutations]);
 
-/** Record replay on the queued writes before a cache table can disappear. */
 export async function markPendingForCacheReplay(db: SqlClient): Promise<void> {
   await reconcileSqliteSchema(db, queueSchema, { ownership: 'declared-only' });
   await db.run(sql`UPDATE sync_engine_mutations SET cache_replay_required = 1

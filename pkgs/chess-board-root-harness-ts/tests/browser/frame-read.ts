@@ -1,4 +1,3 @@
-/** Browser reads of painted geometry and the native compositor timeline. */
 export const frameRead = `(() => {
   const board = document.querySelector('[data-testid="browser-board"]');
   const attacker = board.querySelector('[data-piece-square="d5"]');

@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Commands that cannot help with unreadable content are not offered. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { ContentAttemptControls } from '@libs/game-puzzle-client-ts/content-attempt-controls';
 import { ContentDraftPlaytest } from '@libs/game-puzzle-client-ts/content-draft-playtest';
@@ -78,9 +75,6 @@ const writer = {
 } as unknown as Parameters<typeof ContentAttemptControls>[0]['writer'];
 
 // regression: puzzle-unreadable-content-keeps-commands
-// A puzzle whose content cannot be read kept Undo, Redo and Restart usable,
-// though restarting reopens the same unreadable puzzle. A merely unreadable
-// saved position still offers Restart, its documented recovery.
 test('unreadable puzzle content disables Undo, Redo and Restart', () => {
   mount(game(), () => (
     <ContentAttemptControls

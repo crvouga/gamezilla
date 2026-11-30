@@ -13,7 +13,6 @@ test.each([1, 99])(
   async (schemaVersion) => {
     // regression: synthetic-population-recovery-waits-outside-game
     // regression: synthetic-native-pair-different-games
-    // regression: synthetic-population-incompatible-snapshot-loses-match
     // regression: synthetic-population-native-fixture-expiry
     // regression: synthetic-native-realms-incompatible-game-pools
     const backend = await runtimeBackend(2);
@@ -45,8 +44,6 @@ test.each([1, 99])(
           )
             return false;
           // regression: synthetic-population-handoff-observes-recent-telemetry
-          // First moves must be accepted by the game server before advancing time.
-          // Recent telemetry is bounded and is not the authority for this condition.
           const moves = await backend.acceptedGameMoves();
           return users.every((user) =>
             moves.some(
@@ -67,11 +64,9 @@ test.each([1, 99])(
           },
         ])
       );
-      // Abrupt termination cannot publish a final checkpoint or release ownership.
       for (const realm of first) realm.stopRenewing();
       first[0]!.session.abort();
       backend.advanceServerTime(first[0]!.assignment.config.leaseMs + 1);
-      // A partitioned old realm is still alive here. Backend ownership rejects it.
       expect(await first[1]!.session.renew(false)).toBe(false);
       if (schemaVersion !== 1)
         for (const user of playing)
@@ -133,6 +128,5 @@ test.each([1, 99])(
       await backend.close();
     }
   },
-  // Every move first waits out a human-like thinking time.
   150_000
 );

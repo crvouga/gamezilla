@@ -21,7 +21,6 @@ type PersonContext = {
   readonly store: TraceStore;
 };
 
-/** Name, place, and the time on a person's own clock. */
 export async function personCommand(
   ctx: PersonContext,
   args: ObsArgs
@@ -68,7 +67,6 @@ export async function personCommand(
   return { code: report.code, text: report.text };
 }
 
-/** `--slow-ms 500`; a span this long gets its own timeline row. */
 function slowThreshold(args: ObsArgs): number | undefined {
   const text = stringFlag(args, 'slow-ms');
   if (text === undefined) return DEFAULT_SLOW_MS;

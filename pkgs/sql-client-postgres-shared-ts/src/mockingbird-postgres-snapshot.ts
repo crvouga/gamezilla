@@ -1,9 +1,9 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-const PGMM_MAGIC0 = 0x50; // P
-const PGMM_MAGIC1 = 0x47; // G
-const PGMM_MAGIC2 = 0x4d; // M
-const PGMM_MAGIC3 = 0x4d; // M
+const PGMM_MAGIC0 = 0x50;
+const PGMM_MAGIC1 = 0x47;
+const PGMM_MAGIC2 = 0x4d;
+const PGMM_MAGIC3 = 0x4d;
 
 const SNAPSHOT_KIND = 'mockingbird-postgres';
 
@@ -34,7 +34,6 @@ function base64ToBytes(b64: string): Uint8Array {
   return out;
 }
 
-/** JSON envelope around a PGMM blob (not `pg_dump`). */
 export function encodeMockingbirdPostgresSnapshotEnvelope(
   pgmm: Uint8Array
 ): Uint8Array {

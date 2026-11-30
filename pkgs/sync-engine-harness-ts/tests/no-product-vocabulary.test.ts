@@ -3,12 +3,6 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
-/**
- * `@pkgs/sync-engine` must stay product-agnostic. Fail if runtime / docs
- * mention host-domain vocabulary (table names, product features, monorepo).
- * The example domain under `src/harness/example-app/` is exempt — it models a domain on purpose.
- */
-
 const PKG_ROOT = join(import.meta.dir, '..');
 
 const SCAN_DIRS = [
@@ -18,12 +12,6 @@ const SCAN_DIRS = [
 ] as const;
 const SCAN_FILES = ['../sync-engine-server-ts/README.md'] as const;
 
-/**
- * Word / phrase denylist — keep tight; false positives waste review time.
- * Domain vocabulary only: the host's brand names are not listed here, because
- * the host repository's brand policy already refuses every spelling of them
- * in every file, these included.
- */
 const DENY: readonly { readonly re: RegExp; readonly label: string }[] = [
   { re: /\bspaces_users\b/, label: 'spaces_users' },
   { re: /\bspaces_open_sessions\b/, label: 'spaces_open_sessions' },
@@ -40,7 +28,6 @@ const DENY: readonly { readonly re: RegExp; readonly label: string }[] = [
   { re: /\bfolders\b/i, label: 'folders' },
   { re: /\bchess\b/i, label: 'chess' },
   { re: /\bpuzzle\b/i, label: 'puzzle' },
-  // Quoted / SQL-ish profile table refs — not English "profile" alone.
   { re: /['"`]profile['"`]/, label: 'profile-table' },
   { re: /\bFROM profile\b/i, label: 'FROM profile' },
   { re: /\bINTO profile\b/i, label: 'INTO profile' },

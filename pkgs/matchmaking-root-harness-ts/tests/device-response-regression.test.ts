@@ -34,8 +34,6 @@ const waiting: CurrentSearch = {
   result: { status: 'waiting', data: {}, metadata: null },
 };
 
-// regression: matchmaking-delayed-view-overwrites-offline
-// The network response was sent before connection loss, but arrives afterwards.
 test('a response arriving after connection loss cannot change the offline view', async () => {
   const { device, pending } = transport();
   const read = device.refresh();
@@ -45,8 +43,6 @@ test('a response arriving after connection loss cannot change the offline view',
   expect(device.view()).toBeNull();
 });
 
-// regression: matchmaking-delayed-view-overwrites-newer
-// The earlier waiting response arrives after an acknowledged stopped response.
 test('an older response cannot overwrite a newer accepted view', async () => {
   const { device, pending } = transport();
   const earlier = device.refresh();

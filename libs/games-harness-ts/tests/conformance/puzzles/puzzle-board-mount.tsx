@@ -1,12 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A game's puzzle board mounted alone inside the app's providers a board
- * may read (translations, clock, theme, audio and sounds preference), as the
- * platform's puzzle screens mount it, driven by a DOM driver. A suite module
- * of its own because the conformance planner loads suites without the JSX
- * transform.
- */
-
 import type {
   PuzzleBoardMarks,
   PuzzleBoardProps,
@@ -39,7 +30,6 @@ export type MountedBoardProps = Partial<PuzzleBoardProps> & {
   readonly position: string;
 };
 
-/** A driver over `game`'s puzzle board, reporting its moves to `played`. */
 export function puzzleBoardDriver(
   game: TurnHarnessGame,
   props: MountedBoardProps,

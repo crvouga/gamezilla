@@ -1,31 +1,17 @@
 import {
-  createFrameResizeObserver,
-  observeElementResize,
-} from './observe-element-resize';
-/**
- * Live widths of a changing set of DOM elements, keyed by id (one
- * `ResizeObserver` for all of them). A key keeps its last width after its
- * element unmounts, so an item that collapsed into a menu is still budgeted
- * at the width it had. A `0` width (not laid out, or a DOM without layout)
- * is reported as unknown.
- */
-
-import {
   type Accessor,
   createEffect,
   createSignal,
   onCleanup,
   onSettled,
 } from 'solid-js';
+import {
+  createFrameResizeObserver,
+  observeElementResize,
+} from './observe-element-resize';
 
 export type KeyedWidths = {
-  /**
-   * A `ref` callback that tracks its element under `key` until the calling
-   * owner is cleaned up. Call it in a component body or a list row
-   * (`ref={widths.track(key)}`): the first read waits for the mount.
-   */
   track: (key: string) => (el: HTMLElement) => void;
-  /** Last measured width for `key`, or `undefined` when never measured. */
   width: (key: string) => number | undefined;
 };
 

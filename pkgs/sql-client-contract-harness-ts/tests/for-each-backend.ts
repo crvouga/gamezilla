@@ -1,7 +1,3 @@
-/**
- * Open each factory, run `fn`, cleanup sample tables, close ephemeral engines.
- */
-
 import { openBackend } from './registry';
 import { withBackendSample } from './run-program';
 import type { LogicalSchema } from './schema';

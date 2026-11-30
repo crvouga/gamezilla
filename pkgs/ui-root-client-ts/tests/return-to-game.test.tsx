@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The way back to an unfinished game: one command that goes there, docked
- * like the miniplayer or inline in place of a command it replaces.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import { ReturnToGame } from '@pkgs/ui-root-client-ts/return-to-game';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
@@ -51,7 +45,6 @@ test('docked: flush and stacked on compact, a card-shaped row on wide', () => {
   const compact = mount(390, 'dock');
   expect(compact.getAttribute('data-placement')).toBe('dock');
   expect(compact.classList.contains('rounded-none')).toBe(true);
-  // The words keep the bar's width; the command runs under them.
   expect(compact.classList.contains('flex-col')).toBe(true);
   cleanup();
   const wide = mount(1440, 'dock');

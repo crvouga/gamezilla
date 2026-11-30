@@ -1,4 +1,3 @@
-/** Observe native frame work, including records already delivered as microtasks. */
 export function observeFrameWork(script: string): string {
   return `(async () => {
     let writes = 0;

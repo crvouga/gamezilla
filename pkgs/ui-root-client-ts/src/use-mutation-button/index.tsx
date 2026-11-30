@@ -1,34 +1,3 @@
-/**
- * `useMutationButton` -- drive a {@link Button}'s `feedback` lifecycle from an
- * async operation. The button reads the same `idle -> loading -> success /
- * error` phases as `MutationModal`, but inline, and only shows what a person
- * would notice: an operation that answers within {@link LOADING_FACE_DELAY_MS}
- * (most local-first writes) never flashes the spinner. Success shows the
- * check for `successHoldMs` before `onSuccess` (or an auto-reset); with a
- * hold of 0 the button stays on its resting face and `onSuccess` runs at
- * once. Errors stay until retried. A press while one is in flight joins it.
- *
- * Use this for lightweight, no-confirm mutations where a full modal is
- * overkill -- joining a space, creating a space, saving a form field.
- *
- * Returned `buttonProps` / `fabProps` are reactive (getter-backed): spread
- * them straight onto the component (`<Button {...join.buttonProps} />`).
- *
- * @example
- * ```tsx
- * const join = useMutationButton({
- *   operation: () => joinSpace(spaceId),
- *   labels: {
- *     idle: t`Join space`,
- *     loading: t`Joining…`,
- *     success: t`Joined`,
- *     error: t`Couldn't join`,
- *   },
- * });
- * return <Button {...join.buttonProps} />;
- * ```
- */
-
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
@@ -47,7 +16,6 @@ import { LOADING_FACE_DELAY_MS, useSlowLoading } from '../use-slow-loading';
 export { LOADING_FACE_DELAY_MS };
 
 export type MutationButtonLabels = {
-  /** Resting label (the action prompt). */
   idle: JSX.Element;
   loading?: JSX.Element | undefined;
   success?: JSX.Element | undefined;
@@ -55,25 +23,15 @@ export type MutationButtonLabels = {
 };
 
 export type UseMutationButtonParams = {
-  /** An operation handing off to another page can release its own navigation guard. */
   operation: (allowDeparture: () => void) => Promise<void>;
   labels: MutationButtonLabels;
-  /** Runs after the success face has been shown for `successHoldMs`. */
   onSuccess?: (() => void) | undefined;
-  /** Side-effect notified on failure (e.g. structured logging). */
   onError?: ((error: Error) => void) | undefined;
-  /** Side-effect notified on every phase change (sounds, analytics). */
   onPhaseChange?: ((transition: MutationStateTransition) => void) | undefined;
-  /**
-   * How long the success face shows before `onSuccess` runs and the button
-   * resets to idle. Defaults to the env-provided hold, then 900ms.
-   */
   successHoldMs?: number | undefined;
-  /** Disable the button in the idle phase (e.g. failed validation). */
   disabled?: boolean | undefined;
 };
 
-/** Props to spread onto a {@link Button}. */
 export type MutationButtonProps = Pick<
   ButtonProps,
   | 'title'
@@ -86,7 +44,6 @@ export type MutationButtonProps = Pick<
   | 'disabled'
 >;
 
-/** Props to spread onto a `FloatingActionButton`. */
 export type MutationFabProps = {
   feedback: ButtonFeedback;
   onClick: () => void;
@@ -100,15 +57,10 @@ export type MutationFabProps = {
 };
 
 export type UseMutationButtonResult = {
-  /** The operation's phase, for logic (disable a field while it runs). */
   feedback: Accessor<ButtonFeedback>;
-  /** The face the button shows: `feedback` without a spinner too quick to see. */
   face: Accessor<ButtonFeedback>;
-  /** Populated only while `feedback() === 'error'`. */
   error: Accessor<Error | null>;
-  /** Run the operation; never rejects (failures surface via `feedback`). */
   run: () => Promise<void>;
-  /** Return to idle and drop any captured error. */
   reset: () => void;
   buttonProps: MutationButtonProps;
   fabProps: MutationFabProps;
@@ -141,11 +93,6 @@ export function ariaLabelForPhase(
   }
 }
 
-/**
- * The face a mutation button shows, and the success hold that ends its run.
- * The spinner waits {@link LOADING_FACE_DELAY_MS}; a hold of 0 skips the
- * check and runs `onSuccess` at once.
- */
 function useButtonFace(args: {
   lifecycle: UseMutationLifecycleResult;
   holdMs: () => number;
@@ -172,7 +119,6 @@ function useButtonFace(args: {
     () => (lifecycle.phase() === 'success' ? holdMs() : undefined),
     (hold) => {
       if (hold === undefined) return undefined;
-      // Nothing to show: carry on at once rather than after a blank beat.
       if (hold === 0) {
         finish();
         return undefined;

@@ -1,5 +1,3 @@
-/** Each browser scenario gets a clone of its declared schema on the real wire. */
-
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
 import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
 import { parseMockingbirdPostgresSnapshotEnvelope } from '@pkgs/sql-client-postgres-shared-ts/mockingbird-postgres-snapshot';

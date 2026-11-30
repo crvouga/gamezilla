@@ -1,9 +1,3 @@
-/**
- * Battleship with the keyboard alone and by listening, and with reduced
- * motion: the same gestures and boards, read the way such a person meets
- * them.
- */
-
 import { expect } from 'bun:test';
 import {
   chooseBattleshipTarget,
@@ -27,10 +21,8 @@ import {
 } from './battleship-world';
 
 const SETTLE_MS = 10_000;
-/** How the board says what a shot found. */
 const FOUND = { hit: 'hit', miss: 'missed at' } as const;
 
-/** What `actor` hears once it includes `words`. */
 function hears(w: BattleshipWorld, actor: string, words: RegExp) {
   return w.s.until((s) => battleshipHeard(s, actor), {
     maxMs: SETTLE_MS,
@@ -121,7 +113,6 @@ Then(
     expect(sunk).not.toEqual([]);
     for (const cell of sunk) {
       expect(cell.ship).toBe(shipNamed(ship));
-      // A sunk ship's cells are her hits, and say so.
       expect(cell.label).toMatch(/\bhit\b.*\bsunk\b/);
     }
     for (const cell of misses) expect(cell.label).toMatch(/\bmiss\b/);

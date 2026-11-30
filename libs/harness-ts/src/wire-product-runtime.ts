@@ -1,8 +1,3 @@
-/**
- * Default {@link ProductRuntime}: launch / reset / dispose actors on the
- * host UI. `openHarness` replaces it to add snapshot restore and teardown.
- */
-
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import {
   type ActorBrowserStorage,
@@ -21,10 +16,6 @@ export type WireProductRuntimeOptions = {
   readonly onDispose?: () => Promise<void>;
 };
 
-/**
- * Install `surface.runtime` so `spawnActor` / explore work without `openHarness`.
- * Returns the live entry map for hosts that need extra teardown (HTTP listener).
- */
 export function wireProductRuntime(
   surface: ProductHarness,
   options?: WireProductRuntimeOptions
@@ -60,10 +51,6 @@ export function wireProductRuntime(
       entries.set(id, entry);
       return entry.handle;
     },
-    /**
-     * Kill the app and open it again on the same device: the UI and the live
-     * client go away, the local database / secure storage namespace stay.
-     */
     async restartActor(id) {
       const existing = entries.get(id);
       const storage = browserDevices.get(id);

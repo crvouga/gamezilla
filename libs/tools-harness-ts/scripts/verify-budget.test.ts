@@ -118,8 +118,6 @@ describe('resolveRunDeadlineSeconds', () => {
   });
 
   test('CI gets its own absolute ceiling, never a scaled one', () => {
-    // Scaling the run deadline by the runner multiplier is what let a wedged
-    // Verify run sit for 90 minutes. The multiplier is for per-task budgets.
     expect(resolveRunDeadlineSeconds({}, { slowRunner: true })).toBe(
       CI_RUN_DEADLINE_SECONDS
     );
@@ -132,14 +130,10 @@ describe('resolveRunDeadlineSeconds', () => {
   ])(
     'the CI deadline fires before the %s step timeout',
     (file, name, deadline) => {
-      // Otherwise GitHub kills the job first and nobody learns which task hung.
       const workflow = readFileSync(
         join(import.meta.dirname, '../../../.github/workflows', file),
         'utf8'
       );
-      // Only the step's own keys: stop at the next step (`- …`). The gate's
-      // step names both profiles' timeouts; the `pr` one is the default read
-      // here, and `verify-profile.test.ts` holds the nightly one.
       const step = new RegExp(
         `- name: ${RegExp.escape(name)}\\n(?:(?!\\s*- ).*\\n)*?\\s+timeout-minutes:\\s*(?:\\$\\{\\{ inputs\\.profile == 'nightly' && \\d+ \\|\\| )?(\\d+)`
       ).exec(workflow);
@@ -193,7 +187,6 @@ describe('resolveRunDeadlineSeconds', () => {
     // regression: verify-chrome-apt-stalls-pr-gate
     expect(renderer).not.toMatch(/apt-get|install-dependencies: true/);
     // regression: windows-chrome-installer-needs-pwsh
-    // mise unpacks the pinned Chrome on every OS; no installer action.
     expect(renderer).toContain('mise install http:chrome-for-testing');
     expect(renderer).not.toContain('setup-chrome');
   });

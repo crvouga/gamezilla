@@ -61,8 +61,6 @@ describe('partitionActionBarItems', () => {
   });
 
   test('reserves a More slot when two or more overflow', () => {
-    // 3 slots of 44 stride → fitted overflow = 1 (d). Reserving More gives 2
-    // visible + 2 overflow, which is preferred over a singleton menu.
     const p = partitionActionBarItems(items, {
       containerWidth: 3 * 44,
       buttonSize: 36,
@@ -80,7 +78,6 @@ describe('partitionActionBarItems', () => {
         item('high', { priority: 10 }),
         item('hidden', { overflow: 'always' }),
       ],
-      // 3 slots: one is reserved for More, leaving pinned + highest priority.
       { containerWidth: 3 * 44, buttonSize: 36, slotWidth: 36 }
     );
     expect(ids(p.visible)).toEqual(['pinned', 'high']);
@@ -121,21 +118,18 @@ describe('partitionActionBarItems', () => {
       item('share', { overflow: 'always' }),
       item('leave', { overflow: 'always' }),
     ];
-    // people 100 + end 44 + More 44 + gaps 16 = 204.
     expect(
       ids(
         partitionActionBarItems(items, { ...layout, containerWidth: 204 })
           .visible
       )
     ).toEqual(['people', 'end']);
-    // One px short: End no longer fits beside the 100px pill and More.
     const short = partitionActionBarItems(items, {
       ...layout,
       containerWidth: 203,
     });
     expect(ids(short.visible)).toEqual(['people']);
     expect(ids(short.overflow)).toEqual(['end', 'share', 'leave']);
-    // Too narrow for the pill beside More: More alone.
     const tiny = partitionActionBarItems(items, {
       ...layout,
       containerWidth: 151,
@@ -245,7 +239,6 @@ describe('adapters', () => {
   });
 });
 
-// regression: action-bar-pinned-item-collapses-before-title
 describe('actionBarMinWidth', () => {
   test('keeps room for every never item beside the More trigger', () => {
     const items = [

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -82,11 +80,6 @@ function CompactRow<R>(props: {
   );
 }
 
-/**
- * On a phone there are no column headers to press, so a sortable table
- * offers its order as chips (one per sortable column) and a button that
- * flips the direction.
- */
 function CompactSort<R>(props: {
   columns: readonly TableColumn<R>[];
   sort: TableSort | undefined;

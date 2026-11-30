@@ -25,7 +25,6 @@ function SpaceOpenRoomSlot(props: { readonly spaceId: string }): null {
       clientId: state.clientId,
     }),
     (now) => {
-      // A null room keeps any buffered commands: it may still be hydrating.
       setEntry(
         now.spaceId,
         now.room === null
@@ -55,10 +54,6 @@ export function SpaceOpenRoomsProvider(props: {
   const stableIds = createMemo<readonly string[]>((previous) =>
     sessions.isLoading() ? (previous ?? []) : sessions.spaceIds()
   );
-  // While the open-session query is loading, keep prior ids mounted and also
-  // include any ids already present in `spaceIds` so an optimistic create
-  // cannot unmount a brand-new room slot (which stuck the event log on
-  // "Connecting…" / "Reconnecting…" with no WebSocket).
   const mountedIds = createMemo(() => {
     if (sessions.isLoading()) {
       return Array.from(new Set([...stableIds(), ...sessions.spaceIds()]));
@@ -107,7 +102,6 @@ function SpaceOpenRoomSlots(props: {
   );
 }
 
-/** A public link can observe availability before joining, without taking a seat. */
 function SpaceRoomCandidate(props: {
   readonly spaceId: string;
   readonly isOpen: boolean;

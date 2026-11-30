@@ -1,10 +1,3 @@
-/**
- * Preview imports the production font CSS before this loader runs. Reject a
- * missing registration: fonts.ready alone can resolve before any face exists.
- * Keep failures native to Storybook; never mark the canvas successful here.
- */
-
-/** Every face and weight the design system paints. */
 export const STORY_FONTS = [
   { family: 'Fredoka Variable', weight: '600' },
   { family: 'Nunito Sans Variable', weight: '400' },
@@ -12,7 +5,6 @@ export const STORY_FONTS = [
   { family: 'Nunito Sans Variable', weight: '700' },
 ] as const;
 
-/** Whether a registered `font-weight` (`600` or a variable `300 700`) covers `weight`. */
 function covers(registered: string, weight: string): boolean {
   const [low = Number.NaN, high = low] = registered.split(/\s+/).map(Number);
   const value = Number(weight);

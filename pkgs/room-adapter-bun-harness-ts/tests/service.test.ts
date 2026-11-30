@@ -9,9 +9,7 @@ import {
 import type { RoomServiceReceipt } from '@pkgs/room-root-shared-ts/room-service';
 import type { RoomState } from '@pkgs/room-root-shared-ts/types';
 
-// regression: localhost-room-service-upgrade
 test('private service commands use the same authoritative room as sockets and deduplicate delivery', async () => {
-  // regression: room-host-service-tests-stale-send-status
   const { clock, timers } = createHarnessClock();
   let id = 0;
   const wakes: Promise<void>[] = [];

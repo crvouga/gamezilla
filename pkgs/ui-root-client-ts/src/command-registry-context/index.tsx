@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { Keyword } from '@pkgs/keyword-shared-ts/keyword';
 import { useKvOptional } from '@pkgs/kv-root-client-ts/solid';
 import type { Kv } from '@pkgs/kv-root-shared-ts/interface';
@@ -40,9 +38,7 @@ export type CommandRegistryProviderProps = {
 export type CommandRegistryContextValue = {
   readonly store: CommandRegistryStore;
   readonly historyStore: HistoryStore;
-  /** Reactive registry snapshot. */
   readonly commands: Accessor<CommandRegistrySnapshot>;
-  /** Reactive recent-command ids (most recent first). */
   readonly historyIds: Accessor<HistorySnapshot>;
   readonly isOpen: Accessor<boolean>;
   readonly open: () => void;
@@ -79,7 +75,6 @@ type PaletteState = {
 function createPaletteState(): PaletteState {
   const [isOpen, setIsOpen] = createSignal(false);
   const [query, setQuery] = createSignal('');
-  // A new query puts the selection back on the first result.
   const [selectedIndex, setSelected] = createSignal(() => {
     query();
     return 0;
@@ -149,8 +144,6 @@ function createInvoke(args: {
     } finally {
       state.setRunningId(null);
       invoking = false;
-      // Whoever awaits `invoke` continues with the palette already closed
-      // (or showing the error) and focus back where it was.
       flush();
     }
   };
@@ -208,7 +201,6 @@ export function CommandRegistryProvider(
   props: CommandRegistryProviderProps
 ): JSX.Element {
   const ambientKv = useKvOptional();
-  // Static configuration: read once, like every other service provider.
   const config = untrack(() => ({
     kv: props.kv !== undefined ? props.kv : (ambientKv ?? null),
     storageKey: props.storageKey,
@@ -224,7 +216,6 @@ export function CommandRegistryProvider(
   void historyStore.hydrate();
   const value = createContextValue({ store, historyStore });
 
-  // Reactive: hosts (harness) gate shortcuts on focus without remounting.
   const shortcutsEnabled = (): boolean => props.enableDefaultShortcuts ?? true;
   useRegistryDocumentShortcuts({
     enabled: shortcutsEnabled,
@@ -233,8 +224,6 @@ export function CommandRegistryProvider(
     toggle: value.toggle,
     invoke: value.invoke,
   });
-  // Close when an enclosing `KeyboardShortcutScope` deactivates (another
-  // overlay took over), regardless of whether default shortcuts are bound.
   const scopeActive = useKeyboardShortcutsEnabled(() => true);
   createEffect(
     () => !scopeActive() && value.isOpen(),

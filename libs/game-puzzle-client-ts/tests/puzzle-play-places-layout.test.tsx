@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Which of the puzzle feed's small screens holds which control. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 import { flush } from 'solid-js';
@@ -17,7 +14,6 @@ afterEach(cleanup);
 const shown = (testId: string): boolean =>
   screen.queryByTestId(testId) !== null;
 
-/** A line with one move reached, the board before it. */
 const FEED_LINE = {
   plies: [{ plyIndex: 0, solveIdxAfter: 1, label: 'g6', before: 'b' }],
   selectedSolveIdx: 0,
@@ -55,7 +51,6 @@ test('play: the status line, the board, what solving allows, the line and one wa
   expect(shown('chess-puzzle-move-ply-1')).toBe(true);
   expect(shown('chess-puzzle-line-open')).toBe(true);
   expect(shown('chess-puzzle-feed-summary')).toBe(true);
-  // What other places hold is not here.
   for (const elsewhere of [
     'chess-puzzle-move-nav-back',
     'chess-puzzle-action-next',
@@ -68,10 +63,7 @@ test('play: the status line, the board, what solving allows, the line and one wa
   expect(filledCommands()).toEqual([]);
 });
 
-// regression: puzzle-phone-board-pushed-down — on a phone the feed's
-// settings line and the coach stacked over the board, which started about
-// 300px down the screen. Only the status line is over the board now, on
-// every size: the settings row sits with the commands, under the board.
+// regression: puzzle-phone-board-pushed-down
 test('the same screen on a phone and a desktop: only the status line is over the board', () => {
   mountPlay('play', {}, 390);
   const phone = shownIds();
@@ -254,7 +246,6 @@ test('result: how it went, the rating it made, and Next puzzle as the one filled
     'chess-puzzle-feed-summary',
   ])
     expect(shown(command)).toBe(true);
-  // The board keeps the puzzle's last move under the coach's words on it.
   expect(shown('board')).toBe(true);
   expect(region('PuzzleHeader').textContent).toContain(
     'Something on the board is undefended.'
@@ -289,7 +280,6 @@ test('result: its rows lead to the line and to the settings', () => {
   expect(opened).toEqual(['line', 'feed']);
 });
 
-// regression: chess-puzzle-phone-board-too-small
 test('width-driven chess bypasses height fitting without changing the default puzzle layout', () => {
   mountPlay('play');
   expect(region('PuzzleScreen').getAttribute('data-board-sizing')).toBe(

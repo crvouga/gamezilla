@@ -9,11 +9,6 @@ const PuzzleLinkScreen = deferredComponent(
   'PuzzleLinkScreen'
 );
 
-/**
- * Shared puzzle links open outside the space's game screens, for every
- * registered game offering puzzles: a link's puzzle id names its game by
- * its namespace. The route keeps its established path.
- */
 export function createPuzzleLinkClient(turnGames: TurnGames) {
   return defineSubClient({
     name: 'puzzle-link',

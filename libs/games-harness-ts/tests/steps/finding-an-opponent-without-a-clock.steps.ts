@@ -91,7 +91,6 @@ Then(
   '{actor} sees {actor} as her/his opponent, with a rating of {string} and her/his side, without a clock choice',
   async (w, actor: string, opponent: string, rating: string) => {
     await w.s.apply(openFindingAnOpponent, actor, gameOf(w).shared.id);
-    // regression: no-clock-opponent-uses-actor-alias
     const name = await w.s.read(nameEveryoneSeesOf, opponent);
     expect(name).toBeTruthy();
     const label = `${name} (${rating})`;

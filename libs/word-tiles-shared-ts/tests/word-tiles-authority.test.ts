@@ -187,7 +187,6 @@ describe('exchanges and passes', () => {
       'pass',
       'pass',
     ]);
-    // Q10 Z10 and five A = 25; seven E = 7.
     expect(actions[5]).toBe('pass;end:25,7');
     expect(position.ended).toBe('scoreless');
     expect(position.scores).toEqual([-25, -7]);
@@ -221,7 +220,6 @@ describe('going out', () => {
       hidden,
       `play:${at('h8', a!)}.${at('h9', t!)}`
     );
-    // CAT: C3 A1 (h8 double word) T1 = 10; the others hold Q+Z = 20 and E+E = 2.
     expect(result.action).toBe('play:h8A.h9T;end:0,20,2');
     expect(result.position.ended).toBe('out');
     expect(result.position.scores).toEqual([10 + 10 + 22, 10, 3]);

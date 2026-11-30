@@ -1,22 +1,4 @@
-// @io-wall-ok — evidence capture entry: drives a browser against a running Storybook.
-
-/**
- * Reproducible visual evidence for a design change, captured from the
- * Storybook screen fixtures (seeded data inside the real app frame).
- *
- * ```sh
- * STORYBOOK_PORT=6116 bun run storybook            # in another terminal
- * bun pkgs/ui-root-harness-ts/scripts/capture-evidence.ts --phase before
- * # …switch to the change…
- * bun pkgs/ui-root-harness-ts/scripts/capture-evidence.ts --phase after --videos
- * ```
- *
- * Screenshots land in `.cache/evidence/<phase>/<name>-<viewport>.png`,
- * videos in `.cache/evidence/videos/`, and an axe summary per screen in
- * `.cache/evidence/<phase>/axe.json`. A shot whose story does not exist in
- * the running Storybook is skipped and listed, so one list serves both the
- * old and the new tree.
- */
+// @io-wall-ok
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -54,7 +36,6 @@ async function storyIds(): Promise<Set<string>> {
   );
 }
 
-/** Opens a story the way the Storybook checks do: local only, fonts loaded. */
 export async function openStory(page: Page, story: string): Promise<void> {
   await page.goto(`${base}/iframe.html?id=${story}&viewMode=story`);
   await page

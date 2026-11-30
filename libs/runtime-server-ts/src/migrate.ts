@@ -1,16 +1,5 @@
 // @api-wall-ok
 // @io-wall-ok
-/**
- * Programmatic app Postgres reconcile orchestration.
- *
- * This is composition-root work — it reconciles *this product's* schema — so it
- * lives with the fold rather than in `@libs/db`. An infra package that
- * depended on the composition root made a cycle the moment subs started
- * depending on the server shell.
- *
- * Root `db:migrate` / infra run `libs/runtime-server-ts/scripts/migrate-cli.ts`. Tests
- * and CI boot `@pkgs/postgres-mockingbird-server-ts` first.
- */
 
 import { join } from 'node:path';
 import { assertNonProdDatabaseUrlForTooling } from '@libs/db-server-ts/database-url-policy-tooling';
@@ -46,11 +35,9 @@ import {
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 const configStore = createRepoTreeObjectStore({ rootDir: REPO_ROOT });
-/** Composition root: migrate CLI / in-process migrate owns wall I/O. */
 const now = wallClock.now;
 const timers = wallTimers;
 
-/** Concurrent migrates serialize via advisory lock; these cover contention. */
 const MIGRATE_RETRY_DELAYS_MS = [
   0, 3_000, 8_000, 15_000, 30_000, 60_000, 90_000, 120_000,
 ] as const;
@@ -68,11 +55,8 @@ const WAIT_FOR_POSTGRES_RETRY_MS = 1_000;
 export type MigratePhase = 'all' | 'schema' | 'indexes' | 'packs';
 
 export type MigratePostgresAppOptions = {
-  /** Wait until DATABASE_URL accepts connections (local embedded boot). */
   readonly wait?: boolean;
-  /** Defaults to `all`. */
   readonly phase?: MigratePhase;
-  /** Override URL resolution (env → Infisical dev → `.dev.vars`). */
   readonly databaseUrl?: string;
 };
 
@@ -121,9 +105,7 @@ async function resolveDatabaseUrlForMigrate(
   if (!preferLocalSecretsOnly()) {
     try {
       live = await fetchSecret('DATABASE_URL');
-    } catch {
-      // Infisical unavailable — fall through to local `.dev.vars`.
-    }
+    } catch {}
   }
   const selected = selectMigrateDatabaseUrl({
     live,
@@ -139,10 +121,6 @@ async function resolveDatabaseUrlForMigrate(
   return (await store.getRequired('DATABASE_URL')).readSecretValue();
 }
 
-/**
- * A production environment's deploy migrates its own database; every other
- * environment must not be pointed at a production one.
- */
 async function assertMigrateDatabasePolicy(databaseUrl: string): Promise<void> {
   const secretsEnv = await resolveSecretsEnvForMigrate();
   if (isProductionEnv(envFile(secretsEnv))) return;
@@ -246,7 +224,6 @@ async function runMigrateOnce(
       ...deps,
       skipIndexReconcile: phase === 'schema',
     });
-    // The games' starter puzzles: proven, then published once, never edited.
     await prepareTurnGames(TURN_GAMES);
     await sqlClient.transaction((tx) =>
       seedStarterContent(tx, GAME_DEFINITIONS, wallClock.now())
@@ -266,9 +243,6 @@ async function runMigrateOnce(
   }
 }
 
-/**
- * Reconcile the composed app schemas against the resolved (or overridden) URL.
- */
 export async function migratePostgresApp(
   options: MigratePostgresAppOptions = {}
 ): Promise<void> {

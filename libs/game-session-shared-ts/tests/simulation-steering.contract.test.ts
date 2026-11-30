@@ -57,7 +57,6 @@ test("one of a person's devices steers their seat until another of theirs claims
     expect(await applied()).toBe(1);
     await turn(other);
     expect(await applied()).toBe(2);
-    // Each device that does not steer is told so; nothing else goes wrong.
     expect(rig.errors).toEqual([
       expect.objectContaining({
         reason: 'another of your devices steers this game',

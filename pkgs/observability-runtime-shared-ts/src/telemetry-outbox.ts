@@ -18,7 +18,6 @@ type Options = {
   readonly endpoints: Readonly<Record<Signal, string>>;
 };
 
-/** SDK acknowledgement means locally persisted; remote delivery retries independently. */
 export class TelemetryOutbox {
   readonly http: HttpClient;
   private pending: Promise<void> | undefined;
@@ -90,7 +89,6 @@ export class TelemetryOutbox {
   }
 
   private async drain(): Promise<void> {
-    // Rescan after a pass so batches enqueued during delivery are not stranded.
     while (!this.stopped) {
       const keys = await this.options.store.listKeys();
       if (keys.length === 0) return;

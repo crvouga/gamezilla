@@ -18,7 +18,6 @@ import { hostDeferringEnd } from './journey-space';
 import type { JourneyHost } from './journey-types';
 import { openSokobanLibrary } from './sokoban-authoring-journey';
 
-/** The pack Sokoban ships: its library entry is named by its document. */
 const STARTER_PACK = 'content-bundled-bundled:sokoban:sokoban-starter';
 
 export type SokobanOfflineJourney = {
@@ -29,7 +28,6 @@ export type SokobanOfflineJourney = {
 
 const device = (ui: Driver) => ({ ui, timeoutMs: JOURNEY_WAIT_MS });
 
-/** Both people are in the app, then lose the connection; Alice builds and playtests, Bob plays. */
 export async function keepSokobanWorkOffline(
   host: JourneyHost
 ): Promise<SokobanOfflineJourney> {
@@ -75,7 +73,6 @@ export async function keepSokobanWorkOffline(
     await contentTap(device(ui), 'content-open-playtest');
     await SOKOBAN_JOURNEY_BOARD.solve(device(ui));
     await expectJourneyCompletion(device(ui), 'Playtest solved');
-    // Back from the playtest returns to its builder.
     await leaveContentStage(device(ui));
     await ui.get('content-author').expect.visible(device(ui));
   });
@@ -84,7 +81,6 @@ export async function keepSokobanWorkOffline(
     await contentTap(device(ui), STARTER_PACK);
     await contentTap(device(ui), 'content-pack-next');
     await startJourneyAttempt(device(ui));
-    // The first starter puzzle: a step right, then a push onto the goal.
     await SOKOBAN_JOURNEY_BOARD.solve(device(ui));
     await expectJourneyCompletion(device(ui), 'Completion saved');
   });
@@ -117,14 +113,11 @@ export async function reconnectSokobanPeople(host: JourneyHost): Promise<void> {
   await host.peerDevice.online();
 }
 
-/** Alice's publication went ahead, Bob discovers it, and his starter completion stayed. */
 export async function observeReconnectedSokoban(
   host: JourneyHost,
   kept: SokobanOfflineJourney
 ): Promise<void> {
   await host.act('observeSokobanPublishedAfterReconnecting', async (ui) => {
-    // Publication went ahead once the pending notice is gone; tapping before
-    // then races the notice collapsing above the button.
     await ui
       .get('content-publication-pending')
       .expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
@@ -146,7 +139,6 @@ export async function observeReconnectedSokoban(
       { ui, timeoutMs: JOURNEY_WAIT_MS },
       kept.revisionId
     );
-    // A published puzzle opens straight onto its own board.
     if (
       (await contentAttribute(
         device(ui),

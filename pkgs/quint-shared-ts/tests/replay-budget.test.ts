@@ -8,7 +8,6 @@ import {
 } from '@pkgs/quint-shared-ts/wall';
 import fc from 'fast-check';
 
-/** A trace that takes `actions` in order, after `init`. */
 function trace(...actions: string[]): ItfTrace {
   return {
     vars: [],
@@ -39,7 +38,6 @@ describe('replay selection', () => {
       trace('open', 'close', 'lock', 'unlock'),
       trace('close'),
     ];
-    // Trace 4 alone takes every action; the budget then fills from the front.
     expect([...replaySelection(traces, BOUND, 1)]).toEqual([4]);
     expect([...replaySelection(traces, BOUND, 3)].sort()).toEqual([0, 1, 4]);
     expect(replaySelection(traces, BOUND, 64).size).toBe(6);
@@ -100,7 +98,6 @@ describe('replay selection', () => {
               )
             );
           expect(taken(selected)).toEqual(taken(traces.keys()));
-          // The cover is the only reason to exceed the budget.
           const cover = replaySelection(traces, bound, 1);
           expect(selected.size).toBe(
             Math.min(traces.length, Math.max(budget, cover.size))

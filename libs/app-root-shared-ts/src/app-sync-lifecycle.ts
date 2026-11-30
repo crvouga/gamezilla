@@ -1,10 +1,3 @@
-/**
- * Browser foreground / online signals → sync-engine `AppLifecycle` port.
- * Created once per engine; listeners stay for the document lifetime.
- * Falls back to an always-foreground, always-online port when no DOM exists
- * (test hosts without `document`).
- */
-
 import type {
   NetworkState,
   NetworkStatePort,
@@ -54,12 +47,6 @@ function reachable(state: NetworkState): boolean {
   return state.isConnected !== false && state.isInternetReachable !== false;
 }
 
-/**
- * `lifecycle`, offline also while the device's network state says so, such
- * as when the person chose Work offline: the engine, and every online-only
- * action, know at once that the device is offline, as its screens do.
- */
-// regression: work-offline-online-only-action-refused-locally
 export function withNetworkState(
   lifecycle: AppLifecycle,
   network: NetworkStatePort
@@ -97,7 +84,6 @@ export function withNetworkState(
   };
 }
 
-/** The engine's lifecycle: the browser's, and the device's network state. */
 export function createAppSyncLifecycle(
   network: NetworkStatePort
 ): AppLifecycle {

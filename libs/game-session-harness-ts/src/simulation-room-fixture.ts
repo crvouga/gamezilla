@@ -24,11 +24,6 @@ import {
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 import { initialHarnessPosition } from './simulation-fixtures';
 
-/**
- * An admitted, active session for mechanics/transport probes, without a UI or
- * database. `players` fills the game's seats in order: a person's id, or
- * `null` for a bot. It defaults to Alice and Bob for a two-seat game.
- */
 export function simulationRoomFixture(
   options: {
     readonly game: GameRegistration;
@@ -41,7 +36,6 @@ export function simulationRoomFixture(
   random: Random
 ) {
   const base = createSpaceModule(
-    // A module name is letters and dashes; a mode id may carry its seat count.
     assertRoomModuleName(
       options.game.id.replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')
     ),
@@ -68,7 +62,6 @@ export function simulationRoomFixture(
   );
   return {
     ...base,
-    // Permission/admission suites own access policy. These probes start after admission.
     connectionView: () => ({ mode: 'full' as const }),
     initialState: () => ({
       ...base.initialState(),
@@ -111,7 +104,6 @@ function fixtureGame(
   return game;
 }
 
-/** Read the saved court and execution checkpoint from a room snapshot. */
 export function simulationRoomCourt(state: RoomState) {
   const game = GameSessionsAttr.from(state).current;
   return game?.execution === undefined
@@ -119,7 +111,6 @@ export function simulationRoomCourt(state: RoomState) {
     : { position: game.fen, execution: game.execution };
 }
 
-/** The fixture's current game: which one, at what revision, and whether it runs. */
 export function simulationRoomGame(state: RoomState) {
   const game = GameSessionsAttr.from(state).current;
   return game === null
@@ -127,7 +118,6 @@ export function simulationRoomGame(state: RoomState) {
     : { id: game.id, revision: game.revision, status: game.status };
 }
 
-/** The result the screen reads from its room once the live simulation ends. */
 export function simulationRoomResult(state: RoomState) {
   const game = GameSessionsAttr.from(state).current;
   if (game?.status !== 'completed') return null;
@@ -143,10 +133,6 @@ export function simulationRoomResult(state: RoomState) {
 
 export type SimulationRoomOperation = 'rematch' | 'ready' | 'start';
 
-/**
- * The command a person's screen sends for a choice in the current game: kept
- * on their device for a practice with bots, sent to the room otherwise.
- */
 export function simulationRoomChoice(
   game: GameRegistration,
   state: RoomState,

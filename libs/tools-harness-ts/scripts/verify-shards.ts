@@ -19,12 +19,10 @@ export type VerifyPlan = {
   readonly shards: readonly VerifyShard[];
 };
 
-/** Stable code-point order, independent of the runner's locale. */
 function compare(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
-/** Keep only genuine producer/consumer chains together; source nodes never execute. */
 function groups(tasks: readonly VerifyTask[]): VerifyTask[][] {
   const parent = new Map(tasks.map((task) => [task.taskId, task.taskId]));
   function root(id: string): string {
@@ -47,11 +45,6 @@ function groups(tasks: readonly VerifyTask[]): VerifyTask[][] {
   return [...result.values()];
 }
 
-/**
- * A task that is solver proofs from start to end: a package's model verification
- * or a part of one, or the whole-product proofs in the product app's
- * contract suite.
- */
 function solverTask(taskId: string): boolean {
   return (
     /#verify:models(?::\d+){0,2}$/.test(taskId) ||
@@ -78,14 +71,6 @@ function cost(group: readonly VerifyTask[]): number {
   return group.reduce((sum, task) => sum + taskWeight(task), 0);
 }
 
-/**
- * Verify shards worth starting. Every shard pays a runner's checkout and
- * install before its first task, so uncached work is packed into shards of
- * about `targetSeconds` instead of spread over all `count`. Each uncached
- * solver group owns a runner of its own, and so does any other group of a
- * target or more: its seconds fill its own runner, never a share of the
- * runners the smaller groups are packed into.
- */
 export function shardWidth(
   ordered: readonly (readonly VerifyTask[])[],
   count: number,
@@ -97,7 +82,6 @@ export function shardWidth(
   return Math.min(count, preferredWidth(ordered, targetSeconds));
 }
 
-/** Dedicated proof lanes plus the runners needed to pack other work at target. */
 function preferredWidth(
   ordered: readonly (readonly VerifyTask[])[],
   targetSeconds: number
@@ -111,12 +95,6 @@ function preferredWidth(
   return Math.max(1, solvers + own + Math.ceil(packed / targetSeconds));
 }
 
-/**
- * The fewest shards that hold the work with none past `fillSeconds`: a group
- * at least that long fills a shard alone, the rest pack together. Unlike
- * {@link preferredWidth} it reserves no proof lanes; those are a preference
- * a small pool cannot afford, not a deadline.
- */
 function deadlineWidth(
   ordered: readonly (readonly VerifyTask[])[],
   fillSeconds: number
@@ -128,24 +106,17 @@ function deadlineWidth(
   return Math.max(1, own + Math.ceil(packed / fillSeconds));
 }
 
-/** The runners that can take a plan's shards, and how full one shard may get. */
 export type ShardCapacity = {
   readonly runners: number;
-  /** Seconds of estimated work a shard may hold and still finish inside its deadline. */
   readonly fillSeconds: number;
 };
 
-/** What starting one more shard costs, and how much of its runner's time must be tasks. */
 export type ShardSizing = {
-  /** Seconds a shard spends outside its tasks: checkout, setup, plan restore, upload. */
   readonly setupSeconds: number;
-  /** A shard holds at least this many times its setup in work, per slot. */
   readonly setupMultiple: number;
-  /** Turbo slots per shard. */
   readonly slots: number;
 };
 
-/** How the plan sized its shards, for the log. */
 export type ShardTarget = {
   readonly targetSeconds: number;
   readonly uncachedSeconds: number;
@@ -153,14 +124,6 @@ export type ShardTarget = {
   readonly efficiencySeconds: number;
 };
 
-/**
- * Seconds of uncached work worth starting one shard for. A shard holds at
- * least `setupMultiple` times its setup per slot, so setup stays a small
- * share of the runner's time, and never less than the longest indivisible
- * task group: the run cannot finish before that group does, so smaller
- * shards only pay setup again without finishing sooner. `fillSeconds`, the
- * most a shard may hold inside its deadline, caps it.
- */
 export function adaptiveShardTarget(
   tasks: readonly VerifyTask[],
   sizing: ShardSizing,
@@ -193,17 +156,6 @@ export function adaptiveShardTarget(
   };
 }
 
-/**
- * Spread uncached solver groups, then LPT; ties use stable discovery order.
- * `targetSeconds` narrows the plan to the shards its uncached work needs
- * ({@link shardWidth}), and `capacity` to the runners that can take them: a
- * shard beyond them would only queue and pay its checkout and install again.
- * Too few runners never pack a shard past `fillSeconds`; the extra shards
- * queue instead. Shard indices stay `0..count-1`, so the prerequisite and
- * consumer stages keep theirs. Proofs retain dedicated runners when that
- * preferred layout fits the cap; otherwise all allocated runners share the
- * work.
- */
 export function balanceShards(
   tasks: readonly VerifyTask[],
   count: number,
@@ -241,8 +193,6 @@ export function balanceShards(
           )
         );
   const bins = every.slice(0, shardWidth(ordered, cap, targetSeconds));
-  // Reserve proof runners only when the preferred layout fits. At the cap,
-  // unused proof capacity must not force all other work onto too few runners.
   const isolate =
     targetSeconds !== undefined &&
     preferredWidth(ordered, targetSeconds) <= cap;
@@ -280,7 +230,6 @@ export function balanceShards(
   return plan;
 }
 
-/** Exact set equality and dependency ownership, never a hard-coded task count. */
 export function validatePlan(plan: VerifyPlan): void {
   if (plan.version !== 2 || plan.shards.length < 1)
     throw new Error('Invalid Verify plan');
@@ -354,7 +303,6 @@ export function validateShardResult(
     );
 }
 
-/** Cache verdicts consume no execution slots; restore time is reported separately. */
 export function taskWeight(task: VerifyTask): number {
   return task.hit ? 0 : task.seconds;
 }
@@ -362,16 +310,10 @@ function unknown(task: VerifyTask): boolean {
   return !task.hit && task.durationSource !== 'history';
 }
 
-/** A shard with nothing to execute never starts a runner. */
 export function executes(shard: VerifyShard): boolean {
   return shard.tasks.some((task) => !task.hit);
 }
 
-/**
- * A runner kept for proofs alone. A proof that outruns its budget ends the
- * shard, so unrelated work is never queued behind one. Its duration is the
- * proof's estimate, not a packing choice.
- */
 function dedicatedSolver(shard: VerifyShard): boolean {
   const running = shard.tasks.filter((task) => !task.hit);
   return running.length > 0 && running.every((task) => solverTask(task.taskId));
@@ -385,9 +327,6 @@ export function planWarnings(plan: VerifyPlan): string[] {
       !dedicatedSolver(shard)
   );
   const lightest = Math.min(...running.map((shard) => shard.seconds));
-  // A heavier dedicated group cannot be divided to fill a lighter runner.
-  // Keep the lightest runners, including single groups: an underfilled runner
-  // can reveal poor packing elsewhere. Cache hits add no executable groups.
   const verifications = running.filter(
     (shard) =>
       shard.seconds === lightest ||

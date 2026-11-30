@@ -1,9 +1,4 @@
-// @io-wall-ok — writes and reads failure records in the package's report bucket.
-/**
- * Failed objectives and firing policies, one JSON file each under
- * `<reportDir>/failures/`, keyed like the evidence (objective file, then
- * check), so a rerun of a check replaces its earlier record.
- */
+// @io-wall-ok
 
 import {
   existsSync,
@@ -31,7 +26,6 @@ export function writeFailure(
   writeFileSync(join(dir, name), `${JSON.stringify(failure, null, 2)}\n`);
 }
 
-/** Every well-formed failure record in `reportDir`, in file-name order. */
 export function readFailures(reportDir: string): readonly ObjectiveFailure[] {
   const dir = failuresDir(reportDir);
   if (!existsSync(dir)) return [];

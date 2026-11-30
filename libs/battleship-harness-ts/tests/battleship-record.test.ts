@@ -5,7 +5,6 @@ import { readBattleshipRecord } from '@libs/battleship-harness-ts/battleship-rec
 const { fixtures, shared } = BATTLESHIP_HARNESS_GAME;
 const rules = shared.turnGame.rules;
 
-/** The position after the first `ply` known shots, each answered with the known fleets. */
 function after(ply: number): string {
   const setup = rules.setup;
   const setups = fixtures.setups;

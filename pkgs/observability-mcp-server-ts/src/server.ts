@@ -71,7 +71,6 @@ const testIdInput = objectSchema<TestIdInput>(
   ['testId']
 );
 
-/** Builds the transport-independent MCP server used by stdio and tests. */
 export function createObservabilityMcpServer(store: TraceStore): McpServer {
   const tools = createObservabilityMcpTools(store);
   const server = new McpServer({

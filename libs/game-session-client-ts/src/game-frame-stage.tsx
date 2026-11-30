@@ -14,12 +14,6 @@ import type { FramePlaceProps } from './game-session-screen-view';
 
 type Props = FramePlaceProps;
 
-/**
- * The seats as the stage shows them: a stopped game has no one to move, so
- * no seat says "Your move" while Reopen game is the way on. A draw offered
- * to the person keeps their seat to move: the board still takes their move
- * (playing on declines it), so their seat keeps its tint and edge.
- */
 function stageTable(props: Props): FrameTable {
   const table = props.table;
   const still = (seat: FramePlaySeat): FramePlaySeat =>
@@ -32,10 +26,6 @@ function stageTable(props: Props): FrameTable {
   };
 }
 
-/**
- * The board as the game draws it. A board that seats every player itself
- * (`table.shape === 'board'`) is lent each of them.
- */
 function FrameBoard(props: Props): JSX.Element {
   return (
     <Show when={props.table.shape === 'board'} fallback={props.board}>
@@ -67,8 +57,6 @@ function FrameBoard(props: Props): JSX.Element {
 export function FrameStage(
   props: Props & { information: JSX.Element }
 ): JSX.Element {
-  // The seats' density only: chips on a phone at a bigger table, strips
-  // otherwise. What the stage shows is the same on every size.
   const mode = useLayoutMode();
   const compact = (): boolean => mode() !== 'wide';
   return (

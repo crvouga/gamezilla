@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The shell's three states: the app bar (A), an open space's bar in its
- * place (B), and the app bar with a minimized space's pill (C). Only one
- * bar ever shows.
- */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { AppBar, LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
@@ -47,13 +40,11 @@ function Bar(props: { onSettings?: () => void }): JSX.Element {
   );
 }
 
-/** A screen that draws its own bar for its lifetime, like an open space. */
 function OpenSpace(): JSX.Element {
   useSetAppFrameHeader(false);
   return <p class="text">{'Space bar and board'}</p>;
 }
 
-/** A space minimized while the person is elsewhere: its pill. */
 function MinimizedSpace(props: { onOpen: () => void }): JSX.Element {
   usePublishLiveSpace(
     <LiveSpacePill
@@ -158,7 +149,7 @@ describe('the shell’s three states', () => {
     expect(mustQuery('[data-region="column"]')).toBe(before);
   });
 
-  test('C: a minimized space sets its pill into the app bar and takes it back', async () => {
+  test('C: a minimized space shows its return control below the app bar and takes it back', async () => {
     const user = userEvent.setup();
     const onOpen = mock();
     const [minimized, setMinimized] = createSignal(true);
@@ -171,7 +162,8 @@ describe('the shell’s three states', () => {
     const pill = screen.getByRole('button', {
       name: 'Return to Chess, your turn',
     });
-    expect(mustQuery('[data-component="AppBar"]').contains(pill)).toBe(true);
+    expect(mustQuery('[data-component="AppBar"]').contains(pill)).toBe(false);
+    expect(mustQuery('[data-region="header"]').contains(pill)).toBe(true);
     await user.click(pill);
     expect(onOpen).toHaveBeenCalledTimes(1);
     setMinimized(false);

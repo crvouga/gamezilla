@@ -13,7 +13,6 @@ import type { ContentDocument, ContentRevision } from './content-types';
 export const BUNDLED_OWNER_ID = 'bundled';
 const PREFIX = 'bundled:';
 
-/** FNV-1a: any change to a shipped edition gives it another identity. */
 function fingerprint(text: string): string {
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index += 1) {

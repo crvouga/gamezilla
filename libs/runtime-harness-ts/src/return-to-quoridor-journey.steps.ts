@@ -20,7 +20,6 @@ Given(
   (w) => startBotGameJourney(w.journey, 'Classic Quoridor')
 );
 
-// regression: space-bar-actions-hidden
 When('Alice moves to e2 and sees the bot reply', async (w) => {
   await observeBotGameJourney(w.journey, 'Classic Quoridor');
   w.memo.set('quoridor-space', (await w.journey.spaceLink()).split('/')[2]);

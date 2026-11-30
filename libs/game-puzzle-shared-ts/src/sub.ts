@@ -17,7 +17,6 @@ import { ratePuzzleAttemptMutation } from './rate-puzzle-attempt-mutation';
 import { chessPuzzleRatingEvents } from './rating-events-query';
 import { savePuzzleFeedSettingsMutation } from './save-puzzle-feed-settings-mutation';
 
-/** The puzzle catalogue and every person's puzzle progress, read by any game. */
 export const PUZZLE_QUERIES = [
   ...CONTENT_QUERIES,
   chessPuzzleProfile,
@@ -29,27 +28,18 @@ export const PUZZLE_QUERIES = [
   chessPuzzleById,
 ] as const;
 
-/** A person's puzzle attempts, ratings and feed choices, for any game. */
 export const PUZZLE_MUTATIONS = [
   appendPuzzleInteractionMutation,
   ratePuzzleAttemptMutation,
   savePuzzleFeedSettingsMutation,
 ] as const;
 
-/**
- * The platform's puzzles: the catalogue every offering game's puzzles share,
- * people's ratings, attempts and feed settings, and their erasure. No game
- * is named here; a game's own import pipeline stays in its own sub.
- * Table, query and mutation names keep their established identities.
- */
 export const GAME_PUZZLE_SUB = defineSub({
   name: 'game-puzzle',
   accountPrivacy: PUZZLE_PRIVACY,
   tables: PUZZLE_TABLES,
   readsForeign: [],
   topicMap: PUZZLE_TOPIC_MAP,
-  // Held open for the whole session: what keeps a person's puzzle
-  // progress warm in the local database.
   sessionQueries: [
     'chessPuzzleProfile',
     'chessPuzzleFeedSettings',
@@ -60,10 +50,6 @@ export const GAME_PUZZLE_SUB = defineSub({
   mutations: async () => PUZZLE_MUTATIONS,
 });
 
-/**
- * The puzzle sub exactly when a registered game offers puzzles: a product
- * whose games offer none has no puzzle tables, reads or writes.
- */
 export type PuzzleGameOffering = Pick<
   GameDefinition,
   'id' | 'turnGame' | 'puzzleContent'
@@ -91,7 +77,6 @@ export function gamePuzzleSubs(
   ];
 }
 
-/** Whether any registered game offers puzzles. */
 export function offersPuzzles(games: readonly PuzzleGameOffering[]): boolean {
   return games.some(
     (game) =>

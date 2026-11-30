@@ -4,7 +4,6 @@ import { canonicalJson } from '@pkgs/sync-engine-shared-ts/canonical';
 import type { Mutation } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { parseStandardSchema } from '@pkgs/sync-engine-shared-ts/standard-schema';
 
-/** Reopening an identical uncertain choice observes its durable original identity. */
 export async function reobservePendingChoice(args: {
   readonly db: SqlClient;
   readonly clientId: string;

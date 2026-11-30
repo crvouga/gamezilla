@@ -6,7 +6,6 @@ import { Chess, type Square } from 'chess.js';
 import fc from 'fast-check';
 import { CHESS_PUZZLE_GAME } from './chess-puzzle-game';
 
-/** The platform's judge over chess, as the solver to move in `fen`. */
 function judgePuzzleMove(args: {
   fen: string;
   tokens: readonly string[];

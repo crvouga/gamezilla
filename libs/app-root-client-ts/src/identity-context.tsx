@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `LocalIdentityProvider` — establishes the install's device id and current
- * `users.id` (see `identity-boot.ts`), then exposes them reactively from the
- * secure-storage mirror so identity switches re-scope SQLite downstream.
- */
-
 import { setBrowserLocalIdentity } from '@libs/app-env-client-ts/browser-identity';
 import { useBugReportAccount } from '@libs/auth-client-ts/bug-report-account';
 import {
@@ -23,7 +16,6 @@ import {
 } from 'solid-js';
 
 export type LocalIdentityValue = {
-  /** Current local `users.id`; `null` until the local boot lands. */
   readonly userId: Accessor<string | null>;
   readonly deviceId: Accessor<string | null>;
   readonly sessionToken: Accessor<string | null>;

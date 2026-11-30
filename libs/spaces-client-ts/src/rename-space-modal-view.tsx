@@ -40,7 +40,6 @@ export function RenameSpaceModalView(
       cancelDataSet={{ testid: Handles.spaceRenameCancel }}
       dismissDataSet={{ testid: Handles.spaceMutationDismiss }}
     >
-      {/* The field and what is said about it, a breath apart. */}
       <StackVertical gap="sm">
         <TextInput
           label={<Trans>Space name</Trans>}
@@ -52,8 +51,6 @@ export function RenameSpaceModalView(
           autocapitalize="words"
           dataSet={{ testid: Handles.spaceRenameInput }}
         />
-        {/* How to go back to the host's name, said whether or not a name
-            is in the field, so the dialog keeps one height as it fills. */}
         <Show when={!props.refused}>
           <P variant="caption" tone="secondary">
             <Show

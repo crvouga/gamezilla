@@ -46,8 +46,6 @@ function useDecisionSounds(
 ): (transition: MutationStateTransition) => void {
   const engine = useOptionalSoundEngine();
   return (transition) => {
-    // The phase change is the event: the engine and the sound it plays are
-    // looked up once, when it arrives.
     const current = untrack(() => engine?.());
     if (current === undefined) return;
     if (transition.to === 'success') {

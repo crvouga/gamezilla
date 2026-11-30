@@ -29,7 +29,6 @@ import type {
 
 type View = PuzzlePacksHomeScreenViewProps;
 
-/** The person's own drafts and publications, as cards. */
 function OwnedCards(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   const ids = () => props.view.drafts.map((draft) => draft.id);
@@ -61,7 +60,6 @@ function OwnedCards(props: { view: View }): JSX.Element {
   );
 }
 
-/** What the person has built, or that nothing is built yet. */
 function OwnedList(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -110,10 +108,6 @@ export function ContentCreationsView(props: { view: View }): JSX.Element {
   );
 }
 
-/**
- * One list of the person's saved play, a page of it at a time: the page
- * holds every kind of attempt, so each of these lists loads earlier ones.
- */
 function AttemptPage(props: {
   view: View;
   list: ContentAttemptList;
@@ -143,17 +137,14 @@ function AttemptPage(props: {
   );
 }
 
-/** Which of the person's attempts are finished or not. */
 function attemptsDone(view: View, completed: boolean) {
   return view.attempts.filter((attempt) => attempt.completed === completed);
 }
 
-/** How many there are, with `+` while more can load. */
 function countOf(count: number, more: boolean): string {
   return more ? `${count}+` : String(count);
 }
 
-/** What the person has played, in three numbers. */
 function HistoryFigures(props: { view: View }): JSX.Element {
   const { t } = useLingui();
   const packs = () =>

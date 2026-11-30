@@ -1,6 +1,5 @@
 import type { createScopedHttpClient } from './scoped-http-client';
 
-/** Join waitUntil work before checking body ownership; no rejection is hidden. */
 export function runHttpInvocation<T>(
   http: ReturnType<typeof createScopedHttpClient>,
   invoke: (waitUntil: (promise: Promise<unknown>) => void) => Promise<T>
@@ -9,7 +8,6 @@ export function runHttpInvocation<T>(
     const pending: Promise<unknown>[] = [];
     const waitUntil = (promise: Promise<unknown>) => {
       pending.push(promise);
-      // Mark handled immediately; the join below reports its failure.
       void promise.catch(() => undefined);
     };
     try {

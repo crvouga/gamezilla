@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { BottomActionBar } from '@pkgs/ui-root-client-ts/bottom-action-bar';
 import type { BottomActionBarItem } from '@pkgs/ui-root-client-ts/bottom-action-bar-types';
 import {
@@ -46,7 +44,6 @@ const ACTIONS_ONLY: readonly BottomActionBarItem[] = [
   },
 ];
 
-/** Built inside the component: `endIcon` is JSX and needs the theme context. */
 function mixedItems(): readonly BottomActionBarItem[] {
   return [
     {

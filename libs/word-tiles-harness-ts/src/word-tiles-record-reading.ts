@@ -1,6 +1,5 @@
 import type { ReadGameRecord } from '@libs/game-session-harness-ts/harness-game';
 
-/** A Word Tiles game record read back in its own JSON format, without the game's code. */
 type WordTilesRecord = {
   readonly metadata: {
     readonly participants: readonly { readonly name: string }[];

@@ -1,4 +1,4 @@
-// @io-wall-ok — exercise both ownership stages from a package working directory.
+// @io-wall-ok
 import { enterDevOwner } from '@pkgs/dev-owner-server-ts/dev-owner-entry';
 import { superviseDev } from '@pkgs/dev-owner-server-ts/dev-owner-supervisor';
 

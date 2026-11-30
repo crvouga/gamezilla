@@ -1,11 +1,4 @@
 // regression: webview-input-wrapper-noop
-/**
- * `@pkgs/ui` `TextInput` puts its test id on a wrapper `<div>`, not on the
- * `<input>`. The Bun.WebView driver only typed into a node that held a
- * `value`, so `input` / `clear` on a TextInput were silent no-ops in a real
- * browser (the Solid DOM driver resolved the nested field and hid it). The
- * page scripts run here against a real DOM.
- */
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { runInThisContext } from 'node:vm';
@@ -22,13 +15,11 @@ afterAll(async () => {
   await GlobalRegistrator.unregister();
 });
 
-/** A view whose page is this process's DOM: scripts run as the page would. */
 function domView(): BunWebView {
   return {
     navigate: () => Promise.resolve(),
     click: () => Promise.resolve(),
     press: () => Promise.resolve(),
-    // Global scope, where the registered `document` lives.
     evaluate: (script: string) => Promise.resolve(runInThisContext(script)),
     screenshot: () => Promise.resolve(new Uint8Array()),
     close: () => undefined,

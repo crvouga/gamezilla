@@ -1,16 +1,3 @@
-/**
- * Health's open alerts as work items: one per failing objective per
- * environment (`<env>:<slo>`), self-contained, so whoever picks one up — a
- * person or a coding agent without the secret store — has what is broken in
- * plain words, the numbers, the objective file, the runbook, the evidence
- * the investigate command found (grouped and counted), how to look further,
- * and the command that proves it fixed.
- *
- * Pure: the Health workflow's evidence step
- * (`scripts/health-alerts.ts`) gathers the failures and runs the queries;
- * `bun alerts` (`scripts/alerts.ts`) reads the result back from the run.
- */
-
 import type {
   BurnReading,
   ObjectiveFailure,
@@ -18,7 +5,6 @@ import type {
 import { failureId } from '@pkgs/openslo-shared-ts/failure';
 import { failingSpanSite, type SiteSpan } from './failing-span-site';
 
-/** A trace a `bun obs --json` search lists (its wire shape). */
 export type TraceRef = {
   readonly traceId: string;
   readonly startedAtMs: number;
@@ -27,7 +13,6 @@ export type TraceRef = {
   readonly rootName: string;
 };
 
-/** A span of a `bun obs trace --json` answer, as far as messages need it. */
 type ObsSpan = SiteSpan & {
   readonly status: string;
   readonly statusMessage?: string;
@@ -58,9 +43,7 @@ export type EvidenceTrace = {
 };
 
 export type AlertEvidence = {
-  /** The read-only query run for it, exactly as run. */
   readonly command: string | null;
-  /** `collected`: traces found; `empty`: none in the window; otherwise why there is none. */
   readonly status: 'collected' | 'empty' | 'unavailable' | 'skipped';
   readonly note: string | null;
   readonly routes: readonly EvidenceRoute[];
@@ -70,7 +53,6 @@ export type AlertEvidence = {
 };
 
 export type WorkItemCheck = {
-  /** The evidence obligation (`objective:<slo>:<name>`, `alert:<slo>:<policy>`). */
   readonly id: string;
   readonly kind: 'objective' | 'alert';
   readonly name: string;
@@ -79,17 +61,14 @@ export type WorkItemCheck = {
 };
 
 export type WorkItem = {
-  /** `<env>:<slo>`, stable across runs while the objective keeps failing. */
   readonly id: string;
   readonly environment: string;
   readonly slo: string;
   readonly title: string;
-  /** The objective file that defines it. */
   readonly specUri: string;
   readonly whatIsBroken: string;
   readonly owner: string | null;
   readonly runbook: string | null;
-  /** The investigate command as a person with the secret store runs it. */
   readonly investigate: string | null;
   readonly checks: readonly WorkItemCheck[];
   readonly numbers: {
@@ -101,28 +80,22 @@ export type WorkItem = {
     readonly burnRates: readonly (BurnReading & { readonly policy: string })[];
   };
   readonly evidence: AlertEvidence;
-  /** Commands that show more, in order. */
   readonly inspect: readonly string[];
-  /** What proves it fixed. */
   readonly provesFixed: readonly string[];
 };
 
 export type WorkItemsDocument = {
   readonly version: 1;
   readonly generatedAt: string;
-  /** The environments whose objectives were checked. */
   readonly environments: readonly string[];
   readonly items: readonly WorkItem[];
 };
 
-/** Commands the evidence step may run: read-only `bun obs` searches. */
 const READ_ONLY_COMMANDS = new Set(['errors', 'slow', 'last']);
 const EXAMPLE_TRACES = 5;
-/** A message and the site of its span, which names the failing statement. */
 const MESSAGE_CHARS = 500;
 const SEVERITY_RANK: Readonly<Record<string, number>> = { page: 0, ticket: 1 };
 
-/** Failures grouped into work-item ids, in first-seen order. */
 export function groupFailures(
   failures: readonly ObjectiveFailure[]
 ): ReadonlyMap<string, readonly ObjectiveFailure[]> {
@@ -147,7 +120,6 @@ function sinceMs(command: string): number {
   return Number(match[1]) * unit * 1000;
 }
 
-/** The investigate command with the longest look back among the failures' responses. */
 export function investigateCommand(
   failures: readonly ObjectiveFailure[]
 ): string | null {
@@ -161,10 +133,6 @@ export function investigateCommand(
   );
 }
 
-/**
- * The `bun obs` arguments the evidence step runs for a command, with
- * `--json`; `null` for anything but a read-only search.
- */
 export function evidenceArgs(command: string | null): readonly string[] | null {
   if (command === null) return null;
   const words = command.trim().split(/\s+/);
@@ -174,7 +142,6 @@ export function evidenceArgs(command: string | null): readonly string[] | null {
   return args.includes('--json') ? args : [...args, '--json'];
 }
 
-/** Arguments that open one example trace in the same environment. */
 export function traceArgs(
   searchArgs: readonly string[],
   traceId: string
@@ -190,7 +157,6 @@ export function traceArgs(
   return ['trace', traceId, ...kept, '--json'];
 }
 
-/** Secrets, credentials and personal data a message might carry, masked. */
 export function redact(text: string): string {
   return text
     .replace(/([a-z][a-z0-9+.-]*:\/\/)[^/\s:@]+:[^/\s@]+@/gi, '$1***@')
@@ -230,7 +196,6 @@ function parseJson<T>(text: string): T | null {
   }
 }
 
-/** The search's traces, or `null` when its output is not obs JSON. */
 export function searchTraces(stdout: string): {
   readonly traces: readonly TraceRef[];
   readonly truncated: readonly string[];
@@ -244,7 +209,6 @@ export function searchTraces(stdout: string): {
   };
 }
 
-/** The traces worth opening: errors first, then the slowest. */
 export function exampleTraces(
   traces: readonly TraceRef[]
 ): readonly TraceRef[] {
@@ -267,7 +231,6 @@ function spanMessage(span: ObsSpan): string {
   return `${span.name} failed`;
 }
 
-/** Error messages of the opened traces' failing spans, each with its site. */
 export function traceMessages(traceOutputs: readonly string[]): string[] {
   return traceOutputs.flatMap((stdout) => {
     const spans = parseJson<ObsJson<TraceData>>(stdout)?.data?.spans ?? [];
@@ -277,7 +240,6 @@ export function traceMessages(traceOutputs: readonly string[]): string[] {
   });
 }
 
-/** Group a search's traces by route and messages by text, most first. */
 export function summarizeEvidence(input: {
   readonly command: string;
   readonly traces: readonly TraceRef[];
@@ -322,7 +284,6 @@ export function summarizeEvidence(input: {
   };
 }
 
-/** Evidence that could not be gathered, and why (redacted). */
 export function missingEvidence(
   command: string | null,
   status: 'unavailable' | 'skipped',
@@ -423,7 +384,6 @@ function provesFixed(
   ];
 }
 
-/** One work item for one failing objective in one environment. */
 export function buildWorkItem(
   failures: readonly ObjectiveFailure[],
   evidence: AlertEvidence
@@ -475,7 +435,6 @@ export function buildWorkItem(
   };
 }
 
-/** Work items most urgent first: pages, tickets, then missed objectives. */
 export function orderWorkItems(
   groups: ReadonlyMap<string, readonly ObjectiveFailure[]>
 ): readonly (readonly ObjectiveFailure[])[] {

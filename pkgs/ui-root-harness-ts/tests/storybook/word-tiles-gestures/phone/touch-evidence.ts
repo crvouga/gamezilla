@@ -1,4 +1,4 @@
-// @io-wall-ok — retain the native input path for a hosted phone gesture.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { retainEvidence } from '../../word-tiles/retained-evidence';
 
@@ -37,7 +37,6 @@ export async function observeTouches(page: Page) {
   });
 }
 
-/** The original rack button receives the final native release after becoming an empty slot. */
 export async function expectRackRelease(page: Page) {
   const events = await page.evaluate(() => {
     const path = (

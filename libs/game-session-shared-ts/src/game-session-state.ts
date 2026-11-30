@@ -43,11 +43,6 @@ export const CLOSED_GAME_SESSION_SIDE: GameSessionParticipant = {
   person: '',
 };
 
-/**
- * Who the game is with. A game against people and a game against bots are
- * different products: each has its own setup and its own play screen.
- * Older saved games are classified by their occupied seats.
- */
 export const PLAY_MODES = ['vs-human', 'vs-bot'] as const;
 export type PlayMode = (typeof PLAY_MODES)[number];
 
@@ -86,7 +81,6 @@ export const gameSessionSchema = z
         blue: 'medium',
       }),
     revision: z.number().int().nonnegative(),
-    /** Present only for a game with fixed-step execution; ticks are not a move log. */
     execution: simulationExecutionSchema.optional(),
     startedAt: z.number().int().nonnegative().nullable(),
     endedAt: z.number().int().nonnegative().nullable(),
@@ -110,15 +104,9 @@ export const gameSessionSchema = z
     outcomeReason: z.string().default(''),
     drawAcceptedBy: z.array(z.string()).default([]),
     drawOfferedBy: z.string(),
-    /** People whose draw offer was declined and who have not moved since. */
     declinedOffers: z.array(z.string()).default([]),
-    /**
-     * In a phase of private commitments: the sides still to commit and the
-     * sides that have (which everyone sees; what they chose stays private).
-     */
     awaiting: z.array(gameSessionSideSchema).default([]),
     committed: z.array(gameSessionSideSchema).default([]),
-    /** Sides of people away past the grace period, played by a disclosed stand-in bot. */
     standIns: z.array(gameSessionSideSchema).default([]),
   })
   .strict()
@@ -158,12 +146,6 @@ export const gameSessionsSchema = z
 export type GameSessions = z.infer<typeof gameSessionsSchema>;
 export const EMPTY_GAME_SESSIONS: GameSessions = { current: null, history: [] };
 
-/**
- * Parsed game sessions by the stored value they came from. Room state is
- * immutable, so a value parsed once parses the same every time it is read:
- * a long game (every card of a Hearts game) is validated once per change,
- * not once per read.
- */
 const PARSED = new WeakMap<object, GameSessions>();
 
 function parseGameSessions(value: unknown): GameSessions {
@@ -180,7 +162,6 @@ function parseGameSessions(value: unknown): GameSessions {
 const ns = createAttrNamespace(GAME_PLATFORM_NAMESPACE, 'custom');
 export const GameSessionsAttr = ns.json('games', parseGameSessions);
 
-/** A bot's strength until someone chooses one (a game with one bot ignores it). */
 export const DEFAULT_BOT_DIFFICULTY = 'medium' satisfies BotDifficulty;
 export function newGameSession(options: {
   id: string;
@@ -252,7 +233,6 @@ export function gameSessionPersonSide(
   );
 }
 
-/** Whether `person` takes part in a space's current, active Game Session. */
 export function gameSessionActiveParticipant(
   games: GameSessions,
   person: string
@@ -265,12 +245,9 @@ export function gameSessionActiveParticipant(
   );
 }
 
-/** The menu row that starts a game against people. */
 export const VS_HUMAN_SCREEN = 'vs-human';
-/** The menu row that starts a game against bots. */
 export const VS_BOT_SCREEN = 'vs-bot';
 
-/** Whether a game session is under way in the space. */
 export function gameSessionUnderWay(games: GameSessions): boolean {
   return games.current?.status === 'active';
 }
@@ -291,7 +268,6 @@ export function gameSessionStartable(game: GameSession): boolean {
   );
 }
 
-/** Whether a bot plays `side` now: a bot's side, or a person's stand-in. */
 export function gameSessionBotPlays(
   game: GameSession,
   side: GameSessionSide
@@ -299,12 +275,10 @@ export function gameSessionBotPlays(
   return game[side].kind === 'bot' || game.standIns.includes(side);
 }
 
-/** Whether the game waits for private commitments rather than a turn. */
 export function gameSessionCommitting(game: GameSession): boolean {
   return game.status === 'active' && game.awaiting.length > 0;
 }
 
-/** The clock of the side to move runs only while play is by turns. */
 export function gameSessionTimeLeft(
   game: GameSession,
   side: GameSessionSide,
@@ -320,7 +294,6 @@ export function gameSessionTimeLeft(
   return Math.max(0, game.remaining[side] - elapsed);
 }
 
-/** All clocks frozen at the same instant, including currently inactive seats. */
 export function gameSessionRemaining(
   game: GameSession,
   now: number
@@ -333,7 +306,6 @@ export function gameSessionRemaining(
   };
 }
 
-/** Rotate seats in their declared turn order for a swap or rematch. */
 export function rotatedGameSessionSide(
   game: GameSession,
   side: GameSessionSide

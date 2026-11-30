@@ -36,7 +36,6 @@ const UNKNOWN_REFUSED: WriteRefusal = {
   meta: null,
 };
 
-/** The engine's live refusals, driven by the test. */
 function refusalsEngine(initial: readonly WriteRefusal[]) {
   let rows = initial;
   const listeners = new Set<() => void>();
@@ -74,7 +73,6 @@ const AVATAR_REFUSED: WriteRefusal = {
   meta: null,
 };
 
-/** The space's notice and the Sync screen's list, side by side. */
 function renderNotices(engine: SyncEngine) {
   const mutate = mock(async () => ({ ok: true as const, mutationId: 'ack' }));
   const client = { mutate } as unknown as MutationClient;
@@ -122,7 +120,6 @@ function dismiss(notice: HTMLElement | undefined): void {
 }
 
 test('a refused change is told inline where it lives, says what and why, and stays until dismissed', () => {
-  // regression: refused-instant-write-silently-undone
   const { engine, set } = refusalsEngine([
     RENAME_REFUSED,
     RENAME_AGAIN_REFUSED,
@@ -137,7 +134,6 @@ test('a refused change is told inline where it lives, says what and why, and sta
   expect(rename?.textContent).toContain('The change was undone.');
   expect(rename?.getAttribute('data-mutation')).toBe('renameSpace');
   expect(rename?.getAttribute('data-code')).toBe('SPACE_TITLE_NOT_ALLOWED');
-  // Told in the space, so not again on Sync; nothing floats over the screen.
   expect(noticesIn('sync')).toHaveLength(0);
   expect(
     document.querySelector('[data-component="DismissibleBanner"]')
@@ -148,19 +144,16 @@ test('a refused change is told inline where it lives, says what and why, and sta
   expect(mutate).toHaveBeenCalledWith(acknowledgeWriteRejectionMutation, {
     mutationId: RENAME_REFUSED.mutationId,
   });
-  // The next one takes its place at once, before the acknowledgement lands.
   expect(noticesIn('space').map((n) => n.textContent ?? '')).toEqual([
     expect.stringContaining('This request was not saved.'),
   ]);
 
   set([RENAME_AGAIN_REFUSED, AVATAR_REFUSED, UNKNOWN_REFUSED]);
   const sync = noticesIn('sync').map((node) => node.textContent ?? '');
-  // An avatar change is told on the profile; only the unknown one is on Sync.
   expect(sync).toEqual([expect.stringContaining("A change wasn't saved")]);
   expect(sync.join(' ')).toContain(
     'This request was not saved. Check the current details before trying again.'
   );
-  // The server's own words are never shown.
   expect(sync.join(' ')).not.toContain('policy denied');
   dismiss(noticesIn('sync')[0]);
   expect(mutate).toHaveBeenLastCalledWith(acknowledgeWriteRejectionMutation, {

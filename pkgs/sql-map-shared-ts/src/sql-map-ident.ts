@@ -5,10 +5,6 @@ import { ident, join, raw } from '@pkgs/sql-root-shared-ts/sql';
 const STAR = '*';
 const DOT = '.';
 
-/**
- * Compiles a dotted identifier path (or `*`) to a {@link Sql} fragment.
- * Each path segment is validated via {@link ident}; `*` is spliced as raw.
- */
 export function columnIdent(name: string): Sql {
   assert.string(name, 'sqlMap: identifier must be a string', { name });
   assert.ok(name.length > 0, 'sqlMap: identifier must be non-empty', { name });

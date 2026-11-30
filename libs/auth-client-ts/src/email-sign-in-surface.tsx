@@ -1,9 +1,3 @@
-/**
- * Child of the sign-in surface: the emailed-link form, opened by "Continue
- * with email". Submitting the link hands the attempt back to the sign-in
- * surface, which shows its progress and outcome.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ModalBody } from '@pkgs/ui-root-client-ts/modal-parts';
 import { ResponsiveSurface } from '@pkgs/ui-root-client-ts/responsive-surface';

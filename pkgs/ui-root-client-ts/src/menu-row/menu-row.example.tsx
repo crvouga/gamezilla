@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge, HostBadge } from '@pkgs/ui-root-client-ts/badge';
 import {
@@ -102,7 +100,6 @@ function StatesSection(): JSX.Element {
   );
 }
 
-/** A disclosure row shows or hides the rows after it, in the same panel. */
 function DisclosureSection(): JSX.Element {
   const [open, setOpen] = createSignal(false);
   return (
@@ -164,10 +161,6 @@ function PeopleSection(): JSX.Element {
   );
 }
 
-/**
- * A row that opens something, with a "…" menu of its own beside it: two
- * controls on one hairline, neither inside the other.
- */
 function AccessorySection(): JSX.Element {
   const [tapped, setTapped] = createSignal<string | null>(null);
   const more = (title: string): JSX.Element => (

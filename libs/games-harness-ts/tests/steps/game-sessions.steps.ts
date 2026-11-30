@@ -68,10 +68,8 @@ Then(
   }
 );
 
-// regression: under-way-game-room-deal
 Given('{actor} and {actor} have a game session under way', async (w) => {
   const game = gameOf(w);
-  // Being under way requires no particular hand from the room.
   const dealt =
     isTurnHarnessGame(game) && game.fixtures.knownDeal !== undefined;
   await setupGameSession(w, dealt ? { draws: [] } : {});
@@ -98,14 +96,12 @@ Then('{actor} is told she is not a participant', async (w, actor: string) => {
   expect((await view(w, actor)).error).toBe('not a participant');
 });
 
-// regression: simulation-finished-game-session-needs-turns
 Given('{actor} has a finished game session', async (w) => {
   const game = gameOf(w);
   if (isTurnHarnessGame(game)) {
     await setupGameSession(w, { moves: game.fixtures.firstSideVictory });
     return;
   }
-  // A game without turns finishes the way its own literal example does.
   await setupGameSession(w);
   const finishing = finishingSimulationExample(game);
   await w.s.apply(restoreSharedSimulationAt, finishing.initialPosition);
@@ -147,7 +143,6 @@ Given(
 Given('{actor} has made the next move', async (w, actor: string) => {
   await w.s.apply(makeGameSessionMove, actor, gameOf(w).shared.id);
 });
-// Back from away (the connection) or from elsewhere (the offer to return).
 When('{actor} returns to the game session', async (w, actor: string) => {
   const away = await w.s.read((s) =>
     s.session.network
@@ -182,7 +177,6 @@ When('{actor} makes her move on the board', async (w, actor: string) => {
   await w.s.apply(makeGameSessionMove, actor, gameOf(w).shared.id);
 });
 Then("it is {actor}'s turn", async (w, actor: string) => {
-  // On a puzzle's board, the solver is to move.
   if (playsPuzzles(w, actor)) return solverToMove(w, actor);
   if (inMatchedGame(w)) {
     const owner = await ownerOf(w, actor);

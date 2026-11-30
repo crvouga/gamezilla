@@ -8,7 +8,6 @@ import {
 } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 
-/** Background writes use the same row-derived destinations as mutation replay. */
 export async function outboxNotificationTopics(args: {
   topicMap: TopicMap | undefined;
   captures: readonly WriteCaptureSnapshot[];

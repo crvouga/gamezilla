@@ -13,8 +13,6 @@ export function resolveWith(
     'x-anon-id': DEVICE,
   }
 ) {
-  // This resolver consumes only the request's authentication port and SQL
-  // reference. Unrelated request resources are intentionally absent.
   const store = {
     sessionAuth: { resolveAuthContext },
     sqlClient: {},

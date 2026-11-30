@@ -1,17 +1,4 @@
-// @io-wall-ok — static analysis over the source tree (scripts/**).
-/**
- * Walk static imports from apps/product-client-ts/src/main.tsx (the opening)
- * and report what does not belong there: the full harness screen, every
- * avatar style at once, and any `import()` that is not a declared deferral.
- *
- * The opening defers code only through `deferredModule`
- * (`@pkgs/async-root-shared-ts/deferred`) and `deferredComponent`
- * (`@pkgs/async-root-client-ts/deferred-component`), written with the
- * `import()` as the loader's whole body. Declaring one registers it with
- * `prefetchDeferred`, which the shell runs once the opening is on screen,
- * so nothing reached from the opening is deferred without being fetched
- * ahead of need.
- */
+// @io-wall-ok
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -37,11 +24,9 @@ export type DynamicImportHit = {
   readonly specifier: string;
   readonly line: number;
   readonly topLevel: boolean;
-  /** Written as the whole loader of a `deferredModule` / `deferredComponent`. */
   readonly declared: boolean;
 };
 
-/** The only calls whose loader may be an `import()` on the opening path. */
 export const DEFERRAL_CALLS = ['deferredModule', 'deferredComponent'] as const;
 
 const DECLARED_DEFERRAL_RE = new RegExp(
@@ -64,10 +49,6 @@ export function loadPathAliases(tsconfigAbs: string): PathAlias[] {
   return aliases;
 }
 
-/**
- * Every DiceBear style's art at once (about 2 MB): the opening loads each
- * style on demand through `@dicebear/collection/async` instead.
- */
 const EAGER_AVATAR_ART = '@dicebear/collection';
 
 /**
@@ -134,7 +115,6 @@ export function collectStaticSpecifiers(source: string): string[] {
   return [...out];
 }
 
-/** Rough brace depth + filters for typeof / type-position / arrow bodies. */
 export function collectDynamicImports(source: string): DynamicImportHit[] {
   const text = stripComments(source);
   const hits: DynamicImportHit[] = [];
@@ -163,7 +143,6 @@ export function collectDynamicImports(source: string): DynamicImportHit[] {
           !skipTypePos &&
           !skipImportTypeProp
         ) {
-          // Map stripped index → original line via unique nearby snippet.
           const snippet = text.slice(m.index, m.index + m[0].length);
           const origIdx = source.indexOf(snippet);
           const line =
@@ -320,11 +299,6 @@ export function scanUndeclaredDynamicImports(args: {
   return violations;
 }
 
-/**
- * Every violation on the shipped client's critical path: denylisted static
- * imports reachable from `main.tsx`, and undeclared `import()` on that
- * closure.
- */
 export function criticalPathViolations(): CriticalPathViolation[] {
   const entryAbs = join(REPO_ROOT, ENTRY_REL);
   if (!existsSync(entryAbs)) {

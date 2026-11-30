@@ -1,5 +1,3 @@
-/** Shared-DB server nodes behind the simulated HTTP ingress. */
-
 import { createMonotonicCheckpoint } from '@pkgs/sync-engine-shared-ts/commit-checkpoint';
 import type { HarnessServer, OpenHarnessServerArgs } from './server';
 import { openHarnessServer } from './server';

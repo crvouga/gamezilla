@@ -8,7 +8,6 @@ import type { AccountPrivacyRow } from './use-account-privacy';
 
 const OWNER = '7b1e2c3d-0000-4000-8000-000000000001';
 
-/** The privacy row with no export asked for and no legal hold. */
 const NO_EXPORT: AccountPrivacyRow = {
   owner_id: OWNER,
   deletion_at: null,

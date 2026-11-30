@@ -1,8 +1,6 @@
-/** @jsxImportSource @solidjs/web */
 import type { JSX } from '@solidjs/web';
 import { createContext, useContext } from 'solid-js';
 
-/** Makes the inbox's unlock invitation once for as long as the app stays open. */
 export type InboxInvitation = {
   readonly once: (invite: () => void) => void;
 };
@@ -32,7 +30,6 @@ export function InboxInvitationProvider(props: {
   );
 }
 
-/** Outside the provider (a story, a bare screen) every arrival invites. */
 export function useInboxInvitation(): InboxInvitation {
   return useContext(InboxInvitationContext) ?? { once: (invite) => invite() };
 }

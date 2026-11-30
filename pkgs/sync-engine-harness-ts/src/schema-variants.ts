@@ -17,7 +17,6 @@ export type ExampleSchemaVariant =
   | 'extraTable'
   | 'epochBump';
 
-/** Registries that exercise extra-column / extra-table mutations under DST. */
 export function exampleRestartOptsForVariant(
   variant: ExampleSchemaVariant
 ): RestartClientOpts {
@@ -37,8 +36,6 @@ export function exampleRestartOptsForVariant(
           ...exampleQueryRegistry,
           [notesAllWithColorQuery.name]: notesAllWithColorQuery,
         },
-        // Keep notesAll session so baseline servers still hydrate;
-        // scenarios that need color SELECT use notesAllWithColor explicitly.
         sessionQuery: { name: 'notesAll', params: {} },
       };
     case 'extraTable':
@@ -53,8 +50,6 @@ export function exampleRestartOptsForVariant(
           ...exampleQueryRegistry,
           [tagsAllQuery.name]: tagsAllQuery,
         },
-        // Keep notesAll as session so converge still compares notes/folders;
-        // tags hydrate via an explicit subscribe in scenarios that need them.
         sessionQuery: { name: 'notesAll', params: {} },
       };
     case 'epochBump':

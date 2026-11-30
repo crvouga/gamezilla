@@ -6,12 +6,9 @@ import { validateEvent } from './event-contract';
 export type EventEnvelope = {
   readonly id: string;
   readonly occurredAtMs: number;
-  /** Missing provenance is excluded from business analytics. */
   readonly synthetic?: boolean;
 };
 
-/** Named log records are independent of trace sampling. Delivery is best effort;
- * reliable callers must persist the envelope transactionally and retry export. */
 export function emitBusinessEvent<C extends EventContract>(
   contract: C,
   payload: EventPayload<C>,
@@ -41,7 +38,6 @@ export function emitBusinessEvent<C extends EventContract>(
     });
     return true;
   } catch {
-    // A diagnostic SDK failure must never fail the business transaction.
     return false;
   }
 }

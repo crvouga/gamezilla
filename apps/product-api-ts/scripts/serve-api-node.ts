@@ -1,20 +1,6 @@
 #!/usr/bin/env bun
 
-// @io-wall-ok — process entry for one API instance of the localhost stack.
-
-/**
- * One API instance, on Bun, on its own port.
- *
- * It runs the production Worker handler unchanged: same boot, same secret
- * resolution, same Hono app. Only two things are supplied locally — the
- * listener (Bun instead of workerd) and the `ROOM` binding, which a Durable
- * Object namespace provides in production and {@link createBunRoomHost}
- * provides here, and the `PUBSUB_HUB` binding, whose hub
- * {@link createLocalPubSubHub} holds in process.
- *
- * Everything it needs arrives as environment variables, so the orchestrator
- * can start as many of these as it likes on as many ports as it likes.
- */
+// @io-wall-ok
 
 import workerHandler from '@apps/product-api-ts/server';
 import { ensureWorkerTelemetry } from '@apps/product-api-ts/worker-telemetry';
@@ -50,11 +36,9 @@ import {
 
 const PORT = Number(process.env['API_NODE_PORT'] ?? 0);
 const NODE_ID = process.env['API_NODE_ID'] ?? 'api-a';
-/** Correlates the DO-shaped stub call back to the request Bun must upgrade. */
 const UPGRADE_HEADER = 'x-bun-room-upgrade';
 const log = createLogger({ name: 'api-node', now: wallClock.now });
 
-/** What a socket on this listener is: a room's, or the pub/sub hub's. */
 type SocketData =
   | { readonly kind: 'room'; readonly room: BunRoomSocketData }
   | { readonly kind: 'pubsub'; readonly pubsub: PubSubSocketData };
@@ -87,7 +71,6 @@ async function observeRoomCall<T>(
   });
 }
 
-// A game's rule data (a word list) loads before any room decides.
 await prepareTurnGames(TURN_GAMES);
 
 const rooms = createBunRoomHost({
@@ -116,7 +99,6 @@ const rooms = createBunRoomHost({
 
 const pendingUpgrades = new Map<string, BunRoomSocketData>();
 
-/** The room topic each opaque namespace id stands for. */
 const roomTopics = new WeakMap<object, string>();
 
 function answerRoomUpgrade(topic: string, request: Request): Response {
@@ -127,7 +109,6 @@ function answerRoomUpgrade(topic: string, request: Request): Response {
     moduleName: url.searchParams.get('module') ?? '',
     actorId: request.headers.get('x-actor-id') ?? '',
     clientId: request.headers.get('x-actor-client-id') ?? crypto.randomUUID(),
-    // Set by the API room gateway, which replaces any client-supplied value.
     grants: decodeRoomGrants(request.headers.get(ROOM_GRANTS_HEADER)),
   });
   if (data === null || ticket.length === 0) {
@@ -137,11 +118,6 @@ function answerRoomUpgrade(topic: string, request: Request): Response {
   return new Response(null, { status: 101 });
 }
 
-/**
- * The `ROOM` binding, shaped like a Durable Object namespace. The stub cannot
- * upgrade the socket itself — only the Bun server can — so it records what
- * the upgrade should be and answers 101; the listener finishes the job.
- */
 const roomNamespace: RoomNamespace = {
   idFromName: (name) => {
     const id = { name };
@@ -183,8 +159,6 @@ function workerEnv(): ApiWorkerEnv {
 
 const wallFetch = globalThis.fetch;
 const localHttp = createScopedHttpClient({ fetch: wallFetch });
-// All Worker wall calls, including SDK transports and Room bindings, share
-// the invocation's ownership check. No global patch ships to production.
 globalThis.fetch = Object.assign(localHttp.fetch, {
   preconnect: wallFetch.preconnect,
 });
@@ -203,7 +177,6 @@ function isUpgrade(request: Request): boolean {
   return (request.headers.get('upgrade') ?? '').toLowerCase() === 'websocket';
 }
 
-/** Runs an upgrade through the Worker handler; the binding it reaches says what to accept. */
 async function routeUpgrade(
   request: Request
 ): Promise<{ readonly routed: Response; readonly data?: SocketData }> {

@@ -13,12 +13,6 @@ import type { AppGrantKey, AppQuota } from './permission-catalog';
 
 type MutationCtx = { readonly tx: MutationDb; readonly env: MutationEnv };
 
-/**
- * The actor's decision for `key` inside a mutation body. Reads the same synced
- * rows on the optimistic local apply and the server replay, so a mutation
- * body gates exactly as the server's authorize hook does — never on the
- * actor's sign-in state or plan, which a body does not see.
- */
 export async function decideInMutation(
   ctx: MutationCtx,
   key: AppGrantKey,
@@ -34,10 +28,6 @@ export async function decideInMutation(
   });
 }
 
-/**
- * Throws a permanent `MutationError` (code = the denial reason, meta = the
- * decision) when the actor may not `key`.
- */
 export async function requireInMutation(
   ctx: MutationCtx,
   key: AppGrantKey,
@@ -47,7 +37,6 @@ export async function requireInMutation(
   requireGrantDecision(key, decision);
 }
 
-/** Apply the same permanent grant refusal to live and captured decisions. */
 export function requireGrantDecision(
   key: AppGrantKey,
   decision: Decision
@@ -60,19 +49,10 @@ export function requireGrantDecision(
   );
 }
 
-/**
- * Refusal code for a limited quota's result whose action was never charged:
- * the client skipped (or lost) the consume that should have preceded it.
- */
 export const QUOTA_NOT_CHARGED = 'quota_not_charged';
 
 type KeyRow = { readonly idempotency_key: unknown };
 
-/**
- * Whether the actor holds a live charge of `quota` whose idempotency key
- * starts with `keyPrefix`. Filtered in code: a SQL `LIKE` would read `_` and
- * `%` in ids as wildcards.
- */
 async function hasCharge(
   ctx: MutationCtx,
   args: { readonly quota: AppQuota; readonly keyPrefix: string }
@@ -90,18 +70,6 @@ async function hasCharge(
   );
 }
 
-/**
- * Guards the result of a quota-charged action (a rated puzzle's result, whose
- * start consumed the quota): passes when the actor's quota is unlimited, or
- * when a charge keyed `keyPrefix…` exists (on any day: an action started
- * before its window reset still finishes). Otherwise throws a permanent
- * `MutationError`: the quota decision's reason (meta = the decision) when one
- * more is refused now, else {@link QUOTA_NOT_CHARGED}.
- *
- * Charges nothing itself: the window of a charge is the server's clock, which
- * only the replay's authorize hook sees (`consumeQuota`); a presence check
- * does not depend on the clock.
- */
 export async function requireChargedInMutation(
   ctx: MutationCtx,
   args: { readonly quota: AppQuota; readonly keyPrefix: string }

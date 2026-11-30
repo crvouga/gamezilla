@@ -8,7 +8,6 @@ import {
   composeSpaceRoomModule,
 } from '@libs/spaces-shared-ts/load-game-plugins';
 
-/** A game with no routers: the thinnest definition the registry accepts. */
 function dummyGame(id: string): GameDefinition {
   return { id, commandRouters: [], eventRouters: [], recoverEffects: () => [] };
 }

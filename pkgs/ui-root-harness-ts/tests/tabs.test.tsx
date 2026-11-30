@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import type { TabItem } from '@pkgs/ui-root-client-ts/tabs';
@@ -47,8 +45,7 @@ describe('Tabs', () => {
     }
     expect(panelText()).toBe('games panel');
     expect(screen.getByTestId('profile-friends').textContent).toBe('Friends');
-    // regression: tab-count-reads-as-label — the count was bare quiet text
-    // after the label ("Continue 2"), read as part of it. It is a pill.
+    // regression: tab-count-reads-as-label
     const count = screen
       .getByTestId('profile-games')
       .querySelector('[data-component="Badge"]');

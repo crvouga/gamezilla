@@ -1,22 +1,11 @@
-/**
- * Pure chess-board perf helpers (no DOM). Clocks are injected — never call
- * `performance.now` / `Date.now` from this module.
- */
-
 import { ChessGame } from '@pkgs/chess-board-core-shared-ts/game';
 import { isSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { Square } from '@pkgs/chess-board-core-shared-ts/types';
 import { parseUci } from '@pkgs/chess-rules-shared-ts/uci';
 
-/**
- * Budgets the bench page reports against.
- */
 export const BOARD_PERF_BUDGETS = {
-  /** Mount scripting on desktop. */
   mountScriptingMs: 5,
-  /** Interaction INP ceiling. */
   inpMs: 50,
-  /** No long tasks above this during scrub / flip / resize. */
   longTaskMs: 50,
 } as const;
 
@@ -26,7 +15,6 @@ export type SyncMeasure = {
   readonly maxMs: number;
 };
 
-/** Time `fn` over `iterations` using an injected `now` (ms). */
 export function measureSync(
   fn: () => void,
   iterations: number,
@@ -46,10 +34,6 @@ export function measureSync(
   return { totalMs, meanMs: totalMs / n, maxMs };
 }
 
-/**
- * Fixed legal opening (Italian Game). On exhausted script the game resets so
- * any `count` stays deterministic.
- */
 const FIXED_UCI: readonly string[] = [
   'e2e4',
   'e7e5',
@@ -91,7 +75,6 @@ function tryApplyUci(game: ChessGame, uci: string): boolean {
   return result.ok;
 }
 
-/** Successive FENs from the fixed script (resets when the script ends / fails). */
 export function generatePlyFens(count: number): string[] {
   const n = Math.max(0, Math.floor(count));
   if (n === 0) return [];

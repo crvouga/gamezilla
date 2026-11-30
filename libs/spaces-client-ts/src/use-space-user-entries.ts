@@ -7,7 +7,6 @@ import { type Accessor, createMemo } from 'solid-js';
 
 export type SpaceUserEntry = {
   readonly userId: string;
-  /** Username as others may see it (moderated; masked names are aliases). */
   readonly username: string;
   readonly avatarConfig: string | null;
 };

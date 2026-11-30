@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { SpaceToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
@@ -46,11 +44,11 @@ export function ArrowKeyGroup(props: ArrowKeyGroupProps): JSX.Element {
     else props.onNext();
   };
   return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a focused group owns the arrow keys that step through its items
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       class={`box min-w-0 rounded-control ${spacingClass({ gap: props.gap ?? 'lg' })}`}
       role="group"
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the group itself takes focus so the arrow keys reach it
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabindex={0}
       aria-label={props['aria-label']}
       onKeyDown={onKeyDown}

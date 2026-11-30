@@ -1,7 +1,3 @@
-/**
- * Kit methods built in system `create` over a shared store + replicas.
- */
-
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import type { Session } from '@pkgs/harness-root-shared-ts/runtime-types';
 import type { MatchmakingDevice } from '@pkgs/matchmaking-root-shared-ts/device';
@@ -25,14 +21,12 @@ import type { ReplicaOps } from './handles';
 import { buildHarnessReplica, joinOnReplica, resolveReplica } from './handles';
 import type { MmReplicaBoot } from './node-kinds';
 
-/** Last result of each write action — read back through observations. */
 export type MatchmakingLastResults = {
   tick: TickResult | null;
   tickAll: readonly TickResult[] | null;
   leave: LeaveResult | null;
   update: UpdateFormulasResult | null;
   http: { readonly status: number; readonly body: JsonValue } | null;
-  /** How the example app answered the last person asking to wait. */
   wait: 'waiting' | 'alreadyWaiting' | 'unavailable' | null;
   begin: JoinResult | null;
   offline: boolean;
@@ -45,7 +39,6 @@ export type MatchmakingHarness = MatchmakingHarnessRuntime & {
     readonly rng: SeededRng;
     readonly clock: Session['ports']['clock'];
   };
-  /** Test-chosen alias → participantId, filled in by the `join` action. */
   readonly refs: Map<string, string>;
   readonly owners: Map<string, string>;
   deviceReplicaId: string | undefined;
@@ -56,7 +49,6 @@ export type MatchmakingHarness = MatchmakingHarnessRuntime & {
     { request: SearchRequest; formulas: readonly DistanceFormula[] }[]
   >;
   readonly last: MatchmakingLastResults;
-  /** Lazily built Hono app per replica, for the `httpRequest` action. */
   readonly apps: Map<string, Hono>;
 };
 

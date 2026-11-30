@@ -1,14 +1,3 @@
-/**
- * What each resource type is, whose logo it wears, and where its console
- * lives. Console links are built only from values OpenTofu itself holds
- * (resource attributes and the stack's variables), so a rename in
- * configuration moves the link with it.
- *
- * A type missing here still renders (generic provider mark, no link); the
- * infra-map test fails until it is added, so the page never silently
- * under-describes the infrastructure.
- */
-
 import type { Kind } from './infra-kind-helpers';
 import { CLOUDFLARE_KINDS } from './infra-kinds-cloudflare';
 import { GITHUB_KINDS } from './infra-kinds-github';
@@ -44,7 +33,6 @@ const PROVIDER_LOGO: Readonly<Record<string, string>> = {
   random: 'hashicorp',
 };
 
-/** The provider a resource type belongs to (`github_repository` → `github`). */
 export function providerOf(type: string): string {
   return type.split('_')[0] ?? type;
 }
@@ -77,7 +65,6 @@ export function providerTitle(provider: string): string {
   return PROVIDER_TITLE[provider] ?? provider;
 }
 
-/** The logo of a provider given its display title (see `providerTitle`). */
 export function providerLogoOfTitle(title: string): string {
   const entry = Object.entries(PROVIDER_TITLE).find(([, t]) => t === title);
   return providerLogo(entry?.[0] ?? '');

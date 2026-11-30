@@ -1,6 +1,3 @@
-/* A phone stacks every part at the layout's full width: the ship, the map
-   of regions, then the commands directly above the guidance and the grid
-   they act on. Nothing shares a row with the fixed map, so no label is cut. */
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -48,7 +45,6 @@
     grid-column: 1;
   }
   .overview {
-    /* Beside its four rows: controls, commands, guidance, the grid. */
     grid-column: 2;
     grid-row: 1 / span 4;
     align-self: end;

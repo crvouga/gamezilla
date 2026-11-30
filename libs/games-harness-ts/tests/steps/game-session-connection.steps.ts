@@ -17,7 +17,6 @@ import {
 } from './game-world';
 
 const SECOND_MS = 1000;
-/** How long a device back online may take to show it is connected again. */
 const RECONNECT_MS = 5 * SECOND_MS;
 
 Given(
@@ -67,7 +66,6 @@ Then('the game session is still being set up', async (w) => {
   expect(game.id).toBe(before(w).current?.id ?? '');
   expect(game.status).toBe('configuring');
 });
-// regression: game-session-reconnect-read-before-settlement
 Then('{actor} sees the finished game session', async (w, actor: string) => {
   await backToGameSessions(w, actor);
   const seen = await w.s.until((s) => gameSessionView(s, actor), {

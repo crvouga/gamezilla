@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `/more` — settings index: account, preferences, about and troubleshooting
- * groups of `MenuRow`s linking to the sub-screens.
- */
-
 import { APP_VERSION } from '@libs/app-root-shared-ts/app-metadata';
 import { useCan } from '@libs/permissions-client-ts/use-can';
 import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
@@ -22,12 +16,10 @@ import { createConnectivity } from './use-connectivity';
 
 type Source<T> = { state(): T; subscribe(listener: () => void): () => void };
 
-/** Follows one part of bug reporting; `absent` where it is not running. */
 function useBugReporting<T>(
   source: Source<T> | undefined,
   absent: T
 ): Accessor<T> {
-  // Held behind a field: a bare signal reads a function value as a derivation.
   const [value, setValue] = createSignal<{ readonly current: T }>({
     current: source ? source.state() : absent,
   });

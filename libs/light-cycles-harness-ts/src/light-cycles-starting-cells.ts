@@ -13,7 +13,6 @@ type StartingCell = LightCyclesCell & {
   readonly heading: LightCyclesDirection;
 };
 
-/** The first round's starting cells, by seat, as the glossary states them. */
 const FIRST_ROUND: readonly StartingCell[] = [
   { column: 10, row: 7, heading: 'right' },
   { column: 31, row: 22, heading: 'left' },
@@ -21,10 +20,6 @@ const FIRST_ROUND: readonly StartingCell[] = [
   { column: 10, row: 22, heading: 'up' },
 ];
 
-/**
- * Where `rider` waits in `round`: each new round every rider takes the next
- * rider's starting cell in seat order, the last rider taking Comet's.
- */
 export function startingCellOf(
   count: number,
   rider: LightCyclesRiderName,
@@ -34,11 +29,6 @@ export function startingCellOf(
   return FIRST_ROUND[(seat + round - 1) % count]!;
 }
 
-/**
- * Whether each of `riders` waits on its own starting cell for the round the
- * arena shows, its trail that cell alone: `riding` while the round
- * counts down, or set off from it in its starting direction since.
- */
 export async function onStartingCells(
   s: ProductHarness,
   riders: readonly LightCyclesRiderName[],

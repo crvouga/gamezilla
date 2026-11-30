@@ -1,13 +1,11 @@
 import { expect, userEvent, within } from 'storybook/test';
 
-/** Whether this screen aims through regions (a phone or tablet) or the whole board. */
 export function hasWorkbench(root: HTMLElement): boolean {
   return (
     root.querySelector('[data-testid="game-session-board-region"]') !== null
   );
 }
 
-/** Opens the region holding `cell` where aiming goes through regions. */
 export async function showCell(root: HTMLElement, cell: string) {
   if (!hasWorkbench(root)) return;
   const area =
@@ -18,7 +16,6 @@ export async function showCell(root: HTMLElement, cell: string) {
   );
 }
 
-/** The control that aims at `cell`: its enlarged cell, or the whole board's. */
 export function aimCell(root: HTMLElement, cell: string): HTMLElement {
   return within(root).getByTestId(
     hasWorkbench(root)
@@ -27,9 +24,7 @@ export function aimCell(root: HTMLElement, cell: string): HTMLElement {
   );
 }
 
-/** A wide screen aims at the whole board: it fits, with Fire under it. */
 async function assertWholeBoardAim(root: HTMLElement, aimed: boolean) {
-  // regression: battleship-desktop-aims-in-two-steps
   const canvas = within(root);
   const fire = canvas.getByTestId('game-session-board-fire');
   const grid = canvas.getByTestId('game-session-board-target-grid');
@@ -54,12 +49,8 @@ async function assertWholeBoardAim(root: HTMLElement, aimed: boolean) {
   }
 }
 
-/** Measure before input, so userEvent cannot repair a clipped workspace by scrolling. */
 export async function assertTargetWorkbench(root: HTMLElement, aimed = false) {
   if (!hasWorkbench(root)) return assertWholeBoardAim(root, aimed);
-  // regression: battleship-default-precision-loses-whole-field
-  // regression: battleship-target-confirmation-competes-with-navigation
-  // regression: battleship-target-context-below-fold
   const canvas = within(root);
   const fire = canvas.getByTestId('game-session-board-fire');
   const grid = canvas.getByTestId('game-session-board-target-grid');
@@ -73,7 +64,6 @@ export async function assertTargetWorkbench(root: HTMLElement, aimed = false) {
     canvas.getByTestId('game-session-board-target-tools'),
     canvas.getByTestId('game-session-seat-near'),
   ]);
-  // regression: battleship-round8-spatial-target-context
   await expect(grid.getBoundingClientRect().width).toBe(
     grid.getBoundingClientRect().height
   );
@@ -104,7 +94,6 @@ export async function assertTargetWorkbench(root: HTMLElement, aimed = false) {
   }
 }
 
-/** Bounds must pass on the untouched viewport, including the local turn context. */
 export async function assertTargetViewport(
   root: HTMLElement,
   elements: HTMLElement[]

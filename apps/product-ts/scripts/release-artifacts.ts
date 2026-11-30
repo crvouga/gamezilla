@@ -1,4 +1,4 @@
-// @io-wall-ok — release CLI preparation owns its generated feature stubs.
+// @io-wall-ok
 import { cpSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { readEvidence } from '@pkgs/conformance-server-ts/evidence-store';
@@ -27,7 +27,6 @@ export function releaseArtifacts(
   };
 }
 
-/** Copy static inputs; this build emits its own SQLite assets afterward. */
 export function prepareReleasePublic(
   packageDir: string,
   dirs: ReturnType<typeof releaseArtifacts>
@@ -73,7 +72,6 @@ export function printReleaseScenarioPasses(
   }
 }
 
-/** A finished part removes only its own files; nightly retains its evidence. */
 export function removeReleaseArtifacts(
   dirs: ReturnType<typeof releaseArtifacts>,
   keepReports: boolean

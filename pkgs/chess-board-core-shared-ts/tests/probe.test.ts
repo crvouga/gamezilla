@@ -33,7 +33,6 @@ describe('probe test ids', () => {
 
 describe('buildChessBoardProbe', () => {
   test('all 64 cursor updates reuse the observed position and retain the current interaction', () => {
-    // regression: chessboard-nightly-resize-probe-work
     const observe = probeForBoardPosition({
       size: 18.895797344418355,
       orientation: 'black',

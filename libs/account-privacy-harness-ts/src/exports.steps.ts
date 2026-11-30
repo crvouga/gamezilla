@@ -59,7 +59,6 @@ When('{actor} checks on the personal-data export', async (w, actor: Actor) => {
 Then(
   '{actor} is told the export is late and can ask again',
   async (w, actor: Actor) => {
-    // regression: export-overdue-unexplained
     expect(
       await w.s.read(privacyNotice, actor, 'privacy-export-overdue')
     ).toContain('ask again');
@@ -84,7 +83,6 @@ Given(
 Then(
   '{actor} is warned that asking again replaces her ready export',
   async (w, actor: Actor) => {
-    // regression: export-reask-replaces-ready-silently
     expect(
       await w.s.read(privacyText, actor, 'privacy-export-replace-modal')
     ).toContain('replaces');

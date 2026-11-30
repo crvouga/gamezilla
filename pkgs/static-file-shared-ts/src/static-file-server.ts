@@ -1,9 +1,3 @@
-/**
- * Application-agnostic static file server.
- * Uses only web standards: Request, Response, Blob, URL.
- * File system access is injected via the getFile adapter.
- */
-
 export const DEFAULT_MIME_TYPES: Record<string, string> = {
   '.html': 'text/html',
   '.htm': 'text/html',
@@ -25,16 +19,8 @@ export const DEFAULT_MIME_TYPES: Record<string, string> = {
 };
 
 export interface StaticFileServerOptions {
-  /**
-   * Resolves a request pathname to file contents.
-   * Pathname is URL-decoded (e.g. "/" or "/index.html" or "/assets/foo.js").
-   * Returns Blob if the file exists and is readable, null otherwise.
-   * Adapter is responsible for path validation and security.
-   */
   getFile: (pathname: string) => Blob | Promise<Blob | null> | null;
-  /** File to serve for SPA fallback when path doesn't match (default: "/index.html") */
   indexPath?: string;
-  /** MIME type overrides or extensions (merged with defaults) */
   mimeTypes?: Record<string, string>;
 }
 
@@ -52,10 +38,6 @@ function isUnsafePath(pathname: string): boolean {
   return pathname.includes('..') || pathname.startsWith('//');
 }
 
-/**
- * Creates a fetch handler that serves static files.
- * Compatible with any runtime: Bun.serve, Node fetch, Deno.serve, Cloudflare Workers, etc.
- */
 export function createStaticFileHandler(
   options: StaticFileServerOptions
 ): (request: Request) => Promise<Response> {
@@ -80,7 +62,6 @@ export function createStaticFileHandler(
       });
     }
 
-    // SPA fallback: serve index for client-side routing
     const indexBlob = await Promise.resolve(getFile(indexPath));
     if (indexBlob) {
       return new Response(indexBlob, {

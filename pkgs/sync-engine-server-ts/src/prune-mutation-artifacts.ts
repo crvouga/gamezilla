@@ -3,11 +3,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 
 import { managedUpdatedAtIso } from '@pkgs/sync-engine-shared-ts/managed-columns';
 
-/**
- * Soft-delete acknowledged sync_engine_write_rejections past retention.
- * Applied mutation ids in sync_engine_mutations_applied are retained for
- * idempotent replay — deleting them allows late retries to double-apply.
- */
 export async function pruneMutationArtifacts(
   db: Pick<SqlClient, 'run'>,
   olderThanMs: number,

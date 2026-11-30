@@ -39,7 +39,6 @@ async function tap(reject: boolean, navigate: boolean) {
   const view = {
     evaluate: async (script: string) => {
       const value = await runInThisContext(script);
-      // A navigation gives the acknowledgement a new document time origin.
       if (navigated && Array.isArray(value)) value[3] = 1;
       return value;
     },

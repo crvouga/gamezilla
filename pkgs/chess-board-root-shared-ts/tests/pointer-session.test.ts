@@ -50,7 +50,6 @@ describe('createPointerSession', () => {
     const session = createPointerSession(interaction as never);
     session.down('e2', 100, 100, 'mouse');
     expect(session.move(100 + MOUSE_DRAG_THRESHOLD_PX - 1, 100)).toBe(false);
-    // The finger wobbled across the square edge: still a tap on e2.
     session.up('f2');
     expect(interaction.drop).not.toHaveBeenCalled();
     expect(interaction.tap).toHaveBeenCalledWith('e2');

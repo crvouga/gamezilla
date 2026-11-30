@@ -19,12 +19,6 @@ import {
   WRANGLER_DOC,
 } from './infra-system-sources';
 
-/**
- * The system overview joins three sources (the OpenTofu model, the
- * workflows that apply it and the Worker's wrangler file); these tests run
- * it over the real repository so a new job, stack or binding cannot go
- * missing from the one picture.
- */
 const PKG = join(import.meta.dirname, '..');
 const SOURCE = /(\.tf|\.json|\.tftpl|\.hcl|\.rego)$/;
 

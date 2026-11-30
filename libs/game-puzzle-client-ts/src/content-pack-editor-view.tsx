@@ -20,13 +20,10 @@ import { For, Show } from 'solid-js';
 import { ContentStatusChip } from './content-chips';
 import { ContentThumbnail } from './content-thumbnail';
 
-/** A published puzzle the pack does not hold yet. */
 export type ContentPackCandidate = {
-  /** The published edition's id. */
   readonly id: string;
   readonly title: string;
   readonly caption: string;
-  /** The puzzle's definition, drawn as the row's thumbnail. */
   readonly preview?: string | undefined;
 };
 
@@ -52,12 +49,9 @@ export type ContentPackItemRowProps = {
   readonly onRemove: () => void;
 };
 
-/** The quiet disc at the row's end: small, its hit area still 44px. */
 const MENU_DISC_SIZE = 32;
-/** Wide enough for its three rows, not a panel. */
 const MENU_WIDTH = 220;
 
-/** The row's ordering menu (⇅): move it earlier or later, take it out. */
 function PackRowMenu(props: ContentPackItemRowProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -127,7 +121,6 @@ export function ContentPackItemRow(
       trailing={
         <Show when={props.status}>
           {(status) => (
-            // Centred on the row like its menu, on two lines as on one.
             <StackHorizontal align="center">
               <ContentStatusChip status={status()} />
             </StackHorizontal>
@@ -159,7 +152,6 @@ export type ContentPackEditorViewProps = {
   readonly create?: JSX.Element;
 };
 
-/** Published puzzles to add; nothing to list once the pack holds them all. */
 function Candidates(props: ContentPackEditorViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -223,7 +215,6 @@ export function ContentPackEditorView(
   );
 }
 
-/** The puzzles the pack holds, in order, or why they cannot be read. */
 function PackOrder(props: ContentPackEditorViewProps): JSX.Element {
   return (
     <Show

@@ -4,7 +4,6 @@ import { discoverPbtTests, discoverSeededTests } from './discover';
 import { owningPackagePath, testFileCommand } from './test-file-command';
 
 test('selected Solid tests retain compiler config in both supported flag forms', () => {
-  // regression: solid-spec-launchers-implicit-tsconfig
   for (const flag of [
     '--tsconfig-override ../../tsconfig.json',
     '--tsconfig-override=../../tsconfig.json',

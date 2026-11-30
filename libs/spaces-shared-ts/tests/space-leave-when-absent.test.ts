@@ -50,7 +50,6 @@ async function seedSpace(db: SqlClient, joined: string | null): Promise<void> {
   }
 }
 
-/** The leave as the server replays it; the refusal it met, or null. */
 async function leave(db: SqlClient, env: MutationEnv): Promise<unknown> {
   try {
     await db.transaction(async (txc) => {

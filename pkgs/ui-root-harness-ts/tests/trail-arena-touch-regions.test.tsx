@@ -6,7 +6,6 @@ import { createSignal, flush } from 'solid-js';
 
 afterEach(cleanup);
 
-// regression: light-cycles-unmarked-touch-halves
 test('touch ownership stays outside the drawing and disappears when shared steering ends', () => {
   const [shared, setShared] = createSignal(true);
   const view = renderWithI18n(() => (

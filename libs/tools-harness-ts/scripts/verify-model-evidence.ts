@@ -1,4 +1,4 @@
-// @io-wall-ok — transfer the public model-report interface after failed verifications.
+// @io-wall-ok
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 

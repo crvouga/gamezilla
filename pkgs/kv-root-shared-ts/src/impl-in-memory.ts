@@ -6,17 +6,9 @@ import { KvImplInMemoryTx } from './impl-in-memory-tx';
 import type { Kv, KvRecord } from './interface';
 
 export type KvImplInMemoryOptions = {
-  /**
-   * DST fault knob: when the callback returns an Error, the next enqueued
-   * op throws it (then the callback may return null to clear).
-   */
   readonly onFault?: () => Error | null | undefined;
 };
 
-/**
- * In-memory {@link Kv} for tests and simple single-process use.
- * Serializes all operations through an internal async queue.
- */
 export class KvImplInMemory implements Kv {
   private readonly map = new Map<Keyword, KvRecord>();
   private chain: Promise<void> = Promise.resolve();
@@ -27,12 +19,10 @@ export class KvImplInMemory implements Kv {
     this.fault = options?.onFault ?? null;
   }
 
-  /** Arm a one-shot transport fault for the next operation (DST). */
   armFault(error: Error): void {
     this.armedFault = error;
   }
 
-  /** Drop all keys (DST wipe). */
   clearForTest(): void {
     this.map.clear();
   }

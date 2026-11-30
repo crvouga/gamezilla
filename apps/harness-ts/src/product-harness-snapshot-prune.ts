@@ -1,9 +1,3 @@
-/**
- * Validate product-harness snapshots and delete ones that fail the dump schema
- * (mockingbird-postgres server + mockingbird-sqlite clients). Schema-version mismatches stay
- * listed as incompatible (not auto-deleted).
- */
-
 import type { ProductHarnessSnapshotInfo } from '@pkgs/harness-console-shared-ts/ports';
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 import { getLocalSchemaTargetVersion } from '@pkgs/sync-engine-client-ts/local-schema-migrate';
@@ -54,7 +48,6 @@ async function putJson(
   return bytes.byteLength;
 }
 
-/** Sum `StoredObject.size` for every key under `snapshots/{id}/`. */
 export async function measureSnapshotTreeBytes(
   store: ObjectStore,
   id: string
@@ -86,7 +79,6 @@ async function deleteSnapshotTree(
 ): Promise<void> {
   const prefix = `snapshots/${id}/`;
   const keys = await store.listKeys(prefix);
-  // Always include the manifest so prune cannot rediscover a half-deleted tree.
   const toDelete = new Set(keys);
   toDelete.add(`${prefix}manifest.json`);
   for (const key of toDelete) {
@@ -110,7 +102,6 @@ async function isMockingbirdSqliteBlob(
   ) {
     return true;
   }
-  // Real SQLite serialize / WASM export — opaque image
   return bytes.byteLength >= 16;
 }
 
@@ -130,7 +121,6 @@ async function isServerSqlBlob(
   ) {
     return true;
   }
-  // Opaque non-JSON seed blobs (legacy); accept non-empty payload
   return bytes.byteLength >= 16;
 }
 
@@ -146,7 +136,6 @@ async function isLogicalSqlBlob(
   );
 }
 
-/** Structural integrity only — schema version is annotated separately. */
 async function isStructurallyValidSnapshot(
   store: ObjectStore,
   info: { readonly id: string }
@@ -272,12 +261,6 @@ function indexEntryShape(info: ProductHarnessSnapshotInfo): {
   };
 }
 
-/**
- * Drop index / object trees that fail the mixed mockingbird-postgres / mockingbird-sqlite
- * snapshot schema.
- * Recovers orphan trees with a valid manifest into the index.
- * Schema-mismatched dumps are kept and marked incompatible.
- */
 export async function pruneInvalidProductHarnessSnapshots(
   store: ObjectStore
 ): Promise<readonly ProductHarnessSnapshotInfo[]> {
@@ -328,7 +311,6 @@ export async function pruneInvalidProductHarnessSnapshots(
   return listed;
 }
 
-/** Delete all snapshots whose schema version no longer matches. */
 export async function purgeIncompatibleProductHarnessSnapshots(
   store: ObjectStore
 ): Promise<number> {

@@ -14,11 +14,9 @@ import {
   type Validation,
 } from './sokoban-types';
 
-/** An attempt is refused further moves past this many. */
 export const SOKOBAN_MOVE_LIMIT = 1_000_000;
 const POSITION_TEXT_LIMIT = 65_536;
 
-/** LURD notation: one lower-case letter per move. */
 export const SOKOBAN_ACTIONS: Readonly<Record<SokobanDirection, string>> = {
   up: 'u',
   down: 'd',
@@ -69,7 +67,6 @@ export function encodeSokobanPosition(position: SokobanPosition): string {
   });
 }
 
-/** The board as published, with no moves and no pushes. */
 export function initialSokobanPosition(
   board: SokobanBoard
 ): Validation<SokobanPosition> {
@@ -97,7 +94,6 @@ function piecesStandApart(
   return true;
 }
 
-/** Checks untrusted data against the board before any of it is trusted. */
 export function validateSokobanPosition(
   board: SokobanBoard,
   input: unknown
@@ -116,7 +112,6 @@ export function validateSokobanPosition(
   return { valid: true, value: { worker, crates, moves, pushes } };
 }
 
-/** Total on arbitrary text: unreadable input is refused, never thrown. */
 export function decodeSokobanPosition(
   board: SokobanBoard,
   text: unknown
@@ -134,10 +129,6 @@ function crateIndexAt(crates: readonly Cell[], cell: Cell): number {
   return crates.findIndex((crate) => sameCell(crate, cell));
 }
 
-/**
- * One move: a step onto empty floor or a goal, or a push of the one crate in
- * front of the worker one square further. A refused move changes nothing.
- */
 export function applySokobanMove(
   board: SokobanBoard,
   position: SokobanPosition,
@@ -176,7 +167,6 @@ export function applySokobanMove(
   };
 }
 
-/** Every crate stands on a goal. */
 export function sokobanComplete(
   board: SokobanBoard,
   position: SokobanPosition

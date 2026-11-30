@@ -1,20 +1,14 @@
 import type { QueryRow } from './v2';
 
-/** Mutable bag filled by wrapMutationDb during a mutation transaction. */
 export type WriteCaptureBag = {
-  /** Tables touched (order-stable when read via snapshot). */
   readonly touch: (table: string) => void;
-  /** Record post-image rows from RETURNING. */
   readonly addImages: (table: string, rows: readonly QueryRow[]) => void;
-  /** Snapshot for fanout / topic map / push tables. */
   readonly snapshot: () => WriteCaptureSnapshot;
 };
 
 export type WriteCaptureSnapshot = {
   readonly tables: readonly string[];
-  /** Per-table ids when known from RETURNING `id`. */
   readonly ids: Readonly<Record<string, readonly string[]>>;
-  /** Per-table post-images keyed by id when present. */
   readonly images: Readonly<Record<string, readonly QueryRow[]>>;
 };
 

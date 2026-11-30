@@ -1,9 +1,3 @@
-/**
- * A {@link Driver} that hands every user-intent op (`tap`, `input`,
- * `expect.*`, …) to a {@link StepRecorder} with its title and selector, so
- * the recorder can log, time or veto what the driver was asked to do.
- */
-
 import type {
   AssertionOptions,
   Driver,
@@ -130,11 +124,6 @@ function recordingNode(node: DriverNode, ctx: Ctx): DriverNode {
   };
 }
 
-/**
- * Wrap a driver so its ops go through the recorder. Reads (`isVisible`, `text`,
- * `layout`, `snapshotHtml`) pass through unrecorded; explore `inventory`
- * is forwarded when the underlying driver supports it.
- */
 export function recordingDriver(
   driver: Driver,
   options: RecordingDriverOptions

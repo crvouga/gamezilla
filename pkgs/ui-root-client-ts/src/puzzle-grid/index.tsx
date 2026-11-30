@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -8,17 +6,11 @@ import { For, Show } from 'solid-js';
 import { CheckIcon } from '../icons';
 import styles from './puzzle-grid.module.css';
 
-/**
- * `solved` carries a check, `current` is the one puzzle to play next, and
- * `open` is any other puzzle the person may choose.
- */
 export type PuzzleGridTileState = 'solved' | 'current' | 'open';
 
 export type PuzzleGridTile = {
   readonly key: string;
-  /** Its place in the sequence, from 1: the tile's face. */
   readonly number: number;
-  /** What a listener hears for the tile (`Dock 04, solved`). */
   readonly label: string;
   readonly state: PuzzleGridTileState;
   readonly onPress: () => void;

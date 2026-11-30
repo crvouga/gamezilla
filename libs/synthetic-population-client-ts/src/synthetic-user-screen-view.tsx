@@ -36,7 +36,6 @@ import {
 import { SyntheticUserPersona } from './synthetic-user-persona';
 import { SyntheticUserStatechart } from './synthetic-user-statechart';
 
-/** Where a control panel leads: each a surface of its own. */
 export type SyntheticUserDestination = 'events' | 'replay' | 'inspector';
 
 export type SyntheticUserScreenViewProps = {
@@ -79,7 +78,6 @@ function ReadFailed(props: { onRetry: () => void }): JSX.Element {
   );
 }
 
-/** The ways on from a control panel: its records, each on its own screen. */
 function SyntheticUserRecords(
   props: Pick<SyntheticUserScreenViewProps, 'canReplay' | 'onOpen'>
 ): JSX.Element {
@@ -113,11 +111,6 @@ function SyntheticUserRecords(
   );
 }
 
-/**
- * The control panel of the Synthetic User on screen. Mounted once per
- * Synthetic User, so a command's dialog or feedback never follows the
- * person to the next one.
- */
 function SyntheticUserProfile(
   props: SyntheticUserScreenViewProps &
     ScreenFrame & { user: SyntheticUserDetail }
@@ -156,7 +149,6 @@ function SyntheticUserProfile(
 function SyntheticUserInspector(
   props: SyntheticUserScreenViewProps
 ): JSX.Element {
-  // The identity header names the Synthetic User; the trail names the screen.
   const breadcrumbs = (): ScreenBaseBreadcrumb[] =>
     panelCrumbs([{ name: <Trans>Control panel</Trans> }]);
   const actions = useRefreshAction(props);

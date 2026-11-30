@@ -18,13 +18,8 @@ function readSelectedGameId(value: unknown): SelectedGameId {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-/**
- * Where every game starts in a space: the game's home (its choices). The
- * value is synced room state shared by every device, so it never changes.
- */
 export const GAME_HOME_SCREEN = 'choices';
 
-/** A screen key is a short lowercase slug the selected game resolves. */
 const SCREEN_KEY = /^[a-z][a-z0-9-]{0,63}$/;
 
 function isGameScreenKey(value: unknown): value is string {
@@ -37,10 +32,8 @@ function readGameScreen(value: unknown): string {
 
 const gamesRoomNs = createAttrNamespace('games');
 
-/** Namespaced keys in {@link RoomState} for the space games slice. */
 export const GamesRoomAttr = {
   selected: gamesRoomNs.textOrNull('selected', readSelectedGameId),
-  /** What the selected game shows everyone in the space. */
   screen: gamesRoomNs.text('screen', readGameScreen),
 } as const;
 
@@ -61,7 +54,6 @@ function validateShowGameScreenPayload(
 
 export const gamesCmdNs = createMessageNamespace('games-cmd');
 export const SelectGame = gamesCmdNs('select-game', validateSelectGamePayload);
-/** Show one of the selected game's screens to everyone in the space. */
 export const ShowGameScreen = gamesCmdNs(
   'show-screen',
   validateShowGameScreenPayload
@@ -74,10 +66,8 @@ export const GameScreenShown = gamesEvtNs(
   validateShowGameScreenPayload
 );
 
-/** Why the space cannot leave the screen a game holds it on. */
 export const SPACE_HELD_REASON = 'the space stays on the game under way';
 
-/** The screen one of `modules` holds the space on now, or `null`. */
 export function heldGameScreen(
   modules: readonly GameDefinition[],
   state: RoomState
@@ -96,12 +86,6 @@ function refuseHeld(): HandleResult {
   };
 }
 
-/**
- * Factory for the games command router. The set of allowed game ids comes
- * from the runtime registry passed at composition time; spaces itself is
- * game-agnostic and never references any specific game module. While one
- * of `modules` holds the space (`holdsSpace`), the game and its screen stay.
- */
 export function createGamesCommandRouter(
   games: readonly GameDefinition[],
   modules: readonly GameDefinition[] = games
@@ -132,7 +116,6 @@ export function createGamesCommandRouter(
         previous !== game &&
         families.get(game) === families.get(previous);
       const selected = GameSelected({ game });
-      // Publish both changes in one room command so all devices stay in setup.
       const events = sameFamily
         ? [
             selected,
@@ -151,11 +134,6 @@ export function createGamesCommandRouter(
     });
 }
 
-/**
- * The games event reducer. Applies the `selected` attr and, when the host
- * switches from one game to another, returns the space to the game's
- * choices.
- */
 export function createGamesEventReducer() {
   return createMessageRouter<RoomState, void, RoomState>(gamesEvtNs)
     .on(GameSelected, (state, _identity, event) => {

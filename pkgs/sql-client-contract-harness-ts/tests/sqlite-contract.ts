@@ -6,7 +6,6 @@ import { registerSqliteReturningTests } from './sqlite-contract-returning';
 import { registerSqliteTxnTests } from './sqlite-contract-txn';
 import { registerSqliteUpsertTests } from './sqlite-contract-upsert';
 
-/** Shared SQLite dialect contract — run against every in-process SqlClient adapter. */
 export function runSqliteContractTests(
   factory: () => SqlClient | Promise<SqlClient>
 ): void {
@@ -20,9 +19,7 @@ export function runSqliteContractTests(
   afterEach(async () => {
     try {
       await client.disconnect();
-    } catch {
-      // already disconnected
-    }
+    } catch {}
   });
 
   const getClient = (): SqlClient => client;

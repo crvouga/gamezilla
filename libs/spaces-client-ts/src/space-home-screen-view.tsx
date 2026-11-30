@@ -15,19 +15,13 @@ import { SpaceOffer } from './space-offer-context';
 import { SpaceScreenNotice, useSpaceScreenChrome } from './space-screen-chrome';
 import { ClaimSpaceShell } from './space-shell-claim';
 
-/** One game the space can play, as its registration describes it. */
 export type SpaceHomeGame = {
   readonly id: string;
   readonly title: string;
-  /** How many play one game; a game with none declared is played alone. */
   readonly players?: number | undefined;
-  /** Bots can fill the seats nobody here takes. */
   readonly bots: boolean;
-  /** The name of the game's `GameTile` motif. */
   readonly motif: string;
-  /** The family its modes share; a game with one mode is its own. */
   readonly family?: string | undefined;
-  /** For one of several modes: the game's name, offered once. */
   readonly mode?: { readonly game: string } | undefined;
 };
 
@@ -45,12 +39,6 @@ function tileMotif(game: SpaceHomeGame): GameTileMotif {
   return motif;
 }
 
-/**
- * Each registered game as a launcher tile, in the order registered: one
- * tile per game, whatever its modes. A game with several modes is named
- * once, fits every head count its modes seat, and opens the mode whose id
- * is its family; its mode is then chosen among its choices.
- */
 export function spaceLauncherGames(
   games: readonly SpaceHomeGame[]
 ): readonly SpaceLauncherGame[] {
@@ -70,10 +58,6 @@ export function spaceLauncherGames(
   });
 }
 
-/**
- * The people row while a game is chosen: the host is choosing and everyone
- * else watches; someone gone quiet stays away.
- */
 export function spaceHomePeople(
   people: readonly SpacePerson[]
 ): readonly SpacePerson[] {
@@ -115,7 +99,6 @@ export function SpaceHomeScreenView(
         notice={<SpaceScreenNotice />}
         testIds={chrome.testIds}
       >
-        {/* What another sub offers over the space (the way back to a game). */}
         <SpaceOffer />
         <SpaceLauncher
           role={props.canSelectGame ? 'host' : 'guest'}

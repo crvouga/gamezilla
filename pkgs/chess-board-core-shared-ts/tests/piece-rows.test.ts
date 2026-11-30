@@ -91,7 +91,6 @@ describe('createPieceRowsTracker', () => {
     const rows1 = tracker.next(positionFromChess(c), null);
     expect(rowAt(rows1, 'g1')?.id).toBe(kingId as string);
     expect(rowAt(rows1, 'f1')?.id).toBe(rookId as string);
-    // Object identity survives so Solid `<For>` keeps the same DOM node.
     expect(rowAt(rows1, 'g1')).toBe(kingRow);
     expect(rowAt(rows1, 'f1')).toBe(rookRow);
   });
@@ -127,7 +126,6 @@ describe('createPieceRowsTracker', () => {
     c.move('a8=Q');
     const rows1 = tracker.next(positionFromChess(c), null);
     const queen = rowAt(rows1, 'a8');
-    // Mover id is reused for the landing square (queen slides in as the pawn).
     expect(queen?.id).toBe(pawnId as string);
     expect(queen).toBe(pawnRow);
     expect(queen?.code).toBe('wq');
@@ -139,13 +137,11 @@ describe('createPieceRowsTracker', () => {
     const rows0 = tracker.next(positionFromChess(c), null);
     const e1 = rowAt(rows0, 'e1')?.id;
     const g1 = rowAt(rows0, 'g1')?.id;
-    // Jump three plies: not inferable as one move → rematch path.
     c.move('e4');
     c.move('e5');
     c.move('Nf3');
     const rows1 = tracker.next(positionFromChess(c), null);
     expect(rowAt(rows1, 'e1')?.id).toBe(e1 as string);
-    // The knight that left g1 keeps its id via code fallback.
     expect(rowAt(rows1, 'f3')?.id).toBe(g1 as string);
     expect(rows1).toHaveLength(32);
   });

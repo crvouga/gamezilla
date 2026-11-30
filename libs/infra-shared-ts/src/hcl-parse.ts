@@ -1,9 +1,3 @@
-/**
- * Recursive-descent parser for OpenTofu `.tf` files: blocks, attributes and
- * the full expression language the configuration uses (templates,
- * conditionals, `for`, splat, calls). Pure: text in, tree out.
- */
-
 import type { Accessor, Block, Body, Expr } from './hcl-ast';
 import type { Token } from './hcl-lex';
 import { HclSyntaxError, lex } from './hcl-lex';
@@ -72,8 +66,6 @@ class Parser {
     throw new HclSyntaxError(message, token.line);
   }
 
-  // ---- bodies -------------------------------------------------------------
-
   parseBody(closing: boolean): Body {
     const attributes = new Map<string, Expr>();
     const blocks: Block[] = [];
@@ -120,8 +112,6 @@ class Parser {
     this.expectPunct('}');
     return { type, labels, body, line };
   }
-
-  // ---- expressions --------------------------------------------------------
 
   parseExpr(): Expr {
     const test = this.parseBinary(0);
@@ -361,7 +351,6 @@ class Parser {
   }
 }
 
-/** One expression from source text (an interpolation body or a snippet). */
 export function parseExpression(source: string, firstLine = 1): Expr {
   const parser = new Parser(lex(source, firstLine));
   parser.skipNewlines();
@@ -371,7 +360,6 @@ export function parseExpression(source: string, firstLine = 1): Expr {
   return expr;
 }
 
-/** A whole `.tf` file. */
 export function parseConfig(source: string): Body {
   return new Parser(lex(source)).parseBody(false);
 }

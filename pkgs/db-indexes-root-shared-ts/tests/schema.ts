@@ -16,9 +16,6 @@ const arbIdent = fc
   .stringMatching(/^[a-z][a-z0-9_]{0,11}$/)
   .filter((s) => s !== 'id' && s.length > 0);
 
-/**
- * Schema: 1–12 tables, 2–24 cols (incl. PK id), row-count boundary buckets.
- */
 export const genSchema: fc.Arbitrary<GenSchema> = fc
   .integer({ min: 1, max: 12 })
   .chain((tableCount) =>

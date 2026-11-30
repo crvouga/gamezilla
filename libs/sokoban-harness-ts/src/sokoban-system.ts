@@ -19,7 +19,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { SOKOBAN_ACTIONS } from './sokoban-action-list';
 
-/** Sokoban's real rules under a run's changeable rules version. */
 function sokobanContentFor(rules: ExampleRules): PuzzleContent {
   return {
     ...sokobanPuzzleContent,
@@ -81,7 +80,6 @@ function sokobanSystemOf(name: string, game: ContentHarnessGame) {
   });
 }
 
-/** Four devices over Sokoban's rules, client, the shared Puzzles sub and sync. */
 export const sokobanSystem = sokobanSystemOf('sokoban', SOKOBAN_GAME);
 
 /** The models' world: their examples use three starter puzzles. */

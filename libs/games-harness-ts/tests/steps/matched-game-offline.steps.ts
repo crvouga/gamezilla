@@ -1,8 +1,3 @@
-/**
- * A matched game's person whose device was offline while their opponent
- * acted, whichever game it is: what the device finds once it is back.
- */
-
 import { expect } from 'bun:test';
 import { resignation } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import { Given } from '@libs/harness-ts/define';

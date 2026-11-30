@@ -1,4 +1,4 @@
-// @io-wall-ok — build-tool composition root
+// @io-wall-ok
 import { resolve } from 'node:path';
 import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
 import { getConfig } from '@lingui/conf';
@@ -21,7 +21,6 @@ import { defineConfig, type PluginOption } from 'vite';
 
 const consoleDir = import.meta.dirname;
 const repoRoot = resolve(consoleDir, '../..');
-// Release partitions generate SQLite assets beside their own static inputs.
 const publicDir = resolve(
   consoleDir,
   process.env['PRODUCT_PUBLIC_DIR'] ?? 'public'
@@ -31,21 +30,14 @@ const linguiConfig = getConfig({
   configPath: resolve(repoRoot, 'lingui.solid.config.ts'),
 });
 
-/** `.superset/port.sh` exports `VITE_PORT` so parallel workspaces don't collide. */
 const DEV_PORT = Number(process.env['VITE_PORT'] ?? 5173);
 
-/**
- * A localhost stack under test serves a fixed snapshot of the app: no HMR, no
- * file watching, so an edit in the working tree cannot reload a browser that
- * a test is driving.
- */
 const FROZEN = process.env['PRODUCT_DEV_FROZEN'] === '1';
 
 const canvasColor = JSON.stringify(COLOR_PALETTE.background);
 
 export default defineConfig(({ mode }) => {
   const plugins: PluginOption[] = [
-    // `index.html` spells `%BRAND_NAME%`; the identity fills it in.
     inlineDocumentFragments(
       {
         'browser-opening.html': resolve(
@@ -63,8 +55,6 @@ export default defineConfig(({ mode }) => {
     artifactProtection(),
     feedbackDevPlugin({ repoRoot }),
     workspaceExportsResolver({ repoRoot, scopes: DEFAULT_WORKSPACE_SCOPES }),
-    // `root.ts` imports the application dynamically (startup error boundary);
-    // the page still fetches both at once.
     preloadDynamicEntry('/src/main.tsx'),
     sqliteWebAssets({
       repoRoot,

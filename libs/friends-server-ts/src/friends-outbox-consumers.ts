@@ -79,7 +79,6 @@ export const friendRequestSentNotifyConsumer = defineOutboxConsumer({
   id: 'friends.notify.request-sent',
   on: FriendRequestSent,
   async handler({ tx, clock, createId }, payload) {
-    // Independent outbox deliveries may close a request before its sent event.
     const pending = await new FriendRequestRepository(tx).findPendingBetween(
       payload.fromUserId,
       payload.toUserId
@@ -171,7 +170,6 @@ export const FRIENDS_OUTBOX_CONSUMERS = [
   friendRequestClosedNotifyConsumer,
 ] as const;
 
-/** Used by block flows that clear pending requests without a single request id. */
 export async function deactivatePendingFriendNotificationsBetween(
   tx: SqlTx,
   time: { readonly clock: Clock; readonly createId: CreateId },

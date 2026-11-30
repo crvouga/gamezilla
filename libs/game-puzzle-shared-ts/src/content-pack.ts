@@ -74,7 +74,6 @@ export async function validatePackDefinition(
   return { valid: true };
 }
 
-/** Newly authored entries choose an available edition when the pack is published. */
 export async function resolvePackDraft(
   tx: MutationDb,
   text: string
@@ -119,7 +118,6 @@ export async function writePackReferences(
   `);
 }
 
-/** A new order is one whole draft snapshot; concurrent orders never merge by index. */
 export function reorderPack(
   pack: PackDefinition,
   puzzleId: string,

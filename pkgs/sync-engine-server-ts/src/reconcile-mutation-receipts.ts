@@ -2,28 +2,14 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { REPLAY_LOG_EVENTS } from './replay-mutation';
 
-/**
- * Receipts younger than this are left for a later pass: a replay transaction
- * that began earlier may still commit a receipt created before them, and the
- * pass reads each receipt once, in creation order.
- */
 export const RECEIPT_SETTLE_MS = 5 * 60_000;
 
-/** The most receipts one pass checks; the rest wait for the next pass. */
 export const RECEIPT_CHECK_LIMIT = 1_000;
 
-/** Where the first pass starts, with no earlier pass to continue from. */
 export const RECEIPT_FIRST_LOOKBACK_MS = 60 * 60_000;
 
 const MARK_ID = 'mutation-receipts';
 
-/**
- * What a confirmed change's receipt says about how it was kept:
- * - `lost`: no record of the outcome its receipt confirms (or another one);
- * - `duplicated`: its outcome was recorded more than once;
- * - `out_of_order`: the same person's device made the change before it
- *   (lower client sequence) yet it was stored after this one.
- */
 export type ReceiptProblem = 'lost' | 'duplicated' | 'out_of_order';
 
 export type ReceiptVerdict = {
@@ -70,11 +56,6 @@ async function readMark(
       };
 }
 
-/**
- * Settled receipts after the mark, oldest first, each with what the replay
- * log and the same person's earlier change say about it. One statement:
- * every lookup is by an indexed mutation id or (client, sequence).
- */
 function settledReceipts(args: {
   readonly after: { readonly at: string; readonly id: string };
   readonly settledAt: string;
@@ -111,13 +92,6 @@ function settledReceipts(args: {
   `;
 }
 
-/**
- * Checks each confirmed change once, a bounded batch per pass: every receipt
- * of a replayed client write must have exactly one matching record of its
- * outcome in the replay log, and the same person's device must have had its
- * changes stored in the order it made them. The mark moves past the batch
- * before any verdict is reported, so a failed pass reports nothing twice.
- */
 export async function reconcileMutationReceipts(
   db: Pick<SqlClient, 'query' | 'run'>,
   deps: {

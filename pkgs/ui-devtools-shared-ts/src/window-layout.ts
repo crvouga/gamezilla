@@ -1,20 +1,5 @@
-/**
- * The layout of a window manager, as plain data.
- *
- * A layout is a tree: a **window** is a tab bar over one visible panel, and a
- * **split** lays its children out side by side (`row`) or stacked (`column`).
- * Panels are named by the caller's ids; the tree never holds content.
- *
- * Every change is a {@link WindowLayoutCommand} applied by
- * {@link applyWindowLayoutCommand}, a pure function, so a pointer drag, a
- * keyboard shortcut, a menu row and a script all make the same change the
- * same way. The result is always canonical: no empty window, no split with
- * fewer than two children, no split nested in a split of its own direction.
- */
-
 export type WindowSplitDirection = 'row' | 'column';
 
-/** The edge of a window a panel is dropped on. */
 export type WindowEdge = 'left' | 'right' | 'top' | 'bottom';
 
 export const WINDOW_EDGES: readonly WindowEdge[] = [
@@ -27,9 +12,7 @@ export const WINDOW_EDGES: readonly WindowEdge[] = [
 export type WindowGroup = {
   readonly type: 'window';
   readonly id: string;
-  /** Panel ids in tab order; never empty. */
   readonly tabs: readonly string[];
-  /** The visible panel; always one of `tabs`. */
   readonly active: string;
 };
 
@@ -37,9 +20,7 @@ export type WindowSplit = {
   readonly type: 'split';
   readonly id: string;
   readonly direction: WindowSplitDirection;
-  /** Two or more children. */
   readonly children: readonly WindowNode[];
-  /** One positive weight per child; a child's share is its weight over the sum. */
   readonly sizes: readonly number[];
 };
 
@@ -47,49 +28,37 @@ export type WindowNode = WindowGroup | WindowSplit;
 
 export type WindowLayout = {
   readonly root: WindowNode | null;
-  /** The window keyboard commands act on. */
   readonly focused: string | null;
-  /** A window shown alone over the whole area; the rest keep their place. */
   readonly maximized: string | null;
 };
 
 export type WindowLayoutCommand =
-  /** Show a panel and focus its window. */
   | { readonly type: 'select'; readonly panel: string }
   | { readonly type: 'focus'; readonly window: string }
-  /** Put a panel in a window's tab bar, at `index` among its other tabs. */
   | {
       readonly type: 'move';
       readonly panel: string;
       readonly window: string;
       readonly index?: number | undefined;
     }
-  /** Put a panel in a new window on one edge of an existing window. */
   | {
       readonly type: 'split';
       readonly panel: string;
       readonly window: string;
       readonly edge: WindowEdge;
     }
-  /** Show a panel, adding it to the focused window when it is closed. */
   | { readonly type: 'open'; readonly panel: string }
   | { readonly type: 'close'; readonly panel: string }
-  /**
-   * Move the divider after child `index` of a split by `delta`, a fraction of
-   * the split's extent (negative is toward the start).
-   */
   | {
       readonly type: 'resize';
       readonly split: string;
       readonly index: number;
       readonly delta: number;
     }
-  /** Give the children of a split (or of every split) equal shares. */
   | { readonly type: 'equalize'; readonly split?: string | undefined }
   | { readonly type: 'maximize'; readonly window: string }
   | { readonly type: 'restore' };
 
-/** The smallest share of a split a divider leaves either neighbour. */
 export const WINDOW_MIN_SHARE = 0.1;
 
 export const EMPTY_WINDOW_LAYOUT: WindowLayout = {
@@ -102,7 +71,6 @@ export function sumSizes(sizes: readonly number[]): number {
   return sizes.reduce((total, size) => total + size, 0);
 }
 
-/** Every window, in reading order. */
 export function windowGroups(layout: WindowLayout): readonly WindowGroup[] {
   const out: WindowGroup[] = [];
   const walk = (node: WindowNode): void => {
@@ -124,7 +92,6 @@ export function windowSplits(layout: WindowLayout): readonly WindowSplit[] {
   return out;
 }
 
-/** Every open panel, in reading order. */
 export function windowPanels(layout: WindowLayout): readonly string[] {
   return windowGroups(layout).flatMap((group) => group.tabs);
 }
@@ -137,7 +104,6 @@ export function windowById(
   return windowGroups(layout).find((group) => group.id === id) ?? null;
 }
 
-/** The window whose tab bar holds `panel`. */
 export function windowOfPanel(
   layout: WindowLayout,
   panel: string
@@ -147,7 +113,6 @@ export function windowOfPanel(
   );
 }
 
-/** A fresh id (`w4`, `s2`) that no node of the layout has. */
 function freshId(layout: WindowLayout, prefix: 'w' | 's'): string {
   const taken = [...windowGroups(layout), ...windowSplits(layout)].map(
     (node) => node.id
@@ -157,7 +122,6 @@ function freshId(layout: WindowLayout, prefix: 'w' | 's'): string {
   return `${prefix}${String(next)}`;
 }
 
-/** A child that is a split of its parent's direction joins the parent. */
 function absorb(
   parent: WindowSplitDirection,
   child: WindowNode,
@@ -172,11 +136,6 @@ function absorb(
   );
 }
 
-/**
- * Rebuilds the tree, replacing each window with what `visit` returns (`null`
- * removes it) and each split with what `revisit` returns, and restores the
- * canonical shape on the way up.
- */
 function rebuild(
   node: WindowNode,
   visit: (group: WindowGroup) => WindowNode | null,
@@ -198,7 +157,6 @@ function rebuild(
   });
 }
 
-/** Focus and maximize name windows that exist, or nothing. */
 function settle(layout: WindowLayout): WindowLayout {
   const groups = windowGroups(layout);
   const has = (id: string | null): boolean =>
@@ -272,7 +230,6 @@ function move(
   if (target === null) return layout;
   const others = target.tabs.filter((tab) => tab !== command.panel);
   const index = command.index ?? others.length;
-  // The target survives the detach unless the panel is its only tab.
   const root =
     others.length === 0
       ? layout.root
@@ -288,7 +245,6 @@ function split(
 ): WindowLayout {
   const target = windowById(layout, command.window);
   if (target === null) return layout;
-  // A window cannot be split by its only panel.
   if (target.tabs.length === 1 && target.active === command.panel)
     return select(layout, command.panel);
   const created: WindowGroup = {
@@ -389,10 +345,6 @@ function applied(
   return { ...layout, maximized: null };
 }
 
-/**
- * The layout after `command`. A command that names a window, split or panel
- * the layout does not have changes nothing.
- */
 export function applyWindowLayoutCommand(
   layout: WindowLayout,
   command: WindowLayoutCommand
@@ -400,7 +352,6 @@ export function applyWindowLayoutCommand(
   return settle(applied(layout, command));
 }
 
-/** A layout written by hand: a list of panel ids is a window. */
 export type WindowLayoutSpec =
   | readonly string[]
   | {
@@ -413,11 +364,6 @@ function isTabs(spec: WindowLayoutSpec): spec is readonly string[] {
   return Array.isArray(spec);
 }
 
-/**
- * Builds a layout from a nested description, numbering windows (`w1`, `w2`)
- * and splits (`s1`) in reading order. A panel named twice keeps its first
- * place; an empty window is dropped.
- */
 export function createWindowLayout(spec: WindowLayoutSpec): WindowLayout {
   const seen = new Set<string>();
   const counters = { w: 0, s: 0 };
@@ -457,7 +403,6 @@ export function createWindowLayout(spec: WindowLayoutSpec): WindowLayout {
   return settle({ root: build(spec), focused: null, maximized: null });
 }
 
-/** The layout without the panels `known` does not name. */
 export function pruneWindowLayout(
   layout: WindowLayout,
   known: readonly string[]

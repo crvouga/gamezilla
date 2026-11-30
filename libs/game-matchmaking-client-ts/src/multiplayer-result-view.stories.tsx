@@ -9,7 +9,6 @@ import {
   storyArgs,
 } from './matchmaking-screen-view.example';
 
-/** The reason, and the rating change on its own row, as the card lays them out. */
 function caption(reason: string, intent: BadgeIntent, change: string) {
   return {
     caption: reason,
@@ -110,7 +109,6 @@ export const Watching: Story = {
       watching: true,
       result: {
         tone: 'neutral',
-        // As the screen says it: who won first, the watching for a listener.
         title: 'alice won',
         caption: 'By resignation.',
       },

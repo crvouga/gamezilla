@@ -1,8 +1,3 @@
-/**
- * Boundary-level crash and HTTP fault arms for the deterministic harness.
- * Named after observable behavior — never after internal engine modules.
- */
-
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { HarnessCorruptionVariant } from './corruption-faults';
 import type { HarnessPubsubFault } from './edge-fault-pubsub';
@@ -56,22 +51,18 @@ export type HarnessHttpFault =
     }
   | { readonly kind: 'batchTooLarge' }
   | {
-      /** A Wi-Fi sign-in page answers 200 with HTML; the server never hears it. */
       readonly kind: 'captivePortal';
       readonly route: 'mutations' | 'query';
     }
   | {
-      /** A proxy refuses with 403; the server never hears it. */
       readonly kind: 'forbidden';
       readonly route: 'mutations' | 'query';
     }
   | {
-      /** The request is lost on the way: the server never hears it, no reply. */
       readonly kind: 'dropRequest';
       readonly route: 'mutations' | 'query';
     }
   | {
-      /** The server applied the batch; the reply's verdicts arrive mangled. */
       readonly kind: 'corruptVerdicts';
       readonly variant: VerdictCorruption;
     }
@@ -96,7 +87,6 @@ export type EdgeFaultController = {
   ) => HarnessHttpFault | undefined;
   readonly armPublishFault: (count: number | 'next') => void;
   readonly clearPublishFault: () => void;
-  /** Returns true when a publish should be suppressed / fail. */
   readonly takePublishFault: () => boolean;
   readonly armPubsubFault: (fault: HarnessPubsubFault) => void;
   readonly clearPubsubFaults: () => void;
@@ -107,7 +97,6 @@ export type EdgeFaultController = {
   readonly duplicatePublishCount: () => number;
 };
 
-/** In-memory one-shot fault arms keyed by node id. */
 export function createBoundaryFaultController(): EdgeFaultController {
   const crashes = new Map<string, Set<HarnessCrashEvent>>();
   const httpFaults = new Map<string, HarnessHttpFault[]>();

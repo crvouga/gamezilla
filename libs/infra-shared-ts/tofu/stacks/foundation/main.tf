@@ -1,7 +1,3 @@
-# Everything an environment needs before any Worker code ships: object
-# storage, traces, the database and the secrets
-# the Workers read. Runs first in the deploy chain (`@libs/infra#apply:foundation`).
-
 locals {
   secret_names = jsondecode(file("${path.module}/secrets.json"))
 }

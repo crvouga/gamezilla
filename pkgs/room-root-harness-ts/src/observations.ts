@@ -11,7 +11,6 @@ export function clientIds(s: RoomHarness): string[] {
   return [...s.kit.clients.keys()];
 }
 
-/** Decimal kit seed — lets tests derive their own deterministic streams. */
 export function seed(s: RoomHarness): string {
   return s.kit.seed.toString();
 }
@@ -57,29 +56,24 @@ export function heldClients(s: RoomHarness): string[] {
   return clientIds(s).filter((id) => s.kit.net(id).state() === 'hold');
 }
 
-/** Clients whose link drops frames (shared or directional `down`). */
 export function downClients(s: RoomHarness): string[] {
   return clientIds(s).filter((id) => s.kit.net(id).down());
 }
 
-/** Clients whose link is impaired but not down — `release` restores them. */
 export function releasableClients(s: RoomHarness): string[] {
   return clientIds(s).filter(
     (id) => s.kit.net(id).impaired() && !s.kit.net(id).down()
   );
 }
 
-/** Clients whose link is not dropping frames — safe targets for link tweaks. */
 export function linkUpClients(s: RoomHarness): string[] {
   return clientIds(s).filter((id) => !s.kit.net(id).down());
 }
 
-/** Clients whose link is not plain `ok` (hold / down / directional / faults). */
 export function impairedClients(s: RoomHarness): string[] {
   return clientIds(s).filter((id) => s.kit.net(id).impaired());
 }
 
-/** Every non-crashed client currently holds a live session. */
 export function allLiveConnected(s: RoomHarness): boolean {
   return [...s.kit.clients.values()].every(
     (c) => c.isCrashed() || c.isConnected()
@@ -98,11 +92,6 @@ export function quiet(s: RoomHarness): boolean {
   return s.session.network.inFlight() === 0;
 }
 
-/**
- * Default link drops or duplicates frames (`mildFaults` boot, until `restoreNetwork`).
- * The loopback transport has no heartbeat, so a dropped push is only
- * recovered by a resync — divergence under loss is expected, not a bug.
- */
 export function lossyNetwork(s: RoomHarness): boolean {
   const f = s.session.network.faults();
   return (
@@ -148,7 +137,6 @@ export async function inSync(s: RoomHarness): Promise<boolean> {
   return connected(s).every((id) => hashes[id] === h);
 }
 
-/** Server-side invariants hold at every checkpoint (unless the server is down). */
 export const invariants = defineProperty({
   name: 'invariants',
   check: async (s: RoomHarness) => {
@@ -158,7 +146,6 @@ export const invariants = defineProperty({
   },
 });
 
-/** Checkpoints of a fully healed, quiet network before divergence is a violation. */
 const CONVERGE_GRACE_CHECKPOINTS = 2;
 
 async function healthyButDiverged(s: RoomHarness): Promise<boolean> {
@@ -171,11 +158,6 @@ async function healthyButDiverged(s: RoomHarness): Promise<boolean> {
   return !(await inSync(s));
 }
 
-/**
- * Quiet + healed ⇒ every live client agrees with the server. Soft reconnects
- * (welcome / re-sync) may span a couple of checkpoints, so the property only
- * fires after `CONVERGE_GRACE_CHECKPOINTS` consecutive diverged checkpoints.
- */
 export const staysInSync = defineProperty({
   name: 'staysInSync',
   setup: () => ({ strikes: 0 }),

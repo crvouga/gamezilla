@@ -1,8 +1,3 @@
-/**
- * Cell-feedback badge geometry in board units (100 per cell). Pure helpers
- * shared by the SVG feedback layer and its tests.
- */
-
 import type {
   BoardOrientation,
   CellFeedback,
@@ -12,7 +7,6 @@ import type {
 } from '@pkgs/chess-board-core-shared-ts/types';
 import { CELL_UNITS, squareOrigin } from './board-units';
 
-/** Vector glyph paths authored in a 100×100 box; scaled into the badge. */
 export const GLYPH_PATHS_100: Partial<Record<CellFeedbackKind, string>> = {
   check: 'M18 54 L42 78 L84 26',
   cross: 'M22 22 L78 78 M78 22 L22 78',

@@ -9,25 +9,16 @@ import {
   ContentProgressLine,
 } from './content-library-card';
 
-/** A saved attempt or playtest, as the library lists it. */
 type ListedAttempt = {
   readonly id: string;
-  /** Empty when the source has not reached this device. */
   readonly title: string;
-  /** The puzzle definition its thumbnail draws. */
   readonly preview?: string | undefined;
-  /** The difficulty its author gave the puzzle; empty when none. */
   readonly difficulty?: string | undefined;
-  /** The pack it was started in, and how much of that pack is solved. */
   readonly pack?:
     | (ContentLibraryProgress & { readonly title: string })
     | undefined;
 };
 
-/**
- * Which of the person's attempts a list holds; its section's title says
- * where they stand, so its rows carry no status of their own.
- */
 export type ContentAttemptList = 'unfinished' | 'finished' | 'playtest';
 
 function ListTitle(props: { list: ContentAttemptList }): JSX.Element {
@@ -61,7 +52,6 @@ function ListFooter(props: { list: ContentAttemptList }): JSX.Element {
   );
 }
 
-/** The puzzle's difficulty as a chip, when its author gave one. */
 function difficultyOf(difficulty: string | undefined): JSX.Element | undefined {
   return difficulty ? (
     <ContentChips>
@@ -70,11 +60,6 @@ function difficultyOf(difficulty: string | undefined): JSX.Element | undefined {
   ) : undefined;
 }
 
-/**
- * The pack it was started in and how much of it is solved, when any; a
- * solved puzzle's line says so first, so the pack's count never reads as
- * the puzzle's own.
- */
 function packOf(
   pack: ListedAttempt['pack'],
   solved: boolean

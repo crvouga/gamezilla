@@ -1,4 +1,4 @@
-// @io-wall-ok — Chromium's native touch protocol drives the production court.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import { openPong, recordPong } from '../pong-overhaul/evidence';
 import { logVideo } from '../pong-overhaul/log-evidence';

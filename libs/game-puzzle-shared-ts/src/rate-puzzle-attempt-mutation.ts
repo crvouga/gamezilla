@@ -1,24 +1,3 @@
-/**
- * §8 server-authoritative rating. The client sends the *attempt* (which
- * puzzle, what happened), never a rating: the new profile row is derived
- * inside the mutation transaction from the stored profile plus the puzzle's
- * rating, so the same definition produces the optimistic local value and the
- * authoritative one on replay — and the engine rebases the client onto the
- * server's.
- *
- * "Repeat attempts never affect rating" is one mechanism, not a UI rule: the
- * rating ledger row is keyed `<ownerId>|<puzzleId>`, so a second attempt, a
- * duplicated upload and an out-of-order replay all find the row already
- * there and leave the rating alone. That is also what makes an
- * exhausted-pool re-serve unrated (§9).
- *
- * The daily puzzle limit is charged when a rated puzzle starts (the
- * `consumeQuota` the start gate sends first, replayed before this one), so a
- * new rated result needs that charge: a device that skips or loses the start
- * cannot record results past the limit. A charge on any day counts, so a
- * puzzle started before midnight or before the app closed still finishes.
- */
-
 import { requireChargedInMutation } from '@libs/permissions-shared-ts/mutation-permission';
 import { ACTION } from '@libs/permissions-shared-ts/permission-catalog';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -44,8 +23,6 @@ const ratePuzzleAttemptArgs = z.object({
   solveIdx: z.number().int().nonnegative(),
   ownerId: z.string().min(1),
   puzzleId: z.string().min(1),
-  // The catalog's own range, not the player's: `applyPuzzleAttemptRating`
-  // clamps the opponent into the rating scale itself.
   puzzleRating: z.number().int().nonnegative().max(PUZZLE_POOL_RATING_CEILING),
   puzzleRatingDeviation: z
     .number()
@@ -68,7 +45,6 @@ type ProfileSqlRow = {
   readonly volatility_micros: number | null;
 };
 
-/** The player's rating profile for the game the puzzle is from. */
 type ProfileKey = { readonly id: string; readonly ownerId: string };
 
 async function readProfile(
@@ -164,8 +140,6 @@ async function writeProfile(
   }
 ): Promise<void> {
   if (next.exists) {
-    // Two results can read one profile before either commits. Matching that
-    // read makes the later update miss, so the attempt is retried.
     const written = await tx.query(sql<{ readonly id: string }>`
       UPDATE chess_puzzle_profiles
       SET rating = ${next.state.rating},
@@ -230,11 +204,8 @@ export const ratePuzzleAttemptMutation = defineMutation({
         }
       );
     const at = env.now().toISOString();
-    // Result, first rating, and queued upload share the mutation transaction.
     await recordOutcome(tx, args, at);
     if (rated) return;
-    // Each game rates its puzzles apart: the profile in the puzzle's
-    // namespace (the durable game's is the owner's id itself).
     const key: ProfileKey = {
       id: puzzleOwnerKey(puzzleNamespaceOf(args.puzzleId), args.ownerId),
       ownerId: args.ownerId,

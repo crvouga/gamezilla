@@ -10,10 +10,6 @@ import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcil
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { createHarnessIds } from '@pkgs/uuid-shared-ts/seeded-create-id';
 
-/**
- * A User Observatory over its own tables, with a Synthetic Population that
- * knows the accounts `syntheticUsers` names and records each watch started.
- */
 export async function observatoryFixture() {
   const { clock } = createHarnessClock({ startMs: Date.UTC(2026, 0, 1) });
   const { createId } = createHarnessIds(213);

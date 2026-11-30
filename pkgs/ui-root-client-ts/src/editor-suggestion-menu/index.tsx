@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { MarkdownEditorCommand } from '@pkgs/ui-root-shared-ts/markdown-editor-types';
 import { Button as SdkButton } from '@ui-sdk/solid/button';

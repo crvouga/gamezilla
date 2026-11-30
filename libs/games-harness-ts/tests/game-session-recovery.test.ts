@@ -75,7 +75,6 @@ test('Pong opens the unfinished Quoridor setup, then starts a bot game once it i
   ).toBe(true);
 }, 120_000);
 
-/** What `actor`'s screen says of the game it shows, around the board. */
 async function shownGame(world: ProductHarness, actor: string) {
   const ui = await actorUi(world, actor);
   await bringToFront(world, actor);
@@ -96,7 +95,6 @@ test('an unfinished Quoridor game opened under Pong is named, explained and fini
     active: false,
   });
   await s.apply(switchSpaceGame, 'alice', 'pong');
-  // Bob follows the host to Pong's table, which shows the Quoridor set-up.
   await s.apply(openGameSessions, 'bob', 'pong');
   const people = ['alice', 'bob'] as const;
   const setUp = [];
@@ -104,8 +102,6 @@ test('an unfinished Quoridor game opened under Pong is named, explained and fini
   await s.apply(operateGameSession, 'alice', { operation: 'start' });
   const played = await s.read(gameSessionView, 'bob');
   const playing = await s.read(shownGame, 'bob');
-  // regression: other-game-reason-covers-board
-  // Nothing lies over the board for it: the reason waits in the game menu.
   const inMenu = await s.read(async (world) => {
     const ui = await actorUi(world, 'bob');
     await ui.get('game-session-commands').tap();

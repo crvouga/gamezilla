@@ -1,14 +1,4 @@
-// @io-wall-ok — live health: a real sign-in against the deployed API.
-/**
- * `specs/auth/sign-in.feature`: the team's own account finishing a sign-in on
- * the web. Google cannot be driven headlessly, so the synthetic-monitor
- * credential stands in for Google's answer: the hidden route issues the same
- * one-time `/sso-callback?code=` a Google callback ends in. Everything after
- * it is the web app's own auth client, seeing the API cross-origin as a page
- * on the web origin does: it trades the code for a session, keeps the session
- * token where the web app keeps it, asks who is signed in, and reconciles the
- * account the way the app does on load (`/identity/refresh`).
- */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { crossOriginFetch } from '@apps/product-ts/cross-origin-fetch';
@@ -28,14 +18,11 @@ import { requireSecret } from './live-world';
 const SIGNED_IN = 'team-sign-in';
 const SSO_CALLBACK_PATH = '/sso-callback';
 
-/** What the web app on this device keeps across a reload. */
 type WebSignIn = {
-  /** The web app's storage: only the session token survives a reload. */
   readonly storage: AuthClientStorage;
   readonly deviceId: string;
 };
 
-/** Who the app said was signed in, the first time it was asked. */
 type Known = {
   readonly externalUserId: string;
   readonly accountId: string;
@@ -43,7 +30,6 @@ type Known = {
 
 const KNOWN = 'team-sign-in:known';
 
-/** The web app's auth client on a page of the web origin, over `storage`. */
 function webAuthClient(
   w: LiveWorld,
   storage: AuthClientStorage,
@@ -56,7 +42,6 @@ function webAuthClient(
     timers: wallTimers,
     fetch: crossOriginFetch(w.http, w.origins.web),
     bearerStore,
-    // Where Google would send the person back, the monitor's code is.
     openAuthSession: () =>
       Promise.resolve(
         providerAnswer === null
@@ -68,7 +53,6 @@ function webAuthClient(
   return { client, bearerStore };
 }
 
-/** Who the web app's client says is signed in, after asking the API. */
 async function signedInUser(
   client: ReturnType<typeof webAuthClient>['client']
 ): Promise<string> {
@@ -80,7 +64,6 @@ async function signedInUser(
   return user;
 }
 
-/** The account the app reconciles this device to on load, as the app does. */
 async function appAccount(
   w: LiveWorld,
   bearerToken: string | null,
@@ -140,7 +123,6 @@ Then('they are still signed in when they come back to the app', async (w) => {
   const known = w.memo.get(KNOWN) as Known | undefined;
   if (known === undefined)
     throw new Error('the app was never asked who they are');
-  // A reload keeps only what the web app stored, so start a new client on it.
   const { client, bearerStore } = webAuthClient(w, signIn.storage);
   expect(
     await signedInUser(client),

@@ -1,20 +1,7 @@
-/**
- * How a package feeds a structure model its persisted state: one binding per
- * `.als` spec, naming each adapter (`server database`, `device database`)
- * and how it projects stored rows into snapshots. Module-global, filled by
- * the `tests/structure/*.binding.ts` modules a package's structure entry
- * (`tests/structure/index.ts`) imports.
- */
-
 import type { Snapshot } from './world';
 
 export type StructureBinding = {
-  /** The spec this binds: its `.als` file's stem (`spaces`). */
   readonly spec: string;
-  /**
-   * Adapter → the snapshots it reads back from a store the product wrote
-   * (after seeded scenarios, say). Every adapter must yield at least one.
-   */
   readonly snapshots: Readonly<
     Record<string, () => Promise<readonly Snapshot[]>>
   >;

@@ -1,5 +1,3 @@
-/* Shared host defaults. Utilities can override layout in the components layer. */
-
 @import "../skin-keys.css";
 @import "../skin.css";
 @import "./text-entry.css";
@@ -16,7 +14,6 @@
     min-width: 0;
     min-height: 0;
     margin: 0;
-    /* Every card keeps the one card inset; its contents set their own gap. */
     padding: var(--ui-space-card);
   }
 
@@ -29,7 +26,6 @@
     box-shadow: var(--ui-elev-card);
   }
 
-  /* Rows share one continuous surface. The panel clips their focus and press states. */
   .panel {
     display: flex;
     flex-direction: column;
@@ -47,10 +43,6 @@
     min-width: 0;
   }
 
-  /* The hairline above every item but the first. A row (`MenuRow`,
-     `ListItem`) marks its text column `.panelRule`, and the hairline runs
-     from that column to the panel edge, past a leading icon or avatar of
-     any width. Other items start it at the 16px text inset. */
   .panelItem + .panelItem:not(:has(.panelRule))::before,
   .panelItem + .panelItem .panelRule::before {
     content: "";
@@ -73,9 +65,6 @@
     display: none;
   }
 
-  /* The panel clips its rows, so a row's focus ring is drawn inside it.
-     The first and last rows take the panel's inner corners, so the ring
-     follows the card's rounding instead of cutting square across it. */
   .panelItem > .clickable:focus-visible {
     outline-offset: -2px;
   }
@@ -135,9 +124,6 @@
     padding: 0;
     min-width: 0;
     white-space: pre-wrap;
-    /* Prefer wrap at spaces; only break mid-word when a single token cannot
-       fit. Headings override to `normal` so tight flex children truncate
-       (line-clamp) instead of letter-wrapping ("P u z z l e"). */
     overflow-wrap: break-word;
     word-break: normal;
     text-decoration: none;
@@ -145,36 +131,21 @@
     font-size: var(--ui-font-size-base);
     line-height: var(--ui-leading-base);
     font-weight: var(--ui-font-weight-regular);
-    /* Theme foreground — do not route through `--ui-on-fg` here. That var is
-       set by OnColorProvider for icon/JS consumers; when it was applied to
-       `.text` via fallback, invalid or light-scheme concrete values painted
-       dark labels on dark surfaces after the sx→class migration. */
     color: var(--ui-color-text);
   }
-
-  /* Type roles use the shared Fredoka / Nunito Sans scale. Screens choose
-     a role; the system owns its face, size, weight and wrapping. */
 
   .textBody {
     font-weight: var(--ui-font-weight-regular);
   }
 
-  /* Each role wears one of the eight text styles (`typography` in
-     design-tokens.json): body, body-strong, caption, label, title, stat,
-     display, display-xl. */
   .textBodyBold {
     font-weight: var(--ui-text-body-strong-weight);
   }
 
-  /* Titles lead the eye down lists even beside colorful artwork. */
   .textRowTitle {
     font-weight: var(--ui-font-weight-semibold);
   }
 
-  /* A navigation label that is semibold only while current. The box is
-     always as wide as the semibold label (an invisible semibold copy from
-     `data-label` sizes it), so selecting an item never moves its
-     neighbours. The visible label is the inner `.text`. */
   .text.reserveBold {
     display: inline-flex;
     flex-direction: column;
@@ -209,9 +180,6 @@
     color: var(--ui-color-text-secondary);
   }
 
-  /* Section labels above a group: the `label` style in the muted ink. */
-  /* Section labels name a group without outranking its rows: sentence
-     case in the muted ink, semibold rather than bold. */
   .textSectionLabel {
     font-family: var(--ui-text-label-family);
     font-size: var(--ui-text-label-size);
@@ -230,8 +198,6 @@
     overflow-wrap: normal;
   }
 
-  /* Balance display copy without changing single-line navigation labels,
-     tabular scores or explicitly clamped text. */
   .textDisplayXl,
   .textTitle,
   .textHeading,
@@ -269,7 +235,6 @@
     font-weight: var(--ui-text-title-weight);
   }
 
-  /* Numbers only: scores, counts, clocks in a stat tile or pill. */
   .textStat {
     font-family: var(--ui-text-stat-family);
     font-size: var(--ui-text-stat-size);
@@ -306,11 +271,6 @@
     color: var(--ui-color-tint-hover);
   }
 
-  /* Ratings, clocks, prices, counts: the scoreboard. A modifier on any
-     role (`text textHeading textNumeral`); alone it keeps the body size.
-     Numbers are Nunito Sans, whose figures are all one width: Fredoka's are
-     not, so a Fredoka clock jitters and a figure beside a caption sits on
-     its own line box. */
   .textNumeral {
     font-family: var(--ui-font-sans);
     font-weight: var(--ui-font-weight-semibold);
@@ -347,22 +307,15 @@
     outline: none;
   }
 
-  /* A control that cannot act says so under the pointer, as `.btn`,
-     `.input`, `Checkbox` and `Switch` do. */
   .clickable:disabled {
     cursor: not-allowed;
   }
 
-  /* The one focus ring: 2px of `focus-ring`, 2px outside the control, on
-     keyboard focus only. Every control draws it (`.clickable`, `.input`). */
   .clickable:focus-visible {
     outline: 2px solid var(--ui-color-focus-ring);
     outline-offset: 2px;
   }
 
-  /* A control drawn smaller than 44px (a 32px pill, a chip, a compact
-     field) still takes a 44px hit area: an invisible box centered on it that
-     only ever grows it. The host is positioned and must not clip. */
   .hitTarget::before {
     content: "";
     position: absolute;
@@ -372,14 +325,10 @@
     right: min(0px, calc((100% - var(--ui-control-size-md)) / 2));
   }
 
-  /* The title a screen hands the keyboard to when it replaces another
-     (`screen-focus.tsx`). Focus is there for reading order, not operation,
-     so the browser's ring around the heading is suppressed. */
   .screenFocusTarget:focus {
     outline: none;
   }
 
-  /* Tint feedback: overlay layered above children. */
   .clickableTint::after {
     content: "";
     position: absolute;
@@ -465,8 +414,6 @@
     caret-color: var(--ui-color-text);
     background: var(--ui-finish-well) var(--ui-color-surface-muted);
     box-shadow: var(--ui-elev-inset);
-    /* A field's edge is a control boundary, so it is the 3:1 `outline`
-       (line-strong), not the hairline. */
     border: 1px solid var(--ui-color-outline);
     border-radius: var(--ui-radius-control);
     transition: border-color var(--ui-duration-fast) var(--ui-easing-standard);
@@ -488,17 +435,12 @@
     opacity: 1;
   }
 
-  /* A field's ring is its own edge: the border turns `focus-ring` and a 1px
-     outline thickens it to the same 2px as every control. No gap, so a
-     bordered field never reads as two rings; flat, so no glow. */
   .input:focus-visible {
     border-color: var(--ui-color-focus-ring);
     outline: 1px solid var(--ui-color-focus-ring);
     outline-offset: 0;
   }
 
-  /* A borderless field set into an editor has no edge to thicken: it takes
-     the full 2px ring, still without a gap. */
   .inputEmbedded {
     box-shadow: none;
   }
@@ -507,9 +449,6 @@
     outline-width: 2px;
   }
 
-  /* Error is the destructive edge plus the message and `aria-invalid`;
-     color never carries it alone. Focused, the ring keeps its 2px weight in
-     the error's colour, so a field in error never reads as fine. */
   .inputError,
   .inputError:hover:not(:focus-visible):not(:disabled) {
     border-color: var(--ui-color-destructive);
@@ -528,8 +467,6 @@
     }
   }
 
-  /* A button that reads as a field (the `Select` trigger): the `.input`
-     look laid out as a row of value and trailing chevron. */
   .inputTrigger {
     position: relative;
     display: flex;
@@ -543,9 +480,6 @@
     touch-action: manipulation;
   }
 
-  /* A field with a `<datalist>` gets WebKit's native suggestions arrow. Keep
-     the control (clicking it still opens the list) but paint the design
-     system's chevron-down (Lucide `m6 9 6 6 6-6`) in the icon token. */
   .input[list]::-webkit-calendar-picker-indicator {
     width: 20px;
     height: 20px;
@@ -561,16 +495,11 @@
       center / contain no-repeat;
   }
 
-  /* A scrolling surface: a pinned header row over a body that takes the
-     rest and scrolls. Grid, not flex, so the body gets a definite height and
-     its `overflow: auto` engages. */
   .surfaceScrollShell {
     display: grid;
     grid-template-rows: auto minmax(0, 1fr);
   }
 
-  /* Safe-area insets (notch / home indicator). Classes because happy-dom and
-     some inline-style sanitizers drop `env()` values. */
   .safeTop {
     padding-top: env(safe-area-inset-top, 0px);
   }
@@ -579,8 +508,6 @@
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* RN `pointerEvents="box-none"`: the layer is transparent to the pointer but
-     its direct children are interactive again. */
   .boxNone {
     pointer-events: none;
   }

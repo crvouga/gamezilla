@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { DATA_TABLE_SELECTION_COL_WIDTH } from '@pkgs/ui-devtools-shared-ts/data-table-metrics';
 import type {

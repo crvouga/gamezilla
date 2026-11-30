@@ -13,7 +13,6 @@ import type {
 
 const crash: Assert = Assert.crash();
 
-/** RFC 6455 §7.4: 1011 — unexpected condition (lost routing after hibernation). */
 export const WS_CLOSE_SESSION_LOST = 1011;
 
 export type WsMeta<Identity> = {
@@ -44,10 +43,6 @@ type RestoreDeps<
   sendJson: (ws: WebSocket, payload: unknown) => void;
 };
 
-/**
- * Re-registers one hibernated socket into in-memory routing. Closes the
- * socket when the attachment is missing or the identity no longer parses.
- */
 export async function restoreOneSocket<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -97,8 +92,6 @@ async function attachRestoredSocket<
     traceparent: attachment.traceparent,
   });
   if (!server.hasConnection(connId)) {
-    // Suppress per-connection roster broadcasts during restore; the caller
-    // emits a single snapshot once every socket is re-attached.
     server.registerConnection(
       connId,
       (msg) => deps.sendJson(ws, msg),
@@ -108,13 +101,6 @@ async function attachRestoredSocket<
   }
 }
 
-/**
- * One-shot rebuild of `wsMeta` + `RoomServer` connections after DO eviction.
- * Hibernatable sockets stay connected on the Cloudflare edge; only
- * in-memory routing is lost — this walks `ctx.getWebSockets()` and
- * re-attaches each one from its serialized attachment, then broadcasts
- * one roster snapshot so clients converge.
- */
 export async function restoreHibernatedSockets<
   S extends RoomState,
   C extends RoomCommandPayload,

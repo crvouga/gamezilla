@@ -6,12 +6,6 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { GameSession } from './game-session-state';
 
-/**
- * Positions known to describe their action sequence, per rules: replayed
- * once, or reached by playing an accepted action from a known position. A
- * long game is then not replayed from its start before every move. Bounded:
- * the oldest entries are forgotten and simply replayed again.
- */
 const VERIFIED = new WeakMap<GameRules, Set<string>>();
 const VERIFIED_LIMIT = 256;
 
@@ -19,7 +13,6 @@ function retainedKey(game: Pick<GameSession, 'fen' | 'moves'>): string {
   return JSON.stringify([game.fen, game.moves.map((move) => move.uci)]);
 }
 
-/** Remember that `game`'s position was reached by playing its actions under `played`. */
 export function rememberGameSessionPosition(
   game: Pick<GameSession, 'fen' | 'moves'>,
   played: GameRules
@@ -32,7 +25,6 @@ export function rememberGameSessionPosition(
 }
 
 import { simulationCommandKey } from './simulation-command-state';
-/** A retained position must describe exactly the accepted action sequence. */
 export function assertGameSessionPosition(
   game: GameSession,
   rules: TurnGames
@@ -81,7 +73,6 @@ export function gameSessionPositionAt(
     ply
   );
 }
-/** The bots of the game session's own game. */
 export function gameSessionBots(
   game: GameSession,
   rules: TurnGames
@@ -94,10 +85,6 @@ export function gameSessionBots(
     throw new Error('The game offers no Game Sessions');
   return gameSessions.bots;
 }
-/**
- * The bot's choice for the side to move, at its difficulty, given only
- * that side's own hand (for a game with dealt hands).
- */
 export function gameSessionBotMove(
   game: GameSession,
   rules: TurnGames,

@@ -200,7 +200,6 @@ describe('buildHistory', () => {
     expect(workflow?.runsPerDay).toBe(1);
     expect(history.days).toBe(2);
     expect(history.running.peak).toBe(2);
-    // The job that waited for a runner and was cancelled is demand, not agent time.
     expect(history.demand.peak).toBe(3);
     expect(history.placement.find((p) => p.kind === 'none')?.agentHours).toBe(
       0

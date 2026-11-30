@@ -1,9 +1,3 @@
-/**
- * The in-house IdP against the auth server contract every adapter runs
- * (`@pkgs/auth/contract`). Built through its provider module over a record
- * of secrets, exactly as a composition root builds it.
- */
-
 import { IdentityLinker } from '@pkgs/auth-inhouse-server-ts/identity-linker';
 import { IdpRepository } from '@pkgs/auth-inhouse-server-ts/idp-repository';
 import { INHOUSE_AUTH_SECRET } from '@pkgs/auth-inhouse-server-ts/inhouse-auth-config';
@@ -52,8 +46,6 @@ async function openInhouseHarness(): Promise<AuthServerContractHarness> {
   return {
     module: INHOUSE_AUTH_PROVIDER,
     provider,
-    // The same linking policy a real callback runs, for an identity whose
-    // address the provider vouches for.
     signIn: async (person) => {
       const outcome = await sqlClient.transaction(
         async (tx) =>

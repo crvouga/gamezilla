@@ -10,15 +10,10 @@ import type { TextLines, TextWrap } from '@pkgs/ui-root-client-ts/text-classes';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-/** A person in a space, as others may see them. */
 export type SpacePerson = {
-  /** Profile id (account or install id). */
   readonly id: string;
-  /** Name as the moderation policy lets others see it, without `@`. */
   readonly name: string;
-  /** Persisted avatar config JSON, or null before the profile syncs. */
   readonly avatarConfig: string | null;
-  /** A server-classified automated account, labelled "Bot". */
   readonly bot: boolean;
 };
 
@@ -46,8 +41,6 @@ export function SpacePersonAvatar(props: {
 function BotLabel(props: { readonly person: SpacePerson }): JSX.Element {
   return (
     <Show when={props.person.bot}>
-      {/* A badge keeps to its row's top edge; its own row centres it on
-          the name's line. */}
       <StackHorizontal align="center">
         <Badge
           label={<Trans>Bot</Trans>}
@@ -76,7 +69,6 @@ export function SpacePersonName(props: {
   readonly testId?: string | undefined;
 }): JSX.Element {
   const { t } = useLingui();
-  // A person whose name has not arrived yet still reads as someone.
   const shown = (name: string): string =>
     name.trim() === '' ? t`Guest` : name;
   return (
@@ -93,8 +85,6 @@ export function SpacePersonName(props: {
             </>
           }
         >
-          {/* The name gives up room first, cut short with an ellipsis;
-              the label after it keeps its size, on the same line. */}
           <StackHorizontal align="center" gap="xs" grow>
             <StackVertical shrink>
               <P

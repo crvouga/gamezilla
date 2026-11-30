@@ -1,10 +1,4 @@
-/* Keys: buttons and the floating action button, molded plastic on a lip.
-   Imported before `skin.css`, in the same layer, so the shared paint that
-   follows (labels, chips, badges) keeps its place in the cascade. */
-
 @layer components {
-  /* Doubled with `.clickable` so the host reset (`border: 0`, later in the
-     same layer) never wins over the button's own border. */
   .clickable.btn,
   .clickable.fab {
     border-style: solid;
@@ -25,8 +19,6 @@
       color var(--ui-duration-fast) var(--ui-easing-standard);
   }
 
-  /* Disabled is the face (`data-face="disabled*"`) plus the default cursor;
-     loading keeps the intent face and says it is working. */
   .btn:disabled,
   .fab:disabled {
     cursor: not-allowed;
@@ -41,9 +33,6 @@
     border-radius: var(--ui-radius-control);
   }
 
-  /* A filled key is molded plastic: a face lit from the top, resting on a
-     lip of its own darker color (`--ui-lip`, read by `--ui-elev-button`).
-     Each intent supplies its face, lip and ink. */
   :is(.btn, .fab):is(
     [data-face="primary"],
     [data-face="neutral"],
@@ -109,9 +98,6 @@
     box-shadow: var(--ui-elev-button-pressed);
   }
 
-  /* Under a precise pointer a key rises a hair toward the light; pressed,
-     it travels the 3px of its lip and springs back. Reduced motion keeps
-     the key still and lets the lip alone say it was pressed. */
   @media (prefers-reduced-motion: no-preference) {
     @media (hover: hover) and (pointer: fine) {
       :is(.btn, .fab):enabled:hover:not(:active):is(
@@ -135,8 +121,6 @@
     }
   }
 
-  /* Small keys sit below the 18px display threshold, so they take the
-     body face; medium and large keys carry the Fredoka label. */
   .btn[data-size="sm"] {
     min-height: var(--ui-control-size-sm);
     padding: 0 var(--ui-space-md);
@@ -160,7 +144,6 @@
     line-height: var(--ui-leading-lg);
   }
 
-  /* Keep the button metrics above the later .clickable font and size reset. */
   .clickable.fab {
     height: var(--ui-control-size-lg);
     min-height: var(--ui-control-size-lg);
@@ -209,8 +192,6 @@
     --ui-on-fg-muted: var(--ui-color-text-secondary);
   }
 
-  /* Ghost keys have no plastic until touched: a faint wash under a precise
-     pointer, a pressed dent on press. */
   .btn:is(
     [data-face="primary-ghost"],
     [data-face="neutral-ghost"],
@@ -256,9 +237,6 @@
     --ui-on-fg-muted: var(--ui-color-text-secondary);
   }
 
-  /* On a bar (the app's, a space's, a game's commands) a neutral outlined
-     key is molded in the secondary plastic, like the bars' own keys; a
-     destructive one keeps its coral outline. */
   :where([data-bar]) .clickable.btn[data-face="neutral-outline"] {
     border-color: transparent;
     background-color: var(--ui-color-surface-elevated);
@@ -285,8 +263,6 @@
     }
   }
 
-  /* Locked: waits on an earlier step. No edge or fill, the label in the
-     secondary ink behind its lock; it still presses (and says why). */
   .btn[data-face="locked"] {
     color: var(--ui-color-text-secondary);
     --ui-on-fg: var(--ui-color-text-secondary);
@@ -294,8 +270,6 @@
     --ui-on-icon: var(--ui-color-text-secondary);
   }
 
-  /* Disabled plastic is flat and set back: no lip, no light, the faint ink
-     and a lock-free face. The state is also `disabled` on the control. */
   .btn[data-face="disabled"],
   .fab[data-face="disabled"] {
     background: var(--ui-color-disabled);

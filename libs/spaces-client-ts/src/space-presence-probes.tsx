@@ -26,7 +26,6 @@ function clientPresent(id: string): boolean {
   return isViewingSpaceClient(id) || id.startsWith('away:');
 }
 
-/** Guests count only while some device of the host is still in the space. */
 function hostPresent(
   hostId: string | null,
   grouped: ReadonlyMap<string, readonly string[]>

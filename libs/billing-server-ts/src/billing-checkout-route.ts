@@ -30,7 +30,6 @@ type CheckoutValidated = z.infer<typeof checkoutBodySchema>;
 
 type CheckoutDeps = BillingRouteDeps & { readonly provider: MembershipBilling };
 
-/** The provider's answer, or `null` when it could not give one. */
 async function startAtProvider(
   deps: CheckoutDeps,
   input: StartCheckoutInput
@@ -45,11 +44,6 @@ async function startAtProvider(
   }
 }
 
-/**
- * Remembers the customer a first checkout minted. Two first checkouts at
- * once both mint one; the first to link wins, and the other checkout starts
- * again under the winner's customer — so both hand back the same checkout.
- */
 async function linkFirstCustomer(
   c: Context,
   deps: CheckoutDeps,
@@ -67,8 +61,6 @@ async function linkFirstCustomer(
     })
   );
   if (outcome.kind === 'taken') {
-    // The provider answered with a customer another account holds: paying
-    // through it would credit that account.
     deps.log.error('billing checkout: customer belongs to another account', {
       provider: provider.provider,
     });
@@ -91,19 +83,12 @@ async function linkFirstCustomer(
     }
     return again.result;
   }
-  // The customer link is a synced DOMAIN row (the client reads it to decide
-  // whether a portal session is possible), so it needs its own push.
   await deps.notifyUser(input.accountId, 'billing:customer', [
     'auth_external_accounts',
   ]);
   return started;
 }
 
-/**
- * The provider already took the payment and its news has not reached the
- * app: project it now, through the same reading a callback gets, and open no
- * second checkout.
- */
 async function membershipPending(
   c: Context,
   deps: CheckoutDeps,
@@ -113,7 +98,6 @@ async function membershipPending(
       StartCheckoutResult,
       { kind: 'live_membership' }
     >;
-    /** The provider that took the payment; the checkout provider by default. */
     readonly at?: MembershipBilling;
   }
 ): Promise<Response> {
@@ -144,14 +128,6 @@ async function membershipPending(
   );
 }
 
-/**
- * Before a checkout opens at the provider new checkouts go to, every other
- * configured provider where the account is a customer closes the checkouts
- * it still has open, so a page left open there cannot take a second payment,
- * and reports a payment it took that the app has not heard of. A provider
- * that cannot answer opens no checkout anywhere: paying twice is worse than
- * trying again.
- */
 async function settleOtherProviders(
   c: Context,
   deps: CheckoutDeps,
@@ -182,13 +158,6 @@ async function settleOtherProviders(
   return null;
 }
 
-/**
- * Starts a membership at the provider new checkouts go to. An account that
- * is already a member — at any provider — manages that membership instead:
- * two live memberships would bill one person twice. So would a second
- * checkout: the provider hands back the one already open, and refuses while
- * a payment it took has not reached the app yet (`membership_pending`).
- */
 async function handleBillingCheckout(
   c: Context,
   body: CheckoutValidated,

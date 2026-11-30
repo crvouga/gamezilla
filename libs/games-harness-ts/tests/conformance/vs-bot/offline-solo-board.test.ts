@@ -1,11 +1,3 @@
-/**
- * A solo game session against a bot, for every game offering game sessions:
- * the host takes their own place with the ordinary choice, and with no
- * connection still plays on the board itself — the game's own gesture, never
- * a command sent around a disabled board — and receives the local bot's
- * reply.
- */
-
 import { expect, test } from 'bun:test';
 import { establishGameSession } from '@libs/game-session-harness-ts/game-session-lineup';
 import { GAME_SESSION_BOARD } from '@libs/game-session-harness-ts/game-session-moves';
@@ -19,7 +11,6 @@ import { forEveryTurnGame } from '../game-suite';
 forEveryTurnGame(
   import.meta.path,
   (game) => {
-    /** `actor` plays `action` with the board's own gesture, and nothing else. */
     const playOnBoard = scenarioAction({
       name: 'playOnBoard',
       act: async (s, actor: string, action: string) =>
@@ -45,15 +36,11 @@ forEveryTurnGame(
         maxMs: 5000,
         pred: (view) => view.current?.moves.length === 2,
       });
-      // Recorded as the room records it: resolved from the known deal the
-      // device dealt, for a game with dealt hands.
       expect(played.current?.moves[0]?.uci).toBe(
         recordedMove(game, game.shared.turnGame.rules.initial(), opening)
       );
       expect(played.current?.turn).toBe('white');
     }, 120_000);
   },
-  // A game with private setups is never played on the host's device alone;
-  // one with dealt hands is, dealing from the device's own draws.
   ['played on one device', 'two seats']
 );

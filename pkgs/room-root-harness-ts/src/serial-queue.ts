@@ -1,4 +1,3 @@
-/** Serialize async work so RoomServer committedState updates never interleave. */
 export class SerialQueue {
   private chain: Promise<void> = Promise.resolve();
 

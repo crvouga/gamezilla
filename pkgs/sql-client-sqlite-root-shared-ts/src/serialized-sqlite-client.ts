@@ -5,7 +5,6 @@ import type {
 import type { Sql, Value } from '@pkgs/sql-root-shared-ts/sql';
 import { createTransactionChain } from './transaction-chain';
 
-/** Single-connection reads and writes wait for whole transactions; their scoped handle bypasses this queue. */
 export function createSerializedSqliteClient(
   connection: SqlClient,
   enqueue = createTransactionChain()

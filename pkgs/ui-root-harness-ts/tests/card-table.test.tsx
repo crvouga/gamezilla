@@ -85,7 +85,6 @@ test('focus stays in the hand when the card played leaves it, and Tab returns to
   expect(
     document.querySelector('[data-testid="example-play-card-QS"]')
   ).toBeNull();
-  // The ace of spades took the queen's place in the row.
   expect(document.activeElement).toBe(at('example-play-card-AS'));
   expect(at('example-play-card-AS').tabIndex).toBe(0);
 });
@@ -130,15 +129,11 @@ test('the table passes the accessibility audit', () => {
   expect(failures.map(formatFailure)).toEqual([]);
 });
 
-// regression: hearts-cards-text-tiles — cards were text tiles in two
-// wrapped rows, a chosen card a faint outline, and a played card sat beside
-// its seat's name instead of on the table.
+// regression: hearts-cards-text-tiles
 test('cards are drawn as cards in one flat hand, and the trick sits on the table', () => {
   example();
   const queen = at('example-card-QS');
-  // The corner index leads the face: the rank, then the large pip, then the name.
   expect(queen.firstElementChild?.textContent).toBe('Q');
-  // Six cards lie in one row, each a step further along than the last.
   const hand = at('example-card-table-hand');
   expect(hand.querySelectorAll('button')).toHaveLength(6);
   expect(hand.style.getPropertyValue('--hand-span')).toBe('5');
@@ -146,18 +141,12 @@ test('cards are drawn as cards in one flat hand, and the trick sits on the table
   expect(at('example-card-2C').style.getPropertyValue('--hand-step')).toBe('0');
   expect(at('example-card-KH').style.getPropertyValue('--hand-row')).toBe('0');
   expect(at('example-card-KH').style.getPropertyValue('--hand-step')).toBe('5');
-  // The played card is on the table, on its seat's side, not in the seat's plate.
   const played = at('example-seat-left-played');
   expect(played.closest('section')).toBeNull();
   expect(played.parentElement?.getAttribute('data-position')).toBe('left');
   expect(at('example-seat-left').textContent).not.toContain('J');
 });
 
-// regression: hearts-seats-shown-twice — a seat showed its name and every
-// fact in a bordered box while the same player showed again above the
-// table. A seat holds the person the host lends it, keeps its name for a
-// listener, and says its phase (`Passed`) only to a listener when the
-// person's own tags already show it.
 test('a seat holds the person lent to it and keeps its name and phase for a listener', () => {
   example();
   const north = at('example-seat-top');
@@ -166,7 +155,6 @@ test('a seat holds the person lent to it and keeps its name and phase for a list
   expect(at('example-seat-top-player').textContent).toContain('morgan');
   expect(north.textContent).toContain('Passed');
   expect(north.textContent).toContain('13 cards');
-  // A seat with no person lent shows its own name.
   expect(at('example-seat-left').textContent).toContain('West');
 });
 
@@ -176,26 +164,15 @@ const css = (slice: string): string =>
     'utf8'
   );
 
-/** The body of the first rule opened by `head` in `sheet`. */
 function rule(sheet: string, head: string): string {
   const start = sheet.indexOf(head);
   if (start < 0) throw new Error(`no rule ${head}`);
   return sheet.slice(start, sheet.indexOf('}', start));
 }
 
-// regression: hearts-phone-hand-overflows — on a 390px phone the thirteen
-// card hand ran past the screen's right edge: every card kept 30px in view,
-// so the row was 412px wide in a 342px hand, the J and Q cut off with no
-// sign the row scrolled. The hand fits its row and never scrolls.
-// regression: hearts-phone-hand-thin-strips — the one row that fitted left
-// each of thirteen cards a 24px strip on a phone, too thin to read or tap.
-// regression: hearts-hand-cards-overlap — two overlapping rows then covered
-// the upper row's centre pips on a phone, and the wide fan left each card a
-// 20px corner. Cards never overlap: each steps by its own width and a gap,
-// is as wide as a row of seven leaves it (about 50px on a phone, 57px
-// beside a desktop's side panel), and the lower row starts a card's height
-// and a gap below the upper, the gap wider than a chosen card's 8px lift
-// and 3px ring.
+// regression: hearts-phone-hand-overflows
+// regression: hearts-phone-hand-thin-strips
+// regression: hearts-hand-cards-overlap
 test('a hand of thirteen cards lies in two rows of whole cards that never overlap', () => {
   const sheet = css('card-table/card-table.module.css');
   const row = rule(sheet, '.hand {\n  --hand-gap');
@@ -203,12 +180,9 @@ test('a hand of thirteen cards lies in two rows of whole cards that never overla
   expect(row).toMatch(/--hand-gap:\s*var\(--ui-space-1\);/);
   expect(row).toMatch(/--hand-row-gap:\s*var\(--ui-space-3\);/);
   const card = rule(sheet, '.hand > .card {');
-  // Each card is as wide as a row of seven leaves it, at most 72px, so the
-  // hand keeps one size whatever its count…
   expect(card).toMatch(
     /--card-w:\s*min\(72px, \(100cqw - 6 \* var\(--hand-gap\)\) \/ 7\);/
   );
-  // …and steps along by its own width and the gap, never less.
   expect(card).toMatch(
     /--step:\s*calc\(var\(--card-w\) \+ var\(--hand-gap\)\);/
   );
@@ -219,28 +193,21 @@ test('a hand of thirteen cards lies in two rows of whole cards that never overla
     /margin-inline-start:\s*calc\(var\(--hand-step\) \* var\(--step\)\);/
   );
   expect(card).not.toMatch(/rotate|--fan/);
-  // A chosen card lifts 8px with a 3px ring: 11px, inside the 12px row gap.
   const chosen = rule(sheet, 'button.card[aria-pressed="true"] {');
   expect(chosen).toMatch(/translateY\(calc\(-1 \* var\(--ui-space-2\)\)\)/);
   expect(chosen).toMatch(/0 0 0 3px var\(--ui-color-tint\)/);
   expect(8 + 3).toBeLessThan(12);
-  // A hand of one suit has no boundary to break at: it splits at the middle.
   const one = (count: number): string[] => Array<string>(count).fill('hearts');
   const places = Array.from({ length: 13 }, (_, at) => handPlace(at, one(13)));
   expect(places.filter((place) => place.row === 0)).toHaveLength(7);
   expect(places.filter((place) => place.row === 1)).toHaveLength(6);
-  // The lower row sits half a step along, between the upper row's cards.
   expect(places[7]).toEqual({ row: 1, step: 0.5 });
-  // Thirteen cards on a 390px phone's 350px row are 46px or wider; on a
-  // 320px phone's 280px row still 36px.
   const span = handSpan(one(13));
   const width = (row: number) => Math.min(72, (row - span * 4) / (span + 1));
   expect(width(350)).toBeGreaterThanOrEqual(46);
   expect(width(280)).toBeGreaterThanOrEqual(36);
   expect(width(532)).toBe(72);
-  // An even hand's lower row ends half a step past the upper's last card.
   expect(handSpan(one(8))).toBe(3.5);
-  // Seven cards or fewer lie in one row.
   expect(handPlace(6, one(7))).toEqual({ row: 0, step: 6 });
   example();
   const hand = document.querySelector<HTMLElement>('[role="toolbar"]');
@@ -255,12 +222,7 @@ test('a hand of thirteen cards lies in two rows of whole cards that never overla
   );
 });
 
-// regression: hearts-hand-splits-suit — thirteen cards broke into rows of
-// seven and six by count alone, so the hearts ran on from the upper row
-// into the lower and a suit was read in two places. The rows now break at
-// the suit boundary nearest the middle where both rows still fit (clubs,
-// diamonds and spades over the hearts), the shorter row centred, and at
-// the middle only when no boundary fits.
+// regression: hearts-hand-splits-suit
 test('a two-row hand breaks at a suit boundary where one fits', () => {
   const hand = [
     ...Array<string>(2).fill('clubs'),
@@ -272,19 +234,14 @@ test('a two-row hand breaks at a suit boundary where one fits', () => {
   const places = hand.map((_, at) => handPlace(at, hand));
   expect(places.slice(0, 6).every((place) => place.row === 0)).toBe(true);
   expect(places.slice(6).every((place) => place.row === 1)).toBe(true);
-  // The upper row of six sits centred over the lower row of seven.
   expect(places[0]).toEqual({ row: 0, step: 0.5 });
   expect(places[6]).toEqual({ row: 1, step: 0 });
   expect(handSpan(hand)).toBe(6);
-  // No row ever holds more than seven: a boundary that would leave eight
-  // is passed over for the middle.
   const lopsided = ['clubs', 'clubs', ...Array<string>(11).fill('hearts')];
   expect(handSplit(lopsided)).toBe(7);
 });
 
-// regression: hearts-seat-name-truncated — a phone's side seat at the Hearts
-// table cut "jordan_plays" to "jordan_pla…". A narrow seat sets a name a
-// size smaller and lets it take a second line; it is never cut.
+// regression: hearts-seat-name-truncated
 test("a narrow seat's name is set smaller and wraps, never cut", () => {
   const sheet = css('game-table-seat/game-table-seat.module.css');
   const name = rule(sheet, '.name {');
@@ -294,7 +251,6 @@ test("a narrow seat's name is set smaller and wraps, never cut", () => {
 });
 
 // regression: hearts-phone-table-crowds-hand
-// regression: hearts-phone-player-stack-crowds-hand
 test("the compass places each named seat on its card's side of the trick", () => {
   const sheet = css('card-table/card-table.module.css');
   expect(rule(sheet, '.table {')).toContain('"left center right"');
@@ -309,15 +265,9 @@ test("the compass places each named seat on its card's side of the trick", () =>
     );
     expect(owner.getAttribute('data-position')).toBe(position);
   }
-  // The hand keeps its cards side by side and whole.
   expect(rule(sheet, '.hand > .card {')).not.toMatch(/rotate|--fan/);
 });
 
-// regression: hearts-phone-table-seats-overlap — against three bots on a
-// 390px phone the felt was pinned at 16rem with a middle row free to shrink
-// under what it held, so West and East stood over North and South and the
-// trick; and the name the host lends, text of its own, wrapped again inside
-// the seat's one line and broke in the middle of a word.
 test("a phone's felt rows hold their seats, and a lent name keeps to its line", () => {
   const details = css('card-table/card-table-details.module.css');
   const phone = details.slice(
@@ -329,15 +279,11 @@ test("a phone's felt rows hold their seats, and a lent name keeps to its line", 
   );
   expect(felt).toMatch(/min-height:\s*16rem;/);
   expect(felt).not.toMatch(/(?<!min-)height:/);
-  // North and South are strips the felt's width, their facts beside them.
   const strip = rule(
     phone,
     '.seat[data-player="true"][data-position="top"],\n  .seat[data-player="true"][data-position="bottom"] {'
   );
   expect(strip).toMatch(/max-width:\s*none;/);
-  // `Took it` on North's or South's card sits beside it at every width
-  // (the rule stands outside every container query), never under it over
-  // the seat or the card below.
   expect(details).toMatch(
     /\n\[data-position="top"\] > \.won,\n\[data-position="bottom"\] > \.won \{\n {2}left: calc\(100% \+ var\(--won-gap\)\);/
   );

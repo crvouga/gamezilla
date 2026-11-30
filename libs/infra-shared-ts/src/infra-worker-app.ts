@@ -1,10 +1,3 @@
-/**
- * The Worker application as wrangler deploys it: what one Worker carries
- * besides its code (static assets, Durable Objects, schedules, telemetry).
- * Read from the parsed `wrangler.toml`; OpenTofu only routes hostnames to
- * it, so this is the one part of the runtime the stacks do not declare. Pure.
- */
-
 import { z } from 'zod';
 import { cronText } from './infra-delivery';
 
@@ -12,7 +5,6 @@ export type WorkerFeature = {
   readonly kind: 'assets' | 'durable-object' | 'cron' | 'telemetry';
   readonly title: string;
   readonly detail: string;
-  /** Holds data between requests (a SQLite-backed Durable Object). */
   readonly stateful: boolean;
 };
 

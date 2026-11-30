@@ -1,4 +1,4 @@
-// @io-wall-ok — the hosted Playwright runner owns the browser and its input devices.
+// @io-wall-ok
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { openHearts } from '../evidence';
 import { saveHeartsMetrics, startHeartsMetrics } from '../metrics';

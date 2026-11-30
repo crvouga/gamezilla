@@ -19,7 +19,6 @@ import type { ConnectionPort, ScreenshotPort } from './ports';
 import type { SendBugReport, SendOutcome } from './sender';
 import type { BugReportStorage, Draft, KeptBugReport } from './storage';
 
-/** `done`: the bug report left the person's hands, sent or kept to send. */
 export type BugReportPhase = 'draft' | 'sending' | 'done';
 
 export type BugReportState = {
@@ -30,14 +29,11 @@ export type BugReportState = {
     readonly id: string;
     readonly url: string | null;
   }[];
-  /** Pictures chosen and still being saved. */
   readonly adding: number;
   readonly notice: BugReportNotice | null;
-  /** Bug reports kept on the device until they can be sent. */
   readonly waiting: number;
 };
 
-/** A picture the person chose, read only once it is known to be wanted. */
 export type ChosenPicture = {
   readonly contentType: string;
   readonly size: number;
@@ -56,12 +52,10 @@ export type BugReportControllerOptions = {
   readonly createId: () => string;
 };
 
-/** A slow screenshot never keeps a person from reporting. */
 export const SCREENSHOT_DEADLINE_MS = 2500;
 const DETAILS_DEADLINE_MS = 1500;
 export const RETRY_MS = 60_000;
 export const MAX_RETRY_MS = 30 * 60_000;
-/** How soon after its own midnight a device whose clock runs ahead asks again. */
 const LIMIT_RETRY_MS = 60 * 60_000;
 const DAY_MS = 24 * 60 * 60_000;
 const MAX_KEPT_EVENTS = 300;
@@ -92,7 +86,6 @@ function withDeadline<T>(
   });
 }
 
-/** One bug report at a time: its draft, its pictures, and getting it to the team. */
 export class BugReportController {
   private current = INITIAL;
   private draft: Draft | null = null;
@@ -103,12 +96,9 @@ export class BugReportController {
   private flushing: Promise<void> | null = null;
   private saveQueued = false;
   private retry: unknown = null;
-  /** Grows while the team cannot be reached; past the daily limit it reaches for the next day. */
   private retryMs = RETRY_MS;
-  /** Why the bug reports kept on the device last stopped short of the team. */
   private held: 'later' | 'limit' | null = null;
   private disposed = false;
-  /** Settles once the draft and waiting bug reports of the last visit are known. */
   readonly ready: Promise<void>;
 
   constructor(private readonly options: BugReportControllerOptions) {
@@ -127,7 +117,6 @@ export class BugReportController {
     for (const listener of this.listeners) listener();
   }
 
-  /** Changes happen one after another, so none sees another half done. */
   private enqueue(work: () => Promise<void>): Promise<void> {
     const next = this.queue.then(work).catch(() => undefined);
     this.queue = next;
@@ -164,10 +153,6 @@ export class BugReportController {
     });
   }
 
-  /**
-   * Replaces the app's own screenshot with one of what is showing now,
-   * marking the thing the bug report is about.
-   */
   private async takeScreenshot(draft: Draft): Promise<void> {
     const { storage, screenshot, timers } = this.options;
     for (const { id } of draft.screenshots) await storage.deletePicture(id);
@@ -188,13 +173,6 @@ export class BugReportController {
     draft.screenshots = [{ id, contentType, auto: true }];
   }
 
-  /**
-   * Opens the bug report. One the person has not started takes a fresh
-   * screenshot and the debug info up to now; one already started keeps what
-   * it had, so reporting again never loses a word and the debug info still
-   * tells of when the bug happened. A bug report about one thing on the
-   * screen names it, and its screenshot marks it.
-   */
   readonly open = (subject?: BugReportSubject): Promise<void> =>
     this.enqueue(async () => {
       const draft = this.draft;
@@ -239,10 +217,6 @@ export class BugReportController {
     this.saveSoon();
   };
 
-  /**
-   * Discards the draft: its description and pictures leave the device for
-   * good. A bug report already sent or kept to send is not a draft.
-   */
   readonly discard = (): Promise<void> => {
     const draft = this.draft;
     if (!draft || this.current.phase !== 'draft') return Promise.resolve();
@@ -253,7 +227,6 @@ export class BugReportController {
     });
   };
 
-  /** Pictures still being saved count towards the limit, so two added at once cannot pass it. */
   readonly addPicture = (picture: ChosenPicture): Promise<void> => {
     const draft = this.draft;
     if (!draft || this.current.phase !== 'draft') return Promise.resolve();
@@ -265,10 +238,8 @@ export class BugReportController {
     this.set({ adding: this.current.adding + 1, notice: null });
     return this.enqueue(async () => {
       try {
-        // Discarded while this picture waited its turn: it goes with the draft.
         if (this.draft !== draft) return;
         const bytes = await picture.read();
-        // Told from the bytes, as the team will tell it: a name is only a name.
         const contentType = pictureType(bytes);
         if (contentType === null) {
           this.set({ notice: 'not-a-picture' });
@@ -312,7 +283,6 @@ export class BugReportController {
     });
   };
 
-  /** Sends the bug report; sending twice at once is one sending. */
   readonly send = (): Promise<void> => {
     if (this.sending !== null) return this.sending;
     if (!this.draft || this.current.phase !== 'draft') return Promise.resolve();
@@ -342,7 +312,6 @@ export class BugReportController {
         description: draft.description.trim(),
         createdAt: new Date(clock.now()).toISOString(),
         debugInfo: {
-          // What led up to the bug, and what led up to sending it.
           events: mergeEvents(draft.events, debug.snapshot()),
           details: await collectDiagnostics(
             providers(),
@@ -358,7 +327,6 @@ export class BugReportController {
 
   private async deliver(draft: Draft): Promise<void> {
     let report: KeptBugReport | null = null;
-    // Queued behind every picture still being saved, so none is left behind.
     await this.enqueue(async () => {
       report = await this.payload(draft);
     });
@@ -373,7 +341,6 @@ export class BugReportController {
     await this.enqueue(() => this.settle(draft, ready, outcome));
   }
 
-  /** Bug reports kept earlier go first, so the team gets them in the order they were sent. */
   private async sendInTurn(report: KeptBugReport): Promise<SendOutcome> {
     if (this.current.waiting > 0) await this.flush();
     if (this.current.waiting > 0 && this.held !== null) return this.held;
@@ -411,12 +378,6 @@ export class BugReportController {
     this.retrySoon();
   }
 
-  /**
-   * The daily limit starts again at midnight UTC, as the team counts days.
-   * Asking sooner would only send the screenshots again to be refused, so
-   * the device waits for midnight; refused just after its own midnight, its
-   * clock may run ahead of the team's, and it asks once more in an hour.
-   */
   private untilLimitStartsAgain(): number {
     const sinceMidnight = this.options.clock.now() % DAY_MS;
     return sinceMidnight < LIMIT_RETRY_MS
@@ -433,7 +394,6 @@ export class BugReportController {
     }, this.retryMs);
   }
 
-  /** Sends the bug reports kept on the device, without holding up a new one. */
   readonly flush = (): Promise<void> => {
     this.flushing ??= this.sendWaiting()
       .catch(() => undefined)
@@ -454,11 +414,9 @@ export class BugReportController {
       const outcome = kept
         ? await send(kept.submission, kept.pictures)
         : 'failed';
-      // Past today's limit nothing more gets through until the next day.
       if (outcome === 'limit') next = this.untilLimitStartsAgain();
       if (outcome === 'limit' || outcome === 'later') this.held = outcome;
       if (outcome === 'limit') break;
-      // One the team cannot take yet holds back those sent after it.
       if (outcome === 'later') next = Math.min(this.retryMs * 2, MAX_RETRY_MS);
       if (outcome === 'later') break;
       await storage.dropWaiting(id);
@@ -467,7 +425,6 @@ export class BugReportController {
     this.set({ waiting: (await storage.waitingIds()).length });
   }
 
-  /** Settles once every change asked for so far has been made. */
   async settled(): Promise<void> {
     await this.queue;
     await this.sending;
@@ -486,7 +443,6 @@ function mergeEvents(
   kept: readonly DebugEvent[],
   fresh: readonly DebugEvent[]
 ): readonly DebugEvent[] {
-  // What is still in the buffer replaces its older copy; only what came before is added.
   const first = fresh[0]?.at;
   const before = first ? kept.filter((event) => event.at < first) : kept;
   return [...before, ...fresh].slice(-MAX_KEPT_EVENTS);

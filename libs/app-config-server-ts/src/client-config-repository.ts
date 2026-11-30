@@ -8,7 +8,6 @@ export type ClientConfigStoredRow = {
   readonly deleted_at: string | null;
 };
 
-/** Layer C: transaction-scoped access to `client_config` rows. */
 export class ClientConfigRepository {
   constructor(
     private readonly tx: SqlTx,

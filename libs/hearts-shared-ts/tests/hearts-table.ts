@@ -7,20 +7,12 @@ import type {
   PlayedPosition,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/**
- * A Hearts table as its authority holds it, for the rules' own tests: the
- * public position and actions every reader sees, and the hidden state —
- * every hand and the shuffler — which only the authority holds. It plays
- * through the registered rules alone: the same `hands.resolve`,
- * `hands.commit` and `play` the room calls.
- */
 export type Table = {
   position: string;
   history: string;
   actions: string[];
   hidden: string;
   commitments: Partial<Record<GameSide, string>>;
-  /** Every result the rules named, in order. */
   steps: PlayedPosition[];
 };
 
@@ -41,12 +33,10 @@ export function newTable(
   };
 }
 
-/** A table the authority dealt with `random`, as the room deals. */
 export function dealtTable(random: () => number): Table {
   return newTable(hands.deal(heartsRules.initial(), random));
 }
 
-/** `side`'s cards held now. */
 export function handOf(table: Table, side: GameSide): string {
   return hands.hand(table.hidden, side);
 }
@@ -67,14 +57,12 @@ function record(table: Table, action: string, hidden: string): void {
   table.hidden = hidden;
 }
 
-/** The sides still to pass. */
 export function pendingPasses(table: Table): readonly GameSide[] {
   return commit
     .sides(table.position)
     .filter((side) => table.commitments[side] === undefined);
 }
 
-/** `side` passes `cards`; the last pass is resolved at once. `false` when refused. */
 export function pass(table: Table, side: GameSide, cards: string): boolean {
   if (!pendingPasses(table).includes(side)) return false;
   const accepted = commit.accept(
@@ -96,7 +84,6 @@ export function pass(table: Table, side: GameSide, cards: string): boolean {
   return true;
 }
 
-/** The side to play plays `card`. `false` when the authority refuses it. */
 export function play(table: Table, card: string): boolean {
   if (pendingPasses(table).length > 0) return false;
   const resolution = hands.resolve(table.position, card, table.hidden);
@@ -105,17 +92,14 @@ export function play(table: Table, card: string): boolean {
   return true;
 }
 
-/** The side to play, by the last result the rules named. */
 export function turn(table: Table): GameSide {
   return table.steps.at(-1)?.turn ?? 'white';
 }
 
-/** Whether the match is over. */
 export function finished(table: Table): boolean {
   return table.steps.at(-1)?.winner != null;
 }
 
-/** Every seat decides as its bot at `difficulty` until the match ends or `limit` decisions pass. */
 export function playBots(
   table: Table,
   random: () => number,

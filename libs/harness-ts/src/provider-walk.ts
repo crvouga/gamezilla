@@ -1,16 +1,3 @@
-/**
- * Walking a provider's sign-in window the way a person does: the account
- * chooser, a new account when theirs is not listed, the consent card, and —
- * for Sign in with Apple — the hand-off page that posts the answer back to
- * the app (the browser runs no page scripts, so the person presses its
- * Continue, as a browser without JavaScript does). Google and Apple share the
- * screens; Apple's consent card adds "Share / Hide My Email".
- *
- * The screens are the simulated provider's own
- * (`@crvouga/mockingbird-service-oauth`), found by their `oauth-mock-*` test
- * ids.
- */
-
 import type { DocumentControls } from '@pkgs/ui-testing-bun-webview-server-ts/remote-browser-driver';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { ElementNotFoundError } from '@pkgs/ui-testing-root-shared-ts/element-not-found-error';
@@ -20,10 +7,8 @@ import type { HarnessIdpProvider } from './idp';
 import { harnessIdpAccountId } from './idp';
 
 const WAIT_MS = 15_000;
-/** Screens one sign-in can pass through (chooser → sign-up → consent → hand-off). */
 const MAX_PROVIDER_STEPS = 8;
 
-/** The simulated provider's `data-testid`s. */
 const PROVIDER_PAGE = {
   chooser: 'oauth-mock-chooser',
   account: (accountId: string) => `oauth-mock-account-${accountId}`,
@@ -63,11 +48,9 @@ const SCREENS: readonly (readonly [ProviderScreen, string])[] = [
 const SCREEN_TEST_IDS: Readonly<Record<ProviderScreen, string>> =
   Object.fromEntries(SCREENS) as Record<ProviderScreen, string>;
 
-/** How the person answers the provider. */
 export type ProviderAnswers = {
   readonly provider: HarnessIdpProvider;
   readonly email: string;
-  /** Apple's first authorization: share the real address or a relay. */
   readonly emailChoice?: 'share' | 'hide';
   readonly consent?: 'allow' | 'deny';
 };
@@ -82,7 +65,6 @@ type ProviderWalk = {
   readonly done: (ui: ProviderControls) => Promise<boolean>;
 };
 
-/** A native tab navigates through the provider and relay to a new app document. */
 function nativeProviderTab({ s, actorId, answers }: ProviderWalk) {
   const { ui, http } = productExtra(s);
   if (ui.kind !== 'bun-webview' || http.kind !== 'stack') return null;
@@ -96,10 +78,6 @@ function nativeProviderTab({ s, actorId, answers }: ProviderWalk) {
     if (doc.origin === app) return 'app';
     if (doc.origin !== provider)
       return doc.origin === http.origin ? 'API relay' : 'other origin';
-    // Only these Mockingbird documents wait for a person. The return page
-    // immediately replaces itself (including Apple's automatic form POST).
-    // Bun's Chrome backend preserves the DevTools JSON escape for the
-    // title separator. WebKit returns the decoded character.
     switch (doc.title.replace(String.raw`\u00b7`, '·')) {
       case 'Choose an account · OAuth Emulator':
         return 'chooser';
@@ -126,7 +104,6 @@ async function embeddedScreen(
   return null;
 }
 
-// The provider labels each form's region with its visible heading.
 const PROVIDER_REGIONS = {
   'Choose an account': PROVIDER_PAGE.chooser,
   'Create your account': PROVIDER_PAGE.signup,
@@ -139,7 +116,6 @@ function missingElement(cause: unknown): null {
   throw cause;
 }
 
-// A signup reply can render consent or a rejected form under the same cached title.
 function needsRenderedForm(
   page: NativeProviderPage,
   submitted: ProviderScreen | null
@@ -187,7 +163,6 @@ async function currentScreen(
       maxMs: WAIT_MS,
       description: 'a provider sign-in screen',
     });
-  // Keep only transitions, with no page titles or account details in the report.
   const observed: string[] = [];
   let returnedToApp = false;
   let reading: NativeProviderPage | null = null;
@@ -238,13 +213,10 @@ async function currentScreen(
       }
     );
     if (next !== 'returned') return next;
-    // Navigation has finished. The returning app now has its own bounded
-    // wait to boot, exchange the code and render the sign-in outcome.
     returnedToApp = true;
   }
 }
 
-/** The chooser: this account's row, or a new account at this address. */
 async function choose(
   ui: ProviderControls,
   answers: ProviderAnswers,
@@ -252,9 +224,6 @@ async function choose(
 ): Promise<void> {
   const id = harnessIdpAccountId(answers.email);
   const row = ui.get(PROVIDER_PAGE.account(id));
-  // The provider's entry animation can hide a listed account. Its native tap waits for paint.
-  // The account button is in the document. Reading its value through page script
-  // hangs the browser while the chooser is still painting.
   const listed = tab
     ? await tab
         .controls(() => WAIT_MS)
@@ -267,7 +236,6 @@ async function choose(
   await ui.get(PROVIDER_PAGE.createAccount).tap({ timeoutMs: WAIT_MS });
 }
 
-/** A new account at the person's address, named after it. */
 async function signUp(
   ui: ProviderControls,
   answers: ProviderAnswers
@@ -297,7 +265,6 @@ async function consent(
   await ui.get(PROVIDER_PAGE.allow).tap({ timeoutMs: WAIT_MS });
 }
 
-/** One screen of the provider, answered the way the person would. */
 async function answer(
   ui: ProviderControls,
   screen: ProviderScreen,
@@ -319,10 +286,6 @@ async function answer(
   await ui.get(PROVIDER_PAGE.handoffContinue).tap({ timeoutMs: WAIT_MS });
 }
 
-/**
- * Walk the provider's window in the actor's browser until `done` — the app
- * shows the outcome, or the window closed.
- */
 export async function completeProviderSignIn(
   args: ProviderWalk
 ): Promise<void> {
@@ -341,7 +304,6 @@ export async function completeProviderSignIn(
     });
     interruptedPress = null;
     if (screen === 'done') return;
-    // Live browsers execute Apple's form-post script; clicking again replays state.
     if (screen !== 'handoff' || productExtra(s).ui.kind !== 'bun-webview') {
       try {
         await answer(ui, screen, args.answers, tab);
@@ -352,13 +314,9 @@ export async function completeProviderSignIn(
           !error.message.includes('Inspected target navigated or closed')
         )
           throw error;
-        // A press can replace its own page before acknowledgement. Observe
-        // the next screen once; never submit this provider form again.
         interruptedPress = error;
       }
     }
-    // The step is a round trip to the provider: the next screen (or the
-    // hand-off back to the app) replaces this one when it lands.
     if (tab) previous = screen;
     else
       await ui

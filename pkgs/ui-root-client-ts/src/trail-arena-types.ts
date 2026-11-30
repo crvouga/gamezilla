@@ -1,29 +1,18 @@
-/** The four directions a rider can face, in clockwise order. */
 export type TrailHeading = 'up' | 'right' | 'down' | 'left';
 
-/** A rider's seat in the arena; each index has its own colour and trail pattern. */
 export type TrailRiderIndex = 0 | 1 | 2 | 3;
 
-/**
- * A locally controlled rider’s input slot: slot 0 steers with the arrow keys, slot 1 with WASD.
- */
 export type TrailSlot = 0 | 1;
 
 export type TrailRider = {
   readonly index: TrailRiderIndex;
-  /** Head cell, column from the left. */
   readonly x: number;
-  /** Head cell, row from the top. */
   readonly y: number;
   readonly heading: TrailHeading;
-  /** The direction of its next step when a turn is waiting; the heading otherwise. */
   readonly next?: TrailHeading | undefined;
   readonly alive: boolean;
-  /** One letter drawn on the head. */
   readonly mark: string;
-  /** Steered from this device. */
   readonly controlSlot: TrailSlot | null;
-  /** The rider's name, shown as the head's tooltip. */
   readonly label: string;
 };
 
@@ -33,7 +22,6 @@ export type TrailCrash = {
   readonly y: number;
 };
 
-/** A centred banner over the arena: a countdown number, a round, a result. */
 export type TrailOverlay = {
   readonly title: string;
   readonly detail?: string | undefined;

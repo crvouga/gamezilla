@@ -103,7 +103,6 @@ function QuoridorBoardView(props: BoardViewProps): JSX.Element {
   const tool = (): QuoridorTool => props.state.tool();
   const selection = createBoardSelection(props);
   const [precise, setPrecise] = createSignal(false);
-  // Cancel and Place wall leave the page; focus lands on the active tool instead.
   const toolFocus = createFocusTarget();
   const [refocus, setRefocus] = createSignal(false);
   createEffect(
@@ -197,12 +196,10 @@ function QuoridorBoardView(props: BoardViewProps): JSX.Element {
   );
 }
 
-/** Board-local tools keep mode, precise target selection and confirmation together. */
 export function createQuoridorBoard(
   props: GameBoardProps
 ): GameFrameBoardSession<JSX.Element> {
   const game = createMemo(() => decodeQuoridor(props.position));
-  // Each new position starts a fresh turn with the pawn tool, never a leftover wall tool.
   const [tool, setTool] = createSignal((): QuoridorTool => {
     game();
     return 'move';
@@ -252,10 +249,6 @@ export function QuoridorBoard(props: GameBoardProps): JSX.Element {
   return createQuoridorBoard(props).Board();
 }
 
-/**
- * Place wall and Cancel, under the tools. The board's box may scroll (a
- * phone's fixed view): a wall just proposed brings them into its view.
- */
 function WallConfirmation(props: {
   testId: string;
   enabled: boolean;
@@ -300,7 +293,6 @@ function WallConfirmation(props: {
   );
 }
 
-/** A refused wall's reason, floated over the command bar until it changes. */
 function QuoridorRefusalToast(props: {
   testId: string;
   reason: string;

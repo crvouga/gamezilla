@@ -1,6 +1,5 @@
 import { UiTestError } from './ui-test-error';
 
-/** The active driver does not implement the requested operation. */
 export class NotImplementedError extends UiTestError {
   readonly operation: string;
   readonly driverKind: string;

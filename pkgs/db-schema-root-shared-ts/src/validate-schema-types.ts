@@ -69,7 +69,6 @@ type DeclaredColumnNames<T, Table extends string> = T extends {
     : never
   : never;
 
-/** Declared columns plus engine-owned managed columns (for index validation). */
 type ColumnNames<T, Table extends string> =
   | DeclaredColumnNames<T, Table>
   | ManagedImplicitColumn;
@@ -141,7 +140,6 @@ type ValidateUniqueIndexesArr<T> = T extends {
     }[number]
   : unknown;
 
-/** A retired column must not still be declared in the same table. */
 type ValidateRetiredEntry<
   T,
   Table extends string,
@@ -178,9 +176,6 @@ type UnknownKeys<T> = Exclude<
   'tables' | 'indexes' | 'uniqueIndexes' | 'retiredColumns' | 'retiredTables'
 >;
 
-/**
- * Validates a schema literal. Success → `T`. Failure → branded `{ __error }`.
- */
 export type ValidateSchema<T> = [UnknownKeys<T>] extends [never]
   ? T extends { readonly tables: infer Tables }
     ? DeepHasError<ValidateTablesMap<Tables>> extends true
@@ -204,10 +199,6 @@ export type ValidateSchema<T> = [UnknownKeys<T>] extends [never]
     : ErrorBrand<'schema must include a tables object'>
   : ErrorBrand<`unknown top-level key '${UnknownKeys<T>}'`>;
 
-/**
- * Parameter type that preserves const inference: valid literals keep `T`,
- * invalid ones surface the branded error.
- */
 export type SchemaInput<T> = [ValidateSchema<T>] extends [T]
   ? T
   : ValidateSchema<T>;

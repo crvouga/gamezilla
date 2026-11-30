@@ -4,11 +4,6 @@ import {
   readPuzzleFeedConfig,
 } from '@libs/game-puzzle-shared-ts/feed-config';
 
-/**
- * The move notation in a feed's stored choices is the game's own key: the
- * platform keeps it verbatim and stores '' — the game's default — when none
- * was chosen; a stored key stays readable whatever wrote it.
- */
 describe('notation in the stored feed choices', () => {
   test("defaults to the game's own default", () => {
     expect(DEFAULT_PUZZLE_FEED_CONFIG.notation).toBe('');

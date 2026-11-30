@@ -1,11 +1,3 @@
-/**
- * The alerting kinds of OpenSLO v1: `AlertCondition` (a burn-rate test),
- * `AlertNotificationTarget` (where an alert goes) and `AlertPolicy` (the
- * conditions that must all hold, and the targets told). Policies and
- * conditions refer to each other by name (`conditionRef`, `targetRef`);
- * inline definitions are not read. Only `burnrate` conditions exist.
- */
-
 import type {
   AlertCondition,
   AlertNotificationTarget,
@@ -120,15 +112,8 @@ export function readAlertNotificationTarget(
   };
 }
 
-/**
- * OpenSLO v1 lets an AlertPolicy name exactly one condition. A multi-window
- * policy (a long window to be sure, a short one to be sure it is still
- * happening) names its first condition there and the rest, comma-separated,
- * in this annotation; it fires only when all of them hold.
- */
 export const AND_CONDITIONS_ANNOTATION = 'openslo-alerting/and-conditions';
 
-/** The policy's further conditions, from its `metadata.annotations`. */
 function readAndConditions(
   at: Cursor,
   from: Mapping
@@ -204,7 +189,6 @@ export function readAlertPolicy(at: Cursor, from: Mapping): AlertPolicy | null {
   };
 }
 
-/** `field: [{ <refField>: name }, …]`, at least one, each a bare reference. */
 export function readRefs(
   at: Cursor,
   input: {
@@ -231,10 +215,8 @@ export function readRefs(
   return names;
 }
 
-/** OpenSLO's label key: a DNS-label-like name, which allows no `/`. */
 const LABEL_KEY = /^[a-zA-Z0-9]([-._a-zA-Z0-9]{0,61}[a-zA-Z0-9])?$/;
 
-/** `metadata.labels`: each key maps to a string or a list of strings. */
 export function readLabels(
   at: Cursor,
   from: Mapping

@@ -1,6 +1,5 @@
 import { expect, userEvent, within } from 'storybook/test';
 
-/** Keyboard proposal cancellation uses the same board for both game variants. */
 export async function cancelQuoridorWallWithKeyboard(
   canvasElement: HTMLElement
 ) {
@@ -14,7 +13,6 @@ export async function cancelQuoridorWallWithKeyboard(
     canvas.getByTestId('game-session-board-wall-commit')
   ).toBeEnabled();
   await expect(anchor).toHaveAttribute('data-preview-edge-top', 'true');
-  // regression: quoridor-escape-preview-cancel
   await userEvent.keyboard('{Escape}');
   await expect(
     canvas.queryByTestId('game-session-board-wall-commit')

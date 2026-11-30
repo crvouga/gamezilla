@@ -1,7 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The injected `copy` sink records payloads in native Storybook Actions.
- */
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   type ClipboardCopy,

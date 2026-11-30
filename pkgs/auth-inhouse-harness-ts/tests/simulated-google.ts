@@ -1,16 +1,9 @@
-/**
- * Google, simulated (`@crvouga/mockingbird-service-oauth` on Google's wire
- * profile): one origin serving Google's authorize, token, userinfo and JWKS
- * paths, with Alice in its directory and the relying party registered as its
- * one client. Tests reach it only over HTTP, as the auth app does.
- */
 import {
   createRuntime,
   type OAuthRuntimeOptions,
 } from '@crvouga/mockingbird-service-oauth';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 
-/** The address Alice signs in with. */
 export const ALICE_EMAIL = 'alice@gmail.com';
 
 type ProviderClock = NonNullable<OAuthRuntimeOptions['clock']>;

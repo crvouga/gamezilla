@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   AVATAR_SEAT_COLORS,
   Avatar,

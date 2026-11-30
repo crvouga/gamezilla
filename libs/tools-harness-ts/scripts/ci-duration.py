@@ -6,14 +6,12 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-# Seconds from workflow creation to its verdict, including any reruns.
-BUDGETS = {
+WORKFLOW_DURATION_SECONDS = {
     "Verify PR": ("verify-pr.yml", 60, 120),
     "Health": ("health.yml", 1800, 2400),
     "Release": ("deploy.yml", 300, 600),
     "Verify Nightly": ("verify-nightly.yml", 1800, 2700),
 }
-
 
 def eligible(stage, run):
     if stage == "Verify PR":
@@ -28,17 +26,22 @@ def eligible(stage, run):
         "Verify Nightly · schedule", "Verify Nightly · manual"
     )
 
-
 def report(stage, runs, now):
-    _, target, ceiling = BUDGETS[stage]
+    _, target, ceiling = WORKFLOW_DURATION_SECONDS[stage]
     missed = []
     successful_seconds = []
-    over_target = passed = cancelled = 0
+    over_target = passed = failed = cancelled = skipped = incomplete = 0
     for run in runs:
         if not eligible(stage, run):
             continue
-        if run["conclusion"] == "cancelled":
+        if run["status"] != "completed":
+            incomplete += 1
+        elif run["conclusion"] == "cancelled":
             cancelled += 1
+        elif run["conclusion"] == "skipped":
+            skipped += 1
+        elif run["conclusion"] != "success":
+            failed += 1
         start = datetime.fromisoformat(run["created_at"])
         end = datetime.fromisoformat(run["updated_at"]) if run["status"] == "completed" else now
         seconds = (end - start).total_seconds()
@@ -56,12 +59,12 @@ def report(stage, runs, now):
         for percentile in (50, 95, 99):
             rank = math.ceil(passed * percentile / 100)
             print(f"{stage} successful p{percentile}: {successful_seconds[rank - 1]:.0f}s (n={passed})")
-    print(f"{stage}: {passed} successful, {cancelled} cancelled, {over_target} at or above "
+    print(f"{stage}: {passed} successful, {failed} failed, {cancelled} cancelled, "
+          f"{skipped} skipped, {incomplete} incomplete, {over_target} at or above "
           f"{target}s target, {len(missed)} over {ceiling}s ceiling")
     for line in missed:
         print(line)
     return len(missed)
-
 
 def main():
     repo = os.environ["GITHUB_REPOSITORY"]
@@ -69,7 +72,7 @@ def main():
     since = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
     until = now.strftime("%Y-%m-%dT%H:%M:%SZ")
     missed = 0
-    for stage, (workflow, _, _) in BUDGETS.items():
+    for stage, (workflow, _, _) in WORKFLOW_DURATION_SECONDS.items():
         url = f"repos/{repo}/actions/workflows/{workflow}/runs?per_page=100&created={since}..{until}"
         pages = json.loads(subprocess.check_output(["gh", "api", "--paginate", "--slurp", url]))
         runs = [run for page in pages for run in page["workflow_runs"]]
@@ -77,7 +80,6 @@ def main():
             raise ValueError(f"Incomplete run history for {stage}")
         missed += report(stage, runs, now)
     return 1 if missed else 0
-
 
 if __name__ == "__main__":
     sys.exit(main())

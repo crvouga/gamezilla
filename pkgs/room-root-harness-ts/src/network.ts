@@ -9,14 +9,11 @@ import type { Scheduler as VirtualScheduler } from '@pkgs/harness-root-shared-ts
 import type { NetEffect } from './net-effect';
 import { createNetEffect } from './net-effect';
 
-/** VOPR-style one-way link knobs for room loopback frames. */
 export type RoomFaultProfile = {
   readonly latencyMeanMs: number;
   readonly latencyJitterMs: number;
   readonly dropProbability: number;
-  /** Probability a frame is delivered out of FIFO order (extra delay). */
   readonly reorderProbability?: number;
-  /** Probability a frame is delivered twice. */
   readonly duplicateProbability?: number;
 };
 
@@ -26,7 +23,6 @@ export const RELIABLE_ROOM_FAULTS: RoomFaultProfile = {
   dropProbability: 0,
 };
 
-/** Mild fixed delay/loss for deterministic fault scenarios. */
 export const MILD_ROOM_FAULTS: RoomFaultProfile = {
   latencyMeanMs: 5,
   latencyJitterMs: 5,
@@ -35,7 +31,6 @@ export const MILD_ROOM_FAULTS: RoomFaultProfile = {
 
 export type RoomNetLinkState = 'ok' | 'hold' | 'down';
 
-/** Per-direction link override; omit a side to use the shared link state. */
 export type RoomNetDirectionalState = {
   readonly toServer?: RoomNetLinkState;
   readonly toClient?: RoomNetLinkState;
@@ -56,7 +51,6 @@ export type RoomServerIngress = {
   readonly payload: unknown;
 };
 
-/** Opaque key: `clientKey\\0direction` — never parsed by the kernel. */
 export function roomNetKey(
   clientKey: string,
   direction: RoomNetDirection
@@ -83,7 +77,6 @@ function isDirectional(v: RoomNetSetArg): v is RoomNetDirectionalState {
   );
 }
 
-/** Map room fault fields → kernel profile. */
 export function toKernelFaults(f: RoomFaultProfile): NetworkFaults {
   const reorderP = f.reorderProbability ?? 0;
   return {
@@ -115,10 +108,6 @@ type RoomNetCtx = RoomNetMaps & {
   readonly kernel: Network;
 };
 
-/**
- * Room-domain network: hold/down/faults keyed by client + direction.
- * Mechanics (delay/loss/dup/hold queues) live in `@pkgs/harness-root-shared-ts`.
- */
 export type HarnessRoomNetwork = {
   readonly registerServer: (
     deliver: (msg: RoomServerIngress) => void | Promise<void>
@@ -134,13 +123,10 @@ export type HarnessRoomNetwork = {
   readonly set: (clientKey: string, next: RoomNetSetArg) => RoomNetEffect;
   readonly restoreAllNetwork: () => void;
   readonly linkState: (clientKey: string) => RoomNetLinkState;
-  /** True while any hold / down / directional override / fault profile is set. */
   readonly impaired: (clientKey: string) => boolean;
-  /** True while the shared link or either direction is `down` (frames dropped). */
   readonly down: (clientKey: string) => boolean;
   readonly heldSummary: () => readonly string[];
   readonly pendingCount: () => number;
-  /** In-flight + held net work (excludes unrelated scheduler timers). */
   readonly netPendingCount: () => number;
 };
 
@@ -148,7 +134,6 @@ export type RoomHarnessNet = {
   readonly set: (next: RoomNetSetArg) => RoomNetEffect;
   readonly state: () => RoomNetLinkState;
   readonly impaired: () => boolean;
-  /** Frames are being dropped — only `restoreNetwork` (recoverAll) recovers this link. */
   readonly down: () => boolean;
 };
 
@@ -421,10 +406,6 @@ function buildRoomNetworkApi(args: {
   };
 }
 
-/**
- * Adapt a framework-owned `@pkgs/harness-root-shared-ts` network kernel to the room-domain
- * client/direction-keyed surface. Framework systems pass `ctx.network`.
- */
 export function wrapRoomNetwork(args: {
   readonly kernel: Network;
   readonly scheduler: VirtualScheduler;

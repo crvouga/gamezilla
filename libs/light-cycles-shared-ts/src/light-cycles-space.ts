@@ -12,7 +12,6 @@ import {
 
 type Arena = Pick<LightCyclesState, 'trails' | 'width' | 'height'>;
 
-/** The cell's index when it lies inside the arena and is empty, else null. */
 export function openCellIndex(arena: Arena, cell: LightCyclesCell) {
   if (cell.x < 0 || cell.y < 0) return null;
   if (cell.x >= arena.width || cell.y >= arena.height) return null;
@@ -20,10 +19,6 @@ export function openCellIndex(arena: Arena, cell: LightCyclesCell) {
   return arena.trails[index] === EMPTY_CELL ? index : null;
 }
 
-/**
- * Empty cells reachable from `start` (counted when open), visiting at most
- * `limit` cells: work is bounded by the limit, never by the arena size.
- */
 export function reachableSpace(
   arena: Arena,
   start: LightCyclesCell,
@@ -46,7 +41,6 @@ export function reachableSpace(
   return seen.size;
 }
 
-/** Empty cells some other alive rider could enter at the next movement step. */
 export function contestableCells(
   state: LightCyclesState,
   rider: LightCyclesRider

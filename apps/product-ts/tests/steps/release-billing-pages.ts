@@ -23,8 +23,6 @@ async function showAction(w: LiveWorld, button: string): Promise<void> {
     );
 }
 
-// Run in the disposable tab. The real API and simulated provider still handle
-// the POST. Only delivery of this one response waits for the pending-state capture.
 function holdResponse(url: string, release: string): void {
   const tab: Window = window;
   const fetchResponse = tab.fetch.bind(tab);
@@ -84,7 +82,6 @@ async function arrive(
   );
 }
 
-/** Registered only by the isolated release runner, using its simulated Stripe origin. */
 export function registerReleaseBillingPages(providerOrigin: string): void {
   registerBillingPages<LiveWorld>({
     showPlans: async (w) => {

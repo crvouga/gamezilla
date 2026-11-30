@@ -1,11 +1,10 @@
-// @io-wall-ok — isolated JavaScript process realm at a runtime composition root.
+// @io-wall-ok
 export type IsolatedWorker = {
   post(value: unknown): void;
   subscribe(listener: (value: unknown) => void): () => void;
   onError(listener: (message: string) => void): () => void;
   terminate(): void | Promise<void>;
 };
-/** Each realm owns globals, module singletons, storage, timers and sockets. */
 export function createIsolatedWorker(
   moduleUrl: URL,
   preload: readonly string[],

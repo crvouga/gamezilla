@@ -14,7 +14,6 @@ import type {
 } from '@pkgs/room-root-shared-ts/types';
 import { ROOM_ERROR_TYPE } from '@pkgs/room-root-shared-ts/types';
 
-/** The trusted live port shares the exact serial chain and durable command verdict. */
 export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
   readonly storage: RoomStorage;
   readonly topic: string;
@@ -56,7 +55,6 @@ export function roomRuntimePorts<C extends RoomCommandPayload>(args: {
   };
 }
 
-/** Lazy owned live execution; an ordinary turn/puzzle room allocates no simulation timer. */
 export class RoomServerRuntime<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -84,7 +82,6 @@ export class RoomServerRuntime<
       this.session = create({
         ...this.ports,
         clock: config.clock,
-        // Installing a live capability does not start it for another game.
         get timers() {
           if (config.timers === undefined)
             throw new Error('room runtime requires injected timers');

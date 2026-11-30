@@ -62,8 +62,6 @@ function dry(
   tasks: string[],
   overrides: NodeJS.ProcessEnv = {}
 ): DryTask[] {
-  // The turbo bin is a JS launcher, not an executable on Windows: run it
-  // through Bun so it starts the platform binary on every OS.
   const stdout = execFileSync(
     process.execPath,
     [
@@ -84,7 +82,6 @@ function dry(
   return (JSON.parse(stdout) as { tasks: DryTask[] }).tasks;
 }
 
-// regression: local-verify-time-limits-stop-complete-proofs
 test('unlimited local results cannot satisfy a bounded runner cache key', () => {
   const root = fixture();
   try {
@@ -218,7 +215,6 @@ test('miss diagnostics distinguish absent artifacts, network failures, disabled 
   expect(reasons[3]).toContain('not performed');
 });
 
-// regression: ui-quality-window-preprocessing-timeout
 test.each([
   'source',
   'test',
@@ -321,7 +317,6 @@ test('a bounded spec verdict never satisfies an exploring run, nor one budget an
     expect(hash({ QUINT_REPLAY_TRACES: '8' })).not.toBe(explore);
     expect(hash({ QUINT_REPLAY_TRACES: '8' })).not.toBe(gate);
     expect(hash({ QUINT_REPLAY_TRACES: 'all' })).toBe(explore);
-    // Every numbered spec part declares it.
     const parts = Object.entries(config.tasks).filter(([id]) =>
       /^test:spec:\d+$/.test(id)
     );
@@ -333,7 +328,6 @@ test('a bounded spec verdict never satisfies an exploring run, nor one budget an
   }
 });
 
-/** Two packages that share nothing; the root may depend on one of them. */
 function twoPackages(rootDependsOnB: boolean): string {
   const root = mkdtempSync(join(tmpdir(), 'verify-cache-keys-'));
   writeFileSync(join(root, '.gitignore'), 'node_modules/\n.turbo/\n');
@@ -366,8 +360,6 @@ function twoPackages(rootDependsOnB: boolean): string {
 
 // regression: root-workspace-dependency-invalidates-every-task
 test('a package the root manifest depends on is hashed into every task', () => {
-  // Turbo folds the root workspace's internal dependencies into the global
-  // hash: with `@p/b` a root dependency, editing it reruns `@p/a` too.
   const hashOfA = (root: string) =>
     dry(root, ['build']).find((task) => task.taskId === '@p/a#build')!.hash;
   for (const rootDependsOnB of [true, false]) {
@@ -385,8 +377,6 @@ test('a package the root manifest depends on is hashed into every task', () => {
 
 // regression: root-workspace-dependency-invalidates-every-task
 test('the root manifest depends on no workspace package', () => {
-  // Workspace packages listed as root dependencies changed all 1,114 task
-  // hashes on each of their edits (Verify run 38187450396: 0 hits).
   const root = join(import.meta.dirname, '../../..');
   const manifest = JSON.parse(
     readFileSync(join(root, 'package.json'), 'utf8')
@@ -419,7 +409,6 @@ test('the root manifest depends on no workspace package', () => {
       )
       .map(([name]) => `${field}.${name}`)
   );
-  // Declare it in the package that imports it instead.
   expect(internal).toEqual([]);
 });
 

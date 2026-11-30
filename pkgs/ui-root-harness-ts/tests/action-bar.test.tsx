@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { ActionBar } from '@pkgs/ui-root-client-ts/action-bar';
 import { ACTION_BAR_FEEDBACK_RESET_MS } from '@pkgs/ui-root-client-ts/action-bar-icon-button';
@@ -159,7 +157,6 @@ describe('ActionBar in a box too narrow for its actions', () => {
     mock.restore();
   });
 
-  /** Lay out every `ActionBar` box `width` px wide; nothing else is measured. */
   function layOutBarsAt(width: number): void {
     const original = HTMLElement.prototype.getBoundingClientRect;
     spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
@@ -221,7 +218,6 @@ describe('ActionBar in a box too narrow for its actions', () => {
       );
       renderUi(() => <SpaceLikeBar renderMenu={renderMenu} />, { width: 320 });
       const bar = mustQuery('[data-component="ActionBar"]');
-      // Inline controls, More included, must fit the box: one 44px slot.
       expect(bar.querySelectorAll('button')).toHaveLength(1);
       expect(
         screen.queryByRole('button', { name: 'People in this space' })
@@ -242,11 +238,9 @@ describe('ActionBar in a box too narrow for its actions', () => {
     layOutBarsAt(60);
     renderUi(() => <SpaceLikeBar renderMenu={() => null} />, { width: 320 });
     const css = cssOf(mustQuery('[data-component="ActionBar"]'));
-    // members 44 + end 44 + More 44, 8px apart.
     expect(css).toContain('width:148px');
     expect(css).toContain('max-width:100%');
     expect(css).toContain('min-width:44px');
-    // Decisive: a title beside it loses less than a layout unit.
     expect(css).toContain('flex-shrink:1000000');
   });
 
@@ -257,7 +251,6 @@ describe('ActionBar in a box too narrow for its actions', () => {
       width: 320,
     });
     const css = cssOf(mustQuery('[data-component="ActionBar"]'));
-    // members 44 + end 44 + More 44, 8px apart: nothing left to give up.
     expect(css).toContain('width:148px');
     expect(css).toContain('min-width:148px');
   });
@@ -267,7 +260,6 @@ describe('ActionBar in a box too narrow for its actions', () => {
     renderUi(() => <SpaceLikeBar renderMenu={() => null} />, { width: 320 });
     const bar = mustQuery('[data-component="ActionBar"]');
     expect(bar.querySelectorAll('button')).toHaveLength(3);
-    // A lone overflow action takes the More trigger's place when it fits.
     expect(screen.getByRole('button', { name: 'Share' })).toBeInTheDocument();
     expect(screen.queryByTestId('bar-more')).toBeNull();
   });

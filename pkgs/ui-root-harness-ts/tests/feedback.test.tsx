@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import {
   DismissibleBanner,
@@ -42,7 +40,6 @@ function readPx(value: string): number {
   return Number.parseFloat(value);
 }
 
-/** The fixed state band MutationError already mounts around the error. */
 function stateBand(retry: HTMLElement): HTMLElement {
   let node = retry.parentElement;
   while (node !== null) {
@@ -105,10 +102,6 @@ function assertShrinkRegion(node: HTMLElement): void {
   }
 }
 
-/**
- * Bottom edge of the retry inside the band, from the layout the component
- * shipped (fixed band, shrinking message, non-shrinking retry slot).
- */
 function retryEdges(
   band: HTMLElement,
   retry: HTMLElement,
@@ -503,7 +496,6 @@ describe('DismissibleBanner', () => {
     ));
     const banner = within(container).getByRole('status');
     expect(banner).toHaveTextContent('Update available');
-    // Full-bleed sheet; content row is max-width constrained on wide layouts.
     expect(banner.innerHTML).toMatch(/bg-surface[\s"]/);
     expect(banner.innerHTML).toMatch(/max-w-ui-space/);
     const host = banner.closest(
@@ -511,7 +503,6 @@ describe('DismissibleBanner', () => {
     );
     if (host === null) throw new Error('banner not in portal host');
     expect(host.getAttribute('data-position')).toBe('top');
-    // In-flow: host is a prior sibling of the app body, not an absolute overlay.
     expect(host.compareDocumentPosition(screen.getByTestId('body'))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING
     );

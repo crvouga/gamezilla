@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { GridAlign, GridColumns } from '@pkgs/ui-root-client-ts/grid';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import type { JSX } from '@solidjs/web';

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -13,7 +11,6 @@ import { CircleCheckIcon, CopyIcon } from '../icons';
 export const DEFAULT_COPIED_RESET_MS = 2000;
 const ICON_SIZE = 22;
 
-/** Injected clipboard sink. */
 export type ClipboardCopy = (text: string) => Promise<void>;
 
 export type CopyToClipboardFieldProps = {

@@ -12,7 +12,6 @@ const PEOPLE = defineTable({
 });
 
 test('a live notebook batch reads its device database and rolls back the entire failed batch', async () => {
-  // regression: live-notebook-queries-empty-headless-database
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
   try {

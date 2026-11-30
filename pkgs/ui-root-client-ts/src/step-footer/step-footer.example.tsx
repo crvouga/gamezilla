@@ -5,7 +5,6 @@ import { StackHorizontal } from '../stack/index';
 import { P } from '../text/index';
 import { StepFooter } from './index';
 
-/** A builder's last step: where it stands, an outline step, then the filled one. */
 export default function StepFooterExample(): JSX.Element {
   return (
     <ExampleRoot>

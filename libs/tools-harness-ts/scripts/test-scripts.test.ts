@@ -76,7 +76,6 @@ describe('testScriptViolations', () => {
     ).toEqual([
       '"test" runs no test files — delete the script, or fix its path filter',
     ]);
-    // Swift tests no gate script runs never execute.
     expect(
       testScriptViolations({
         scripts: {},
@@ -166,7 +165,6 @@ describe('testScriptViolations', () => {
     ).toEqual([]);
   });
 
-  // `f`-prefixed so a name never collides with a directory filter.
   const segment = fc.stringMatching(/^f[a-z0-9-]{0,6}$/);
   const testFile = fc
     .tuple(

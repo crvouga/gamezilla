@@ -1,7 +1,6 @@
 import { PG_TYPE_SQL, SQLITE_TYPE_SQL } from './type-map';
 import type { ColumnType, SqlitePhysicalType } from './types';
 
-/** Allowed Postgres physical type strings for column overrides. */
 export const ALLOWED_PG_PHYSICAL: ReadonlySet<string> = new Set([
   ...Object.values(PG_TYPE_SQL),
   'int4',
@@ -9,7 +8,6 @@ export const ALLOWED_PG_PHYSICAL: ReadonlySet<string> = new Set([
   'character varying',
 ]);
 
-/** Allowed SQLite STRICT physical type strings for column overrides. */
 export const ALLOWED_SQLITE_PHYSICAL: ReadonlySet<string> = new Set([
   ...Object.values(SQLITE_TYPE_SQL),
 ] satisfies SqlitePhysicalType[]);

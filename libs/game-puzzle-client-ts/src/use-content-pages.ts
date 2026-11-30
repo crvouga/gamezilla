@@ -25,7 +25,6 @@ function createIdPage(
   rows: Accessor<readonly { id: string }[]>,
   key?: Accessor<string>
 ): ContentIdPage {
-  // Another key is another list: its pages start over.
   const [afterIds, setAfterIds] = createSignal((): readonly string[] => {
     key?.();
     return [''];
@@ -35,7 +34,6 @@ function createIdPage(
   const hasMore = () => ordered().length >= limit();
   const more = (): void => {
     const last = ordered()[limit() - 1];
-    // Asked twice before the first shows, a page is still added once.
     if (hasMore() && last !== undefined)
       setAfterIds((prior) =>
         prior.includes(last.id) ? prior : [...prior, last.id]
@@ -51,7 +49,6 @@ export type PublishedPage = {
   readonly more: () => void;
 };
 
-/** Browse's pages run newest publication first, each starting after the previous page's last row. */
 export function createPublishedPage(
   rows: Accessor<readonly ContentDocument[]>
 ): PublishedPage {
@@ -73,7 +70,6 @@ export function createPublishedPage(
     const last = edge();
     if (last?.published_at == null) return;
     const next = { beforeAt: last.published_at, beforeId: last.id };
-    // Asked twice before the first shows, a page is still added once.
     setCursors((prior) =>
       prior.some((cursor) => cursor.beforeId === last.id)
         ? prior

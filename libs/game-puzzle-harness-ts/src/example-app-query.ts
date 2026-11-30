@@ -21,7 +21,6 @@ import {
   mergeContentSnapshots,
 } from './example-query-references';
 
-/** A normal app session can start without holding any puzzle content. */
 export const exampleContentBootstrapQuery = defineQuery({
   name: 'puzzleContentBootstrap',
   authorize: queryRequires(PERMISSION.puzzlesPlay),
@@ -32,7 +31,6 @@ export const exampleContentBootstrapQuery = defineQuery({
   },
 });
 
-/** A harness app holds the first production pages and explicit selected-content scopes. */
 export async function exampleContentSnapshot(
   ctx: QueryCtx,
   gameIds: readonly string[]
@@ -77,7 +75,6 @@ export async function exampleContentSnapshot(
   ]);
 }
 
-/** One session query for a harness app over its games' content. */
 export function contentSessionQuery(gameIds: readonly string[]) {
   const first = gameIds[0] ?? '';
   return defineQuery({

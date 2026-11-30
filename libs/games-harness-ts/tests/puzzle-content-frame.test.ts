@@ -1,10 +1,3 @@
-/**
- * Every game with authored puzzles labels each figure its content counts
- * (`statistics`), so the solo frame never shows a figure without a name,
- * and its status line is words or nothing — at every step of every puzzle
- * it ships, played through its known solution.
- */
-
 import { expect, test } from 'bun:test';
 import type { PuzzleContentFrame } from '@libs/game-puzzle-client-ts/puzzle-content-client';
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
@@ -14,7 +7,6 @@ import type {
   PuzzleContent,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-/** Each state of `puzzle` from its start through its known solution. */
 function solutionStates(
   content: PuzzleContent,
   puzzle: BundledPuzzle
@@ -34,7 +26,6 @@ function solutionStates(
   return states;
 }
 
-/** What the solo frame says of `puzzle` at each step that is not words. */
 function unlabelled(
   content: PuzzleContent,
   frame: PuzzleContentFrame,

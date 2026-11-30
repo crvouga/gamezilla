@@ -1,14 +1,8 @@
-/**
- * What a person is told when Hearts refuses their pass or card: the reason
- * their screen gives for the refusal, which the room decided.
- */
-
 import { expect } from 'bun:test';
 import { Then } from '@libs/harness-ts/define';
 import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { deciding, type HeartsWorld, sees, seesOnce } from './hearts-world';
 
-/** `actor`'s screen refused for `reason`. */
 async function refusedFor(
   w: HeartsWorld,
   actor: string,
@@ -48,7 +42,6 @@ Then(
   '{actor} is told a pass is exactly three different cards',
   (w, actor: string) => refusedFor(w, actor, 'pass three different cards')
 );
-// The card named is the one the scenario's event proposed.
 Then('{actor} is told he/she does not hold {heartsCard}', (w, actor: string) =>
   refusedFor(w, actor, 'not your card')
 );

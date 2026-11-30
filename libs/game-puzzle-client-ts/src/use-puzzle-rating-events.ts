@@ -11,14 +11,8 @@ import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 
-/** Match the sync hydrate limit so the graph sees the whole ledger. */
 const RATING_EVENT_LIMIT = 5000;
 
-/**
- * §8 rating ledger for the signed-in player: one row per puzzle that has
- * ever moved their rating. Server-authoritative — the client reads it, it
- * never recomputes it.
- */
 export function usePuzzleRatingEvents(): Accessor<
   readonly PuzzleRatingEvent[]
 > {
@@ -47,7 +41,6 @@ export function usePuzzleRatingEvents(): Accessor<
   return createMemo(() => rows().map(ratingEventFromSql));
 }
 
-/** Whether this puzzle has already moved the player's rating (§9 unrated). */
 export function useIsPuzzleAlreadyRated(
   puzzleId: Accessor<string>
 ): Accessor<boolean> {

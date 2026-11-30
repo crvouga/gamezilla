@@ -96,8 +96,6 @@ describe('validateRegister', () => {
 
   // regression: known-bug-proof-in-renamed-package
   test('a proof left behind in a package that no longer exists is reported missing', () => {
-    // `libs/chess-server` became `libs/chess-root-server-ts`; no package's lint
-    // owned the old path, so the stale entry passed for a week.
     const moved = 'libs/chess-root-server-ts/tests/puzzle-load-job.test.ts';
     expect(
       validateRegister({

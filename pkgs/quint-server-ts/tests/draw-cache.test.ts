@@ -63,8 +63,6 @@ test('a prepared artifact restored on another runner supplies the same draw with
 test('a failure an earlier run left behind does not fail a later draw', () => {
   const root = mkdtempSync(join(tmpdir(), 'draw-stale-failure-'));
   const before = process.env['HARNESS_REPORT_DIR'];
-  // What an older checkout's producer recorded on a Windows runner
-  // (Verify run 40596596039); every later run then failed with it.
   const stale =
     "ENOENT: no such file or directory, mkdir 'C:\\Users\\runner\\AppData\\Local\\Temp\\quint-draws\\9f37\\itf\\instantiated-source\\C:\\actions-runner-2\\_work\\acme\\acme\\pkgs\\quint-server-ts\\tests\\fixtures'";
   let calls = 0;
@@ -90,7 +88,6 @@ test('a failure an earlier run left behind does not fail a later draw', () => {
     expect(readFileSync(join(later, 'trace-1.itf.json'), 'utf8')).toBe(
       '{"states":[]}'
     );
-    // The success is shared from then on.
     cachedQuintDir(draw(true));
     expect(calls).toBe(2);
   } finally {

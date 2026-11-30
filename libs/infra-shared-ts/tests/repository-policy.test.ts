@@ -119,7 +119,6 @@ test('no destructive action is ever admitted to the repository apply scope', () 
   );
 });
 
-// regression: repository-policy-retirement-pulls-infisical
 test('repository policy retires only moves its GitHub-only graph already holds', () => {
   const moved = movedSources([
     'moved {\n  from = module.repository.github_issue_label.this["old"]\n  to   = github_issue_label.retired["old"]\n}\n',

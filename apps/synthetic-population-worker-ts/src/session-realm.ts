@@ -1,4 +1,4 @@
-// @io-wall-ok — isolated application composition root; the catalog is injected by its host.
+// @io-wall-ok
 import { setDomWindow } from '@pkgs/bun-test-solid-client-ts/register';
 import type { GameAutomation } from '@pkgs/turn-game-shared-ts/game-automation';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
@@ -7,7 +7,6 @@ import type { SessionInput } from './session-messages';
 import { SessionRuntime } from './session-runtime';
 import { workerWallPorts } from './wall-io';
 
-/** Production offers the full catalog; a focused host may offer a compatible game group. */
 export function startSessionRealm(
   games: readonly GameAutomation<Driver>[]
 ): void {

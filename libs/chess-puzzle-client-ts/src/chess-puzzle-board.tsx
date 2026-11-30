@@ -1,10 +1,3 @@
-/**
- * Chess's puzzle board: the platform's position, marks and suggestions on
- * chess's board. A move is reported in UCI, never auto-queened (§3:
- * underpromotion puzzles exist); a hint outlines its square, a wrong move is
- * crossed, the shown solution and each suggestion are arrows.
- */
-
 import { chessPuzzleLastMove } from '@libs/chess-puzzle-shared-ts/last-move';
 import type { PuzzleBoardProps } from '@libs/game-puzzle-client-ts/puzzle-client';
 import { ChessBoard } from '@pkgs/chess-board-root-client-ts/chess-board';
@@ -19,7 +12,6 @@ import { puzzleBoardArrows } from './puzzle-board-arrows';
 import { puzzleBoardFeedback } from './puzzle-board-feedback';
 
 function PlayBoard(props: PuzzleBoardProps): JSX.Element {
-  // Chess's boards follow the app's sound preference themselves.
   const sounds = useSoundsPreference();
   const mode = useLayoutMode();
   const layout = useThemeLayout();
@@ -37,9 +29,6 @@ function PlayBoard(props: PuzzleBoardProps): JSX.Element {
       onMove={(move) => props.onAction(formatUci(move))}
       autoPromoteQueen={false}
       showCoordinates
-      // A compact board runs edge to edge, its coordinates in the squares'
-      // corners: the coach above says what to do. A tablet keeps only the
-      // keyboard help under it; a phone, played by touch, keeps nothing.
       showGuidance={layout.breakpoint() !== 'mobile'}
       guidanceDetail={mode() === 'wide' ? 'full' : 'keyboard'}
       highlightLastMove

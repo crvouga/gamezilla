@@ -1,15 +1,3 @@
-/**
- * The §4 puzzle model and the §23 ingest validation pass, shared by every
- * ingest path (streaming Lichess seed, committed load file, web harness seed) and
- * the §35 full-database validation job. Pure: the rules kernel is the only
- * dependency, and the position key is a deterministic hash (no crypto / Io).
- *
- * Lichess convention: `fen` is the position BEFORE the opponent's setup move,
- * `moves[0]` is that setup move, the solver plays `moves[1]`, `moves[3]`, …,
- * and the line ends on a solver move (even length). The solver is therefore
- * the side NOT to move in `fen`.
- */
-
 import type { Color } from '@pkgs/chess-rules-shared-ts/fen';
 import { fenConsistencyError, parseFen } from '@pkgs/chess-rules-shared-ts/fen';
 import { playUci } from '@pkgs/chess-rules-shared-ts/moves';
@@ -18,11 +6,9 @@ import { fnv1a64Hex } from '@pkgs/room-root-shared-ts/hash-room-state';
 import { Chess } from 'chess.js';
 import { compareCodeUnit } from './code-unit-order';
 
-/** §4 logical puzzle (`moves` is physically a space-separated text column). */
 export type Puzzle = {
   readonly id: string;
   readonly fen: string;
-  /** Canonical UCI; `moves[0]` is the opponent's setup move. */
   readonly moves: readonly string[];
   readonly rating: number;
   readonly ratingDeviation: number;
@@ -31,9 +17,7 @@ export type Puzzle = {
   readonly themes: readonly string[];
   readonly openingTags: readonly string[];
   readonly sourceGameUrl: string | null;
-  /** Side the user solves as: the inverse of `fen`'s side to move. */
   readonly solverColor: Color;
-  /** Dedupe key: hash of FEN fields 1–4 + the full line. */
   readonly positionKey: string;
 };
 
@@ -58,7 +42,6 @@ export type PuzzleValidation =
       readonly detail: string;
     };
 
-/** Source-agnostic cells of one puzzle row (CSV or DB). */
 export type RawPuzzleFields = {
   readonly id: unknown;
   readonly fen: unknown;
@@ -88,15 +71,10 @@ function reject(
   return { ok: false, id, reason, detail };
 }
 
-/** Solver side for a Lichess-convention FEN (inverted side to move). */
 export function solverColorOfFen(sideToMove: Color): Color {
   return sideToMove === 'w' ? 'b' : 'w';
 }
 
-/**
- * Deterministic dedupe key: FEN fields 1–4 (placement, side, castling, en
- * passant — clocks do not change the puzzle) plus the canonical line.
- */
 export function puzzlePositionKey(
   fenFields: readonly string[],
   moves: readonly string[]
@@ -118,7 +96,6 @@ function readNumbers(raw: RawPuzzleFields): NumberCells | string {
   };
   for (const [name, cell] of Object.entries(cells)) {
     if (!INTEGER_RE.test(cell)) return `${name} '${cell}' is not an integer`;
-    // Popularity is Lichess's up/down vote ratio in [-100, 100].
     if (name !== 'popularity' && Number(cell) < 0) {
       return `${name} ${cell} is negative`;
     }
@@ -139,7 +116,6 @@ type LineCheck =
       readonly detail: string;
     };
 
-/** Plays the whole line from `fen`; returns the canonical UCI tokens. */
 function checkLine(fen: string, tokens: readonly string[]): LineCheck {
   const malformed = tokens.findIndex((token) => parseUci(token) === null);
   if (malformed >= 0) {
@@ -179,11 +155,6 @@ function checkLine(fen: string, tokens: readonly string[]): LineCheck {
   return { ok: true, moves: canonical };
 }
 
-/**
- * The kernel accepts castling written king-onto-own-rook (`e1h1`); store the
- * king-two-squares form (`e1g1`). Every other legal token is already
- * canonical. (Cheaper than chess.js verbose history on the ingest hot path.)
- */
 function canonicalUci(token: string, san: string): string {
   if (!san.startsWith('O-O')) return token;
   const from = token.slice(0, 2);
@@ -195,7 +166,6 @@ function uniqueSorted(values: readonly string[]): readonly string[] {
   return [...new Set(values.filter((v) => v.length > 0))].sort(compareCodeUnit);
 }
 
-/** §23 validation pass over source-agnostic cells. */
 export function validatePuzzleFields(raw: RawPuzzleFields): PuzzleValidation {
   const id = text(raw.id);
   const fen = text(raw.fen).split(/\s+/).join(' ');

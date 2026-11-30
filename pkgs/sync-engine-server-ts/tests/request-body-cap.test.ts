@@ -49,7 +49,6 @@ function post(
   });
 }
 
-/** A body of exactly `bytes` bytes carrying an empty batch. */
 function padded(key: string, bytes: number): string {
   const frame = JSON.stringify({ [key]: [], pad: '' });
   return JSON.stringify({ [key]: [], pad: 'x'.repeat(bytes - frame.length) });

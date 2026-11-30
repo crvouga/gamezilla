@@ -1,11 +1,3 @@
-/**
- * Apple's server-to-server notifications, relying-party side.
- *
- * The body is `{"payload":"<JWT>"}`, signed with the id_token keys, `aud` =
- * our Services ID. Its `events` claim is a JSON **string** (tolerated as an
- * object too). `jti` identifies the delivery so a replay is applied once.
- */
-
 import type { AppleProvider } from './apple-oauth';
 import { claimString } from './provider-identity';
 

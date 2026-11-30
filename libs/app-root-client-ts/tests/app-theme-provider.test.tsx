@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -12,7 +11,6 @@ import { flush } from 'solid-js';
 
 afterEach(cleanup);
 
-// regression: boot-theme-flash
 test('a saved light preference cannot override the product surface while reduced motion still follows the device', async () => {
   const kv = new KvImplInMemory();
   await kv.put(asKeyword('ui.prefs/color-scheme'), {

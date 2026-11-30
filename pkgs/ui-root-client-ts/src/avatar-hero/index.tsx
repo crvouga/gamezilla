@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -11,7 +9,6 @@ import { IconButton } from '../icon-button/index';
 export type AvatarHeroAction = {
   onClick: () => void;
   icon: JSX.Element;
-  /** Accessible name of the action button. */
   label: LocalizedString;
   disabled?: boolean | undefined;
 };
@@ -25,7 +22,6 @@ export type AvatarHeroProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Room around the face for the corner action to overlap (`py-2` stage). */
 const ACTION_INSET = 4;
 const STAGE_PADDING = 16;
 

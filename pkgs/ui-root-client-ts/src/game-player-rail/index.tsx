@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -16,7 +14,6 @@ import { type GameSeatLook, GameSeatSwatch } from '../game-seat-swatch/index';
 import { createScreenSlot } from '../screen-slot';
 import styles from './game-player-rail.module.css';
 
-/** The avatar size of a chip: compact, a step below a full strip. */
 export const GAME_PLAYER_CHIP_AVATAR_SIZE = 32;
 
 export type GamePlayerRailProps = {
@@ -173,8 +170,6 @@ function ChipFace(props: GamePlayerChipProps): JSX.Element {
   );
 }
 
-// Every chip in a row is the row's height, so the rail's chips are one
-// even band whichever of them carries an extra fact (`You`).
 const CHIP_FRAME =
   'flex-row items-center gap-2 rounded-control border px-2 py-1 min-h-11 w-full min-w-0 flex-1';
 

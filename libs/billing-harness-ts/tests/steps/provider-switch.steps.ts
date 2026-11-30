@@ -1,9 +1,3 @@
-/**
- * Switching payment provider: the team moves new memberships to another
- * payment provider (or back), and whose billing portal a person's membership
- * is managed at.
- */
-
 import { expect } from 'bun:test';
 
 import {
@@ -28,7 +22,6 @@ import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 
 const SHOWN_WAIT = { maxMs: 60_000, stepMs: 1_000 } as const;
 
-/** The team moves new memberships to the provider they are not at now. */
 async function switchProvider(w: HarnessWorld): Promise<void> {
   const now = await w.s.read(checkoutProvider);
   await w.s.apply(
@@ -47,7 +40,6 @@ async function subscribe(w: HarnessWorld, actor: Actor): Promise<void> {
   await w.s.apply(subscribeToPlus, actor);
 }
 
-/** End the actor's membership at once, and see it ended. */
 async function endMembership(w: HarnessWorld, actor: Actor): Promise<void> {
   await w.s.apply(observeMembership, actor, 'cancel_now');
   await w.s.until((harness) => membershipShown(harness, actor), {

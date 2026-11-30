@@ -62,7 +62,6 @@ test('closing the app or going quiet ends being online now', async () => {
     f.clock.advance(LIVE_ONLINE_WINDOW_MS + 1);
     expect(await live.onlineNow('everyone')).toEqual([]);
     expect(f.notices().filter((n) => n === 'presence').length).toBe(3);
-    // Coming back is arriving again.
     await live.heartbeat(person, BROWSING);
     expect(
       (await live.onlineNow('everyone')).map((entry) => entry.accountId)

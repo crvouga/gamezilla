@@ -1,8 +1,3 @@
-/**
- * Steps for the game room's timed match: White and Black, each on their own
- * phone under their own identity, and the match clock on virtual time.
- */
-
 import { expect } from 'bun:test';
 import type { Player } from '@pkgs/room-root-harness-ts/game-room';
 import {

@@ -118,10 +118,6 @@ describe('AccountProvisioningService', () => {
   });
 
   test('repeated ensures resolve to the same account id and single link', async () => {
-    // Bun SQLite shares one connection — overlapping BEGIN fails — so this
-    // asserts idempotency + single link. Race adoption is covered by
-    // insertExternalAccountOrGet + the adopt-existing test below; Postgres
-    // serializes concurrent callers via unique (provider, external_id).
     const authServer = makeFakeAuthServer();
     const provisioning = new EnsureInternalAccountUseCase(
       sqlClient,

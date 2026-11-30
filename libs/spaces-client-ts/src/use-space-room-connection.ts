@@ -133,8 +133,6 @@ function openSpaceRoom(args: OpenSpaceRoomArgs): () => void {
   void (async (): Promise<void> => {
     let opened: CreateSpaceRoomResult;
     try {
-      // Local hydrate first; WS may still be connecting. Commit as soon as
-      // createSpaceRoom resolves so Games/Chess dispatch is not a no-op.
       opened = await new SpaceRoomFactory(
         args.clock,
         args.timers,
@@ -154,8 +152,6 @@ function openSpaceRoom(args: OpenSpaceRoomArgs): () => void {
       });
     } catch (cause) {
       args.logger.error('Could not reopen saved space state', { cause });
-      // RoomClient.open is hardened to avoid this; if it still throws, clear
-      // the latch so a later bootstrap key change / remount can retry.
       clearOpeningKey(args);
       return;
     }
@@ -217,9 +213,7 @@ export type UseSpaceRoomConnectionArgs = {
   bootstrap: Accessor<SpaceRoomConnectionBootstrap | null>;
   configService: ConfigService;
   kv: Kv;
-  /** Bearer for `/room`; re-run when bearer availability changes, not on JWT rotation. */
   sessionToken: Accessor<string | null>;
-  /** Async refresh used on every socket open so reconnects do not reuse a stale JWT. */
   getFreshToken: () => Promise<string | null>;
 };
 
@@ -242,7 +236,6 @@ async function waitForSpaceAdmission(
 export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
   room: Accessor<SpaceRoom | null>;
   transport: Accessor<ClientTransport | null>;
-  /** Whether the open room was opened for the present bootstrap. */
   roomIsCurrent: () => boolean;
 } {
   const { bootstrap, configService, kv, sessionToken, getFreshToken } = args;
@@ -283,9 +276,6 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
     return hasBearer || (current !== null && current.myId.length > 0);
   });
 
-  // Fresh bearer on every socket open; falls back to the ambient token when
-  // refresh is unavailable (offline) or times out. New participation must
-  // reach the server before the gateway decides the connection's grants.
   const getSessionToken = async (): Promise<string | null> => {
     const spaceId = untrack(() => bootstrap())?.spaceId ?? '';
     await waitForSpaceAdmission(engine, admissions, spaceId, timers);
@@ -298,8 +288,6 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
     return normalizeSessionToken(fresh ?? sessionToken());
   };
 
-  // Keyed only on bootstrapKey: one live socket per open space identity.
-  // Token refresh flows through accessors on reconnect.
   createEffect(bootstrapKey, (key) => {
     if (key === null) {
       tearDown();
@@ -326,8 +314,6 @@ export function useSpaceRoomConnection(args: UseSpaceRoomConnectionArgs): {
     });
   });
 
-  // The identity is known a step before the effect above replaces the room:
-  // a command issued in between must not go to the room being closed.
   const roomIsCurrent = (): boolean =>
     connectedKeyRef.current !== null &&
     connectedKeyRef.current === untrack(bootstrapKey);

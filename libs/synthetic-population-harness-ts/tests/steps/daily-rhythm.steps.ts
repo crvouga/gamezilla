@@ -16,7 +16,6 @@ import { stayedOnlineToFinish } from '@libs/synthetic-population-harness-ts/live
 import { observeWorkerBeats } from '@libs/synthetic-population-harness-ts/population-worker';
 
 const MINUTE_MS = 60_000;
-/** A deployed worker's pace: how often anything about being online changes. */
 const BEAT_MS = 5_000;
 
 const watchKeptAway = scenarioAction({

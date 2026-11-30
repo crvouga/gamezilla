@@ -1,4 +1,3 @@
-/** Loaded for `bun obs --source prod`. Never the owner URL or the Grafana admin token. */
 export const OBS_QUERY_KEYS = [
   'OBS_TEMPO_URL',
   'OBS_TEMPO_USER',
@@ -20,11 +19,6 @@ export function productionQueryRequested(argv: readonly string[]): boolean {
   return argv[0] === 'platform' || source === 'prod' || source === 'tempo';
 }
 
-/**
- * `--env <name>` (or `--env=<name>`): the environment whose telemetry a
- * production source reads, taken out of the arguments the CLI sees. Absent,
- * the first production environment's.
- */
 export function takeEnvFlag(argv: readonly string[]): {
   readonly env: string | undefined;
   readonly argv: readonly string[];
@@ -45,7 +39,6 @@ export function takeEnvFlag(argv: readonly string[]): {
   return { env: env === '' ? undefined : env, argv: rest };
 }
 
-/** Fills only keys that are unset. An empty stored value is left unset. */
 export function fillUnsetEnv(
   env: Record<string, string | undefined>,
   values: ReadonlyMap<string, string>,

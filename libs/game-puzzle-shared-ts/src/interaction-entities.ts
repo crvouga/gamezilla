@@ -1,7 +1,6 @@
 import { GAME_PLATFORM_NAMESPACE } from '@libs/game-matchmaking-shared-ts/durable-names';
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
 
-/** Append-only puzzle interaction log (one row per event). */
 export const PUZZLE_INTERACTION_ENTITY_TYPE = 'chess.puzzle.interaction';
 
 export const PUZZLE_INTERACTION_KIND = {
@@ -9,7 +8,6 @@ export const PUZZLE_INTERACTION_KIND = {
   moved: 'moved',
   usedHint: 'used-hint',
   solved: 'solved',
-  /** First wrong move, or the solution shown before the puzzle was resolved. */
   failed: 'failed',
   abandoned: 'abandoned',
 } as const;
@@ -17,10 +15,6 @@ export const PUZZLE_INTERACTION_KIND = {
 export type PuzzleInteractionKind =
   (typeof PUZZLE_INTERACTION_KIND)[keyof typeof PUZZLE_INTERACTION_KIND];
 
-/**
- * The rated outcome of a play (§5): at most one per play — the first of a
- * clean or hinted solve, a fail, or an abandon. Nothing after it re-rates.
- */
 export type PuzzleOutcomeKind =
   | typeof PUZZLE_INTERACTION_KIND.solved
   | typeof PUZZLE_INTERACTION_KIND.failed
@@ -84,9 +78,7 @@ const intNs = createAttrNamespace(
 );
 
 export const PuzzleInteractionAttr = {
-  /** Indexed: rating projection walks an owner's interaction history. */
   ownerId: intNs.text('owner-id', readNonEmptyString).indexed(),
-  /** Indexed: per-puzzle interaction lookups filter `where puzzleId = ?`. */
   puzzleId: intNs.text('puzzle-id', readNonEmptyString).indexed(),
   puzzleRating: intNs.integer('puzzle-rating', readNonNegativeInteger),
   kind: intNs.enum(
@@ -104,11 +96,9 @@ export const PuzzleInteractionAttr = {
   solveIdx: intNs.integer('solve-idx', readNonNegativeInteger),
   uci: intNs.textOrNull('uci', readNullableNonEmptyString),
   correct: intNs.booleanOrNull('correct', readNullableBoolean),
-  /** Indexed + sortable: history is fetched `ORDER BY at DESC LIMIT N`. */
   at: intNs.timestamp('at', readString).indexed({ sortable: true }),
 } as const;
 
-/** Parsed interaction row used by derivation helpers (attempt facts only). */
 export type PuzzleInteractionRow = {
   readonly puzzleId: string;
   readonly kind: PuzzleInteractionKind;

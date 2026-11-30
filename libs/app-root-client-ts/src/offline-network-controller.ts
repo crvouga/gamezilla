@@ -15,16 +15,10 @@ export type OfflineNetworkController = {
   readonly isOffline: () => boolean;
   readonly setOffline: (offline: boolean) => void;
   readonly subscribe: (listener: (offline: boolean) => void) => () => void;
-  /** Settles after the persisted choice has been read. */
   readonly ready: () => Promise<void>;
-  /** Settles after writes requested so far have completed. */
   readonly persisted: () => Promise<void>;
 };
 
-/**
- * Local, persisted network kill switch. It deliberately starts offline so a
- * prior choice cannot leak traffic while storage is still hydrating.
- */
 export function createOfflineNetworkController(
   kv: Kv
 ): OfflineNetworkController {
@@ -42,9 +36,7 @@ export function createOfflineNetworkController(
       offline = storedOffline;
       notify();
     })
-    .catch(() => {
-      // Storage uncertainty stays fail-closed.
-    });
+    .catch(() => {});
   return {
     isOffline: () => offline,
     setOffline(next) {

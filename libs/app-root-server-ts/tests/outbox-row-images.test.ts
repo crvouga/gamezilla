@@ -105,7 +105,6 @@ async function publishRows(
   }
 }
 
-/** The delivery handler succeeds, but its enclosing transaction loses at COMMIT. */
 function rejectDeliveryCommit(db: SqlClient): SqlClient {
   let transactions = 0;
   return {
@@ -130,7 +129,6 @@ function rejectDeliveryCommit(db: SqlClient): SqlClient {
   };
 }
 
-// regression: outbox-conflict-retry-uses-doomed-snapshot
 test('a delivery whose COMMIT conflicts never publishes rolled-back captured rows', async () => {
   expect([
     ...(await publishRows(false, ['alice'], true, { failAtCommit: true })),

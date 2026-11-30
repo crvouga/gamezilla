@@ -1,19 +1,3 @@
-/**
- * What proves each entry of `specs/conformance.yaml` — binding-side
- * knowledge the manifest may not name (specs/README.md D1). The manifest says
- * *what* must be proven; this says *which* spec files, verifications and report lines
- * prove it. `@libs/tools-harness-ts#ci:conformance` (`verify-conformance.ts`) requires the two to
- * name exactly the same ids and every proof here to be automated: a spec that
- * exists and is bound, a package task in the Verify task list runs, a live spec `health` runs, a
- * report line that is fed.
- *
- *   { spec }  a spec file a package runs against its harness in `bun verify`
- *   { live }  a spec file `@apps/product-ts`'s `health` runs against a deployment
- *   { task }  a package-scoped Turbo task in the Verify task list
- *   { kind }  every spec of a kind — at least one, each bound
- *   { line }  a line of `bun run conformance`'s pipeline (`lines.ts`)
- */
-
 import type {
   EvidenceMap,
   Proof,
@@ -22,11 +6,8 @@ import type {
 
 import { LINES } from './lines';
 
-/** Where the product must behave as specified, and what runs it there. */
 const ENVIRONMENTS: ProofTable = {
   "a phone's web browser": [
-    // The critical journeys in a real browser against the deployment, and
-    // every behavior spec against the assembled app in `bun verify`.
     { live: 'specs/journeys/critical-journeys.feature' },
     { spec: 'specs/journeys/critical-journeys.feature' },
     { kind: 'behavior' },
@@ -66,7 +47,6 @@ const ENVIRONMENTS: ProofTable = {
     { spec: 'specs/runtime/app-updates.feature' },
     { spec: 'specs/sync-engine/notes-across-app-updates.feature' },
   ],
-  // Every message the app shows is in its one catalog (the i18n gate).
   English: [{ task: '@libs/tools-harness-ts#ci:i18n' }],
   UTC: [
     { spec: 'specs/games/daily-puzzle-limit.dmn' },
@@ -74,7 +54,6 @@ const ENVIRONMENTS: ProofTable = {
   ],
 };
 
-/** Promises to people outside the product, and the specs that keep them. */
 const PUBLIC_CONTRACTS: ProofTable = {
   'durable matchmaking outcomes': [
     { spec: 'specs/matchmaking/search-identity.feature' },
@@ -142,13 +121,10 @@ const PUBLIC_CONTRACTS: ProofTable = {
   ],
 };
 
-/** Evidence about how the product is built: each an existing, gating verification. */
 const RELEASE_GATES: ProofTable = {
   'dependency vulnerabilities': [{ task: '@libs/tools-harness-ts#ci:audit' }],
   'dependency consistency': [{ task: '@libs/tools-harness-ts#ci:syncpack' }],
   'leaked secrets': [{ task: '@libs/tools-harness-ts#verify:secrets' }],
-  // The secrets registry agrees with what the infrastructure writes, and a
-  // live environment has what it needs to use every outside service.
   'settings the app needs': [
     { task: '@libs/secrets-shared-ts#test' },
     { live: 'specs/runtime/connected-services.feature' },
@@ -162,7 +138,6 @@ const RELEASE_GATES: ProofTable = {
   'database evolution': [
     { task: '@libs/runtime-server-ts#verify:schema-evolution' },
   ],
-  // `lint-tofu.ts`: tofu validate, tflint and the policy's conftest suite.
   'infrastructure policy': [{ task: '@libs/infra-shared-ts#lint' }],
   'workflow validity': [{ task: '@libs/tools-harness-ts#verify:actionlint' }],
   'type safety': [{ task: 'tc' }],
@@ -171,7 +146,6 @@ const RELEASE_GATES: ProofTable = {
 
 const line = (id: keyof typeof LINES): Proof => ({ line: id });
 
-/** Each evidence class a release needs, as the report lines that decide it. */
 const PRODUCTION_READINESS: ProofTable = {
   'specification validity': [
     line('manifest'),
@@ -196,13 +170,11 @@ const PRODUCTION_READINESS: ProofTable = {
   ],
 };
 
-/** The behavior specs that are the accessibility kind of spec. */
 const ACCESSIBILITY: readonly string[] = [
   'specs/runtime/accessibility.feature',
   'specs/chess/puzzle-assistant-accessibility.feature',
 ];
 
-/** Every release gate's verifications, as one list (what the release-gates line reads). */
 export const RELEASE_GATE_TASKS: readonly string[] = [
   ...new Set(
     Object.values(RELEASE_GATES).flatMap((proofs) =>

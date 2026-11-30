@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { Form } from '@pkgs/ui-root-client-ts/form';
 import { FormField } from '@pkgs/ui-root-client-ts/form-field';

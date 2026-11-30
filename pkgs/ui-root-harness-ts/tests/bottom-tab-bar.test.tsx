@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** The compact bottom navigation, as a person and a listener meet it. */
-
 import { describe, expect, mock, test } from 'bun:test';
 import {
   requiredContext,
@@ -19,7 +16,6 @@ import { renderUi } from './render';
 
 const COMPACT = { width: 390, height: 800 };
 
-/** Whether an item's picture tile is the raised current one. */
 function tile(item: Element): string {
   return (
     item
@@ -59,7 +55,6 @@ describe('BottomTabBar', () => {
     const failures = auditTree(document.body, [requiredOwned, requiredContext]);
     expect(failures.map(formatFailure)).toEqual([]);
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    // A floating paper bar, clear of the home indicator.
     expect(nav.getAttribute('data-shape')).toBe('bar');
     expect(nav.closest('[data-component="BottomTabBar"]')?.className).toMatch(
       /\bsafeBottom\b/
@@ -68,18 +63,14 @@ describe('BottomTabBar', () => {
     const home = screen.getByRole('button', { name: 'Home' });
     expect(home.getAttribute('data-testid')).toBe('tab-home');
     expect(home.getAttribute('aria-current')).toBe('page');
-    // The badge is shown, but the accessible name stays the label.
     const search = screen.getByRole('button', { name: 'Search' });
     expect(search.textContent).toContain('3');
     expect(search.hasAttribute('aria-current')).toBe(false);
-    // The whole 56px cell takes the press, not only the picture.
     expect(home.className).toMatch(/\bh-14\b/);
-    // Only the current page's tile is raised plastic.
     expect(tile(home)).toBe('true');
     expect(tile(search)).toBe('false');
     await user.click(search);
     expect(onSearch).toHaveBeenCalledTimes(1);
-    // Updated in place: the same element is now the current page.
     expect(search.getAttribute('aria-current')).toBe('page');
     expect(screen.getByRole('button', { name: 'Search' }) === search).toBe(
       true

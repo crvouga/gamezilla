@@ -17,7 +17,6 @@ test.describe('desktop', () => {
   defineLockedInspectionChecks();
 });
 
-// regression: battleship-desktop-fire-below-fold
 test('storybook integration: battleship desktop first view fits target and confirmation', async ({
   page,
 }, info) => {
@@ -31,9 +30,6 @@ test('storybook integration: battleship desktop first view fits target and confi
   const corner = page.getByTestId('game-session-board-target-j10');
   const fire = page.getByTestId('game-session-board-fire');
   const cancel = page.getByTestId('game-session-board-cancel-aim');
-  // Measurements first, and in each failure message (retained files are
-  // not uploaded), so a hosted failure shows by how much and which boxes
-  // stack up above Fire.
   const geometry = JSON.stringify({
     viewport: page.viewportSize(),
     document: await page.evaluate(() => ({

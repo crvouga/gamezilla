@@ -10,10 +10,6 @@ import { exportDownloadable } from './privacy-dates';
 import type { ExportDownloadState } from './privacy-export-state';
 import type { AccountPrivacyRow } from './use-account-privacy';
 
-/**
- * What the download area shows for `ownerId`'s export, and — while it may be
- * downloaded — the subscription that brings its files to this device.
- */
 export function useExportDownload(
   row: Accessor<AccountPrivacyRow | null>,
   ownerId: Accessor<string>

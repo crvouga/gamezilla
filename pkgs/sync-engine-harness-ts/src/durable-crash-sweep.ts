@@ -1,9 +1,3 @@
-/**
- * Runs the crash script once per durable boundary and moment, each on a
- * fresh run, and judges every outcome. Shared by the gate test and the
- * evidence report so both see the same sweep.
- */
-
 import {
   armDurableCrash,
   durableBoundaries,
@@ -23,7 +17,6 @@ export const CRASH_MOMENTS: readonly CrashMoment[] = [
   'afterCommit',
 ];
 
-/** The durable step of the client sync path a boundary belongs to. */
 export type DurableStep =
   | 'local schema reconcile, migration or cache wipe'
   | 'write applied + queued for upload'
@@ -53,7 +46,6 @@ export function durableStep(boundary: DurableBoundary): DurableStep {
   return 'other';
 }
 
-/** Every boundary the script crosses when nothing crashes. */
 export async function recordDurableBoundaries(
   seed: number
 ): Promise<DurableBoundary[]> {
@@ -70,7 +62,6 @@ export type CrashPointResult = {
   readonly violations: readonly string[];
 };
 
-/** Kill alice at boundary `at` (`when`), reopen, sync, judge. */
 export async function runCrashPoint(
   seed: number,
   at: number,

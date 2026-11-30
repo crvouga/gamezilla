@@ -1,18 +1,7 @@
-// @io-wall-ok — rollback entry; Node built-ins only.
-/**
- * Sends all of production's traffic back to an earlier Worker version with
- * one Cloudflare API call. It imports nothing from the workspace and needs no
- * install, so it works when `main` itself is broken: Release's rollback job
- * checks out only this file and the env file, and Node runs it as TypeScript.
- *
- *   CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… PRODUCT_IDENTITY_JSON=… \
- *     node libs/infra-server-ts/scripts/rollback.ts [<version-id>]
- *
- * With no id it picks the newest earlier version that was never itself rolled
- * back: a version followed by a `rollback` deployment failed, so two rollbacks
- * in a row never land on the version the first one left.
- */
+// @io-wall-ok
 import { appendFileSync, readFileSync } from 'node:fs';
+import { requireReleaseWorkflow } from '../src/release-context.ts';
+import { SMOKE_PROBE_TIMEOUT_MS, smokeCheck } from '../src/release-health.ts';
 
 const API = 'https://api.cloudflare.com/client/v4';
 const VERSION_ID =
@@ -28,28 +17,21 @@ export type Deployment = {
   readonly annotations?: Readonly<Record<string, string>>;
 };
 
-/** One Cloudflare API request; returns the response's `result`. */
 export type CloudflareCall = (
   method: 'GET' | 'POST',
   path: string,
   body?: unknown
 ) => Promise<unknown>;
 
-/** The version serving most of `deployment`'s traffic. */
 export function liveVersion(deployment: Deployment): string | undefined {
   return [...deployment.versions].sort((a, b) => b.percentage - a.percentage)[0]
     ?.version_id;
 }
 
-/** True for a deployment a rollback made, by hand or after a failed smoke check. */
 export function isRollback(deployment: Deployment): boolean {
   return /^rollback\b/i.test(deployment.annotations?.[MESSAGE] ?? '');
 }
 
-/**
- * The version to roll back to: the newest one other than the live version
- * that no rollback ever moved away from. `undefined` when there is none.
- */
 export function rollbackTarget(
   deployments: readonly Deployment[]
 ): string | undefined {
@@ -72,7 +54,6 @@ export type RollbackResult = {
   readonly to: string;
 };
 
-/** Deploys `versionId` (or the computed target) at 100%, atomically. */
 export async function rollback(options: {
   readonly call: CloudflareCall;
   readonly accountId: string;
@@ -108,14 +89,13 @@ export async function rollback(options: {
   return { from, to };
 }
 
-/** Expands `{namespace}` and `{domain}` from the product identity. */
 export function productTargets(
   envFileJson: string,
   identityJson: string
-): { readonly workerName: string; readonly healthUrl: string } {
+): { readonly workerName: string; readonly healthUrls: readonly string[] } {
   const env = JSON.parse(envFileJson) as {
     worker: { name: string };
-    hosts: { apex: string };
+    hosts: { apex: string; api: string };
   };
   const identity = JSON.parse(identityJson) as {
     brand: { domain: string };
@@ -127,7 +107,9 @@ export function productTargets(
       .replaceAll('{domain}', identity.brand.domain);
   return {
     workerName: expand(env.worker.name),
-    healthUrl: `https://${expand(env.hosts.apex)}/api/health`,
+    healthUrls: [env.hosts.apex, env.hosts.api].map(
+      (host) => `https://${expand(host)}/api/health`
+    ),
   };
 }
 
@@ -163,25 +145,24 @@ function cloudflare(token: string): CloudflareCall {
 }
 
 async function healthy(url: string): Promise<boolean> {
-  for (let attempt = 0; attempt < 15; attempt += 1) {
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
-      const body = (await response.json()) as { status?: unknown };
-      if (response.status === 200 && body.status === 'ok') return true;
-    } catch {
-      // not answering yet
-    }
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+  try {
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(SMOKE_PROBE_TIMEOUT_MS),
+    });
+    const body = (await response.json()) as { status?: unknown };
+    return response.status === 200 && body.status === 'ok';
+  } catch {
+    return false;
   }
-  return false;
 }
 
 async function main(): Promise<void> {
+  requireReleaseWorkflow(process.env);
   const envFile = new URL(
     '../../infra-shared-ts/tofu/envs/prd.tfvars.json',
     import.meta.url
   );
-  const { workerName, healthUrl } = productTargets(
+  const { workerName, healthUrls } = productTargets(
     readFileSync(envFile, 'utf8'),
     required('PRODUCT_IDENTITY_JSON')
   );
@@ -199,13 +180,21 @@ async function main(): Promise<void> {
     `- To: \`${result.to}\``,
   ];
   console.log(lines.join('\n'));
-  const ok = await healthy(healthUrl);
-  lines.push(`- ${healthUrl}: ${ok ? 'ok' : 'NOT ok'}`);
+  const failed = await smokeCheck(
+    {
+      probe: healthy,
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    },
+    healthUrls
+  );
+  for (const url of healthUrls) {
+    lines.push(`- ${url}: ${failed.includes(url) ? 'NOT ok' : 'ok'}`);
+  }
   const summary = process.env['GITHUB_STEP_SUMMARY'];
   if (summary) appendFileSync(summary, `${lines.join('\n')}\n`);
-  if (!ok) {
+  if (failed.length > 0) {
     throw new Error(
-      `rolled back to ${result.to}, but ${healthUrl} does not answer ok`
+      `rolled back to ${result.to}, but ${failed.join(', ')} does not answer ok`
     );
   }
 }

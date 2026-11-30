@@ -13,7 +13,6 @@ import { fireEvent } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { createSignal, flush } from 'solid-js';
 
-/** A write a test makes itself is on screen before the test reads it. */
 function settled<Args extends unknown[]>(
   write: (...args: Args) => void
 ): (...args: Args) => void {

@@ -93,8 +93,6 @@ function useDebouncedSearchQuery(
 ): Accessor<string> {
   const timers = useTimers();
   const [debouncedQuery, setDebouncedQuery] = createSignal('');
-  // What is searched for. A space after the name (a phone's keyboard adds one
-  // with every suggestion it completes) is the same search, not a new one.
   const wanted = createMemo(() => query().trim());
   createEffect(
     () => ({ trimmed: wanted(), allowed: canSearch() }),
@@ -106,11 +104,6 @@ function useDebouncedSearchQuery(
       }
 
       const handle = timers.setTimeout(() => {
-        // The in-flight flag lands with the query. A render in between would
-        // show the previous person, or nobody, before this search is sent.
-        // Only a search that goes out is awaited. Typing on and back to the
-        // name already being searched sends nothing, so nothing would ever
-        // answer it and the screen would say "Searching…" for good.
         if (untrack(debouncedQuery) === trimmed) return;
         setDebouncedQuery(trimmed);
         setAwaitingSync(true);
@@ -178,8 +171,6 @@ export function useDebouncedUserSearchEffect(
 
   const local = createQuery(() => searchHitsSql(myId(), debouncedQuery()));
   const rows = local.rows;
-  // A username that is no longer allowed is never found: the person is not
-  // searchable by it, on any device, the moment the team stops allowing it.
   const results = createMemo(() =>
     rows()
       .filter((row) => row.id.length > 0)
@@ -199,26 +190,15 @@ export function useDebouncedUserSearchEffect(
       const trimmed = query().trim();
       if (!canSearch() || trimmed.length === 0) return false;
       if (trimmed !== debouncedQuery()) return true;
-      // The people already on this device are part of every answer.
       if (local.isLoading()) return true;
-      // Offline the server cannot answer: not "Searching…" forever.
       return awaitingSync() && online() && !rateLimited();
     },
-    /**
-     * The search went out offline and is waiting on a server it cannot
-     * reach. Results shown meanwhile are only the people already on this
-     * device.
-     */
     get rateLimited() {
       return rateLimited();
     },
     get needsConnection() {
       return canSearch() && awaitingSync() && !online();
     },
-    /**
-     * The sync engine reported why the server could not answer this search
-     * (as opposed to the device simply being offline).
-     */
     get failed() {
       const error = engine.status().lastError;
       return (
@@ -231,7 +211,6 @@ export function useDebouncedUserSearchEffect(
   };
 }
 
-/** What a caller who may not search people is told, as plain view data. */
 export function useUserSearchDenial(): Accessor<DenialView> {
   const decision = useDecision(PERMISSION.peopleSearch);
   return useDenialView({

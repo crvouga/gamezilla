@@ -4,7 +4,6 @@ import { readyKnownSetups } from '@libs/runtime-harness-ts/game-journey';
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { journeyDiagnosticDriver } from './journey-diagnostic-driver';
 
-/** The locked setup hides both ship controls until the parked tab reconnects. */
 function reconnectingSetup(side: 'white' | 'black', compact: boolean) {
   let online = false;
   let pickerOpen = false;

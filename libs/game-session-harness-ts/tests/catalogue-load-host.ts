@@ -33,7 +33,6 @@ import { PILE_GAMES, PILE_HEADER, PILE_OFFER } from './pile-catalogue-game';
 
 const AT = '2026-10-14T12:00:00.000Z';
 export const HEADER = PILE_HEADER;
-/** A puzzle of the pile game's file; `take1 bad` breaks its line. */
 export const SAMPLE = 'one,pile:7:black,take1,1275,';
 export const BROKEN_LINE = ['take1,', 'take1 bad,'] as const;
 const SOURCE = PILE_OFFER.source.key;

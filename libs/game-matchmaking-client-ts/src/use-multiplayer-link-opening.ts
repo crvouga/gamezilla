@@ -1,9 +1,3 @@
-/**
- * Opening the multiplayer link: go to the person's own space, creating one
- * when they host none, and ask it to put multiplayer game on screen. A
- * person's own space needs no connection, so neither does this.
- */
-
 import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { LINKED_MULTIPLAYER_PARAM } from '@libs/game-matchmaking-shared-ts/multiplayer-link';
 import { spaceGameHref } from '@libs/spaces-client-ts/space-routes';
@@ -28,7 +22,6 @@ import {
 
 type SpaceRow = { readonly id: string };
 
-/** The space the person hosts, where their multiplayer game is played. */
 function useHostedSpaceId(myId: Accessor<string>): {
   readonly id: Accessor<string | null>;
   readonly ready: Accessor<boolean>;
@@ -47,7 +40,6 @@ function useHostedSpaceId(myId: Accessor<string>): {
 
 export type MultiplayerLinkOpeningState = {
   readonly opening: Accessor<MultiplayerLinkOpening>;
-  /** Start over after a failure; reuses a space a late try did create. */
   readonly retry: () => void;
 };
 
@@ -73,12 +65,9 @@ export function useMultiplayerLinkOpening(
       : { kind: 'space', spaceId: created.spaceId };
   };
 
-  // Latched: a later re-query must not open the link a second time.
   const localReady = createMemo<boolean>(
     (was) => was === true || hosted.ready()
   );
-  // The try under way and whether the query has answered live outside the
-  // graph: whichever of the two effects runs second starts the try, once.
   let current: MultiplayerLinkAttempt | null = null;
   let answered = false;
   createEffect(localReady, (ready) => {

@@ -1,9 +1,3 @@
-/**
- * Encode/decode SQL cell values into JSON-canonical {@link SqlDumpValue}.
- * Aligns with db-schema type-map wire shapes (UUID/text string, bool boolean,
- * timestamptz ISO-8601, json nested JSON).
- */
-
 import type { SqlDumpValue } from './types';
 
 export function encodeSqlDumpCell(value: unknown): SqlDumpValue {

@@ -1,4 +1,3 @@
-/** Two Synthetic Users matched with each other, as matchmaking pairs them. */
 import { givenMultiplayerPosition } from '@libs/game-matchmaking-harness-ts/matched-game-fixtures';
 import {
   awaitGameMatch,
@@ -39,11 +38,6 @@ async function readyToMove(
   );
 }
 
-/**
- * The two Synthetic Users, available, look for an opponent for the game and
- * are matched, the first with the first side; a turn game starts one move
- * from the first side's win, a continuous one from its real start.
- */
 export const givenSyntheticPairGame = scenarioAction({
   name: 'givenSyntheticPairGame',
   act: async (s, first: string, second: string, label: string) => {
@@ -54,7 +48,6 @@ export const givenSyntheticPairGame = scenarioAction({
     const actors = [syntheticUserActor(first), syntheticUserActor(second)];
     for (const name of [first, second])
       await Promise.resolve(givenSyntheticUser.act(s, name, false));
-    // A strong player against a beginner: their game comes to a result.
     setPlaySetup(s, first, { persona: { skillLevel: 'strong' } });
     setPlaySetup(s, second, { persona: { skillLevel: 'beginner' } });
     for (const actor of actors) {
@@ -73,7 +66,6 @@ export const givenSyntheticPairGame = scenarioAction({
     let position: string | null = null;
     if (isTurnHarnessGame(game)) {
       const victory = game.fixtures.firstSideVictory;
-      // As the authority plays it: with the game's known private setups.
       position = playedRulesOf(game).replay(victory, victory.length - 1);
       await Promise.resolve(
         givenMultiplayerPosition.act(s, actors[0]!, { gameId, fen: position })

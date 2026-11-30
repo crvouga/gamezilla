@@ -35,7 +35,6 @@ test('storybook integration: stacked step actions keep their names at the start'
   );
   expect(rows).toHaveLength(6);
   for (const row of rows) {
-    // The state follows its name vertically, with the body beside its marker.
     expect(row.stateTop).toBeGreaterThan(row.labelTop);
     expect(row.bodyLeft - row.markerRight).toBeGreaterThanOrEqual(0);
     expect(row.bodyLeft - row.markerRight).toBeLessThan(16);

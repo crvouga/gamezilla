@@ -13,7 +13,6 @@ import { everyoneSeeing, lightCyclesObserver } from './light-cycles-lineup';
 
 const SEATS = ['white', 'black', 'red', 'blue'] as const;
 
-/** A rider as the game's creator sees it, or as `actor` does. */
 export async function riderShown(
   s: ProductHarness,
   rider: LightCyclesRiderName,
@@ -22,12 +21,6 @@ export async function riderShown(
   return lightCyclesRider(s, rider, actor ?? lightCyclesObserver(s));
 }
 
-/**
- * Whether `actor`'s device offers steering `rider` now (its direction pad,
- * enabled), and what the device says about its own steering: watching,
- * away, finished, round-over, crashed, countdown or riding; `none` when no
- * arena is shown at all.
- */
 export async function steeringShown(
   s: ProductHarness,
   actor: string,
@@ -42,7 +35,6 @@ export async function steeringShown(
   return { offered, status: board.steering };
 }
 
-/** Who holds `rider`'s seat in the game session `actor` sees: a person's identity, or a bot. */
 export async function seatShown(
   s: ProductHarness,
   actor: string,
@@ -53,7 +45,6 @@ export async function seatShown(
   return game[SEATS[LIGHT_CYCLES_RIDER_NAMES.indexOf(rider)]!];
 }
 
-/** Where the game session `actor` sees stands: configuring, active, completed or cancelled. */
 export async function gameSessionStatusShown(
   s: ProductHarness,
   actor: string
@@ -61,12 +52,10 @@ export async function gameSessionStatusShown(
   return (await readGameSessionScreen(s, actor))?.current?.status ?? 'none';
 }
 
-/** The arena as the game's creator sees it, or as `actor` does. */
 export async function arenaShown(s: ProductHarness, actor?: string) {
   return lightCyclesBoardShown(s, actor ?? lightCyclesObserver(s));
 }
 
-/** Each rider's round wins on the observer's board (or `actor`'s), by name. */
 export async function roundWinsShown(
   s: ProductHarness,
   actor?: string
@@ -77,7 +66,6 @@ export async function roundWinsShown(
   );
 }
 
-/** The countdown or result shown on the board of everyone who can see it. */
 export async function bannersShown(s: ProductHarness): Promise<string[]> {
   const shown: string[] = [];
   for (const person of await everyoneSeeing(s))
@@ -85,10 +73,6 @@ export async function bannersShown(s: ProductHarness): Promise<string[]> {
   return shown;
 }
 
-/**
- * What one person's board shows of the game, as another's would: the arena,
- * trails, riders, score, round and countdown, without who steers here.
- */
 export async function gameSeenBy(s: ProductHarness, actor: string) {
   const board = await lightCyclesBoardShown(s, actor);
   return {
@@ -101,7 +85,6 @@ export async function gameSeenBy(s: ProductHarness, actor: string) {
   };
 }
 
-/** Each of the two people's view of the game, read at the same moment. */
 export async function gamesSeenBy(
   s: ProductHarness,
   first: string,
@@ -110,10 +93,6 @@ export async function gamesSeenBy(
   return [await gameSeenBy(s, first), await gameSeenBy(s, second)] as const;
 }
 
-/**
- * How `actor`'s screen shows who rides `rider` while the game session is
- * set up: a bot (with its level, when the seat names one), or not a bot.
- */
 export async function botShown(
   s: ProductHarness,
   actor: string,
@@ -125,7 +104,6 @@ export async function botShown(
   return { bot: text.startsWith('Bot'), level };
 }
 
-/** The member identity `actor`'s game session screen knows them by. */
 export async function identityShown(
   s: ProductHarness,
   actor: string

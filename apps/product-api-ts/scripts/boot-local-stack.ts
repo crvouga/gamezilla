@@ -1,8 +1,4 @@
 // @io-wall-ok
-/**
- * Boot loopback Postgres + Mockingbird S3 for CI / fidelity-max tests.
- * Not used by `bun dev`.
- */
 import { startMockingbirdPostgres } from '@pkgs/postgres-mockingbird-server-ts/start';
 import {
   S3_ACCESS_KEY_ID,
@@ -48,7 +44,5 @@ if (import.meta.main) {
   };
   process.on('SIGINT', stop);
   process.on('SIGTERM', stop);
-  await new Promise<void>(() => {
-    // keep alive
-  });
+  await new Promise<void>(() => {});
 }

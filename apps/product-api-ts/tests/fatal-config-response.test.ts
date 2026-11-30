@@ -20,9 +20,6 @@ async function boot(protection: 'production') {
 }
 
 // regression: misconfiguration-reason-public-in-production
-// A standard environment fails the invocation on any 5xx (worker-http.ts), and
-// the local stack reads the reason from its own server; only production
-// answers the public, and it must not say what is misconfigured.
 test('production answers a boot failure without naming its configuration', async () => {
   const production = await boot('production');
   expect(production.status).toBe(503);

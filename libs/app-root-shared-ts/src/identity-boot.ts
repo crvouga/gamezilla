@@ -1,18 +1,3 @@
-/**
- * Minimal framework-free identity boot for the Solid shell. Establishes the
- * local `users.id` that scopes SQLite **without** waiting on the network:
- *
- * 1. ensure a per-install `deviceId`;
- * 2. reuse `lastLocalAccountId`, or mint one locally (fresh install);
- * 3. in the background, reconcile with the API: `POST /identity/refresh` when
- *    a bearer is stored, else `POST /identity/anon/ensure`. A fresh install
- *    adopts the server's id; an existing install keeps its local id.
- *
- * Storage writes go through `SecureStorageStore`, so identity-aware readers
- * (`useLocalIdentity`) observe changes reactively. Sign-in / sign-out flows
- * (Phase 5 auth port) write the same keys.
- */
-
 import {
   DEVICE_ID_KEY,
   LAST_LOCAL_ACCOUNT_ID_KEY,
@@ -66,11 +51,9 @@ async function ensureStoredId(
 }
 
 export type LocalIdentityBoot = LocalIdentity & {
-  /** True when `userId` was minted by this boot (no prior local account). */
   readonly freshInstall: boolean;
 };
 
-/** Local-only: never touches the network. Resolves once SQLite can open. */
 export async function bootLocalIdentity(
   deps: Pick<IdentityBootDeps, 'store' | 'createId'>
 ): Promise<LocalIdentityBoot> {
@@ -114,7 +97,6 @@ async function reconcileAnon(
     fetchFn: deps.fetchFn,
     userId: identity.userId,
   });
-  // A bearer landed while ensure was in flight: refresh owns the account id.
   if (nonEmpty(deps.store.getValue(SESSION_TOKEN_KEY)) !== null) return;
   if (result.userId === identity.userId) return;
   if (!identity.freshInstall) return;
@@ -140,16 +122,11 @@ async function reconcileSignedIn(
     }
   } catch (error) {
     if (!isUnauthorizedRefreshError(error)) throw error;
-    // Dead bearer: drop the session and continue as the local anon account.
     await clearSession(deps.store);
     await reconcileAnon(deps, identity);
   }
 }
 
-/**
- * Background reconcile with the API. Never throws: network failures leave
- * the local identity untouched (local-first) and are reported to `log`.
- */
 export async function reconcileIdentityWithServer(
   deps: IdentityBootDeps,
   identity: LocalIdentityBoot

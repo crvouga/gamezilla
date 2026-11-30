@@ -26,7 +26,6 @@ function orderItem(o: OrderItem): Sql {
   const dir = o[1];
   assert.enum(dir, ['asc', 'desc'], 'sqlMap: bad sort dir');
   const opts = readOrderOpts(o[2]);
-  // SQLite requires COLLATE before ASC/DESC; Postgres accepts both orders.
   let out = compileOrderExpr(expr);
   if (opts?.collate !== undefined) {
     assert.ok(isSqlMapCollation(opts.collate), 'sqlMap: unknown collation', {

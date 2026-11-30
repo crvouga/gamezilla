@@ -5,11 +5,9 @@ import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 
 const src = join(import.meta.dir, '../src');
 
-/** `game-hearts-accent` → `gameHeartsAccent`, `on-primary` → `onPrimary`. */
 const camel = (token: string) =>
   token.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 
-/** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(token: string): string {
   return (
     (COLOR_PALETTE as Readonly<Record<string, string>>)[camel(token)]?.slice(
@@ -32,16 +30,11 @@ function contrast(a: string, b: string): number {
   return ((hi ?? 0) + 0.05) / ((lo ?? 0) + 0.05);
 }
 
-/**
- * The fills a key, a count or a chosen mark paints solid with its paired
- * on-color ink: a board that repaints the fill repaints its ink too.
- */
 const PAIRS = {
   'tint-active': 'on-primary',
   success: 'on-success',
 } as const;
 
-/** Every rule in a design-system stylesheet that repaints a fill with a game color. */
 function boardThemes(): { at: string; tokens: Map<string, string> }[] {
   const themes: { at: string; tokens: Map<string, string> }[] = [];
   for (const slice of readdirSync(src, { withFileTypes: true })) {
