@@ -196,7 +196,7 @@ for (const story of [
 
 // regression: storybook-sidebar-compact-viewport
 // regression: storybook-header-compact-viewport
-test('storybook integration: wide header and sidebar entries declare desktop eligibility while compact tabs remain covered', async ({
+test('storybook integration: wide app bar entries declare desktop eligibility while compact tabs remain covered', async ({
   request,
 }) => {
   const response = await request.get('/index.json');
@@ -205,20 +205,18 @@ test('storybook integration: wide header and sidebar entries declare desktop eli
     entries: Record<string, { tags: string[] }>;
   };
   for (const name of [
-    'sidebar-spaces-current',
-    'sidebar-search-current',
-    'sidebar-notifications-current',
-    'sidebar-profile-current',
-    'sidebar-none-current',
     'spaces-current',
     'search-current',
     'notifications-current',
     'profile-current',
+    'none-current',
     'long-labels',
     'select-profile',
-    'with-account-menu',
+    'keyboard-navigation',
+    'live-space',
+    'live-space-reconnecting',
   ]) {
-    const entry = index.entries[`screens-shell-header-island--${name}`];
+    const entry = index.entries[`screens-shell-app-bar--${name}`];
     expect(entry).toBeDefined();
     expect(entry?.tags).toContain('viewport-desktop');
   }

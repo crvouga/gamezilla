@@ -16,7 +16,11 @@ import { CircleCheckIcon, XIcon } from './icons';
  * and claiming; `neutral` the secondary key; `danger` destructive actions.
  */
 export type ButtonIntent = 'primary' | 'reward' | 'danger' | 'neutral';
-export type ButtonVariant = 'solid' | 'outline' | 'ghost';
+/**
+ * `paper` is the key printed on a paper bar (`AppBar`, `SpaceBar`): a cream
+ * face on a 2px lip; `danger` washes it with coral.
+ */
+export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'paper';
 export type ButtonFeedback = 'idle' | 'loading' | 'success' | 'error';
 
 export type ButtonRenderInput = {
@@ -55,6 +59,8 @@ export type ButtonFaceName =
   | 'reward-ghost'
   | 'danger-ghost'
   | 'neutral-ghost'
+  | 'neutral-paper'
+  | 'danger-paper'
   | 'locked'
   | 'disabled'
   | 'disabled-outline'
@@ -96,11 +102,14 @@ export function buttonFaceName(input: ButtonRenderInput): ButtonFaceName {
   const outlined =
     variant === 'outline' || (variant === 'solid' && intent === 'neutral');
   if (disabled && outlined) return 'disabled-outline';
-  if (disabled && variant === 'ghost') return 'disabled-ghost';
+  if (disabled && (variant === 'ghost' || variant === 'paper'))
+    return 'disabled-ghost';
   if (disabled) return 'disabled';
   if (input.locked === true) return 'locked';
   if (variant === 'outline') return OUTLINE_FACE[intent];
   if (variant === 'ghost') return GHOST_FACE[intent];
+  if (variant === 'paper')
+    return intent === 'danger' ? 'danger-paper' : 'neutral-paper';
   return SOLID_FACE[intent];
 }
 

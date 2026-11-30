@@ -7,8 +7,11 @@ import {
   requiredOwned,
 } from '@pkgs/a11y-shared-ts/aria-rules';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
+import {
+  BottomTabBar,
+  type BottomTabBarItem,
+} from '@pkgs/ui-root-client-ts/bottom-tab-bar';
 import { HouseIcon, SearchIcon, UserIcon } from '@pkgs/ui-root-client-ts/icons';
-import { TabBar, type TabBarItem } from '@pkgs/ui-root-client-ts/tab-bar';
 import { fireEvent, screen } from '@solidjs/testing-library';
 import userEvent from '@testing-library/user-event';
 import { createSignal } from 'solid-js';
@@ -16,17 +19,21 @@ import { renderUi } from './render';
 
 const COMPACT = { width: 390, height: 800 };
 
-/** The class of an item's picture tile. */
+/** Whether an item's picture tile is the raised current one. */
 function tile(item: Element): string {
-  return item.querySelector('[data-slot="indicator"]')?.className ?? '';
+  return (
+    item
+      .querySelector('[data-slot="indicator"]')
+      ?.getAttribute('data-current') ?? ''
+  );
 }
 
-describe('TabBar', () => {
+describe('BottomTabBar', () => {
   test('is a named navigation landmark of buttons with the current page marked', async () => {
     const user = userEvent.setup();
     const [current, setCurrent] = createSignal('home');
     const onSearch = mock(() => setCurrent('search'));
-    const items: TabBarItem[] = [
+    const items: BottomTabBarItem[] = [
       {
         id: 'home',
         label: 'Home',
@@ -48,12 +55,15 @@ describe('TabBar', () => {
         badge: '3',
       },
     ];
-    renderUi(() => <TabBar aria-label="Main" items={items} />, COMPACT);
+    renderUi(() => <BottomTabBar aria-label="Main" items={items} />, COMPACT);
     const failures = auditTree(document.body, [requiredOwned, requiredContext]);
     expect(failures.map(formatFailure)).toEqual([]);
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(nav.className).toMatch(/\bborder-t\b/);
-    expect(nav.className).toMatch(/\bsafeBottom\b/);
+    // A floating paper bar, clear of the home indicator.
+    expect(nav.getAttribute('data-shape')).toBe('bar');
+    expect(nav.closest('[data-component="BottomTabBar"]')?.className).toMatch(
+      /\bsafeBottom\b/
+    );
     expect(screen.queryByRole('tablist')).toBeNull();
     const home = screen.getByRole('button', { name: 'Home' });
     expect(home.getAttribute('data-testid')).toBe('tab-home');
@@ -64,9 +74,9 @@ describe('TabBar', () => {
     expect(search.hasAttribute('aria-current')).toBe(false);
     // The whole 56px cell takes the press, not only the picture.
     expect(home.className).toMatch(/\bh-14\b/);
-    // Only the current page's tile is filled.
-    expect(tile(home)).toMatch(/\bbg-tint-subtle\b/);
-    expect(tile(search)).not.toMatch(/\bbg-tint-subtle\b/);
+    // Only the current page's tile is raised plastic.
+    expect(tile(home)).toBe('true');
+    expect(tile(search)).toBe('false');
     await user.click(search);
     expect(onSearch).toHaveBeenCalledTimes(1);
     // Updated in place: the same element is now the current page.
@@ -75,8 +85,8 @@ describe('TabBar', () => {
       true
     );
     expect(home.hasAttribute('aria-current')).toBe(false);
-    expect(tile(search)).toMatch(/\bbg-tint-subtle\b/);
-    expect(tile(home)).not.toMatch(/\bbg-tint-subtle\b/);
+    expect(tile(search)).toBe('true');
+    expect(tile(home)).toBe('false');
   });
 
   test('every destination is reached with Tab and opened with Enter', async () => {
@@ -84,7 +94,7 @@ describe('TabBar', () => {
     const onSearch = mock();
     renderUi(
       () => (
-        <TabBar
+        <BottomTabBar
           aria-label="Main"
           items={[
             { id: 'home', label: 'Home', icon: HouseIcon, current: true },
@@ -116,7 +126,7 @@ describe('TabBar', () => {
     const onPress = mock();
     renderUi(
       () => (
-        <TabBar
+        <BottomTabBar
           aria-label="Main"
           items={[
             {

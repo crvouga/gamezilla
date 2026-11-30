@@ -8,8 +8,10 @@ import { For, Show } from 'solid-js';
 import { Badge } from '../badge/index';
 import type { IconComponent } from '../create-icon/index';
 import { LinkHost } from '../link-host';
+import { Paper } from '../paper/index';
+import styles from './bottom-tab-bar.module.css';
 
-export type TabBarItem = {
+export type BottomTabBarItem = {
   /** Stable key for the destination. */
   readonly id: string;
   /** Visible caption and accessible name. */
@@ -28,10 +30,15 @@ export type TabBarItem = {
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
-export type TabBarProps = {
-  readonly items: readonly TabBarItem[];
+export type BottomTabBarProps = {
+  readonly items: readonly BottomTabBarItem[];
   /** Names the navigation landmark. */
   readonly 'aria-label': string;
+  /**
+   * What docks above the bar: a minimized space's `LiveSpacePill`
+   * (`placement="dock"`).
+   */
+  readonly dock?: JSX.Element | undefined;
   /** DOM `data-*` identifiers for the bar. */
   readonly dataSet?: ComponentDataSet | undefined;
 };
@@ -40,7 +47,7 @@ const STROKE_CURRENT = 2.5;
 const STROKE_DEFAULT = 2;
 
 const ITEM_CLASS =
-  'clickable group flex-1 min-w-0 h-14 items-center justify-center gap-1 px-1';
+  'clickable group flex-1 min-w-0 min-h-14 items-center justify-center gap-1 px-1 py-1';
 
 /** A click the browser should keep: new tab, new window, download. */
 function isModifiedClick(event: MouseEvent): boolean {
@@ -53,25 +60,26 @@ function isModifiedClick(event: MouseEvent): boolean {
   );
 }
 
-function TabBarItemFace(props: { item: TabBarItem }): JSX.Element {
+function BottomTabBarItemFace(props: { item: BottomTabBarItem }): JSX.Element {
   const Icon = dynamic(() => props.item.icon);
   return (
     <>
       <span
         class={[
-          'box h-8 w-12 max-w-full items-center justify-center rounded-control transition-colors',
+          styles['indicator'],
           {
-            'bg-tint-subtle artMount': props.item.current,
             'group-hover:bg-interactive-hover group-active:bg-interactive-press':
               !props.item.current,
           },
         ]}
+        data-current={props.item.current ? 'true' : 'false'}
+        data-lip=""
         data-slot="indicator"
       >
         <span class="box relative items-center justify-center">
           <Icon
             strokeWidth={props.item.current ? STROKE_CURRENT : STROKE_DEFAULT}
-            color={props.item.current ? 'tint' : 'textSecondary'}
+            color={props.item.current ? 'onPrimary' : 'textSecondary'}
           />
           <Show when={props.item.badge}>
             {(badge) => (
@@ -108,7 +116,10 @@ function TabBarItemFace(props: { item: TabBarItem }): JSX.Element {
   );
 }
 
-function TabBarLink(props: { item: TabBarItem; href: string }): JSX.Element {
+function BottomTabBarLink(props: {
+  item: BottomTabBarItem;
+  href: string;
+}): JSX.Element {
   const onClick = (event: MouseEvent): void => {
     const press = props.item.onPress;
     if (press === undefined || isModifiedClick(event)) return;
@@ -118,40 +129,41 @@ function TabBarLink(props: { item: TabBarItem; href: string }): JSX.Element {
   return (
     <LinkHost
       class={ITEM_CLASS}
-      {...dataAttrs({ component: 'TabBarItem', ...props.item.dataSet })}
+      {...dataAttrs({ component: 'BottomTabBarItem', ...props.item.dataSet })}
       href={props.href}
       aria-label={props.item.label}
       aria-current={props.item.current ? 'page' : undefined}
       onClick={onClick}
     >
-      <TabBarItemFace item={props.item} />
+      <BottomTabBarItemFace item={props.item} />
     </LinkHost>
   );
 }
 
-function TabBarButton(props: { item: TabBarItem }): JSX.Element {
+function BottomTabBarButton(props: { item: BottomTabBarItem }): JSX.Element {
   return (
     <SdkButton
       class={ITEM_CLASS}
-      {...dataAttrs({ component: 'TabBarItem', ...props.item.dataSet })}
+      {...dataAttrs({ component: 'BottomTabBarItem', ...props.item.dataSet })}
       type="button"
       aria-label={props.item.label}
       aria-current={props.item.current ? 'page' : undefined}
       onClick={() => props.item.onPress?.()}
     >
-      <TabBarItemFace item={props.item} />
+      <BottomTabBarItemFace item={props.item} />
     </SdkButton>
   );
 }
 
 /**
- * `TabBar` -- the compact bottom navigation: one destination per item, icon
- * over label, pinned under the content on phones.
+ * `BottomTabBar` -- the compact bottom navigation: one destination per item, icon
+ * over label, pinned under the content on phones. A minimized space's
+ * `LiveSpacePill` docks above it (`dock`).
  *
- * - **Look.** A 56px row on the canvas with one hairline above it and the
- *   bottom safe-area inset below. Each destination's picture sits in a 32px
- *   tile with its label underneath. The current tile fills with the
- *   accent's subtle tone and its label turns full ink and semibold. Each label box is held at its semibold width
+ * - **Look.** A floating `Paper` bar inset from the screen's edges, clear of
+ *   the bottom safe area. Each destination's picture sits in a 32px tile
+ *   with its label underneath. The current tile is raised violet plastic on
+ *   its lip and its label turns full ink and semibold. Each label box is held at its semibold width
  *   (`reserveBold`), so selection never reflows the labels.
  * - **Meaning.** A `navigation` landmark of links or buttons, never an ARIA
  *   `tablist`: that role needs `tab` children, panels and arrow-key roving,
@@ -165,7 +177,7 @@ function TabBarButton(props: { item: TabBarItem }): JSX.Element {
  *
  * @example
  * ```tsx
- * <TabBar
+ * <BottomTabBar
  *   aria-label={t`Navigation`}
  *   items={[
  *     { id: 'home', label: t`Home`, icon: HouseIcon, current: true, href: '/' },
@@ -174,26 +186,28 @@ function TabBarButton(props: { item: TabBarItem }): JSX.Element {
  * />
  * ```
  */
-export function TabBar(props: TabBarProps): JSX.Element {
+export function BottomTabBar(props: BottomTabBarProps): JSX.Element {
   return (
-    <nav
-      class="box shrink-0 bg-background border-t border-border safeBottom"
-      {...dataAttrs({ component: 'TabBar', ...props.dataSet })}
-      aria-label={props['aria-label']}
+    <div
+      class={[styles['dock'], 'safeBottom']}
+      {...dataAttrs({ component: 'BottomTabBar', ...props.dataSet })}
     >
-      <div class="box flex-row items-stretch h-14">
-        <For each={props.items}>
-          {(item) => (
-            <Show
-              when={item.href}
-              fallback={<TabBarButton item={item} />}
-              keyed
-            >
-              {(href) => <TabBarLink item={item} href={href} />}
-            </Show>
-          )}
-        </For>
-      </div>
-    </nav>
+      {props.dock}
+      <Paper shape="bar" as="nav" label={props['aria-label']}>
+        <div class={styles['items']}>
+          <For each={props.items}>
+            {(item) => (
+              <Show
+                when={item.href}
+                fallback={<BottomTabBarButton item={item} />}
+                keyed
+              >
+                {(href) => <BottomTabBarLink item={item} href={href} />}
+              </Show>
+            )}
+          </For>
+        </div>
+      </Paper>
+    </div>
   );
 }

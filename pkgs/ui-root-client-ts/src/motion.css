@@ -197,4 +197,30 @@
       transform: scale(1);
     }
   }
+
+  /* The shell's one shared element: an open space and its minimized pill
+     share the `live-space` name, so minimizing shrinks the space into the
+     pill and reopening grows it back out (`runShellTransition`). The rest
+     of the page cross-fades on the same beat. */
+  ::view-transition-group(live-space) {
+    animation-duration: var(--ui-duration-slow);
+    animation-timing-function: var(--ui-easing-standard);
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: var(--ui-duration-normal);
+  }
+
+  /* Reduced motion, from the device or the app's own setting: nothing
+     travels; old and new simply fade. */
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*) {
+      animation: none;
+    }
+  }
+
+  :root:has([data-reduced-motion="true"])::view-transition-group(*) {
+    animation: none;
+  }
 }

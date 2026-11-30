@@ -1,0 +1,96 @@
+/* Paper: a cream sheet floating over the table, lit from the upper left.
+   Inside it the text, icon, link and focus roles print in ink, so every
+   component set on paper reads without choosing a color of its own. */
+.paper {
+  --ui-color-text: var(--ui-color-ink);
+  --ui-color-text-secondary: var(--ui-color-ink-muted);
+  --ui-color-icon: var(--ui-color-ink-muted);
+  --ui-color-tint: var(--ui-color-primary-deep);
+  --ui-color-tint-hover: var(--ui-color-primary-lip);
+  /* The glow ring is too pale on cream; the deep brand stop keeps 3:1. */
+  --ui-color-focus-ring: var(--ui-color-primary-deep);
+  --ui-color-border: var(--ui-color-paper-edge);
+  /* Coral is too pale to read on cream; destructive words and icons print
+     in the deep danger ink. */
+  --ui-color-destructive: var(--ui-color-ink-danger);
+  --ui-color-interactive-hover: var(--ui-color-ink-hover);
+  --ui-color-interactive-press: var(--ui-color-ink-press);
+  /* Tailwind's theme colors resolve where they are declared (the root),
+     so the utility layer is pointed at the remapped roles here too. */
+  --color-text: var(--ui-color-text);
+  --color-text-secondary: var(--ui-color-text-secondary);
+  --color-icon: var(--ui-color-icon);
+  --color-tint: var(--ui-color-tint);
+  --color-tint-hover: var(--ui-color-tint-hover);
+  --color-focus-ring: var(--ui-color-focus-ring);
+  --color-border: var(--ui-color-border);
+  --color-destructive: var(--ui-color-destructive);
+  --color-interactive-hover: var(--ui-color-interactive-hover);
+  --color-interactive-press: var(--ui-color-interactive-press);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-width: 0;
+  color: var(--ui-color-ink);
+  background-color: var(--ui-color-paper);
+  background-image: var(--ui-finish-paper-grain), var(--ui-finish-paper);
+  box-shadow: var(--ui-elev-paper);
+}
+
+.paper[data-shape="bar"] {
+  align-items: center;
+  gap: var(--ui-space-sm);
+  min-height: var(--ui-bar-height);
+  padding-inline: var(--ui-space-sm);
+  border-radius: var(--ui-radius-bar);
+}
+
+.paper[data-shape="sheet"] {
+  flex-direction: column;
+  gap: var(--ui-space-md);
+  padding: var(--ui-space-lg);
+  border-radius: var(--ui-radius-sheet);
+}
+
+/* The accent a space wears (`--ui-accent`): a faint wash across the sheet
+   so a space's bar never reads as the app's own, and its tape. */
+.paper[data-accent] {
+  background-image: var(--ui-finish-paper-grain), var(--ui-finish-paper-accent);
+}
+.paper[data-accent="primary"] {
+  --ui-accent: var(--ui-color-primary);
+}
+.paper[data-accent="amber"] {
+  --ui-accent: var(--ui-color-amber);
+}
+.paper[data-accent="coral"] {
+  --ui-accent: var(--ui-color-coral);
+}
+.paper[data-accent="mint"] {
+  --ui-accent: var(--ui-color-mint);
+}
+.paper[data-accent="sky"] {
+  --ui-accent: var(--ui-color-sky);
+}
+
+/* A strip of tape across the top-left corner: you are inside a space. */
+.tape {
+  position: absolute;
+  top: calc(var(--ui-space-xs) * -1.5);
+  left: var(--ui-space-2xl);
+  z-index: 1;
+  width: var(--ui-bar-tape);
+  height: var(--ui-space-md);
+  border-radius: var(--ui-radius-none);
+  background-image: var(--ui-finish-tape);
+  filter: var(--ui-drop-piece);
+  transform: rotate(-2deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .paper:hover .tape {
+    transform: rotate(-3deg);
+    transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
+  }
+}

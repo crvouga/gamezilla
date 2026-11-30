@@ -1,23 +1,9 @@
 /** @jsxImportSource @solidjs/web */
 
-import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Show } from 'solid-js';
-import { useAppFrameGlobalStatus } from '../app-frame-chrome/index';
-import { BackIconButton } from '../back-icon-button/index';
-import { Button } from '../button/index';
-import type { IconComponent } from '../create-icon/index';
-import { IconButton } from '../icon-button/index';
-import {
-  CircleStopIcon,
-  LogOutIcon,
-  Minimize2Icon,
-  SettingsIcon,
-  UsersIcon,
-} from '../icons';
-import { spaceDataSet } from '../space-data-set';
+import { SpaceBar } from '../space-bar/index';
 import type { SpacePersonCapability } from '../space-person-actions';
 import type { SpaceRole } from '../space-types';
 import { ToastStack } from '../toast-stack/index';
@@ -104,160 +90,11 @@ export type SpaceShellProps = SpaceShellChrome & {
   dataSet?: ComponentDataSet | undefined;
 };
 
-type BarButtonProps = {
-  action: string;
-  label: string;
-  shortLabel?: string;
-  icon: IconComponent;
-  destructive?: boolean;
-  testId?: string | undefined;
-  onPress: (() => void) | undefined;
-};
-
-function BarButton(props: BarButtonProps): JSX.Element {
-  const mode = useLayoutMode();
-  const dataSet = () => spaceDataSet({ action: props.action }, props.testId);
-  return (
-    <Show when={props.onPress} keyed>
-      {(press) => (
-        <Show
-          when={mode() === 'wide'}
-          fallback={
-            <IconButton
-              label={props.label}
-              size={44}
-              tooltip="default"
-              tooltipPlacement={props.action === 'minimize' ? 'left' : 'bottom'}
-              onClick={press}
-              dataSet={dataSet()}
-            >
-              <props.icon
-                size={24}
-                color={props.destructive ? 'destructive' : 'icon'}
-              />
-            </IconButton>
-          }
-        >
-          <Button
-            title={props.shortLabel ?? props.label}
-            aria-label={props.label}
-            icon={props.icon}
-            intent={props.destructive ? 'danger' : 'neutral'}
-            variant="ghost"
-            onClick={press}
-            dataSet={dataSet()}
-          />
-        </Show>
-      )}
-    </Show>
-  );
-}
-
-function SpaceTools(props: SpaceShellProps): JSX.Element {
-  const { t } = useLingui();
-  return (
-    <div class={styles['tools']} data-space-row="tools">
-      <BarButton
-        action="people"
-        label={t`People in this space`}
-        shortLabel={t`People`}
-        icon={UsersIcon}
-        onPress={props.onMembers}
-        testId={props.testIds?.people}
-      />
-      <BarButton
-        action="settings"
-        label={t`Space settings`}
-        shortLabel={t`Settings`}
-        icon={SettingsIcon}
-        onPress={props.onSettings}
-        testId={props.testIds?.settings}
-      />
-      <BarButton
-        action="leave"
-        label={t`Leave space`}
-        shortLabel={t`Leave`}
-        icon={LogOutIcon}
-        destructive
-        onPress={props.onEnd ? undefined : props.onLeave}
-        testId={props.testIds?.leave}
-      />
-      <BarButton
-        action="end"
-        label={t`End space`}
-        shortLabel={t`End`}
-        icon={CircleStopIcon}
-        destructive
-        onPress={props.onEnd}
-        testId={props.testIds?.end}
-      />
-      <BarButton
-        action="minimize"
-        label={t`Minimize space`}
-        shortLabel={t`Minimize`}
-        icon={Minimize2Icon}
-        onPress={props.onMinimize}
-        testId={props.testIds?.minimize}
-      />
-    </div>
-  );
-}
-
-function ActionsRow(props: SpaceShellProps): JSX.Element {
-  const { t } = useLingui();
-  const globalStatus = useAppFrameGlobalStatus();
-  const title = () => props.title ?? props.spaceName;
-  const sameName = () => title() === props.spaceName;
-  const titleText = () => (
-    <span data-testid={sameName() ? props.testIds?.name : undefined}>
-      {title()}
-    </span>
-  );
-  return (
-    <header class={styles['actions']} data-space-row="actions">
-      <div class={styles['context']}>
-        <BackIconButton
-          label={props.backLabel ?? t`Back to spaces`}
-          size={44}
-          onClick={() => props.onBack()}
-          dataSet={spaceDataSet({ action: 'back' }, props.testIds?.back)}
-        />
-        <div class={styles['where']}>
-          <Show
-            when={props.nameAs === 'context'}
-            fallback={
-              <h1
-                class="text textHeading truncate"
-                data-testid={props.testIds?.title}
-              >
-                {titleText()}
-              </h1>
-            }
-          >
-            <p
-              class="text textHeading truncate"
-              data-testid={props.testIds?.title}
-            >
-              {titleText()}
-            </p>
-          </Show>
-          <Show when={props.spaceName && !sameName()}>
-            <p
-              class="text textCaption truncate"
-              data-testid={props.testIds?.name}
-            >
-              {props.spaceName}
-            </p>
-          </Show>
-        </div>
-        {globalStatus()}
-      </div>
-      <SpaceTools {...props} />
-    </header>
-  );
-}
-
-/** The shared space bar over a scrollable page or a fixed game stage. */
+/**
+ * An open space: its `SpaceBar` (in place of the app bar) over a
+ * scrollable page or a fixed game stage. The whole shell carries the
+ * `live-space` transition name, so minimizing shrinks it into the pill.
+ */
 export function SpaceShell(props: SpaceShellProps): JSX.Element {
   const mode = useLayoutMode();
   return (
@@ -267,7 +104,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
       data-layout={mode()}
       {...dataAttrs({ component: 'SpaceShell', ...props.dataSet })}
     >
-      <ActionsRow {...props} />
+      <SpaceBar {...props} />
       {/* A notice comes and goes (a refused change, the host away): it
           floats over the screen, never a row that pushes the stage. */}
       <ToastStack dataSet={{ component: 'SpaceNotice' }}>

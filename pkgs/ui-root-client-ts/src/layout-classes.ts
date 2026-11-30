@@ -76,6 +76,7 @@ const RADIUS: Readonly<Record<RadiusToken, string>> = {
   control: 'rounded-control',
   card: 'rounded-card',
   sheet: 'rounded-sheet',
+  bar: 'rounded-bar',
   full: 'rounded-full',
 };
 
@@ -130,7 +131,3 @@ export function flexContainerClass(container: FlexContainerProps): string {
     container.overflow === 'hidden' ? 'overflow-hidden' : undefined,
   ]);
 }
-
-/** The destination and account buttons share their hit area and two columns. */
-export const sidebarRow =
-  'clickable clickableTint flex-row items-center gap-3 ps-2 pe-3 h-13 w-full rounded-control transition-colors motion-reduce:transition-none';

@@ -24,8 +24,8 @@ const gameScreens = new Set([
 ]);
 const navigationScreens = new Set([
   'screens-shell-tab-bar--spaces-current',
-  'screens-shell-header-island--search-current',
-  'screens-shell-header-island--sidebar-spaces-current',
+  'screens-shell-app-bar--search-current',
+  'screens-shell-app-bar--live-space',
   'screens-profile-tab--ready',
   'screens-profile-tab--no-friends',
   'screens-spaces-home--empty',

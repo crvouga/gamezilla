@@ -1,0 +1,53 @@
+/* The phone's navigation: a paper bar floating over the foot of the
+   screen, inset from its edges and clear of the home indicator. */
+.dock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ui-space-sm);
+  flex: none;
+  padding: var(--ui-space-sm) var(--ui-space-sm) var(--ui-space-sm);
+}
+
+.items {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+}
+
+/* The current destination's picture sits on a raised tile of violet
+   plastic; the rest are printed flat on the paper. */
+.indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--ui-space-2xl);
+  width: var(--ui-space-3xl);
+  max-width: 100%;
+  border-radius: var(--ui-radius-control);
+  transition:
+    transform var(--ui-duration-fast) var(--ui-easing-spring),
+    background-color var(--ui-duration-fast) var(--ui-easing-standard);
+}
+
+.indicator[data-current="true"] {
+  --ui-lip: var(--ui-color-primary-lip);
+  background-color: var(--ui-color-primary);
+  background-image: var(--ui-finish-action-primary);
+  box-shadow: var(--ui-elev-button);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .indicator[data-current="true"] {
+    animation: tab-settle var(--ui-duration-normal) var(--ui-easing-spring);
+  }
+}
+
+@keyframes tab-settle {
+  from {
+    transform: scale(0.85);
+  }
+  to {
+    transform: scale(1);
+  }
+}

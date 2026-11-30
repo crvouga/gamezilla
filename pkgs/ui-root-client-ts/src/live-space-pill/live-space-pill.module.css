@@ -1,0 +1,89 @@
+/* A dark well set into the paper: the space still running, minimized. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-sm);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--ui-control-size-md);
+  padding-inline: var(--ui-space-md) var(--ui-space-lg);
+  border: 0;
+  border-radius: var(--ui-radius-full);
+  background-color: var(--ui-color-well);
+  box-shadow: var(--ui-elev-inset);
+  color: var(--ui-color-on-primary-soft);
+  font-family: var(--ui-font-display);
+  font-weight: var(--ui-font-weight-semibold);
+  font-size: var(--ui-font-size-base);
+  line-height: var(--ui-leading-base);
+  cursor: pointer;
+  view-transition-name: live-space;
+  transition: transform var(--ui-duration-fast) var(--ui-easing-spring);
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--ui-color-focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    .pill:hover {
+      transform: translateY(calc(var(--ui-space-hairline) * -1));
+    }
+  }
+  .pill:active {
+    transform: scale(0.98);
+  }
+}
+
+/* The status light: a lit bead, never the only sign (the words say it). */
+.light {
+  flex: none;
+  width: var(--ui-space-md);
+  height: var(--ui-space-md);
+  border-radius: var(--ui-radius-full);
+  background-color: var(--ui-color-mint);
+  background-image: var(--ui-finish-piece);
+  box-shadow: var(--ui-elev-status-light);
+}
+
+.pill[data-status="reconnecting"] .light {
+  background-color: var(--ui-color-amber);
+  box-shadow: var(--ui-elev-piece);
+}
+
+.label {
+  display: flex;
+  align-items: baseline;
+  gap: var(--ui-space-xs);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.title,
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail {
+  flex: none;
+  color: var(--ui-color-primary-glow);
+}
+
+.expand {
+  flex: none;
+  display: inline-flex;
+  color: var(--ui-color-primary-glow);
+}
+
+/* Docked above a phone's tab bar, the pill spans the column. */
+.pill[data-placement="dock"] {
+  width: 100%;
+  justify-content: flex-start;
+}
+.pill[data-placement="dock"] .expand {
+  margin-inline-start: auto;
+}
