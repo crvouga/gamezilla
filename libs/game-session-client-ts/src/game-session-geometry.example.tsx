@@ -1,4 +1,5 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { textLineTops } from './game-frame-table.example';
 
 /** Geometry is checked before any userEvent can scroll an element into view. */
 export async function expectBoardFirst(
@@ -103,8 +104,10 @@ export async function expectFourSeatRail(seats: HTMLElement[]) {
       const lines = Array.from(range.getClientRects()).filter(
         (rect) => rect.width > 0 && rect.height > 0
       );
+      const tops = textLineTops(label);
       await expect(
-        new Set(lines.map((rect) => Math.round(rect.top))).size
+        tops.size,
+        `one line for ${label.outerHTML.slice(0, 400)}: tops ${[...tops].join(', ')}`
       ).toBe(1);
       for (const rect of lines) {
         const box = seat.getBoundingClientRect();
