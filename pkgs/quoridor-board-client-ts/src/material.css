@@ -1,38 +1,15 @@
 /* Timber perimeter, sand inlays and short upper-left relief share the icon's light. */
 [data-board-theme="quoridor"][data-fill] {
   background-color: var(--ui-color-game-quoridor-muted);
-  background-image:
-    repeating-linear-gradient(
-      96deg,
-      transparent 0 var(--ui-space-2),
-      color-mix(in srgb, var(--ui-color-game-quoridor-ink) 12%, transparent)
-        var(--ui-space-2) var(--ui-space-3)
-    ),
-    linear-gradient(
-      135deg,
-      var(--ui-color-game-quoridor-canvas),
-      var(--ui-color-game-quoridor-muted) 18%,
-      var(--ui-color-game-quoridor-ink)
-    );
+  background-image: var(--ui-finish-quoridor-timber);
   box-shadow: var(--ui-elev-bevel), var(--ui-elev-card);
 }
 [data-board-theme="quoridor"][data-fill] [data-cell]:not([data-goal="true"]) {
-  background-image: linear-gradient(
-    145deg,
-    var(--ui-color-game-quoridor-surface),
-    var(--ui-color-game-quoridor-canvas)
-  );
-  box-shadow:
-    inset var(--ui-space-hairline) var(--ui-space-hairline)
-    var(--ui-color-game-quoridor-surface),
-    inset calc(-1 * var(--ui-space-hairline))
-    calc(-1 * var(--ui-space-hairline)) var(--ui-color-game-quoridor-muted);
+  background-image: var(--ui-finish-quoridor-sand);
+  box-shadow: var(--ui-elev-bevel);
 }
 [data-board-theme="quoridor"][data-fill] [data-tone="occupied"] > span {
-  filter: drop-shadow(
-    var(--ui-space-hairline) var(--ui-space-1) var(--ui-space-hairline)
-      var(--ui-color-game-quoridor-muted)
-  );
+  filter: var(--ui-drop-piece);
   text-shadow:
     calc(-1 * var(--ui-space-hairline)) calc(-1 * var(--ui-space-hairline))
     var(--ui-color-game-quoridor-surface),

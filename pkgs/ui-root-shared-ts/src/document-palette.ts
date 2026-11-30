@@ -60,6 +60,8 @@ export function materialVariables() {
     gloss: `linear-gradient(180deg, ${v('highlight')}, transparent 55%)`,
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
     // Each game's own material, used only on its board.
+    'quoridor-timber': `repeating-linear-gradient(96deg, transparent 0 8px, color-mix(in srgb, ${v('gameQuoridorInk')} 12%, transparent) 8px 12px), linear-gradient(135deg, ${v('gameQuoridorCanvas')}, ${v('gameQuoridorMuted')} 18%, ${v('gameQuoridorInk')})`,
+    'quoridor-sand': `linear-gradient(145deg, ${v('gameQuoridorSurface')}, ${v('gameQuoridorCanvas')})`,
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
     'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
   };
