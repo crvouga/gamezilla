@@ -3,11 +3,16 @@ import {
   catalogueSources,
 } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load';
 import { defineSubClient } from '@libs/sub-client-ts/client';
+import { deferredModule } from '@pkgs/async-root-shared-ts/deferred';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import { createComponent, lazy } from 'solid-js';
 import type { CatalogueLoadCopy } from './catalogue-load-client';
 import type { GamePuzzlesClient } from './puzzle-client';
+
+// Each page downloads only when it is opened, or when the shell prefetches it.
+const GAMES_PAGE = deferredModule(() => import('./catalogue-games-route'));
+const LOAD_PAGE = deferredModule(() => import('./catalogue-load-route'));
 
 /** A registered game's client, as far as its catalogue file needs. */
 export type CatalogueGameClient = {
@@ -41,12 +46,11 @@ function catalogueGames(
     return id === undefined || copy === undefined ? [] : [{ id, offer, copy }];
   });
 }
-
 /**
  * Loading puzzle catalogues from games' files, for administrators: a page
  * at `path` choosing among every registered game that offers a file, and
  * each such game's loader at `catalogueGamePath(path, id)`. Every page
- * downloads only when it is opened.
+ * downloads only when it is opened or the shell prefetches it.
  */
 export function createPuzzleCatalogueClient(options: {
   /** The choice of game, under administration's page. */
@@ -62,9 +66,7 @@ export function createPuzzleCatalogueClient(options: {
       {
         path: options.path,
         component: lazy(async () => {
-          const { CatalogueGamesRoute } = await import(
-            './catalogue-games-route'
-          );
+          const { CatalogueGamesRoute } = await GAMES_PAGE.load();
           return {
             default: () =>
               createComponent(CatalogueGamesRoute, {
@@ -82,7 +84,7 @@ export function createPuzzleCatalogueClient(options: {
       ...games.map((game) => ({
         path: catalogueGamePath(options.path, game.id),
         component: lazy(async () => {
-          const { CatalogueLoadRoute } = await import('./catalogue-load-route');
+          const { CatalogueLoadRoute } = await LOAD_PAGE.load();
           return {
             default: () =>
               createComponent(CatalogueLoadRoute, {
