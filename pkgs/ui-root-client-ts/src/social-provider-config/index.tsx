@@ -14,7 +14,7 @@
 
 import type { MessageDescriptor } from '@lingui/core';
 import { msg } from '@lingui/core/macro';
-import type { BrandIconName } from '../brand-icon-registry';
+import type { BrandIconName } from '../brand-icon/index';
 
 export type SocialSignInProvider = 'google' | 'apple' | 'dev';
 
