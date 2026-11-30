@@ -1,8 +1,9 @@
 import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 
-export type LocalTraceSource =
-  | { readonly kind: 'ndjson'; readonly path: string }
-  | { readonly kind: 'tempo'; readonly url: string };
+export type LocalTraceSource = {
+  readonly kind: 'ndjson';
+  readonly path: string;
+};
 
 type ManifestCandidate = {
   readonly instanceId: string;
@@ -21,18 +22,6 @@ async function text(body: ReadableStream<Uint8Array>): Promise<string> {
   }
 }
 
-function tempoSource(value: unknown): LocalTraceSource | null {
-  if (typeof value !== 'string') return null;
-  const url = new URL(value);
-  if (
-    (url.protocol !== 'http:' && url.protocol !== 'https:') ||
-    url.username !== '' ||
-    url.password !== ''
-  )
-    return null;
-  return { kind: 'tempo', url: url.toString().replace(/\/$/, '') };
-}
-
 function candidate(value: unknown): ManifestCandidate | null {
   if (value === null || typeof value !== 'object') return null;
   const item = value as Record<string, unknown>;
@@ -42,13 +31,13 @@ function candidate(value: unknown): ManifestCandidate | null {
   )
     return null;
   const traceDir = item['observabilityTraceDir'];
-  const source =
-    typeof traceDir === 'string' &&
-    traceDir.length > 0 &&
-    !traceDir.includes('\0')
-      ? ({ kind: 'ndjson', path: traceDir } as const)
-      : tempoSource(item['observabilityTempoUrl']);
-  if (source === null) return null;
+  if (
+    typeof traceDir !== 'string' ||
+    traceDir.length === 0 ||
+    traceDir.includes('\0')
+  )
+    return null;
+  const source = { kind: 'ndjson', path: traceDir } as const;
   return {
     instanceId: item['instanceId'],
     startedAtMs: item['startedAtMs'],

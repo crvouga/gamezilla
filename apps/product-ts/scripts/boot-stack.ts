@@ -506,8 +506,6 @@ function backingServiceManifest(infra: InfraHandles) {
     mqttUrl: infra.mqttUrl,
     observabilityCollectorUrl: infra.observabilityCollectorUrl,
     observabilityTraceDir: infra.observabilityTraceDir,
-    observabilityTempoUrl: infra.observabilityTempoUrl,
-    observabilityGrafanaUrl: infra.observabilityGrafanaUrl,
   };
 }
 

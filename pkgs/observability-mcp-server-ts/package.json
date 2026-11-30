@@ -17,7 +17,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
-    "@pkgs/clock-shared-ts": "workspace:*",
     "@pkgs/object-store-node-fs-server-ts": "workspace:*",
     "@pkgs/observability-mcp-shared-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*"

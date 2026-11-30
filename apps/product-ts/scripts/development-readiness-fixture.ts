@@ -34,7 +34,7 @@ export const DEVELOPMENT_PLAN: ServiceContext['plan'] = {
     mqtt: 53441,
     mqttWs: 53442,
     web: 5428,
-    observability: { collector: 53445, tempo: 53446, grafana: 53447 },
+    observability: { collector: 53445 },
     apiNodes: [53448, 53449],
     population: [53450],
   },
