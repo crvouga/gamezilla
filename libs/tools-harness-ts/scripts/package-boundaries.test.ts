@@ -133,10 +133,10 @@ describe('package categories', () => {
     expect(familyOf('@pkgs/ui-root-client-ts')).toBeUndefined();
   });
 
-  test('sub is the algebra family and chess-sub-shared stays chess', () => {
+  test('sub is the algebra family and chess-game-shared stays chess', () => {
     expect(familyOf('@libs/sub-shared-ts')).toBe('sub');
     expect(familyOf('@libs/sub-client-ts')).toBe('sub');
-    expect(familyOf('@libs/chess-sub-shared-ts')).toBe('chess');
+    expect(familyOf('@libs/chess-game-shared-ts')).toBe('chess');
     for (const dependency of [
       'billing',
       'chess',

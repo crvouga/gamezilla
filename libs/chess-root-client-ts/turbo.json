@@ -4,8 +4,8 @@
   "tasks": {
     "src": {
       "dependsOn": [
+        "@libs/chess-game-shared-ts#src",
         "@libs/chess-puzzle-client-ts#src",
-        "@libs/chess-sub-shared-ts#src",
         "@libs/game-menu-client-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/chess-board-root-client-ts#src",

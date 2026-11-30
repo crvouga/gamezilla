@@ -158,7 +158,7 @@ Latest package verification:
 
 | Command | Outcome |
 | --- | --- |
-| `bunx turbo run tc lint test --filter=@libs/game-session-shared-ts --filter=@libs/games-shared-ts --filter=@libs/chess-sub-shared-ts` | 8 tasks passed, including the metadata-driven isolated builder and the explicit namespace grant. |
+| `bunx turbo run tc lint test --filter=@libs/game-session-shared-ts --filter=@libs/games-shared-ts --filter=@libs/chess-game-shared-ts` | 8 tasks passed, including the metadata-driven isolated builder and the explicit namespace grant. |
 | Focused planner, matrix, attribution and order-isolation files in `@libs/games-harness-ts` | 34 tests passed. |
 | `bun test libs/tools-harness-ts/scripts/game-dependency-graph.test.ts libs/tools-harness-ts/scripts/package-boundaries.test.ts` | 29 tests passed. |
 | Broader `tc lint test` for game session, turn game, shared conformance and tooling | 10 tasks completed; the repository's startup cleanup interrupted the two remaining test tasks. This was not a green complete run. |

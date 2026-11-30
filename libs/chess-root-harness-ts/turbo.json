@@ -43,11 +43,11 @@
     },
     "src": {
       "dependsOn": [
+        "@libs/chess-game-shared-ts#src",
         "@libs/chess-puzzle-harness-ts#src",
         "@libs/chess-puzzle-shared-ts#src",
         "@libs/chess-root-client-ts#src",
         "@libs/chess-rules-shared-ts#src",
-        "@libs/chess-sub-shared-ts#src",
         "@libs/game-matchmaking-harness-ts#src",
         "@libs/game-session-harness-ts#src",
         "@libs/harness-ts#src",

@@ -1,4 +1,4 @@
-import { chessGameShared } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
 import {
   type GameLesson,
   practiceBoard,

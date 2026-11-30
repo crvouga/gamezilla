@@ -164,7 +164,7 @@ regressions and determinism checks multiply per game.
 
 | Game | Production definitions | Harness adapter and fixtures |
 | --- | --- | --- |
-| chess | `chess-sub-shared/src/chess-game.ts` 62 lines + `chess-root-client/src/chess-game-client.tsx` 112, plus rules and puzzles in other chess packages | `chess-root-harness/src/chess-harness-game.ts` closure: 9 files, 938 lines (`chess-playable.ts` fixtures 154) |
+| chess | `chess-game-shared/src/chess-game.ts` 62 lines + `chess-root-client/src/chess-game-client.tsx` 112, plus rules and puzzles in other chess packages | `chess-root-harness/src/chess-harness-game.ts` closure: 9 files, 938 lines (`chess-playable.ts` fixtures 154) |
 | Connect Four | `connect-four-shared/src/connect-four-game.ts` 7 files, 447 lines; client 3 files, 114 | `connect-four-harness-game.ts` closure: 6 files, 320 lines (fixtures 28, playable 19) |
 | counting race | 381 lines (see §8) | 265 lines (see §8) |
 

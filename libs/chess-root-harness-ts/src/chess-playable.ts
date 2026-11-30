@@ -1,4 +1,4 @@
-import { chessGameShared } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
 import type { PlayableGame } from '@libs/game-session-harness-ts/harness-game';
 import type { PuzzleFixture } from '@libs/game-session-harness-ts/known-puzzles';
 import { extraPuzzleRating } from '@libs/game-session-harness-ts/known-puzzles';

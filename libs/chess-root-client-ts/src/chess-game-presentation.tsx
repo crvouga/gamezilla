@@ -1,4 +1,4 @@
-import { chessPositionDraw } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessPositionDraw } from '@libs/chess-game-shared-ts/chess-game';
 import type { GameClientPresentation } from '@libs/game-menu-client-ts/game-client';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';

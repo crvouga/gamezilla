@@ -1,5 +1,5 @@
 {
-  "name": "@libs/chess-sub-shared-ts",
+  "name": "@libs/chess-game-shared-ts",
   "version": "0.0.0",
   "private": true,
   "exports": {

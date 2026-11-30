@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { chessTurnGame } from '@libs/chess-sub-shared-ts/chess-game';
+import { chessTurnGame } from '@libs/chess-game-shared-ts/chess-game';
 import type { GameRecordMetadata } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Chess } from 'chess.js';
 

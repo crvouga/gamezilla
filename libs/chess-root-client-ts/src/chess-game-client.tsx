@@ -1,5 +1,5 @@
+import { chessGameShared } from '@libs/chess-game-shared-ts/chess-game';
 import { chessPuzzlesClient } from '@libs/chess-puzzle-client-ts/chess-puzzles-client';
-import { chessGameShared } from '@libs/chess-sub-shared-ts/chess-game';
 import { defineGameClient } from '@libs/game-menu-client-ts/game-client';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { chessPresentation } from './chess-game-presentation';
