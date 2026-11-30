@@ -7,6 +7,22 @@ import { renderWithI18n as render } from '@pkgs/bun-test-solid-client-ts/render'
 import { ChessBoardFrame } from '@pkgs/chess-board-root-client-ts/chess-board-frame';
 
 const SRC = join(import.meta.dirname, '../../chess-board-root-client-ts/src');
+const UI_SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
+const TOKENS = new Map(
+  [
+    ...readFileSync(join(UI_SRC, 'tokens.css'), 'utf8').matchAll(
+      /(--ui-[\w-]+):\s*([^;]+);/g
+    ),
+  ].map(([, name, value]) => [name, value?.trim()])
+);
+
+/** A stylesheet with every design token replaced by the value it resolves to. */
+function resolved(path: string): string {
+  return readFileSync(path, 'utf8').replace(
+    /var\((--ui-[\w-]+)\)/g,
+    (token, name: string) => TOKENS.get(name) ?? token
+  );
+}
 /** Minimum width at which the opt-in outside frame has room for its labels. */
 const PLAYING_QUERY = '@container chess-frame (min-width: 280px) {';
 
@@ -46,9 +62,8 @@ test('the frame labels ranks down its edge and files along its foot, from the vi
 // regression: chess-coordinates-inconsistent
 // regression: chess-outside-coordinate-frame-hidden
 test('requesting an outside frame shows its labels once it has room and hides the corner duplicates', () => {
-  const frame = readFileSync(
-    join(SRC, 'chess-board-frame/chess-board-frame.module.css'),
-    'utf8'
+  const frame = resolved(
+    join(SRC, 'chess-board-frame/chess-board-frame.module.css')
   );
   const board = readFileSync(
     join(SRC, 'chess-board/chess-board.module.css'),
@@ -76,18 +91,14 @@ test('the frame marks its labels gutter, and the stage starts its seats past it'
   const host = view.container.querySelector('[data-board-gutter]');
   expect(host?.getAttribute('data-board-gutter')).toBe('start');
   view.unmount();
-  const frame = readFileSync(
-    join(SRC, 'chess-board-frame/chess-board-frame.module.css'),
-    'utf8'
+  const frame = resolved(
+    join(SRC, 'chess-board-frame/chess-board-frame.module.css')
   );
   const playing = frame.slice(frame.indexOf(PLAYING_QUERY));
   // 16px of ranks and a 4px gap: a 20px gutter.
   expect(playing).toMatch(/grid-template-columns: 16px minmax\(0, 1fr\);/);
   expect(playing).toMatch(/column-gap: 4px;/);
-  const stage = readFileSync(
-    join(import.meta.dirname, '../../ui-root-client-ts/src/game-ui.module.css'),
-    'utf8'
-  );
+  const stage = resolved(join(UI_SRC, 'game-ui.module.css'));
   const rule = stage.slice(
     stage.indexOf(
       '.boardStage:not([data-preview="true"]):has([data-board-gutter="start"])'
@@ -116,9 +127,8 @@ test('wide, the ranks stand at the end, the squares under the title', () => {
     'end'
   );
   view.unmount();
-  const frame = readFileSync(
-    join(SRC, 'chess-board-frame/chess-board-frame.module.css'),
-    'utf8'
+  const frame = resolved(
+    join(SRC, 'chess-board-frame/chess-board-frame.module.css')
   );
   const playing = frame.slice(frame.indexOf(PLAYING_QUERY));
   expect(playing).toMatch(
@@ -127,10 +137,7 @@ test('wide, the ranks stand at the end, the squares under the title', () => {
   expect(playing).toMatch(
     /\.frame\[data-ranks="end"\] \.ranks \{\s*grid-column: 2;/
   );
-  const stage = readFileSync(
-    join(import.meta.dirname, '../../ui-root-client-ts/src/game-ui.module.css'),
-    'utf8'
-  );
+  const stage = resolved(join(UI_SRC, 'game-ui.module.css'));
   const rule = stage.slice(
     stage.indexOf(
       '.boardStage:not([data-preview="true"]):has([data-board-gutter="end"])'
