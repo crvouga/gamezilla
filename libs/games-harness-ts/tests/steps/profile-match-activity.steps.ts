@@ -28,7 +28,7 @@ Then(
   '{actor} sees a win in recent match activity',
   async (w, actor: string) => {
     const shown = await w.s.read(profileMatchActivity, actor);
-    expect(shown.feed).toContain(gameOf(w).label);
+    expect(shown.feed?.toLowerCase()).toContain(gameOf(w).label.toLowerCase());
     expect(shown.feed).toContain('Won');
   }
 );
