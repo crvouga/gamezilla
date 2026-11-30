@@ -11,11 +11,11 @@ const OLDER = '33333333-3333-4333-8333-333333333333';
 const FAILURE = {
   exitCode: 1,
   stdout: 'Fetching latest deployment',
-  stderr: `A request to the Cloudflare API (/accounts/account/workers/scripts/gamezilla-prod/versions/${PREVIOUS}) failed.\nInternal authentication error: internal server error [code: 10500]`,
+  stderr: `A request to the Cloudflare API (/accounts/account/workers/scripts/app-prod/versions/${PREVIOUS}) failed.\nInternal authentication error: internal server error [code: 10500]`,
   output: [],
 } satisfies WranglerResult;
 const REQUEST = {
-  workerName: 'gamezilla-prod',
+  workerName: 'app-prod',
   config: '/app/.cache/wrangler.json',
   message: 'abc123',
   healthUrls: ['https://app.test/api/health'],
