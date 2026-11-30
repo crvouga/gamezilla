@@ -3353,15 +3353,6 @@
         "typescript": "catalog:",
       },
     },
-    "libs/pubsub-shared-ts": {
-      "name": "@libs/pubsub-shared-ts",
-      "version": "0.0.0",
-      "devDependencies": {
-        "@types/bun": "catalog:",
-        "@typescript/native": "catalog:",
-        "typescript": "catalog:",
-      },
-    },
     "libs/quoridor-client-ts": {
       "name": "@libs/quoridor-client-ts",
       "version": "0.0.0",
@@ -3744,7 +3735,6 @@
       "version": "0.0.0",
       "dependencies": {
         "@libs/infra-shared-ts": "workspace:*",
-        "@libs/pubsub-shared-ts": "workspace:*",
         "@pkgs/async-root-shared-ts": "workspace:*",
         "@pkgs/clock-shared-ts": "workspace:*",
         "@pkgs/http-client-shared-ts": "workspace:*",
@@ -8819,8 +8809,6 @@
     "@libs/profile-shared-ts": ["@libs/profile-shared-ts@workspace:libs/profile-shared-ts"],
 
     "@libs/pubsub-server-ts": ["@libs/pubsub-server-ts@workspace:libs/pubsub-server-ts"],
-
-    "@libs/pubsub-shared-ts": ["@libs/pubsub-shared-ts@workspace:libs/pubsub-shared-ts"],
 
     "@libs/quoridor-client-ts": ["@libs/quoridor-client-ts@workspace:libs/quoridor-client-ts"],
 

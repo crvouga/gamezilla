@@ -1,5 +1,0 @@
-{
-  "plugin:./libs/tools-harness-ts/biome-plugins/import-shared-no-wall-io.grit": [
-    "!**/libs/pubsub-shared-ts/src/**"
-  ]
-}

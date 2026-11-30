@@ -67,7 +67,6 @@ describe('wrangler.toml', () => {
               apex: `${label}.example.test`,
               web: `web-${label}.example.test`,
               api: `api-${label}.example.test`,
-              broker: `broker-${label}.example.test`,
             },
           },
           'replica endpoint property'
