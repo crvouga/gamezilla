@@ -1,0 +1,4 @@
+{
+  "summary": "A Chrome document visibility read that stalled for five seconds triggered a Browser.getVersion liveness probe on the same view. Bun.WebView allows one pending cdp() per view and threw 'Invalid state: a cdp() is already pending' synchronously inside a timer, which killed the isolated browser process mid-scenario (Verify Nightly 46345125515, browser shard 2, Offer a draw [Word Tiles]).",
+  "regressionTest": "pkgs/ui-testing-bun-webview-server-ts/tests/document-visibility-stall.test.ts"
+}
