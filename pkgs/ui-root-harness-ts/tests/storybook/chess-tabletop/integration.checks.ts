@@ -4,6 +4,8 @@ import { verifyStoryScenario } from '../verify-story-scenario';
 for (const width of [390, 1440]) {
   for (const story of [
     'product-chessboard--initial',
+    'screens-games-chess-board--early-game',
+    'games-shared-game-tile--motifs',
     'games-shared-game-tile--chess-icon',
     'games-shared-game-tile--chess-row',
   ]) {
@@ -16,11 +18,13 @@ for (const width of [390, 1440]) {
         globals: {},
         suffix: `-${width}`,
       });
-      const surface = page.locator(
-        story.startsWith('product-')
-          ? '[data-component="ChessBoard"]'
-          : '[data-component="GameTile"]'
-      );
+      const surface = page
+        .locator(
+          story.startsWith('product-') || story.includes('chess-board')
+            ? '[data-component="ChessBoard"]'
+            : '[data-component="GameTile"]'
+        )
+        .first();
       await expect(surface).toBeVisible();
       await expect(surface).toBeInViewport({ ratio: 1 });
       await page.screenshot({
