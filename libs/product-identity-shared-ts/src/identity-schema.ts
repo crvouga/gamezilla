@@ -18,7 +18,10 @@ export const productIdentitySchema = z
         themeColor: color,
         backgroundColor: color,
         securityContact: z.string().regex(/^(mailto:|https:\/\/)/),
-        markSvg: z.string().regex(/^\s*<svg[\s>][\s\S]*<\/svg>\s*$/),
+        markSvg: z
+          .string()
+          .trim()
+          .regex(/^<svg[\s>][\s\S]*<\/svg>$/),
       })
       .strict(),
     technical: z
