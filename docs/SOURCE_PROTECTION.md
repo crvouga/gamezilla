@@ -20,7 +20,7 @@ Both web Vite configurations enable `artifactProtection` from
 `@pkgs/vite-workspace-resolver-server-ts/artifact-protection`. Builds add:
 
 - A stable opaque origin identifier and a content digest to emitted JavaScript.
-- An origin meta tag and `noindex, nofollow, nosnippet` to built HTML.
+- An origin meta tag on built HTML. Built pages stay indexable; `noindex` is not added.
 - `artifact-provenance.json`, with SHA-256 hashes of the Vite output bundle.
 - Disabled source maps.
 
@@ -70,9 +70,8 @@ the headers, robots policy and search index for repository pages. A repository
 root robots.txt would not control those pages. Do not block crawling of a page
 whose noindex directive you need a search engine to read; see
 [Google's noindex guidance](https://developers.google.com/search/docs/crawling-indexing/block-indexing).
-Noncompliant crawlers can ignore every directive. This change also suppresses
-indexing of the built product HTML; reconsider that setting before a public
-marketing launch.
+Noncompliant crawlers can ignore every directive. Built product HTML is
+indexable so the public site can appear in search results.
 
 Review repository description, topics, homepage, profile pins, public Pages,
 Storybook deployments, package registries, social links and release assets for
