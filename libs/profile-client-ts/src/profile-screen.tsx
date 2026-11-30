@@ -1,18 +1,9 @@
-import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
-import { createMemo } from 'solid-js';
 import { AvatarRefusedChangeNotice } from './avatar-refused-change-notice';
-import {
-  type ProfileIdentity,
-  type ProfileScreenStatus,
-  ProfileScreenView,
-} from './profile-screen-view';
-import { useMyProfileId } from './public-use-my-profile-id';
-import { useProfileRow } from './public-use-profile-row';
-import { useFirstSyncError } from './use-first-sync-error';
-import { useStandInName } from './use-stand-in-name';
+import { ProfileScreenView } from './profile-screen-view';
+import { useOwnProfile } from './use-own-profile';
 import { useUsernameChange } from './use-username-change';
 
 export type ProfileScreenProps = {
@@ -34,28 +25,8 @@ export type ProfileScreenProps = {
 export function ProfileScreen(props: ProfileScreenProps): JSX.Element {
   const router = useRouter();
   const engine = useSyncEngine();
-  const profileId = useMyProfileId();
-  const { row, isLoading } = useProfileRow(profileId);
-  const firstSyncError = useFirstSyncError();
-  const standInName = useStandInName(row);
+  const { status, identity, standInName } = useOwnProfile();
   const usernameChange = useUsernameChange();
-  const status = createMemo((): ProfileScreenStatus => {
-    if (!engine.paintReady() || (isLoading() && row() === null))
-      return 'loading';
-    return row() === null && firstSyncError() ? 'failed' : 'ready';
-  });
-  const identity = createMemo((): ProfileIdentity | null => {
-    const id = profileId();
-    if (!engine.paintReady() || id === null) return null;
-    const current = row();
-    return {
-      profileId: id,
-      username: current?.username ?? null,
-      avatarConfig: parseAvatarConfig(current?.avatar_config ?? null),
-      isBot: current?.account_kind === 'synthetic',
-      joinedAt: current?.created_at ?? null,
-    };
-  });
   return (
     <ProfileScreenView
       status={status()}
