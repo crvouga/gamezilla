@@ -52,9 +52,10 @@ describe('theme.css', () => {
     }
   });
 
+  // regression: theme-shadow-token-leading-newline
   test('there is one shadow, and it is the float token', async () => {
     const css = await read('theme.css');
-    expect(css.match(/^\s*--shadow-[a-z]+:/gm)).toEqual(['  --shadow-float:']);
+    expect(css.match(/^[\t ]*--shadow-[a-z]+:/gm)).toEqual(['  --shadow-float:']);
   });
 });
 
