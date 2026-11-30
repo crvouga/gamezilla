@@ -16,13 +16,14 @@ run-name: "Release · ${{ inputs.rollback && 'rollback' || github.event_name == 
 #   2. go-live: `wrangler versions deploy <id>@100%` (assets, API, Durable
 #      Objects and cron switch together) and a smoke check of `/api/health`
 #      on the apex and API hosts; on failure it redeploys the version that was
-#      live before and fails;
+#      live before, checks recovery on both hosts, and fails;
 #   3. the workload index reconcile, beside go-live (indexes change speed,
 #      not correctness).
 #
 # deploy-rollback rolls back: one Cloudflare API call sends all traffic to an
 # earlier version (`version_id`, or the newest earlier version no rollback
-# moved away from). It checks out two files and installs only Node, so it
+# moved away from), then validates both hosts. Its sparse checkout and Node
+# need no installed application dependencies, so it
 # works when main itself cannot build, and it has its own concurrency group,
 # so it never waits behind a release and a pushed release never replaces it.
 # A release that finds production moved during its run (a rollback) does not
@@ -139,8 +140,8 @@ jobs:
       contents: read # check out the rollback script
       id-token: write # mint the OIDC token the secret store trusts
     steps:
-      # Only the script and the env file it reads: nothing else on main has
-      # to build, install or even parse for a rollback to work.
+      # Only the entry, dependency-free helpers, tool pin and env file.
+      # Application builds and dependency installation cannot block rollback.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -148,6 +149,8 @@ jobs:
           sparse-checkout: |
             mise.toml
             libs/infra-server-ts/scripts/rollback.ts
+            libs/infra-server-ts/src/release-health.ts
+            libs/infra-server-ts/src/release-context.ts
             libs/infra-shared-ts/tofu/envs/prd.tfvars.json
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
         env:

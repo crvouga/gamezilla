@@ -401,14 +401,17 @@ describe('turbo verify/deploy graph invariants', () => {
       expect(scripts[profile === 'release' ? 'verify' : 'verify-nightly']).toBe(
         `VERIFY_PROFILE=${profile} bun run libs/secrets-server-ts/scripts/secrets-run.ts --fixture --isolated -- bun run libs/tools-harness-ts/scripts/verify-local.ts`
       );
-    expect(scripts['deploy:local']).toBe(
-      'bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @apps/product-ts#deploy @libs/runtime-server-ts#migrate:indexes'
+    expect(scripts['deploy:local']).toBe('turbo run //#task:deploy:local --');
+    expect(scripts['task:deploy:local']).toBe(
+      'bun run apps/product-ts/scripts/release.ts'
     );
+    expect(loadTasks()['//#task:deploy:local']?.dependsOn).toBeUndefined();
+    expect(loadTasks()['//#task:deploy:local']?.cache).toBe(false);
     expect(turboCiRunTaskArgs(scripts['health:local'] ?? '')).toEqual([
       'health',
     ]);
     expect(scripts).not.toHaveProperty('deploy:dev');
-    expect(scripts['deploy:prd']).toContain('deploy:local');
+    expect(scripts).not.toHaveProperty('deploy:prd');
     expect(scripts['health:prd']).toContain('health:local');
   });
 

@@ -123,20 +123,8 @@ resource "github_repository_ruleset" "main" {
     }
   }
 
-  # Break glass: a repository admin (the maintainer) may merge a PR whose
-  # checks are red, but can never push to main directly. Agents, CI and apps
-  # are never bypass actors. GitHub refuses the Actions integration as an
-  # actor on a user-owned repository anyway.
-  bypass_actors {
-    actor_id    = 5
-    actor_type  = "RepositoryRole"
-    bypass_mode = "pull_request"
-  }
-
-  # Every change goes through a verified PR. A PR need not be up to
-  # date with main to merge: many concurrent agent branches made strict mode a
-  # constant update-and-rerun loop. Verify PR checks the merge commit at push
-  # time, and Release reruns the full gate on main before shipping.
+  # Every actor uses the same verified PR path. Verification must include the
+  # current main, so a verdict cannot outlive a concurrent integration.
   # The repository has one maintainer, who cannot approve their own PRs, so
   # approvals are not required (regression: repository-ruleset-solo-approval).
   rules {
@@ -155,7 +143,7 @@ resource "github_repository_ruleset" "main" {
     }
 
     required_status_checks {
-      strict_required_status_checks_policy = false
+      strict_required_status_checks_policy = true
       dynamic "required_check" {
         for_each = { for check in local.required_checks : check.context => check }
         content {

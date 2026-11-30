@@ -1,0 +1,4 @@
+{
+  "summary": "GameMenuChoice removed emphasis, but the game-home caller still supplied it and retained an unused priority map. The merged application failed typecheck with TS2353. The caller now uses the closed destination contract and its regression preserves statistics alongside play in catalog order.",
+  "regressionTest": "libs/game-menu-client-ts/tests/game-home-screen-view.test.tsx"
+}

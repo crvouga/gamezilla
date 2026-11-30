@@ -36,10 +36,9 @@ test('main requires verified PRs without approvals a solo maintainer cannot give
   expect(repository).toMatch(/dismiss_stale_reviews_on_push\s*=\s*true/);
   expect(repository).toMatch(/required_review_thread_resolution\s*=\s*true/);
   expect(repository).toMatch(/\brequired_status_checks\s*\{/);
-  // Concurrent agent branches merge without first catching up to main.
-  expect(repository).toMatch(
-    /strict_required_status_checks_policy\s*=\s*false/
-  );
+  // regression: cd-stale-trunk-verdict
+  // A green result against an older main cannot authorize a merge.
+  expect(repository).toMatch(/strict_required_status_checks_policy\s*=\s*true/);
   expect(repository).toContain(
     'for_each = { for check in local.required_checks'
   );
@@ -56,16 +55,25 @@ test('main requires verified PRs without approvals a solo maintainer cannot give
   );
   expect(checks).toEqual([{ context: 'verify:end', integration_id: 15368 }]);
   expect(repository).not.toContain('required_code_scanning {');
-  // The only bypass: repository admins, and only through a pull request.
+  // Release-tag creation retains its actor; main has no verification bypass.
   const bypasses = [...repository.matchAll(/bypass_actors\s*\{([^}]*)\}/g)].map(
     (match) => match[1]?.replace(/\s+/g, ' ').trim()
   );
   expect(bypasses).toEqual([
-    'actor_id = 5 actor_type = "RepositoryRole" bypass_mode = "pull_request"',
     'actor_id = 5 actor_type = "RepositoryRole" bypass_mode = "always"',
   ]);
   expect(repository).toMatch(/allowed_merge_methods\s*=\s*\["squash"\]/);
   expect(repository).not.toMatch(/resource "github_branch_protection"/);
+});
+
+// regression: cd-admin-verification-bypass
+test('main has no bypass actor and deployment environments cannot bypass protection', () => {
+  const main = repository
+    .split('resource "github_repository_ruleset" "main"')[1]
+    ?.split('resource "github_repository_ruleset"')[0];
+  expect(main).toBeDefined();
+  expect(main).not.toMatch(/bypass_actors\s*\{/);
+  expect(actions).toMatch(/can_admins_bypass\s*=\s*false/);
 });
 
 test('squash-only linear history and disposable heads remain compatible with main protection', () => {

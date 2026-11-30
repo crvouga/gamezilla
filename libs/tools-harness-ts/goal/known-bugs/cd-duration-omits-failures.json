@@ -1,0 +1,4 @@
+{
+  "summary": "The hosted CI duration report printed successful percentiles and cancellations but omitted failed, skipped and incomplete run counts, hiding unsuccessful delivery attempts.",
+  "regressionTest": "libs/tools-harness-ts/scripts/ci-duration.test.ts"
+}
