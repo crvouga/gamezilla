@@ -1,0 +1,4 @@
+{
+  "summary": "Every puzzle move locked the board until it was saved and read back: a move, path or undo made in that moment was silently dropped, a drawing in progress was cancelled, and a 'Drawing is unavailable' notice flashed under the board.",
+  "regressionTest": "libs/game-puzzle-harness-ts/tests/attempt-queue.test.ts"
+}

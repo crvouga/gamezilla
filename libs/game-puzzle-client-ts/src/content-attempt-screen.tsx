@@ -1,4 +1,7 @@
-import { projectAttemptPosition } from '@libs/game-puzzle-shared-ts/attempt-library';
+import {
+  projectAttemptHistory,
+  projectAttemptPosition,
+} from '@libs/game-puzzle-shared-ts/attempt-library';
 import type { ContentAttempt } from '@libs/game-puzzle-shared-ts/attempt-types';
 import type { ContentBody } from '@libs/game-puzzle-shared-ts/content-types';
 import { packProgress } from '@libs/game-puzzle-shared-ts/pack-progress';
@@ -113,6 +116,11 @@ function useAttemptStanding(props: {
 }) {
   const game = useContentGame();
   const data = useContentLibraryState();
+  // Changes show at once, ahead of their save, so play never waits on it.
+  const writer = useContentAttemptChange(
+    () => props.attempt,
+    () => props.source.definition
+  );
   // An edition plays only under the rules it was published with.
   const rulesChanged = () =>
     props.attempt.rules_version !== game.content.rulesVersion;
@@ -121,8 +129,21 @@ function useAttemptStanding(props: {
   const shown = createMemo<{
     readonly attemptId: string;
     readonly standing: ReturnType<typeof projectAttemptPosition>;
+    /** The saved position has been read here (or played ahead of it). */
+    readonly read: boolean;
   }>((previous) => {
     const attemptId = props.attempt.id;
+    const expected = writer.expected();
+    if (expected !== null)
+      return {
+        attemptId,
+        read: true,
+        standing: projectAttemptHistory({
+          history: expected,
+          definition: props.source.definition,
+          game: game.content,
+        }),
+      };
     const saved = data
       .play()
       .positions.find(
@@ -133,9 +154,10 @@ function useAttemptStanding(props: {
     if (saved === undefined)
       return previous?.attemptId === attemptId
         ? previous
-        : { attemptId, standing: null };
+        : { attemptId, read: false, standing: null };
     return {
       attemptId,
+      read: true,
       standing: projectAttemptPosition({
         position: saved,
         definition: props.source.definition,
@@ -144,6 +166,8 @@ function useAttemptStanding(props: {
     };
   });
   const progress = () => shown().standing;
+  // Not yet read is not unopenable: the board's place stays quiet until then.
+  const read = () => shown().read;
   // The game's own figures for where the attempt stands, by its labels.
   const figures = createMemo(() =>
     attemptFigures(game, props.source.definition, progress()?.state)
@@ -153,7 +177,7 @@ function useAttemptStanding(props: {
     () => props.attempt,
     () => progress()?.complete ?? false
   );
-  return { rulesChanged, unreadable, progress, figures, next };
+  return { writer, rulesChanged, unreadable, progress, read, figures, next };
 }
 
 /** The game's quieter aids beside its player, on the same saved position. */
@@ -227,10 +251,9 @@ function AttemptBody(props: {
   const game = useContentGame();
   const nav = useContentPlace();
   const data = useContentLibraryState();
-  const writer = useContentAttemptChange(() => props.attempt);
   const restart = useContentAttemptRestart(() => props.attempt);
   const position = useContentPositionChoice(() => props.attempt);
-  const { rulesChanged, unreadable, progress, figures, next } =
+  const { writer, rulesChanged, unreadable, progress, read, figures, next } =
     useAttemptStanding(props);
   return (
     <PuzzlePackStageScreenView
@@ -243,18 +266,18 @@ function AttemptBody(props: {
       pack={packPlace(props.attempt, data)}
       playtest={props.attempt.mode === 'playtest'}
       saving={writer.pending()}
-      changeError={writer.change.error()?.message ?? null}
+      changeError={writer.error()}
       complete={progress()?.complete ?? false}
       solvedBefore={savedCompletion(data, props.attempt)}
       rulesChanged={rulesChanged()}
-      unopenable={progress() === null}
+      unopenable={read() && progress() === null}
       unreadable={unreadable()}
       player={
         <AttemptPlayer
           attempt={props.attempt}
           source={props.source}
           state={progress()?.state}
-          disabled={writer.pending() || rulesChanged()}
+          disabled={rulesChanged()}
           onAction={(action) => writer.execute({ kind: 'play', action })}
         />
       }
@@ -263,7 +286,7 @@ function AttemptBody(props: {
           attempt={props.attempt}
           source={props.source}
           state={progress()?.state}
-          disabled={writer.pending() || rulesChanged()}
+          disabled={rulesChanged()}
           onAction={(action) => writer.execute({ kind: 'play', action })}
         />
       }
