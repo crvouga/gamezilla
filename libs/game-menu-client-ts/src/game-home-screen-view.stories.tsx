@@ -13,17 +13,17 @@ function sharedChoices(name: string): readonly GameMenuChoiceView[] {
   return [
     {
       screen: 'multiplayer',
-      title: 'Matchmaking',
+      title: 'Find opponents',
       caption: `Meet another ${name} player`,
     },
     {
       screen: 'vs-human',
-      title: 'Play a Friend',
+      title: 'Play with friends',
       caption: 'Play the people in this space',
     },
     {
       screen: 'vs-bot',
-      title: 'Play Bots',
+      title: 'Play against bots',
       caption: 'Play on your own, against a bot',
     },
     {
@@ -40,7 +40,7 @@ const PUZZLE_CHOICES: readonly GameMenuChoiceView[] = [
   ...sharedChoices('Chess').slice(0, 2),
   {
     screen: 'puzzle',
-    title: 'Puzzle',
+    title: 'Solve puzzles',
     caption: 'Solve rated puzzles and climb the ladder',
   },
   {
@@ -119,17 +119,17 @@ export const ManyPlayers: Story = {
     choices: [
       {
         screen: 'multiplayer',
-        title: 'Matchmaking',
+        title: 'Find opponents',
         caption: 'Meet 3 other Hearts players',
       },
       {
         screen: 'vs-human',
-        title: 'Play a Friend',
+        title: 'Play with friends',
         caption: 'Play the people in this space',
       },
       {
         screen: 'vs-bot',
-        title: 'Play Bots',
+        title: 'Play against bots',
         caption: 'Play on your own, against bots',
       },
     ],
@@ -146,12 +146,12 @@ export const OwnChoicesOnly: Story = {
     choices: [
       {
         screen: 'puzzle-library',
-        title: 'Play puzzles',
+        title: 'Solve puzzles',
         caption: 'Choose a pack, then a puzzle',
       },
       {
         screen: 'puzzle-build',
-        title: 'Build puzzles',
+        title: 'Create puzzles',
         caption: 'Make your own puzzles and packs',
       },
       {
@@ -183,7 +183,7 @@ export const LongContent: Story = {
 export const OpenChoice: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(await canvas.findByText('Matchmaking'));
+    await userEvent.click(await canvas.findByText('Find opponents'));
     await expect(args.onChoose).toHaveBeenCalledWith('multiplayer');
   },
 };
@@ -237,7 +237,7 @@ export const ClassicQuoridor: Story = {
     choices: [
       {
         screen: 'multiplayer',
-        title: 'Matchmaking',
+        title: 'Find opponents',
         caption: 'Find players for your chosen mode',
       },
       ...CHOICES.filter((choice) => choice.screen !== 'multiplayer'),

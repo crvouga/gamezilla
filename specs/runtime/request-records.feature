@@ -29,12 +29,3 @@ Feature: Finding out what happened
 
     Scenario: A request that needs an account says whose it was
       Then a request that needs an account says whose it was
-
-  Rule: The team hears how the app felt on people's devices and what it did for them in the background
-    No counter-example: the team checks this from outside, and nothing a person does is refused.
-
-    Scenario: The team hears how the app felt on people's devices
-      Then the team has heard within the last day how the app felt on people's devices
-
-    Scenario: The team hears what the app did for people in the background
-      Then the team has heard within the last day what the app did for people in the background

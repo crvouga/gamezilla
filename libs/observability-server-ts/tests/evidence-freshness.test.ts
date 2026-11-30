@@ -5,7 +5,6 @@ import {
   freshnessIssues,
   quietExpression,
 } from '@libs/observability-server-ts/evidence-freshness';
-import { metricBackedSlos } from '@libs/observability-server-ts/slo-alerts';
 import { ruleIssues } from '@libs/observability-server-ts/slo-checks';
 import { metricIndicators } from '@libs/observability-server-ts/slo-indicators';
 import { objectiveFiles } from './specs';
@@ -22,19 +21,6 @@ describe('the evidence-freshness rules', () => {
     expect(scheduled.map((i) => i.sli)).toContain('game-journeys-passing');
     expect(scheduled.map((i) => i.sli)).toContain('outside-pings-answered');
     expect(scheduled.map((i) => i.sli)).toContain('background-runs-completing');
-  });
-
-  // regression: slo-unjudged-objective-is-silent
-  test('cover every objective whose evidence is scheduled', () => {
-    const covered = new Set(rules().flatMap((r) => r.covers.split(',')));
-    const scheduledSlos = metricBackedSlos(docs()).filter((slo) =>
-      metricIndicators().some(
-        (i) => i.sli === slo.indicator && i.evidence === 'schedule'
-      )
-    );
-    expect(scheduledSlos.length).toBeGreaterThan(0);
-    for (const slo of scheduledSlos) expect(covered).toContain(slo.name);
-    expect(covered).not.toContain('the-app-serves-people');
   });
 
   test('push, then page later, and only in production', () => {

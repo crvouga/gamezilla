@@ -1,4 +1,4 @@
-import { paidCheckoutReturnUrl } from '@pkgs/billing-root-shared-ts/checkout-return';
+import { stripePaidCheckoutReturnUrl } from '@pkgs/billing-root-shared-ts/checkout-return';
 import type {
   MembershipChange,
   StartCheckoutInput,
@@ -69,7 +69,7 @@ export async function startStripeCheckout(args: {
           : {}),
       },
       line_items: [{ price: price.id, quantity: 1 }],
-      success_url: paidCheckoutReturnUrl(input.returnUrl),
+      success_url: stripePaidCheckoutReturnUrl(input.returnUrl),
       cancel_url: input.returnUrl,
     },
     {

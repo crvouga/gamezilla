@@ -8,7 +8,6 @@ import {
 import type { GameTileMotif } from '@pkgs/ui-root-client-ts/game-tile';
 import {
   AutomationArt,
-  BooksArt,
   FriendsArt,
   GamesArt,
   HistoryArt,
@@ -55,7 +54,7 @@ const ICON: Readonly<Record<string, IconComponent>> = {
   [SHARED_GAME_SCREEN.puzzlesHome]: PuzzleArt,
   // A game keeping only puzzle stats offers them as its History and stats.
   [SHARED_GAME_SCREEN.puzzleStats]: StatsArt,
-  [SHARED_GAME_SCREEN.puzzlePacksHome]: BooksArt,
+  [SHARED_GAME_SCREEN.puzzlePacksHome]: PuzzleArt,
   [SHARED_GAME_SCREEN.puzzleBuildHome]: ThemeArt,
   [SHARED_GAME_SCREEN.puzzleHistoryHome]: HistoryArt,
   [SHARED_GAME_SCREEN.vsHuman]: FriendsArt,

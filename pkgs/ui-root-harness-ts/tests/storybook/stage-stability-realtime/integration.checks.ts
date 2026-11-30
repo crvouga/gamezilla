@@ -134,6 +134,9 @@ test('storybook integration: stage stability pong 390 keeps the arena where it i
   await keepsArenaInPlace(page, PHONE, 'pong');
 });
 
+// regression: space-action-bar-shrinks-without-keys
+// The space's floating action bar was taller with keys in it than with a
+// line of text, so the finished arena dropped 3px.
 test('storybook integration: stage stability pong 1440 keeps the arena where it is through the game', async ({
   page,
 }) => {

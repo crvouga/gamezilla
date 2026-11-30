@@ -10,7 +10,6 @@ import './connect-four.steps';
 import './data-copies.steps';
 import './quoridor.steps';
 import './database-trips.steps';
-import './finding-a-person.steps';
 import './google-oauth.steps';
 import './infrastructure.steps';
 import './object-store.steps';

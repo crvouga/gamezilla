@@ -71,12 +71,16 @@
   flex: none;
   align-items: center;
   gap: var(--ui-space-2);
-  min-height: var(--ui-bar-height);
+  /* As tall empty as with a row of keys in it, so the stage above keeps
+     its height whether the bar holds keys, a line of text or nothing. */
+  min-height: calc(var(--ui-control-size-md) + 2 * var(--ui-space-xs));
   /* A floating bar like the space's own bar above: the table's plastic on
      the bar elevation, inset and clear of the home indicator. */
-  margin: var(--ui-space-sm) var(--ui-space-sm)
-    calc(var(--ui-space-sm) + env(safe-area-inset-bottom, 0px));
-  padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
+  /* On a phone it floats close, one 4px step from the screen's edges and
+     around its keys, so the stage keeps the room. */
+  margin: var(--ui-space-xs) var(--ui-space-xs)
+    calc(var(--ui-space-xs) + env(safe-area-inset-bottom, 0px));
+  padding: var(--ui-space-xs) var(--ui-space-sm);
   border-radius: var(--ui-radius-bar);
   /* The same plate as the space's bar above it: the raised plastic
      washed with the space's accent. */
@@ -85,8 +89,12 @@
   box-shadow: var(--ui-elev-bar);
 }
 :global([data-component="AppFrame"][data-mode="wide"]) .bar {
-  margin-inline: var(--ui-space-none);
-  margin-block-end: var(--ui-space-none);
+  margin: var(--ui-space-sm) var(--ui-space-none) var(--ui-space-none);
+  padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
+  min-height: max(
+    var(--ui-bar-height),
+    calc(var(--ui-control-size-md) + var(--ui-space-sm) + var(--ui-space-md))
+  );
 }
 .bar > * {
   flex: 1 1 0;

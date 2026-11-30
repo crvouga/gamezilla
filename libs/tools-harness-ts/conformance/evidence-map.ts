@@ -136,10 +136,7 @@ const PUBLIC_CONTRACTS: ProofTable = {
     { spec: 'specs/runtime/app-updates.feature' },
     { spec: 'specs/sync-engine/notes-across-app-updates.feature' },
   ],
-  'health report': [
-    { live: 'specs/runtime/serving-people.feature' },
-    { live: 'specs/runtime/availability.openslo.yaml' },
-  ],
+  'health report': [{ live: 'specs/runtime/serving-people.feature' }],
 };
 
 /** Evidence about how the product is built: each an existing, gating verification. */
@@ -186,7 +183,7 @@ const PRODUCTION_READINESS: ProofTable = {
   'assembled system acceptance': [line('acceptance'), line('journeys')],
   'accessibility conformance': [line('accessibility')],
   'production-safe synthetics': [line('synthetics')],
-  'quality objectives': [line('harness-objectives'), line('live-objectives')],
+  'quality objectives': [line('harness-objectives')],
   'release engineering gates': [line('release-gates')],
   completeness: [
     line('capabilities'),

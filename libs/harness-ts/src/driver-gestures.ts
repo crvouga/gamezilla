@@ -73,11 +73,20 @@ export async function spaceBarShown(ui: Driver): Promise<boolean> {
   return ui.get(Handles.spaceClose).isVisible();
 }
 
+/**
+ * Press Minimize and wait until the space bar has gone. Minimizing runs as a
+ * view transition, so the bar stays on screen until the browser has its
+ * "before" picture; a read in between still sees it, and a second press
+ * finds it gone.
+ */
 export async function minimizeSpace(
   ui: Driver,
   timeoutMs: number = SPACE_WAIT_MS
 ): Promise<void> {
-  await ui.get(Handles.spaceClose).tap({ timeoutMs });
+  const minimize = ui.get(Handles.spaceClose);
+  await minimize.tap({ timeoutMs });
+  // regression: minimize-pressed-again-mid-transition
+  await minimize.expect.hidden({ timeoutMs });
 }
 
 /** How many screens deep inside a space a person may be. */

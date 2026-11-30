@@ -236,49 +236,57 @@ describe('ubiquitous language', () => {
     ]);
   });
 
-  // regression: glossary-phrase-spans-masked-word
-  test('a phrase never spans an approved word between its own words', () => {
-    const profile = glossary('profile', {
-      context: 'Profile',
-      purpose: 'Accounts.',
+  // regression: glossary-mask-joins-split-phrase
+  test('blanking an approved word never joins its neighbours into a foreign term', () => {
+    const identity = glossary('identity', {
+      context: 'Identity',
+      purpose: 'Who a person is.',
       terms: [
-        {
-          term: 'sign in',
-          definition: 'Get into an account.',
-          forms: ['signs in'],
-          published: true,
-        },
+        { term: 'sign in', definition: 'Prove who you are.', published: true },
       ],
     });
     const auth = glossary('auth', {
       context: 'Auth',
       purpose: 'Outside accounts.',
-      terms: [{ term: 'sign in', from: 'profile' }],
+      terms: [
+        { term: 'sign in', from: 'identity' },
+        { term: 'people', definition: 'Everyone using the app.' },
+      ],
+    });
+    const runtime = glossary('runtime', {
+      context: 'Runtime',
+      purpose: 'The app itself.',
+      terms: [{ term: 'people', definition: 'Everyone using the app.' }],
     });
     const features = [
       prose(
-        'specs/auth/google.feature',
-        `Feature: Signing in with Google
+        'specs/auth/sign-in.feature',
+        `Feature: Signing in
   Rule: Google lets the app sign people in
 `
       ),
+      prose(
+        'specs/runtime/reach.feature',
+        `Feature: Reaching the app
+  Rule: The app can sign people in
+  Rule: The app can sign in
+`
+      ),
     ];
-    const kernel = glossary(null, {
-      context: 'Shared kernel',
-      purpose: 'People.',
-      terms: [{ term: 'person', definition: 'Someone.', forms: ['people'] }],
-    });
     expect(
       checkLanguage({
-        kernel,
+        kernel: { ...KERNEL, terms: [] },
         glossaries: new Map([
-          ['profile', profile],
+          ['identity', identity],
           ['auth', auth],
+          ['runtime', runtime],
         ]),
         features,
         quint: [],
       })
-    ).toEqual([]);
+    ).toEqual([
+      'specs/runtime/reach.feature:3: "sign in" is identity\'s term; borrow it in specs/runtime/ubiquitous-language.yml (term: sign in, from: identity) or define this context\'s own',
+    ]);
   });
 
   test('specs in their own language, with a borrowed term, pass', () => {

@@ -1,0 +1,4 @@
+{
+  "summary": "Verify Nightly 46385428385 failed 'equivalent parent updates and orientation round trips preserve the raster' and the en passant final-raster check: after #1142 gave the board background a blurred card shadow and ring, a flip or capture re-rastered only the squares it touched, and the background's blurred shadows re-rastered under that clip painted up to 33 pixels differently (channel delta up to 15) from a whole-board raster of the same DOM. The background is now its own compositor layer, rasterized whole, so a position reached twice paints identically.",
+  "regressionTest": "pkgs/chess-board-root-harness-ts/tests/browser/visual.contract.test.ts"
+}

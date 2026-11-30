@@ -370,13 +370,13 @@ function checkAvoidConflicts(input: LanguageInput, errors: string[]): void {
 type Hit = { readonly phrase: string; readonly term: GlossaryTerm };
 
 /**
- * Stands in for an approved phrase: not a space, so a phrase never spans it
- * ("sign people in" does not become "sign in"), and not a word character, so
- * the words beside it still match.
+ * Stands in for an approved word: neither a word character nor space, so the
+ * words either side of a masked one never join into a phrase the line does
+ * not say ("sign people in" is not "sign in").
  */
-const MASK = '#';
+const MASK = '\u0000';
 
-/** Mask every approved phrase against the original line, including overlaps. */
+/** Blank every approved phrase against the original line, including overlaps. */
 function maskTerms(line: string, terms: readonly GlossaryTerm[]): string {
   let out = line;
   for (const phrase of terms.flatMap(phrasesOf)) {

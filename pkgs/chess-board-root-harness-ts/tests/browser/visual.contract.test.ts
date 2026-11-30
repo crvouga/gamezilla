@@ -29,6 +29,7 @@ async function image() {
     .buffer();
 }
 
+// regression: chess-board-shadow-partial-raster
 test('equivalent parent updates and orientation round trips preserve the raster', async () => {
   await act('window.boardExample.reset({size: 319.5, showCoordinates: false})');
   const original = await image();

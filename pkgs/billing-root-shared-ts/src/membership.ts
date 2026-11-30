@@ -72,6 +72,16 @@ export type StartCheckoutInput = {
  *   checkout is opened. `change` is that membership as a callback about it
  *   would report it, so the app can project it without waiting.
  */
+/**
+ * A checkout the person finished paying, as the provider reports it now.
+ * `accountId` is the account the checkout was opened for, when the provider
+ * recorded one.
+ */
+export type PaidCheckout = {
+  readonly accountId: string | null;
+  readonly change: MembershipChange;
+};
+
 export type StartCheckoutResult =
   | {
       readonly kind: 'checkout';
@@ -166,4 +176,11 @@ export interface MembershipBilling {
    * provider cannot be reached, so the re-check is retried.
    */
   readMembership(subscriptionId: string): Promise<MembershipChange | null>;
+  /**
+   * The membership a checkout the person finished paying created, read now
+   * rather than waiting for the provider's news. `null` when the provider
+   * does not know that checkout, it was not paid, or it did not leave a live
+   * membership. Throws when the provider cannot be reached.
+   */
+  readPaidCheckout(sessionId: string): Promise<PaidCheckout | null>;
 }

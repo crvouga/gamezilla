@@ -16,7 +16,7 @@ import {
   HARNESS_SERVER_URL,
 } from '@libs/sub-shared-ts/harness-constants';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { paidCheckoutReturnUrl } from '@pkgs/billing-root-shared-ts/checkout-return';
+import { stripePaidCheckoutReturnUrl } from '@pkgs/billing-root-shared-ts/checkout-return';
 import {
   BILLING_WAIT_MS,
   backOnBilling,
@@ -346,7 +346,7 @@ export const checkoutPlusAtProvider = scenarioAction({
       customer: await customerOf(s, accountId, provider),
       client_reference_id: accountId,
       line_items: [{ price, quantity: 1 }],
-      success_url: paidCheckoutReturnUrl(returnUrl),
+      success_url: stripePaidCheckoutReturnUrl(returnUrl),
       cancel_url: returnUrl,
       subscription_data: {
         metadata: { accountId },

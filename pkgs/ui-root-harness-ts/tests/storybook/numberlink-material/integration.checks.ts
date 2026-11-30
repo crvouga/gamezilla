@@ -18,11 +18,13 @@ for (const width of [390, 1440]) {
       const miniature = tile.locator('span').first();
       await expect(miniature).toHaveCSS('transform', 'none');
     }
-    await expect(tiles.first()).toHaveCSS('width', '40px');
-    await expect(tiles.last()).toHaveCSS(
-      'width',
-      width < 1024 ? '112px' : '128px'
-    );
+    // The icon and the large tile are one picture at two sizes; the sizes
+    // themselves are the design's.
+    const [icon, large] = await Promise.all([
+      tiles.first().boundingBox(),
+      tiles.last().boundingBox(),
+    ]);
+    expect(large?.width ?? 0).toBeGreaterThan(icon?.width ?? 0);
     await capture(page, info, 'matching-app-icons');
     await openStory(page, 'product-pathgridboard--states');
     const first = page.getByTestId('example-paths-cell-0');

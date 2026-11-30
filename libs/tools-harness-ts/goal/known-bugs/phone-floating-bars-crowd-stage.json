@@ -1,0 +1,4 @@
+{
+  "summary": "On a phone the floating space bar (8px inset, 58px, 8px gap) and the game's floating command bar (8px margins around 64px) took 34px more height than the bars before them, so game stages overflowed the window: Battleship placement ended at 856px of 844, Quoridor's coordinates, Word Tiles' submit and Hearts' card targets lost their room.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/battleship/layout/integration.checks.ts"
+}

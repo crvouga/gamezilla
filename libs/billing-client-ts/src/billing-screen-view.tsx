@@ -32,6 +32,8 @@ export type BillingScreenViewProps = {
   readonly actions: BillingActions;
   /** Optional, independent feedback after the membership has been canceled. */
   readonly cancellationFeedback?: JSX.Element;
+  /** The one-time welcome, once a live membership is showing. */
+  readonly welcome?: JSX.Element;
 };
 
 /** The billing screen's body: plan card, then the offer's prices and benefits. */
@@ -98,6 +100,7 @@ export function BillingScreenView(props: BillingScreenViewProps): JSX.Element {
         actions={props.actions}
         cancellationFeedback={props.cancellationFeedback}
       />
+      {props.welcome}
     </ContentScreen>
   );
 }

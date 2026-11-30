@@ -137,6 +137,7 @@ function stubBilling(
       });
     },
     readMembership: () => Promise.resolve(null),
+    readPaidCheckout: () => Promise.resolve(null),
     readCallback: () => {
       world.providerCalls.push('callback');
       const results: Record<

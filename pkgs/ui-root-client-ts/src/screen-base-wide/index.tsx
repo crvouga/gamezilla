@@ -177,13 +177,15 @@ function WideShell(
     />
   );
   const titleId = createUniqueId();
+  const titleInContent = () => props.titlePlacement === 'content';
+  // On a subscreen the app bar draws the trail, the page heading included,
+  // unless the screen's content holds its heading.
   const shellNavigation = usePublishScreenNavigation(
     () => props.breadcrumbs,
-    titleId
+    titleInContent() ? undefined : titleId
   );
-  // On a subscreen the app bar draws the trail, the page heading included.
   const trailInBar = () => shellNavigation() && props.breadcrumbs.length > 1;
-  const titleInContent = () => props.titlePlacement === 'content';
+  const labelledByBar = () => trailInBar() && !titleInContent();
   const hasLocalActions = () =>
     (props.actions?.length ?? 0) > 0 ||
     props.leading !== undefined ||
@@ -197,7 +199,10 @@ function WideShell(
     <div
       ref={root}
       class="box flex-1 min-h-0 gap-2"
-      aria-labelledby={trailInBar() && !titleInContent() ? titleId : undefined}
+      // Named by the heading the app bar holds: a region, since a plain
+      // container cannot carry a name.
+      role={labelledByBar() ? 'region' : undefined}
+      aria-labelledby={labelledByBar() ? titleId : undefined}
       {...dataAttrs({
         component: 'ScreenBase',
         mode: 'wide',
