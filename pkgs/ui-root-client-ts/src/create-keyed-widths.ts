@@ -1,4 +1,7 @@
-import { createFrameResizeObserver } from './observe-element-resize';
+import {
+  createFrameResizeObserver,
+  observeElementResize,
+} from './observe-element-resize';
 /**
  * Live widths of a changing set of DOM elements, keyed by id (one
  * `ResizeObserver` for all of them). A key keeps its last width after its
@@ -7,7 +10,13 @@ import { createFrameResizeObserver } from './observe-element-resize';
  * is reported as unknown.
  */
 
-import { createSignal, onCleanup, onSettled } from 'solid-js';
+import {
+  type Accessor,
+  createEffect,
+  createSignal,
+  onCleanup,
+  onSettled,
+} from 'solid-js';
 
 export type KeyedWidths = {
   /**
@@ -65,4 +74,19 @@ export function createKeyedWidths(): KeyedWidths {
     },
     width: (key) => widths().get(key),
   };
+}
+
+export function createElementWidth(
+  el: Accessor<HTMLElement | null>
+): Accessor<number> {
+  const [width, setWidth] = createSignal(0);
+  createEffect(el, (node) => {
+    if (node === null) return undefined;
+    const apply = (): void => {
+      setWidth(Math.floor(node.getBoundingClientRect().width));
+    };
+    apply();
+    return observeElementResize(node, apply);
+  });
+  return width;
 }
