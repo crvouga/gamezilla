@@ -43,11 +43,17 @@ const base = Bun.TOML.parse(
   readFileSync(join(import.meta.dirname, '../wrangler.toml'), 'utf8')
 ) as WranglerConfig;
 
-/** The step that creates the deployment's single metrics writer. */
-const METRIC_AGGREGATE = {
-  tag: 'v4-app-metric-aggregate',
-  new_sqlite_classes: ['MetricAggregateDurableObject'],
-};
+/** The steps that created, then deleted, the retired metrics writer. */
+const METRIC_AGGREGATE = [
+  {
+    tag: 'v4-app-metric-aggregate',
+    new_sqlite_classes: ['MetricAggregateDurableObject'],
+  },
+  {
+    tag: 'v5-app-metric-aggregate-deleted',
+    deleted_classes: ['MetricAggregateDurableObject'],
+  },
+];
 
 describe('wrangler.toml', () => {
   test('replica endpoints follow its declared hosts regardless of copied vars', () => {
@@ -153,7 +159,10 @@ describe('wrangler.toml', () => {
       roomMigrations: migrations,
     });
     // The room history is rendered whole; later steps follow it.
-    expect(rendered['migrations']).toEqual([...migrations, METRIC_AGGREGATE]);
+    expect(rendered['migrations']).toEqual([
+      ...migrations,
+      ...METRIC_AGGREGATE,
+    ]);
     expect(migrations[1]).toEqual({
       tag: ROOM_ARCHIVE_TAG,
       renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
@@ -200,8 +209,22 @@ describe('wrangler.toml', () => {
       ]);
     }
   });
-  test('never deletes a Durable Object class', () => {
+  test('deletes no Durable Object class whose storage holds data', () => {
     expect(deletedDurableObjectClasses(base)).toEqual([]);
+    const env = Object.values(ENV_FILES)[0];
+    if (env === undefined) throw new Error('No environment');
+    expect(() =>
+      renderWranglerConfig(
+        {
+          ...base,
+          migrations: [
+            ...(base['migrations'] as readonly unknown[]),
+            { tag: 'v6-drop-rooms', deleted_classes: [ROOM_CLASS] },
+          ],
+        },
+        env
+      )
+    ).toThrow('never allowed');
   });
 
   // regression: production-cron-registration-stalled
@@ -223,17 +246,12 @@ describe('wrangler.toml', () => {
             name: 'ROOM',
             class_name: 'RoomServerDurableObject',
           },
-          {
-            name: 'METRIC_AGGREGATE',
-            class_name: 'MetricAggregateDurableObject',
-          },
         ],
       });
     }
   });
 
-  test('every environment creates the single metrics writer after the room history, whatever that history is', () => {
-    const created = METRIC_AGGREGATE;
+  test('every environment creates and deletes the retired metrics writer after the room history, whatever that history is', () => {
     for (const env of Object.values(ENV_FILES)) {
       const histories = [env.worker.name, env.worker.transfer_rooms_from].map(
         (script) =>
@@ -245,12 +263,12 @@ describe('wrangler.toml', () => {
         const rendered = renderWranglerConfig(base, env, {
           roomMigrations: history,
         })['migrations'] as readonly { tag: string }[];
-        expect(rendered.at(-1)).toEqual(created);
+        expect(rendered.slice(-2)).toEqual(METRIC_AGGREGATE);
         expect(rendered.map((migration) => migration.tag)).toEqual([
           ROOM_MIGRATION_TAG,
           ROOM_ARCHIVE_TAG,
           ROOM_TRANSFER_TAG,
-          created.tag,
+          ...METRIC_AGGREGATE.map((migration) => migration.tag),
         ]);
       }
     }
