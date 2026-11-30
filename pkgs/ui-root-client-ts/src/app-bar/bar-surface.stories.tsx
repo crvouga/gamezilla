@@ -13,7 +13,7 @@ export default meta;
 
 /**
  * The bar material and every shell surface made of it: the app bar, a
- * space's taped bar, the live pill and the phone's tab bar.
+ * space's bar, the live pill and the phone's tab bar.
  */
 export const States: StoryObj = {
   parameters: { controls: { disable: true } },

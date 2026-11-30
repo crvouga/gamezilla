@@ -2,9 +2,10 @@
 
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createMemo, Show } from 'solid-js';
+import { createMemo, createUniqueId, Show } from 'solid-js';
 import { ActionBar } from '../action-bar/index';
 import { useActionBarChrome } from '../action-bar-chrome';
+import { usePublishScreenNavigation } from '../app-frame-chrome/index';
 import { ContentEdgePaddingProvider } from '../content-edge-padding/index';
 import {
   buildBodyContentProps,
@@ -35,6 +36,8 @@ type BodyProps = Pick<
 function WidePageHeader(
   props: ScreenBaseProps & {
     primary: ScreenBasePrimaryActionRender | undefined;
+    /** The app bar shows this subscreen's trail and heading. */
+    trailInBar: boolean;
   }
 ): JSX.Element {
   const chrome = useActionBarChrome();
@@ -42,11 +45,22 @@ function WidePageHeader(
     partitionScreenBaseActions(props.actions ?? [])
   );
   const measure = useScreenMeasure(() => props.measure);
+  const showsTrail = () =>
+    !props.trailInBar &&
+    props.titlePlacement !== 'content' &&
+    props.breadcrumbs.length > 0;
+  // Actions sit on the title's line: centered on a lone title, at the foot
+  // of a trail whose ancestors sit above the title.
+  const ancestorsAbove = () => showsTrail() && props.breadcrumbs.length > 1;
   return (
     <header
       class={[
-        'box flex-row items-end gap-3 shrink-0 min-h-13 pt-2 pb-4',
-        { 'w-full': props.measure !== undefined },
+        'box flex-row gap-3 shrink-0 min-h-13 pt-2 pb-4',
+        {
+          'w-full': props.measure !== undefined,
+          'items-end': ancestorsAbove(),
+          'items-center': !ancestorsAbove(),
+        },
       ]}
       style={{ 'max-width': measure().maxWidth }}
       data-component="ScreenBaseHeader"
@@ -56,16 +70,14 @@ function WidePageHeader(
           uses the width before it ends in an ellipsis; without a trail a
           spacer keeps the actions at the end. */}
       <Show
-        when={
-          props.titlePlacement !== 'content' && props.breadcrumbs.length > 0
-        }
+        when={showsTrail()}
         fallback={<div class="box flex-1" aria-hidden="true" />}
       >
         <ScreenBreadcrumbTrail breadcrumbs={props.breadcrumbs} />
       </Show>
-      {/* Bottom-aligned with the title, so actions sit on its line. */}
+      {/* Centered on the title's line. */}
       <div
-        class="box flex-row items-center gap-3 self-end"
+        class="box flex-row items-center gap-3"
         data-component="ScreenBaseHeaderActions"
       >
         <Show when={hasScreenBaseActions(partition())}>
@@ -164,6 +176,13 @@ function WideShell(
       measure={props.measure}
     />
   );
+  const titleId = createUniqueId();
+  const shellNavigation = usePublishScreenNavigation(
+    () => props.breadcrumbs,
+    titleId
+  );
+  // On a subscreen the app bar draws the trail, the page heading included.
+  const trailInBar = () => shellNavigation() && props.breadcrumbs.length > 1;
   const titleInContent = () => props.titlePlacement === 'content';
   const hasLocalActions = () =>
     (props.actions?.length ?? 0) > 0 ||
@@ -178,6 +197,7 @@ function WideShell(
     <div
       ref={root}
       class="box flex-1 min-h-0 gap-2"
+      aria-labelledby={trailInBar() && !titleInContent() ? titleId : undefined}
       {...dataAttrs({
         component: 'ScreenBase',
         mode: 'wide',
@@ -185,8 +205,8 @@ function WideShell(
         screen: props.screenId,
       })}
     >
-      <Show when={!titleInContent() || hasLocalActions()}>
-        <WidePageHeader {...props} />
+      <Show when={(!titleInContent() && !trailInBar()) || hasLocalActions()}>
+        <WidePageHeader {...props} trailInBar={trailInBar()} />
       </Show>
       {body()}
     </div>
@@ -200,8 +220,8 @@ function WideShell(
  * `measure` holds its header to that centered column too: a scrolling body
  * centers its `ScreenColumn` inside a scroller that still spans the frame
  * (the scrollbar stays at the edge); a fixed body is itself held to the
- * column. Lives inside `AppFrame`, which owns the global
- * header island.
+ * column. Lives inside `AppFrame`; with screen navigation on, a subscreen's
+ * trail and heading move into the `AppBar` (`usePublishScreenNavigation`).
  */
 export function ScreenBaseWide(props: ScreenBaseProps): JSX.Element {
   // Resolve JSX labels once under the screen's providers, before chrome reads them.

@@ -75,9 +75,8 @@ export function materialVariables() {
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
     'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
     // A space's bar is the raised plastic washed with the space's accent
-    // (`--ui-accent`, set per space with `data-accent`), and taped.
+    // (`--ui-accent`, set per space with `data-accent`).
     'bar-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 16%, transparent), transparent 75%), ${vertical('surfaceOverlay', 'surfaceElevated')}`,
-    tape: `linear-gradient(180deg, ${v('highlightFaint')}, transparent), linear-gradient(color-mix(in srgb, ${ACCENT} 82%, transparent), color-mix(in srgb, ${ACCENT} 82%, transparent))`,
   };
 
   return [

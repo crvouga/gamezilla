@@ -113,6 +113,7 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
                 <GlobalMenuIdentityRoot>
                   <subs.Chrome>
                     <AppFrameChromeProvider
+                      screenNavigation
                       globalStatus={<AppStatus />}
                       notifications={<SpaceBarDestinations />}
                       globalTrailing={

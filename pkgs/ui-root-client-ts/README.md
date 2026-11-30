@@ -34,9 +34,9 @@ the panel finish (`--ui-finish-surface`) on a deeper floating shadow
 (`--ui-elev-bar`). `BarSurface` is the only way to draw one, and text, icons
 and focus keep the app's roles on it. A space's bar is the lighter raised
 plastic washed with the space's accent (`--ui-finish-bar-accent`, from
-`data-accent` / `--ui-accent`) and taped at its corner. Its tools are the
+`data-accent` / `--ui-accent`). Its tools are the
 secondary plastic keys, with End or Leave as the coral outline key, as
-Resign is in a game. The live pill and the account sit in the dark `well`.
+Resign is in a game. The live pill sits in the dark `well`.
 
 Game-prefixed color tokens and `--ui-finish-<game>-*` finishes belong only to
 playing surfaces. Component-local variables scope them to the board, leaving
@@ -153,21 +153,23 @@ preserve its interactive target when changing the size of its glyph.
    color. Overlay depth separates a sheet from the table.
 7. **One bar at a time.** The shell has three states, and only one bar
    shows in each. **A, the app:** wide layouts float the `AppBar`
-   (`AppFrame` `header`) at the top of the column: logo, one raised
-   plastic tile per destination (`aria-current="page"` on the current one),
-   the account in a well. Compact screens keep their own title/back bar and
+   (`AppFrame` `header`) at the top of the column: logo, the destinations
+   centered as raised plastic tiles (`aria-current="page"` on the current
+   one), then the account. On a subscreen the destinations give way to the
+   screen's breadcrumbs (`usePublishBreadcrumbs`), and the page keeps only
+   its own title. Compact screens keep their own title/back bar and
    navigate from the floating `BottomTabBar`. **B, a space is open:** its
    `SpaceBar` replaces the app bar (`useSetAppFrameHeader(false)`); the two
    never stack, so a board keeps the window's height. The space's bar is
-   raised plastic washed with the space's accent and taped at its corner, so a person
+   raised plastic washed with the space's accent, so a person
    always knows they are inside a space, and it keeps the notifications
    bell in sight (`AppFrameChromeProvider` `notifications`). **C, a space is
    minimized:** the app bar returns with the space's `LiveSpacePill`
    (`usePublishLiveSpace`); on a phone the pill docks above the tab bar
-   (`BottomTabBar` `dock`). Minimizing and reopening run through
-   `runShellTransition`: the open space and its pill share the `live-space`
-   view-transition name, so the space shrinks into the pill and grows back
-   out of it, a plain fade under reduced motion.
+   (`BottomTabBar` `dock`). Minimizing runs through `runShellTransition`:
+   the open space and its pill share the `live-space` view-transition name,
+   so the space shrinks into the pill, a plain fade under reduced motion.
+   Reopening from the pill is immediate.
    **Left-aligned.** Header titles sit after the back control and line up
    with the body. Only identity heroes and full-screen empty states center.
 8. **Each fact is its own tag.** Metadata strips are rows of `Badge`s, never

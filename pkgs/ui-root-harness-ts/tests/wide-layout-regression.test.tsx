@@ -159,10 +159,29 @@ describe('wide layout canvas and centered measure', () => {
       WIDE
     );
     const actions = mustQuery('[data-component="ScreenBaseHeaderActions"]');
-    expect(actions.className).toMatch(/\bself-end\b/);
     expect(actions.textContent).toContain('Find friends');
     expect(classes('[data-component="ScreenBaseHeader"]')).toMatch(
       /\bitems-end\b/
+    );
+  });
+
+  test('a lone title and its actions share one centered line', () => {
+    renderUi(
+      framed(() => (
+        <MenuScreen
+          screenId="spaces"
+          breadcrumbs={[{ name: 'Spaces' }]}
+          actions={[
+            { type: 'secondary', label: 'New space', onClick: () => {} },
+          ]}
+        >
+          <p class="text">{'rows'}</p>
+        </MenuScreen>
+      )),
+      WIDE
+    );
+    expect(classes('[data-component="ScreenBaseHeader"]')).toMatch(
+      /\bitems-center\b/
     );
   });
 
@@ -210,11 +229,9 @@ describe('wide layout canvas and centered measure', () => {
     }
   );
 
-  // On desktop every screen's content starts on the frame column's edge,
-  // the edge the space's top bar and every other screen use: an embedded
-  // menu keeps its measure there instead of centring in the frame.
+  // A main menu is centered in its host at every width, title included.
   test.each([1024, 1440])(
-    'an embedded menu starts its title and rows on the frame edge at width %i',
+    'an embedded menu centers its title and rows at width %i',
     (width) => {
       renderUi(
         () => (
@@ -227,8 +244,7 @@ describe('wide layout canvas and centered measure', () => {
         { width, height: 900 }
       );
       const column = mustQuery('[data-component="ScrollViewContent"]');
-      expect(column.className).not.toMatch(/\bmx-auto\b/);
-      expect(column.className).toMatch(/\bself-start\b/);
+      expect(column.className).toMatch(/\bmx-auto\b/);
       expect((column as HTMLElement).style.maxWidth).toBe(
         SCREEN_MAX_WIDTH.menu
       );

@@ -19,5 +19,5 @@ export const maxWidth = readGroup({}, size.maxWidth, readPx);
 /** The switch track and knob; the knob travels `width - height`. */
 export const toggleSize = readGroup({}, size.toggle, readPx);
 
-/** The floating paper bars: their height and the tape on a space's bar. */
+/** The floating bars: their height. */
 export const barSize = readGroup({}, size.bar, readPx);

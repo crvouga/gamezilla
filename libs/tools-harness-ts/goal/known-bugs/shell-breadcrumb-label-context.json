@@ -1,0 +1,4 @@
+{
+  "summary": "The app bar evaluated JSX breadcrumb labels outside their screen providers and mounted labels repeatedly.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/app-bar-breadcrumbs.test.tsx"
+}

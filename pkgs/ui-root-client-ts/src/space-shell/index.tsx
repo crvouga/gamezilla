@@ -144,7 +144,7 @@ export function SpaceShell(props: SpaceShellProps): JSX.Element {
 export type SpaceBarProps = SpaceShellChrome & {
   /** See `SpaceShellProps.nameAs`. */
   nameAs?: 'heading' | 'context' | undefined;
-  /** The space's accent: its tape and the tint of its sheet. */
+  /** The space's accent: the tint of its sheet. */
   accent?: BarAccent | undefined;
 };
 
@@ -291,8 +291,8 @@ function Where(props: SpaceBarProps): JSX.Element {
  * what the space is showing and the space's name, the app's status and its
  * notifications bell (an invitation is never invisible mid-game), then
  * People, Settings, Minimize and End (or Leave). It is the app bar's
- * plastic, but the lighter raised plate washed with the space's accent and
- * taped at its corner, so a person always knows they are inside a space. Minimize shrinks the
+ * plastic, but the lighter raised plate washed with the space's accent, so
+ * a person always knows they are inside a space. Minimize shrinks the
  * space into its `LiveSpacePill` (`runShellTransition`).
  */
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
@@ -305,7 +305,6 @@ export function SpaceBar(props: SpaceBarProps): JSX.Element {
         shape="bar"
         as="header"
         accent={props.accent ?? 'primary'}
-        tape
         dataSet={{ component: 'SpaceBar', 'space-row': 'actions' }}
       >
         <div class={barStyles['spaceBarContext']}>
