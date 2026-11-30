@@ -3,7 +3,6 @@ import { runWorkerHttp } from './worker-http';
 import {
   businessEventDeliveryOptions,
   ensureWorkerTelemetry,
-  isDeployed,
   telemetryEndpointOptions,
   type WorkerTelemetryRuntime,
 } from './worker-telemetry';
@@ -284,12 +283,10 @@ async function bootApp(env: ApiWorkerEnv): Promise<App> {
     serverUrl,
     ...telemetryEndpointOptions(env),
     ...businessEventDeliveryOptions(env, workerHttp, wallTimers),
-    observabilityCollectorToken: isDeployed(env)
-      ? null
-      : env.OBSERVABILITY_COLLECTOR_TOKEN?.trim() || null,
-    observabilityCollectorUser: isDeployed(env)
-      ? null
-      : env.OBSERVABILITY_COLLECTOR_USER?.trim() || null,
+    observabilityCollectorToken:
+      env.OBSERVABILITY_COLLECTOR_TOKEN?.trim() || null,
+    observabilityCollectorUser:
+      env.OBSERVABILITY_COLLECTOR_USER?.trim() || null,
     skipDatabaseUrlPolicy: false,
     fetch: observedFetch,
   };
