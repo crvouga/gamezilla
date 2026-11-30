@@ -7,14 +7,16 @@ import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { JOURNEY_WAIT_MS, tap } from './journey-gestures';
 import type { JourneyHost } from './journey-types';
 
-/** What shows once the game is chosen: its choices, or a puzzle section it restored. */
-const GAME_OPEN = [
-  Handles.gameChoices,
+/** The puzzle screens hydration can restore: any section, not only the one asked for. */
+const RESTORED = [
   'content-library',
   'content-author',
   'content-attempt',
   'content-edition',
 ] as const;
+
+/** What shows once the game is chosen: its choices, or a puzzle section it restored. */
+const GAME_OPEN = [Handles.gameChoices, ...RESTORED] as const;
 
 /**
  * One of a puzzle game's sections (play, build, history), from wherever
@@ -32,7 +34,7 @@ export async function openContentLibrary(
     visibleOr: [...GAME_OPEN],
   });
   if (!(await anyVisible(ui, GAME_OPEN)))
-    await tapOrObserve(ui, Handles.gameMenu(gameId), Handles.gameChoices);
+    await tapOrObserve(ui, Handles.gameMenu(gameId), GAME_OPEN);
   // Selecting the section can coincide with hydration restoring it: observe
   // that destination before sending a gesture to the replaced choices.
   const choice = Handles.gameChoice(SECTION_SCREEN[section]);
@@ -41,8 +43,11 @@ export async function openContentLibrary(
     .get(mark)
     .wait('visible', { timeoutMs: JOURNEY_WAIT_MS, visibleOr: [choice] })
     .catch(() => undefined);
+  // regression: content-library-restored-another-section
+  // The account's last section (History from another device) can replace
+  // the choices instead of the one asked for; navigation continues from it.
   if (!(await ui.get(mark).isVisible()) && (await ui.get(choice).isVisible()))
-    await tapOrObserve(ui, choice, mark);
+    await tapOrObserve(ui, choice, [mark, ...RESTORED]);
   await openContentSection({ ui, timeoutMs: JOURNEY_WAIT_MS }, section);
 }
 
@@ -72,15 +77,18 @@ async function anyVisible(
 async function tapOrObserve(
   ui: Driver,
   target: string,
-  destination: string
+  destinations: readonly [string, ...string[]]
 ): Promise<void> {
   try {
     await tap(ui, target);
   } catch (error) {
-    // Observe the restored destination without sending another click. If
-    // restoration never arrives, preserve the original gesture failure.
+    // Observe whichever screen restoration drew without sending another
+    // click. If none arrives, preserve the original gesture failure.
+    const [first, ...others] = destinations;
     try {
-      await ui.get(destination).expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
+      await ui
+        .get(first)
+        .wait('visible', { timeoutMs: JOURNEY_WAIT_MS, visibleOr: others });
     } catch {
       throw error;
     }
