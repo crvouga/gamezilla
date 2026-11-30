@@ -3,9 +3,10 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { HeldRows, TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 
+/** The host's people. `host_id` names the hosting device, never a person. */
 function hostTopics(row: Record<string, unknown>): Topic[] {
   const out: Topic[] = [];
-  for (const key of ['host_member_id', 'host_account_id', 'host_id'] as const) {
+  for (const key of ['host_member_id', 'host_account_id'] as const) {
     const v = row[key];
     if (typeof v === 'string' && v.length > 0) out.push(`user:${v}`);
   }
