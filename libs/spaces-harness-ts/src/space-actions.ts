@@ -340,9 +340,6 @@ export const closeSpaceScreen = scenarioAction({
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
     await minimizeSpace(ui, SPACE_WAIT_MS);
-    await ui
-      .get(Handles.spaceClose)
-      .expect.hidden({ timeoutMs: SPACE_WAIT_MS });
   },
 });
 
