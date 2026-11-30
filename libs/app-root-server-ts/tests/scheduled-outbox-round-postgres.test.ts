@@ -5,6 +5,7 @@ import {
   isPlainRecord,
 } from '@pkgs/message-shared-ts/message';
 import { ObjectStoreImplInMemory } from '@pkgs/object-store-root-shared-ts/impl-in-memory';
+import { createServiceRecorder } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { OUTBOX_RECONCILIATION_WINDOW_MS } from '@pkgs/outbox-shared-ts/ensure-deliveries';
 import { Outbox } from '@pkgs/outbox-shared-ts/outbox';
@@ -15,6 +16,7 @@ import type {
   SqlTx,
 } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { raw, type Sql } from '@pkgs/sql-root-shared-ts/sql';
+import { reconcileSyncEnginePostgres } from '@pkgs/sync-engine-shared-ts/reconcile-sync-engine-postgres';
 
 const Ping = createMessageNamespace('outbox', 'scheduled-round')(
   'ping',
@@ -34,6 +36,11 @@ async function openScheduledOutbox() {
     dbScope: db.dbScope,
     alreadyInTransaction: false,
   });
+  await reconcileSyncEnginePostgres(db, {
+    dbScope: db.dbScope,
+    alreadyInTransaction: false,
+  });
+  const counted: string[] = [];
   const registry = new OutboxConsumerRegistry();
   const seen: string[] = [];
   registry.register({
@@ -49,6 +56,7 @@ async function openScheduledOutbox() {
   return {
     db,
     seen,
+    counted,
     env,
     advance: (ms: number) => {
       now += ms;
@@ -71,6 +79,12 @@ async function openScheduledOutbox() {
         consumerRegistry: registry,
         objectStore: new ObjectStoreImplInMemory(),
         pubsub: null,
+        service: createServiceRecorder((_value, dimensions) => {
+          counted.push(
+            `${dimensions['app.service.target']}:${dimensions['app.outcome']}`
+          );
+          return true;
+        }),
       }),
   };
 }
@@ -194,6 +208,37 @@ test('a scheduled round subscribes its consumers so later events get deliveries 
     h.advance(1);
     await h.round();
     expect(h.seen).toEqual(['ping-3']);
+  } finally {
+    await h.db.disconnect();
+  }
+});
+
+test('a scheduled round checks each settled confirmed change once', async () => {
+  const h = await openScheduledOutbox();
+  try {
+    const confirm = async (mutation: string, seq: number, logged: number) => {
+      const at = h.env.now().toISOString();
+      await h.db.run(sql`
+        INSERT INTO sync_engine_mutations_applied (id, mutation_id, client_id, seq, status, created_at, updated_at, deleted_at)
+        VALUES (${`applied:${mutation}`}, ${mutation}, ${'phone'}, ${seq}, ${'applied'}, ${at}, ${at}, ${null})
+      `);
+      for (let n = 0; n < logged; n++)
+        await h.db.run(sql`
+          INSERT INTO sync_engine_observability_events (id, event_name, user_id, mutation_id, created_at, updated_at, deleted_at)
+          VALUES (${`${mutation}-${n}`}, ${'app.mutation.persisted'}, ${'alice'}, ${mutation}, ${at}, ${at}, ${null})
+        `);
+    };
+    await confirm('kept', 1, 1);
+    h.advance(1_000);
+    await confirm('lost', 2, 0);
+    h.advance(6 * 60_000);
+    await h.round();
+    h.advance(60_000);
+    await h.round();
+    expect(h.counted.filter((c) => c.startsWith('change-kept'))).toEqual([
+      'change-kept-exactly:good',
+      'change-kept-exactly:bad',
+    ]);
   } finally {
     await h.db.disconnect();
   }

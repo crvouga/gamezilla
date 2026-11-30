@@ -20,6 +20,7 @@ import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import { registerBillingPrivacyConsumers } from './account-privacy-consumers';
 import { BillingApp } from './billing-app';
 import { registerMembershipRecheck } from './membership-recheck-consumer';
+import { registerPaymentAccessCheck } from './payment-access-consumer';
 
 export function createBillingSubApp(
   billing: MembershipProviders | null,
@@ -74,6 +75,7 @@ export function createBillingServer(billing: MembershipProviders | null) {
     registerOutbox: (registry) => {
       registerBillingPrivacyConsumers(registry, billing);
       registerMembershipRecheck(registry, billing);
+      registerPaymentAccessCheck(registry);
     },
     routes: (ctx) =>
       createBillingSubApp(billing, () => ctx.clock.now(), ctx.createId),

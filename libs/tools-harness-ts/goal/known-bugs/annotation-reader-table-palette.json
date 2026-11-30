@@ -1,0 +1,4 @@
+{
+  "summary": "After the premium game table theme (#1102) the board's annotation arrows paint green #3ddba4, red #ff6b6b and blue #4db8ff, but the annotation observer still named only the retired #4ade80, #ff8388 and #70b1ff, reporting the activity's primary green and danger red as unrecognized and failing the annotation appearance scenarios. Recognize the table palette, keeping independent color-name expectations.",
+  "regressionTest": "pkgs/chess-board-root-harness-ts/tests/annotation-color.test.ts"
+}

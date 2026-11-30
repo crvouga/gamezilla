@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { StackHorizontal } from '../stack';
 import Example from './game-tile.example';
 import { GameTile } from './index';
 
@@ -16,12 +17,10 @@ export const Motifs: StoryObj = {
   render: () => <Example />,
 };
 
-export const PongAppIcon: StoryObj = {
+/** Full-size Connect Four app artwork uses the same cobalt and stamped discs as play. */
+export const DiscsAppIcon: StoryObj = {
+  args: { motif: 'discs', size: 'hero' },
   tags: ['viewport-responsive'],
-  render: () => <GameTile motif="court" size="hero" />,
-};
-export const PongRowIcon: StoryObj = {
-  render: () => <GameTile motif="court" size="md" />,
 };
 
 /** Sokoban's loading-bay icon at its smallest and menu sizes. */
@@ -31,8 +30,21 @@ export const Sokoban: StoryObj = {
   render: (args) => <GameTile {...args} motif="crates" />,
 };
 
-/** Full-size Connect Four app artwork uses the same cobalt and stamped discs as play. */
-export const DiscsAppIcon: StoryObj = {
-  args: { motif: 'discs', size: 'hero' },
+/** Sand and timber artwork at navigation and menu sizes. */
+export const QuoridorIcon: StoryObj = {
   tags: ['viewport-responsive'],
+  render: () => (
+    <StackHorizontal gap="lg" align="center">
+      <GameTile motif="walls" size="md" />
+      <GameTile motif="walls" size="hero" />
+    </StackHorizontal>
+  ),
+};
+
+export const PongAppIcon: StoryObj = {
+  tags: ['viewport-responsive'],
+  render: () => <GameTile motif="court" size="hero" />,
+};
+export const PongRowIcon: StoryObj = {
+  render: () => <GameTile motif="court" size="md" />,
 };

@@ -74,8 +74,5 @@ output "adoption_keys" {
     rule_group_names = {
       for key, group in local.rule_groups : key => "${group.name}${local.group_suffix}"
     }
-    slo_names = {
-      for key, slo in local.objectives : key => "${slo.name} — ${var.environment}"
-    }
   }
 }

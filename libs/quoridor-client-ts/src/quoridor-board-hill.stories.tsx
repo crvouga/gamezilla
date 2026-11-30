@@ -226,6 +226,7 @@ export const PassAndContinue: Story = {
 };
 
 /** Each of the four pawns moves, then South places a wall. */
+// regression: quoridor-hill-toolbar-wrap-clips-picker
 export const FourPlayerRound: Story = {
   render: renderHillJourney,
   play: async ({ canvasElement }) => {

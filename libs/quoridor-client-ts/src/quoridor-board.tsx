@@ -284,12 +284,14 @@ function WallConfirmation(props: {
     >
       <Button
         title={t`Place wall`}
+        size="sm"
         disabled={!props.enabled}
         dataSet={{ testid: `${props.testId}-wall-commit` }}
         onClick={props.commit}
       />
       <Button
         title={t`Cancel`}
+        size="sm"
         variant="outline"
         dataSet={{ testid: `${props.testId}-wall-cancel` }}
         onClick={props.cancel}
