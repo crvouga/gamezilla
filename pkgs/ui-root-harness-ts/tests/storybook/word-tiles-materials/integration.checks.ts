@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
-// regression: word-tiles-artwork-opaque-finish
 for (const width of [390, 1440]) {
   for (const story of [
     'screens-games-word-tiles-board--your-turn',
@@ -48,3 +47,22 @@ for (const width of [390, 1440]) {
     });
   }
 }
+
+// regression: word-tiles-artwork-opaque-finish
+test('storybook integration: word-tiles materials row artwork has no opaque cover', async ({
+  page,
+}) => {
+  await verifyStoryScenario(page, 'games-word-tiles-artwork--row', {
+    width: 390,
+    height: 900,
+    suffix: '',
+    globals: { theme: 'dark' },
+  });
+  const cover = await page
+    .locator('[data-component="GameTile"] > span')
+    .evaluate((node) => {
+      const paint = getComputedStyle(node, '::after');
+      return { image: paint.backgroundImage, color: paint.backgroundColor };
+    });
+  expect(cover).toEqual({ image: 'none', color: 'rgba(0, 0, 0, 0)' });
+});
