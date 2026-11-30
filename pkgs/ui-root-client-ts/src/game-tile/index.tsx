@@ -6,6 +6,7 @@ import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import { CourtArtwork } from './court-artwork';
 import styles from './game-tile.module.css';
+import { Crates } from './sokoban-art';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -237,31 +238,6 @@ function Letters(): JSX.Element {
       >
         Z
       </text>
-    </>
-  );
-}
-
-function Crates(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['line']}
-        d="M0 10h40M0 20h40M0 30h40M10 0v10M30 0v10M20 10v10M10 20v10M30 20v10M20 30v10"
-        fill="none"
-        stroke-width="1"
-      />
-      <path class={styles['c3']} d="m8 14 7-6h16l-5 6z" />
-      <path class={styles['glint']} d="m8 14 7-6h16l-5 6z" />
-      <path class={styles['c3']} d="m26 14 5-6v17l-5 7z" />
-      <path class={styles['shade']} d="m26 14 5-6v17l-5 7z" />
-      <rect class={styles['c3']} x="8" y="14" width="18" height="18" rx="1" />
-      <path
-        class={styles['cut']}
-        d="M11 17l12 12M23 17L11 29"
-        fill="none"
-        stroke-width="2"
-        stroke-linecap="round"
-      />
     </>
   );
 }
