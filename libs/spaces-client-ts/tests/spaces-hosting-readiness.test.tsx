@@ -1,8 +1,13 @@
 import { expect, test } from 'bun:test';
+import { ModerationProvider } from '@libs/moderation-client-ts/moderation-context';
+import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
+import { SpaceOpenRoomsStoreProvider } from '@libs/spaces-client-ts/space-open-rooms-store';
 import { SpacesLobbyView } from '@libs/spaces-client-ts/spaces-lobby-view';
 import { useSpacesLobby } from '@libs/spaces-client-ts/use-spaces-lobby';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { i18n } from '@lingui/core';
+import { ClockProvider } from '@pkgs/clock-client-ts/solid';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { I18nProvider } from '@pkgs/lingui-solid-client-ts/runtime';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { SecureStorageStoreProvider } from '@pkgs/secure-storage-root-client-ts/solid';
@@ -20,8 +25,8 @@ import { flush } from 'solid-js';
 type LobbyRead = 'hosted' | 'list' | 'other';
 
 function lobbyRead(query: Sql<unknown>): LobbyRead {
-  if (query.sql.includes('AS hosted')) return 'hosted';
-  if (query.sql.includes('host_member_id')) return 'list';
+  if (/AS hosted\b/.test(query.sql)) return 'hosted';
+  if (query.sql.includes('AS hosted_by_viewer')) return 'list';
   return 'other';
 }
 
@@ -63,6 +68,12 @@ function mountLobby() {
         },
       };
     },
+    mutationFeedback: () => ({
+      getHydrated: () => true,
+      getSnapshot: () => [],
+      subscribe: () => () => undefined,
+    }),
+    subscribeQuery: () => ({ unsubscribe: () => undefined }),
     status: {
       getSnapshot: () => ({ hasEverSynced: true, online: true }),
       subscribe: () => () => undefined,
@@ -73,6 +84,7 @@ function mountLobby() {
     setItem: () => Promise.resolve(),
     deleteItem: () => Promise.resolve(),
   });
+  const time = createHarnessClock();
   const view = render(() => (
     <I18nProvider i18n={i18n}>
       <ThemeProvider>
@@ -82,7 +94,13 @@ function mountLobby() {
         >
           <SecureStorageStoreProvider value={store}>
             <SyncEngineProvider value={engine}>
-              <Lobby />
+              <ModerationProvider rules={shippedModerationRules()}>
+                <ClockProvider clock={time.clock} timers={time.timers}>
+                  <SpaceOpenRoomsStoreProvider>
+                    <Lobby />
+                  </SpaceOpenRoomsStoreProvider>
+                </ClockProvider>
+              </ModerationProvider>
             </SyncEngineProvider>
           </SecureStorageStoreProvider>
         </IdProvider>
@@ -100,6 +118,8 @@ function mountLobby() {
   return {
     dispose: () => view.unmount(),
     answerHosted: (count: number) => answer('hosted', [{ hosted: count }]),
+    answerHostedCard: () =>
+      answer('list', [{ id: 'space-host-1', hosted_by_viewer: 1 }]),
     answerListEmpty: () => answer('list', []),
   };
 }
@@ -166,4 +186,18 @@ test('an answered lobby reflects every hosting count, including zero', async () 
       }
     })
   );
+});
+
+// regression: hosted-space-moves-at-boot
+test('the first hosted card says Open while its detail reads are still empty', async () => {
+  const lobby = mountLobby();
+  try {
+    await identityResolved();
+    lobby.answerHosted(1);
+    lobby.answerHostedCard();
+    expect(screen.getByText('Open')).toBeVisible();
+    expect(screen.queryByText('Shared with you')).toBeNull();
+  } finally {
+    lobby.dispose();
+  }
 });

@@ -1,0 +1,4 @@
+{
+  "summary": "A hosted space first appeared under Shared with you with a Join action, then jumped under Hosting when a second read identified its host.",
+  "regressionTest": "libs/spaces-client-ts/tests/spaces-hosting-readiness.test.tsx"
+}
