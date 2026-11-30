@@ -26,48 +26,88 @@ function routeKey(previous: number | undefined, current: number | undefined) {
 /** Each board cell's size and whether its endpoint label stays inside it. */
 function cellGeometry(page: Page) {
   return page.getByTestId('numberlink-board').evaluate((board) => {
-    const cells = [...board.querySelectorAll('button')];
-    return cells.map((cell) => {
+    const context = document.createElement('canvas').getContext('2d');
+    const round = (value: number) => Math.round(value * 100) / 100;
+    const edges = (r: {
+      left: number;
+      top: number;
+      right: number;
+      bottom: number;
+    }) => [r.left, r.top, r.right, r.bottom].map(round);
+    // Down, what must fit is the glyphs' ink. A text box also holds the
+    // font's empty ascent and descent, which differ from font to font, so
+    // the ink is found from the text box's first and last line and the
+    // font's own metrics (a label may wrap onto two lines).
+    const inkOf = (
+      label: HTMLElement,
+      text: DOMRect,
+      style: CSSStyleDeclaration
+    ) => {
+      if (!context) return null;
+      context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const metrics = context.measureText(label.textContent);
+      return [
+        text.top +
+          metrics.fontBoundingBoxAscent -
+          metrics.actualBoundingBoxAscent,
+        text.bottom -
+          metrics.fontBoundingBoxDescent +
+          metrics.actualBoundingBoxDescent,
+      ] as const;
+    };
+    const measure = (label: HTMLElement) => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const text = range.getBoundingClientRect();
+      const style = getComputedStyle(label);
+      return {
+        text,
+        // Inside the endpoint's own border, not merely inside the cell.
+        ring: label.getBoundingClientRect(),
+        border: Number.parseFloat(style.borderLeftWidth),
+        fontSize: style.fontSize,
+        ink: inkOf(label, text, style),
+      };
+    };
+    // Across: inside the endpoint's own border, where long labels touched
+    // it. Down: the glyphs inside that border too. Half a pixel absorbs
+    // sub-pixel layout rounding. And the endpoint inside its cell.
+    const fits = (box: DOMRect, m: ReturnType<typeof measure>) => {
+      const { text, ring, border, ink } = m;
+      const inside = (outer: DOMRect, inner: DOMRect) =>
+        inner.left >= outer.left &&
+        inner.right <= outer.right &&
+        inner.top >= outer.top &&
+        inner.bottom <= outer.bottom;
+      const innerRing = new DOMRect(
+        ring.left + border - 0.5,
+        ring.top + border - 0.5,
+        ring.width - 2 * border + 1,
+        ring.height - 2 * border + 1
+      );
+      if (ink === null) return false;
+      const glyphs = new DOMRect(
+        text.left,
+        ink[0],
+        text.width,
+        ink[1] - ink[0]
+      );
+      return inside(innerRing, glyphs) && inside(box, ring);
+    };
+    return [...board.querySelectorAll('button')].map((cell) => {
       const box = cell.getBoundingClientRect();
       const label = cell.querySelector('span');
-      const range = document.createRange();
-      if (label) range.selectNodeContents(label);
-      const text = label ? range.getBoundingClientRect() : null;
-      // Inside the endpoint's own border, not merely inside the cell.
-      const ring = label?.getBoundingClientRect();
-      const border = label
-        ? Number.parseFloat(getComputedStyle(label).borderLeftWidth)
-        : 0;
-      const round = (value: number | undefined) =>
-        value === undefined ? null : Math.round(value * 100) / 100;
+      const m = label ? measure(label) : null;
       return {
         name: cell.getAttribute('aria-label'),
         width: box.width,
         height: box.height,
-        text:
-          text === null
-            ? null
-            : [text.left, text.top, text.right, text.bottom].map(round),
-        ring:
-          ring === undefined
-            ? null
-            : [ring.left, ring.top, ring.right, ring.bottom].map(round),
-        border,
-        fontSize: label ? getComputedStyle(label).fontSize : null,
-        labelFits:
-          text === null ||
-          ring === undefined ||
-          // Across: inside the endpoint's own border, where long labels
-          // touched it. Down: a text box includes the font's empty ascent
-          // and descent, so it must stay within the endpoint and centred.
-          // Half a pixel absorbs sub-pixel layout rounding.
-          (text.left >= ring.left + border - 0.5 &&
-            text.right <= ring.right - border + 0.5 &&
-            text.top >= ring.top - 0.5 &&
-            text.bottom <= ring.bottom + 0.5 &&
-            Math.abs(text.top + text.bottom - (ring.top + ring.bottom)) <= 2 &&
-            ring.left >= box.left &&
-            ring.right <= box.right),
+        text: m ? edges(m.text) : null,
+        ink: m?.ink ? m.ink.map(round) : null,
+        ring: m ? edges(m.ring) : null,
+        border: m ? m.border : 0,
+        fontSize: m ? m.fontSize : null,
+        labelFits: m === null || fits(box, m),
       };
     });
   });
@@ -86,7 +126,7 @@ test('storybook integration: numberlink-states labels fit narrow cells', async (
       .filter((cell) => !cell.labelFits)
       .map(
         (cell) =>
-          `${cell.name} text=${JSON.stringify(cell.text)} ring=${JSON.stringify(cell.ring)} border=${cell.border} font=${cell.fontSize}`
+          `${cell.name} text=${JSON.stringify(cell.text)} ink=${JSON.stringify(cell.ink)} ring=${JSON.stringify(cell.ring)} border=${cell.border} font=${cell.fontSize}`
       );
     expect(overflowing).toEqual([]);
   }
