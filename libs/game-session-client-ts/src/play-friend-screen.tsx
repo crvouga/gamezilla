@@ -8,7 +8,7 @@ export function PlayFriendScreen(props: PlayScreenProps): JSX.Element {
     <WiredPlayScreen
       {...props}
       mode="vs-human"
-      fallbackTitle={<Trans>Play a Friend</Trans>}
+      fallbackTitle={<Trans>Play with friends</Trans>}
     />
   );
 }
