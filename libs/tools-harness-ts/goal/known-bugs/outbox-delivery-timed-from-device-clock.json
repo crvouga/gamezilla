@@ -1,0 +1,4 @@
+{
+  "summary": "Delivery of a change to the people it concerns was timed from the device's clock, not from when the app saved it: the server replays a mutation with env.now pinned to the device's createdAt, and Outbox.send stamped the event's created_at and available_at with it. Delivery latency (server now minus available_at) therefore included upload time and device clock skew; a device clock behind the server's made prompt deliveries bad, and one ahead held the change back from delivery until the server's clock reached the device's. 'Changes are passed on quickly' and 'never held back' read 9% and 25% good in production. Fixed by stamping outbox events with the server's clock (env.serverNow) when a mutation is replayed.",
+  "regressionTest": "libs/app-root-server-ts/tests/outbox-delivery-clock.test.ts"
+}
