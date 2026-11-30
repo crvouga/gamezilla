@@ -160,7 +160,8 @@ type BarButtonProps = {
 
 /**
  * One of the space's tools: a labeled plastic key (a coral outline when it
- * ends or leaves the space, as Resign does in a game), an icon on a phone.
+ * ends or leaves the space, as Resign does in a game), an icon on a phone
+ * whose name opens to its left.
  */
 function BarButton(props: BarButtonProps): JSX.Element {
   const mode = useLayoutMode();
@@ -175,7 +176,9 @@ function BarButton(props: BarButtonProps): JSX.Element {
               label={props.label}
               size={44}
               tooltip="default"
-              tooltipPlacement={props.action === 'end' ? 'left' : 'bottom'}
+              // The tools close the bar's row: each name opens beside its
+              // key, in the row, never down over the stage's heading.
+              tooltipPlacement="left"
               onClick={press}
               dataSet={dataSet()}
             >
