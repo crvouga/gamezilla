@@ -38,6 +38,8 @@ export type StackPlan = {
     readonly s3: number;
     readonly observability: {
       readonly collector: number;
+      readonly tempo: number;
+      readonly grafana: number;
     };
     /** One per API instance behind the balancer. */
     readonly apiNodes: readonly number[];
@@ -79,7 +81,7 @@ export async function createStackPlan(
       postgres: take(),
       openAi: take(),
       s3: take(),
-      observability: { collector: take() },
+      observability: { collector: take(), tempo: take(), grafana: take() },
       apiNodes: Array.from({ length: options.apiNodes }, () => take()),
       population: Array.from(
         { length: options.syntheticPopulationWorkers },

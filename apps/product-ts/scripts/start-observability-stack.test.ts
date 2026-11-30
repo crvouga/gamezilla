@@ -10,6 +10,7 @@ const TRACE_ID = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 test('the native collector stores traces, logs, and metrics as OTLP JSON', async () => {
   const dataDir = await mkdtemp(join(tmpdir(), 'gz-obs-'));
   const stack = await startObservabilityStack({
+    backend: 'native',
     instanceId: 'obs-test',
     dataDir,
   });

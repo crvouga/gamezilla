@@ -29,10 +29,27 @@ let destinationCheckedAt = 0;
 
 type Notes = NonNullable<GitHubBugReportRecordsOptions['notes']>;
 
+const SESSION = /^[a-zA-Z0-9_-]{8,64}$/;
+
 /** What this repository's own tools make of a bug report. */
-const agentNotes: Notes = () => [
-  "To fix it, run `/feedback-implement` with this issue's number.",
-];
+const agentNotes: Notes = (report) => {
+  const session = report.debugInfo.details.find(
+    (detail) => detail.name === 'session'
+  );
+  const value =
+    session?.status === 'available'
+      ? (session.value as { sessionId?: unknown } | null)
+      : null;
+  const sessionId = value?.sessionId;
+  return [
+    ...(typeof sessionId === 'string' && SESSION.test(sessionId)
+      ? [
+          `Telemetry of the same visit: \`bun obs find ${sessionId} --source prod\`.`,
+        ]
+      : []),
+    "To fix it, run `/feedback-implement` with this issue's number.",
+  ];
+};
 
 /**
  * Every address this environment serves the app from: the ones it declares,
