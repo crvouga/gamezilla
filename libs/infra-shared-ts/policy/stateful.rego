@@ -45,9 +45,6 @@ deletable := {
 	"infisical_secret",
 	"infisical_secret_import",
 	"terraform_data",
-	"railway_service",
-	"railway_service_instance",
-	"railway_variable_collection",
 	"aws_acm_certificate",
 	"aws_acm_certificate_validation",
 	"aws_cloudwatch_log_group",
@@ -61,8 +58,6 @@ deletable := {
 	"aws_iot_domain_configuration",
 	"aws_lambda_function",
 	"aws_lambda_permission",
-	# Synthetic Population Workers hold only disposable client instances; identity, leases,
-	# matchmaking and games remain in the existing durable services.
 }
 
 # Addresses an ordinary apply may delete even though their type is protected.
@@ -70,20 +65,15 @@ deletable := {
 # an address with a key), so that instance is named here. Drop an entry once
 # every environment has applied without it.
 retired := {
-	# Railway held only disposable clients; accounts and games remain in Postgres.
-	"railway_project.this",
-	"railway_environment.this[\"dev\"]",
-	"railway_environment.this[\"prd\"]",
-	"module.secrets.random_password.generated_value[\"POPULATION_WORKER_TOKEN\"]",
 	# The reports bucket was deleted; retire its read/write credentials. They
 	# account for most Cloudflare tokens, so exclude this intended removal
 	# from the production mass-delete brake. The app's S3 token stays managed.
 	"module.report_access.cloudflare_account_token.read",
 	"module.report_access.cloudflare_account_token.write",
-	# The old per-environment projects held only disposable population workers,
-	# with no volumes. Recreate those workers in fleet's shared project, then
-	# remove the old projects. Shared projects and environments stay protected.
-	"module.population_service.railway_project.worker",
+	# The retired live-update broker's token secret: tokens are no longer
+	# minted. Live updates run on the Worker's pub/sub hub, which uses the
+	# session itself. Deleting it loses no data.
+	"module.secrets.random_password.generated_value[\"EMQX_JWT_SECRET\"]",
 	# Sealed the Synthetic Users' sign-in secrets. They sign in with emailed
 	# links now, and nothing is sealed for them. Deleting it loses no data.
 	"module.secrets.random_password.generated_value[\"POPULATION_CREDENTIAL_SECRET\"]",
@@ -97,6 +87,36 @@ retired := {
 	"module.database.planetscale_neki_role.migrate",
 	"module.database.planetscale_neki_role.app",
 	"module.database.planetscale_neki_role.obs_read",
+}
+
+# Modules retired whole: every address under one may be deleted, and the
+# deletion is not read as a truncated plan. The AWS IoT broker (authorizer,
+# certificate, domain configuration, publisher key and its DNS records) held
+# no data; live updates run on the Worker's pub/sub hub. Drop the entry once
+# every environment has applied without it.
+retired_modules := {"module.pubsub"}
+
+retired_address(rc) if rc.address in retired
+
+retired_address(rc) if {
+	some module in retired_modules
+	startswith(rc.address, concat("", [module, "."]))
+}
+
+# The restore drill's branch is a disposable copy: it is restored from a
+# production backup, read once to prove the backup holds what production
+# holds, and destroyed by the same Infra job. Deleting it loses nothing the
+# backup and production do not still hold. Only these root addresses, and
+# only in a plan tofu.ts marks as the drill's; production's branch lives at
+# `module.database.…` in the foundation stack and stays protected.
+disposable_copy := {
+	"planetscale_postgres_branch.drill[0]",
+	"planetscale_postgres_branch_role.drill_read[0]",
+}
+
+drill_copy(rc) if {
+	input.restore_drill == true
+	rc.address in disposable_copy
 }
 
 # An array, not a set: two identical change objects are still two changes.
@@ -113,7 +133,8 @@ deny contains msg if {
 	some rc in managed_changes
 	deletes(rc)
 	not rc.type in deletable
-	not rc.address in retired
+	not retired_address(rc)
+	not drill_copy(rc)
 	msg := sprintf(
 		"%s: refusing to %s a %s — it may hold data. Use a `removed { lifecycle { destroy = false } }` block to stop managing it.",
 		[rc.address, verb(rc), rc.type],
@@ -121,6 +142,13 @@ deny contains msg if {
 }
 
 protection := input.variables.protection.value
+
+# Types retired on purpose, every instance at once, by a `removed` block with
+# `destroy = true`. Each is in `deletable`, so deleting it loses no data; the
+# brake below would otherwise read the intended removal as a truncated plan.
+# Hosted Grafana SLOs: dashboards only, retired so the generated alert rules
+# fit Grafana's rule cap. Drop the entry once production has applied it.
+retired_types := {"grafana_slo"}
 
 # A delete with no matching create: the configuration no longer declares it.
 drops(rc) if {
@@ -135,9 +163,10 @@ drops(rc) if {
 deny contains msg if {
 	protection == "production"
 	some type in {rc.type | some rc in managed_changes}
+	not type in retired_types
 
 	# Retired addresses are an intentional one-off delete, not a truncated plan.
-	instances := [rc | some rc in managed_changes; rc.type == type; not rc.address in retired]
+	instances := [rc | some rc in managed_changes; rc.type == type; not retired_address(rc)]
 	removed := [rc | some rc in instances; drops(rc)]
 	count(removed) >= 2
 	count(removed) * 2 > count(instances)

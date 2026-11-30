@@ -5,7 +5,7 @@
  */
 
 import type {
-  ExperiencePlatform,
+  ExperienceOsFamily,
   ExperienceStage,
 } from '@pkgs/observability-root-shared-ts/experience-metrics';
 
@@ -104,7 +104,7 @@ export function startupCodeBytes(
 /**
  * A device that has already opened the app comes back to its things on
  * the device (`relaunch`), as does a page restored from the back-forward
- * cache or a native app brought back to the front. Only a device opening
+ * cache. Only a device opening
  * the app for the first time launches cold.
  */
 export function launchStage(args: {
@@ -114,13 +114,32 @@ export function launchStage(args: {
   return args.restored || args.openedBefore ? 'relaunch' : 'cold-launch';
 }
 
-/** The platform a Capacitor shell reports, or the web without one. */
-export function experiencePlatformOf(capacitor: unknown): ExperiencePlatform {
-  if (typeof capacitor !== 'object' || capacitor === null) return 'web';
-  const read = (capacitor as { getPlatform?: unknown }).getPlatform;
-  if (typeof read !== 'function') return 'web';
-  const platform: unknown = read.call(capacitor);
-  return platform === 'ios' || platform === 'android' ? platform : 'web';
+/** What the browser says about the device it runs on. */
+export type DeviceIdentity = {
+  /** `navigator.userAgentData.platform`, where the browser offers it. */
+  readonly platform?: string | undefined;
+  readonly userAgent: string;
+  /** `navigator.maxTouchPoints`. */
+  readonly maxTouchPoints: number;
+};
+
+/**
+ * The device's operating system family. iPhones and iPads are `ios`,
+ * including an iPad whose Safari asks for desktop sites: it then names
+ * itself a Mac, and only its touch screen gives it away (no Mac has one).
+ * Android phones and tablets are `android`; everything else is `desktop`.
+ * The browser's client hint names the platform where it has one; the user
+ * agent string stands in elsewhere.
+ */
+export function osFamilyOf(device: DeviceIdentity): ExperienceOsFamily {
+  const named =
+    device.platform !== undefined && device.platform.length > 0
+      ? device.platform
+      : device.userAgent;
+  if (/android/i.test(named)) return 'android';
+  if (/iphone|ipad|ipod|^ios$/i.test(named)) return 'ios';
+  if (/mac/i.test(named) && device.maxTouchPoints > 1) return 'ios';
+  return 'desktop';
 }
 
 /** The share of `[startMs, endMs)` that the busy spans covered, overlaps counted once. */
@@ -198,6 +217,56 @@ export function unreportedInputs(
     missing += Math.max(0, since - (reported.get(type) ?? 0));
   }
   return missing;
+}
+
+/**
+ * Where a browser reports no long frames or long tasks, a heartbeat stands
+ * in: a timer due every `periodMs` fires late when the main thread was
+ * busy, and each beat's lateness beyond its period is busy time, taken as
+ * the span just before the beat. The spans feed {@link busyShare} over the
+ * same idle minutes as long frames do.
+ */
+/** A long task, as the browsers that report them define one. */
+const LONG_TASK_MS = 50;
+
+export function createHeartbeat(periodMs = 50) {
+  let previous: number | null = null;
+  return {
+    /** The beat stopped (the app left the screen): the next beat starts afresh. */
+    stop(): void {
+      previous = null;
+    },
+    /** A beat at `atMs`; the busy span its lateness shows, or `null`. */
+    beat(
+      atMs: number
+    ): { readonly startTime: number; readonly duration: number } | null {
+      const last = previous;
+      previous = atMs;
+      if (last === null) return null;
+      const late = atMs - last - periodMs;
+      // Timers run a little late as a matter of course; across 1,200 beats a
+      // minute, half a millisecond each would already spend the 1% budget.
+      // Only a beat held back as long as a long task (50 ms) was busy work,
+      // the same bar the long-frame path uses.
+      return late >= LONG_TASK_MS
+        ? { startTime: last + periodMs, duration: late }
+        : null;
+    },
+  };
+}
+
+/**
+ * Input to next paint where the browser has no Event Timing: from the
+ * event's own timestamp to `paintedAtMs`. `null` when the two do not share
+ * a clock (a timestamp after the paint).
+ */
+export function inputDelay(
+  eventAtMs: number,
+  paintedAtMs: number
+): number | null {
+  if (!Number.isFinite(eventAtMs) || !Number.isFinite(paintedAtMs)) return null;
+  if (eventAtMs > paintedAtMs) return null;
+  return paintedAtMs - eventAtMs;
 }
 
 /**

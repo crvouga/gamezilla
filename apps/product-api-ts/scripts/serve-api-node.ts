@@ -9,7 +9,8 @@
  * resolution, same Hono app. Only two things are supplied locally — the
  * listener (Bun instead of workerd) and the `ROOM` binding, which a Durable
  * Object namespace provides in production and {@link createBunRoomHost}
- * provides here.
+ * provides here, and the `PUBSUB_HUB` binding, whose hub
+ * {@link createLocalPubSubHub} holds in process.
  *
  * Everything it needs arrives as environment variables, so the orchestrator
  * can start as many of these as it likes on as many ports as it likes.
@@ -40,12 +41,23 @@ import {
   ROOM_GRANTS_HEADER,
 } from '@pkgs/room-root-server-ts/grants-header';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
+import {
+  createLocalPubSubHub,
+  LOCAL_PUBSUB_PUBLISH_PATH,
+  LOCAL_PUBSUB_SERVICE_PATH,
+  type PubSubSocketData,
+} from './local-pubsub-hub';
 
 const PORT = Number(process.env['API_NODE_PORT'] ?? 0);
 const NODE_ID = process.env['API_NODE_ID'] ?? 'api-a';
 /** Correlates the DO-shaped stub call back to the request Bun must upgrade. */
 const UPGRADE_HEADER = 'x-bun-room-upgrade';
 const log = createLogger({ name: 'api-node', now: wallClock.now });
+
+/** What a socket on this listener is: a room's, or the pub/sub hub's. */
+type SocketData =
+  | { readonly kind: 'room'; readonly room: BunRoomSocketData }
+  | { readonly kind: 'pubsub'; readonly pubsub: PubSubSocketData };
 
 function socketAttributes(data: BunRoomSocketData): Attributes {
   return {
@@ -153,8 +165,20 @@ const roomNamespace: RoomNamespace = {
   }),
 };
 
+const pubsubHub = createLocalPubSubHub({
+  apiOrigin: process.env['API_URL'],
+  serviceToken: process.env['LOCAL_ROOM_SERVICE_TOKEN'] ?? '',
+  createId: () => crypto.randomUUID(),
+  logger: createLogger({ name: 'pubsub-hub', now: wallClock.now }),
+  upgradeHeader: UPGRADE_HEADER,
+});
+
 function workerEnv(): ApiWorkerEnv {
-  return { ...process.env, ROOM: roomNamespace };
+  return {
+    ...process.env,
+    ROOM: roomNamespace,
+    PUBSUB_HUB: pubsubHub.namespace,
+  };
 }
 
 const wallFetch = globalThis.fetch;
@@ -175,7 +199,28 @@ async function runWorkerRequest(request: Request): Promise<Response> {
   });
 }
 
-const server = Bun.serve<BunRoomSocketData>({
+function isUpgrade(request: Request): boolean {
+  return (request.headers.get('upgrade') ?? '').toLowerCase() === 'websocket';
+}
+
+/** Runs an upgrade through the Worker handler; the binding it reaches says what to accept. */
+async function routeUpgrade(
+  request: Request
+): Promise<{ readonly routed: Response; readonly data?: SocketData }> {
+  const ticket = crypto.randomUUID();
+  const headers = new Headers(request.headers);
+  headers.set(UPGRADE_HEADER, ticket);
+  const routed = await runWorkerRequest(new Request(request, { headers }));
+  const room = pendingUpgrades.get(ticket);
+  pendingUpgrades.delete(ticket);
+  const pubsub = pubsubHub.takeUpgrade(ticket);
+  if (routed.status !== 101) return { routed };
+  if (room !== undefined) return { routed, data: { kind: 'room', room } };
+  if (pubsub !== undefined) return { routed, data: { kind: 'pubsub', pubsub } };
+  return { routed };
+}
+
+const server = Bun.serve<SocketData>({
   port: PORT,
   hostname: '127.0.0.1',
   idleTimeout: 60,
@@ -199,31 +244,41 @@ const server = Bun.serve<BunRoomSocketData>({
           )
       );
     }
-    const wantsRoom =
-      url.pathname === '/api/room' &&
-      (request.headers.get('upgrade') ?? '').toLowerCase() === 'websocket';
-    if (!wantsRoom) {
+    if (url.pathname === LOCAL_PUBSUB_PUBLISH_PATH) {
+      return await pubsubHub.publish(request);
+    }
+    if (url.pathname === LOCAL_PUBSUB_SERVICE_PATH && isUpgrade(request)) {
+      const pubsub = pubsubHub.admitService(request);
+      if (pubsub === null) return new Response(null, { status: 403 });
+      if (server.upgrade(request, { data: { kind: 'pubsub', pubsub } }))
+        return undefined as never;
+      return new Response('websocket upgrade failed', { status: 500 });
+    }
+    const wantsSocket =
+      (url.pathname === '/api/room' || url.pathname === '/api/pubsub') &&
+      isUpgrade(request);
+    if (!wantsSocket) {
       return await runWorkerRequest(request);
     }
-    const ticket = crypto.randomUUID();
-    const headers = new Headers(request.headers);
-    headers.set(UPGRADE_HEADER, ticket);
-    const routed = await runWorkerRequest(new Request(request, { headers }));
-    const data = pendingUpgrades.get(ticket);
-    pendingUpgrades.delete(ticket);
-    if (routed.status !== 101 || data === undefined) return routed;
+    const { routed, data } = await routeUpgrade(request);
+    if (data === undefined) return routed;
     if (server.upgrade(request, { data })) return undefined as never;
     return new Response('websocket upgrade failed', { status: 500 });
   },
   websocket: {
     async open(ws) {
+      const data = ws.data;
+      if (data.kind === 'pubsub') {
+        await pubsubHub.open(data.pubsub, ws);
+        return;
+      }
       try {
         await observeRoomCall(
           'room.websocket.open',
-          socketAttributes(ws.data),
+          socketAttributes(data.room),
           () =>
             rooms.open(
-              ws.data,
+              data.room,
               (raw) => {
                 ws.send(raw);
               },
@@ -235,21 +290,34 @@ const server = Bun.serve<BunRoomSocketData>({
       }
     },
     async message(ws, message) {
+      const data = ws.data;
+      if (data.kind === 'pubsub') {
+        await pubsubHub.message(data.pubsub, String(message), ws);
+        return;
+      }
       try {
         await observeRoomCall(
           'room.websocket.message',
-          socketAttributes(ws.data),
-          () => rooms.message(ws.data, String(message))
+          socketAttributes(data.room),
+          () => rooms.message(data.room, String(message))
         );
       } catch {
         ws.close(1011, 'Room unavailable');
       }
     },
     close(ws) {
+      const data = ws.data;
+      if (data.kind === 'pubsub') {
+        void pubsubHub.close(data.pubsub);
+        return;
+      }
       try {
-        rooms.close(ws.data);
+        rooms.close(data.room);
       } catch (error) {
-        log.error('room close failed', { error, ...socketAttributes(ws.data) });
+        log.error('room close failed', {
+          error,
+          ...socketAttributes(data.room),
+        });
       }
     },
   },

@@ -49,6 +49,12 @@ const METRIC_AGGREGATE = {
   new_sqlite_classes: ['MetricAggregateDurableObject'],
 };
 
+/** The step that creates the live-update hub: additive, never a rename. */
+const PUBSUB_HUB = {
+  tag: 'v5-app-pubsub-hub',
+  new_sqlite_classes: ['PubSubHubDurableObject'],
+};
+
 describe('wrangler.toml', () => {
   test('replica endpoints follow its declared hosts regardless of copied vars', () => {
     assertProperty(
@@ -61,7 +67,6 @@ describe('wrangler.toml', () => {
               apex: `${label}.example.test`,
               web: `web-${label}.example.test`,
               api: `api-${label}.example.test`,
-              broker: `broker-${label}.example.test`,
             },
           },
           'replica endpoint property'
@@ -77,9 +82,6 @@ describe('wrangler.toml', () => {
         expect(vars['WEB_CLIENT_APEX_ORIGIN']).toBe(
           `https://${label}.example.test`
         );
-        expect(vars['EMQX_WSS_URL']).toBe(
-          `wss://broker-${label}.example.test/mqtt`
-        );
       })
     );
   });
@@ -89,12 +91,10 @@ describe('wrangler.toml', () => {
       getApiWorkerSecrets().map((entry) => [entry.name, 'fixture-value'])
     );
     copied['API_URL'] = 'https://dev-api.stale.example';
-    copied['EMQX_WSS_URL'] = 'wss://obsolete-broker.stale.example/mqtt';
     const stale = {
       ...base,
       vars: {
         API_URL: copied['API_URL'],
-        EMQX_WSS_URL: copied['EMQX_WSS_URL'],
         WEB_CLIENT_ORIGIN: 'https://obsolete-client.stale.example',
       },
     };
@@ -105,11 +105,9 @@ describe('wrangler.toml', () => {
         string
       >;
       expect(vars['API_URL']).toBe(envOrigins(env).api);
-      expect(vars['EMQX_WSS_URL']).toBe(`wss://${env.hosts.broker}/mqtt`);
       expect(vars['WEB_CLIENT_ORIGIN']).toBe(envOrigins(env).web);
       expect(vars['WEB_CLIENT_APEX_ORIGIN']).toBe(envOrigins(env).apex);
       expect(secrets['API_URL']).toBeUndefined();
-      expect(secrets['EMQX_WSS_URL']).toBeUndefined();
       expect(secrets['SECRETS_ENV']).toBe(env.env);
     }
   });
@@ -153,7 +151,11 @@ describe('wrangler.toml', () => {
       roomMigrations: migrations,
     });
     // The room history is rendered whole; later steps follow it.
-    expect(rendered['migrations']).toEqual([...migrations, METRIC_AGGREGATE]);
+    expect(rendered['migrations']).toEqual([
+      ...migrations,
+      METRIC_AGGREGATE,
+      PUBSUB_HUB,
+    ]);
     expect(migrations[1]).toEqual({
       tag: ROOM_ARCHIVE_TAG,
       renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
@@ -224,6 +226,10 @@ describe('wrangler.toml', () => {
             class_name: 'RoomServerDurableObject',
           },
           {
+            name: 'PUBSUB_HUB',
+            class_name: 'PubSubHubDurableObject',
+          },
+          {
             name: 'METRIC_AGGREGATE',
             class_name: 'MetricAggregateDurableObject',
           },
@@ -232,8 +238,7 @@ describe('wrangler.toml', () => {
     }
   });
 
-  test('every environment creates the single metrics writer after the room history, whatever that history is', () => {
-    const created = METRIC_AGGREGATE;
+  test('every environment creates the metrics writer and the live-update hub after the room history, whatever that history is', () => {
     for (const env of Object.values(ENV_FILES)) {
       const histories = [env.worker.name, env.worker.transfer_rooms_from].map(
         (script) =>
@@ -245,12 +250,13 @@ describe('wrangler.toml', () => {
         const rendered = renderWranglerConfig(base, env, {
           roomMigrations: history,
         })['migrations'] as readonly { tag: string }[];
-        expect(rendered.at(-1)).toEqual(created);
+        expect(rendered.slice(-2)).toEqual([METRIC_AGGREGATE, PUBSUB_HUB]);
         expect(rendered.map((migration) => migration.tag)).toEqual([
           ROOM_MIGRATION_TAG,
           ROOM_ARCHIVE_TAG,
           ROOM_TRANSFER_TAG,
-          created.tag,
+          METRIC_AGGREGATE.tag,
+          PUBSUB_HUB.tag,
         ]);
       }
     }

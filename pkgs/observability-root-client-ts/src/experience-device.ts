@@ -1,4 +1,4 @@
-// @io-wall-ok — the browser's lifecycle, error and Event Timing signals for what a person experiences on this device.
+// @io-wall-ok — the browser's device identity, lifecycle, error, Event Timing and frame signals for what a person experiences on this device.
 /**
  * Installs every device experience measurement the page can take by itself.
  * A visit runs from the page's load (or its return to view) until it leaves
@@ -10,7 +10,7 @@
  */
 
 import {
-  type ExperiencePlatform,
+  type ExperienceOsFamily,
   recordExperience,
 } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import {
@@ -20,18 +20,43 @@ import {
   installResizeExperience,
 } from './experience-frames';
 import { installLaunchExperience } from './experience-launch';
+import { installInputsToPaint, type PaintSchedulers } from './experience-paint';
 import {
-  experiencePlatformOf,
   INPUT_DURATION_THRESHOLD_MS,
+  osFamilyOf,
   unreportedInputs,
 } from './experience-rules';
 import { RECORDED_INTERACTION_TYPES } from './interaction-timing';
 
-/** The platform of this page: a Capacitor shell's, or the web's. */
-export function readExperiencePlatform(): ExperiencePlatform {
-  return experiencePlatformOf(
-    (globalThis as { Capacitor?: unknown }).Capacitor
-  );
+/** The operating system family of the device this page runs on. */
+export function readDeviceOs(window: BrowserWindow): ExperienceOsFamily {
+  const navigator = window.navigator as Navigator & {
+    userAgentData?: { platform?: string };
+  };
+  return osFamilyOf({
+    platform: navigator.userAgentData?.platform,
+    userAgent: navigator.userAgent,
+    maxTouchPoints: navigator.maxTouchPoints ?? 0,
+  });
+}
+
+/**
+ * The browser's next animation frame, and the next task after it: a message
+ * the page posts to itself runs as a task of its own, unlike a promise.
+ */
+export function browserPaintSchedulers(window: BrowserWindow): PaintSchedulers {
+  const channel = new window.MessageChannel();
+  const queued: (() => void)[] = [];
+  channel.port1.onmessage = () => queued.shift()?.();
+  return {
+    frame: (run) => {
+      window.requestAnimationFrame(() => run());
+    },
+    task: (run) => {
+      queued.push(run);
+      channel.port2.postMessage(null);
+    },
+  };
 }
 
 let layoutShift = 0;
@@ -119,10 +144,33 @@ function benign(event: Event): boolean {
   );
 }
 
+/**
+ * Where Event Timing is missing, each input is timed to the next paint by
+ * the page itself; where it is present, only Event Timing counts, so no
+ * input is counted twice.
+ */
+function observeInputsToPaint(args: {
+  readonly window: BrowserWindow;
+  readonly paint: PaintSchedulers;
+  readonly now: () => number;
+}): (() => void) | null {
+  if (supports(args.window, 'event')) return null;
+  return installInputsToPaint({
+    source: args.window,
+    paint: args.paint,
+    now: args.now,
+    record: (ms) => recordExperience('input', ms),
+  });
+}
+
 function createVisit(window: BrowserWindow) {
   let open = true;
   let failed = false;
   let layoutCounted = false;
+  // Only Chromium reports layout shifts. WebKit and Gecko expose no layout
+  // shift entries, and a page cannot tell what moved under a person from
+  // anything else it can observe, so there a visit's stability is not
+  // recorded at all: an unknown would count every visit as unstable.
   const layoutMeasured = supports(window, 'layout-shift');
   return {
     failed: () => {
@@ -153,15 +201,16 @@ function createVisit(window: BrowserWindow) {
 /** Install the device measurements of this page; returns the release. */
 export function installDeviceExperience(args: {
   readonly window: BrowserWindow;
-  readonly platform: ExperiencePlatform;
   /** Monotonic: the navigation time origin is `0`, as for `performance.now`. */
   readonly now: () => number;
   readonly timers: IntervalTimers;
+  readonly paint: PaintSchedulers;
 }): () => void {
   const { window } = args;
   const document = window.document;
   const launch = installLaunchExperience({ window, now: args.now });
   const inputs = observeInputs(window);
+  const releasePainted = observeInputsToPaint(args);
   const visit = createVisit(window);
   const ended = (): void => {
     if (!visit.end()) return;
@@ -177,7 +226,6 @@ export function installDeviceExperience(args: {
     visit.begin(true);
     launch.restored(event.timeStamp);
   };
-  const resumed = (event: Event): void => launch.restored(event.timeStamp);
   const failed = (event: Event): void => {
     if (!benign(event)) visit.failed();
   };
@@ -187,15 +235,13 @@ export function installDeviceExperience(args: {
   window.addEventListener('error', failed);
   window.addEventListener('unhandledrejection', failed);
   document.addEventListener('product-crash', failed);
-  // Capacitor's shell announces the app coming back to the front.
-  const native = args.platform !== 'web';
-  if (native) document.addEventListener('resume', resumed);
   const releaseIdle = installIdleExperience({ ...args });
   const releaseResize = installResizeExperience({ ...args });
   return () => {
     releaseIdle();
     releaseResize();
     inputs?.release();
+    releasePainted?.();
     launch.release();
     window.removeEventListener('visibilitychange', visibility, true);
     window.removeEventListener('pagehide', ended, true);
@@ -203,6 +249,5 @@ export function installDeviceExperience(args: {
     window.removeEventListener('error', failed);
     window.removeEventListener('unhandledrejection', failed);
     document.removeEventListener('product-crash', failed);
-    if (native) document.removeEventListener('resume', resumed);
   };
 }

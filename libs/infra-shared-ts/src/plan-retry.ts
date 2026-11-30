@@ -24,7 +24,7 @@ export function providerFailureIsTransient(output: string): boolean {
   return TRANSIENT_PROVIDER_FAILURE.some((needle) => output.includes(needle));
 }
 
-/** Respect Railway's rate-limit reset instead of spending retries immediately. */
+/** Respect a provider's advertised rate-limit reset instead of spending retries immediately. */
 export function providerRetryWaitMs(output: string): number {
   let waitMs = 1_000;
   if (!output.includes('429 Too Many Requests')) return waitMs;

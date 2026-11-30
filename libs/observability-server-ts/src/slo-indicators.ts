@@ -35,8 +35,9 @@ import {
 import { MUTATION_REPLAYS_METRIC } from '@pkgs/observability-root-shared-ts/mutation-metrics';
 import { OUTBOX_DRAIN_RUNS_METRIC } from '@pkgs/observability-root-shared-ts/outbox-metrics';
 import { JUDGED_TARGET_INDICATORS } from './slo-target-indicators';
-import type { SyntheticCheck } from './synthetic-checks';
+import type { RecordedCheck } from './synthetic-checks';
 import {
+  RESTORE_DRILL_CHECK,
   SYNTHETIC_CHECK_DIMENSION,
   SYNTHETIC_CHECK_METRIC,
 } from './synthetic-checks';
@@ -176,7 +177,7 @@ const peopleRequests = routeGroups(PEOPLE_ROUTE_GROUPS);
 function healthChecks(input: {
   readonly sli: string;
   readonly owner: string;
-  readonly checks: readonly SyntheticCheck[];
+  readonly checks: readonly RecordedCheck[];
 }): SampleShareIndicator {
   return {
     kind: 'sample-share',
@@ -440,6 +441,16 @@ export const INDICATORS: readonly Indicator[] = [
     sli: 'outside-service-checks-passing',
     owner: 'runtime',
     checks: ['runtime.connected-services', 'runtime.stored-files'],
+  }),
+  healthChecks({
+    sli: 'data-copy-checks-passing',
+    owner: 'runtime',
+    checks: ['runtime.data-copies'],
+  }),
+  healthChecks({
+    sli: 'copies-brought-back',
+    owner: 'runtime',
+    checks: [RESTORE_DRILL_CHECK],
   }),
   healthChecks({
     sli: 'payment-checks-passing',

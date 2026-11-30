@@ -3,7 +3,7 @@
 /**
  * Runs this package's `liveDomains` (`specs/journeys/`) and every
  * `@synthetic` feature, wherever it sits, against the environment
- * `SECRETS_ENV` names — its Workers, database, bucket, broker, secrets and
+ * `SECRETS_ENV` names — its Workers, database, bucket, secrets and
  * infrastructure, and the critical journeys in a real browser. `--synthetic`
  * runs only the `@synthetic` features. `--release` (`health:release`, the
  * last step of every deploy) runs the release probes and critical journeys; the Health
@@ -72,7 +72,7 @@ const STEPS_ENTRY = join(PACKAGE_DIR, 'tests/steps/live-index.ts');
 const SLO_ENTRY = join(PACKAGE_DIR, 'tests/openslo/index.ts');
 const FEATURE_SUFFIX = '.feature';
 const SLO_SUFFIX = '.openslo.yaml';
-/** Per scenario: a broker built from scratch gets ten minutes to come up. */
+/** Per scenario: a deployment built from scratch gets ten minutes to come up. */
 const SCENARIO_TIMEOUT_MS = 15 * 60 * 1000;
 
 /** Where a run of each kind writes its stubs and its report bucket. */
@@ -348,6 +348,11 @@ export const HOST_LIMITS: readonly HostLimit[] = [
     why: "it checks the deployed environment's credentials with each outside service",
   },
   {
+    feature: 'specs/runtime/data-copies.feature',
+    needs: 'deployment',
+    why: "it asks PlanetScale for the deployed environment's database backups",
+  },
+  {
     feature: 'specs/spaces/spaces.feature',
     needs: 'deployment',
     why: "it reads the deployed environment's Cloudflare account",
@@ -355,12 +360,13 @@ export const HOST_LIMITS: readonly HostLimit[] = [
   {
     feature: 'specs/spaces/live-updates.feature',
     needs: 'deployment',
-    why: "it reads the deployed environment's database and broker from its secret store",
+    why: "it reads the deployed environment's synced configuration from its database",
   },
 ];
 
 /**
- * Features that open no browser and never sign in the monitor account. Each
+ * Features that open no browser and never share the journeys' monitor account
+ * (a monitor sign-in here mints its own account and holds no hosted space). Each
  * runs in its own `bun test` beside the browser journeys, so their waits
  * (Tempo indexing a planted trail, an OpenTofu plan) overlap the journeys and
  * each other instead of adding up. A feature left off this list runs with the
@@ -374,6 +380,7 @@ export const BROWSER_FREE_FEATURES: readonly string[] = [
   'specs/feedback/receiving-bug-reports.feature',
   'specs/profile/finding-a-person.feature',
   'specs/runtime/connected-services.feature',
+  'specs/runtime/data-copies.feature',
   'specs/runtime/declared-environment.feature',
   'specs/runtime/reaching-the-app.feature',
   'specs/runtime/request-records.feature',

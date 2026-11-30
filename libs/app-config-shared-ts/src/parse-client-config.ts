@@ -14,7 +14,7 @@ export type ClientRuntimeConfig = {
   readonly billing_enabled: boolean;
   readonly tts_enabled: boolean;
   readonly llm_enabled: boolean;
-  readonly emqx_wss_url: string | null;
+  readonly pubsub_url: string | null;
   readonly billing_grace_period_ms: number;
 };
 
@@ -25,7 +25,7 @@ export const DEFAULT_CLIENT_RUNTIME_CONFIG: ClientRuntimeConfig = {
   billing_enabled: false,
   tts_enabled: false,
   llm_enabled: false,
-  emqx_wss_url: null,
+  pubsub_url: null,
   billing_grace_period_ms: DEFAULT_BILLING_GRACE_PERIOD_MS,
 };
 
@@ -110,9 +110,7 @@ export function parseClientConfigRows(
     ),
     tts_enabled: parseBool(liveValue(byId, ClientConfigKey.ttsEnabled), false),
     llm_enabled: parseBool(liveValue(byId, ClientConfigKey.llmEnabled), false),
-    emqx_wss_url: parseNullableString(
-      liveValue(byId, ClientConfigKey.emqxWssUrl)
-    ),
+    pubsub_url: parseNullableString(liveValue(byId, ClientConfigKey.pubsubUrl)),
     billing_grace_period_ms: parseGracePeriodMs(
       liveValue(byId, ClientConfigKey.billingGracePeriodMs)
     ),

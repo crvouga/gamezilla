@@ -60,19 +60,6 @@ describe('foundation bootstrap', () => {
     expect(database).not.toContain('output "connection"');
   });
 
-  test('retired Neon and Railway resources are forgotten without deletion', () => {
-    const imports = readFileSync(IMPORTS, 'utf8');
-    expect(imports).toContain('from = module.database.neon_branch.this');
-    expect(imports).toContain(
-      'from = module.database.postgresql_extension.pg_stat_statements'
-    );
-    expect(imports).toContain('from = module.pubsub.railway_project.this');
-    expect(imports).toContain(
-      'from = module.secrets.random_password.generated'
-    );
-    expect(imports.match(/destroy = false/g)?.length).toBe(18);
-  });
-
   // regression: neki-role-drop-blocks-postgres
   test('postgres is a new database and the Neki addresses are forgotten', () => {
     const main = readFileSync(FOUNDATION_MAIN, 'utf8');
@@ -148,10 +135,6 @@ describe('foundation bootstrap', () => {
       OBSERVABILITY_VIEWS,
       OBSERVABILITY_ALERTS,
       OBSERVABILITY_WIRING,
-      join(
-        import.meta.dirname,
-        '../../infra-shared-ts/tofu/modules/observability-views/slos.tf'
-      ),
     ];
     let resources = 0;
     for (const file of files) {
@@ -166,7 +149,7 @@ describe('foundation bootstrap', () => {
         resources += 1;
       }
     }
-    expect(resources).toBe(6);
+    expect(resources).toBe(5);
   });
 
   // regression: neki-aws-region-name-is-not-region-slug

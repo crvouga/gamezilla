@@ -75,6 +75,11 @@ export type ApiWorkerEnv = {
   /** A simulated GitHub's address; unset wherever GitHub itself is meant. */
   FEEDBACK_GITHUB_API_ORIGIN?: string;
   ROOM?: RoomNamespace;
+  /**
+   * The pub/sub hub Durable Object every live-update socket and publish goes
+   * to. The localhost stack's API nodes provide it in process.
+   */
+  PUBSUB_HUB?: RoomNamespace;
   /** Absent in the localhost stack, whose API processes export directly. */
   METRIC_AGGREGATE?: MetricAggregateNamespace;
   /**

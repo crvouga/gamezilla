@@ -8,7 +8,7 @@
  */
 
 import {
-  EXPERIENCE_PLATFORM_DIMENSION,
+  EXPERIENCE_OS_DIMENSION,
   EXPERIENCE_TARGET_DIMENSION,
   EXPERIENCE_TARGET_METRIC,
   type ExperienceTargetId,
@@ -64,7 +64,7 @@ function judgedTarget(input: {
   };
 }
 
-/** What people experience on their own devices, judged per platform. */
+/** What people experience on their own devices, judged per operating system family. */
 function deviceTarget(input: {
   readonly sli: string;
   readonly target: ExperienceTargetId;
@@ -81,7 +81,7 @@ function deviceTarget(input: {
         values: [input.target],
       },
     ],
-    sliceBy: EXPERIENCE_PLATFORM_DIMENSION,
+    sliceBy: EXPERIENCE_OS_DIMENSION,
     minimumEventsPerHour: 30,
   });
 }

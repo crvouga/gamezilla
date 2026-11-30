@@ -210,12 +210,6 @@ describe('infrastructure map model', () => {
       f.edges.some((e) => e.from === from && e.to === to);
     expect(
       has(
-        'module.pubsub.aws_iam_role.authorizer',
-        'module.pubsub.aws_lambda_function.authorizer'
-      )
-    ).toBe(true);
-    expect(
-      has(
         'module.database.planetscale_postgres_branch_role.migrate',
         'module.secrets.infisical_secret.managed'
       )
@@ -240,8 +234,14 @@ describe('infrastructure map model', () => {
 
   test('forgotten resources are listed as retired', () => {
     const removed = stack(env('prd'), 'foundation').removed;
-    expect(removed.some((r) => r.address.includes('neon_branch'))).toBe(true);
-    expect(removed.every((r) => r.destroy === false)).toBe(true);
+    expect(
+      removed.some((r) => r.address.includes('planetscale_neki_branch'))
+    ).toBe(true);
+    // Only a type the plan policy lets an apply delete is ever destroyed on
+    // removal: the retired hosted Grafana SLOs.
+    expect(
+      removed.filter((r) => r.destroy).map((r) => r.address.split('.').at(-2))
+    ).toEqual(['grafana_slo']);
   });
 });
 
@@ -283,7 +283,6 @@ describe('infrastructure map page', () => {
       'planetscale',
       'infisical',
       'github',
-      'railway',
     ]) {
       expect(HTML).toContain(`<symbol id="logo-${id}"`);
       expect(HTML).toContain(`href="#logo-${id}"`);

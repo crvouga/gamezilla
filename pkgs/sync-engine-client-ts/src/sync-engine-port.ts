@@ -139,8 +139,8 @@ export type SyncEngine = {
     capture: import('@pkgs/sync-engine-shared-ts/write-capture').WriteCaptureSnapshot
   ) => void;
   /**
-   * Attach MQTT push if configured and not already attached (e.g. after
-   * `client_config` hydrates an EMQX URL that was missing at connect).
+   * Attach live push if configured and not already attached (e.g. after
+   * `client_config` hydrates a live-update URL that was missing at connect).
    */
   readonly ensurePush: () => void;
   /**

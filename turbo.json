@@ -34,7 +34,6 @@
     "AWS_SECRET_ACCESS_KEY",
     "AWS_SESSION_TOKEN",
     "AWS_ROLE_ARN",
-    "IOT_*",
     "S3_*",
     "SHARED_DATA_*",
     "ELEVEN_LABS_*",
@@ -45,7 +44,6 @@
     "GOOGLE_IDP_ORIGIN",
     "APPLE_*",
     "WEB_CLIENT_*",
-    "EMQX_*",
     "MISE_*",
     "WEB_CLIENT_ORIGIN",
     "GRAFANA_*",
@@ -67,7 +65,6 @@
     "GOMAXPROCS",
     "DEV_OWNER_*",
     "NODE_OPTIONS",
-    "RAILWAY_TOKEN",
     "PRODUCT_IDENTITY_JSON",
     "PRODUCT_IDENTITY_MODE"
   ],

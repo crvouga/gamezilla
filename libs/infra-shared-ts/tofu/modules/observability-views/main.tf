@@ -76,3 +76,15 @@ output "adoption_keys" {
     }
   }
 }
+
+# The hosted Grafana SLOs are retired: each cost 13 recording rules per
+# environment, and the generated alert rules (alerts.tf) and the daily
+# `health:objectives` judgement already alert on and judge every objective.
+# Delete them rather than forget them, so they stop counting against the
+# stack's rule cap; `grafana_slo` is deletable in policy/stateful.rego.
+removed {
+  from = grafana_slo.objectives
+  lifecycle {
+    destroy = true
+  }
+}

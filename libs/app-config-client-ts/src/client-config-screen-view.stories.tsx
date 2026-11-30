@@ -8,7 +8,7 @@ const CONFIGURED = {
   google_web_client_id: '123456789012-abcdefghijklmnop.apps.example.test',
   billing_enabled: true,
   tts_enabled: true,
-  emqx_wss_url: 'wss://mqtt.example.test:8084/mqtt',
+  pubsub_url: '/api/pubsub',
 };
 
 const ROWS = [
@@ -20,7 +20,7 @@ const ROWS = [
   },
   { id: 'billing_enabled', value: true, deleted_at: null },
   { id: 'tts_enabled', value: true, deleted_at: null },
-  { id: 'emqx_wss_url', value: CONFIGURED.emqx_wss_url, deleted_at: null },
+  { id: 'pubsub_url', value: CONFIGURED.pubsub_url, deleted_at: null },
 ];
 
 const meta = {
@@ -42,7 +42,7 @@ export const Loading: Story = {
   args: { status: 'loading', config: DEFAULT_CLIENT_RUNTIME_CONFIG, rows: [] },
 };
 
-/** Hydrated with no rows yet: every feature reads off, EMQX not set. */
+/** Hydrated with no rows yet: every feature reads off, live updates not set. */
 export const NothingSynced: Story = {
   args: { config: DEFAULT_CLIENT_RUNTIME_CONFIG, rows: [] },
 };

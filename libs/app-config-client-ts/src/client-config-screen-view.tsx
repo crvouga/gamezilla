@@ -87,8 +87,8 @@ function ClientConfigEntityCard(
         </MenuSection>
         <MenuSection title={<Trans>Infrastructure</Trans>}>
           <MenuRow
-            title={<Trans>EMQX</Trans>}
-            value={props.config.emqx_wss_url ?? t`Not set`}
+            title={<Trans>Live updates</Trans>}
+            value={props.config.pubsub_url ?? t`Not set`}
           />
         </MenuSection>
         <StackVertical gap="sm">

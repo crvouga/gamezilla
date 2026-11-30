@@ -11,7 +11,7 @@
 # | --------- | ---------------------------- | -------------------------------- |
 # | app-shell | https://<web>/               | 200 and the app's own page       |
 # | api-ready | https://<api>/api/health/ready | 200 "pass": the API and its database answer |
-# | broker    | https://<broker>/mqtt        | the 426 the broker gives a browser about to upgrade to live updates |
+# | broker    | https://<api>/api/pubsub     | the 401 the live-update socket gives a request with no session |
 #
 # The opening checks (app-shell, api-ready) run from every probe in `probes`,
 # taking turns: an environment's `every_seconds` is how often the check runs
@@ -37,7 +37,7 @@ terraform {
 variable "environments" {
   description = "Each environment's env file (envs/<env>.tfvars.json), by name."
   type = map(object({
-    hosts                = object({ web = string, api = string, broker = string })
+    hosts                = object({ web = string, api = string })
     synthetic_monitoring = optional(object({ every_seconds = number }), { every_seconds = 3600 })
   }))
 }
@@ -95,14 +95,16 @@ locals {
       "${env}-broker" = {
         env    = env
         job    = "broker-${env}"
-        target = "https://${file.hosts.broker}/mqtt"
+        target = "https://${file.hosts.api}/api/pubsub"
         every  = max(file.synthetic_monitoring.every_seconds, local.broker_every_seconds)
         probes = [var.probes[0]]
-        # The broker answers a plain request with 426, the answer a browser
-        # gets just before it upgrades to live updates: DNS, TLS and the
-        # broker itself are up.
-        status = [426]
-        body   = "Websockets protocol"
+        # Live updates pass through the Worker's pub/sub hub. A request with no
+        # session is answered 401 by its gateway, which asks every app that
+        # starts to connect who it is: the hostname, TLS, the Worker and the
+        # route are up. The job keeps its name: the live-updates objective
+        # reads it.
+        status = [401]
+        body   = "\"error\":\"auth\""
         bust   = ""
       }
     }

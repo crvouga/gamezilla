@@ -250,7 +250,6 @@ const HOST_LABELS: Readonly<Record<string, string>> = {
   apex: 'Apex',
   web: 'Web',
   api: 'API',
-  broker: 'Realtime broker',
   auth: 'Sign-in callback',
 };
 
@@ -264,9 +263,9 @@ function endpointsPanel(env: EnvModel): SystemPanel {
     href: `#endpoints-${env.env}`,
     tone: 'external',
     rows: hosts.map(([key, host]) => ({
-      logo: key === 'broker' ? 'aws' : 'cloudflare-workers',
+      logo: 'cloudflare-workers',
       name: HOST_LABELS[key] ?? key,
-      detail: key === 'broker' ? `wss://${host}/mqtt` : host,
+      detail: host,
       count: null,
       stateful: false,
       href: null,

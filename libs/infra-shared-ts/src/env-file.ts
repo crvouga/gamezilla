@@ -38,7 +38,6 @@ export const envFileSchema = z
         apex: hostname,
         web: hostname,
         api: hostname,
-        broker: hostname,
         /**
          * The host whose `/api/auth/callback/<provider>` is registered with
          * Google: a custom domain on the product Worker. Unset means the
@@ -157,7 +156,6 @@ export type EnvOrigins = {
   readonly apex: string;
   readonly web: string;
   readonly api: string;
-  readonly broker: string;
 };
 
 /** `https://` origins of everything an environment serves. */
@@ -166,7 +164,6 @@ export function envOrigins(env: EnvFile): EnvOrigins {
     apex: `https://${env.hosts.apex}`,
     web: `https://${env.hosts.web}`,
     api: `https://${env.hosts.api}`,
-    broker: `https://${env.hosts.broker}`,
   };
 }
 
@@ -189,7 +186,6 @@ export function oauthCallbackOrigin(env: EnvFile): string {
 export function apiWorkerVars(env: EnvFile): Readonly<Record<string, string>> {
   return {
     API_URL: envOrigins(env).api,
-    EMQX_WSS_URL: `wss://${env.hosts.broker}/mqtt`,
     WEB_CLIENT_ORIGIN: envOrigins(env).web,
     WEB_CLIENT_APEX_ORIGIN: envOrigins(env).apex,
     OAUTH_CALLBACK_ORIGIN: oauthCallbackOrigin(env),

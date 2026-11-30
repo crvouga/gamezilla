@@ -1,40 +1,25 @@
 import { expect, test } from 'bun:test';
 import {
-  mqttPushEvidence,
+  pushFrameEvidence,
   syncRequestEvidence,
   syncResponseEvidence,
 } from '@apps/product-ts/browser-sync-evidence';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
+import { encodeFrame } from '@pkgs/pubsub-websocket-shared-ts/wire';
 import fc from 'fast-check';
 
-function publishFrame(protocol: number, secret: string): string {
-  const topic = Buffer.from('room:space');
-  const message = Buffer.from(
-    JSON.stringify({
+function pushFrame(secret: string): string {
+  return encodeFrame({
+    op: 'msg',
+    topic: 'room:space',
+    data: JSON.stringify({
       pushSeq: '4',
       checkpoint: '12',
       tables: ['games'],
       rows: { games: [{ id: secret, deleted_at: null }] },
       credential: secret,
-    })
-  );
-  const body = Buffer.concat([
-    Buffer.from([0, topic.length]),
-    topic,
-    Buffer.from([0, 1]),
-    ...(protocol === 5 ? [Buffer.from([0])] : []),
-    message,
-  ]);
-  let remaining = body.length;
-  const length: number[] = [];
-  do {
-    const digit = remaining % 128;
-    remaining = Math.floor(remaining / 128);
-    length.push(digit | (remaining > 0 ? 128 : 0));
-  } while (remaining > 0);
-  return Buffer.concat([Buffer.from([0x32, ...length]), body]).toString(
-    'base64'
-  );
+    }),
+  });
 }
 
 test('sync evidence preserves query order, verdicts and row counts without values', () => {
@@ -73,14 +58,11 @@ test('sync evidence preserves query order, verdicts and row counts without value
   expect(JSON.stringify(response)).not.toContain('private-');
 });
 
-test('MQTT evidence keeps only received push metadata for both protocol versions', async () => {
+test('push evidence keeps only received push metadata', async () => {
   await assertProperty(
     'safe live push evidence',
-    fc.property(fc.constantFrom(4, 5), fc.string(), (protocol, draw) => {
-      const summary = mqttPushEvidence(
-        publishFrame(protocol, `private-${draw}`),
-        protocol
-      );
+    fc.property(fc.string(), (draw) => {
+      const summary = pushFrameEvidence(pushFrame(`private-${draw}`));
       expect(summary).toEqual({
         topic: 'room:space',
         pushSeq: '4',
@@ -91,7 +73,8 @@ test('MQTT evidence keeps only received push metadata for both protocol versions
       expect(JSON.stringify(summary)).not.toContain('private-');
     })
   );
-  expect(
-    mqttPushEvidence(Buffer.from([0x10, 0]).toString('base64'), 4)
-  ).toBeUndefined();
+  expect(pushFrameEvidence(encodeFrame({ op: 'grants', topics: null }))).toBe(
+    undefined
+  );
+  expect(pushFrameEvidence('pong')).toBeUndefined();
 });

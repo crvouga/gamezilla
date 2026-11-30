@@ -8,6 +8,7 @@
  *   bun run scripts/tofu.ts drift --stack edge         # fails on any change
  *   bun run scripts/tofu.ts apply --stack bootstrap    # global; run by a person
  *   bun run scripts/tofu.ts apply --stack fleet        # global; Release runs it
+ *   bun run scripts/tofu.ts apply   --stack restore-drill  # Infra's drill
  *
  * `foundation` / `edge` run for the environment in `SECRETS_ENV` (whose
  * secrets `secrets-run` injected). Every run first writes the resolved var
@@ -19,7 +20,9 @@
  *   3. copies the current encrypted state object aside,
  *   4. applies exactly that saved plan.
  *
- * Nothing ever applies without a plan.
+ * The restore drill's stack is the one stack whose plans delete: they carry
+ * `restore_drill`, which lets the policy delete that stack's disposable copy
+ * and nothing else. Nothing ever applies without a plan.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -82,7 +85,6 @@ import { restoreGrafana } from './grafana-restore';
 import { planGrafanaScope, retireArchivedGrafana } from './grafana-retirement';
 import { resolveInfisicalToken } from './infisical-token';
 import { infraOperation } from './infra-operation';
-import { forgetRetiredRemotes } from './retired-remote';
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofuInit } from './tofu-process';
 import { writeResolvedVarFiles } from './tofu-var-files';
@@ -173,7 +175,8 @@ async function toolEnvironment(
     ? ciIdentityRecoveryEnvironment(process.env, PATHS)
     : tofuEnvironment(process.env, PATHS, target, aws);
   if (missing.length > 0) fail(missingSecretsMessage(target.stack, missing));
-  if (target.stack === 'edge') return { ...env };
+  if (target.stack === 'edge' || target.stack === 'restore-drill')
+    return { ...env };
   return {
     ...env,
     TF_VAR_infisical_token: await infraOperation(
@@ -244,7 +247,9 @@ function checkPolicy(
   if (shown.status !== 0)
     fail(`${target.stack}: tofu show failed: ${shown.stderr}`);
   const plan = JSON.parse(shown.stdout) as PlanJson;
-  const verdict = evaluatePlanPolicy(plan, POLICY_DIR, conftest);
+  const marked: PlanJson =
+    target.stack === 'restore-drill' ? { ...plan, restore_drill: true } : plan;
+  const verdict = evaluatePlanPolicy(marked, POLICY_DIR, conftest);
   const denials = [
     ...verdict.denials,
     ...(cli.recoverCiIdentity ? ciIdentityRecoveryDenials(plan) : []),
@@ -267,7 +272,7 @@ const APPLY_RETRY_WAIT_MS = 30_000;
 
 /**
  * State-only foundation steps that must precede the fully refreshed plan:
- * forget deleted remote objects, then retire or restore Grafana views.
+ * retire or restore Grafana views.
  * Returns `done` when a preview or drift stops before that plan.
  */
 async function prepareFoundation(
@@ -279,20 +284,6 @@ async function prepareFoundation(
   const { command } = cli;
   let env = initialEnv;
   if (target.stack !== 'foundation') return env;
-  if (
-    await forgetRetiredRemotes({
-      paths: PATHS,
-      target,
-      env,
-      policyDir: POLICY_DIR,
-      lock: planOptionsFor(cli).lock,
-      preview: command !== 'apply',
-    })
-  ) {
-    if (command === 'drift')
-      fail(`${label}: deleted remote objects still need forgetting`);
-    return 'done';
-  }
   if (cli.exclusions.length > 0) {
     console.log(
       '[infra] Grafana views are reconciled by a full foundation apply.'

@@ -10,24 +10,37 @@
  *               the private spec-report bucket every env's API reads;
  *   foundation  per environment, before Worker code ships
  *   edge        per environment, after Worker code ships
+ *   restore-drill
+ *               per environment, only in Infra's twice-weekly restore drill:
+ *               a disposable copy of production's database restored from its
+ *               newest backup, applied, checked and destroyed in one job
  */
 
 import type { AwsSession } from './aws-session';
 import { accountKeySession } from './aws-session';
 
-export type Stack = 'bootstrap' | 'fleet' | 'foundation' | 'edge';
+export type Stack =
+  | 'bootstrap'
+  | 'fleet'
+  | 'foundation'
+  | 'edge'
+  | 'restore-drill';
 
 export const STACKS: readonly Stack[] = [
   'bootstrap',
   'fleet',
   'foundation',
   'edge',
+  'restore-drill',
 ];
 
 /** Stacks with one state object for the whole project, not one per env. */
 export const GLOBAL_STACKS: readonly Stack[] = ['bootstrap', 'fleet'];
 
-/** The per-environment stacks the deploy chain applies. */
+/**
+ * The per-environment stacks the deploy chain applies (and Health checks for
+ * drift). Not `restore-drill`: it exists only while a drill runs.
+ */
 export const ENV_STACKS: readonly Stack[] = ['foundation', 'edge'];
 
 export type TofuPaths = {
@@ -198,7 +211,13 @@ export const CREDENTIAL_ENV: Readonly<
   fleet: {
     TF_VAR_state_passphrase: 'TOFU_STATE_PASSPHRASE',
     CLOUDFLARE_API_TOKEN: 'CLOUDFLARE_API_TOKEN',
-    RAILWAY_TOKEN: 'RAILWAY_TOKEN',
+    ...STATE_CREDENTIALS,
+  },
+  // The restore drill only restores a PlanetScale branch from a backup.
+  'restore-drill': {
+    TF_VAR_state_passphrase: 'TOFU_STATE_PASSPHRASE',
+    PLANETSCALE_SERVICE_TOKEN_ID: 'PLANETSCALE_SERVICE_TOKEN_ID',
+    PLANETSCALE_SERVICE_TOKEN: 'PLANETSCALE_SERVICE_TOKEN',
     ...STATE_CREDENTIALS,
   },
   // The state credential is optional here: bootstrap creates it.

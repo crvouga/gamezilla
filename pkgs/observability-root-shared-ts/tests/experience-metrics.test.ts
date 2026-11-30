@@ -69,7 +69,7 @@ describe('the device recorder', () => {
     const { counts, metric } = sink();
     const clock = virtualTimers();
     const recorder = createExperienceRecorder({
-      platform: 'web',
+      os: 'desktop',
       now: clock.now,
       metric,
     });
@@ -78,14 +78,14 @@ describe('the device recorder', () => {
       'screen-open-fast:bad',
       'screen-open-tail:good',
     ]);
-    expect(counts.every((c) => c['app.platform'] === 'web')).toBe(true);
+    expect(counts.every((c) => c['app.platform'] === 'desktop')).toBe(true);
   });
 
   test('an operation that never finishes is bad at its longest limit, once', () => {
     const { counts, metric } = sink();
     const clock = virtualTimers();
     const recorder = createExperienceRecorder({
-      platform: 'ios',
+      os: 'ios',
       now: clock.now,
       timers: clock.timers,
       metric,
@@ -103,7 +103,7 @@ describe('the device recorder', () => {
     const { counts, metric } = sink();
     const clock = virtualTimers();
     const recorder = createExperienceRecorder({
-      platform: 'android',
+      os: 'android',
       now: clock.now,
       timers: clock.timers,
       metric,
@@ -122,7 +122,7 @@ describe('the device recorder', () => {
     const { counts, metric } = sink();
     const clock = virtualTimers();
     const recorder = createExperienceRecorder({
-      platform: 'web',
+      os: 'desktop',
       now: clock.now,
       metric,
     });
