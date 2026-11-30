@@ -38,7 +38,6 @@ const meta = {
     identity: STORY_IDENTITY,
     standInName: null,
     usernameChange: null,
-    onBrowseSpaces: fn(),
     onChangeAvatar: fn(),
     onEditProfile: fn(),
     onOpenSettings: fn(),
@@ -186,8 +185,10 @@ export const LongName: Story = {
 export const QuickActions: Story = {
   play: async ({ args, canvasElement }) => {
     const page = within(canvasElement);
-    await userEvent.click(page.getByRole('button', { name: 'Browse spaces' }));
-    await expect(args.onBrowseSpaces).toHaveBeenCalledOnce();
+    // regression: profile-quick-actions-space-navigation
+    await expect(
+      page.queryByRole('button', { name: 'Browse spaces' })
+    ).not.toBeInTheDocument();
     await userEvent.click(page.getByRole('button', { name: 'Change avatar' }));
     await expect(args.onChangeAvatar).toHaveBeenCalledOnce();
   },

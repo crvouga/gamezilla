@@ -30,7 +30,6 @@ const meta = {
     identity: { ...STORY_IDENTITY, username: 'mika' },
     standInName: null,
     usernameChange: null,
-    onBrowseSpaces: fn(),
     onChangeAvatar: fn(),
     onEditProfile: fn(),
     onOpenSettings: fn(),
@@ -68,7 +67,7 @@ export const Populated: Story = {
   },
 };
 
-/** A new player can go straight to a space from their empty match record. */
+/** A new player's empty match record keeps profile actions about them. */
 export const FirstVisit: Story = {
   render: (args) => (
     <ProfileScreenView
@@ -89,7 +88,7 @@ export const FirstVisit: Story = {
       page.getByTestId('profile-leaderboard-empty')
     ).toBeInTheDocument();
     await expect(
-      page.getByRole('button', { name: 'Browse spaces' })
+      page.getByRole('button', { name: 'Change avatar' })
     ).toBeEnabled();
   },
 };
