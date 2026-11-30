@@ -104,12 +104,11 @@ function orderedGames(
 
 /**
  * `SpaceLauncher` -- the stage while the host chooses a game: a status
- * line, then a grid of game cards (two across on a phone), one per game,
- * each faced with its board.
+ * line, then a responsive grid of game icons with centered labels.
  * It looks the same for every game, so it is not a template; modes,
  * variants and head counts live in each game's own setup.
  *
- * Tiles show their fit with the room in words (`Needs 4`, `Solo`); a game
+ * Tiles expose their fit to assistive technology (`Needs 4`, `Solo`); a game
  * too few people are here for is dimmed. With more people than a game
  * seats, the rest watch. The `role` decides the rest:
  *
