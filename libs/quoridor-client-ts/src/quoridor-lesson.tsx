@@ -2,7 +2,7 @@ import {
   type GameLesson,
   practiceBoard,
   turnLessonStep,
-} from '@libs/game-menu-client-ts/game-lesson';
+} from '@libs/how-to-play-client-ts/lesson';
 import {
   quoridorHillRules,
   quoridorRules,
@@ -22,6 +22,7 @@ export function quoridorLesson(hill: boolean): GameLesson {
     turnLessonStep(rules, board, {
       before: [],
       action: 'e2',
+      title: () => t`Advance your pawn`,
       prompt: () =>
         t`Move South's circle one square forward, from e1 to e2. Tap e2 or choose it with the keyboard.`,
       success: () => t`Your pawn is on e2. Moving one square uses your turn.`,
@@ -29,6 +30,7 @@ export function quoridorLesson(hill: boolean): GameLesson {
     turnLessonStep(rules, board, {
       before: hill ? ['e2', 'a4', 'e8', 'i4'] : ['e2', 'e8'],
       action: 'd6h',
+      title: () => t`Block a crossing`,
       prompt: () =>
         t`Tap the gap above the right half of d6 to preview a wall. Tap the same gap again to place it. With a keyboard, open Coordinates and choose Horizontal wall, d6, then Place wall.`,
       success: () =>
@@ -67,6 +69,7 @@ export function quoridorLesson(hill: boolean): GameLesson {
             'd3',
           ],
       action: hill ? 'e5' : 'e9',
+      title: () => t`Reach your goal`,
       prompt: () =>
         hill
           ? t`South is one move from the hill. Move to the star on e5.`

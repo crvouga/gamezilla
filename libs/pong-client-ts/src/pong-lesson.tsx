@@ -1,7 +1,7 @@
 import {
   type GameLesson,
   practiceBoard,
-} from '@libs/game-menu-client-ts/game-lesson';
+} from '@libs/how-to-play-client-ts/lesson';
 import { pongConfig } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import {
@@ -58,6 +58,7 @@ export const pongLesson: GameLesson = [
     Board,
     initial: () => incoming(290),
     play: returnBall,
+    title: () => t`Return a high ball`,
     prompt: () =>
       t`Return the high ball. Steer the left paddle up with the Up arrow or drag up on the court.`,
     success: () => t`Your paddle sent the ball back across the court.`,
@@ -66,6 +67,7 @@ export const pongLesson: GameLesson = [
     Board,
     initial: () => incoming(510),
     play: returnBall,
+    title: () => t`Return a low ball`,
     prompt: () =>
       t`This ball is coming in low. Steer the left paddle down to meet it.`,
     success: () =>

@@ -17,6 +17,7 @@
   "dependencies": {
     "@libs/game-menu-client-ts": "workspace:*",
     "@libs/game-puzzle-client-ts": "workspace:*",
+    "@libs/how-to-play-client-ts": "workspace:*",
     "@libs/word-tiles-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
     "@pkgs/async-root-client-ts": "workspace:*",

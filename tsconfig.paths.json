@@ -523,6 +523,7 @@
       "@libs/hearts-harness-ts/*": ["./libs/hearts-harness-ts/src/*"],
       "@libs/connect-four-client-ts/*": ["./libs/connect-four-client-ts/src/*"],
       "@libs/game-menu-client-ts/*": ["./libs/game-menu-client-ts/src/*"],
+      "@libs/how-to-play-client-ts/*": ["./libs/how-to-play-client-ts/src/*"],
       "@libs/games-harness-ts/*": ["./libs/games-harness-ts/src/*"],
       "@libs/connect-four-harness-ts/*": [
         "./libs/connect-four-harness-ts/src/*"

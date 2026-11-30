@@ -1,7 +1,7 @@
 import {
   type GameLesson,
   puzzleLessonStep,
-} from '@libs/game-menu-client-ts/game-lesson';
+} from '@libs/how-to-play-client-ts/lesson';
 import { sokobanPuzzleContent } from '@libs/sokoban-shared-ts/sokoban-puzzle-content';
 import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
 import { t } from '@lingui/core/macro';
@@ -20,7 +20,7 @@ const step = (p: Parameters<typeof puzzleLessonStep>[2]) =>
   puzzleLessonStep(
     sokobanPuzzleContent.rules,
     (props) => (
-      <SokobanPlayerView {...props} onReturnToLibrary={props.onLeave} />
+      <SokobanPlayerView tour {...props} onReturnToLibrary={props.onLeave} />
     ),
     p
   );
@@ -28,8 +28,9 @@ export const sokobanLesson: GameLesson = [
   step({
     definition: puzzle.definition,
     accepts: (action) => action === 'r',
+    title: () => t`Line up the push`,
     prompt: () =>
-      t`Walk one square right to stand beside the crate. Use the arrow key or the right arrow on screen.`,
+      t`Tap the square to the worker’s right, or press Right. Get behind the crate to push it.`,
     success: () =>
       t`You are beside the crate with an empty goal on its far side.`,
   }),
@@ -37,6 +38,7 @@ export const sokobanLesson: GameLesson = [
     definition: puzzle.definition,
     before: ['r'],
     accepts: (action) => action === 'r',
+    title: () => t`Push onto the goal`,
     prompt: () => t`Move right into the crate to push it onto the goal.`,
     success: () => t`Every crate is on a goal. You solved First push.`,
   }),

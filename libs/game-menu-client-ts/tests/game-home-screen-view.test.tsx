@@ -11,11 +11,14 @@ import {
 } from '@libs/game-menu-client-ts/game-home-screen-view';
 import type { GameMenuPlace } from '@libs/game-menu-client-ts/game-menu-places';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { ClockProvider } from '@pkgs/clock-client-ts/solid';
+import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 
 const PROMPT = 'Drop your disc in the middle column.';
 const step = {
+  title: () => 'Drop a disc',
   prompt: () => PROMPT,
   success: () => 'Centre claimed',
   initial: () => '',
@@ -52,19 +55,22 @@ function menu(options: {
   onChoose?: (screen: string) => void;
   choices?: readonly GameMenuChoiceView[];
 }) {
+  const { clock, timers } = createHarnessClock();
   return renderWithI18n(() => (
-    <ThemeProvider fixedLayout={{ width: options.width, height: 900 }}>
-      <GameHomeScreenView
-        title="Connect Four"
-        tile="discs"
-        subtitle={TAGLINE}
-        lesson={options.lesson}
-        choices={options.choices ?? PLAY_CHOICES}
-        onChoose={options.onChoose ?? (() => undefined)}
-        place={options.place}
-        onOpen={options.onOpen ?? (() => undefined)}
-      />
-    </ThemeProvider>
+    <ClockProvider clock={clock} timers={timers}>
+      <ThemeProvider fixedLayout={{ width: options.width, height: 900 }}>
+        <GameHomeScreenView
+          title="Connect Four"
+          tile="discs"
+          subtitle={TAGLINE}
+          lesson={options.lesson}
+          choices={options.choices ?? PLAY_CHOICES}
+          onChoose={options.onChoose ?? (() => undefined)}
+          place={options.place}
+          onOpen={options.onOpen ?? (() => undefined)}
+        />
+      </ThemeProvider>
+    </ClockProvider>
   ));
 }
 
@@ -205,6 +211,11 @@ test('the how to play row opens its place, and that place gives the first move',
     place: { screen: 'how-to-play' },
   });
   expect(rules.getByText(PROMPT)).toBeTruthy();
+  expect(rules.getByText('Drop a disc')).toBeTruthy();
+  expect(
+    rules.getByRole('progressbar', { name: 'Lesson progress' })
+  ).toBeTruthy();
+  expect(rules.queryByTestId('practice-retry')).toBeNull();
   expect(rules.queryByTestId('game-choice-vs-human')).toBeNull();
   rules.unmount();
 });

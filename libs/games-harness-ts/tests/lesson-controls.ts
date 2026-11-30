@@ -57,6 +57,8 @@ const words = [
 ];
 const ride = [board('white-pad-up'), board('white-pad-right')];
 
+const moveRight: Action = (ui) => ui.get('sokoban-board').key('arrowRight');
+
 export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
   chess: [chess('e2', 'e4'), chess('e4', 'd5'), chess('h5', 'f7')],
   'connect-four': [board('column-4'), board('column-4')],
@@ -64,7 +66,7 @@ export const practiceControls: Readonly<Record<string, readonly Action[]>> = {
   hearts: [board('card-2C'), board('card-4C')],
   quoridor: [board('action-e2'), placeWall, board('action-e9')],
   'quoridor-hill': [board('action-e2'), placeWall, board('action-e5')],
-  sokoban: [tap('sokoban-move-right'), tap('sokoban-move-right')],
+  sokoban: [moveRight, moveRight],
   numberlink: [path(0), path(3)],
   pong: [
     (ui) => ui.get('practice-board').key('arrowUp'),

@@ -2,11 +2,14 @@ import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { EmbeddedScreen } from '@pkgs/ui-root-client-ts/embedded-screen';
 import { createFocusTarget } from '@pkgs/ui-root-client-ts/focus';
+import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
+import { ProgressBar } from '@pkgs/ui-root-client-ts/progress-bar';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { Surface } from '@pkgs/ui-root-client-ts/surface';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal, Show } from 'solid-js';
-import type { GameLesson, LessonStep } from './game-lesson';
+import type { GameLesson, LessonStep } from './lesson';
 
 function Practice(props: {
   step: LessonStep;
@@ -46,31 +49,58 @@ function Practice(props: {
   };
   return (
     <StackVertical gap="sm">
-      <P variant="caption">
-        <Trans>
-          Step {props.index + 1} of {props.total}
-        </Trans>
-      </P>
-      <P
-        variant="bodyBold"
-        role="status"
-        dataSet={{ testid: 'practice-prompt' }}
-      >
-        {complete() ? props.step.success() : props.step.prompt()}
-      </P>
-      <Show when={status() === 'refused'}>
-        <P role="status">
-          <Trans>Try the move described above.</Trans>
-        </P>
-      </Show>
-      <Show when={complete()}>
-        <Button
-          title={last() ? t`Replay lesson` : t`Next step`}
-          onClick={props.onNext}
-          focusTarget={nextControl.target}
-          dataSet={{ testid: 'practice-next' }}
+      <Surface tone="surface" radius="card" border padding="md" gap="xs">
+        <StackHorizontal justify="between" align="center">
+          <StackVertical gap="xs">
+            <P variant="caption">
+              <Trans>
+                Step {props.index + 1} of {props.total}
+              </Trans>
+            </P>
+            <P variant="bodyBold">{props.step.title()}</P>
+          </StackVertical>
+          <OverflowMenuButton
+            aria-label={t`Lesson options`}
+            dataSet={{ testid: 'practice-options' }}
+            actions={[
+              {
+                id: 'retry',
+                label: t`Retry step`,
+                onClick: props.onRetry,
+                dataSet: { testid: 'practice-retry' },
+              },
+              {
+                id: 'leave',
+                label: t`Leave lesson`,
+                onClick: props.onLeave,
+                dataSet: { testid: 'practice-leave' },
+              },
+            ]}
+          />
+        </StackHorizontal>
+        <ProgressBar
+          size="sm"
+          accessibleLabel={t`Lesson progress`}
+          progress={(props.index + Number(complete())) / props.total}
+          tone={complete() ? 'success' : 'tint'}
         />
-      </Show>
+        <P role="status" dataSet={{ testid: 'practice-prompt' }}>
+          {complete() ? props.step.success() : props.step.prompt()}
+        </P>
+        <Show when={status() === 'refused'}>
+          <P role="status">
+            <Trans>Try the move described above.</Trans>
+          </P>
+        </Show>
+        <Show when={complete()}>
+          <Button
+            title={last() ? t`Replay lesson` : t`Next step`}
+            onClick={props.onNext}
+            focusTarget={nextControl.target}
+            dataSet={{ testid: 'practice-next' }}
+          />
+        </Show>
+      </Surface>
       <StackVertical inert={complete()}>
         <props.step.Board
           position={position()}
@@ -80,20 +110,6 @@ function Practice(props: {
           onLeave={props.onLeave}
         />
       </StackVertical>
-      <StackHorizontal gap="sm" wrap>
-        <Button
-          variant="outline"
-          title={t`Retry step`}
-          onClick={props.onRetry}
-          dataSet={{ testid: 'practice-retry' }}
-        />
-        <Button
-          variant="ghost"
-          title={t`Leave lesson`}
-          onClick={props.onLeave}
-          dataSet={{ testid: 'practice-leave' }}
-        />
-      </StackHorizontal>
     </StackVertical>
   );
 }

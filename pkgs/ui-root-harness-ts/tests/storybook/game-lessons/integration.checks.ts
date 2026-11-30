@@ -42,7 +42,7 @@ const moves: Record<string, Move> = {
   },
   hearts: tap('practice-board-card-2C'),
   pong: (page) => page.getByTestId('practice-board').press('ArrowUp'),
-  sokoban: tap('sokoban-move-right'),
+  sokoban: tap('sokoban-board-tile-8'),
   numberlink: firstPath,
   'light-cycles': ride,
   'light-cycles-3': ride,

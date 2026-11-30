@@ -40,7 +40,8 @@
     "libs/hearts-client-ts/src",
     "libs/numberlink-client-ts/src",
     "libs/sokoban-client-ts/src",
-    "libs/game-menu-client-ts/src"
+    "libs/game-menu-client-ts/src",
+    "libs/how-to-play-client-ts/src"
   ],
   "files": [
     "apps/product-client-ts/src/main.tsx",
@@ -270,7 +271,8 @@
     "libs/hearts-client-ts/src",
     "libs/numberlink-client-ts/src",
     "libs/sokoban-client-ts/src",
-    "libs/game-menu-client-ts/src"
+    "libs/game-menu-client-ts/src",
+    "libs/how-to-play-client-ts/src"
   ],
   "noDestructureDirs": [
     "libs/spaces-shared-ts/src",
@@ -298,6 +300,7 @@
     "libs/hearts-client-ts/src",
     "libs/numberlink-client-ts/src",
     "libs/sokoban-client-ts/src",
-    "libs/game-menu-client-ts/src"
+    "libs/game-menu-client-ts/src",
+    "libs/how-to-play-client-ts/src"
   ]
 }

@@ -16,6 +16,7 @@ export type PracticeBoardProps = {
 };
 
 type StepCopy = {
+  readonly title: () => string;
   readonly prompt: () => string;
   readonly success: () => string;
 };

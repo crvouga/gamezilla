@@ -6,6 +6,7 @@
       "dependsOn": [
         "@libs/game-menu-client-ts#src",
         "@libs/game-puzzle-client-ts#src",
+        "@libs/how-to-play-client-ts#src",
         "@libs/word-tiles-shared-ts#src",
         "@pkgs/async-root-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",

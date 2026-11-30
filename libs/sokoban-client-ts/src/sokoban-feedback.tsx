@@ -95,7 +95,7 @@ function Message(props: {
  * alert floating over the screen until the next move, so neither the board
  * nor the pad ever moves for it.
  */
-function SokobanRefusal(props: {
+export function SokobanRefusal(props: {
   readonly feedback: SokobanFeedback;
 }): JSX.Element {
   const words = useSokobanWords();

@@ -1,0 +1,31 @@
+{
+  "name": "@libs/how-to-play-client-ts",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./lesson": "./src/lesson.tsx",
+    "./tour": "./src/tour.tsx"
+  },
+  "scripts": {
+    "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
+    "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
+  },
+  "dependencies": {
+    "@libs/game-puzzle-client-ts": "workspace:*",
+    "@pkgs/lingui-solid-client-ts": "workspace:*",
+    "@pkgs/turn-game-shared-ts": "workspace:*",
+    "@pkgs/ui-root-client-ts": "workspace:*",
+    "@solidjs/web": "catalog:",
+    "solid-js": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@typescript/native": "catalog:",
+    "typescript": "catalog:"
+  },
+  "category": "client",
+  "gameApi": [
+    "lesson"
+  ],
+  "language": "typescript"
+}

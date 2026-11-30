@@ -9,6 +9,7 @@
         "@libs/game-puzzle-client-ts#src",
         "@libs/game-session-client-ts#src",
         "@libs/game-session-shared-ts#src",
+        "@libs/how-to-play-client-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/permissions-shared-ts#src",
         "@libs/spaces-client-ts#src",

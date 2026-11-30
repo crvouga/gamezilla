@@ -1,10 +1,10 @@
+import { decodeHearts } from '@libs/hearts-shared-ts/hearts-position';
+import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
 import {
   type GameLesson,
   practiceBoard,
   turnLessonStep,
-} from '@libs/game-menu-client-ts/game-lesson';
-import { decodeHearts } from '@libs/hearts-shared-ts/hearts-position';
-import { heartsRules } from '@libs/hearts-shared-ts/hearts-rules';
+} from '@libs/how-to-play-client-ts/lesson';
 import { t } from '@lingui/core/macro';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 
@@ -60,6 +60,7 @@ export const heartsLesson: GameLesson = [
     {
       before: ['pass:white'],
       action: '2C',
+      title: () => t`Lead the trick`,
       prompt: () =>
         t`After the pass, the two of clubs leads the first trick. Play it from your hand.`,
       success: () =>
@@ -72,6 +73,7 @@ export const heartsLesson: GameLesson = [
     {
       before: ['pass:white', '2C'],
       action: '4C',
+      title: () => t`Follow suit`,
       prompt: () =>
         t`Try the next seat. Follow suit with your lowest club, the four of clubs.`,
       success: () =>

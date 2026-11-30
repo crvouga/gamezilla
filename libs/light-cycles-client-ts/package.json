@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@libs/game-menu-client-ts": "workspace:*",
+    "@libs/how-to-play-client-ts": "workspace:*",
     "@libs/light-cycles-shared-ts": "workspace:*",
     "@lingui/core": "catalog:",
     "@pkgs/async-root-client-ts": "workspace:*",

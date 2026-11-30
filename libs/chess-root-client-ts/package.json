@@ -14,9 +14,10 @@
     "tc": "tsc --noEmit --incremental --tsBuildInfoFile .cache/tc.tsbuildinfo -p ./tsconfig.tc.json"
   },
   "dependencies": {
-    "@libs/chess-puzzle-client-ts": "workspace:*",
     "@libs/chess-game-shared-ts": "workspace:*",
+    "@libs/chess-puzzle-client-ts": "workspace:*",
     "@libs/game-menu-client-ts": "workspace:*",
+    "@libs/how-to-play-client-ts": "workspace:*",
     "@lingui/core": "catalog:",
     "@pkgs/async-root-client-ts": "workspace:*",
     "@pkgs/chess-board-root-client-ts": "workspace:*",
