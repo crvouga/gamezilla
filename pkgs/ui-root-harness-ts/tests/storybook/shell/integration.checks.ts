@@ -44,6 +44,41 @@ async function open(page: Page, id: string, width: number): Promise<void> {
   );
 }
 
+// regression: crash-details-asserted-before-fade-in
+test('storybook integration: the crash screen details are shown once their fade-in starts on a slow frame', async ({
+  page,
+}) => {
+  // A busy runner paints late, so the disclosed body keeps its transparent
+  // starting style for a while after the click.
+  await page.addInitScript(() => {
+    const frame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = (callback) =>
+      document.querySelector('[data-starting-style]') === null
+        ? frame(callback)
+        : frame(() => {
+            window.setTimeout(() => frame(callback), 300);
+          });
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    '/iframe.html?id=screens-shell-crash--long-message-details&viewMode=story&globals=theme:dark'
+  );
+  await expect
+    .poll(() =>
+      page
+        .locator('#storybook-root')
+        .evaluate((root) =>
+          root.getAttribute('data-story-status') === 'error'
+            ? `error: ${root.getAttribute('data-story-error')}`
+            : root.getAttribute('data-story-ready')
+        )
+    )
+    .toBe('true');
+  await expect(
+    page.getByRole('region', { name: 'Error message' })
+  ).toBeVisible();
+});
+
 // regression: storybook-screen-missing-product-navigation
 test('storybook integration: the compact lobby keeps the production bottom tabs', async ({
   page,
