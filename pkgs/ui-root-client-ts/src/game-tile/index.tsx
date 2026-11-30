@@ -3,7 +3,7 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { createUniqueId, Match, Show, Switch } from 'solid-js';
 import styles from './game-tile.module.css';
 
 /**
@@ -85,25 +85,120 @@ function Checkered(): JSX.Element {
   );
 }
 
-const DISCS: readonly (readonly string[])[] = [
-  ['c4', 'c4', 'c4'],
-  ['c4', 'c2', 'c4'],
-  ['c1', 'c2', 'c1'],
-];
+function IconPaints(props: { id: string }): JSX.Element {
+  return (
+    <defs>
+      <linearGradient id={`${props.id}-rack`} x2="0.75" y2="1">
+        <stop stop-color="var(--ui-color-game-connect-four-muted)" />
+        <stop
+          offset="0.35"
+          stop-color="var(--ui-color-game-connect-four-surface)"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+        />
+      </linearGradient>
+      <radialGradient id={`${props.id}-hole`} cx="0.65" cy="0.85">
+        <stop stop-color="var(--ui-color-game-connect-four-surface)" />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+        />
+      </radialGradient>
+      <linearGradient id={`${props.id}-gloss`} x2="0.7" y2="1">
+        <stop
+          stop-color="var(--ui-color-game-connect-four-ink)"
+          stop-opacity="0.6"
+        />
+        <stop
+          offset="0.45"
+          stop-color="var(--ui-color-game-connect-four-ink)"
+          stop-opacity="0"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-connect-four-canvas)"
+          stop-opacity="0.5"
+        />
+      </linearGradient>
+    </defs>
+  );
+}
 
-function Discs(): JSX.Element {
+function IconSocket(props: {
+  row: number;
+  column: number;
+  paint: (name: string) => string;
+}): JSX.Element {
+  const filled = () =>
+    props.row >= 2 || (props.row === 1 && props.column === 2);
+  const red = () => props.row === 3 || props.column === 2;
+  return (
+    <g
+      transform={`translate(${6.5 + props.column * 9} ${6.5 + props.row * 9})`}
+    >
+      <circle cy="0.5" r="3.7" fill={props.paint('hole')} />
+      <Show when={filled()}>
+        <circle
+          r="3.25"
+          fill={
+            red()
+              ? 'var(--ui-color-game-connect-four-one)'
+              : 'var(--ui-color-game-connect-four-two)'
+          }
+        />
+        <circle r="3.25" fill={props.paint('gloss')} />
+        <circle
+          r="2.3"
+          fill="none"
+          stroke="var(--ui-color-game-connect-four-canvas)"
+          stroke-opacity="0.35"
+          stroke-width="0.5"
+        />
+        <Show
+          when={red()}
+          fallback={
+            <path
+              d="M0-1.2 1.2 0 0 1.2-1.2 0Z"
+              fill="var(--ui-color-game-connect-four-canvas)"
+            />
+          }
+        >
+          <circle r="0.8" fill="var(--ui-color-game-connect-four-ink)" />
+        </Show>
+      </Show>
+      <path
+        d="M-2.8 1.8a3.4 3.4 0 0 0 5.6 0"
+        fill="none"
+        stroke="var(--ui-color-game-connect-four-muted)"
+        stroke-width="0.5"
+      />
+    </g>
+  );
+}
+
+/** Cobalt molded rack and stamped counters, lit from the upper left. */
+function DiscsIcon(): JSX.Element {
+  const id = createUniqueId();
+  const paint = (name: string) => `url(#${id}-${name})`;
   return (
     <>
-      {DISCS.flatMap((row, r) =>
-        row.map((tone, c) => (
-          <g transform={`translate(${8 + c * 12} ${8 + r * 12})`}>
-            <circle class={styles['shade']} cy="1" r="5.25" />
-            <circle class={styles[tone]} r="4.75" />
-            <path
-              class={tone === 'c4' ? styles['socket'] : styles['glintLine']}
-              d="M-3 .2a3.2 3.2 0 0 1 3.2-3.2"
-            />
-          </g>
+      <IconPaints id={id} />
+      <rect width="40" height="40" rx="8" fill={paint('rack')} />
+      <rect
+        x="1"
+        y="1"
+        width="38"
+        height="37"
+        rx="7"
+        fill="none"
+        stroke="var(--ui-color-game-connect-four-muted)"
+        stroke-width="0.6"
+      />
+      {[0, 1, 2, 3].flatMap((row) =>
+        [0, 1, 2, 3].map((column) => (
+          <IconSocket row={row} column={column} paint={paint} />
         ))
       )}
     </>
@@ -172,26 +267,82 @@ function Cards(): JSX.Element {
   );
 }
 
+/** Sand inlays, timber barriers and turned pawns share the playing board's finish. */
 function Walls(): JSX.Element {
+  const id = createUniqueId();
+  const paint = (name: string) => `url(#${id}-${name})`;
   return (
-    <>
+    <g class={styles['walls-icon']}>
+      <defs>
+        <linearGradient id={`${id}-wood`} x2=".8" y2="1">
+          <stop stop-color="var(--ui-color-game-quoridor-muted)" />
+          <stop offset="1" stop-color="var(--ui-color-game-quoridor-ink)" />
+        </linearGradient>
+        <linearGradient id={`${id}-sand`} x2=".6" y2="1">
+          <stop stop-color="var(--ui-color-game-quoridor-surface)" />
+          <stop offset="1" stop-color="var(--ui-color-game-quoridor-canvas)" />
+        </linearGradient>
+        <radialGradient id={`${id}-light`} cx=".28" cy=".18" r=".8">
+          <stop
+            stop-color="var(--ui-color-game-quoridor-surface)"
+            stop-opacity=".8"
+          />
+          <stop offset=".45" stop-color="currentColor" stop-opacity="0" />
+          <stop
+            offset="1"
+            stop-color="var(--ui-color-game-quoridor-ink)"
+            stop-opacity=".6"
+          />
+        </radialGradient>
+      </defs>
+      <rect width="40" height="40" rx="9" fill={paint('wood')} />
+      <rect
+        x="3"
+        y="3"
+        width="34"
+        height="34"
+        rx="6"
+        class={styles['walls-well']}
+      />
       {[0, 1, 2].flatMap((row) =>
         [0, 1, 2].map((col) => (
           <rect
-            class={styles['c3']}
             x={4 + col * 11}
             y={4 + row * 11}
             width="10"
             height="10"
             rx="1.5"
+            fill={paint('sand')}
+            class={styles['walls-inlay']}
           />
         ))
       )}
-      <rect class={styles['c4']} x="3" y="14" width="22" height="2" rx="1" />
-      <rect class={styles['c4']} x="25" y="14" width="2" height="22" rx="1" />
-      <circle class={styles['c1']} cx="9" cy="31" r="3.5" />
-      <circle class={styles['c2']} cx="20" cy="9" r="3.5" />
-    </>
+      <g fill={paint('wood')} class={styles['walls-barriers']}>
+        <rect x="3" y="13" width="22" height="3" rx="1" />
+        <rect x="24" y="15" width="3" height="22" rx="1" />
+      </g>
+      <path d="M4 13.5h20M24.5 16v19" class={styles['walls-edge']} />
+      <g class={styles['walls-red']} transform="translate(10 28)">
+        <ellipse cy="5" rx="5.5" ry="2" class={styles['walls-shadow']} />
+        <path d="M-4 3q3-2 2-6h4Q1 1 4 3v2h-8z" />
+        <circle cy="-4" r="3.5" />
+        <path d="M-2-5q0-1 2-1M-2 3h3" class={styles['walls-edge']} />
+      </g>
+      <g class={styles['walls-gold']} transform="translate(30 8)">
+        <ellipse cy="4" rx="4" ry="1.5" class={styles['walls-shadow']} />
+        <path d="m0-4 4 4-4 4-4-4z" />
+        <path d="m-2 0 2-2" class={styles['walls-edge']} />
+      </g>
+      <rect
+        x=".5"
+        y=".5"
+        width="39"
+        height="39"
+        rx="8.5"
+        fill={paint('light')}
+        class={styles['walls-rim']}
+      />
+    </g>
   );
 }
 
@@ -396,7 +547,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Checkered />
             </Match>
             <Match when={props.motif === 'discs'}>
-              <Discs />
+              <DiscsIcon />
             </Match>
             <Match when={props.motif === 'fleet'}>
               <Fleet />

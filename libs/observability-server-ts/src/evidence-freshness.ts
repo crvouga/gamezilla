@@ -84,14 +84,17 @@ export const EVIDENCE_SOURCES: readonly EvidenceSource[] = [
     alsoWrites: [],
     scope: [],
     sliceBy: SYNTHETIC_CHECK_DIMENSION,
-    // Scheduled hourly; GitHub delays and drops schedules, and a check
-    // yields to a deploy under way, so a few missed hours are routine.
-    push: '6h',
-    page: '12h',
+    // Scheduled once a day (`health.yml`: hourly Actions crons were flagged
+    // as abuse). GitHub delays schedules by hours and a check yields to a
+    // deploy under way, so a day and two hours of quiet still means one run
+    // was missed, and two days means the next one was too. Both stay inside
+    // the three days a check counts as reported.
+    push: '26h',
+    page: '50h',
     owner: 'runtime',
     firstLook:
       "the Health workflow's latest runs on main (`gh run list --workflow health.yml --branch main`): an Actions budget, a disabled schedule, a run that never reached its record step",
-    investigate: 'bun obs last --window 12h --source prod',
+    investigate: 'bun obs last --window 2d --source prod',
   },
   {
     key: 'opening-probes',

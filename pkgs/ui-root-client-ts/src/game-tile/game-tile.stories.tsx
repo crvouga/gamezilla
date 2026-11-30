@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { StackHorizontal } from '../stack';
 import Example from './game-tile.example';
 import { GameTile } from './index';
 
@@ -16,9 +17,26 @@ export const Motifs: StoryObj = {
   render: () => <Example />,
 };
 
+/** Full-size Connect Four app artwork uses the same cobalt and stamped discs as play. */
+export const DiscsAppIcon: StoryObj = {
+  args: { motif: 'discs', size: 'hero' },
+  tags: ['viewport-responsive'],
+};
+
 /** Sokoban's loading-bay icon at its smallest and menu sizes. */
 export const Sokoban: StoryObj = {
   tags: ['viewport-responsive'],
   args: { motif: 'crates', size: 'hero' },
   render: (args) => <GameTile {...args} motif="crates" />,
+};
+
+/** Sand and timber artwork at navigation and menu sizes. */
+export const QuoridorIcon: StoryObj = {
+  tags: ['viewport-responsive'],
+  render: () => (
+    <StackHorizontal gap="lg" align="center">
+      <GameTile motif="walls" size="md" />
+      <GameTile motif="walls" size="hero" />
+    </StackHorizontal>
+  ),
 };

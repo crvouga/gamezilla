@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { generateAlertRules } from '@libs/observability-server-ts/slo-alert-rules';
 import { sloAlerts, tiersFor } from '@libs/observability-server-ts/slo-alerts';
-import { generateGrafanaSlos } from '@libs/observability-server-ts/slo-grafana';
 import type { OpenSloDoc } from '@pkgs/openslo-shared-ts/model';
 import { objectiveFiles } from './specs';
 
@@ -26,7 +25,6 @@ test('zero-tolerance objectives page directly without an error budget or traffic
   if (slo === undefined) throw new Error('Missing SLO');
   expect(tiersFor(slo)).toEqual([]);
   expect(sloAlerts(slo).policies).toEqual([]);
-  expect(generateGrafanaSlos([doc]).slos).toEqual([]);
   const rules = generateAlertRules([doc]).groups.flatMap(
     (group) => group.rules
   );

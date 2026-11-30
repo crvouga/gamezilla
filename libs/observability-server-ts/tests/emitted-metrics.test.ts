@@ -10,6 +10,8 @@ import {
 describe('the emitted metrics', () => {
   test('are stored under the names the dashboards and alerts have always read', () => {
     expect([...emittedSeriesNames()].sort()).toEqual([
+      'app_experience_target_total',
+      'app_service_target_total',
       'billing_callbacks_total',
       'ci_workflow_result',
       'feedback_bug_report_send_duration_seconds_bucket',

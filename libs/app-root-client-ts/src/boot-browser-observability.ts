@@ -15,9 +15,15 @@ import {
 } from '@libs/app-root-shared-ts/app-metadata';
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import { createBrowserTelemetry } from '@pkgs/observability-root-client-ts/browser';
+import {
+  installDeviceExperience,
+  noteLayoutShift,
+  readExperiencePlatform,
+} from '@pkgs/observability-root-client-ts/experience-device';
 import { createHttpSpanExporter } from '@pkgs/observability-root-client-ts/http-span-exporter';
 import { installMainThreadStallWatch } from '@pkgs/observability-root-client-ts/main-thread-stall';
 import { UNSTATED_ENVIRONMENT } from '@pkgs/observability-root-shared-ts/deployment-environment';
+import type { ExperiencePlatform } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { AcknowledgedLogExporter } from '@pkgs/observability-runtime-shared-ts/acknowledged-log-exporter';
 import { acknowledgedMetricExporter } from '@pkgs/observability-runtime-shared-ts/acknowledged-metric-exporter';
 import { TelemetryOutbox } from '@pkgs/observability-runtime-shared-ts/telemetry-outbox';
@@ -60,10 +66,20 @@ export function bootBrowserObservability(
       logs: signalUrl(args.env.serverUrl, 'logs'),
     },
   });
-  const runtime = openTelemetry(args, buildSha, outbox);
+  const platform = readExperiencePlatform();
+  const runtime = openTelemetry(args, buildSha, outbox, platform);
   outbox.start();
+  // Kept across `pagehide`: a page restored from the back-forward cache is
+  // a return to the app, measured by the same observers.
+  installDeviceExperience({
+    window,
+    platform,
+    now: args.monotonicNow,
+    timers: args.env.timers,
+  });
   const removePerformance = installBrowserPerformanceTelemetry(
-    args.env.clock.now
+    args.env.clock.now,
+    noteLayoutShift
   );
   setBrowserTraceFlush(() => runtime.forceFlush());
   const removeBoundaries = installBrowserObservabilityBoundaries({
@@ -89,7 +105,8 @@ export function bootBrowserObservability(
 function openTelemetry(
   args: BrowserObservabilityArgs,
   buildSha: string,
-  outbox: TelemetryOutbox
+  outbox: TelemetryOutbox,
+  platform: ExperiencePlatform
 ) {
   const http = outbox.http;
   const tracesUrl = signalUrl(args.env.serverUrl, 'traces');
@@ -97,6 +114,7 @@ function openTelemetry(
     instanceId: args.env.createId(),
     monotonicNow: args.monotonicNow,
     performanceTimers: args.env.timers,
+    experiencePlatform: platform,
     syncCohort: () =>
       document.visibilityState === 'visible' ? 'foreground' : 'background',
     metricExporter: acknowledgedMetricExporter(

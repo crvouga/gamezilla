@@ -47,3 +47,13 @@ accessibility audit. Axe leaves color contrast unresolved on board text
 assertions. Board fixtures do not prove live transport, persistence, native
 behavior or the full release gate; those claims remain open until the
 corresponding automated evidence is retained on PR 285.
+
+## Sand and timber finish
+
+The board and menu artwork now share sand inlays, timber barriers and upper-left
+lighting. The finish keeps the existing shaped seat glyphs, goal markings,
+keyboard focus, wall refusal and confirmation surfaces. No new async operation
+or recovery state is introduced. The `games-shared-game-tile--quoridor-icon` story
+covers artwork at 40px and responsive menu size; the existing Classic and Hill
+stories and interaction contracts cover the playing surface. Hosted rendering
+and accessibility results are recorded in the change's PR.

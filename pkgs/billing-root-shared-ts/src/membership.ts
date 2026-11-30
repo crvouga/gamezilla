@@ -113,6 +113,8 @@ export type CallbackResult =
       readonly kind: 'payments';
       readonly provider: string;
       readonly customerId: string;
+      /** When the provider recorded the payment: its event time (epoch ms). */
+      readonly paidAtMs: number;
     }
   | ({ readonly kind: 'membership' } & MembershipChange);
 
