@@ -1,26 +1,15 @@
 {
   "$schema": "https://v2-11-3.turborepo.dev/schema.json",
-  "extends": ["//"],
+  "extends": [
+    "//"
+  ],
   "tasks": {
     "src": {
       "dependsOn": [
-        "@libs/observability-shared-ts#src",
         "@libs/product-identity-shared-ts#src",
-        "@pkgs/feedback-server-ts#src",
         "@pkgs/http-client-shared-ts#src",
         "@pkgs/observability-cli-shared-ts#src",
-        "@pkgs/observability-root-shared-ts#src",
-        "@pkgs/openslo-shared-ts#src"
-      ]
-    },
-    "test": {
-      "inputs": [
-        "$TURBO_EXTENDS$",
-        "$TURBO_ROOT$/specs/**",
-        "$TURBO_ROOT$/apps/product-ts/package.json",
-        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/**",
-        "$TURBO_ROOT$/docs/SLO_COVERAGE.md",
-        "$TURBO_ROOT$/docs/SLO_RUNBOOK.md"
+        "@pkgs/observability-root-shared-ts#src"
       ]
     }
   }

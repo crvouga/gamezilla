@@ -1,14 +1,5 @@
 /** Loaded for `bun obs --source prod`. Never the owner URL. */
-export const OBS_QUERY_KEYS = [
-  'OBS_TEMPO_URL',
-  'OBS_TEMPO_USER',
-  'OBS_TEMPO_TOKEN',
-  'OBS_LOKI_URL',
-  'OBS_LOKI_USER',
-  'OBS_PROMETHEUS_URL',
-  'OBS_PROMETHEUS_USER',
-  'OBS_READONLY_DATABASE_URL',
-] as const;
+export const OBS_QUERY_KEYS = ['OBS_READONLY_DATABASE_URL'] as const;
 
 export const PLATFORM_QUERY_KEYS = [
   'CLOUDFLARE_ACCOUNT_ID',
@@ -17,7 +8,7 @@ export const PLATFORM_QUERY_KEYS = [
 
 export function productionQueryRequested(argv: readonly string[]): boolean {
   const source = flagValue(argv, 'source');
-  return argv[0] === 'platform' || source === 'prod' || source === 'tempo';
+  return argv[0] === 'platform' || source === 'prod';
 }
 
 /**

@@ -12,7 +12,6 @@ describe('production query credentials', () => {
     expect(productionQueryRequested(['platform', '--service', 'example'])).toBe(
       true
     );
-    expect(productionQueryRequested(['last', '--source', 'tempo'])).toBe(true);
     expect(productionQueryRequested(['last', '--source=prod'])).toBe(true);
     expect(productionQueryRequested(['last'])).toBe(false);
     expect(
@@ -20,27 +19,34 @@ describe('production query credentials', () => {
     ).toBe(false);
   });
 
-  test('fills missing query keys and leaves an owner url and a set token alone', () => {
+  test('fills a missing query key and leaves an owner url alone', () => {
     const env: Record<string, string | undefined> = {
-      OBS_TEMPO_TOKEN: 'already',
       DATABASE_URL: 'postgresql://owner:secret@db/neondb',
     };
     fillUnsetEnv(
       env,
       new Map([
-        ['OBS_TEMPO_URL', 'https://tempo.example'],
-        ['OBS_TEMPO_USER', 'stack'],
-        ['OBS_TEMPO_TOKEN', 'replacement'],
         ['OBS_READONLY_DATABASE_URL', 'postgresql://obs_read:secret@db/neondb'],
         ['DATABASE_URL', 'postgresql://owner:other@db/neondb'],
       ]),
       OBS_QUERY_KEYS
     );
-    expect(env['OBS_TEMPO_URL']).toBe('https://tempo.example');
-    expect(env['OBS_TEMPO_USER']).toBe('stack');
-    expect(env['OBS_TEMPO_TOKEN']).toBe('already');
     expect(env['OBS_READONLY_DATABASE_URL']).toContain('obs_read');
     expect(env['DATABASE_URL']).toContain('owner:secret');
+  });
+
+  test('leaves a key already set alone', () => {
+    const env: Record<string, string | undefined> = {
+      OBS_READONLY_DATABASE_URL: 'postgresql://obs_read:mine@db/neondb',
+    };
+    fillUnsetEnv(
+      env,
+      new Map([
+        ['OBS_READONLY_DATABASE_URL', 'postgresql://obs_read:other@db/neondb'],
+      ]),
+      OBS_QUERY_KEYS
+    );
+    expect(env['OBS_READONLY_DATABASE_URL']).toContain('obs_read:mine');
   });
 });
 
