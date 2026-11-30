@@ -46,30 +46,15 @@ function flag(name: string): string | null {
 }
 
 /** Runs `cmd` with `secretsEnv`'s secrets injected; fails the teardown on error. */
-function step(
-  label: string,
-  secretsEnv: string,
-  cmd: readonly string[],
-  options: {
-    readonly tolerate?: (stderr: string) => boolean;
-    readonly env?: Readonly<Record<string, string>>;
-  } = {}
-): void {
+function step(label: string, secretsEnv: string, cmd: readonly string[]): void {
   console.log(`\n[infra:destroy] ${label}`);
-  const tolerant = options.tolerate !== undefined;
   const result = Bun.spawnSync(['bun', 'run', SECRETS_RUN, '--', ...cmd], {
     cwd: PKG_DIR,
-    env: { ...process.env, ...options.env, SECRETS_ENV: secretsEnv },
+    env: { ...process.env, SECRETS_ENV: secretsEnv },
     stdout: 'inherit',
-    stderr: tolerant ? 'pipe' : 'inherit',
+    stderr: 'inherit',
   });
-  const stderr = result.stderr?.toString() ?? '';
-  if (tolerant) process.stderr.write(stderr);
   if (result.exitCode === 0) return;
-  if (options.tolerate?.(stderr) === true) {
-    console.log(`[infra:destroy] ${label}: already gone`);
-    return;
-  }
   fail(`${label} failed (exit ${String(result.exitCode)}) — rerun to resume`);
 }
 
@@ -93,24 +78,14 @@ const tofuDestroy = (stack: string, extra: readonly string[] = []) => [
   ...extra,
 ];
 const names = envResourceNames(env);
-const missingWorker = (stderr: string): boolean =>
-  /does not exist|not found|10007/i.test(stderr);
 
 step('edge: custom domains', env.env, tofuDestroy('edge'));
-for (const worker of [names.worker, ...env.worker.retire]) {
-  step(
-    `Worker ${worker}`,
-    env.env,
-    ['bunx', 'wrangler', 'delete', '--name', worker, '--force'],
-    {
-      tolerate: missingWorker,
-      env: {
-        CLOUDFLARE_ACCOUNT_ID: env.cloudflare.account_id,
-        WRANGLER_SEND_METRICS: 'false',
-      },
-    }
-  );
-}
+step('Workers', env.env, [
+  'bun',
+  'run',
+  join(REPO_ROOT, 'libs/infra-shared-ts/scripts/retire-workers.ts'),
+  '--destroy-environment',
+]);
 step(`objects in ${names.bucket}`, env.env, [
   'bun',
   'run',
