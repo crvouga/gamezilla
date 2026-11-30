@@ -152,6 +152,9 @@ test('storybook integration: a stack route keeps its header without bottom tabs'
 });
 
 // regression: space-menu-tooltip-obscures-choosing-heading
+// regression: space-bar-minimize-tooltip-over-stage
+// #1216 put End last and gave it the sideways tooltip; Minimize's name then
+// opened down over the choosing heading again.
 test('storybook integration: a focused Minimize button keeps the choosing heading clear on a phone', async ({
   page,
 }) => {

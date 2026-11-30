@@ -106,6 +106,53 @@ test('a subscreen’s breadcrumbs replace the destinations and give them back wh
   expect(screen.getByRole('button', { name: 'Profile tab' })).toBeTruthy();
 });
 
+// regression: shell-breadcrumb-label-without-role
+test('a subscreen named by the bar’s heading is a region with that name', () => {
+  renderUi(
+    () => (
+      <Shell>
+        <Screen
+          breadcrumbs={[
+            { name: 'Friends', onClick: () => {} },
+            { name: 'Ada' },
+          ]}
+        />
+      </Shell>
+    ),
+    WIDE
+  );
+  for (const named of document.querySelectorAll('[aria-labelledby]'))
+    expect(named.getAttribute('role')).not.toBeNull();
+  expect(screen.getByRole('region', { name: 'Ada' })).toBeTruthy();
+});
+
+// regression: shell-breadcrumb-second-heading
+test('a subscreen whose content holds its title keeps one page heading', () => {
+  renderUi(
+    () => (
+      <Shell>
+        <ScreenBase
+          screenId="ended"
+          titlePlacement="content"
+          breadcrumbs={[
+            { name: 'Spaces', onClick: () => {} },
+            { name: 'This space has ended' },
+          ]}
+          content={() => <h1 class="text">{'This space has ended'}</h1>}
+        />
+      </Shell>
+    ),
+    WIDE
+  );
+  const nav = screen.getByRole('navigation', { name: 'Breadcrumb' });
+  expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe(
+    'This space has ended'
+  );
+  const heading = screen.getByRole('heading', { level: 1 });
+  expect(nav.contains(heading)).toBe(false);
+  expect(document.querySelectorAll('h1')).toHaveLength(1);
+});
+
 test('a root screen keeps the destinations and its own title', () => {
   renderUi(
     () => (

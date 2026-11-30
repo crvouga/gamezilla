@@ -1,0 +1,4 @@
+{
+  "summary": "After End/Leave moved to the end of the space bar, a focused Minimize key on a 390px phone opened its tooltip downward over the choosing heading.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/shell/integration.checks.ts"
+}

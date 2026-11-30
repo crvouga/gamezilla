@@ -118,7 +118,7 @@ export function PlaySetupEntry(props: FramePlaceProps): JSX.Element {
       <GameModeCard
         eyebrow={
           <>
-            <Trans>Play a Friend</Trans>
+            <Trans>Play with friends</Trans>
             {'\u00a0· '}
             <Text variant="inherit" testId="play-friend-unrated">
               <Trans>Unrated</Trans>

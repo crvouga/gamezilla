@@ -8,7 +8,7 @@ export function PlayBotsScreen(props: PlayScreenProps): JSX.Element {
     <WiredPlayScreen
       {...props}
       mode="vs-bot"
-      fallbackTitle={<Trans>Play Bots</Trans>}
+      fallbackTitle={<Trans>Play against bots</Trans>}
     />
   );
 }

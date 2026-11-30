@@ -23,17 +23,19 @@ export const States: StoryObj = {
 export const SignedIn: StoryObj = {
   tags: ['viewport-responsive'],
   render: () => (
-    <ResponsiveSurface visible title="Sign in" onClose={() => undefined}>
-      <StackVertical justify="center" minHeight="state">
-        <SuccessState
-          title="Signed in"
-          body="You're signed in on this device."
-        />
-      </StackVertical>
-      <ModalFooter>
-        <ModalButton label="Done" onClick={() => undefined} />
-      </ModalFooter>
-    </ResponsiveSurface>
+    <div class="box h-dvh">
+      <ResponsiveSurface visible title="Sign in" onClose={() => undefined}>
+        <StackVertical justify="center" minHeight="state">
+          <SuccessState
+            title="Signed in"
+            body="You're signed in on this device."
+          />
+        </StackVertical>
+        <ModalFooter>
+          <ModalButton label="Done" onClick={() => undefined} />
+        </ModalFooter>
+      </ResponsiveSurface>
+    </div>
   ),
 };
 
@@ -41,15 +43,17 @@ export const SignedIn: StoryObj = {
 export const LongContent: StoryObj = {
   tags: ['viewport-responsive'],
   render: () => (
-    <ResponsiveSurface visible title="Long content" onClose={() => undefined}>
-      <StackVertical gap="lg">
-        {Array.from({ length: 30 }, (_, index) => (
-          <SuccessState variant="compact" title={`Item ${index + 1}`} />
-        ))}
-      </StackVertical>
-      <ModalFooter>
-        <ModalButton label="Done" onClick={() => undefined} />
-      </ModalFooter>
-    </ResponsiveSurface>
+    <div class="box h-dvh">
+      <ResponsiveSurface visible title="Long content" onClose={() => undefined}>
+        <StackVertical gap="lg">
+          {Array.from({ length: 30 }, (_, index) => (
+            <SuccessState variant="compact" title={`Item ${index + 1}`} />
+          ))}
+        </StackVertical>
+        <ModalFooter>
+          <ModalButton label="Done" onClick={() => undefined} />
+        </ModalFooter>
+      </ResponsiveSurface>
+    </div>
   ),
 };

@@ -79,7 +79,7 @@ export function PlayBotsEntryPlace(props: FramePlaceProps): JSX.Element {
       <GameModeCard
         eyebrow={
           <>
-            <Trans>Play Bots</Trans>
+            <Trans>Play against bots</Trans>
             {'\u00a0· '}
             <Text variant="inherit" testId="play-bots-unrated">
               <Trans>Unrated</Trans>

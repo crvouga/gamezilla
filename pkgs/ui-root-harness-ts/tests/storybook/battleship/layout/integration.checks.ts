@@ -73,6 +73,9 @@ test('storybook integration: battleship shot history keeps the own seat on a pho
 // In enlarged placement the space kept for a longer refusal sat between the
 // "Place in" heading and its guidance: a 40-60px dead band on a phone.
 // regression: battleship-placement-heading-band
+// regression: phone-floating-bars-crowd-stage
+// The floating bars took 34px more of a phone's height than the bars before
+// them, so the placement pad ended at 856px in an 844px window.
 test('storybook integration: battleship placement heading sits with its guidance on a phone', async ({
   page,
 }, info) => {

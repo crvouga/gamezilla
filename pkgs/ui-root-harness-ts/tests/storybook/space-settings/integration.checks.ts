@@ -3,7 +3,7 @@ import { test } from '@playwright/test';
 import { visualScenarios } from '../../../storybook/scenarios';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
-const STORY_ID = 'screens-space-manage-people--settings';
+const STORY_ID = 'screens-spaces-members--settings';
 
 type Entry = { id: string; type: string; importPath: string };
 const index = JSON.parse(

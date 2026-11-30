@@ -11,6 +11,7 @@ import {
 } from '@libs/game-menu-client-ts/game-home-screen-view';
 import type { GameMenuPlace } from '@libs/game-menu-client-ts/game-menu-places';
 import { renderWithI18n } from '@pkgs/bun-test-solid-client-ts/render';
+import { PuzzleArt } from '@pkgs/ui-root-client-ts/illustration';
 import { ThemeProvider } from '@pkgs/ui-root-client-ts/theme-context';
 
 const PROMPT = 'Drop your disc in the middle column.';
@@ -27,7 +28,7 @@ const TAGLINE = 'Drop discs and line up four';
 const PLAY_CHOICES: readonly GameMenuChoiceView[] = [
   {
     screen: 'vs-human',
-    title: 'Play a Friend',
+    title: 'Play with friends',
     caption: 'Play the people in this space',
   },
   {
@@ -39,7 +40,7 @@ const PLAY_CHOICES: readonly GameMenuChoiceView[] = [
 
 const FIND_AN_OPPONENT: GameMenuChoiceView = {
   screen: 'multiplayer',
-  title: 'Matchmaking',
+  title: 'Find opponents',
   caption: 'Meet another Connect Four player',
 };
 
@@ -103,7 +104,7 @@ test.each([390, 1440])(
     expect(primary[0]?.getAttribute('data-testid')).toBe(
       'game-choice-multiplayer'
     );
-    expect(primary[0]?.textContent).toContain('Matchmaking');
+    expect(primary[0]?.textContent).toContain('Find opponents');
     expect(
       view.getByTestId('game-choice-vs-human').getAttribute('data-emphasis')
     ).toBeNull();
@@ -115,7 +116,7 @@ test.each([390, 1440])(
 test('the primary control is finding an opponent, else vs human, else puzzles', () => {
   const puzzle: GameMenuChoiceView = {
     screen: 'puzzle',
-    title: 'Puzzle',
+    title: 'Solve puzzles',
     caption: 'Solve rated puzzles and climb the ladder',
   };
   const stats: GameMenuChoiceView = {
@@ -153,7 +154,7 @@ test('the other ways to play are full-width rows with their captions', () => {
   const custom = view.getByTestId('game-choice-vs-human');
   expect(custom.closest('ul')).not.toBeNull();
   expect(custom.getAttribute('data-emphasis')).toBeNull();
-  expect(custom.textContent).toContain('Play a Friend');
+  expect(custom.textContent).toContain('Play with friends');
   view.unmount();
 });
 
@@ -165,7 +166,7 @@ test('every offered choice is directly available in catalog order, followed by t
     choices: [FIND_AN_OPPONENT, ...PLAY_CHOICES],
   });
   expect(view.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
-    ['Matchmaking', 'Play a Friend', 'History and stats', 'How to play']
+    ['Find opponents', 'Play with friends', 'History and stats', 'How to play']
   );
   view.unmount();
 });
@@ -227,5 +228,34 @@ test('the game menu offers its destinations without a mode choice', () => {
     place: { screen: 'home' },
   });
   expect(view.queryByTestId('game-modes')).toBeNull();
+  view.unmount();
+});
+
+// regression: game-menu-puzzles-show-books
+test('both puzzle destinations show the puzzle-piece artwork', () => {
+  const reference = renderWithI18n(() => <PuzzleArt />);
+  const puzzleSource = reference.container
+    .querySelector('img')
+    ?.getAttribute('src');
+  expect(puzzleSource).toBeTruthy();
+  reference.unmount();
+  const view = menu({
+    width: 390,
+    lesson: undefined,
+    place: { screen: 'home' },
+    choices: ['puzzle', 'puzzle-library'].map((screen) => ({
+      screen,
+      title: 'Solve puzzles',
+      caption: undefined,
+    })),
+  });
+  for (const screen of ['puzzle', 'puzzle-library']) {
+    expect(
+      view
+        .getByTestId(`game-choice-${screen}`)
+        .querySelector('img')
+        ?.getAttribute('src')
+    ).toBe(puzzleSource);
+  }
   view.unmount();
 });

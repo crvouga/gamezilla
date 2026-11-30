@@ -129,6 +129,21 @@ export function createBoardRoomFitter(): (
 }
 
 /**
+ * An element's laid-out height rounded to whole pixels on the safe side
+ * (`round`: up for what must fit, down for the room it fits in). The
+ * integer `fallback` (an offset or client height) rounds to the nearest
+ * pixel, so a board 0.4px taller than its room would read as fitting.
+ */
+function wholeHeight(
+  element: HTMLElement,
+  round: (height: number) => number,
+  fallback: number
+): number {
+  const exact = element.getBoundingClientRect().height;
+  return exact > 0 ? round(exact) : fallback;
+}
+
+/**
  * The board's height at `width`, laid out and read before the next paint
  * and then put back, so nobody sees the try.
  */
@@ -139,7 +154,7 @@ function heightAt(
 ): number {
   const prior = stage.style.getPropertyValue('--game-board-room');
   stage.style.setProperty('--game-board-room', `${width}px`);
-  const height = surface.offsetHeight;
+  const height = wholeHeight(surface, Math.ceil, surface.offsetHeight);
   if (prior === '') stage.style.removeProperty('--game-board-room');
   else stage.style.setProperty('--game-board-room', prior);
   return height;
@@ -233,12 +248,17 @@ function createRoomFitRead(
     report(
       fit({
         width: cell.clientWidth,
-        height: cell.clientHeight,
+        height: Math.min(
+          cell.clientHeight,
+          wholeHeight(cell, Math.floor, cell.clientHeight)
+        ),
         allowWrappedChrome: stage.dataset['viewportFit'] === 'square',
         // Everything in the stage but the board's box: the seats, the gaps.
-        chrome: stage.offsetHeight - box.offsetHeight,
+        chrome:
+          wholeHeight(stage, Math.ceil, stage.offsetHeight) -
+          wholeHeight(box, Math.floor, box.offsetHeight),
         boardWidth: drawnBoardWidth(surface),
-        boardHeight: surface.offsetHeight,
+        boardHeight: wholeHeight(surface, Math.ceil, surface.offsetHeight),
         smallest: smallestIn(style),
         heightAt: (width) => heightAt(stage, surface, width),
       })

@@ -36,7 +36,7 @@ test('Play a Friend says what it is and what opening a table does, with Open tab
     })
   );
   expect(screen.getByTestId('play-friend-mode').textContent).toContain(
-    'Play a Friend'
+    'Play with friends'
   );
   expect(screen.getByTestId('play-friend-entry-line').textContent).toBe(
     'Open a table, then people in this space take its seats.'
