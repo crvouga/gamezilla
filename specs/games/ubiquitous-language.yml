@@ -976,7 +976,7 @@ terms:
       The team putting puzzles of the game from its puzzle file into an
       environment's puzzle pool, updating puzzles already there instead of
       adding extra copies. Only good puzzles get in; broken ones are turned
-      away. The team can follow the result or stop adding more while keeping
+      away. The team can follow its outcome or stop adding more while keeping
       the puzzles already added.
     forms:
       - adds puzzles
@@ -1019,10 +1019,44 @@ terms:
       Make the completed saved puzzle file available to be used.
     forms: [publishes]
 
-  - term: continue a puzzle addition
+  - term: puzzle addition
     definition: >-
-      Keep adding puzzles until the addition finishes or is stopped.
-    forms: [continues]
+      One time the team adds puzzles to an environment, from its start until
+      it finishes, fails or is stopped. While it is ongoing it carries on by
+      itself, even when the team leaves.
+    forms: [addition, additions, ongoing addition, the addition continues]
+
+  - term: save the puzzle file
+    definition: >-
+      The team keeping a file it chose as the game's puzzle file, for every
+      environment to add puzzles from. While the file is being saved, no
+      environment can use it and the team can stop saving it; it becomes the
+      saved puzzle file only when saving finishes.
+    forms:
+      - save
+      - saves
+      - saving
+      - saved
+      - been saved
+      - being saved
+      - starts saving
+      - started saving
+      - finished saving
+      - saves the chosen file
+      - puzzle file save
+
+  - term: check for the saved puzzle file
+    definition: >-
+      The team finding out whether the game's puzzle file has already been
+      saved. Until checking finishes, nobody is asked to provide a file.
+    forms:
+      - check
+      - checks
+      - checking
+      - checked
+      - checks for the saved puzzle file
+      - checking for the saved puzzle file
+      - puzzle file check
 
   - term: puzzle feed
     definition: >-

@@ -22,8 +22,8 @@ Feature: Follow adding puzzles
       Then Alice is told adding puzzles failed and why
       And the puzzles already added remain available to solvers
 
-  Rule: Returning online shows the current result
-    No counter-example: an offline device keeps the last result it saw until its connection returns.
+  Rule: Returning online shows the current outcome
+    No counter-example: an offline device keeps the last outcome it saw until its connection returns.
 
     Scenario: Puzzles added while offline appear on return
       Given Alice is on the team for this environment
@@ -38,7 +38,7 @@ Feature: Follow adding puzzles
       When Alice's device comes back online
       Then Alice sees that this environment stopped adding puzzles
 
-    Scenario: An offline device keeps the earlier result while following an addition
+    Scenario: An offline device keeps the earlier outcome while following an addition
       Given Alice is on the team for this environment
       And some puzzles were added while Alice was offline
       When Alice follows adding puzzles to this environment

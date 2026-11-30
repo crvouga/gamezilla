@@ -73,7 +73,7 @@ Feature: Stop adding puzzles
       Then Alice is told a connection is needed to stop adding puzzles
       And this environment is still adding puzzles
 
-  Rule: Stopping needs confirmation and preserves the current result
+  Rule: Stopping needs confirmation and preserves the current outcome
 
     Scenario: Asking to stop does not stop an addition before confirmation
       Given Alice is on the team for this environment
@@ -82,10 +82,10 @@ Feature: Stop adding puzzles
       Then Alice is asked to confirm stopping adding puzzles
       And this environment is still adding puzzles
 
-    Scenario: Cancelling the stop leaves puzzles being added
+    Scenario: Deciding not to stop leaves puzzles being added
       Given Alice is on the team for this environment
       And Alice is being asked to confirm stopping adding puzzles
-      When Alice cancels stopping adding puzzles
+      When Alice decides not to stop adding puzzles
       Then this environment is still adding puzzles
       And Alice is not asked to confirm stopping adding puzzles
 
@@ -119,7 +119,7 @@ Feature: Stop adding puzzles
       And Alice is offered to confirm stopping adding puzzles again
       And this environment is still adding puzzles
 
-    Scenario: Finishing before confirmation keeps the finished result
+    Scenario: Finishing before confirmation keeps the finished outcome
       Given Alice is on the team for this environment
       And adding puzzles finished while Alice was being asked to confirm stopping
       When Alice confirms stopping adding puzzles
@@ -141,7 +141,7 @@ Feature: Stop adding puzzles
       Then Alice is told a connection is needed to stop adding puzzles
       And this environment is still adding puzzles
 
-    Scenario: A stop that finishes while offline keeps showing the earlier result
+    Scenario: A stop that finishes while offline keeps showing the earlier outcome
       Given Alice is on the team for this environment
       And Alice has confirmed stopping and the stop has not finished
       And Alice is offline
@@ -157,10 +157,10 @@ Feature: Stop adding puzzles
       Then Alice is told adding puzzles is being stopped
       And Alice sees that this environment is adding puzzles
 
-    Scenario: Cancelling a failed stop leaves the addition running
+    Scenario: Deciding not to stop after a failed stop leaves the addition running
       Given Alice is on the team for this environment
       And Alice could not stop an ongoing addition
-      When Alice cancels stopping adding puzzles
+      When Alice decides not to stop adding puzzles
       Then Alice sees that this environment is adding puzzles
       And Alice is not asked to confirm stopping adding puzzles
 

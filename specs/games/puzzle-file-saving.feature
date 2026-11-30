@@ -96,10 +96,10 @@ Feature: Save the first puzzle file
       Then Alice is asked to confirm stopping the puzzle file save
       And Alice can see that the puzzle file is being saved
 
-    Scenario: Cancelling the stop keeps the save running
+    Scenario: Deciding not to stop keeps the save running
       Given Alice is on the team for this environment
       And Alice is being asked to confirm stopping the puzzle file save
-      When Alice cancels stopping the puzzle file save
+      When Alice decides not to stop the puzzle file save
       Then Alice can see that the puzzle file is being saved
       And Alice is not asked to confirm stopping the puzzle file save
 

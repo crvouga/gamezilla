@@ -35,7 +35,7 @@ Feature: Find the saved puzzle file
 
     Scenario: A failed check explains the failure without asking for another file
       Given Alice is on the team for this environment
-      And checking for the saved puzzle file fails
+      And checking for the saved puzzle file has failed
       When Alice follows adding puzzles to this environment
       Then Alice is told the saved puzzle file could not be checked
       And Alice is offered to check for the saved puzzle file again
@@ -79,7 +79,7 @@ Feature: Find the saved puzzle file
     Scenario: A failed later check keeps the file the team already saw
       Given Alice is on the team for this environment
       And Alice has seen the saved puzzle file
-      And checking for the saved puzzle file fails
+      And checking for the saved puzzle file has failed
       When Alice checks for the saved puzzle file again
       Then Alice still sees the same saved puzzle file
       And Alice is told the saved puzzle file could not be checked

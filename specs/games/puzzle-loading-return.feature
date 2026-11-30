@@ -1,7 +1,7 @@
 @domain:games
 Feature: Return to adding puzzles
   When the team leaves while puzzles of the game are being added, they want
-  to return to the current result, so leaving does not lose work or start it
+  to return to the current outcome, so leaving does not lose work or start it
   again. It holds for every game that offers a puzzle file.
 
   Rule: Leaving an addition does not stop it or start another
@@ -15,9 +15,9 @@ Feature: Return to adding puzzles
       Then Alice sees that this environment is adding puzzles
       And Alice sees 3 puzzles added and 2 broken puzzles
 
-    Scenario: Returning after an addition finishes shows the final result
+    Scenario: Returning after an addition finishes shows the final outcome
       Given Alice is on the team for this environment
-      And adding puzzles finished while Alice was away
+      And adding puzzles finished after Alice left
       When Alice follows adding puzzles to this environment
       Then Alice sees that this environment finished adding puzzles
       And Alice sees how many puzzles were added
@@ -25,7 +25,7 @@ Feature: Return to adding puzzles
 
     Scenario: Returning after an addition fails shows the failure and keeps earlier puzzles
       Given Alice is on the team for this environment
-      And adding puzzles failed while Alice was away
+      And adding puzzles failed after Alice left
       When Alice follows adding puzzles to this environment
       Then Alice is told adding puzzles failed and why
       And a solver can still play from the earlier puzzle pool
