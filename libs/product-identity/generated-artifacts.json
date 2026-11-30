@@ -5,11 +5,6 @@
       "path": "libs/infra-shared-ts/tofu/modules/observability-views/alert-rules.generated.json",
       "generator": "bun run libs/observability-server-ts/scripts/slo-generate.ts",
       "freshnessTest": "libs/observability-server-ts/tests/slo-artifacts.test.ts"
-    },
-    {
-      "path": "libs/infra-shared-ts/tofu/modules/observability-views/grafana-slos.generated.json",
-      "generator": "bun run libs/observability-server-ts/scripts/slo-generate.ts",
-      "freshnessTest": "libs/observability-server-ts/tests/slo-artifacts.test.ts"
     }
   ]
 }

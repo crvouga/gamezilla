@@ -1,4 +1,6 @@
 import { context, SpanStatusCode, trace } from '@opentelemetry/api';
+import { markAppUsable } from '@pkgs/observability-root-client-ts/experience-launch';
+import { createScreenTiming } from '@pkgs/observability-root-client-ts/experience-rules';
 import { installInteractionTiming } from '@pkgs/observability-root-client-ts/interaction-timing';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import {
@@ -6,6 +8,7 @@ import {
   deserializeTraceContext,
 } from '@pkgs/observability-root-shared-ts/correlation';
 import { addEvent, EVENT } from '@pkgs/observability-root-shared-ts/events';
+import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { recordStructuredError } from '@pkgs/observability-root-shared-ts/log';
 import {
   recordException,
@@ -82,11 +85,20 @@ export function traceBrowserStartup<T>(
   );
 }
 
-/** Records the durable database open and any failure. */
+let startupDatabaseCounted = false;
+
+/**
+ * Records the durable database open and any failure. The page's first open
+ * is the startup's: whether the person's things on this device are in reach.
+ */
 export function recordLocalDatabaseOpen(
   system: (typeof LOCAL_DATABASE)[keyof typeof LOCAL_DATABASE],
   failure?: unknown
 ): void {
+  if (!startupDatabaseCounted) {
+    startupDatabaseCounted = true;
+    recordExperience('local-database', failure === undefined);
+  }
   const span = startSpan('db.open', {
     [ATTR.DB_SYSTEM_NAME]: system,
     [ATTR.DB_OPERATION_NAME]: 'open',
@@ -102,6 +114,27 @@ export function recordLocalDatabaseOpen(
     });
   }
   span.end();
+}
+
+/** The app's own tabs answer a tap: the launch being measured is usable. */
+export function reportAppUsable(): void {
+  markAppUsable();
+}
+
+/**
+ * Times screen changes: `leaving` when the app starts to move away from a
+ * screen, `shown` once the next one has rendered. The first screen belongs
+ * to the launch.
+ */
+export function createScreenExperience(now: () => number) {
+  const screens = createScreenTiming(now);
+  return {
+    leaving: (): void => screens.leaving(),
+    shown: (path: string): void => {
+      const shown = screens.arrived(path);
+      if (shown !== null) recordExperience(shown.stage, shown.ms);
+    },
+  };
 }
 
 export function reportSolidBoundaryError(error: unknown): string | undefined {

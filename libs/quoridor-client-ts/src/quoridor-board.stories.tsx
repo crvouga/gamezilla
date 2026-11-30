@@ -184,6 +184,7 @@ const renderClassicJourney: NonNullable<Story['render']> = quoridorJourney({
 });
 
 /** Preview and cancel a wall, then place one; the next turn starts with the pawn tool. */
+// regression: quoridor-coordinate-guidance-clips-board
 export const PlaceAWall: Story = {
   render: renderClassicJourney,
   play: async ({ canvasElement }) => {
