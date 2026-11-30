@@ -50,6 +50,23 @@ describe('the product identity', () => {
     expect(parseProductIdentity(PRODUCT)).toEqual(PRODUCT);
   });
 
+  // regression: identity-svg-trailing-whitespace
+  test('a configured SVG ending in a newline is normalized without accepting trailing markup', () => {
+    const identity = (markSvg: string) => ({
+      ...PRODUCT,
+      brand: { ...PRODUCT.brand, markSvg },
+    });
+    expect(parseProductIdentity(identity('<svg></svg>\n')).brand.markSvg).toBe(
+      '<svg></svg>'
+    );
+    expect(() =>
+      parseProductIdentity(identity('<svg></svg>\n<script></script>'))
+    ).toThrow('brand.markSvg');
+    expect(() => parseProductIdentity(identity('  \n'))).toThrow(
+      'brand.markSvg'
+    );
+  });
+
   test('an identity breaking the schema is refused with the field named', () => {
     expect(() =>
       parseProductIdentity({
