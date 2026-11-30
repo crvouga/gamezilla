@@ -29,7 +29,17 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The saved username in the field, the rules beneath it, Save ready. */
-export const Ready: Story = {};
+export const Ready: Story = {
+  play: async ({ canvasElement }) => {
+    const field = await within(canvasElement).findByRole('textbox', {
+      name: 'Username',
+    });
+    await expect(field).toHaveValue('avery');
+    await expect(field).toHaveAccessibleDescription(
+      /3 to 32 letters, numbers or _/
+    );
+  },
+};
 
 /** No username yet: the field shows its placeholder. */
 export const Empty: Story = { args: { value: '' } };
