@@ -1,0 +1,4 @@
+{
+  "summary": "Since outbox deliveries are created when an event is written, callers that postponed an event by updating outbox_events.available_at after Outbox.send left its delivery due at once. Account erasure ran on the next drain instead of at the erase-by date, a requested personal-data export was prepared before the person saw it being prepared, and expiry and payment-retention events fired early. Callers now pass availableAt to Outbox.send, so the event and its deliveries share one due time.",
+  "regressionTest": "libs/profile-harness-ts/tests/postponed-privacy-work.test.ts"
+}

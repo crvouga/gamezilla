@@ -66,8 +66,15 @@ export const controlledMultiplayerCommand = scenarioAction({
       } catch (error) {
         if (!(error instanceof MutationError)) throw error;
       }
-      await tx.run(sql`UPDATE outbox_events SET available_at = ${new Date(s.harness.clock.now() + 86_400_000).toISOString()}
+      const later = new Date(s.harness.clock.now() + 86_400_000).toISOString();
+      await tx.run(sql`UPDATE outbox_events SET available_at = ${later}
           WHERE type = ${OpponentRequested.type} AND deleted_at IS NULL`);
+      // The event write already created its deliveries, so they move too.
+      await tx.run(sql`UPDATE outbox_deliveries SET available_at = ${later}
+          WHERE processed_at IS NULL AND event_id IN (
+            SELECT id FROM outbox_events
+             WHERE type = ${OpponentRequested.type} AND deleted_at IS NULL
+          )`);
       return [serverEnv.actorId];
     });
   },
