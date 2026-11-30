@@ -15,3 +15,12 @@ export const Motifs: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
+
+/** The ivory king and walnut knight stay distinct at row and icon sizes. */
+export const ChessIcon: StoryObj = {
+  tags: ['viewport-responsive'],
+  render: () => <GameTile motif="checkered" size="hero" />,
+};
+export const ChessRow: StoryObj = {
+  render: () => <GameTile motif="checkered" size="md" />,
+};

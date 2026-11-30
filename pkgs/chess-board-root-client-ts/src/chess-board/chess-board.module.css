@@ -27,13 +27,32 @@
   inset: 0;
   pointer-events: none;
   background-color: var(--chess-sq-light);
-  background-image: repeating-conic-gradient(
-    var(--chess-sq-dark) 0% 25%,
-    var(--chess-sq-light) 0% 50%
-  );
-  background-size: 25% 25%;
+  background-image:
+    linear-gradient(
+      135deg,
+      var(--ui-color-highlight),
+      transparent 46%,
+      var(--ui-color-on-tint-scrim)
+    ),
+    repeating-linear-gradient(
+      92deg,
+      transparent 0 12px,
+      var(--ui-color-highlight-faint) 12px 13px,
+      transparent 13px 28px
+    ),
+    repeating-conic-gradient(
+      var(--chess-sq-dark) 0% 25%,
+      var(--chess-sq-light) 0% 50%
+    );
+  background-size:
+    100% 100%,
+    25% 100%,
+    25% 25%;
   border-radius: var(--ui-radius-sm);
-  box-shadow: var(--ui-elev-inset);
+  box-shadow:
+    var(--ui-elev-inset),
+    0 0 0 2px var(--chess-border),
+    var(--ui-elev-card);
 }
 
 .layer {

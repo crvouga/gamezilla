@@ -199,3 +199,26 @@
 .lockupName {
   min-width: 0;
 }
+
+/* Chess is an upright lacquered app icon, at every presentation size. */
+.tile[data-motif="checkered"] {
+  --tile-3: var(--ui-color-board-card-face);
+  --tile-4: var(--ui-color-board-card-ink);
+  background: var(--ui-color-board-dark);
+  box-shadow: var(--ui-elev-piece);
+  overflow: hidden;
+  border-radius: var(--ui-radius-card);
+}
+.tile[data-motif="checkered"] .miniature {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border-radius: inherit;
+}
+.tile[data-motif="checkered"] .miniature::before {
+  display: none;
+}
+.tile[data-motif="checkered"] .miniature::after {
+  background-image: var(--ui-finish-piece);
+  box-shadow: var(--ui-elev-piece);
+}

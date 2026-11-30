@@ -60,27 +60,45 @@ const CELLS = [0, 1, 2, 3] as const;
 function Checkered(): JSX.Element {
   return (
     <>
-      {CELLS.flatMap((row) =>
-        CELLS.map((col) => (
-          <rect
-            class={(row + col) % 2 === 0 ? styles['c1'] : styles['c2']}
-            x={col * 10}
-            y={row * 10}
-            width="10"
-            height="10"
-          />
-        ))
-      )}
-      <ellipse class={styles['shade']} cx="27" cy="23" rx="7" ry="1.8" />
-      <g class={styles['c4']}>
-        <path d="M20 8h3v2h2V8h3v2h2V8h3v5l-2.5 2 .5 5 2 1v2H20v-2l2-1 .5-5-2.5-2z" />
-        <path class={styles['glint']} d="M21 9h1v3h-1zm3 6h1l-.5 4H23z" />
+      <rect class={styles['c2']} width="40" height="40" />
+      <g transform="translate(3 3) scale(.85)">
+        {CELLS.flatMap((row) =>
+          CELLS.map((col) => (
+            <rect
+              class={(row + col) % 2 === 0 ? styles['c1'] : styles['c2']}
+              x={col * 10}
+              y={row * 10}
+              width="10"
+              height="10"
+            />
+          ))
+        )}
       </g>
-      <ellipse class={styles['shade']} cx="13" cy="33" rx="7" ry="1.8" />
-      <g class={styles['c3']}>
-        <circle cx="12" cy="21" r="3.9" />
-        <path d="M9.5 24h5l-1 1.8c0 2 1.2 3.4 3 4l1.2 1v2H6.3v-2l1.2-1c1.8-.6 3-2 3-4z" />
-      </g>
+      <path class={styles['glintLine']} d="M4 36V4h32" />
+      <ellipse class={styles['shade']} cx="28" cy="27" rx="9" ry="3" />
+      <path
+        class={styles['c4']}
+        stroke="var(--tile-1)"
+        stroke-width=".6"
+        stroke-linejoin="round"
+        d="M21 25q0-5 5-8l1-3-5 3-3-1 1-3 4-5V5l3 3 3-1 1 3q6 3 5 15l2 3H19v-2z"
+      />
+      <path class={styles['glintLine']} d="M30 12q4 4 3 10M23 26h11" />
+      <ellipse class={styles['shade']} cx="15" cy="34" rx="11" ry="3" />
+      <path
+        class={styles['c3']}
+        stroke="var(--tile-2)"
+        stroke-width=".7"
+        stroke-linejoin="round"
+        d="M13 9h4v4h4v4h-4v3q5-4 8 0 3 5-5 8v2l5 3v3H5v-3l5-3v-2q-8-3-5-8 3-4 8 0v-3H9v-4h4z"
+      />
+      <path
+        class={styles['line']}
+        fill="none"
+        stroke-width=".8"
+        d="M10 27q5 2 10 0M10 31h10M8 34h14"
+      />
+      <path class={styles['glintLine']} d="M7 23q-1-3 3-2M14 11v4" />
     </>
   );
 }
