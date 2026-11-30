@@ -15,11 +15,11 @@ Feature: Settings that stick
       When Alice opens About in Settings
       Then Alice is shown the version of the app they have
 
-  Rule: A person can change sounds from the account menu without leaving their place
+  Rule: A person can change sounds from the account menu while keeping their place in the app
 
     Scenario: Turn sounds on while looking at the app version
       Given Alice has turned sounds off
       And Alice opens About in Settings
-      When Alice turns sounds on from the account menu
+      When Alice turns sounds on while keeping their place in the app
       Then Alice's sounds are on
       And Alice is shown the version of the app they have
