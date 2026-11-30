@@ -30,9 +30,9 @@ describe('development client startup', () => {
       );
       expect(html).toContain('<!-- include browser-opening.html -->');
       expect(html).not.toContain('startup-shell-caption');
-      expect(html).toContain(
-        `--ui-color-background:${COLOR_PALETTE.background}`
-      );
+      // The canvas role reads its primitive, which carries the color.
+      expect(html).toContain('--ui-color-background:var(--ui-color-bg)');
+      expect(html).toContain(`--ui-color-bg:${COLOR_PALETTE.background}`);
       expect(html).not.toContain('animation:');
     }
   });

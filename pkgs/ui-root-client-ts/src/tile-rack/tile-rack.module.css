@@ -6,16 +6,26 @@
   min-width: 0;
 }
 .rack {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0;
   padding: var(--ui-space-1);
-  /* The small tray radius: a larger one rounds the tray's corners away
-     from a hit two pixels in, so the corner reaches what is under it. */
+}
+/* The tray is painted behind the tiles with the well radius; the rack box
+   itself stays square, because a rounded box hands a hit two pixels inside
+   its corner to whatever is under it. */
+.rack::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-finish-slot) var(--ui-color-surface-sunken);
-  box-shadow: var(--ui-depth-slot);
+  background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+  box-shadow: var(--ui-elev-slot);
 }
 @container (max-width: 20rem) {
   .rack {
@@ -52,7 +62,7 @@
   border: var(--ui-space-hairline) solid var(--ui-color-board-card-ink);
   border-radius: var(--ui-radius-sm);
   background: var(--ui-finish-piece) var(--ui-color-game-word-tiles-accent);
-  box-shadow: var(--ui-depth-piece);
+  box-shadow: var(--ui-elev-piece);
 }
 .tile[aria-disabled="true"] {
   cursor: default;
@@ -69,11 +79,11 @@
 }
 .tile[data-placed="true"]::before {
   background: transparent;
-  box-shadow: var(--ui-depth-slot);
+  box-shadow: var(--ui-elev-slot);
   border: 1px dashed var(--ui-color-game-word-tiles-muted);
 }
 .letter {
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   font-size: var(--ui-font-size-xl);
   line-height: 1;
 }
@@ -120,6 +130,6 @@
   padding: 0;
   color: var(--ui-color-board-card-ink);
   font-size: var(--ui-font-size-xl);
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   pointer-events: none;
 }

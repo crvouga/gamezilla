@@ -6,14 +6,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PathGridBoard } from '@pkgs/ui-root-client-ts/path-grid-board';
 import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
 import { renderUi } from './render';
 
 const UI_SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
-const TOKENS = join(
-  import.meta.dirname,
-  '../../ui-root-shared-ts/src/design-tokens.json'
-);
 
 /** The body of the first rule whose selector is exactly `selector`. */
 function rule(file: string, selector: string): string {
@@ -31,13 +28,17 @@ function declared(body: string, property: string): string {
   return match[1].trim();
 }
 
+/** A palette color as opaque `#rrggbb`, every alias resolved. */
+function tokenHex(name: string): string {
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
+}
+
 /** A Sokoban board colour, by its token name. */
 function sokoban(name: string): string {
-  const tokens = JSON.parse(readFileSync(TOKENS, 'utf8')) as {
-    color: Record<string, { $value: { hex: string } }>;
-  };
-  const value = tokens.color[name]?.$value.hex;
-  if (value === undefined) throw new Error(name);
+  const value = tokenHex(name);
+  if (value === '') throw new Error(name);
   return value;
 }
 
@@ -55,7 +56,7 @@ function boardColor(variable: string): string {
     'utf8'
   );
   const token = declared(css, variable.replace(/^var\((.+)\)$/, '$1'));
-  const name = /--ui-color-game-(sokoban-[a-z]+)/.exec(token)?.[1];
+  const name = /--ui-color-game-(sokoban-[a-z-]+)/.exec(token)?.[1];
   if (name === undefined) throw new Error(token);
   const camel = name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
   return sokoban(`game${camel[0]?.toUpperCase()}${camel.slice(1)}`);
@@ -65,9 +66,9 @@ describe('Sokoban board', () => {
   // regression: sokoban-pieces-tiny-walls-dominate — the worker, crates and
   // goals were 12px glyphs in 50–76px tiles, and the walls were pale tiles
   // with cream grout over a dark floor, so the walls led and the pieces
-  // read last. Walls are now dark solid blocks on a light floor, and each
-  // piece is an outlined token most of its tile wide.
-  test('walls are dark, the floor light, and pieces fill most of a tile', () => {
+  // read last. Each piece is now a filled token most of its tile wide that
+  // stands out from the floor, and the walls are a distinct raised block.
+  test('walls part from the floor, and pieces fill most of a tile', () => {
     const view = renderUi(() => (
       <TileBoard
         label="Board"
@@ -91,16 +92,21 @@ describe('Sokoban board', () => {
     expect(Number.parseFloat(declared(token, 'width'))).toBeGreaterThanOrEqual(
       60
     );
-    const wall = boardColor(
-      declared(rule(css, '.tile[data-terrain="solid"]'), 'background')
-    );
-    const floor = boardColor(
+    const floor = boardColor('var(--tile-board-floor)');
+    expect(
       declared(rule(css, '.tile[data-terrain="open"]'), 'background')
-    );
-    const outline = boardColor('var(--tile-board-outline)');
-    // The floor is the light ground the dark walls and outlines stand on.
-    expect(contrast(floor, wall)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(outline, floor)).toBeGreaterThanOrEqual(4.5);
+    ).toContain('var(--tile-board-floor)');
+    expect(
+      declared(rule(css, '.tile[data-terrain="solid"]'), 'background')
+    ).toBe('var(--tile-board-wall)');
+    // A wall and every piece are boundaries a player must see: 3:1 on the floor.
+    for (const part of [
+      'var(--tile-board-wall)',
+      'var(--tile-board-actor)',
+      'var(--tile-board-object)',
+      'var(--tile-board-settled)',
+    ])
+      expect(contrast(boardColor(part), floor)).toBeGreaterThanOrEqual(3);
   });
 
   test("the builder's board draws its pieces as the player does", () => {
@@ -120,7 +126,7 @@ describe('Sokoban board', () => {
         ),
         'background'
       )
-    ).toBe('var(--ui-color-game-sokoban-canvas)');
+    ).toBe('var(--ui-color-game-sokoban-wall)');
   });
 });
 

@@ -20,10 +20,15 @@ export function finishOpeningAfterFonts(options: {
       releaseGesture = finishOpeningGesture(options.opening, options.finish);
   };
   // Explicit loads also work when fonts.ready resolved before CSS/layout
-  // requested a face. Failed faces settle to the browser's fallback.
-  const loads = Object.values(fontWeight).map((weight) =>
-    faces.load(`${weight} 16px ${fontStacks.sans}`)
-  );
+  // requested a face: every weight of the copy face and the heading face's
+  // one weight, so neither titles nor copy reflow on reveal. Failed faces
+  // settle to the browser's fallback.
+  const loads = [
+    ...Object.values(fontWeight).map((weight) =>
+      faces.load(`${weight} 16px ${fontStacks.sans}`)
+    ),
+    faces.load(`${fontWeight.semibold} 16px ${fontStacks.display}`),
+  ];
   void Promise.allSettled(loads)
     .then(() => faces.ready)
     .then(finish, finish);

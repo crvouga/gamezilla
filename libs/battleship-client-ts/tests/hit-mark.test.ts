@@ -24,7 +24,10 @@ test('a Battleship hit is a solid mark in both themes', () => {
     own,
     '.board[data-board-theme="battleship"] .cell[data-tone="alert"],\n.legendMark[data-tone="alert"]'
   );
-  expect(hit).toMatch(/background:\s*var\(--color-destructive\);/);
+  // The hit fill itself, under at most a shared gloss finish (the peg).
+  expect(hit).toMatch(
+    /background:\s*(?:var\(--ui-finish-[a-z-]+\)\s+)?var\(--color-destructive\);/
+  );
   expect(hit).toMatch(/color:\s*var\(--color-on-destructive\);/);
   expect(hit).not.toContain('destructive-surface');
   expect(rule(css, '.cell[data-outlined="true"]')).toMatch(

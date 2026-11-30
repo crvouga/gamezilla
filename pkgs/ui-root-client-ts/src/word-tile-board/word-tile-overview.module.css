@@ -12,7 +12,7 @@
   background: transparent;
   color: var(--ui-color-tint);
   font-size: var(--ui-font-size-xs);
-  font-weight: 600;
+  font-weight: var(--ui-font-weight-semibold);
   text-decoration: underline;
   text-underline-offset: 0.2em;
   cursor: pointer;

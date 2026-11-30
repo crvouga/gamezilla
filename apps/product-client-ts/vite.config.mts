@@ -11,6 +11,7 @@ import { inlineDocumentFragments } from '@pkgs/vite-workspace-resolver-server-ts
 import { linguiMacro } from '@pkgs/vite-workspace-resolver-server-ts/lingui-macro';
 import { openingChunks } from '@pkgs/vite-workspace-resolver-server-ts/opening-chunks';
 import { preloadDynamicEntry } from '@pkgs/vite-workspace-resolver-server-ts/preload-dynamic-entry';
+import { preloadFont } from '@pkgs/vite-workspace-resolver-server-ts/preload-font';
 import {
   DEFAULT_WORKSPACE_SCOPES,
   workspaceExportsResolver,
@@ -60,6 +61,8 @@ function productPlugins(analyze: boolean): PluginOption[] {
     // `root.ts` imports the application dynamically (startup error boundary);
     // the page still fetches both at once.
     preloadDynamicEntry('/src/main.tsx'),
+    // The heading face paints the first screen's titles and keys.
+    preloadFont(/fredoka-latin-wght-normal/),
     // What loads before the page is usable ships as two chunks; deferred
     // code keeps its own (README.md).
     openingChunks({ startup: '/src/root.ts', opening: '/src/main.tsx' }),

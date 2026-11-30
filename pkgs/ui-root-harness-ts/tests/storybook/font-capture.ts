@@ -16,7 +16,7 @@ async function routeFonts(page: Page, held: boolean) {
       return route.fulfill({
         response,
         body:
-          'await Promise.all([400,500,600,700].map(w=>document.fonts.load(`${w} 16px Manrope`)));\n' +
+          'await Promise.all(["600 16px \\"Fredoka Variable\\"","400 16px \\"Nunito Sans Variable\\"","600 16px \\"Nunito Sans Variable\\"","700 16px \\"Nunito Sans Variable\\""].map(f=>document.fonts.load(f)));\n' +
           (await response.text()),
       });
     }

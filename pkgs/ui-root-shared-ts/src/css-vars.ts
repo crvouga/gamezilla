@@ -5,6 +5,7 @@ import { COLOR_PALETTE } from './color-palette';
 import type { ColorTokens } from './colors-types';
 import {
   COLOR_TOKEN_NAMES,
+  colorValue,
   colorVar,
   kebab,
   materialVariables,
@@ -26,7 +27,7 @@ import {
   spaceSize,
   spacing,
 } from './scale';
-import { controlSize, iconSize, maxWidth } from './sizes';
+import { controlSize, iconSize, maxWidth, toggleSize } from './sizes';
 import { textStyleCssLines } from './typography';
 
 /** Palette-shaped map whose values are CSS variable references. */
@@ -45,7 +46,7 @@ function paletteLines(): string[] {
   const elevation = makeElevation(COLOR_PALETTE);
   const lines = ['  color-scheme: dark;'];
   for (const name of COLOR_TOKEN_NAMES) {
-    lines.push(`  --ui-color-${kebab(name)}: ${COLOR_PALETTE[name]};`);
+    lines.push(`  --ui-color-${kebab(name)}: ${colorValue(name)};`);
   }
   for (const [name, value] of materialVariables()) {
     lines.push(`  ${name}: ${value};`);
@@ -55,7 +56,7 @@ function paletteLines(): string[] {
       `  --ui-elevation-${level}: ${elevation(level).backgroundColor};`
     );
   }
-  lines.push('  --ui-shadow-float: var(--ui-depth-overlay);');
+  lines.push('  --ui-shadow-float: var(--ui-elev-overlay);');
   // Default on-color cascade for icons/text outside an OnColorProvider.
   lines.push('  --ui-on-fg: var(--ui-color-text);');
   lines.push('  --ui-on-fg-muted: var(--ui-color-text-secondary);');
@@ -125,6 +126,7 @@ function semanticScaleLines(): string[] {
     ...px('icon-size', iconSize),
     ...px('control-size', controlSize),
     ...px('max-width', maxWidth),
+    ...px('toggle', toggleSize),
     ...px('breakpoint', breakpoint),
     ...Object.entries(layer).map(
       ([key, value]) => `  --ui-layer-${key}: ${value};`
@@ -135,12 +137,25 @@ function semanticScaleLines(): string[] {
   ];
 }
 
+/**
+ * A custom property resolves its `var()`s where it is declared, so a key's
+ * `--ui-lip` reaches the elevations only if they are declared on the key
+ * too. Elements that set `--ui-lip` carry `data-face` or `data-lip`.
+ */
+function lipBlock(): string {
+  const lines = materialVariables()
+    .filter(([, value]) => value.includes('var(--ui-lip'))
+    .map(([name, value]) => `  ${name}: ${value};`);
+  return `:where([data-face], [data-lip]) {\n${lines.join('\n')}\n}`;
+}
+
 /** Full contents of `tokens.css`. Pure; the generator script writes it. */
 export function renderTokensCss(): string {
   return (
     [
       '/* GENERATED from pkgs/ui-root-shared-ts/src/design-tokens.json — do not edit. */',
       rootBlock(),
+      lipBlock(),
     ].join('\n\n') + '\n'
   );
 }

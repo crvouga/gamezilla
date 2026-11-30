@@ -8,10 +8,10 @@
   /* It floats over the view, so it is the one thing here with a shadow. */
   box-shadow: var(--ui-shadow-float);
   transition:
-    left 150ms ease-out,
-    right 150ms ease-out,
-    top 150ms ease-out,
-    opacity 150ms ease-out;
+    left var(--ui-duration-fast) var(--ui-easing-standard),
+    right var(--ui-duration-fast) var(--ui-easing-standard),
+    top var(--ui-duration-fast) var(--ui-easing-standard),
+    opacity var(--ui-duration-fast) var(--ui-easing-standard);
   -webkit-touch-callout: none;
 }
 

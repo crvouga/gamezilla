@@ -37,8 +37,8 @@
   justify-content: center;
   color: var(--ui-color-text);
   font-family: var(--ui-font-sans, system-ui, sans-serif);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--ui-font-size-sm);
+  font-weight: var(--ui-font-weight-semibold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -46,7 +46,7 @@
   .frame {
     grid-template-columns: 16px minmax(0, 1fr);
     grid-template-rows: auto 20px;
-    column-gap: 4px;
+    column-gap: var(--ui-space-1);
   }
   .ranks {
     display: flex;

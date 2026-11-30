@@ -18,8 +18,10 @@ html {
   align-items: center;
   display: flex;
   flex-direction: column;
-  font: 400 15px / 22px var(--ui-font-sans);
-  gap: 8px;
+  font:
+    var(--ui-text-body-weight) var(--ui-text-body-size) /
+    var(--ui-text-body-leading) var(--ui-font-sans);
+  gap: var(--ui-space-sm);
   inset: 0;
   justify-content: center;
   position: fixed;
@@ -28,7 +30,7 @@ html {
 .activity-socket {
   border-radius: var(--ui-radius-full);
   background-image: var(--ui-finish-slot);
-  box-shadow: var(--ui-depth-slot);
+  box-shadow: var(--ui-elev-slot);
   display: grid;
 }
 
@@ -38,17 +40,17 @@ html {
 }
 
 .startup-shell-failed {
-  gap: 12px;
+  gap: var(--ui-space-md);
 }
 
 .startup-shell-mark {
   align-items: center;
   background: var(--ui-color-destructive-surface);
-  border-radius: 9999px;
+  border-radius: var(--ui-radius-full);
   color: var(--ui-color-destructive);
   display: flex;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--ui-text-stat-size);
+  font-weight: var(--ui-text-stat-weight);
   height: 48px;
   justify-content: center;
   width: 48px;
@@ -66,21 +68,22 @@ html {
 }
 
 .startup-shell-reload {
-  background: var(--ui-finish-action) var(--ui-color-tint-active);
-  box-shadow: var(--ui-depth-control);
+  background: var(--ui-finish-action-primary) var(--ui-color-tint-active);
+  box-shadow: var(--ui-elev-button);
   border: 0;
   border-radius: var(--ui-radius-control);
   color: var(--ui-color-on-primary);
   cursor: pointer;
   font: inherit;
-  font-weight: 600;
-  margin-top: 4px;
+  font-family: var(--ui-font-display);
+  font-weight: var(--ui-text-title-weight);
+  margin-top: var(--ui-space-xs);
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 var(--ui-space-lg);
 }
 
 .startup-shell-reload:active {
-  box-shadow: var(--ui-depth-pressed);
+  box-shadow: var(--ui-elev-button-pressed);
 }
 
 @keyframes activity-step {

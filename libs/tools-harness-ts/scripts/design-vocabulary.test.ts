@@ -73,10 +73,10 @@ describe('designVocabularyViolations', () => {
     const path = 'src/game-menu/menu.module.css';
     const text = [
       '/* Local CSS can read shared finishes and depths. */',
-      '.menu { background-image: var(--ui-finish-surface); box-shadow: var(--ui-depth-raised); }',
+      '.menu { background-image: var(--ui-finish-surface); box-shadow: var(--ui-elev-card); }',
       '.selected { background-image:',
       '  linear-gradient(var(--ui-color-surface), var(--ui-color-background));',
-      '  box-shadow: var(--ui-depth-control),',
+      '  box-shadow: var(--ui-elev-button),',
       '    0 4px 8px var(--ui-color-shadow-color); }',
       '.menu { --ui-finish-local: none; filter: drop-shadow(0 4px 3px currentColor); }',
     ].join('\n');
@@ -105,7 +105,7 @@ describe('designVocabularyViolations', () => {
     ).toHaveLength(1);
     expect(
       hits(
-        '.cell { box-shadow: inset 0 0 0 2px var(--ui-color-focus-ring), var(--ui-depth-slot); }',
+        '.cell { box-shadow: inset 0 0 0 2px var(--ui-color-focus-ring), var(--ui-elev-slot); }',
         path
       )
     ).toEqual([]);

@@ -25,7 +25,12 @@ html {
 
 .startup-shell {
   box-sizing: border-box;
-  font-family: var(--ui-font-sans, Manrope, system-ui, sans-serif);
+  font-family: var(
+    --ui-font-sans,
+    "Nunito Sans Variable",
+    system-ui,
+    sans-serif
+  );
   font-size: var(--ui-text-body-size, 15px);
   font-weight: var(--ui-font-weight-regular);
   line-height: var(--ui-text-body-leading, 22px);
@@ -54,7 +59,7 @@ html {
 }
 
 .startup-shell h1 {
-  font-family: var(--ui-font-sans);
+  font-family: var(--ui-font-display);
   font-size: var(--ui-text-display-size, 26px);
   font-weight: var(--ui-text-display-weight);
   line-height: var(--ui-text-display-leading, 30px);
@@ -104,7 +109,7 @@ html {
   background: var(--ui-finish-surface) var(--ui-color-surface);
   border: 1px solid var(--ui-color-border);
   border-radius: var(--ui-radius-control, 12px);
-  box-shadow: var(--ui-depth-raised);
+  box-shadow: var(--ui-elev-card);
   margin: 16px;
   padding: 8px 12px;
 }
@@ -125,7 +130,7 @@ html {
   background: var(--ui-finish-well) var(--ui-color-surface-muted);
   border: 1px solid var(--ui-color-outline);
   border-radius: var(--ui-radius-control);
-  box-shadow: var(--ui-depth-well);
+  box-shadow: var(--ui-elev-inset);
   color: var(--ui-color-text);
   font: inherit;
   min-height: 44px;
@@ -135,17 +140,17 @@ html {
 
 .startup-shell a[aria-current] {
   color: var(--ui-color-tint);
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
 }
 
 .startup-shell nav a[aria-current] {
   color: var(--ui-color-text);
-  font-weight: 600;
+  font-weight: var(--ui-font-weight-semibold);
 }
 
 .startup-shell nav a[aria-current] .opening-art {
   background: var(--ui-finish-piece) var(--ui-color-tint-subtle);
-  box-shadow: var(--ui-depth-piece);
+  box-shadow: var(--ui-elev-piece);
 }
 
 .startup-shell-failed {
@@ -164,7 +169,7 @@ html {
   color: var(--ui-color-destructive);
   display: flex;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   height: 48px;
   justify-content: center;
   width: 48px;
@@ -232,10 +237,10 @@ html {
 
 .startup-shell [data-startup-create],
 .startup-shell-reload {
-  background: var(--ui-finish-action) var(--ui-color-tint-active);
+  background: var(--ui-finish-action-primary) var(--ui-color-tint-active);
   border: 0;
   border-radius: var(--ui-radius-control, 12px);
-  box-shadow: var(--ui-depth-control);
+  box-shadow: var(--ui-elev-button);
   color: var(--ui-color-on-primary);
   cursor: pointer;
   font: inherit;
@@ -246,12 +251,12 @@ html {
 }
 
 .startup-shell [data-startup-create] {
-  box-shadow: var(--ui-depth-control), var(--ui-depth-overlay);
+  box-shadow: var(--ui-elev-button), var(--ui-elev-overlay);
 }
 
 .startup-shell [data-startup-create]:active,
 .startup-shell-reload:active {
-  box-shadow: var(--ui-depth-pressed);
+  box-shadow: var(--ui-elev-button-pressed);
 }
 
 @media (min-width: 1024px) {
@@ -307,17 +312,17 @@ html {
     border-radius: var(--ui-radius-control, 12px);
     height: 40px;
     width: 40px;
-    box-shadow: var(--ui-depth-slot);
+    box-shadow: var(--ui-elev-slot);
   }
 
   .startup-shell nav a[aria-current] {
     background: var(--ui-color-tint-subtle);
     color: var(--ui-color-on-primary-soft);
-    font-weight: 700;
+    font-weight: var(--ui-font-weight-bold);
   }
 
   .startup-shell nav a[aria-current] .opening-art {
     background: var(--ui-finish-piece) var(--ui-color-tint-active);
-    box-shadow: var(--ui-depth-piece);
+    box-shadow: var(--ui-elev-piece);
   }
 }

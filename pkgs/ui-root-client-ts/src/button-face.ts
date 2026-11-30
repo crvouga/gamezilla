@@ -11,7 +11,11 @@
 import type { IconComponent } from './create-icon/index';
 import { CircleCheckIcon, XIcon } from './icons';
 
-export type ButtonIntent = 'primary' | 'danger' | 'neutral';
+/**
+ * `primary` the one main action of a view; `reward` (amber) rewards, joining
+ * and claiming; `neutral` the secondary key; `danger` destructive actions.
+ */
+export type ButtonIntent = 'primary' | 'reward' | 'danger' | 'neutral';
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
 export type ButtonFeedback = 'idle' | 'loading' | 'success' | 'error';
 
@@ -40,12 +44,15 @@ export function buttonPhase(input: ButtonRenderInput): ButtonFeedback {
 /** CSS `data-face` value. Paint lives in `skin.css`, not inline styles. */
 export type ButtonFaceName =
   | 'primary'
+  | 'reward'
   | 'danger'
   | 'neutral'
   | 'primary-outline'
+  | 'reward-outline'
   | 'danger-outline'
   | 'neutral-outline'
   | 'primary-ghost'
+  | 'reward-ghost'
   | 'danger-ghost'
   | 'neutral-ghost'
   | 'locked'
@@ -57,18 +64,21 @@ export type ButtonFaceName =
 
 const SOLID_FACE = {
   primary: 'primary',
+  reward: 'reward',
   danger: 'danger',
   neutral: 'neutral',
 } as const satisfies Record<ButtonIntent, ButtonFaceName>;
 
 const OUTLINE_FACE = {
   primary: 'primary-outline',
+  reward: 'reward-outline',
   danger: 'danger-outline',
   neutral: 'neutral-outline',
 } as const satisfies Record<ButtonIntent, ButtonFaceName>;
 
 const GHOST_FACE = {
   primary: 'primary-ghost',
+  reward: 'reward-ghost',
   danger: 'danger-ghost',
   neutral: 'neutral-ghost',
 } as const satisfies Record<ButtonIntent, ButtonFaceName>;

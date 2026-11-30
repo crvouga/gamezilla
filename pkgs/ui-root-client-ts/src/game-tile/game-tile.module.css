@@ -9,7 +9,7 @@
   width: 40px;
   height: 40px;
   background: var(--ui-finish-slot) var(--tile-bg);
-  box-shadow: var(--ui-depth-well);
+  box-shadow: var(--ui-elev-inset);
 }
 .tile[data-size="lg"] {
   width: 56px;
@@ -50,7 +50,7 @@
   border-radius: var(--ui-radius-sm);
   transform: skewY(-6deg) scaleY(0.94);
   background-color: var(--tile-bg);
-  box-shadow: var(--ui-depth-control);
+  box-shadow: var(--ui-elev-button);
 }
 .miniature::before {
   content: "";
@@ -59,7 +59,7 @@
   border-radius: inherit;
   transform: translateY(5%);
   background: var(--ui-finish-slot) var(--tile-bg);
-  box-shadow: var(--ui-depth-raised);
+  box-shadow: var(--ui-elev-card);
 }
 .miniature::after {
   content: "";
@@ -67,7 +67,7 @@
   inset: 0;
   border-radius: inherit;
   background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-depth-piece);
+  box-shadow: var(--ui-elev-piece);
   pointer-events: none;
 }
 .art {
@@ -80,7 +80,7 @@
   overflow: hidden;
 }
 .glint {
-  fill: var(--ui-color-material-glint);
+  fill: var(--ui-color-highlight);
 }
 .shade {
   fill: var(--ui-color-on-tint-scrim);
@@ -88,7 +88,7 @@
 .glintLine,
 .socket {
   fill: none;
-  stroke: var(--ui-color-material-glint);
+  stroke: var(--ui-color-highlight);
   stroke-linecap: round;
   stroke-width: 1.25;
 }
@@ -126,7 +126,7 @@
   fill: var(--tile-bg);
   font-family: var(--ui-text-label-family);
   font-size: 10px;
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
 }
 
 .tile[data-motif="checkered"] {

@@ -50,7 +50,7 @@
   padding: var(--ui-space-2);
   border-radius: var(--ui-radius-sheet);
   background: var(--ui-finish-surface) var(--ui-color-surface-muted);
-  box-shadow: var(--ui-depth-raised);
+  box-shadow: var(--ui-elev-card);
   color: var(--ui-color-text);
   overflow: hidden;
 }
@@ -181,7 +181,7 @@
   min-width: calc(1lh + var(--ui-space-2));
   min-height: calc(1lh + var(--ui-space-2));
   padding-inline: var(--ui-space-1);
-  font-weight: 700;
+  font-weight: var(--ui-font-weight-bold);
   border: 3px solid transparent;
   border-radius: var(--ui-radius-full);
   color: var(--ui-color-text-secondary);
@@ -212,7 +212,7 @@
   background: var(--ui-finish-slot) var(--disc-hole);
   /* The slot shadow softens the upper lip while the lower edge catches light. */
   box-shadow:
-    var(--ui-depth-slot),
+    var(--ui-elev-slot),
     inset 0 0 0 var(--ui-space-hairline) var(--ui-color-text-secondary);
   overflow: visible;
   /* The mark scales with the cell, so a small board's disc holds it whole. */
@@ -235,7 +235,7 @@
   background-image: var(--ui-finish-piece);
   box-shadow:
     inset 0 0 0 var(--ui-space-hairline) var(--ui-color-text-secondary),
-    var(--ui-depth-piece);
+    var(--ui-elev-piece);
 }
 .cell[data-disc="1"] .disc {
   background-color: var(--ui-color-destructive);
@@ -333,7 +333,7 @@
   position: absolute;
   inset: 15%;
   border-radius: inherit;
-  box-shadow: var(--ui-depth-slot);
+  box-shadow: var(--ui-elev-slot);
 }
 
 .board [data-winning="true"] {

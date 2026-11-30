@@ -89,7 +89,7 @@
 @media (prefers-reduced-motion: no-preference) {
   [data-board-theme="warehouse"] [data-tone="object"],
   [data-board-theme="warehouse"] [data-tone="settled"] {
-    transition: transform 120ms cubic-bezier(0.2, 0.7, 0.3, 1);
+    transition: transform var(--ui-duration-fast) var(--ui-easing-spring);
   }
 }
 

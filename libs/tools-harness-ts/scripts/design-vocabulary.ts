@@ -10,7 +10,9 @@
  *   values (`w-[37px]`), raw colors (`#fff`, `rgba(…)`, in TS, TSX and CSS),
  *   steps off the 4px grid (`gap-1.5`), the `dark:` variant, and component-local lighting;
  * - `component` and `product` packages: ad-hoc type (`text-xs`,
- *   `font-bold`) and shadows, which only design-system components paint;
+ *   `font-bold`) and shadows, which only design-system components paint,
+ *   and raw type, radius, spacing and motion values in their stylesheets
+ *   (`design-literals.ts`);
  * - `product` packages: raw elements and restyling attributes
  *   (`design-composition.ts`) — a screen is a composition of components.
  *
@@ -18,6 +20,7 @@
  */
 
 import { compositionViolations } from './design-composition';
+import { literalViolations } from './design-literals';
 
 export type DesignSource = { readonly path: string; readonly text: string };
 
@@ -201,7 +204,7 @@ const DRAWN_GRADIENTS: Readonly<Record<string, readonly string[]>> = {
 
 const GRADIENT = /(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
 const CANVAS_OWNERS = new Set(['html', 'html[data-app-shell]', '.themeHost']);
-const DEPTH = /^var\(--ui-(?:depth-[a-z]+|shadow-float)\)$/;
+const DEPTH = /^var\(--ui-(?:elev-[a-z-]+|shadow-float)\)$/;
 // A hard-edged ring with no offset or blur can mark focus, selection or a scrim.
 const RING =
   /^(?:inset )?0 0 0 (?:\d+(?:px|vmax)|var\(--ui-space-[\w-]+\)) (?:var\(--[\w-]+\)|currentColor)$/;
@@ -240,8 +243,8 @@ function materialIssue(
       .every((owner) => CANVAS_OWNERS.has(owner.trim()))
   )
     return 'page gradient on a nested surface — leave the layout transparent or use its own surface finish';
-  if (/^--ui-(depth|finish)-/.test(property))
-    return 'local material definition — define the finish or depth in the shared token generator';
+  if (/^--ui-(elev|finish|drop)-/.test(property))
+    return 'local material definition — define the finish or elevation in the shared token generator';
   if (
     GRADIENT.test(value) &&
     !/^(?:-webkit-)?mask(?:-image)?$/.test(property)
@@ -265,7 +268,7 @@ function materialIssue(
           !(DEPTH.test(layer) || RING.test(layer) || ACCENT_STRIPES.has(layer))
       )
     ) {
-      return 'local surface shadow — use a material depth (`var(--ui-depth-*)`)';
+      return 'local surface shadow — use a material elevation (`var(--ui-elev-*)`)';
     }
   }
   if (/\bdrop-shadow\(/i.test(value)) {
@@ -274,7 +277,7 @@ function materialIssue(
       selectorAt(code, offset) === '.window' &&
       value === 'drop-shadow(0 0 1px var(--ui-color-board-card-ink))';
     if (!windowOutline)
-      return 'local drop shadow — use a material depth (`var(--ui-depth-*)`)';
+      return 'local drop shadow — use a material elevation (`var(--ui-elev-*)`)';
   }
   return undefined;
 }
@@ -297,8 +300,10 @@ function stylesheetViolations(
       );
     }
   }
+  if (profile !== 'design-system')
+    out.push(...literalViolations(file.path, code));
   if (
-    !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(depth|finish)-[\w-]+\s*:/i.test(
+    !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish|drop)-[\w-]+\s*:/i.test(
       code
     )
   )

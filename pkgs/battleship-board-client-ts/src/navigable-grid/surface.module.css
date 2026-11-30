@@ -33,10 +33,10 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .plane [data-battleship-surface="fleet"] [data-emphasis="preview"] > span {
-    animation: pickup 100ms ease-out;
+    animation: pickup var(--ui-duration-fast) var(--ui-easing-standard);
   }
   .plane [data-shot-arrived] > span {
-    animation: settle 140ms ease-out;
+    animation: settle var(--ui-duration-fast) var(--ui-easing-spring);
   }
 }
 @keyframes pickup {

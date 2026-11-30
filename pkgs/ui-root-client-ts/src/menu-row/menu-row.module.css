@@ -28,11 +28,11 @@
   border-radius: var(--ui-radius-control);
   background: var(--ui-color-surface);
   background-image: var(--ui-finish-surface);
-  box-shadow: var(--ui-depth-control);
+  box-shadow: var(--ui-elev-button);
 }
 .actionMark[data-tone="primary"] {
   --ui-on-icon: var(--ui-color-on-primary);
   border-color: transparent;
   background: var(--ui-color-tint);
-  background-image: var(--ui-finish-action);
+  background-image: var(--ui-finish-action-primary);
 }

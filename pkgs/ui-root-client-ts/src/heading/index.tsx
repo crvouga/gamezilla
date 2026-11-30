@@ -55,14 +55,14 @@ function headingClass(fallback: HeadingSize, heading: HeadingProps): string {
  *
  * | Level | Default `size` | Text style |
  * | --- | --- | --- |
- * | `H1` | `title` | display 26/30, Manrope 700 |
+ * | `H1` | `title` | display 28/36, Fredoka 600 |
  * | `H2` | `heading` | title 18/24 700 |
  * | `H3` | `subtitle` | title 18/24 700 |
  * | `H4` | `navigationTitle` | body-strong 15/22 700 |
  * | `H5`, `H6` | `label` | body-strong 15/22 700 |
  *
  * `displayXl` (display-xl 40/44) is the one headline of an outcome ("You
- * win"); `stat` (20/24, Manrope 600, tabular) is a number that heads a tile.
+ * win"); `stat` (20/28, Nunito Sans 700, tabular) is a number that heads a tile.
  *
  * One `H1` per screen, and levels never skip. Children are text content;
  * a run inside a heading keeps its type with `<Text variant="inherit">`.

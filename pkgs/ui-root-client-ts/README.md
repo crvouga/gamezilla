@@ -13,29 +13,43 @@ as keyboard and pointer input.
 
 ## The look of the game table
 
-The table has one dark appearance. Graphite panels rise above a charcoal
-canvas, with light catching their upper edges. Menus carry that finish across
-the list. An action has a broad highlight over a compressible rim. A piece
-catches light near its upper-left shoulder and turns into shade at its base.
-A socket reverses that light along its lip. Selected rows use a near-neutral
-wash. Muted iris identifies actions,
-selected marks and keyboard focus. Gold marks a win or earned place.
-Fluent artwork identifies people, destinations and modes. The board itself
-identifies the game. Manrope carries both headlines and labels, with tabular
-figures for scores and clocks.
+The look is a premium game table: dark, tactile and playful. The chrome is
+violet soft plastic and felt over a deep violet canvas (`bg`), in three
+stepped plastics (`surface-1` panels, `surface-2` keys and highlights,
+`surface-3` dialogs) and an inset `well` for counters, fields and tracks.
+One light sits at the upper left: plastic is lit along its crown, casts a
+contact shadow, and wells hold shadow under their upper lip. A key is a
+vertical gradient face resting on a lip of its own darker color; it lifts a
+hair under a pointer and presses 3px onto the lip. Violet marks the one main
+action, selection and focus (`primary-glow` rings); amber marks rewards,
+joining and claiming; coral, mint and sky carry danger, success and
+information, always beside a word or icon. Fredoka headlines the table;
+Nunito Sans carries copy, labels and numbers (tabular figures). Fluent
+artwork identifies people, destinations and modes. The board is the
+colorful hero, and each game has its own material.
 
-Game-prefixed color tokens belong only to playing surfaces. Component-local
-variables scope them to the board, leaving the surrounding chrome neutral.
-Chess uses silver and slate squares; Connect Four uses a cobalt frame
-and red/gold discs; Battleship has naval waters; Quoridor uses sand and timber;
-Hearts uses green felt and paper cards; Word Tiles uses a garden-green tray
-with cream letters and labeled bonus squares; Sokoban uses slate masonry and
-gold cargo; Numberlink uses plum slate; Pong uses a violet court;
-Light Cycles uses a dark cyan arena with patterned bright trails.
+Game-prefixed color tokens and `--ui-finish-<game>-*` finishes belong only to
+playing surfaces. Component-local variables scope them to the board, leaving
+the surrounding chrome on the shared plastic. Chess is cream maple and
+walnut in an inset well with weighted pieces that lift on drag and settle on
+the spring; Sokoban is a slate floor lit from the upper left with raised
+masonry, amber beveled crates and dashed mint goals; Battleship is a navy sea
+chart with glossy red hit and white miss pegs; Connect Four uses a cobalt
+frame and red/gold discs; Quoridor uses sand and timber; Hearts uses green
+felt and paper cards; Word Tiles uses a garden-green tray with cream letters
+and labeled bonus squares; Numberlink uses plum slate; Pong uses a violet
+court; Light Cycles uses a dark cyan arena with patterned bright trails.
 
 Values live in `pkgs/ui-root-shared-ts/src/design-tokens.json`. CSS
 variables, TypeScript token names and a resolved `tokens.json` are generated
-from it (`bun run tokens:generate`). The SwiftUI opening screen and the web
+from it (`bun run tokens:generate`). Colors come in two tiers: primitives
+(`bg`, `surface1`…`surface3`, `well`, the `primary` ramp and its `lip`,
+`amber`, `coral`, `mint`, `sky`, `edgeLight`…) and roles that alias them
+(`background`, `surface`, `tintActive`, `destructive`…). A role that aliases
+a primitive is emitted as `var(--ui-color-<primitive>)`, and a wash as
+`color-mix()` of its primitive (`$extensions` `ui.alpha`), so a
+retheme edits primitives alone, in the JSON or by overriding the variables at
+run time. A light theme is a second primitive set over the same roles. The SwiftUI opening screen and the web
 opening shell use the same palette as the game. The canvas, raised surfaces,
 inset wells and controls each have a static finish. Game boards and artwork
 own their paint. `palette-contrast.test.ts` holds every
@@ -44,13 +58,13 @@ rings, icons and seat colors) and keeps the seat colors apart in lightness.
 
 | Scale | Steps |
 | --- | --- |
-| Type | eight styles: `display-xl` 40/44, `display` 26/30, `stat` 20/24 (numbers), `title` 18/24, `body` 15/22, `body-strong` 15/22, `caption` 14/20, `label` 12/16 |
-| Face | Manrope 400 / 500 / 600 / 700 for copy, headlines and numbers (tabular figures); self-hosted, `font-display: swap` |
+| Type | scale 12 / 14 / 16 / 18 / 20 / 24 / 28 / 32 / 40; eight styles: `display-xl` 40/48, `display` 28/36, `title` 18/24 (Fredoka 600), `stat` 20/28 (numbers), `body` 16/24, `body-strong` 16/24, `caption` 14/20, `label` 12/16 (Nunito Sans) |
+| Face | Fredoka 600 for display, titles and key labels (18px and up, plus the 16px key label); Nunito Sans 400 / 600 / 700 for copy, labels and numbers, whose figures are tabular (Fredoka's are not). Self-hosted variable fonts, weight axis only, `font-display: swap`; the product preloads the Latin Fredoka file |
 | Space | the 4px grid only: `none xs sm md lg xl 2xl 3xl` = 0 4 8 12 16 24 32 48; phone gutter 16 |
-| Radius | Small for tags and details, control for buttons and choices, card for grouped content, sheet for dialogs and boards. Avatars, dots and compact counters are round. |
+| Radius | 10 (`sm`) wells and board insets, 12 (`control`) keys and fields, 16 (`card`, `sheet`) cards, panels and dialogs, 999 (`full`) pills, badges, switches, avatars |
 | Control height | 32 / 44 / 52; every control keeps a 44px hit area |
-| Depth | A raised panel, recessed well, control with a compressible lower wall, piece, socket and floating sheet |
-| Motion | 150 / 200 / 250ms on the ease-out curve; molded parts (a key, a switch thumb, a selected segment) settle on the spring curve; a surface leaving reverses its entrance in 150ms on the exit curve; `celebrate` 900ms only for a game event; transform and opacity only; off under reduced motion |
+| Depth | Composite elevations: `--ui-elev-card`, `--ui-elev-button` / `-button-pressed` (the lip reads `--ui-lip`, set per key; an element setting it carries `data-face` or `data-lip`), `--ui-elev-inset`, `-piece`, `-lifted`, `-bevel`, `-slot`, `-overlay`; `--ui-drop-piece` / `-lifted` for drawn silhouettes |
+| Motion | `fast` 120ms feedback, `normal` 250ms state, `slow` 320ms surfaces; keys, switch knobs, selected segments and settling pieces overshoot on `spring` `cubic-bezier(.34, 1.56, .64, 1)`; a surface leaving reverses its entrance on the exit curve; `celebrate` 900ms only for a game event; transform and opacity only; off under reduced motion |
 | Breakpoints | sm 640, md 768, lg 1024, xl 1280 |
 
 ### Illustrations and controls
@@ -101,13 +115,14 @@ preserve its interactive target when changing the size of its glyph.
    semibold weight, as `MenuRow` sets its own), so the thing never weighs less
    than the action beside it. Each role wears
    one of the eight text styles; the mapping is in `hosts.css` and
-   `docs/ui-overhaul/DECISIONS.md`. `numeral` (Manrope 600, tabular) for
+   `docs/ui-overhaul/DECISIONS.md`. `numeral` (tabular figures) for
    ratings, clocks, prices and counts; counts from 1,000 are compact
    (`formatCompactNumber`: 12.4K). Nothing renders below 12px.
-3. **One face.** Manrope carries every headline, label, button, line of copy
-   and number (tabular figures). Mono is for code and
-   identifiers, never for numbers or labels. Google sign-in alone uses its
-   mandated, self-hosted Google Sans Medium.
+3. **Two faces.** Fredoka 600 carries display, titles, headings and key
+   labels, never below 16px. Nunito Sans carries copy, labels and every
+   number (tabular figures). Mono is for code and identifiers, never for
+   numbers or labels. Google sign-in alone uses its mandated, self-hosted
+   Google Sans Medium.
 4. **Lists are panels.** Group rows in a `MenuSection` / `MenuList` (or
    `MainMenuScreen` for destinations): a continuous `surface` inside one hairline,
    the card radius, hairlines between rows inset to the text column. A row never
@@ -123,7 +138,7 @@ preserve its interactive target when changing the size of its glyph.
    panel. Recess typed values and tracks into it. Mold a lower wall on a
    filled key and compress it when pressed. A movable counter catches light
    along its crown, a socket holds shadow along its upper lip. In a component
-   stylesheet pair a `--ui-finish-*` with its `--ui-depth-*` recipe.
+   stylesheet pair a `--ui-finish-*` with its `--ui-elev-*` recipe.
    Piece, slot and action finishes layer over the underlying seat or intent
    color. Overlay depth separates a sheet from the table.
 7. **One navigation surface.** Wide layouts navigate from the sidebar
@@ -339,6 +354,18 @@ The rules are enforced, so the easy path is the right one:
   consoles) may not write a DOM element or a `class` / `classList` / `style`
   attribute at all (`design-composition.ts`): a screen is a composition of
   these components, and a look it needs is a variant here.
+- A component or product package that keeps a stylesheet (a game board, a
+  console) reads type, radius, spacing and motion from the tokens too:
+  `design-literals.ts` rejects a raw `font-size`, `font-weight`,
+  `font-family`, `font` shorthand, `border-radius`, `padding` / `margin` /
+  `gap` length, or a `transition` / `animation` duration or easing. Zero,
+  `50%` circles, unitless leading, custom-property definitions and a
+  `steps()` activity indicator pass. Every rule here runs in each UI
+  package's `lint`, which Verify PR runs for every affected package.
+- Retheme by editing primitives: `bun run tokens:generate` rewrites
+  `tokens.css`, and every role, finish and elevation follows. At run time,
+  overriding a primitive variable (`--ui-color-primary`) repaints the roles
+  that alias it.
 - `palette-contrast.test.ts` fails a palette that drops below AA;
   `theme-artifacts.test.ts` fails a theme that drifts from the tokens; each
   app's `startup-shell.test.ts` checks its first paint against the tokens.

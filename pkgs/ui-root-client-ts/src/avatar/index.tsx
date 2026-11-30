@@ -76,6 +76,12 @@ const SEAT_RING: Readonly<Record<AvatarSeatColor, string>> = {
 };
 
 const QUIET_PLATE = 'surfaceMuted';
+/**
+ * A person with no picture and no tint wears the default plate: the warm
+ * amber-to-ember gradient (`--ui-finish-avatar`, painted in `skin.css`) over
+ * its shaded stop, whose color picks the ink.
+ */
+const DEFAULT_PLATE = 'avatarBottom';
 const QUIET_RING = 'outline';
 const BOT_INK = 'icon';
 
@@ -151,6 +157,20 @@ export type AvatarProps = {
 
 function isNonEmpty(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.length > 0;
+}
+
+/** Whether a person's plate is the default gradient: no picture, no tint. */
+function wearsDefaultPlate(
+  props: AvatarProps,
+  tinted: boolean,
+  placeholder: boolean
+): boolean {
+  return (
+    props.background === undefined &&
+    props.you !== true &&
+    !tinted &&
+    (initialsFace(props, props.kind ?? 'person') || placeholder)
+  );
 }
 
 /** Whether the face is initials that its `tintKey` should tint. */
@@ -288,11 +308,13 @@ export function Avatar(props: AvatarProps): JSX.Element {
   const tone = createMemo((): (typeof AVATAR_TONES)[number] | undefined =>
     tintedInitials(props, kind()) ? avatarTone(props.tintKey ?? '') : undefined
   );
+  const defaultPlate = (): boolean =>
+    wearsDefaultPlate(props, tone() !== undefined, isPlaceholder());
   const background = (): string =>
     props.background ??
     (props.you === true
       ? YOUR_AVATAR_TONE.plate
-      : (tone()?.plate ?? QUIET_PLATE));
+      : (tone()?.plate ?? (defaultPlate() ? DEFAULT_PLATE : QUIET_PLATE)));
   const ink = (): string | undefined =>
     props.foreground ??
     (props.you === true
@@ -323,6 +345,7 @@ export function Avatar(props: AvatarProps): JSX.Element {
       data-tone={tone()?.plate}
       data-ring={initialsRing()}
       data-placeholder={isPlaceholder() ? 'true' : undefined}
+      data-default-plate={defaultPlate() ? 'true' : undefined}
       {...dataAttrs({ component: 'Avatar', ...props.dataSet })}
       role={name() === undefined ? undefined : 'img'}
       aria-label={name()}
@@ -345,7 +368,9 @@ export function Avatar(props: AvatarProps): JSX.Element {
           initials={isNonEmpty(props.initials) ? props.initials : undefined}
           icon={props.icon}
           color={foreground()}
-          placeholderFill={ink() === undefined ? undefined : foreground()}
+          placeholderFill={
+            ink() === undefined && !defaultPlate() ? undefined : foreground()
+          }
         />
       </Show>
       <Show when={kind() === 'guest'}>

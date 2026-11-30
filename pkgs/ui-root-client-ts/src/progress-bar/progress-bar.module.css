@@ -4,7 +4,7 @@
 
 .fill,
 .sweep {
-  background-image: var(--ui-finish-piece);
+  background-image: var(--ui-finish-gloss);
 }
 
 .fill {

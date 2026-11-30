@@ -1,14 +1,17 @@
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 
 const repo = join(import.meta.dir, '../../..');
 const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
-type Color = { readonly $value: { readonly hex: string } };
-const tokens = JSON.parse(
-  read('pkgs/ui-root-shared-ts/src/design-tokens.json')
-) as { color: Record<string, Color> };
+/** A palette color as opaque `#rrggbb`, every alias resolved. */
+function tokenHex(name: string): string {
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
+}
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
@@ -42,7 +45,7 @@ function arenaHex(local: string): string {
       `--ui-color-${local}: var\\(--ui-color-game-light-cycles-([a-z]+)\\);`
     ).exec(sheet)?.[1] ?? local.replace('game-light-cycles-', '');
   const key = `gameLightCycles${name.charAt(0).toUpperCase()}${name.slice(1)}`;
-  return tokens.color[key]?.$value.hex ?? '';
+  return tokenHex(key);
 }
 
 // axe cannot judge SVG text, so a head's letter and the crash badge are
@@ -63,7 +66,7 @@ test('rider letters read on every head and the crash cross reads on its badge', 
   const ground = arenaHex('background');
   for (const rider of riders)
     expect(contrast(ground, arenaHex(rider))).toBeGreaterThanOrEqual(4.5);
-  const badge = tokens.color['destructiveSurface']?.$value.hex ?? '';
+  const badge = tokenHex('destructiveSurface');
   expect(contrast(badge, ground)).toBeGreaterThanOrEqual(3);
 });
 
@@ -106,7 +109,7 @@ test('keyboard focus thickens the arena wall and keeps it visible', () => {
   expect(width(focusedWall)).toBeGreaterThan(width('.wall'));
   const ground = arenaHex('background');
   const ring = arenaHex('focus-ring');
-  const page = tokens.color['background']?.$value.hex ?? '';
+  const page = tokenHex('background');
   expect(contrast(ring, ground)).toBeGreaterThanOrEqual(3);
   expect(
     Math.max(contrast(ground, page), contrast(ring, page))

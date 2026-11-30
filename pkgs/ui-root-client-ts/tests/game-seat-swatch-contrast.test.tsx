@@ -1,22 +1,19 @@
 import { afterEach, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import {
   type GameSeatColor,
   GameSeatSwatch,
 } from '@pkgs/ui-root-client-ts/game-seat-swatch';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { cleanup, render } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-const repo = join(import.meta.dir, '../../..');
-type Color = { readonly $value: { readonly hex: string } };
-const tokens = JSON.parse(
-  readFileSync(
-    join(repo, 'pkgs/ui-root-shared-ts/src/design-tokens.json'),
-    'utf8'
-  )
-) as { color: Record<string, Color> };
+/** A palette color as opaque `#rrggbb`, every alias resolved. */
+function tokenHex(name: string): string {
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
+}
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((at) => {
@@ -72,7 +69,7 @@ test('every painted seat swatch stands out from every card at 3:1 or more', () =
       (name) => name.startsWith('border-') && name !== 'border'
     );
     expect(ring).toBe('border-outline');
-    const hex = (name: string) => tokens.color[name]?.$value.hex ?? '';
+    const hex = (name: string) => tokenHex(name);
     for (const card of CARDS) {
       const best = Math.max(
         contrast(hex(tokenOf(paint, 'bg-')), hex(card)),
