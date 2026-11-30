@@ -1,8 +1,5 @@
 import { expect } from 'bun:test';
-import {
-  contentDeviceOffline,
-  contentDeviceOnline,
-} from '@libs/game-puzzle-harness-ts/offline-actions';
+import { contentDeviceOnline } from '@libs/game-puzzle-harness-ts/offline-actions';
 import {
   playedPosition,
   shownPlay,
@@ -14,9 +11,10 @@ import {
   continueStarterPack,
   offeredStarter,
   playingStarter,
-  starterEditions,
+  starterCount,
   startStarterPuzzle,
   startWarehousePuzzle,
+  takeShippedPacksOffline,
 } from '@libs/sokoban-harness-ts/sokoban-starter';
 import { decodeSokobanBoard } from '@libs/sokoban-shared-ts/sokoban-definition';
 import { Given, Then, When } from './world';
@@ -26,8 +24,9 @@ type World = Parameters<Parameters<typeof Given>[1]>[0];
 const ORDINAL: Readonly<Record<string, number>> = { first: 0, second: 1 };
 
 Given('Bob is a guest', () => undefined);
+
 Given("Bob's phone has no connection", (w) =>
-  w.run.apply(contentDeviceOffline, BOB)
+  w.run.apply(takeShippedPacksOffline, BOB)
 );
 Given(
   'Bob is playing {string} from the Sokoban pack {string}',
@@ -41,14 +40,14 @@ Given('Bob has completed the first starter puzzle', (w) =>
   w.run.apply(completeStarterPuzzle, BOB, 0)
 );
 Given('Bob has completed every starter puzzle', async (w) => {
-  const count = (await w.run.read(starterEditions, BOB)).length;
+  const count = await w.run.read(starterCount, BOB);
   for (let index = 0; index < count; index += 1)
     await w.run.apply(completeStarterPuzzle, BOB, index);
 });
 Given(
   'Bob has completed the first starter puzzle on his offline phone',
   async (w) => {
-    await w.run.apply(contentDeviceOffline, BOB);
+    await w.run.apply(takeShippedPacksOffline, BOB);
     await w.run.apply(completeStarterPuzzle, BOB, 0);
   }
 );

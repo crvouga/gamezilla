@@ -9,11 +9,16 @@ import {
   puzzleContentPackItems,
 } from './content-detail-queries';
 import { puzzleContentDocumentsById } from './content-document-query';
-import { puzzleContentOwned, puzzleContentPublished } from './content-queries';
+import {
+  puzzleContentOwned,
+  puzzleContentPlatformPacks,
+  puzzleContentPublished,
+} from './content-queries';
 
 export const CONTENT_QUERIES = [
   puzzleContentOwned,
   puzzleContentPublished,
+  puzzleContentPlatformPacks,
   puzzleContentDraftCopies,
   puzzleContentEditions,
   puzzleContentPackItems,

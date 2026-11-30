@@ -335,6 +335,7 @@
       "dependsOn": [
         "release:upload",
         "@libs/runtime-server-ts#migrate:schema",
+        "@libs/runtime-server-ts#migrate:packs",
         "@libs/chess-puzzle-server-ts#initialize:catalog",
         "@apps/product-api-ts#publish:permission-policy",
         "@libs/billing-server-ts#billing:sync"

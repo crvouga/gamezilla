@@ -6,7 +6,6 @@ import type {
   PuzzleValidation,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { z } from 'zod';
-import { numberlinkCatalogPacks } from './numberlink-catalog';
 import { decodeNumberlinkDefinition } from './numberlink-definition';
 import { solveNumberlink } from './numberlink-solver';
 import {
@@ -179,7 +178,6 @@ export const numberlinkPuzzleContent: PuzzleContent = {
   },
   solver: { solve },
   validatePublication,
-  bundledPacks: numberlinkCatalogPacks,
   statistics: (definition, state) => {
     const board = readBoard(definition);
     if (!board.valid) return {};

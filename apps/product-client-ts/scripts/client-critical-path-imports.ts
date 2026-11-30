@@ -51,11 +51,30 @@ export function loadPathAliases(tsconfigAbs: string): PathAlias[] {
 
 const EAGER_AVATAR_ART = '@dicebear/collection';
 
+const SEEDED_CATALOG_MODULES: ReadonlySet<string> = new Set([
+  'game-puzzle-packs',
+  'sokoban-catalog',
+  'numberlink-catalog',
+  'boxoban.json',
+  'numberlink-catalog.json',
+  'numberlink-tsunagi-catalog.json',
+]);
+
+const SEED_PACKS_SUFFIX = '-seed-packs';
+
+export function isSeededCatalogSpecifier(specifier: string): boolean {
+  const last = specifier.split('/').at(-1) ?? '';
+  const name = last.replace(/\.(?:[cm]?[jt]sx?)$/, '');
+  return SEEDED_CATALOG_MODULES.has(name) || name.endsWith(SEED_PACKS_SUFFIX);
+}
+
 export function isDeniedSpecifier(specifier: string): boolean {
   return (
     specifier.startsWith(
       '@pkgs/harness-console-client-ts/product-harness-screen'
-    ) || specifier === EAGER_AVATAR_ART
+    ) ||
+    specifier === EAGER_AVATAR_ART ||
+    isSeededCatalogSpecifier(specifier)
   );
 }
 

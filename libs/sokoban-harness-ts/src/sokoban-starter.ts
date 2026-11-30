@@ -1,9 +1,11 @@
 import {
+  packCompletionsOnDevice,
   packProgressOnDevice,
   shippedEditions,
 } from '@libs/game-puzzle-harness-ts/content-game-reads';
 import { openLibraryEntry } from '@libs/game-puzzle-harness-ts/content-screen-places';
 import { mountContentExample } from '@libs/game-puzzle-harness-ts/mount-content-example';
+import { disconnectContentDevice } from '@libs/game-puzzle-harness-ts/offline-actions';
 import { sokobanStarterPack } from '@libs/sokoban-shared-ts/sokoban-starter-pack';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import { fireEvent } from '@solidjs/testing-library';
@@ -28,15 +30,49 @@ export async function starterEditions(s: SokobanHarness, clientId: string) {
   return pack.items;
 }
 
+export async function starterCount(
+  s: SokobanHarness,
+  clientId: string
+): Promise<number> {
+  await waitForPack(s, clientId, sokobanStarterPack.title);
+  const pack = await packProgressOnDevice(
+    s,
+    clientId,
+    sokobanStarterPack.title
+  );
+  return pack?.total ?? 0;
+}
+
+async function waitForPack(s: SokobanHarness, clientId: string, title: string) {
+  await waitFor(s, async () =>
+    (await shippedEditions(s, clientId)).revisions.some(
+      (entry) => entry.kind === 'pack' && entry.title === title
+    )
+  );
+  const pack = (await shippedEditions(s, clientId)).revisions.find(
+    (entry) => entry.kind === 'pack' && entry.title === title
+  );
+  if (!pack) throw new Error(`Sokoban ships no pack called ${title}`);
+  return pack;
+}
+
+async function waitForPackPuzzles(
+  s: SokobanHarness,
+  clientId: string,
+  title: string
+): Promise<void> {
+  await waitFor(s, async () => {
+    const progress = await packProgressOnDevice(s, clientId, title);
+    return progress !== null && progress.items.length === progress.total;
+  });
+}
+
 async function openPack(
   s: SokobanHarness,
   clientId: string,
   title = sokobanStarterPack.title
 ): Promise<View> {
-  const pack = shippedEditions(s).revisions.find(
-    (entry) => entry.kind === 'pack' && entry.title === title
-  );
-  if (!pack) throw new Error(`Sokoban ships no pack called ${title}`);
+  const pack = await waitForPack(s, clientId, title);
   const view = await mountContentExample(s, clientId);
   await openLibraryEntry(
     (ready) => waitFor(s, ready),
@@ -44,8 +80,30 @@ async function openPack(
     `content-bundled-${pack.document_id}`
   );
   await waitFor(s, () => view.queryByTestId('content-pack-puzzles') !== null);
+
+  await waitForPackPuzzles(s, clientId, title);
   return view;
 }
+
+async function syncShippedPacks(
+  s: SokobanHarness,
+  clientId: string
+): Promise<void> {
+  for (const title of s.game.packs?.(s.content).map((pack) => pack.title) ??
+    []) {
+    closePlay(s, clientId);
+    const view = await openPack(s, clientId, title);
+    view.unmount();
+  }
+}
+
+export const takeShippedPacksOffline = defineAction({
+  name: 'takeShippedPacksOffline',
+  act: async (s: SokobanHarness, clientId: string) => {
+    await syncShippedPacks(s, clientId);
+    disconnectContentDevice(s, clientId);
+  },
+});
 
 async function enterAttempt(
   s: SokobanHarness,
@@ -136,10 +194,12 @@ export async function completedStarters(
   s: SokobanHarness,
   clientId: string
 ): Promise<ReadonlySet<number>> {
-  const indices = (await starterEditions(s, clientId)).flatMap(
-    (puzzle, index) => (puzzle.status === 'completed' ? [index] : [])
+  const done = await packCompletionsOnDevice(
+    s,
+    clientId,
+    sokobanStarterPack.title
   );
-  return new Set(indices);
+  return new Set(done.flatMap((yes, index) => (yes ? [index] : [])));
 }
 
 export const startWarehousePuzzle = defineAction({
@@ -150,11 +210,11 @@ export const startWarehousePuzzle = defineAction({
     packTitle: string,
     title: string
   ) => {
+    closePlay(s, clientId);
+    const view = await openPack(s, clientId, packTitle);
     const pack = await packProgressOnDevice(s, clientId, packTitle);
     const puzzle = pack?.items.find((entry) => entry.title === title);
     if (!puzzle) throw new Error(`No puzzle ${title} in ${packTitle}`);
-    closePlay(s, clientId);
-    const view = await openPack(s, clientId, packTitle);
     await clickWhenReady(s, view, `content-pack-puzzle-${puzzle.revisionId}`);
     await enterAttempt(s, clientId, view);
   },
