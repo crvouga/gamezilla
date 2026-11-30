@@ -6,6 +6,7 @@ import {
   readDatabaseOpenMs,
   requestDatabaseTrace,
 } from '@libs/observability-server-ts/app-trace-probe';
+import { findTrailRecord } from '@libs/observability-server-ts/trail-probes';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { eventually, Then } from './define';
 import { trailAccess } from './trail-access';
@@ -60,10 +61,20 @@ Then(
       },
       { maxWaitMs: RECORD_WAIT_MS, retryMs: RETRY_MS, ...wallWait }
     );
-    expect(
-      readable,
-      'the requests were answered but their trips to what people saved never became readable'
-    ).toBe(true);
+    if (!readable) {
+      const found = await Promise.all(
+        probes.map((probe) =>
+          findTrailRecord(trailAccess(w), {
+            traceId: probe.traceId,
+            nowMs: wallClock.now(),
+            lookbackMs: RECORD_WAIT_MS + RETRY_MS,
+          })
+        )
+      );
+      throw new Error(
+        `the requests were answered but their trips to what people saved never became readable; their records: ${JSON.stringify(found.map((record) => (record === null ? null : { trail: record['trail'], statusCode: record['statusCode'], spans: record['spans'], steps: record['steps'] })))}`
+      );
+    }
     const times = [...reached.values()];
     expect(
       Math.min(...times),
