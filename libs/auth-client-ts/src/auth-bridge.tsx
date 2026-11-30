@@ -157,7 +157,9 @@ async function reconcileAuthSession(args: {
   }
   if (!args.signedIn) {
     const storedToken = new SessionCapabilityStore(deps.store).readToken();
-    const rotateAccount = wasBaSignedInRef.current || storedToken !== null;
+    const rotateAccount =
+      storedToken !== null ||
+      (wasBaSignedInRef.current && !deps.signOutIntentRef.current);
     const clear = shouldClearCapabilityOnBaSignedOut({
       storedToken,
       wasBaSignedIn: wasBaSignedInRef.current,
@@ -306,7 +308,7 @@ async function hydrateSessionWhenReachable(
     return;
   }
   if (signal.aborted || port.session.getSnapshot().isHydrated) return;
-  await port.session.refresh();
+  await port.session.refresh().catch(() => undefined);
 }
 
 /** The minute interval is the backstop. A returning connection asks at once. */
@@ -424,7 +426,7 @@ export function AuthBridge(
   });
 
   return (
-    <SignOutIntentContext value={signOutIntentOf(signOutIntentRef)}>
+    <SignOutIntentContext value={signOutIntentOf(deps)}>
       {props.children}
     </SignOutIntentContext>
   );
