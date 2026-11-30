@@ -6,6 +6,7 @@ import type { JSX } from '@solidjs/web';
 import { createUniqueId, Match, Switch } from 'solid-js';
 import { TrailIcon } from '../trail-arena-parts';
 import { CourtArtwork, Crates, DiscsIcon, Walls } from './board-artwork';
+import artworkStyles from './board-artwork.module.css';
 import styles from './game-tile.module.css';
 
 /**
@@ -206,6 +207,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
     <span
       class={[
         `${styles['tile']}`,
+        props.motif === 'court' ? artworkStyles['courtTile'] : undefined,
         {
           'rounded-control': size() === 'md' || size() === 'lg',
           'rounded-card': size() === 'xl' || size() === 'hero',

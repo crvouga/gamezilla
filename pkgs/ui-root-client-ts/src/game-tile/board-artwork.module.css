@@ -59,3 +59,19 @@
 .sokobanNails {
   fill: var(--ui-color-game-sokoban-canvas);
 }
+
+.courtTile {
+  background: transparent;
+  box-shadow: none;
+}
+.courtTile > span {
+  height: 100%;
+  transform: none;
+  border-radius: 24%;
+  background: var(--ui-color-game-pong-surface);
+  box-shadow: var(--ui-elev-piece);
+}
+.courtTile > span::before,
+.courtTile > span::after {
+  content: none;
+}

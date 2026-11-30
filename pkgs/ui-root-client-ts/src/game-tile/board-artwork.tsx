@@ -1,8 +1,8 @@
 /** @jsxImportSource @solidjs/web */
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Show } from 'solid-js';
+import styles from './board-artwork.module.css';
 import tileStyles from './game-tile.module.css';
-import styles from './sokoban-art.module.css';
 
 /** Amber cargo on a slate loading bay, with the board's raised masonry. */
 export function Crates(): JSX.Element {
