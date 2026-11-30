@@ -185,3 +185,20 @@ test('bootstrap declares all CI coordinates as GitHub Actions variables', () => 
   for (const name of ['SECRETS_IDENTITY_ID', 'SECRETS_PROJECT_ID'])
     expect(bootstrap).toContain(`${name} `);
 });
+
+// regression: grafana-adoption-conditional-tuple-types
+test('Grafana adoption reads looked-up lists through try(), never a conditional', () => {
+  const stacks = join(dirname(BOOTSTRAP), '..');
+  for (const stack of readdirSync(stacks)) {
+    const file = join(stacks, stack, 'grafana-adoption.tf');
+    let source: string;
+    try {
+      source = readFileSync(file, 'utf8');
+    } catch {
+      continue;
+    }
+    // `cond ? jsondecode(...) : []` fails to plan: a decoded tuple of N
+    // elements and an empty tuple are different types.
+    expect(source).not.toMatch(/\?\s*jsondecode\(/);
+  }
+});
