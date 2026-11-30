@@ -8,6 +8,7 @@ import { usePathname, useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 import { useHostingInvite } from './hosting-invite';
+import { hostingOverLimit } from './hosting-over-limit';
 import { SpaceProbe } from './space-probe';
 import { spaceDetailHref } from './space-routes';
 
@@ -110,11 +111,14 @@ export function MeetHostedSpaces(): JSX.Element {
   const ended = useEndedHostedIds();
   const flagged = useFlaggedHosted();
   const invited = useHostingInvite();
-  const over = createMemo(
-    () =>
-      flagged() ||
-      [...rejected()].some((id) => !ended().has(id)) ||
-      invited.decision() !== null
+  const over = createMemo(() =>
+    hostingOverLimit({
+      live: live(),
+      flagged: flagged(),
+      rejected: rejected(),
+      ended: ended(),
+      invited: invited.decision() !== null,
+    })
   );
   const decision = useLimitDecision(LIMIT.hostedSpaces, () => (over() ? 1 : 0));
   createEffect(
