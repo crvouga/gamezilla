@@ -1,0 +1,4 @@
+{
+  "summary": "Other people's changes were never timed: every committed push a device heard recorded the peer targets as 'unknown', so 'Other people's changes show at once' and 'never lag' read 0% good in production by construction. The objectives time a change on the hearing device's own clock, from hearing of it until it shows, which needs no cross-device clock. Fixed by starting the peer measurement when the push arrives and finishing it when its rows are applied or its refetch is swept in; a change never shown is bad at the deadline.",
+  "regressionTest": "pkgs/sync-engine-client-ts/tests/peer-visibility-measurement.test.ts"
+}
