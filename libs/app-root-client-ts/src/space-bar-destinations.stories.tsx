@@ -4,7 +4,7 @@ import { SpaceBarDestinationsExample } from './space-bar-destinations.example';
 
 const meta = {
   id: 'shell-space-bar-destinations',
-  title: 'Shell/Space bar destinations',
+  title: 'Screens/Shell/Space bar destinations',
   component: SpaceBarDestinationsExample,
   tags: ['viewport-responsive'],
   args: { onNavigate: fn() },

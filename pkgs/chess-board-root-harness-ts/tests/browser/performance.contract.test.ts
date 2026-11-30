@@ -63,6 +63,11 @@ function pressCaptureScript(width: number, orientation: string) {
     };
     for (let press = 0; press < ${PRESSES_PER_CONDITION}; press++) {
       api.reset({fen:${JSON.stringify(CAPTURE)},size:${width},orientation:${JSON.stringify(orientation)},showCoordinates:false});
+      // A person can't press a board before it appears (owner decision on the
+      // Verify Nightly gate, runs 46415080816 and 46410074732). One frame
+      // callback runs before the mounted board is drawn; the second runs after
+      // that frame painted it, so the press no longer pays for the first draw.
+      await api.paint();
       await api.paint();
       const board = document.querySelector('[data-testid="browser-board"]');
       const from = center(board.querySelector('[data-square="e4"]'));
