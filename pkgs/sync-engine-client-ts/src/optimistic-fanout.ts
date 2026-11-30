@@ -108,7 +108,7 @@ export type PublishOptimisticFanoutArgs = BuildOptimisticFanoutArgs & {
 };
 
 /**
- * Lossy peer-visible hint: publish local row images over MQTT immediately
+ * Lossy peer-visible hint: publish local row images over pubsub immediately
  * after a successful local mutate, without waiting for server replay.
  */
 export async function publishOptimisticFanout(

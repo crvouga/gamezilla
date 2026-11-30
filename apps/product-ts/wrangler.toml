@@ -21,6 +21,11 @@ run_worker_first = ["/api", "/api/*"]
 name = "ROOM"
 class_name = "RoomServerDurableObject"
 
+# Every live-update socket and publish: one hub, hibernating while idle.
+[[durable_objects.bindings]]
+name = "PUBSUB_HUB"
+class_name = "PubSubHubDurableObject"
+
 # The single metrics writer: every isolate hands it what it counted, and it
 # alone exports, so stored series do not multiply by isolate.
 [[durable_objects.bindings]]
@@ -43,6 +48,10 @@ tag = "v3-app-room-transfer"
 [[migrations]]
 tag = "v4-app-metric-aggregate"
 new_sqlite_classes = ["MetricAggregateDurableObject"]
+
+[[migrations]]
+tag = "v5-app-pubsub-hub"
+new_sqlite_classes = ["PubSubHubDurableObject"]
 
 [triggers]
 # Replace the stalled production registration without changing its cadence.

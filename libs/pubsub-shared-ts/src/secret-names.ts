@@ -1,7 +1,6 @@
 /**
- * Invalidation credentials. `IOT_*` is the deployed AWS IoT publisher.
- * `EMQX_*` API names stay for the laptop broker, which has no IoT mode.
- * `jwtSecret` is the HMAC secret both the API and the IoT authorizer use.
+ * The retired broker's secret names (see `emqx-secret-defs.ts`): written by
+ * OpenTofu until the AWS pub/sub stack is destroyed, read by nothing.
  */
 export const PubsubSecretName = {
   apiUrl: 'EMQX_API_URL',

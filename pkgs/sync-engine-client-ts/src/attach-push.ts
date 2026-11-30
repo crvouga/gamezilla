@@ -128,7 +128,7 @@ function subscribeTopic(bag: PushSubscriptions, topic: Topic): void {
 
 /**
  * Full pubsub remake — only for initial attach. Membership churn must NOT
- * call this: close() wipes the MQTT session (sessionExpiry 0) and drops
+ * call this: close() ends the pubsub connection and drops
  * in-flight peer creates during reconnect.
  */
 function remake(
@@ -161,7 +161,7 @@ function remake(
 }
 
 /**
- * Incremental topic sync — keep the MQTT connection alive. Add/remove
+ * Incremental topic sync — keep the pubsub connection alive. Add/remove
  * subscriptions in place so peer pushes during membership churn are not lost.
  */
 function syncTopicsIncremental(
@@ -193,7 +193,7 @@ function syncTopicsIncremental(
     warnPush('[push] clearRemovedPushApplied failed', error);
   });
 
-  // Heal any push lost in the tiny subscribe race without tearing down MQTT.
+  // Heal any push lost in the tiny subscribe race without tearing down the connection.
   if (changed) bag.options.runtime.wakeAll();
 }
 
