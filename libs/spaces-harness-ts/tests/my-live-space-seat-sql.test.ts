@@ -133,6 +133,27 @@ describe('my-live-space-seat-sql — host / spaces_users lobby', () => {
     expect(sharedIds).not.toContain(HOST_SPACE);
   });
 
+  // regression: ghost-space-lobby-tombstones
+  test('deleted host space is excluded from the lobby even when not ended', async () => {
+    await seedSpace(db, {
+      id: HOST_SPACE,
+      hostAccountId: ACCOUNT_ID,
+      visibility: 'private',
+      endedAt: null,
+      createdAt: '2026-01-02T00:00:00.000Z',
+    });
+    await db.run(sql`
+      UPDATE spaces SET deleted_at = ${'2026-01-03T00:00:00.000Z'}
+      WHERE id = ${HOST_SPACE}
+    `);
+
+    const sharedIds = await queryIds(
+      db,
+      sharedLiveSpaceIdsSql({ memberId: ACCOUNT_ID })
+    );
+    expect(sharedIds).not.toContain(HOST_SPACE);
+  });
+
   test('spaces_users ACL private space appears in shared list', async () => {
     await seedSpace(db, {
       id: SHARED_SPACE,

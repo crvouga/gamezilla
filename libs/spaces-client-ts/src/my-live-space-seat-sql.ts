@@ -18,6 +18,7 @@ export function sharedLiveSpaceIdsSql(args: {
     SELECT id
     FROM spaces
     WHERE ended_at IS NULL
+      AND deleted_at IS NULL
       AND (
         host_member_id = ${args.memberId}
         OR host_account_id = ${args.memberId}

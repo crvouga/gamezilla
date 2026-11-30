@@ -42,6 +42,7 @@ function currentSpacesSql(
           AND u.deleted_at IS NULL AND u.joined = ${true}
       )
     WHERE s.ended_at IS NULL
+      AND s.deleted_at IS NULL
       AND (
         s.host_member_id = ${memberId}
         OR s.host_account_id = ${memberId}

@@ -17,6 +17,7 @@ export function useLiveSpaceIds(): {
         SELECT id
         FROM spaces
         WHERE ended_at IS NULL
+          AND deleted_at IS NULL
         ORDER BY created_at DESC
       `
   );
