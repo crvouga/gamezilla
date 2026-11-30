@@ -21,3 +21,10 @@ export const DiscsAppIcon: StoryObj = {
   args: { motif: 'discs', size: 'hero' },
   tags: ['viewport-responsive'],
 };
+
+/** Sokoban's loading-bay icon at its smallest and menu sizes. */
+export const Sokoban: StoryObj = {
+  tags: ['viewport-responsive'],
+  args: { motif: 'crates', size: 'hero' },
+  render: (args) => <GameTile {...args} motif="crates" />,
+};
