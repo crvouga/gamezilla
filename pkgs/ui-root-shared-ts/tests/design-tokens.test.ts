@@ -126,8 +126,12 @@ describe('values derived from the tokens', () => {
   });
 
   test('the type scale is 12, 14, 16, 18, 20, 24, 28, 32, 40 with its leading', () => {
-    expect(Object.values(fontSize)).toEqual([12, 14, 16, 18, 20, 24, 28, 32, 40]);
-    expect(Object.values(fontLeading)).toEqual([16, 20, 24, 24, 28, 32, 36, 40, 48]);
+    expect(Object.values(fontSize)).toEqual([
+      12, 14, 16, 18, 20, 24, 28, 32, 40,
+    ]);
+    expect(Object.values(fontLeading)).toEqual([
+      16, 20, 24, 24, 28, 32, 36, 40, 48,
+    ]);
     expect(Object.values(fontWeight)).toEqual([400, 600, 700]);
   });
 

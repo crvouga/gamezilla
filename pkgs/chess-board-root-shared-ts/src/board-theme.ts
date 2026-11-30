@@ -43,8 +43,8 @@ export function defaultBoardTheme(): BoardTheme {
     selected: `color-mix(in srgb, ${COLOR_PALETTE.reward} 75%, transparent)`,
     premove: 'rgba(244, 42, 50, 0.55)',
     hover: 'rgba(255, 255, 255, 0.65)',
-    legalMoveDot: ON_LIGHT.icon,
-    legalMoveCaptureRing: ON_LIGHT.icon,
+    legalMoveDot: COLOR_PALETTE.boardMoveDot,
+    legalMoveCaptureRing: COLOR_PALETTE.boardMoveDot,
     check: 'rgba(255, 0, 0, 0.9)',
     feedback: {
       check: COLOR_PALETTE.success,

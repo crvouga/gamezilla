@@ -4,8 +4,10 @@ import {
   activityIndicatorMarkup,
 } from './activity-indicator';
 import { COLOR_PALETTE } from './color-palette';
+import { COLOR_TOKEN_NAMES, colorValue } from './document-palette';
 
-const COLOR = /#[0-9a-fA-F]{3,8}\b|(?:rgba?|hsla?|oklch|color-mix)\([^)]*\)/g;
+const COLOR =
+  /#[0-9a-fA-F]{3,8}\b|color-mix\((?:[^()]|\([^()]*\))*\)|(?:rgba?|hsla?|oklch)\([^)]*\)/g;
 
 /** The product opens on navigation. The separate developer console uses an indicator. */
 export function startupShellIssues(
@@ -28,7 +30,11 @@ export function startupShellIssues(
       );
     }
   }
-  const allowed = new Set(Object.values(COLOR_PALETTE));
+  // A palette value, or a wash the token layer derives from one.
+  const allowed = new Set([
+    ...Object.values(COLOR_PALETTE),
+    ...COLOR_TOKEN_NAMES.map(colorValue),
+  ]);
   for (const match of html.matchAll(COLOR)) {
     if (!allowed.has(match[0])) {
       issues.push(`${match[0]} is not a design-token color`);

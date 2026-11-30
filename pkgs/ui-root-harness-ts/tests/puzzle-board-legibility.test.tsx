@@ -6,9 +6,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PathGridBoard } from '@pkgs/ui-root-client-ts/path-grid-board';
 import { TileBoard } from '@pkgs/ui-root-client-ts/tile-board';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { contrastRatio, parseColor } from '@pkgs/ui-root-shared-ts/contrast';
 import { renderUi } from './render';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 
 const UI_SRC = join(import.meta.dirname, '../../ui-root-client-ts/src');
 
@@ -30,7 +30,9 @@ function declared(body: string, property: string): string {
 
 /** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
-  return (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? '';
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
 }
 
 /** A Sokoban board colour, by its token name. */

@@ -3,14 +3,16 @@ import {
   type GameSeatColor,
   GameSeatSwatch,
 } from '@pkgs/ui-root-client-ts/game-seat-swatch';
-import { cleanup, render } from '@solidjs/testing-library';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
+import { cleanup, render } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
 /** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
-  return (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? '';
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
 }
 
 function luminance(hex: string): number {

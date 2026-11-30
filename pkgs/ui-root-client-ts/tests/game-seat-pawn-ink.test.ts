@@ -9,7 +9,9 @@ const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
 /** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
-  return (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? '';
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
 }
 
 function luminance(hex: string): number {
@@ -38,8 +40,7 @@ test('a pawn seat chip draws its mark in the pawn ink on the board square, reada
   for (const [paint, ink] of Object.entries(GAME_SEAT_PAWN_INKS)) {
     const ground = new RegExp(`'${paint}': '(bg-[a-z-]+)'`).exec(swatch)?.[1];
     expect(ground).toBe('bg-game-quoridor-surface');
-    const hex = (utility: string) =>
-      tokenHex(token(utility));
+    const hex = (utility: string) => tokenHex(token(utility));
     expect(hex(ink)).toMatch(/^#[0-9a-f]{6}$/);
     expect(contrast(hex(ink), hex(ground ?? '')), paint).toBeGreaterThanOrEqual(
       3

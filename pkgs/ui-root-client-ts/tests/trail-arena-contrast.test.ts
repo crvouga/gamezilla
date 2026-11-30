@@ -8,7 +8,9 @@ const read = (path: string) => readFileSync(join(repo, path), 'utf8');
 
 /** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
-  return (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? '';
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
 }
 
 function luminance(hex: string): number {

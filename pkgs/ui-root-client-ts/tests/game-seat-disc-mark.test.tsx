@@ -1,13 +1,15 @@
 import { afterEach, expect, test } from 'bun:test';
+import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 import { cleanup, render } from '@solidjs/testing-library';
 import { GameSeatSwatch } from '../src/game-seat-swatch/index';
-import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
 
 afterEach(cleanup);
 
 /** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
-  return (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? '';
+  return (
+    (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
+  );
 }
 
 /** `text-game-connect-four-ink` / `bg-game-connect-four-one` → token name. */

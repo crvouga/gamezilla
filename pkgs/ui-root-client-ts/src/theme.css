@@ -229,6 +229,7 @@
   --color-board-light: var(--ui-color-board-light);
   --color-board-dark: var(--ui-color-board-dark);
   --color-board-highlight: var(--ui-color-board-highlight);
+  --color-board-move-dot: var(--ui-color-board-move-dot);
   --color-board-cell: var(--ui-color-board-cell);
   --color-board-card-face: var(--ui-color-board-card-face);
   --color-board-card-ink: var(--ui-color-board-card-ink);

@@ -1,6 +1,9 @@
 import type { HtmlTagDescriptor, Plugin } from 'vite';
 
-type BundleOutput = { readonly type: 'chunk' | 'asset'; readonly fileName: string };
+type BundleOutput = {
+  readonly type: 'chunk' | 'asset';
+  readonly fileName: string;
+};
 
 /**
  * `<link rel="preload">` tags for the emitted font files whose names match

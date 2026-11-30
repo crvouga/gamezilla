@@ -14,9 +14,9 @@ export const STORY_FONTS = [
 
 /** Whether a registered `font-weight` (`600` or a variable `300 700`) covers `weight`. */
 function covers(registered: string, weight: string): boolean {
-  const [low, high = low] = registered.split(/\s+/).map(Number);
+  const [low = Number.NaN, high = low] = registered.split(/\s+/).map(Number);
   const value = Number(weight);
-  return low !== undefined && value >= low && value <= high;
+  return value >= low && value <= high;
 }
 
 export async function loadStoryFonts(fonts: FontFaceSet): Promise<void> {
