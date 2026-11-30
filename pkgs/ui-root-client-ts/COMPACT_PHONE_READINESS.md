@@ -28,7 +28,7 @@ Browser results belong to hosted Verify Nightly diagnostics, not local viewing.
 These fixtures do not establish transport, persistence or asset availability.
 No new recovery or mutation path is introduced.
 
-Shared hosted run [46432783663](https://github.com/crvouga/gamezilla/actions/runs/46432783663)
+Shared hosted run `46432783663`
 completed with 37 passing checks and five failures in the compact Hearts coverage.
 The lobby reachability, normal play and draw-response checks passed, so the old
 lobby/draw limitations are not reproduced by these fixtures. Hearts facts still
