@@ -23,7 +23,11 @@ export const Loading: Story = { args: { state: { kind: 'loading' } } };
 export const Failed: Story = {
   args: { state: { kind: 'failed' } },
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(within(canvasElement).getByRole('button'));
+    // regression: profile-leaderboard-retry-shell-buttons
+    const section = within(canvasElement).getByTestId(
+      'profile-match-leaderboard'
+    );
+    await userEvent.click(within(section).getByRole('button'));
     await expect(args.onRetry).toHaveBeenCalledOnce();
   },
 };
