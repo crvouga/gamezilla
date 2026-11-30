@@ -156,10 +156,13 @@
 }
 
 /* The window's height, less the key above and Fire, the switch and the
-   own seat below, bounds a whole board; a phone's width bounds it first. */
+   own seat below, bounds a whole board; a phone's width bounds it first.
+   The room holds that chrome with a step to spare: sized to the pixel, a
+   fraction of a pixel more chrome (a font's metrics, a rounding) put Fire
+   just under the fold of a 1440 × 844 window. */
 .whole {
   width: 100%;
-  --whole-board-room: 25rem;
+  --whole-board-room: 26rem;
   max-inline-size: min(100%, calc(100dvh - var(--whole-board-room)));
   margin-inline: auto;
 }
