@@ -37,25 +37,15 @@ export function storybookLink(
   return `${record.localUrl}/`;
 }
 
-/** OSC 8 labels keep the interactive row short. Pipes retain copyable URLs. */
-export function devStatusLine(args: {
-  status: string;
+/** Plain URLs work in terminals that do not support OSC 8 hyperlinks. */
+export function devLinks(args: {
   logPath: string;
   storybook: string | null;
   product: string | null;
-  terminal: boolean;
-}): string {
-  function link(label: string, url: string): string {
-    return args.terminal
-      ? `\x1b]8;;${url}\x1b\\${label}\x1b]8;;\x1b\\`
-      : `${label} ${url}`;
-  }
+}): [string, ...string[]] {
   return [
-    args.status,
-    link('Logs', pathToFileURL(args.logPath).href),
-    args.storybook && link('Storybook', args.storybook),
-    args.product && link('Product', args.product),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+    `Logs: ${pathToFileURL(args.logPath).href}`,
+    ...(args.storybook ? [`Storybook: ${args.storybook}`] : []),
+    ...(args.product ? [`Product: ${args.product}`] : []),
+  ];
 }

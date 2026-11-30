@@ -5,36 +5,33 @@
 set -euo pipefail
 . "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 . "$(dirname "${BASH_SOURCE[0]}")/install.sh"
-# Keep the Run pane on one row, including while the tools are being installed.
+# Keep setup diagnostics in the linked log, including on a cold checkout.
 export WORKSPACE_LAUNCH_LOG="$WORKSPACE_PATH/.cache/localhost-stack/dev.log"
 mkdir -p "$(dirname "$WORKSPACE_LAUNCH_LOG")"
 : > "$WORKSPACE_LAUNCH_LOG"
-# Keep a status descriptor while setup owns stdout and stderr.
+# Keep a terminal descriptor while setup owns stdout and stderr.
 exec 3>&1
-if [ -t 3 ]; then
-  # Quote path bytes before embedding the file URL in a terminal hyperlink.
-  log_url="file://$(printf '%s' "$WORKSPACE_LAUNCH_LOG" | od -An -v -tx1 |
-    tr -d ' \n' | sed 's/../%&/g;s/%2f/\//g')"
-  printf -v log_link '\033]8;;%s\033\\Logs\033]8;;\033\\' "$log_url"
-  printf 'Starting · %s' "$log_link" >&3
-else
-  log_link="Logs $WORKSPACE_LAUNCH_LOG"
-fi
+# Encode path bytes except URL-safe ASCII, preserving readable paths.
+log_url="file://$(printf '%s' "$WORKSPACE_LAUNCH_LOG" | LC_ALL=C od -An -v -tu1 |
+  awk '{
+    for (i = 1; i <= NF; i++) {
+      n = $i
+      if ((n >= 48 && n <= 57) || (n >= 65 && n <= 90) || (n >= 97 && n <= 122) ||
+          n == 45 || n == 46 || n == 47 || n == 95 || n == 126) printf "%c", n
+      else printf "%%%02X", n
+    }
+  }')"
+printf 'Logs: %s\n' "$log_url" >&3
 launch_failed() {
   local status=$?
   if [ "$status" -ne 0 ]; then
-    if [ -t 3 ]; then printf '\r\033[2K' >&3; fi
-    printf 'Failed (%s) · %s\n' "$status" "$log_link" >&3
+    printf 'Failed (%s). See Logs.\n' "$status" >&3
   fi
 }
 trap launch_failed EXIT
 exec 2>>"$WORKSPACE_LAUNCH_LOG"
 {
   workspace_prepare_launch
-  # Sign-ins the checkout still lacks; one that needs a person is reported
-  # here and never stops the stack.
-  "$WORKSPACE_PATH/libs/tools-harness-ts/workspace/bootstrap.sh" --launch </dev/null ||
-    echo "==> bootstrap incomplete; Localhost continues without it"
   # Stop by checkout ownership before selecting ports so they can be reused.
   echo "==> stopping any stack this checkout already runs"
   bun libs/tools-harness-ts/scripts/kill-dev-stack.ts

@@ -10,8 +10,8 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { renameReplacing } from '@pkgs/fs-server-ts/rename-replacing';
 
@@ -94,8 +94,9 @@ function writeFakeTools(dir: string): void {
  * A throwaway checkout holding the real hooks, with the tools above replaced
  * so a hook can be observed without installing or booting.
  */
-function checkout() {
-  const dir = mkdtempSync(join(tmpdir(), 'workspace-run-'));
+function checkout(prefix = 'workspace-run-') {
+  mkdirSync(join(import.meta.dirname, '../.cache'), { recursive: true });
+  const dir = mkdtempSync(join(import.meta.dirname, '../.cache', prefix));
   checkouts.push(dir);
   const calls = join(dir, '.calls');
   cpSync(hooks, join(dir, 'libs/tools-harness-ts/workspace'), {
@@ -103,9 +104,7 @@ function checkout() {
   });
   writeFakeTools(dir);
   mkdirSync(join(dir, 'apps/product-ts'), { recursive: true });
-  // A bootstrapped checkout: Localhost has no sign-in left to attempt.
   mkdirSync(join(dir, '.cache'), { recursive: true });
-  writeFileSync(join(dir, '.cache/workspace-bootstrap'), '');
   writeFileSync(join(dir, 'bun.lock'), '{}\n');
   writeFileSync(join(dir, 'mise.toml'), '[tools]\nbun = "1.4.3"\n');
   writeFileSync(join(dir, 'package.json'), '{"name":"root"}\n');
@@ -154,16 +153,26 @@ test('Localhost sends cold install details to its linked log on success and fail
   const log = join(dir, '.cache/localhost-stack/dev.log');
   const failed = run({ WORKSPACE_RUN_TEST_INSTALL: 'fail' });
   expect(failed.status).toBe(1);
-  expect(failed.stdout).toBe(`Failed (1) · Logs ${log}\n`);
+  expect(failed.stdout).toBe(`Logs: file://${log}\nFailed (1). See Logs.\n`);
   expect(failed.stderr).toBe('');
   expect(readFileSync(log, 'utf8')).toContain('bun: resolving packages');
   const started = run();
   expect(started.status).toBe(0);
-  expect(started.stdout + started.stderr).toBe('');
+  expect(started.stdout + started.stderr).toBe(`Logs: file://${log}\n`);
   const details = readFileSync(log, 'utf8');
   expect(details).toContain('mise: downloading');
   expect(details).toContain('bun: resolving packages');
   expect(details).toContain('stopping any stack');
+});
+
+// regression: localhost-hidden-terminal-urls
+test('Localhost prints a copyable log URL for paths containing spaces and URL delimiters', () => {
+  const { dir, run } = checkout('workspace # % ü-');
+  const result = run();
+  expect(result.status, result.stderr).toBe(0);
+  const log = join(dir, '.cache/localhost-stack/dev.log');
+  expect(result.stdout).toBe(`Logs: ${pathToFileURL(log).href}\n`);
+  expect(result.stderr).toBe('');
 });
 
 // regression: workspace-setup-failure-stamp
@@ -520,32 +529,21 @@ test('bootstrap configures the cache without preparing product branding', () => 
   );
 });
 
+// regression: localhost-launch-unnecessary-setup
 // regression: workspace-actions-minimal
-test('Localhost runs the bootstrap sign-ins without prompting and starts without them', () => {
-  const { dir, run } = checkout();
-  rmSync(join(dir, '.cache/workspace-bootstrap'));
-  const log = join(dir, '.cache/localhost-stack/dev.log');
-  const result = run({ XDG_CONFIG_HOME: join(dir, 'config') });
+test('Localhost starts without contacting external sign-ins or installing unrelated tools', () => {
+  const { run } = checkout();
+  const result = run({
+    WORKSPACE_RUN_TEST_RECORD_SYSTEM: '1',
+    WORKSPACE_RUN_TEST_MISSING:
+      'bun  1.4.3 (missing)  mise.toml  1.4.3\\nnode  26.12.0 (missing)  mise.toml  26.12.0\\njava  21 (missing)  mise.toml  21\\nhttp:alloy  6.2.0 (missing)  mise.toml  6.2.0\\n',
+  });
   expect(result.status, result.stderr).toBe(0);
-  expect(result.calls).toContain('bun run secrets:pull');
-  expect(result.calls).not.toContain('bun run secrets:login');
-  expect(result.calls.slice(-2)).toEqual([STOP, DEV]);
-  const details = readFileSync(log, 'utf8');
-  expect(details).toContain('bootstrap incomplete');
-  expect(details).toContain('Localhost continues without it');
-  expect(existsSync(join(dir, '.cache/workspace-bootstrap'))).toBe(false);
-});
-
-// regression: workspace-actions-minimal
-test('a complete bootstrap is stamped and the next Localhost skips it', () => {
-  const { dir, run } = checkout();
-  rmSync(join(dir, '.cache/workspace-bootstrap'));
-  writeExecutable(join(dir, '.bin/gh'), '#!/usr/bin/env bash\nexit 0\n');
-  const env = {
-    WORKSPACE_RUN_TEST_SECRETS_STATUS: '0',
-    XDG_CONFIG_HOME: join(dir, 'config'),
-  };
-  expect(run(env).status).toBe(0);
-  expect(existsSync(join(dir, '.cache/workspace-bootstrap'))).toBe(true);
-  expect(run(env).calls).toEqual([STOP, DEV]);
+  expect(result.calls.filter((call) => call.startsWith('bun '))).toEqual([
+    INSTALL,
+    STOP,
+    DEV,
+  ]);
+  expect(result.calls).toContain('mise install --yes bun node');
+  expect(result.calls.some((call) => call.includes('secrets:'))).toBe(false);
 });

@@ -15,7 +15,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { enterDevOwner } from '@pkgs/dev-owner-server-ts/dev-owner-entry';
 import { superviseDev } from '@pkgs/dev-owner-server-ts/dev-owner-supervisor';
-import { appLink, devLogPath, devStatusLine, storybookLink } from './dev-links';
+import { appLink, devLinks, devLogPath, storybookLink } from './dev-links';
 import { resolveDevRepoRoot } from './dev-repo-root';
 import { manifestPath } from './manifest';
 import { parseStackOptions } from './stack-options';
@@ -47,16 +47,18 @@ function alive(pid: number): boolean {
 const repoRoot = resolveDevRepoRoot(import.meta.dir, existsSync);
 mkdirSync(stackRootDir(repoRoot), { recursive: true });
 const logPath = devLogPath(stackRootDir(repoRoot));
-const terminal = Boolean(process.stdout.isTTY);
-let previous = '';
+const printed = new Set<string>();
+if (process.env['WORKSPACE_LAUNCH_LOG'] === logPath)
+  printed.add(devLinks({ logPath, product: null, storybook: null })[0]);
 let product: string | null = null;
 let storybook: string | null = null;
 
-function show(status: string): void {
-  const line = devStatusLine({ status, logPath, product, storybook, terminal });
-  if (line === previous) return;
-  previous = line;
-  process.stdout.write(terminal ? `\r\x1b[2K${line}` : `${line}\n`);
+function show(): void {
+  for (const line of devLinks({ logPath, product, storybook })) {
+    if (printed.has(line)) continue;
+    printed.add(line);
+    process.stdout.write(`${line}\n`);
+  }
 }
 
 async function run(): Promise<number> {
@@ -66,7 +68,7 @@ async function run(): Promise<number> {
   // Ignore a previous boot's manifest unless the supervisor reuses that boot.
   let sinceMs = Date.now();
   let ready = false;
-  function announce(reused = false): void {
+  function announce(): void {
     if (ready) return;
     const manifest = record<{ webOrigin: string | null; startedAtMs: number }>(
       manifestPath(repoRoot, INSTANCE)
@@ -84,9 +86,9 @@ async function run(): Promise<number> {
         manifest.startedAtMs >= sinceMs &&
         (product || !options.withWeb)
     );
-    if (terminal || ready || reused) show(ready ? 'Ready' : 'Starting');
+    show();
   }
-  if (terminal) show('Starting');
+  show();
   const poll = setInterval(announce, LINK_POLL_MS);
   try {
     return await superviseDev(
@@ -117,7 +119,7 @@ async function run(): Promise<number> {
         appendLog: process.env['WORKSPACE_LAUNCH_LOG'] === logPath,
         onReuse: () => {
           sinceMs = 0;
-          announce(true);
+          announce();
         },
       }
     );
@@ -136,8 +138,5 @@ try {
   process.exitCode = 1;
 }
 if (process.exitCode) {
-  product = null;
-  storybook = null;
-  show(`Failed (${String(process.exitCode)})`);
+  process.stdout.write(`Failed (${String(process.exitCode)}). See Logs.\n`);
 }
-if (terminal) process.stdout.write('\n');
