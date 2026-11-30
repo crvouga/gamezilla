@@ -14,6 +14,7 @@ import type { ComposedSubs } from '@libs/sub-shared-ts/compose';
 import type { ChannelsCtx, OpenSqlClient } from '@libs/sub-shared-ts/sync';
 import { defaultEntryChannel } from '@libs/sub-shared-ts/sync';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
+import type { NetworkStatePort } from '@pkgs/device-shared-ts/network-state';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
@@ -60,6 +61,8 @@ export type CreateAppLocalSyncEngineArgs = {
   readonly timers: Timers;
   readonly createId: CreateId;
   readonly random: Random;
+  /** The device's network state: offline there is offline for the engine. */
+  readonly network: NetworkStatePort;
   /** The device's moderation: every write is judged by its current rules. */
   readonly moderation: ModerationRules;
   /** Product mutation registry (loaded by the pool with this module). */
@@ -235,7 +238,7 @@ function buildEngine(
     isAuthRevoked: (error) =>
       error instanceof SyncApiAuthError && error.reason === 'revoked',
     deleteDatabase: () => deleteEngineDatabase(args, webDb),
-    lifecycle: createAppSyncLifecycle(),
+    lifecycle: createAppSyncLifecycle(args.network),
     now: args.clock.now,
     timers: args.timers,
     createId: args.createId,

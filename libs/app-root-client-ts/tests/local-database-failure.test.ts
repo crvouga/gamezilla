@@ -5,6 +5,7 @@ import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-ru
 import { composeSubs } from '@libs/sub-shared-ts/compose';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
+import { createInMemoryNetworkStatePort } from '@pkgs/device-shared-ts/network-state';
 import { createFaultInjectingSqlClient } from '@pkgs/sql-client-root-shared-ts/fault-injecting-sql-client';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { STORAGE_FAULTS } from '@pkgs/sql-client-root-shared-ts/storage-faults';
@@ -87,6 +88,7 @@ function world(
       timers: clock.timers,
       createId: () => `id-${++ids}`,
       random: () => 0.5,
+      network: createInMemoryNetworkStatePort(),
       moderation: shippedModerationRules(),
       mutationRegistry: {},
       openSqlClient,
