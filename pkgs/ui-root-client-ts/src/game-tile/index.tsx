@@ -4,9 +4,8 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
-import { CourtArtwork } from './court-artwork';
+import { CourtArtwork, Crates } from './board-artwork';
 import styles from './game-tile.module.css';
-import { Crates } from './sokoban-art';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
