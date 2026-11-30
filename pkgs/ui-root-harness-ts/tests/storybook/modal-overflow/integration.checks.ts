@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // regression: modal-fixed-height-unnecessary-scrollbar
+// regression: storybook-boolean-test-hooks
 test('storybook integration: dialogs scroll only when content exceeds the viewport', async ({
   page,
 }) => {
@@ -20,7 +21,6 @@ test('storybook integration: dialogs scroll only when content exceeds the viewpo
       );
       await page.evaluate(() => document.fonts.ready);
       const frame = page.locator('[data-component="ModalContent"]');
-      // regression: storybook-boolean-test-hooks
       const body = frame.locator('[data-component="ScrollView"]');
       await expect(frame).toBeInViewport({ ratio: 1 });
       await expect(body).toBeVisible();
