@@ -63,6 +63,8 @@ export async function solveAndRecover(
   for (const key of ['d', 'a', 'a', 'w', 'd', 'd']) await board.press(key);
   await counts(page, 7, 4);
   await expect(page.getByTestId('sokoban-solved')).toBeVisible();
+  // regression: sokoban-solved-caption-height-shifts-pad
+  // At 320px, swapping a two-line hint for solved text moved the pad 4px.
   expect(await controlTops(page)).toEqual(resting);
   await expect(page.getByTestId('sokoban-move-down')).toBeInViewport({
     ratio: 1,

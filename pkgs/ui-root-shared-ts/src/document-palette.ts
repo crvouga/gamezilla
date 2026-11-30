@@ -61,6 +61,9 @@ export function materialVariables() {
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
     // Each game's own material, used only on its board.
     'pong-court': `radial-gradient(ellipse at 18% 12%, ${v('gamePongSurface')}, transparent 72%)`,
+    'hearts-felt': `radial-gradient(ellipse at 28% 18%, ${v('gameHeartsSurface')}, ${v('gameHeartsCanvas')} 85%)`,
+    'hearts-rail': `linear-gradient(135deg, ${v('gameHeartsSurface')}, ${v('gameHeartsCanvas')} 70%)`,
+    'hearts-paper': `linear-gradient(135deg, ${v('boardCardFace')}, ${v('boardLight')})`,
     'quoridor-timber': `repeating-linear-gradient(96deg, transparent 0 8px, color-mix(in srgb, ${v('gameQuoridorInk')} 12%, transparent) 8px 12px), linear-gradient(135deg, ${v('gameQuoridorCanvas')}, ${v('gameQuoridorMuted')} 18%, ${v('gameQuoridorInk')})`,
     'quoridor-sand': `linear-gradient(145deg, ${v('gameQuoridorSurface')}, ${v('gameQuoridorCanvas')})`,
     'connect-four-rack': `radial-gradient(ellipse at 12% 0%, ${v('sheen')}, transparent 65%), linear-gradient(145deg, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')})`,
