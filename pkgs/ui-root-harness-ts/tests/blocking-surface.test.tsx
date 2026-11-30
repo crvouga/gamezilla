@@ -1,0 +1,36 @@
+import { expect, test } from 'bun:test';
+import { BlockingSurface } from '@pkgs/ui-root-client-ts/blocking-surface';
+import { Button } from '@pkgs/ui-root-client-ts/button';
+import { SurfaceStackProvider } from '@pkgs/ui-root-client-ts/surface-stack';
+import { fireEvent, screen } from '@solidjs/testing-library';
+import { renderUi } from './render';
+
+// regression: billing-checkout-failure-no-recovery
+test('a blocking surface owns focus and exposes the recovery action', async () => {
+  let recovered = false;
+  const view = renderUi(() => (
+    <SurfaceStackProvider>
+      <Button title="Other action" />
+      <BlockingSurface
+        visible
+        label="Opening checkout"
+        onRequestClose={() => undefined}
+      >
+        <Button
+          title="Try again"
+          onClick={() => {
+            recovered = true;
+          }}
+        />
+      </BlockingSurface>
+    </SurfaceStackProvider>
+  ));
+  try {
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(recovered).toBe(true);
+  } finally {
+    view.unmount();
+  }
+});
