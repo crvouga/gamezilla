@@ -69,7 +69,7 @@ export const globalFileSchema = z
         settings: z
           .object({
             visibility: z.enum(['private', 'public', 'internal']),
-            homepage_url: z.url(),
+            homepage_url: z.union([z.literal(''), z.url()]),
             has_issues: z.boolean(),
             has_projects: z.boolean(),
             has_wiki: z.boolean(),
