@@ -1,4 +1,5 @@
 import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { textLineTops } from './game-frame-table.example';
 
 /** Geometry is checked before any userEvent can scroll an element into view. */
 export async function expectBoardFirst(
@@ -117,21 +118,3 @@ export async function expectFourSeatRail(seats: HTMLElement[]) {
   }
 }
 
-/**
- * The rounded tops of the lines a label's text sits on. Only text counts:
- * a block inside the label spans its whole line box, which starts above
- * the glyphs whenever the line height is taller than the face, so its top
- * is never a second line.
- */
-export function textLineTops(label: Element): Set<number> {
-  const doc = label.ownerDocument;
-  const walker = doc.createTreeWalker(label, NodeFilter.SHOW_TEXT);
-  const tops = new Set<number>();
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const range = doc.createRange();
-    range.selectNodeContents(node);
-    for (const rect of range.getClientRects())
-      if (rect.width > 0 && rect.height > 0) tops.add(Math.round(rect.top));
-  }
-  return tops;
-}

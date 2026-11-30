@@ -3,8 +3,8 @@ import {
   boardArgs,
   type GameTableStory,
   renderGameTable,
+  textLineTops,
 } from '@libs/game-session-client-ts/game-frame-table.example';
-import { textLineTops } from '@libs/game-session-client-ts/game-session-geometry.example';
 import {
   LIGHT_CYCLES_SEATS,
   lightCyclesConfig,
