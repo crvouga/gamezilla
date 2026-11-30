@@ -258,12 +258,16 @@ async function reachFindingAnOpponent(
   const ui = await actorUi(s, actor);
   // A game is offered once, by its family's tile, whatever its modes.
   const family = gameFamilyOf(s, gameId);
-  // Every change in what the device showed, so a timeout tells its story.
-  const looks: { seen: string; times: number }[] = [];
+  // Every change in what the device showed, and when since the first look,
+  // so a timeout tells its story and where its time went.
+  const clock = s.session.ports.clock;
+  const began = clock.now();
+  const elapsed = (): string => `${String(clock.now() - began)}ms`;
+  const looks: { seen: string; times: number; at: string }[] = [];
   const saw = (seen: string): void => {
     const last = looks.at(-1);
     if (last?.seen === seen) last.times += 1;
-    else looks.push({ seen, times: 1 });
+    else looks.push({ seen, times: 1, at: elapsed() });
   };
   await pollUntil(
     s,
@@ -286,6 +290,7 @@ async function reachFindingAnOpponent(
         throw new Error(`${actor}'s space has no finding an opponent left`);
       if (step === null) return null;
       await tapWayIn(ui, step);
+      saw(`tapped ${step} until ${elapsed()}`);
       if (step === 'game-back-stay') {
         await ui.get(step).expect.hidden({ timeoutMs: 5_000 });
         return true;
@@ -296,8 +301,14 @@ async function reachFindingAnOpponent(
       maxMs: 15_000,
       stepMs: 1,
       description: async () =>
-        `${actor} opens finding an opponent (saw ${looks
-          .map((look) => `${look.seen} x${String(look.times)}`)
+        `${actor} opens finding an opponent (saw ${(looks.length > 40
+          ? [
+              { seen: '…', times: looks.length - 40, at: '' },
+              ...looks.slice(-40),
+            ]
+          : looks
+        )
+          .map((look) => `${look.seen} x${String(look.times)} @${look.at}`)
           .join(' -> ')})`,
       actor,
     }
