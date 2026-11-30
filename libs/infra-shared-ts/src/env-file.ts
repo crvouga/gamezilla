@@ -38,7 +38,6 @@ export const envFileSchema = z
         apex: hostname,
         web: hostname,
         api: hostname,
-        broker: hostname,
         /**
          * The host whose `/api/auth/callback/<provider>` is registered with
          * Google: a custom domain on the product Worker. Unset means the
@@ -52,16 +51,6 @@ export const envFileSchema = z
      * (rendered into the API Worker as `BILLING_PROVIDER`).
      */
     billing: z.object({ provider: z.enum(['stripe', 'paddle']) }).strict(),
-    /**
-     * How often Grafana Synthetic Monitoring checks the environment from
-     * outside (stacks/bootstrap/alerting.tf). Every environment shares the
-     * stack's monthly allowance, so only production checks every minute;
-     * an environment that says nothing is checked every hour.
-     */
-    synthetic_monitoring: z
-      .object({ every_seconds: z.number().int().min(60).max(3600) })
-      .strict()
-      .default({ every_seconds: 3600 }),
     secrets: z
       .object({ regenerate: z.array(z.string()).optional() })
       .strict()
@@ -157,7 +146,6 @@ export type EnvOrigins = {
   readonly apex: string;
   readonly web: string;
   readonly api: string;
-  readonly broker: string;
 };
 
 /** `https://` origins of everything an environment serves. */
@@ -166,7 +154,6 @@ export function envOrigins(env: EnvFile): EnvOrigins {
     apex: `https://${env.hosts.apex}`,
     web: `https://${env.hosts.web}`,
     api: `https://${env.hosts.api}`,
-    broker: `https://${env.hosts.broker}`,
   };
 }
 
@@ -189,7 +176,6 @@ export function oauthCallbackOrigin(env: EnvFile): string {
 export function apiWorkerVars(env: EnvFile): Readonly<Record<string, string>> {
   return {
     API_URL: envOrigins(env).api,
-    EMQX_WSS_URL: `wss://${env.hosts.broker}/mqtt`,
     WEB_CLIENT_ORIGIN: envOrigins(env).web,
     WEB_CLIENT_APEX_ORIGIN: envOrigins(env).apex,
     OAUTH_CALLBACK_ORIGIN: oauthCallbackOrigin(env),

@@ -95,6 +95,10 @@ workspace writes its `/graphify` (Claude Code) / `$graphify` (Codex) skill
 - Never run `graphify hook install` or any Graphify git hook (no git hooks, below).
 - Exclusions live in [`.graphifyignore`](.graphifyignore).
 
+For infrastructure, review the generated map rather than reading every
+stack: `bun run infra:map`, then read `libs/infra-shared-ts/.cache/infra-map.html`
+([`README.md`](README.md#map)).
+
 ## Semantic code tools
 
 Serena gives agents language-server navigation and edits over MCP
@@ -360,9 +364,9 @@ Setup and server startup are separate stages. Never copy credentials from anothe
 
 ## Local development
 
-- **`bun run dev`** — the localhost stack: Mockingbird Postgres, Mockingbird S3, Aedes
-  MQTT, simulated Google, Apple and Stripe, and N Bun API instances running
-  the production Worker handler behind a load balancer, with the product web
+- **`bun run dev`** — the localhost stack: Mockingbird Postgres, Mockingbird S3,
+  simulated Google, Apple and Stripe, and N Bun API instances running
+  the production Worker handler (live-update hub included) behind a load balancer, with the product web
   app in front (`/`, `/simulator`). `bun run stack` is the same
   command. Each process is its own Turborepo task (`@apps/product-ts#dev:*`).
   Tasks, ports and flags: [`README.md`](README.md#laptop).
@@ -376,8 +380,8 @@ Setup and server startup are separate stages. Never copy credentials from anothe
 Production-likeness comes from port contract suites (mem engines vs live
 Postgres, Kv, ObjectStore, PubSub, billing / TTS / LLM stubs) and
 the live-browser runs `HARNESS_MODE=real` (`bun run --filter @apps/product-ts
-test:max`: sidecars from `@pkgs/postgres-mockingbird-server-ts`, `@pkgs/s3-server-ts`,
-`@pkgs/aedes-server-ts`, `@pkgs/emqx-server-ts`) and `HARNESS_MODE=stack`
+test:max`: sidecars from `@pkgs/postgres-mockingbird-server-ts` and
+`@pkgs/s3-server-ts`) and `HARNESS_MODE=stack`
 (`test:stack`). The harness migrates each composition once into
 `<package>/.cache/harness-seed-<composition>.pgmm.json` and clones it per
 `openHarness` ([`libs/harness-ts/README.md`](libs/harness-ts/README.md)).
@@ -477,7 +481,7 @@ game; shared code suites live in `libs/games-harness-ts/tests/conformance/<area>
 **Billing providers** each export one `MembershipProviderModule`;
 `@pkgs/billing-providers-server-ts` is the single list composition roots iterate —
 never name a provider elsewhere (`import-billing-vendor.grit`).
-**Runtime client config** (EMQX URL, observability backend) is synced
+**Runtime client config** (live-update socket URL, observability backend) is synced
 `@libs/client-config`, not `VITE_*` build env.
 
 <!-- BEGIN:turborepo-agent-rules -->

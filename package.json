@@ -53,7 +53,7 @@
     "fmt:package-json": "sort-package-json \"**/package.json\" -i \"**/node_modules/**\"",
     "fmt:swift": "bun run libs/tools-harness-ts/scripts/swift-format.ts",
     "gc": "turbo run //#task:gc --",
-    "generate": "turbo run //#task:tokens:generate //#task:sounds:generate @pkgs/object-store-s3-server-ts#generate:browser @libs/infra-shared-ts#generate:infra-map //#task:i18n:compile //#task:spec:catalog //#task:research:index //#task:spec:inputs @libs/tools-harness-ts#generate:brand-artifacts @libs/observability-server-ts#generate:slo @libs/tools-harness-ts#generate:identity-agents",
+    "generate": "turbo run //#task:tokens:generate //#task:sounds:generate @pkgs/object-store-s3-server-ts#generate:browser @libs/infra-shared-ts#generate:infra-map //#task:i18n:compile //#task:spec:catalog //#task:research:index //#task:spec:inputs @libs/tools-harness-ts#generate:brand-artifacts @libs/tools-harness-ts#generate:identity-agents",
     "gh": "turbo run //#task:gh --",
     "git:hygiene": "turbo run //#task:git:hygiene --",
     "git-sync": "turbo run //#task:git-sync --",
@@ -274,7 +274,6 @@
     "@ui-sdk/core": "0.1.0-beta.17",
     "@ui-sdk/solid": "0.1.0-beta.17",
     "@xmldom/xmldom": "0.8.15",
-    "aedes": "^1.2.0",
     "babel-plugin-macros": "^3.1.0",
     "better-sqlite3": "^13.0.3",
     "buffer": "^6.0.3",
@@ -290,7 +289,6 @@
     "jose": "^6.2.13",
     "make-plural": "^8.1.0",
     "modern-screenshot": "^4.7.0",
-    "mqtt": "^5.16.1",
     "node-sql-parser": "^5.4.0",
     "oxlint": "^1.89.0",
     "oxlint-tsgolint": "^7.0.2004",
@@ -318,7 +316,6 @@
     "unique-names-generator": "^4.7.1",
     "vite": "^8.3.4",
     "web-vitals": "^5.3.0",
-    "websocket-stream": "^5.5.2",
     "wrangler": "^4.151.3",
     "zod": "^4.6.7",
     "@opentelemetry/api-logs": "^0.222.0",
@@ -330,8 +327,7 @@
     "@storybook/addon-a11y": "10.6.5",
     "@storybook/addon-mcp": "10.6.5",
     "@playwright/test": "1.61.1",
-    "axe-core": "4.12.1",
-    "@huggingface/jinja": "^0.5.11"
+    "axe-core": "4.12.1"
   },
   "trustedDependencies": [
     "ffmpeg-static",

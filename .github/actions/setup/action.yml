@@ -45,7 +45,7 @@ runs:
   using: composite
   steps:
     # Every system tool — Bun, Node, gh, gitleaks, actionlint, zizmor, the
-    # secrets backend CLI, EMQX — at the version pinned in the repo's
+    # secrets backend CLI — at the version pinned in the repo's
     # mise.toml, the same file a laptop runs `mise install` against. The
     # action puts the tools on PATH for later steps.
     # Later steps (verify:actionlint, verify:secrets) `mise exec` against the

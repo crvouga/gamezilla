@@ -8,7 +8,7 @@ import { assertValidTopic } from './topic';
 
 type Handler = (data: unknown) => void;
 
-/** Default offline session queue depth (EMQX-like mqueue bound). */
+/** Default offline session queue depth (a bounded per-session queue). */
 export const IN_MEMORY_PUBSUB_MAX_BUFFER = 256;
 
 /** Shared wire for multi-instance in-memory pubsub (harnesses + contract tests). */

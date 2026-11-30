@@ -1,0 +1,4 @@
+{
+  "summary": "Verify Nightly 46385428385 failed 'disconnect cancels recovery before its pending network retry can run': a lost connection armed the 60-second reconnect-outcome telemetry timer even with no experience recorder installed, so an unmeasured engine kept a second pending timer beside its network retry. The outcome timer is now armed only while a recorder is installed.",
+  "regressionTest": "pkgs/sync-engine-harness-ts/tests/transient-query-recovery.test.ts"
+}

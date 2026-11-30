@@ -1,8 +1,7 @@
 /**
  * Grafana Synthetic Monitoring's checks of the app, as the metrics backend
- * stores them. The checks are declared in OpenTofu
- * (`libs/infra-shared-ts/tofu/modules/synthetic-monitoring`); this names the
- * same jobs so an objective and the check that feeds it cannot drift apart.
+ * stores them. OpenTofu no longer manages the checks; this names their jobs
+ * so an objective and the check that feeds it cannot drift apart.
  *
  * Every Synthetic Monitoring metric carries `job`, `instance`, `probe` and
  * `config_version`. A check's own labels reach its metrics only on tenants

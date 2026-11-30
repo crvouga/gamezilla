@@ -204,7 +204,6 @@
         "@libs/synthetic-population-server-ts#src",
         "@libs/synthetic-population-shared-ts#src",
         "@libs/test-ids-shared-ts#src",
-        "@pkgs/aedes-server-ts#src",
         "@pkgs/assert-crash-browser-client-ts#src",
         "@pkgs/assert-root-shared-ts#src",
         "@pkgs/auth-inhouse-server-ts#src",
@@ -217,7 +216,6 @@
         "@pkgs/conformance-shared-ts#src",
         "@pkgs/db-migrate-shared-ts#src",
         "@pkgs/dev-owner-server-ts#src",
-        "@pkgs/emqx-shared-ts#src",
         "@pkgs/feedback-client-ts#src",
         "@pkgs/fs-server-ts#src",
         "@pkgs/gherkin-server-ts#src",
@@ -236,6 +234,7 @@
         "@pkgs/postgres-local-shared-ts#src",
         "@pkgs/postgres-mockingbird-server-ts#src",
         "@pkgs/property-shared-ts#src",
+        "@pkgs/pubsub-websocket-shared-ts#src",
         "@pkgs/s3-server-ts#src",
         "@pkgs/sql-client-postgres-server-ts#src",
         "@pkgs/sql-client-root-shared-ts#src",
@@ -258,7 +257,6 @@
         "dev:postgres",
         "dev:openai",
         "dev:s3",
-        "dev:mqtt",
         "dev:observability",
         "dev:idp",
         "dev:billing",
@@ -281,11 +279,6 @@
       "cache": false
     },
     "dev:s3": {
-      "dependsOn": ["dev:prepare"],
-      "persistent": true,
-      "cache": false
-    },
-    "dev:mqtt": {
       "dependsOn": ["dev:prepare"],
       "persistent": true,
       "cache": false

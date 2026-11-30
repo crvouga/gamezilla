@@ -244,7 +244,7 @@ measurements are not the reliability requirement.
 **Breach means.** Moves and changes do not reach other players live (they
 may arrive on refresh), or do not persist.
 
-**First steps.** "Live updates can connect" first (the broker itself), then
+**First steps.** "Live updates can connect" first (the Worker's live-update gateway), then
 the `runtime.connected-services` check of the same run, then the Worker's
 publishing errors in the logs. How long a move takes to reach the other
 player has no measurement of its own yet (see the gaps in SLO_COVERAGE.md).
@@ -252,9 +252,10 @@ player has no measurement of its own yet (see the gaps in SLO_COVERAGE.md).
 ## live-updates-can-connect
 
 **Measures.** Every ten minutes in production (hourly elsewhere) Synthetic
-Monitoring asks the broker (`https://<broker host>/mqtt`) for the answer a
-browser gets just before upgrading to live updates (426, "requires use of
-the Websockets protocol"): DNS, TLS and the broker are up.
+Monitoring (job `broker-<env>`) asks the API's live-update socket
+(`https://<api host>/api/pubsub`) for the answer an app gets before it says
+who it is (401, an `auth` error): DNS, TLS, the Worker and the pub/sub
+gateway are up.
 
 **Target and window:** [live-updates-can-connect](../specs/spaces/spaces-and-live-updates.openslo.yaml).
 Use the declared objective and generated alert thresholds; historical baseline
@@ -263,10 +264,11 @@ measurements are not the reliability requirement.
 **Breach means.** People's apps cannot connect for live updates: nobody sees
 anyone else's moves until they refresh, and maybe not then.
 
-**First steps.** The broker is AWS IoT Core: its custom domain, certificate
-and authorizer are in `libs/infra-shared-ts/tofu` (`modules/pubsub`). Check
-the AWS Health dashboard for IoT Core in the region, then the custom domain's
-certificate.
+**First steps.** Live updates are the product Worker's own pub/sub hub
+(`/api/pubsub`, the `PubSubHubDurableObject` Durable Object): check the
+Worker's errors for `/api/pubsub` and `/api/pubsub/health`, then the latest
+Release. A rollback (`deploy.yml` with `rollback=true`) rolls the hub back
+with the Worker.
 
 ## people-can-play-games-end-to-end
 

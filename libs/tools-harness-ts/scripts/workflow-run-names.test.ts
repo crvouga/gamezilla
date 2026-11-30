@@ -63,7 +63,7 @@ const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
     'deploy-rollback': 'Roll production back',
   },
   'infra.yml': {
-    'infra-repository-policy': 'Repository policy and alerting',
+    'infra-repository-policy': 'Repository policy',
     'infra-fleet': 'Shared services',
     'infra-production': 'Production foundation and edge',
     'infra-restore-drill': 'Restore drill',

@@ -44,8 +44,6 @@ const REPO_ROOT = join(import.meta.dirname, '../../..');
 
 /** Tools pinned to something outside this repo; bump them by hand. */
 const HELD: Record<string, string> = {
-  'github:emqx/emqx':
-    'kept in step with the version pin (libs/pubsub-shared-ts/emqx-deploy/Dockerfile)',
   swift:
     'kept equal to the Swift the pinned Xcode ships ([vars] xcode_version, docs/POLYGLOT.md)',
 };

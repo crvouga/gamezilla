@@ -7,7 +7,7 @@ export const ClientConfigKey = {
   billingEnabled: 'billing_enabled',
   ttsEnabled: 'tts_enabled',
   llmEnabled: 'llm_enabled',
-  emqxWssUrl: 'emqx_wss_url',
+  pubsubUrl: 'pubsub_url',
   permissionPolicy: 'permission_policy',
   billingGracePeriodMs: 'billing_grace_period_ms',
 } as const;
@@ -22,7 +22,7 @@ export const CLIENT_CONFIG_KEYS: readonly ClientConfigKeyId[] = [
   ClientConfigKey.billingEnabled,
   ClientConfigKey.ttsEnabled,
   ClientConfigKey.llmEnabled,
-  ClientConfigKey.emqxWssUrl,
+  ClientConfigKey.pubsubUrl,
   ClientConfigKey.permissionPolicy,
   ClientConfigKey.billingGracePeriodMs,
 ];

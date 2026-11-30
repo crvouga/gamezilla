@@ -1,8 +1,6 @@
-import {
-  type ApiWorkerEnv,
-  ConfigurationError,
-  type MetricAggregateNamespace,
-  readDeploymentProtection,
+import type {
+  ApiWorkerEnv,
+  MetricAggregateNamespace,
 } from '@libs/app-root-shared-ts/env';
 import { SERVER_SERVICE_NAME } from '@libs/observability-shared-ts/service-names';
 import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
@@ -44,12 +42,37 @@ export type MetricAggregateEnv = {
   readonly OBSERVABILITY_ENABLED?: string;
   readonly OBSERVABILITY_METRICS_URL?: string;
   readonly DEPLOYMENT_ENVIRONMENT?: string;
+  readonly DEPLOYMENT_PROTECTION?: string;
   readonly METRIC_AGGREGATE?: MetricAggregateNamespace;
 };
 
+/**
+ * A deployed Worker (the env file's protection is stamped on it) keeps its
+ * trail in Workers Logs and sends nothing to a collector. Only a local one
+ * sends spans, logs and metrics on, to the native trace journal's collector.
+ */
+export function isDeployed(env: {
+  readonly DEPLOYMENT_PROTECTION?: string;
+}): boolean {
+  return Boolean(env.DEPLOYMENT_PROTECTION?.trim());
+}
+
+/** The local collector's address for one signal; none on a deployed Worker. */
+export function localCollector(
+  env: {
+    readonly DEPLOYMENT_PROTECTION?: string;
+    readonly OBSERVABILITY_ENABLED?: string;
+  },
+  url: string | undefined
+): string | undefined {
+  if (isDeployed(env) || env.OBSERVABILITY_ENABLED?.trim() === '0')
+    return undefined;
+  const trimmed = url?.trim();
+  return trimmed === undefined || trimmed.length === 0 ? undefined : trimmed;
+}
+
 function metricsUrlOf(env: MetricAggregateEnv): string | undefined {
-  if (env.OBSERVABILITY_ENABLED?.trim() === '0') return undefined;
-  const url = env.OBSERVABILITY_METRICS_URL?.trim();
+  const url = localCollector(env, env.OBSERVABILITY_METRICS_URL);
   return url === undefined || url.length === 0 ? undefined : url;
 }
 
@@ -132,7 +155,7 @@ let workerTelemetry: WorkerTelemetryRuntime | null = null;
  * searches. Locally the trace journal already holds every span.
  */
 function trailRecordOptions(env: ApiWorkerEnv) {
-  if (!env.DEPLOYMENT_PROTECTION?.trim()) return {};
+  if (!isDeployed(env)) return {};
   const trail = createLogger({
     name: 'trail',
     level: 'info',
@@ -149,19 +172,19 @@ export function businessEventDeliveryOptions(
   http: HttpClient,
   timers: Timers
 ) {
-  if (env.OBSERVABILITY_ENABLED?.trim() === '0') return {};
+  const logsUrl = localCollector(env, env.OBSERVABILITY_LOGS_URL);
+  if (logsUrl === undefined) return {};
   const authorization = otlpAuthorization({
     user: env.OBSERVABILITY_COLLECTOR_USER,
     token: env.OBSERVABILITY_COLLECTOR_TOKEN,
   });
-  const logsUrl = env.OBSERVABILITY_LOGS_URL?.trim();
   const deliverBusinessEvent = createBusinessEventDelivery(
     {
       serviceName: SERVER_SERVICE_NAME,
       serviceVersion: env.BUILD_SHA?.trim() || 'development',
       buildSha: env.BUILD_SHA?.trim() || 'development',
       environment: deploymentTelemetryEnvironment(env.DEPLOYMENT_ENVIRONMENT),
-      ...(logsUrl ? { logsUrl } : {}),
+      logsUrl,
       ...(authorization === undefined
         ? {}
         : { otlpHeaders: { Authorization: authorization } }),
@@ -172,47 +195,32 @@ export function businessEventDeliveryOptions(
   return deliverBusinessEvent === undefined ? {} : { deliverBusinessEvent };
 }
 
+const NO_TELEMETRY: WorkerTelemetryRuntime = {
+  flushWith: () => undefined,
+  forceFlush: async () => undefined,
+};
+
 export function ensureWorkerTelemetry(
   env: ApiWorkerEnv,
   createId: () => string,
   http: HttpClient
 ): WorkerTelemetryRuntime {
   if (workerTelemetry !== null) return workerTelemetry;
-  if (env.OBSERVABILITY_ENABLED?.trim() === '0') {
-    workerTelemetry = {
-      flushWith: () => undefined,
-      forceFlush: async () => undefined,
-    };
-    return workerTelemetry;
-  }
-  const production = readDeploymentProtection(env) === 'production';
-  const collectorUrl = env.OBSERVABILITY_COLLECTOR_URL?.trim();
-  if (collectorUrl === undefined || collectorUrl.length === 0) {
-    if (production) {
-      throw new ConfigurationError(
-        'OBSERVABILITY_COLLECTOR_URL is required in production unless OBSERVABILITY_ENABLED=0'
-      );
-    }
-    workerTelemetry = {
-      flushWith: () => undefined,
-      forceFlush: async () => undefined,
-    };
+  const collectorUrl = localCollector(env, env.OBSERVABILITY_COLLECTOR_URL);
+  if (
+    env.OBSERVABILITY_ENABLED?.trim() === '0' ||
+    (collectorUrl === undefined && !isDeployed(env))
+  ) {
+    workerTelemetry = NO_TELEMETRY;
     return workerTelemetry;
   }
   const buildSha = env.BUILD_SHA?.trim() || 'development';
-  const collectorToken = env.OBSERVABILITY_COLLECTOR_TOKEN?.trim();
-  if (
-    production &&
-    (collectorToken === undefined || collectorToken.length === 0)
-  ) {
-    throw new ConfigurationError(
-      'OBSERVABILITY_COLLECTOR_TOKEN is required in production'
-    );
-  }
   const authorization = otlpAuthorization({
     user: env.OBSERVABILITY_COLLECTOR_USER,
-    token: collectorToken,
+    token: env.OBSERVABILITY_COLLECTOR_TOKEN?.trim(),
   });
+  const logsUrl = localCollector(env, env.OBSERVABILITY_LOGS_URL);
+  const metricsUrl = localCollector(env, env.OBSERVABILITY_METRICS_URL);
   // Spans and logs carry this isolate's identity. Its metrics do not: they
   // are handed to the deployment's one metrics writer.
   const instanceId = createId();
@@ -232,14 +240,10 @@ export function ensureWorkerTelemetry(
     serviceVersion: buildSha,
     environment: deploymentTelemetryEnvironment(env.DEPLOYMENT_ENVIRONMENT),
     buildSha,
-    otlpUrl: collectorUrl,
+    ...(collectorUrl === undefined ? {} : { otlpUrl: collectorUrl }),
     ...trailRecordOptions(env),
-    ...(env.OBSERVABILITY_LOGS_URL?.trim()
-      ? { logsUrl: env.OBSERVABILITY_LOGS_URL.trim() }
-      : {}),
-    ...(env.OBSERVABILITY_METRICS_URL?.trim()
-      ? { metricsUrl: env.OBSERVABILITY_METRICS_URL.trim() }
-      : {}),
+    ...(logsUrl === undefined ? {} : { logsUrl }),
+    ...(metricsUrl === undefined ? {} : { metricsUrl }),
     ...(authorization === undefined
       ? {}
       : { otlpHeaders: { Authorization: authorization } }),
@@ -249,9 +253,12 @@ export function ensureWorkerTelemetry(
 
 export function telemetryEndpointOptions(env: ApiWorkerEnv) {
   return {
-    observabilityCollectorUrl: env.OBSERVABILITY_COLLECTOR_URL?.trim() || null,
-    observabilityLogsUrl: env.OBSERVABILITY_LOGS_URL?.trim() || null,
-    observabilityMetricsUrl: env.OBSERVABILITY_METRICS_URL?.trim() || null,
+    observabilityCollectorUrl:
+      localCollector(env, env.OBSERVABILITY_COLLECTOR_URL) ?? null,
+    observabilityLogsUrl:
+      localCollector(env, env.OBSERVABILITY_LOGS_URL) ?? null,
+    observabilityMetricsUrl:
+      localCollector(env, env.OBSERVABILITY_METRICS_URL) ?? null,
     observabilityEnvironment: deploymentTelemetryEnvironment(
       env.DEPLOYMENT_ENVIRONMENT
     ),

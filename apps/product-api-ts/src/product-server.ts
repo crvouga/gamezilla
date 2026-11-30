@@ -3,6 +3,7 @@ import { runWorkerHttp } from './worker-http';
 import {
   businessEventDeliveryOptions,
   ensureWorkerTelemetry,
+  isDeployed,
   telemetryEndpointOptions,
   type WorkerTelemetryRuntime,
 } from './worker-telemetry';
@@ -69,6 +70,7 @@ import { deploymentTelemetryEnvironment } from '@pkgs/observability-root-shared-
 import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { pipelineHeartbeatContract } from '@pkgs/observability-root-shared-ts/pipeline-metrics';
 import { withSpan } from '@pkgs/observability-root-shared-ts/span';
+import { createHubPublisher } from '@pkgs/pubsub-websocket-server-ts/hub-publisher';
 import { isSecretStoreError } from '@pkgs/secret-store-shared-ts/is-secret-store-error';
 import { timerBackoff } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
 import { InMemoryTtsProvider } from '@pkgs/tts-root-server-ts/in-memory-tts-provider';
@@ -267,7 +269,8 @@ async function bootApp(env: ApiWorkerEnv): Promise<App> {
       );
       return opened.sqlClient;
     },
-    events: null,
+    events:
+      env.PUBSUB_HUB === undefined ? null : createHubPublisher(env.PUBSUB_HUB),
     kv: null,
     blob: objectStore,
     billing,
@@ -281,10 +284,12 @@ async function bootApp(env: ApiWorkerEnv): Promise<App> {
     serverUrl,
     ...telemetryEndpointOptions(env),
     ...businessEventDeliveryOptions(env, workerHttp, wallTimers),
-    observabilityCollectorToken:
-      env.OBSERVABILITY_COLLECTOR_TOKEN?.trim() || null,
-    observabilityCollectorUser:
-      env.OBSERVABILITY_COLLECTOR_USER?.trim() || null,
+    observabilityCollectorToken: isDeployed(env)
+      ? null
+      : env.OBSERVABILITY_COLLECTOR_TOKEN?.trim() || null,
+    observabilityCollectorUser: isDeployed(env)
+      ? null
+      : env.OBSERVABILITY_COLLECTOR_USER?.trim() || null,
     skipDatabaseUrlPolicy: false,
     fetch: observedFetch,
   };

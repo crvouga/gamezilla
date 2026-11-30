@@ -54,6 +54,8 @@ export type HarnessServerNode = {
 
 export type HarnessServerNodes = {
   setRoomNamespace(namespace: RoomNamespace | undefined): void;
+  /** The pub/sub hub a wire host serves behind the real gateway. */
+  setPubSubNamespace(namespace: RoomNamespace | undefined): void;
   ensureEnv(id: string): Promise<ServerEnv>;
   spawn(id?: string): Promise<HarnessServerNode>;
   drop(id: string): Promise<void>;
@@ -92,18 +94,34 @@ async function openHarnessServer(args: {
   return { http, env, subServers, app };
 }
 
+/** The Durable Object namespaces a wire host lends the API, as a Worker has them. */
+type WorkerBindings = {
+  room?: RoomNamespace | undefined;
+  pubsub?: RoomNamespace | undefined;
+};
+
+function instanceIdFor(id: string | undefined, taken: Iterable<string>) {
+  return id === undefined || id.trim() === ''
+    ? nextServerId(new Set(taken))
+    : normalizeHarnessNodeId(id, 'server');
+}
+
 function createServerNodeFetch(args: {
   app: Server;
-  roomNamespace: () => RoomNamespace | undefined;
+  bindings: Readonly<WorkerBindings>;
   disposed: () => boolean;
   instanceId: string;
   http: ReturnType<typeof createScopedHttpClient>;
 }) {
   const raw = serveFetch((request) => {
-    const namespace = args.roomNamespace();
+    const { room, pubsub } = args.bindings;
+    const bindings = {
+      ...(room === undefined ? {} : { ROOM: room }),
+      ...(pubsub === undefined ? {} : { PUBSUB_HUB: pubsub }),
+    };
     return args.app.fetch(
       request,
-      namespace === undefined ? undefined : { ROOM: namespace }
+      Object.keys(bindings).length === 0 ? undefined : bindings
     );
   });
   return serializeFetch(async (input, init) => {
@@ -128,7 +146,7 @@ export function createHarnessServerNodes(args: {
   const envs = new Map<string, ServerEnv>();
   const nodes = new Map<string, HarnessServerNode>();
   const order: string[] = [];
-  let roomNamespace: RoomNamespace | undefined;
+  const bindings: WorkerBindings = {};
 
   async function ensureEnv(id: string): Promise<ServerEnv> {
     const cached = envs.get(id);
@@ -140,14 +158,14 @@ export function createHarnessServerNodes(args: {
 
   return {
     setRoomNamespace: (namespace) => {
-      roomNamespace = namespace;
+      bindings.room = namespace;
+    },
+    setPubSubNamespace: (namespace) => {
+      bindings.pubsub = namespace;
     },
     ensureEnv,
     async spawn(id) {
-      const instanceId =
-        id === undefined || id.trim() === ''
-          ? nextServerId(new Set(nodes.keys()))
-          : normalizeHarnessNodeId(id, 'server');
+      const instanceId = instanceIdFor(id, nodes.keys());
       const existing = nodes.get(instanceId);
       if (existing !== undefined) return existing;
       if (args.disposed()) {
@@ -167,7 +185,7 @@ export function createHarnessServerNodes(args: {
       });
       const serialized = createServerNodeFetch({
         app,
-        roomNamespace: () => roomNamespace,
+        bindings,
         disposed: args.disposed,
         instanceId,
         http,

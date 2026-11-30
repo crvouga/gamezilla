@@ -105,6 +105,7 @@ test('transient query failures back off and stop retrying once the query answers
   );
 });
 
+// regression: reconnect-outcome-timer-without-recorder
 test('disconnect cancels recovery before its pending network retry can run', async () => {
   const fixture = await openTransientQuery(100);
   await fixture.engine.connect();

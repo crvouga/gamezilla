@@ -1,9 +1,9 @@
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
+import { useClientRequestAuth } from '@libs/auth-client-ts/use-client-request-auth';
 import { SYNTHETIC_POPULATION_TOPIC } from '@libs/synthetic-population-shared-ts/synthetic-population-topic';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createEffect } from 'solid-js';
-import { useSyntheticPopulationApi } from './synthetic-population-api';
 
 /**
  * Best-effort invalidations: any notice about the Synthetic Population
@@ -15,21 +15,23 @@ export function useSyntheticPopulationUpdates(
 ): void {
   const env = useClientEnv();
   const config = useClientConfig();
-  const api = useSyntheticPopulationApi();
+  const auth = useClientRequestAuth();
   createEffect(
-    () => config.config().emqx_wss_url,
+    () => config.config().pubsub_url,
     (url) => {
       if (!url) return;
       const pubsub = env.createPubSub({
         url,
-        clientIdPrefix: 'synthetic-population-observation',
         timers: env.timers,
         random: env.random,
         logger: createLogger({
           name: 'synthetic-population-observation',
           now: env.clock.now,
         }),
-        auth: () => api.subscriptionCredentials(),
+        credentials: async () => ({
+          anonId: auth.deviceId ?? '',
+          ...(auth.sessionToken ? { token: auth.sessionToken } : {}),
+        }),
       });
       if (pubsub === null) return;
       let timer: unknown;
@@ -67,7 +69,7 @@ export function useRefreshWithoutUpdates(
   const env = useClientEnv();
   const config = useClientConfig();
   createEffect(
-    () => !config.config().emqx_wss_url,
+    () => !config.config().pubsub_url,
     (polling) => {
       if (!polling) return;
       const id = env.timers.setInterval(() => void refresh(), everyMs);

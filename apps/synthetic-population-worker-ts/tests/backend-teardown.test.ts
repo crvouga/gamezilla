@@ -47,16 +47,14 @@ test('backend cleanup drains an admitted request before disposing its harness', 
 }, 30_000);
 
 // regression: synthetic-backend-disposes-before-http
-test('broker cleanup waits for an admitted invalidation to finish', async () => {
+test('live-update cleanup waits for an admitted invalidation to finish', async () => {
   const wall = workerWallPorts();
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
-  const messaging = await runtimePubSub({
-    ...wall,
-    http: async (...args) => {
+  const messaging = runtimePubSub(wall, {
+    beforePublish: async () => {
       started.resolve();
       await release.promise;
-      return wall.http(...args);
     },
   });
   try {

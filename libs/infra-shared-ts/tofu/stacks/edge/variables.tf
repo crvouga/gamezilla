@@ -8,11 +8,6 @@ variable "project" {
   type = string
 }
 
-variable "brand_name" {
-  type        = string
-  description = "Read by the bootstrap stack (stacks/bootstrap/alerting.tf)."
-}
-
 variable "state" {
   type = object({
     account_id = string
@@ -85,10 +80,9 @@ variable "cloudflare" {
 
 variable "hosts" {
   type = object({
-    apex   = string
-    web    = string
-    api    = string
-    broker = string
+    apex = string
+    web  = string
+    api  = string
     # The OAuth callback host registered with Google (production only).
     auth = optional(string)
   })
@@ -97,10 +91,6 @@ variable "hosts" {
 variable "billing" {
   type        = any
   description = "Read by TypeScript only: rendered into the API Worker (BILLING_PROVIDER)."
-}
-
-variable "grafana" {
-  type = any
 }
 
 variable "imports" {
@@ -118,19 +108,7 @@ variable "state_passphrase" {
   sensitive = true
 }
 
-
 # The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }
-
-variable "alerting" {
-  type        = any
-  description = "Read by the bootstrap stack (stacks/bootstrap/alerting.tf)."
-}
-
-variable "synthetic_monitoring" {
-  type        = any
-  description = "Read by the bootstrap stack from every env file (modules/synthetic-monitoring)."
-}
-

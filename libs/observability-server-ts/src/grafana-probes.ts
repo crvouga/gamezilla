@@ -1,7 +1,7 @@
 /**
  * Live checks that a Grafana Cloud token still works — used by
- * `specs/runtime/request-records.feature` (`apps/product-ts/tests/steps/traces.steps.ts`). The stack, policies and tokens themselves
- * are OpenTofu resources (`libs/infra-shared-ts/tofu/modules/observability`).
+ * `specs/runtime/request-records.feature` (`apps/product-ts/tests/steps/traces.steps.ts`). The stack, policies and tokens
+ * are retired from OpenTofu; the tokens stay in the secret store.
  */
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
