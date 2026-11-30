@@ -236,6 +236,59 @@ describe('ubiquitous language', () => {
     ]);
   });
 
+  // regression: glossary-mask-joins-split-phrase
+  test('blanking an approved word never joins its neighbours into a foreign term', () => {
+    const identity = glossary('identity', {
+      context: 'Identity',
+      purpose: 'Who a person is.',
+      terms: [
+        { term: 'sign in', definition: 'Prove who you are.', published: true },
+      ],
+    });
+    const auth = glossary('auth', {
+      context: 'Auth',
+      purpose: 'Outside accounts.',
+      terms: [
+        { term: 'sign in', from: 'identity' },
+        { term: 'people', definition: 'Everyone using the app.' },
+      ],
+    });
+    const runtime = glossary('runtime', {
+      context: 'Runtime',
+      purpose: 'The app itself.',
+      terms: [{ term: 'people', definition: 'Everyone using the app.' }],
+    });
+    const features = [
+      prose(
+        'specs/auth/sign-in.feature',
+        `Feature: Signing in
+  Rule: Google lets the app sign people in
+`
+      ),
+      prose(
+        'specs/runtime/reach.feature',
+        `Feature: Reaching the app
+  Rule: The app can sign people in
+  Rule: The app can sign in
+`
+      ),
+    ];
+    expect(
+      checkLanguage({
+        kernel: { ...KERNEL, terms: [] },
+        glossaries: new Map([
+          ['identity', identity],
+          ['auth', auth],
+          ['runtime', runtime],
+        ]),
+        features,
+        quint: [],
+      })
+    ).toEqual([
+      'specs/runtime/reach.feature:3: "sign in" is identity\'s term; borrow it in specs/runtime/ubiquitous-language.yml (term: sign in, from: identity) or define this context\'s own',
+    ]);
+  });
+
   test('specs in their own language, with a borrowed term, pass', () => {
     const features = [
       prose(
