@@ -11,11 +11,8 @@ export function createAccountPrivacyServer(
   return defineSubServer({
     name: 'account-privacy',
     registerOutbox: (registry) =>
-      registerPrivacyConsumers(
-        registry,
-        contributions,
-        rooms,
-        exportPreparation
-      ),
+      registerPrivacyConsumers(registry, contributions, rooms, {
+        exportPreparation,
+      }),
   });
 }

@@ -1,3 +1,7 @@
+import {
+  EXPERIENCE_TARGET_METRIC,
+  SERVICE_TARGET_METRIC,
+} from '@pkgs/observability-root-shared-ts/experience-metrics';
 import { SYNC_TARGET_METRIC } from '@pkgs/observability-root-shared-ts/metric-contract';
 
 /**
@@ -89,6 +93,8 @@ function emitted(
 
 export const EMITTED_METRICS: readonly EmittedMetric[] = [
   emitted(SYNC_TARGET_METRIC),
+  emitted(EXPERIENCE_TARGET_METRIC),
+  emitted(SERVICE_TARGET_METRIC),
   emitted(http.requests),
   emitted(http.duration),
   emitted(MUTATION_REPLAYS_METRIC),

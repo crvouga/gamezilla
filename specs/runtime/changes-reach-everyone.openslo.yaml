@@ -1,0 +1,919 @@
+# live
+# Reliability is judged from observed outcomes; missing evidence is not a pass.
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: own-changes-shown-within-fifty-milliseconds
+  displayName: Own changes shown within 50 ms
+spec:
+  description: >-
+    Each change a person makes, such as a move, the time until their own
+    device shows it. This is the share shown within fifty thousandths of
+    a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Changes a person made that their own device showed
+            within fifty thousandths of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every change a person makes on their device.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: own-changes-show-at-once
+  displayName: A person's own changes show at once
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    A person's own changes show at once. At least 95% of eligible
+    outcomes meet this promise over the last seven days. Every bad
+    outcome counts, and an outcome that could not be measured counts as
+    bad; missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: own-changes-shown-within-fifty-milliseconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: own-changes-shown-within-a-tenth-of-a-second
+  displayName: Own changes shown within a tenth of a second
+spec:
+  description: >-
+    The same changes, counted by the share shown within a tenth of a
+    second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Changes a person made that their own device showed
+            within a tenth of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every change a person makes on their device.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: own-changes-never-lag
+  displayName: A person's own changes never lag
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    A person's own changes never lag. At least 99% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: own-changes-shown-within-a-tenth-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: loads-within-three-tenths-of-a-second
+  displayName: Loads that arrive within 0.3 seconds
+spec:
+  description: >-
+    Each time a person's device brings their spaces, games and changes
+    up to date from the app, the time it takes as the device sees it.
+    This is the share within three tenths of a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Loads that arrived on the device within three tenths
+            of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every load a person's device asks for.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: loads-arrive-quickly
+  displayName: Loads arrive on the device quickly
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Loads arrive on the device quickly. At least 95% of eligible
+    outcomes meet this promise over the last seven days. Every bad
+    outcome counts, and an outcome that could not be measured counts as
+    bad; missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: loads-within-three-tenths-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: loads-within-three-quarters-of-a-second
+  displayName: Loads that arrive within 0.75 seconds
+spec:
+  description: >-
+    The same loads, counted by the share within three quarters of a
+    second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Loads that arrived on the device within three
+            quarters of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every load a person's device asks for.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: loads-rarely-lag
+  displayName: Loads rarely lag
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Loads rarely lag. At least 99% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: loads-within-three-quarters-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: loads-within-two-seconds
+  displayName: Loads that arrive within two seconds
+spec:
+  description: >-
+    The same loads, counted by the share within two seconds. Longer than
+    that, a person thinks the app is broken.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Loads that arrived on the device within two seconds.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every load a person's device asks for.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: loads-never-hang
+  displayName: Loads never hang
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Loads never hang. At least 99.9% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: loads-within-two-seconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: saves-confirmed-within-three-tenths-of-a-second
+  displayName: Saves confirmed within 0.3 seconds
+spec:
+  description: >-
+    Each change a person's device sends to the app, the time until the
+    app confirms it, as the device sees it. This is the share confirmed
+    within three tenths of a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Saves the device saw confirmed within three tenths
+            of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every save a person's device sends while online.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: saves-are-confirmed-quickly
+  displayName: Saves are confirmed quickly
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Saves are confirmed quickly. At least 95% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: saves-confirmed-within-three-tenths-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: saves-confirmed-within-three-quarters-of-a-second
+  displayName: Saves confirmed within 0.75 seconds
+spec:
+  description: >-
+    The same saves, counted by the share confirmed within three quarters
+    of a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Saves the device saw confirmed within three quarters
+            of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every save a person's device sends while online.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: saves-rarely-lag
+  displayName: Saves rarely lag
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Saves rarely lag. At least 99% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: saves-confirmed-within-three-quarters-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: saves-confirmed-within-two-seconds
+  displayName: Saves confirmed within two seconds
+spec:
+  description: >-
+    The same saves, counted by the share confirmed within two seconds.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Saves the device saw confirmed within two seconds.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every save a person's device sends while online.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: saves-never-hang
+  displayName: Saves never hang
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Saves never hang. At least 99.9% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: saves-confirmed-within-two-seconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: others-changes-shown-within-a-fifth-of-a-second
+  displayName: Others' changes shown within a fifth of a second
+spec:
+  description: >-
+    Each change someone else makes that a person should see, such as an
+    opponent's move, the time from that person's device hearing of it
+    until it shows. This is the share within a fifth of a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Other people's changes shown within a fifth of a
+            second of reaching the device.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every change from someone else that reaches a
+            person's device.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: others-changes-show-at-once
+  displayName: Other people's changes show at once
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Other people's changes show at once. At least 95% of eligible
+    outcomes meet this promise over the last seven days. Every bad
+    outcome counts, and an outcome that could not be measured counts as
+    bad; missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: others-changes-shown-within-a-fifth-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: others-changes-shown-within-a-second
+  displayName: Others' changes shown within a second
+spec:
+  description: >-
+    The same changes from other people, counted by the share shown
+    within a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Other people's changes shown within a second of
+            reaching the device.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every change from someone else that reaches a
+            person's device.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: others-changes-never-lag
+  displayName: Other people's changes never lag
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Other people's changes never lag. At least 99% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: others-changes-shown-within-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: reconnects-within-two-seconds
+  displayName: Reconnections within two seconds
+spec:
+  description: >-
+    Each time a person's device loses the app and finds it again, the
+    time until it is back in step. This is the share within two seconds.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Reconnections back in step within two seconds.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every reconnection of a person's device.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: reconnecting-is-quick
+  displayName: Reconnecting is quick
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Reconnecting is quick. At least 95% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: reconnects-within-two-seconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: reconnects-within-five-seconds
+  displayName: Reconnections within five seconds
+spec:
+  description: >-
+    The same reconnections, counted by the share back in step within
+    five seconds.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Reconnections back in step within five seconds.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every reconnection of a person's device.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: reconnecting-never-stalls
+  displayName: Reconnecting never stalls
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Reconnecting never stalls. At least 99% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: reconnects-within-five-seconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: stored-answers-within-twenty-five-milliseconds
+  displayName: Stored answers within 25 ms
+spec:
+  description: >-
+    Each time the app reads or writes what it stores for people, the
+    time it takes. This is the share within twenty-five thousandths of a
+    second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Reads and writes of stored data that took at most
+            twenty-five thousandths of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every read and write of what the app stores for
+            people.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: storage-answers-quickly
+  displayName: Storage answers quickly
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Storage answers quickly. At least 95% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: stored-answers-within-twenty-five-milliseconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: stored-answers-within-a-tenth-of-a-second
+  displayName: Stored answers within a tenth of a second
+spec:
+  description: >-
+    The same reads and writes, counted by the share within a tenth of a
+    second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Reads and writes of stored data that took at most a
+            tenth of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every read and write of what the app stores for
+            people.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: storage-never-lags
+  displayName: Storage never lags
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Storage never lags. At least 99% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: stored-answers-within-a-tenth-of-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: changes-sent-on-within-a-quarter-second
+  displayName: Changes sent on within a quarter second
+spec:
+  description: >-
+    Each change the app has to pass on to the other people it concerns,
+    the time from saving it until it is on its way to them. This is the
+    share within a quarter of a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Changes passed on to the people they concern within
+            a quarter of a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every change the app passes on to other people.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: changes-are-passed-on-quickly
+  displayName: Changes are passed on quickly
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Changes are passed on quickly. At least 95% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: changes-sent-on-within-a-quarter-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 95% meet this promise
+      target: 0.95
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: changes-sent-on-within-a-second
+  displayName: Changes sent on within a second
+spec:
+  description: >-
+    The same changes, counted by the share passed on within a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Changes passed on to the people they concern within
+            a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every change the app passes on to other people.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: changes-are-never-held-back
+  displayName: Changes are never held back
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Changes are never held back. At least 99% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: changes-sent-on-within-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: reconnections-that-succeed
+  displayName: Reconnections that succeed
+spec:
+  description: >-
+    Each time a person's device loses the app while they are online,
+    whether it finds it again and gets back in step.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Reconnections that got back in step.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every lost connection while a person is online.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: reconnecting-works
+  displayName: Reconnecting works
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Reconnecting works. At least 99.9% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: reconnections-that-succeed
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: waiting-changes-sent-within-ten-seconds
+  displayName: Waiting changes sent within ten seconds
+spec:
+  description: >-
+    Each change a person made while offline or before the app could take
+    it, the time from their device being able to send it until the app
+    has it. This is the share within ten seconds.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Waiting changes the app had within ten seconds of
+            the device being able to send them.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every change that waited on a person's device.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: waiting-changes-catch-up
+  displayName: Waiting changes catch up
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Waiting changes catch up. At least 99.9% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: waiting-changes-sent-within-ten-seconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: changes-kept-exactly
+  displayName: Changes kept exactly once and in order
+spec:
+  description: >-
+    Each change the app confirmed to a person, whether what it stores
+    holds that change exactly once, in the order it was made. A change
+    lost, doubled or reordered is a broken promise.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Confirmed changes the app holds exactly once and in
+            order.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every change the app confirmed.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: no-change-is-lost
+  displayName: No change is ever lost, doubled or reordered
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    No change is ever lost, doubled or reordered. Every eligible outcome
+    meets this promise over the last seven days; one that does not
+    breaks it. Every bad outcome counts, and an outcome that could not
+    be measured counts as bad; missing evidence cannot establish that
+    the promise is kept.
+  service: runtime
+  indicatorRef: changes-kept-exactly
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: Every one meets this promise
+      target: 1

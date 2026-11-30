@@ -38,7 +38,6 @@
       ],
       "outputs": [
         "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/observability-views/alert-rules.generated.json",
-        "$TURBO_ROOT$/libs/infra-shared-ts/tofu/modules/observability-views/grafana-slos.generated.json",
         "slo-alert-policies.openslo.yaml"
       ]
     }

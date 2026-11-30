@@ -7,7 +7,7 @@ a breach means for people, and where to start. What the objectives promise is
 in `specs/<context>/*.openslo.yaml`; how they are measured, generated and
 routed is in
 [`libs/observability-server-ts/README.md`](../libs/observability-server-ts/README.md#service-level-objectives);
-the coverage matrix, baselines, fault-injection plan and known gaps are in
+the coverage matrix, decisions and known gaps are in
 [`SLO_COVERAGE.md`](SLO_COVERAGE.md).
 
 ## Answering any alert
@@ -36,7 +36,6 @@ Every alert carries:
 - `summary`: which objective (or source of evidence), how fast its budget is
   burning, and what share of the window's budget that burn spends;
 - `budget_remaining`: the share of the 7-day error budget left;
-- `dashboard_url`: the objective's Grafana SLO dashboard;
 - `logs_url` and `traces_url`: Explore already scoped to the environment's
   server error logs and failed traces over the alert's window;
 - `runbook_url`: the section below;
@@ -48,9 +47,10 @@ Every alert carries:
 Its labels say how it was routed: `route` is `page` (Grafana IRM pages, only
 production's tier 0 and 1), or `push` (normal IRM mobile notification); `tier`, `capability` and `slo` say what it defends.
 
-1. Open `dashboard_url` and find the slice that is failing (route group,
-   check or probe): one failing slice inside a healthy total is the usual
-   shape.
+1. Read `slice` for the failing route group, check, probe or platform: one
+   failing slice inside a healthy total is the usual shape. `bun alerts`
+   prints the objective's numbers; there are no hosted Grafana SLO
+   dashboards (they cost more alert rules than the free plan allows).
 2. Run `investigate_command`. `bun obs last --errors --source prod` reads the
    newest failures; `bun obs find <any id>` follows one.
 3. If it began with a release, ship a revert or a fix through Release.
@@ -501,3 +501,844 @@ finding a person's trouble are broken.
 
 **First steps.** The failing scenario; `bun obs` itself is the tool under
 test, so read Grafana Explore (`logs_url`) directly.
+
+## the-app-starts-quickly
+
+**Measures.** Each time a person opens the app when it was not already
+running, the time from opening it until they can use the tabs. This is the
+share usable within a second and a half. An opening that never becomes
+usable counts against it. Device metric. Each launch is judged on the device
+against the target and counted once as good, bad or unknown; unknown counts
+as bad. Metric:
+`app.experience.target{app_experience_target="cold-launch-fast"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[the-app-starts-quickly](../specs/runtime/starting-the-app.openslo.yaml).
+
+**Breach means.** Too few openings from cold that were usable within a
+second and a half: for people it is no longer true that the app starts
+quickly.
+
+**First steps.** The boot path: `bun obs slow --since 1h --source prod` and
+the startup spans; a new release that grew the bundle (compare
+`startup-code-size`); the local database opening
+(`saved-data-on-the-device-opens`).
+
+## the-app-never-starts-slowly
+
+**Measures.** The same openings from cold, counted by the share usable
+within three seconds. Device metric. Each launch is judged on the device
+against the target and counted once as good, bad or unknown; unknown counts
+as bad. Metric:
+`app.experience.target{app_experience_target="cold-launch-tail"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[the-app-never-starts-slowly](../specs/runtime/starting-the-app.openslo.yaml).
+
+**Breach means.** Too few openings from cold that were usable within three
+seconds: for people it is no longer true that the app never starts slowly.
+
+**First steps.** The boot path: `bun obs slow --since 1h --source prod` and
+the startup spans; a new release that grew the bundle (compare
+`startup-code-size`); the local database opening
+(`saved-data-on-the-device-opens`).
+
+## returning-to-the-app-is-quick
+
+**Measures.** Each time a person comes back to the app that already holds
+their things on the device, the time until they can use it again. This is
+the share usable within eight tenths of a second. Device metric. Each launch
+is judged on the device against the target and counted once as good, bad or
+unknown; unknown counts as bad. Metric:
+`app.experience.target{app_experience_target="relaunch-fast"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[returning-to-the-app-is-quick](../specs/runtime/starting-the-app.openslo.yaml).
+
+**Breach means.** Too few returns to the app that were usable within eight
+tenths of a second: for people it is no longer true that returning to the
+app is quick.
+
+**First steps.** Work done on return before the tabs answer: reading the
+local database, catching up with the app. `bun obs slow --since 1h --source
+prod`.
+
+## returning-to-the-app-never-stalls
+
+**Measures.** The same returns to the app, counted by the share usable
+within a second and a half. Device metric. Each launch is judged on the
+device against the target and counted once as good, bad or unknown; unknown
+counts as bad. Metric:
+`app.experience.target{app_experience_target="relaunch-tail"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[returning-to-the-app-never-stalls](../specs/runtime/starting-the-app.openslo.yaml).
+
+**Breach means.** Too few returns to the app that were usable within a
+second and a half: for people it is no longer true that returning to the app
+never stalls.
+
+**First steps.** Work done on return before the tabs answer: reading the
+local database, catching up with the app. `bun obs slow --since 1h --source
+prod`.
+
+## something-shows-at-once
+
+**Measures.** Each time a person opens the app from cold, the time until
+anything of it shows on screen. This is the share that shows within a
+second. Device metric. Each launch is judged on the device against the
+target and counted once as good, bad or unknown; unknown counts as bad.
+Metric: `app.experience.target{app_experience_target="first-paint-fast"}`,
+sliced by `app_platform`.
+
+**Target and window:**
+[something-shows-at-once](../specs/runtime/starting-the-app.openslo.yaml).
+
+**Breach means.** Too few openings from cold that showed something within a
+second: for people it is no longer true that something shows as soon as the
+app opens.
+
+**First steps.** The HTML shell and the critical stylesheet: the opening
+probes (`the-app-opens-quickly`) and a bundle grown by the last release.
+
+## the-app-stays-light
+
+**Measures.** Each time the app starts, how much it has to load before it
+can be used. This is the share of startups that load no more than two
+million bytes of the app itself. Device metric. Each launch is judged on the
+device against the target and counted once as good, bad or unknown; unknown
+counts as bad. Metric:
+`app.experience.target{app_experience_target="startup-code-size"}`, sliced
+by `app_platform`.
+
+**Target and window:**
+[the-app-stays-light](../specs/runtime/starting-the-app.openslo.yaml).
+
+**Breach means.** Too few startups that loaded no more than two million
+bytes of the app: for people it is no longer true that the app stays light
+to start.
+
+**First steps.** The last release's bundle: which chunk grew. Revert or
+split the import that pulled it into startup.
+
+## the-app-answers-instantly
+
+**Measures.** Each time a person taps, clicks or presses a key, the time
+until the screen shows the result. This is the share shown within fifty
+thousandths of a second, which a person feels as instant. Device metric,
+judged per event on the device. Metric:
+`app.experience.target{app_experience_target="input-fast"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[the-app-answers-instantly](../specs/runtime/responsive-screens.openslo.yaml).
+
+**Breach means.** Too few taps, clicks and key presses whose result showed
+within fifty thousandths of a second: for people it is no longer true that
+the app answers taps and keys instantly.
+
+**First steps.** Slow inputs are recorded as spans with the scripts that ran
+(`interaction-timing.ts`): `bun obs slow --since 1h --source prod`, then the
+long animation frames named on the span.
+
+## the-app-never-feels-stuck
+
+**Measures.** The same taps, clicks and key presses, counted by the share
+shown within a fifth of a second. Slower than that feels broken. Device
+metric, judged per event on the device. Metric:
+`app.experience.target{app_experience_target="input-tail"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[the-app-never-feels-stuck](../specs/runtime/responsive-screens.openslo.yaml).
+
+**Breach means.** Too few taps, clicks and key presses whose result showed
+within a fifth of a second: for people it is no longer true that the app
+never feels stuck.
+
+**First steps.** Slow inputs are recorded as spans with the scripts that ran
+(`interaction-timing.ts`): `bun obs slow --since 1h --source prod`, then the
+long animation frames named on the span.
+
+## screens-open-quickly
+
+**Measures.** Each time a person opens a screen, the time until what it
+holds shows. This is the share shown within a tenth of a second. Device
+metric, judged per event on the device. Metric:
+`app.experience.target{app_experience_target="screen-open-fast"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[screens-open-quickly](../specs/runtime/responsive-screens.openslo.yaml).
+
+**Breach means.** Too few screens opened whose content showed within a tenth
+of a second: for people it is no longer true that screens open quickly.
+
+**First steps.** The screen named on the slowest spans: a query or
+computation on the way to its first paint.
+
+## screens-never-open-slowly
+
+**Measures.** The same screens, counted by the share shown within three
+tenths of a second. Device metric, judged per event on the device. Metric:
+`app.experience.target{app_experience_target="screen-open-tail"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[screens-never-open-slowly](../specs/runtime/responsive-screens.openslo.yaml).
+
+**Breach means.** Too few screens opened whose content showed within three
+tenths of a second: for people it is no longer true that screens never open
+slowly.
+
+**First steps.** The screen named on the slowest spans: a query or
+computation on the way to its first paint.
+
+## going-back-is-quick
+
+**Measures.** Each time a person goes back to a screen they already visited,
+the time until it shows again. This is the share shown within a tenth of a
+second. Device metric, judged per event on the device. Metric:
+`app.experience.target{app_experience_target="screen-return-fast"}`, sliced
+by `app_platform`.
+
+**Target and window:**
+[going-back-is-quick](../specs/runtime/responsive-screens.openslo.yaml).
+
+**Breach means.** Too few returns to a visited screen that showed within a
+tenth of a second: for people it is no longer true that going back to a
+screen is quick.
+
+**First steps.** A screen that rebuilds on return instead of showing what it
+had.
+
+## resizing-stays-smooth
+
+**Measures.** While a person resizes the window or turns their device, the
+share of the screen's refreshes that come on time, at sixty a second. Device
+metric, judged per event on the device. Metric:
+`app.experience.target{app_experience_target="resize-frame"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[resizing-stays-smooth](../specs/runtime/responsive-screens.openslo.yaml).
+
+**Breach means.** Too few refreshes during resizing or turning that came on
+time: for people it is no longer true that resizing and turning stay smooth.
+
+**First steps.** Layout work during resize: a component measuring on every
+frame.
+
+## nothing-jumps-while-loading
+
+**Measures.** Each visit to the app, whether what a person reads stayed
+where it was while the rest loaded. This is the share of visits where
+nothing jumped out from under them. Device metric, judged per event on the
+device. Metric:
+`app.experience.target{app_experience_target="layout-stable"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[nothing-jumps-while-loading](../specs/runtime/responsive-screens.openslo.yaml).
+
+**Breach means.** Too few visits in which nothing on screen jumped while
+loading: for people it is no longer true that nothing jumps while loading.
+
+**First steps.** Content without reserved space: images, late-loading lists,
+fonts. The slice names the platform.
+
+## the-app-does-not-crash
+
+**Measures.** Each visit to the app, whether it ended without the app
+breaking: no error screen and nothing failing that the app did not expect.
+This is the share of visits without one. Device metric, judged per visit or
+startup on the device. Metric:
+`app.experience.target{app_experience_target="session-without-crash"}`,
+sliced by `app_platform`.
+
+**Target and window:**
+[the-app-does-not-crash](../specs/runtime/healthy-devices.openslo.yaml).
+
+**Breach means.** Too few visits in which the app did not break: for people
+it is no longer true that the app does not crash.
+
+**First steps.** `bun obs errors --since 1h --source prod` for
+`client.error`; the release that introduced it. Revert first if it began
+with a release.
+
+## devices-reach-the-app
+
+**Measures.** Each request a person's device makes to the app, whether it
+came back with an answer, as the device sees it. It includes requests that
+never reached the app at all, which the app's own counts cannot see. A
+person being offline is not counted. Device metric, judged per visit or
+startup on the device. Metric:
+`app.experience.target{app_experience_target="device-request-success"}`,
+sliced by `app_platform`.
+
+**Target and window:**
+[devices-reach-the-app](../specs/runtime/healthy-devices.openslo.yaml).
+
+**Breach means.** Too few requests from people's devices that came back with
+an answer: for people it is no longer true that people's devices reach the
+app.
+
+**First steps.** Compare with `the-app-serves-people`: if the server saw no
+failures, the requests never arrived (DNS, TLS, the Worker route, a CORS
+change).
+
+## saved-data-on-the-device-opens
+
+**Measures.** Each time the app starts, whether it could open what it keeps
+on the person's device. Without it the person's offline play and unsent
+changes are out of reach. Device metric, judged per visit or startup on the
+device. Metric:
+`app.experience.target{app_experience_target="local-database-opens"}`,
+sliced by `app_platform`.
+
+**Target and window:**
+[saved-data-on-the-device-opens](../specs/runtime/healthy-devices.openslo.yaml).
+
+**Breach means.** Too few startups that opened what the app keeps on the
+device: for people it is no longer true that saved data on the device opens.
+
+**First steps.** The device storage layer for the failing platform: a
+migration of the local database in the last release, storage quota.
+
+## the-app-stays-small-when-idle
+
+**Measures.** Each time the app sits idle for five minutes, whether it uses
+no more than one hundred and fifty million bytes of the device's memory.
+Device metric, judged per visit or startup on the device. Metric:
+`app.experience.target{app_experience_target="idle-memory"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[the-app-stays-small-when-idle](../specs/runtime/healthy-devices.openslo.yaml).
+
+**Breach means.** Too few idle spells in which the app used no more than its
+memory budget: for people it is no longer true that the app stays small when
+idle.
+
+**First steps.** A leak: something retained across screens or a growing
+cache. Compare releases.
+
+## the-app-rests-when-idle
+
+**Measures.** Each time the app sits idle for a minute, whether it kept the
+device busy no more than one hundredth of that time, so it does not drain
+the battery or warm the device. Device metric, judged per visit or startup
+on the device. Metric:
+`app.experience.target{app_experience_target="idle-quiet"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[the-app-rests-when-idle](../specs/runtime/healthy-devices.openslo.yaml).
+
+**Breach means.** Too few idle minutes in which the app kept the device busy
+at most one hundredth of the time: for people it is no longer true that the
+app rests when idle.
+
+**First steps.** A timer or animation that keeps running while nothing
+happens.
+
+## own-changes-show-at-once
+
+**Measures.** Each change a person makes, such as a move, the time until
+their own device shows it. This is the share shown within fifty thousandths
+of a second. Sync targets judged where the work happens: on the device
+(cohort `foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="local-write-fast",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[own-changes-show-at-once](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few changes a person made that their own device showed
+within fifty thousandths of a second: for people it is no longer true that a
+person's own changes show at once.
+
+**First steps.** Writes to the device's local database: a slow query or
+trigger in the last release.
+
+## own-changes-never-lag
+
+**Measures.** The same changes, counted by the share shown within a tenth of
+a second. Sync targets judged where the work happens: on the device (cohort
+`foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="local-write-tail",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[own-changes-never-lag](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few changes a person made that their own device showed
+within a tenth of a second: for people it is no longer true that a person's
+own changes never lag.
+
+**First steps.** Writes to the device's local database: a slow query or
+trigger in the last release.
+
+## loads-arrive-quickly
+
+**Measures.** Each time a person's device brings their spaces, games and
+changes up to date from the app, the time it takes as the device sees it.
+This is the share within three tenths of a second. Sync targets judged where
+the work happens: on the device (cohort `foreground`) or on the server
+(cohort `server`). Metric:
+`sync.work.target{app_sync_target="read-fast",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[loads-arrive-quickly](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few loads that arrived on the device within three
+tenths of a second: for people it is no longer true that loads arrive on the
+device quickly.
+
+**First steps.** `/api/query` from the device's side: compare with
+`saves-and-loads-are-quick` to tell server time from the network.
+
+## loads-rarely-lag
+
+**Measures.** The same loads, counted by the share within three quarters of
+a second. Sync targets judged where the work happens: on the device (cohort
+`foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="read-tail",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[loads-rarely-lag](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few loads that arrived on the device within three
+quarters of a second: for people it is no longer true that loads rarely lag.
+
+**First steps.** `/api/query` from the device's side: compare with
+`saves-and-loads-are-quick` to tell server time from the network.
+
+## loads-never-hang
+
+**Measures.** The same loads, counted by the share within two seconds.
+Longer than that, a person thinks the app is broken. Sync targets judged
+where the work happens: on the device (cohort `foreground`) or on the server
+(cohort `server`). Metric:
+`sync.work.target{app_sync_target="read-deadline",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[loads-never-hang](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few loads that arrived on the device within two
+seconds: for people it is no longer true that loads never hang.
+
+**First steps.** `/api/query` from the device's side: compare with
+`saves-and-loads-are-quick` to tell server time from the network.
+
+## saves-are-confirmed-quickly
+
+**Measures.** Each change a person's device sends to the app, the time until
+the app confirms it, as the device sees it. This is the share confirmed
+within three tenths of a second. Sync targets judged where the work happens:
+on the device (cohort `foreground`) or on the server (cohort `server`).
+Metric:
+`sync.work.target{app_sync_target="write-fast",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[saves-are-confirmed-quickly](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few saves the device saw confirmed within three tenths
+of a second: for people it is no longer true that saves are confirmed
+quickly.
+
+**First steps.** `/api/mutations` from the device's side; compare with
+`saves-and-loads-are-quick`.
+
+## saves-rarely-lag
+
+**Measures.** The same saves, counted by the share confirmed within three
+quarters of a second. Sync targets judged where the work happens: on the
+device (cohort `foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="write-tail",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[saves-rarely-lag](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few saves the device saw confirmed within three
+quarters of a second: for people it is no longer true that saves rarely lag.
+
+**First steps.** `/api/mutations` from the device's side; compare with
+`saves-and-loads-are-quick`.
+
+## saves-never-hang
+
+**Measures.** The same saves, counted by the share confirmed within two
+seconds. Sync targets judged where the work happens: on the device (cohort
+`foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="write-deadline",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[saves-never-hang](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few saves the device saw confirmed within two seconds:
+for people it is no longer true that saves never hang.
+
+**First steps.** `/api/mutations` from the device's side; compare with
+`saves-and-loads-are-quick`.
+
+## others-changes-show-at-once
+
+**Measures.** Each change someone else makes that a person should see, such
+as an opponent's move, the time from that person's device hearing of it
+until it shows. This is the share within a fifth of a second. Sync targets
+judged where the work happens: on the device (cohort `foreground`) or on the
+server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="peer-fast",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[others-changes-show-at-once](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few other people's changes shown within a fifth of a
+second of reaching the device: for people it is no longer true that other
+people's changes show at once.
+
+**First steps.** Applying incoming changes on the device: the merge and
+rebase spans.
+
+## others-changes-never-lag
+
+**Measures.** The same changes from other people, counted by the share shown
+within a second. Sync targets judged where the work happens: on the device
+(cohort `foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="peer-tail",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[others-changes-never-lag](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few other people's changes shown within a second of
+reaching the device: for people it is no longer true that other people's
+changes never lag.
+
+**First steps.** Applying incoming changes on the device: the merge and
+rebase spans.
+
+## reconnecting-is-quick
+
+**Measures.** Each time a person's device loses the app and finds it again,
+the time until it is back in step. This is the share within two seconds.
+Sync targets judged where the work happens: on the device (cohort
+`foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="reconnect-fast",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[reconnecting-is-quick](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few reconnections back in step within two seconds: for
+people it is no longer true that reconnecting is quick.
+
+**First steps.** The live-updates broker and the catch-up query after
+reconnecting.
+
+## reconnecting-never-stalls
+
+**Measures.** The same reconnections, counted by the share back in step
+within five seconds. Sync targets judged where the work happens: on the
+device (cohort `foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="reconnect-tail",app_sync_cohort="foreground"}`.
+
+**Target and window:**
+[reconnecting-never-stalls](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few reconnections back in step within five seconds:
+for people it is no longer true that reconnecting never stalls.
+
+**First steps.** The live-updates broker and the catch-up query after
+reconnecting.
+
+## storage-answers-quickly
+
+**Measures.** Each time the app reads or writes what it stores for people,
+the time it takes. This is the share within twenty-five thousandths of a
+second. Sync targets judged where the work happens: on the device (cohort
+`foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="database-fast",app_sync_cohort="server"}`.
+
+**Target and window:**
+[storage-answers-quickly](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few reads and writes of stored data that took at most
+twenty-five thousandths of a second: for people it is no longer true that
+storage answers quickly.
+
+**First steps.** `bun obs slow --since 1h --layer db --source prod`: the
+slowest statements; pool saturation.
+
+## storage-never-lags
+
+**Measures.** The same reads and writes, counted by the share within a tenth
+of a second. Sync targets judged where the work happens: on the device
+(cohort `foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="database-tail",app_sync_cohort="server"}`.
+
+**Target and window:**
+[storage-never-lags](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few reads and writes of stored data that took at most
+a tenth of a second: for people it is no longer true that storage never
+lags.
+
+**First steps.** `bun obs slow --since 1h --layer db --source prod`: the
+slowest statements; pool saturation.
+
+## changes-are-passed-on-quickly
+
+**Measures.** Each change the app has to pass on to the other people it
+concerns, the time from saving it until it is on its way to them. This is
+the share within a quarter of a second. Sync targets judged where the work
+happens: on the device (cohort `foreground`) or on the server (cohort
+`server`). Metric:
+`sync.work.target{app_sync_target="delivery-fast",app_sync_cohort="server"}`.
+
+**Target and window:**
+[changes-are-passed-on-quickly](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few changes passed on to the people they concern
+within a quarter of a second: for people it is no longer true that changes
+are passed on quickly.
+
+**First steps.** Publishing to the live-updates broker after a save; the
+outbox drain.
+
+## changes-are-never-held-back
+
+**Measures.** The same changes, counted by the share passed on within a
+second. Sync targets judged where the work happens: on the device (cohort
+`foreground`) or on the server (cohort `server`). Metric:
+`sync.work.target{app_sync_target="delivery-tail",app_sync_cohort="server"}`.
+
+**Target and window:**
+[changes-are-never-held-back](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few changes passed on to the people they concern
+within a second: for people it is no longer true that changes are never held
+back.
+
+**First steps.** Publishing to the live-updates broker after a save; the
+outbox drain.
+
+## reconnecting-works
+
+**Measures.** Each time a person's device loses the app while they are
+online, whether it finds it again and gets back in step. Sync targets judged
+where the work happens: on the device (cohort `foreground`) or on the server
+(cohort `server`). Metric:
+`app.experience.target{app_experience_target="reconnect-succeeds"}`, sliced
+by `app_platform`.
+
+**Target and window:**
+[reconnecting-works](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few reconnections that got back in step: for people it
+is no longer true that reconnecting works.
+
+**First steps.** The live-updates broker (`live-updates-can-connect`) and
+the sync connection; certificate or broker credentials.
+
+## waiting-changes-catch-up
+
+**Measures.** Each change a person made while offline or before the app
+could take it, the time from their device being able to send it until the
+app has it. This is the share within ten seconds. Sync targets judged where
+the work happens: on the device (cohort `foreground`) or on the server
+(cohort `server`). Metric:
+`app.experience.target{app_experience_target="pending-change-delivered"}`,
+sliced by `app_platform`.
+
+**Target and window:**
+[waiting-changes-catch-up](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+**Breach means.** Too few waiting changes the app had within ten seconds of
+the device being able to send them: for people it is no longer true that
+waiting changes catch up.
+
+**First steps.** The upload of waiting changes: `bun obs errors --source
+prod` for `/api/mutations`, and `changes-are-saved`.
+
+## no-change-is-lost
+
+**Measures.** Each change the app confirmed to a person, whether what it
+stores holds that change exactly once, in the order it was made. A change
+lost, doubled or reordered is a broken promise. Sync targets judged where
+the work happens: on the device (cohort `foreground`) or on the server
+(cohort `server`). Metric:
+`app.service.target{app_service_target="change-kept-exactly"}`.
+
+**Target and window:**
+[no-change-is-lost](../specs/runtime/changes-reach-everyone.openslo.yaml).
+
+This objective allows no failures: see [Integrity
+violations](#integrity-violations).
+
+**Breach means.** Too few confirmed changes the app holds exactly once and
+in order: for people it is no longer true that no change is ever lost,
+doubled or reordered.
+
+**First steps.** Preserve evidence first. The reconciliation names the
+change; trace it with `bun obs find <id>`.
+
+## play-stays-smooth
+
+**Measures.** While a person plays a game that moves on its own, such as
+Pong or Light Cycles, the share of the screen's refreshes that come on time,
+at sixty a second. Device metric, judged per event on the device. Metric:
+`app.experience.target{app_experience_target="play-frame"}`, sliced by
+`app_platform`.
+
+**Target and window:**
+[play-stays-smooth](../specs/games/live-play.openslo.yaml).
+
+**Breach means.** Too few refreshes during play that came on time: for
+people it is no longer true that play stays smooth.
+
+**First steps.** The game loop of the game named in the slow spans; a
+release that changed rendering.
+
+## matched-games-start-quickly
+
+**Measures.** Each time a person is paired with an opponent, the time until
+both can play the matched game. This is the share ready within five seconds.
+Device metric, judged per event on the device. Metric:
+`app.experience.target{app_experience_target="matched-game-ready"}`, sliced
+by `app_platform`.
+
+**Target and window:**
+[matched-games-start-quickly](../specs/games/live-play.openslo.yaml).
+
+**Breach means.** Too few pairings in which the matched game was ready to
+play within five seconds: for people it is no longer true that matched games
+start quickly.
+
+**First steps.** Matchmaking and the room server: `bun obs slow --since 1h
+--source prod`.
+
+## the-next-puzzle-is-ready
+
+**Measures.** Each time a person moves on to the next puzzle, the time until
+it is on the board. This is the share ready within a second. Device metric,
+judged per event on the device. Metric:
+`app.experience.target{app_experience_target="next-puzzle-ready"}`, sliced
+by `app_platform`.
+
+**Target and window:**
+[the-next-puzzle-is-ready](../specs/games/live-play.openslo.yaml).
+
+**Breach means.** Too few next puzzles on the board within a second: for
+people it is no longer true that the next puzzle is ready at once.
+
+**First steps.** Puzzle selection and loading: the query behind the next
+puzzle.
+
+## queued-work-starts-promptly
+
+**Measures.** Each piece of work the app keeps to do later, such as passing
+a change on or sending a notice, the time it waited before the app started
+it. This is the share started within a minute. Server target, judged when
+the work runs. Metric:
+`app.service.target{app_service_target="queued-work-starts"}`.
+
+**Target and window:**
+[queued-work-starts-promptly](../specs/runtime/background-work.openslo.yaml).
+
+**Breach means.** Too few queued work started within a minute of being
+ready: for people it is no longer true that queued work starts promptly.
+
+**First steps.** The scheduled drain (`background-work-gets-done`) and the
+age of the oldest ready item.
+
+## no-delivery-is-given-up
+
+**Measures.** Each piece of work the app tries to hand on, whether it got
+there rather than being given up after every try. Server target, judged when
+the work runs. Metric:
+`app.service.target{app_service_target="delivery-not-given-up"}`.
+
+**Target and window:**
+[no-delivery-is-given-up](../specs/runtime/background-work.openslo.yaml).
+
+This objective allows no failures: see [Integrity
+violations](#integrity-violations).
+
+**Breach means.** Too few deliveries that got there: for people it is no
+longer true that no delivery is given up.
+
+**First steps.** The Worker logs for the given-up delivery: its destination
+and last error.
+
+## notices-go-out-promptly
+
+**Measures.** Each notice the app owes a person, such as that it is their
+turn, the time from it being due until the app sent it. This is the share
+sent within a minute. Server target, judged when the work runs. Metric:
+`app.service.target{app_service_target="notice-delivered"}`.
+
+**Target and window:**
+[notices-go-out-promptly](../specs/runtime/background-work.openslo.yaml).
+
+**Breach means.** Too few notices sent within a minute of being due: for
+people it is no longer true that notices go out promptly.
+
+**First steps.** The notice sender and the drain; an outside push provider
+answering slowly.
+
+## payments-are-recorded
+
+**Measures.** Each confirmation the payment company sends about someone
+paying, whether the app took it in and acted on it. A confirmation that was
+not genuine and was turned away is a correct answer. Server target, judged
+when the payment company's confirmation is handled. Metric:
+`app.service.target{app_service_target="payment-confirmation-handled"}`.
+
+**Target and window:**
+[payments-are-recorded](../specs/billing/payments.openslo.yaml).
+
+**Breach means.** Too few payment confirmations the app took in and acted
+on, or rightly turned away: for people it is no longer true that payments
+are recorded.
+
+**First steps.** Billing callback logs: an unverified signature means a
+rotated webhook secret.
+
+## paying-unlocks-at-once
+
+**Measures.** Each time someone pays, the time until their account has what
+they paid for. This is the share within thirty seconds. Server target,
+judged when the payment company's confirmation is handled. Metric:
+`app.service.target{app_service_target="access-after-payment"}`.
+
+**Target and window:**
+[paying-unlocks-at-once](../specs/billing/payments.openslo.yaml).
+
+**Breach means.** Too few payments whose account had what was paid for
+within thirty seconds: for people it is no longer true that paying unlocks
+what was bought at once.
+
+**First steps.** The confirmation handling and the entitlement write: `bun
+obs slow --since 1h --source prod`.
+
+## privacy-requests-are-kept
+
+**Measures.** Each request a person makes to delete their account or to get
+a copy of their data, whether the app finished it by the time it promised.
+Server target, judged when a request comes due. Metric:
+`app.service.target{app_service_target="privacy-request-on-time"}`.
+
+**Target and window:**
+[privacy-requests-are-kept](../specs/profile/privacy-requests.openslo.yaml).
+
+This objective allows no failures: see [Integrity
+violations](#integrity-violations).
+
+**Breach means.** Too few deletions and data copies finished by the promised
+time: for people it is no longer true that privacy requests are kept on
+time.
+
+**First steps.** The deletion or copy job for the overdue request; it must
+finish before anything else.

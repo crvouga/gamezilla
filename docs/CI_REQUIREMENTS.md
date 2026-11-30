@@ -20,7 +20,7 @@ Health measures elapsed time from GitHub workflow creation through the final ver
 | Stage | Target | Hard ceiling |
 | --- | --- | --- |
 | Pull request | under 1 minute | 2 minutes |
-| Production Release on main | under 5 minutes | 10 minutes (measured; the job itself stops at 20) |
+| Production Release on main | under 5 minutes | 10 minutes |
 | Health | under 30 minutes | 40 minutes |
 | Complete Nightly | under 30 minutes | 45 minutes |
 
@@ -28,7 +28,7 @@ PR commands stop at 110 seconds to reserve time for GitHub to publish the requir
 
 Nightly commands stop 39 minutes after workflow creation. The remaining six minutes allow GitHub to cancel outstanding work and publish its verdict. Nightly gate shard jobs also have a 35-minute runner timeout because a runner can stop responding during verification.
 
-Release verifies nothing again and has no admission budget: one job builds (Turbo, cached), migrates, uploads and deploys one Worker version, and smoke-checks it. Its only stop is the job's 20-minute timeout, so a release is never abandoned between migration and deploy because an earlier job queued. Health still reports Release durations against the 10-minute ceiling.
+Release uses one runner with a 10-minute timeout. It requires five minutes of remaining time before setup and again before starting the deployment or rollback. The production command stops at 9 minutes 50 seconds from workflow creation. Both hostnames are probed concurrently after cutover.
 
 Focused diagnostic runs measure their selected suite separately. The capacity model below estimates cold work on a hypothetical warm pool. The hosted budgets use observed runs on GitHub Free. GitHub controls when an eligible job receives a runner.
 
