@@ -493,9 +493,6 @@ describe('turbo verify/deploy graph invariants', () => {
     expect(
       tasks['@libs/infra-server-ts#apply:edge']?.dependsOn
     ).toBeUndefined();
-    expect(
-      tasks['@libs/infra-shared-ts#retire:workers']?.dependsOn
-    ).toBeUndefined();
   });
 });
 

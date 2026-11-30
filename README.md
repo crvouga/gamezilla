@@ -489,7 +489,7 @@ Synthetic users run only in local development and automated tests. Fleet retires
 
 ### Each environment (foundation, then edge)
 
-Production is `<namespace>-production`, the only environment. `envs/dev.tfvars.json` remains only so `bun run infra:destroy` can tear dev down; no workflow deploys or probes it.
+Production is `<namespace>-production`, the only deployed environment. `envs/dev.tfvars.json` declares only the non-production `dev` secrets environment that local development and Verify read; nothing deploys or probes it.
 
 | Resource | Why |
 | --- | --- |
@@ -541,11 +541,7 @@ write-only secrets forgotten by the earlier deployment. Imported tokens retain
 their matching saved S3 credential; missing or mismatched credentials fail the
 plan. Clear the flag after adoption; fresh installations leave it false.
 
-```sh
-bun run infra:destroy -- --env <env> --confirm <env>
-```
-
-That refuses `protection: "production"`. It runs deploy in reverse: edge domains, delete the product Worker and any superseded scripts, empty the bucket, then foundation (that database, Hyperdrive, bucket, IoT, trace tokens, secrets), then that env's fleet entries. The env file stays until a pull request deletes it with its `envs.ts` entry. Deleting the env file alone deletes nothing.
+No workflow or script tears an environment down. Deleting an env file deletes nothing: the plan policy refuses to delete its secrets environment, bucket or database.
 
 Two workflows change production:
 
@@ -561,7 +557,7 @@ Release  (deploy.yml, every push to main)
 
 Infra    (infra.yml, pushes touching tofu/** or the plan policy, or dispatch)
   repository policy + alerting   fleet: shared secrets -> fleet stack
-  -> production: foundation -> edge -> retire superseded Workers (worker.retire)
+  -> production: foundation -> edge
 ```
 
 Verify PR is the only gate: Release does not verify the commit again. Its job summary names the released and previous Worker versions. Roll back with `gh workflow run deploy.yml -f rollback=true` (the newest earlier version that no rollback moved away from, so a second rollback never returns to a failed version) or `-f version_id=<id>`. The rollback job checks out only `libs/infra-server-ts/scripts/rollback.ts` and the env file, installs only Node, and makes one Cloudflare API call, so it works when `main` cannot build; it has its own concurrency group, so it never waits behind a release. A release that finds production moved during its run refuses to release over the rollback. Without GitHub, run the same script from a laptop: `CLOUDFLARE_API_TOKEN=… CLOUDFLARE_ACCOUNT_ID=… PRODUCT_IDENTITY_JSON=… node libs/infra-server-ts/scripts/rollback.ts [<id>]`. A rollback cannot cross a release that added a Durable Object migration (Cloudflare refuses it); keep those migrations additive and rare. Migrations are expand-only, so an earlier version runs against the newer schema. Infra and Release run independently: a change that needs a new resource before code uses it lands the resource first.

@@ -24,7 +24,7 @@ const executablePath = chromeForTestingBinary(chromeDirectory.stdout.trim());
 export default defineConfig({
   testDir: '../tests/storybook',
   testMatch: [
-    ...(process.env['STORYBOOK_PATTERN'] === 'space-evidence'
+    ...(process.env['STORYBOOK_PATTERN']?.startsWith('space-evidence')
       ? ['**/space-evidence/capture.checks.ts']
       : []),
     ...([

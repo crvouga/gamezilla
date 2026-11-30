@@ -13,6 +13,7 @@ import {
   wallTimers,
 } from '@pkgs/clock-shared-ts/wall';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
+import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import {
   createMetricAggregateDurableObject,
   createMetricHandoffExporter,
@@ -125,6 +126,24 @@ export type WorkerTelemetryRuntime = {
 };
 let workerTelemetry: WorkerTelemetryRuntime | null = null;
 
+/**
+ * A deployed Worker (the env file's protection is stamped on it) logs one
+ * structured line per request and scheduled run, which Workers Logs keeps and
+ * searches. Locally the trace journal already holds every span.
+ */
+function trailRecordOptions(env: ApiWorkerEnv) {
+  if (!env.DEPLOYMENT_PROTECTION?.trim()) return {};
+  const trail = createLogger({
+    name: 'trail',
+    level: 'info',
+    now: wallClock.now,
+  });
+  return {
+    trailRecords: (record: { readonly trail: string }) =>
+      trail.info(record.trail, record),
+  };
+}
+
 export function businessEventDeliveryOptions(
   env: ApiWorkerEnv,
   http: HttpClient,
@@ -214,6 +233,7 @@ export function ensureWorkerTelemetry(
     environment: deploymentTelemetryEnvironment(env.DEPLOYMENT_ENVIRONMENT),
     buildSha,
     otlpUrl: collectorUrl,
+    ...trailRecordOptions(env),
     ...(env.OBSERVABILITY_LOGS_URL?.trim()
       ? { logsUrl: env.OBSERVABILITY_LOGS_URL.trim() }
       : {}),

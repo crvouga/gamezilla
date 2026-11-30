@@ -6,7 +6,6 @@ import type {
 } from '@libs/infra-shared-ts/worker-lifecycle';
 import {
   assertRoomNamespacePreserved,
-  assertWorkersRetirable,
   ROOM_ARCHIVE_CLASS,
   ROOM_ARCHIVE_TAG,
   ROOM_CLASS,
@@ -117,10 +116,6 @@ describe('explicit room namespace resolution', () => {
       },
     ]);
     assertRoomNamespacePreserved(dev, [target, source], [archive, active]);
-    const domains = [dev.hosts.api, dev.hosts.web, dev.hosts.apex].map(
-      (hostname) => ({ hostname, service: dev.worker.name })
-    );
-    assertWorkersRetirable(dev, [archive, active], domains);
   });
 
   test('retains committed history after retention and transfer', () => {

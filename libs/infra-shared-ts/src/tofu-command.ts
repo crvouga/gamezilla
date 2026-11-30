@@ -143,37 +143,6 @@ export function planArgs(
   ];
 }
 
-/**
- * A plan that deletes everything the stack manages — or only `resources`
- * (addresses) when given: the fleet stack tears down one environment's
- * entries, never its neighbours'.
- */
-export function destroyPlanArgs(
-  paths: TofuPaths,
-  target: Target,
-  resources: readonly string[] = []
-): readonly string[] {
-  return [
-    chdir(paths, target),
-    'plan',
-    '-destroy',
-    '-input=false',
-    '-detailed-exitcode',
-    ...varFileArgs(paths, target),
-    ...resources.map((address) => `-target=${address}`),
-    `-out=${planFilePath(paths, target)}`,
-  ];
-}
-
-/** The fleet stack's resources for one environment (`stacks/fleet`). */
-export function fleetEnvResources(env: string): readonly string[] {
-  const key = JSON.stringify(env);
-  return [
-    `infisical_secret_import.shared[${key}]`,
-    `infisical_project_environment.this[${key}]`,
-  ];
-}
-
 export function showArgs(paths: TofuPaths, target: Target): readonly string[] {
   return [chdir(paths, target), 'show', '-json', planFilePath(paths, target)];
 }
