@@ -71,7 +71,7 @@
   border: var(--ui-space-hairline) solid var(--ui-color-outline);
   border-radius: var(--ui-radius-card);
   color: var(--ui-color-text);
-  background: var(--ui-color-background);
+  background: var(--ui-finish-pong-court) var(--ui-color-background);
   touch-action: pan-y;
   user-select: none;
 }
@@ -93,7 +93,7 @@
   inset: 0;
   border-radius: inherit;
   background: var(--ui-finish-slot);
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-slot), var(--ui-elev-bevel);
   pointer-events: none;
   will-change: transform;
 }
@@ -106,7 +106,8 @@
 .glass {
   fill: none;
   pointer-events: none;
-  stroke: var(--ui-color-game-pong-surface);
+  stroke: var(--ui-color-game-pong-muted);
+  opacity: 0.55;
 }
 
 .rail,
@@ -128,6 +129,7 @@
 .paddle,
 .ball {
   fill: currentColor;
+  filter: var(--ui-drop-piece);
 }
 .ball {
   stroke: var(--ui-color-game-pong-canvas);

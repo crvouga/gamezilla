@@ -6,8 +6,8 @@ import type { JSX } from '@solidjs/web';
 import { createUniqueId, Match, Show, Switch } from 'solid-js';
 import { TrailIcon } from '../trail-arena-parts';
 import styles from './game-tile.module.css';
-import { Crates, Letters, Paths, Walls } from './puzzle-art';
-import warehouseStyles from './puzzle-art.module.css';
+import { CourtArtwork, Crates, Letters, Paths, Walls } from './puzzle-art';
+import artworkStyles from './puzzle-art.module.css';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -63,15 +63,15 @@ const CELLS = [0, 1, 2, 3] as const;
 function Checkered(): JSX.Element {
   return (
     <>
-      <rect class={warehouseStyles['c2']} width="40" height="40" />
+      <rect class={artworkStyles['c2']} width="40" height="40" />
       <g transform="translate(3 3) scale(.85)">
         {CELLS.flatMap((row) =>
           CELLS.map((col) => (
             <rect
               class={
                 (row + col) % 2 === 0
-                  ? warehouseStyles['c1']
-                  : warehouseStyles['c2']
+                  ? artworkStyles['c1']
+                  : artworkStyles['c2']
               }
               x={col * 10}
               y={row * 10}
@@ -84,7 +84,7 @@ function Checkered(): JSX.Element {
       <path class={styles['glintLine']} d="M4 36V4h32" />
       <ellipse class={styles['shade']} cx="28" cy="27" rx="9" ry="3" />
       <path
-        class={warehouseStyles['c4']}
+        class={artworkStyles['c4']}
         stroke="var(--tile-1)"
         stroke-width=".6"
         stroke-linejoin="round"
@@ -93,14 +93,14 @@ function Checkered(): JSX.Element {
       <path class={styles['glintLine']} d="M30 12q4 4 3 10M23 26h11" />
       <ellipse class={styles['shade']} cx="15" cy="34" rx="11" ry="3" />
       <path
-        class={warehouseStyles['c3']}
+        class={artworkStyles['c3']}
         stroke="var(--tile-2)"
         stroke-width=".7"
         stroke-linejoin="round"
         d="M13 9h4v4h4v4h-4v3q5-4 8 0 3 5-5 8v2l5 3v3H5v-3l5-3v-2q-8-3-5-8 3-4 8 0v-3H9v-4h4z"
       />
       <path
-        class={warehouseStyles['line']}
+        class={artworkStyles['line']}
         fill="none"
         stroke-width=".8"
         d="M10 27q5 2 10 0M10 31h10M8 34h14"
@@ -239,22 +239,22 @@ function Fleet(): JSX.Element {
     <>
       <defs>
         <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
-          <stop class={warehouseStyles['fleetMetalLight']} />
-          <stop offset="0.55" class={warehouseStyles['fleetMetalMid']} />
-          <stop offset="1" class={warehouseStyles['fleetMetalDark']} />
+          <stop class={artworkStyles['fleetMetalLight']} />
+          <stop offset="0.55" class={artworkStyles['fleetMetalMid']} />
+          <stop offset="1" class={artworkStyles['fleetMetalDark']} />
         </linearGradient>
         <linearGradient id={water} x1="0" y1="0" x2="1" y2="1">
-          <stop class={warehouseStyles['fleetWaterLight']} />
-          <stop offset="1" class={warehouseStyles['fleetWaterDark']} />
+          <stop class={artworkStyles['fleetWaterLight']} />
+          <stop offset="1" class={artworkStyles['fleetWaterDark']} />
         </linearGradient>
         <radialGradient id={peg} cx="0.3" cy="0.2" r="0.8">
-          <stop class={warehouseStyles['fleetMetalLight']} />
-          <stop offset="0.5" class={warehouseStyles['fleetPegMid']} />
-          <stop offset="1" class={warehouseStyles['fleetWaterDark']} />
+          <stop class={artworkStyles['fleetMetalLight']} />
+          <stop offset="0.5" class={artworkStyles['fleetPegMid']} />
+          <stop offset="1" class={artworkStyles['fleetWaterDark']} />
         </radialGradient>
       </defs>
       <rect
-        class={warehouseStyles['fleetRim']}
+        class={artworkStyles['fleetRim']}
         x="1"
         y="1"
         width="38"
@@ -263,13 +263,13 @@ function Fleet(): JSX.Element {
       />
       <rect fill={`url(#${water})`} x="3" y="3" width="34" height="34" rx="6" />
       <path
-        class={warehouseStyles['fleetGrid']}
+        class={artworkStyles['fleetGrid']}
         d="M4 12h32M4 20h32M4 28h32M12 4v32M20 4v32M28 4v32"
       />
       <g transform="rotate(-35 20 22)">
-        <path class={warehouseStyles['fleetShadow']} d="M6 20h23l7 5-7 5H6z" />
+        <path class={artworkStyles['fleetShadow']} d="M6 20h23l7 5-7 5H6z" />
         <path fill={`url(#${metal})`} d="M5 17h23l7 5-7 5H5z" />
-        <path class={warehouseStyles['fleetDeck']} d="M7 19h20l5 3-5 3H7z" />
+        <path class={artworkStyles['fleetDeck']} d="M7 19h20l5 3-5 3H7z" />
         <rect
           fill={`url(#${metal})`}
           x="13"
@@ -279,18 +279,18 @@ function Fleet(): JSX.Element {
           rx="2"
         />
         <path
-          class={warehouseStyles['fleetHighlight']}
+          class={artworkStyles['fleetHighlight']}
           d="M7 18h20l5 3M14 19h8"
         />
-        <path class={warehouseStyles['fleetGrid']} d="M10 20v4m16-4v4" />
+        <path class={artworkStyles['fleetGrid']} d="M10 20v4m16-4v4" />
       </g>
-      <circle class={warehouseStyles['fleetShadow']} cx="10" cy="10" r="4" />
+      <circle class={artworkStyles['fleetShadow']} cx="10" cy="10" r="4" />
       <circle fill={`url(#${peg})`} cx="9" cy="8" r="3.5" />
-      <path class={warehouseStyles['fleetHighlight']} d="M7 8a2 2 0 0 1 2-2" />
-      <circle class={warehouseStyles['fleetShadow']} cx="31" cy="32" r="3.5" />
+      <path class={artworkStyles['fleetHighlight']} d="M7 8a2 2 0 0 1 2-2" />
+      <circle class={artworkStyles['fleetShadow']} cx="31" cy="32" r="3.5" />
       <circle fill={`url(#${metal})`} cx="30" cy="30" r="3" />
       <path
-        class={warehouseStyles['fleetHighlight']}
+        class={artworkStyles['fleetHighlight']}
         d="M28.5 30a1.5 1.5 0 0 1 1.5-1.5"
       />
     </>
@@ -341,43 +341,11 @@ function Cards(): JSX.Element {
           rx="2"
         />
         <path
-          class={warehouseStyles['c1']}
+          class={artworkStyles['c1']}
           d="M25 26c-7-5-8-8-5-10 2-1 4 0 5 2 1-2 3-3 5-2 3 2 2 5-5 10zM20 14c-3-2-3-3-2-4 1 0 2 0 2 1 1-1 2-1 3-1 1 1 0 2-3 4z"
         />
         <path class={styles['cardsEdge']} d="M18 30h14M18 10v18" />
       </g>
-    </>
-  );
-}
-
-function Court(): JSX.Element {
-  return (
-    <>
-      <path
-        class={warehouseStyles['line']}
-        d="M20 3v34"
-        fill="none"
-        stroke-width="1.5"
-        stroke-dasharray="3 3"
-      />
-      <rect
-        class={warehouseStyles['c1']}
-        x="5"
-        y="8"
-        width="4"
-        height="12"
-        rx="2"
-      />
-      <rect
-        class={warehouseStyles['c2']}
-        x="31"
-        y="19"
-        width="4"
-        height="12"
-        rx="2"
-      />
-      <ellipse class={styles['shade']} cx="26.5" cy="18.5" rx="3.5" ry="1.5" />
-      <circle class={warehouseStyles['c3']} cx="25" cy="15" r="3" />
     </>
   );
 }
@@ -400,6 +368,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
     <span
       class={[
         `${styles['tile']}`,
+        props.motif === 'court' ? artworkStyles['courtTile'] : undefined,
         {
           'rounded-control': size() === 'md' || size() === 'lg',
           'rounded-card': size() === 'xl' || size() === 'hero',
@@ -438,7 +407,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Paths />
             </Match>
             <Match when={props.motif === 'court'}>
-              <Court />
+              <CourtArtwork />
             </Match>
             <Match when={props.motif === 'trails'}>
               <TrailIcon />
