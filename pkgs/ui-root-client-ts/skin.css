@@ -298,6 +298,7 @@
     box-shadow: var(--ui-elev-piece);
   }
 
+  .clickable:enabled:active > .switchTrack > .switchThumb,
   .clickable:enabled:active > .checkboxBox,
   .clickable:enabled:active > .radioMark,
   [data-variant="pill"] > [role="tablist"] > [role="tab"]:enabled:active {
