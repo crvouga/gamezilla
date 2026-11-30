@@ -1739,6 +1739,7 @@
         "!**/libs/observability-server-ts/src/person-trouble-document.ts",
         "!**/libs/observability-server-ts/src/person-trouble-probe.ts",
         "!**/libs/observability-server-ts/src/app-trace-probe.ts",
+        "!**/libs/observability-server-ts/src/failing-span-site.ts",
         "!**/libs/app-root-server-ts/src/create-server.ts",
         "!**/libs/app-root-server-ts/src/browser-telemetry-ingress.ts",
         "!**/libs/app-root-server-ts/src/request-db-middleware.ts",

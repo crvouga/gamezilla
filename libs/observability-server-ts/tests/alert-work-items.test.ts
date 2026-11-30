@@ -9,6 +9,7 @@ import {
   evidenceArgs,
   redact,
   traceArgs,
+  traceMessages,
 } from '@libs/observability-server-ts/alert-work-items';
 import {
   decodeLogBlock,
@@ -305,7 +306,7 @@ describe('work items', () => {
       'GET /health',
     ]);
     expect(evidence.messages[0]).toEqual({
-      message: 'deadlock detected',
+      message: 'deadlock detected — at db.query',
       count: 2,
     });
     expect(evidence.traces[0]?.traceId).toBe('a'.repeat(32));
@@ -329,8 +330,49 @@ describe('work items', () => {
         expect(output).not.toContain(leaked);
     }
     expect(doc.items[0]!.evidence.messages.map((m) => m.message)).toContain(
-      'connect failed for postgresql://***@db.example/neondb (Bearer ***) user <email> ***'
+      'connect failed for postgresql://***@db.example/neondb (Bearer ***) user <email> *** — at db.query'
     );
+  });
+
+  test('a failing statement is named by the spans above it, its operation and its table', () => {
+    const conflict = 'could not serialize access due to concurrent update';
+    const span = (
+      spanId: string,
+      parentSpanId: string | undefined,
+      name: string,
+      attributes: Record<string, string> = {}
+    ) => ({
+      traceId: 'x',
+      spanId,
+      ...(parentSpanId === undefined ? {} : { parentSpanId }),
+      name,
+      startTimeMs: NOW,
+      durationMs: 5,
+      status: name === 'worker.fetch' ? 'ok' : 'error',
+      statusMessage: conflict,
+      attributes,
+    });
+    const trace = JSON.stringify({
+      format: 'obs/v1',
+      data: {
+        traceId: 'x',
+        spans: [
+          span('1', undefined, 'worker.fetch'),
+          span('2', '1', 'outbox-claim'),
+          span('3', '2', 'db.transaction'),
+          span('4', '3', 'db.query', {
+            'db.operation.name': 'UPDATE',
+            'db.query.text':
+              'UPDATE outbox_deliveries\n   SET claimed_until = $1 WHERE id IN ($2)',
+          }),
+        ],
+      },
+    });
+    expect(traceMessages([trace])).toEqual([
+      `${conflict} — at worker.fetch › outbox-claim`,
+      `${conflict} — at worker.fetch › outbox-claim › db.transaction`,
+      `${conflict} — at worker.fetch › outbox-claim › db.transaction › db.query (UPDATE outbox_deliveries: UPDATE outbox_deliveries SET claimed_until = $1 WHERE id IN ($2))`,
+    ]);
   });
 
   test('a query that cannot run says why and never throws', () => {
