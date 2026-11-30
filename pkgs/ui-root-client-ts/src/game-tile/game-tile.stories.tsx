@@ -79,3 +79,13 @@ export const LightCyclesArtwork: StoryObj<typeof meta> = {
     </StackHorizontal>
   ),
 };
+
+/** Matching slate and cable artwork at navigation and menu sizes. */
+export const LinkedPaths: StoryObj = {
+  render: () => (
+    <>
+      <GameTile motif="paths" size="md" />
+      <GameTile motif="paths" size="hero" />
+    </>
+  ),
+};

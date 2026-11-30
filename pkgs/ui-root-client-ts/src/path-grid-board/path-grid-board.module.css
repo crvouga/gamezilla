@@ -66,7 +66,7 @@
   border-radius: var(--ui-radius-control);
   overflow: clip;
   background: var(--ui-finish-slot) var(--ui-color-background);
-  box-shadow: var(--ui-elev-slot);
+  box-shadow: var(--ui-elev-slot), var(--ui-elev-card);
   color: var(--ui-color-text);
   touch-action: manipulation;
   user-select: none;
@@ -103,7 +103,8 @@
   min-height: 0;
   padding: 0;
   border: var(--ui-space-hairline) solid var(--ui-color-border);
-  background: transparent;
+  background: var(--ui-finish-slot);
+  box-shadow: var(--ui-elev-bevel);
   color: inherit;
   cursor: pointer;
 }
@@ -157,7 +158,7 @@
   border: var(--endpoint-border) solid var(--path-color);
   border-radius: var(--ui-radius-full);
   background: var(--ui-finish-piece) var(--ui-color-background);
-  box-shadow: var(--ui-elev-piece);
+  box-shadow: var(--ui-elev-piece), var(--ui-elev-bevel);
   color: var(--ui-color-text);
   font-size: min(
     max(var(--ui-font-size-sm), calc(var(--path-cell) * 0.3)),
@@ -288,4 +289,28 @@
   .endpoint[data-tracing="true"] {
     transform: scale(0.92);
   }
+}
+
+.cable-seat,
+.cable-glint {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cable-seat {
+  stroke: var(--ui-color-on-tint-scrim);
+  stroke-width: 26;
+  transform: translate(4px, 4px);
+}
+.cable-glint {
+  stroke: var(--ui-color-highlight);
+  stroke-width: 3;
+  opacity: 0.45;
+  transform: translate(-4px, -4px);
+}
+[data-provisional="true"] .cable-seat {
+  stroke-width: 16;
+}
+[data-provisional="true"] .cable-glint {
+  stroke-width: 2;
 }
