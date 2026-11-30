@@ -1,4 +1,0 @@
-{
-  "summary": "Health's database round-trip check looked for the trail record's step `db.open` as a flat key, but Workers Logs keeps a dotted key as nested objects (`steps.db.open`), so every probe's record was found and still read as having no connection step.",
-  "regressionTest": "libs/observability-server-ts/tests/app-trace-probe.test.ts"
-}
