@@ -121,3 +121,26 @@ describe('browser application startup', () => {
     );
   });
 });
+
+// regression: startup-reference-missing-from-feedback
+test('records the displayed startup reference before telemetry loads without private error details', () => {
+  const captured: unknown[] = [];
+  const capture = (event: Event): void => {
+    captured.push((event as CustomEvent<unknown>).detail);
+  };
+  document.addEventListener('product-crash', capture);
+  try {
+    showBrowserStartupFailure({
+      document,
+      reload: () => undefined,
+      development: false,
+      reference: 'c361365-1f0e8a2b',
+      error: new Error('https://private.example/?token=secret'),
+    });
+    expect(captured).toEqual([
+      'App startup failed. Reference: c361365-1f0e8a2b',
+    ]);
+  } finally {
+    document.removeEventListener('product-crash', capture);
+  }
+});

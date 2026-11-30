@@ -9,6 +9,7 @@ import type {
 import type { ObsArgs } from './args';
 import { stringFlag } from './args';
 import { emptyResult } from './empty-result';
+import { failureReport } from './failure-report';
 import {
   FORMAT_HEADER,
   heading,
@@ -108,7 +109,9 @@ export async function renderRefs(
   const lines = [heading(ctx.store, range), ...ordered.map(traceLine)];
   lines.push(...notes.map((note) => `WARNING truncated: ${note}`));
   const firstError = ordered.find((ref) => ref.errorCount > 0);
-  if (firstError !== undefined) {
+  if (firstError !== undefined && args.command === 'errors') {
+    lines.push('', ...(await failureReport(ctx, args, ordered)));
+  } else if (firstError !== undefined) {
     const trace = await ctx.store.getTrace(firstError.traceId);
     if (trace !== null)
       lines.push('', narratedTrace(trace), nextForTrace(trace));
