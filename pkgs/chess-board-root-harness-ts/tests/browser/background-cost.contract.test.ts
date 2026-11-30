@@ -11,11 +11,9 @@ afterAll(() => browser.close());
 // redraw on resize. Variants override the background's computed style inline.
 const VARIANTS = `{
   shipped: () => ({}),
-  noWillChange: () => ({willChange:'auto'}),
-  noShadow: () => ({boxShadow:'none'}),
-  noOuterBlur: (cs) => ({boxShadow: layers(cs.boxShadow).filter(l => l.includes('inset') || blur(l) === 0).join(', ')}),
-  noInset: (cs) => ({boxShadow: layers(cs.boxShadow).filter(l => !l.includes('inset')).join(', ')}),
   noGradients: () => ({backgroundImage:'none'}),
+  noSheen: (cs) => ({backgroundImage: layers(cs.backgroundImage).filter(l => !l.startsWith('linear')).join(', '), backgroundSize: '25% 100%, 25% 25%'}),
+  noGrain: (cs) => ({backgroundImage: layers(cs.backgroundImage).filter(l => !l.startsWith('repeating-linear')).join(', '), backgroundSize: '100% 100%, 25% 25%'}),
   noConic: (cs) => ({backgroundImage: layers(cs.backgroundImage).filter(l => !l.includes('conic')).join(', ')}),
 }`;
 
@@ -47,7 +45,7 @@ test('diagnostic: background redraw cost per resize, by variant', async () => {
     const patches = {}, times = {};
     for (const name of Object.keys(variants)) { patches[name] = apply(name); times[name] = []; }
     const steps = [[319.5,1],[640,1],[1280,1],[2560,2],[8192,1],[16384,4],[960,1.25],[480,3]];
-    for (let round=0; round<6; round++) for (const name of Object.keys(variants)) {
+    for (let round=0; round<8; round++) for (const name of Object.keys(variants)) {
       apply(name);
       api.parent(200, 1); await api.paint(); await api.paint();
       for (const [width, scale] of steps) {
@@ -55,6 +53,7 @@ test('diagnostic: background redraw cost per resize, by variant', async () => {
         api.parent(width, scale);
         await api.paint(); await api.paint();
         times[name].push(api.now() - start);
+        (times[name + '@' + width + 'x' + scale] ??= []).push(api.now() - start);
       }
     }
     return {patches, times};
@@ -101,15 +100,7 @@ test('diagnostic: which variants paint the shipped pixels', async () => {
   const same: Record<string, boolean> = {};
   for (const width of [319.5, 640]) {
     const shipped = await shot('shipped', width);
-    for (const name of [
-      'shipped',
-      'noWillChange',
-      'noShadow',
-      'noOuterBlur',
-      'noInset',
-      'noGradients',
-      'noConic',
-    ])
+    for (const name of ['shipped', 'noGradients'])
       same[`${name}@${width}`] = (await shot(name, width)).equals(shipped);
   }
   console.log('BACKGROUND_PIXELS', JSON.stringify(same));
