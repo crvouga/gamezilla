@@ -116,6 +116,20 @@ deny contains msg if {
 	)
 }
 
+# Adopting is never a delete: an object an `import` brings into state is
+# kept as it is, even when its type is deletable. Replacing an adopted
+# Grafana access policy would revoke every token Grafana kept under it, the
+# ones older Worker versions still export with (#1249's forgets).
+deny contains msg if {
+	some rc in managed_changes
+	rc.change.importing
+	deletes(rc)
+	msg := sprintf(
+		"%s: refusing to %s an object this plan imports — adopt it unchanged or in place.",
+		[rc.address, verb(rc)],
+	)
+}
+
 protection := input.variables.protection.value
 
 # Types retired on purpose, every instance at once, by a `removed` block with

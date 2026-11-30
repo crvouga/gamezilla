@@ -133,3 +133,17 @@ test_production_branch_delete_denied if {
 		"production",
 	)
 }
+
+importing(type, actions) := object.union(change(type, actions), {"change": {"actions": actions, "importing": {"id": "prod-us-west-0:kept"}}})
+
+test_import_in_place_allowed if {
+	changes := [
+		importing("grafana_cloud_access_policy", ["no-op"]),
+		importing("grafana_cloud_access_policy", ["update"]),
+	]
+	count(deny) == 0 with input as plan(changes, "production")
+}
+
+test_import_replace_denied_even_for_deletable_type if {
+	count(deny) == 1 with input as plan([importing("grafana_cloud_access_policy", ["delete", "create"])], "standard")
+}

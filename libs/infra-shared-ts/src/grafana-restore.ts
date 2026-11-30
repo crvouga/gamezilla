@@ -20,6 +20,8 @@ import { planArgs, stackDir, varFileArgs } from './tofu-command';
 const ACCOUNT = 'grafana_cloud_stack_service_account.views';
 const TOKEN = 'grafana_cloud_stack_service_account_token.views';
 const VIEWS = 'module.observability_views[';
+/** The credential the account's lookup reads (`modules/observability`). */
+const MANAGEMENT = 'module.observability.grafana_cloud_access_policy_token.management';
 
 /** The variable each restore pass sets (`TF_VAR_grafana_restore`). */
 export type GrafanaRestorePass = 'account' | 'views';
@@ -38,6 +40,13 @@ export function grafanaRestoreEnv(
 }
 
 export type GrafanaRestore = {
+  /**
+   * The management token is not in state, as after OpenTofu forgot the
+   * environment's Grafana credentials while Grafana kept them (#1249). The
+   * account's lookup needs it, and an import cannot wait for a token its own
+   * plan creates, so a credential pass mints it first.
+   */
+  readonly credential: boolean;
   /**
    * Views Grafana created whose read-back failed: the create left them
    * tainted in state. With `destroy = false` a replace forgets and recreates,
@@ -59,6 +68,12 @@ export function grafanaRestore(scope: PlanJson): GrafanaRestore {
   const creates = (actions: readonly string[]) =>
     actions.length === 1 && actions[0] === 'create';
   return {
+    credential: (scope.resource_changes ?? []).some(
+      (resource) =>
+        resource.mode === 'managed' &&
+        resource.address === MANAGEMENT &&
+        creates(resource.change.actions)
+    ),
     untaint: managed
       .filter(
         (resource) =>
@@ -81,7 +96,10 @@ export function grafanaRestore(scope: PlanJson): GrafanaRestore {
 
 export function needsGrafanaRestore(restore: GrafanaRestore): boolean {
   return (
-    restore.untaint.length > 0 || restore.account || restore.adopt.length > 0
+    restore.credential ||
+    restore.untaint.length > 0 ||
+    restore.account ||
+    restore.adopt.length > 0
   );
 }
 
@@ -116,6 +134,41 @@ export function grafanaUntaintArgs(
     ...varFileArgs(paths, target),
     address,
   ];
+}
+
+/** The credential pass touches only the management policy and its token. */
+export function grafanaRestoreCredentialArgs(
+  paths: TofuPaths,
+  target: Target,
+  options?: PlanOptions
+): readonly string[] {
+  if (target.stack !== 'foundation')
+    throw new Error('Grafana restore requires the foundation stack');
+  return [...planArgs(paths, target, options), `-target=${MANAGEMENT}`];
+}
+
+/**
+ * The credential pass may adopt the management policy Grafana kept (an
+ * import plans a no-op or an update) and create its token, nothing else.
+ */
+export function grafanaRestoreCredentialDenials(
+  plan: PlanJson
+): readonly string[] {
+  return (plan.resource_changes ?? []).flatMap((resource) => {
+    if (resource.mode !== 'managed') return [];
+    const actions = resource.change.actions;
+    if (actions.every((action) => action === 'no-op' || action === 'update'))
+      return [];
+    if (
+      resource.address === MANAGEMENT &&
+      actions.length === 1 &&
+      actions[0] === 'create'
+    )
+      return [];
+    return [
+      `${resource.address}: the Grafana restore credential pass permits only adopting the management policy and creating its token`,
+    ];
+  });
 }
 
 /** The account pass touches only the account and its token. */

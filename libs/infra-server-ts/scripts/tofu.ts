@@ -31,6 +31,9 @@ import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';
 import {
   alertingDeploymentDenials,
   alertingDeploymentEnvironment,
+  ALERTING_SCOPE,
+  ALERTING_STAGES,
+  type AlertingStage,
   alertingDeploymentPlanArgs,
   validateAlertingDeployment,
 } from '@libs/infra-shared-ts/alerting-deployment';
@@ -105,6 +108,8 @@ type Cli = {
   readonly recoverCiIdentity: boolean;
   readonly repositoryPolicy: boolean;
   readonly alerting: boolean;
+  /** The addresses an alerting plan names (`ALERTING_STAGES`). */
+  readonly alertingStage: AlertingStage;
   readonly exclusions: readonly string[];
 };
 
@@ -139,6 +144,7 @@ function parseCli(argv: readonly string[]): Cli {
     recoverCiIdentity,
     repositoryPolicy,
     alerting,
+    alertingStage: ALERTING_SCOPE,
     exclusions: releasePlanExclusions(
       command,
       stack,
@@ -207,7 +213,7 @@ async function planTarget(
     : cli.repositoryPolicy
       ? repositoryPolicyPlanArgs(PATHS, lock)
       : cli.alerting
-        ? alertingDeploymentPlanArgs(PATHS, lock)
+        ? alertingDeploymentPlanArgs(PATHS, lock, cli.alertingStage)
         : planArgs(PATHS, target, lock);
   for (let attempt = 1; attempt <= PLAN_ATTEMPTS; attempt += 1) {
     const result = spawnTool('tofu', [...args, ...cli.exclusions], {
@@ -438,6 +444,13 @@ async function main(): Promise<void> {
     fail(
       'Scoped bootstrap operations require the existing encrypted remote state'
     );
+  if (cli.alerting && command === 'apply') {
+    for (const stage of ALERTING_STAGES) {
+      console.log(`[infra] alerting: ${stage.name}`);
+      await run({ ...cli, alertingStage: stage }, target, false);
+    }
+    return;
+  }
   if (!firstRun) return run(cli, target, false);
 
   console.log(

@@ -5,6 +5,8 @@ import {
   grafanaRestore,
   grafanaRestoreAccountArgs,
   grafanaRestoreAccountDenials,
+  grafanaRestoreCredentialArgs,
+  grafanaRestoreCredentialDenials,
   grafanaRestoreEnv,
   grafanaUntaintArgs,
   needsGrafanaRestore,
@@ -123,6 +125,7 @@ test('a stuck restore converges: untaint, add the account, adopt what is missing
   expect(hasGrafanaRetirement(STUCK_PRD_SCOPE)).toBe(false);
   const restore = grafanaRestore(STUCK_PRD_SCOPE);
   expect(restore).toEqual({
+    credential: false,
     untaint: [FOLDER],
     account: true,
     adopt: [DASHBOARD, RULES],
@@ -138,7 +141,66 @@ test('a tainted view is untainted even when the account is in state', () => {
       [FOLDER, ['forget', 'create'], 'replace_because_tainted'],
     ])
   );
-  expect(restore).toEqual({ untaint: [FOLDER], account: false, adopt: [] });
+  expect(restore).toEqual({
+    credential: false,
+    untaint: [FOLDER],
+    account: false,
+    adopt: [],
+  });
+});
+
+const MANAGEMENT =
+  'module.observability.grafana_cloud_access_policy_token.management';
+const MANAGEMENT_POLICY =
+  'module.observability.grafana_cloud_access_policy.management';
+
+// regression: grafana-adoption-import-waits-on-new-token
+// After #1249 forgot prd's Grafana objects, the scope plan creates the
+// management token the account's lookup reads. Imported in the same plan,
+// the account's id is unknown and OpenTofu refuses it ("Invalid for_each
+// argument"), so a credential pass mints the token first.
+test('a forgotten management credential is minted before the account pass', () => {
+  const restore = grafanaRestore(
+    plan([
+      [MANAGEMENT_POLICY, ['no-op']],
+      [MANAGEMENT, ['create']],
+      [ACCOUNT, ['create']],
+      [TOKEN, ['create']],
+      [FOLDER, ['create']],
+    ])
+  );
+  expect(restore).toEqual({
+    credential: true,
+    untaint: [],
+    account: true,
+    adopt: [FOLDER],
+  });
+  expect(needsGrafanaRestore({ ...restore, account: false, adopt: [] })).toBe(
+    true
+  );
+  const target = { stack: 'foundation', env: 'prd' } as const;
+  expect(grafanaRestoreCredentialArgs(PATHS, target)).toContain(
+    `-target=${MANAGEMENT}`
+  );
+  expect(() =>
+    grafanaRestoreCredentialArgs(PATHS, { stack: 'edge', env: 'prd' })
+  ).toThrow();
+  // It adopts the kept policy (an import plans no-op or update) and mints
+  // the token; it never creates, replaces or deletes anything else.
+  expect(
+    grafanaRestoreCredentialDenials(
+      plan([
+        [MANAGEMENT_POLICY, ['update']],
+        [MANAGEMENT, ['create']],
+      ])
+    )
+  ).toEqual([]);
+  for (const change of [
+    [MANAGEMENT_POLICY, ['create']],
+    [MANAGEMENT, ['delete', 'create']],
+    [ACCOUNT, ['create']],
+  ] as const)
+    expect(grafanaRestoreCredentialDenials(plan([change]))).toHaveLength(1);
 });
 
 test('only a view is ever untainted, through its own state-only command', () => {

@@ -1,0 +1,4 @@
+{
+  "summary": "Restoring Grafana Cloud after #1249 forgot its objects (removed { destroy = false }): the adoption looked each kept object up with a token the same plan created (alerting-management, Synthetic Monitoring installation, provisioner account; foundation's management token), so the import had no id and OpenTofu refused the plan with \"Invalid for_each argument\". The bootstrap alerting apply now runs in ALERTING_STAGES whose -target leaves later imports out, and foundation's Grafana restore mints the management credential in its own pass before the account pass.",
+  "regressionTest": "libs/infra-shared-ts/tests/alerting-deployment.test.ts"
+}

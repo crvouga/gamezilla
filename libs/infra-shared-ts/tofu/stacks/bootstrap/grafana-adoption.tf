@@ -4,18 +4,24 @@
 # `global_imports.grafana_objects`; delete that entry once they are in state.
 # The stack itself is adopted by imports.tf (`global_imports.grafana_stack`).
 #
-# Each lookup reads with a credential an earlier alerting stage put in state
-# (`libs/infra-shared-ts/src/alerting-deployment.ts` ALERTING_STAGES):
-#   1. access policies, by name, with the bootstrap credential;
-#   2. service accounts (alerting-management token) and Synthetic Monitoring
-#      checks (the installation's token);
-#   3. the IRM integrations, contact point and notification policy (the
-#      provisioner account's token).
+# Each lookup reads with a credential an earlier stage of the alerting apply
+# put in state (`ALERTING_STAGES`, libs/infra-shared-ts/src/alerting-deployment.ts):
+#   1. credentials: the access policies, by name, with the bootstrap
+#      credential;
+#   2. accounts and probes: the service accounts (alerting-management token)
+#      and the Synthetic Monitoring checks (the installation's token);
+#   3. routing: the IRM integrations (the provisioner account's token), the
+#      contact point and the notification policy.
+# A stage's `-target` leaves out the imports of what it does not plan, so no
+# import waits on a credential its own plan creates.
 #
 # Nothing here recovers a token: Grafana never returns a token's secret
-# again, so every policy and service-account token is minted anew. The
-# Synthetic Monitoring installation cannot be imported either; installing it
-# again on the stack hands back a new access token for the same tenant.
+# again, so every policy and service-account token is minted anew under a
+# name of its own (Grafana keeps the old one, still valid, under the old
+# name). The Synthetic Monitoring installation cannot be imported either;
+# installing it again on the stack hands back a new access token for the
+# same tenant. The CI webhook was deleted, not forgotten (#1249), so it is
+# created again.
 
 locals {
   adopt_grafana = var.global_imports.grafana_objects
@@ -33,7 +39,7 @@ locals {
   }
   kept_account_ids = {
     for key, name in local.kept_account_names : key => [
-      for account in try(jsondecode(data.http.kept_service_accounts[0].response_body).serviceAccounts, []) :
+      for account in local.adopt_routing ? jsondecode(data.http.kept_service_accounts[0].response_body).serviceAccounts : [] :
       tostring(account.id) if account.name == name
     ]
   }
@@ -42,7 +48,7 @@ locals {
   kept_check_ids = {
     for pair in setproduct(keys(local.envs), ["app-shell", "api-ready", "broker"]) :
     "${pair[0]}-${pair[1]}" => [
-      for check in try(jsondecode(data.http.kept_checks[0].response_body), []) :
+      for check in local.adopt_grafana ? jsondecode(data.http.kept_checks[0].response_body) : [] :
       tostring(check.id) if check.job == "${pair[1]}-${pair[0]}"
     ]
   }
@@ -115,26 +121,39 @@ import {
   id       = each.value
 }
 
-data "grafana_oncall_integration" "kept_alerts" {
-  count    = local.adopt_routing ? 1 : 0
-  provider = grafana.alerting
-  name     = "${var.brand_name} alerts"
+data "http" "kept_integrations" {
+  count = local.adopt_routing ? 1 : 0
+  url   = "${local.irm_api_url}/api/v1/integrations/?perpage=100"
+  request_headers = {
+    Accept          = "application/json"
+    Authorization   = grafana_cloud_stack_service_account_token.alerting_provisioner[0].key
+    "X-Grafana-URL" = module.trace_stack.url
+  }
+  lifecycle {
+    postcondition {
+      condition     = self.status_code == 200
+      error_message = "Grafana IRM integration listing answered ${self.status_code}."
+    }
+  }
 }
 
-data "grafana_oncall_integration" "kept_ci" {
-  count    = local.adopt_routing ? 1 : 0
-  provider = grafana.alerting
-  name     = "${var.brand_name} CI"
+locals {
+  kept_integration_ids = {
+    for key, name in { alerts = "${var.brand_name} alerts", ci = "${var.brand_name} CI" } : key => [
+      for integration in local.adopt_routing ? jsondecode(data.http.kept_integrations[0].response_body).results : [] :
+      integration.id if integration.name == name
+    ]
+  }
 }
 
 import {
-  for_each = toset([for found in data.grafana_oncall_integration.kept_alerts : found.id])
+  for_each = toset(local.adopt_routing ? local.kept_integration_ids["alerts"] : [])
   to       = module.alert_routing[0].grafana_oncall_integration.alerts
   id       = each.value
 }
 
 import {
-  for_each = toset([for found in data.grafana_oncall_integration.kept_ci : found.id])
+  for_each = toset(local.adopt_routing ? local.kept_integration_ids["ci"] : [])
   to       = module.alert_routing[0].grafana_oncall_integration.ci
   id       = each.value
 }

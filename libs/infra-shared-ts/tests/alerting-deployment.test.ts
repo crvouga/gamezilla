@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
+  ALERTING_SCOPE,
+  ALERTING_STAGES,
   alertingDeploymentDenials,
   alertingDeploymentEnvironment,
   alertingDeploymentPlanArgs,
@@ -178,4 +182,63 @@ test('only named obsolete delivery resources can be retired, never replaced', ()
         plan(`module.alert_routing[0].${name}`, ['delete'])
       )
     ).toHaveLength(1);
+});
+
+const ADOPTION = readFileSync(
+  join(import.meta.dir, '../tofu/stacks/bootstrap/grafana-adoption.tf'),
+  'utf8'
+);
+
+/** The first stage whose plan names the address (or its module). */
+function stageOf(address: string): number {
+  return ALERTING_STAGES.findIndex((stage) =>
+    stage.addresses.some(
+      (target) =>
+        address === target ||
+        address.startsWith(`${target}[`) ||
+        address.startsWith(`${target}.`)
+    )
+  );
+}
+
+function lookupReads(lookup: string): string {
+  const block = ADOPTION.slice(ADOPTION.indexOf(`data "http" "${lookup}"`));
+  const credential = /Authorization\s*=\s*"?(?:Bearer \$\{)?([a-z_.[\]0-9]+)/.exec(
+    block
+  );
+  return credential?.[1] ?? '';
+}
+
+// regression: grafana-adoption-import-waits-on-new-token
+// Adopting what #1249 forgot in one plan looked each object up with a token
+// that plan created: the import had no id and OpenTofu refused the plan
+// ("Invalid for_each argument"). Each stage reads only credentials an earlier
+// stage put in state; `-target` leaves the later stages' imports out.
+test('each alerting stage adopts only what an earlier stage can read', () => {
+  expect(ALERTING_STAGES.at(-1)).toBe(ALERTING_SCOPE);
+  expect(alertingDeploymentPlanArgs(paths)).toEqual(
+    alertingDeploymentPlanArgs(paths, undefined, ALERTING_SCOPE)
+  );
+  for (const [index, stage] of ALERTING_STAGES.entries())
+    for (const address of ALERTING_STAGES[index - 1]?.addresses ?? [])
+      expect(stage.addresses as readonly string[]).toContain(address);
+  for (const [lookup, adopts] of [
+    ['kept_service_accounts', 'grafana_cloud_stack_service_account.alerting'],
+    [
+      'kept_checks',
+      'module.synthetic_monitoring.grafana_synthetic_monitoring_check.http',
+    ],
+    [
+      'kept_integrations',
+      'module.alert_routing[0].grafana_oncall_integration.alerts',
+    ],
+  ] as const) {
+    const credential = lookupReads(lookup).replace(/\.(token|key|sm_access_token)$/, '');
+    expect(credential).not.toBe('');
+    expect(stageOf(credential)).toBeGreaterThanOrEqual(0);
+    expect(stageOf(credential)).toBeLessThan(stageOf(adopts));
+  }
+  // The access policies are looked up with the bootstrap credential alone.
+  expect(ADOPTION).toContain('data "grafana_cloud_access_policies" "kept"');
+  expect(stageOf('grafana_cloud_access_policy.alerting_management')).toBe(0);
 });

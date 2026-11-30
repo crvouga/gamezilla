@@ -3,22 +3,56 @@ import type { PlanOptions, Stack, TofuPaths } from './tofu-command';
 import { planArgs, tofuCredentialEnvironment } from './tofu-command';
 
 const TARGET = { stack: 'bootstrap' as const, env: null };
-const RESOURCES = [
-  'github_repository_webhook.ci_alerts',
+/** Grafana credentials the bootstrap credential alone can adopt or mint. */
+const CREDENTIALS = [
   'grafana_cloud_access_policy.alerting_management',
   'grafana_cloud_access_policy_token.alerting_management',
   'grafana_cloud_access_policy.synthetic_monitoring',
   'grafana_cloud_access_policy_token.synthetic_monitoring',
   'grafana_synthetic_monitoring_installation.this',
+] as const;
+/** Read with the alerting-management token and the installation's token. */
+const ACCOUNTS = [
   'grafana_cloud_stack_service_account.alerting',
   'grafana_cloud_stack_service_account_token.alerting',
   'grafana_cloud_stack_service_account.alerting_provisioner',
   'grafana_cloud_stack_service_account_token.alerting_provisioner',
 ] as const;
+/** Read with the provisioner's token. */
+const ROUTING = ['github_repository_webhook.ci_alerts'] as const;
+const RESOURCES = [...ROUTING, ...CREDENTIALS, ...ACCOUNTS] as const;
 const MODULES = [
   'module.alert_routing',
   'module.synthetic_monitoring',
 ] as const;
+
+/**
+ * The alerting apply runs in stages, each one a plan, policy check and apply
+ * of the addresses listed. A Grafana object OpenTofu forgot while Grafana
+ * kept it (#1249) is adopted by an `import` whose id is looked up with a
+ * credential an earlier stage put in state
+ * (`stacks/bootstrap/grafana-adoption.tf`). A lookup that needs a credential
+ * this same plan creates has no id until apply, and OpenTofu refuses an
+ * import it cannot name. `-target` leaves out the imports of every address it
+ * does not plan, so each stage names only what its credentials can already
+ * read. Once every object is in state the first stages plan nothing.
+ */
+export const ALERTING_STAGES = [
+  { name: 'credentials', addresses: [...CREDENTIALS] },
+  {
+    name: 'accounts and probes',
+    addresses: [...CREDENTIALS, ...ACCOUNTS, 'module.synthetic_monitoring'],
+  },
+  { name: 'routing', addresses: [...RESOURCES, ...MODULES] },
+] as const satisfies readonly {
+  readonly name: string;
+  readonly addresses: readonly string[];
+}[];
+
+export type AlertingStage = (typeof ALERTING_STAGES)[number];
+
+/** Plan and drift read the whole scope: the last stage. */
+export const ALERTING_SCOPE: AlertingStage = ALERTING_STAGES[2];
 
 export function validateAlertingDeployment(
   command: string,
@@ -30,11 +64,12 @@ export function validateAlertingDeployment(
 
 export function alertingDeploymentPlanArgs(
   paths: TofuPaths,
-  options?: PlanOptions
+  options?: PlanOptions,
+  stage: AlertingStage = ALERTING_SCOPE
 ): readonly string[] {
   return [
     ...planArgs(paths, TARGET, options),
-    ...[...RESOURCES, ...MODULES].map((address) => `-target=${address}`),
+    ...stage.addresses.map((address) => `-target=${address}`),
   ];
 }
 
