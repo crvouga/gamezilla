@@ -25,7 +25,8 @@ describe('WORKFLOW_DISPATCH', () => {
     const deploy = readFileSync(join(WORKFLOWS, 'deploy.yml'), 'utf8');
     expect(health).toContain('run: bun run health:local');
     expect(health).not.toContain('run: bun run health\n');
-    expect(deploy).toContain('run: bun run deploy:local');
+    // Release runs the local runner under its deadline (`timeout …`).
+    expect(deploy).toMatch(/^\s+run: (timeout .* )?bun run deploy:local$/m);
     expect(deploy).not.toContain('run: bun run deploy\n');
   });
 
@@ -72,7 +73,9 @@ describe('WORKFLOW_DISPATCH', () => {
     });
     expect(inputs['version_id']).toMatchObject({ type: 'string', default: '' });
     const steps = deploy.jobs['deploy-prd']!.steps;
-    const release = steps.find((step) => step.run === 'bun run deploy:local');
+    const release = steps.find((step) =>
+      step.run?.endsWith(' bun run deploy:local')
+    );
     const rollback = steps.find((step) => step.run?.includes('rollback.ts'));
     expect(release?.if).toBe('${{ !inputs.rollback }}');
     expect(rollback?.if).toBe('${{ inputs.rollback }}');
