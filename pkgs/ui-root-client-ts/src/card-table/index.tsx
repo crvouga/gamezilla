@@ -201,7 +201,11 @@ function Seat(props: { seat: () => CardTableSeat; trick: boolean }) {
       </Show>
       <span class={[styles['facts'], componentStyles['facts']]}>
         <For keyed={false} each={seat().facts}>
-          {(fact) => <span class={styles['fact']}>{fact()}</span>}
+          {(fact) => (
+            <span class={[styles['fact'], componentStyles['fact']]}>
+              {fact()}
+            </span>
+          )}
         </For>
         <Show when={seat().status}>
           {(status) => (

@@ -35,6 +35,11 @@ for (const viewport of [
     }, info) => {
       await page.setViewportSize(viewport);
       await open(page, `screens-games-hearts-board--${state}`);
+      if (state === 'passing' && viewport.width === 320) {
+        const disclosure = page.getByTestId('game-session-board-table-toggle');
+        await expect(disclosure).toBeVisible();
+        await disclosure.press('Enter');
+      }
       const seats = page.locator('[data-table-felt] section[data-position]');
       await expect(seats).toHaveCount(4);
       const overflow = await seats.evaluateAll((nodes) =>
