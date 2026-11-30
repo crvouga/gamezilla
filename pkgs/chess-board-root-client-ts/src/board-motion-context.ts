@@ -16,8 +16,12 @@ const BoardMotionContext = createContext<BoardMotionEnvironment | null>(null);
 
 export const BoardMotionProvider = BoardMotionContext;
 
-/** A piece lands with the design system's small spring overshoot. */
-const SLIDE_EASING = easing.spring;
+/**
+ * A sliding piece eases out into its square and never passes it: the
+ * spring's overshoot would carry it past the destination, and a capture's
+ * attacker would back away from its target as it settled.
+ */
+const SLIDE_EASING = easing.standard;
 
 function webAnimate(): AnimateTransform | null {
   if (typeof Element === 'undefined') return null;
