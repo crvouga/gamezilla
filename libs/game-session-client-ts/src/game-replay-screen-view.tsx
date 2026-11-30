@@ -23,12 +23,14 @@ import {
   ChevronsRightIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { KeyHints } from '@pkgs/ui-root-client-ts/key-hints';
-import { createMediaQuery } from '@pkgs/ui-root-client-ts/media-query';
+import {
+  createMediaQuery,
+  useHoverCapable,
+} from '@pkgs/ui-root-client-ts/media-query';
 import { useRelativeTimeLabel } from '@pkgs/ui-root-client-ts/relative-time';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import { useDocumentShortcuts } from '@pkgs/ui-root-client-ts/use-document-shortcuts';
-import { useHoverCapable } from '@pkgs/ui-root-client-ts/use-hover-capable';
 import type { JSX } from '@solidjs/web';
 import { createMemo, For, Match, Show, Switch } from 'solid-js';
 import { FramePersonAvatar } from './game-frame-people';
