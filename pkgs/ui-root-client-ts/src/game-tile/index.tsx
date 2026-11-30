@@ -4,6 +4,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Match, Show, Switch } from 'solid-js';
+import { TrailIcon } from '../trail-arena-parts';
 import styles from './game-tile.module.css';
 import { Crates } from './sokoban-art';
 
@@ -410,32 +411,6 @@ function Court(): JSX.Element {
   );
 }
 
-function Trails(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['s1']}
-        d="M5 33V21h14V8"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <path
-        class={styles['s2']}
-        d="M35 7v14H26v12"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-dasharray="5 2.5"
-      />
-      <circle class={styles['c1']} cx="19" cy="8" r="3" />
-      <circle class={styles['c2']} cx="26" cy="33" r="3" />
-    </>
-  );
-}
-
 /**
  * `GameTile` -- a game's small square picture, beside its name wherever a
  * game is picked: a miniature of its playing surface in that surface's own
@@ -495,7 +470,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Court />
             </Match>
             <Match when={props.motif === 'trails'}>
-              <Trails />
+              <TrailIcon />
             </Match>
           </Switch>
         </svg>

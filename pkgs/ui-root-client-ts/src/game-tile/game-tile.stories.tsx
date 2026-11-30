@@ -49,3 +49,17 @@ export const QuoridorIcon: StoryObj = {
     </StackHorizontal>
   ),
 };
+
+/** The Light Cycles icon at picker, feature and responsive menu sizes. */
+export const LightCyclesArtwork: StoryObj<typeof meta> = {
+  args: { motif: 'trails' },
+  tags: ['viewport-responsive'],
+  render: () => (
+    <StackHorizontal gap="xl" align="center" wrap>
+      <GameTile motif="trails" />
+      <GameTile motif="trails" size="lg" />
+      <GameTile motif="trails" size="xl" />
+      <GameTile motif="trails" size="hero" />
+    </StackHorizontal>
+  ),
+};

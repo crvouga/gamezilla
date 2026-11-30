@@ -109,11 +109,11 @@
 }
 
 .ground {
-  fill: var(--ui-color-background);
   stroke: none;
 }
 .floor {
-  stroke: none;
+  stroke: var(--ui-color-game-light-cycles-surface);
+  stroke-width: 0.12;
 }
 .gridDot {
   fill: var(--ui-color-border);
@@ -126,7 +126,7 @@
 }
 .wall {
   fill: none;
-  stroke-width: 0.24;
+  stroke-width: 0.48;
 }
 
 .ink {
@@ -148,7 +148,9 @@
   stroke-width: 0.14;
 }
 .trail {
-  stroke: none;
+  stroke: var(--ui-color-game-light-cycles-canvas);
+  stroke-width: 0.06;
+  stroke-linejoin: round;
 }
 
 .ring {
@@ -156,6 +158,16 @@
   stroke: var(--ui-color-text);
   stroke-width: 0.14;
   stroke-dasharray: 1.8 0.48;
+}
+.head[data-alive="true"] {
+  filter: var(--ui-drop-piece);
+}
+.crown {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-ink);
+  stroke-opacity: 0.72;
+  stroke-width: 0.1;
+  stroke-linecap: round;
 }
 .chassis {
   fill: var(--rider-color);
