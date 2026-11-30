@@ -37,8 +37,6 @@ export function registerStatusContractTests(
     const unsub = a.onStatus((s) => seen.push(s));
     expect(a.status()).toBe('connected');
     await disruptTransport(a);
-    // Read the transition from the event log, not a poll: a fast backoff can
-    // drop and reconnect between two polls of `status()`.
     const dropped = (): boolean =>
       seen.some((s) => s === 'down' || s === 'connecting');
     await waitUntil(dropped, 5000);

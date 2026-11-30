@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ScreenBase } from '@pkgs/ui-root-client-ts/screen-base';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';

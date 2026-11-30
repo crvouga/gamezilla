@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -10,7 +8,6 @@ import { spaced } from '../layout-classes';
 import { LinkHost } from '../link-host';
 import { VisuallyHidden } from '../visually-hidden/index';
 
-/** `inline` inside a sentence; `standalone` on its own line. */
 export type TextLinkVariant = 'inline' | 'standalone';
 
 export type TextLinkTone = 'tint' | 'default' | 'secondary' | 'destructive';
@@ -54,7 +51,6 @@ function linkClass(link: TextLinkProps): string {
   ]);
 }
 
-/** A click the browser should keep: new tab, new window. */
 function isModifiedClick(event: MouseEvent): boolean {
   return (
     event.button !== 0 ||

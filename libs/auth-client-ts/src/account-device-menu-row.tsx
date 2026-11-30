@@ -15,7 +15,6 @@ export type AccountDeviceMenuRowProps = {
   readonly onOpenDevice: (deviceId: string) => void;
 };
 
-/** Composed device row: title + captions + current badge + chevron. */
 const ROW_ICON_SIZE = 20;
 
 export function AccountDeviceMenuRow(

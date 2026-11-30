@@ -1,5 +1,3 @@
-/** Method / path extraction shared by the balancer and console log mirrors. */
-
 export function requestMethod(
   input: RequestInfo | URL,
   init?: RequestInit
@@ -11,7 +9,6 @@ export function requestMethod(
   return 'GET';
 }
 
-/** Absolute (or raw) URL of a request, whatever shape the caller passed. */
 export function requestHref(input: RequestInfo | URL): string {
   if (typeof input === 'string') return input;
   if (input instanceof URL) return input.href;

@@ -15,27 +15,16 @@ import type { SubscriptionRuntime } from './subscription-runtime';
 
 export type SyncEnginePushOptions = {
   readonly queryRegistry: QueryRegistry;
-  /**
-   * Return a live pubsub, or `null` when the transport is not ready yet
-   * (missing broker URL, etc.). `null` / throw is poll-only: connect still
-   * succeeds; `ensurePush` retries later.
-   */
   readonly createPubSub: () => PubSub | null;
   readonly getChannelsCtx: () => QueryChannelsCtx;
   readonly onBindTopicRefresh?: (refresh: () => void) => void;
-  /** When true, apply contiguous push row images (default false). */
   readonly rowImageFanout?: boolean;
-  /**
-   * When true, queue optimistic fanout while pubsub is detached / down and
-   * flush on attach. Default false = skip (peers wait for upload/sync).
-   */
   readonly bufferOutboundLive?: boolean;
   readonly topicMap?: TopicMap;
   readonly defaultEntryChannel?: (
     params: unknown,
     ctx: QueryChannelsCtx
   ) => readonly Topic[];
-  /** See `AttachPushOptions.canSubscribe`. */
   readonly canSubscribe?: (topic: Topic, ctx: QueryChannelsCtx) => boolean;
 };
 
@@ -144,19 +133,14 @@ export function detachPush(state: PushAttachState): void {
 function abandonPushAttach(state: PushAttachState): void {
   try {
     state.disposePush?.();
-  } catch {
-    // dispose during teardown — pubsub already torn down (operating).
-  }
+  } catch {}
   try {
     state.pushPubSub?.close();
-  } catch {
-    // close during teardown — already closed (operating).
-  }
+  } catch {}
   state.disposePush = null;
   state.pushPubSub = null;
 }
 
-/** Attach live push, or leave poll-only when pubsub is missing. */
 export async function attachPushIfConfigured(
   state: PushAttachState,
   getMergeDeps: () => MergeApplierDeps

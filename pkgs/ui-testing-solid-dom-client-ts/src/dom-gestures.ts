@@ -1,10 +1,3 @@
-/**
- * Coordinate gestures as PointerEvents. Boards / canvases listen for
- * `pointerdown` → `pointermove` → `pointerup` and map `clientX/Y` against
- * their own `getBoundingClientRect()`, which {@link ensureElementLayout}
- * synthesizes when the host cannot lay out.
- */
-
 import type {
   GestureOptions,
   PointerButton,
@@ -20,7 +13,6 @@ type PointerPhase = 'down' | 'move' | 'up';
 
 const POINTER_ID = 1;
 
-/** DOM `button` / `buttons` values for each gesture button. */
 const BUTTONS: Readonly<
   Record<PointerButton, { readonly button: number; readonly buttons: number }>
 > = {
@@ -61,13 +53,11 @@ function dispatchPointer(
   const mouseType =
     phase === 'down' ? 'mousedown' : phase === 'up' ? 'mouseup' : 'mousemove';
   dispatchSettled(element, new MouseEvent(mouseType, init));
-  // A secondary press opens the context menu (on press, as macOS / Linux do).
   if (phase === 'down' && button === 'secondary') {
     dispatchSettled(element, new MouseEvent('contextmenu', init));
   }
 }
 
-/** Primary release → `click`; secondary release → `auxclick`. */
 function dispatchRelease(
   element: Element,
   point: Point,
@@ -80,7 +70,6 @@ function dispatchRelease(
   );
 }
 
-/** Press + release at a relative position, followed by `click`. */
 export function fireTapAt(
   element: Element,
   position: TapPosition,
@@ -100,7 +89,6 @@ type DragPath = {
   readonly to: TapPosition;
 };
 
-/** Press at `from`, move through the midpoint, release at `to`. */
 export function fireDrag(
   element: Element,
   path: DragPath,

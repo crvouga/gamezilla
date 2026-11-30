@@ -16,7 +16,6 @@ export type ReconcileKvPostgresOptions = {
   readonly indexPhase?: ReconcilePostgresSchemaOptions['indexPhase'];
 };
 
-/** Bring `kv` in line, then apply UNLOGGED / fillfactor storage knobs. */
 export async function reconcileKvPostgres(
   client: SqlClient,
   logger: Logger,

@@ -1,7 +1,3 @@
-# Adoption of resources that existed before OpenTofu managed them. Each block
-# is inert unless `var.imports` names an id for it (envs/<env>.tfvars.json);
-# once a resource is in state its entry is deleted from the env file.
-
 import {
   for_each = var.imports.foundation.r2_bucket == null ? toset([]) : toset([var.imports.foundation.r2_bucket])
   to       = module.object_store.cloudflare_r2_bucket.objects
@@ -14,11 +10,6 @@ import {
   id       = "write-only:${var.infisical.project_id}:${var.env}:/:${each.value}"
 }
 
-# The previous Neki branch and roles stay at PlanetScale. Forget them so an
-# apply does not drop a role the branch still references, and does not delete
-# the branch. OpenTofu refuses a `from` address that contains an instance
-# key, so the counted branches are forgotten as the whole resource. Postgres
-# is a new database (`<project>-<suffix>-pg`), not a replacement of these.
 removed {
   from = module.database.planetscale_neki_branch.production
   lifecycle {

@@ -24,10 +24,6 @@ function columnDdl(col: CreateTableColumn): Sql<void> {
   return sql`${ident(col.name)} ${typeSql}`;
 }
 
-/**
- * Exhaustive emitter for server operations. Adding a destructive variant to
- * ServerOperation forces a compile error here (no default case).
- */
 export function emitServerOperation(
   op: ServerOperation,
   options?: { readonly concurrently?: boolean }
@@ -73,6 +69,5 @@ export function isConcurrentlyUnsupportedError(err: unknown): boolean {
   return /concurrently/i.test(message);
 }
 
-/** Destructive DDL patterns that must never appear in server output. */
 export const FORBIDDEN_SERVER_DDL =
   /\bDROP TABLE\b|\bDROP COLUMN\b|ALTER (TABLE .+ )?ALTER COLUMN .+ TYPE (?!bigint\b)|\bRENAME\b|\bDROP VIEW\b|\bDROP TYPE\b|\bTRUNCATE\b/i;

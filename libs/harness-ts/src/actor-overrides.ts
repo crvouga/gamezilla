@@ -1,7 +1,3 @@
-/**
- * Wall Node timers for openHarness teardown (settle after the harness disposes).
- */
-
 import {
   clearInterval as nodeClearInterval,
   clearTimeout as nodeClearTimeout,

@@ -1,8 +1,5 @@
 language js
 
-// Perf: a whole-file substring test gates the tree walk. Every match must
-// contain one of these tokens, so files without them are skipped for ~free.
-// Each snippet is tried only against its own node kind, not every node.
 file($body) where {
   $body <: or {
     includes "settle",

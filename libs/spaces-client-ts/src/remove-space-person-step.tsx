@@ -9,20 +9,11 @@ import { NameText } from '@pkgs/ui-root-client-ts/name-text';
 import { Text } from '@pkgs/ui-root-client-ts/text';
 
 export type RemoveSpacePersonStepProps = {
-  /** The shown name of the person being removed. */
   readonly name: string;
-  /** Ends the confirm (Cancel, Close while pending, Done). */
   readonly onClose: () => void;
-  /** Removes them; the step shows removing / removed / failed in place. */
   readonly operation: () => Promise<void>;
 };
 
-/**
- * The host's confirm before removing someone: "Remove person?", the full
- * handle on its own line (breaking only at `_`, `.` or `-`), then removing /
- * removed / failed in place. Getter-backed, so one confirm serves every
- * removal.
- */
 export function removeSpacePersonCopy(
   props: RemoveSpacePersonStepProps
 ): MutationStepProps {
@@ -75,11 +66,6 @@ export function removeSpacePersonCopy(
   };
 }
 
-/**
- * {@link removeSpacePersonCopy} asked inside the Share dialog: its title
- * becomes "Remove person?" and its body the confirm; closing the step
- * brings the access list back.
- */
 export function useRemoveSpacePersonStep(
   props: RemoveSpacePersonStepProps
 ): MutationStep {

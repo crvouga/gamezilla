@@ -41,7 +41,6 @@ function createView(props: Props, closer: () => boolean) {
     const layout = board();
     const columns = closer() ? Math.min(6, layout.width) : layout.width;
     const rows = closer() ? Math.min(6, layout.height) : layout.height;
-    // A window of a different size (closer turned on or off) starts afresh.
     const same = previous?.columns === columns && previous.rows === rows;
     const left = followAxis(
       same ? previous.left : undefined,
@@ -160,8 +159,6 @@ export function SokobanPlayBoard(props: Props): JSX.Element {
           onClick={() => setCloser((value) => !value)}
         />
         <Show when={closeView()}>
-          {/* Not a live region: the board's own label says it is the close
-              view, and these counts change on many moves. */}
           <P
             variant="caption"
             tone="secondary"

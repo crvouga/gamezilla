@@ -11,7 +11,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import fc from 'fast-check';
 import { Hono } from 'hono';
 
-/** How the database behaves for one readiness probe. */
 type DbCase =
   | { readonly kind: 'ok'; readonly delayMs: number }
   | { readonly kind: 'no-row' }
@@ -32,7 +31,6 @@ const dbCase: fc.Arbitrary<DbCase> = fc.oneof(
 );
 
 const STEP_MS = 100;
-/** Enough virtual steps to pass the deadline plus one. */
 const MAX_STEPS = READINESS_CHECK_TIMEOUT_MS / STEP_MS + 2;
 
 async function probe(db: DbCase): Promise<{
@@ -63,7 +61,6 @@ async function probe(db: DbCase): Promise<{
     settled = res;
     return res;
   });
-  // Let the handler register its timers, then step virtual time until done.
   for (let step = 0; step < MAX_STEPS && settled === null; step += 1) {
     for (let tick = 0; tick < 20; tick += 1) await Promise.resolve();
     if (settled === null) clock.advance(STEP_MS);
@@ -102,7 +99,6 @@ describe('GET /health/ready', () => {
     );
   });
 
-  // Decided wire shape: liveness never touches a dependency.
   test('liveness answers without a database', async () => {
     const { clock, timers } = createHarnessClock();
     const app = new Hono<ApiHonoEnv>().route(

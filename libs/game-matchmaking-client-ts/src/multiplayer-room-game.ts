@@ -1,7 +1,6 @@
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import type { MatchRoomGame } from '@libs/game-matchmaking-shared-ts/match-room';
 
-/** A room can provide live metadata only for the game currently displayed. */
 export function matchingMultiplayerRoomGame(
   current: Pick<MultiplayerGame, 'id' | 'revision'> | null,
   room: MatchRoomGame | null
@@ -14,11 +13,6 @@ export function matchingMultiplayerRoomGame(
     : null;
 }
 
-/**
- * A live game's result reaches its stored row only on the server's next
- * sweep, while the device's match room already holds it: until that room is
- * restored, an ongoing stored row of a live game is not yet its state.
- */
 export function awaitsMatchRoom(
   row: Pick<MultiplayerGame, 'outcome' | 'fen'> | null,
   opening: boolean,

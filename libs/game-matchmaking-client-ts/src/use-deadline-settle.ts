@@ -9,15 +9,8 @@ import {
 
 const RETRY_MS = 2000;
 
-/**
- * When this device sees a deadline pass — a missed first move or a clock at
- * zero — or sees a live game's result its durable record does not have yet,
- * it asks the server to settle the game. The server decides on its own clock
- * and its own room; until the game changes, the device asks again now and then.
- */
 export function useDeadlineSettle(args: {
   readonly game: Accessor<MultiplayerGame | null>;
-  /** The durable record of the game shown, which a live room can be ahead of. */
   readonly stored: Accessor<MultiplayerGame | null>;
   readonly online: Accessor<boolean>;
   readonly settle: (gameId: string) => Promise<void>;
@@ -40,8 +33,6 @@ export function useDeadlineSettle(args: {
       let timer: unknown;
       const reconcile = async (): Promise<void> => {
         await args.settle(gameId);
-        // Settling an already recorded result is a successful no-op. There is
-        // no new game push to repair a device that missed the original one.
         if (
           active &&
           unrecordedLiveResult(args.game(), args.stored()) === gameId

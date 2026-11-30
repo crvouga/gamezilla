@@ -22,12 +22,6 @@ type Peer = {
   open: boolean;
 };
 
-/**
- * The real hub behind an in-process socket pair. Frames cross on the
- * microtask queue, as they would cross a network: never synchronously.
- * Grants come from the `grants` query parameter (a comma list; absent
- * grants everything), standing in for the gateway's decision.
- */
 export function loopbackHub(
   logger: Logger,
   options: { readonly answerPings?: boolean } = {}
@@ -93,14 +87,11 @@ export function loopbackHub(
   return {
     hub,
     openSocket,
-    /** Every URL a client opened, credentials included. */
     urls,
     connections: () => peers.size,
-    /** The network drops every connection. */
     disconnectAll: () => {
       for (const peer of [...peers.values()]) peer.server.close(1006, 'drop');
     },
-    /** A frame that is not a JSON payload, delivered on `topic`. */
     deliverMalformed: (topic: Topic) => {
       for (const peer of peers.values()) {
         peer.server.send(encodeFrame({ op: 'msg', topic, data: 'not-json{' }));

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { CollectionScreen } from '@pkgs/ui-root-client-ts/collection-screen';
 import { floatingActionClearance } from '@pkgs/ui-root-client-ts/floating-action-clearance';
@@ -69,7 +67,6 @@ describe('a floating action button never covers the last row', () => {
       if (room === undefined) throw new Error('no clearance');
       expect(cssOf(room)).toContain('height:84px');
       expect(room).toHaveAttribute('aria-hidden', 'true');
-      // It is the scroller's last child, after every row.
       expect(room.nextElementSibling).toBeNull();
     });
 
@@ -79,7 +76,6 @@ describe('a floating action button never covers the last row', () => {
     });
 
     test(`a ${list} body keeps no room on a wide screen`, () => {
-      // Wide, the primary action is a header button, not a FAB.
       renderUi(() => <Lobby list={list} primaryAction={CREATE} />, WIDE);
       expect(clearances()).toHaveLength(0);
     });

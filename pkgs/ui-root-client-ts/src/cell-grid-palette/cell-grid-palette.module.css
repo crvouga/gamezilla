@@ -1,5 +1,3 @@
-/* Four tools per row, each a swatch over its full name. Equal grid rows
-   keep every tile the same height when a label needs another line. */
 .palette {
   container: cell-grid-palette / inline-size;
   display: flex;
@@ -20,8 +18,6 @@
   opacity: var(--ui-opacity-disabled);
 }
 .tool {
-  /* Top-aligned swatches and first text lines stay aligned while full
-     names wrap within the equal-height tiles. */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -59,9 +55,6 @@
   overflow-wrap: anywhere;
   text-align: center;
 }
-/* A one-square board: its padding a frame round the square, as the
-   board's own rim is. Smaller on a phone, so two rows of named tools cost
-   the board little more than one row of bare swatches did. */
 .swatch {
   grid-template-columns: minmax(0, 1fr);
   width: var(--ui-space-6);
@@ -70,9 +63,6 @@
   border-radius: var(--ui-radius-sm);
   pointer-events: none;
 }
-/* A bare glyph (outside's dot, erase's cross) never stretches its square
-   past a token's, so every swatch is one size and the names under them
-   share a baseline. Tokens keep the board's own scale. */
 .swatch[data-board-theme] [data-tone]:not([data-identity]) > .swatchGlyph {
   font-size: var(--ui-font-size-xs);
   line-height: 1;
@@ -85,9 +75,6 @@
     width: var(--ui-space-8);
   }
 }
-/* On a phone the step heading over the editor already names the stage, so
-   the group's name is for listeners only and the board starts a row
-   higher. */
 @container cell-grid-palette (max-width: 399px) {
   .label {
     position: absolute;

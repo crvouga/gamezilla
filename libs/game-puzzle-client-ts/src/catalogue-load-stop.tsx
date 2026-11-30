@@ -25,11 +25,9 @@ export type CatalogueLoadStopProps = {
  */
 export function CatalogueLoadStop(props: CatalogueLoadStopProps): JSX.Element {
   const { t } = useLingui();
-  // What was asked last: the dialog keeps its words while it closes.
   const kind = createMemo<CatalogueLoadStopKind>(
     (last) => props.asked ?? last ?? 'loading'
   );
-  // Each question starts unconfirmed.
   const [submitted, setSubmitted] = createSignal((): boolean => {
     props.asked;
     return false;

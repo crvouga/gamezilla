@@ -1,16 +1,10 @@
-/**
- * Env-aware seed tuning presets. `auto` picks `managed` when CHECKPOINT is
- * denied (Neon, Supabase, …) and `fast` otherwise.
- */
 import type { Cli } from './cli';
 
 export type ResolvedSeedProfile = {
-  /** Effective profile after `auto` resolution. */
   profileName: 'fast' | 'managed';
   managedDetected: boolean;
   batchSize: number;
   paceMs: number;
-  /** 0 = disabled */
   checkpointEvery: number;
   progressEvery: number;
   deferIndexes: boolean;

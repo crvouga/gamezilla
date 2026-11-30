@@ -14,7 +14,6 @@ import { createSignal, flush } from 'solid-js';
 import { renderNumberlink } from './numberlink-client-fixture';
 
 // regression: numberlink-recovery-displaces-undo
-// Literal round-four InProgress fixture: two complete paths and a partial third.
 test('three paths use one recovery trigger and remove the chosen path only', () => {
   const paths = [
     PATH_1,
@@ -31,7 +30,6 @@ test('three paths use one recovery trigger and remove the chosen path only', () 
     disabled: false,
     onAction: (action: string) => actions.push(action),
   };
-  // The chooser is the player's support, under the attempt's commands.
   const view = renderNumberlink(() => (
     <>
       <NumberlinkPlayer {...props} />

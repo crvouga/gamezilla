@@ -9,7 +9,6 @@ import { ExampleSection } from '../../storybook/fixtures/example-section';
 
 const PERSON = { kind: 'person' } as const;
 
-/** Every status badge, the host, the viewer, a muted mic, a bot, an open seat. */
 const EVERY_STATE: readonly SpacePerson[] = [
   {
     ...PERSON,
@@ -99,7 +98,6 @@ const SEATS: Readonly<Record<string, SpaceGameSeat>> = {
   },
 };
 
-/** The people row in setup (every badge) and in game (player rings, turn). */
 export default function SpacePeopleRowExample(props: {
   onPerson: (id: string) => void;
   onInvite: () => void;

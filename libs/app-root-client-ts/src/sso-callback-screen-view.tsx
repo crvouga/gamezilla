@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';

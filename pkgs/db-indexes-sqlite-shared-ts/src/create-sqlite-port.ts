@@ -51,7 +51,6 @@ function renderCreateIndexSql(def: IndexDefinition, name: string): string {
 
 export type SqlitePortHandle = {
   readonly db: Database;
-  /** Optional path for copy-eval; memory DBs skip copy. */
   readonly path?: string;
   readonly idleWindow?: boolean;
 };
@@ -126,7 +125,6 @@ function metaTableExists(db: Database): boolean {
 }
 
 async function readOwnedMeta(db: Database): Promise<OwnedMeta[]> {
-  // Planning reads this; it must not create the table (read-only).
   if (!metaTableExists(db)) return [];
   const rows = db
     .query<{ name: string; payload: string }, []>(
@@ -190,8 +188,6 @@ async function evaluateCandidates(
         `EXPLAIN QUERY PLAN SELECT * FROM "${cand.definition.table}" WHERE "${cand.definition.columns[0]?.name ?? 'id'}" = ?`
       )
       .all(1);
-    // A plan served by the candidate's own index is the plan the workload
-    // needs it for: judge the candidate against the plan without it.
     const plan = JSON.stringify(explain).toLowerCase();
     const usesScan =
       plan.includes('scan') || plan.includes(cand.name.toLowerCase());
@@ -257,10 +253,6 @@ async function executeAction(
   }
 }
 
-/**
- * SQLite DbPort. Eval via EXPLAIN QUERY PLAN (copy-eval when path + size allow).
- * Meta in `autoidx_meta`. Defers large online builds.
- */
 export function createSqlitePort(
   handle: SqlitePortHandle,
   options?: { readonly config?: Partial<Config> }

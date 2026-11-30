@@ -76,7 +76,6 @@ async function withApi(
   }
 }
 
-// regression: synthetic-journey-packs-outlive-their-run
 test("monitoring's credential marks the device's anonymous account, and its writes then carry synthetic provenance", async () => {
   await withApi(MONITORED, async ({ db, ports, mark, synthetic }) => {
     expect(await mark(TOKEN)).toBe('unbound');

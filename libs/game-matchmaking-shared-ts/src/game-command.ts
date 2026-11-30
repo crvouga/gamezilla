@@ -59,10 +59,6 @@ async function liveIntent(
   return { actorId, kind };
 }
 
-/**
- * The game after one person's command, decided under both people's owner
- * lock; it may read or write within the command's transaction (`tx`).
- */
 export type GameDecision = (
   game: MultiplayerGame,
   actorId: string,
@@ -70,11 +66,6 @@ export type GameDecision = (
   tx: SqlTx
 ) => MultiplayerGame | Promise<MultiplayerGame>;
 
-/**
- * One person's command on their game, decided on the server against the
- * game as it stands now (a missed first move or a flag already applied).
- * A repeated request keeps its one effect.
- */
 export async function runGameCommand(
   ctx: MutationCtx,
   args: GameCommandInput,
@@ -97,7 +88,6 @@ export async function runGameCommand(
     )
   )
     return;
-  // A device asks to settle what it saw due; an ended game has nothing left.
   if (args.kind === 'settle' && stored.outcome !== 'ongoing') return;
   if (stored.outcome === 'ongoing' && stored.paused_at_ms !== null)
     throw new MutationError(

@@ -19,7 +19,6 @@ test('a device asking to settle a live match that already ended changes nothing'
     );
     const ended = await fixture.stored();
     expect(ended?.outcome).toBe('white');
-    // Her device still showed the durable game ongoing when it asked.
     for (const requestId of ['late-settle-1', 'late-settle-2'])
       await fixture.db.transaction((tx) =>
         settleMultiplayerClockMutation.run(

@@ -37,7 +37,6 @@ import { simulationMatchRoom } from './simulation-match-definition';
 import { withSimulationGameSessions } from './simulation-room-definition';
 import { assertTurnGameCapabilities } from './turn-game-capabilities';
 
-/** One shared product lifecycle, independently bound to each game's execution capabilities. */
 const GAME_SESSIONS: SharedGameModule = {
   id: 'game-session',
   bind: (rules) =>
@@ -68,11 +67,9 @@ type GameParts<C extends TurnGameCapabilities> = Pick<
     ContinuousAutomation<Driver>,
     'parseInput'
   >;
-  /** Authored content may coexist with multiplayer and the rated puzzle feed. */
   readonly puzzleContent?: PuzzleContent;
 };
 
-/** A discrete turn capability can coexist with a simulation on the same game identity. */
 export type TurnGame<C extends TurnGameCapabilities = TurnGameCapabilities> =
   GameParts<C> & {
     readonly rules: GameRules;
@@ -130,7 +127,6 @@ class DefinedGame<C extends TurnGameCapabilities = TurnGameCapabilities>
         ...(turns === undefined ? {} : { turns }),
         ...(continuous === undefined ? {} : { continuous }),
       };
-    // Puzzles are offered through the one puzzle session every space installs.
     this.sharedModules =
       game.capabilities.puzzles === undefined
         ? [GAME_SESSIONS]
@@ -146,14 +142,11 @@ class DefinedGame<C extends TurnGameCapabilities = TurnGameCapabilities>
   }
 }
 
-/** A game with position rules: turns, a simulation, or both. */
 export type GameRegistration<
   C extends TurnGameCapabilities = TurnGameCapabilities,
 > = DefinedGame<C>;
 export type PuzzleGameDefinition = DefinedPuzzleGame;
-/** One registry composes standalone puzzles and rule-bearing games, including games offering both. */
 export type AnyGameRegistration = GameRegistration | PuzzleGameDefinition;
-/** The stronger contract shared turn suites require; a continuous game supplies no fake turns. */
 export type TurnGameDefinition<
   C extends TurnGameCapabilities = TurnGameCapabilities,
 > = DefinedGame<C> & {
@@ -206,7 +199,6 @@ function assertParts<C extends TurnGameCapabilities>(game: Game<C>): void {
     assertSimulation(id, game.rules, game.simulation);
 }
 
-/** Register one game with its product capabilities and optional execution parts. */
 export function defineGame(game: PuzzleOnlyGame): PuzzleGameDefinition;
 export function defineGame<C extends TurnGameCapabilities>(
   game: TurnGame<C> & { readonly puzzleContent: PuzzleContent }

@@ -1,7 +1,3 @@
-/**
- * Optional mobile haptics. No-ops when `navigator.vibrate` is missing.
- */
-
 export type Haptics = {
   readonly light: () => void;
   readonly medium: () => void;

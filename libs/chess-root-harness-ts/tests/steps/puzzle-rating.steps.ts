@@ -1,9 +1,3 @@
-/**
- * The puzzle stats as a chess solver sees them: the played / solved /
- * accuracy figures and the game log. How every game's rating reads on two
- * devices and after offline play is the Games context's.
- */
-
 import {
   readGameLogTitle,
   readStatsFigures,
@@ -34,7 +28,6 @@ async function readFigures(
   };
 }
 
-/** The stats on `device` show exactly these figures (they may still sync). */
 async function untilFigures(
   w: HarnessWorld,
   device: string,
@@ -49,8 +42,6 @@ async function untilFigures(
   await w.s.until((surf) => readFigures(surf, device), { maxMs, pred: same });
 }
 
-// ------------------------------------------------------ stats and game log
-
 Then(
   "{actor}'s stats show {int} played, {int} solved, and {int}% accuracy",
   async (
@@ -62,7 +53,6 @@ Then(
   }
 );
 
-/** How the game log titles a puzzle that ended each way. */
 const LOG_TITLES: Partial<Record<string, RegExp>> = {
   solved: /^Solved/,
   failed: /^Failed/,

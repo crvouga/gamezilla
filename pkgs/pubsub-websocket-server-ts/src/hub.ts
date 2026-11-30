@@ -6,20 +6,13 @@ import {
   parseClientFrame,
 } from '@pkgs/pubsub-websocket-shared-ts/wire';
 
-/**
- * Durable key-value storage the hub keeps its connections in, so a
- * hibernated hub wakes with every subscription it had. A Durable Object's
- * `ctx.storage` in production; a map locally.
- */
 export type HubStore = {
   get(key: string): Promise<unknown>;
   put(entries: Readonly<Record<string, unknown>>): Promise<void>;
   delete(keys: readonly string[]): Promise<void>;
-  /** Every key starting with `prefix`. */
   keys(prefix: string): Promise<readonly string[]>;
 };
 
-/** One accepted socket, found again by its connection id. */
 export type HubSocket = {
   send(raw: string): void;
   close(code: number, reason: string): void;
@@ -27,12 +20,10 @@ export type HubSocket = {
 
 export type HubDeps = {
   readonly store: HubStore;
-  /** The live socket for a connection id; null once it is gone. */
   readonly socket: (connId: string) => HubSocket | null;
   readonly logger: Logger;
 };
 
-/** `|` appears in neither topics nor connection ids. */
 const connectionKey = (connId: string) => `conn|${connId}`;
 const subscriberPrefix = (topic: Topic) => `sub|${topic}|`;
 const subscriberKey = (topic: Topic, connId: string) =>
@@ -52,46 +43,27 @@ function isStoredConnection(value: unknown): value is StoredConnection {
   );
 }
 
-/**
- * Fan-out of best-effort invalidations to WebSocket subscribers.
- *
- * Each connection is admitted with the topics it may hear (decided by the
- * gateway from the stored rows; null for a service connection, which hears
- * everything) and may subscribe to and publish on exactly those. A message
- * goes to every current subscriber of its topic, the publisher included.
- * Nothing is queued or replayed: a missed message is repaired by the
- * subscriber's next read, because Postgres, not the hub, is the record.
- */
 export class PubSubHub {
   private tail: Promise<unknown> = Promise.resolve();
 
   constructor(private readonly deps: HubDeps) {}
 
-  /** A socket was accepted; tell it what it may hear. */
   open(connId: string, grants: readonly Topic[] | null): Promise<void> {
     return this.serially(() => this.admit(connId, grants));
   }
 
-  /** A frame from a connection, handled after every earlier one. */
   message(connId: string, raw: string): Promise<void> {
     return this.serially(() => this.handle(connId, raw));
   }
 
-  /** The socket closed: forget it and everything it subscribed to. */
   close(connId: string): Promise<void> {
     return this.serially(() => this.forget(connId));
   }
 
-  /** Sends `data` (an encoded payload) to every subscriber of `topic`. */
   publish(topic: Topic, data: string): Promise<number> {
     return this.serially(() => this.fanOut(topic, data));
   }
 
-  /**
-   * One event at a time, in arrival order, so a subscribe is stored before
-   * the publish sent behind it is fanned out — on every host, whatever its
-   * storage awaits.
-   */
   private serially<T>(work: () => Promise<T>): Promise<T> {
     const run = this.tail.then(work, work);
     this.tail = run.catch(() => undefined);
@@ -135,7 +107,6 @@ export class PubSubHub {
       this.sendTo(connId, { op: 'suback', topic: frame.topic });
       return;
     }
-    // A publish the grants do not name is dropped; the client never sends one.
     if (granted) await this.fanOut(frame.topic, frame.data);
   }
 
@@ -157,7 +128,6 @@ export class PubSubHub {
       const connId = key.slice(subscriberPrefix(topic).length);
       const socket = this.deps.socket(connId);
       if (socket === null) {
-        // Gone without a close event (the hub was evicted mid-close).
         await this.forget(connId);
         continue;
       }

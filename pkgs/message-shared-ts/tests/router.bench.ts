@@ -1,17 +1,3 @@
-/**
- * Microbenchmark for {@link createMessageRouter} and {@link createComposedMessageRouter}
- * dispatch hot paths.
- *
- * Run:
- *   bun src/message/router.bench.ts
- *
- * The current router is imported normally; the previous implementation is inlined
- * below as `legacyCreateMessageRouter` / `legacyCreateComposedMessageRouter` so we
- * can compare both in the same process under the same JIT.
- *
- * Each scenario runs warmup iterations to stabilize the JIT, then a measured batch.
- * We report ns/op, ops/sec, and (current vs legacy) speedup.
- */
 import { Assert } from '@pkgs/assert-root-shared-ts/assert';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type {
@@ -36,11 +22,6 @@ import {
 
 const WARMUP_ITERS = 200_000;
 const BENCH_ITERS = 2_000_000;
-
-// ---------------------------------------------------------------------------
-// Legacy implementation (verbatim copy of the previous router.ts) used only
-// for side-by-side comparison. Keep this in sync if you change the public API.
-// ---------------------------------------------------------------------------
 
 const legacyValidation: Assert = Assert.validation();
 
@@ -129,7 +110,6 @@ function legacyCreateComposedMessageRouter<TState, TCtx, TOutput>(
       if (prefix === undefined) return fallback(state, ctx, msg);
       const inner = byPrefix.get(prefix);
       if (inner === undefined) return fallback(state, ctx, msg);
-      // The original allocated a closure on every dispatch.
       return inner.dispatch(state, ctx, msg, () => fallback(state, ctx, msg));
     },
     has(msg) {
@@ -140,10 +120,6 @@ function legacyCreateComposedMessageRouter<TState, TCtx, TOutput>(
     },
   };
 }
-
-// ---------------------------------------------------------------------------
-// Bench harness
-// ---------------------------------------------------------------------------
 
 type BenchResult = {
   name: string;
@@ -185,10 +161,6 @@ function printPairs(pairs: Pair[]): void {
     );
   }
 }
-
-// ---------------------------------------------------------------------------
-// Test fixtures
-// ---------------------------------------------------------------------------
 
 const game = createMessageNamespace('game');
 const chat = createMessageNamespace('chat');
@@ -266,10 +238,6 @@ const legacyComposed = buildComposed(
   legacyCreateMessageRouter,
   legacyCreateComposedMessageRouter
 );
-
-// ---------------------------------------------------------------------------
-// Scenarios
-// ---------------------------------------------------------------------------
 
 type Scenario = {
   name: string;
@@ -360,10 +328,8 @@ const scenarios: Scenario[] = [
   },
 ];
 
-// Run pairs interleaved to reduce systematic bias from JIT warmup ordering.
 const pairs: Pair[] = [];
 for (const s of scenarios) {
-  // Two passes per scenario, alternating order; take the better of each.
   const a1 = bench(`${s.name}::current/A`, s.current, s.iters ?? BENCH_ITERS);
   const b1 = bench(`${s.name}::legacy/A`, s.legacy, s.iters ?? BENCH_ITERS);
   const b2 = bench(`${s.name}::legacy/B`, s.legacy, s.iters ?? BENCH_ITERS);

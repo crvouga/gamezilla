@@ -1,8 +1,3 @@
-/**
- * Shared spaces: being in one, leaving and rejoining. A person's devices in
- * these scenarios hydrate their space memberships, so leaving stops notes.
- */
-
 import {
   createSpace,
   endSpace,
@@ -79,17 +74,12 @@ When(
   (w, actor: string, space: string) => leave(w, actor, space)
 );
 
-/** Only the person who started a shared space can end it. */
 Given('the shared space {string} has ended', async (w, space: string) => {
   const host = w.hostOf.get(space);
   if (host === undefined) throw new Error(`nobody started "${space}"`);
   await w.s.apply(mutate, host, endSpace, { spaceId: space });
 });
 
-/**
- * Opening a shared space the person is not in asks for notes the server
- * refuses them (the denied query); the space's name picks nothing else.
- */
 async function openNotIn(w: SyncWorld, actor: string): Promise<void> {
   const id = await ensureDevice(w, app(actor), true);
   await w.s.apply(subscribe, id, notesDeniedQuery.name, {});

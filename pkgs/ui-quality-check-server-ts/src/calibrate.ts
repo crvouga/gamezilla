@@ -1,4 +1,4 @@
-// @io-wall-ok — programmatic calibration composition root.
+// @io-wall-ok
 
 import type { ImageInput } from '@pkgs/ui-quality-check-shared-ts/detectors-types';
 import { calibrationStatistics } from '@pkgs/ui-quality-check-shared-ts/statistics';

@@ -2,12 +2,6 @@ import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { OPPONENT_RATING_KEY } from './search-config';
 
-/**
- * The rating a search is made at. A Synthetic User meets a person at the
- * person's own level: its search takes the rating of the person who has
- * waited longest in the same pool, so no rating range keeps a person from
- * the Synthetic User sent to play them. Everyone else searches at their own.
- */
 export async function searchRating(
   tx: SqlTx,
   args: {

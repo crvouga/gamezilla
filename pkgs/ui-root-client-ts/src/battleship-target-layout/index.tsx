@@ -2,8 +2,9 @@ import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
-import { createUniqueId, For, Show } from 'solid-js';
+import { createSignal, createUniqueId, For, Show } from 'solid-js';
 import styles from './battleship-target-layout.module.css';
+import { createWholeBoardFit } from './whole-board-fit';
 
 /** Visible spatial regions over a square ocean; only the enlarged cells commit input. */
 export function BattleshipRegionOverview(props: {
@@ -111,18 +112,25 @@ export function BattleshipTargetHeader(props: {
 }
 
 /**
- * A whole 10×10 board no taller than the window leaves room for: its key
- * above, Fire, the switch and the person's own seat below.
+ * A whole 10×10 board no taller than its game stage leaves room for: its
+ * key above, Fire, the switch and the person's own seat below. A fixed
+ * stage's room is measured; anywhere else the window's height bounds it.
  */
 export function BattleshipWholeBoard(props: {
   children: JSX.Element;
   /** A finished game also leaves room for its result above the boards. */
   finished?: boolean | undefined;
 }): JSX.Element {
+  const [board, setBoard] = createSignal<HTMLDivElement>();
+  const fit = createWholeBoardFit(board);
   return (
     <div
+      ref={setBoard}
       class={styles['whole']}
       data-finished={String(props.finished === true)}
+      style={{
+        '--whole-board-fit': fit() === undefined ? undefined : `${fit()}px`,
+      }}
       {...dataAttrs({ component: 'BattleshipWholeBoard' })}
     >
       {props.children}

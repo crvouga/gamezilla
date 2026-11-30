@@ -1,4 +1,4 @@
-// @io-wall-ok — local sidecar server composition root.
+// @io-wall-ok
 import { createServer } from '@crvouga/mockingbird-service-s3/server';
 
 export const S3_ACCESS_KEY_ID = 'fixture';

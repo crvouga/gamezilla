@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { requestBugReport } from '@pkgs/feedback-client-ts/request-bug-report';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';

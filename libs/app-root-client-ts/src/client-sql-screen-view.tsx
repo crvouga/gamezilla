@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { ScreenBase } from '@pkgs/ui-root-client-ts/screen-base';
 import type { JSX } from '@solidjs/web';

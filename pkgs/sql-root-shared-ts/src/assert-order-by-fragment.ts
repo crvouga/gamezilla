@@ -1,11 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-/**
- * ORDER BY fragments are interpolated directly into SQL (not parameterized),
- * so we validate them thoroughly to catch programming errors early.
- *
- * An empty string is allowed and passes validation with no checks.
- */
 export function assertOrderByFragment(
   fragment: string
 ): asserts fragment is string {

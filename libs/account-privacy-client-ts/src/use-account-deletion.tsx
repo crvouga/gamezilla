@@ -30,10 +30,6 @@ export function useAccountDeletion() {
     setDenial(decision.allowed ? null : decision);
     return decision.allowed;
   };
-  /**
-   * A refusal's way forward is the notice on the screen, so the confirmation
-   * closes to show it rather than hide it behind the dialog.
-   */
   const refuse = (decision: Decision): never => {
     setDenial(decision);
     setConfirming(false);

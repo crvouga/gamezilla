@@ -20,15 +20,11 @@ async function boardWidth(page: Page, id: string): Promise<number> {
   return board.width;
 }
 
-// regression: game-frame-actions-below-tablet-fold
 test('storybook integration: game frame fit 768x900 keeps Offer draw and Resign in view', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 768, height: 900 });
   await openStory(page, 'screens-games-chess-board--your-turn');
-  // During play Offer draw and Resign wait behind Game menu, the play
-  // screen's one way to the game's commands: it is in the first view, and
-  // so are both commands once it is pressed.
   const inView = async (name: RegExp, scope = page.locator('body')) => {
     const action = await scope.getByRole('button', { name }).boundingBox();
     if (!action) throw new Error(`Missing ${String(name)}`);
@@ -36,7 +32,6 @@ test('storybook integration: game frame fit 768x900 keeps Offer draw and Resign 
   };
   await inView(/^Game menu/);
   await page.getByRole('button', { name: /^Game menu/ }).click();
-  // The menu's own rows, named as the bar names them.
   const menu = page.getByRole('dialog');
   for (const name of [/^Offer draw/, /^Resign/]) await inView(name, menu);
 });

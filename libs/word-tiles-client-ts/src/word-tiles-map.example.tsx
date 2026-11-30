@@ -2,14 +2,11 @@ import { expect, userEvent, within } from 'storybook/test';
 import { assertClear } from './word-tiles-geometry.example';
 import { boardViewTools, closeBoardView } from './word-tiles-view.example';
 
-/** The small map is a locator: inspect the full board and return without placing. */
 export async function expectBoardMap(
   canvasElement: HTMLElement,
   testId: string
 ) {
-  // regression: word-tiles-overview-unreadable-context
   const canvas = within(canvasElement);
-  // On a phone, Find a square is among the view tools behind View.
   const trigger = (await boardViewTools(canvasElement)).getByRole('button', {
     name: 'Find a square',
   });
@@ -19,7 +16,6 @@ export async function expectBoardMap(
   await userEvent.click(trigger);
   const page = within(canvasElement.ownerDocument.body);
   const map = page.getByTestId(`${testId}-map`);
-  // Native bounds before clicking can scroll the map or its enclosing dialog.
   const viewport = map.parentElement;
   if (!viewport) throw new Error('Missing map viewport');
   await assertClear(viewport);

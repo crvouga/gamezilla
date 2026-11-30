@@ -1,9 +1,3 @@
-/**
- * With a `reportDir`, every decided scenario is one `scenario:<name>`
- * obligation of its feature's behavior evidence; a host-limited scenario
- * proved nothing and records nothing.
- */
-
 import { afterAll, expect, test } from 'bun:test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';

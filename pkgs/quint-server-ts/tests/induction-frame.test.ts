@@ -11,7 +11,6 @@ function targets(body: string, step: string): readonly string[] {
 }
 
 test('frame reasoning retains a changed property through helper calls and record fields', () => {
-  // regression: quint-induction-redundant-state-zero
   expect(
     targets(
       `

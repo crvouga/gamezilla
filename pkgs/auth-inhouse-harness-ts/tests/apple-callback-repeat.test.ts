@@ -20,7 +20,6 @@ const CLIENT_ID = 'test.apple-repeat.signin';
 const TEAM_ID = 'TEAMREPEAT';
 const KEY_ID = 'KEYREPEAT1';
 const ALICE_EMAIL = 'alice@icloud.com';
-/** 2026-01-01T00:00:00Z — IdP and relying party share one virtual clock. */
 const START_MS = 1_767_225_600_000;
 
 type Wire = (
@@ -168,8 +167,6 @@ describe('apple form_post callback', () => {
     );
     expect(result.type).toBe('success');
     expect(posted.handoffPolicy).toBeDefined();
-    // The provider cannot know the origin the API redirects to. A form-action
-    // allow-list on this page also restricts that hop in WebKit (upstream #348).
     expect(posted.handoffPolicy).not.toMatch(/(?:^|;)\s*form-action\b/);
     const code = codeOf(
       result.type === 'success' ? (result.url ?? null) : null

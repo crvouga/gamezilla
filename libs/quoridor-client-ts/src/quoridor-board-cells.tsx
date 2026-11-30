@@ -13,7 +13,6 @@ import type {
 
 export type QuoridorTool = 'move' | 'h' | 'v';
 const IDENTITIES = ['one', 'two', 'three', 'four'] as const;
-/** Each pawn's mark, by player. */
 export const PAWN_GLYPHS = ['●', '◆', '▲', '■'] as const;
 
 export function quoridorPlayerName(game: Quoridor, player: number): string {
@@ -98,7 +97,6 @@ function anchorEnabled(
   return tool === 'move' ? legalMove : cell % 9 < 8 && Math.floor(cell / 9) < 8;
 }
 
-/** A finished game keeps showing the winner's goal instead of the next turn's. */
 function isGoal(game: Quoridor, cell: number): boolean {
   const player = game.winner ?? game.turn;
   return game.mode === 'hill'
@@ -117,7 +115,6 @@ export function quoridorBoardCells(
     const cell = (8 - Math.floor(index / 9)) * 9 + (index % 9);
     const id = quoridorCellName(cell);
     const move = legal.includes(cell);
-    // Only a player who may act sees destinations; watchers and finished games do not.
     const moving =
       move && tool === 'move' && interactive && game.winner === null;
     const identity = cellIdentity(game, cell, moving);
@@ -137,7 +134,6 @@ export function quoridorBoardCells(
   });
 }
 
-/** A wall touches four squares. Keep the rest of the position intact on hover. */
 export function withWallPreview(
   cells: readonly CellGridCell[],
   action: string | null,
@@ -168,7 +164,6 @@ export function withWallPreview(
   return next;
 }
 
-/** Name the anchor edge; the board previews the complete two-square wall. */
 export function quoridorBoundary(action: string): string {
   const anchor = action.slice(0, 2);
   return action[2] === 'h'

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { createHeldValue } from '@pkgs/ui-root-client-ts/held-value';
@@ -13,13 +11,6 @@ import {
 } from 'solid-js';
 import { FriendRequestDecisionModal } from './friend-request-decision-modal';
 
-/**
- * Which friend-request decision modal is open (by notification id), held
- * above the virtualized notification rows. Row content remounts whenever its
- * data object identity changes (read-state flips, sync merges) — modal open
- * state kept in the row would die with it, closing the modal from under the
- * user right after they open it.
- */
 export type FriendRequestDecision = {
   readonly openId: () => string | null;
   readonly open: (
@@ -49,7 +40,6 @@ export function FriendRequestDecisionProvider(props: {
   return (
     <FriendRequestDecisionContext value={value}>
       {props.children}
-      {/* Held so the decision fades out still showing the request. */}
       <Show when={held()} keyed>
         {(snapshot) => (
           <FriendRequestDecisionModal
@@ -64,7 +54,6 @@ export function FriendRequestDecisionProvider(props: {
   );
 }
 
-/** Null outside a provider (hosts that render cards standalone). */
 export function useFriendRequestDecisionOptional(): FriendRequestDecision | null {
   return useContext(FriendRequestDecisionContext);
 }

@@ -16,39 +16,16 @@ export type InProcessOpenAuthSessionFault =
   | null;
 
 export type InProcessOpenAuthSessionConfig = {
-  /** Must reach both the API and the identity provider. */
   readonly fetch: HttpFetch;
-  /** The account the simulated person signs in as, by its address. */
   readonly account: { readonly email: string };
-  /** What the simulated person answers on the consent screen (default `allow`). */
   readonly consent?: 'allow' | 'deny';
-  /**
-   * Anything else the person fills in, by field name — Apple's first
-   * authorization asks for a name and "Share / Hide My Email"
-   * (`{ email_choice: 'hide' }`). Unnamed fields keep their defaults.
-   */
   readonly answers?: Readonly<Record<string, string>>;
-  /** Optional fault injection for tests. */
   readonly fault?: InProcessOpenAuthSessionFault;
-  /**
-   * The browser's cookies. Pass one jar per simulated browser so the
-   * provider remembers who signed in last time (its account chooser) — a
-   * fresh jar per sign-in is a private window every time.
-   */
   readonly jar?: AuthCookieJar;
 };
 
-/** Enough to cover launch → provider screens → callback → app, with slack. */
 const MAX_HOPS = 12;
 
-/**
- * A headless stand-in for the sign-in popup.
- *
- * It follows redirects and fills in whatever form the identity provider
- * serves, rather than knowing the provider's URLs — so the in-process
- * simulation walks the same screens a person would, and a provider that
- * changes its flow breaks here instead of silently diverging.
- */
 export function createInProcessOpenAuthSession(
   config: InProcessOpenAuthSessionConfig
 ): OpenAuthSession {
@@ -68,16 +45,11 @@ function faultResult(
   return null;
 }
 
-/**
- * Host-scoped cookies, as a browser keeps them: two providers that both call
- * their session cookie by the same name must never see each other's.
- */
 export type AuthCookieJar = {
   header(url: string): string;
   absorb(url: string, response: Response): void;
 };
 
-/** Cookies are how the provider remembers the browser between screens. */
 export function createAuthCookieJar(): AuthCookieJar {
   const hosts = new Map<string, Map<string, string>>();
   const hostOf = (url: string): string => new URL(url).host;
@@ -104,7 +76,6 @@ type Submission = {
   readonly button: HeadlessButton | null;
 };
 
-/** The first form holding a button that `matches`, with that button. */
 function formWith(
   forms: readonly HeadlessForm[],
   matches: (button: HeadlessButton) => boolean
@@ -116,11 +87,6 @@ function formWith(
   return null;
 }
 
-/**
- * What the person presses: the chooser row with their address on it; the
- * consent answer; backing out when their account is not on offer; or the one
- * button of a hand-off page ("Continue").
- */
 function pickSubmission(
   forms: readonly HeadlessForm[],
   email: string,

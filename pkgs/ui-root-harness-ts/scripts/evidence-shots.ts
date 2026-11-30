@@ -9,23 +9,17 @@ export const VIEWPORTS = {
 export type Viewport = keyof typeof VIEWPORTS;
 
 export type EvidenceShot = {
-  /** File stem; the before and after captures of one screen share it. */
   readonly name: string;
-  /** The Storybook story id. */
   readonly story: string;
   readonly viewports: readonly Viewport[];
-  /** Scan the captured state with axe. */
   readonly axe?: boolean;
-  /** Bring the story to the state worth capturing. */
   readonly prepare?: (page: Page) => Promise<void>;
 };
 
 const BOTH: readonly Viewport[] = ['desktop', 'mobile'];
 const WIDE: readonly Viewport[] = ['desktop', 'mobile', 'ultrawide'];
 
-/** Every screen and state the change is judged on. */
 export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
-  // a. The app's own screens.
   {
     name: 'lobby',
     story: 'screens-spaces-home--populated',
@@ -60,7 +54,6 @@ export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
     story: 'screens-shell-account-menu--open',
     viewports: BOTH,
   },
-  // b. A space open on each game, mid-game.
   {
     name: 'game-chess',
     story: 'screens-games-chess-board--early-game',
@@ -120,7 +113,6 @@ export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
     story: 'screens-games-light-cycles-stage--riding',
     viewports: BOTH,
   },
-  // c. The shell's three states.
   {
     name: 'shell-a-app-bar',
     story: 'screens-shell-app-bar--spaces-current',
@@ -159,7 +151,6 @@ export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
       await page.waitForTimeout(800);
     },
   },
-  // d. Empty, loading, error and offline.
   { name: 'lobby-empty', story: 'screens-spaces-home--empty', viewports: BOTH },
   {
     name: 'lobby-loading',
@@ -196,7 +187,6 @@ export const EVIDENCE_SHOTS: readonly EvidenceShot[] = [
     story: 'screens-games-chess-board--waiting-for-opponent',
     viewports: BOTH,
   },
-  // e. The style guide.
   {
     name: 'style-tokens',
     story: 'foundations-theme-tokens--states',

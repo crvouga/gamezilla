@@ -95,13 +95,11 @@ async function generateExport(
       message: expireExport({ accountId }),
       availableAt: new Date(ctx.clock.now() + 7 * 86_400_000),
     });
-    // Ready late, its due check counts it.
     if (deadline !== null && ctx.clock.now() <= deadline) ports.judged(true);
   } catch {
     await ctx.tx.run(
       sql`UPDATE profile_account_privacy SET export_status = ${'ExportFailed'}, export_detail = ${null}, export_summary = ${null} WHERE owner_id = ${accountId} AND deletion_at IS NULL`
     );
-    // A failed copy is never ready: counted now, since asking again replaces it.
     ports.judged(false);
   }
 }
@@ -112,7 +110,6 @@ type ExportPorts = {
   readonly judged: PrivacyRequestJudged;
 };
 
-/** Erases an account; an erasure that completes by its deadline counts as kept. */
 async function eraseAccountData(
   ctx: OutboxConsumerCtx,
   accountId: string,

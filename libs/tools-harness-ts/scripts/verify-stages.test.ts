@@ -18,8 +18,6 @@ function task(taskId: string, dependencies: string[] = []): VerifyTask {
   };
 }
 
-// The immutable run 40990676678 plan: parts 0..113 had individual history;
-// the remaining 67 used the owning suite's 131-second median.
 const GAME_PART_SECONDS = [
   252,
   44,
@@ -195,10 +193,6 @@ test('staged shared spec preparation leaves all 181 game parts independently sch
 
 // regression: verify-private-generator-inputs-make-spec-consumers
 test('a shared producer brings its private generators along instead of becoming a fan-in', () => {
-  // Nightly run 42760439972: feature variants read the sounds and tokens
-  // generators, which nothing else reads, so the planner called it a fan-in
-  // and ran all 181 game spec parts on the one consumers runner past its
-  // 3000 s deadline.
   const owner = '@libs/games-harness-ts';
   const identity = task('@libs/tools-harness-ts#generate:identity');
   const sounds = task('//#task:sounds:generate', [identity.taskId]);

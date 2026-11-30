@@ -1,11 +1,3 @@
-/**
- * Every game's known puzzles in the one catalogue beside every other
- * game's: written through the catalogue writer, each enters its game's
- * namespace and a copy under another id is kept out as a duplicate; the
- * pool, the nearest read and the device's next pick for a game offer its
- * own puzzles and never another game's.
- */
-
 import { expect, test } from 'bun:test';
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { buildPuzzleCandidatesSql } from '@libs/game-puzzle-shared-ts/next-puzzle-selection';
@@ -50,7 +42,6 @@ function admitted(record: PuzzleRecord) {
   return admission.row;
 }
 
-/** A catalogue holding every conformance game's known puzzles. */
 async function catalogue(): Promise<SqlClient> {
   const db = await openConformanceDb([...BILLING_TABLES, ...PUZZLE_TABLES]);
   expect(
@@ -63,7 +54,6 @@ async function catalogue(): Promise<SqlClient> {
   return db;
 }
 
-/** The ids a catalogue read returns for `params`, as the server runs it. */
 async function idsOf(
   db: SqlClient,
   query: typeof chessPuzzlePool | typeof chessPuzzleNearest,

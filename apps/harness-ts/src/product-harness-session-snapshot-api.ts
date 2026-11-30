@@ -1,7 +1,3 @@
-/**
- * Snapshot + palette methods attached onto a product-harness session façade.
- */
-
 import type {
   ProductHarnessPaletteCommand,
   ProductHarnessSession,

@@ -1,14 +1,3 @@
-/**
- * The forbidden patterns of each package kind, read straight from syntax.
- *
- * This is the second, independent reading behind `verify:patterns`: it parses
- * a package's own files and nothing else, uses no type information, honors no
- * comment, and shares no rule list with the lint presets. A lint preset that
- * is weakened, or a directive that silences it, leaves every finding here.
- *
- * Pure over the given texts.
- */
-
 import ts from 'typescript';
 import type { PackageKind } from './package-kind';
 import { isComposer } from './package-kind';
@@ -64,7 +53,6 @@ function scriptKind(path: string): ts.ScriptKind {
   return ts.ScriptKind.TS;
 }
 
-/** Every name the file binds; a use of one of them is not the global. */
 function declaredNames(file: ts.SourceFile): ReadonlySet<string> {
   const names = new Set<string>();
   function bind(name: ts.Node | undefined): void {
@@ -100,7 +88,6 @@ function declaredNames(file: ts.SourceFile): ReadonlySet<string> {
   return names;
 }
 
-/** Whether `node` names a value or type, rather than a member or a label. */
 function isReference(node: ts.Identifier): boolean {
   const parent = node.parent;
   if (ts.isPropertyAccessExpression(parent)) return parent.expression === node;
@@ -144,7 +131,6 @@ function tagText(tag: ts.JsxTagNameExpression): string {
   return tag.getText();
 }
 
-/** The words of a literal that could each be a CSS value or a utility class. */
 function words(text: string): readonly string[] {
   return text.split(/[\s,;()'"`]+/).filter((word) => word.length > 0);
 }
@@ -180,7 +166,6 @@ function utilityClass(text: string): string | undefined {
   const tokens = text.split(/\s+/).filter((token) => token.length > 0);
   const hit = tokens.find((token) => UTILITY_CLASS.test(token));
   if (hit !== undefined) return hit;
-  // Two bare layout words side by side (`box text`) are a class string too.
   const bare = tokens.filter((token) => UTILITY_COMPANION.test(token));
   return tokens.length > 1 && bare.length === tokens.length
     ? bare[0]
@@ -236,7 +221,6 @@ function memberName(name: ts.PropertyName | undefined): string | undefined {
   return undefined;
 }
 
-/** `import type { JSX } from '@solidjs/web'` names types and loads nothing. */
 function isTypeOnlyImport(specifier: ts.Node): boolean {
   const declaration = specifier.parent;
   return (
@@ -520,7 +504,6 @@ function checkScript(
       );
 }
 
-/** Whether a relative specifier climbs out of the package root. */
 function escapesPackage(path: string, specifier: string): boolean {
   const stack = path.split('/').slice(0, -1);
   for (const part of specifier.split('/')) {
@@ -604,7 +587,6 @@ function checkMarkupFile(
       report(match.index, rule, message);
 }
 
-/** Every forbidden pattern in `sources` (package-relative paths) for a package of `kind`. */
 export function patternViolations(
   kind: PackageKind,
   sources: readonly PatternSource[]
@@ -630,7 +612,6 @@ export function patternViolations(
   return out;
 }
 
-/** Whether the pattern pass reads `path`. */
 export function isPatternSource(path: string): boolean {
   return (
     SCRIPT_FILE.test(path) || STYLE_FILE.test(path) || MARKUP_FILE.test(path)

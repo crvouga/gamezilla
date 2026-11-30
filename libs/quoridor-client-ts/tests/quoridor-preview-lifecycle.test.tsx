@@ -73,7 +73,6 @@ test('an incoming move clears both the selected and focused wall preview', () =>
     advance();
     flush();
     expect(view.queryByTestId('lifecycle-wall-commit')).toBeNull();
-    // The new turn starts with the pawn tool, so the anchor square drops its wall suffix.
     expect(
       view
         .getByTestId('lifecycle-action-d4')

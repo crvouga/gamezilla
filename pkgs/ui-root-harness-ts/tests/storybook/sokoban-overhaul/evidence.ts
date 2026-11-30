@@ -1,4 +1,4 @@
-// @io-wall-ok — automated browser evidence, using the test-owned Storybook server.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import axe from 'axe-core';
 
@@ -12,8 +12,6 @@ export async function openSokoban(
       ? route.continue()
       : route.abort()
   );
-  // Storybook's highlight addon re-scans every element on each DOM change;
-  // it is dev tooling, not the game, so it stays off for timing evidence.
   await page.addInitScript(() => {
     (
       globalThis as { __STORYBOOK_HIGHLIGHT_INITIALIZED?: boolean }
@@ -36,8 +34,6 @@ export async function capture(page: Page, info: TestInfo, state: string) {
   await info.attach(state, { path, contentType: 'image/png' });
 }
 
-/** Scan the story with axe; `state` names the report, so scans in one test
- *  keep separate files. */
 export async function accessibility(
   page: Page,
   info: TestInfo,
@@ -53,7 +49,6 @@ export async function accessibility(
     body: JSON.stringify(result, null, 2),
     contentType: 'application/json',
   });
-  // A summary in the job log, readable from the hosted run itself.
   process.stdout.write(
     `SOKOBAN_AXE ${JSON.stringify({
       test: info.title,

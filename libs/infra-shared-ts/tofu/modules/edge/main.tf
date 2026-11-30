@@ -1,7 +1,3 @@
-# Public hostnames → Workers. Runs after `wrangler deploy` has created the
-# scripts. Custom domains are stateless: Cloudflare re-issues their
-# certificates on create.
-
 terraform {
   required_providers {
     cloudflare = { source = "cloudflare/cloudflare" }

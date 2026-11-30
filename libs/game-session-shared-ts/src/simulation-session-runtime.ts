@@ -47,7 +47,6 @@ export type SimulationSessionView = {
   readonly execution: SimulationExecution | undefined;
 };
 export type SimulationSessionBinding = {
-  /** Every server or local authority saves its published court through its existing room store. */
   readonly persist: RoomRuntimePorts<Message>['checkpoint'];
   readonly project?: (
     state: RoomState,
@@ -71,7 +70,6 @@ export type SimulationSessionBinding = {
   readonly inputProcessed: (milliseconds: readonly number[]) => void;
 };
 
-/** Shared execution attached to an existing custom or matched session. */
 export class SessionSimulation
   implements RoomRuntime<RoomState, Message, string>
 {
@@ -311,11 +309,6 @@ export class SessionSimulation
     this.authority.publish();
   }
 
-  /**
-   * A continuing arena keeps running for everyone else: only the absent
-   * seats' waiting inputs are fenced, present players keep their input epoch,
-   * and absent seats retire after the grace period.
-   */
   private continueWithout(
     view: SimulationSessionView,
     missing: readonly GameSide[]
@@ -332,10 +325,6 @@ export class SessionSimulation
     this.authority!.publish();
   }
 
-  /**
-   * The persisted absence deadline: any absence of a paused game, or the
-   * absence of every controller of a continuing one.
-   */
   private deadline(
     view: SimulationSessionView,
     missing: readonly GameSide[],

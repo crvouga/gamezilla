@@ -4,11 +4,6 @@ import type { DenialReason } from '@pkgs/permissions-shared-ts/policy';
 
 const PROOF_MINUTES = ACCOUNT_PROOF_MAX_AGE_MS / 60_000;
 
-/**
- * The only registry of unlock / upsell copy (§22.5): policy config names copy
- * by key (`titleKey`, `bodyKey`, `ctaTarget`), this maps keys to Lingui
- * messages. Unknown keys fall back to the reason's neutral copy.
- */
 const COPY: Readonly<Record<string, () => string>> = {
   'unlock.puzzle-management.title': () =>
     t`Only the puzzle team can load puzzles`,
@@ -48,7 +43,6 @@ const CTA: Readonly<Record<string, () => string>> = {
   signup: () => t`Sign in`,
 };
 
-/** Where a config `ctaTarget` navigates (app routes); `signup` opens sign-in. */
 const CTA_ROUTE: Readonly<Record<string, string>> = {
   billing: '/more/billing',
 };
@@ -79,7 +73,6 @@ export function denialReasonTitle(reason: DenialReason | undefined): string {
   return REASON_TITLE[reason ?? 'not_granted']();
 }
 
-/** "Resets in 4 h" / "Resets in 12 min" for a decision's `resetsAtMs`. */
 export function resetsInLabel(resetsAtMs: number, nowMs: number): string {
   const minutes = Math.max(1, Math.ceil((resetsAtMs - nowMs) / 60_000));
   if (minutes < 60) return t`Resets in ${minutes} min`;

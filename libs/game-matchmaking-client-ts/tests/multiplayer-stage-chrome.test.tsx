@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The matchmaking home and the search drawn as a game's own stage: the
- * chosen clock is one row over the Find command, and a search is a state
- * on the board's place over the person's seat, with Stop at the foot.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import { cleanup, screen } from '@solidjs/testing-library';
 import { mountPlaces } from './multiplayer-places-fixture';
@@ -29,14 +22,11 @@ test('a timed game puts its chosen clock as one row directly over Find, in the d
     const row = screen.getByTestId('multiplayer-open-time-control');
     const find = screen.getByTestId('multiplayer-find');
     expect(dock?.contains(row)).toBe(true);
-    // Words and speed, not shorthand.
     expect(row.textContent).toContain('3 min');
     expect(row.textContent).toContain('Blitz');
     expect(row.getAttribute('aria-label')).toContain('Time control');
-    // Directly above the command: nothing sits between the row and Find.
     const choice = screen.getByTestId('multiplayer-time-control-choice');
     expect(choice.nextElementSibling).toBe(find);
-    // One row for the clock, and only the ratings row stays in the hub.
     expect(
       container.querySelectorAll(
         '[data-testid="multiplayer-open-time-control"]'
@@ -93,25 +83,21 @@ test('a search is a state on the board place, over the person and their clock, w
     });
     const stage = container.querySelector('[data-component="GameSearchStage"]');
     expect(stage?.querySelector('h2')?.textContent).toBe('Searching…');
-    // What is sought and how long, in the stage's own words.
     expect(screen.getByTestId('multiplayer-waiting').textContent).toContain(
       'Looking for a 5+3 Chess opponent.'
     );
     expect(screen.getByTestId('multiplayer-waiting-seconds').textContent).toBe(
       '9'
     );
-    // The person's seat, with their chosen clock in words, stays visible.
     const seat = screen.getByTestId('multiplayer-search-seat');
     expect(stage?.contains(seat)).toBe(true);
     expect(seat.contains(screen.getByTestId('you-name'))).toBe(true);
     expect(screen.getByTestId('multiplayer-waiting-clock').textContent).toBe(
       '5 min + 3 sec'
     );
-    // The clock is said once: the card's line names no time.
     expect(
       container.querySelector('[data-component="GameModeCard"]')?.textContent
     ).not.toContain('5 min');
-    // Stop is the bottom command.
     const dock = container.querySelector('[data-component="GameLobbyDock"]');
     expect(dock?.contains(screen.getByTestId('multiplayer-stop'))).toBe(true);
     cleanup();

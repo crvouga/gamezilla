@@ -3,7 +3,6 @@ import { composeRoomModules } from '@libs/spaces-shared-ts/load-game-plugins';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { bots, rules } from './reference-game';
 
-/** An empty application and an independent consumer of the public contract. */
 export function isolatedFrameworkProof() {
   const empty = createTurnGames([]);
   const emptyRooms = composeRoomModules(

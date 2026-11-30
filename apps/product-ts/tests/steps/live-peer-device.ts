@@ -74,7 +74,6 @@ export function liveJourneyPeerDevice(
         'confirmPreviousPeerAccount'
       );
       const next = await openDevice(target);
-      // Keep ownership of a failed sign-in device and the original account's cleanup access.
       const pending = devices.previousPeers.push(next) - 1;
       devices.shown = next;
       await prepare(next, 'signed-in');

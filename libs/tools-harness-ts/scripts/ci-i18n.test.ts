@@ -69,7 +69,6 @@ describe('lingui catalog scope', () => {
     });
   }
 
-  // regression: gate-inputs-name-missing-files
   test('ci:i18n hashes the config files the gate reads', () => {
     const inputs =
       readTurboTasks(REPO_ROOT)['@libs/tools-harness-ts#ci:i18n']?.inputs ?? [];
@@ -78,7 +77,6 @@ describe('lingui catalog scope', () => {
   });
 
   test('the extracted catalog is never committed', () => {
-    // regression: committed-lingui-catalog-merge-conflicts
     const ignore = readFileSync(join(REPO_ROOT, '.gitignore'), 'utf8');
     expect(ignore).toContain('libs/app-root-shared-ts/locales/*/messages.po');
   });

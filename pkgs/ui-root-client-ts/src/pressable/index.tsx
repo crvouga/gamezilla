@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { RadiusToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';
@@ -21,10 +19,8 @@ import { LinkHost } from '../link-host';
 import type { SpacingProps } from '../space-classes';
 import { spacingClass } from '../space-classes';
 
-/** Which kind of "current" the region is, for `aria-current`. */
 export type PressableCurrent = 'page' | 'step' | 'location' | 'date' | 'time';
 
-/** What the region opens, for `aria-haspopup`. */
 export type PressablePopup = 'menu' | 'listbox' | 'dialog' | 'tree' | 'grid';
 
 export type PressableProps = SpacingProps &
@@ -100,7 +96,6 @@ function ariaCurrent(
   return region.selected === true ? 'true' : undefined;
 }
 
-/** A click the browser should keep: new tab, new window, download. */
 function isModifiedClick(event: MouseEvent): boolean {
   return (
     event.button !== 0 ||

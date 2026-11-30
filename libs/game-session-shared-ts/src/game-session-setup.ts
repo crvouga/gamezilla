@@ -19,20 +19,11 @@ import {
   gameSessionPersonSide,
 } from './game-session-state';
 
-/**
- * The private setups of a space's game sessions. A setup is chosen with its
- * side's readiness and recorded as an event only its person reads (a bot's
- * is read by nobody): the room holds every setup, a device only its own
- * person's, and the game session itself, which everyone in the space sees,
- * holds none.
- */
-
 const setupSchema = z.string().min(1).max(512);
 const setupChosenSchema = z
   .object({
     gameId: z.string().min(1),
     side: z.enum(GAME_SESSION_SIDES),
-    /** The person the setup is private to; empty for a bot's. */
     person: z.string(),
     setup: setupSchema,
   })
@@ -63,7 +54,6 @@ export const GameSessionSetupsAttr = ns.json(
   (v): GameSessionSetups => (v === undefined ? {} : setupsSchema.parse(v))
 );
 
-/** A setup event is read only by its person; every other game-session event is public. */
 export function gameSessionSetupAudience(
   event: Message
 ): readonly string[] | null {
@@ -85,7 +75,6 @@ export function reduceGameSessionSetup(
   };
 }
 
-/** The setups of the games still kept, so a finished game's own setup stays reviewable. */
 export function keptGameSessionSetups(
   state: RoomState,
   games: GameSessions
@@ -102,7 +91,6 @@ export function keptGameSessionSetups(
     : { ...state, ...GameSessionSetupsAttr(next) };
 }
 
-/** The game's private setup rules, when its sides prepare one. */
 export function gameSessionSetupRules(
   game: GameSession,
   rules: TurnGames
@@ -110,7 +98,6 @@ export function gameSessionSetupRules(
   return rules.forPosition(game.fen).setup;
 }
 
-/** Both sides' setups, as only the authority holds them together; `null` until both exist. */
 export function gameSessionSetups(
   state: RoomState,
   game: GameSession
@@ -128,7 +115,6 @@ export function gameSessionSetups(
         };
 }
 
-/** The sides of `game` whose setup this copy of the space holds. */
 export function gameSessionSetupSides(
   state: RoomState,
   game: GameSession
@@ -137,7 +123,6 @@ export function gameSessionSetupSides(
   return game.sides.filter((side) => setup[side] !== undefined);
 }
 
-/** `person`'s own setup for `game`, as their copy of the space holds it. */
 export function ownGameSessionSetup(
   state: RoomState,
   game: GameSession,

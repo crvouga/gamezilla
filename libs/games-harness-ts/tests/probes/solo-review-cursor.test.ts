@@ -25,7 +25,6 @@ const SOLO_CASE: ReviewCase = {
   lineMode: 'solver-only',
 };
 
-/** A controller probe, independent of the consumer's fixture catalogue. */
 function openReview(initial: number | null = 2, probe: ReviewCase = SOLO_CASE) {
   const registered = probe.game.shared.turnGame;
   const puzzles = registered.capabilities.puzzles;
@@ -46,7 +45,6 @@ function openReview(initial: number | null = 2, probe: ReviewCase = SOLO_CASE) {
     flush();
   };
   let model: PuzzleReviewBoardModel | undefined;
-  // Providers render their children when mounted, so the probe is mounted.
   const dispose = render(
     () =>
       createComponent(TurnGamesProvider, {

@@ -9,7 +9,6 @@ import { GameSessionsAttr } from './game-session-state';
 import { checkpointRoomSimulation } from './simulation-room-checkpoint';
 import type { LocalSimulationCheckpoint } from './simulation-session-state';
 
-/** The existing offline game-session queue preserves only its creator's local game. */
 export function checkpointLocalSimulation(
   state: RoomState,
   ctx: GameCommandContext,

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';

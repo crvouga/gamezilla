@@ -1,10 +1,3 @@
-/**
- * Row sources for the §35 validation job: a CSV (Lichess or load-file shape,
- * plain or `.zst`, via the seed's archive resolver) or the live
- * `chess_puzzles` table, paged by id so the whole database streams in
- * bounded memory.
- */
-
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
@@ -27,7 +20,6 @@ type StoredPuzzleRow = {
   readonly opening_tags: unknown;
 };
 
-/** Streams every record of a resolved CSV archive into `report`. */
 export async function validatePuzzleArchive(
   resolved: ResolvedSource,
   report: PuzzleValidationReport
@@ -38,7 +30,6 @@ export async function validatePuzzleArchive(
   });
 }
 
-/** Streams every live `chess_puzzles` row (keyset pages by id) into `report`. */
 export async function validatePuzzleTable(
   db: Pick<SqlTx, 'query'>,
   report: PuzzleValidationReport,

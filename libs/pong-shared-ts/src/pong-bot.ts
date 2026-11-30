@@ -9,7 +9,6 @@ const LEVELS = {
   hard: { reactionMs: 80, error: 16, anticipation: 1 },
 } as const;
 
-/** Reflects an unfolded vertical trajectory through the court's two walls. */
 function reflectedY(y: number, config: PongConfig): number {
   const span = config.height - config.ballRadius * 2;
   const wrapped =
@@ -17,7 +16,6 @@ function reflectedY(y: number, config: PongConfig): number {
   return config.ballRadius + (wrapped <= span ? wrapped : 2 * span - wrapped);
 }
 
-/** Delayed decisions and imperfect aiming; physical speed and input validation are unchanged. */
 export function pongReactionTicks(
   config: PongConfig,
   difficulty: PongDifficulty
@@ -36,7 +34,6 @@ export function pongBot(
   const level = LEVELS[difficulty];
   const reactionTicks = pongReactionTicks(config, difficulty);
   return (state: PongState, context: SimulationContext): PongInput => {
-    // The current control is part of the serializable state, not a hidden bot timer.
     if ((context.tick - 1) % reactionTicks !== 0)
       return state.paddles[side].input;
     const toward = side === 'left' ? state.ball.vx < 0 : state.ball.vx > 0;

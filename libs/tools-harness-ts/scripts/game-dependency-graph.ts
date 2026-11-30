@@ -6,7 +6,6 @@ export type GamePackage = {
   readonly devDependencies?: Readonly<Record<string, string>>;
 };
 
-/** Every shortest path by which a non-composition package reaches a foreign game. */
 export function forbiddenGamePaths(
   root: GamePackage,
   workspace: ReadonlyMap<string, GamePackage>

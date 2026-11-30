@@ -1,4 +1,4 @@
-// @io-wall-ok — controlled browser network handshake; test-owned pages and files.
+// @io-wall-ok
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -44,7 +44,6 @@ for (const [story, width] of cases) {
       contentType: 'application/json',
     });
     expect.soft(held.state).toEqual(ready.state);
-    // Same-run, same-OS oracle in test output; never writes shared references.
     const name = [
       'pkgs',
       'ui-root-harness-ts',

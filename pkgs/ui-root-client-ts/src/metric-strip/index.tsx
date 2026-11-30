@@ -7,7 +7,6 @@ export type SummaryMetric = {
   readonly label: JSX.Element;
   readonly value: JSX.Element;
   readonly detail?: JSX.Element;
-  /** Rendered as the fact's `data-testid`, for a harness that reads it. */
   readonly testId?: string | undefined;
 };
 export type MetricStripProps = {

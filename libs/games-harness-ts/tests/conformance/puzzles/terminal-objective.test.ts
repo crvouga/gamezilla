@@ -12,8 +12,6 @@ forEveryTurnGame(import.meta.path, (game) => {
       const idx = fixture.record.line.length - 1;
       const action = fixture.record.line[idx]!;
       const position = c.trail(fixture)[idx]!;
-      // The plugin's result is the input authority being tested here;
-      // the shared rules laws independently hold its known game results.
       const played = c.rules.play(position, action, '', []);
       expect(played).not.toBeNull();
       const wins = played!.winner === fixture.solverSide;

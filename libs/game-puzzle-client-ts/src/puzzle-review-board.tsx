@@ -97,8 +97,6 @@ function PuzzleReview(props: {
     })
   );
 
-  // §7 arrow keys / Home / End. Only the review surface binds them: the play
-  // board consumes the arrows itself for square-cursor navigation.
   useDocumentShortcuts({
     enabled: model.ready,
     onKeyDown: (ev) => {
@@ -110,7 +108,6 @@ function PuzzleReview(props: {
     },
   });
 
-  // One recognizer for the board's lifetime: it remembers where a press began.
   const swipe = puzzleSwipeHandlers(model.onNavigate);
   return (
     <BoardFit

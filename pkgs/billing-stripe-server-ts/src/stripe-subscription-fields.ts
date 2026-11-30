@@ -1,7 +1,3 @@
-/**
- * Reading Stripe's subscription and customer objects into the port's
- * vocabulary: the one place a Stripe field name is read.
- */
 import type { Membership } from '@pkgs/billing-root-shared-ts/membership';
 import type { PlusMembershipOffer } from '@pkgs/billing-root-shared-ts/offer';
 import { membershipStatusOf } from '@pkgs/billing-stripe-shared-ts/membership-status';
@@ -32,7 +28,6 @@ export function readNumber(
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-/** A field holding an id, or the expanded object when a caller expanded it. */
 export function readId(record: UnknownRecord, key: string): string | null {
   const value = record[key];
   if (typeof value === 'string') return value.length > 0 ? value : null;
@@ -45,7 +40,6 @@ export function firstItem(subscription: UnknownRecord): UnknownRecord | null {
   return Array.isArray(items?.['data']) ? asRecord(items['data'][0]) : null;
 }
 
-/** Reads whichever of the (API-version dependent) period-end fields exists. */
 export function readPeriodEndMs(subscription: UnknownRecord): number | null {
   const seconds =
     readNumber(firstItem(subscription), 'current_period_end') ??
@@ -53,7 +47,6 @@ export function readPeriodEndMs(subscription: UnknownRecord): number | null {
   return seconds === null ? null : seconds * 1000;
 }
 
-/** Which of our offer prices the subscription's first item is charged at. */
 export function readOfferPriceKey(
   subscription: UnknownRecord,
   offer: PlusMembershipOffer
@@ -68,11 +61,6 @@ export function readOfferPriceKey(
   return null;
 }
 
-/**
- * When access runs out. A subscription canceled immediately keeps its
- * `current_period_end` in the future, so an ended one ends at `ended_at` when
- * that came first — the paid period it lost is not a period it still has.
- */
 export function accessEndMs(
   subscription: UnknownRecord,
   ended: boolean
@@ -84,11 +72,6 @@ export function accessEndMs(
   return periodEndMs === null ? endedAtMs : Math.min(periodEndMs, endedAtMs);
 }
 
-/**
- * Stripe's customer balance is negative when the customer has credit. The
- * port's credit is that amount in cents, and never below nothing. A payload
- * that is not a customer (or has no balance) is unread.
- */
 export function creditCentsFromCustomer(
   record: UnknownRecord | null
 ): number | undefined {

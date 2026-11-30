@@ -1,10 +1,3 @@
-/**
- * Paddle adapter for the membership port — the counterpart of
- * `StripeMembershipBilling`. The only file that knows a Paddle status name,
- * event name or custom-data key. It reaches Paddle only over its REST API
- * with a server-side key and learns what changed only from signed webhooks;
- * the app cannot tell it from Stripe.
- */
 import type {
   CallbackResult,
   Membership,
@@ -40,22 +33,15 @@ import type {
 } from './wire';
 import { PADDLE_CUSTOM_DATA, PADDLE_SIGNATURE_HEADER } from './wire';
 
-/** The adapter's id: it keys stored data, so it never changes. */
 export const PADDLE_PROVIDER = 'paddle';
 
 export type PaddleMembershipBillingOptions = {
   readonly apiKey: string;
-  /** Without it callbacks fail closed while checkout/portal keep working. */
   readonly webhookSecret: string | null;
   readonly offer: PlusMembershipOffer;
   readonly now: () => number;
   readonly fetch: PaddleFetch;
-  /** Defaults to Paddle's sandbox or live origin, by the key's prefix. */
   readonly origin?: string;
-  /**
-   * A Paddle hosted checkout link. Checkout appends the transaction to it;
-   * without one, people go to the account's default payment link.
-   */
   readonly checkoutUrl?: string | null;
 };
 
@@ -69,11 +55,6 @@ function readTimeMs(value: string | null | undefined): number | null {
   return Number.isFinite(ms) ? ms : null;
 }
 
-/**
- * When access runs out. A live subscription runs to its billing period's end;
- * Paddle clears the period once a subscription is paused or canceled, so an
- * ended one ends when it stopped — or at the period end, if that came first.
- */
 function accessEndMs(
   subscription: PaddleSubscription,
   ended: boolean
@@ -97,7 +78,6 @@ function toMembership(
   return {
     status,
     periodEndMs: accessEndMs(subscription, status === 'ended'),
-    // A scheduled cancel or pause both stop the membership at the period end.
     endsAtPeriodEnd:
       status !== 'ended' && (scheduled === 'cancel' || scheduled === 'pause'),
   };
@@ -199,10 +179,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
     });
   }
 
-  /**
-   * Paddle keys customers by email: minting one for an email it already
-   * knows is a conflict, and the customer it names is the one to use.
-   */
   private async mintCustomer(input: StartCheckoutInput): Promise<string> {
     if (input.email === null) {
       throw new Error(
@@ -262,7 +238,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
     return url.toString();
   }
 
-  /** The subscription Paddle holds for `customerId` that is live, if any. */
   private async liveSubscription(
     customerId: string
   ): Promise<PaddleSubscription | null> {
@@ -281,14 +256,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
     );
   }
 
-  /**
-   * The customer's one checkout that can still take a payment, or `null`.
-   * Paddle has no idempotency keys, so two checkouts started at once can
-   * both be created. Every caller keeps the oldest (Paddle ids sort by
-   * creation) and cancels the rest, so they all hand back the same checkout
-   * and only it can take a payment. Paddle's hosted checkout has no return
-   * URL of its own, so any open one will do.
-   */
   private async openCheckout(
     customerId: string
   ): Promise<PaddleTransaction | null> {
@@ -298,7 +265,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
     return kept ?? null;
   }
 
-  /** Cancels ready transactions; one already canceled or settled is done. */
   private async cancelCheckouts(
     transactions: readonly PaddleTransaction[]
   ): Promise<void> {
@@ -310,8 +276,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
           { status: 'canceled' }
         );
       } catch (error) {
-        // Already canceled by the other caller (or no longer open): done.
-        // Anything else (auth, rate limit, outage) must fail the checkout.
         if (
           !(error instanceof PaddleApiError) ||
           ![400, 404, 409, 422].includes(error.status)
@@ -364,8 +328,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
       );
     }
     const price = await this.priceFor(spec.catalogPriceId);
-    // The trial rides on the price itself (`reconcilePaddleOffer`), and the
-    // transaction's custom data is copied onto the subscription it creates.
     const transaction = await this.api.data<PaddleTransaction>(
       'POST',
       '/transactions',
@@ -376,7 +338,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
         custom_data: { [PADDLE_CUSTOM_DATA.accountId]: input.accountId },
       }
     );
-    // A checkout started at the same moment may have been created too.
     const kept = (await this.openCheckout(customer)) ?? transaction;
     return {
       kind: 'checkout',
@@ -425,10 +386,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
     return match?.key ?? null;
   }
 
-  /**
-   * The subscription as Paddle reports it now. One Paddle does not know is
-   * nothing to project; any other failure throws so the delivery is retried.
-   */
   private async current(id: string): Promise<PaddleSubscription | null> {
     try {
       return await this.api.data<PaddleSubscription>(
@@ -460,9 +417,6 @@ export class PaddleMembershipBilling implements MembershipBilling {
     }
     const id = readString(event.data.id);
     if (id === null) return { kind: 'ignored' };
-    // Paddle delivers duplicates and out of order; the payload is a snapshot
-    // from whenever the event fired. Re-read so every delivery reports now;
-    // a cancellation is final, whatever a lagging read still says.
     const subscription = await this.current(id);
     if (subscription === null) return { kind: 'ignored' };
     const change = this.changeOf(
@@ -479,16 +433,10 @@ export class PaddleMembershipBilling implements MembershipBilling {
     return subscription === null ? null : this.changeOf(subscription, false);
   }
 
-  /** Paddle's paid return does not name the checkout; its news carries it. */
   readPaidCheckout(_sessionId: string): Promise<null> {
     return Promise.resolve(null);
   }
 
-  /**
-   * What a subscription as Paddle reports it now means for the membership —
-   * the one reading every callback, re-check and checkout shares. `null`
-   * when it names no customer.
-   */
   private changeOf(
     subscription: PaddleSubscription,
     ended: boolean

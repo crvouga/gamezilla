@@ -1,7 +1,6 @@
 import type { SimulationExecution } from '@pkgs/turn-game-shared-ts/simulation-execution';
 import type { SimulationCheckpoint } from './simulation-session-state';
 
-/** An already queued authority checkpoint may trail a newer presence change. */
 export function staleSimulationCheckpoint(
   before: SimulationExecution | undefined,
   checkpoint: SimulationCheckpoint

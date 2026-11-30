@@ -56,7 +56,6 @@ function usePuzzlePlayRoomSelectors() {
 
 export function usePuzzleSolver(args: { puzzleId: Accessor<string> }): {
   displayPosition: Accessor<string | null>;
-  /** What the board paints: `displayPosition`, plus a wrong move awaiting retry. */
   boardPosition: Accessor<string | null>;
   layoutKey: Accessor<number>;
   status: Accessor<SolveStatus>;
@@ -91,8 +90,6 @@ export function usePuzzleSolver(args: { puzzleId: Accessor<string> }): {
 
   const totalTokens = createMemo(() => lineLength(room.roomMoves()));
 
-  // Nothing paints until the room holds this puzzle: a previous puzzle's
-  // position (and orientation) never flashes first (§5 no visible flip).
   const opponentInput = createMemo(() => ({
     puzzleId: args.puzzleId(),
     startPosition: room.startPosition(),

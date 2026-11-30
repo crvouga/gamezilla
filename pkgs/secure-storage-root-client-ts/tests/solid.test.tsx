@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import {
   createSecureStorageItem,
@@ -29,7 +27,6 @@ function createMemoryStorage(
 }
 
 function Item(props: { readonly storageKey: string }): JSX.Element {
-  // The key is fixed for the component's lifetime (mirrors useSecureStorageItem).
   const item = createSecureStorageItem(untrack(() => props.storageKey));
   return (
     <output>

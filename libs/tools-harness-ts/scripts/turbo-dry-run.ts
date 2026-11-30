@@ -1,4 +1,4 @@
-// @io-wall-ok — spools process output to an owned temporary file and reads bounded chunks.
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { closeSync, mkdtempSync, openSync, readSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -10,7 +10,6 @@ import {
   type TurboDryRun,
 } from './turbo-dry-run-projection';
 
-/** A dry run can exceed the child-process capture bound without retaining its inputs in RAM. */
 export function captureTurboDryRun(
   args: readonly string[],
   cwd: string,
@@ -24,7 +23,6 @@ export function captureTurboDryRun(
   });
 }
 
-/** The command owns stdout; stderr remains visible, and every exit path removes the spool. */
 export function captureDryRun(
   command: string,
   args: readonly string[],
@@ -32,7 +30,6 @@ export function captureDryRun(
     readonly cwd: string;
     readonly env: NodeJS.ProcessEnv;
     readonly temporaryRoot?: string;
-    /** Paths each projected task reports reading (`readsChange`). */
     readonly changedPaths?: readonly string[];
   }
 ): TurboDryRun & { readonly outputBytes: number } {
@@ -60,7 +57,6 @@ export function captureDryRun(
   }
 }
 
-/** StringDecoder preserves UTF-8 characters split across the fixed-size reads. */
 function* fileChunks(path: string): Generator<string> {
   const input = openSync(path, 'r');
   const buffer = Buffer.alloc(64 * 1024);

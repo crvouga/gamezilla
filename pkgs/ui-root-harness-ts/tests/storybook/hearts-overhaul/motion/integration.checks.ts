@@ -1,4 +1,4 @@
-// @io-wall-ok — browser evidence adapter; the test runner owns the browser.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import { openHearts } from '../evidence';
 
@@ -16,7 +16,6 @@ async function liftDuration(
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-// Storybook no longer forces reduced motion, so both settings are real here.
 test('storybook integration: Hearts card lift animates, and stops for reduced motion', async ({
   page,
 }) => {

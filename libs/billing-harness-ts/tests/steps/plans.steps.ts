@@ -1,10 +1,3 @@
-/**
- * What the billing plans tell a person: each plan's price, the free trial
- * offered and the one under way, which plan is their current one, and a
- * failed payment with the way to pay again. Each step is one harness call or
- * a fixed short sequence.
- */
-
 import { expect } from 'bun:test';
 
 import {
@@ -31,10 +24,8 @@ import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 
 const MONTHLY = 'subscription_monthly';
 const YEARLY = 'subscription_yearly';
-/** Provider news reaches the device's screen within a few virtual seconds. */
 const SHOWN_WAIT = { maxMs: 60_000, stepMs: 1_000 } as const;
 
-/** The plan once the billing plans show it as `match` wants. */
 async function planWhere(
   w: HarnessWorld,
   actor: Actor,
@@ -46,8 +37,6 @@ async function planWhere(
     pred: (plan) => plan !== null && match(plan),
   });
 }
-
-// ------------------------------------------------------------ state
 
 Given(
   '{actor} has {int} days left in the free trial',
@@ -62,8 +51,6 @@ Given(
     await w.s.apply(switchPlusInterval, actor, YEARLY);
   }
 );
-
-// ------------------------------------------------------------ prices
 
 Then(
   '{actor} sees the monthly plan at {word} a month',
@@ -94,8 +81,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------------ the free trial
-
 Then(
   '{actor} sees their free trial ends in {int} days',
   async (w, actor: Actor, days: number) => {
@@ -111,8 +96,6 @@ Then('{actor} sees the day their free trial ends', async (w, actor: Actor) => {
   expect(trial?.endsOn ?? null).not.toBeNull();
   expect(trial?.endsOn).toBe(await w.s.read(freeTrialEndDay, actor));
 });
-
-// ------------------------------------------------------------ current plan
 
 Then(
   '{actor} sees the monthly plan marked as their current plan',
@@ -146,8 +129,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------------ last day of paid access
-
 Then(
   '{actor} sees their paid access lasts until {int} days after the period end',
   async (w, actor: Actor, days: number) => {
@@ -171,8 +152,6 @@ Then(
     expect(await w.s.read(paidAccessLastDayShown, actor)).toBeNull();
   }
 );
-
-// ------------------------------------------------------------ failed payment
 
 Then('{actor} is told their payment failed', async (w, actor: Actor) => {
   await w.s.until((harness) => billingNotice(harness, actor), {

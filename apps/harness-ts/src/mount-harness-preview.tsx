@@ -8,7 +8,6 @@ import { render } from '@solidjs/web';
 import { createSignal, getOwner, onCleanup } from 'solid-js';
 import { PreviewSurfacePicker } from './preview-surface-picker';
 
-/** Mount each preview surface under the same Solid providers and running session. */
 export function PreviewShell(props: PreviewShellProps) {
   const owner = getOwner();
   const [active, setActive] = createSignal(props.initial);
@@ -38,7 +37,6 @@ export function PreviewShell(props: PreviewShellProps) {
     });
     shell = mounted;
     setActive(mounted.active());
-    // The switcher, System screen and browser history can each change which panel is visible.
     observer = new MutationObserver(() => setActive(mounted.active()));
     observer.observe(root, {
       attributes: true,

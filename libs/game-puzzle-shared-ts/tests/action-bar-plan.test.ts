@@ -18,7 +18,6 @@ function ids(slots: ReturnType<typeof buildPuzzleActionBarPlan>): string[] {
 }
 
 describe('buildPuzzleActionBarPlan', () => {
-  // One escalating button: Hint → Solution (arrow) → Solution (§6 line).
   test('solving never offers Solution twice; the hint button escalates', () => {
     const stages = ['none', 'highlight', 'solution'] as const;
     const labels = stages.map((hintStage) => {
@@ -50,7 +49,6 @@ describe('buildPuzzleActionBarPlan', () => {
   });
 
   // regression: puzzle-move-review-twice
-  // Moving through the line belongs to the move list's own controls.
   test('solving: hint and skip only, the hint held back while looking back', () => {
     const latest = buildPuzzleActionBarPlan(input({ status: 'solving' }));
     expect(ids(latest)).toEqual(['hint', 'skip']);

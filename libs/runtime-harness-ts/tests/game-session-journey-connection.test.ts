@@ -9,20 +9,11 @@ import type {
   DriverNode,
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 
-/**
- * Each journey's first choice for the room: preparing opens the set-up,
- * starting against a bot is the one press that creates and starts.
- */
 const JOURNEYS = [
   [prepareGameSession, 'game-session-create'],
   [startGameSessionAgainstBot, 'game-session-start'],
 ] as const;
 
-/**
- * The menu is usable before the fresh space's socket finishes syncing:
- * `first`, the choice that opens a game in the fresh room, is refused until
- * it has.
- */
 function connectingDevice(
   available = true,
   first = 'game-session-create'

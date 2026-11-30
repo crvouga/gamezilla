@@ -68,7 +68,6 @@ test.each([
           if (screen === 'missing-choice')
             throw new Error('the element is gone');
           visible(id);
-          // Hydration may restore the saved library during the game-menu tap.
           screen = screen === 'games' ? 'numberlink' : 'library';
         },
         expect: {

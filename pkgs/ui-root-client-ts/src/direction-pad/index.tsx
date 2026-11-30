@@ -40,7 +40,6 @@ export type DirectionPadProps = {
   readonly concealed?: boolean | undefined;
 };
 
-/** Up on top, left and right beside an empty centre, down below. */
 const HEADINGS: readonly DirectionPadHeading[] = [
   'up',
   'left',
@@ -48,7 +47,6 @@ const HEADINGS: readonly DirectionPadHeading[] = [
   'down',
 ];
 
-/** The arrow keys' order: up, then left, down and right in one row. */
 const ARROW_HEADINGS: readonly DirectionPadHeading[] = [
   'up',
   'left',
@@ -67,7 +65,6 @@ function PadButton(props: {
   heading: DirectionPadHeading;
   pad: DirectionPadProps;
 }): JSX.Element {
-  // A press that already steered on pointer-down must not steer again on its click.
   let pressed = false;
   const fire = () => {
     if (!props.pad.disabled && props.pad.concealed !== true)

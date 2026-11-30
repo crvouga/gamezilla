@@ -9,12 +9,8 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { createLiveReading, subscribeWithPolling } from './live-reading';
 
-/** How often a node is read again without being told it changed. */
 const POLL_MS = 500;
 
-/**
- * Room state / event-log inspector (in-memory storage, not SQL).
- */
 export function ProductHarnessRoomDbPane(props: {
   readonly room: ProductHarnessRoomNode;
   readonly subscribe: (listener: () => void) => () => void;

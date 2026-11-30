@@ -1,4 +1,3 @@
-/** Only process plumbing crosses into a local stack; service bindings are explicit. */
 export function localProcessEnv(
   source: Readonly<Record<string, string | undefined>>
 ): Record<string, string> {
@@ -20,7 +19,6 @@ export function localProcessEnv(
     'SYSTEMROOT',
     'SystemRoot',
     'BUN_INSTALL',
-    // Windows process plumbing (process.env lookups there ignore case).
     'USERPROFILE',
     'USERNAME',
     'APPDATA',

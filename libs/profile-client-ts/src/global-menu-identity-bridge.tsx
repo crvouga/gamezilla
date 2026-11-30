@@ -1,15 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Publishes the signed-in person's name and face into the shell's global
- * menu. Mounts inside the sync tree, because it reads profile rows; the shell
- * chrome that renders the menu sits above the local-database gate and only
- * ever sees the published values.
- *
- * The shell is told how to draw the face, not what it is made of — profile
- * owns avatar configs, and a shell composed without profile simply shows the
- * default glyph.
- */
-
 import {
   BOOT_GLOBAL_MENU_IDENTITY,
   useGlobalMenuIdentityPublisher,
@@ -41,9 +29,6 @@ function PublishIdentity(props: {
   const avatarConfig = createMemo(() =>
     parseAvatarConfig(props.avatarConfigRaw())
   );
-  // The face is a render thunk, and it reads the config where it renders —
-  // inside the menu — rather than closing over the value at publish time. The
-  // avatar then follows an edit without this effect having to republish.
   createEffect(
     () => {
       const profileId = props.profileId;

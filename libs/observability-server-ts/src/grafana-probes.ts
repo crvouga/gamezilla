@@ -1,8 +1,3 @@
-/**
- * Live checks that a Grafana Cloud token still works — used by
- * `specs/runtime/request-records.feature` (`apps/product-ts/tests/steps/traces.steps.ts`). The stack, policies and tokens themselves
- * are OpenTofu resources (`libs/infra-shared-ts/tofu/modules/observability`).
- */
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
 function basicAuth(user: string, token: string): string {
@@ -22,7 +17,6 @@ async function probe(
   }
 }
 
-/** `true` when `token` may write OTLP traces to `url` (empty batch). */
 export function probeIngest(
   http: HttpClient,
   url: string,
@@ -39,7 +33,6 @@ export function probeIngest(
   });
 }
 
-/** `true` when `token` may query Tempo at `url`. */
 export function probeQuery(
   http: HttpClient,
   url: string,

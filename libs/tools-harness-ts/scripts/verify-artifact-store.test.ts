@@ -9,7 +9,6 @@ import {
   restoreVerifyArtifacts,
 } from './verify-artifact-store';
 
-// regression: local-verify-time-limits-stop-complete-proofs
 test('an unlimited local run retains a completed proof beyond the bounded allowance', () => {
   const root = mkdtempSync(join(tmpdir(), 'verify-unlimited-artifacts-'));
   try {

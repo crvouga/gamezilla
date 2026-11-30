@@ -30,7 +30,6 @@ function trackerFor(db: object): DbTracker {
   return created;
 }
 
-/** Drop monotonic baselines when the client DB is replaced (fresh open). */
 export function resetInvariantTracker(db: object): void {
   trackers.delete(db);
 }
@@ -53,7 +52,6 @@ function checkMonotonicAdvance(args: {
   return null;
 }
 
-/** Push seq must never regress for a topic on this client DB. */
 export async function checkPushSeqMonotonicPerTopic(
   db: SqlClient
 ): Promise<InvariantViolation | null> {
@@ -92,7 +90,6 @@ export async function checkPushSeqMonotonicPerTopic(
   return null;
 }
 
-/** Scope checkpoint must never regress while the scope row exists. */
 export async function checkCheckpointMonotonicPerScope(
   db: SqlClient
 ): Promise<InvariantViolation | null> {
@@ -123,7 +120,6 @@ export async function checkCheckpointMonotonicPerScope(
   return null;
 }
 
-/** After converge, speculative peer markers must be healed away. */
 export async function checkOptimisticMarkersHealed(
   db: SqlClient
 ): Promise<InvariantViolation | null> {
@@ -139,7 +135,6 @@ export async function checkOptimisticMarkersHealed(
   };
 }
 
-/** After restoreNetwork+converge, online clients must have drained upload queues. */
 export async function checkHealedQueueDrained(
   db: SqlClient
 ): Promise<InvariantViolation | null> {

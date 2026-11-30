@@ -4,7 +4,6 @@ import { HttpAbortError } from './http-abort-error';
 import { HttpNetworkError } from './http-network-error';
 import type { HttpFetch } from './types';
 
-/** Bounds the observation of a request, including its response body. */
 export function createDeadlineFetch(args: {
   readonly fetch: HttpFetch;
   readonly timers: Timers;

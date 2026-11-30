@@ -37,8 +37,6 @@ function fixture(
 
 test('a 600-second game task timeout records CPU and memory deltas', () => {
   // regression: verify-task-timeout-missing-resource-evidence
-  // Run41039477627 task146 lasted600s, versus52s locally; these synthetic
-  // kernel fixtures show the numeric evidence the failing runner omitted.
   const files = fixture();
   let at = 0;
   const lines: string[] = [];

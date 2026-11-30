@@ -1,8 +1,3 @@
-/**
- * The handle props a host accepts, and the one call that attaches its
- * element to them. Design-system internal.
- */
-
 import { createRenderEffect, onCleanup, untrack } from 'solid-js';
 import type { ElementHandle } from './element-handle';
 import { attachElement, detachElement } from './element-handle';
@@ -21,7 +16,6 @@ export type ElementTargetProps = {
 
 const TARGET_KEYS = ['focusTarget', 'scrollTarget', 'measureTarget'] as const;
 
-/** The `ref` callback a host hands its element to. */
 export type ElementRef = (element: HTMLElement) => void;
 
 const NO_TARGETS: ElementRef = () => undefined;
@@ -35,15 +29,7 @@ function currentHandles(targets: ElementTargetProps): ElementHandle<string>[] {
   return handles;
 }
 
-/**
- * A `ref` callback that attaches the host's element to whichever handles
- * `targets` carries, following them as they change. Call in the component
- * body (`ref={bindElementTargets(props)}`): a ref callback owns nothing, so
- * the effect that follows the handles is created here. A host written
- * without any target prop pays nothing: no effect is created.
- */
 export function bindElementTargets(targets: ElementTargetProps): ElementRef {
-  // Which target props a host was written with is its shape, read once.
   if (!untrack(() => TARGET_KEYS.some((key) => key in targets)))
     return NO_TARGETS;
   let element: HTMLElement | undefined;

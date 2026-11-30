@@ -16,7 +16,6 @@ import { AccountDeviceMenuRow } from './account-device-menu-row';
 import type { AccountDeviceView } from './account-device-view';
 import { AccountSyncErrorNotice } from './account-sync-error-notice';
 
-/** Signed out (no devices to list), still reading, or known. */
 export type AccountDevicesStatus = 'signedOut' | 'loading' | 'ready';
 
 export type AccountDevicesScreenViewProps = {

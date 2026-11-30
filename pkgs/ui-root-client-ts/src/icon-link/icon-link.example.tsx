@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { IconLink } from '@pkgs/ui-root-client-ts/icon-link';
 import { ChevronLeftIcon, HouseIcon } from '@pkgs/ui-root-client-ts/icons';
 import type { JSX } from '@solidjs/web';

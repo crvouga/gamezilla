@@ -8,7 +8,6 @@ import type {
 type EndedGame = Pick<MultiplayerGame, 'reason' | 'white_ms'> &
   Partial<Pick<MultiplayerGame, 'black_ms' | 'red_ms' | 'blue_ms'>>;
 
-/** The side whose clock ran out, for the reasons that name it. */
 export function flaggedSide(game: EndedGame): GameSide | null {
   if (
     game.reason !== 'timeout' &&
@@ -30,7 +29,6 @@ const REASONS: Readonly<Record<string, string>> = {
   'account deletion': 'An account was deleted.',
 };
 
-/** Why the game ended, in the words the multiplayer result gives. */
 export function resultReasonText(
   game: EndedGame,
   text: GameNoticeText | undefined
@@ -48,7 +46,6 @@ export function resultReasonText(
     : (REASONS[game.reason] ?? text?.ending(game.reason));
 }
 
-/** What a result notice says first: how the daily game ended for its reader. */
 export function resultNoticeTitle(
   result: MultiplayerNoticeResult,
   opponent: string
@@ -63,16 +60,10 @@ export function turnNoticeTitle(opponent: string): string {
   return `It's your turn in your daily game against ${opponent}`;
 }
 
-/** What a turn reminder says first: the person's clock is low on time. */
 export function turnReminderTitle(opponent: string): string {
   return `You're low on time in your daily game against ${opponent}`;
 }
 
-/**
- * What a turn reminder says under its title: only the time left. The
- * title already says the person is low on time on their own turn, so the
- * card reads as one message, never the urgency twice.
- */
 export function turnReminderBody(left: string): string {
   return `${left} left to move.`;
 }
@@ -83,11 +74,6 @@ const DAY_MINUTES = 24 * 60;
 const count = (n: number, unit: string): string =>
   n === 1 ? `1 ${unit}` : `${String(n)} ${unit}s`;
 
-/**
- * Time left on a daily game's clock in the units people plan by: `1 day`,
- * `6 hours`, `1 day 2 hours`, `40 minutes`. Rounded up to the smaller unit
- * named, so it never says less than is left.
- */
 export function timeLeftText(ms: number): string {
   const minutes = Math.ceil(Math.max(0, ms) / MINUTE_MS);
   if (minutes < 60) return count(minutes, 'minute');

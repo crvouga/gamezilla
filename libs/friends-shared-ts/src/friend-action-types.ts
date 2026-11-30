@@ -12,7 +12,6 @@ export type FriendActionPillsProps = {
   readonly onChanged?: (() => void) | undefined;
 };
 
-/** Bound mutation callbacks for status-driven pill rendering (not a write hub). */
 export type FriendActionMutations = {
   readonly addFriend: () => Promise<void>;
   readonly confirmRequest: () => Promise<void>;

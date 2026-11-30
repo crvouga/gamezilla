@@ -1,18 +1,11 @@
 import type { ModerationAction, StaticModerationCheck } from './check';
 import { defineStaticCheck } from './check';
 
-/** Bidi overrides / isolates: reorder what readers see (`RLO` spoofing). */
 const BIDI_CONTROLS = /[‪-‮⁦-⁩]/u;
-/** Zero-width and invisible characters: hide words from filters and readers. */
 const INVISIBLES = /[​-‍⁠­﻿᠎]/u;
 const CONTROLS = /\p{Cc}/u;
-/** Stacked combining marks ("zalgo") that spill over neighbouring text. */
 const MARK_STACK = /\p{M}{3,}/u;
 
-/**
- * Refuses text that hides or distorts what it says: bidirectional overrides,
- * invisible characters, control characters and stacked combining marks.
- */
 export function unicodeSafetyCheck(options: {
   readonly id: string;
   readonly version: number;

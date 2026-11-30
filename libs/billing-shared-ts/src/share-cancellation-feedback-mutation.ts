@@ -15,7 +15,6 @@ export const cancellationFeedbackArgsSchema = z.object({
   comment: z.string().max(CANCELLATION_COMMENT_LIMIT),
 });
 
-/** Own-account, idempotent feedback; it never modifies the membership. */
 export const shareCancellationFeedbackMutation = defineMutation({
   name: 'shareCancellationFeedback',
   args: cancellationFeedbackArgsSchema,

@@ -47,8 +47,6 @@ describe('computeFloatingMenuPosition', () => {
 
   // regression: floating-menu-covers-its-anchor
   test('flips to the side that fits rather than covering its anchor', () => {
-    // The sidebar's account menu, at the foot of the screen, asked to open
-    // below: it opens above its trigger instead of clamping over it.
     expect(
       computeFloatingMenuPosition({
         anchor: { x: 10, y: 700, width: 40, height: 40 },
@@ -72,7 +70,6 @@ describe('computeFloatingMenuPosition', () => {
   });
 
   test('clamps to edges when placement would overflow', () => {
-    // Far right anchor clamps to viewport - width - margin.
     expect(
       computeFloatingMenuPosition({
         anchor: { x: 990, y: 0, width: 40, height: 40 },
@@ -113,7 +110,6 @@ describe('estimateFloatingMenuHeight', () => {
         icon: SettingsIcon,
       },
     ];
-    // Subtitle no longer adds height — same single-line row as plain items.
     expect(estimateFloatingMenuHeight({ rows })).toBe(16 + 44 + 10 + 44);
     expect(estimateFloatingMenuHeight({ header: { title: 'T' }, rows })).toBe(
       16 + 64 + 44 + 10 + 44

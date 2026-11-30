@@ -1,9 +1,3 @@
-/**
- * A `RoomClient` on the example game room over a fake transport the test
- * plays the server through, counting storage, and ports whose timers fire
- * only when told. Alice is the person on the device.
- */
-
 import type { Message } from '@pkgs/message-shared-ts/message';
 import { RoomClient } from '@pkgs/room-root-client-ts/room-client';
 import {
@@ -20,7 +14,6 @@ import { testPorts } from './ports';
 
 export const ACTOR = { id: 'alice', clientId: 'tab' } as const;
 
-/** One change to the tally: add one or take one off. */
 export type Change = 1 | -1;
 
 export type ClientRig = {
@@ -29,9 +22,7 @@ export type ClientRig = {
   readonly storage: CountingClientStorage;
   readonly errors: unknown[];
   readonly fireTimers: () => void;
-  /** Times the module handled a command (optimistic applies and replays). */
   readonly handles: () => number;
-  /** Each of alice's changes to the tally, in dispatch order. */
   readonly changes: Change[];
 };
 
@@ -73,13 +64,11 @@ export async function openClient(
   };
 }
 
-/** Alice changes the tally on her device. */
 export function change(rig: ClientRig, by: Change): void {
   rig.changes.push(by);
   rig.room.dispatch(by === 1 ? AddOne({}) : TakeOne({}));
 }
 
-/** A committed log entry: `person` changed the tally `by`. */
 export function tallyEntry(seq: number, person: string, by: number): LogEntry {
   return {
     seq,
@@ -108,14 +97,12 @@ export function committed(entries: readonly LogEntry[], commandId?: string) {
     : { v: WIRE_VERSION, kind: ROOM_WIRE_KIND.committed, commandId, entries };
 }
 
-/** The command frames the client sent, oldest first. */
 export function sentCommands(rig: ClientRig): readonly { id: string }[] {
   return rig.transport.sent.filter(
     (f) => (f as { kind: string }).kind === ROOM_WIRE_KIND.command
   ) as { id: string }[];
 }
 
-/** The id of alice's `n`th command (1-based). */
 export function commandId(rig: ClientRig, n: number): string {
   const sent = sentCommands(rig)[n - 1];
   if (sent === undefined) throw new Error(`alice has not sent command ${n}`);

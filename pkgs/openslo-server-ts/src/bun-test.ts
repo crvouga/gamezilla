@@ -1,20 +1,4 @@
-// @io-wall-ok — reads the objective file and writes evidence into the package's report bucket.
-/**
- * Run an OpenSLO objective file under `bun test`: one `describe` per file,
- * one `test` that it is well-formed, one that the binding measures exactly
- * the indicators its SLOs use, and one per objective (`<slo> meets
- * "<displayName>"`) that measures and evaluates it. Each test records its
- * obligation as evidence (`valid`, `bound`, `objective:<slo>:<displayName>`)
- * and fails when the obligation does. The runner-generated stub
- * (`stubs.ts`) imports the package's openslo entry, which registers the
- * bindings, then calls {@link runObjectiveSpec}.
- *
- * Every failure message starts with the environment and the objective file
- * (`[prd] specs/runtime/request-success.openslo.yaml: …`), and every failed
- * objective or firing policy also leaves an `ObjectiveFailure` in the report
- * bucket's `failures/` (`writeFailure`), the numbers and response whoever
- * answers it needs.
- */
+// @io-wall-ok
 
 import { describe, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -42,19 +26,14 @@ import { writeFailure } from './failures';
 
 export type RunObjectiveOptions = {
   readonly packageName: string;
-  /** Absolute path of the `.openslo.yaml` file. */
   readonly specPath: string;
-  /** Repo-relative path, as reported (`specs/sync-engine/note-delivery.openslo.yaml`). */
   readonly specUri: string;
-  /** The package's report bucket; evidence lands in `evidence/`, failures in `failures/`. */
   readonly reportDir: string;
-  /** The environment measured (`prd`): named in every failure message. */
   readonly environment?: string;
 };
 
 type RecordObligation = (obligation: Obligation) => void;
 
-/** Where a file's checks report: the evidence, the failures, and where it ran. */
 type Reporting = {
   readonly record: RecordObligation;
   readonly fail: (failure: ObjectiveFailure) => void;
@@ -62,7 +41,6 @@ type Reporting = {
   readonly environment: string | null;
 };
 
-/** Register the file's tests with `bun test`. Call at module top level. */
 export function runObjectiveSpec(options: RunObjectiveOptions): void {
   describe(options.specUri, () => {
     const text = readFileSync(options.specPath, 'utf8');
@@ -264,7 +242,6 @@ function sloFields(
   };
 }
 
-/** A missed objective, with the binding's response when it alerts. */
 function objectiveFailure(input: {
   readonly reporting: Reporting;
   readonly slo: Slo;
@@ -310,7 +287,6 @@ function lookup(stem: string): ObjectivesBinding | Error {
   }
 }
 
-/** A clock or window that throws still yields a failed obligation. */
 async function decideOrFail(
   decide: () => Promise<ObjectiveResult>,
   at: { readonly slo: Slo; readonly objective: Objective }

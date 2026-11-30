@@ -1,9 +1,3 @@
-/**
- * The checkout and portal routes when the provider is slow, down, or still
- * confirming a payment: two first checkouts at once share one customer, an
- * outage answers a plain 503 the app can explain, and a payment still being
- * confirmed opens no second checkout.
- */
 import { describe, expect, test } from 'bun:test';
 import { AUTH_TABLES } from '@libs/auth-shared-ts/tables';
 import { BillingApp } from '@libs/billing-server-ts/billing-app';
@@ -167,7 +161,6 @@ describe('two first checkouts at once', () => {
 
 describe('a payment the provider has not confirmed to the app yet', () => {
   test('opens no second checkout and says the membership is pending', async () => {
-    // regression: billing-second-checkout-before-webhook
     const db = await openDb();
     try {
       await linkCustomer(db, 'cus_paid');
@@ -193,7 +186,6 @@ describe('a payment the provider has not confirmed to the app yet', () => {
       expect(await response.json()).toMatchObject({
         code: 'membership_pending',
       });
-      // The payment the provider already took is projected without waiting.
       expect(
         await db.query(
           sql<{

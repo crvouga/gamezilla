@@ -12,10 +12,6 @@ export type CurrentSpaceRow = {
   readonly ended_at: string | null;
 };
 
-/**
- * Build miniplayer entries from open-session JOIN live space rows.
- * Ended rows are never included — DB `ended_at` is authoritative.
- */
 export function buildCurrentSpaceEntries(
   spaceRows: readonly CurrentSpaceRow[],
   memberId: string
@@ -24,7 +20,6 @@ export function buildCurrentSpaceEntries(
   const seen = new Set<string>();
   for (const space of spaceRows) {
     if (space.id.length === 0 || seen.has(space.id)) continue;
-    // Some drivers omit null columns → undefined; treat like SQL NULL.
     if (space.ended_at != null) continue;
     seen.add(space.id);
     entries.push({

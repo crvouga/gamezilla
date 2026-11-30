@@ -22,7 +22,6 @@ import {
 import { daysText, hoursText, minutesText } from './multiplayer-time-left';
 import { useOfflineSince } from './use-offline-since';
 
-/** A daily game's time left, short enough for the seat: `2d 5h`, `5h 12m`. */
 function dailyClockLabel(ms: number): string {
   const parts = dailyClockParts(ms);
   if (parts.unit === 'seconds') return clockLabel(parts.ms);
@@ -32,7 +31,6 @@ function dailyClockLabel(ms: number): string {
     : t`${parts.days}d ${parts.hours}h`;
 }
 
-/** The same time left as a listener hears it: `2 days 5 hours`. */
 function dailyClockSpoken(ms: number): string {
   const parts = dailyClockParts(ms);
   if (parts.unit === 'seconds') return clockLabel(parts.ms);
@@ -43,7 +41,6 @@ function dailyClockSpoken(ms: number): string {
     : `${daysText(parts.days)} ${hoursText(parts.hours)}`;
 }
 
-/** What a listener hears for one clock: whose, how long, and if it is low. */
 function clockSpoken(
   label: string,
   time: { readonly spoken: string; readonly low: boolean }

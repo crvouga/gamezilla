@@ -25,15 +25,8 @@ export type AttributeRedactor = (
   value: AttributeValue
 ) => AttributeValue | undefined;
 
-/** A primitive an attribute may carry, or one slot of an array value. */
 type SafeScalar = string | number | boolean;
 
-/**
- * An attribute value every OTel signal accepts: a primitive or a
- * homogeneous-enough array of them. `@opentelemetry/api` types attribute
- * values as `unknown`; log records require the narrower `AnyValue`, so the
- * redacted map is typed to fit both.
- */
 export type SafeAttributeValue = SafeScalar | (SafeScalar | null | undefined)[];
 
 export type SafeAttributes = Record<string, SafeAttributeValue>;

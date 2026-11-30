@@ -1,5 +1,5 @@
 import { monotonicClock } from '@pkgs/clock-shared-ts/wall';
-// @io-wall-ok — Durable Object composition root: rooms.
+// @io-wall-ok
 
 import { createRoomServerDurableObject } from '@libs/room-app-server-ts/create-room-server-durable-object';
 import type { RoomServerEnv } from '@libs/room-app-shared-ts/room-server-env';
@@ -23,12 +23,7 @@ type RoomWorkerEnv = {
   readonly OBSERVABILITY_METRICS_URL?: string;
   readonly OBSERVABILITY_COLLECTOR_USER?: string;
   readonly OBSERVABILITY_ENABLED?: string;
-  /** Stamped by libs/infra render-wrangler on deployed Workers only. */
   readonly DEPLOYMENT_ENVIRONMENT?: string;
-  /**
-   * The env file's `protection` (`production` / `standard`), stamped by
-   * libs/infra render-wrangler on deployed Workers; absent (standard) locally.
-   */
   readonly DEPLOYMENT_PROTECTION?: string;
 };
 
@@ -36,10 +31,6 @@ type RoomTelemetryRuntime = Pick<WorkerTelemetry, 'flushWith'>;
 
 let workerTelemetry: RoomTelemetryRuntime | null = null;
 
-/**
- * A room exports spans and logs to the configured collector; its runtime
- * metrics leave only a local one (`localMetricsCollector`).
- */
 function ensureWorkerTelemetry(env: RoomWorkerEnv): RoomTelemetryRuntime {
   if (workerTelemetry !== null) return workerTelemetry;
   const collectorUrl = collector(env, env.OBSERVABILITY_COLLECTOR_URL);
@@ -76,17 +67,11 @@ function ensureWorkerTelemetry(env: RoomWorkerEnv): RoomTelemetryRuntime {
   return workerTelemetry;
 }
 
-/**
- * A number in [0, 1) nobody can predict from other draws: a room deals hidden
- * hands from it, so it is the platform's cryptographic source, not
- * `Math.random`, whose state a few outputs give away.
- */
 function unpredictableRandom(): number {
   const [high, low] = crypto.getRandomValues(new Uint32Array(2));
   return ((high! >>> 5) * 67108864 + (low! >>> 6)) / 9007199254740992;
 }
 
-/** The seed is unused by the DO adapter — no random I/O at module load. */
 const env: RoomServerEnv = {
   clock: wallClock,
   timers: wallTimers,

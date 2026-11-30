@@ -4,7 +4,6 @@ import type {
 } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { Card } from './hearts-cards';
 
-/** Choose the cards in the hand, preserving any already chosen, then send the pass. */
 export async function selectAndPassHeartsCards(
   ui: Driver,
   board: string,

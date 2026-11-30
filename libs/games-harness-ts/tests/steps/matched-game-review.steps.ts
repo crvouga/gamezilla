@@ -1,10 +1,3 @@
-/**
- * Reviewing an earlier position of a matched game on one's own device,
- * whichever game it is: the board shows the position the game was in after
- * that move, marked as an earlier position, takes no move, and keeps it
- * while later moves are accepted, until its person returns.
- */
-
 import { expect } from 'bun:test';
 import {
   acceptedMoves,
@@ -34,10 +27,6 @@ import { openOn } from './matched-game-shown.steps';
 
 const AFTER_FIRST_MOVE = 'matched-game:position-after-first-move';
 
-/**
- * The position the game was in after its first move, as both people's
- * boards held it then: the board the second move was made on.
- */
 function positionAfterFirstMove(w: HarnessWorld): string {
   const kept = w.memo.get(AFTER_FIRST_MOVE);
   if (typeof kept === 'string') return kept;
@@ -48,7 +37,6 @@ function positionAfterFirstMove(w: HarnessWorld): string {
   return board.fen;
 }
 
-/** What `person`'s own board shows: the moves to it, and its position. */
 async function boardSeen(
   w: HarnessWorld,
   person: string,
@@ -73,7 +61,6 @@ async function boardSeen(
   expect(await shown()).toEqual(wanted);
 }
 
-/** `person`'s board shows the earlier position after the first move. */
 function afterFirstMoveSeen(w: HarnessWorld, person: string) {
   return boardSeen(w, person, {
     earlier: 1,
@@ -81,7 +68,6 @@ function afterFirstMoveSeen(w: HarnessWorld, person: string) {
   });
 }
 
-/** `person`'s board shows the game as it really stands. */
 async function currentSeen(w: HarnessWorld, person: string, moves?: number) {
   const game = await matchedGameOf(w, pairOf(w)[0]);
   if (moves !== undefined) expect(game.revision).toBe(moves);
@@ -100,7 +86,6 @@ async function review(
   markReviewing(w, person, step !== 'current');
 }
 
-/** `person` chose the first move and their board shows the position after it. */
 async function reviewingFirstMove(w: HarnessWorld, person: string) {
   positionAfterFirstMove(w);
   await review(w, person, 1);

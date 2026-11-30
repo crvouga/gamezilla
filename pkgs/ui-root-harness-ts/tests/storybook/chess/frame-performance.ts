@@ -1,4 +1,4 @@
-// @io-wall-ok — automated browser evidence observes browser timing and writes test artifacts.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { openChessStory, squareCenter } from './evidence';
 
@@ -8,10 +8,8 @@ type Recorder = {
   recording: boolean;
 };
 
-/** The page's recorder slot, read only inside `page.evaluate`. */
 type RecorderHost = { __chessRecorder?: Recorder };
 
-/** Frame timestamps and long tasks, recorded until `stopRecording`. */
 async function startRecording(page: Page) {
   await page.evaluate(() => {
     const recorder: Recorder = { frames: [], longTasks: [], recording: true };
@@ -51,11 +49,6 @@ async function stopRecording(page: Page) {
   });
 }
 
-/**
- * Timing on the full game screen (seats, record, square fit), not the bare
- * board: keyboard selection samples, a cancelled mouse drag's frame pacing
- * and the fit's response to a viewport resize, all at 4x CPU throttling.
- */
 export async function measureChessFrame(page: Page, info: TestInfo) {
   await openChessStory(page, 'screens-games-chess-board--your-turn');
   const session = await page.context().newCDPSession(page);
@@ -71,8 +64,6 @@ export async function measureChessFrame(page: Page, info: TestInfo) {
       new Promise<void>((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
       );
-    // Stop at the document: the preview's window keydown forwarding to the
-    // Storybook manager is not the app (see openChessStory for the addon).
     let reached = 0;
     const atDocument = (event: KeyboardEvent) => {
       reached = performance.now();
@@ -97,7 +88,6 @@ export async function measureChessFrame(page: Page, info: TestInfo) {
   });
   expect(selection.selected).toBe(true);
 
-  // A drag that returns to its square: frame pacing with no move committed.
   const from = await squareCenter(page, 'f3');
   const away = await squareCenter(page, 'e5');
   await startRecording(page);
@@ -111,7 +101,6 @@ export async function measureChessFrame(page: Page, info: TestInfo) {
     page.getByRole('button', { name: /^f3, White knight/ })
   ).toBeAttached();
 
-  // The square fit recomputes on resize; time it and look for long tasks.
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('Missing viewport');
   await startRecording(page);

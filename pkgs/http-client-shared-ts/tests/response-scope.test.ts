@@ -3,7 +3,6 @@ import { HttpResponseScope } from '@pkgs/http-client-shared-ts/response-scope';
 import { createScopedHttpClient } from '@pkgs/http-client-shared-ts/scoped-http-client';
 
 test('one unread body fails at the request boundary and excludes URL secrets', async () => {
-  // regression: worker-http-response-body-leak
   const scope = new HttpResponseScope({
     fetch: async () => Response.json({ ok: true }),
   });

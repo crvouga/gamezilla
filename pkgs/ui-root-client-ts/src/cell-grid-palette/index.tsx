@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -18,16 +16,12 @@ import type {
 } from '../cell-grid-board/index';
 import styles from './cell-grid-palette.module.css';
 
-/** One tool: its name and the square it lays down, drawn as the board draws it. */
 export type CellGridPaletteItem<K extends string = string> = {
   readonly key: K;
-  /** The tool's name, under its swatch; also its accessible name. */
   readonly label: string;
-  /** The swatch's tone, glyph and identity, as a board cell's. */
   readonly tone: CellGridTone;
   readonly glyph?: string | undefined;
   readonly identity?: CellGridCell['identity'];
-  /** Call-site id for the tool, shipped as `data-testid`. */
   readonly testid?: string | undefined;
 };
 
@@ -43,7 +37,6 @@ export type CellGridPaletteProps<K extends string = string> = {
   readonly dataSet?: ComponentDataSet | undefined;
 };
 
-/** Arrow keys move the chosen tool, wrapping (WAI-ARIA radio group). */
 function onToolKeyDown(event: KeyboardEvent): void {
   const tool = event.currentTarget;
   if (!(tool instanceof HTMLElement)) return;
@@ -67,7 +60,6 @@ function onToolKeyDown(event: KeyboardEvent): void {
   items[next]?.click();
 }
 
-/** A one-square board: the tool's square exactly as the board draws it. */
 function Swatch(props: {
   item: CellGridPaletteItem;
   boardTheme: CellGridPaletteProps['boardTheme'];

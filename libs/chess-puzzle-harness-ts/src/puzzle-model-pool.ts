@@ -4,7 +4,6 @@ import { writeServerFixture } from '@libs/harness-ts/write-server-fixture';
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { ingestChessPuzzleCsv } from './chess-puzzle-data';
 
-/** Three distinct canonical mates, each with two solver moves. */
 const POOL = [
   'PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags',
   '01Xbe,8/3R3p/6pk/3p4/2p1b1P1/6KP/r7/4R3 w - - 0 41,g3h4 g6g5 h4g3 a2g2,1190,76,100,220,mate mateIn2,,',

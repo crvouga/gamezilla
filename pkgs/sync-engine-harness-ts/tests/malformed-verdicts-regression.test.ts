@@ -58,7 +58,6 @@ async function oneGarbledReply(variant: VerdictCorruption) {
     body: async ({ s, ledger }) => {
       await openDevices(s);
       await s.apply(httpFault, 'phone', { kind: 'corruptVerdicts', variant });
-      // Queue both writes offline so one reply carries both verdicts.
       await s.apply(online, 'phone', false);
       const steps: WorkloadStep[] = [
         { kind: 'append', device: 0, note: 0 },

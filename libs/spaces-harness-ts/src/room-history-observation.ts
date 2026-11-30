@@ -6,7 +6,6 @@ import {
   WIRE_VERSION,
 } from '@pkgs/room-root-shared-ts/wire';
 
-/** Ask the real room boundary for its history, ignoring availability frames. */
 export async function roomHistoryDisclosed(
   transport: ClientTransport,
   timers: Timers

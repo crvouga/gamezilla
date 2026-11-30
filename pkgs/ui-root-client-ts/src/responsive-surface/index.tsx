@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { ModalSize } from '@pkgs/ui-root-shared-ts/modal-size';
@@ -111,20 +109,10 @@ function SurfaceBody(props: {
   );
 }
 
-/** True when the surface owns a body ScrollView (header stays pinned). */
 function surfaceScrolls(surface: ResponsiveSurfaceProps): boolean {
   return surface.bodyHeight === undefined && (surface.scroll ?? true);
 }
 
-/**
- * Pinned header + scrollable (or fixed) body.
- *
- * When scrolling, the shell is a two-row grid (`auto` / `minmax(0, 1fr)`)
- * capped by `maxHeight` (the viewport-capped modal height). The body {@link ScrollView} is edge-to-edge
- * so the scrollbar tracks the modal frame; horizontal + bottom padding live
- * on {@link ScrollView} content. The header keeps its own inset so title/close
- * stay aligned with body copy.
- */
 function SurfaceChrome(props: {
   surface: ResponsiveSurfaceProps;
   maxHeight: number | undefined;
@@ -153,7 +141,6 @@ function SurfaceChrome(props: {
             'box grow shrink min-h-0 overflow-hidden w-full',
             {
               'px-4 pt-4 pb-4': !scroll(),
-              // Grid, not `.box` flex: the reliable scrollport host.
               surfaceScrollShell: scroll(),
             },
           ]}
@@ -266,8 +253,6 @@ export function ResponsiveSurface(props: ResponsiveSurfaceProps): JSX.Element {
       confirmNavigation(props.onClose, scope.pendingOperations());
     else props.onClose();
   };
-  // A compact layout gives every surface its whole width but an inset one
-  // (a confirmation), which stays narrower so it reads as its own dialog.
   const size = (): ModalSize =>
     layoutMode() === 'compact' && props.inset !== true
       ? 'fullWidth'

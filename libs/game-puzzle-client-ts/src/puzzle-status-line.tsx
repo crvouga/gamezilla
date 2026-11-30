@@ -13,13 +13,7 @@ function formatSignedDelta(delta: number): string {
   return delta > 0 ? `+${delta}` : String(delta);
 }
 
-/**
- * What ends the status line: what the attempt did to the rating once that
- * is decided (a wrong move already has), or that it cannot move it (a
- * repeat, §9); then the clock, and the mark of someone watching.
- */
 function StatusLineTrailing(props: PuzzleStageScreenViewProps): JSX.Element {
-  // A finished puzzle's rated summary says the change itself.
   const change = (): number | null =>
     typeof props.ratingChange === 'number' &&
     !(props.place.screen === 'result' && props.result.completion !== null)
@@ -59,8 +53,6 @@ export function PuzzleStatusLine(
   props: PuzzleStageScreenViewProps
 ): JSX.Element {
   const handles = () => props.coach.handles;
-  // On a phone the coach sits over the board: its bubble keeps one height
-  // whatever it says, so the board under it never moves.
   const mode = useLayoutMode();
   const compact = (): boolean => mode() === 'compact';
   return (

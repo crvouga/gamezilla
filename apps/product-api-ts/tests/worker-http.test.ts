@@ -22,7 +22,6 @@ test('standard Workers turn server error responses into invocation failures', as
 });
 
 test('standard Workers fail an unread response at the invocation boundary', async () => {
-  // regression: worker-http-response-body-leak
   const http = createScopedHttpClient({ fetch: async () => Response.json({}) });
   await expect(
     runWorkerHttp(

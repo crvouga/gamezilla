@@ -39,7 +39,6 @@ const snapshotQuery = defineQuery({
   async run(_ctx, params) {
     const order = params.order;
     const notes = makeRows(order).map((row) => {
-      // Column key order varies; hash must stay reorder-stable.
       if (order === 'b-first') {
         return {
           deleted_at: row.deleted_at,
@@ -54,10 +53,6 @@ const snapshotQuery = defineQuery({
   },
 });
 
-/**
- * The same row as a Postgres driver returns it (`Date`) and as the client
- * holds it after the wire (ISO string).
- */
 const timestampQuery = defineQuery({
   name: 'publicApiTimestamp',
   limit: 100,
@@ -74,12 +69,6 @@ const AVATAR = { seed: 's', style: 'funEmoji', options: {} };
 
 const GRACE_MS = 604_800_000;
 
-/**
- * Rows as the server's Postgres returns them (a boolean, jsonb objects and
- * scalars) and as the client's SQLite returns them after merge (`1`, JSON
- * text, and a jsonb scalar in a TEXT column read back as text). The client
- * re-runs the query on its SQLite to check its rows against the hash.
- */
 const storedTypesQuery = defineQuery({
   name: 'publicApiStoredTypes',
   limit: 100,

@@ -1,4 +1,3 @@
-/** `specs/runtime/declared-environment.feature`. */
 import { verifyDeclaredEnvironment } from '../../../../libs/infra-server-ts/scripts/drift-verify';
 import { Then } from './define';
 

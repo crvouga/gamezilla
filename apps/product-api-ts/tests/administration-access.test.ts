@@ -103,7 +103,6 @@ test('administration answers only a valid session holding the current admin gran
         method,
         headers: { 'x-anon-id': DEVICE, authorization: `Bearer ${token}` },
       });
-    // This deployment revoked the prior roster. Its first request must already enforce it.
     await setRoster([ADMIN]);
     for (const path of [
       '/api/admin/observatory/live',

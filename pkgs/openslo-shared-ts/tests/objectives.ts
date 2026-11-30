@@ -1,5 +1,3 @@
-/** Builders for parsed SLIs, SLOs and objectives, for evaluation tests. */
-
 import type {
   Objective,
   Sli,
@@ -65,7 +63,6 @@ export function slo(
 export const HOUR = 3_600_000;
 export const NOW = Date.UTC(2026, 8, 28, 12);
 
-/** `goods` good then `bads` bad events, one a second ending at `NOW`. */
 export function events(goods: number, bads: number) {
   const total = goods + bads;
   return Array.from({ length: total }, (_, i) => ({

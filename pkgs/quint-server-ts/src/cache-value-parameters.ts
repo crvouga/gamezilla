@@ -8,12 +8,6 @@ import {
 import { cacheRecordFields, type SourceEdit } from './cache-record-fields';
 import { cacheStateFields } from './cache-state-fields';
 
-/**
- * Preserve value arguments as nullary LET bindings instead of duplicating
- * complex records at every reference during Apalache's operator inlining.
- * Renaming the parameter, then binding its original name, preserves shadowing.
- * Operator-valued parameters are left alone; they cannot be cached as values.
- */
 export function cacheValueParameters(source: string): string {
   const ids = newIdGenerator();
   const parsed = parsePhase1fromText(ids, source, 'cached-input');
@@ -156,7 +150,6 @@ function valueParameter(
       ].includes(kind);
 }
 
-/** A field read proves an unannotated parameter is a record, never an operator. */
 function readsRecordField(expression: QuintEx, name: string): boolean {
   if (expression.kind === 'app')
     return (

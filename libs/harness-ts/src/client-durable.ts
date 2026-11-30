@@ -1,7 +1,3 @@
-/**
- * Namespaced web durable dumps for product-harness client checkpoints.
- */
-
 import { clearNamespacedAuthClientStorage } from '@pkgs/auth-inhouse-client-ts/bearer-token-storage-web';
 import {
   clearNamespacedKvWeb,
@@ -25,7 +21,6 @@ function dumpStoragePrefix(
   return out;
 }
 
-/** Auth + secure + kv under `namespace.` (localStorage + sessionStorage). */
 export function dumpProductHarnessClientDurable(
   namespace: string
 ): Record<string, string> {
@@ -35,7 +30,6 @@ export function dumpProductHarnessClientDurable(
   };
 }
 
-/** Drop all namespaced web durable keys for a product-harness client actor. */
 export function clearProductHarnessClientDurable(namespace: string): void {
   clearNamespacedKvWeb(namespace);
   clearNamespacedAuthClientStorage(namespace);

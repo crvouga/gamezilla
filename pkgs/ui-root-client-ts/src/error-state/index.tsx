@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -25,11 +23,9 @@ export type ErrorStateRetry = {
 export type ErrorStateSecondary = {
   label: JSX.Element;
   onClick: () => void;
-  /** DOM `data-*` identifiers for the button (a test handle). */
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** Injected clipboard sink (never a bare `navigator.clipboard`). */
 export type ErrorStateCopy = (text: string) => Promise<void>;
 
 export type ErrorStateProps = {
@@ -56,7 +52,6 @@ export type ErrorStateProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** The band is a fixed-height slot, so its insets are pinned as lengths. */
 const BAND_PAD = 12;
 
 export type ErrorStateLayout = StateBlockVariant | 'band';
@@ -70,7 +65,6 @@ function nodeToCopyString(node: JSX.Element): string | null {
   return null;
 }
 
-/** Build clipboard text from stringifiable title + body; null when body is not. */
 export function errorCopyText(
   title: JSX.Element,
   body: JSX.Element | undefined
@@ -128,7 +122,6 @@ function needsErrorCatalog(
 
 function ErrorActionRow(props: {
   align: 'center' | 'start';
-  /** Drop the extra top margin when the parent already gaps its rows. */
   flush?: boolean | undefined;
   children: JSX.Element;
 }): JSX.Element {
@@ -331,7 +324,6 @@ function ErrorStateCompact(props: ErrorStateProps): JSX.Element {
   );
 }
 
-/** Fills a fixed-height parent. The copy clips; the retry stays in the band. */
 function ErrorStateBand(props: ErrorStateProps): JSX.Element {
   return (
     <div

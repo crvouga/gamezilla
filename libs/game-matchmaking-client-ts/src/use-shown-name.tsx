@@ -4,12 +4,6 @@ import { t } from '@lingui/core/macro';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 
-/**
- * A person's name as others may see it now, by profile id: their username,
- * or their stand-in name while that username is no longer allowed. A seat
- * still identifies a player while their name syncs. Only a tombstone
- * confirms deletion.
- */
 export function useShownName(profileId: () => string): () => string {
   const moderation = useModeration();
   const { rows } = createQuery(

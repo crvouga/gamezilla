@@ -51,7 +51,6 @@ test('live court readers share one encoding per rendered position', () => {
     expect(next[0]).not.toBe(initial[0]);
     expect(next).toEqual(Array(3).fill(next[0]));
     expect(encode).toHaveBeenCalledTimes(2);
-    // No elapsed time means no new state to serialize for any consumer.
     frame(100);
     expect(readConsumers()).toEqual(next);
     expect(encode).toHaveBeenCalledTimes(2);

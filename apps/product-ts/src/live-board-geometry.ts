@@ -10,7 +10,6 @@ type VisiblePart = {
   room: Edges;
 };
 
-// Measure the production DOM, including the client box inside native scrollbars.
 const READ_BOARD_GEOMETRY = `(() => {
   const board = Array.from(document.querySelectorAll('[data-game-fixed] [data-game-board]')).find(node => {
     const box = node.getBoundingClientRect();
@@ -76,7 +75,6 @@ const READ_BOARD_GEOMETRY = `(() => {
   return parts;
 })()`;
 
-/** Retain the screenshot and its measurements even when part of a board is clipped. */
 export async function captureLiveBoardGeometry(
   view: JourneyStepView,
   store: ObjectStore,

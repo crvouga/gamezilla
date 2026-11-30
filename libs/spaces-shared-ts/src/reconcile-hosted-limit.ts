@@ -10,11 +10,6 @@ import { endSpace } from './space-mutation-helpers';
 
 type LiveHosted = { readonly id: string; readonly created_at: string };
 
-/**
- * A free account hosts one live space. When this create is the earlier of
- * two that were made apart, it stays and the later ones end. A later create
- * is refused and leaves the spaces already hosted untouched.
- */
 export async function reconcileHostedLimit(
   tx: MutationDb,
   env: MutationEnv,

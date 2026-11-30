@@ -21,7 +21,6 @@ import {
 } from './multiplayer-search-recovery';
 import { chooseMultiplayerTimeControl } from './multiplayer-time-control-gesture';
 
-/** Host a space, pick `game` and find an opponent at 5+0, with real controls. */
 function findOpponent(game: PlayableGame): (ui: Driver) => Promise<void> {
   return async (ui) => {
     await hostSpace(ui);
@@ -37,7 +36,6 @@ function findOpponent(game: PlayableGame): (ui: Driver) => Promise<void> {
   };
 }
 
-/** Whether this device plays the first side: it may move before anyone has. */
 async function playsFirst(ui: Driver): Promise<boolean> {
   await ui
     .get('multiplayer-colour')
@@ -57,10 +55,6 @@ async function setupSide(ui: Driver): Promise<Side> {
   throw new Error('The matched game does not identify the near seat');
 }
 
-/**
- * Arrange this person's side's known setup on the setup board of their
- * matched game, as they would place it, and choose it; resolves the side.
- */
 function readyKnownSetup(
   game: PlayableGame,
   found: (side: Side) => unknown
@@ -86,18 +80,12 @@ function readyKnownSetup(
   };
 }
 
-/** Both setups are chosen: the panel waiting for them has gone. */
 async function setupsChosen(ui: Driver): Promise<void> {
   await ui
     .get('multiplayer-setup-status')
     .expect.hidden({ timeoutMs: JOURNEY_WAIT_MS });
 }
 
-/**
- * Both people ready their side's known setup, so the authority resolves the
- * known victory's proposals against them. Whether the person who opened the
- * app plays the first side.
- */
 export async function readyKnownSetups(
   host: Pick<JourneyHost, 'act' | 'actAsGuest'>,
   game: PlayableGame
@@ -116,10 +104,6 @@ export async function readyKnownSetups(
   return hostSides[0] === 'white';
 }
 
-/**
- * Make the `ply`-th move of a matched game on its board, once the
- * opponent's previous move has arrived, then wait for `accepted` to show.
- */
 async function playMove(
   ui: Driver,
   game: PlayableGame,
@@ -141,11 +125,6 @@ async function playMove(
   await ui.get(move.accepted).expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
 }
 
-/**
- * Make the `ply`-th move of a matched game on its board, once the
- * opponent's previous move has arrived, and wait for it to be accepted:
- * it joins the moves beside the live board.
- */
 export async function playJourneyMove(
   ui: Driver,
   game: PlayableGame,
@@ -158,10 +137,6 @@ export async function playJourneyMove(
   });
 }
 
-/**
- * Make the move that ends a matched game. Once it is accepted the live
- * board gives way to the result, which keeps the moves one step away.
- */
 async function playEndingMove(
   ui: Driver,
   game: PlayableGame,
@@ -171,10 +146,6 @@ async function playEndingMove(
   await playMove(ui, game, action, { ply, accepted: 'multiplayer-open-moves' });
 }
 
-/**
- * Two people find each other for `game`, ready their sides' known setups if
- * it has private setups, and play its known victory to the end.
- */
 export async function playGameJourney(
   host: JourneyHost,
   game: PlayableGame
@@ -209,7 +180,6 @@ export async function playGameJourney(
   return first;
 }
 
-/** Both people see the same finished game: one won, the other lost. */
 export async function observeGameJourney(
   host: JourneyHost,
   game: PlayableGame,
@@ -218,7 +188,6 @@ export async function observeGameJourney(
   const [winner, loser] = first
     ? [host.act, host.actAsGuest]
     : [host.actAsGuest, host.act];
-  // A game with private setups resolves the victory's proposals against them.
   const { setups, firstSideVictory: victory } = game.fixtures;
   const rules = game.shared.turnGame.rules;
   const finished = (

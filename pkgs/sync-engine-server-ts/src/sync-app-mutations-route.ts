@@ -91,17 +91,11 @@ export type MountMutationsRouteDeps = MutationLifecycle & {
   readonly mutations: MutationRegistry;
   readonly now: () => number;
   readonly createId: CreateId;
-  /** Shared with the query routes — snapshot / push ordering must agree. */
   readonly nextCheckpoint: () => string;
   readonly pubsub?: PubSub;
-  /** When true, publish post-replay row images on pushes (default false). */
   readonly rowImageFanout?: boolean;
   readonly topicMap?: TopicMap;
   readonly authorize?: MutationAuthorize;
-  /**
-   * The app's content rules as they stood at a write's time (its
-   * `created_at`), handed to the mutation body as `env.contentRules`.
-   */
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
@@ -143,7 +137,6 @@ export function mountMutationsRoute(
       await publishPushMessages({
         ...push,
         pubsub: deps.pubsub,
-        // A checkpoint minted after commit orders this push above earlier snapshots.
         checkpoint: deps.nextCheckpoint(),
         label: result.applied.map((applied) => applied.name).join(','),
       });

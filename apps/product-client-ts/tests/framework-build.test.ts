@@ -7,7 +7,6 @@ import { build, type Plugin } from 'vite';
 const CLIENT = realpathSync(join(import.meta.dir, '..'));
 const ROOT = realpathSync(join(CLIENT, '../..'));
 
-/** Check resolved source ownership before Vite can transform or tree-shake it. */
 function withoutProductionGames(): Plugin {
   const owners = new Map<string, string>();
   for (const path of new Bun.Glob('{libs,pkgs,apps}/*/package.json').scanSync(
@@ -30,7 +29,6 @@ function withoutProductionGames(): Plugin {
       const directory = /^(libs|pkgs|apps)\/[^/]+\//.exec(path)?.[0];
       if (directory === undefined) return;
       const owner = owners.get(directory);
-      // Only this test's entry is permitted in the application package.
       if (path === 'apps/product-client-ts/tests/isolated-game-framework.ts')
         return;
       if (owner !== undefined)
@@ -48,7 +46,6 @@ async function isolatedBuild(entry: string) {
       write: false,
       rollupOptions: {
         input: entry,
-        // Keep the public exports and their screen implementations in the output.
         preserveEntrySignatures: 'strict',
       },
     },
@@ -66,8 +63,6 @@ test('the shared game screens compile with the production web toolchain and no g
   const chunks = result.output.filter((output) => output.type === 'chunk');
   const modules = chunks.flatMap((chunk) => Object.keys(chunk.modules));
   // regression: workspace-resolver-windows-backslash-ids
-  // Rollup keys modules by id string: a `\`-separated id (a resolver returning
-  // a raw Windows path) is a second copy of a module Vite resolves with `/`.
   expect(
     modules.filter((id) => id.includes('\\')),
     'module ids are `/`-separated on every OS'

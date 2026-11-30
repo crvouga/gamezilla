@@ -1,9 +1,7 @@
-/** Shared by the standalone launcher and the stack's Storybook process. */
 export function storybookNetwork(env: Record<string, string | undefined>) {
   return network(env, 'STORYBOOK_PORT', '6006');
 }
 
-/** The test-owned server and its browser must target the same checkout. */
 export function storybookTestNetwork(env: Record<string, string | undefined>) {
   return network(env, 'STORYBOOK_TEST_PORT', '6007');
 }

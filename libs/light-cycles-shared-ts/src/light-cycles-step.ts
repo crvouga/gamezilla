@@ -20,7 +20,6 @@ import {
   plannedHeading,
 } from './light-cycles-state';
 
-/** Queues one command by the rule; any command it refuses changes nothing. */
 function queueTurn(
   rider: LightCyclesRider,
   input: LightCyclesInput,
@@ -51,7 +50,6 @@ function applyInputs(
   return riders === state.riders ? state : { ...state, riders };
 }
 
-/** Consumes at most one queued turn; a turn that would reverse is dropped. */
 function turned(rider: LightCyclesRider): LightCyclesRider {
   const [next, ...rest] = rider.turns;
   if (next === undefined) return rider;
@@ -62,7 +60,6 @@ function turned(rider: LightCyclesRider): LightCyclesRider {
   };
 }
 
-/** Every alive rider proposes exactly one cell; all proposals resolve together. */
 function moveRiders(state: LightCyclesState): LightCyclesState {
   const steered = state.riders.map((rider) =>
     rider.alive ? turned(rider) : rider
@@ -85,7 +82,6 @@ function moveRiders(state: LightCyclesState): LightCyclesState {
       y: rider.y,
       cause: outcome.crash,
     });
-    // A crashed rider never took the step, so it keeps the heading it rode.
     return { ...state.riders[index]!, alive: false, turns: [] };
   });
   return {
@@ -127,7 +123,6 @@ function advanceRoundOver(
     : { ...state, phaseTick };
 }
 
-/** Light Cycles owns only mechanics; the fixed-step engine owns time and input order. */
 export function createLightCyclesStep(
   config: LightCyclesConfig
 ): SimulationStep<LightCyclesState, LightCyclesInput> {

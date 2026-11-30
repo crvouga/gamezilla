@@ -26,11 +26,6 @@ type FeedbackQueryRow = {
   comment: string | null;
 };
 
-/**
- * Feedback is about the membership that decides what the person has now: a
- * newer live membership (a resubscribe, another provider) is not canceled,
- * so an older cancellation is no longer asked about.
- */
 function canceledGoverning(
   rows: readonly FeedbackQueryRow[]
 ): FeedbackQueryRow | null {

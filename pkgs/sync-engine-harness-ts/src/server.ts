@@ -25,16 +25,11 @@ export type HarnessServer = {
   readonly handlers: HarnessHttpServerHandlers;
   readonly setAuth: (auth: HarnessServerAuth) => void;
   readonly pruneArtifacts: (olderThanMs: number) => Promise<void>;
-  /**
-   * Domain-agnostic fanout after an out-of-band server write.
-   * Allocates push seqs and publishes on the given topics.
-   */
   readonly notifyFanout: (args: {
     readonly topics: readonly string[];
     readonly tables: readonly string[];
     readonly label: string;
   }) => Promise<void>;
-  /** Highest query checkpoint issued by this process (for remake floor). */
   readonly checkpointHighWater: () => bigint;
   readonly dispose: () => Promise<void>;
 };
@@ -50,14 +45,9 @@ export type OpenHarnessServerArgs = {
   readonly rowImageFanout?: boolean;
   readonly faults?: EdgeFaultController;
   readonly topicMap?: TopicMap;
-  /** Shared across simulated nodes behind the ingress balancer. */
   readonly checkpoint?: MonotonicCheckpoint;
-  /** Reuse an existing server DB (server crash/restart with preserveDb). */
   readonly existingDb?: SqlClient;
   readonly onDisposeDb?: () => Promise<void>;
-  /**
-   * Seed query-checkpoint high-water mark (harness remake after forward clock skew).
-   */
   readonly checkpointFloor?: bigint;
 };
 
@@ -110,7 +100,6 @@ function authForQuery(
   return ctx.getAuth();
 }
 
-/** In-memory Bun SQLite server for harness HTTP bridge. */
 export async function openHarnessServer(
   args: OpenHarnessServerArgs
 ): Promise<HarnessServer> {
@@ -125,8 +114,6 @@ export async function openHarnessServer(
     closeDb = () => bundle.close();
   }
 
-  // Match createSyncApp / createLocalSyncEngine: product registries are
-  // product-only; framework mutations merge at the host boundary.
   const mutations = withFrameworkMutations(args.mutationRegistry);
   const queries = args.queryRegistry;
   let stickyAuth: HarnessServerAuth = {

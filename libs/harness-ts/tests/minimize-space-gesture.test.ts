@@ -8,8 +8,6 @@ import type {
 
 // regression: minimize-pressed-again-mid-transition
 test('presses Minimize once while the space shrinks into its pill', async () => {
-  // Minimizing runs as a view transition: the space bar stays on screen
-  // until the browser has its "before" picture, then the app bar replaces it.
   let pressed = false;
   let minimized = false;
   let minimizeTaps = 0;
@@ -43,7 +41,6 @@ test('presses Minimize once while the space shrinks into its pill', async () => 
         if (id !== Handles.spaceClose) throw new Error(`tap ${id}`);
         minimizeTaps += 1;
         if (pressed) {
-          // The transition swaps the bar out under the second press.
           minimized = true;
           throw new Error(
             'timeout waiting for \'[data-testid="space-close"]\' to be actionable; the element is gone'
@@ -70,8 +67,6 @@ test('presses Minimize once while the space shrinks into its pill', async () => 
 
 // regression: minimize-waits-out-earlier-space-screen
 test('presses Minimize again when it went back to an earlier screen of the space', async () => {
-  // Minimize goes back one screen: from a screen pushed inside the space,
-  // the space's own screen shows its bar until it is pressed too.
   let depth = 2;
   let minimizeTaps = 0;
   const unused = (): never => {

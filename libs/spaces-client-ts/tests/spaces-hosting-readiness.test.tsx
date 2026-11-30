@@ -21,7 +21,6 @@ import { render, screen } from '@solidjs/testing-library';
 import fc from 'fast-check';
 import { flush } from 'solid-js';
 
-/** Which of the lobby's local reads a watch is. */
 type LobbyRead = 'hosted' | 'list' | 'other';
 
 function lobbyRead(query: Sql<unknown>): LobbyRead {
@@ -30,13 +29,11 @@ function lobbyRead(query: Sql<unknown>): LobbyRead {
   return 'other';
 }
 
-/** One answer per lobby read: each hydrates on its own. */
 type ReadState = {
   rows: readonly Record<string, unknown>[];
   hydrated: boolean;
 };
 
-/** The lobby as the Spaces tab mounts it: its local reads, then its view. */
 function Lobby() {
   const lobby = useSpacesLobby();
   return (
@@ -129,7 +126,6 @@ function hostingCountText(count: number): string | null {
   return count === 1 ? 'Hosting 1 space' : `Hosting ${String(count)} spaces`;
 }
 
-/** Lets the stored identity resolve, as it does before a lobby paints. */
 async function identityResolved(): Promise<void> {
   for (let turn = 0; turn < 10; turn += 1) await Promise.resolve();
 }

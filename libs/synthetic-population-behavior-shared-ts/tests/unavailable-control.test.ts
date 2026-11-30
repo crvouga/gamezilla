@@ -10,7 +10,6 @@ const WAITING: OpponentDemand = {
   timeControl: 'counting/5+0',
 };
 
-/** One activity of a Synthetic User on a screen showing `visible`, with `waiting` people. */
 async function activityOn(
   visible: Set<string>,
   waiting: readonly OpponentDemand[]
@@ -43,7 +42,6 @@ async function activityOn(
 
 // regression: synthetic-user-stuck-screen-reports-opened-spaces
 test('a Synthetic User on a screen with none of its controls says which one it lacked, and for what', async () => {
-  // The literal case: the app's crash screen, which has no control it uses.
   const events = await activityOn(new Set(), [WAITING]);
   expect(events.map((event) => event.name)).not.toContain('OpenedSpaces');
   expect(events.at(-1)).toMatchObject({
@@ -63,7 +61,6 @@ test('a Synthetic User that does get back to Spaces says it opened Spaces', asyn
 });
 
 test("a Synthetic User that cannot look for a waiting person's game and match choice says so before it does anything else", async () => {
-  // No way to the person's game is on screen, only the way back to Spaces.
   const events = await activityOn(new Set([Handles.tabSpaces]), [WAITING]);
   expect(events.slice(-2)).toMatchObject([
     {

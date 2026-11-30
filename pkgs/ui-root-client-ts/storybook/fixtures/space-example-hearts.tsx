@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { AvatarSeatColor } from '@pkgs/ui-root-client-ts/avatar';
 import {
   CardTable,
@@ -19,22 +17,11 @@ import type {
 } from '@pkgs/ui-root-client-ts/space-types';
 import type { JSX } from '@solidjs/web';
 
-/**
- * Hearts as a space game: four players, two people and two bots filling
- * the empty seats, seven tricks into a deal. Spades were led (bob's Q♠,
- * Bot 1's 7♠, Bot 2's K♠) and it is your turn with one spade, the 3♠.
- * Deterministic: no timers, no randomness.
- */
-
-/** The moment of the hand shown in game. */
 export type HeartsExampleMoment = 'picked' | 'taking';
 
 export type HeartsExampleOptions = {
-  /** Read-only settings for a guest, the setup controls for the host. */
   viewer?: SpaceRole | undefined;
-  /** `picked`: your turn, 3♠ picked. `taking`: the trick is being taken. */
   moment?: HeartsExampleMoment | undefined;
-  /** Every action press, by its id (stories assert on it). */
   onAction?: ((id: string) => void) | undefined;
 };
 
@@ -54,7 +41,6 @@ const SIDES: Readonly<Record<Side, SideFacts>> = {
   east: { name: 'Bot 2', position: 'right', color: 'player4', points: 3 },
 };
 
-/** The people row the Hearts examples are drawn with, viewer as a guest. */
 export const HEARTS_EXAMPLE_PEOPLE: readonly SpacePerson[] = [
   {
     id: 'bob',
@@ -76,15 +62,10 @@ export const HEARTS_EXAMPLE_PEOPLE: readonly SpacePerson[] = [
   { id: 'bot-2', kind: 'bot', name: 'Bot 2' },
 ];
 
-/** The viewer's person id: the host is bob, a guest is you. */
 function viewerId(viewer: SpaceRole): string {
   return viewer === 'host' ? 'bob' : 'you';
 }
 
-/**
- * Seats by person id, from the role: the viewer always sits south (their
- * hand, the turn, 5 pts), the other person north; the bots keep theirs.
- */
 function sideOfId(viewer: SpaceRole): Readonly<Record<string, Side>> {
   const other = viewer === 'host' ? 'you' : 'bob';
   return {
@@ -95,7 +76,6 @@ function sideOfId(viewer: SpaceRole): Readonly<Record<string, Side>> {
   };
 }
 
-/** The other person's name on the table: bob for ana, ana for bob. */
 function northName(viewer: SpaceRole): string {
   return viewer === 'host' ? 'ana' : 'bob';
 }
@@ -121,7 +101,6 @@ const card = (
 
 const THREE_OF_SPADES = card('3', 'spades', 'Three of spades');
 
-/** Your seven cards, sorted by suit then rank. */
 const HAND: readonly CardTableCard[] = [
   card('2', 'clubs', 'Two of clubs'),
   card('9', 'clubs', 'Nine of clubs'),
@@ -132,7 +111,6 @@ const HAND: readonly CardTableCard[] = [
   card('10', 'hearts', 'Ten of hearts'),
 ];
 
-/** The trick so far: spades led by bob. */
 const TRICK: Readonly<Record<Side, CardTableCard | null>> = {
   north: card('Q', 'spades', 'Queen of spades'),
   west: card('7', 'spades', 'Seven of spades'),
@@ -142,7 +120,6 @@ const TRICK: Readonly<Record<Side, CardTableCard | null>> = {
 
 const PLAY_LABEL = `Play ${THREE_OF_SPADES.rank}${SUIT_SYMBOL[THREE_OF_SPADES.suit]}`;
 
-/** Keyed strictly by id, computed from the role; never by the `you` flag. */
 function sideOf(person: SpacePerson, viewer: SpaceRole): Side | undefined {
   return sideOfId(viewer)[person.id];
 }
@@ -305,7 +282,6 @@ function heartsSettings(
   ];
 }
 
-/** Hearts as a `SpaceGame`, at one deterministic moment of a deal. */
 export function heartsSpaceExample(
   options: HeartsExampleOptions = {}
 ): SpaceGame {

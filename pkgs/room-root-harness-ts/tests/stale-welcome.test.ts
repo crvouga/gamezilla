@@ -1,10 +1,3 @@
-/**
- * A device far behind catches up in bounded welcome batches, asking for the
- * rest after each. A second answer to the same earlier request (a duplicate
- * welcome from before the device advanced) brings nothing new; it must not
- * throw away what the device already applied.
- */
-
 import { expect, test } from 'bun:test';
 import { MAX_WELCOME_ENTRIES_PER_FRAME } from '@pkgs/room-root-shared-ts/bounds';
 import { ROOM_WIRE_KIND, WIRE_VERSION } from '@pkgs/room-root-shared-ts/wire';
@@ -30,7 +23,6 @@ test('a stale duplicate of a partial welcome leaves the caught-up part and the c
   const first = batch(0, MAX_WELCOME_ENTRIES_PER_FRAME, total);
   rig.transport.deliver(first);
   expect(rig.room.getLastSeq()).toBe(MAX_WELCOME_ENTRIES_PER_FRAME);
-  // The same first batch again, as an answer to the earlier request.
   rig.transport.deliver(first);
   expect(rig.room.getLastSeq()).toBe(MAX_WELCOME_ENTRIES_PER_FRAME);
   rig.transport.deliver(

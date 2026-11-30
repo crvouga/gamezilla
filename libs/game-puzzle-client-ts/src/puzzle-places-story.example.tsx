@@ -1,9 +1,3 @@
-/**
- * Story-only fixtures for walking the puzzle screens' places: the feed
- * settings a story edits and the real place machine under a story, so a
- * play function crosses places as the app does. Production never imports
- * this module.
- */
 import {
   DEFAULT_PUZZLE_FEED_CONFIG,
   type PuzzleFeedConfig,
@@ -18,7 +12,6 @@ import {
 } from './puzzle-play-places';
 import type { PuzzleFeedSettingsModel } from './puzzle-play-screen-model';
 
-/** The themes a story's feed can be narrowed to, as a game names them. */
 const STORY_THEMES = [
   'mate',
   'mateIn2',
@@ -45,7 +38,6 @@ const STORY_THEME_LABELS: Readonly<Record<string, string>> = {
   middlegame: 'Middlegame',
 };
 
-/** The feed settings of a signed-in player with nothing changed yet. */
 export const STORY_FEED: PuzzleFeedSettingsModel = {
   status: 'ready',
   saved: DEFAULT_PUZZLE_FEED_CONFIG,
@@ -64,12 +56,6 @@ export const STORY_FEED: PuzzleFeedSettingsModel = {
   onDone: fn(),
 };
 
-/**
- * The place a story walks, on the real machine: it opens on the story's
- * `place` arg and follows what the view opens, so a play function can
- * cross places as the app does. Each open and back still reaches the
- * story's spies.
- */
 export function useStoryPuzzlePlaces(args: {
   readonly stage: () => PuzzlePlayStage;
   readonly place: () => PuzzlePlayPlace;
@@ -99,10 +85,6 @@ export function useStoryPuzzlePlaces(args: {
   };
 }
 
-/**
- * The feed settings a story edits: the draft follows the choices made on
- * the settings' screens, Done saves it and returns to the stage's home.
- */
 export function useStoryFeedSettings(
   feed: () => PuzzleFeedSettingsModel,
   home: () => void

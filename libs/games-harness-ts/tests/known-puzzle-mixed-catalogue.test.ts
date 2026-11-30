@@ -18,7 +18,6 @@ import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { createTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { enterKnownPuzzle, enterKnownPuzzleRated } from './steps/puzzle-world';
 
-// The extra Lichess position served by the preloaded stack on partition 64.
 const extra = admitCataloguePuzzle(
   createTurnGames([CHESS_HARNESS_GAME.shared.turnGame]),
   {

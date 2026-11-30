@@ -1,13 +1,3 @@
-/**
- * The spec kinds `test-spec.ts` runs besides Gherkin features and Quint
- * models: each verifies one spec file against the package's bindings in one
- * generated `bun test` file (one part unit), through its engine's stubs.
- *
- *   specs/<domain>/<table>.dmn           decisions   tests/dmn/index.ts
- *   specs/<domain>/<structure>.als       structure   tests/alloy/index.ts
- *   specs/<domain>/<name>.openslo.yaml   objectives  tests/openslo/index.ts
- */
-
 import {
   alloyStubFileName,
   alloyStubSource,
@@ -17,25 +7,17 @@ import { sloStubFileName, sloStubSource } from '@pkgs/openslo-shared-ts/stubs';
 
 export type VerifyStubInput = {
   readonly packageName: string;
-  /** Absolute path of the spec file. */
   readonly specPath: string;
-  /** Repo-relative uri used in reports and evidence. */
   readonly specUri: string;
-  /** Absolute path of the package's `tests/<dir>/index.ts`. */
   readonly entry: string;
-  /** Absolute path of the engine's bun:test bridge module. */
   readonly bridge: string;
   readonly reportDir: string;
 };
 
 export type VerifyKind = {
-  /** File suffix under `specs/<domain>/`. */
   readonly suffix: string;
-  /** The package's binding directory, `tests/<dir>/`. */
   readonly dir: string;
-  /** The engine's bun:test bridge, resolved from here. */
   readonly bridge: string;
-  /** What the package's specDomains hold, for a missing entry. */
   readonly what: string;
   readonly fileName: (specUri: string) => string;
   readonly source: (input: VerifyStubInput) => string;
@@ -72,12 +54,10 @@ export const VERIFY_KINDS: readonly VerifyKind[] = [
   },
 ];
 
-/** The kind that verifies `path`, or undefined for a feature or a model. */
 export function verifyKindOf(path: string): VerifyKind | undefined {
   return VERIFY_KINDS.find((kind) => path.endsWith(kind.suffix));
 }
 
-/** Every spec path `test-spec.ts` runs: features, models and the verification kinds. */
 export function isSpecPath(path: string): boolean {
   return (
     path.endsWith('.feature') ||
@@ -86,7 +66,6 @@ export function isSpecPath(path: string): boolean {
   );
 }
 
-/** `Bun.Glob` patterns for the spec files of one `specs/<domain>/`. */
 export const SPEC_GLOBS: readonly string[] = [
   '*.{feature,qnt}',
   ...VERIFY_KINDS.map((kind) => `*${kind.suffix}`),

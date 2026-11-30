@@ -18,7 +18,6 @@ import {
   STORY_LEXICON_KEY,
 } from './word-tiles-board-view.example';
 
-/** Controlled authority fixture: only genuine accepted proposals update the table. */
 export function matchJourney(args: WordTilesBoardViewProps) {
   const seats = decodePosition(args.position)?.seats;
   if (seats === undefined) throw new Error('Missing fixture seat count');
@@ -41,7 +40,6 @@ export function matchJourney(args: WordTilesBoardViewProps) {
   const [hand, setHand] = createSignal(rack.join(','));
   const [interactive, setInteractive] = createSignal(true);
   const [lexicon, setLexicon] = createSignal<LexiconState>(args.lexicon);
-  // The record as the app keeps it: each accepted move by the rules' label.
   const [lastAction, setLastAction] = createSignal<string | null>(null);
   const [moves, setMoves] = createSignal<readonly string[]>([]);
   return merge(args, {

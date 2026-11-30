@@ -45,7 +45,6 @@ test('a detail that never answers is given up on at the deadline', async () => {
     timers,
     1500
   );
-  // Long enough for the quick detail to answer, with no time passing.
   await new Promise((resolve) => setImmediate(resolve));
   clock.advance(1500);
   expect(await collecting).toEqual([

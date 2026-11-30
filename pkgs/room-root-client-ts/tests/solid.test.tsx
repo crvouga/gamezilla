@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import type { AnyRoomClient } from '@pkgs/room-root-client-ts/room-clients-context';
@@ -120,7 +118,6 @@ describe('createRoomSnapshot', () => {
     a.setState({ [COUNT]: 2 });
     flush();
     expect(count()).toBe(2);
-    // All read primitives share one subscription and one batched update.
     expect(a.listeners()).toBe(1);
 
     setRoom(b);

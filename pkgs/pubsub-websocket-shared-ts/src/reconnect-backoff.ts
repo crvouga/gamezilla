@@ -1,4 +1,3 @@
-/** Full-jitter exponential backoff delay in milliseconds. */
 export function fullJitterDelayMs(
   attempt: number,
   baseMs: number,

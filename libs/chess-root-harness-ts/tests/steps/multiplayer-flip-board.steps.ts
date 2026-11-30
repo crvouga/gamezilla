@@ -9,7 +9,6 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { ownBoardSeen } from './multiplayer-own-board-world';
 
-/** `White` or `Black`, as a scenario names the side a board faces. */
 function sideNamed(name: string): 'white' | 'black' {
   if (name !== 'White' && name !== 'Black')
     throw new Error(`a board faces White or Black, not "${name}"`);

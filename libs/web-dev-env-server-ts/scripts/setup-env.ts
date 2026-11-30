@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition-root wall FS via ObjectStore migration pending
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,9 +21,6 @@ import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 const appRoot = process.cwd();
 const outPath = join(appRoot, '.env.local');
 const tmpPath = `${outPath}.${process.pid}.tmp`;
-
-// The consuming app's Turborepo setup task runs from its own directory.
-// Production builds do not invoke this script — they read `VITE_*` at bundle time.
 
 function isProductionHostname(rawUrl: string): boolean {
   try {
@@ -199,17 +196,12 @@ async function main(): Promise<void> {
 
   assertTigerPolicyForResolvedApiOrigin(origin, 'forbid-prod-on-this-machine');
 
-  // Vite reads `.env.local`; secrets-run may inject a production VITE_API_URL —
-  // keep the resolved loopback in-process so `vite build` cannot bake
-  // the production API after we rewrote `.env.local`.
   process.env['VITE_API_URL'] = origin;
 
   const commitHash = resolveViteCommitHash();
   const commitDate = resolveViteCommitDate();
   const testHooksFlag = trimStringOrNull(process.env['VITE_TEST_HOOKS']);
 
-  // Runtime knobs (live-update URL / observability backend) come from synced
-  // `client_config`, not build env — do not write them here.
   let body =
     `VITE_API_URL=${JSON.stringify(origin)}\n` +
     `VITE_COMMIT_HASH=${JSON.stringify(commitHash)}\n` +

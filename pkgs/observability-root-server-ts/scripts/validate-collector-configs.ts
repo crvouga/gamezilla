@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — config-validation entrypoint invokes the pinned Collector image.
+// @io-wall-ok
 
 import { join } from 'node:path';
 

@@ -13,7 +13,6 @@ function entry(seq: number): LogEntry {
   return { seq, event: { type: EVENT_TYPE, payload: seq } };
 }
 
-/** Reference model: per-topic append-only log + dedup map; absent topic = never touched. */
 type Model = Map<
   string,
   { entries: LogEntry[]; dedup: Map<string, CommandDedupOutcome> }
@@ -72,7 +71,6 @@ function append(topic: string, id: string, count: number, skew: number): Cmd {
         expect(outcome).toBe('ok');
       } else if (skew !== 0 && count > 0) {
         expect(outcome).toBe('rejected');
-        // A rejected append still registers the topic but writes nothing.
         touch(m, topic);
       } else {
         expect(outcome).toBe('ok');
@@ -80,7 +78,6 @@ function append(topic: string, id: string, count: number, skew: number): Cmd {
         state.entries.push(...batch);
         state.dedup.set(id, { kind: 'committed', entries: [...batch] });
       }
-      // Callers may reuse their batch array; storage must not alias it.
       batch.length = 0;
       await expectAgrees(m, r, topic);
     },
@@ -139,7 +136,6 @@ function clear(topic: string): Cmd {
   };
 }
 
-/** export(from) → replace(to): the target becomes an independent copy of the source. */
 function copyTopic(from: string, to: string): Cmd {
   return {
     check: (): boolean => true,

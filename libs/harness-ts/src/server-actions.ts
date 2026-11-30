@@ -1,16 +1,7 @@
-/**
- * Topology stimuli for the API fleet behind the load balancer.
- *
- * They make the fleet size part of a scenario's state: a run can scale out,
- * cut a client off at the balancer, or retire an instance mid-flight, and the
- * product must keep converging either way.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type { ProductHarness } from './harness';
 import { caps, clientIds, serverIds } from './observations';
 
-/** Scale out: boot another stateless API instance into the rotation. */
 export const spawnServerNode = defineAction({
   name: 'spawnServerNode',
   act: async (s: ProductHarness) => {
@@ -18,7 +9,6 @@ export const spawnServerNode = defineAction({
   },
 });
 
-/** Scale in: retire an instance. Never the last one — that is `crash`. */
 export const dropServerNode = defineAction({
   name: 'dropServerNode',
   enabled: (s: ProductHarness) => serverIds(s).length > 1,
@@ -28,11 +18,6 @@ export const dropServerNode = defineAction({
   },
 });
 
-/**
- * Cut one client off at the ingress. Unlike `partition` (client ↛ one
- * instance), this isolates the client from the whole fleet however many
- * instances are live.
- */
 export const partitionLoadBalancer = defineAction({
   name: 'partitionLoadBalancer',
   enabled: (s: ProductHarness) =>

@@ -9,10 +9,6 @@ import {
 import { openFindingAnOpponent } from '@libs/game-matchmaking-harness-ts/opponent-seeking';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 
-/**
- * The person's screen comes to show the two people's current multiplayer
- * game with its board as named, and what it shows then.
- */
 export async function ownBoardSeen(
   w: HarnessWorld,
   person: string,

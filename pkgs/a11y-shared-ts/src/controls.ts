@@ -1,8 +1,3 @@
-/**
- * The controls on a screen — everything a person can act on — and the stops a
- * keyboard should make among them, in reading (tree) order.
- */
-
 import { accessibleName } from './accessible-name';
 import {
   isDisabled,
@@ -27,12 +22,6 @@ function interactive(element: Element): boolean {
   return (parseTabIndex(element.getAttribute('tabindex')) ?? -1) >= 0;
 }
 
-/**
- * Every control shown in `root`, in tree order: native interactive elements,
- * elements with an operable widget role, and anything with `tabindex ≥ 0`;
- * rendered and not inert. Disabled controls are shown but not operable, and
- * are left out.
- */
 export function controlsIn(root: Element): Element[] {
   return treeOrder(root).filter(
     (element) =>
@@ -53,11 +42,6 @@ function compositeOf(element: Element): Element | null {
   return null;
 }
 
-/**
- * A member a composite widget reaches with arrow keys instead of Tab: it has
- * `tabindex="-1"` inside a composite that has a Tab stop of its own (a
- * member, or itself with `aria-activedescendant`).
- */
 function rovingMember(element: Element, stops: ReadonlySet<Element>): boolean {
   if ((parseTabIndex(element.getAttribute('tabindex')) ?? 0) >= 0) return false;
   const composite = compositeOf(element);
@@ -75,11 +59,6 @@ function groupedRadio(element: Element, stops: ReadonlySet<Element>): boolean {
   return radio && element.hasAttribute('name') && !stops.has(element);
 }
 
-/**
- * Where a keyboard should stop in `root`, in reading order: every control
- * except a composite's arrow-key members and the non-selected radios of a
- * group (each group is one stop).
- */
 export function keyboardStops(root: Element): Element[] {
   const stops = new Set(sequentialFocusOrder(root));
   return controlsIn(root).filter(
@@ -87,7 +66,6 @@ export function keyboardStops(root: Element): Element[] {
   );
 }
 
-/** How a listener hears a control: its role and its name (`button "Close"`). */
 export function describeControl(element: Element): string {
   const role = roleOf(element) ?? tagOf(element);
   return `${role} "${accessibleName(element)}"`;

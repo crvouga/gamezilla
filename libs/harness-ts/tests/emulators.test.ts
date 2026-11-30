@@ -30,8 +30,6 @@ test('every vendor emulator is listed and answers its own administration', async
     'openai',
   ]);
   for (const emulator of emulators) {
-    // What a dashboard reads first; the language model's asks for a key,
-    // which the operator's access supplies.
     const state = await emulator.fetch(`${emulator.origin}/__admin/state`);
     expect([emulator.id, state.status]).toEqual([emulator.id, 200]);
     const page = await emulator.fetch(`${emulator.origin}/__admin/ui`);

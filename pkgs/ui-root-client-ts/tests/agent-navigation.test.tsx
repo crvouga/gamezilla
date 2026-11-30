@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { Collapsible } from '@pkgs/ui-root-client-ts/collapsible';
 import { FloatingMenu } from '@pkgs/ui-root-client-ts/floating-menu';

@@ -9,7 +9,6 @@ import {
 } from '@libs/game-session-harness-ts/simulation-fixtures';
 import { isHostLimit } from '@pkgs/gherkin-shared-ts/registry';
 
-/** A harness attached to a separately booted stack, on a wall clock. */
 function stackHarness() {
   return {
     session: {

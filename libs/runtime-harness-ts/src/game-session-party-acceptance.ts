@@ -22,7 +22,6 @@ async function deviceState(ui: Driver): Promise<DeviceState> {
   };
 }
 
-/** Public snapshots only: a failed diagnostic must not replace the original cause. */
 export async function readPartyDevices(host: PartyHost): Promise<PartyDevices> {
   const missing: DeviceState = {
     board: 'null',
@@ -42,7 +41,6 @@ export async function readPartyDevices(host: PartyHost): Promise<PartyDevices> {
   return devices;
 }
 
-/** A move shown by its actor alone is provisional, never shared acceptance. */
 export async function acceptPartyProgress(
   host: PartyHost,
   ply: number,

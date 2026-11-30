@@ -2,7 +2,6 @@ import { expect, type Page, test } from '@playwright/test';
 
 test.use({ video: 'on', trace: 'on' });
 
-/** Where the board starts, and the moves' line over it. */
 async function boardGeometry(page: Page, story: string) {
   await page.goto(
     `/iframe.html?id=screens-games-battleship-board--${story}&viewMode=story`
@@ -26,16 +25,10 @@ async function boardGeometry(page: Page, story: string) {
   });
 }
 
-// regression: phone-strip-first-move-reflow
-// The record card above a phone's board rearranged itself when the first
-// move landed, and the board dropped. A phone's game is one fixed view with
-// the moves as one line over the stage: that line keeps its height from no
-// moves to the first moves, so the board under it never moves.
 test('storybook integration: the phone board stays where it is from no moves to the first moves', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  // Opening has no moves ("No moves yet."); Your turn has recorded volleys.
   const empty = await boardGeometry(page, 'opening');
   await expect(page.getByTestId('game-session-record')).toContainText(
     'No moves yet.'

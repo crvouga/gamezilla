@@ -28,7 +28,6 @@ import {
 } from '@libs/light-cycles-harness-ts/light-cycles-reads';
 import { arrangeRoundWins } from '@libs/light-cycles-harness-ts/light-cycles-round-actions';
 
-/** The reasons a choice is refused once the game session has started. */
 const AFTER_THE_START = ['already started', 'finished', 'cancelled'];
 const RESULT_MS = 2000;
 

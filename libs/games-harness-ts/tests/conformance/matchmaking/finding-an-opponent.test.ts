@@ -1,12 +1,3 @@
-/**
- * Finding an opponent, for every game offering it: the Find control
- * commits a search in the game's own clock namespace, an accepted request
- * reaches its owner through ordinary sync, a waiting search gets the shared
- * expanding-range retry, the search and the lineup show every detail apart,
- * and the clocks are announced by the game's own side names. Each test pins
- * the literal input of a bug the shared session once had.
- */
-
 import { expect, test } from 'bun:test';
 import {
   awaitGameMatch,
@@ -37,7 +28,6 @@ import { actorHtml } from '@libs/harness-ts/observations';
 import { openConformanceHarness } from '../../conformance-world';
 import { forEveryTurnGame } from '../game-suite';
 
-/** The game's clock namespace (`''` or `<id>/`), from its definition. */
 function namespace(game: TurnHarnessGame): string {
   const matchmaking = game.shared.registration.capabilities.matchmaking;
   if (matchmaking === undefined)
@@ -45,7 +35,6 @@ function namespace(game: TurnHarnessGame): string {
   return matchmaking.namespace;
 }
 
-/** How the game names a side to a person. */
 function sideName(game: TurnHarnessGame, side: 'white' | 'black'): string {
   const presentation = game.client.presentation;
   if (presentation === undefined)
@@ -73,7 +62,6 @@ forEveryTurnGame(
       expect(view.waiting).toBe(true);
     }, 120_000);
 
-    // regression: chess-search-keyword-namespace
     test('a literal accepted opponent request reaches its owner through ordinary sync', async () => {
       await using s = await openConformanceHarness();
       await s.apply(signInWithGoogle, 'alice');

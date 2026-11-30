@@ -1,7 +1,3 @@
-/**
- * Colored ring around a child (typically an avatar) identifying a participant.
- */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';

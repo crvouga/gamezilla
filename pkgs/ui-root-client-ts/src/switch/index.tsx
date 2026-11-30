@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -42,8 +40,6 @@ export function Switch(props: SwitchProps): JSX.Element {
   const labelId = createUniqueId();
   return (
     <div class="box flex-row items-center gap-3 shrink-0">
-      {/* The identifiers name the control a person presses, so a driver that
-          taps by test id toggles it (the wrapper would swallow the click). */}
       <SdkSwitch
         class={[
           'clickable flex-row items-center justify-center min-h-11 shrink-0 rounded-full',

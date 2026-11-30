@@ -1,8 +1,3 @@
-/**
- * What a signed-in device does to its own account: link or unlink a sign-in
- * method, sign out here, sign out everywhere — predicted, then checked.
- */
-
 import { AUTH_LINK_TICKET_TTL_MS } from '@pkgs/auth-inhouse-shared-ts/auth-constants';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import type {
@@ -26,7 +21,6 @@ import {
 import type { ActorState, AuthSurface, ProviderAnswers } from './types';
 import { providerVerdict, seenIdentity } from './world';
 
-/** The port refreshes a cached ticket this long before it would expire. */
 const TICKET_MARGIN_MS = 60_000;
 
 function cachedTicket(
@@ -43,10 +37,6 @@ function cachedTicket(
   );
 }
 
-/**
- * The account screen mints a ticket ahead of the tap. It sticks only when
- * the mint reached a live session; a cached one for this bearer is reused.
- */
 export async function prepareLinkFlow(
   s: AuthSurface,
   actor: ActorState
@@ -62,11 +52,6 @@ export async function prepareLinkFlow(
   };
 }
 
-/**
- * Whether a link launch gets past its ticket. A cached ticket is spent
- * without asking the server first, so a dead session surfaces as an
- * `expired` launch; without one, the mint itself is refused (`failed`).
- */
 function ticketVerdict(
   actor: ActorState,
   args: { readonly cached: boolean; readonly live: boolean }
@@ -76,7 +61,6 @@ function ticketVerdict(
   return args.cached ? 'expired' : 'failed';
 }
 
-/** Linking swaps the device onto a fresh session and retires the old one. */
 async function expectSwappedSession(
   s: AuthSurface,
   actor: ActorState,
@@ -126,7 +110,6 @@ export async function linkFlow(
     bearer === null
       ? 'failed'
       : ticketVerdict(actor, { cached, live: userId !== null });
-  // A launch spends the ticket (cached or freshly minted) whatever follows.
   if (bearer !== null && (cached || gate === null)) actor.ticket = null;
   if (gate !== null || userId === null) {
     expectOutcome(
@@ -178,10 +161,6 @@ export async function unlinkFlow(
   s.model.identities.delete(identityKey(target.provider, target.sub));
 }
 
-/**
- * Signing out always forgets the bearer locally; the server only revokes
- * the session when the request gets through — offline, copies stay valid.
- */
 export async function signOutFlow(
   s: AuthSurface,
   actor: ActorState
@@ -210,7 +189,6 @@ export async function signOutEverywhereFlow(
     endUserSessions(s.model, userId);
 }
 
-/** Copy one device's bearer onto another, as a stolen token would be. */
 export async function stealBearerFlow(
   s: AuthSurface,
   from: ActorState,

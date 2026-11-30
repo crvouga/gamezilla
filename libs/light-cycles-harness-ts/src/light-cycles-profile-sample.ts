@@ -29,7 +29,6 @@ type WindowStart = {
 
 const round3 = (value: number) => Math.round(value * 1000) / 1000;
 
-/** Count, mean, 95th percentile and maximum, in the samples' unit. */
 export function distribution(values: readonly number[]) {
   if (values.length === 0) return { count: 0, mean: 0, p95: 0, max: 0 };
   const sorted = [...values].sort((a, b) => a - b);
@@ -46,10 +45,6 @@ const perSecond = (tally: WireTally, seconds: number) => ({
   messagesPerSecond: round3(tally.frames / seconds),
 });
 
-/**
- * Five commands the authority must refuse: a spectator's, another seat's,
- * an earlier game's, and a basis from the future and from too long ago.
- */
 export function refusedCommandBatch(profile: Source): void {
   const latest = profile.tap.latest();
   const state = latest === null ? null : decodeArena(latest.state);
@@ -77,7 +72,6 @@ export function refusedCommandBatch(profile: Source): void {
   send(alice, { tick: Math.max(0, latest.tick - 40) });
 }
 
-/** Connections opened and full welcomes sent during the window. */
 function reconnects(tap: LightCyclesWireTap, start: WindowStart) {
   let opened = 0;
   let welcomes = 0;
@@ -95,7 +89,6 @@ function rejectionsByReason(tap: LightCyclesWireTap, start: WindowStart) {
   return counts;
 }
 
-/** Everything one window measured, per virtual second where it is a rate. */
 export function summarize(
   profile: Source,
   start: WindowStart,

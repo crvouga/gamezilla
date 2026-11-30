@@ -15,10 +15,6 @@ import { contentClient, currentContentEditor } from './content-actions';
 import { waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
 
-/**
- * Consecutive inputs run without an intermediate wait, exercising autosave
- * coalescing. The builder stays open, as it does for a person who saved.
- */
 export const saveMetadataThroughScreen = defineAction({
   name: 'saveMetadataThroughScreen',
   act: async (s: ContentHarness, clientId: string) => {

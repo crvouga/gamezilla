@@ -1,9 +1,3 @@
-# Everything that varies between environments. Values come only from
-# `tofu/envs/<env>.tfvars.json`; nothing in this stack or its modules names
-# an environment.
-
-# ---- global.tfvars.json (same for every environment) ----------------------
-
 variable "project" {
   type = string
 }
@@ -45,8 +39,6 @@ variable "global_imports" {
   type    = any
   default = {}
 }
-
-# ---- envs/<env>.tfvars.json ---------------------------------------------------
 
 variable "env" {
   type        = string
@@ -157,7 +149,6 @@ variable "infisical_token" {
   sensitive = true
 }
 
-# The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }
@@ -171,4 +162,3 @@ variable "synthetic_monitoring" {
   type        = any
   description = "Read by the bootstrap stack from every env file (modules/synthetic-monitoring)."
 }
-

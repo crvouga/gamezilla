@@ -4,11 +4,6 @@ import type {
   PuzzleValidation,
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-/**
- * A tiny Sokoban corridor: walking and pushing a box, no prescribed line,
- * colored pairs, board dimensions, sides or turns in the framework contract.
- * The fixture owns its position encoding and its own floor/goal geometry.
- */
 function position(
   state: string
 ): { readonly person: number; readonly box: number } | null {

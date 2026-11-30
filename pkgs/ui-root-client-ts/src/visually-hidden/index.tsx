@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';

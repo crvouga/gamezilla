@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { isAppTabActive } from '@libs/app-root-shared-ts/is-app-tab-active';
 import { brandMarkSource } from '@libs/product-brand-shared-ts/brand-mark';
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';

@@ -81,7 +81,6 @@ export const dispatch = defineAction<
   },
 });
 
-/** Scripted domain op — `s.apply(domain, { kind: 'domain', clientId, … })`. */
 export const domain = defineAction<RoomHarness, [DomainOp]>({
   name: 'domain',
   pool: false,
@@ -92,7 +91,6 @@ export const domain = defineAction<RoomHarness, [DomainOp]>({
   },
 });
 
-/** Random pool domain action — draws from the app's domainOpArbs. */
 export function domainAction(app: RoomApp): Action<RoomHarness, [DomainOp]> {
   return defineAction<RoomHarness, [DomainOp]>({
     name: 'domain',
@@ -124,11 +122,6 @@ export const pauseNetwork = defineAction<RoomHarness, [string]>({
   },
 });
 
-/**
- * Restore a link to `ok`. Walks only release held / lossy links: the loopback
- * transport has no heartbeat, so a `down` link resyncs only through `restoreNetwork`
- * (recoverAll) — scripted pins that release a down link reconnect explicitly.
- */
 export const resumeNetwork = defineAction<RoomHarness, [string]>({
   name: 'resumeNetwork',
   enabled: (s) => clientIds(s).length > 0,
@@ -210,7 +203,6 @@ export const clearLocalData = defineAction<RoomHarness, [string]>({
   },
 });
 
-/** Mild lossy / reordering / duplicating link on one client. */
 export const setFaults = defineAction<RoomHarness, [SetFaultsSpec]>({
   name: 'setFaults',
   enabled: (s) => clientIds(s).length > 0,
@@ -294,7 +286,6 @@ export const clearFaults = defineAction<RoomHarness>({
   },
 });
 
-/** Arm a boundary crash on a live client; `restart` / `restoreNetwork` bring it back. */
 export const armCrashAt = defineAction<RoomHarness, [ArmCrashAtSpec]>({
   name: 'armCrashAt',
   enabled: (s) => connected(s).length > 0,
@@ -311,7 +302,6 @@ export const armCrashAt = defineAction<RoomHarness, [ArmCrashAtSpec]>({
   },
 });
 
-/** Inject one catalogued hostile / malformed frame on a client's link. */
 export const malformedMessages = defineAction<
   RoomHarness,
   [MalformedMessageSpec]
@@ -392,7 +382,6 @@ export const addSpectator = defineAction<RoomHarness>({
   },
 });
 
-/** RandomActionsReport / explore pool — one entry per randomly sampled library fault. */
 export const LIBRARY_ACTIONS = [
   pauseNetwork,
   resumeNetwork,
@@ -414,10 +403,6 @@ export const LIBRARY_ACTIONS = [
   malformedMessages,
 ] as const;
 
-/**
- * Out-of-pool actions — they need careful sequencing, so scripted tests drive
- * them via `s.apply`. Registered so `replay` can still dispatch by name.
- */
 export const SCRIPTED_ACTIONS = [
   addClient,
   dispatch,

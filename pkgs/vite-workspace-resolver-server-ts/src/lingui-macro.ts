@@ -12,19 +12,12 @@ export type LinguiMacroOptions = LinguiPluginOpts & {
 
 const JSX_MODULE = /\.[cm]?[jt]sx(?:\?|$)/;
 
-/** The import sources the Lingui macro rewrites; nothing else changes. */
 export function linguiMacroPackages(
   config: LinguiConfigNormalized
 ): readonly string[] {
   return [...config.macro.corePackage, ...config.macro.jsxPackage];
 }
 
-/**
- * Compiles Lingui macros in `.tsx` / `.jsx` modules before Solid lowers the
- * JSX. Babel runs only on modules that import a macro package: handing the
- * macro to `solid({ babel })` instead runs a Babel pass over every JSX module,
- * which is most of the dev server's transform time.
- */
 export function linguiMacro(options: LinguiMacroOptions): Plugin {
   const packages = linguiMacroPackages(options.linguiConfig);
   allowStackTracesOnAnyObject();

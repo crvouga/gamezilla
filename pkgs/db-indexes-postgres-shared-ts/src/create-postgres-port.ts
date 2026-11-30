@@ -324,12 +324,6 @@ async function executeAction(
   }
 }
 
-/**
- * Postgres DbPort: hypopg + EXPLAIN for eval; CREATE INDEX CONCURRENTLY for builds
- * (falls back without CONCURRENTLY on pooler/transaction errors). Meta via
- * COMMENT ON INDEX JSON. hypopg is optional — missing extension yields
- * low-confidence evals so migrate-complete can still create indexes.
- */
 export function createPostgresPort(
   client: SqlClient,
   options: {
@@ -370,8 +364,6 @@ export function createPostgresPort(
 
   return {
     parseStatement(sqlText: string): ParsedStatement {
-      // Normalized workload SQL uses `?`. Prefer Postgres after rewrite; fall
-      // back to Sqlite when product identifiers are Postgres-reserved (e.g. `at`).
       const pg = parseWithNodeSqlParser(sqlText, 'PostgreSQL');
       if (pg.ok) return pg;
       return parseWithNodeSqlParser(sqlText, 'Sqlite');

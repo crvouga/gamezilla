@@ -6,13 +6,6 @@ import type {
   PlayedPosition,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/**
- * A test-only four-seat game with dealt hands and one phase of private
- * commitments: each seat is dealt two of the tokens 1 to 8, every seat passes
- * one token to its left in secret, then each plays one token, starting with
- * whoever then holds the 8, clockwise. Every seat that played a token above
- * 4 shares the win (one alone wins alone; all four is a draw).
- */
 const SIDES = ['white', 'black', 'red', 'blue'] as const;
 type Seat = 0 | 1 | 2 | 3;
 type Hidden = { readonly hands: readonly (readonly number[])[] };
@@ -196,7 +189,6 @@ export const tokenPassRules: GameRules = {
   moves: () => [],
 };
 
-/** Passes its lower token and plays its higher: it sees only its own hand. */
 export const tokenPassBots: GameBots = {
   difficulties: [],
   choose: (text, _difficulty, _random, hand) => {

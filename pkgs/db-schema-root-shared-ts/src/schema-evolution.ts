@@ -1,10 +1,6 @@
 import { indexKey } from './index-fingerprint';
 import type { IndexDef, Snapshot } from './types';
 
-/**
- * Evolution rules a schema change must satisfy to keep any older client
- * working. `fatal` blocks the change; `warning` is reported only.
- */
 export type SchemaRule =
   | 'table-removed'
   | 'column-removed'
@@ -41,7 +37,6 @@ function columnTypes(
   }
   return out;
 }
-/** Violations for a column that disappeared, given its tombstone (if any). */
 function removedColumnViolations(
   path: string,
   prevType: string,
@@ -200,7 +195,6 @@ function compareViolations(a: SchemaViolation, b: SchemaViolation): number {
   return a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0;
 }
 
-/** Classify every change between two contract snapshots. */
 export function diffSnapshots(
   prev: Snapshot,
   next: Snapshot
@@ -212,12 +206,6 @@ export function diffSnapshots(
   ].sort(compareViolations);
 }
 
-/**
- * Throw when any fatal evolution rule is violated; return the warnings.
- * Fatal rules are the weeks-behind guarantee: a declared table or column may
- * not disappear without a tombstone, a logical type may not change, and a
- * tombstone may never be weakened or dropped.
- */
 export function assertEvolvable(
   prev: Snapshot,
   next: Snapshot

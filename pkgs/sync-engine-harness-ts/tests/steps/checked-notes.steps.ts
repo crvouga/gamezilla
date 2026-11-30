@@ -1,9 +1,3 @@
-/**
- * Checked notes: a write the app reports only once everyone else has
- * answered (`pendingUx: 'pending'`). In the example app the rule only
- * everyone else can check is that a note may not say "refused".
- */
-
 import { expect } from 'bun:test';
 import { pendingNote } from '@pkgs/sync-engine-harness-ts/mutations';
 import { liveNote } from '@pkgs/sync-engine-harness-ts/reads';
@@ -29,7 +23,6 @@ async function writeChecked(
   await w.s.apply(startMutate, id, pendingNote, { id: title, title, body });
 }
 
-/** Waits for the app's answer about the actor's last checked note. */
 async function answer(w: SyncWorld, actor: string): Promise<void> {
   await w.s.until((s) => lastMutationSettled(s, actor), {
     maxMs: SETTLE_MS,
@@ -59,7 +52,6 @@ Then(
   }
 );
 
-/** Saved: the app's answer is in, and it is the confirmation. */
 Then(
   "{actor}'s app says the note {string} is saved",
   async (w, actor: string, _title: string) => {
@@ -91,7 +83,6 @@ Then(
   }
 );
 
-/** No waiting after the answer: the device already shows the kept note. */
 Then(
   "the moment {actor}'s app says the note {string} was refused, it shows the note saying {string}",
   async (w, actor: string, title: string, body: string) => {

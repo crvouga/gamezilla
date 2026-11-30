@@ -75,7 +75,6 @@ test('an old wrong move is not diagnosed against a different historical board', 
   expect(result?.text).not.toContain('highlighted');
 });
 
-// regression: puzzle-failed-summary-contradicts-itself
 test('a line finished after a wrong move is not praised as a clean solve', () => {
   const result = puzzleCommentary({
     puzzleId: 'castle',
@@ -94,7 +93,6 @@ test('a line finished after a wrong move is not praised as a clean solve', () =>
   expect(result?.text).toContain('counts as failed');
 });
 
-// regression: puzzle-failed-summary-contradicts-itself
 test('a checkmate found after a wrong move still says the attempt failed', () => {
   const result = puzzleCommentary({
     puzzleId: 'ladder',

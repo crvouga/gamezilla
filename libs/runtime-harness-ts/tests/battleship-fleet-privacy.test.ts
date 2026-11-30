@@ -13,7 +13,6 @@ function button(view: 'own' | 'target', cell: string, shown: Cell): string {
   return `<button data-testid="${BOARD}-${view}-${cell}" data-tone="${shown.tone}" aria-label="${shown.label}" aria-disabled="true">x</button>`;
 }
 
-/** Rows 1 and 2 hold the fleet: carrier a1–e1, battleship a2–d2, cruiser f1–h1, submarine f2–h2, destroyer i1–i2. */
 const FLEET: Readonly<Record<string, string>> = {
   a1: 'carrier',
   b1: 'carrier',

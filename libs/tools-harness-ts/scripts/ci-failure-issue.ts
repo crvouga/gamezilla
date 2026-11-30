@@ -1,27 +1,12 @@
-// @io-wall-ok — CI helper; files the one open issue a red workflow on main keeps.
-/**
- * One open GitHub issue per important workflow while it is red on `main`:
- * opened (and assigned) on the first red run, rewritten by each later red
- * run with the newest verdict, closed by the next green run. Verify Nightly
- * (`verify-nightly-verdict.ts`), Release and Health (`ci-workflow-alert.ts`)
- * file through here, so each has exactly one place people look. Release also
- * keeps one issue per failing check (`ci-check-issues.ts`).
- *
- * The body always says what is red now, when it went red and how many runs
- * have been red since; a later red run edits it instead of adding a comment,
- * so an hourly workflow does not bury the issue under its own reports.
- */
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 
-/** The label every CI failure issue carries, so they can be listed together. */
 export const CI_FAILURE_LABEL = 'ci-failure';
 
-/** `Release` → `Release is failing on main`. */
 export function failureIssueTitle(workflow: string): string {
   return `${workflow} is failing on main`;
 }
 
-/** A failed API read is not evidence that no issue exists. */
 export function checkedIssueOutput(result: {
   readonly status: number | null;
   readonly stdout: string | null;
@@ -40,7 +25,6 @@ export type IssueAction =
   | { readonly kind: 'close'; readonly issues: readonly string[] }
   | { readonly kind: 'none' };
 
-/** What a run does to the workflow's issue, from its verdict and the open issue. */
 export function issueAction(
   red: boolean,
   open: readonly string[]
@@ -54,11 +38,6 @@ export function issueAction(
 
 const HISTORY = /<!-- ci-failure red-since=(\S+) red-runs=(\d+) -->/;
 
-/**
- * The report with its history appended: the run that first went red and how
- * many red runs there have been, carried over from the issue's last body.
- * Reporting the same run twice (a re-run job) counts it once.
- */
 export function withRedHistory(
   markdown: string,
   previous: string | null,
@@ -90,10 +69,6 @@ export function ghIssues(args: readonly string[]): string {
   return checkedIssueOutput(spawnSync('gh', args, { encoding: 'utf8' }));
 }
 
-/**
- * Every open CI failure issue. Listed by label, not searched: the search
- * index lags a write, and an issue it had not indexed yet was filed twice.
- */
 export function openFailureIssues(repository: string): readonly OpenIssue[] {
   const found = JSON.parse(
     ghIssues([
@@ -118,7 +93,6 @@ export function openFailureIssues(repository: string): readonly OpenIssue[] {
   }));
 }
 
-/** The label may not exist yet in a fresh repository; create it once. */
 export function ensureLabel(repository: string): void {
   ghIssues([
     'label',
@@ -179,7 +153,6 @@ export function closeFailureIssue(
   ]);
 }
 
-/** Keep one issue open while the workflow is red on `main`. Reporting failures throw. */
 export function fileFailureIssue(input: {
   readonly repository: string;
   readonly title: string;

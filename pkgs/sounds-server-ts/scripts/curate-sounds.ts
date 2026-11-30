@@ -1,4 +1,4 @@
-// @io-wall-ok — composition-root wall FS via ObjectStore migration pending
+// @io-wall-ok
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';

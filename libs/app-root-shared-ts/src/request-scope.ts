@@ -9,9 +9,6 @@ import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
-/**
- * Request-scoped resources populated by createServer middleware.
- */
 export type ApiRequestAsyncStore = {
   readonly sqlClient: SqlClient;
   readonly objectStore: ObjectStore;

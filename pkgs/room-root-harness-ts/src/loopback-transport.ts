@@ -18,7 +18,6 @@ export type HarnessLoopbackRoomTransportArgs<
   C extends RoomCommandPayload,
   E extends RoomEvent,
 > = {
-  /** Live server lookup — survives serverCrash/restart. */
   readonly getServer: () => RoomServer<S, C, E, string>;
   readonly connectionId: string;
   readonly identity: string;
@@ -26,7 +25,6 @@ export type HarnessLoopbackRoomTransportArgs<
   readonly network: HarnessRoomNetwork;
   readonly serverQueue: SerialQueue;
   readonly boundary?: RoomEdgeFaultController;
-  /** Fired when a one-shot crash arm trips for this client. */
   readonly onBoundaryCrash?: (clientKey: string) => void;
 };
 
@@ -37,10 +35,6 @@ function wireKind(payload: unknown): string | null {
   return typeof kind === 'string' ? kind : null;
 }
 
-/**
- * Loopback transport that routes C→S and S→C frames through {@link HarnessRoomNetwork}
- * so system scenarios can hold / partition / delay the link.
- */
 export class HarnessLoopbackRoomTransport<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -51,7 +45,6 @@ export class HarnessLoopbackRoomTransport<
   private readonly handlerSets: ClientTransportHandlers[] = [];
   private sendChain: Promise<void> = Promise.resolve();
   opened = false;
-  /** When false, C→S is dropped (local Room stays alive for offline dispatch). */
   private linkUp = true;
   private connectionId: string;
   private readonly getServer: () => RoomServer<S, C, E, string>;
@@ -93,9 +86,6 @@ export class HarnessLoopbackRoomTransport<
     }
   }
 
-  /**
-   * Soft disconnect: Room stays mounted for offline dispatch; server session ends.
-   */
   softDisconnect(): void {
     if (!this.linkUp && !this.opened) return;
     this.linkUp = false;
@@ -105,7 +95,6 @@ export class HarnessLoopbackRoomTransport<
     }
   }
 
-  /** Soft reconnect after {@link softDisconnect} (caller re-registers on server). */
   softReconnect(): void {
     this.opened = true;
     this.linkUp = true;
@@ -125,10 +114,6 @@ export class HarnessLoopbackRoomTransport<
     });
   }
 
-  /**
-   * Inject a client→server frame (bypasses Room.dispatch; still uses the net
-   * mesh unless `direct` is true).
-   */
   injectToServer(payload: unknown, opts?: { readonly direct?: boolean }): void {
     if (opts?.direct === true) {
       this.sendChain = this.sendChain
@@ -152,7 +137,6 @@ export class HarnessLoopbackRoomTransport<
     this.network.sendToClient(this.clientKey, payload);
   }
 
-  /** Inject a server→client frame, bypassing the net mesh. */
   injectFromServer(payload: unknown): void {
     this.deliverToClientNow(payload);
   }

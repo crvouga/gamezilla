@@ -1,9 +1,3 @@
-/**
- * Back from paying at checkout before the payment provider has confirmed
- * the payment: what the billing plans say meanwhile, and once it is
- * confirmed. Each step is one harness call or a fixed short sequence.
- */
-
 import { expect } from 'bun:test';
 
 import {
@@ -19,7 +13,6 @@ import {
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 
-/** What the screen says lands within a few virtual seconds. */
 const SHOWN_WAIT = { maxMs: 30_000, stepMs: 1_000 } as const;
 
 Given('the payment provider is slow to confirm payments', async (w) => {
@@ -50,7 +43,6 @@ Then(
 Then(
   '{actor} is not told their payment is still being confirmed',
   async (w, actor: Actor) => {
-    // Read once the screen knows where the membership stands.
     await w.s.until((harness) => membershipShown(harness, actor), {
       ...SHOWN_WAIT,
       pred: (shown) => shown !== null && shown.state !== 'loading',

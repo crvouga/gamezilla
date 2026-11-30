@@ -9,11 +9,6 @@ import { COLOR_TOKEN_NAMES, colorValue } from './document-palette';
 const COLOR =
   /#[0-9a-fA-F]{3,8}\b|color-mix\((?:[^()]|\([^()]*\))*\)|(?:rgba?|hsla?|oklch)\([^)]*\)/g;
 
-/**
- * The product opening is an empty canvas: anything it drew would have to
- * match the app pixel for pixel or shift when the app replaced it. The
- * separate developer console uses an indicator.
- */
 export function startupShellIssues(
   html: string,
   surface: 'product' | 'harness'
@@ -35,7 +30,6 @@ export function startupShellIssues(
       );
     }
   }
-  // A palette value, or a wash the token layer derives from one.
   const allowed = new Set([
     ...Object.values(COLOR_PALETTE),
     ...COLOR_TOKEN_NAMES.map(colorValue),

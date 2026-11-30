@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ChessBoardProps } from '@pkgs/chess-board-root-shared-ts/chess-board-types';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
 import type { JSX } from '@solidjs/web';

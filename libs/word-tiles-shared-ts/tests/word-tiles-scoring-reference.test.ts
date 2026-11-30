@@ -20,14 +20,12 @@ type Placed = {
 const rowOf = (cell: number) => Math.floor(cell / BOARD_SIZE);
 const columnOf = (cell: number) => cell % BOARD_SIZE;
 
-/** The letter shown at a row and column of `cells`, `.` off the board. */
 function shownAt(cells: readonly string[], row: number, column: number) {
   const outside =
     row < 0 || column < 0 || row >= BOARD_SIZE || column >= BOARD_SIZE;
   return outside ? '.' : cells[row * BOARD_SIZE + column]!;
 }
 
-/** Whether the new tiles lie in one line with no gap once they are down. */
 function inOneLine(next: readonly string[], cells: readonly number[]) {
   const rows = new Set(cells.map(rowOf));
   const columns = new Set(cells.map(columnOf));
@@ -39,7 +37,6 @@ function inOneLine(next: readonly string[], cells: readonly number[]) {
   return true;
 }
 
-/** Whether a new tile has an old tile beside it. */
 function touchesBoard(board: string, cells: ReadonlySet<number>) {
   const old = [...board];
   return [...cells].some((cell) =>
@@ -74,7 +71,6 @@ function withTiles(board: string, placed: readonly Placed[]): string[] {
 const LETTER_TIMES: Readonly<Record<string, number>> = { DL: 2, TL: 3 };
 const WORD_TIMES: Readonly<Record<string, number>> = { DW: 2, TW: 3 };
 
-/** The run starting at a row and column going (dr, dc), scored. */
 function scoredRun(
   next: readonly string[],
   start: readonly [number, number],
@@ -104,7 +100,6 @@ function scoredRun(
     : null;
 }
 
-/** Every maximal run of two or more letters holding a new tile, scored. */
 function runs(next: readonly string[], fresh: ReadonlySet<number>) {
   const words: { word: string; points: number }[] = [];
   for (const step of [
@@ -122,14 +117,6 @@ function runs(next: readonly string[], fresh: ReadonlySet<number>) {
   return words;
 }
 
-/**
- * An independent, deliberately naive scorer: it shares no code with the
- * game's placement module but the bonus layout and letter values (data).
- * A placement is accepted when it covers empty squares of one line with
- * no gap, covers the centre on an empty board (two tiles at least) and
- * otherwise touches the board; it forms every maximal run of two or more
- * letters that holds a new tile.
- */
 function reference(board: string, placed: readonly Placed[]) {
   if (!accepted(board, placed)) return null;
   const words = runs(
@@ -146,7 +133,6 @@ function reference(board: string, placed: readonly Placed[]) {
 
 const LETTER = fc.constantFrom(...'AEIOUSTRNLCDMQZ');
 
-/** Some letters near the centre, or nothing. */
 const BOARD = fc.oneof(
   { weight: 1, arbitrary: fc.constant('.'.repeat(CELL_COUNT)) },
   {
@@ -174,11 +160,6 @@ const BOARD = fc.oneof(
 
 const TILE = fc.record({ letter: LETTER, blank: fc.boolean() });
 
-/**
- * A span along one line whose empty squares take new tiles — mostly a
- * placement the rules accept — or tiles scattered anywhere (some repeat a
- * square), mostly refused.
- */
 function placements(board: string): fc.Arbitrary<readonly Placed[]> {
   const span = fc
     .record({

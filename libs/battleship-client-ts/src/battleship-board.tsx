@@ -40,21 +40,12 @@ import { BattleshipTargetGrid } from './battleship-target-grid';
 
 type BoardView = 'own' | 'target';
 
-/**
- * One fleet's waters. The ships it has lost are its seat's facts and the
- * latest shot is the frame's turn line, so the panel is the grid alone:
- * the pair names it (its switch, or a title when both show side by side).
- */
 function BoardPanel(props: {
   label: string;
   testId: string;
   view: BoardView;
   cells: readonly CellGridCell[];
   legend: JSX.Element;
-  /**
-   * What a watcher's board is, beside its key. A player's own board needs
-   * none: the switch (phone) or the panel title (wide) already names it.
-   */
   heading: string | null;
   finished: boolean;
   onFire?: (cell: string) => void;
@@ -86,10 +77,6 @@ function BoardPanel(props: {
     </StackVertical>
   );
 }
-/**
- * The key to the marks on the boards: a ship (on the viewer's own fleet
- * only), a miss, a hit and a sunk ship, each drawn as the grid draws it.
- */
 function marks(ships: boolean): readonly CellGridLegendItem[] {
   const shots: readonly CellGridLegendItem[] = [
     { glyph: '○', tone: 'quiet', label: t`Miss` },
@@ -101,7 +88,6 @@ function marks(ships: boolean): readonly CellGridLegendItem[] {
     : shots;
 }
 
-/** The cell just fired at, until the position (or a resync) answers it. */
 function createAim(props: GameBoardProps) {
   const position = createMemo(() => props.position);
   const syncKey = createMemo(() => props.syncKey);
@@ -119,7 +105,6 @@ function createAim(props: GameBoardProps) {
   };
 }
 
-/** The two boards' names: the viewer's own and the rival's, or each side's. */
 function panelLabels(
   viewer: GameSide | null,
   orientation: GameSide
@@ -130,12 +115,6 @@ function panelLabels(
   return { own: t`${own} waters`, target: t`${target} waters` };
 }
 
-/**
- * The game as a picture of what is about to be played (a lobby's card):
- * one side's waters and nothing else. The pair's switch, its key and the
- * second board are for playing, and together they are taller than any room
- * a picture is given.
- */
 function BattleshipPreviewWaters(props: GameBoardProps): JSX.Element {
   const cells = createMemo(() =>
     shotGridCells({
@@ -322,11 +301,8 @@ function BattlePanels(props: {
   own: readonly CellGridCell[];
   target: readonly CellGridCell[];
   onAim: (cell: string) => void;
-  /** The viewer's own fleet is drawn, so its key names a ship. */
   ships: boolean;
-  /** The viewer only looks at the target waters (see BattleshipTargetGrid). */
   inspect: boolean;
-  /** The game is over: both boards leave room for the result above them. */
   finished: boolean;
   confirmation: (region: () => string) => JSX.Element;
 }): JSX.Element {

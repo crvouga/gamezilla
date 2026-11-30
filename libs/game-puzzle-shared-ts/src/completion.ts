@@ -17,14 +17,9 @@ export type PuzzleCompletion = {
   readonly delta: number;
   readonly streak: number;
   readonly puzzleRating: number;
-  /**
-   * False when the puzzle had already moved this player's rating (§8 repeat
-   * attempt, §9 exhausted-pool re-serve): the result panel shows no delta.
-   */
   readonly rated: boolean;
 };
 
-/** Whether `terminal` is the first outcome this puzzle ever had for the player. */
 function isFirstOutcome(
   interactions: readonly PuzzleInteractionRow[],
   puzzleId: string,
@@ -38,22 +33,13 @@ function isFirstOutcome(
 }
 
 export type PuzzleCompletionInput = {
-  /** Interaction rows for this puzzle. */
   readonly interactions: readonly PuzzleInteractionRow[];
   readonly puzzleId: string;
-  /** Every interaction row (streak spans puzzles). */
   readonly allInteractions: readonly PuzzleInteractionRow[];
-  /** Synced §8 rating ledger. */
   readonly ratingEvents: readonly PuzzleRatingEvent[];
-  /** Current profile rating, for the unrated case. */
   readonly profileRating: number;
 };
 
-/**
- * Completion summary for the current play of `puzzleId`, or null while the
- * play has no outcome yet. The rating numbers come from the §8 ledger row
- * the rating mutation wrote — never from a client-side recomputation.
- */
 export function derivePuzzleCompletion(
   args: PuzzleCompletionInput
 ): PuzzleCompletion | null {

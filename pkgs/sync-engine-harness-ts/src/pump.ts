@@ -1,6 +1,5 @@
 import type { SyncHarnessBase } from './harness-types';
 
-/** One settle pump: wake + drain scheduler (stimulus only; no reconcile). */
 export async function pumpInSync(surface: SyncHarnessBase): Promise<void> {
   for (const client of surface.clients.values()) {
     client.engine.wakeUploads();

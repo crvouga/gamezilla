@@ -4,11 +4,6 @@ import type {
   DataTableOrderDir,
 } from './data-table-types';
 
-/**
- * Builds a `loadPage` that pages/sorts an in-memory snapshot from `getRows`.
- * Use for examples and transitional call sites — prefer a real remote/SQL
- * loader when the dataset is not already fully loaded.
- */
 export function createMemoryPageLoader<T>(
   getRows: () => readonly T[],
   compare?: (a: T, b: T, orderBy: string, orderDir: DataTableOrderDir) => number

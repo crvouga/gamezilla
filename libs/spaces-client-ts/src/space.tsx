@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import { SpaceDetailScreen } from './space-detail-screen';
 

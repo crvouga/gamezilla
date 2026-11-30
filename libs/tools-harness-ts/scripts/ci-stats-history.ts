@@ -1,14 +1,3 @@
-/**
- * What GitHub Actions history says about CI load, as pure functions over run
- * and job records. `ci-stats.ts` fetches the records and `ci-stats-render.ts`
- * prints these results.
- *
- * Observed concurrency is capped by the runners that existed while a run
- * executed, and a Verify plan never starts more shards than the online
- * runners. So the numbers that carry to a bigger or smaller pool are
- * agent-seconds (the sum of job durations) and the per-job durations, not
- * the observed peak.
- */
 import { percentile } from './ci-load';
 
 export type StepRecord = {
@@ -112,7 +101,6 @@ export function round(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** Seconds from one timestamp to another, or `undefined` when either is bad. */
 export function secondsBetween(
   from: string | null,
   to: string | null
@@ -122,10 +110,6 @@ export function secondsBetween(
   return Number.isFinite(span) && span >= 0 ? span : undefined;
 }
 
-/**
- * The job's family: the caller's prefix (`deploy-verify / `) and the matrix
- * index (` (12)`) come off, so every shard of every workflow is one family.
- */
 export function jobFamily(name: string): string {
   const slash = name.lastIndexOf(' / ');
   const own = slash < 0 ? name : name.slice(slash + 3);
@@ -190,11 +174,6 @@ function oneFamily(group: readonly JobRecord[]): FamilyStats {
   };
 }
 
-/**
- * Per workflow over one shared window. `jobs` are the jobs a runner took, so
- * a run with none of them never executed and stays out of every per-run
- * measure but the run count.
- */
 export function workflowStats(
   runs: readonly RunRecord[],
   jobs: readonly JobRecord[],
@@ -253,7 +232,6 @@ function wallClock(
   );
 }
 
-/** Run starts by UTC hour of day, one row per trigger event. */
 export function arrivalsByHour(
   runs: readonly RunRecord[]
 ): Record<string, number[]> {
@@ -267,7 +245,6 @@ export function arrivalsByHour(
   return rows;
 }
 
-/** Self-hosted runners by name, GitHub-hosted ones as a single row. */
 export function runnerUsage(jobs: readonly JobRecord[]): RunnerUse[] {
   const groups = groupBy(
     jobs.filter((job) => runnerKind(job) !== 'none'),
@@ -287,10 +264,6 @@ export function runnerUsage(jobs: readonly JobRecord[]): RunnerUse[] {
     .sort((a, b) => b.busySeconds - a.busySeconds);
 }
 
-/**
- * How long each step of the named job families takes on a successful job:
- * the split between setup (checkout, install) and the work itself.
- */
 export function stepStats(
   jobs: readonly JobRecord[],
   families: readonly string[]
@@ -331,13 +304,11 @@ export type Placement = {
   readonly kind: RunnerKind;
   readonly jobs: number;
   readonly agentHours: number;
-  /** First job created and last job completed on this kind, or empty. */
   readonly firstAt: string;
   readonly lastAt: string;
   readonly wait: Distribution;
 };
 
-/** Where a job ran: a self-hosted agent, a GitHub-hosted VM, or nowhere. */
 export function runnerKind(job: JobRecord): RunnerKind {
   if (job.runnerName === null || job.runnerName === '') return 'none';
   return /^(GitHub Actions \d+|GitHub-hosted|Hosted Agent)/.test(job.runnerName)
@@ -345,11 +316,6 @@ export function runnerKind(job: JobRecord): RunnerKind {
     : 'self-hosted';
 }
 
-/**
- * Per kind: jobs, agent-hours, and the wait. A job that ran waited from
- * creation to start; one that never got a runner waited from creation to the
- * moment it was cancelled or skipped.
- */
 export function placement(jobs: readonly JobRecord[]): Placement[] {
   const kinds: RunnerKind[] = ['self-hosted', 'github-hosted', 'none'];
   return kinds.map((kind) => {
@@ -360,7 +326,6 @@ export function placement(jobs: readonly JobRecord[]): Placement[] {
             .filter((job) => job.conclusion === 'cancelled')
             .map((job) => secondsBetween(job.createdAt, job.completedAt))
         : own.map((job) => secondsBetween(job.createdAt, job.startedAt));
-    // A job that never got a runner has a placeholder start, not agent time.
     const agentSeconds =
       kind === 'none'
         ? 0

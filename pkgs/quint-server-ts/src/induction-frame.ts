@@ -13,7 +13,6 @@ type FrameInput = {
   readonly step: string;
 };
 
-/** A candidate conjunct over variables assigned back to themselves is preserved structurally. */
 export function preservationTargets(input: FrameInput): readonly string[] {
   const parsed = parsePhase1fromText(newIdGenerator(), input.source, 'frame');
   const module = parsed.modules.find((item) => item.name === input.module);

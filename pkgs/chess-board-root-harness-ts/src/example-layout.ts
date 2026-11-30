@@ -1,4 +1,3 @@
-/** Inject the example activity's available space into the DOM layout port. */
 export function attachExampleLayout(root: HTMLElement, host: HTMLElement) {
   root.style.width = '320px';
   const footprint = () => {

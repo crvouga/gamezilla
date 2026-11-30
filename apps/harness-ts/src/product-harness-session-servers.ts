@@ -1,11 +1,3 @@
-/**
- * Dynamic API-fleet + balancer nodes for the product-harness console.
- *
- * All instances read the same Postgres, so every server node exposes the same
- * `sqlClient`; what differs per instance is its request log and its place in
- * the balancer rotation.
- */
-
 import type { Harness } from '@libs/harness-ts/create-harness';
 import type { HarnessLoadBalancerRoute } from '@libs/harness-ts/load-balancer';
 import type {
@@ -59,10 +51,6 @@ function routeEntry(route: HarnessLoadBalancerRoute) {
   };
 }
 
-/**
- * Mirror every route decision into the balancer log and the log of whichever
- * instance served it, so "who handled this request" is readable in the UI.
- */
 export function bindLoadBalancerRouteLogs(args: {
   readonly harness: Harness;
   readonly maps: SessionMaps;
@@ -100,21 +88,13 @@ export async function removeProductHarnessServer(
   id: string
 ): Promise<void> {
   if (!maps.servers.has(id)) return;
-  // The last instance may go: the balancer then answers every request as
-  // one to a server that is not there.
   await harness.dropServer(id);
-  // Clear faults keyed to a retired address so a respawn starts clean.
   harness.heal(id);
   harness.restart(id);
   maps.serverLogs.delete(id);
   refreshProductHarnessServers(harness, maps);
 }
 
-/**
- * Rebuild the server node map from the fabric (spawn / drop / snapshot load).
- * Returns the node for the most recently added instance, or `null` for a
- * fleet with none.
- */
 export function refreshProductHarnessServers(
   harness: Harness,
   maps: SessionMaps

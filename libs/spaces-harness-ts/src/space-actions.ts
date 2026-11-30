@@ -58,10 +58,6 @@ export const createSpace = scenarioAction({
   },
 });
 
-/**
- * Press New space and wait for what it comes to: the new space, or the
- * Spaces screen saying why not (no connection, the hosting limit).
- */
 export const startSpace = scenarioAction({
   name: 'startSpace',
   act: async (s, actorId: string) => {
@@ -97,7 +93,6 @@ export const joinFromPrompt = scenarioAction({
   name: 'joinFromPrompt',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
-    // A host opening their own live space is taken in, so Join never shows.
     if (await spaceBarShown(ui)) {
       await waitActiveSpace(s, actorId);
       return;
@@ -107,10 +102,6 @@ export const joinFromPrompt = scenarioAction({
   },
 });
 
-/**
- * Join from a lobby card when offered, or let the space's refusal show.
- * Someone already seated goes straight in.
- */
 export const joinFromLobby = scenarioAction({
   name: 'joinFromLobby',
   act: async (s, actorId: string, hostUsername: string) => {
@@ -138,23 +129,17 @@ export const reenterActiveSpace = scenarioAction({
   act: reenterSpace,
 });
 
-/**
- * Back into the one space the actor is in, from wherever the app opened,
- * through its lobby card.
- */
 export const returnToOwnSpace = scenarioAction({
   name: 'returnToOwnSpace',
   act: reenterOwnSpace,
 });
 
-/** Return when the lobby lists the space. Otherwise stay where the device is. */
 export const tryReturnToOwnSpace = scenarioAction({
   name: 'tryReturnToOwnSpace',
   act: tryReenterOwnSpace,
 });
 
 const QUIET_MINUTE_MS = 60_000;
-/** Shorter than the two-minute idle mark, so other devices can stay active. */
 const QUIET_SLICE_MS = 60_000;
 
 async function quietClientId(
@@ -181,7 +166,6 @@ function clientAlreadyQuiet(s: ProductHarness, clientId: string): boolean {
   return false;
 }
 
-/** Time passing idles every open space. Keep the devices that are not the subject awake. */
 async function keepOthersAwake(
   s: ProductHarness,
   actorId: string
@@ -199,13 +183,10 @@ async function keepOthersAwake(
   }
 }
 
-/** Nothing done for this many minutes. Two minutes is idle. One minute is not. */
 export const stayQuiet = scenarioAction({
   name: 'stayQuiet',
   act: async (s, actorId: string, minutes: number) => {
     await ensureActor(s, actorId);
-    // One person's quiet minute is not anyone else's. Clear a partial
-    // wait before the clock moves, and leave a device that is already idle.
     await keepOthersAwake(s, actorId);
     let left = minutes * QUIET_MINUTE_MS;
     while (left > 0) {
@@ -218,11 +199,6 @@ export const stayQuiet = scenarioAction({
   },
 });
 
-/**
- * Back into the live space behind `link` from the actor's lobby card. The
- * card carries its host's username, which a guest host never chose, so it is
- * looked up from the actor's own copy of the space.
- */
 export const reopenLiveSpace = scenarioAction({
   name: 'reopenLiveSpace',
   act: async (s, actorId: string, link: string) => {
@@ -232,7 +208,6 @@ export const reopenLiveSpace = scenarioAction({
   },
 });
 
-/** The host's End sits in the space's top row and asks to confirm. */
 export const endSpace = scenarioAction({
   name: 'endSpace',
   act: async (s, actorId: string) => {
@@ -256,7 +231,6 @@ export const openSpaceMembers = scenarioAction({
   },
 });
 
-/** Leave the space and confirm. A host's departure ends the space. */
 export const leaveSpace = scenarioAction({
   name: 'leaveSpace',
   act: async (s, actorId: string) => {
@@ -270,7 +244,6 @@ export const leaveSpace = scenarioAction({
     await ui
       .get(Handles.spaceLeaveConfirm)
       .expect.hidden({ timeoutMs: SPACE_WAIT_MS });
-    // The success state stays up only while the screen that asked does.
     if (await ui.get(Handles.spaceMutationDismiss).isVisible()) {
       await ui
         .get(Handles.spaceMutationDismiss)
@@ -279,7 +252,6 @@ export const leaveSpace = scenarioAction({
   },
 });
 
-/** The host renames the space from its chrome and saves. */
 export const renameSpace = scenarioAction({
   name: 'renameSpace',
   act: async (s, actorId: string, title: string) => {
@@ -289,20 +261,12 @@ export const renameSpace = scenarioAction({
     await input.expect.visible({ timeoutMs: SPACE_WAIT_MS });
     await input.clear();
     await input.input(title);
-    // A name that is not allowed is refused as it is typed: the dialog
-    // stays open saying so, and nothing is saved.
     if (await ui.get(Handles.spaceRenameNotAllowed).isVisible()) return;
     await confirmSpaceMutation(s, actorId, Handles.spaceRenameConfirm);
     await ui.get(Handles.spaceMembersClose).tap({ timeoutMs: SPACE_WAIT_MS });
   },
 });
 
-/**
- * Open a space's link (`/space/<id>`, what the host's Copy link hands out)
- * the way a person pastes one: an app that may never have been opened, a
- * guest with no account. Lands on the join prompt, or in the space for
- * someone already seated.
- */
 export const openSpaceLink = scenarioAction({
   name: 'openSpaceLink',
   act: async (s, actorId: string, link: string) => {
@@ -311,11 +275,6 @@ export const openSpaceLink = scenarioAction({
   },
 });
 
-/**
- * Join a space from its link the way a person does: open it, press Join when
- * it is offered, and wait for what that comes to — the space, or a screen
- * saying it has ended, cannot be found, or needs a connection.
- */
 export const joinViaLink = scenarioAction({
   name: 'joinViaLink',
   act: async (s, actorId: string, link: string) => {
@@ -334,7 +293,6 @@ export const closeSpaceMembers = scenarioAction({
   },
 });
 
-/** Step out of the space screen (Minimize), staying a member. */
 export const closeSpaceScreen = scenarioAction({
   name: 'closeSpaceScreen',
   act: async (s, actorId: string) => {
@@ -346,10 +304,6 @@ export const closeSpaceScreen = scenarioAction({
   },
 });
 
-/**
- * Open a space link after the app restarted: someone already seated may land
- * straight in the space, or on the join prompt — either way they end up in it.
- */
 export const reopenSpaceLink = scenarioAction({
   name: 'reopenSpaceLink',
   act: async (s, actorId: string, link: string) => {
@@ -362,7 +316,6 @@ export const reopenSpaceLink = scenarioAction({
   },
 });
 
-/** Registered on every system that composes this sub. */
 export const SPACES_HARNESS_ACTIONS = [
   addPersonToSpace,
   openSpacePersonPicker,

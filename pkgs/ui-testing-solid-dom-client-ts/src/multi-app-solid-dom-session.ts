@@ -1,12 +1,3 @@
-/**
- * Multi-actor session over one shared `document.body`. Each actor is a Solid
- * component rendered into its own `div[data-actor]`. Every actor's root stays
- * alive — people use their apps at the same time, so a parked actor keeps its
- * room connections, subscriptions and screen state — but only the focused
- * actor's container is attached under the session host, so queries, taps and
- * layout see one phone at a time.
- */
-
 import type { JSX } from '@solidjs/web';
 import type { LayoutProvider } from './dom-layout';
 import type { SolidMount } from './mount-solid-app';
@@ -17,29 +8,19 @@ import { createDomUser, createSolidDomRenderedApp } from './renderer-solid-dom';
 export const MULTI_APP_HOST_COMPONENT = 'MultiAppHost';
 
 export type MultiAppSolidDomSessionOptions = {
-  /** DOM document hosting the actors; defaults to the global `document`. */
   readonly document?: Document | undefined;
-  /** Called once before an actor is mounted as the active tree. */
   readonly onActorFocus?: ((actorId: string) => void) | undefined;
-  /** Called once after the previous actor is detached from the DOM. */
   readonly onActorBlur?: ((actorId: string) => void) | undefined;
-  /** Layout synthesis for coordinate gestures on unmeasured hosts. */
   readonly layoutProvider?: LayoutProvider | undefined;
 };
 
-/** {@link SolidDomRenderedApp} from a multi-actor session — always focusable. */
 export type FocusedRenderedApp = SolidDomRenderedApp;
 
 export type MultiAppSolidDomSession = {
-  /** Mount or remount an actor; returns a scoped {@link FocusedRenderedApp}. */
   mountActor(actorId: string, component: () => JSX.Element): FocusedRenderedApp;
-  /** Remove one actor without tearing down siblings. */
   unmountActor(actorId: string): void;
-  /** Detach the active actor from the DOM; its app keeps running. */
   clearFocus(): void;
-  /** Currently focused actor id, if any. */
   activeActorId(): string | undefined;
-  /** Unmount everything and clear all actors. */
   dispose(): void;
 };
 
@@ -50,7 +31,6 @@ type ActorRecord = {
 
 class SessionCore {
   readonly actors = new Map<string, ActorRecord>();
-  /** Live Solid roots, attached or parked. */
   private readonly mounts = new Map<string, SolidMount>();
   readonly document: Document;
   readonly user: UserEvent;
@@ -91,14 +71,12 @@ class SessionCore {
     this.attach(actorId, record);
   }
 
-  /** A new component for a live actor: dispose its root and render afresh. */
   remount(actorId: string, record: ActorRecord): void {
     const onScreen = this.active === actorId;
     this.disposeActor(actorId);
     if (onScreen) this.attach(actorId, record);
   }
 
-  /** Take the active actor off screen; its root keeps running. */
   detachActive(): void {
     if (this.active === undefined) return;
     this.mounts.get(this.active)?.container.remove();
@@ -130,7 +108,6 @@ class SessionCore {
     return host;
   }
 
-  /** Put the actor on screen: reattach its live root, or render it the first time. */
   private attach(actorId: string, record: ActorRecord): void {
     const host = this.ensureHost();
     const parked = this.mounts.get(actorId);

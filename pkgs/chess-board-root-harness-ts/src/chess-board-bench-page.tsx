@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Board perf page: a 200-ply FEN scrub (every ply slides) and a 20-board
- * mount. Uses injected {@link useClock} / {@link useTimers}.
- */
-
 import { ChessBoard } from '@pkgs/chess-board-root-client-ts/chess-board';
 import {
   BOARD_PERF_BUDGETS,

@@ -12,8 +12,6 @@ html {
   color-scheme: dark;
 }
 
-/* Mirrors the in-app BootLoadingShell (LoadingState size="lg"), so boot
-   shows one loading state from first paint to ready. */
 .startup-shell {
   align-items: center;
   display: flex;

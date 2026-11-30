@@ -1,12 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * One canvas and one leading edge on wide layouts: the viewport paints the
- * page tone edge to edge, every screen starts at the frame column's
- * edge with its title in the same column, menus and collections take the
- * whole column, and only prose keeps a reading measure. Compact hosts wider
- * than a measure (tablets) center it.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import {
@@ -229,7 +220,6 @@ describe('wide layout canvas and centered measure', () => {
     }
   );
 
-  // A main menu is centered in its host at every width, title included.
   test.each([1024, 1440])(
     'an embedded menu centers its title and rows at width %i',
     (width) => {
@@ -255,7 +245,6 @@ describe('wide layout canvas and centered measure', () => {
   );
 
   // regression: compact-menus-not-centered
-  // 1024 and up is the wide layout: the measure keeps the frame column edge.
   test.each([390, 768])(
     'a routed menu centers its column at compact width %i',
     (width) => {

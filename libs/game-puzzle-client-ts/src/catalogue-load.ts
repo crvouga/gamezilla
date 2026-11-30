@@ -13,7 +13,6 @@ import { useCatalogueLoadJob } from './use-catalogue-load-job';
 
 const JOB_STATUSES = ['adding', 'finished', 'failed', 'stopped'] as const;
 
-/** The load row as the loader shows it; none for an unknown status. */
 function loadJob(row: CatalogueLoadRow): CatalogueLoadJob | null {
   const status = JOB_STATUSES.find((known) => known === row.status);
   if (status === undefined) return null;
@@ -67,10 +66,6 @@ function useCatalogueLoad(offer: CatalogueSourceOffer): CatalogueLoad {
   };
 }
 
-/**
- * The loader of one game's catalogue file: the platform's load of the file
- * the game names (`PuzzlesCapability.source`), in the game's words.
- */
 export function catalogueLoadClient(
   offer: CatalogueSourceOffer,
   copy: CatalogueLoadCopy

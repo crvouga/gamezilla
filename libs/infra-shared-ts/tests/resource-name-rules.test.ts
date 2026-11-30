@@ -6,13 +6,6 @@ import { envResourceNames } from '@libs/infra-shared-ts/naming';
 import type { ResourceKind } from '@pkgs/resource-naming-shared-ts/provider-rules';
 import { nameViolations } from '@pkgs/resource-naming-shared-ts/resource-name';
 
-/**
- * Every name OpenTofu receives is one its provider accepts: buckets, Workers,
- * Hyperdrive configs and each label of every hostname. Names are derived from
- * the technical namespace and the environment (`@libs/infra-shared-ts/naming`,
- * placeholders resolved from the product identity), never typed by hand, so
- * this holds for any namespace the identity schema allows.
- */
 function declaredNames(): [ResourceKind, string][] {
   const names: [ResourceKind, string][] = [
     ['cloudflare-r2-bucket', GLOBAL.state.bucket],

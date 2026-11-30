@@ -1,13 +1,3 @@
-/**
- * The example app's providers: Google and Apple, simulated
- * (`@crvouga/mockingbird-service-oauth` on each one's wire profile), each on
- * its own origin with its own directory, sessions, grants and misbehaviour,
- * with the example app registered as their one client. The example app
- * reaches them only over HTTP, and the Apple node reaches back only over HTTP
- * (its server-to-server notifications), so the production code paths are
- * the ones exercised.
- */
-
 import {
   type Account,
   type BehaviorInput,
@@ -32,25 +22,14 @@ import {
   sharedAppleKeys,
 } from './relying-party';
 
-/** An account in a provider's directory. */
 export type DirectoryEntry = {
   readonly handle: string;
-  /** Default `<handle>@gmail.com` at Google, `<handle>@icloud.com` at Apple. */
   readonly email?: string;
-  /** Default `true`. */
   readonly emailVerified?: boolean;
-  /** A Google Workspace account's domain (`hd`). */
   readonly hostedDomain?: string;
-  /** Apple's risk signal: 0 unsupported, 1 unknown, 2 likely real. */
   readonly realUserStatus?: 0 | 1 | 2;
 };
 
-/**
- * Who exists where. `chris`, `wendy`, `uma` and `vic` hold both a Google and
- * an Apple account — the cases linking by address exists for. Google vouches
- * for chris's and wendy's (Workspace) addresses, so those link on their own;
- * it does not vouch for uma's or vic's, so those must be proven.
- */
 export const GOOGLE_DIRECTORY: readonly DirectoryEntry[] = [
   { handle: 'alice' },
   { handle: 'bob' },
@@ -89,7 +68,6 @@ export function emailOfEntry(
   return entry.email ?? `${entry.handle}@${DEFAULT_DOMAIN[provider]}`;
 }
 
-/** The provider's id for the account first registered at `email` (its Google `sub`). */
 export function accountIdOf(email: string): string {
   return email.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 }
@@ -112,22 +90,18 @@ function accountOf(entry: DirectoryEntry, provider: OauthProviderId): Account {
     ...(entry.realUserStatus === undefined
       ? {}
       : { realUserStatus: entry.realUserStatus }),
-    // Pinned, so the model knows the address Hide My Email gives the app.
     ...(provider === 'apple'
       ? { relayEmail: `${id}@privaterelay.appleid.com` }
       : {}),
   };
 }
 
-/** How a provider misbehaves, switched on one knob at a time. */
 export type ProviderFaults = {
   readonly tokenEndpoint: 'ok' | 'server_error' | 'invalid_client';
   readonly userinfoEndpoint: 'ok' | 'server_error' | 'unauthorized';
   readonly denyConsent: boolean;
   readonly withholdRefreshToken: boolean;
-  /** Apple's `email_verified` / `is_private_email` as `"true"` strings. */
   readonly stringBooleanClaims: boolean;
-  /** ID tokens issued this far ahead of the clock (negative: in the past). */
   readonly idTokenClockSkewSeconds: number;
   readonly idTokenSignedWithUnknownKey: boolean;
 };
@@ -142,7 +116,6 @@ export const NO_PROVIDER_FAULTS: ProviderFaults = {
   idTokenSignedWithUnknownKey: false,
 };
 
-/** One provider node: its directory, its wire and its misbehaviour. */
 export type AuthIdp = {
   readonly provider: OauthProviderId;
   readonly origin: string;
@@ -164,7 +137,6 @@ function behaviorOf(
   faults: ProviderFaults
 ): BehaviorInput {
   return {
-    // Apple asks which Apple Account to continue with, every time.
     ...(provider === 'apple'
       ? {
           session: { reuseLastAccount: false },
@@ -188,7 +160,6 @@ function behaviorOf(
   } as BehaviorInput;
 }
 
-/** The provider's endpoints that answer with an error while `faults` hold. */
 function faultRulesOf(provider: OauthProviderId, faults: ProviderFaults) {
   const token =
     faults.tokenEndpoint === 'ok'
@@ -263,7 +234,6 @@ function startIdp(
 
 export async function startIdpNodes(args: {
   readonly ports: Ports;
-  /** The provider's egress: Apple's notifications go back to the auth app. */
   readonly egress: HttpClient;
 }): Promise<AuthIdps> {
   const apple = await sharedAppleKeys();
@@ -309,14 +279,12 @@ export async function startIdpNodes(args: {
   };
 }
 
-/** Which node owns `url`, or `null` for the auth app itself. */
 export function idpForUrl(idps: AuthIdps, url: string): AuthIdp | null {
   if (url.startsWith(GOOGLE_ORIGIN)) return idps.google;
   if (url.startsWith(APPLE_ORIGIN)) return idps.apple;
   return null;
 }
 
-/** The account at `email` in `idp`'s directory right now, if any. */
 export function accountAt(idp: AuthIdp, email: string): Account | null {
   const found = idp.runtime
     .instance()

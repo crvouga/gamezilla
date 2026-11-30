@@ -10,7 +10,6 @@ import type { SqliteWorkerDatabase } from './sqlite-worker-host';
 export type Sqlite3Static = Awaited<ReturnType<typeof sqlite3InitModule>>;
 export type WasmDatabase = InstanceType<Sqlite3Static['oo1']['DB']>;
 
-/** Open a fresh `:memory:` database, optionally seeded from an image. */
 export function openMemoryDb(
   sqlite3: Sqlite3Static,
   bytes?: Uint8Array
@@ -45,20 +44,10 @@ function bindValues(
 export type Oo1SqlClientArgs = {
   readonly sqlite3: Sqlite3Static;
   readonly db: WasmDatabase;
-  /**
-   * Replace the database contents with `bytes`. Receives the (already closed)
-   * previous handle's filename and must return a freshly opened handle.
-   */
   readonly reopenFromBytes: (bytes: Uint8Array) => Promise<WasmDatabase>;
-  /** Release backing-store handles once the SQLite connection is closed. */
   readonly onDisconnect?: () => void;
 };
 
-/**
- * {@link SqlClient} over a `sqlite3.oo1.DB` handle. Works for any VFS
- * (`:memory:`, OPFS SAH pool). Statements are prepared per call — the worker
- * boundary already serializes access so there is no contention to amortize.
- */
 export class Oo1SqlClient implements SqliteWorkerDatabase {
   private readonly onDisconnect: (() => void) | undefined;
   private db: WasmDatabase;

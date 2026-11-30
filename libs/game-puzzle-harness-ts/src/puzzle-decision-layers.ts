@@ -25,7 +25,6 @@ import {
 
 const REASONS = { not_granted: 'belongs to someone else' } as const;
 
-/** All cases use the existing counting reference application and actual policy/client/replay paths. */
 export function puzzleContentDecisionLayers(): Readonly<
   Record<string, DecisionLayer>
 > {

@@ -1,14 +1,12 @@
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 
-/** Windows spells it `Path`; drop every spelling before replacing it. */
 function withoutPath(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(
     Object.entries(env).filter(([key]) => key.toUpperCase() !== 'PATH')
   );
 }
 
-/** Run both cleanups in a child whose PATH has no `ps`, as on Windows. */
 function cleanupWithoutPs(platform: NodeJS.Platform) {
   const script = `
     import { killAllEsbuildServices, killOrphanEsbuildServices } from '@pkgs/dev-owner-server-ts/kill-orphan-esbuild';

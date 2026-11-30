@@ -1,7 +1,6 @@
-// @io-wall-ok — browser input-to-preview measurement in the hosted fixture.
+// @io-wall-ok
 import type { Locator, TestInfo } from '@playwright/test';
 
-/** Measure the actual move into C2 through its visible, five-cell preview. */
 export async function observePreview(grid: Locator) {
   await grid.evaluate((root) => {
     window.addEventListener(

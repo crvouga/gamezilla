@@ -1,10 +1,4 @@
-// @io-wall-ok — observes the browser's long animation frames (or a timer heartbeat), display frames, heap size and input for idle and resize measurements.
-/**
- * Two measurements of the device's frames: how much of each idle minute the
- * app kept the main thread busy (and how much memory it holds after five idle
- * minutes), and how on time the frames are while the window is resized or the
- * device turned.
- */
+// @io-wall-ok
 
 import { recordExperience } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import {
@@ -15,16 +9,12 @@ import {
 } from './experience-rules';
 
 const IDLE_CHECK_MS = 10_000;
-/** The heartbeat's period, the length of the shortest long task. */
 const HEARTBEAT_MS = 50;
-/** Long frames older than this cannot overlap an idle minute still to report. */
 const LONG_FRAME_KEEP_MS = 180_000;
 const ACTIVITY = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
 
-/** The page's window with its constructors (`PerformanceObserver`, …). */
 export type BrowserWindow = Window & typeof globalThis;
 
-/** The injected interval timers (`@pkgs/clock` `Timers` satisfies this). */
 export type IntervalTimers = {
   readonly setInterval: (run: () => void, ms: number) => unknown;
   readonly clearInterval: (handle: unknown) => void;
@@ -32,7 +22,6 @@ export type IntervalTimers = {
 
 type Span = { readonly startTime: number; readonly duration: number };
 
-/** Long animation frames, or long tasks where those are all a browser has. */
 function observeLongFrames(
   window: BrowserWindow,
   seen: (span: Span) => void
@@ -55,13 +44,6 @@ function observeLongFrames(
   }
 }
 
-/**
- * The heap the page holds. Chromium's `performance.memory` answers at once;
- * a cross-origin isolated page can ask for the full measurement instead.
- * WebKit and Gecko expose neither, nor any other reading of the memory a
- * page holds, so there nothing is recorded: an unknown reading would count
- * every Safari and Firefox idle spell as over budget.
- */
 function readMemory(
   window: BrowserWindow,
   record: (bytes: number) => void
@@ -84,11 +66,6 @@ function readMemory(
   if (typeof used === 'number' && Number.isFinite(used)) record(used);
 }
 
-/**
- * Where the browser reports neither long animation frames nor long tasks
- * (Safari, Firefox), a heartbeat every 50 ms while the app is on screen:
- * each beat's lateness is busy time.
- */
 function createBusyHeartbeat(
   args: { readonly now: () => number; readonly timers: IntervalTimers },
   seen: (span: Span) => void
@@ -113,7 +90,6 @@ function createBusyHeartbeat(
   };
 }
 
-/** Idle minutes and idle memory; returns the release. */
 export function installIdleExperience(args: {
   readonly window: BrowserWindow;
   readonly now: () => number;
@@ -163,7 +139,6 @@ export function installIdleExperience(args: {
   };
 }
 
-/** Frame spacing for a second after each resize or turn of the device. */
 export function installResizeExperience(args: {
   readonly window: BrowserWindow;
   readonly now: () => number;

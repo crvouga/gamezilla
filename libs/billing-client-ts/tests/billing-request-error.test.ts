@@ -1,7 +1,3 @@
-/**
- * Opening checkout or the portal: why a refusal happened, read from the
- * answer's status, and what pressing subscribe leaves behind when it fails.
- */
 import { describe, expect, mock, test } from 'bun:test';
 import {
   BillingRequestError,

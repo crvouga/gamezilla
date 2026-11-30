@@ -5,11 +5,6 @@ export type Config = {
   readonly maxIndexesPerTable: number;
   readonly minImprovementFactor: number;
   readonly minTableRows: number;
-  /**
-   * When true (default), candidates whose hypopg/EXPLAIN improvement is below
-   * {@link minImprovementFactor} are skipped. Migrate-complete mode sets this
-   * false so empty/fresh DBs still get the desired autoidx set.
-   */
   readonly requireEvalImprovement: boolean;
   readonly deprecationWindowDays: number;
   readonly maxBuildsPerRun: number;
@@ -38,11 +33,6 @@ export const DEFAULT_CONFIG: Config = Object.freeze({
   sqliteMaxCopyBytes: 512 * 1024 * 1024,
 });
 
-/**
- * Migrate-complete preset: apply the full desired autoidx set (after prefix
- * consolidation + per-table budget) regardless of row count or EXPLAIN
- * improvement. Used by reconcilePostgres workload index reconcile.
- */
 export const MIGRATE_RECONCILE_CONFIG: Partial<Config> = Object.freeze({
   minTableRows: 0,
   requireEvalImprovement: false,

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -24,7 +22,6 @@ export type CollapsibleProps = {
  * The chevron turns and the body fades in and out (`.disclosurePanel`).
  */
 export function Collapsible(props: CollapsibleProps): JSX.Element {
-  // `defaultOpen` seeds the state once; the row owns it from then on.
   const [isOpen, setIsOpen] = createSignal(
     untrack(() => props.defaultOpen ?? false)
   );

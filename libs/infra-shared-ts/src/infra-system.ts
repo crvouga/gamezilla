@@ -1,11 +1,3 @@
-/**
- * The system overview as data: one lane for delivery, one for the global
- * stacks and one per environment, each a row of panels that list what they
- * hold, which workflow changes them and what they use from the global
- * stacks. Everything is derived from the OpenTofu model, the workflows and
- * the Worker's wrangler file; `infra-render-system` only draws it.
- */
-
 import { compareText } from './hcl-value';
 import type { DeliveryAction, DeliveryWorkflow, Verb } from './infra-delivery';
 import { deliveryActions } from './infra-delivery';
@@ -48,18 +40,15 @@ export type SystemLane = {
   readonly note: string;
   readonly chips: readonly SystemChip[];
   readonly panels: readonly SystemPanel[];
-  /** Arrows between neighbouring panels: index i → i + 1, with a label. */
   readonly links: readonly { from: number; label: string }[];
 };
 
 export type SystemOverview = {
-  /** Repository path of the wrangler file the Worker panels read. */
   readonly workerFile: string;
   readonly workflows: readonly DeliveryWorkflow[];
   readonly lanes: readonly SystemLane[];
 };
 
-/** "released by Release" for routine runs, "Release rolls it back on request" otherwise. */
 const PASSIVE: Readonly<Record<Verb, string>> = {
   apply: 'applied by',
   release: 'released by',
@@ -109,7 +98,6 @@ function instanceCount(node: NodeModel): number {
   return node.expansion === 'unknown' ? 1 : node.instances.length;
 }
 
-/** Distinct resource titles, most frequent first. */
 function titlesOf(nodes: readonly NodeModel[]): string {
   const counts = new Map<string, number>();
   for (const n of nodes) counts.set(n.title, (counts.get(n.title) ?? 0) + 1);
@@ -165,11 +153,6 @@ function labelsOf(node: NodeModel): string {
   return node.instances.map((i) => i.label ?? '').join('|');
 }
 
-/**
- * What an environment stack takes from the global stacks: a data lookup of
- * something a global stack manages (same type and name), or a global
- * resource with an instance keyed by this environment.
- */
 function usesOf(
   env: string,
   stack: StackModel,

@@ -1,6 +1,3 @@
-/** Installed on a fresh about:blank target before its first navigation.
- * The first frame to start loading is the main frame. A click can start
- * another navigation there without changing Bun's view.loading flag. */
 export function chromeDocumentLoad(view: EventTarget) {
   let mainFrame: string | undefined;
   let loading = false;
@@ -26,7 +23,6 @@ export function chromeDocumentLoad(view: EventTarget) {
   view.addEventListener('Page.domContentEventFired', () => {
     loading = false;
   });
-  // A cancelled or same-document navigation can stop without a new DOM.
   view.addEventListener('Page.frameStoppedLoading', (event) => {
     if (mainFrame !== undefined && frameId(event) === mainFrame)
       loading = false;

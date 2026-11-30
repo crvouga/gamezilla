@@ -8,23 +8,13 @@ import { isOccupied } from '@libs/word-tiles-shared-ts/word-tiles-placement';
 import { decodePosition } from '@libs/word-tiles-shared-ts/word-tiles-position';
 import { isBlankTile } from '@libs/word-tiles-shared-ts/word-tiles-tiles';
 
-/**
- * The viewer's local candidate move: where their tentative tiles sit, the
- * order of their rack, and which tile or exchange is being chosen. None of
- * it is a move — the candidate becomes one atomic proposal only when it is
- * submitted, and nothing here is ever sent or stored as gameplay. Editing
- * is undoable; the candidate follows the position it was made on, keeping
- * what is still possible when that position or the rack changes.
- */
 export type Candidate = {
   readonly base: string;
   readonly order: readonly number[];
   readonly placed: readonly ProposedTile[];
   readonly selected: number | null;
-  /** Tiles chosen to exchange, while choosing; `null` otherwise. */
   readonly exchange: readonly number[] | null;
   readonly exchangeBase: string | null;
-  /** The cell of a placed blank waiting for its letter. */
   readonly blankAt: number | null;
   readonly undo: readonly (readonly ProposedTile[])[];
   readonly redo: readonly (readonly ProposedTile[])[];
@@ -56,7 +46,6 @@ function edited(
   };
 }
 
-/** Keep what is still possible after the position or the rack changed. */
 export function rebase(
   candidate: Candidate,
   position: string,
@@ -100,7 +89,6 @@ export function isPlaced(candidate: Candidate, tile: number): boolean {
   return candidate.placed.some((t) => t.tile === tile);
 }
 
-/** A rack tile pressed: chosen for an exchange, selected, or swapped with the selected one. */
 export function pressTile(candidate: Candidate, tile: number): Candidate {
   if (candidate.exchange !== null) {
     const chosen = candidate.exchange.includes(tile)
@@ -112,14 +100,12 @@ export function pressTile(candidate: Candidate, tile: number): Candidate {
   const selected = candidate.selected;
   if (selected === tile) return { ...candidate, selected: null };
   if (selected === null) return { ...candidate, selected: tile };
-  // A second tile while one is selected reorders the rack: the two swap.
   const order = candidate.order.map((id) =>
     id === tile ? selected : id === selected ? tile : id
   );
   return { ...candidate, order, selected: null };
 }
 
-/** A board cell pressed: place the selected tile, or recall a tentative one. */
 export function pressCell(candidate: Candidate, cell: number): Candidate {
   const board = decodePosition(candidate.base)?.board ?? '';
   const tentative = candidate.placed.find((t) => t.cell === cell);
@@ -145,7 +131,6 @@ export function pressCell(candidate: Candidate, cell: number): Candidate {
   };
 }
 
-/** Dragging names the tile explicitly, even when another tile is selected. */
 export function dropTile(
   candidate: Candidate,
   tileId: string,
@@ -166,7 +151,6 @@ export function dropTile(
   return placed === selected ? candidate : placed;
 }
 
-/** Give the blank at `blankAt` the letter `letter`; it may change until submitted. */
 export function assignBlank(candidate: Candidate, letter: string): Candidate {
   const at = candidate.blankAt;
   if (at === null || !/^[A-Z]$/.test(letter)) return candidate;
@@ -211,7 +195,6 @@ export function redoEdit(candidate: Candidate): Candidate {
   };
 }
 
-/** The rack in a new random order: presentation only, never a move. */
 export function shuffleRack(
   candidate: Candidate,
   random: () => number
@@ -234,7 +217,6 @@ export function toggleExchange(candidate: Candidate): Candidate {
     : { ...candidate, exchange: null, exchangeBase: null };
 }
 
-/** The one atomic proposal the candidate submits, or `null` while it is incomplete. */
 export function candidateProposal(candidate: Candidate): string | null {
   if (candidate.exchange !== null)
     return candidate.exchange.length === 0

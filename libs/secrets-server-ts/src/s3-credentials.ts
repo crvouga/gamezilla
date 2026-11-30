@@ -33,10 +33,7 @@ async function probeAppKeyAccess(input: SecretInput): Promise<void> {
     try {
       await client.send(new HeadBucketCommand({ Bucket: bucket }));
       return;
-    } catch {
-      // Some S3-compatible providers return opaque HeadBucket errors;
-      // fall back to a cheap list probe.
-    }
+    } catch {}
     await client.send(new ListObjectsV2Command({ Bucket: bucket, MaxKeys: 1 }));
   } catch (e) {
     throw new Error(

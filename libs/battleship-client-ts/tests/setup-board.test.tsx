@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { BattleshipSetupBoard } from '@libs/battleship-client-ts/battleship-setup-board';
 import { acceptFleet } from '@libs/battleship-shared-ts/battleship-fleet';
@@ -107,8 +106,7 @@ test('the preview marks the cells a placement would cover, and which it cannot',
   expect(cell('b2').getAttribute('data-emphasis')).toBe('none');
 });
 
-// regression: battleship-preview-over-placed-ship — the Battleship's
-// dashed preview lay over the placed Carrier as if it fitted there.
+// regression: battleship-preview-over-placed-ship
 test('a preview over a placed ship reads as refused and the guidance says the spot is taken', () => {
   setupBoard('fleet:carrier@b2h');
   fireEvent.focus(cell('b2'));

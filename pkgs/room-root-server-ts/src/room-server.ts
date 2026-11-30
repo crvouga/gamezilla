@@ -58,15 +58,6 @@ import { restoreRoomLiveCheckpoint } from './room-server-recovery';
 import { RoomServerRuntime, roomRuntimePorts } from './room-server-runtime';
 import { publishRoomSignal, receiveRoomSignal } from './room-server-signals';
 
-/**
- * Single-threaded authoritative room (run inside one DO or one test harness).
- *
- * All storage-touching work (commands, injects, welcome loads) rides one
- * serial chain, so the in-memory tip / state and the log never diverge and a
- * welcome always sees a consistent snapshot. The committed tip is cached
- * after hydrate, so a commit saves its log and retry verdict atomically
- * and one dedup read — no tip reads on the hot path.
- */
 export class RoomServer<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -133,7 +124,6 @@ export class RoomServer<
     return this.committedState;
   }
 
-  /** Live state is published on this room, without becoming permanent history. */
   publishSignal(
     payload: RoomCommandPayload,
     audience?: readonly string[]
@@ -297,10 +287,6 @@ export class RoomServer<
         await this.sendWelcomeSerial(conn.id, 0);
   }
 
-  /**
-   * Let the module commit what a presence change means to it. A failure is
-   * not lost: the next roster change compares against committed state again.
-   */
   private notePresence(): void {
     if (this.module.presenceCommand === undefined) return;
     this.enqueue(() => this.presenceSerial()).catch(noop);
@@ -340,7 +326,6 @@ export class RoomServer<
     );
   }
 
-  /** Serialize storage-touching work; the returned promise carries the work's outcome. */
   private enqueue<T>(work: () => Promise<T>): Promise<T> {
     const run = this.chain.then(work);
     this.chain = run.then(noop, noop);
@@ -412,8 +397,6 @@ export class RoomServer<
     try {
       await this.storage.commitCommand(this.topic, args.commandId, entries);
     } catch (error) {
-      // The storage acknowledgement may be lost after an atomic commit. Reload
-      // before accepting another command so its state and sequence are current.
       await this.hydrateFromStorage();
       throw error;
     }
@@ -430,7 +413,6 @@ export class RoomServer<
     await this.applyCommittedEffects(args.effects);
   }
 
-  /** Socket-less command (scheduler wake / host-injected); same dedup + authz + commit path. */
   injectCommand(args: {
     readonly id: string;
     readonly payload: C;
@@ -441,7 +423,6 @@ export class RoomServer<
     });
   }
 
-  /** Only a host service port calls this; socket commands never receive its grant. */
   injectServiceCommand(args: {
     readonly id: string;
     readonly payload: C;
@@ -503,11 +484,6 @@ export class RoomServer<
     });
   }
 
-  /**
-   * Parse synchronously; `ping` answers immediately, `sync` / `command` join
-   * the storage serial in arrival order. Resolves when the frame is fully
-   * processed; rejects with the storage / module failure.
-   */
   handleClientMessage(
     connectionId: string,
     identity: Identity,

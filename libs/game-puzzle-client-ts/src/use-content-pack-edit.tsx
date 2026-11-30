@@ -13,7 +13,6 @@ import { createSignal } from 'solid-js';
 import { useContentGame } from './content-game-context';
 import type { useContentDraftSave } from './use-content-draft-save';
 
-/** The create command's words, read where they are drawn. */
 function useCreateLabels(): MutationButtonLabels {
   const { t } = useLingui();
   return {

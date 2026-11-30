@@ -6,20 +6,9 @@ import type { OutboxConsumerRegistry } from './define-consumer';
 
 export type SyncOutboxSubscriptionsDeps = {
   readonly clock: Clock;
-  /** Every consumer the server runs: a consumer missing from it is retired. */
   readonly registry: OutboxConsumerRegistry;
 };
 
-/**
- * Record which consumers the deployed server runs, so each event writer
- * creates the event's deliveries in its own transaction. The scheduled round
- * calls this with the whole registry. An unchanged set is only read, so the
- * writers reading it never conflict with it.
- *
- * A newly subscribed consumer gets deliveries for events written from then on,
- * plus those the scheduled round's reconciliation window still covers. Older
- * events are never delivered to it.
- */
 export async function syncOutboxSubscriptions(
   db: SqlClient,
   deps: SyncOutboxSubscriptionsDeps
@@ -46,7 +35,6 @@ export async function syncOutboxSubscriptions(
       await tx.run(
         sql`DELETE FROM outbox_subscriptions WHERE id IN (${join(retired)})`
       );
-    // Five bindings per row, within the lowest supported SQLite variable limit.
     for (let offset = 0; offset < changed.length; offset += 150) {
       const values = changed
         .slice(offset, offset + 150)

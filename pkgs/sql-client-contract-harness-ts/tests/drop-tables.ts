@@ -2,7 +2,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { raw } from '@pkgs/sql-root-shared-ts/sql';
 import type { SqlDialect } from './types';
 
-/** Drop sample tables; ignore missing (idempotent cleanup). */
 export async function dropTables(
   client: SqlClient,
   tables: readonly string[],
@@ -14,9 +13,7 @@ export async function dropTables(
       await client.run(
         raw(`DROP TABLE IF EXISTS ${quoteIdent(table)}${cascade}`)
       );
-    } catch {
-      // table may already be gone / engine closed
-    }
+    } catch {}
   }
 }
 

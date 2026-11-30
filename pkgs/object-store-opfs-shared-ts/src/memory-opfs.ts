@@ -1,8 +1,3 @@
-/**
- * In-memory {@link OpfsDirHandle} tree. Used by contract tests and by the
- * in-process harness host where no real OPFS exists.
- */
-
 import type { OpfsDirHandle, OpfsFileHandle } from './opfs';
 import { notFoundError } from './opfs';
 
@@ -79,7 +74,6 @@ function makeDirHandle(node: DirNode): OpfsDirHandle {
   };
 }
 
-/** Fresh empty in-memory OPFS root. */
 export function createMemoryOpfsRoot(): OpfsDirHandle {
   return makeDirHandle({ kind: 'dir', children: new Map() });
 }

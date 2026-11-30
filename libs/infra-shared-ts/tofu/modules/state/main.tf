@@ -1,8 +1,3 @@
-# Where every stack's encrypted state lives, and the credential that reads and
-# writes it. STATEFUL: losing the bucket loses the record of what OpenTofu
-# owns; losing the token mid-apply strands the state write. Both carry
-# prevent_destroy (and the plan policy protects the bucket type).
-
 terraform {
   required_providers {
     cloudflare = { source = "cloudflare/cloudflare" }

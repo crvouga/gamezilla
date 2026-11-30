@@ -32,9 +32,7 @@ describe('resolvePuzzlePickState', () => {
     expect(
       resolvePuzzlePickState({ ...base, localPuzzleTotal: 0, online: false })
     ).toBe('offline');
-    // Offline with a local catalog is a normal exhausted feed, not a connectivity issue.
     expect(resolvePuzzlePickState({ ...base, online: false })).toBe('empty');
-    // Offline but still hydrating (loading) stays loading unless the catalog is empty.
     expect(
       resolvePuzzlePickState({ ...base, loading: true, online: false })
     ).toBe('loading');
@@ -52,7 +50,6 @@ describe('resolvePuzzlePickState', () => {
     expect(resolvePuzzlePickState({ ...base, limitReached: true })).toBe(
       'limited'
     );
-    // A puzzle already placed keeps playing even at the limit.
     expect(
       resolvePuzzlePickState({
         ...base,

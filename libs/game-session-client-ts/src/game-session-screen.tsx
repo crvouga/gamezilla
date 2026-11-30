@@ -49,7 +49,6 @@ const views = {
   'vs-bot': PlayBotsScreenView,
 };
 
-/** People at the table, as the app shows them: live usernames and pictures. */
 const PEOPLE: FramePeople = {
   name: (person, bold) => (
     <UserUsername
@@ -67,17 +66,9 @@ type FrameProps = {
   model: GameSessionScreenModel;
   title: JSX.Element;
   onBackFromBoard: (personal: boolean) => void;
-  /** Which screen template draws the places. */
   mode: PlayMode;
 };
 
-/**
- * The small screen this device shows: the game's phase is the stage, and
- * the place within it is the person's own. Back leads to the place behind,
- * and from a phase's home out to the game's choices. Leaving the moves
- * place returns the board to the game as it stands, so the play place only
- * ever shows the live position.
- */
 function useGameSessionPlace(
   model: GameSessionScreenModel,
   review: ReturnType<typeof useGameSessionReview>
@@ -93,7 +84,6 @@ function useGameSessionPlace(
   return { phase, ...navigation };
 }
 
-/** What the game's own presentation says of the screen around its board. */
 function useFramePresentationFacts(model: FrameProps['model']) {
   const presentation = useGamePresentation();
   const shown = () => {
@@ -101,10 +91,8 @@ function useFramePresentationFacts(model: FrameProps['model']) {
     return game === null ? undefined : presentation(game.fen);
   };
   return {
-    /** How the game is won, in one sentence. */
     name: (): string | undefined => shown()?.name(),
     goal: (): string | undefined => shown()?.goal?.(),
-    /** How the frame holds the board: its fit, alignment and workspace. */
     board: () => ({
       boardFit: shown()?.frame.boardFit,
       boardAlign: shown()?.frame.boardAlign,
@@ -114,10 +102,6 @@ function useFramePresentationFacts(model: FrameProps['model']) {
   };
 }
 
-/**
- * The stage's one line: where the game stands, in the board's own words
- * while the game is played when it has some (`useBoardLineStatus`).
- */
 function useStageStatus(
   model: GameSessionScreenModel,
   board: ReturnType<typeof useFrameBoard>
@@ -145,7 +129,6 @@ function finishedOtherMode(props: FrameProps): boolean {
   return game !== null && gameSessionTerminal(game) && game.mode !== props.mode;
 }
 
-/** What the screen offers before there is a game, and who may be played. */
 function useFrameEntry(model: FrameProps['model']) {
   const opponents = useFrameOpponents(model);
   return () => ({
@@ -156,7 +139,6 @@ function useFrameEntry(model: FrameProps['model']) {
   });
 }
 
-/** Reads the room into the screen template this visit uses. */
 function GameSessionFrame(props: FrameProps): JSX.Element {
   const model = props.model;
   const review = useGameSessionReview(model);

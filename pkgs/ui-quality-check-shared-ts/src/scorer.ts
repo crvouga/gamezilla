@@ -2,7 +2,6 @@ import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { QualityDetector, RgbImage } from './detectors-types';
 import type { FrameQuality } from './ui-quality-check-types';
 
-/** One serialized inference lane shared by all concurrently decoding videos. */
 export class Scorer {
   private tail: Promise<unknown> = Promise.resolve();
   scoringMs = 0;

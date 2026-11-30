@@ -1,13 +1,6 @@
-/** @jsxImportSource @solidjs/web */
-import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
-/**
- * Phase bodies for {@link MutationModal}: idle (confirm / form), loading,
- * success (dismissible), error (retryable). Loading / success / error share
- * one fixed-height state band so phase swaps never grow the dialog.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
+import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { ErrorState } from '../error-state/index';
@@ -35,11 +28,6 @@ export type MutationModalIds = {
   dismissDataSet: ComponentDataSet | undefined;
 };
 
-/**
- * Fixed so loading / success / error share one state band (no grow). An
- * inline length, not `h-50`: the band's height is the budget the error's
- * retry is measured against (`feedback.test.tsx`).
- */
 const MUTATION_STATE_AREA_HEIGHT = 200;
 
 function StateArea(props: { children: JSX.Element }): JSX.Element {
@@ -53,7 +41,6 @@ function StateArea(props: { children: JSX.Element }): JSX.Element {
   );
 }
 
-/** Footer band always present so phase swaps do not grow the modal. */
 function FooterSlot(props: {
   children?: JSX.Element | undefined;
 }): JSX.Element {
@@ -61,10 +48,7 @@ function FooterSlot(props: {
     <ModalFooter>
       <Show
         when={props.children !== undefined}
-        fallback={
-          // Reserves one `Button` `md` row (44px) so phases never jump.
-          <div class="box min-h-11" />
-        }
+        fallback={<div class="box min-h-11" />}
       >
         {props.children}
       </Show>
@@ -106,8 +90,6 @@ export function MutationSuccess(props: {
   return (
     <>
       <StateArea>
-        {/* The surface's title already says the outcome; the state says
-            what it means, once. */}
         <SuccessState
           title={props.labels.successBody ?? props.labels.successTitle}
           dataSet={props.ids.successDataSet}
@@ -124,11 +106,6 @@ export function MutationSuccess(props: {
   );
 }
 
-/**
- * A refused form (a rename): the fields stay as typed, the reason sits
- * under them, and the footer keeps its place with Try again first, so the
- * person fixes or retries without starting over.
- */
 function MutationFormError(props: {
   ids: MutationModalIds;
   labels: MutationModalLabels;

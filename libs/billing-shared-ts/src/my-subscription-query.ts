@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 
-/** The actor's subscription rows (tombstones included so deletes sync). */
 export const mySubscription = defineQuery({
   name: 'mySubscription',
   limit: 10,

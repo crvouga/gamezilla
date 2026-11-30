@@ -11,7 +11,6 @@ import { multiplayerPeople } from './multiplayer-roster';
 const availabilitySchema = z
   .object({ gameId: z.string().min(1), available: z.boolean() })
   .strict();
-/** Only the trusted server outbox delivers a shared availability transition. */
 export const MultiplayerAvailability = createMessageNamespace(
   GAME_PLATFORM_NAMESPACE,
   'outbox'
@@ -40,7 +39,6 @@ export async function enqueueMultiplayerAvailability(
   });
 }
 
-/** Trusted host lifecycle, serialized with moves through the same owner locks. */
 export async function changeMultiplayerAvailability(
   tx: SqlTx,
   input: {

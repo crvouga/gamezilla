@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** What the feed's status and settings screens show in each of their states. */
-
 import { afterEach, expect, test } from 'bun:test';
 import type { PuzzleFeedConfig } from '@libs/game-puzzle-shared-ts/feed-config';
 import { DEFAULT_PUZZLE_FEED_CONFIG } from '@libs/game-puzzle-shared-ts/feed-config';
@@ -108,10 +105,7 @@ test('status, waiting: a watcher waits for the host and has nothing to set', () 
   expect(shown('chess-puzzle-feed-summary')).toBe(false);
 });
 
-// regression: puzzle-feed-settings-unlabelled — on a phone the puzzle
-// feed's settings were a small sliders icon with no words, far below the
-// board. The one control that opens them names them, with what the feed
-// serves now as its value.
+// regression: puzzle-feed-settings-unlabelled
 test('the settings row names the settings and what the saved feed serves', () => {
   mountPlay('play', { allowanceLabel: '2 rated puzzles remaining today' });
   const row = screen.getByTestId('chess-puzzle-feed-summary');
@@ -161,7 +155,6 @@ test('feed: one row per setting with the value the draft holds, the pool and Don
     '12 matching · 40 local puzzles'
   );
   expect(filledCommands()).toEqual(['Save settings']);
-  // No setting is edited on the hub itself.
   expect(shown('chess-puzzle-feed-offset-increase')).toBe(false);
   expect(shown('chess-puzzle-feed-history-any')).toBe(false);
 });

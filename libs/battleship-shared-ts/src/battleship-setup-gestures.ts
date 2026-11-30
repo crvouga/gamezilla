@@ -4,7 +4,6 @@ import type { Orientation } from './battleship-fleet';
 
 type Driver = Parameters<NonNullable<TurnGame['turnAutomation']['arrange']>>[0];
 
-/** Choose through the visible ship control in either production layout. */
 export async function chooseSetupShip(
   ui: Driver,
   board: string,
@@ -21,7 +20,6 @@ export async function chooseSetupShip(
   else await choice.tap();
 }
 
-/** Navigate the enlarged region before pressing its bow; never use its inert overview. */
 export async function placeSetupBow(
   ui: Driver,
   board: string,
@@ -52,7 +50,6 @@ export async function setupBoardIsEditable(
   );
 }
 
-/** Place the bow and undo any change to the existing fleet if the new bow is refused. */
 export async function placeShipOnSetupBoard(
   ui: Driver,
   board: string,

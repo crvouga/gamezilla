@@ -10,7 +10,6 @@ import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import { useSokobanWords } from './use-sokoban-words';
 
-/** What to know right now, most urgent first; `null` shows how to move. */
 export type SokobanFeedback =
   | { readonly kind: 'overflow' }
   | {
@@ -22,11 +21,6 @@ export type SokobanFeedback =
   | { readonly kind: 'solved' }
   | null;
 
-/**
- * Solved: the board shows every crate on a goal and the attempt says the
- * completion is saved. The way on is offered once: by the screen when it
- * has one (a pack or a playtest), otherwise here.
- */
 function Solved(props: { readonly wayOn: (() => void) | undefined }) {
   const { t } = useLingui();
   return (
@@ -155,8 +149,6 @@ export function SokobanStatus(props: {
           pushes: String(props.position.pushes),
         }}
       >
-        {/* On a phone the counts keep two lines, so a longer number never
-            re-wraps them and moves the pad; wide screens use one line. */}
         <Text
           variant="inherit"
           wrap="nowrap"
@@ -197,7 +189,6 @@ export function SokobanStatus(props: {
             wide={props.wide}
             onReturnToLibrary={props.onReturnToLibrary}
           />
-          {/* The board keeps its description while feedback shows. */}
           <VisuallyHidden id={props.help}>{hint()}</VisuallyHidden>
         </Show>
       </StackVertical>

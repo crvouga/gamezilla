@@ -4,7 +4,6 @@ import {
   type QuintModule,
 } from '@informalsystems/quint';
 
-/** Collect a binder-free condition, so it can also be read by the caller. */
 function names(expression: QuintEx): readonly string[] | undefined {
   if (expression.kind === 'name') return [expression.name];
   if (expression.kind === 'let' || expression.kind === 'lambda')
@@ -52,11 +51,6 @@ function substitute(
   };
 }
 
-/**
- * Partition a call by a total Boolean condition and its negation. The call
- * itself is unchanged, so the two cases still cover every original step.
- * Only conditions over global variables and simple caller arguments qualify.
- */
 export function inductionGuard(
   expression: QuintEx,
   module: QuintModule

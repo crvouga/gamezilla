@@ -19,8 +19,6 @@ test('finished disc positions retain full color and refuse further drops', () =>
     ),
     'utf8'
   );
-  // The browser stories verify computed opacity; this contract catches the
-  // original fade without requiring a browser build for the safety suite.
   for (const rule of css.split('}')) {
     if (rule.includes('[data-full=') || rule.includes('[data-won=')) {
       expect(rule).not.toMatch(/opacity\s*:/);

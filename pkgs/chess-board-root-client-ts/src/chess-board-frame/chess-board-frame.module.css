@@ -1,13 +1,9 @@
-/* The opt-in outside frame leaves thumbnail coordinates in the squares. */
 .host {
   container: chess-frame / inline-size;
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
 }
-/* A phone's board spans the screen: the frame keeps the screen's gutter on
-   both sides, as the seats over it do, so neither the squares' rim nor a
-   rank label meets the screen's edge. */
 @media (max-width: 767px) {
   [data-game-fixed="true"]
     [data-game-board-stage]:not([data-board-narrowed="true"])
@@ -60,8 +56,6 @@
     grid-column: 2;
     grid-row: 2;
   }
-  /* Ranks at the end edge: the squares start at the frame's start edge,
-     under the screen's title, the labels standing past their end. */
   .frame[data-ranks="end"] {
     grid-template-columns: minmax(0, 1fr) 16px;
   }

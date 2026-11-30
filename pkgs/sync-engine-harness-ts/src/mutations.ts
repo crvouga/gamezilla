@@ -3,7 +3,6 @@ import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { z } from 'zod';
 
-/** Upsert a folder (recoverAll clears tombstone). */
 export const setFolder = defineMutation({
   name: 'setFolder',
   args: z.object({ id: z.string(), title: z.string() }),
@@ -19,7 +18,6 @@ export const setFolder = defineMutation({
   },
 });
 
-/** Soft-delete a folder owned by the actor. */
 export const deleteFolder = defineMutation({
   name: 'deleteFolder',
   args: z.object({ id: z.string() }),
@@ -41,7 +39,6 @@ export const deleteFolder = defineMutation({
   },
 });
 
-/** Upsert a note (recoverAll clears tombstone). */
 export const setNote = defineMutation({
   name: 'setNote',
   args: z.object({
@@ -66,7 +63,6 @@ export const setNote = defineMutation({
   },
 });
 
-/** Soft-delete a note owned by the actor. */
 export const deleteNote = defineMutation({
   name: 'deleteNote',
   args: z.object({ id: z.string() }),
@@ -88,7 +84,6 @@ export const deleteNote = defineMutation({
   },
 });
 
-/** Move a live note into a folder (or root when folderId is null). */
 export const moveNote = defineMutation({
   name: 'moveNote',
   args: z.object({
@@ -104,10 +99,6 @@ export const moveNote = defineMutation({
   },
 });
 
-/**
- * Intentionally illegal domain hard-delete — sync-engine must reject with
- * NO_HARD_DELETE. Used only by black-box guard scenarios.
- */
 export const illegalHardDeleteNote = defineMutation({
   name: 'illegalHardDeleteNote',
   args: z.object({ id: z.string() }),
@@ -116,11 +107,6 @@ export const illegalHardDeleteNote = defineMutation({
   },
 });
 
-/**
- * Local apply succeeds; server replay always rejects (env.serverNow is set
- * only on server). Used to exercise upload write_rejection drain.
- * Prefer mutating an existing server row so snapshot merge can restore it.
- */
 export const serverRejectNote = defineMutation({
   name: 'serverRejectNote',
   args: z.object({ id: z.string(), body: z.string() }),
@@ -139,11 +125,6 @@ export const serverRejectNote = defineMutation({
   },
 });
 
-/**
- * Like setNote, but `pendingUx: 'pending'`: `mutate()` answers with the
- * server's verdict. The server refuses the body `refused`, which the client
- * cannot tell apart locally (a rule only the server can check).
- */
 export const pendingNote = defineMutation({
   name: 'pendingNote',
   args: z.object({
@@ -162,7 +143,6 @@ export const pendingNote = defineMutation({
         owner_id = excluded.owner_id,
         deleted_at = NULL
     `);
-    // A later check must undo all earlier work, including in a mixed batch.
     if (body === 'locally-refused') {
       throw new MutationError('LOCAL_REFUSAL', 'This body is not allowed.');
     }
@@ -172,10 +152,6 @@ export const pendingNote = defineMutation({
   },
 });
 
-/**
- * Like setNote but requires connectivity — used by requires-online scenarios
- * (an "announcement": optionally scoped to a space, like `setSpaceNote`).
- */
 export const requiresOnlineNote = defineMutation({
   name: 'requiresOnlineNote',
   args: z.object({
@@ -201,10 +177,6 @@ export const requiresOnlineNote = defineMutation({
   },
 });
 
-/**
- * V2 wire name for setNote — coexistence / versioning scenarios.
- * Same SQL semantics; keep setNote until clients migrate.
- */
 export const setNoteV2 = defineMutation({
   name: 'setNoteV2',
   args: z.object({
@@ -229,9 +201,6 @@ export const setNoteV2 = defineMutation({
   },
 });
 
-/**
- * Like setNote — distinct wire name for pushSeq-only / no-fanout scenarios.
- */
 export const setNoteNoFanout = defineMutation({
   name: 'setNoteNoFanout',
   args: z.object({
@@ -256,10 +225,6 @@ export const setNoteNoFanout = defineMutation({
   },
 });
 
-/**
- * Append `piece` to a note's body (creating it empty first). Not idempotent
- * on purpose: a write the server applies twice shows its piece twice.
- */
 export const appendNote = defineMutation({
   name: 'appendNote',
   args: z.object({ id: z.string(), piece: z.string() }),

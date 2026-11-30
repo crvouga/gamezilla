@@ -94,7 +94,6 @@ test.each([
   }
 );
 
-/** Jobs that are not about `main`'s release health: rehearsals and housekeeping. */
 const OUTSIDE_VERDICT = new Set(['health-cleanup']);
 
 // regression: workflow-verdict-missing-secrets-cli

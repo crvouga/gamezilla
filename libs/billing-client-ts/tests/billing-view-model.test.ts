@@ -1,8 +1,3 @@
-/**
- * The billing screen's view model over its whole input space: every caller
- * × membership row × billing switch × customer link, against a table written
- * out by hand, plus properties over arbitrary (including unreadable) rows.
- */
 import { describe, expect, test } from 'bun:test';
 import type {
   BillingNotice,
@@ -45,7 +40,6 @@ type Expected = {
   readonly notice: BillingNotice | null;
 };
 
-/** Billing on: what an account sees, per row. */
 const ACCOUNT: Record<RowKind, Expected> = {
   none: { tier: 'free', state: 'none', primary: 'subscribe', notice: null },
   incomplete: {
@@ -124,7 +118,6 @@ describe('billing view: grace', () => {
     expect(buildBillingView({ ...input, graceMs: 2 * DAY }).tier).toBe('free');
   });
 
-  // regression: offline-member-kept-paid-forever
   test('a member the server has not confirmed for longer than grace reads as free', () => {
     for (const kind of MEMBER_KINDS) {
       const input = {

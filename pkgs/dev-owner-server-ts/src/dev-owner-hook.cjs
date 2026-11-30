@@ -1,4 +1,4 @@
-// @io-wall-ok — preload launch gate for vendor workers (Node and Bun).
+// @io-wall-ok
 const cp = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');

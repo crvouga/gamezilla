@@ -1,11 +1,3 @@
-/**
- * Replica contract: the example app behind three replicas sharing one store
- * answers the same wherever a request lands — a wait joined at one replica
- * is read, changed, stopped and matched at any other, and a replica booting
- * again (`ready`) changes nobody's status. The specs describe waiting and
- * matching; which replica serves a request is not something a person sees.
- */
-
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import {
@@ -68,7 +60,6 @@ async function idOf(s: Harness, ref: string): Promise<string> {
   return id;
 }
 
-/** `ref`'s status at every replica, keyed by replica. */
 async function everywhere(
   s: Harness,
   ref: string

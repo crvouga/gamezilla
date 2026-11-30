@@ -3,7 +3,6 @@ import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { BunWebviewDriver } from '@pkgs/ui-testing-bun-webview-shared-ts/bun-webview-driver';
 import { Window } from 'happy-dom';
 
-// regression: pong-wide-court-releases-input-before-the-simulation-tick
 test('a browser court keeps an arrow pressed between driver calls', async () => {
   const window = new Window({ settings: { enableJavaScriptEvaluation: true } });
   const court = window.document.createElement('button');

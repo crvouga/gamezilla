@@ -1,12 +1,3 @@
-/**
- * The harness console's views: a panel per instance of the running system,
- * a dashboard per vendor emulator and the harness's own app, of which the
- * console shows one at a time.
- *
- * Pure data, so the console, its address codec and the acceptance steps all
- * choose among the same panels the same way.
- */
-
 import {
   coerceHarnessChromeKind,
   formatHarnessNodeLabel,
@@ -14,7 +5,6 @@ import {
   parseHarnessNodeAddress,
 } from './node';
 
-/** The node ids of a running system; the balancer and pub/sub always exist. */
 export type HarnessTopology = {
   readonly clients: readonly string[];
   readonly servers: readonly string[];
@@ -22,10 +12,8 @@ export type HarnessTopology = {
 };
 
 export type HarnessPanelRef = {
-  /** Panel id: `client:<id>`, `lb`, `server:<id>`, `events` or `room:<id>`. */
   readonly id: string;
   readonly kind: HarnessChromeKind;
-  /** The node the panel looks into; `null` for the balancer and pub/sub. */
   readonly node: string | null;
   readonly title: string;
 };
@@ -52,10 +40,6 @@ function ref(kind: HarnessChromeKind, node: string | null): HarnessPanelRef {
   return { id, kind, node, title: formatHarnessNodeLabel({ id, kind }) };
 }
 
-/**
- * Every panel of a system, along the request path: clients, the balancer,
- * each API instance, pub/sub, then the live rooms.
- */
 export function harnessPanels(
   topology: HarnessTopology
 ): readonly HarnessPanelRef[] {
@@ -68,28 +52,16 @@ export function harnessPanels(
   ];
 }
 
-/** The id of the view that shows an emulator's dashboard. */
 export function harnessEmulatorPanelId(emulator: string): string {
   return `emulator:${emulator}`;
 }
 
 function isClient(panel: string): boolean {
-  // By its own prefix: an id of no known kind is not a client's.
   return parseHarnessNodeAddress(panel).kind === 'client';
 }
 
-/**
- * The harness's own app: where the world is set up, and where every view
- * is opened from.
- */
 export const HARNESS_APP_VIEW = 'harness';
 
-/**
- * The view on show for the views that exist now: `wanted` when it is one of
- * them, and otherwise the first client's (a missing choice falls back to a
- * device that is there), the harness's own app in a world with no client,
- * or the first view where there is no harness app either.
- */
 export function resolveHarnessView(
   wanted: string | null,
   panels: readonly string[]

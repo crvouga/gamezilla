@@ -1,26 +1,8 @@
-/**
- * D1 (specs/README.md § D. Decoupling): nothing in `specs/` points at
- * the codebase. Code points at specs, never the other way round, so no file
- * under `specs/` — feature, Quint model, decision table, structure,
- * objective, glossary or the conformance manifest — names a file path, a
- * workspace package or a source file, and no feature carries a tag outside
- * the traceability allow-list — a tag that says which host or runner can run
- * a scenario is implementation, and lives beside the bindings instead. The
- * rulebook, `specs/README.md`, necessarily names the paths it lays out. The
- * product map's `source` and journey `gherkin` fields are also
- * traceability addresses rather than product prose; the statechart gate
- * validates those addresses separately.
- *
- * Pure over the files' text, so `verify-specs.ts` runs it in milliseconds.
- */
-
-/** The only tags a feature may carry: product-level traceability. */
 export const ALLOWED_TAG_PREFIXES: readonly string[] = [
   '@domain:',
   '@regression:',
 ];
 
-/** Tags that mean one thing and take no suffix. `@synthetic-production` is not one. */
 export const ALLOWED_EXACT_TAGS: readonly string[] = ['@synthetic'];
 
 function tagAllowed(tag: string): boolean {
@@ -30,11 +12,9 @@ function tagAllowed(tag: string): boolean {
   );
 }
 
-/** The rulebook: it states the layout, so it names paths. */
 export const RULEBOOK = 'specs/README.md';
 
 export type SpecText = {
-  /** Repo-relative path (`specs/friends/friend-remove.feature`). */
   readonly path: string;
   readonly text: string;
 };
@@ -83,7 +63,6 @@ function textProblems(path: string, lines: readonly string[]): string[] {
   const out: string[] = [];
   for (const [index, line] of lines.entries()) {
     const seen = new Set<string>();
-    // Composition provenance names specifications, never implementation files.
     if (
       path.endsWith('.qnt') &&
       /^\/\/ Sources: specs\/[a-z0-9-]+(?:, specs\/[a-z0-9-]+)*$/.test(line)
@@ -132,7 +111,6 @@ function withoutProductMapTraceability(
   });
 }
 
-/** Every D1 break in `files`; empty when specs/ points at nothing in code. */
 export function decouplingProblems(
   files: readonly SpecText[]
 ): readonly string[] {

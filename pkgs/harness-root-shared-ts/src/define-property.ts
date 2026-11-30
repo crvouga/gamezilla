@@ -2,10 +2,6 @@ import type { Awaitable } from './awaitable';
 import type { CheckpointAction, Property } from './effect';
 import { PROPERTY_TAG } from './effect';
 
-/**
- * `M` is inferred from `setup`'s return (`void` when omitted); `check`
- * asserts with that model and may return the next one.
- */
 export function defineProperty<S, M = void>(def: {
   readonly name: string;
   readonly setup?: (s: S) => Awaitable<M>;

@@ -26,7 +26,6 @@ function openRequestSqlClient(): SqlClient {
   return requestStore.sqlClient;
 }
 
-/** Publishes through the server's invalidation publisher, when it has one. */
 function createServerScopedPubSub(): PubSub {
   return {
     async publish(topic, data) {
@@ -43,24 +42,14 @@ function createServerScopedPubSub(): PubSub {
   };
 }
 
-/**
- * Sync mount: `POST /api/query` (batch body), `/api/mutations`.
- *
- * Serves exactly what the composed subs declared — the whole product on
- * the API, one bounded context in a subsystem harness.
- */
 export async function createSyncApp(deps: {
-  /** The folded sub set: schema, queries, wake topics, mutations. */
   readonly app: ComposedSubs;
   readonly outboxConsumers: OutboxConsumerRegistry;
-  /** The subs' server-only mutation checks (rooms they read); none by default. */
   readonly authorizeServerMutation?: MutationAuthorize;
   readonly rooms?: RoomServicePort;
   readonly now: () => number;
   readonly createId: () => string;
-  /** Rules supplied at each mutation's selected replay judgment time. */
   readonly moderation: ModerationRules;
-  /** Enables dev-only query limit strictness (on unless `ServerEnv.protection` is `production`). */
   readonly strictQueryLimits?: boolean;
 }) {
   let checkpointSeq = 0;

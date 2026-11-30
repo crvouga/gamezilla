@@ -1,7 +1,6 @@
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 
-/** Fail fast instead of leaving Suspense on a hung OPFS / worker open. */
 export const OPEN_DATABASE_TIMEOUT_MS = 25_000;
 
 export async function withOpenTimeout<T>(
@@ -26,18 +25,10 @@ export async function withOpenTimeout<T>(
   }
 }
 
-/** Backoff for locked-handle opens: 250ms → 4s, ~15s total. */
 export const WEB_OPEN_RETRY_DELAYS_MS = [
   250, 500, 1000, 2000, 4000, 4000, 3250,
 ] as const;
 
-/**
- * True lock contention on an existing OPFS sync access handle: another
- * context, usually the worker of the page this one replaced, still holds the
- * file. Chromium says `NoModificationAllowedError`; WebKit says
- * `InvalidStateError`, "The object is in an invalid state." The error may
- * have crossed a worker boundary and kept only its message.
- */
 export function isLikelyOpfsLockError(error: unknown): boolean {
   const message =
     error instanceof Error ? `${error.name} ${error.message}` : String(error);
@@ -67,13 +58,9 @@ export async function sleepMs(
   });
 }
 
-/**
- * Open with wait-and-retry on locked OPFS handles. Never deletes the DB file.
- */
 export async function openWithWaitRetry<T>(args: {
   readonly databaseName: string;
   readonly timers: Timers;
-  /** Receives one warning per locked-handle retry. */
   readonly logger: Logger;
   readonly openOnce: () => Promise<T>;
   readonly delaysMs?: readonly number[];

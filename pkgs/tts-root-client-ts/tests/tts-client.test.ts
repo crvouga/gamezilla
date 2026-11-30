@@ -55,10 +55,6 @@ function makeClient(
   });
 }
 
-// Builds a fetch mock that handles two URL patterns:
-//  - POST <any>/tts/synthesize  → JSON `synthResponse`
-//  - GET  <any-other-url>       → mp3 bytes
-// Tracks call count so tests can assert "no extra fetch on cache hit".
 function fetchMockSynthThenAudio(
   synthResponse: TtsSynthesizeResponse,
   audioBytes = SAMPLE_AUDIO
@@ -77,9 +73,6 @@ describe('TtsClient.synthesize', () => {
     const fetchMock = fetchMockSynthThenAudio(SAMPLE_RESPONSE);
     const client = makeClient(fetchMock);
     const result = await client.synthesize(SAMPLE_REQUEST);
-    // After a cache-miss the response url points at a `blob:` URL on Bun
-    // (in-memory store materialises one). `absolutize` is still exercised
-    // via the intermediate audio download.
     expect(fetchMock.mock.calls.length).toBe(2);
     const audioCall = fetchMock.mock.calls[1] as unknown as [string];
     expect(audioCall[0]).toBe('http://127.0.0.1:8788/api/tts/audio/abc.mp3');
@@ -148,11 +141,7 @@ describe('TtsClient.synthesize', () => {
 
     const second = await client.synthesize(SAMPLE_REQUEST);
     expect(second.cached).toBe(true);
-    // No additional fetches on hit.
     expect(fetchMock.mock.calls.length).toBe(2);
-    // The cached response carries the locally-derived SHA-256 cache key
-    // (32 hex chars) — independent of whatever `hash` the server returned
-    // on the original miss.
     expect(second.hash).toMatch(/^[0-9a-f]{32}$/);
     expect(typeof second.url).toBe('string');
     expect(second.url.length).toBeGreaterThan(0);
@@ -167,7 +156,6 @@ describe('TtsClient.synthesize', () => {
       ...SAMPLE_REQUEST,
       text: 'completely different',
     });
-    // 2 calls per miss × 2 misses = 4
     expect(fetchMock.mock.calls.length).toBe(4);
   });
 

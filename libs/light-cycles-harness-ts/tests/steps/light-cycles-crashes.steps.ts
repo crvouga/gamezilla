@@ -8,7 +8,6 @@ import {
 import { riderShown } from '@libs/light-cycles-harness-ts/light-cycles-reads';
 import { placeLightCyclesArena } from '@libs/light-cycles-harness-ts/light-cycles-riding-actions';
 
-/** What the board shows at this step: well inside one 100 ms step. */
 const THIS_STEP_MS = 50;
 
 Given(

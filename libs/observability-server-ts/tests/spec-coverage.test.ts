@@ -1,4 +1,4 @@
-// @io-wall-ok — reads which bounded contexts specs/ holds.
+// @io-wall-ok
 import { describe, expect, test } from 'bun:test';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -49,8 +49,6 @@ describe('every bounded context in specs/', () => {
     expect(issues.some((i) => i.includes('no live objective'))).toBe(true);
   });
 
-  // Only shrinks: remove a context once a live check watches it. Until this
-  // is empty, no alert does not mean every context works in production.
   test('leaves only these contexts unwatched', () => {
     expect(unwatchedContexts()).toEqual([
       'friends',

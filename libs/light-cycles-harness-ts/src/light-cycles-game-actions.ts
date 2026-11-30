@@ -27,11 +27,9 @@ import { arrangeRoundWins } from './light-cycles-round-actions';
 
 export type LightCyclesStage = 'under way' | 'finished' | 'called off';
 
-/** Everyone away for 30 seconds calls a shared game off; a little more lets it land. */
 const CALLED_OFF_MS = 31_000;
 const SETTLED_MS = 5000;
 
-/** The game the scenario named, or Alice and Bob's Duel when it named none. */
 async function theGame(s: ProductHarness): Promise<void> {
   try {
     lightCyclesLineup(s);
@@ -46,26 +44,18 @@ async function theGame(s: ProductHarness): Promise<void> {
   await startedLightCycles(s);
 }
 
-/** A person loses their device's connection, as the shared steps cut it. */
 export async function loseConnection(s: ProductHarness, person: string) {
   await Promise.resolve(partition.act(s, person));
   await Promise.resolve(refreshActorConnection.act(s, person));
   await Promise.resolve(refreshActorQueries.act(s, person));
 }
 
-/** A person's connection comes back. */
 export async function connectionBack(s: ProductHarness, person: string) {
   if (!partitioned(s).some((pair) => pair.split('|').includes(person))) return;
   await Promise.resolve(restoreActorConnection.act(s, person));
   await Promise.resolve(refreshActorQueries.act(s, person));
 }
 
-/**
- * `winner` wins the game with every other rider on `othersWins` round wins:
- * every other rider crashes in a round that gives `winner` its last one. Riders a person rides crash by their person's
- * steering; with any other rider left, the round is given its last step
- * instead: everyone else already crashed.
- */
 export const winLightCycles = scenarioAction({
   name: 'winLightCycles',
   act: async (s, winner: LightCyclesRiderName, othersWins: number = 0) => {
@@ -109,10 +99,6 @@ export const winLightCycles = scenarioAction({
   },
 });
 
-/**
- * Every person riding loses their connection and stays away until the game
- * is called off; then their connections come back.
- */
 export const callOffLightCycles = scenarioAction({
   name: 'callOffLightCycles',
   act: async (s) => {
@@ -133,7 +119,6 @@ export const callOffLightCycles = scenarioAction({
   },
 });
 
-/** The game reaches `stage`: under way, finished (Comet wins) or called off. */
 export const reachLightCyclesStage = scenarioAction({
   name: 'reachLightCyclesStage',
   act: async (s, stage: LightCyclesStage) => {
@@ -145,7 +130,6 @@ export const reachLightCyclesStage = scenarioAction({
   },
 });
 
-/** Where the game stands as `actor` sees it: under way, finished or called off. */
 export async function stageShown(
   s: ProductHarness,
   actor?: string
@@ -163,7 +147,6 @@ export async function stageShown(
         : status;
 }
 
-/** What the game session's status says to `actor`: its lineup, then how the game stands. */
 export async function gameStatusText(
   s: ProductHarness,
   actor: string

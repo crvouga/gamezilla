@@ -2,14 +2,8 @@ import type { TimeRange } from './types';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
-/** A clock a few minutes ahead of now is still "today", not yesterday. */
 const FUTURE_SLACK_MS = 15 * MINUTE_MS;
 
-/**
- * Fixed offsets a person actually says. Mountain time is UTC−7 all year
- * (Arizona, and the word MST). Named zones that move with daylight saving
- * are not guessed.
- */
 const OFFSETS: Readonly<Record<string, number>> = {
   mst: -7 * 60,
   'mountain time': -7 * 60,
@@ -55,9 +49,7 @@ export type LocalClock = {
   readonly instantMs: number;
   readonly label: string;
   readonly offsetMinutes: number;
-  /** IANA zone of the person's own clock. */
   readonly timeZone: string;
-  /** How the person named the zone, for example `MST`. */
   readonly zoneLabel: string;
 };
 
@@ -67,7 +59,6 @@ type LocalDate = {
   readonly day: number;
 };
 
-/** The instant a person means by a clock time such as "6:33pm MST". */
 export function parseLocalClock(
   text: string,
   nowMs: number
@@ -103,7 +94,6 @@ export function parseLocalClock(
   };
 }
 
-/** A clock that reads UTC, for callers that have an instant and no person. */
 export function utcClock(instantMs: number): LocalClock {
   const at = new Date(instantMs);
   return {
@@ -120,7 +110,6 @@ export function clockWindow(clock: LocalClock, windowMs: number): TimeRange {
   return { startMs: clock.instantMs - half, endMs: clock.instantMs + half };
 }
 
-/** `2026-09-26 18:33 MST` names its day; a bare clock means today. */
 function namedDate(match: RegExpExecArray): LocalDate | undefined {
   if (match[1] === undefined) return undefined;
   const year = Number(match[1]);

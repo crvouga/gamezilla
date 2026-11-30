@@ -28,10 +28,6 @@ export type CreateAsyncResult<TResult, TArgs extends unknown[]> = {
   readonly reset: () => void;
 };
 
-/**
- * Solid async helper with request de-duplication and cancellation. In-flight
- * work is aborted when the owning reactive scope disposes.
- */
 export function createAsync<TResult, TArgs extends unknown[]>(
   params: CreateAsyncParams<TResult, TArgs>
 ): CreateAsyncResult<TResult, TArgs> {

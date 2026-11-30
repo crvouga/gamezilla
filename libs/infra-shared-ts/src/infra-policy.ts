@@ -1,10 +1,3 @@
-/**
- * The deletion allow-list in `policy/stateful.rego`: the only resource types
- * an ordinary apply may delete or replace. Every other managed type is
- * "stateful" as far as the map is concerned, because the plan gate refuses to
- * remove it.
- */
-
 export function parseDeletable(rego: string): Set<string> {
   const start = rego.search(/^deletable\s*:=\s*\{/m);
   if (start === -1) return new Set();

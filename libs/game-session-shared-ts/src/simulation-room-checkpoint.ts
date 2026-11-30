@@ -53,7 +53,6 @@ export function simulationCustomEffects(
     : [CancelScheduleEffect({ id: SIMULATION_DISCONNECT_SCHEDULE })];
 }
 
-/** The authority checkpoints boundaries, never each simulation tick. */
 function recordSimulationGames(
   games: GameSessions,
   ctx: GameCommandContext,
@@ -99,7 +98,6 @@ export function checkpointRoomSimulation(
     !rules.forPosition(game.fen).recognizes(checkpoint.position)
   )
     return refuseGameSession('invalid live game state');
-  // A queued checkpoint may share a tick with a newer discrete command.
   if (
     simulationCommandKey(simulation, game.fen) !==
     simulationCommandKey(simulation, checkpoint.position)
@@ -133,7 +131,6 @@ export function checkpointRoomSimulation(
   return recordSimulationGames({ ...games, current: next }, ctx, rules);
 }
 
-/** A persistent room deadline ends an interrupted game even after every socket is gone. */
 export function expireRoomSimulation(
   state: RoomState,
   ctx: GameCommandContext,

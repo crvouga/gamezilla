@@ -6,7 +6,6 @@ import {
 } from '@libs/runtime-harness-ts/game-session-party-journey';
 import { delayedPartyHost } from './game-session-party-fixture';
 
-// regression: quoridor-party-wall-stops-at-preview
 // regression: party-journey-replays-stale-peer-turn
 test('the party waits for the last accepted turn before choosing the next person', async () => {
   const { host, players, moves } = delayedPartyHost();
@@ -121,8 +120,6 @@ test('the party reselects a pending acting board without repeating a move', asyn
   };
   const finished = await completeGameSessionParty(host, QUORIDOR_HILL_PLAYABLE);
   expect(delayed).toBe(true);
-  // The play place only ever shows the live board: a board that is merely
-  // not ready yet is waited for, with no way back to press.
   expect(fixture.returnsLive()).toBe(0);
   expect(finished.status).toBe('completed');
   expect(fixture.players).toHaveLength(10);

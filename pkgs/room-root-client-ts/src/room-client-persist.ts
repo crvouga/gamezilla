@@ -4,23 +4,11 @@ import type {
 } from '@pkgs/room-root-shared-ts/core-storage';
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * Write-behind persistence for {@link RoomClient}.
- *
- * In-memory state is always applied synchronously; durable writes are
- * coalesced onto one serial promise chain so (a) storage never sees two
- * operations in flight, (b) a burst of frames in one tick costs one write per
- * kind, and (c) an ack can never race ahead of a queue persist (the durable
- * queue is always a snapshot of the in-memory queue at flush time — no ghost
- * rows).
- */
 export type RoomClientPersist = {
   readonly appendCommitted: (entries: readonly LogEntry[]) => void;
   readonly resetCommitted: () => void;
   readonly queueChanged: () => void;
-  /** Resolves once every write scheduled so far has completed (tests / flush). */
   readonly flush: () => Promise<void>;
-  /** Other bounded storage operations share the queue/log serial chain. */
   readonly run: <T>(
     work: () => Promise<T>,
     kind: 'read' | 'write'

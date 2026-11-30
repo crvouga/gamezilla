@@ -58,7 +58,6 @@ test('AEST?RN at j8 explains the covered triple-letter square beside the rack', 
   expect(
     view.getByTestId('word-tiles-puzzle-blank-context').textContent
   ).toContain('Target: 20 points');
-  // regression: word-tiles-blank-small-targets
   expect(document.activeElement).toBe(
     view.getByTestId('word-tiles-puzzle-blank-A')
   );
@@ -81,7 +80,6 @@ test('AEST?RN at j8 explains the covered triple-letter square beside the rack', 
   );
   const rack = view.getByTestId('word-tiles-puzzle-rack');
   const board = view.getByTestId('word-tiles-puzzle');
-  // The board, then its bonus guidance, then the rack under them.
   expect(board.compareDocumentPosition(bonus()) & 4).toBe(4);
   expect(bonus().compareDocumentPosition(rack) & 4).toBe(4);
   fireEvent.click(view.getByTestId('word-tiles-puzzle-recall'));

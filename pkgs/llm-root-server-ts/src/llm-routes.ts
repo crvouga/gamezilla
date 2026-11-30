@@ -208,18 +208,6 @@ function structuredErrorJson(err: LlmProviderError): Record<string, unknown> {
   return o;
 }
 
-/**
- * Hono sub-app for structured LLM JSON.
- *
- * Routes:
- *   - `POST /llm/structured` — resolve from {@link Kv} cache or call provider.
- *     On provider failure: JSON with `error`, `providerId`, optional `upstreamStatus`,
- *     `upstreamBody` (raw text, capped), `upstreamJson` (parsed upstream body).
- *     HTTP status mirrors upstream when it is 4xx/5xx (otherwise 502).
- *     Gated by `requireAuth`. Required: `input`, `schema`, `model`, `provider`,
- *     `schemaVersion`. Optional: `temperature` (0–2, OpenAI chat). Malformed
- *     requests return `400`.
- */
 export function createLlmApp(options: CreateLlmAppOptions) {
   const { provider, getKv, requireAuth } = options;
 

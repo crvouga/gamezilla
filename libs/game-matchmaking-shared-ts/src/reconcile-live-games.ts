@@ -3,7 +3,6 @@ import type { MutationCtx } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { requireTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { synchronizeLiveMatchMutation } from './synchronize-live-match-mutation';
 
-/** A new search observes authoritative results before enforcing unfinished-game limits. */
 export async function reconcileLiveGames(
   ctx: MutationCtx,
   requestId: string

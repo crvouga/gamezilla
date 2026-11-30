@@ -1,7 +1,3 @@
-/**
- * Joins the run and job records into the statistics `ci-stats-render.ts`
- * prints.
- */
 import {
   type ConcurrencyStats,
   concurrencyStats,
@@ -41,13 +37,9 @@ export type HistoryStats = {
   readonly placement: readonly Placement[];
   readonly workflows: readonly WorkflowStats[];
   readonly families: readonly FamilyStats[];
-  /** Jobs running on self-hosted runners: capped by the fleet's size. */
   readonly running: ConcurrencyStats;
-  /** Jobs running on GitHub-hosted VMs. */
   readonly runningHosted: ConcurrencyStats;
-  /** Jobs running anywhere. */
   readonly runningAll: ConcurrencyStats;
-  /** Jobs running or queued for a runner, anywhere. */
   readonly demand: ConcurrencyStats;
   readonly arrivals: Readonly<Record<string, readonly number[]>>;
   readonly runners: readonly RunnerUse[];
@@ -60,11 +52,6 @@ const SECONDS_PER_DAY = 86_400;
 const MIN_WINDOW_SECONDS = 3600;
 const STEP_FAMILIES = ['verify:start', SHARD_FAMILY, 'verify:end'];
 
-/**
- * Per-run and per-job measures read every job that ran, self-hosted or
- * GitHub-hosted, and name the kind where hardware matters. Concurrency is
- * kept apart per kind: each pool has its own capacity. Demand also counts jobs that waited for a runner and were cancelled.
- */
 export function buildHistory(
   runs: readonly RunRecord[],
   jobs: readonly JobRecord[],

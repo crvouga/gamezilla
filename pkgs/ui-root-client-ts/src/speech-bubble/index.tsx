@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
@@ -9,7 +7,6 @@ import { ELEMENT_LAYOUT_EVENT } from '../measure';
 import { observeElementResize } from '../observe-element-resize';
 import { TypingDots } from '../typing-dots/index';
 
-/** Matches the body role's leading (`--ui-leading-base`). */
 const BUBBLE_LINE_HEIGHT = 24;
 const DEFAULT_NUMBER_OF_LINES = 2;
 
@@ -34,11 +31,6 @@ export type SpeechBubbleProps = {
   loading?: boolean | undefined;
 };
 
-/**
- * Whether the reserved lines cut the words short, read from the layout: on
- * mount, when the words or the room change, and when a headless test gives
- * the element a layout.
- */
 function createWordsCut(args: {
   readonly words: Accessor<HTMLElement | undefined>;
   readonly text: Accessor<string>;
@@ -67,7 +59,6 @@ function createWordsCut(args: {
   return cut;
 }
 
-/** The mark that more words wait, and the press that shows or hides them. */
 function WholeMessageToggle(props: {
   readonly cut: boolean;
   readonly open: boolean;
@@ -76,8 +67,6 @@ function WholeMessageToggle(props: {
   const { t } = useLingui();
   return (
     <>
-      {/* The mark keeps its place whether or not words are cut, so the
-          words wrap the same either way. */}
       <div class="box size-6 items-center justify-center" aria-hidden="true">
         <Show when={props.cut}>
           <Show
@@ -89,8 +78,6 @@ function WholeMessageToggle(props: {
         </Show>
       </div>
       <Show when={props.cut}>
-        {/* Closed, the press reaches the bubble's edges under the words;
-            open, it is everything the words cover. */}
         <SdkButton
           class={
             props.open
@@ -122,7 +109,6 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
     text: () => props.text,
     room: () => (fixed() ? room() : null),
   });
-  // New words start cut again.
   const [opened, setOpened] = createSignal(() => {
     void props.text;
     return false;
@@ -146,8 +132,6 @@ export function SpeechBubble(props: SpeechBubbleProps): JSX.Element {
           <Show
             when={props.loading === true && props.text.trim().length === 0}
             fallback={
-              // Open, the words leave the bubble's flow and grow down over
-              // what is under it, from the line they started on.
               <div
                 class={
                   open()

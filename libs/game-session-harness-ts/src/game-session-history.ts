@@ -12,11 +12,6 @@ import {
 import { hostLimit } from '@pkgs/gherkin-shared-ts/registry';
 import { splitCommittedProposal } from './played-rules';
 
-/**
- * The room commands an earlier history's proposal is: a move by the side to
- * move or, for a phase of private commitments, every committing side's own
- * commitment in seat order.
- */
 function historyChoices(
   game: GameSession,
   proposal: string
@@ -53,8 +48,6 @@ function historyChoices(
   }));
 }
 
-/** Acquire a legal historical position through the real server's move boundary. */
-/** Fail the history when the room refuses one of its moves. */
 function refuseHistory(uci: string, answer: RoomAnswer): void {
   if (answer.kind === 'rejected')
     throw new Error(
@@ -75,7 +68,6 @@ export const playGameSessionHistory = scenarioAction({
       moves: readonly string[];
     }
   ) => {
-    // regression: stack-history-has-no-room
     if (productExtra(s).http.kind === 'stack')
       throw hostLimit(
         "this host cannot send a history's moves to the stack room"
@@ -89,8 +81,6 @@ export const playGameSessionHistory = scenarioAction({
       if (person !== undefined)
         devices.set(side, await s.harness.client(person));
     }
-    // One connection per seat for the whole history, as each device keeps
-    // its own: no roster change between two historical moves.
     const probes = new Map<string, RoomCommandProbe>();
     const probeOf = async (side: GameSession['turn'], person: string) => {
       const known = probes.get(side);

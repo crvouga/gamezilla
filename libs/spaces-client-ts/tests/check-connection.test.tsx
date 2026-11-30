@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { useCheckConnection } from '@libs/spaces-client-ts/use-check-connection';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -15,7 +13,6 @@ import { render } from '@solidjs/testing-library';
 
 const HEALTH_URL = 'https://api.example.test/api/health';
 
-/** Timers that fire only when the test moves time on. */
 function manualTimers(): Timers & { readonly advance: (ms: number) => void } {
   let now = 0;
   let nextId = 0;
@@ -48,11 +45,6 @@ function manualTimers(): Timers & { readonly advance: (ms: number) => void } {
   };
 }
 
-/**
- * A device opening the app: the server's address has not answered its health
- * check yet, so the app refuses requests to it without sending them, and a
- * sweep made then fails the way a lost connection does.
- */
 function openingDevice() {
   const timers = manualTimers();
   let answerHealth = (): void => undefined;

@@ -20,7 +20,6 @@ type NativeEvent = {
   };
 };
 
-/** Read retained runtime failures independently of application exporters. Never returns request bodies. */
 export async function readCloudflareErrors(args: {
   readonly http: HttpClient;
   readonly accountId: string;

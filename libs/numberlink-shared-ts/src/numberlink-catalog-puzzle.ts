@@ -5,14 +5,12 @@ import {
 } from './numberlink-notation';
 import type { Cell } from './numberlink-types';
 
-/** One catalog entry as the JSON carries it. */
 export type CatalogEntry = {
   readonly id: string;
   readonly board: string;
   readonly solution: string;
 };
 
-/** Each pair's path, walked from its first endpoint through cells carrying its letter. */
 function solvedPaths(notation: NumberlinkNotation, solution: string): Cell[][] {
   const rows = solution.split('/');
   const letter = (cell: Cell): string | undefined => rows[cell.y]?.[cell.x];
@@ -30,7 +28,6 @@ function solvedPaths(notation: NumberlinkNotation, solution: string): Cell[][] {
         (cell) =>
           letter(cell) === pair.letter && !seen.has(`${cell.x},${cell.y}`)
       );
-      // A path that touches itself has no single reading; the witness stops.
       if (next.length !== 1) break;
       at = next[0]!;
       seen.add(`${at.x},${at.y}`);
@@ -40,11 +37,6 @@ function solvedPaths(notation: NumberlinkNotation, solution: string): Cell[][] {
   });
 }
 
-/**
- * A shipped puzzle adapted from one compact catalog entry. The witness is
- * expanded from the solved board only when something asks for it, so
- * importing the catalog never builds hundreds of path lists.
- */
 export class CatalogPuzzle implements BundledPuzzle {
   readonly id: string;
   readonly title: string;
@@ -87,7 +79,6 @@ function describe(board: string): string {
   return `${width} by ${height} board with ${pairs.length} pairs. ${rule}`;
 }
 
-/** One accepted action per pair, in letter order. */
 export function witnessOf(board: string, solution: string): readonly string[] {
   const notation = parseNumberlinkNotation(board);
   if (!notation.valid) return [];

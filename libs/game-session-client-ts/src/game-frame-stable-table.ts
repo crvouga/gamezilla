@@ -1,7 +1,6 @@
 import { type Accessor, createMemo, merge } from 'solid-js';
 import type { FramePlaySeat, FrameTable } from './game-frame-view-types';
 
-/** Plain data compared by value; a function (a seat's press) by identity. */
 function sameValue(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
   if (
@@ -21,17 +20,10 @@ function sameValue(a: unknown, b: unknown): boolean {
   );
 }
 
-/** Whether a seat reads the same: same holder, figure, state and marks. */
 export function sameSeat(a: FramePlaySeat, b: FramePlaySeat): boolean {
   return sameValue(a, b);
 }
 
-/**
- * The table with each seat kept as the very same object while nothing in
- * it changed. A position read builds every seat afresh, and a game played
- * in real time reads a new position many times a second: without this
- * every player's strip, avatar and figure would be rebuilt on every tick.
- */
 export function stableFrameTable(
   table: Accessor<FrameTable>
 ): Accessor<FrameTable> {
@@ -53,7 +45,6 @@ export function stableFrameTable(
   });
 }
 
-/** Props whose `table` keeps each unchanged seat as the same object. */
 export function withStableTable<P extends { readonly table: FrameTable }>(
   props: P
 ): P {

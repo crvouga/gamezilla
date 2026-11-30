@@ -1,19 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — CLI: reads the objective files and writes the generated alert artifacts.
-/**
- * Rewrites the alert artifacts derived from the objective files and the
- * indicator catalog:
- *
- *   libs/infra-shared-ts/tofu/modules/observability-views/alert-rules.generated.json
- *   libs/observability-server-ts/slo-alert-policies.openslo.yaml
- *
- * Run it after changing an objective file, the catalog or a pipeline alert:
- *
- *   bun run libs/observability-server-ts/scripts/slo-generate.ts
- *
- * A test fails while either of them differs from what this would write. The
- * output depends only on the files read: same input, same bytes.
- */
+// @io-wall-ok
 
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';

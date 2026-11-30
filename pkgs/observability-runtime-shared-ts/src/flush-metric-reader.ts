@@ -3,8 +3,6 @@ import {
   type PushMetricExporter,
 } from '@opentelemetry/sdk-metrics';
 
-/** Worker-safe push reader: the host flushes via waitUntil, with no interval
- * surviving beyond an invocation. Node/browser use their SDK periodic reader. */
 export class FlushMetricReader extends MetricReader {
   readonly #exporter: PushMetricExporter;
 
@@ -34,8 +32,6 @@ export class FlushMetricReader extends MetricReader {
         else reject(new Error('Metric export failed'));
       });
     });
-    // The callback acknowledged this invocation's export. A shared exporter
-    // may also hold another invocation's I/O, which this request cannot join.
   }
 
   protected async onShutdown(): Promise<void> {

@@ -1,4 +1,4 @@
-// @io-wall-ok — exercise the PR command against two real git revisions.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';

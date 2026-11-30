@@ -1,10 +1,3 @@
-/**
- * Known Hearts games from the known deal (`hearts-known-match`) that end on
- * East's card: one where South and North share the lowest score, one where
- * North alone has it. Played once by bots of mixed strengths and frozen here;
- * `assertHarnessGame` replays both through the rules.
- */
-
 export const SOUTH_AND_NORTH_SHARE: readonly string[] = [
   'commit:JHQHKH|9CAD3S|ACQSTH|9DQD3H',
   '2C',

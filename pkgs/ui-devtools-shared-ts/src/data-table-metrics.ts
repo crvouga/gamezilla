@@ -7,10 +7,8 @@ export const DATA_TABLE_ROW_HEIGHT: Record<DataTableDensity, number> = {
 
 export const DATA_TABLE_HEADER_HEIGHT = 40;
 
-/** Leading checkbox column when `selectionMode="multiple"`. */
 export const DATA_TABLE_SELECTION_COL_WIDTH = 40;
 
-/** Horizontal padding on each side of header/row content. */
 export const DATA_TABLE_ROW_PAD_X = 12;
 
 export function sumColumnWidths<T>(
@@ -23,11 +21,6 @@ export function sumColumnWidths<T>(
   return total;
 }
 
-/**
- * Resolve pixel widths that fill at least `frameWidth`.
- * Declared column widths are minimums; leftover space is distributed
- * proportionally so the grid never leaves an empty band on the right.
- */
 export function resolveColumnLayout<T>(
   columns: readonly DataTableColumn<T>[],
   frameWidth: number

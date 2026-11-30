@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -7,14 +5,6 @@ import { Show } from 'solid-js';
 import type { AvatarSeatColor } from '../avatar/index';
 import styles from './game-seat-swatch.module.css';
 
-/**
- * A seat's paint: a player color (`player1`..`player8`), or the paint of a
- * board whose pieces are not drawn in player colors, so the swatch matches
- * the pieces on it: `disc-one` and `disc-two` are the first
- * and second disc of the disc-drop board, `trail-one` to `trail-four` the
- * first to fourth rider's trail in a trail arena, `pawn-one` to `pawn-four`
- * the first to fourth pawn ink of the pawn-and-wall board.
- */
 export type GameSeatColor =
   | AvatarSeatColor
   | 'disc-one'
@@ -28,7 +18,6 @@ export type GameSeatColor =
   | 'pawn-three'
   | 'pawn-four';
 
-/** A seat's look: its paint, its mark, or both. */
 export type GameSeatLook =
   | { color: GameSeatColor; mark?: string | undefined }
   | { color?: GameSeatColor | undefined; mark: string };
@@ -54,11 +43,6 @@ const DOT: Readonly<Record<GameSeatColor, string>> = {
   player8: 'bg-player8',
 };
 
-/**
- * A pawn paint is the board's own square with the pawn's ink on it, as the
- * pawn is drawn: the mark carries the color, so the seat's chip, legend and
- * pawn share an identity.
- */
 export const GAME_SEAT_PAWN_INKS: Readonly<
   Record<'pawn-one' | 'pawn-two' | 'pawn-three' | 'pawn-four', string>
 > = {
@@ -68,7 +52,6 @@ export const GAME_SEAT_PAWN_INKS: Readonly<
   'pawn-four': 'text-game-quoridor-ink',
 };
 
-/** A chess piece's own glyph (♔..♟), drawn as the piece rather than a letter. */
 const PIECE_GLYPH = /^[\u2654-\u265F]$/u;
 
 function isPawnPaint(
@@ -112,8 +95,6 @@ export function GameSeatSwatch(props: GameSeatSwatchProps): JSX.Element {
   const labelled = (): boolean =>
     props.label !== undefined && props.label.length > 0;
   const color = (): GameSeatColor | undefined => props.look.color;
-  // A board's own paint carries its mark in that board's ink, as the
-  // pieces on it do; a player color in the screen's canvas ink.
   const discPaint = (): boolean =>
     color() === 'disc-one' || color() === 'disc-two';
   const trailPaint = (): boolean => color()?.startsWith('trail-') === true;
@@ -127,7 +108,6 @@ export function GameSeatSwatch(props: GameSeatSwatchProps): JSX.Element {
         'box inline-flex flex-row shrink-0 items-center justify-center size-5',
         {
           'rounded-full': color() !== undefined,
-          // The outline keeps every seat visible against its card at 3:1.
           'border border-outline': color() !== undefined,
           [DOT[color() ?? 'player1']]: color() !== undefined,
         },
@@ -150,8 +130,6 @@ export function GameSeatSwatch(props: GameSeatSwatchProps): JSX.Element {
                   !discPaint() &&
                   !trailPaint() &&
                   pawnInk() === undefined,
-                // Red takes the board's light ink, yellow its canvas ink:
-                // each mark at least 5:1 on its disc, as on the board.
                 'text-game-connect-four-ink': color() === 'disc-one',
                 'text-game-connect-four-canvas': color() === 'disc-two',
                 'text-game-light-cycles-canvas': trailPaint(),

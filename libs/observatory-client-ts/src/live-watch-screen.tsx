@@ -27,13 +27,11 @@ import {
   useRefreshWithoutUpdates,
 } from './use-observatory-updates';
 
-/** Looks again this often even when no new picture is announced. */
 const KEEP_WATCHING_MS = LIVE_WATCH_LEASE_MS / 3;
 
 function useLiveWatch(sessionId: () => string) {
   const api = useObservatoryApi();
   const timers = useTimers();
-  // Without a connection, the last known screen stays in view.
   const read = createLiveRead(
     () => sessionId() || undefined,
     (id) => api.watch(id)
@@ -55,13 +53,11 @@ function useLiveWatch(sessionId: () => string) {
       (notice.type === LIVE_FRAME_CHANGED && notice.sessionId === sessionId()),
     100
   );
-  // Every read restarts the wait, so this only looks when nothing else did.
   createEffect(watching, (on) => {
     if (!on) return;
     const id = timers.setInterval(() => void read.reread(), KEEP_WATCHING_MS);
     return () => timers.clearInterval(id);
   });
-  // Without live updates, look as often as the screen is sent.
   useRefreshWithoutUpdates(read.reread, LIVE_FRAME_INTERVAL_MS, watching);
   return { state, retry: () => void read.reread() };
 }

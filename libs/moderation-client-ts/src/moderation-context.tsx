@@ -21,7 +21,6 @@ const ModerationContext = createContext<Accessor<AppModeration> | null>(null);
 export function ModerationProvider(
   props: ParentProps<{ readonly rules: ModerationRules }>
 ): JSX.Element {
-  // Composition-root configuration: the rules object never changes.
   const rules = untrack(() => props.rules);
   const [moderation, setModeration] = createSignal(rules.current());
   onCleanup(rules.subscribe(() => setModeration(() => rules.current())));
@@ -30,7 +29,6 @@ export function ModerationProvider(
   );
 }
 
-/** The moderation names and forms are judged by, tracking rule changes. */
 export function useModeration(): Accessor<AppModeration> {
   const moderation = useContext(ModerationContext);
   if (moderation === null) {

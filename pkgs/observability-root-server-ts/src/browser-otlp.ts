@@ -24,8 +24,6 @@ const LOG_KEYS = new Set<string>([
   ATTR.APP_ERROR_TRACE_ID,
 ]);
 
-/** Browser ingestion cannot forge authoritative resources or business events.
- * Accept diagnostic JSON only; never forward arbitrary log bodies. */
 export function sanitizeBrowserOtlp(
   input: unknown,
   signal: 'logs' | 'metrics',
@@ -73,12 +71,6 @@ const RESOURCE_KEYS_THE_SERVER_OWNS: ReadonlySet<string> = new Set([
   ATTR.DEPLOYMENT_ENVIRONMENT_NAME,
 ]);
 
-/**
- * Browser spans arrive carrying whatever resource the page claims. The page
- * does not know which deployment served it (and a build reports the same name
- * wherever it runs), so the server states the service and environment itself.
- * Spans stay as sent. A body with no `resourceSpans` is left for the collector.
- */
 export function stampBrowserTraceResource(
   input: unknown,
   identity: {
@@ -318,7 +310,6 @@ function record(value: unknown): value is RecordValue {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** Cumulative browser writers need distinct opaque resource identities. */
 function browserMetricInstance(
   resource: RecordValue,
   signal: 'logs' | 'metrics'
@@ -414,7 +405,6 @@ function counterPoint(point: Row): Row {
   return out;
 }
 
-/** Only approved finite vocabularies survive; environment is supplied by ingress. */
 export function sanitizeSyncMetric(
   input: Row,
   environment: string,

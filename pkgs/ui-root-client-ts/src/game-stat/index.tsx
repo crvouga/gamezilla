@@ -32,7 +32,6 @@ export function GameStat(props: {
   size?: 'regular' | 'compact' | undefined;
   dataSet?: ComponentDataSet;
 }): JSX.Element {
-  // A tag that resolves to nothing (a false `<Show>`) takes no room.
   const tag = createScreenSlot(() => props.tag);
   return (
     <div

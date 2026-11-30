@@ -118,7 +118,6 @@ async function trySqliteWasm(): Promise<BackendFactory | null> {
   }
 }
 
-/** Factories that should always load in bun unit / PBT. */
 export const ALWAYS_FACTORIES: readonly BackendFactory[] = [
   MOCKINGBIRD_SQLITE_FACTORY,
   BUN_SQLITE_FACTORY,
@@ -127,7 +126,6 @@ export const ALWAYS_FACTORIES: readonly BackendFactory[] = [
 
 let cachedAvailable: BackendFactory[] | null = null;
 
-/** Always factories + optional ones that boot successfully once. */
 export async function loadAvailableFactories(): Promise<
   readonly BackendFactory[]
 > {
@@ -139,9 +137,7 @@ export async function loadAvailableFactories(): Promise<
       const probe = await wasm.open();
       await probe.close();
       out.push(wasm);
-    } catch {
-      // WASM unavailable in this runner
-    }
+    } catch {}
   }
   cachedAvailable = out;
   return out;
@@ -155,7 +151,6 @@ export async function openBackend(
     factory.dialect === 'postgres' &&
     factory.kind === 'mockingbird-postgres'
   ) {
-    // mockingbird-postgres installs mem JSON1 shims in open().
     return backend;
   }
   if (factory.dialect === 'postgres') {

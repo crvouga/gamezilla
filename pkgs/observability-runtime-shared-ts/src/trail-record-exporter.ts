@@ -1,15 +1,7 @@
 import type { ReadableSpan, SpanExporter } from '@opentelemetry/sdk-trace-base';
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 
-/**
- * One line a host's log store keeps for each piece of work a process
- * started on its own: a request it answered or a scheduled run. A host that
- * already stores and searches its processes' structured output (a Worker's
- * logs) needs no trace backend to say what happened, to whom, where and how
- * long it took.
- */
 export type TrailRecord = {
-  /** The name of the span that began the work, `worker.fetch` for example. */
   readonly trail: string;
   readonly traceId: string;
   readonly spanId: string;
@@ -21,15 +13,11 @@ export type TrailRecord = {
   readonly statusCode?: number;
   readonly route?: string;
   readonly userId?: string;
-  /** Spans of this work in the export, the root included. */
   readonly spans: number;
-  /** Of those, how many ended in an error. */
   readonly errors: number;
-  /** How long the first span of each other name took, in milliseconds. */
   readonly steps: Readonly<Record<string, number>>;
 };
 
-/** Enough names to tell the steps of one request apart; a loop adds none. */
 const MAX_STEPS = 32;
 
 function milliseconds(time: readonly [number, number]): number {
@@ -44,7 +32,6 @@ function statusOf(span: ReadableSpan): TrailRecord['status'] {
       : 'unset';
 }
 
-/** Started here: no parent, or a parent another process sent. */
 function isLocalRoot(span: ReadableSpan): boolean {
   return (
     span.parentSpanContext === undefined ||
@@ -87,7 +74,6 @@ function stepsOf(
   return steps;
 }
 
-/** The records an export holds: one for each piece of work that began in it. */
 export function trailRecords(
   spans: readonly ReadableSpan[]
 ): readonly TrailRecord[] {
@@ -127,11 +113,6 @@ export function trailRecords(
   });
 }
 
-/**
- * Hands each trail record to an injected sink, a Worker's structured log for
- * example, whose log store keeps and searches it. The rest of each span stays
- * with the exporters beside it.
- */
 export class TrailRecordExporter implements SpanExporter {
   constructor(private readonly write: (record: TrailRecord) => void) {}
 

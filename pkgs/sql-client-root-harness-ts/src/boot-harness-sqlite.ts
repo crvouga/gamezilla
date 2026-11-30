@@ -1,12 +1,3 @@
-/**
- * Seeded better-sqlite3 boot for in-process simulations.
- *
- * Migrated schema is cached via an injected {@link ObjectStore}. Each open
- * clones that seed into `:memory:` (or restores the shared process handle)
- * instead of re-running migrations. Product code injects `migrate` +
- * fingerprint inputs — this module stays app-agnostic.
- */
-
 import { createHash } from 'node:crypto';
 import {
   readObjectBytes,
@@ -23,7 +14,6 @@ import { SqlClientImplBetterSqlite } from '@pkgs/sql-client-sqlite-root-server-t
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import BetterSqlite3 from 'better-sqlite3';
 
-/** Bump when seed format / restore semantics change outside migrate source. */
 export const HARNESS_SQLITE_SEED_VERSION = 1;
 
 export type HarnessSqliteLiveRefs = {
@@ -34,7 +24,6 @@ export type HarnessSqliteLiveRefs = {
 export type HarnessSqliteHandle = {
   readonly sqlClient: SqlClient;
   readonly sqlite: BetterSqlite3.Database;
-  /** Reset shared DB to the post-migrate seed snapshot. */
   stop(): Promise<void>;
 };
 
@@ -44,11 +33,8 @@ export type HarnessSqliteMigrateHandle = {
 };
 
 export type BootMigratedHarnessSqliteArgs = {
-  /** Object store for seed + fingerprint keys (tree or sidecar layout). */
   readonly store: ObjectStore;
-  /** Seed object key (default `harness-backend-seed.sqlite`). */
   readonly seedKey?: string;
-  /** Extra fingerprint bytes (e.g. migrate composer source). */
   readonly fingerprintSource: Buffer | string;
   readonly seedVersion?: number;
   readonly migrate: (handle: HarnessSqliteMigrateHandle) => Promise<void>;
@@ -62,7 +48,6 @@ type ProcessSeedCache = {
 
 const processCaches = new Map<string, ProcessSeedCache>();
 
-/** Serialize writes — better-sqlite3 forbids nested BEGIN under overlap. */
 export function createSerialSqlClient(inner: SqlClient): SqlClient {
   let chain: Promise<unknown> = Promise.resolve();
   const enqueue = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -101,7 +86,6 @@ function fingerprintKeyFor(seedKey: string): string {
   return `${seedKey}.fingerprint`;
 }
 
-/** Fingerprint of migrate inputs — rebuild seed when this changes. */
 export function computeHarnessSqliteSeedFingerprint(args: {
   readonly fingerprintSource: Buffer | string;
   readonly seedVersion?: number;
@@ -117,10 +101,6 @@ export function computeHarnessSqliteSeedFingerprint(args: {
     .digest('hex');
 }
 
-/**
- * Ensure stored seed matches fingerprint. Rebuilds via `migrate` when missing
- * or stale. Returns the seed bytes and whether migrate ran.
- */
 export async function ensureHarnessSqliteSeedBuffer(
   args: BootMigratedHarnessSqliteArgs
 ): Promise<{ readonly seedBuffer: Buffer; readonly didMigrate: boolean }> {
@@ -182,18 +162,12 @@ function restoreProcessCacheFromSeed(key: string): void {
   }
   try {
     cache.refs.sqlite.close();
-  } catch {
-    // already closed
-  }
+  } catch {}
   const next = openMemoryFromBuffer(cache.seedBuffer);
   cache.refs.sqlClient = next.sqlClient;
   cache.refs.sqlite = next.sqlite;
 }
 
-/**
- * Boots shared in-memory SQLite from the seed object (rebuilds seed when stale).
- * `stop()` restores the post-migrate snapshot for the next Simulation.open.
- */
 export async function bootMigratedHarnessSqlite(
   args: BootMigratedHarnessSqliteArgs
 ): Promise<{

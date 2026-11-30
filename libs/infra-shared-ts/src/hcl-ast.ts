@@ -1,5 +1,3 @@
-/** The syntax tree `hcl-parse` produces and `hcl-eval` / `hcl-refs` read. */
-
 export type Expr =
   | {
       readonly kind: 'literal';
@@ -70,7 +68,6 @@ export type Body = {
 
 export const EMPTY_BODY: Body = { attributes: new Map(), blocks: [] };
 
-/** A quoted string with no interpolation, e.g. a block label or `source`. */
 export function literalString(expr: Expr | undefined): string | null {
   if (expr === undefined) return null;
   if (expr.kind === 'literal' && typeof expr.value === 'string') {

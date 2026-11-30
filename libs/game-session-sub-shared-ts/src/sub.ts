@@ -12,7 +12,6 @@ import {
   gameSessionSeatsQuery,
   noteGameSessionSeatsMutation,
 } from './game-session-seats';
-/** No game is named here: composition roots supply their rules registrations. */
 export function createGameSessionSub(games: readonly RegisteredGame[]) {
   return defineSub({
     name: 'game-session',

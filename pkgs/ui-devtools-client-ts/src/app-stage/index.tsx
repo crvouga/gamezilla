@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import {
   componentDataAttrs,
@@ -13,19 +11,10 @@ import {
   type AppStageHandleProps,
 } from '../app-stage-handle/index';
 
-/** One view an `AppStage` can show. */
 export type AppStageView = {
-  /** Stable id; `shown` names a view by it. */
   readonly id: string;
-  /** Accessible name of the view. */
   readonly title: string;
-  /**
-   * Mount the view at once and keep it running while another is on show
-   * (an app that must stay live). Default `false`: the view is mounted the
-   * first time it is shown, and kept after.
-   */
   readonly live?: boolean | undefined;
-  /** The view's content. Called once; the element then stays mounted. */
   readonly content: () => JSX.Element;
 };
 
@@ -49,7 +38,6 @@ function StageView(props: {
   readonly view: AppStageView;
   readonly shown: boolean;
 }): JSX.Element {
-  // Latches: a view mounts the first time it is shown and stays mounted.
   const seen = createMemo<boolean>((was) => was === true || props.shown);
   return (
     <section

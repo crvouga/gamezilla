@@ -1,11 +1,3 @@
-/**
- * An OTLP/JSON `ExportMetricsServiceRequest` holding gauge readings taken
- * at one moment, for a process that records a result once and exits (a
- * scheduled check, a CLI) rather than running a meter provider. Each point
- * also carries `deployment.environment.name`, because the process's
- * resource ends with it. Pure: the caller sends it with its own transport.
- */
-
 import { ATTR } from './attributes';
 import type { MetricContract } from './metric-contract';
 

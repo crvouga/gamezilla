@@ -1,5 +1,3 @@
-/** The request fixture measured against a healthy request counter. */
-
 import { bindObjectives } from '@pkgs/openslo-shared-ts/registry';
 import {
   REQUEST_ALERTING,

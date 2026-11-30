@@ -1,12 +1,3 @@
-/**
- * Chess's own gestures on the platform's puzzle board: its board's
- * readiness (the chess board measures itself before it takes a drag),
- * solving by the line's next move as the board names it, a wrong move
- * found among the legal moves of the position shown, and a watcher's drag.
- * Everything else about the puzzle screens is every game's
- * (`@libs/game-session-harness-ts/puzzle-screen`).
- */
-
 import {
   isPuzzleSolved,
   readPuzzleBoardPosition,
@@ -65,12 +56,9 @@ async function waitUntilInteractiveOrSolved(
         description: 'puzzle interactive or solved',
       }
     );
-  } catch {
-    // Spectators never become interactive — proceed either way.
-  }
+  } catch {}
 }
 
-/** The chess board is up, measured and, for the solver, taking moves. */
 export async function expectPlayReady(
   s: ProductHarness,
   actorId: string
@@ -83,11 +71,6 @@ export async function expectPlayReady(
   await waitUntilInteractiveOrSolved(s, actorId);
 }
 
-/**
- * The board frame has a measurable box. happy-dom reports 0×0, so
- * {@link PuzzleBoardFrame} stays gated until `layout()` installs one.
- * False while the frame is still gated or absent.
- */
 async function boardReadyNow(
   s: ProductHarness,
   actorId: string
@@ -156,16 +139,13 @@ async function waitAfterHumanMove(
       },
       { maxMs: WAIT_MS, stepMs: POLL_MS, description: 'next expected uci' }
     );
-  } catch {
-    // Best effort — the caller's next assertion reports the truth.
-  }
+  } catch {}
 }
 
 async function playExpectedMove(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
-  // A move is made on the board itself, not on the line's own place.
   await showPuzzleBoard(s, actorId);
   const uci = await waitExpectedUci(s, actorId);
   const squares = parseUciSquares(uci);
@@ -175,7 +155,6 @@ async function playExpectedMove(
   await waitAfterHumanMove(s, actorId, uci);
 }
 
-/** Drag the line's next move as the board names it, until solved. */
 export async function solvePuzzle(
   s: ProductHarness,
   actorId: string
@@ -188,7 +167,6 @@ export async function solvePuzzle(
   await waitPuzzleState(s, actorId, 'solved');
 }
 
-/** A spectator drags a legal move; the room records it as a suggestion. */
 export async function suggestPuzzleMove(
   s: ProductHarness,
   actorId: string,
@@ -200,7 +178,6 @@ export async function suggestPuzzleMove(
   await board.drag(from, to);
 }
 
-/** The position on the board, waiting for the first paint. */
 async function readDisplayFen(
   s: ProductHarness,
   actorId: string
@@ -212,7 +189,6 @@ async function readDisplayFen(
   });
 }
 
-/** A legal move for the side to move that is not the expected solution ply. */
 export function pickWrongUci(fen: string, expectedUci: string): string {
   const chess = new Chess(fen);
   const expected = expectedUci.trim().toLowerCase();
@@ -228,7 +204,6 @@ export function pickWrongUci(fen: string, expectedUci: string): string {
   return pick;
 }
 
-/** Drag a legal-but-wrong move; the room flips the attempt to `wrong`. */
 export async function playWrongMove(
   s: ProductHarness,
   actorId: string

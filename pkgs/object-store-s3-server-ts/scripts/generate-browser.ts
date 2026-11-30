@@ -1,9 +1,6 @@
-// @io-wall-ok — build entrypoint; generated browser adapter is written at install.
+// @io-wall-ok
 import { resolve } from 'node:path';
 
-// Bun's runtime loader ignores the SDK's browser map for runtimeConfig, mixing
-// its Node constructor with browser-only exports. Bundle the same adapter as
-// a browser bundler does, rather than replacing SDK functions in tests.
 const result = await Bun.build({
   entrypoints: [resolve(import.meta.dirname, '../src/impl-s3.ts')],
   outdir: resolve(import.meta.dirname, '../.cache/browser'),

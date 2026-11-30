@@ -7,7 +7,6 @@ import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { FriendsProfileRouteValue } from './friends-profile-routes';
 import { friendsProfilePath } from './friends-profile-routes';
 
-/** Navigate to a friends route, or run the denial's unlock when not permitted. */
 export function useFriendsProfileNavigation() {
   const decision = useDecision(PERMISSION.friendsUse);
   const unlock = useUnlock();

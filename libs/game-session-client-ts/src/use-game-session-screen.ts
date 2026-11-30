@@ -33,13 +33,6 @@ import { useGameSessionPrivateSetup } from './use-game-session-private-setup';
 import { useRoomSimulation } from './use-room-simulation';
 import { useVisibleGameSessions } from './use-visible-game-sessions';
 
-/**
- * The room's game session and history as this screen shows them: the opened
- * game's, unless the room's game session is of another game and unfinished.
- * That one is shown whichever game was opened, since nothing else can start
- * before it ends, and it stays shown once it ends, so its result is told
- * where the game was played.
- */
 function useSelectedGameSessions(
   visible: Accessor<GameSessions>,
   gameId: Accessor<string>
@@ -60,7 +53,6 @@ function useSelectedGameSessions(
   });
 }
 
-/** Whether the game session shown is of another game than the one opened. */
 function useOtherGame(
   current: Accessor<GameSession | null>,
   gameId: Accessor<string>
@@ -82,7 +74,6 @@ function useAwayParticipants() {
   );
 }
 
-/** Whether a move made now, with no connection, would wait for it. */
 function useMovesWait(
   connected: Accessor<boolean>,
   current: Accessor<GameSession | null>,
@@ -96,7 +87,6 @@ function useMovesWait(
   );
 }
 
-/** Name the members and everyone occupying one of the declared seats. */
 function useGameSessionProfiles(
   current: Accessor<GameSession | null>,
   members: Accessor<readonly string[]>
@@ -172,7 +162,6 @@ export function useGameSessionScreen(
     sides: () => current()?.sides ?? gameSides(rules.byId(gameId())),
     games,
     current,
-    /** The game session shown is of another game than the one opened. */
     otherGame: useOtherGame(current, gameId),
     members,
     connected,
@@ -180,35 +169,24 @@ export function useGameSessionScreen(
     simulation,
     sharedAvailable,
     ...choices,
-    /**
-     * A game against bots can start from nothing in one press: the game
-     * asks for no private setup, which its player arranges first.
-     */
     quickStart: () => rules.byId(gameId()).setup === undefined,
     privateSetup,
-    /** The person's own dealt hand in the current game; never another's. */
     ownHand: useGameSessionHand(current, myId),
-    /** The person's own commitment in the phase open now; never another's. */
     ownCommitment: useGameSessionCommitment(current, myId),
     attempt: command.send,
     error: command.error,
     settled: command.settled,
     submitting: command.submitting,
-    /** Whether a move made with no connection waits for it to return. */
     waiting: command.waiting,
-    /** Whether a move made now, with no connection, would wait for it. */
     movesWait: useMovesWait(connected, current, myId),
     mySide: createMemo(() => {
       const game = current();
       return game === null ? null : gameSessionPersonSide(game, myId());
     }),
-    /** The people in the space who are away, each with since when. */
     away,
-    /** Since when a person in the space has been away, or `null` while present. */
     awaySince: (person: string): number | null => away()[person] ?? null,
     watchDecision: useSpaceDecision(scope, PERMISSION.gameSessionWatch),
     ...permissions,
-    /** A game session is under way: the space stays on its board. */
     underWay: createMemo(() => gameSessionUnderWay(roomGames())),
     back,
     openHistory,

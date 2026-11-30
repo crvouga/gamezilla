@@ -56,7 +56,6 @@ const SEGMENTS_KEY = RoomStorageAttr.segments.key;
 const ENTRIES_KEY = RoomStorageAttr.entries.key;
 const COMMANDS_KEY = RoomStorageAttr.commands.key;
 
-/** Soft parse — never calls Tiger crash asserts (those exit the process). */
 function softManifest(raw: KvRecord): CommittedLogManifest | null {
   const lastSeq = raw[LAST_SEQ_KEY];
   const segments = raw[SEGMENTS_KEY];
@@ -120,16 +119,6 @@ function kvCommittedLogBlobs(kv: Kv, committedKey: Keyword): CommittedLogBlobs {
   };
 }
 
-/**
- * Async {@link Kv}-backed room cache + outbound queue.
- *
- * The committed log lives in fixed-size segment records hanging off
- * `committedKey` (the manifest), so appends never rewrite history. Use a
- * non-secure client {@link Kv} (e.g. the web `@pkgs/kv-web-client-ts` backend): even a
- * single segment outgrows the secure-store's 2048 UTF-8 byte per-value cap.
- * None of this data is sensitive — it's a recovery cache for
- * replay-on-reconnect.
- */
 export class KeyValueClientRoomStorage implements ClientRoomStorage {
   private readonly log: SegmentedCommittedLog;
 
@@ -161,8 +150,6 @@ export class KeyValueClientRoomStorage implements ClientRoomStorage {
     if (raw === null) return [];
     const parsed = softQueued(raw);
     if (parsed !== null) return parsed;
-    // Local cache is a recovery aid only — wipe unreadable blobs so RoomClient.open
-    // can resync from the server instead of failing the whole session.
     await this.kv.zap(this.queueKey);
     return [];
   }

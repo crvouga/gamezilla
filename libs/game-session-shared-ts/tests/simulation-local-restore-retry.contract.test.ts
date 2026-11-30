@@ -16,7 +16,6 @@ class UnreadableLiveStorage extends InMemoryClientStorage {
 }
 
 test('reopening after a failed local restore retries storage and starts no orphan timer', async () => {
-  // regression: client-live-recovery-read-error-blocks-retry
   const rig = await liveSessionRoom('players');
   const storage = new UnreadableLiveStorage();
   const room = await rig.connect('alice', storage);

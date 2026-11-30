@@ -1,4 +1,4 @@
-// @io-wall-ok — sequential configuration sweep with one report, no hidden setup.
+// @io-wall-ok
 import { writeFile } from 'node:fs/promises';
 import { benchmark } from '@pkgs/ui-quality-check-server-ts/benchmark';
 import type { CheckerOptions } from '@pkgs/ui-quality-check-shared-ts/ui-quality-check-types';

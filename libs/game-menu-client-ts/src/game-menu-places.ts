@@ -1,15 +1,7 @@
 import { defineScreenPlaces } from '@pkgs/turn-game-client-ts/screen-places';
 
-/**
- * A game's menu on one device: the hub of its choices and, behind it, how
- * the game is played. Which template screen the whole space is in is the
- * space-wide game screen (`useGameScreen`), never a place.
- */
-
-/** The menu stands in one stage: it is always open. */
 export type GameMenuStage = 'open';
 
-/** The small screen shown: the choices, or how to play. */
 export type GameMenuPlace =
   | { readonly screen: 'home' }
   | { readonly screen: 'how-to-play' };

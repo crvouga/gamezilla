@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The plan the person is on: tier, status, any notice, and the one action
- * that moves the membership forward. A settings panel, not a marketing hero.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import type { BadgeIntent } from '@pkgs/ui-root-client-ts/badge';
@@ -35,10 +29,6 @@ const TIER_INTENT: Record<BillingTier, BadgeIntent> = {
   paid: 'brand',
 };
 
-/**
- * The tier as a chip. Its text is the tier id itself (`free` / `paid`,
- * capitalized by CSS) — the value harnesses and tests read back.
- */
 function TierChip(props: { readonly tier: BillingTier }): JSX.Element {
   return (
     <Badge
@@ -67,7 +57,6 @@ function PlanTitle(props: { readonly tier: BillingTier }): JSX.Element {
   );
 }
 
-/** Plus credit the provider will spend before the card, when any is left. */
 function CreditLine(props: {
   readonly cents: number;
   readonly amount: string;
@@ -136,8 +125,6 @@ function PlanNotice(props: { readonly view: BillingView }): JSX.Element {
 export function BillingPlanCard(props: PlanCardProps): JSX.Element {
   return (
     <Card>
-      {/* Until the membership is known, no plan is named: "Free plan" for a
-          member would be wrong, and so would the checkout it implies. */}
       <Show when={props.view.state !== 'loading'}>
         <StackHorizontal align="start" gap="md">
           <StackVertical grow>

@@ -1,14 +1,3 @@
-/**
- * Managing an account's sign-in methods from the client: list, link, unlink,
- * decline a pending link, and sign out everywhere.
- *
- * Linking opens the provider in the same popup sign-in uses, so the launch
- * must not await the network after the tap. The link ticket that authorizes
- * it is therefore minted ahead of time ({@link LinkingOps.prepareLink}) and
- * kept until it is spent or about to expire; without one, the tap mints it
- * first and accepts the popup-blocker risk that brings.
- */
-
 import { AuthFlowError } from '@pkgs/auth-root-client-ts/auth-flow-error';
 import type { AuthErrorCode } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
@@ -28,7 +17,6 @@ import {
   runOauthSession,
 } from './auth-client-oauth';
 
-/** Refresh the ticket this long before the server would reject it. */
 const TICKET_MARGIN_MS = 60_000;
 
 export type LinkingOps = {
@@ -75,12 +63,6 @@ async function jsonOrThrow(res: Response): Promise<unknown> {
   throw new Error(`auth: request failed (${String(res.status)})`);
 }
 
-/**
- * A ticket authorizes linking to the account that minted it, so it is kept
- * with the bearer it was minted under: after a sign-out and a sign-in as
- * someone else, a leftover ticket would link (and sign the device in) to the
- * previous account.
- */
 type CachedTicket = {
   readonly value: string;
   readonly expiresAtMs: number;
@@ -88,10 +70,8 @@ type CachedTicket = {
 };
 
 type TicketCache = {
-  /** The cached ticket for `bearer`, while it has time left. */
   fresh(bearer: string): string | null;
   mint(bearer: string): Promise<string>;
-  /** Tickets are single use: forget it once a launch spends it. */
   spend(): void;
 };
 
@@ -148,8 +128,6 @@ export function createLinkingOps(ctx: SignInCtx, clock: Clock): LinkingOps {
       })
     );
     await exchangeCode(ctx, codeOrThrow(outcome));
-    // The exchange minted a fresh session for the same account; retire the
-    // one it replaced so no orphan bearer stays valid for its whole TTL.
     if (previous !== null) {
       await postJson(ctx.config.fetch, url('/auth/sign-out'), {}, previous);
     }

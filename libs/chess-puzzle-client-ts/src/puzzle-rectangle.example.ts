@@ -1,4 +1,3 @@
-/** Board layout coordinates, independent of scrolling to reach nearby controls. */
 export function puzzleRectangle(canvas: HTMLElement) {
   const cells = [
     ...canvas.querySelectorAll<HTMLElement>('button[data-square]'),

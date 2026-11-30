@@ -11,10 +11,8 @@ import { SyntheticUserAvatar } from './synthetic-user-identity';
 import { AvailabilityBadge, useActivityLabel } from './synthetic-user-labels';
 import { useSkillLabel } from './synthetic-user-persona';
 
-/** One Synthetic User as the directory lists it. */
 export type DirectoryUser = SyntheticPopulationDirectoryPage['users'][number];
 
-/** Its face and name: the column that names the row. */
 function UserCell(props: { user: DirectoryUser }): JSX.Element {
   return (
     <StackHorizontal gap="sm" align="center">
@@ -26,7 +24,6 @@ function UserCell(props: { user: DirectoryUser }): JSX.Element {
   );
 }
 
-/** Paused or available, and recovering when it is. */
 function StatusCell(props: { user: DirectoryUser }): JSX.Element {
   const { t } = useLingui();
   return (
@@ -39,7 +36,6 @@ function StatusCell(props: { user: DirectoryUser }): JSX.Element {
   );
 }
 
-/** The persona's favorite games, each its own tag, by their known names. */
 function FavoriteGamesCell(props: { user: DirectoryUser }): JSX.Element {
   const gameName = useGameName();
   const games = () => props.user.persona?.favoriteGames ?? [];
@@ -59,12 +55,6 @@ function FavoriteGamesCell(props: { user: DirectoryUser }): JSX.Element {
   );
 }
 
-/**
- * The Synthetic Users table's columns: who, whether paused, what it is
- * doing, its skill level, home region and favorite games, and the worker
- * that runs it. The server orders and pages the directory, so no column
- * reorders a page.
- */
 export function useSyntheticUserColumns(): () => readonly TableColumn<DirectoryUser>[] {
   const { t } = useLingui();
   const activity = useActivityLabel();

@@ -9,7 +9,6 @@ import { KvImplInMemory } from '@pkgs/kv-root-shared-ts/impl-in-memory';
 import type { AppLifecycleEvent } from '@pkgs/sync-engine-shared-ts/app-lifecycle';
 
 function networkEnv(): ClientEnv {
-  // Only the network state port is exercised; the other ports are unused.
   return {
     ...createInMemoryClientPorts(),
     ...createHarnessClock(),

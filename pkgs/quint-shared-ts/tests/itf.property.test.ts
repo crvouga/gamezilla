@@ -9,7 +9,6 @@ import {
 } from '@pkgs/quint-shared-ts/itf';
 import fc from 'fast-check';
 
-/** Values as Quint writes them, next to what they decode to. */
 const leaf = fc.oneof(
   fc.boolean(),
   fc.string({ maxLength: 4 }),

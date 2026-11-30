@@ -8,7 +8,6 @@ import { auditAccessibility, openStory } from '../word-tiles/evidence';
 import { playWord } from '../word-tiles/native-input';
 import { retainEvidence } from '../word-tiles/retained-evidence';
 
-/** Scrollable flow is valid only when the complete target can be brought clear. */
 async function reachable(target: Locator, scroll = true): Promise<void> {
   if (scroll) await target.scrollIntoViewIfNeeded();
   const result = await target.evaluate((element) => {
@@ -25,7 +24,6 @@ async function reachable(target: Locator, scroll = true): Promise<void> {
           return hit !== null && element.contains(hit);
         })
       );
-    // Why it is not clear: its box, each scrolled container and the focus.
     const scrolled = Array.from(doc.querySelectorAll<HTMLElement>('*'))
       .filter((node) => node.scrollTop > 0 || node.scrollLeft > 0)
       .map((node) => ({
@@ -59,7 +57,6 @@ export async function narrowWorkspace(
     body: await page.screenshot(),
     contentType: 'image/png',
   });
-  // The view tools wait behind one Board tools button under the board.
   const view = page.getByRole('button', {
     name: 'Board tools: zoom and find a square',
     exact: true,
@@ -124,7 +121,6 @@ async function rackTargets(
   });
 }
 
-/** The opening phone layout needs no scrolling: the whole board, then one rack row. */
 export async function narrowOpeningFits(
   page: Page,
   info: TestInfo,

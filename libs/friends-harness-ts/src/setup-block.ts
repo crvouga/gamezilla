@@ -76,11 +76,6 @@ async function sendInProcessBlock(
   };
 }
 
-/**
- * `blocker` blocks `blocked` through the same block mutation their app sends,
- * without walking there through search: a block as a fact a scenario starts
- * from, wherever the blocker happens to be in the app.
- */
 export const setupBlock = scenarioAction({
   name: 'setupBlock',
   act: async (s, blocker: string, blocked: string) => {

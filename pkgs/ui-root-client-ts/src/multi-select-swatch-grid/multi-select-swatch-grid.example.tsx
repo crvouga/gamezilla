@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { MultiSelectSwatchGrid } from '@pkgs/ui-root-client-ts/multi-select-swatch-grid';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';

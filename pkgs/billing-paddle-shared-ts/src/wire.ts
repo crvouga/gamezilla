@@ -1,16 +1,9 @@
-/**
- * The slice of Paddle Billing's REST API (`Paddle-Version: 1`) the adapter
- * speaks, in Paddle's own field names. Only this package reads these shapes.
- */
-
 export const PADDLE_LIVE_ORIGIN = 'https://api.paddle.com';
 export const PADDLE_SANDBOX_ORIGIN = 'https://sandbox-api.paddle.com';
 export const PADDLE_API_VERSION = '1';
 
-/** Webhook signature header: `ts=<unix seconds>;h1=<hex HMAC-SHA256>`. */
 export const PADDLE_SIGNATURE_HEADER = 'paddle-signature';
 
-/** Paddle's recommended tolerance between `ts` and the receiver's clock. */
 export const PADDLE_SIGNATURE_TOLERANCE_S = 5;
 
 export type PaddleEnvelope<T> = {
@@ -101,7 +94,6 @@ export type PaddleSubscription = {
   readonly status: string;
   readonly customer_id: string;
   readonly custom_data: PaddleCustomData;
-  /** RFC 3339; `null` while paused or once canceled. */
   readonly current_billing_period: {
     readonly starts_at: string;
     readonly ends_at: string;
@@ -125,13 +117,10 @@ export type PaddleNotificationSetting = {
   readonly type: 'url' | 'email';
   readonly destination: string;
   readonly active: boolean;
-  /** Names on create; objects (`{ name }`) when Paddle lists them back. */
   readonly subscribed_events: readonly (string | { readonly name: string })[];
-  /** Returned when the destination is created: the webhook signing secret. */
   readonly endpoint_secret_key?: string;
 };
 
-/** Webhook payload envelope. */
 export type PaddleEvent = {
   readonly event_id: string;
   readonly event_type: string;
@@ -140,12 +129,8 @@ export type PaddleEvent = {
   readonly data: { readonly id?: unknown } & Readonly<Record<string, unknown>>;
 };
 
-/** Custom-data keys this package writes onto Paddle entities. */
 export const PADDLE_CUSTOM_DATA = {
-  /** On a product: `offer.product.catalogProductId`. */
   catalogProductId: 'catalog_product_id',
-  /** On a price: the offer price's `catalogPriceId`. */
   catalogPriceId: 'catalog_price_id',
-  /** On a customer and a transaction (and so the subscription): our account. */
   accountId: 'account_id',
 } as const;

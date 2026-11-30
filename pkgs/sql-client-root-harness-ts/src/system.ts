@@ -29,7 +29,6 @@ function range(n: number): number[] {
 const KEYS = ['a', 'b', 'c'] as const;
 const VALUES = ['1', '2', ''] as const;
 
-/** Typed topology for one multi-tab web SQL script. */
 export type SqlClientWebArgs = {
   readonly tabCount: number;
   readonly poolCapacity: number;
@@ -37,7 +36,6 @@ export type SqlClientWebArgs = {
   readonly backend: SqlClientWebBackend;
 };
 
-/** tabCount=2, poolCapacity=6, schemaEpoch=1, backend=web-harness-opfs */
 export const SQL_CLIENT_WEB_ARGS: SqlClientWebArgs = {
   tabCount: 2,
   poolCapacity: 6,
@@ -68,7 +66,6 @@ export function ownerId(s: SqlClientWebSurface): string | null {
   return ownerTabId(boardOf(s));
 }
 
-/** Durable `toy_kv` rows as the elected owner sees them (`{}` with no owner). */
 export async function ownerRows(
   s: SqlClientWebSurface
 ): Promise<Record<string, string>> {
@@ -81,10 +78,6 @@ export function openOwnerCount(s: SqlClientWebSurface): number {
   return [...boardOf(s).tabs.values()].filter((t) => t.open).length;
 }
 
-/**
- * Read a `toy_kv` key via the named tab when it is open, else via the elected
- * owner. Pure observation — does not record mismatches.
- */
 export async function get(
   s: SqlClientWebSurface,
   tabId: string,
@@ -164,7 +157,6 @@ export const fillPool = defineAction({
   },
 });
 
-/** The person frees space: the junk holding every pool slot goes away. */
 export const freePool = defineAction({
   name: 'freePool',
   act: (s: SqlClientWebSurface) => {
@@ -172,7 +164,6 @@ export const freePool = defineAction({
   },
 });
 
-/** Times any recovery erased the store. */
 export function wipeCount(s: SqlClientWebSurface): number {
   return boardOf(s).wipes;
 }
@@ -198,11 +189,9 @@ export const inSync = defineProperty({
     if (owners > 1) {
       throw new Error(`sql-client.web.multi-owner: ${owners}`);
     }
-    // A full store is readable: erasing it would lose its rows.
     if (boardOf(s).readableWipes > 0) {
       throw new Error('sql-client.web.erased-readable-store');
     }
-    // No live owner ⇒ nothing to compare; wipes clear `expected` on reopen.
     if (owners === 0) return;
     const rows = await ownerRows(s);
     for (const [key, want] of boardOf(s).expected) {
@@ -216,7 +205,6 @@ export const inSync = defineProperty({
   },
 });
 
-/** One simulated OPFS / mem store + `tabCount` browser tabs racing for ownership. */
 export const sqlClientWeb = defineSystem<SqlClientWebSurface, SqlClientWebArgs>(
   {
     name: 'sql-client.web',

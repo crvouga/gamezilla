@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import SsoCallbackRoute from '@libs/app-root-client-ts/sso-callback';
 import { AuthClientProvider } from '@libs/auth-client-ts/auth-client-provider';
@@ -56,7 +55,6 @@ test.each(['success', 'failure'] as const)(
       </I18nProvider>
     ));
     expect(calls).toEqual(['exchange']);
-    // Resuming the modal can clear its marker as the exchange settles.
     localStorage.removeItem(SIGN_IN_PENDING_KEY);
     if (outcome === 'success') completion.resolve(undefined);
     else completion.reject(new Error('provider_failed'));

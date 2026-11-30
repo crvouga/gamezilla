@@ -4,19 +4,8 @@ import type {
 } from '@libs/game-session-shared-ts/game-session-state';
 import { type Accessor, createMemo } from 'solid-js';
 
-/**
- * Who is looking at a game session while it is set up, as the frame words
- * it. Read only from the screen's permission decisions (`canConfigure`,
- * `canJoin`) and where the person sits: never from who they are.
- *
- * - `host`: may set up everything.
- * - `seated`: holds a seat at someone else's table.
- * - `member`: may take one of the open seats.
- * - `watcher`: holds no seat and may take none.
- */
 export type FrameViewerRole = 'host' | 'seated' | 'member' | 'watcher';
 
-/** What the role is read from. */
 export type FrameViewerFacts = {
   readonly configures: boolean;
   readonly joins: boolean;
@@ -31,14 +20,12 @@ export function frameViewerRole(facts: FrameViewerFacts): FrameViewerRole {
   return 'watcher';
 }
 
-/** The seats nobody holds yet that anyone in the space may take. */
 export function frameOpenSides(game: GameSession | null): GameSessionSide[] {
   return game === null
     ? []
     : game.sides.filter((side) => game[side].kind === 'open');
 }
 
-/** The facts the screen's model offers, read reactively. */
 export type FrameViewerModel = {
   readonly current: Accessor<GameSession | null>;
   readonly mySide: Accessor<GameSessionSide | null>;

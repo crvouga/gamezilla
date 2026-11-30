@@ -4,10 +4,6 @@ import {
   MAX_SCREENSHOTS,
 } from '@pkgs/feedback-shared-ts/bug-report';
 
-/**
- * Bug reporting speaks plain English from its own words: it must still make
- * sense when the app around it, its translations included, has failed.
- */
 export type BugReportNotice =
   | 'describe'
   | 'sent'
@@ -45,7 +41,6 @@ export function waitingText(count: number): string {
 
 export const DESCRIPTION_FULL = `Your description is full at ${MAX_DESCRIPTION_LENGTH.toLocaleString('en-US')} characters.`;
 
-/** How many screenshots the bug report has, for a person who cannot see them. */
 export function screenshotsText(count: number): string {
   return count === 1
     ? 'This bug report has 1 screenshot.'
@@ -71,7 +66,6 @@ export const SHAKE_WAITING =
 
 export const SHAKE_ALLOW = 'Allow shaking';
 
-/** The words of the menu a right-click opens on a computer. */
 export const CONTEXT_MENU = {
   label: 'Actions',
   reportBug: 'Report a bug about this',
@@ -98,7 +92,6 @@ export const CONTEXT_MENU = {
     'This browser did not let the app copy. Select it and press Ctrl+C (⌘C on a Mac) instead.',
 } as const;
 
-/** How much of the selected words "Search the web for" quotes. */
 const SEARCH_QUOTE_LENGTH = 24;
 
 export function searchText(selected: string): string {

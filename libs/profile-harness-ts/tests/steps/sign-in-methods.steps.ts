@@ -1,5 +1,3 @@
-/** Connecting, removing, and proving sign-in methods. */
-
 import {
   confirmAccountLink,
   keepSeparateAccount,
@@ -22,7 +20,6 @@ import {
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { remember, signedInAccountKey } from '@libs/harness-ts/spec-world';
 
-/** An address Google holds for Alice but never verified; Apple shares it. */
 const UNVERIFIED = 'uma@unverified.test';
 const UNVERIFIED_HANDLE = 'uma';
 const PROMPT_WAIT_MS = 20_000;

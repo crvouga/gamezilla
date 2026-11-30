@@ -26,11 +26,6 @@ import { useHostedSpaceCount } from './use-hosted-space-count';
 
 type HostedRow = { readonly id: string; readonly host_id: string | null };
 
-/**
- * A second space made on another device while the two could not agree.
- * Spaces one device already hosts, including those kept after paid access
- * ends, stay open.
- */
 function spacesFromAnotherDevice(
   rows: readonly HostedRow[]
 ): readonly string[] {
@@ -43,18 +38,8 @@ function spacesFromAnotherDevice(
 
 type HostingInviteApi = {
   readonly decision: Accessor<Decision | null>;
-  /**
-   * The person asked for another space and was refused: the invitation
-   * stands and its modal opens, however often they ask.
-   */
   readonly offer: (decision: Decision) => void;
-  /**
-   * The app found the person over their limit on its own: the invitation
-   * stands, and its modal opens only when the invitation is new, so a modal
-   * the person closed stays closed.
-   */
   readonly note: (decision: Decision) => void;
-  /** Ending a space or completing checkout answers the invitation. */
   readonly clear: () => void;
 };
 
@@ -164,8 +149,6 @@ export function HostingAccount(props: {
   const spaces = useHostedSpaceIds();
   const [decision, setDecision] = createSignal<Decision | null>(null);
   const [showing, setShowing] = createSignal(false);
-  // Whether an invitation stands, known at once to callers that write it
-  // from effects, before the signal settles.
   let standing = false;
   const offer = (next: Decision): void => {
     standing = true;
@@ -182,10 +165,6 @@ export function HostingAccount(props: {
     setDecision(null);
     setShowing(false);
   };
-  // Ending a space or completing checkout answers the invitation explicitly.
-  // Reconnecting can temporarily change the permission facts; it does not
-  // answer a refusal; closing the modal does not either. This provider is
-  // its only presentation owner.
   const api: HostingInviteApi = { decision, offer, note, clear };
 
   return (

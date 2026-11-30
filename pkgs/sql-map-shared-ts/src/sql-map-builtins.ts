@@ -17,7 +17,6 @@ const INTERVAL_RE =
 
 let didRegister = false;
 
-/** Registers all built-in sql-map ops, fns, casts, and collations (idempotent). */
 export function ensureSqlMapBuiltins(): void {
   if (didRegister) {
     return;
@@ -329,7 +328,6 @@ function compileInterval(
   const lit = args[0];
   assert.string(lit, 'sqlMap: interval literal must be a string', { lit });
   assert.ok(INTERVAL_RE.test(lit), 'sqlMap: bad interval literal', { lit });
-  // Splice validated literal only (no user-controlled free SQL).
   return raw(`INTERVAL '${lit}'`);
 }
 

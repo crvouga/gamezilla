@@ -3,7 +3,6 @@ import { normalizePersonName } from '@pkgs/observability-root-shared-ts/person-n
 import type { PersonDirectory } from '@pkgs/observability-root-shared-ts/person-trouble';
 import type { FixtureSpan } from './trace-fixtures';
 
-/** 7pm MST on 20 October: 02:00 UTC on the 21st. */
 export const NOW_MS = Date.parse('2026-10-21T03:00:00.000Z');
 export const ASKED_MS = Date.parse('2026-10-21T02:00:00.000Z');
 export const ADA = 'user-ada';
@@ -24,7 +23,6 @@ export function directoryOf(
   };
 }
 
-/** Ada's evening: a crash before sign-in, then use, a 500 and a rejection. */
 export function adaEvening(): FixtureSpan[] {
   const ada = {
     'user.id': ADA,
@@ -141,7 +139,6 @@ export function adaEvening(): FixtureSpan[] {
   ];
 }
 
-/** Someone else on the same device after Ada: not Ada's activity. */
 export function bobOnAdasDevice(): FixtureSpan[] {
   return [
     {

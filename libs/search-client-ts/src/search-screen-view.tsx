@@ -24,15 +24,10 @@ import { SearchRecentQueries } from './search-recent-queries';
 
 const FIELD_ICON_SIZE = 18;
 
-/** Where the people search for the typed query stands. */
 export type PeopleSearchState = {
-  /** The query is debouncing, or its answer is still on its way. */
   readonly searching: boolean;
-  /** The search went out offline; shown results are only people on this device. */
   readonly needsConnection: boolean;
-  /** The server reported why it could not answer. */
   readonly failed: boolean;
-  /** Temporary search quota; the current search retries automatically. */
   readonly rateLimited?: boolean;
   readonly results: readonly UserSearchResult[];
 };
@@ -171,7 +166,6 @@ function SearchResults(props: {
               </Notice>
             </Show>
             <ScreenBodyVirtualList
-              // Results echo the search: private, like the field.
               dataSet={{ testid: Handles.searchResults, sensitive: 'true' }}
               items={props.search.results}
               keyExtractor={(user) => user.userId}
@@ -192,11 +186,6 @@ function SearchResults(props: {
   );
 }
 
-/**
- * How finding someone works, beside the search on a desktop: what to type,
- * and what to do once they are found. Nothing here is the only way to do
- * anything; it explains the field next to it.
- */
 function SearchHowTo(): JSX.Element {
   return (
     <Surface tone="surface" radius="card" border padding="lg" gap="sm">
@@ -218,7 +207,6 @@ function SearchHowTo(): JSX.Element {
   );
 }
 
-/** The desktop column: what another sub adds, then how finding people works. */
 function SearchAside(props: {
   readonly extra: JSX.Element | undefined;
 }): JSX.Element {
@@ -254,7 +242,6 @@ export function SearchScreenView(props: SearchScreenViewProps): JSX.Element {
   const trimmed = () => props.query.trim();
   const showRecent = () => trimmed().length === 0;
   const mode = useLayoutMode();
-  // Built once: the column is read more than once per render.
   const aside = <SearchAside extra={props.aside} />;
   return (
     <CollectionScreen
@@ -275,7 +262,6 @@ export function SearchScreenView(props: SearchScreenViewProps): JSX.Element {
             autocapitalize="none"
             autocorrect="off"
             autofocus
-            // What a person types is private: never part of a screen watched live.
             dataSet={{ testid: Handles.searchInput, sensitive: 'true' }}
           />
           <Show when={mode() === 'compact'}>{props.requests}</Show>

@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** Presentational shell for {@link ChessBoard}: host element + paint stack. */
-
 import { indexFromSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import { pieceCode } from '@pkgs/chess-board-core-shared-ts/piece-code';
 import {
@@ -72,15 +69,10 @@ function useSpokenLastMove(getCtrl: () => BoardController): Accessor<string> {
   return liveMessage;
 }
 
-/** The placement and side to move of a FEN: what a position shows. */
 function shownPosition(fen: string): string {
   return fen.split(' ').slice(0, 2).join(' ');
 }
 
-/**
- * The move to mark: the board's own, else the parent's `lastMove` while the
- * board still shows the position the parent gave.
- */
 function markedLastMove(
   props: ChessBoardProps,
   ctrl: BoardController
@@ -93,7 +85,6 @@ function markedLastMove(
   return shownPosition(g.fen) === shownPosition(fen) ? given : null;
 }
 
-/** Square washes: selection (or the dragged piece's origin), check, premoves, last move. */
 function useWashes(
   props: ChessBoardProps,
   ctrl: BoardController
@@ -111,7 +102,6 @@ function useWashes(
   });
 }
 
-/** Faint piece on every queued premove's destination. */
 function usePremoveGhosts(
   ctrl: BoardController
 ): Accessor<readonly PremoveGhost[]> {
@@ -215,10 +205,6 @@ function BoardBody(args: {
   );
 }
 
-/**
- * Colours whose pieces a press would pick up (`w`, `b`, `wb`), for the grab
- * cursor — one host attribute per move instead of a class per square.
- */
 function grabColors(
   props: ChessBoardProps,
   ctrl: BoardController
@@ -231,6 +217,7 @@ function grabColors(
   return player === turn ? turn : `${turn}${player}`;
 }
 
+/** Presentational shell for {@link ChessBoard}: host element + paint stack. */
 export function ChessBoardView(args: {
   readonly props: ChessBoardProps;
   readonly ctrl: BoardController;
@@ -240,8 +227,6 @@ export function ChessBoardView(args: {
     args.props.dataSet?.['testid'] ?? DEFAULT_CHESS_BOARD_TEST_ID;
   const themeVars = createMemo(() => boardThemeToCssVars(args.ctrl.theme()));
   const hostStyle = () => {
-    // A fill-width board sizes by CSS: its measured width is not read here,
-    // so resizing it never rebuilds the host style.
     const size =
       args.props.size === undefined
         ? { width: '100%' as const, 'aspect-ratio': 1 as const }
@@ -257,10 +242,6 @@ export function ChessBoardView(args: {
     };
   };
   return (
-    // The board is a keyboard-managed game surface (`role="application"`):
-    // arrow keys move the cursor and pointer events drive drags. jsx-a11y
-    // classifies `application` as non-interactive, so the standard
-    // WAI-ARIA pattern for a keyboard game board trips these two rules.
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       class={[

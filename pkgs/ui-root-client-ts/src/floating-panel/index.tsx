@@ -1,18 +1,13 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { definePrimitive } from '@ui-sdk/core';
 import { createParts } from '@ui-sdk/solid/primitive';
 import { Show } from 'solid-js';
 
-/** `auto` wraps the content; `window` is a fixed-size window. */
 export type FloatingPanelSize = 'auto' | 'window';
 
-/** A dragged position, from the panel's resting corner. */
 export type FloatingPanelOffset = { readonly x: number; readonly y: number };
 
-/** Pointer and keyboard handlers of the drag handle. */
 export type FloatingPanelDrag = {
   readonly down: (event: PointerEvent) => void;
   readonly move: (event: PointerEvent) => void;

@@ -71,8 +71,6 @@ test.each([false, true])(
         expect(document.querySelector('[data-screen="billing"]')).not.toBeNull()
       );
       expect(modals()).toHaveLength(0);
-      // Leave billing for Spaces by way of another route, as the router's
-      // memory history only moves on a change of value.
       history.set({ value: '/more' });
       await waitFor(() =>
         expect(document.querySelector('[data-screen="more"]')).not.toBeNull()

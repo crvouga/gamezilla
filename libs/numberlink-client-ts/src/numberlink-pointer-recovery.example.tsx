@@ -11,7 +11,6 @@ async function drawCoalescedTurn(
       .querySelector('[data-cell="13"]')
       ?.querySelector('[data-tracing="true"]')
   ).toBeVisible();
-  // The browser delivers the top-right turn and the final sample together.
   const move = new PointerEvent('pointermove', {
     ...point(13),
     bubbles: true,
@@ -23,7 +22,6 @@ async function drawCoalescedTurn(
   await fireEvent.pointerUp(board, point(13));
 }
 
-/** Open the drawing help, find how to redraw a path, and close it again. */
 async function readDrawingHelp(canvasElement: HTMLElement) {
   await userEvent.click(
     within(canvasElement).getByRole('button', {
@@ -41,10 +39,8 @@ async function readDrawingHelp(canvasElement: HTMLElement) {
   await userEvent.click(help.getByRole('button', { name: 'Done' }));
 }
 
-/** Synthetic touch events exercise production hit testing; capture itself needs a trusted browser pointer. */
 export async function recoverWithPointer(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  // regression: numberlink-recovery-displaces-undo
   const undoTop = await numberlinkGeometry(canvasElement);
   const board = canvas.getByTestId('numberlink-board');
   const capture = board.setPointerCapture;
@@ -74,7 +70,6 @@ export async function recoverWithPointer(canvasElement: HTMLElement) {
     else await fireEvent.pointerUp(board, point(end));
   };
   try {
-    // regression: numberlink-phone-path-recovery-undiscoverable
     await readDrawingHelp(canvasElement);
     await draw([0, 1, 2], true);
     await expect(

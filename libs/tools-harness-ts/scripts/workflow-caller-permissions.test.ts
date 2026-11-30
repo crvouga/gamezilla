@@ -16,7 +16,6 @@ function load(file: string): Workflow {
   ) as Workflow;
 }
 
-/** A job's token scopes: its own block, or the workflow's when it has none. */
 function scopes(workflow: Workflow, job: Job): Record<string, string> {
   const declared = job.permissions ?? workflow.permissions ?? {};
   if (typeof declared === 'string') {
@@ -25,7 +24,6 @@ function scopes(workflow: Workflow, job: Job): Record<string, string> {
   return declared;
 }
 
-/** Every scope a called workflow's job needs that its caller does not grant. */
 function shortfalls(): string[] {
   const missing: string[] = [];
   for (const file of readdirSync(WORKFLOWS).filter((f) => f.endsWith('.yml'))) {
@@ -54,7 +52,5 @@ function shortfalls(): string[] {
 
 // regression: reusable-workflow-caller-permission-shortfall
 test('a workflow grants every scope the workflow it calls asks for', () => {
-  // GitHub refuses to start the whole run (startup_failure, no job, no log)
-  // when a called job asks for more than its caller's job grants.
   expect(shortfalls()).toEqual([]);
 });

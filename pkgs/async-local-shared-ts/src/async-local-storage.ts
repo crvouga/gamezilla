@@ -1,16 +1,3 @@
-/**
- * Isomorphic {@link AsyncLocalStorage} — no static `node:async_hooks` import.
- *
- * Uses `globalThis.AsyncLocalStorage` when it is a real constructable (Node,
- * Bun, Workers after the API wall installs `node:async_hooks`); otherwise
- * {@link StackAsyncLocalStorage}. Concurrent overlapping `run()` is unsupported
- * on the stack fallback — callers that share one ALS across concurrent work
- * must serialize, or install native ALS before the first `run`/`getStore`.
- *
- * The native/stack choice is deferred until first use so Worker entry can
- * polyfill `globalThis` after this module (and its singletons) evaluate.
- */
-
 import { StackAsyncLocalStorage } from './stack-async-local-storage';
 
 type NativeAlsCtor = new <T>() => {
@@ -41,28 +28,21 @@ function resolveNativeCtor(): NativeAlsCtor | null {
   }
 }
 
-/** Lazily resolved so Worker entry can polyfill `globalThis` before first use. */
 let cachedNativeCtor: NativeAlsCtor | null | undefined;
 
 function getNativeCtor(): NativeAlsCtor | null {
   if (cachedNativeCtor != null) return cachedNativeCtor;
   const resolved = resolveNativeCtor();
-  // Only cache a successful native ctor — null must be re-probed after polyfill.
   if (resolved != null) {
     cachedNativeCtor = resolved;
   }
   return resolved;
 }
 
-/** Test helper — clears the cached native ctor so the next construction re-probes. */
 export function resetAsyncLocalNativeCtorCacheForTests(): void {
   cachedNativeCtor = undefined;
 }
 
-/**
- * Drop-in for Node's `AsyncLocalStorage` that is safe to import from browser
- * bundles (no `node:async_hooks` specifier).
- */
 export class AsyncLocalStorage<T> {
   private impl: AlsImpl<T> | undefined;
 

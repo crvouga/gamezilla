@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { SpaceToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { JSX } from '@solidjs/web';

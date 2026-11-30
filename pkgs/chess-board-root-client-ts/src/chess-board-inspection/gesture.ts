@@ -102,9 +102,7 @@ export class InspectionGesture {
     for (const id of this.pointers.keys()) {
       try {
         this.viewport.setPointerCapture(id);
-      } catch {
-        /* Synthetic pointer. */
-      }
+      } catch {}
     }
   }
 
@@ -189,7 +187,6 @@ export class InspectionGesture {
   };
 
   private readonly lost = (e: PointerEvent) => {
-    // A pinch transfers capture from the playing board to its viewport.
     if (e.target === this.viewport || !this.claimed) this.end(e);
   };
 

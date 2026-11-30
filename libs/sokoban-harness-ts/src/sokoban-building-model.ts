@@ -13,7 +13,6 @@ import {
 } from './sokoban-building';
 import type { SokobanHarness } from './sokoban-system';
 
-/** A square of the board-building model: columns and rows counted from 1. */
 export type ModelSquare = { readonly column: number; readonly row: number };
 
 export function modelSquareName(square: ModelSquare): string {

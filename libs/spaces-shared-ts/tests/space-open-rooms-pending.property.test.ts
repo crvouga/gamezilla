@@ -1,8 +1,3 @@
-/**
- * Model-based: the pending-command buffer against a plain per-space queue.
- * Commands enqueue / flush / clear across a few spaces; a flush must deliver
- * exactly that space's buffered payloads, in order, once.
- */
 import { describe, expect, test } from 'bun:test';
 import type { SpaceOpenRoomsPending } from '@libs/spaces-shared-ts/space-open-rooms-pending';
 import { createSpaceOpenRoomsPending } from '@libs/spaces-shared-ts/space-open-rooms-pending';

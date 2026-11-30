@@ -1,7 +1,6 @@
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { shownBoardPosition } from './multiplayer-review';
 
-/** Let the registered game's own countdown finish, observing its rendered play. */
 export const waitForMatchedPlay = scenarioAction({
   name: 'waitForMatchedPlay',
   act: async (s, actor: string, gameId: string) => {

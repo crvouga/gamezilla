@@ -121,8 +121,6 @@ export function PuzzleScreen(props: PuzzleScreenProps): JSX.Element {
               </div>
             </Show>
           </PuzzleFixedRegion>
-          {/* Wide: the card the panel column sits on, the game record's
-              look; drawn under the panel's regions, never in a phone's flow. */}
           <div class={styles['panelCard']} aria-hidden="true" />
           <PuzzleFixedRegion name="PuzzleHeader" area="header">
             {props.header}

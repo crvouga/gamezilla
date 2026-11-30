@@ -29,11 +29,6 @@ import { createSignal, onCleanup } from 'solid-js';
 import { confirmGameSessionChoice } from './confirm-game-session-choice';
 import { gameSessionHostKnownAbsent } from './game-session-host-absence';
 
-/**
- * Why a choice cannot reach the host now, or `''`. A guest's own lost
- * connection is a different refusal from the host being gone, and the
- * creator's authority is named before the host being gone.
- */
 function useHostRefusal(): (choice: GameSessionChoice) => string {
   const rooms = useSpaceOpenRooms();
   const spaceId = useSpaceRoomSessionId();
@@ -91,7 +86,6 @@ export function useGameSessionCommand(
   onCleanup(() => {
     for (const cancel of pending) cancel();
   });
-  // A choice made here is prepared as the space's module prepares its own.
   const preparing =
     module === undefined
       ? {}
@@ -133,13 +127,11 @@ export function useGameSessionCommand(
       setSettled((value) => value + 1);
     }
   };
-  /** The room's game session as it stands now, ahead of the next paint. */
   const current = () => {
     const snapshot = rooms.getEntry(spaceId() ?? '')?.room.getSnapshot();
     return snapshot === undefined
       ? null
       : GameSessionsAttr.from(snapshot).current;
   };
-  /** Whether a move made with no connection waits for it to return. */
   return { send, current, error, settled, submitting, waiting };
 }

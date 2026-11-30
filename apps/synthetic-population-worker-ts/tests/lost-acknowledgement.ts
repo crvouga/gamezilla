@@ -1,6 +1,5 @@
 import type { MutationBatchRequest } from '@pkgs/sync-engine-shared-ts/v2';
 
-/** Fault is applied after the real backend has accepted the ordinary move. */
 export function lostMoveAcknowledgement() {
   let armed = false;
   let accepted: MutationBatchRequest['mutations'][number] | null = null;

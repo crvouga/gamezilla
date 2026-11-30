@@ -15,11 +15,6 @@ function truncateStatement(statement: string): string {
   return `${statement.slice(0, MAX_QUERY_TEXT_LENGTH)}…`;
 }
 
-/**
- * Attach W3C correlation to sampled statements only. Unsampled statements
- * retain byte-identical text so prepared statement and plan caches remain
- * effective. Values remain bound; the comment contains no application data.
- */
 function withSqlCommenter<T>(query: Sql<T>): Sql<T> {
   const span = activeSpan();
   if (span === undefined || (span.spanContext().traceFlags & 1) === 0) {

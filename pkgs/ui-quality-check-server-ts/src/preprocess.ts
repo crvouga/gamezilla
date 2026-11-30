@@ -4,8 +4,6 @@ import sharp from 'sharp';
 const SIZE = 224;
 const MEAN = [0.48145466, 0.4578275, 0.40821073] as const;
 const STD = [0.26862954, 0.26130258, 0.27577711] as const;
-// RGB bytes have only 256 values. Round once exactly as the tensor assignment
-// does, rather than dividing every channel of every overlapping window.
 const NORMALIZED = MEAN.map((mean, channel) =>
   Float32Array.from(
     { length: 256 },
@@ -13,7 +11,6 @@ const NORMALIZED = MEAN.map((mean, channel) =>
   )
 );
 
-/** Versioned bicubic RGB resize + overlapping windows; covers the entire UI. */
 export async function imageWindows(
   image: RgbImage
 ): Promise<readonly Float32Array[]> {

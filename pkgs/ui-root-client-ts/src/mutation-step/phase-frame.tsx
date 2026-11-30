@@ -1,12 +1,9 @@
-/** @jsxImportSource @solidjs/web */
-
 import { cssPx } from '@pkgs/ui-root-shared-ts/css-px';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createSignal } from 'solid-js';
 import { FadeSwitch } from '../fade-switch/index';
 import styles from './mutation-step.module.css';
 
-/** Whether the frame's height change will animate (not under reduced motion). */
 function heightAnimates(frame: HTMLElement): boolean {
   const view = frame.ownerDocument.defaultView;
   if (view === null) return false;
@@ -16,7 +13,6 @@ function heightAnimates(frame: HTMLElement): boolean {
     .some((duration) => Number.parseFloat(duration) > 0);
 }
 
-/** A height transition is still running (one was retargeted, not ended). */
 function stillAnimating(frame: HTMLElement): boolean {
   if (typeof frame.getAnimations !== 'function') return false;
   return frame.getAnimations().length > 0;

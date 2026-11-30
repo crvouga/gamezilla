@@ -5,10 +5,6 @@ import type { ShakeControl } from './shake';
 
 export const BUG_REPORT_REQUEST_EVENT = 'bug-report:open';
 
-/**
- * Asks for the bug report from anywhere in the app, whatever state the app
- * is in; about one thing on the screen when `subject` names it.
- */
 export function requestBugReport(
   target: EventTarget = document,
   subject?: BugReportSubject
@@ -20,7 +16,6 @@ export function requestBugReport(
   );
 }
 
-/** The thing a request for the bug report is about, if it names one. */
 export function requestedSubject(event: Event): BugReportSubject | undefined {
   const detail = (event as CustomEvent<unknown>).detail;
   return typeof detail === 'object' && detail !== null
@@ -41,7 +36,6 @@ export function bugReportCommand(labels: {
   };
 }
 
-/** What the app's own screens may show of bug reporting. */
 export type BugReports = {
   readonly controller: BugReportController;
   readonly shake: ShakeControl;
@@ -59,7 +53,6 @@ export function registerBugReports(
   };
 }
 
-/** `null` where bug reporting is not running, such as a preview of one screen. */
 export function bugReportsOf(target: Document = document): BugReports | null {
   return mounted.get(target) ?? null;
 }

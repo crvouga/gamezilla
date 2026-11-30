@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Cell-feedback badges (checks, x marks, annotation glyphs) drawn in the
- * board-unit SVG layer.
- */
-
 import { chessBoardLayerTestId } from '@pkgs/chess-board-core-shared-ts/probe';
 import type {
   BoardOrientation,
@@ -60,8 +54,6 @@ function FeedbackMark(props: {
       opacity={opacity()}
       transform={`translate(${fmtUnits(props.badge.cx)} ${fmtUnits(props.badge.cy)})`}
     >
-      {/* An inner group carries the wobble, so its animated transform never
-          replaces the badge's placement on the outer group. */}
       <g class={styles['badgeMotion']} data-kind={props.badge.feedback.kind}>
         <PaintToken
           kind="feedback"
@@ -119,14 +111,16 @@ function FeedbackMark(props: {
   );
 }
 
+/**
+ * Cell-feedback badges (checks, x marks, annotation glyphs) drawn in the
+ * board-unit SVG layer.
+ */
 export function ChessBoardFeedback(
   props: ChessBoardFeedbackProps
 ): JSX.Element {
   const badges = createMemo(() =>
     feedbackBadges(props.cellFeedback, props.orientation)
   );
-  // No badges, no layer: an empty full-board SVG above the pieces would
-  // still be composited over every sliding piece.
   return (
     <Show when={badges().length > 0}>
       <svg

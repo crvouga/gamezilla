@@ -1,8 +1,3 @@
-/**
- * Reads a stylesheet into its rules: each selector with the declarations
- * written directly inside it, and the at-rules (`@layer`, `@media`, …) it
- * sits in. This is where a state's look lives (`.btn[data-size="sm"]`).
- */
 import type { CssRuleFact } from './inventory-types';
 
 type Frame = { readonly prelude: string; declarations: string };
@@ -16,7 +11,6 @@ function declarationsOf(text: string): string[] {
     .filter((d) => d !== '');
 }
 
-/** Every rule of one stylesheet that declares something, in source order. */
 export function readCssRules(file: string, css: string): CssRuleFact[] {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const stack: Frame[] = [];

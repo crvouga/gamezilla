@@ -5,7 +5,6 @@ import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';
 import { createSignal, onSettled, Show } from 'solid-js';
 
-/** Seed before the product's session queries mount; no open room transport. */
 function HostedSpaceFixture(props: {
   readonly children: JSX.Element;
   readonly recovered: boolean;

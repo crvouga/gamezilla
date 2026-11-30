@@ -1,4 +1,4 @@
-// @io-wall-ok — static source inventory adapter
+// @io-wall-ok
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, posix } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
@@ -35,7 +35,6 @@ export function imports(
     )
       return [];
     const module = node.moduleSpecifier.text;
-    // Preview dependencies are forbidden in production even when erased or imported for side effects.
     if (
       /storybook|\.(stories|example)(?:\.[cm]?tsx?)?$|\/fixtures\//.test(module)
     )
@@ -109,10 +108,6 @@ export function components(file: ts.SourceFile): string[] {
   }
   return found;
 }
-/**
- * The production component tiers named by the existing design-vocabulary
- * policy, plus product client libraries whose screen views Storybook catalogues.
- */
 export function componentModule(path: string): string | null {
   if (/\.(stories|example)\.tsx$/.test(path) || path.includes('/storybook/'))
     return null;

@@ -5,12 +5,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { decideForActor } from './decide-for-actor';
 import { type AppPermission, PERMISSION } from './permission-catalog';
 
-/**
- * Throws `UnauthorizedError` (mapped to 401 by the API error handler) when the
- * request actor lacks `permission`. Facts (auth state, membership incl. grace,
- * the billing switch) come from the same synced rows the client reads; no
- * auth context is an anonymous subject.
- */
 type PermissionRequest = {
   readonly db: SqlClient;
   readonly auth: AppAuth | null;
@@ -39,7 +33,6 @@ export async function requirePermission(
   }
 }
 
-/** A missing or expired session may sign in; a valid account without the grant is forbidden. */
 export async function requireAdminAccess(
   args: Omit<PermissionRequest, 'permission'>
 ): Promise<void> {

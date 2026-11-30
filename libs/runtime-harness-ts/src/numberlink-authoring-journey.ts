@@ -42,7 +42,6 @@ async function authorChallenges(
   return [first, second];
 }
 
-/** Both authored challenges and the reordered pack originate in the actual app. */
 export async function authorNumberlinkJourney(
   host: JourneyHost,
   peerAccess: JourneyAccess = 'anonymous',

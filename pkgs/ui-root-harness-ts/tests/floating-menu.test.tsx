@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import { labelInName } from '@pkgs/a11y-shared-ts/name-rules';
@@ -97,13 +95,11 @@ describe('FloatingMenu', () => {
     ]);
     for (const item of items) {
       expect(item.tagName).toBe('BUTTON');
-      // `min-h-11`: a 44px pointer target.
       expect(item.className).toMatch(/\bmin-h-11\b/);
     }
     expect(
       screen.getByRole('menuitem', { name: 'Disabled' }).className
     ).toMatch(/\bopacity-disabled\b/);
-    // Floats above the content: hairline, card radius, the float shadow.
     expect(menu.className).toMatch(/\bshadow-float\b/);
     expect(menu.className).toMatch(/\brounded-card\b/);
     expect(menu.className).toMatch(/\bborder-border\b/);
@@ -112,7 +108,6 @@ describe('FloatingMenu', () => {
     expect(screen.getByText('ada@example.com')).toBeInTheDocument();
     const panel = mustQuery('[data-component="FloatingMenuPanel"]');
     const css = cssOf(panel);
-    // Below the anchor (20 + 40 + 6 gap), right-aligned (540 - 260).
     expect(css).toContain('top:66px');
     expect(css).toContain(`left:${540 - FLOATING_MENU_DEFAULT_WIDTH}px`);
     expect(css).toContain(`width:${FLOATING_MENU_DEFAULT_WIDTH}px`);
@@ -351,7 +346,6 @@ describe('FloatingMenu header badge', () => {
     const chip = screen.getByTestId('tier-chip');
     expect(header.contains(chip)).toBe(true);
     expect(chip.textContent).toBe('Plus');
-    // Its own row: a direct child of the header, apart from the title's row.
     expect(chip.parentElement?.parentElement === header).toBe(true);
     expect(chip.parentElement?.textContent).toBe('Plus');
   });

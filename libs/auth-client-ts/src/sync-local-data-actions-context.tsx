@@ -1,7 +1,6 @@
 import { createContext, useContext } from 'solid-js';
 
 export type SyncLocalDataActions = {
-  /** Wipe the entire local SQLite (`main`) database and reload the app. */
   clearLocalDatabaseAndReload: () => Promise<void>;
 };
 

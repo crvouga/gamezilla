@@ -20,7 +20,6 @@ import {
   type FriendRequestOutcome,
 } from './friend-request-feedback-view';
 
-/** Where the requested profile stands on this device. */
 export type FriendUserPresence =
   | 'loading'
   | 'unreachable'

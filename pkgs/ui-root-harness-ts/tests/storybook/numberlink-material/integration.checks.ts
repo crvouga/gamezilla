@@ -18,8 +18,6 @@ for (const width of [390, 1440]) {
       const miniature = tile.locator('span').first();
       await expect(miniature).toHaveCSS('transform', 'none');
     }
-    // The icon and the large tile are one picture at two sizes; the sizes
-    // themselves are the design's.
     const [icon, large] = await Promise.all([
       tiles.first().boundingBox(),
       tiles.last().boundingBox(),

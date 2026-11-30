@@ -1,10 +1,3 @@
-/**
- * Framework-free chess game state over chess.js: position + status snapshot,
- * legal-move queries, move application, external-FEN sync and last-move
- * tracking. Exposes `getSnapshot` / `subscribe` so the Solid binding
- * (`createSubscriptionSignal`) binds to it without duplicating game logic.
- */
-
 import { castlingFromRookInput } from '@pkgs/chess-rules-shared-ts/moves';
 import { Chess, type Move as ChessJsMove, validateFen } from 'chess.js';
 import { moveFromChessJs } from './chess-js-move';
@@ -59,20 +52,12 @@ function playOnChess(chess: Chess, m: MoveInput): ChessJsMove {
   try {
     return chess.move(input);
   } catch (error) {
-    // A king dropped on its own rook stands for that castle (spec §3).
     const castle = castlingFromRookInput(chess, input);
     if (castle === null) throw error;
     return chess.move(castle);
   }
 }
 
-/**
- * Game status reuses the cached legal destinations. Checkmate and stalemate
- * come from that emptiness plus canonical check status; the other draw rules
- * read canonical material and counters without generating moves again.
- * Checkmate ends the game first: a mating move that is also the hundredth
- * half-move without a capture or pawn move is a win, not a draw (FIDE 9.6.2).
- */
 function statusOf(chess: Chess, hasLegalMoves: boolean) {
   const inCheck = chess.inCheck();
   const isCheckmate = inCheck && !hasLegalMoves;
@@ -112,7 +97,6 @@ export class ChessGame {
   private snapshot: ChessGameSnapshot;
   private readonly listeners = new Set<() => void>();
 
-  /** A malformed `initialFen` falls back to the start position. */
   constructor(initialFen?: string) {
     this.chess = new Chess(
       initialFen !== undefined && validateFen(initialFen).ok
@@ -147,7 +131,6 @@ export class ChessGame {
     for (const listener of [...this.listeners]) listener();
   }
 
-  /** Per-position cache: a selection re-reads its targets on every publish. */
   private destinations: ReadonlyMap<Square, readonly Destination[]> = new Map<
     Square,
     readonly Destination[]
@@ -158,18 +141,12 @@ export class ChessGame {
     return this.destinations.get(from) ?? [];
   }
 
-  /** Canonical capture destinations, including an empty en passant square. */
   legalCapturesFrom(from: Square): readonly Square[] {
     return this.destinationsOf(from)
       .filter((d) => d.capture)
       .map((d) => d.to);
   }
 
-  /**
-   * Distinct destination squares reachable from `from` (promotions deduped).
-   * A king also lists its own rook's square for every legal castle, so a tap
-   * or drop on the rook castles instead of re-selecting the rook.
-   */
   legalMovesFrom(from: Square): readonly Square[] {
     const out: Square[] = [];
     for (const d of this.destinationsOf(from)) {
@@ -182,10 +159,6 @@ export class ChessGame {
     return out;
   }
 
-  /**
-   * Destinations for a premove: flips the side-to-move in a temp engine so
-   * your pieces show targets while the opponent is to move.
-   */
   premoveTargetsFrom(from: Square): readonly Square[] {
     const cached = this.premoveTargets.get(from);
     if (cached !== undefined) return cached;
@@ -210,7 +183,6 @@ export class ChessGame {
     return this.destinationsOf(from).some((d) => d.to === to && d.promotion);
   }
 
-  /** Play `m`; status comes from the one snapshot the move publishes. */
   tryMove(m: MoveInput): TryMoveResult {
     let move: Move;
     try {
@@ -231,7 +203,6 @@ export class ChessGame {
     };
   }
 
-  /** Load `nextFen` (or the start position); same-FEN echo is a no-op. */
   reset(nextFen?: string): void {
     if (nextFen !== undefined && nextFen === this.chess.fen()) return;
     try {
@@ -242,13 +213,6 @@ export class ChessGame {
     }
   }
 
-  /** Controlled / external FEN path; caller sets last move when a single ply. */
-  /**
-   * Load an external FEN. Same-FEN is a no-op (`null`); a malformed FEN
-   * (parent / server data) keeps the current position. When the new
-   * position is a single ply away, `moved` carries that move for SFX /
-   * last-move highlights. One snapshot, one legal-move generation.
-   */
   applyExternalFen(nextFen: string): ApplyExternalFenResult | null {
     if (nextFen === this.snapshot.fen) return null;
     if (!validateFen(nextFen).ok) return null;
@@ -279,7 +243,6 @@ export class ChessGame {
     };
   }
 
-  /** Only the highlight changes: no position / status recompute. */
   clearLastMove(): void {
     if (this.snapshot.lastMove === null) return;
     this.publish({ ...this.snapshot, lastMove: null });

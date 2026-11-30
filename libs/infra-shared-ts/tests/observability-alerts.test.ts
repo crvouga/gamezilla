@@ -19,7 +19,6 @@ const README = join(
 );
 const RUNBOOK = join(import.meta.dirname, '../../../docs/SLO_RUNBOOK.md');
 
-/** The module's alert rules as OpenTofu renders them for one environment. */
 function renderedAlerts(environment: string): Record<string, Rule> {
   const artifact = JSON.parse(
     readFileSync(join(MODULE, 'alert-rules.generated.json'), 'utf8')
@@ -34,7 +33,6 @@ function renderedAlerts(environment: string): Record<string, Rule> {
   );
 }
 
-/** GitHub's heading anchors: lower case, punctuation dropped, spaces to dashes. */
 function anchors(markdown: string): Set<string> {
   return new Set(
     [...markdown.matchAll(/^#+ (.+)$/gm)].map((m) =>
@@ -86,13 +84,9 @@ test('parked deliveries, a failing drain and refused billing callbacks each rais
   for (const [key, fragments] of Object.entries(expectations)) {
     const expr = alerts[key]?.expr ?? '';
     for (const fragment of fragments) expect(expr).toContain(fragment);
-    // The series carries its environment; no resource join can drop an
-    // isolate that has already ended.
     expect(expr).toContain('deployment_environment_name="example"');
     expect(expr).not.toContain('target_info');
-    // Single-sample series from short-lived isolates are still counted.
     expect(expr).toContain('unless min_over_time(');
-    // One series for the rule: never an alert per event or per isolate.
     expect(expr).not.toMatch(/\bby\s*\(/);
     expect(expr.split('(').length).toBe(expr.split(')').length);
   }

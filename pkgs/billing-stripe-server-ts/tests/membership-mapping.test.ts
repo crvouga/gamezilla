@@ -1,9 +1,3 @@
-/**
- * Every Stripe subscription the adapter can be handed, projected through the
- * real SDK: status × cancel flag × `ended_at` × price × customer shape ×
- * where this API version puts the period end × event type. The expected
- * `CallbackResult` of each comes from the tables below.
- */
 import { describe, expect, test } from 'bun:test';
 import { CONTRACT_OFFER } from '@pkgs/billing-root-shared-ts/contract-fixtures';
 import type {
@@ -18,7 +12,6 @@ const PERIOD_END_S = NOW_MS / 1000 + 7 * 86_400;
 const ENDED_EARLY_S = NOW_MS / 1000 - 86_400;
 const WEBHOOK_SECRET = 'whsec_matrix';
 
-/** Stripe's statuses (plus one it may add tomorrow) → ours. */
 const STATUS: ReadonlyArray<readonly [string, MembershipStatus]> = [
   ['incomplete', 'incomplete'],
   ['incomplete_expired', 'ended'],
@@ -31,14 +24,12 @@ const STATUS: ReadonlyArray<readonly [string, MembershipStatus]> = [
   ['some_future_status', 'ended'],
 ];
 
-/** `ended_at` → the access end an *ended* membership reports. */
 const ENDED_AT: ReadonlyArray<readonly [string, number | null, number]> = [
   ['none', null, PERIOD_END_S * 1000],
   ['before the period end', ENDED_EARLY_S, ENDED_EARLY_S * 1000],
   ['at the period end', PERIOD_END_S, PERIOD_END_S * 1000],
 ];
 
-/** The first item's lookup key → our offer key. */
 const PRICES: ReadonlyArray<readonly [string | null, string | null]> = [
   ['subscription_monthly', 'subscription_monthly'],
   ['subscription_yearly', 'subscription_yearly'],
@@ -46,7 +37,6 @@ const PRICES: ReadonlyArray<readonly [string | null, string | null]> = [
   [null, null],
 ];
 
-/** Event type → projected, and whether it forces `ended`. */
 const EVENTS: ReadonlyArray<
   readonly [string, 'project' | 'project_ended' | 'ignore']
 > = [
@@ -70,7 +60,6 @@ type Case = {
   readonly event: (typeof EVENTS)[number];
 };
 
-/** Every element of `rows` extended with every value of `values`. */
 function times<T, K extends string, V>(
   rows: readonly T[],
   key: K,
@@ -208,9 +197,6 @@ describe('Stripe → membership mapping, every combination', () => {
     );
   });
 
-  // One test per Stripe status × event keeps each well inside the per-test
-  // timeout even when the whole gate saturates the CPU (a per-status slice
-  // of 768 signed webhooks did not).
   for (const status of STATUS) {
     for (const event of EVENTS) {
       test(`${status[0]} × ${event[0]}: each case projects as the tables say`, async () => {

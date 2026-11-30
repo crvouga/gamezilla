@@ -3,14 +3,6 @@ import { probeIssueWrite } from './feedback-secrets';
 import type { SecretInput } from './secret';
 import { requireNonEmpty, Secret } from './secret';
 
-/**
- * Credentials OpenTofu itself needs (`libs/infra-server-ts/scripts/tofu.ts`). The state
- * bucket's access key is written by the bootstrap stack that creates the
- * bucket; the passphrase (which encrypts that stack's own state) is entered
- * by a person. The PlanetScale token is entered by a person too: OpenTofu
- * uses it and never creates the account.
- */
-
 async function validateMinLength(
   input: SecretInput,
   name: string,
@@ -64,12 +56,6 @@ export const PLANETSCALE_SERVICE_TOKEN = new Secret({
     validateMinLength(input, 'PLANETSCALE_SERVICE_TOKEN', 16),
 });
 
-/**
- * Also the API Worker's bug report token, pushed to it as is: GitHub mints no
- * narrower token from a token without a GitHub App. Bug reports are business
- * critical, so it is required, and checked against GitHub itself so a
- * revoked or expired token fails the secrets check and the health run.
- */
 export const GITHUB_ADMIN_TOKEN = new Secret({
   name: 'GITHUB_ADMIN_TOKEN',
   hint: [

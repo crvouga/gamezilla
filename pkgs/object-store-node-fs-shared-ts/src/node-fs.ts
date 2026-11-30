@@ -1,9 +1,3 @@
-/**
- * Injectable Node/Bun filesystem surface used by {@link ./impl-node-fs.ts}.
- * Composition roots pass {@link ./wall-node-fs.ts wallNodeFs()}; libraries never
- * import `node:fs` directly.
- */
-
 export type NodeFsDirent = {
   readonly name: string;
   isDirectory(): boolean;

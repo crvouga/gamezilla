@@ -14,7 +14,6 @@ import {
   type PuzzlePackStageScreenViewProps,
 } from './puzzle-pack-stage-screen-view';
 
-/** Renders the stage with a fresh player and commands. */
 function render(args: PuzzlePackStageScreenViewProps) {
   return (
     <PuzzlePackStageScreenView

@@ -39,7 +39,6 @@ export type ProcessMutationsBatchResult = {
 };
 
 export type ProcessMutationsBatchDeps = {
-  /** The caller owns this enclosing transaction, including late fanout work. */
   readonly transaction: SqlClient;
   readonly registry: MutationRegistry;
   readonly auth: ReplayAuth;
@@ -48,24 +47,12 @@ export type ProcessMutationsBatchDeps = {
   readonly createId: CreateId;
   readonly authorize?: MutationAuthorize;
   readonly wrapMutationTx?: MutationTxWrapper;
-  /**
-   * The app's content rules as they stood at a write's time (its
-   * `created_at`), handed to the mutation body as `env.contentRules`.
-   */
   readonly turnGames?: TurnGames;
   readonly rooms?: RoomServicePort;
   readonly contentRulesAt?: (atMs: number) => ContentRules;
-  /**
-   * Called after each mutation attempt (applied/rejected/duplicate).
-   * Harness uses this for in-txn fault injection at the replay loop boundary.
-   */
   readonly onAfterMutation?: (index: number) => void;
 };
 
-/**
- * Replay ordered mutation rows; permanent failures become rejected verdicts.
- * Infra errors rethrow (retryable).
- */
 export async function processMutationsBatch(
   deps: ProcessMutationsBatchDeps
 ): Promise<ProcessMutationsBatchResult> {
@@ -111,7 +98,6 @@ export async function processMutationsBatch(
         ...(outcome.meta === undefined ? {} : { meta: outcome.meta }),
       });
     } else {
-      // applied + duplicate both ack as applied (idempotent retry).
       verdicts.push({ mutationId: row.id, status: 'applied' });
       if (outcome.status === 'applied') {
         applied.push({
@@ -131,9 +117,6 @@ export async function processMutationsBatch(
   return { ok: true, verdicts, applied, ackSeq };
 }
 
-/** Only the last applied replay may leave its savepoint to the outer commit.
- * Rejection bookkeeping also uses transaction(), but returns void, so it and
- * every duplicate or rejected result still release normally. */
 function replaySavepoint(tx: SqlClient, finalRecord: boolean): SqlClient {
   return {
     connect: () => tx.connect(),

@@ -1,10 +1,3 @@
-/**
- * A deleted account's puzzle progress at the run's game: what the account
- * had before deletion (`puzzleProgressBeforeDeletion`, run by
- * `beforeAccountDeletion` in `index.ts` for the puzzle features), and that
- * no device shows it afterwards and no later account inherits it.
- */
-
 import { expect } from 'bun:test';
 import { proveAccount } from '@libs/account-privacy-harness-ts/privacy-actions';
 import {
@@ -44,11 +37,6 @@ import {
   SECOND_MS,
 } from './puzzle-world';
 
-/**
- * How long a device back online may take to learn its account was deleted
- * when a step names no time: as long as account deletion gives a returning
- * device to be signed out (150 seconds).
- */
 const RECONNECT_MS = 150_000;
 
 const DELETED_RATING = 'deleted-puzzle-rating';
@@ -56,11 +44,6 @@ const DELETED_LABEL = 'deleted-puzzle-label';
 const DELETED_SOLVED = 'deleted-puzzle-solved';
 const DELETED_FEED_TARGET = 'deleted-feed-target';
 
-/**
- * `actor`, whose account is about to be deleted, has puzzle progress at the
- * run's game: a settled puzzle rating, a solved puzzle in the game log and
- * a saved custom feed target two steps up, each remembered as shown.
- */
 export async function puzzleProgressBeforeDeletion(
   w: HarnessWorld,
   actor: string
@@ -109,10 +92,7 @@ Then(
   async (w, actor: Actor, seconds: number) => {
     const device = otherDevice(actor);
     await w.s.apply(focusActor, device);
-    // regression: deleted-account-stats-space-withdrawal
-    // Deletion ends the account's spaces; personal stats remain outside them.
     await w.s.apply(showGamePuzzleStats, device, puzzleGameId(w));
-    // A new solver's stats: no rating earned, no attempt logged or counted.
     await w.s.until(
       async (surf) => ({
         label: await readStatsRatingLabel(surf, device),
@@ -140,9 +120,6 @@ Then(
 Then(
   "{actor}'s game log cannot show the deleted account's attempts",
   async (w, actor: Actor) => {
-    // The device first stops being the deleted account (signed out, or
-    // signed in to another one): a device back online learns the account is
-    // gone when it next checks its session, within the time deletion allows.
     const deleted = recall(w, signedInAccountKey(actor));
     await w.s.until(
       async (surf) =>

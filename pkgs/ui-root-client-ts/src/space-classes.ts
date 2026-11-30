@@ -1,15 +1,7 @@
-/**
- * Class tables for the `SpaceToken` props (`gap`, `padding*`). Every utility
- * is `<property>-ui-<token>`, bound to `--ui-space-<token>` by the theme
- * (`theme.css`), so a spacing prop renders the token and nothing
- * else. Rows are written out in full for the stylesheet scanner.
- */
-
 import type { SpaceToken } from '@pkgs/ui-root-shared-ts/token-names';
 import type { Responsive } from './responsive';
 import { responsiveClass, responsiveTable } from './responsive';
 
-/** Space between children, and padding inside the box. */
 export type SpacingProps = {
   /** Space between children. The only spacing between siblings. */
   gap?: Responsive<SpaceToken> | undefined;
@@ -115,7 +107,6 @@ const PADDING_END = responsiveTable<SpaceToken>({
   '3xl': 'pe-ui-3xl sm:pe-ui-3xl md:pe-ui-3xl lg:pe-ui-3xl xl:pe-ui-3xl',
 });
 
-/** Classes for every spacing prop that is set. */
 export function spacingClass(spacing: SpacingProps): string {
   return [
     responsiveClass(GAP, spacing.gap),

@@ -86,7 +86,6 @@ export const RematchFromDialog: Story = {
 /** The viewer lost at a scored table: their place, everyone's points, and that the host starts the rematch. */
 export const YouPlacedSecond: Story = {
   args: {
-    // The signed-in viewer (avery) holds Yellow diamond and came second.
     viewerSide: 'black',
     table: {
       shape: 'strip',
@@ -196,20 +195,16 @@ export const RematchOffline: Story = {
   },
 };
 
-/** The host's rematch, refused on the way. */
 const REMATCH_REFUSAL =
   "The rematch didn't reach the space. Check your connection and try again.";
 
 export const RematchRefused: Story = {
-  // Why, over the dialog, with Rematch still the way to try again.
   args: { error: REMATCH_REFUSAL },
 };
 
 /** J12 recovery: after a refused rematch, Rematch in the dialog tries again. */
 export const RematchRetry: Story = {
   args: { error: REMATCH_REFUSAL },
-  // J12 recovery: the refusal is said in the Game over dialog, over its
-  // commands, and Rematch there tries again.
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     const dialog = await canvas.findByRole('dialog', { name: 'Game over' });

@@ -1,10 +1,3 @@
-/**
- * What a puzzle of the run's game comes to: the rating change the solver
- * sees (or that the attempt is unrated), the puzzle's own rating and
- * themes once it is over, the puzzle rating, stats and game log, the pool
- * the feed comes round through, and a watcher's board.
- */
-
 import { expect } from 'bun:test';
 import {
   knownPuzzlesOf,
@@ -60,8 +53,6 @@ async function untilRatingChange(
   });
 }
 
-// ------------------------------------------------------- the rating change
-
 Then(
   '{actor} sees a rating change that raised their puzzle rating',
   async (w, actor: Actor) => {
@@ -92,8 +83,6 @@ Then('{actor} is told the attempt is unrated', async (w, actor: Actor) => {
   });
 });
 
-// --------------------------------------- the puzzle's own rating and themes
-
 Then("{actor} can see the puzzle's own rating", async (w, actor: Actor) => {
   await focusPuzzle(w, actor);
   await w.s.until((surf) => isPuzzleOwnRatingShown(surf, actor), {
@@ -117,8 +106,6 @@ Then("{actor} cannot see the puzzle's themes", async (w, actor: Actor) => {
   await focusPuzzle(w, actor);
   expect(await w.s.read(isPuzzleThemesShown, actor)).toBe(false);
 });
-
-// ------------------------------------------- puzzle rating, stats, game log
 
 Then(
   "{actor}'s puzzle rating is {int}",
@@ -152,7 +139,6 @@ type Figures = {
   readonly accuracy: number;
 };
 
-/** `device`'s stats come to show `expected`'s figures. */
 async function untilFigures(
   w: HarnessWorld,
   device: string,
@@ -169,10 +155,6 @@ async function untilFigures(
   });
 }
 
-/**
- * How long another device may take to show what one device played, when a
- * step names no time: it syncs once it opens the account.
- */
 const CONVERGE_MS = 60_000;
 
 Then(
@@ -202,7 +184,6 @@ Then(
   }
 );
 
-/** How the game log titles a puzzle that ended each way. */
 const LOG_TITLES: Partial<Record<string, RegExp>> = {
   solved: /^Solved/,
   failed: /^Failed/,
@@ -223,8 +204,6 @@ Then(
   }
 );
 
-// --------------------------------------------- the pool, and coming round
-
 const firstPlayedKey = (actor: string) => `puzzle-first-played:${actor}`;
 const ratingBeforeRepeatKey = (actor: string) =>
   `puzzle-rating-before-repeat:${actor}`;
@@ -235,7 +214,6 @@ Given('the puzzle pool holds just three puzzles', async (w) => {
   );
   const namespace =
     turnGameOf(w).shared.registration.capabilities.puzzles?.namespace ?? '';
-  // Precondition guard: the world's pool is the game's three known puzzles.
   expect(known).toHaveLength(3);
   expect(await w.s.read(readCataloguePuzzles, namespace)).toEqual(
     [...known].sort()
@@ -263,13 +241,11 @@ Given(
     await w.s.apply(focusActor, actor);
     await w.s.apply(moveOnToNextPuzzle, actor);
     const first = String(w.memo.get(firstPlayedKey(actor)));
-    // Precondition guard: the feed served the first puzzle played again.
     await w.s.until((surf) => readPuzzleOnBoard(surf, actor), {
       maxMs: SETTLE_MS,
       pred: (id) => id === first,
     });
     await trackPuzzle(w, actor);
-    // The puzzle rating before the repeat, as the stats show it.
     w.memo.set(ratingBeforeRepeatKey(actor), await ratingOf(w, actor));
     await focusPuzzle(w, actor);
   }
@@ -307,8 +283,6 @@ Then(
   }
 );
 
-// ------------------------------------------------------------- game log
-
 Then(
   "{actor}'s game log shows that puzzle's own rating and its rating change",
   async (w, actor: Actor) => {
@@ -336,16 +310,12 @@ Then(
   }
 );
 
-// ------------------------------------------------------------- watching
-
 Given(
   "{actor} is watching {actor}'s puzzle",
   async (w, watcher: Actor, host: Actor) => {
     await ensureOnPuzzle(w, host);
-    // Into the host's space from its link, unless already there.
     await joinHostsSpace(w, host, watcher);
     await w.s.apply(focusActor, watcher);
-    // Precondition guard: the watcher's board shows the host's puzzle.
     await w.s.until(
       async (surf) => ({
         puzzle: await readPuzzleOnBoard(surf, watcher),
@@ -359,8 +329,6 @@ Given(
     );
   }
 );
-
-// ------------------------------------------------------ the known puzzle
 
 Given("{actor} has solved the game's known puzzle", async (w, actor: Actor) => {
   await enterKnownPuzzle(w, actor);

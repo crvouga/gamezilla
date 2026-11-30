@@ -1,9 +1,3 @@
-/**
- * Finding an opponent and a matched game with the keyboard alone, and what
- * a person listening to the app hears of them: who they were paired with,
- * their side as the game names it, the clocks, offers and the result.
- */
-
 import { expect } from 'bun:test';
 import {
   ownerOf,
@@ -38,7 +32,6 @@ function open(w: HarnessWorld, actor: string) {
   return w.s.apply(openFindingAnOpponent, actor, gameOf(w).shared.id);
 }
 
-/** How the game names `side` to a person. */
 function sideName(w: HarnessWorld, side: 'white' | 'black'): string {
   const presentation = gameOf(w).client.presentation;
   if (presentation === undefined)
@@ -46,7 +39,6 @@ function sideName(w: HarnessWorld, side: 'white' | 'black'): string {
   return presentation.sideLabel(side);
 }
 
-/** What the person hears: the screen's live announcement, once it says all of `phrases`. */
 async function hears(
   w: HarnessWorld,
   actor: string,
@@ -66,7 +58,6 @@ async function hears(
   ).toBe(true);
 }
 
-/** The side `actor` plays in their matched game. */
 async function sideOf(w: HarnessWorld, actor: string) {
   const game = (await w.s.read(multiplayerView, actor)).game;
   if (game === null) throw new Error(`${actor} has no matched game`);
@@ -169,7 +160,6 @@ When('{actor} offers a rematch with the keyboard alone', (w, actor: string) =>
 Then(
   '{actor} hears she was paired with {actor}, his blitz rating, the clock choice and her side',
   async (w, actor: string, opponent: string) => {
-    // regression: matched-accessibility-clock-copy-prefix
     const clock = String(w.memo.get(`matched-game:sought:${actor}`));
     await hears(
       w,

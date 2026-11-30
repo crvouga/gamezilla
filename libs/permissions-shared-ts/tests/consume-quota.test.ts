@@ -17,7 +17,6 @@ import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 import fc from 'fast-check';
 
-/** Shape of billing's synced table (the resolver reads it; billing owns it). */
 const billingSubscriptionsFixture = defineTable({
   domain: 'billing',
   name: 'billing_subscriptions',
@@ -160,7 +159,6 @@ describe('consumeQuota', () => {
           for (const key of keys) {
             await consume(db, at, `attempt-${key}`);
             seen.add(key);
-            // Invariant at every step: rows ≤ distinct keys.
             expect(await ledgerCount(db, 'anon')).toBe(
               Math.min(seen.size, LIMIT)
             );
@@ -208,7 +206,6 @@ describe('consumeQuota', () => {
       VALUES ('permission_policy', ${JSON.stringify(policy)},
         '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', NULL)
     `);
-    // Played offline before the publish, replayed after it: old version.
     const offline = env({
       actorId: 'anon',
       clientMs: DAY0,
@@ -220,7 +217,6 @@ describe('consumeQuota', () => {
       SELECT DISTINCT policy_version AS v FROM permissions_quota_ledger
     `);
     expect(versions.map((row) => row.v)).toEqual(['v-old']);
-    // A consume made after the publish is decided by the new version.
     const online = env({
       actorId: 'anon',
       clientMs: publishedAt + HOUR,

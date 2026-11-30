@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import type { JSX } from '@solidjs/web';

@@ -20,13 +20,8 @@ export class CatalogueSourceRequestError extends Error {
   }
 }
 
-/** The route of each game's catalogue file, on the API. */
 const SOURCES_PATH = `/api${CATALOGUE_SOURCES_ROUTE}`;
 
-/**
- * A game's catalogue file: its bytes and saved metadata, outside sync. The
- * load's status and commands are synced data and mutations.
- */
 export function useCatalogueSourceApi(
   source: Pick<PuzzleCatalogueSource, 'key' | 'name'>
 ) {
@@ -34,8 +29,6 @@ export function useCatalogueSourceApi(
   const auth = useClientRequestAuth();
   const http = useHttpClient();
   const request = async (suffix: string, init: RequestInit) => {
-    // A request carries the credentials held as it is sent, whether a press
-    // or an effect sends it.
     const credentials = untrack(() =>
       clientAuthHeaders(auth, { requireAccountIdForBearer: true })
     );

@@ -1,11 +1,3 @@
-/**
- * What chess supplies for puzzles: a stored record is a chess puzzle when
- * the §23 validation accepts it, a move is spelled in canonical UCI
- * (castling entered as king-onto-rook included, promotion pieces kept),
- * two positions are the same when FEN fields 1–4 agree, and an action
- * names its from- and to-squares.
- */
-
 import { isSamePosition } from '@pkgs/chess-rules-shared-ts/fen';
 import { applyUci } from '@pkgs/chess-rules-shared-ts/moves';
 import { parseUci } from '@pkgs/chess-rules-shared-ts/uci';
@@ -32,7 +24,6 @@ function fieldsOf(record: PuzzleRecord) {
   };
 }
 
-/** Chess's puzzles: the unprefixed namespace every stored puzzle already has. */
 export const chessPuzzles: PuzzlesCapability = {
   namespace: '',
   content: {

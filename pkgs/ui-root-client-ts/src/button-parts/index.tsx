@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { dynamic, type JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 import type { ButtonFeedback } from '../button-face';
@@ -10,25 +8,13 @@ import { Spinner } from '../spinner/index';
 
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
-/**
- * Icon geometry per size, on the 4px grid. Paint (height, radius, padding,
- * type) lives in `skin.css` under `.btn[data-size]`; this is only what the
- * label row needs to place its icons. Classes are literal so Tailwind sees
- * them.
- */
 export type ButtonSizeSpec = {
-  /** Control height in px (`--ui-control-size-*`): 32 / 44 / 52. */
   minHeight: number;
-  /** Icon glyph size in px: 16 / 20 / 20. */
   iconSize: number;
   iconStrokeWidth: number;
-  /** Gap between icon and label: 4px (`gap-1`) or 8px (`gap-2`). */
   gapClass: string;
-  /** Icon slot height, equal to `iconSize` (`h-4` / `h-5`). */
   slotClass: string;
-  /** Icon rail width, equal to `iconSize` (`w-4` / `w-5`). */
   railClass: string;
-  /** Equal side gutters, icon + gap (`px-5` = 20px, `px-7` = 28px). */
   gutterClass: string;
 };
 
@@ -79,7 +65,6 @@ export type ButtonContentProps = {
   endIcon?: JSX.Element | undefined;
 };
 
-/** Blank strings do not reserve width; treat them as missing labels. */
 export function coalesceButtonLabel(
   label: JSX.Element | undefined,
   fallback: JSX.Element
@@ -114,7 +99,6 @@ function IconSlot(props: { size: ButtonSizeSpec; children: JSX.Element }) {
   );
 }
 
-/** Icon sits in a reserved side gutter; does not participate in label centering. */
 function IconRail(props: {
   side: 'start' | 'end';
   size: ButtonSizeSpec;
@@ -275,10 +259,6 @@ function ButtonFeedbackFace(props: ButtonContentProps): JSX.Element {
   );
 }
 
-/**
- * Preserve the idle label's width when feedback is shorter, but let longer
- * feedback establish its own width so a failure or retry label stays readable.
- */
 function ButtonFeedbackWidthLock(props: ButtonContentProps): JSX.Element {
   return (
     <div class="box grid min-w-0">

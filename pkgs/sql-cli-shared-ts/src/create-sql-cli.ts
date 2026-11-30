@@ -11,7 +11,6 @@ import type { SqlCliCommand, SqlCliFn, SqlCliResult } from './types';
 
 export type CreateSqlCliConfig = {
   client: SqlClient;
-  /** When true (default), print results via console.table / console.log. */
   print?: boolean;
 };
 

@@ -23,22 +23,14 @@ export type DailyMatchPreview = {
   readonly figures: string | null;
 };
 
-/**
- * The person's unfinished game, wherever it is played: a game session under
- * way that they sit in, or their unfinished matched game. A person has at
- * most one (`specs/games/unfinished-game-limit.dmn`).
- */
 export type UnfinishedGame =
   | {
       readonly kind: 'custom';
-      /** The space the game session is played in. */
       readonly spaceId: string;
-      /** Where returning to it leads. */
       readonly href: string;
     }
   | {
       readonly kind: 'matched';
-      /** The game it is a game of. */
       readonly gameId: string;
       readonly daily: DailyMatchPreview | null;
       readonly href: string;
@@ -57,11 +49,6 @@ type MatchedRow = Pick<
   | 'blue_id'
 >;
 
-/**
- * Read on every device of the person from what they hold: their seat in a
- * game session under way (the seat index, kept from the space's
- * room) and their own matched game.
- */
 export function useUnfinishedGame(): Accessor<UnfinishedGame | null> {
   const myId = useMyId();
   const rules = useTurnGames();

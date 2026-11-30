@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The account privacy screen sits under Profile: its breadcrumb leads back
- * to the profile tab, never to Spaces.
- */
 import { describe, expect, mock, test } from 'bun:test';
 import { PrivacyScreenLayout } from '@libs/account-privacy-client-ts/privacy-screen-layout';
 import { setupI18n } from '@lingui/core';

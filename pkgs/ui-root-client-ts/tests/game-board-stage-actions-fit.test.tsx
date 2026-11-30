@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
 import { render } from '@solidjs/testing-library';
 
-/** Synthetic layout for the sizing adapter; hosted captures prove geometry. */
 function stageWidth(element: HTMLElement, natural: number): number {
   const fit = Number.parseFloat(
     element.style.getPropertyValue('--game-board-fit')
@@ -64,7 +63,6 @@ test('a square stage leaves room for the action row laid out under it', () => {
   }
 });
 
-// regression: game-frame-finished-board-shrinks-under-result
 test('a row beside the stage, even one lower than it, never narrows the board', () => {
   const view = document.defaultView;
   if (!view) throw new Error('Missing test window');
@@ -82,7 +80,6 @@ test('a row beside the stage, even one lower than it, never narrows the board', 
       const width = stageWidth(this, 556);
       return new DOMRect(360, 146, width, width + 176);
     }
-    // The rail's last row, in the second column, lower than the board.
     if (this.dataset['testid'] === 'rail')
       return new DOMRect(940, 880, 380, 130);
     return new DOMRect(0, 0, 1440, 900);
@@ -103,7 +100,6 @@ test('a row beside the stage, even one lower than it, never narrows the board', 
     );
     if (!stage) throw new Error('Missing stage');
     stage.dispatchEvent(new Event('ui-testing:element-layout'));
-    // The window less the stage top, its seats and the gap: 562px.
     expect(stage.getBoundingClientRect().width).toBe(556);
   } finally {
     mounted.unmount();

@@ -1,5 +1,3 @@
-/** Settings that stick: sounds and which version this is. */
-
 import { expect } from 'bun:test';
 import { partition } from '@libs/harness-ts/actions';
 import { Given, Then, When } from '@libs/harness-ts/define';
@@ -92,7 +90,6 @@ Given('{actor} has turned sounds off', async (w, actor: Actor) => {
 });
 
 Then("{actor}'s sounds are off", async (w, actor: Actor) => {
-  // Settings is where a person sees whether sounds are on.
   await w.s.apply(openSettings, actor);
   await w.s.until((harness) => soundShownInSettings(harness, actor), {
     pred: (shown) => shown === 'false',

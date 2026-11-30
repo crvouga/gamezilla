@@ -82,7 +82,6 @@ describe('environment files', () => {
     }
   });
 
-  // regression: legacy prd names — the cutover must adopt, never rename
   test('prd preserves its data resources and adopts the existing room storage', () => {
     const prd = ENV_FILES['prd'];
     expect(prd).toBeDefined();

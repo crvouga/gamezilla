@@ -21,6 +21,5 @@ test('storybook integration: New space keeps its token type through the host res
         hostSize: host.fontSize,
       };
     });
-  // The browser's own button text metrics never replace the inherited size.
   expect(type.size).toBe(type.hostSize);
 });

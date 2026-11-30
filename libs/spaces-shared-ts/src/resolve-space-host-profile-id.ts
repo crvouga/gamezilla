@@ -1,7 +1,3 @@
-/**
- * Profile id for space title / host display. Prefer `host_member_id`; fall back
- * to `host_account_id` when member id is missing (legacy rows / partial sync).
- */
 export function resolveSpaceHostProfileId(
   hostMemberId: string | null | undefined,
   hostAccountId: string | null | undefined

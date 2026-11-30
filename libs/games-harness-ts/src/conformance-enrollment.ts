@@ -3,7 +3,6 @@ import {
   gameFamily,
 } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/** Execution must contain each enrolled definition once, with unique identities. */
 export function executionGameProblems(
   harness: readonly { readonly shared: { readonly id: string } }[],
   games: readonly {
@@ -42,7 +41,6 @@ export function executionGameProblems(
   return problems;
 }
 
-/** A code suite owes its own case to every eligible game, and no other game. */
 export function suiteCaseProblems(
   suite: {
     readonly id: string;
@@ -65,7 +63,6 @@ export function suiteCaseProblems(
   return problems;
 }
 
-/** Every mode has an owning game package; one family's packages may implement several modes. */
 export function packageFamilyProblems(
   registered: readonly Pick<GameRules, 'id' | 'family'>[],
   declared: readonly string[]

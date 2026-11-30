@@ -1,4 +1,3 @@
-/** What the scenario's Synthetic Users show on their own devices. */
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import {
@@ -9,14 +8,12 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { syntheticGameView } from './synthetic-game-actions';
 import { syntheticUserActor } from './synthetic-sign-in-actions';
 
-/** The game the named Synthetic User's device shows. */
 export async function syntheticBoardOf(s: ProductHarness, name: string) {
   const actor = syntheticUserActor(name);
   await bringToFront(s, actor);
   return syntheticGameView(s, actor);
 }
 
-/** The named Synthetic User's persona, as the Synthetic Population keeps it. */
 export async function syntheticPersonaOf(
   s: ProductHarness,
   name: string
@@ -32,10 +29,6 @@ export async function syntheticPersonaOf(
   return parsePersona(typeof raw === 'string' ? JSON.parse(raw) : raw);
 }
 
-/**
- * The spaces the named Synthetic User hosts or hosted, oldest first, and
- * whether each has ended.
- */
 export async function syntheticSpacesOf(
   s: ProductHarness,
   name: string

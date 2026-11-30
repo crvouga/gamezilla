@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { DataTable } from '@pkgs/ui-devtools-client-ts/data-table';
 import { createMemoryPageLoader } from '@pkgs/ui-devtools-shared-ts/create-memory-page-loader';
 import type {

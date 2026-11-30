@@ -15,7 +15,6 @@ async function capture(arena: Locator, info: TestInfo, name: string) {
   await arena.screenshot({ path: info.outputPath(`${name}.png`) });
 }
 
-/** Move the real simulation in 100ms increments, allowing display frames between steps. */
 async function ride(page: Page, steps: number) {
   await page.locator('#storybook-root').evaluate(async (root, count) => {
     for (let i = 0; i < count; i++) {

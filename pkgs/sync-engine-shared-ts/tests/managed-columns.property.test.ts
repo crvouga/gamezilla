@@ -1,7 +1,3 @@
-/**
- * Managed insert columns are a pure function of the injected clock and id
- * source: one timestamp for created/updated, an explicit id always wins.
- */
 import { describe, expect, test } from 'bun:test';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import {
@@ -10,7 +6,6 @@ import {
 } from '@pkgs/sync-engine-shared-ts/managed-columns';
 import fc from 'fast-check';
 
-// Year 1970..2200 in ms — the range Date#toISOString renders as YYYY-….
 const arbNowMs = fc.integer({ min: 0, max: 7_258_118_400_000 });
 
 describe('managedInsertColumns', () => {

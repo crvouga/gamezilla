@@ -18,7 +18,6 @@ import {
 } from './sokoban-screen';
 import type { SokobanHarness } from './sokoban-system';
 
-/** The starter pack's puzzles in the order people see on their device. */
 export async function starterEditions(s: SokobanHarness, clientId: string) {
   const pack = await packProgressOnDevice(
     s,
@@ -39,7 +38,6 @@ async function openPack(
   );
   if (!pack) throw new Error(`Sokoban ships no pack called ${title}`);
   const view = await mountContentExample(s, clientId);
-  // The game's packs are listed under Play puzzles.
   await openLibraryEntry(
     (ready) => waitFor(s, ready),
     view,
@@ -49,7 +47,6 @@ async function openPack(
   return view;
 }
 
-/** A pack's tile or its next puzzle opens the board: its saved attempt, or a new one. */
 async function enterAttempt(
   s: SokobanHarness,
   clientId: string,
@@ -83,7 +80,6 @@ export const startStarterPuzzle = defineAction({
   act: startStarter,
 });
 
-/** Continuing offers the pack's next unfinished puzzle, or nothing when complete. */
 export const continueStarterPack = defineAction({
   name: 'continueStarterPack',
   act: async (s: SokobanHarness, clientId: string) => {
@@ -108,7 +104,6 @@ export const completeStarterPuzzle = defineAction({
   },
 });
 
-/** Which starter puzzle the open attempt plays, by pack position. */
 export async function playingStarter(
   s: SokobanHarness,
   clientId: string
@@ -122,14 +117,11 @@ export async function playingStarter(
   );
 }
 
-/** The next puzzle the finished attempt offers, by pack position, or -1. */
 export async function offeredStarter(
   s: SokobanHarness,
   clientId: string
 ): Promise<number> {
   const view = screensOf(s, clientId).play?.view;
-  // The pack's way on is on the attempt's progress screen: open it by the
-  // board's control, read, and return to the board.
   const onward = view?.queryByTestId('content-open-progress') ?? null;
   if (onward !== null) fireEvent.click(onward);
   const offer = view?.queryByTestId('content-next-puzzle')?.textContent ?? '';

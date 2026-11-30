@@ -1,14 +1,3 @@
-/**
- * The application decision, per decision table: the permission kernel
- * (`decide`, `decideLimit`, `decideQuota`) on the shipped policy — or a
- * changed copy, for mutation tests — for a subject resolved from the facts
- * the product's own resolver makes of the case's person. The quota layer
- * counts the case's started puzzles through the product's own window and
- * ledger arithmetic, exactly as the client's `usePermissions().can` does.
- *
- * For tests and spec bindings only (a `root/` export).
- */
-
 import { grantKeyOf } from '@libs/permissions-shared-ts/capabilities';
 import { unitsSince } from '@libs/permissions-shared-ts/ledger-time';
 import { decideMatchedGameAllowance } from '@libs/permissions-shared-ts/matched-game-allowance';
@@ -65,7 +54,6 @@ function subjectOf(
   return resolveSubject(active, factsOf(input, CASE_NOW_MS), extraRoles);
 }
 
-/** `access`: may this person do this? Answer and reason. */
 export function accessApplicationLayer(
   policy: AppPolicy = DEFAULT_PERMISSION_POLICY
 ): DecisionLayer {
@@ -82,10 +70,6 @@ export function accessApplicationLayer(
   };
 }
 
-/**
- * `space-roles`: the answer only — the product refuses both "only the host"
- * and "not in the space" as `not_granted`.
- */
 export function spaceRolesApplicationLayer(
   policy: AppPolicy = DEFAULT_PERMISSION_POLICY
 ): DecisionLayer {
@@ -100,7 +84,6 @@ export function spaceRolesApplicationLayer(
   };
 }
 
-/** `hosting-limit`: one more open space, holding the case's number. */
 export function hostingLimitApplicationLayer(
   policy: AppPolicy = DEFAULT_PERMISSION_POLICY
 ): DecisionLayer {
@@ -117,7 +100,6 @@ export function hostingLimitApplicationLayer(
   };
 }
 
-/** `daily-puzzle-limit`: one more rated puzzle, counted in today's window. */
 export function dailyPuzzleLimitApplicationLayer(
   policy: AppPolicy = DEFAULT_PERMISSION_POLICY
 ): DecisionLayer {
@@ -142,7 +124,6 @@ export function dailyPuzzleLimitApplicationLayer(
   };
 }
 
-/** `daily-matched-game-limit`: one more matched game, counted in today's window. */
 export function dailyMatchedGameLimitApplicationLayer(
   policy: AppPolicy = DEFAULT_PERMISSION_POLICY
 ): DecisionLayer {

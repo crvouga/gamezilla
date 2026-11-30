@@ -1,6 +1,5 @@
 import type { Plugin } from 'vite';
 
-/** Every module `roots` reach through static imports, roots included. */
 export function staticModuleClosure(
   roots: readonly string[],
   importsOf: (id: string) => readonly string[]
@@ -16,11 +15,6 @@ export function staticModuleClosure(
   return closure;
 }
 
-/**
- * The modules of each chunk group: the startup script's static graph, and
- * the opening's static graph without it. The entry modules themselves keep
- * their own entry chunks.
- */
 export function openingChunkModules(args: {
   readonly startup: string;
   readonly opening: string;
@@ -34,18 +28,8 @@ export function openingChunkModules(args: {
   return { startup, opening };
 }
 
-/**
- * Bundles what the page loads before it is usable into two chunks instead
- * of the many small shared chunks automatic splitting leaves behind once
- * the rest of the app is deferred: the startup script's graph (`startup`,
- * so its error boundary never waits on the app's code) and the opening's
- * static graph (`opening`, a dynamic entry). Deferred modules keep their
- * own chunks and import these.
- */
 export function openingChunks(args: {
-  /** Source path suffix of the page's script, e.g. `/src/root.ts`. */
   readonly startup: string;
-  /** Source path suffix of the dynamically imported opening, e.g. `/src/main.tsx`. */
   readonly opening: string;
 }): Plugin {
   let groups: ReturnType<typeof openingChunkModules> = {
@@ -83,8 +67,6 @@ export function openingChunks(args: {
         ids.find((candidate) => candidate.endsWith(suffix));
       const startup = find(args.startup);
       const opening = find(args.opening);
-      // A build of another entry (a test's isolated bundle) is left to
-      // automatic splitting.
       if (startup === undefined || opening === undefined) return;
       groups = openingChunkModules({
         startup,

@@ -23,7 +23,6 @@ import { actorUsername } from './run-scope';
 
 const WAIT_MS = 15_000;
 
-/** The sign-in modal settled: signed in, failed, or asking to link. */
 async function modalSettled(ui: Pick<Driver, 'get'>): Promise<boolean> {
   for (const testId of [
     Handles.authSignedInDone,
@@ -43,17 +42,11 @@ export async function openSignInModal(ui: Driver): Promise<void> {
   await ui.get(Handles.accountSignIn).tap({ timeoutMs: WAIT_MS });
 }
 
-/** Dismiss the "Signed in" success face and the modal. */
 export async function dismissSignedIn(ui: Driver): Promise<void> {
   await ui.get(Handles.authSignedInDone).tap({ timeoutMs: WAIT_MS });
   await ui.get(Handles.authModalClose).expect.hidden({ timeoutMs: WAIT_MS });
 }
 
-/**
- * Open the avatar menu → Account, tap a sign-in method, walk the provider's
- * screens in the sign-in window, and stop where the modal lands: signed in,
- * or "Connect your accounts?".
- */
 async function providerSignIn(
   s: ProductHarness,
   actorId: string,
@@ -78,11 +71,6 @@ async function providerSignIn(
   }
 }
 
-/**
- * From now on, a sign-in on `actorId`'s device takes `delayMs` to finish
- * after the provider says yes: the server gets the account ready as slowly
- * as production's does (seconds), instead of at once.
- */
 export const slowAccountReady = scenarioAction({
   name: 'slowAccountReady',
   act: (s, actorId: string, delayMs: number) => {
@@ -94,8 +82,6 @@ export const slowAccountReady = scenarioAction({
 export const signInWithGoogle = scenarioAction({
   name: 'signInWithGoogle',
   act: async (s, actorId: string) => {
-    // Already signed in to this very account: there is nothing to do, and
-    // the sign-in invitation it would look for is not on screen.
     const signedIn = await signedInAccountOf(s, actorId);
     if (signedIn !== null && signedIn === (await accountIdOf(s, actorId)))
       return;
@@ -106,7 +92,6 @@ export const signInWithGoogle = scenarioAction({
   },
 });
 
-/** Replace the generated sign-in name with the actor's username for this run. */
 export const claimActorUsername = scenarioAction({
   name: 'claimActorUsername',
   act: async (s, actorId: string) => {
@@ -150,11 +135,6 @@ export const claimActorUsername = scenarioAction({
   },
 });
 
-/**
- * Back out of Account without closing a space the person still has open.
- * One pop from Billing lands on Settings, so callers that only need the
- * tab bar use `backToTabs` instead.
- */
 async function leaveAccountStack(
   s: ProductHarness,
   actorId: string
@@ -171,11 +151,6 @@ async function leaveAccountStack(
   }
 }
 
-/**
- * The Google address is this person's only once their own device has signed
- * in with it. A second device that goes first would mint a different account.
- */
-/** Cut off from the API: the Google screen cannot load on this device. */
 function accountIsOffline(s: ProductHarness, actorId: string): boolean {
   return s.session.network
     .partitions()
@@ -187,8 +162,6 @@ async function ensureGoogleAccount(
   accountActorId: string
 ): Promise<void> {
   if ((await signedInAccountOf(s, accountActorId)) !== null) return;
-  // A signed-out device still owns its address. Signing it back in would
-  // put that device on the current game.
   if ((await accountIdOf(s, accountActorId)) !== null) return;
   if (accountIsOffline(s, accountActorId)) return;
   await providerSignIn(s, accountActorId, {
@@ -198,11 +171,6 @@ async function ensureGoogleAccount(
   await leaveAccountStack(s, accountActorId);
 }
 
-/**
- * The same person on a second device: `actorId` signs in with the Google
- * address that belongs to `accountActorId` (§34 "same account on two
- * devices").
- */
 export const signInWithGoogleAsAccount = scenarioAction({
   name: 'signInWithGoogleAsAccount',
   act: async (s, actorId: string, accountActorId: string) => {
@@ -215,11 +183,6 @@ export const signInWithGoogleAsAccount = scenarioAction({
   },
 });
 
-/**
- * Sign in by answering the provider exactly as given — any provider, any
- * directory address (seed it first for the unusual ones), share or hide,
- * allow or deny.
- */
 export const signInWithProviderAs = scenarioAction({
   name: 'signInWithProviderAs',
   act: (s, actorId: string, answers: ProviderAnswers) =>
@@ -227,17 +190,10 @@ export const signInWithProviderAs = scenarioAction({
 });
 
 export type AppleSignInOptions = {
-  /** Which of the person's Apple Accounts (default: the Gmail one). */
   readonly account?: AppleAccountKind;
-  /** Hide My Email on the first authorization (default: share). */
   readonly hideEmail?: boolean;
 };
 
-/**
- * Sign in with Apple. The Gmail-registered Apple Account shares the Google
- * account's verified address, so it lands on the same product account; the
- * iCloud one (or any hidden address) is someone new until linked.
- */
 export const signInWithApple = scenarioAction({
   name: 'signInWithApple',
   act: (s, actorId: string, options: AppleSignInOptions = {}) =>
@@ -248,17 +204,12 @@ export const signInWithApple = scenarioAction({
     }),
 });
 
-/**
- * "Connect your accounts?" → prove the existing account with `provider`
- * (as `actorId`'s own account there). The parked identity joins it.
- */
 export const confirmAccountLink = scenarioAction({
   name: 'confirmAccountLink',
   act: async (
     s,
     actorId: string,
     provider: OauthProviderId,
-    /** The existing account's address there (default: the actor's own). */
     email?: string
   ) => {
     const ui = await actorUi(s, actorId);
@@ -281,7 +232,6 @@ export const confirmAccountLink = scenarioAction({
   },
 });
 
-/** "Connect your accounts?" → keep a separate account instead. */
 export const keepSeparateAccount = scenarioAction({
   name: 'keepSeparateAccount',
   act: async (s, actorId: string) => {
@@ -291,11 +241,6 @@ export const keepSeparateAccount = scenarioAction({
   },
 });
 
-/**
- * The actor is being asked to sign in: the sign-in methods are on their
- * screen. Waiting on an absent id brings the actor's phone to the front
- * first, so a parked actor's screen does not read as empty.
- */
 export async function signInAsked(
   s: ProductHarness,
   actorId: string
@@ -309,11 +254,6 @@ export async function signInAsked(
   }
 }
 
-/**
- * Start a sign-in and walk away from it: the provider window never finishes
- * (the network is down, or the person closes it). The modal is left to show
- * whatever the app makes of that.
- */
 export const abandonSignIn = scenarioAction({
   name: 'abandonSignIn',
   act: async (s, actorId: string, provider: OauthProviderId = 'google') => {
@@ -322,8 +262,6 @@ export const abandonSignIn = scenarioAction({
     const method = ui.get(
       provider === 'apple' ? Handles.authMethodApple : Handles.authMethodGoogle
     );
-    // A device that never reached the server has no sign-in methods to show
-    // (they arrive with the first sync): nothing to tap, so close the modal.
     const offered = await pollUntil(
       s,
       async () => ((await method.isVisible()) ? true : null),
@@ -340,12 +278,6 @@ export const abandonSignIn = scenarioAction({
   },
 });
 
-/**
- * Confirm sign-out from the account screen.
- *
- * Dismiss the successful outcome before the next account gesture; visible
- * signed-out chrome can still be covered by the success modal.
- */
 export const signOut = scenarioAction({
   name: 'signOut',
   act: async (s, actorId: string) => {
@@ -362,17 +294,10 @@ export const signOut = scenarioAction({
   },
 });
 
-/** A tab every composition has: Profile, or the harness's bare home. */
 const HOME_TABS = [Handles.tabProfile, Handles.tabHarnessHome] as const;
 
-/** Back presses that can lie between an Account-stack screen and a tab. */
 const TAB_RETURN_PRESSES = 4;
 
-/**
- * Leave the Account stack so the tab shell is visible again. A compact
- * screen shows the tab bar only on a tab root, and Account sits under
- * Settings, so Back is pressed until a tab shows.
- */
 export const returnToTabs = scenarioAction({
   name: 'returnToTabs',
   act: async (s, actorId: string) => {
@@ -386,10 +311,8 @@ export const returnToTabs = scenarioAction({
         for (const tab of HOME_TABS) {
           if (await ui.get(tab).isVisible()) return true;
         }
-        // regression: return-to-tabs-compact-account-stack
         if (presses < TAB_RETURN_PRESSES && (await back.isVisible())) {
           presses += 1;
-          // A press on the screen being replaced is lost; the next poll looks again.
           await back.tap().catch(() => undefined);
         }
         return null;

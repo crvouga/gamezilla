@@ -6,11 +6,6 @@ import { CONFIG } from './synthetic-population.example';
 import { toConfigurationDraft } from './synthetic-population-configuration';
 import { SyntheticPopulationSettingsScreenView } from './synthetic-population-settings-screen-view';
 
-/**
- * `/admin/observatory/synthetic-users/settings`: the desired synthetic
- * population form, alone on its screen. The story id keeps its earlier
- * name (`…-config`), which the Storybook integration checks open.
- */
 const meta = {
   id: 'screens-admin-synthetic-population-config',
   title: 'Screens/Admin/Synthetic population settings',

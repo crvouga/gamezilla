@@ -9,10 +9,6 @@ import { fetchSecretFrom } from './secrets-io';
 
 const POSTGRES_URL_PREFIX = /^(postgres|postgresql):\/\//i;
 
-/**
- * Every production environment's `DATABASE_URL` that can be read. One that
- * cannot (no access, offline) is skipped; the hostname checks still apply.
- */
 async function productionDatabaseUrls(): Promise<readonly string[]> {
   const results = await Promise.allSettled(
     PRODUCTION_ENV_NAMES.map((env) => fetchSecretFrom(env, 'DATABASE_URL'))
@@ -53,7 +49,6 @@ async function validateDatabaseUrl(input: SecretInput): Promise<void> {
   }
 }
 
-/** Shape and non-production policy only. Agents must not ping this URL to validate it. */
 export async function validateReadonlyDatabaseUrl(
   input: SecretInput
 ): Promise<void> {

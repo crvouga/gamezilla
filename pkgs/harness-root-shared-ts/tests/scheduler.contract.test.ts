@@ -66,7 +66,6 @@ describe('Scheduler contract', () => {
     let scheduledAt = -1;
     let done = false;
     sched.scheduleAt(0, async () => {
-      // Two macrotask hops before scheduleAfter — quiescence wins first.
       await new Promise<void>((r) => {
         setImmediate(r);
       });
@@ -243,7 +242,6 @@ describe('Scheduler sleep', () => {
     const DAY_MS = 86_400_000;
     await sched.sleep(DAY_MS);
     expect(clock.now()).toBe(DAY_MS);
-    // One tick, not a day of them; overdue timeouts keep their order.
     expect(fired).toEqual([
       `tick@${DAY_MS}`,
       `early@${DAY_MS}`,

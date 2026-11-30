@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
 import { useThemeTokens } from '@pkgs/ui-root-client-ts/theme-context';
@@ -17,7 +15,6 @@ function Section(props: { label: string; children: JSX.Element }): JSX.Element {
   );
 }
 
-/** 1,243 faces: three shown, `+1.2K` more. */
 const CROWD: readonly number[] = Array.from({ length: 1243 }, (_, i) => i);
 
 export default function AvatarGroupExample(): JSX.Element {

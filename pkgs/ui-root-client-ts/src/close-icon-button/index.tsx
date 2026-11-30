@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ColorTokenName } from '@pkgs/ui-root-shared-ts/colors-types';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
@@ -19,7 +17,6 @@ export type CloseIconButtonProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** 20px glyph in the default 40px disc, the header icon size. */
 const ICON_SIZE = 20;
 
 /**

@@ -1,16 +1,13 @@
 import type { ContentBody } from './content-types';
 
-/** Undo and redo of one editing session; reopening begins a fresh one. */
 export type DraftEditHistory = {
   readonly earlier: readonly ContentBody[];
   readonly undone: readonly ContentBody[];
-  /** A text field whose edits still join the last undo step. */
   readonly open: TextField | null;
 };
 
 type TextField = 'title' | 'description' | 'difficulty';
 
-/** Bounds memory for one session; the oldest choices go first. */
 export const DRAFT_EDIT_HISTORY_LIMIT = 100;
 
 export const FRESH_DRAFT_EDIT_HISTORY: DraftEditHistory = {
@@ -28,7 +25,6 @@ function same(a: ContentBody, b: ContentBody): boolean {
   );
 }
 
-/** The one text field an edit changed, if that is all it changed. */
 function textField(from: ContentBody, to: ContentBody): TextField | null {
   if (from.definition !== to.definition) return null;
   const changed = (['title', 'description', 'difficulty'] as const).filter(
@@ -37,11 +33,6 @@ function textField(from: ContentBody, to: ContentBody): TextField | null {
   return changed.length === 1 ? (changed[0] ?? null) : null;
 }
 
-/**
- * A different body adds an undo step and removes redo. Consecutive edits of
- * one text field join a single step until `closeDraftEditStep` (its save
- * settled), so typing a word is one step. An unchanged body adds nothing.
- */
 export function recordDraftEdit(
   history: DraftEditHistory,
   current: ContentBody,

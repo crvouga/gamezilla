@@ -4,7 +4,6 @@ import { pongReactionTicks } from './pong-bot';
 import { pongConfig } from './pong-config';
 import { parsePongInput } from './pong-state';
 
-/** The population drives the real slider; the normal replica assigns input ticks and sequences. */
 export function pongAutomation(
   simulation: RegisteredSimulation
 ): NonNullable<SimulationGame['continuousAutomation']> {
@@ -17,7 +16,6 @@ export function pongAutomation(
     choose(position, side, context) {
       const state = simulation.codec.decode(position);
       if (state === null || simulation.result(state) !== null) return null;
-      // This is the bot's reaction clock, not the authority's committed tick.
       const tick =
         1 + Math.floor(context.elapsedMs / intervalMs) * reactionTicks;
       return simulation.bots!.input(state, side, context.strength ?? 'medium', {

@@ -41,7 +41,6 @@ test("a watcher in an offline host's space reaches their own puzzle stats", asyn
   if (link === null) throw new Error('alice is not in a space');
   await s.apply(focusActor, 'bob');
   await s.apply(joinViaLink, 'bob', link);
-  // The host goes offline: the space Bob is in stops following anyone.
   await s.apply(partition, 'alice');
   await s.apply(refreshActorConnection, 'alice');
   await s.apply(refreshActorQueries, 'alice');

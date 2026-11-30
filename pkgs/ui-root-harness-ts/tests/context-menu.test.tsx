@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { auditTree, formatFailure } from '@pkgs/a11y-shared-ts/audit';
 import {
@@ -88,7 +86,6 @@ function Harness(props: {
 function openFrom(testid: string): void {
   const opener = screen.getByTestId('open');
   screen.getByTestId(testid).focus();
-  // Opening by the keyboard keeps focus where it was until the menu takes it.
   fireEvent.click(opener);
 }
 
@@ -107,7 +104,6 @@ describe('ContextMenu', () => {
     ]);
     expect(screen.getAllByRole('separator')).toHaveLength(1);
     const css = cssOf(mustQuery('[data-component="FloatingMenuPanel"]'));
-    // Below the point by the 6px gap, starting at it.
     expect(css).toContain('top:206px');
     expect(css).toContain('left:100px');
     expect(css).toContain(`width:${CONTEXT_MENU_WIDTH}px`);

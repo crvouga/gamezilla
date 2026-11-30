@@ -1,10 +1,3 @@
-/**
- * The critical journeys' host in the harness: one actor on the full
- * composition, every gesture applied as a scenario action (pumped virtual
- * time). A guest is a second actor. Each scenario opens a fresh harness,
- * so nothing needs undoing.
- */
-
 import { restartApp, spawnActor } from '@libs/harness-ts/actions';
 import {
   actorUi,
@@ -37,7 +30,6 @@ const journeyGestures = scenarioAction({
   },
 });
 
-/** A parked actor's screen reads as empty until their tree is in front. */
 const focusActor = scenarioAction({
   name: 'focusActor',
   act: async (s, actorId: string) => {
@@ -79,8 +71,6 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
     );
   };
   const act = async (name: string, gestures: JourneyGestures) => {
-    // The guest's last gesture parks Alice. An instant visibility check then
-    // reads her game as gone and the journey tries to host another space.
     await w.s.apply(focusActor, HOST);
     await w.s.apply(journeyGestures, HOST, name, gestures);
   };
@@ -95,7 +85,6 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
     get browser() {
       return browser;
     },
-    // The harness runs the test build: the puzzle board carries its answers.
     showsPuzzleAnswers: true,
     open: async (access) => {
       if (access === 'anonymous') {
@@ -104,7 +93,6 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
         return;
       }
       await w.s.apply(signInWithGoogle, HOST);
-      // The production runner's post-sign-in check, proven on the harness's session.
       await act('confirmSignedIn', confirmSignedIn);
       await readBrowser();
     },
@@ -146,7 +134,6 @@ export function harnessJourneyHost(w: Pick<HarnessWorld, 's'>): JourneyHost {
     openLink: (link) => w.s.apply(openActorLink, HOST, link),
     openGuest: (link) => w.s.apply(openActorLink, guestId, link),
     offline: async () => {
-      // regression: journey-offline-live-browser-capability
       await w.s.apply(setWorkOfflineFromCurrentPlace, HOST, true);
       await w.s.advanceTime(1000);
     },

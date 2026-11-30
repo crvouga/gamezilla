@@ -6,7 +6,6 @@ import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 let contractClock: Clock | undefined;
 let contractTimers: Timers | undefined;
 
-/** Bind wall/virtual clock+timers from the test factory (*.test.ts). */
 export function bindContractIo(clock: Clock, timers: Timers): void {
   contractClock = clock;
   contractTimers = timers;
@@ -61,13 +60,6 @@ export function collect(
   return { items, unsub };
 }
 
-/**
- * Resolve once `ps`'s subscription to `topic` is live at the broker, then
- * clear the probe from `items`. `subscribe` is fire-and-forget; a self-publish
- * travels the subscriber's own connection behind its SUBSCRIBE, so once it
- * echoes back, a publish from any other connection will be delivered instead
- * of dropped for lack of a subscriber.
- */
 export async function awaitSubscriptionLive(
   ps: PubSub,
   topic: string,

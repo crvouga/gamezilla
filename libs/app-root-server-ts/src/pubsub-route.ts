@@ -13,14 +13,8 @@ import {
 import { isAuthErrorBody } from '@pkgs/sync-engine-server-ts/auth-error';
 import { Hono } from 'hono';
 
-/** Answered by the hub to show the publish path works; nobody is granted it. */
 export const PUBSUB_HEALTH_TOPIC = 'health-ping';
 
-/**
- * Browsers cannot set headers on a WebSocket, so the session bearer and the
- * install id also arrive as `?token=` / `?anonId=`; they are read exactly as
- * the sync routes read the headers.
- */
 function sessionRequest(request: Request): Request {
   const url = new URL(request.url);
   const headers = new Headers(request.headers);
@@ -35,20 +29,6 @@ function isWebSocketUpgrade(request: Request): boolean {
   return request.headers.get('upgrade')?.toLowerCase() === 'websocket';
 }
 
-/**
- * `GET /api/pubsub` — the live-update WebSocket.
- *
- * The session is resolved as for sync (an unknown or expired one is `401`),
- * and the topics the person may hear are decided now, from the stored rows:
- * their own, the runtime config, and whatever the composed subs grant
- * (`pubsubTopics`, which decide permission-gated topics through
- * `@libs/permissions`). The upgrade then goes to the pub/sub hub Durable
- * Object with those grants in a header only this gateway sets. A plain
- * `GET` answers `426` once the session is good, without connecting.
- *
- * `GET /api/pubsub/health` publishes on a topic nobody is granted, to show
- * that this deployment can pass messages on.
- */
 export function createPubSubApp(servers: ComposedSubServers) {
   return new Hono<ApiHonoEnv>()
     .get('/pubsub/health', async (c) => {
@@ -67,7 +47,6 @@ export function createPubSubApp(servers: ComposedSubServers) {
       if (!isWebSocketUpgrade(c.req.raw)) {
         return c.json({ error: 'upgrade_required' }, 426);
       }
-      // Hosts that serve the app without Worker bindings have no `c.env`.
       const hub = (c.env as ApiHonoEnv['Bindings'] | undefined)?.PUBSUB_HUB;
       if (hub === undefined) return c.json({ error: 'unavailable' }, 503);
       const store = requireRequestStore();
@@ -83,7 +62,6 @@ export function createPubSubApp(servers: ComposedSubServers) {
         HUB_GRANTS_HEADER,
         encodeHubGrants(pubsubTopicsForActor(auth.actorId, featureTopics))
       );
-      // `new Request(original, init)` keeps the upgrade; see the room gateway.
       return hub
         .get(hub.idFromName(PUBSUB_HUB_NAME))
         .fetch(new Request(c.req.raw, { headers }));

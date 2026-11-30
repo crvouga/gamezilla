@@ -24,7 +24,6 @@ import { ProductHarnessPubSubTopicsPane } from './product-harness-pubsub-topics-
 import { ProductHarnessRoomDbPane } from './product-harness-room-db-pane';
 import { SqlNotebookPane } from './sql-notebook-pane';
 
-/** One view of a node: kept mounted, shown only while its tab is picked. */
 function ViewSlot(props: {
   readonly active: boolean;
   readonly children: JSX.Element;
@@ -36,7 +35,6 @@ function ViewSlot(props: {
   );
 }
 
-/** Every node panel: fills its column on the canvas fill and clips. */
 function NodePanel(props: { readonly children: JSX.Element }) {
   return (
     <Surface tone="background" grow overflow="hidden">
@@ -45,7 +43,6 @@ function NodePanel(props: { readonly children: JSX.Element }) {
   );
 }
 
-/** The product's own `App`, whichever the actor's view names. */
 function ActorApp(props: {
   readonly view: Extract<ProductHarnessActorView, { kind: 'solid' }>;
 }) {
@@ -63,8 +60,6 @@ function ActorView(props: { readonly actor: ProductHarnessActor }) {
         when={props.actor.view.kind === 'solid' ? props.actor.view : false}
       >
         {(view) => (
-          // `history` is owned by the session actor so the MemoryRouter
-          // location survives `snapshotEpoch` remounts.
           <EmbeddedFrame title={props.actor.id}>
             <ActorApp view={view()} />
           </EmbeddedFrame>
@@ -86,7 +81,6 @@ function resolvePane(
 
 export function ClientProductHarnessPanel(props: {
   readonly actor: ProductHarnessActor;
-  /** Bumps when a snapshot is restored; the client's app is then rebuilt. */
   readonly snapshotEpoch: number;
 }) {
   const productKey = () => `${props.actor.id}:${props.snapshotEpoch}`;

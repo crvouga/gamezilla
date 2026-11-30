@@ -2,7 +2,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorLocalSql } from '@libs/harness-ts/identity';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Read-only context for a request propagation failure; never an oracle. */
 export async function requestSharingDiagnostics(
   s: ProductHarness
 ): Promise<string> {

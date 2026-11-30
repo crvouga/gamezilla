@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { ExportChoice } from '@libs/account-privacy-client-ts/export-choice';
 import type { PrivacyActionAccess } from '@libs/account-privacy-client-ts/privacy-action-access';

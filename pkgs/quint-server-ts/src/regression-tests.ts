@@ -10,14 +10,11 @@ import type { TraceRun } from './trace-runs';
 import { runContext, runName, runObligation } from './trace-runs';
 import { traceTimeout } from './wall-io';
 
-/** Pinned histories share the model's world, assertions, evidence and sharding. */
 export function registerRegressionTraces(input: {
   readonly options: RunModelOptions;
   readonly binding: QuintBinding<unknown>;
-  /** Whether `run` of the `index`-th pinned history belongs to this slice. */
   readonly mine: (index: number, run: TraceRun) => boolean;
   readonly record: RecordObligation;
-  /** The model's runs: each replays every pinned history. */
   readonly runs: readonly TraceRun[];
 }): void {
   for (const [index, regression] of (

@@ -6,7 +6,6 @@ import {
 import type { OpenHarnessOptions } from '@libs/harness-ts/mode';
 import type { OpenHarness } from '@libs/harness-ts/open-harness';
 
-/** Connect Four's own suites run with Connect Four as the only game. */
 const CONNECT_FOUR_SYSTEM = gameSystem('connect-four', [
   CONNECT_FOUR_HARNESS_GAME,
 ]);

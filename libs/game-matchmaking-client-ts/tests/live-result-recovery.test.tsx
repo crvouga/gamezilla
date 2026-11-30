@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { afterEach, expect, test } from 'bun:test';
 import { useDeadlineSettle } from '@libs/game-matchmaking-client-ts/use-deadline-settle';
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
@@ -37,7 +35,6 @@ test.each([
         stored,
         game: () => winner,
         online: () => true,
-        // The server has already committed the result. Settling it writes nothing.
         settle: async () => {
           requests.push(props.person);
           await accepted.promise;

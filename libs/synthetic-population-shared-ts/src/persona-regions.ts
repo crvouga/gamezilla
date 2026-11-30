@@ -1,9 +1,3 @@
-/**
- * Real home regions a Synthetic User comes from, with their IANA time zone
- * and its standard offset from UTC in minutes. Daily schedules keep to
- * standard time all year: a Synthetic User's day does not move with
- * daylight saving.
- */
 export const HOME_REGIONS: readonly {
   readonly region: string;
   readonly timeZone: string;

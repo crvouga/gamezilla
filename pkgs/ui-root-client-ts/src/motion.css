@@ -1,14 +1,4 @@
-/* Surface motion: how overlays, disclosures, swaps and placeholders come
-   and go. Durations and curves are the motion tokens; the device setting
-   (here) and the in-app setting (`skin.css`) keep everything still. */
-
 @layer components {
-  /* Surface motion, only ever in answer to a tap: what floats above content
-     (menus, popovers) fades in and settles 4px in 150ms; dialogs (every
-     modal, at every width, centered) fade with a slight scale and scrims fade, all
-     in 200ms. The standard ease-out curve, inside the brief's 120-240ms, and
-     nothing moves under reduced motion (the media query here, the app
-     setting in `skin.css`). */
   .surfaceEnter {
     animation: ui-surface-enter var(--ui-duration-fast)
       var(--ui-easing-standard) both;
@@ -44,10 +34,6 @@
     }
   }
 
-  /* Leaving reverses the entrance, a step faster (150ms) on the exit
-     curve, so a dismissed surface gets out of the way. `createPresence`
-     (src/presence.ts) keeps it mounted, `inert`, under `data-ending-style`
-     until these finish; a tap during the exit lands on what it uncovers. */
   :is([data-ending-style], [data-ending-style] *):is(
     .surfaceEnter,
     .dialogEnter,
@@ -97,9 +83,6 @@
     }
   }
 
-  /* A disclosure's body fades and settles in as it opens and back out as
-     it closes; ui-sdk keeps it mounted under `data-ending-style` until the
-     fade ends. Its chevron turns on the same beat. */
   .disclosurePanel {
     transition:
       opacity var(--ui-duration-fast) var(--ui-easing-standard),
@@ -115,8 +98,6 @@
     transition-timing-function: var(--ui-easing-exit);
   }
 
-  /* `FadeSwitch`: the new step fades in; two identical keyframes let each
-     swap restart it without remounting. */
   .fadeSwitch[data-swap="odd"] {
     animation: ui-swap-odd var(--ui-duration-fast) var(--ui-easing-standard)
       both;
@@ -155,9 +136,6 @@
   }
 }
 
-/* Skeleton (`skeleton.tsx`): a subtle opacity pulse on the `surface-muted`
-   placeholder. Half a breath, the standard curve; reduced motion holds it
-   still. */
 @layer components {
   .skeleton {
     animation: ui-skeleton-pulse calc(var(--ui-duration-breathe) / 2)
@@ -181,10 +159,6 @@
   }
 }
 
-/* An idle wait breathes (a reconnecting status light in `skin.css`).
-   Opacity and scale only; reduced motion stops it where it is used. Module
-   stylesheets keep their own keyframes, since CSS modules scope animation
-   names. */
 @layer components {
   @keyframes ui-breathe {
     0%,
@@ -198,10 +172,6 @@
     }
   }
 
-  /* The shell's one shared element: an open space and its minimized pill
-     share the `live-space` name, so minimizing shrinks the space into the
-     pill (`runShellTransition`); reopening is immediate. The rest of the
-     page cross-fades on the same beat. */
   ::view-transition-group(live-space) {
     animation-duration: var(--ui-duration-slow);
     animation-timing-function: var(--ui-easing-standard);
@@ -212,8 +182,6 @@
     animation-duration: var(--ui-duration-normal);
   }
 
-  /* Reduced motion, from the device or the app's own setting: nothing
-     travels; old and new simply fade. */
   @media (prefers-reduced-motion: reduce) {
     ::view-transition-group(*) {
       animation: none;
@@ -225,8 +193,6 @@
   }
 }
 
-/* A load that settles at once never flashes: the block holds its place but
-   shows only once the wait is long enough to notice. */
 .loadingReveal {
   animation: ui-loading-reveal var(--ui-duration-fast) var(--ui-easing-standard)
     var(--ui-duration-slow) both;

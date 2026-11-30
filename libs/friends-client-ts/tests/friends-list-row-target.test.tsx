@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A friends-list row ends in one thing: Join while the friend is in a live
- * space, otherwise the chevron that says the row opens them.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { FriendsListScreenView } from '@libs/friends-client-ts/friends-list-screen-view';
 import type { Friend } from '@libs/friends-shared-ts/friends-types';
@@ -81,7 +76,6 @@ function renderList(): HTMLElement {
   return container;
 }
 
-/** The row's end: what sits beside the pressable face and name. */
 function rowEnd(container: HTMLElement, username: string) {
   const press = container.querySelector(
     `[data-testid="${Handles.friendsListRow(username)}"]`

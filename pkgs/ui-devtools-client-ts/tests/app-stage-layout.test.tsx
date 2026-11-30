@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { AppStage } from '@pkgs/ui-devtools-client-ts/app-stage';
 import { renderUi } from './render';
@@ -26,9 +24,6 @@ test('a view that is not on show stays in the layout, out of sight and out of re
     if (element === null) throw new Error(`no view ${id}`);
     return element;
   };
-  // `display: none` gives a view no size: an app that lays itself out by the
-  // room it has would then lay out for no room, and visibly correct itself
-  // when shown.
   expect(view('bob').classList.contains('hidden')).toBe(false);
   expect(view('bob').classList.contains('invisible')).toBe(true);
   expect(view('bob').hasAttribute('inert')).toBe(true);

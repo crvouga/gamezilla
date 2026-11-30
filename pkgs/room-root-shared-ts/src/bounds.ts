@@ -1,18 +1,9 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-/**
- * Static resource bounds for the room engine (Tiger Style).
- * Over-bound command enqueue / roster / welcome batch → `room.error/rate-limited`
- * or a truncated welcome the client catch-ups via `sync`.
- */
-
-/** Max durable + in-memory outbound commands per client. */
 export const MAX_PENDING_OUTBOUND_COMMANDS = 256;
 
-/** Max log entries in a single welcome frame (client re-syncs for the rest). */
 export const MAX_WELCOME_ENTRIES_PER_FRAME = 512;
 
-/** Max live connections in a room roster. */
 export const MAX_ROSTER_SIZE = 64;
 
 assert.ok(

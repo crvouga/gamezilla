@@ -26,7 +26,6 @@ export function useNotifications(options?: {
   const shell = useNotificationsShell();
   const clock = useClock();
   const { t } = useLingui();
-  // The groups' headings, in the reader's language.
   const sectionTitle = (key: string): string => {
     if (key === NEEDS_YOU_SECTION_KEY) return t`Needs you`;
     if (key === 'today') return t`Today`;
@@ -34,8 +33,6 @@ export function useNotifications(options?: {
     if (key === 'this_week') return t`This week`;
     return t`Earlier`;
   };
-  // A filter the caller names wins each time it changes; without one the
-  // person's own choice stands.
   const [filter, setFilter] = createSignal<NotificationFilter>(
     (chosen) => options?.filter ?? chosen ?? 'all'
   );

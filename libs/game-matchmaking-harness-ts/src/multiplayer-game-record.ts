@@ -3,7 +3,6 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { bringToFront } from '@libs/harness-ts/observations';
 import { onMultiplayerPlace } from './multiplayer-places';
 
-/** The copy controls a matched game's screen offers once it is over with a result. */
 const COPY_CONTROLS = {
   'game record': 'multiplayer-copy-game-record',
   'final position': 'multiplayer-copy-final-position',
@@ -18,7 +17,6 @@ function clipboardOf(s: ProductHarness, actorId: string) {
   return actor.device;
 }
 
-/** Open an available record and restore the place the person was reading. */
 async function withGameRecord<T>(
   s: ProductHarness,
   actor: string,
@@ -41,24 +39,18 @@ async function withGameRecord<T>(
   });
 }
 
-/** What a person's matched-game screen offers them to copy. */
 export async function gameRecordOffered(
   s: ProductHarness,
   actor: string
 ): Promise<{ readonly gameRecord: boolean; readonly finalPosition: boolean }> {
   await bringToFront(s, actor);
   const ui = await actorUi(s, actor);
-  // What a finished game offers to keep is with its moves, one row away.
   return withGameRecord(s, actor, async () => ({
     gameRecord: await ui.get(COPY_CONTROLS['game record']).isVisible(),
     finalPosition: await ui.get(COPY_CONTROLS['final position']).isVisible(),
   }));
 }
 
-/**
- * The person copies the game record or the final position the matched-game
- * screen in front of them offers, and the copy lands on their device.
- */
 export const copyShownMultiplayerText = scenarioAction({
   name: 'copyShownMultiplayerText',
   act: async (s, actor: string, what: MultiplayerCopy) => {
@@ -78,7 +70,6 @@ export const copyShownMultiplayerText = scenarioAction({
   },
 });
 
-/** What the person last copied on this device; null before anything was. */
 export async function copiedMultiplayerText(
   s: ProductHarness,
   actor: string

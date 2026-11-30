@@ -4,7 +4,6 @@ import { CONFLICT_RETRY_ATTEMPTS } from '@pkgs/sql-client-root-shared-ts/conflic
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { openDueWork } from './due-work-fixture';
 
-/** Inject the error at commit so the real SQLite transaction rolls back its inserts. */
 function conflictAtCommit(db: SqlClient, failures: number, code: string) {
   let transactions = 0;
   const client: SqlClient = {

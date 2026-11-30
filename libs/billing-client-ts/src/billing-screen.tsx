@@ -1,12 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `/more/billing` — the membership screen. Reads everything locally (the
- * synced membership row, the permission system's decisions) so it renders
- * offline, and opens the provider's hosted checkout or portal for anything
- * that changes money. What a denied subscribe unlocks is the permission
- * system's to say.
- */
-
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useCurrentUser } from '@libs/auth-client-ts/use-current-user';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
@@ -74,7 +65,6 @@ function useBillingView(
       graceMs: config().billing_grace_period_ms,
       confirmedAtMs: engine.status().lastSyncedAtMs,
       online: engine.status().online,
-      // A saved checkout return not yet read back could still forbid paying.
       loading: membership.loading() || !checkoutReturn.ready(),
       checkoutReturnedAtMs: checkoutReturn.returnedAtMs(),
     }),
@@ -83,11 +73,6 @@ function useBillingView(
   return createMemo(() => buildBillingView(input()));
 }
 
-/**
- * Record a paid return from checkout (its mark in the address) on the device,
- * and drop the mark from the address: opening it again later (a reload, a
- * saved tab) is not a return from paying.
- */
 function useCheckoutReturnTracking(): CheckoutReturn {
   const checkoutReturn = useCheckoutReturn();
   const params = useLocalSearchParams();
@@ -100,15 +85,11 @@ function useCheckoutReturnTracking(): CheckoutReturn {
     () => isPaidCheckoutReturn(params()[CHECKOUT_RETURN_PARAM]),
     (paidReturn) => {
       if (!paidReturn) return;
-      // The mark in the address is the event; what is saved and where the
-      // screen lives are only looked up when it arrives.
       const query = untrack(params);
       if (untrack(checkoutReturn.returnedAtMs) === null) {
         checkoutReturn.mark(clock.now());
       }
       router.replace(untrack(pathname));
-      // The checkout id leaves with the address. Confirm it now so the
-      // membership does not wait for the provider's news.
       void confirmCheckoutReturn({
         params: query,
         confirm,
@@ -134,8 +115,6 @@ export function BillingScreen(): JSX.Element {
   const clock = useClock();
   const [awaitingPlus, setAwaitingPlus] = createSignal(false);
   const welcome = usePlusWelcome();
-  // Checkout answers a hosting invitation. Confirming an existing membership
-  // after a connection returns does not.
   createEffect(
     () => awaitingPlus() && view().tier === 'paid',
     (paid) => {
@@ -144,7 +123,6 @@ export function BillingScreen(): JSX.Element {
       setAwaitingPlus(false);
     }
   );
-  // The paid checkout's membership has shown: nothing is waiting any more.
   createEffect(
     () => {
       const state = view().state;

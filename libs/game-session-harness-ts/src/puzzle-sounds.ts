@@ -1,17 +1,9 @@
-/**
- * What a solver hears of a game's puzzles: the sounds the app's audio
- * actually played on their device (its recording playback port), each as
- * the game names it (`HarnessGame.puzzleSounds`); the app's other sounds
- * are not the puzzle's.
- */
-
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { soundSourceKey } from '@libs/harness-ts/sound-source';
 import { puzzleLineLayout } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { PuzzleSoundKind, TurnHarnessGame } from './harness-game';
 import { turnHarnessGameOf } from './harness-game-of';
 
-/** The declared continuation: the correct cue, the solver's move and any reply. */
 export function puzzleContinuationSounds(
   game: TurnHarnessGame
 ): readonly PuzzleSoundKind[] {
@@ -25,7 +17,6 @@ export function puzzleContinuationSounds(
   ];
 }
 
-/** Every puzzle sound `gameId`'s puzzles played on the device, oldest first. */
 export async function readPuzzleSoundsPlayed(
   s: ProductHarness,
   actorId: string,
@@ -34,7 +25,6 @@ export async function readPuzzleSoundsPlayed(
   return (await readPuzzleSoundEvidence(s, actorId, gameId)).sounds;
 }
 
-/** Retain device sources beside their recognized cues for failed hearing checks. */
 export async function readPuzzleSoundEvidence(
   s: ProductHarness,
   actorId: string,

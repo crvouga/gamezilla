@@ -1,13 +1,3 @@
-/**
- * Stripe offer reconcile — the offer is the source of truth for the product,
- * prices, the hosted portal configuration and the webhook endpoint.
- *
- * Identity at Stripe:
- *   - products by `metadata.catalog_product_id`
- *   - prices by `lookup_key`
- *   - portal configuration by `metadata.catalog_portal_configuration_id`
- *   - webhook endpoint by `url`
- */
 import type {
   CancellationReason,
   OfferPriceSpec,
@@ -21,7 +11,6 @@ import { STRIPE_MEMBERSHIP_CALLBACK_EVENTS } from './callback-events';
 type StripeCancellationReason =
   Stripe.BillingPortal.ConfigurationCreateParams.Features.SubscriptionCancel.CancellationReason.Option;
 
-/** Our cancellation reasons in Stripe's words (the same words, today). */
 const STRIPE_CANCELLATION_REASON: Readonly<
   Record<CancellationReason, StripeCancellationReason>
 > = {
@@ -44,19 +33,15 @@ import {
   priceProductId,
 } from './offer-price-compare';
 
-/** Stripe product metadata key used to match the offer product id. */
 export const STRIPE_CATALOG_PRODUCT_METADATA_KEY =
   'catalog_product_id' as const;
-/** Stripe portal-configuration metadata key used to match our configuration. */
 export const STRIPE_PORTAL_CONFIGURATION_METADATA_KEY =
   'catalog_portal_configuration_id' as const;
-/** The single portal configuration this product manages. */
 export const STRIPE_PORTAL_CONFIGURATION_ID = 'default' as const;
 
 const TAG = 'stripe reconcile offer';
 
 export type OfferReconcileContext = {
-  /** Absolute URL the provider must POST subscription callbacks to. */
   readonly callbackUrl: string;
 };
 
@@ -266,11 +251,6 @@ async function reconcileOnePrice(args: {
 type PortalFeaturesParam =
   Stripe.BillingPortal.ConfigurationCreateParams['features'];
 
-/**
- * A trial goes on when its plan changes in the portal; Stripe's default
- * (`end_trial`) ends it and bills at once. stripe-node types the setting from
- * 19.x (`2025-09-30.clover`); the API takes it at every version.
- */
 const TRIAL_UPDATE_BEHAVIOR = 'continue_trial';
 
 type WithTrialUpdateBehavior = {
@@ -320,12 +300,10 @@ function sameStringSet(a: readonly string[], b: readonly string[]): boolean {
   return sorted.every((value, index) => value === wanted[index]);
 }
 
-/** Stripe models "unset" as `''`; treat anything but an array as empty. */
 function stringList(value: unknown): readonly string[] {
   return Array.isArray(value) ? (value as readonly string[]) : [];
 }
 
-/** Prices of the first product in an (emptyable) `subscription_update.products`. */
 function firstProductPrices(value: unknown): readonly string[] {
   if (!Array.isArray(value)) return [];
   const first = value[0] as { readonly prices?: unknown } | undefined;
@@ -427,9 +405,6 @@ async function reconcileWebhookEndpoint(args: {
 }): Promise<string> {
   const wantedEvents = Object.keys(STRIPE_MEMBERSHIP_CALLBACK_EVENTS);
   const listed = await args.stripe.webhookEndpoints.list({ limit: 100 });
-  // Ours is the one at the callback URL, else the one we described: when the
-  // callback path moves, the endpoint moves with it and keeps its signing
-  // secret, rather than a second endpoint appearing with a new one.
   const live =
     listed.data.find((e) => e.url === args.ctx.callbackUrl) ??
     listed.data.find((e) => e.description === args.description) ??

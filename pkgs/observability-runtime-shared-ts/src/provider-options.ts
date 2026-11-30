@@ -23,8 +23,6 @@ export function createProviderConfig(
   exportMode: 'batch' | 'flush'
 ): TracerConfig {
   if (options.registerGlobal !== false) installLogEventBridge();
-  // Always installed: a server has no process-wide identity, only the scope
-  // each request binds.
   const processors: SpanProcessor[] = [
     new IdentitySpanProcessor(options.identity),
   ];

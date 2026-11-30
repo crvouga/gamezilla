@@ -1,4 +1,4 @@
-// @io-wall-ok — canonical static Storybook regression adapter.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { test } from '@playwright/test';
 import { visualScenarios } from '../../storybook/scenarios';
@@ -13,7 +13,6 @@ const index = JSON.parse(
   entries: Record<string, { id: string; type: string; importPath: string }>;
 };
 
-// regression: word-tiles-phone-action-overload
 // regression: word-tiles-cramped-precision-window
 for (const id of [
   'screens-games-word-tiles-board--your-turn',

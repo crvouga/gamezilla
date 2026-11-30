@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import {
@@ -99,8 +97,6 @@ export function RadioGroup(props: RadioGroupProps): JSX.Element {
   );
 }
 
-/** Checked is the soft tint with a `primary-strong` edge and dot: the dot,
- * not only the color, marks it. */
 function RadioMark(props: { checked: boolean }): JSX.Element {
   return (
     <span
@@ -154,7 +150,6 @@ export function Radio(props: RadioProps): JSX.Element {
       </SdkRadio>
       <Show when={props.description} keyed>
         {(description) => (
-          // Under the label: past the mark (20), the gap (8) and the inset (4).
           <span class="text textCaption ps-ui-2xl" id={`${id}-description`}>
             {description}
           </span>

@@ -31,7 +31,6 @@ export type UserRecord = {
   last_error: string | null;
   inspection_requested_at: string | null;
   inspection: unknown;
-  /** Who the Synthetic User is as a player; `null` for a row from before personas. */
   persona: Persona | null;
   created_at: string;
   updated_at: string;
@@ -90,7 +89,6 @@ export function isoAt(ms: number): string {
   return new Date(ms).toISOString();
 }
 
-/** The persisted persona, or `null` when the row predates personas or is damaged. */
 export function personaOf(value: unknown): Persona | null {
   let decoded: unknown;
   try {

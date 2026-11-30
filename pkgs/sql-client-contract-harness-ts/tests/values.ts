@@ -2,7 +2,6 @@ import { arbJsonValue } from '@pkgs/property-shared-ts/json';
 import fc from 'fast-check';
 import type { LogicalColumnType } from './canonical-dump';
 
-/** Integer landmines that surface as Postgres int8 / SQLite INTEGER. */
 export const INTEGER_LANDMINES: readonly number[] = [
   0,
   1,
@@ -13,7 +12,6 @@ export const INTEGER_LANDMINES: readonly number[] = [
   Number.MAX_SAFE_INTEGER,
 ];
 
-/** Values too large for Number — bind as decimal string, SELECT still returns int8. */
 export const UNSAFE_INTEGER_STRINGS: readonly string[] = [
   String(BigInt(Number.MAX_SAFE_INTEGER) + 1n),
   String(-(BigInt(Number.MAX_SAFE_INTEGER) + 1n)),
@@ -26,8 +24,6 @@ export const arbSafeInteger = (): fc.Arbitrary<number> =>
   );
 
 export const arbIntegerBind = (): fc.Arbitrary<number | string> =>
-  // Safe integers only for insert roundtrip / portable agreement.
-  // Unsafe int8 landmines live in wire-safety + bug-bigint pin via SELECT casts.
   arbSafeInteger();
 
 const ISO_TIMESTAMPS = [

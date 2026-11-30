@@ -5,7 +5,6 @@ import { hostSetup, mountFrame, setupProps } from './frame-fixture';
 
 afterEach(cleanup);
 
-/** The person's own private setup, open on its place. */
 function arranging(state: {
   complete: boolean;
   ready?: boolean;
@@ -42,12 +41,6 @@ const docked = (): (string | undefined)[] =>
   );
 
 // regression: private-setup-dock-covers-placement
-// On a 390x844 phone the dock under a private setup was 215px tall: two
-// lines of status, a two-line hint, an "I'm ready" that could not be
-// pressed and a row of two commands. It left 573px for Battleship's 684px
-// of placement tools, so the grid being placed on started under the dock.
-// While the setup is incomplete the dock holds one status line and the two
-// commands that can be pressed (110px): the hint is read above the board.
 test.each([390, 1440] as const)(
   'at %ipx an incomplete setup docks one line and only commands that can be pressed',
   (width) => {
@@ -58,7 +51,6 @@ test.each([390, 1440] as const)(
     ]);
     expect(screen.queryByTestId('game-session-ready')).toBeNull();
     expect(dock().textContent).toContain('Your private setup is incomplete.');
-    // What getting ready still needs is said once, above the board.
     const hint = screen.getByTestId('game-session-setup-hint');
     expect(hint.textContent).toContain('Then you can get ready.');
     expect(dock().contains(hint)).toBe(false);

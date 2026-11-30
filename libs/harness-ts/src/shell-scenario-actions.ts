@@ -24,11 +24,6 @@ import {
   tryRemoveSignInMethod,
 } from './sign-in-method-actions';
 
-/**
- * Scenario actions every composition has: the shell, and auth — signing in
- * with either provider, linking decisions, the account's sign-in methods,
- * and the account holder acting at Apple.
- */
 export const SHELL_SCENARIO_ACTIONS = [
   openSettings,
   openAccount,

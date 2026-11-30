@@ -12,7 +12,6 @@ export type CourtControls = {
   readonly onRelease: () => void;
 };
 
-/** Raw device events end here; consumers receive normalized directions and court fractions. */
 export function paddleCourtInput(props: CourtControls) {
   const pointers = new Map<number, CourtSide>();
   let heldCourt: HTMLElement | undefined;
@@ -191,7 +190,6 @@ export const { Root: CourtSurface } = createParts(court, { root: 'div' });
 
 const PADDLE_KEYS = new Set(['arrowup', 'arrowdown', 'w', 's']);
 
-/** An interruption ends held input; returning always requires a fresh action. */
 export function useCourtInputLifecycle(
   props: CourtControls,
   release: (sides?: readonly CourtSide[]) => void,
@@ -204,7 +202,6 @@ export function useCourtInputLifecycle(
         previous?.enabled === true &&
         (!next.enabled || previous.sides.join() !== next.sides.join())
       )
-        // The host's handlers are called, not followed.
         untrack(() => release(previous.sides));
     }
   );
@@ -213,9 +210,6 @@ export function useCourtInputLifecycle(
     const visibility = () => {
       if (document.visibilityState === 'hidden') release();
     };
-    // A paddle key pressed while nothing has focus goes to the court, so
-    // play starts without first tabbing to it. Focus anywhere else (a
-    // field, a dialog, a button) keeps its keys.
     const enter = (event: KeyboardEvent) => {
       const target = court();
       const name = event.key.toLowerCase();
@@ -226,11 +220,9 @@ export function useCourtInputLifecycle(
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
-        // Only keys aimed at nothing in particular: the page itself.
         (event.target !== document.body &&
           event.target !== document.documentElement) ||
         !PADDLE_KEYS.has(name) ||
-        // W and S move only the left paddle.
         ((name === 'w' || name === 's') && !props.controlled.includes('first'))
       )
         return;

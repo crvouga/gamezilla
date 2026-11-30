@@ -1,8 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The injected `copy` sink records payloads in native Storybook Actions.
- */
-
 import {
   JsonView,
   type JsonViewProps,

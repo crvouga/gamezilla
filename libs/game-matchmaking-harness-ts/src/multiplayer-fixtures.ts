@@ -17,7 +17,6 @@ import { chooseKnownSetups } from './multiplayer-setups';
 import { multiplayerSpaceId } from './multiplayer-spaces';
 import { holdOpponentPool } from './opponent-pool-hold';
 
-/** Fixture writes are actual mutation bodies, with normal captured sync pushes. */
 export const givenOpponentSearch = scenarioAction<
   [actor: string, timeControl: string, requestId?: string]
 >({
@@ -40,17 +39,12 @@ export const givenOpponentSearch = scenarioAction<
   },
 });
 
-/**
- * The formation pass. `firstIsWhite` fixes the chance that settles equal
- * colour balances, for a setup that names the colours.
- */
 export const pairGameOpponents = scenarioAction<
   [actor?: string, firstIsWhite?: boolean]
 >({
   name: 'pairGameOpponents',
   act: async (s, actor = 'alice', firstIsWhite?: boolean) => {
     await holdOpponentPool(s);
-    // The pass may run again after its first attempt: keep everyone it formed.
     const formed = new Set<string>();
     await multiplayerFixture(s, actor, async (tx) => {
       const pass = await formGameMatches(
@@ -67,35 +61,26 @@ export const pairGameOpponents = scenarioAction<
       for (const owner of pass) formed.add(owner);
       return pass;
     });
-    // Whoever was paired is in a new matched game, its private setups chosen.
     await Promise.resolve(chooseKnownSetups.act(s, [...s.actors.keys()]));
   },
 });
 
-/** The changed game keeps its deadline for the scheduled sweep, as every write does. */
-/** The longest a search waits before its range reaches the maximum. */
 const LONGEST_RANGE_WAIT_MS =
   ((OPPONENT_SEARCH_RADIUS.maxRadius - OPPONENT_SEARCH_RADIUS.baseRadius) /
     OPPONENT_SEARCH_RADIUS.radiusGrowthPerSecond) *
     1000 +
   1000;
 
-/**
- * Matchmaking forms the match of these two waiting people as soon as their
- * growing ranges allow: a formation pass each second until it does.
- */
 export const awaitGameMatch = scenarioAction<
   [first: string, second: string, firstIsWhite?: boolean]
 >({
   name: 'awaitGameMatch',
   act: async (s, first: string, second: string, firstIsWhite?: boolean) => {
     await formMatchOf(s, [first, second], firstIsWhite);
-    // A new matched game is ready to play: private setups are chosen.
     await Promise.resolve(chooseKnownSetups.act(s, [first, second]));
   },
 });
 
-/** The match forms as for {@link awaitGameMatch}, its private setups still to choose. */
 export const awaitGameMatchChoosingSetups = scenarioAction<
   [first: string, second: string, firstIsWhite?: boolean]
 >({
@@ -138,7 +123,6 @@ async function formMatchOf(
   }
 }
 
-/** Forms a complete declared group through the same production matching pass. */
 export const awaitGameGroup = scenarioAction<[people: readonly string[]]>({
   name: 'awaitGameGroup',
   act: async (s, people) => {
@@ -147,7 +131,6 @@ export const awaitGameGroup = scenarioAction<[people: readonly string[]]>({
   },
 });
 
-/** Deliver a fixture's accepted board and clocks through the production outbox. */
 export async function publishMultiplayerFixture(
   tx: SqlTx,
   gameId: string,
@@ -160,7 +143,6 @@ export async function publishMultiplayerFixture(
   return multiplayerPeople(game);
 }
 
-/** A multiplayer rating at one speed, with this many rated games behind it. */
 export const givenMultiplayerRating = scenarioAction({
   name: 'givenMultiplayerRating',
   act: (

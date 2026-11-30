@@ -1,6 +1,5 @@
 import type { storedMultiplayerSnapshot } from './multiplayer-reads';
 
-/** Provider account ids are opaque; compare the same named people across runs. */
 export function multiplayerFingerprint(
   snapshot: Awaited<ReturnType<typeof storedMultiplayerSnapshot>>,
   owners: ReadonlyMap<string, string>

@@ -1,12 +1,3 @@
-/**
- * Which build of the app each simulated device runs. A device on an
- * `outdated` build speaks the sync protocol the product used before its last
- * cut, so the real server gate answers it `upgrade_required` — exactly what an
- * old install sees after the product moved on. Updating puts the device back
- * on the current build. The build belongs to the device, so it outlives an
- * app restart.
- */
-
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import {
   SYNC_PROTOCOL_HEADER,
@@ -15,14 +6,11 @@ import {
 
 export type HarnessAppBuild = 'current' | 'outdated';
 
-/** The protocol an outdated build speaks: the one before the current cut. */
 const OUTDATED_SYNC_PROTOCOL = String(SYNC_PROTOCOL_VERSION - 1);
 
 export type HarnessAppBuilds = {
   readonly of: (clientId: string) => HarnessAppBuild;
-  /** Settles once every device watching `clientId` runs `build`. */
   readonly set: (clientId: string, build: HarnessAppBuild) => Promise<void>;
-  /** Hear each later change of `clientId`'s build. Returns the unsubscribe. */
   readonly watch: (
     clientId: string,
     listener: (build: HarnessAppBuild) => Promise<void>
@@ -65,7 +53,6 @@ function outdatedInit(input: RequestInfo | URL, init?: RequestInit) {
   return { ...init, headers };
 }
 
-/** `clientId`'s server HTTP as its current build sends it. */
 export function appBuildFetch(
   builds: HarnessAppBuilds,
   clientId: string,
@@ -83,11 +70,6 @@ type AppBuildPage = {
   __harnessAppBuildFetch?: true;
 };
 
-/**
- * Runs inside a browser device's page (serialized, so it closes over
- * nothing): the page's fetch sends what `build` sends. Installs its fetch
- * wrapper once per document; later calls only change the build.
- */
 function setPageAppBuild(
   page: AppBuildPage,
   build: HarnessAppBuild,
@@ -110,7 +92,6 @@ function setPageAppBuild(
   };
 }
 
-/** Page script putting a browser device's open document on `build`. */
 export function pageAppBuildScript(build: HarnessAppBuild): string {
   const args = [build, SYNC_PROTOCOL_HEADER, OUTDATED_SYNC_PROTOCOL].map(
     (arg) => JSON.stringify(arg)

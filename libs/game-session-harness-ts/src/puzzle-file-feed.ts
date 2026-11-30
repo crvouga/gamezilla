@@ -1,9 +1,3 @@
-/**
- * Puzzles the team added from the game's puzzle file, as a solver meets
- * them: the team adds a file of good and broken puzzles in place of the
- * game's pool, and a solver passes through every puzzle the feed offers.
- */
-
 import { pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -28,13 +22,8 @@ import { SAVED_PUZZLE_FILE_NAME } from './puzzle-source-ui';
 const added = new WeakMap<ProductHarness, readonly string[]>();
 const passes = new WeakMap<ProductHarness, Map<string, readonly string[]>>();
 
-/** Who on the team adds the file, beside the scenario's people. */
 const ADDER = 'puzzle-adder';
 
-/**
- * The game `gameId`'s pool is put away, and the team adds `good` good
- * puzzles and `broken` broken ones from its puzzle file in its place.
- */
 export const addPuzzlesInPlaceOfPool = scenarioAction({
   name: 'addPuzzlesInPlaceOfPool',
   act: async (s, gameId: string, good: number, broken: number) => {
@@ -74,15 +63,10 @@ export const addPuzzlesInPlaceOfPool = scenarioAction({
   },
 });
 
-/** The good puzzles the team added in place of the pool, by id. */
 export function readAddedGoodPuzzles(s: ProductHarness): readonly string[] {
   return added.get(s) ?? [];
 }
 
-/**
- * `actor`, on a puzzle of the feed, skips it and moves on until the feed
- * comes round to a puzzle already met, or offers none.
- */
 export const passThroughPuzzleFeed = scenarioAction({
   name: 'passThroughPuzzleFeed',
   act: async (s, actor: string) => {
@@ -100,7 +84,6 @@ export const passThroughPuzzleFeed = scenarioAction({
   },
 });
 
-/** The puzzles `actor`'s last pass through the feed met, in order. */
 export function readPuzzleFeedPass(
   s: ProductHarness,
   actor: string

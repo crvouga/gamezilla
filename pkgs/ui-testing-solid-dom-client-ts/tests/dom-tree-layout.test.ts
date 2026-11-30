@@ -30,7 +30,6 @@ describe('layoutDomTree', () => {
   test('ScreenBaseHeader AbsoluteCenter does not collapse under a w-full row', () => {
     const window = new Window({ url: 'https://localhost/' });
     const root = window.document.createElement('div');
-    // Mirrors TopBar + AbsoluteCenter: header is not flex-1, inner row is w-full.
     root.innerHTML = `
       <header class="box bg-transparent" data-component="ScreenBaseHeader">
         <div class="box flex-row items-center gap-2 px-3 w-full" style="height:56px;min-height:56px">

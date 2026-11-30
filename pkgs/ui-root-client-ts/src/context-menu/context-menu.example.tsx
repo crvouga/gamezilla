@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ContextMenu } from '@pkgs/ui-root-client-ts/context-menu';
 import type { JSX } from '@solidjs/web';
 import {
@@ -26,12 +24,9 @@ const GROUPS = {
   'linked-image': LINKED_IMAGE_MENU,
 } as const;
 
-/** Where the pointer was right-clicked in the example. */
 const POINTER = { x: 48, y: 48 };
 
-/** One right-click, the menu open at the pointer. */
 export default function ContextMenuExample(props: {
-  /** Defaults to `page`. */
   state?: ContextMenuExampleState;
 }): JSX.Element {
   const state = (): ContextMenuExampleState => props.state ?? 'page';

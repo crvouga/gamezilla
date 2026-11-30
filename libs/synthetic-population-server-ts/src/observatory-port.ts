@@ -5,11 +5,6 @@ import type {
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { SyntheticPopulationRepository } from './synthetic-population-repository';
 
-/**
- * What the Synthetic Population tells the User Observatory: which accounts
- * are Synthetic Users, decided from its own directory, and the audit record
- * of each watch started, kept with the population's events.
- */
 export const syntheticPopulationForObservatory: SyntheticPopulationPortFactory =
   (ports) => ({
     async syntheticUsersOf(tx, accountIds) {

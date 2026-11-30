@@ -37,7 +37,6 @@ export const pauseSyntheticUser = scenarioAction({
     const ui = await actorUi(s, actor);
     await s.actors.get(actor)!.openLink(syntheticUserPath(user.id));
     if (await ui.get('synthetic-population-inspect-denied').isVisible()) return;
-    // Pausing asks first; the person confirms, sees it done and closes it.
     await ui.get('synthetic-population-pause').tap();
     await ui.get('synthetic-population-pause-confirm').tap();
     await ui.get('synthetic-population-pause-done').expect.visible();
@@ -107,7 +106,6 @@ export async function cedarAvailable(s: ProductHarness, actor: string) {
   await s.actors.get(actor)!.openLink(SYNTHETIC_USER_DIRECTORY_PATH);
   await s.session.waitForIdle();
   const text = await ui.get(`synthetic-population-user-${user.id}`).text();
-  // The row names its activity as people say it ("Browsing").
   return (
     text?.toLowerCase().includes('browsing') === true &&
     !text.includes('Paused')

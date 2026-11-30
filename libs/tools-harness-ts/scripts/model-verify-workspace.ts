@@ -1,11 +1,10 @@
-// @io-wall-ok — each checker owns private scratch until its evidence is published.
+// @io-wall-ok
 import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { evidenceKey } from '@pkgs/conformance-shared-ts/evidence';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { copyModelEvidence } from './verify-model-evidence';
 
-/** What an earlier verification of one model left in the report. */
 function removeModelEvidence(report: string, specUri: string): void {
   const out = specUri.replace(/\W+/g, '-');
   for (const checker of ['apalache', 'tlc'])
@@ -22,16 +21,10 @@ function removeModelEvidence(report: string, specUri: string): void {
     if (name.startsWith(prefix)) rmSync(join(evidence, name), { force: true });
 }
 
-/**
- * Reports can be replaced or restored while another verification's JVM is running.
- * Each run names the models it owns and replaces only their evidence. Other
- * checkers may be compiling sources inside the same package's report.
- */
 export async function withModelWorkspace<T>(
   packageDir: string,
   verify: (workspace: string) => Promise<T>,
   only: readonly string[],
-  /** A phase task adds its evidence and leaves the model's other phases. */
   mergeEvidence = false
 ): Promise<T> {
   const cache = join(packageDir, '.cache');

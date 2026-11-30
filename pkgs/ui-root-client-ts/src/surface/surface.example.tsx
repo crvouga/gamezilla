@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';

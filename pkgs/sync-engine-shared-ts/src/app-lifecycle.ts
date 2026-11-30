@@ -1,4 +1,3 @@
-/** Runtime-injected foreground / connectivity signals for event-driven sync. */
 export type AppLifecycleEvent =
   | 'foreground'
   | 'background'
@@ -11,7 +10,6 @@ export type AppLifecycle = {
   readonly subscribe: (cb: (event: AppLifecycleEvent) => void) => () => void;
 };
 
-/** Default lifecycle when the host omits one — always foreground + online. */
 export function alwaysOnLifecycle(): AppLifecycle {
   return {
     isForeground: () => true,
@@ -20,7 +18,6 @@ export function alwaysOnLifecycle(): AppLifecycle {
   };
 }
 
-/** Test helper — drive foreground / online transitions manually. */
 export function createControllableLifecycle(initial?: {
   readonly foreground?: boolean;
   readonly online?: boolean;

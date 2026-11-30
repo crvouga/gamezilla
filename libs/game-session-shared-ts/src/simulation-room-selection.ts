@@ -6,7 +6,6 @@ import { soloGameSession } from './game-session-local';
 import { GameSessionsAttr } from './game-session-state';
 import type { SimulationSessionView } from './simulation-session-runtime';
 
-/** A command is decided against the current live mechanics on the room's serial chain. */
 export function projectRoomSimulation(
   state: RoomState,
   position: string,
@@ -23,7 +22,6 @@ export function projectRoomSimulation(
   };
 }
 
-/** Local games have one device owner; shared games use the room's admitted roster. */
 export function selectRoomSimulation(
   state: RoomState,
   rules: TurnGames,

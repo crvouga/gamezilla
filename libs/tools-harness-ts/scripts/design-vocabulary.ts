@@ -1,35 +1,8 @@
-/**
- * Every UI package speaks the design system's vocabulary, run by
- * lint-package.ts over each package its profile names.
- *
- * `@pkgs/ui-root-client-ts` owns how things look: type roles, surfaces, radii,
- * material finishes, depth and every color token. The theme (`theme.css`) only
- * generates token utilities, and this lint rejects what the theme cannot:
- *
- * - every UI package (`design-system`, `component`, `product`): arbitrary
- *   values (`w-[37px]`), raw colors (`#fff`, `rgba(…)`, in TS, TSX and CSS),
- *   steps off the 4px grid (`gap-1.5`), the `dark:` variant, and component-local lighting;
- * - `component` and `product` packages: ad-hoc type (`text-xs`,
- *   `font-bold`) and shadows, which only design-system components paint,
- *   and, like the design system's own stylesheets, no raw type, radius,
- *   spacing or motion value (`design-literals.ts`);
- * - `product` packages: raw elements and restyling attributes
- *   (`design-composition.ts`) — a screen is a composition of components.
- *
- * Pure over the given texts, so it runs inside the cached `lint`.
- */
-
 import { compositionViolations } from './design-composition';
 import { literalViolations } from './design-literals';
 
 export type DesignSource = { readonly path: string; readonly text: string };
 
-/**
- * - `design-system`: `@pkgs/ui-root-client-ts`, which paints;
- * - `component`: a package of reusable UI (`pkgs/*-client`), which composes
- *   design-system parts and may draw its own primitives (a board);
- * - `product`: screens and app shells, which only compose.
- */
 export type DesignProfile = 'design-system' | 'component' | 'product';
 
 type Rule = {
@@ -41,13 +14,11 @@ type Rule = {
 const TYPE_UTILITY =
   /^(text-(xs|sm|base|lg|xl|[2-9]xl|2xs|micro|nano|caption|action)|font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black|display|sans|mono)|leading-.+|tracking-.+|uppercase|italic)$/;
 
-/** Spacing and sizing utilities, whose steps are multiples of 4px. */
 const OFF_GRID =
   /^-?(p[xytrblse]?|m[xytrblse]?|gap(-[xy])?|space-[xy]|w|h|size|min-[wh]|max-[wh]|inset(-[xy])?|top|right|bottom|left|start|end|translate-[xy]|basis|scroll-[mp][xytrblse]?)-\d*\.\d+$/;
 
 const RAW_COLOR = /^(#[0-9a-fA-F]{3,8}|(rgba?|hsla?|oklch|oklab|color-mix)\()/;
 
-/** `md:hover:gap-2` → `gap-2`; the variant is checked on its own. */
 function utility(token: string): string {
   return token.split(':').at(-1) ?? token;
 }
@@ -100,10 +71,6 @@ function rulesFor(profile: DesignProfile): readonly Rule[] {
     : [...TOKEN_RULES, ...PAINT_RULES];
 }
 
-/**
- * Files whose colors are not the design's: generated token output and
- * third-party brand marks, which their owners' guidelines fix.
- */
 const COLOR_SOURCES = [
   /(^|\/)tokens\.css$/,
   /(^|\/)brand-logos\/index\.tsx$/,
@@ -114,7 +81,6 @@ const STRING_LITERAL = /'([^'\\\n]|\\.)*'|"([^"\\\n]|\\.)*"|`([^`\\]|\\.)*`/g;
 const CSS_COLOR =
   /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab|color-mix)\(/g;
 
-/** Comments name the words they ban; only code is read. */
 function stripComments(line: string): string {
   const trimmed = line.trimStart();
   if (trimmed.startsWith('//') || trimmed.startsWith('*')) return '';
@@ -122,7 +88,6 @@ function stripComments(line: string): string {
   return line;
 }
 
-/** Whitespace-separated words of every string literal on `line`. */
 function literalTokens(line: string): readonly string[] {
   const out: string[] = [];
   for (const match of stripComments(line).matchAll(STRING_LITERAL)) {
@@ -134,12 +99,10 @@ function literalTokens(line: string): readonly string[] {
   return out;
 }
 
-/** Whether `path` is a UI source this lint reads. */
 export function isDesignSource(path: string): boolean {
   return /\.(tsx?|css)$/.test(path) && !/(^|\/)tests\//.test(path);
 }
 
-/** Whether `path` is product markup the composition rule reads. */
 function isProductMarkup(path: string): boolean {
   return /(^|\/)src\/.*\.tsx$/.test(path);
 }
@@ -167,8 +130,6 @@ function scriptViolations(
   return out;
 }
 
-/** Alpha masks hide content at a scroll edge. Painted gradients must be shared
- * materials except for these individual board marks and the sticky heading fade. */
 const DRAWN_GRADIENTS: Readonly<Record<string, readonly string[]>> = {
   'src/chess-board/chess-board.module.css': [
     '.background',
@@ -205,7 +166,6 @@ const DRAWN_GRADIENTS: Readonly<Record<string, readonly string[]>> = {
 const GRADIENT = /(?:repeating-)?(?:linear|radial|conic)-gradient\(/i;
 const CANVAS_OWNERS = new Set(['html', 'html[data-app-shell]', '.themeHost']);
 const DEPTH = /^var\(--ui-(?:elev-[a-z-]+|shadow-float)\)$/;
-// A hard-edged ring with no offset or blur can mark focus, selection or a scrim.
 const RING =
   /^(?:inset )?0 0 0 (?:\d+(?:px|vmax)|var\(--ui-space-[\w-]+\)) (?:var\(--[\w-]+\)|currentColor)$/;
 const ACCENT_STRIPES = new Set([
@@ -282,7 +242,6 @@ function materialIssue(
   return undefined;
 }
 
-/** Raw colors in a stylesheet; comments are skipped. */
 function stylesheetViolations(
   file: DesignSource,
   profile: DesignProfile
@@ -307,7 +266,6 @@ function stylesheetViolations(
     )
   )
     return out;
-  // Bound a declaration by its block or semicolon, including multiline paints.
   for (const match of code.matchAll(
     /(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)(?=[;}]|$)/g
   )) {
@@ -323,7 +281,6 @@ function stylesheetViolations(
   return out;
 }
 
-/** Every off-vocabulary word in `files`, as messages. */
 export function designVocabularyViolations(
   files: readonly DesignSource[],
   profile: DesignProfile = 'product'
@@ -344,14 +301,12 @@ export function designVocabularyViolations(
   return out;
 }
 
-/** Packages that ship screens or app shells: they only compose. */
 const PRODUCT_PACKAGES = [
   /^libs\/[a-z0-9-]+-client-ts$/,
   /^apps\/(product-client|product)-ts$/,
   /^pkgs\/(feedback|harness-console)-client-ts$/,
 ];
 
-/** The profile `pkg` (repo-relative) is linted under, if it is UI at all. */
 export function designProfile(pkg: string): DesignProfile | null {
   if (pkg === 'pkgs/ui-root-client-ts') return 'design-system';
   if (PRODUCT_PACKAGES.some((pattern) => pattern.test(pkg))) return 'product';

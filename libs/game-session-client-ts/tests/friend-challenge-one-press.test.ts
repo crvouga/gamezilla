@@ -10,19 +10,12 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import fc from 'fast-check';
 import { createMemo, createRoot } from 'solid-js';
 
-/** What the room does with one choice: `'refuse'` answers it with a refusal. */
 type Answer = (choice: GameSessionChoice) => 'refuse' | undefined;
 
-/**
- * One person's choices against a room that applies them as the game's rules
- * do: a create opens a table whose other seats are open, and an invitation
- * reserves its seat for the person invited.
- */
 function friendChoices(options: {
   readonly current?: GameSession | null;
   readonly sides?: readonly GameSide[];
   readonly answer?: Answer;
-  /** Runs once the room has opened the table a create asked for. */
   readonly onCreated?: (replace: (game: GameSession) => void) => void;
 }) {
   let current: GameSession | null = options.current ?? null;
@@ -127,7 +120,6 @@ test('a double press invites one person to one table', async () => {
     ]);
     expect(operations(rig.sent)).toEqual(['create', 'invite']);
     expect(rig.room.current()?.black.person).toBe('bob');
-    // A press once the table is set up opens nothing more.
     await rig.choices.challenge('carol');
     expect(operations(rig.sent)).toEqual(['create', 'invite']);
   } finally {
@@ -251,7 +243,6 @@ test('a challenge only ever invites its person to the table its own create opene
             : {}),
         });
         try {
-          // Every press lands before the room answers the first.
           await Promise.allSettled(
             people.map((person) => rig.choices.challenge(person))
           );

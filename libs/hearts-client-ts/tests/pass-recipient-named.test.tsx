@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import {
   encodeHearts,
@@ -27,7 +26,6 @@ test('South passing left in the first deal is told the cards go to jordan_plays,
   expect(passInstructionTo('left', recipient)).toBe(
     'Pass three cards to the left, to jordan_plays.'
   );
-  // A watcher passes nothing, so nobody is named.
   expect(passRecipient(encodeHearts(INITIAL_HEARTS), null, () => null)).toBe(
     null
   );

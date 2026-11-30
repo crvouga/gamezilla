@@ -13,7 +13,6 @@ import { Match, Show, Switch } from 'solid-js';
 import type { BoardController } from '../chess-board-controller';
 import styles from './chess-board.module.css';
 
-/** Which side sits at the bottom, and whether the side to move is in check. */
 function PositionLine(props: {
   readonly props: ChessBoardProps;
   readonly ctrl: BoardController;
@@ -21,7 +20,6 @@ function PositionLine(props: {
   const game = () => props.ctrl.model.game();
   return (
     <P variant="caption">
-      {/* Neutral orientation: a watcher reads the same line as a player. */}
       <Show
         when={props.props.orientation === 'black'}
         fallback={<Trans>White pieces at the bottom.</Trans>}
@@ -58,7 +56,6 @@ function PositionLine(props: {
   );
 }
 
-/** A disclosure that reads as one: a link-toned label and a turning chevron. */
 function KeyboardHelp(): JSX.Element {
   return (
     <Collapsible class={styles['keyboardHelp']}>
@@ -88,8 +85,6 @@ export function ChessBoardGuidance(props: {
 }): JSX.Element {
   const game = () => props.ctrl.model.game();
   const full = (): boolean => props.props.guidanceDetail !== 'keyboard';
-  // Ranks in a gutter at the board's start: the help starts past it, in
-  // line with the squares and the seats (`ChessBoardFrame`).
   const gutter = (): boolean =>
     full() &&
     props.props.showCoordinates === true &&
@@ -102,13 +97,11 @@ export function ChessBoardGuidance(props: {
       <Show when={full()}>
         <PositionLine props={props.props} ctrl={props.ctrl} />
       </Show>
-      {/* Keep the board anchored when a wrong move temporarily disables input. */}
       <div
         class={[
           `box flex-row flex-wrap items-baseline gap-2 ${styles['guidanceRow']}`,
           {
             invisible: !props.ctrl.model.interaction().interactive,
-            // Under an edge-to-edge board the help keeps the page's inset.
             'px-ui-lg': !full(),
           },
         ]}
@@ -117,8 +110,6 @@ export function ChessBoardGuidance(props: {
         }
         inert={!props.ctrl.model.interaction().interactive}
       >
-        {/* A finished position takes no move: the row says so in the
-            same place, so nothing under the board moves. */}
         <Show
           when={!(game().isCheckmate || game().isStalemate)}
           fallback={

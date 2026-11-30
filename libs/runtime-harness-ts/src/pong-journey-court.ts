@@ -28,8 +28,6 @@ export async function pongJourneyStart(
         { timeoutMs: JOURNEY_WAIT_MS }
       );
   }
-  // One observation must see a playable announcement. A connected court can
-  // enter its rally immediately, and a stale display still has seats and a score.
   await status.wait(
     { text: ['Serve in', 'Keep the ball in play.'], exact: false },
     { timeoutMs: JOURNEY_WAIT_MS }
@@ -53,7 +51,6 @@ export async function pongJourneyStart(
   };
 }
 
-/** Keep an arrow held across simulation ticks, as a person does on the wide court. */
 async function steerWithArrows(
   ui: Driver,
   side: PongJourneySide,
@@ -79,7 +76,6 @@ async function steerWithArrows(
   }
 }
 
-/** Follow the ball or move away using the control this layout offers. */
 export async function guidePongJourney(
   ui: Driver,
   side: PongJourneySide,
@@ -107,7 +103,6 @@ export async function guidePongJourney(
       await steerWithArrows(ui, side, (target / 1000) * courtHeight);
     }
   } catch (error) {
-    // The point that ends the game can land between reading and moving.
     if (await finished()) return true;
     throw error;
   }

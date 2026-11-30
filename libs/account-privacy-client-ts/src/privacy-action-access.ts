@@ -4,7 +4,6 @@ import { useDecision } from '@libs/permissions-client-ts/use-can';
 import type { AppGrantKey } from '@libs/permissions-shared-ts/permission-catalog';
 import { type Accessor, createMemo } from 'solid-js';
 
-/** Current permission availability, distinct from a previous request's refusal. */
 export type PrivacyActionAccess =
   | { readonly kind: 'allowed' }
   | { readonly kind: 'denied'; readonly denial: DenialView };

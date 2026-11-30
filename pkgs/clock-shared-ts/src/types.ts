@@ -1,10 +1,4 @@
-/**
- * Injectable wall / virtual time for deterministic simulation.
- * Production uses {@link wallClock} / {@link wallTimers}.
- */
-
 export type Clock = {
-  /** Epoch milliseconds (virtual or wall). */
   readonly now: () => number;
 };
 

@@ -1,20 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
-/**
- * Naming codemod: renames every path that breaks the naming convention
- * (`libs/tools-harness-ts/naming/naming-rules.ts`) and rewrites everything that points at
- * it — relative / workspace-alias imports, `new URL(...)` assets, package.json
- * scripts, turbo / biome config paths, and Markdown links.
- *
- *   bun run naming:fix                     # dry run: plan + edits, nothing touched
- *   bun run naming:fix --write             # apply
- *   bun run naming:fix --write pkgs/foo    # only rename under these prefixes
- *
- * References are resolved against the OLD tree, rewritten in place, then the
- * files move (two-phase through a staging dir so case-only renames work on
- * case-insensitive filesystems). Import order is re-sorted with Biome and the
- * naming gate re-runs at the end.
- */
+// @io-wall-ok
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -144,7 +129,6 @@ function computeRewrites(
   return out;
 }
 
-/** Top-most renamed directories, then every file whose own name changes. */
 function summarizeRenames(plan: RenamePlan): string[] {
   const lines: string[] = [];
   const topDirs = [...plan.dirs.keys()].filter((d) => {
@@ -167,7 +151,6 @@ function formatFinding(f: Finding): string {
 
 const MANUAL_PER_FILE = 5;
 
-/** Manual findings, at most {@link MANUAL_PER_FILE} per file plus a count of the rest. */
 function capPerFile(findings: readonly Finding[]): string[] {
   const byFile = new Map<string, Finding[]>();
   for (const f of findings)
@@ -228,7 +211,6 @@ function inChunks(
   for (let i = 0; i < items.length; i += 500) run(items.slice(i, i + 500));
 }
 
-/** Two-phase move through a staging dir, then mirror it in the git index. */
 function applyMoves(plan: RenamePlan, tracked: ReadonlySet<string>): void {
   if (existsSync(join(ROOT, STAGING)))
     throw new Error(`${STAGING} already exists — remove it first`);

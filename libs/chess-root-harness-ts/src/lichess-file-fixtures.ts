@@ -1,9 +1,3 @@
-/**
- * Lines of chess's puzzle file, a Lichess file, written from the rules of
- * chess: every good puzzle opens with a pawn step for each side from the
- * starting position, and every broken one moves a rook through pawns.
- */
-
 import type { PuzzleFileFixtures } from '@libs/game-session-harness-ts/puzzle-file-fixtures';
 
 const HEADER =
@@ -15,7 +9,6 @@ function line(id: string, moves: string): string {
   return `${id},${FEN},${moves},1400,80,100,43,middlegame short,,`;
 }
 
-/** Three puzzles, each a different pair of pawn steps for every `sequence`. */
 function rows(
   sequence: number,
   broken: boolean

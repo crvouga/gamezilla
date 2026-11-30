@@ -1,18 +1,4 @@
-// @io-wall-ok — comparison image composition root
-/**
- * Side-by-side comparison of each competitor screenshot with the Storybook
- * story named for it in `storybook/competitor-screens.ts`.
- *
- * Writes one PNG per pair, plus `comparison.md`, under
- * `pkgs/ui-root-harness-ts/.cache/competitor-screen-comparison/`.
- * That directory is gitignored. Attach the PNGs to a pull request comment
- * (`gh pr comment --attach`); do not commit them.
- *
- * Needs Storybook. Uses one already running on `STORYBOOK_PORT` (6006),
- * otherwise starts `storybook dev` for the run and stops it after.
- *
- *   bun pkgs/ui-root-harness-ts/scripts/competitor-screen-comparison.ts
- */
+// @io-wall-ok
 import { type ChildProcess, spawn } from 'node:child_process';
 import {
   existsSync,
@@ -256,8 +242,6 @@ async function main(): Promise<void> {
       deviceScaleFactor: 1,
     });
     try {
-      // The first story compiles its preview. Open it once so a cold bundle
-      // does not land in the comparison.
       const first = competitorScreens[0];
       if (first) await captureStory(page, baseUrl, first.story);
       removeTree(outDir, { whenLocked: 'leave' });

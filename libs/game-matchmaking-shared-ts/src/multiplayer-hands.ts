@@ -8,15 +8,6 @@ import type {
 import type { MultiplayerGame } from './game-state';
 import { multiplayerOwner, multiplayerSides } from './multiplayer-roster';
 
-/**
- * Dealt hands in a matched game. The server deals as the game is created,
- * keeps the hidden state in a table nobody else reads, and keeps each side's
- * hand in a row only its owner's devices read, rewritten whenever an action
- * changes it. The game row itself, which watchers and opponents read, holds
- * neither.
- */
-
-/** The game's dealt-hands rules, when its authority deals hands. */
 export function multiplayerHandsRules(
   game: Pick<MultiplayerGame, 'fen'>,
   rules: TurnGames
@@ -24,14 +15,6 @@ export function multiplayerHandsRules(
   return rules.turnsForPosition(game.fen)?.hands;
 }
 
-/**
- * The draws the server's injected id source gives: each a fresh id's first
- * 32 hexadecimal bits (wholly random in a version 4 UUID) as a number in
- * [0, 1). A deal takes dozens of draws, so it needs that many ids: four
- * numbers repeated would leave a deal few enough outcomes for a seat to
- * search from its own cards. A server-made id is the authority's randomness
- * here, never shown to a seat.
- */
 export function drawsFromIds(createId: () => string): () => number {
   return () => {
     const hex = createId().replace(/[^0-9a-f]/gi, '');
@@ -61,7 +44,6 @@ async function writeHands(
     ON CONFLICT (id) DO UPDATE SET hidden = excluded.hidden, updated_at = excluded.updated_at`);
 }
 
-/** Deal a new matched game's hands, for a game whose authority deals them. */
 export async function dealMultiplayerHands(
   tx: SqlTx,
   game: MultiplayerGame,
@@ -79,7 +61,6 @@ export async function dealMultiplayerHands(
   await writeHands(tx, game, { hidden, hands }, ports.nowMs);
 }
 
-/** The matched game's hidden state, as only the server holds it. */
 export async function readMultiplayerHidden(
   tx: SqlTx,
   gameId: string
@@ -90,10 +71,6 @@ export async function readMultiplayerHidden(
   return rows[0]?.hidden ?? null;
 }
 
-/**
- * The public action `proposal` resolves to with the hidden state, and the
- * hidden state after it; a refusal is the game's own reason.
- */
 export function resolveMultiplayerHand(
   game: MultiplayerGame,
   proposal: string,
@@ -113,7 +90,6 @@ export function resolveMultiplayerHand(
   return resolution;
 }
 
-/** Record the hidden state and hands after an accepted action. */
 export async function saveMultiplayerHands(
   tx: SqlTx,
   game: MultiplayerGame,

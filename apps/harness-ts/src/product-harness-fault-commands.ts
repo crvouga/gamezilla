@@ -1,9 +1,3 @@
-/**
- * Expand live topology into topology / crash / partition / clock palette
- * commands. Every node the session knows about — clients, the balancer, and
- * each API instance — gets its own fault entries.
- */
-
 import type {
   ProductHarnessPaletteCommand,
   ProductHarnessSession,

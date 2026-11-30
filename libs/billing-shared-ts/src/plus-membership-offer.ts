@@ -1,12 +1,3 @@
-/**
- * The plus membership offer — source of truth for what we sell and how the
- * hosted portal is configured. Reconciled onto every configured provider in
- * `billing:sync`, on deploy only; the package's tests validate this value in
- * the PR gate without touching any provider.
- *
- * Currency amounts are integer minor units (e.g. cents). PPP-tier amounts
- * approximate USD purchasing power for each region.
- */
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import type {
   OfferPriceSpec,

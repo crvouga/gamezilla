@@ -27,13 +27,8 @@ import {
 } from './search-config';
 import { projectFormedOpponentSearches } from './search-projection';
 
-/**
- * Settles equal colour balances. Callers inject the chance: the formation
- * derives it from a freshly minted id; a fixture may fix it.
- */
 export type ColourTieBreak = () => boolean;
 
-/** An unbiased coin from an injected id source: true keeps the first person White. */
 export function coinFromId(id: string): boolean {
   let hash = 0;
   for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) | 0;
@@ -47,7 +42,6 @@ function timeControlOf(fact: MatchFormation): string {
   return control;
 }
 
-/** The person with the greater colour balance plays Black. */
 function colours(
   people: readonly FormedParticipant[],
   players: ReadonlyMap<string, MultiplayerOwnerFacts>,
@@ -60,7 +54,6 @@ function colours(
   return firstIsWhite ? [first, second] : [second, first];
 }
 
-/** Invoked inside the reusable package's formation transaction. */
 export async function acceptGameMatch(
   tx: SqlTx,
   fact: MatchFormation,
@@ -117,11 +110,6 @@ export async function acceptGameMatch(
   });
 }
 
-/**
- * One formation pass per time control's pool; people meet only within one.
- * A pass costs several statements and a deployment offers dozens of pools, so
- * only the pools that have someone waiting get one.
- */
 export async function formGameMatches(
   tx: SqlTx,
   ports: {

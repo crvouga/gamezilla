@@ -8,10 +8,6 @@ export type CustomerLinkOutcome =
   | { readonly kind: 'taken' }
   | { readonly kind: 'already'; readonly customerId: string };
 
-/**
- * The account ↔ provider-customer links, one per provider. A customer id is
- * only ever looked up under the provider that minted it.
- */
 export class CustomerLinks {
   private readonly accounts: ExternalAccountRepository;
 
@@ -33,15 +29,6 @@ export class CustomerLinks {
     );
   }
 
-  /**
-   * Links a freshly minted customer, unless something already holds a link:
-   * - `linked` — the account now holds `customerId` (or already did);
-   * - `taken` — another account holds `customerId`, which the caller must
-   *   refuse: paying through it would credit that account;
-   * - `already` — the account already holds another customer at this
-   *   provider (a concurrent first checkout linked it first), which the
-   *   caller uses instead.
-   */
   async link(args: {
     readonly accountId: string;
     readonly provider: string;

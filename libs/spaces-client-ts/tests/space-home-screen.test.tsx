@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * `/space/:id` before a game is picked is the catalogue's choosing screen:
- * the space's stage template with the launcher, wired to the registered
- * games. The app has no other game choice.
- */
-
 import { afterEach, expect, mock, test } from 'bun:test';
 import {
   SpaceHomeScreenView,
@@ -122,12 +115,9 @@ test('the screen is the catalogue template and launcher, in one shell', () => {
     container.querySelectorAll('[data-component="SpaceLauncher"]')
   ).toHaveLength(1);
   expect(screen.getAllByTestId(Handles.spaceTitle)).toHaveLength(1);
-  // On the space's home the bar names the space, so everyone in it knows
-  // where they are; the stage says what is happening (a game is chosen).
   expect(screen.getByTestId(Handles.spaceTitle).textContent).toBe(
     'Friday game night'
   );
-  // The old list is gone: no menu rows, no second heading for the games.
   expect(
     container.querySelector('[data-component="MainMenuScreen"]')
   ).toBeNull();
@@ -138,13 +128,10 @@ test('the host picks a registered game by its tile', () => {
   const onSelectGame = mock();
   mount({ role: 'host', people: [you(AVERY)], onSelectGame });
   expect(screen.getByText('Pick a game')).toBeTruthy();
-  // Alone, a game for more people is still picked: bots or its own
-  // choices fill the seats.
   fireEvent.click(screen.getByTestId(Handles.gameMenu('example-cards')));
   expect(onSelectGame).toHaveBeenCalledWith('example-cards');
 });
 
-// The spec "Friends watch a puzzle": more people than a game seats watch it.
 test('with more people here than a game seats, the host still picks it', () => {
   const onSelectGame = mock();
   mount({ role: 'host', people: [you(AVERY), ...GUESTS], onSelectGame });
@@ -192,8 +179,6 @@ test('who is here is the top bar\u2019s first action, never a row of faces, at a
       width,
       onPeople,
     });
-    // The room keeps the whole stage: no people row, no stack of faces, no
-    // face drawn twice. Everyone is one press away in the bar.
     expect(
       container.querySelectorAll('[data-component="SpacePeopleRow"]')
     ).toHaveLength(0);
@@ -207,7 +192,6 @@ test('who is here is the top bar\u2019s first action, never a row of faces, at a
     expect(people.closest('[data-space-row="tools"]')).not.toBeNull();
     fireEvent.click(people);
     expect(onPeople).toHaveBeenCalledTimes(1);
-    // The launcher still counts everyone here.
     expect(container.textContent).toContain('avery is choosing a game');
     cleanup();
   }
@@ -240,7 +224,6 @@ test('each tile says how many play and how many watch, once', () => {
   ]);
 });
 
-// regression: guest-waiting-counts-another-room
 test('a waiting guest reads every game\u2019s count as the host\u2019s tile says it', () => {
   const room = (role: SpaceRole): string[] => {
     const [guest, ...rest] = GUESTS.slice(0, 2);

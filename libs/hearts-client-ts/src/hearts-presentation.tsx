@@ -11,7 +11,6 @@ const HeartsBoard = deferredComponent(
   'HeartsBoard'
 );
 
-/** The finished game every player shares the lowest score of: a draw. */
 function everyScoreLevel(position: string): boolean {
   const decoded = decodeHearts(position);
   if (decoded?.phase !== 'done') return false;

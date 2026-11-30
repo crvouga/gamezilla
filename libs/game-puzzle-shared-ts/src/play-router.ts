@@ -69,7 +69,6 @@ function isHostOf(state: RoomState, identity: string): boolean {
   return host !== null && host === identity;
 }
 
-/** Payload of an accepted solver move: its own ply plus any opponent reply. */
 function acceptedMovePayload(args: {
   game: PuzzleGame;
   accepted: PuzzleMoveAccepted;
@@ -181,12 +180,6 @@ function handleSubmitMove(
   };
 }
 
-/**
- * A legal but wrong move is never applied to the reached position: the
- * display position keeps the position the solver moved from, the board
- * shows the move where it ended (its mark), flagged, and the attempt turns
- * `wrong` (§5).
- */
 function handleWrongMove(
   state: RoomState,
   game: PuzzleGame,
@@ -284,8 +277,6 @@ function handleReset(
   }
   const layoutKey = PuzzlePlayAttr.layoutKey.from(state) + 1;
 
-  // Wrong-move retry: the wrong move was never applied, so keep the position
-  // and `solveIdx`; the player picks back up at the same expected move.
   if (status === PUZZLE_PLAY_STATUS.wrong) {
     return {
       ok: true,
@@ -361,7 +352,6 @@ function handleReclaim(state: RoomState, identity: string): HandleResult {
   };
 }
 
-/** A hint needs the puzzle's game for the cells its move names. */
 function handleHint(
   state: RoomState,
   identity: string,
@@ -377,7 +367,6 @@ function handleHint(
     : handleRequestHint(state, identity, game);
 }
 
-/** A show-solution needs the puzzle's game to play the rest of the line. */
 function handleShow(
   state: RoomState,
   ctx: GameCommandContext,
@@ -393,11 +382,6 @@ function handleShow(
     : handleShowSolution(state, ctx, game);
 }
 
-/**
- * The space's puzzle session: one host solves, every member watches and may
- * suggest, over the rules of whichever game the puzzle's position belongs
- * to (`lookup`).
- */
 export function createPuzzlePlayCommandRouter(
   lookup: PuzzleGameLookup
 ): MessageRouter<RoomState, GameCommandContext, HandleResult> {

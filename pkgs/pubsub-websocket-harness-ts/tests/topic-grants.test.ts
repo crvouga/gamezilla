@@ -8,10 +8,6 @@ async function settle(): Promise<void> {
   for (let turn = 0; turn < 64; turn++) await Promise.resolve();
 }
 
-/**
- * A connection whose n-th attempt is granted `grants[n]` (the last
- * repeats), as the gateway would decide them from the rows at that moment.
- */
 function connection(grants: readonly (readonly string[])[], logger?: Logger) {
   const clock = createHarnessClock();
   const loop = loopbackHub(createNoopLogger());
@@ -55,8 +51,6 @@ test('a held room the grants leave out stays out, and every other topic stays li
     c.pubsub.subscribe('room:live', (data) => received.push(data));
     await settle();
     await later(c, 60_000);
-    // Wanted before the first connection opened? No: after. One fresh
-    // answer, then no more asking.
     expect(c.attempts()).toBe(2);
     expect(c.pubsub.status()).toBe('connected');
     await c.loop.hub.publish('room:live', '{"revision":1}');
@@ -129,12 +123,10 @@ test('a topic never granted backs reconnects off instead of retrying at the shor
   });
   try {
     await settle();
-    // Wanted after connecting: one fresh answer…
     pubsub.subscribe('system:never-granted', () => {});
     clock.clock.advance(499);
     await settle();
     expect(attempts).toBe(2);
-    // …which said no, so it is left out and nothing reconnects again.
     clock.clock.advance(60_000);
     await settle();
     expect(attempts).toBe(2);

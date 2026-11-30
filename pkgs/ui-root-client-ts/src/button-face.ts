@@ -1,20 +1,6 @@
-/**
- * Pure face resolution shared by `Button` and `FloatingActionButton`.
- *
- * `intent` chooses the color role; `variant` chooses how much weight the
- * color carries; the mutation `feedback` phase overrides both while a
- * success / error face is showing. The result is a `data-face` name: every
- * color, border, hover / press tint and disabled tone for it lives in
- * `skin.css`, so a face never recomputes on a scheme switch.
- */
-
 import type { IconComponent } from './create-icon/index';
 import { CircleCheckIcon, XIcon } from './icons';
 
-/**
- * `primary` the one main action of a view; `reward` (amber) rewards, joining
- * and claiming; `neutral` the secondary key; `danger` destructive actions.
- */
 export type ButtonIntent = 'primary' | 'reward' | 'danger' | 'neutral';
 export type ButtonVariant = 'solid' | 'outline' | 'ghost';
 export type ButtonFeedback = 'idle' | 'loading' | 'success' | 'error';
@@ -22,7 +8,6 @@ export type ButtonFeedback = 'idle' | 'loading' | 'success' | 'error';
 export type ButtonRenderInput = {
   intent?: ButtonIntent | undefined;
   variant?: ButtonVariant | undefined;
-  /** Waits on an earlier step: the muted `locked` face, still pressable. */
   locked?: boolean | undefined;
   disabled?: boolean | undefined;
   loading?: boolean | undefined;
@@ -41,7 +26,6 @@ export function buttonPhase(input: ButtonRenderInput): ButtonFeedback {
   return input.loading === true ? 'loading' : 'idle';
 }
 
-/** CSS `data-face` value. Paint lives in `skin.css`, not inline styles. */
 export type ButtonFaceName =
   | 'primary'
   | 'reward'
@@ -89,10 +73,7 @@ export function buttonFaceName(input: ButtonRenderInput): ButtonFaceName {
   if (phase === 'error') return 'feedback-error';
   const variant = input.variant ?? 'solid';
   const intent = input.intent ?? 'primary';
-  // Loading keeps its intent face (the spinner sits on the same fill); the
-  // control is still inert and `aria-busy`. Only `disabled` greys it out.
   const disabled = input.disabled ?? false;
-  // Secondary actions retain a quiet outline while unavailable.
   const outlined =
     variant === 'outline' || (variant === 'solid' && intent === 'neutral');
   if (disabled && outlined) return 'disabled-outline';
@@ -111,7 +92,6 @@ export type ButtonInteraction = {
   handleClick: (() => void) | undefined;
 };
 
-/** Phase, hit testing, and the CSS face. No color lookup. */
 export function buttonInteraction(input: ButtonRenderInput): ButtonInteraction {
   const phase = buttonPhase(input);
   const nonInteractive =

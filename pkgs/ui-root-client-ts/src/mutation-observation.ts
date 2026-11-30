@@ -16,7 +16,6 @@ type ObservationArgs = {
   readonly onError?: ((error: Error) => void) | undefined;
 };
 
-/** Observes one choice without submitting it again while its outcome is unknown. */
 export class MutationObservation {
   private snapshot: MutationObservationSnapshot = {
     phase: 'idle',

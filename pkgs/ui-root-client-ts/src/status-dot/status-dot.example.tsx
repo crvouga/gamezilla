@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import { StatusDot } from '@pkgs/ui-root-client-ts/status-dot';

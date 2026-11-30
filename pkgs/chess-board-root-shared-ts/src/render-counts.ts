@@ -1,8 +1,3 @@
-/**
- * Dev-only paint instrumentation for chess-board layers. Enabled only when
- * {@link isChessBoardDevInstrumentation} is true at counter creation time.
- */
-
 export type RenderLayer =
   | 'squares'
   | 'pieces'
@@ -60,7 +55,6 @@ type ChessBoardDevGlobal = typeof globalThis & {
   __CHESS_BOARD_DEV__?: boolean;
 };
 
-/** True only in Vite/dev builds with the explicit board instrumentation flag. */
 export function isChessBoardDevInstrumentation(): boolean {
   const g = globalThis as ChessBoardDevGlobal;
   const env = import.meta.env as { DEV?: boolean | string };
@@ -70,7 +64,6 @@ export function isChessBoardDevInstrumentation(): boolean {
 
 const liveCounts = createRenderCounter(true);
 
-/** Bump a layer counter when board instrumentation is enabled. */
 export function bumpChessBoardRender(layer: RenderLayer): void {
   if (!isChessBoardDevInstrumentation()) return;
   liveCounts.bump(layer);

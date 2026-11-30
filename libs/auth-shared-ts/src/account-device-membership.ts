@@ -12,16 +12,6 @@ type MembershipRow = {
   readonly deleted_at: string | null;
 };
 
-/**
- * A device's time in an account (`auth_account_devices`): live while the
- * device is signed into that account, tombstoned when it leaves (signs out,
- * or signs into another account).
- *
- * `auth_devices` holds one row per install whose `user_id` moves with the
- * install, so the account the device left never sees it go (its synced copy
- * keeps the old owner). The tombstone is what reaches that account and takes
- * the device off its list.
- */
 export class AccountDeviceMembership {
   constructor(
     private readonly tx: SqlTx,
@@ -31,15 +21,6 @@ export class AccountDeviceMembership {
     }
   ) {}
 
-  /**
-   * `deviceId` now belongs to `toUserId`; `fromAccountId` is the signed-in
-   * account that held it before (`null` when unbound or a guest). Tombstones
-   * every other account's membership (and writes one for `fromAccountId`
-   * when it never had a row), then, when
-   * `toUserId` is a signed-in account, records the device as live there.
-   *
-   * Returns the accounts the device left, whose devices lists must hear it.
-   */
   async move(args: {
     readonly deviceId: string;
     readonly fromAccountId: string | null;
@@ -70,12 +51,6 @@ export class AccountDeviceMembership {
     return [...left].sort();
   }
 
-  /**
-   * No device is signed into `accountId` any more (it has no sign-in method
-   * left, so every session of it ended): tombstone every live membership at
-   * once, instead of waiting for each device to come back as a guest. Returns
-   * the devices that left.
-   */
   async endAll(accountId: string): Promise<readonly string[]> {
     const rows = await this.tx.query(sql<{
       readonly id: string;

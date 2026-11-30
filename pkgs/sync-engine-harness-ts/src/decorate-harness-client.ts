@@ -5,7 +5,6 @@ import type {
 } from './client';
 import type { HarnessHttpClient } from './http-bridge';
 
-/** Promise brand used by sync client.outcome() — polled by {@link waitUntil}. */
 export type HarnessPollablePromise<T> = Promise<T> & {
   readonly __harnessPoll: () => Promise<boolean>;
 };
@@ -39,7 +38,6 @@ function createOutcomePromise(
     enumerable: false,
   });
 
-  // Eager resolve when already terminal (safe to await without until).
   void engine.mutationOutcome(mutationId).then((status) => {
     if (status !== 'pending') settle(status);
   });
@@ -65,7 +63,6 @@ type ClientCore = Omit<
   | 'postMutations'
 >;
 
-/** In-flight harness HTTP only completes when the scheduler runs — abort first. */
 async function abortHttpThen(
   handle: ClientCore,
   op: () => Promise<void>
@@ -74,7 +71,6 @@ async function abortHttpThen(
   await op();
 }
 
-/** Add flattened scenario-facing methods onto a built client handle. */
 export function decorateHarnessClient(handle: ClientCore): HarnessClient {
   const subscribe = (
     name: string,

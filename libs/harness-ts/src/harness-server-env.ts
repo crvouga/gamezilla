@@ -19,9 +19,7 @@ type ServerEnvDeps = {
   readonly timers: Timers;
   readonly shared: SharedServerServices;
   readonly pubSubBus: ReturnType<typeof createInMemoryBus>;
-  /** Outbound vendor HTTP: only the provider node is reachable. */
   readonly vendorFetch: ServerEnv['fetch'];
-  /** This instance's membership adapter, or `null` when nothing is sold. */
   readonly billing: MembershipProviders | null;
 };
 

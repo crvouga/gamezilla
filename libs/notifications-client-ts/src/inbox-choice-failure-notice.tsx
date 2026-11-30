@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { WifiOffIcon } from '@pkgs/ui-root-client-ts/icons';

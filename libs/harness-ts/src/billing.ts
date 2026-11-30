@@ -1,30 +1,3 @@
-/**
- * The payment provider nodes.
- *
- * Production bills through Stripe, so the simulation runs Stripe: the stateful
- * Stripe mock (`@crvouga/mockingbird-service-stripe`), with its own origin,
- * customers, subscriptions, invoices, hosted checkout and billing portal.
- * Nothing about it is shared with the API — the API reaches it through its
- * production Stripe adapter over the network, and it reaches the API only by
- * delivering signed webhooks through the load balancer, as Stripe does. Its
- * catalog, portal configuration and webhook endpoint are the ones the app's
- * own offer reconcile creates, as a deploy creates them.
- *
- * It sits on `createHarnessNet` like every other node, so it can be partitioned
- * away from the API (webhooks retry) or from a client's browser.
- *
- * Its clock is the harness clock, plus however far a tester moved the
- * provider's clock ahead ({@link HarnessBillingProvider.advanceClock}) — the
- * way a tester runs a Stripe test clock forward without the app's days
- * passing.
- *
- * A harness boots with one provider. The team may switch payment provider
- * ({@link HarnessBillingProviders.switchCheckout}): the new one — a second
- * Stripe account — boots as a node of its own, with its own id, origin, keys
- * and state, and new checkouts go there, while every provider booted so far
- * keeps serving its members.
- */
-
 import {
   createRuntime,
   type StripeRuntime,
@@ -57,10 +30,8 @@ import { createStripeWebhookRelay } from './billing-webhooks';
 import { requestHref } from './http-request';
 import type { HarnessNet } from './net';
 
-/** The first provider's network node id; later ones are `billing-<id>`. */
 export const HARNESS_BILLING_ID = 'billing';
 
-/** How often the provider runs what fell due (renewals, expiries). */
 const LIFECYCLE_TICK_MS = 60_000;
 
 function netNodeOf(provider: string): string {
@@ -77,7 +48,6 @@ function secretKeyOf(provider: string): string {
 
 type ProviderClock = NonNullable<StripeRuntimeOptions['clock']>;
 
-/** The harness clock, run ahead by however far a tester moved it. */
 function providerClock(app: Clock): ProviderClock {
   let aheadMs = 0;
   const now = (): number => app.now() + aheadMs;
@@ -98,26 +68,17 @@ function providerClock(app: Clock): ProviderClock {
   };
 }
 
-/** One provider as a harness node, plus the keys its API takes. */
 export type HarnessBillingProvider = {
-  /** The id the app knows it by: its callback path, its customer links. */
   readonly id: string;
   readonly offer: PlusMembershipOffer;
   readonly origin: string;
   readonly secretKey: string;
-  /** The signing secret of the webhook endpoint the offer reconcile made. */
   readonly webhookSecret: string;
-  /** Its node on the harness network. */
   readonly netNode: string;
-  /** Operator access (tests, the harness's controls): no network hop. */
   readonly fetch: ServerHttp;
-  /** A tester's Stripe client, in test mode with the secret key. */
   readonly stripe: Stripe;
-  /** The provider's clock, ahead of the harness clock by what testers moved. */
   now(): number;
-  /** Run the provider's clock ahead by `ms`, and whatever fell due. */
   advanceClock(ms: number): Promise<void>;
-  /** Deliver a webhook event again, as it was first sent. */
   resendEvent(eventId: string): void;
 };
 
@@ -125,7 +86,6 @@ type ProviderDeps = {
   readonly offer: PlusMembershipOffer;
   readonly clock: Clock;
   readonly timers: Timers;
-  /** How a provider reaches the API (the load balancer, from its node). */
   readonly toApi: (netNode: string) => ServerHttp;
 };
 
@@ -153,7 +113,6 @@ async function bootProvider(
     accounts: [
       { id: `acct_${netNode.replaceAll('-', '_')}`, keys: [secretKey] },
     ],
-    // The relay delivers (issue 160); the provider's own hub sends nothing.
     webhooks: { retryDelaysMs: [] },
     onWebhook: (event) => relay.publish(event),
   });
@@ -210,7 +169,6 @@ async function bootProvider(
   };
 }
 
-/** A node's HTTP port to one provider, gated by the network. */
 export function harnessBillingFetchFrom(args: {
   readonly billing: HarnessBillingProvider;
   readonly net: HarnessNet;
@@ -219,29 +177,16 @@ export function harnessBillingFetchFrom(args: {
   return args.net.wrapHop(args.from, args.billing.netNode, args.billing.fetch);
 }
 
-/**
- * Every payment provider the harness has booted, and the one new checkouts go
- * to. A booted provider is never retired: its members keep being served
- * where they subscribed.
- */
 export type HarnessBillingProviders = {
   readonly offer: PlusMembershipOffer;
-  /** Every booted provider, the first first. */
   all(): readonly HarnessBillingProvider[];
   get(id: string): HarnessBillingProvider | undefined;
-  /** The provider new checkouts go to. */
   checkout(): HarnessBillingProvider;
-  /** The provider whose origin `href` is on, if any. */
   at(href: string): HarnessBillingProvider | undefined;
-  /**
-   * The team switches payment provider: new checkouts go to `id` from now
-   * on, booting it the first time. Switching back is switching to the first.
-   */
   switchCheckout(id: string): Promise<HarnessBillingProvider>;
   dispose(): Promise<void>;
 };
 
-/** Boots the first provider when the composition sells something. */
 export async function openHarnessBillingProviders(args: {
   readonly offer: PlusMembershipOffer | undefined;
   readonly clock: Clock;
@@ -285,13 +230,6 @@ export async function openHarnessBillingProviders(args: {
   };
 }
 
-/**
- * One API instance's membership providers — the production Stripe adapter
- * for every booted provider, registered exactly as production registers its
- * providers — or `null` when the harness sells nothing. The registry is
- * re-read at each request, so a switch of payment provider reaches every
- * instance at once, as a redeploy with the new configuration would.
- */
 export function harnessMembershipBilling(args: {
   readonly billing: HarnessBillingProviders | null;
   readonly net: HarnessNet;

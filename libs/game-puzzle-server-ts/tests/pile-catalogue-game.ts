@@ -1,9 +1,3 @@
-/**
- * A game the platform knows nothing about, with a catalogue file: take one
- * or two stones from a pile. Positions are `pile:<stones>:<side>`; its file
- * is `Id,Position,Line,Rating,Source` and a line naming `bad` is broken.
- */
-
 import type {
   PuzzleCatalogueSource,
   PuzzlesCapability,
@@ -72,7 +66,6 @@ export const PILE_GAMES = createTurnGames([
 
 export const PILE_OFFER = { namespace: 'pile/', source: pileSource } as const;
 
-/** A part of the pile file holding `rows`. */
 export function pileCsv(...rows: readonly string[]): string {
   return `${PILE_HEADER}\n${rows.join('\n')}\n`;
 }

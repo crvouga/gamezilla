@@ -1,4 +1,4 @@
-// @io-wall-ok — CI planning entry; artifacts contain identities, never environment values.
+// @io-wall-ok
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { captureAudit } from './audit-snapshot';
@@ -39,15 +39,8 @@ import { estimateScheduledTask, shardSummary } from './verify-task-estimates';
 
 const ROOT = join(import.meta.dirname, '../../..');
 const DIRECTORY = join(ROOT, '.cache/verify-ci');
-/**
- * Seconds a Verify shard spends outside its tasks: 21 s from job start to the
- * first task and 7 s after the last (Verify run 40587787429, with the mise
- * tools and node_modules kept on the runner). `VERIFY_SHARD_SETUP_SECONDS`
- * overrides it for a slower runner.
- */
 const SHARD_SETUP_SECONDS = 30;
 
-/** A shard holds at least three times its setup in work: setup stays under a quarter of the runner's time. */
 const SHARD_SETUP_MULTIPLE = 3;
 
 function positive(value: string | undefined, fallback: number): number {
@@ -67,13 +60,8 @@ function shardSizing(env: NodeJS.ProcessEnv): ShardSizing {
   };
 }
 
-/**
- * Share of a shard's deadline its estimated work may fill: estimates miss,
- * and a shard past its deadline fails the run.
- */
 const DEADLINE_FILL = 0.6;
 
-/** The most estimated work one shard may hold and still finish inside its deadline. */
 function shardFillSeconds(env: NodeJS.ProcessEnv): number {
   const deadline = resolveRunDeadlineSeconds(env, {
     slowRunner: true,
@@ -81,17 +69,10 @@ function shardFillSeconds(env: NodeJS.ProcessEnv): number {
   return deadline * DEADLINE_FILL * shardSizing(env).slots;
 }
 
-/**
- * Shards sized to the work: enough that each holds a few times its setup and
- * none is smaller than the longest indivisible group, never more than the
- * cap.
- */
 export function planShards(
   tasks: readonly VerifyTask[],
   env: NodeJS.ProcessEnv
 ): VerifyPlan {
-  // A release cannot spend a second wave on setup. The workflow deadline
-  // stops a cold first wave and the verdict reports the unfinished checks.
   const fillSeconds =
     env['GITHUB_WORKFLOW'] === 'Release' ? Infinity : shardFillSeconds(env);
   const target = adaptiveShardTarget(tasks, shardSizing(env), fillSeconds);
@@ -132,7 +113,6 @@ export async function createVerifyPlan(): Promise<void> {
   const raw = captureTurboDryRun(
     [
       'run',
-      // The gate every runner OS can run: every package but the native ones.
       ...flattenVerifyAggregators(['verify:ci']),
       '--framework-inference=false',
       '--cache=local:rw',
@@ -186,8 +166,6 @@ export async function createVerifyPlan(): Promise<void> {
     })
   );
   printPlan(plan, discoveryMs, lookupMs);
-  // One of these differing from the previous run's line is a miss of every
-  // task at once, whatever the pull request changed.
   console.log(`repo-wide hash inputs: ${JSON.stringify(repoWide)}`);
   schedulePlan(plan);
   for (const miss of cacheDiagnostics(tasks, responsesByHash).slice(0, 5))
@@ -195,9 +173,7 @@ export async function createVerifyPlan(): Promise<void> {
   writeContext(env);
 }
 
-/** The scan range and platform key every shard must run under. */
 function writeContext(env: NodeJS.ProcessEnv): void {
-  // The depth every shard of this run shares, and how to run it again.
   const manifest = profileManifest(env);
   writeFileSync(join(DIRECTORY, 'profile.json'), JSON.stringify(manifest));
   console.log(`profile: ${JSON.stringify(manifest)}`);
@@ -234,11 +210,6 @@ async function resolveCache(local: RunPlan, env: NodeJS.ProcessEnv) {
   return { resolved, remoteResponses, responsesByHash };
 }
 
-/**
- * What turbo hashes into every task: the global dependency files, the root
- * manifest's external dependencies, and the workspace packages the root
- * manifest depends on (none, by `verify-cache-keys.test.ts`).
- */
 export function repoWideInputs(global: GlobalCacheInputs | undefined) {
   return {
     files: Object.fromEntries(
@@ -251,7 +222,6 @@ export function repoWideInputs(global: GlobalCacheInputs | undefined) {
   };
 }
 
-/** Record the cached shards and hand the workflow the matrix of the rest. */
 function schedulePlan(plan: ReturnType<typeof balanceShards>): void {
   const schedule = writeSchedule(plan);
   console.log(
@@ -264,7 +234,6 @@ function printPlan(
   discoveryMs: number,
   lookupMs: number
 ): void {
-  // Shards the plan left empty never start; listing them is noise.
   for (const shard of plan.shards)
     if (shard.tasks.length > 0 || shard.stage !== 'verifications')
       console.log(shardSummary(shard));

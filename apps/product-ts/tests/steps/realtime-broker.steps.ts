@@ -1,5 +1,4 @@
-// @io-wall-ok — live health: this environment's live-update hub.
-/** `specs/spaces/live-updates.feature`. */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { parseClientConfigRows } from '@libs/app-config-shared-ts/parse-client-config';
@@ -11,13 +10,8 @@ import { wallWait } from './wall-wait';
 
 const RETRY_MS = 5_000;
 
-/** A device id no session belongs to: the shape the gateway expects. */
 const UNKNOWN_DEVICE = '00000000-0000-4000-8000-000000000000';
 
-/**
- * Credentials anyone could try: the stock passwords of brokers, and every
- * value the retired local broker committed to git.
- */
 const WELL_KNOWN_PASSWORDS = [
   'public',
   'public12',
@@ -58,17 +52,14 @@ async function eventualStatus(
   return last;
 }
 
-/** The live-update socket is served by this deployment, and asks who is there. */
 Then('what happens in a space can reach everyone in it', async (w) => {
   expect(await eventualStatus(w, hubUrl(w), 401)).toBe(401);
 });
 
-/** The server hands a message to the hub, which accepts it. */
 Then('the app can pass on what happens in a space', async (w) => {
   expect(await eventualStatus(w, hubUrl(w, '/health'), 204)).toBe(204);
 });
 
-/** Devices are told to open their live-update socket on this environment's API. */
 Then(
   "people's apps follow what happens in this environment's spaces",
   async (w) => {
@@ -78,7 +69,6 @@ Then(
   }
 );
 
-/** Only a person's own session opens a socket: a made-up one is refused. */
 Then(
   'nobody can listen in on spaces or disturb them with the default password',
   async (w) => {
@@ -87,7 +77,6 @@ Then(
   }
 );
 
-/** No password anyone could know opens a socket either. */
 Then(
   'nobody can listen in on spaces or disturb them with a publicly known password',
   async (w) => {

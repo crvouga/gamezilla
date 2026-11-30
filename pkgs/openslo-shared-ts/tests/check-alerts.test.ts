@@ -45,7 +45,6 @@ const [first] = doc.slos;
 if (first === undefined) throw new Error('no slo');
 const slo: Slo = first;
 
-/** Constant traffic, failing at `rate` during each `[fromMin, toMin]` before now. */
 type Failure = {
   readonly agoFrom: number;
   readonly agoTo: number;
@@ -196,8 +195,6 @@ describe('alerts that cannot be judged', () => {
       slo,
       binding: {
         ...bindingFor([]),
-        // Events two days ago, none since: the objective's window has them,
-        // the policies' shorter windows do not.
         measure: {
           'requests-served': async ({ endMs, startMs }) =>
             endMs - startMs > DAY

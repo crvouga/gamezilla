@@ -1,25 +1,14 @@
-/**
- * Caller side of the hidden synthetic-monitor sign-in (server side:
- * `server/synthetic-monitor.ts`). The runner trades its secret for a one-time
- * `/sso-callback?code=` URL and hands only that URL to the browser.
- */
-
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 
-/** Route under the auth app: `POST <prefix>/auth/synthetic-monitor/code`. */
 export const SYNTHETIC_MONITOR_CODE_PATH = '/auth/synthetic-monitor/code';
 
 export type SyntheticMonitorSignInArgs = {
   readonly http: HttpClient;
-  /** API origin, e.g. `https://api.example.com`. */
   readonly apiOrigin: string;
-  /** Path the auth app is mounted under (`/api` in the product). */
   readonly apiPathPrefix: string;
   readonly token: string;
   readonly peer?: boolean;
-  /** Server-issued capability for another device in this journey; omit for a fresh journey. */
   readonly continuationToken?: string;
-  /** Trusted web callback, e.g. `https://www.example.com/sso-callback`. */
   readonly callbackUrl: string;
 };
 
@@ -28,7 +17,6 @@ export type SyntheticMonitorSignIn = {
   readonly continuationToken: string;
 };
 
-/** Issue a browser callback and keep its device-continuation capability in the runner. */
 export async function requestSyntheticMonitorSignIn(
   args: SyntheticMonitorSignInArgs
 ): Promise<SyntheticMonitorSignIn> {

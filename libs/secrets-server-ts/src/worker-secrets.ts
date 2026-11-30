@@ -1,4 +1,4 @@
-// @io-wall-ok — application deployment secrets composition root.
+// @io-wall-ok
 
 import type { EnvFile } from '@libs/infra-shared-ts/env-file';
 import { apiWorkerVars } from '@libs/infra-shared-ts/env-file';
@@ -14,7 +14,6 @@ export async function workerSecrets(): Promise<Record<string, string>> {
   return workerSecretPayload(activeEnvFile(), process.env);
 }
 
-/** Public endpoint bindings belong to the env file, never a copied secret. */
 export function workerSecretPayload(
   env: EnvFile,
   values: Readonly<Record<string, string | undefined>>
@@ -40,7 +39,6 @@ export function workerSecretPayload(
   return payload;
 }
 
-/** OpenTofu's Hyperdrive config for this env (foundation writes the id). */
 export function hyperdriveId(): string {
   const id = (process.env['HYPERDRIVE_ID'] ?? '').trim();
   assert.nonEmptyString(

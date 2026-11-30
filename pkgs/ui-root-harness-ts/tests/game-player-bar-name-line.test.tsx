@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +14,6 @@ const LINE_CSS = readFileSync(
   'utf8'
 );
 
-/** The body of the top-level rule whose selector is exactly `selector`. */
 function rule(css: string, selector: string): string {
   const start = css.indexOf(`\n${selector} {`);
   if (start < 0) throw new Error(`no rule ${selector}`);
@@ -24,7 +21,6 @@ function rule(css: string, selector: string): string {
   return css.slice(open + 1, css.indexOf('}', open));
 }
 
-// regression: game-player-bar-long-name-one-letter-a-line
 test('a long name beside the turn and an inline tag keeps one line and a floor of width', () => {
   const name = 'XenaciousPuffin162';
   expect(rule(LINE_CSS, '.name')).toContain('min-width: 3ch');
@@ -46,21 +42,15 @@ test('a long name beside the turn and an inline tag keeps one line and a floor o
   );
   const shown = screen.getByTitle(name);
   expect(shown.textContent).toBe(name);
-  // The turn shares the name's line; the tags are that line's sibling, free
-  // to drop under it when the strip is narrow.
   const who = shown.parentElement;
   expect(who?.textContent).toBe(`${name}Your move`);
   expect(who?.nextElementSibling?.textContent).toBe('You play White');
 });
 
-// regression: phone matched seat with its colour tag two lines tall
 test("a 'line' seat keeps its tag on the name's line at every width", () => {
-  // One tag-high line: whatever wraps off it is out of view, never a row.
   const keep = rule(LINE_CSS, '.line.keep');
   expect(keep).toContain('height: var(--ui-space-6)');
   expect(keep).toContain('overflow: hidden');
-  // regression: phone offline seat dropped `Offline` with its second tag
-  // Each tag wraps off the line on its own, so one that fits stays.
   expect(rule(LINE_CSS, '.line.keep > .tags')).toContain('display: contents');
   renderUi(
     () => (
@@ -80,11 +70,8 @@ test("a 'line' seat keeps its tag on the name's line at every width", () => {
   expect(who?.nextElementSibling?.textContent).toBe('You play Red');
 });
 
-// regression: phone watching seat cut a five-letter name to "ali…"
 test("a 'line' seat gives its name the room first: the turn's words follow the name and give way", () => {
   const keep = rule(LINE_CSS, '.line.keep');
-  // The turn and the tags wrap off the one line rather than squeeze the
-  // name, the line's first item.
   expect(keep).toContain('flex-wrap: wrap');
   renderUi(
     () => (
@@ -101,7 +88,6 @@ test("a 'line' seat gives its name the room first: the turn's words follow the n
     { width: 390, height: 844 }
   );
   const who = screen.getByTitle('alice').parentElement;
-  // The name's own group holds only the swatch and the name.
   expect(who?.textContent).toBe('●alice');
   const turn = who?.nextElementSibling;
   expect(turn?.getAttribute('data-component')).toBe('GamePlayerTurn');
@@ -109,10 +95,6 @@ test("a 'line' seat gives its name the room first: the turn's words follow the n
   expect(who?.parentElement?.className).toContain('keep');
 });
 
-// regression: own-seat-you-missing-on-strips — a two-seat game's own strip
-// said nothing of whose it was, and a matched seat's `You play Red` gave
-// way to an `Offline` before it on a phone. The own mark follows the name
-// on its own line, in every placement, ahead of the tags that may hide.
 test("a seat's own mark sits after the name on its line, before the tags", () => {
   const name = 'alice';
   renderUi(

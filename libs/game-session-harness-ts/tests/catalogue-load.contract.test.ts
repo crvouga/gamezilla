@@ -153,8 +153,6 @@ test('permission decisions guard starting, stopping and status, and concurrent s
   );
 }, 30_000);
 
-// regression: outbox-results-require-extra-snapshot
-// regression: outbox-row-images-lack-snapshot-fence
 test('background puzzle writes wake the shared catalog and the manager status', async () => {
   // regression: outbox-catalog-topic-invalidation
   await using host = await openCatalogueLoadHost();
@@ -221,7 +219,7 @@ test('finished, stopped and failed loads retain the shared sources for other env
 
   await host.stage('failed', 0, 'incorrect,header\none,two\n');
   await host.start('failed');
-  await host.drain(); // Discard the queued work for the stopped load.
+  await host.drain();
   await host.drain();
   expect(await host.job()).toMatchObject({ status: 'failed' });
   expect(await host.store.head(partKey('failed', 0))).toBe(true);

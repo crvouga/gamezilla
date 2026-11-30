@@ -34,7 +34,6 @@ function wallScore(game: Quoridor, action: string): number {
   return benefit - ownCost * 2;
 }
 
-/** All strengths race to this mode's goal; stronger play delays threatening opponents. */
 export function chooseQuoridorAction(
   game: Quoridor,
   difficulty: BotDifficulty,

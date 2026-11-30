@@ -56,7 +56,6 @@ function summaryOf(
   };
 }
 
-/** Where the attempt's puzzle sits in the pack it is played from. */
 function packPlace(
   attempt: Pick<ContentAttempt, 'source_id' | 'pack_revision_id'>,
   data: ReturnType<typeof useContentLibraryState>
@@ -77,7 +76,6 @@ function packPlace(
   return { title: pack.title, position: index + 1, total: progress.total };
 }
 
-/** Whether the game can read the puzzle content at all. */
 function readable(game: ContentGame, source: ContentBody): boolean {
   return game.content.rules.validateDefinition(source.definition).valid;
 }
@@ -97,7 +95,6 @@ function attemptFigures(
   });
 }
 
-/** A completion of this puzzle is already saved for the person. */
 function savedCompletion(
   data: ReturnType<typeof useContentLibraryState>,
   attempt: ContentAttempt
@@ -109,27 +106,22 @@ function savedCompletion(
     );
 }
 
-/** Where the attempt's saved position stands under this app's rules. */
 function useAttemptStanding(props: {
   attempt: ContentAttempt;
   source: ContentBody;
 }) {
   const game = useContentGame();
   const data = useContentLibraryState();
-  // Changes show at once, ahead of their save, so play never waits on it.
   const writer = useContentAttemptChange(
     () => props.attempt,
     () => props.source.definition
   );
-  // An edition plays only under the rules it was published with.
   const rulesChanged = () =>
     props.attempt.rules_version !== game.content.rulesVersion;
-  // A puzzle that cannot be read stays unreadable in a restarted attempt.
   const unreadable = createMemo(() => !readable(game, props.source));
   const shown = createMemo<{
     readonly attemptId: string;
     readonly standing: ReturnType<typeof projectAttemptPosition>;
-    /** The saved position has been read here (or played ahead of it). */
     readonly read: boolean;
   }>((previous) => {
     const attemptId = props.attempt.id;
@@ -149,8 +141,6 @@ function useAttemptStanding(props: {
       .positions.find(
         (entry) => entry.id === props.attempt.current_position_id
       );
-    // The attempt names its new position before that position is read here:
-    // what it showed stays until then, so its player is never taken away.
     if (saved === undefined)
       return previous?.attemptId === attemptId
         ? previous
@@ -166,13 +156,10 @@ function useAttemptStanding(props: {
     };
   });
   const progress = () => shown().standing;
-  // Not yet read is not unopenable: the board's place stays quiet until then.
   const read = () => shown().read;
-  // The game's own figures for where the attempt stands, by its labels.
   const figures = createMemo(() =>
     attemptFigures(game, props.source.definition, progress()?.state)
   );
-  // The pack's next unfinished puzzle, once this one is solved.
   const next = useNextPuzzle(
     () => props.attempt,
     () => progress()?.complete ?? false
@@ -180,7 +167,6 @@ function useAttemptStanding(props: {
   return { writer, rulesChanged, unreadable, progress, read, figures, next };
 }
 
-/** The game's quieter aids beside its player, on the same saved position. */
 function AttemptSupport(props: {
   attempt: ContentAttempt;
   source: ContentBody;
@@ -205,7 +191,6 @@ function AttemptSupport(props: {
   );
 }
 
-/** The attempt's confirmation dialogs: restarting, and an earlier position. */
 function AttemptConfirms(props: {
   restart: ReturnType<typeof useContentAttemptRestart>;
   position: ReturnType<typeof useContentPositionChoice>;
@@ -218,7 +203,6 @@ function AttemptConfirms(props: {
   );
 }
 
-/** The game's player on the attempt's saved position. */
 function AttemptPlayer(props: {
   attempt: ContentAttempt;
   source: ContentBody;
@@ -243,7 +227,6 @@ function AttemptPlayer(props: {
   );
 }
 
-/** One attempt on its small screens, wired to its saved positions and changes. */
 function AttemptBody(props: {
   attempt: ContentAttempt;
   source: ContentBody;
@@ -349,7 +332,6 @@ export function ContentAttemptScreen(props: {
       return decision();
     },
   });
-  /** The attempt and what it plays, once it may open. */
   const bodyInput = createMemo(() => {
     const current = attempt();
     const played = source();
@@ -359,7 +341,6 @@ export function ContentAttemptScreen(props: {
       : { attempt: current, source: played };
   });
   const status = (): ContentAttemptStatus => {
-    // An attempt asked for by id may still be on its way.
     if (attempt() === undefined) return data.isFetching() ? 'loading' : 'gone';
     return source() === undefined ? 'missing' : 'ready';
   };

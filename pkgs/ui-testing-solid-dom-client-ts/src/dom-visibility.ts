@@ -1,10 +1,3 @@
-/**
- * User-visibility heuristic for happy-dom. Layout is not computed there, so
- * visibility is attribute / style driven: attached, no `hidden` / `inert` /
- * `aria-hidden="true"` ancestor, and no `display:none` / `visibility:hidden`
- * in inline or (best-effort) computed style.
- */
-
 function styleHides(style: CSSStyleDeclaration | null | undefined): boolean {
   if (style === null || style === undefined) return false;
   return style.display === 'none' || style.visibility === 'hidden';
@@ -28,7 +21,6 @@ function elementHides(element: Element): boolean {
   return computedStyleHides(element);
 }
 
-/** True when `element` and every ancestor are attached and not hidden. */
 export function isDomVisible(element: Element): boolean {
   if (!element.isConnected) return false;
   let current: Element | null = element;
@@ -39,10 +31,6 @@ export function isDomVisible(element: Element): boolean {
   return true;
 }
 
-/**
- * Subtree text that a user can see. Skips hidden branches so width-lock /
- * `aria-hidden` spacers (e.g. Button feedback labels) do not concatenate.
- */
 export function collectVisibleText(element: Element): string {
   let out = '';
   for (const child of element.childNodes) {

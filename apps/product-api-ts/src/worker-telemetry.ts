@@ -16,7 +16,6 @@ import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth'
 
 export const ROOM_SERVICE_NAME = serviceName('room-server');
 
-/** Stamped (the env file's protection) on a deployed Worker only. */
 export function isDeployed(env: {
   readonly DEPLOYMENT_PROTECTION?: string;
 }): boolean {
@@ -28,7 +27,6 @@ type CollectorEnv = {
   readonly OBSERVABILITY_ENABLED?: string;
 };
 
-/** One signal's collector address; none when telemetry is off or unset. */
 export function collector(
   env: CollectorEnv,
   url: string | undefined
@@ -38,12 +36,6 @@ export function collector(
   return trimmed === undefined || trimmed.length === 0 ? undefined : trimmed;
 }
 
-/**
- * Where a Worker's own runtime metrics go: only a local collector. A deployed
- * Worker runs many short-lived isolates and has no single metrics writer, and
- * each isolate exporting its own cumulative series overflowed the metrics
- * backend's active-series limit (metric-series-multiply-by-worker-isolate).
- */
 export function localMetricsCollector(
   env: CollectorEnv,
   url: string | undefined
@@ -57,11 +49,6 @@ export type WorkerTelemetryRuntime = {
 };
 let workerTelemetry: WorkerTelemetryRuntime | null = null;
 
-/**
- * A deployed Worker (the env file's protection is stamped on it) logs one
- * structured line per request and scheduled run, which Workers Logs keeps and
- * searches. Locally the trace journal already holds every span.
- */
 function trailRecordOptions(env: ApiWorkerEnv) {
   if (!isDeployed(env)) return {};
   const trail = createLogger({

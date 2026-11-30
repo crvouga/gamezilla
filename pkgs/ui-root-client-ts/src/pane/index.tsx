@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { componentId, dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type {
@@ -9,7 +7,6 @@ import type {
 import type { JSX } from '@solidjs/web';
 import { radiusClass, spaced, surfaceClass } from '../layout-classes';
 
-/** Fill of a pane. */
 export type PaneTone = Extract<
   SurfaceTone,
   'background' | 'surface' | 'muted' | 'transparent'

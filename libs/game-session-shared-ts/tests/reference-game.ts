@@ -1,6 +1,5 @@
 import type { GameBots, GameRules } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/** A counting race exercises opaque actions and positions unrelated to a board. */
 export const rules: GameRules = {
   id: 'counting-race',
   recognizes: (position) => /^race:[0-4]$/.test(position),

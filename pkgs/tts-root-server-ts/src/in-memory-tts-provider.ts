@@ -4,17 +4,6 @@ import type {
   TtsSynthesizeOutput,
 } from '@pkgs/tts-root-shared-ts/tts-provider';
 
-/**
- * Test-only {@link TtsProvider}. Returns a deterministic, tiny audio blob whose
- * byte content depends on the input — different `text` produces different
- * bytes, so caching tests can assert "cached → identical bytes" without
- * mocking the entire wire format.
- *
- * Output for `format: 'wav'` is a valid 8-bit PCM mono RIFF WAVE container
- * with `text.length` samples of silence. For `format: 'mp3'` we emit a
- * deterministic byte sequence with a fake MP3 header — enough for tests to
- * assert content-type + body round-trip; do NOT pipe this into a real decoder.
- */
 const SILENT_PCM_SAMPLE = 0x80;
 
 function buildSilentWav(sampleCount: number): Uint8Array {
@@ -59,9 +48,7 @@ export type InMemoryTtsProviderOptions = {
 
 export class InMemoryTtsProvider implements TtsProvider {
   readonly id: string;
-  /** Number of times {@link synthesize} has been called — handy for cache tests. */
   callCount = 0;
-  /** Last input passed to {@link synthesize} — handy for asserting normalization. */
   lastInput: TtsSynthesizeInput | null = null;
 
   constructor(options: InMemoryTtsProviderOptions = {}) {

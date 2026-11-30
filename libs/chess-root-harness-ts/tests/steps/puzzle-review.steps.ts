@@ -1,8 +1,3 @@
-/**
- * Reviewing a played chess puzzle's line from the game log, its moves as
- * chess writes them. Stepping through a review is every game's.
- */
-
 import { expect } from 'bun:test';
 import { readLocalPuzzleRow } from '@libs/chess-puzzle-harness-ts/chess-puzzle-data';
 import {
@@ -17,7 +12,6 @@ import { currentPuzzle, ensureStatsOpen, required } from './puzzle-world';
 
 const reviewedKey = (actor: Actor) => `reviewedLine:${actor}`;
 
-/** Open the current puzzle's review from the game log. */
 async function openReview(w: HarnessWorld, actor: Actor): Promise<void> {
   const puzzle = currentPuzzle(w, actor);
   const row = required(

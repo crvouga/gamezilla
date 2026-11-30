@@ -1,4 +1,4 @@
-// @io-wall-ok — benchmark recording authoring, independent of any test runner.
+// @io-wall-ok
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { startProcess } from '@pkgs/os-server-ts/streaming-process';

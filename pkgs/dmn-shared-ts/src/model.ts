@@ -1,11 +1,3 @@
-/**
- * A DMN file (1.3 / 1.4) read into the decision tables it defines. Elements
- * are matched by local name, so any namespace prefix works. Only decision
- * tables are supported, each input must declare its finite domain
- * (`inputValues`), and every cell must parse: a spec that does not read
- * cleanly is reported as issues, never half-read.
- */
-
 import type { Domain, TypeRef } from './domain';
 import type { FeelValue, UnaryTest } from './feel';
 import type { Issues } from './model-table';
@@ -18,7 +10,6 @@ export type HitPolicy = 'UNIQUE' | 'FIRST' | 'ANY' | 'PRIORITY';
 export type DmnInput = {
   readonly id: string;
   readonly label: string;
-  /** The FEEL name the input is known by (`plays today`). */
   readonly name: string;
   readonly typeRef: TypeRef;
   readonly domain: Domain;
@@ -28,16 +19,13 @@ export type DmnOutput = {
   readonly id: string;
   readonly name: string;
   readonly typeRef: TypeRef;
-  /** `outputValues`, in priority order; `null` when not declared. */
   readonly values: readonly FeelValue[] | null;
 };
 
 export type DmnRule = {
   readonly id: string;
   readonly description: string | null;
-  /** One per input, in input order. */
   readonly inputEntries: readonly UnaryTest[];
-  /** One per output, in output order. */
   readonly outputEntries: readonly FeelValue[];
 };
 
@@ -61,7 +49,6 @@ export type ParsedDmn =
   | { readonly ok: true; readonly definitions: DmnDefinitions }
   | { readonly ok: false; readonly issues: readonly string[] };
 
-/** Read a DMN document; every problem found is an issue (`line:col: …`). */
 export function parseDmn(xml: string): ParsedDmn {
   let root: XmlElement;
   try {
@@ -95,7 +82,6 @@ export function parseDmn(xml: string): ParsedDmn {
   };
 }
 
-/** The decision with this id. */
 export function findDecision(
   definitions: DmnDefinitions,
   id: string

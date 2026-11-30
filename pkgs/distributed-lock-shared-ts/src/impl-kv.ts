@@ -73,17 +73,11 @@ function kvRecordFromLockInfo(info: LockInfo): KvRecord {
 }
 
 export interface DistributedLockImplKvOptions {
-  /** KV row key; must be a validated namespaced keyword (`prefix/local`). */
   readonly key: Keyword;
   readonly identity: LockIdentityProvider;
-  /** Called when release detects the lock was taken over or force-unlocked. */
   readonly onFencingFailure?: (message: string) => void;
 }
 
-/**
- * {@link DistributedLock} built on any {@link Kv}. All mutating paths use
- * `kv.transaction` for compare-and-delete fencing on release.
- */
 export class DistributedLockImplKv implements DistributedLock {
   private readonly key: Keyword;
   private readonly kv: Kv;

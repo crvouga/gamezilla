@@ -1,4 +1,4 @@
-// @sql-vendor-ok — SQLite schema reconcile uses PRAGMA table_info / index_*.
+// @sql-vendor-ok
 
 import { normalizeSqliteType } from '@pkgs/db-schema-root-shared-ts/type-map';
 import type {
@@ -84,7 +84,6 @@ export async function readSqliteTableNames(
   return new Set(rows.map((row) => row.name));
 }
 
-/** List all table names, inspecting columns and indexes only for the requested tables. */
 export async function readSqliteCatalog(
   client: SqlClient,
   inspect?: ReadonlySet<string>

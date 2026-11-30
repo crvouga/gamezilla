@@ -1,5 +1,3 @@
-/** Leaving adding puzzles while the run's game's puzzle file is being saved. */
-
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -10,8 +8,6 @@ export const askToLeaveAddingPuzzles = scenarioAction({
   name: 'askToLeaveAddingPuzzles',
   act: async (s, actor: string = 'alice') => {
     const ui = await actorUi(s, actor);
-    // Back leaves the loader from the place its stage opens on: the hub,
-    // or the puzzle file's place while the file is being saved.
     await showLoaderPlace(s, actor, 'load');
     await ui.get(Handles.navBack).tap();
     await s.session.waitForIdle();

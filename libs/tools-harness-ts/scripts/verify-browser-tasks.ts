@@ -1,4 +1,4 @@
-// @io-wall-ok — select pinned renderer setup from the immutable task plan.
+// @io-wall-ok
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { VerifyPlan } from './verify-shards';

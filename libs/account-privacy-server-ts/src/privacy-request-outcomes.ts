@@ -7,12 +7,6 @@ import { createServiceRecorder } from '@pkgs/observability-root-shared-ts/experi
 import type { OutboxConsumerCtx } from '@pkgs/outbox-shared-ts/types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Counts one privacy request as kept on time (`true`) or not (`false`).
- * Every deletion and data copy is counted exactly once: on time when it
- * completes by its promised time, otherwise when that time comes (by the
- * request's due check), whether it completes later or never.
- */
 export type PrivacyRequestJudged = (onTime: boolean) => void;
 
 export const recordPrivacyRequest: PrivacyRequestJudged = (onTime) =>
@@ -45,12 +39,6 @@ export function exportDeadlineOf(row: PrivacyRow | null): number | null {
   return requestedAt === null ? null : requestedAt + EXPORT_READY_WITHIN_MS;
 }
 
-/**
- * Whether the promise is broken once its time has come: still not done, or
- * done late. A request the person replaced since (asked again, or confirmed
- * deletion again) is no longer the one promised, and a copy that failed was
- * counted when it failed.
- */
 export function brokenAtDeadline(
   row: PrivacyRow | null,
   due: PrivacyRequestDue

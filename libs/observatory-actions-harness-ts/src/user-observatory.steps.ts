@@ -1,7 +1,3 @@
-/**
- * The User Observatory's words that other contexts borrow: being allowed to
- * view it, opening it, and someone using the app now.
- */
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import { Given, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';

@@ -1,11 +1,9 @@
-/** Stages the driver can distinguish; transport includes handshake and authentication. */
 export type PgOpenStage = 'transport' | 'schema';
 export type ObservePgOpen = (
   stage: PgOpenStage,
   run: () => Promise<void>
 ) => Promise<void>;
 
-/** A failed open must release its session without replacing the original error. */
 export async function openSession(args: {
   readonly connect: () => Promise<void>;
   readonly initialize: () => Promise<void>;

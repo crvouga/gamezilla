@@ -6,7 +6,6 @@ export type TofuLayout = {
   readonly policyDir: string;
 };
 
-/** Resolve the shared declarations from the server package that executes them. */
 export function tofuLayout(infraServerDir: string): TofuLayout {
   const sharedDir = join(dirname(infraServerDir), 'infra-shared-ts');
   return {

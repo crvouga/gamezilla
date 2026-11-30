@@ -86,7 +86,6 @@ function localModule(game: GameSession, now: () => number) {
   };
 }
 
-/** The device has its saved race offline; this port opens no network session. */
 function offlineTransport(): ClientTransport {
   return {
     isConnected: false,

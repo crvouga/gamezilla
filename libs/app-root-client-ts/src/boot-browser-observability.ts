@@ -46,7 +46,6 @@ export type BrowserObservabilityArgs = {
 
 let started: BrowserObservabilityBoot | undefined;
 
-/** One browser OpenTelemetry pipeline for every web composition root. */
 export function bootBrowserObservability(
   args: BrowserObservabilityArgs
 ): BrowserObservabilityBoot {
@@ -69,8 +68,6 @@ export function bootBrowserObservability(
   });
   const runtime = openTelemetry(args, buildSha, outbox, readDeviceOs(window));
   outbox.start();
-  // Kept across `pagehide`: a page restored from the back-forward cache is
-  // a return to the app, measured by the same observers.
   installDeviceExperience({
     window,
     now: args.monotonicNow,
@@ -124,7 +121,6 @@ function openTelemetry(
     ),
     serviceName: serviceName('client'),
     serviceVersion: APP_VERSION,
-    // The server's ingress states the deployment; the page cannot know it.
     environment: UNSTATED_ENVIRONMENT,
     buildSha,
     identity: browserObservabilityIdentity,

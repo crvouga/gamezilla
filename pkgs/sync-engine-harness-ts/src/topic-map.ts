@@ -62,9 +62,6 @@ export const exampleTopicMap = defineTopicMap({
     },
   },
   spaces: {
-    // Room subscribe/publish for membership comes from spaces_users images.
-    // Holding a stale spaces row after leave must not keep room:{id}.
-    // topic-map-db: wake friends of owner so lobby peers see live spaces
     async topics(row, ctx, db) {
       const base = [userTopic(ctx.actorId)];
       if (row['deleted_at'] != null || db === undefined) {
@@ -85,16 +82,12 @@ export const exampleTopicMap = defineTopicMap({
         userTopic(ctx.actorId),
       ];
     },
-    // Held-row subscribe: only the actor's membership rows drive room topics.
     subscribeTopics(row, ctx) {
       if (row['user_id'] !== ctx.actorId) return [];
       const spaceId = String(row['space_id'] ?? '');
       return spaceId.length > 0 ? [roomTopic(spaceId)] : [];
     },
   },
-  // Device-private: writer has the local mutation row; hydrate via
-  // openSpaceSessions (device_id filter). Empty topics so row images do not
-  // ride sibling spaces/spaces_users wakes on user:{actor}.
   spaces_open_sessions: {
     topics() {
       return [];

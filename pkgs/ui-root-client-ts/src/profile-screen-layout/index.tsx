@@ -63,7 +63,6 @@ export function ProfileIdentity(props: {
   );
 }
 
-/** How the profile composes: one column, identity beside sections, or a header band over a main column and a rail. */
 type ProfileArrangement = 'stack' | 'split' | 'rail';
 
 /**

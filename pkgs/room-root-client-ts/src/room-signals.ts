@@ -10,7 +10,6 @@ import { type Accessor, createMemo } from 'solid-js';
 import type { RoomClient } from './room-client';
 import { subscribeRoom } from './room-subscription';
 
-/** The read/dispatch surface of {@link RoomClient} the bindings depend on. */
 export type RoomReadable<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -22,14 +21,8 @@ export type RoomReadable<
 
 const EMPTY_LOG: readonly LogEntry[] = Object.freeze([]);
 const EMPTY_ROSTER: readonly RoomActor[] = Object.freeze([]);
-/** Stable empty bag returned while `room() === null`. */
 export const EMPTY_ROOM_STATE: Readonly<RoomState> = Object.freeze({});
 
-/**
- * Subscribe to `read(room)` for whichever room the accessor currently yields.
- * Swapping rooms disposes the previous subscription; a `null` room reads
- * `empty`.
- */
 function createRoomRead<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -51,11 +44,6 @@ function createRoomRead<
   return () => source()();
 }
 
-/**
- * Solid read of a room's flat state. Reads `getSnapshot()` synchronously on
- * creation (so a `welcome` that arrived before mount is visible) and updates
- * on every `notify()`.
- */
 export function createRoomSnapshot<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -68,7 +56,6 @@ export function createRoomSnapshot<
   );
 }
 
-/** Derived read over the room snapshot (Redux-style selector). */
 export function createRoomSelector<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -82,7 +69,6 @@ export function createRoomSelector<
   return createMemo(() => selector(snapshot()));
 }
 
-/** Committed event log (empty while `room() === null`). */
 export function createRoomLog<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -97,7 +83,6 @@ export function createRoomLog<
   );
 }
 
-/** Live roster (empty while `room() === null`). */
 export function createRoomRoster<
   S extends RoomState,
   C extends RoomCommandPayload,
@@ -108,10 +93,6 @@ export function createRoomRoster<
   return createRoomRead(room, (r) => r.getRoster(), EMPTY_ROSTER);
 }
 
-/**
- * Dispatch to the current room; no-op while `room() === null`. Commands sent
- * while disconnected are queued by the client and flushed on reconnect.
- */
 export function createRoomDispatch<
   S extends RoomState,
   C extends RoomCommandPayload,

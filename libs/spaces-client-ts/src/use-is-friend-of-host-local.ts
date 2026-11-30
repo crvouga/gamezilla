@@ -8,7 +8,6 @@ function readId(id: IdLike): string | null {
   return typeof id === 'function' ? id() : id;
 }
 
-/** True when the viewer is friends with the space host on local SQLite. */
 export function useIsFriendOfHostLocal(
   hostAccountId: IdLike,
   hostMemberId: IdLike,

@@ -8,7 +8,6 @@ import { openEmulatorGateway } from './emulator-gateway';
 import { openNotificationsEmulator } from './notifications-emulator';
 import type { ConsoleEnv } from './root-app';
 
-/** Wall services for the console, never for the actors' in-process HTTP. */
 export function wallConsoleEnv(): ConsoleEnv {
   const http = createGlobalHttpClient();
   const snapshotStore = createBrowserObjectStore({

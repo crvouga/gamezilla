@@ -14,11 +14,6 @@ import { useFrameViewer } from './game-frame-viewer';
 import { useFrameSetupSeats } from './use-frame-seats';
 import type { GameSessionScreenModel } from './use-game-session-screen';
 
-/**
- * The game's options: its player count for a game offered for several, its
- * own options and, for a host of a game played by turns, the clock; `null`
- * when it has none of them.
- */
 function useFrameOptions(
   model: GameSessionScreenModel
 ): Accessor<FrameOptions | null> {
@@ -71,7 +66,6 @@ function useFrameStart(
   });
 }
 
-/** Everything the frame shows while the game session is set up. */
 export function useFrameSetup(
   model: GameSessionScreenModel
 ): Accessor<FrameSetup | null> {

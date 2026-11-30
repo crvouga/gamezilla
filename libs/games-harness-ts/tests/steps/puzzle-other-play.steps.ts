@@ -1,9 +1,3 @@
-/**
- * Other play beside the run's game's puzzles: being paired up for a matched
- * game leaves the space's puzzle as it was, and a rated puzzle start of
- * another game offering puzzles counts toward the same daily puzzle limit.
- */
-
 import { expect } from 'bun:test';
 import {
   answerGameBack,
@@ -33,10 +27,8 @@ import {
   withAccount,
 } from './puzzle-world';
 
-/** Memo key: the puzzle and position on the space's board, as it was. */
 const SPACE_PUZZLE = 'puzzle-other-play:space-puzzle';
 
-/** Someone `host` is paired up with, never one of the scenario's people. */
 const OPPONENT = 'charlie';
 
 type SpacePuzzle = readonly [string | null, string | null];
@@ -60,7 +52,6 @@ Given(
     await solverToMove(w, host);
     const shown = await spacePuzzleOf(w, host);
     await joinHostsSpace(w, host, watcher);
-    // Precondition guard: both boards show the space's puzzle.
     await w.s.apply(focusActor, watcher);
     await w.s.until(
       async (surf) => [
@@ -108,7 +99,6 @@ Given(
     await w.s.apply(openGamePuzzles, actor, other);
     await w.s.apply(useUpPuzzleStartsToday, actor, played);
     await w.s.apply(solveKnownPuzzle, actor, other);
-    // Back to the space's game choice, where any game may be picked.
     await w.s.apply(leavePuzzleForGameChoices, actor);
     await w.s.apply(attemptGoBackToGameChoice, actor, other);
   }

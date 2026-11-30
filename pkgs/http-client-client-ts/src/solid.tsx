@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type {
   OriginAvailability,
   OriginAvailabilitySnapshot,
@@ -17,7 +15,6 @@ export type HttpClientProviderProps = ParentProps<{
   readonly value: HttpClient;
 }>;
 
-/** Injects the app {@link HttpClient} (wall or harness) for the Solid tree. */
 export const HttpClientProvider: (
   props: HttpClientProviderProps
 ) => JSX.Element = HttpClientContext.Provider;
@@ -49,10 +46,6 @@ export function useOriginAvailability(): OriginAvailability {
   return OriginAvailabilityContext.use();
 }
 
-/**
- * Reactive origin availability snapshot. Falls back to an always-available
- * origin when no provider is mounted (isolated previews / tests).
- */
 export function createOriginAvailabilitySnapshot(): Accessor<OriginAvailabilitySnapshot> {
   const availability =
     OriginAvailabilityContext.useOptional() ?? alwaysAvailable;

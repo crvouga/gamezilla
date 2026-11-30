@@ -3,10 +3,6 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 
 export const ENTITY_STORE_TABLE = 'entity_store';
 
-/**
- * Backend-only third-party JSON mirror. Not in product appSchema (not synced).
- * Soft-delete via managed `deleted_at`.
- */
 export const entityStoreTable = defineTable({
   domain: 'entity_store',
   name: 'entity_store',

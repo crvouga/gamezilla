@@ -19,7 +19,6 @@ function collectIds(rows: readonly QueryRow[]): string[] {
   return ids;
 }
 
-/** Authoritative apply confirmed these ids — drop speculative markers. */
 export async function clearOptimisticPeerRows(
   tx: SqlClient,
   tables: Readonly<Record<string, readonly QueryRow[]>>,
@@ -155,11 +154,6 @@ async function healOrphansForTable(
   return orphans.length > 0;
 }
 
-/**
- * Soft-delete domain rows that only arrived via optimistic fanout / own
- * pending writes and are absent from a confirming snapshot (upsert-only
- * merge cannot remove them).
- */
 export async function healOptimisticPeerOrphans(
   tx: SqlClient,
   snapshotTables: Readonly<Record<string, readonly QueryRow[]>>,
@@ -204,10 +198,6 @@ async function loadMarkedRowsForTable(
   return rows;
 }
 
-/**
- * Heal markers for every table that still has peer-row bookkeeping after
- * domain convergence (snapshots may not have covered the table on last merge).
- */
 export async function reconcileOptimisticPeerMarkers(
   tx: SqlClient,
   nowIso: string

@@ -11,7 +11,6 @@ import { readPongRecord } from './pong-record-reading';
 import { PONG_SHARED_ACTIONS } from './pong-shared-actions';
 import { PONG_SIMULATION_FIXTURES } from './pong-simulation-fixtures';
 
-/** The actual product registrations; continuous conformance supplies no fabricated turns. */
 export const PONG_HARNESS_GAME: SimulationHarnessGame = assertHarnessGame({
   label: 'Pong',
   shared: pongGameShared,

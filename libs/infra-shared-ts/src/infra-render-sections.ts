@@ -1,5 +1,3 @@
-/** The page's sections: endpoints, stack overviews, module details. */
-
 import { providerLogo as providerLogoFor } from './infra-kinds';
 import type { EnvModel, ModuleModel, StackModel } from './infra-model-types';
 import { moduleGraph, overviewGraph } from './infra-render-cards';

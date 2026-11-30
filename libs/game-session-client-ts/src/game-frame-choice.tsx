@@ -4,18 +4,11 @@ import { Spinner } from '@pkgs/ui-root-client-ts/spinner';
 import type { JSX } from '@solidjs/web';
 import { type Accessor, createSignal, Show } from 'solid-js';
 
-/**
- * A place's choices, sent one at a time: which one is on its way, and the
- * step taken once the room accepts it. A refused choice stays on the
- * place; the frame's notice says why.
- */
 export type FrameChoices = {
-  /** The id of the choice being sent; `null` when none is. */
   readonly pending: Accessor<string | null>;
   readonly choose: (id: string, operation: () => Promise<void>) => void;
 };
 
-/** `accepted` runs after a choice the room took (returning to the lobby). */
 export function createFrameChoices(accepted: () => void): FrameChoices {
   const [pending, setPending] = createSignal<string | null>(null);
   return {

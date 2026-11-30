@@ -14,6 +14,7 @@ export default function FormScreenExample(): JSX.Element {
     <ScreenExampleFrame>
       <FormScreen
         screenId="example-form"
+        width="prose"
         breadcrumbs={[{ name: 'Edit profile' }]}
         cancel={{ label: 'Cancel', onClick: () => setName(saved()) }}
         submit={{

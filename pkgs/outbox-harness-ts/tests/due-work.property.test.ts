@@ -74,8 +74,6 @@ test('a negative scoped witness leaves no delivery attempt, cleanup or retry for
               }
             );
         }
-        // With no retired delivery blocking its unique key, these small healthy
-        // worlds also establish that a positive witness corresponds to real work.
         if (input.events.every((event) => event.delivery?.deleted !== true))
           expect(due).toBe(result.processed > 0);
       } finally {

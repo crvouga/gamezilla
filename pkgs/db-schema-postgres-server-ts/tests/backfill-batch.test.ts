@@ -69,7 +69,6 @@ describe('postgres batched backfill', () => {
     } finally {
       await harness.close();
     }
-    // 2500 rows through mockingbird-postgres: ~3s alone, past 10s under turbo load.
   }, 60_000);
 
   test('NULL-yielding backfill terminates and leaves the target NULL', async () => {
@@ -112,7 +111,6 @@ describe('postgres batched backfill', () => {
         sql`SELECT copied FROM entries ORDER BY id`
       );
       expect(rows).toEqual([{ copied: null }, { copied: null }]);
-      // The cursor advanced past the NULL rows instead of re-selecting them.
       expect(
         recording.calls.filter(
           (c) => c.kind === 'run' && /^UPDATE\b/i.test(c.sql)

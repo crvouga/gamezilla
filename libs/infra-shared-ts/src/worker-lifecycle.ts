@@ -26,7 +26,6 @@ export type RoomMigration = {
   }[];
 };
 
-/** Transfer existing storage; never create an empty replacement for it. */
 export function roomMigrations(
   env: EnvFile,
   namespaces: readonly WorkerNamespace[]
@@ -76,7 +75,6 @@ export function roomMigrations(
   return [{ tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] }];
 }
 
-/** Exact IDs authorize retention, never deletion or choosing an empty namespace. */
 function resolvedRoomMigrations(
   env: EnvFile,
   source: WorkerNamespace | undefined,
@@ -103,8 +101,6 @@ function resolvedRoomMigrations(
       'Room namespace resolution does not match the live namespace IDs'
     );
   }
-  // Wrangler validates the entire history locally. Cloudflare applies only
-  // steps after its committed tag, so retain history even after adoption.
   return [
     { tag: ROOM_MIGRATION_TAG, new_sqlite_classes: [ROOM_CLASS] },
     {
@@ -120,11 +116,6 @@ function resolvedRoomMigrations(
   ];
 }
 
-/**
- * Classes whose storage holds nothing worth keeping, so a migration may delete
- * them. Add one only if losing every object's storage loses no data. The
- * metrics writer kept running totals it had already exported.
- */
 export const DISPOSABLE_DURABLE_OBJECT_CLASSES: ReadonlySet<string> = new Set([
   'MetricAggregateDurableObject',
 ]);
@@ -134,7 +125,6 @@ export type WorkerDomain = {
   readonly service: string;
 };
 
-/** Adoption must preserve the provider's namespace ID, including after resume. */
 export function assertRoomNamespacePreserved(
   env: EnvFile,
   before: readonly WorkerNamespace[],
@@ -157,7 +147,6 @@ export function assertRoomNamespacePreserved(
       'Room namespace was not preserved by the application deployment'
     );
   }
-  // A disposable class's namespace goes with its `deleted_classes` migration.
   for (const ns of before) {
     if (
       ns.script !== env.worker.name ||

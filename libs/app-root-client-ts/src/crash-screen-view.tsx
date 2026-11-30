@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { CodeBlock } from '@pkgs/ui-root-client-ts/code-block';
@@ -63,7 +61,6 @@ function CrashDetails(props: { readonly message: string }): JSX.Element {
   );
 }
 
-/** The crash screen's headline, shared with the copied diagnostic text. */
 export function useCrashTitle(): () => string {
   const { t } = useLingui();
   return () => t`Something went wrong`;

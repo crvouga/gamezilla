@@ -283,7 +283,6 @@ describe('AuthBridgeRefresh new sign-in', () => {
     });
     await Promise.resolve();
 
-    // Still the guest: no session, same account, while the server answers.
     expect(new SessionCapabilityStore(store).readToken()).toBeNull();
     expect(store.getValue(LAST_LOCAL_ACCOUNT_ID_KEY)).toBe(LOCAL_ID);
 

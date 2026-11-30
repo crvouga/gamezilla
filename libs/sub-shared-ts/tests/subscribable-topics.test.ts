@@ -3,7 +3,6 @@ import { canSubscribeToTopic, userTopic } from '@libs/sub-shared-ts/sync';
 
 const bob = { actorId: 'bob' };
 
-// regression: push-subscribes-to-other-peoples-user-topics
 test("a person is never asked to subscribe to another person's topic", () => {
   expect(canSubscribeToTopic(userTopic('alice'), bob)).toBe(false);
 });

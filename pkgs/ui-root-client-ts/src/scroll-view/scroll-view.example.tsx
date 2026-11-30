@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ScrollView } from '@pkgs/ui-root-client-ts/scroll-view';
 import type { JSX } from '@solidjs/web';
 import { For } from 'solid-js';

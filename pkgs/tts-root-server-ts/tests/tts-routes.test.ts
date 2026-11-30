@@ -181,8 +181,6 @@ describe('createTtsApp', () => {
     expect(audio.status).toBe(200);
     expect(audio.headers.get('Content-Type')).toBe('audio/wav');
     expect(audio.headers.get('Cache-Control')).toContain('immutable');
-    // COEP=`require-corp` clients (web SQLite) can't load this cross-origin
-    // without a CORP header; regression-guard it.
     expect(audio.headers.get('Cross-Origin-Resource-Policy')).toBe(
       'cross-origin'
     );
@@ -223,8 +221,6 @@ describe('createTtsApp', () => {
         return Promise.resolve(null);
       },
     });
-    // Hosts own error mapping (`app.onError`); without one Hono prints the
-    // expected rejection to stderr.
     guarded.onError((_err, c) => c.text('Internal Server Error', 500));
 
     const unauthed = await guarded.fetch(

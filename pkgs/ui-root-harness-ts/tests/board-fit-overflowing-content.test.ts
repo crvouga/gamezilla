@@ -8,7 +8,6 @@ function box(height: () => number): DOMRect {
 }
 
 // regression: board-fit-overflowing-content
-// Battleship draws 552.125px inside a flex wrapper only 534px high.
 test('a board fits its overflowing content rather than its shrunken flex wrapper', () => {
   const cell = document.createElement('div');
   const stage = document.createElement('div');
@@ -29,7 +28,6 @@ test('a board fits its overflowing content rather than its shrunken flex wrapper
   const width = () =>
     Number.parseFloat(stage.style.getPropertyValue('--game-board-room')) ||
     1180;
-  // The two ocean panels draw their square grids plus guidance and Fire.
   const drawn = () => width() / 2 - 37.875;
   Object.defineProperties(surface, {
     offsetWidth: { get: width },
@@ -53,7 +51,6 @@ test('a board fits its overflowing content rather than its shrunken flex wrapper
     flush();
     const fit = owned.fit();
     expect(fit).toBeDefined();
-    // The board content, including Fire, must fit the 534px region.
     expect((fit ?? 1180) / 2 - 37.875).toBeLessThanOrEqual(534);
   } finally {
     owned.dispose();

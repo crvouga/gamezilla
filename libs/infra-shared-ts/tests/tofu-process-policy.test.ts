@@ -105,7 +105,6 @@ test('force-unlock resolves the variable-backed state backend with the same file
   ).toContain('-var-file=/cache/vars/envs/dev.tfvars.json');
 });
 
-/** The lock object Health run 42102265025 left on foundation/dev. */
 const ABANDONED_LOCK = {
   ID: FOUNDATION_LOCK,
   Operation: 'OperationTypePlan',
@@ -134,7 +133,6 @@ test('a lock a live job or a person may still hold is never released', () => {
   const created = new Date('2026-11-05T20:41:12Z');
   const lock = (fields: Record<string, unknown>) =>
     JSON.stringify({ ...ABANDONED_LOCK, ...fields });
-  // A hosted job may run six hours; within seven, the lock may be live.
   expect(
     abandonedLockId(ABANDONED, new Date(created.getTime() + 7 * 3600_000 - 1))
   ).toBeNull();

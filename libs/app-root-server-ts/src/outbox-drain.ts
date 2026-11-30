@@ -43,10 +43,6 @@ import {
   outboxServiceTargets,
 } from './outbox-service-targets';
 
-/**
- * One span per delivery: a consumer that fails is retried rather than thrown,
- * so without this a failing consumer leaves no trace of which one it was.
- */
 const observeOutboxDelivery: ObserveDelivery = (info, run) =>
   withSpan(
     'outbox.deliver',
@@ -73,7 +69,6 @@ const observeOutboxDelivery: ObserveDelivery = (info, run) =>
 let registry: OutboxConsumerRegistry | null = null;
 const topicMaps = new WeakMap<OutboxConsumerRegistry, TopicMap>();
 
-/** Telemetry delivery belongs to the background drain, never gameplay latency. */
 export function requestOutboxRegistry(
   all: OutboxConsumerRegistry
 ): OutboxConsumerRegistry {
@@ -92,11 +87,6 @@ export function requestOutboxRegistry(
   return requests;
 }
 
-/**
- * The consumers the composed subs registered. Set once while the server
- * is built, because a delivery can be drained from any request and the
- * request has no idea which subs this app runs.
- */
 export function setOutboxConsumerRegistry(
   next: OutboxConsumerRegistry,
   topicMap: TopicMap
@@ -121,19 +111,15 @@ type DrainAndNotifyArgs = {
   readonly objectStore: ObjectStore;
   readonly consumerRegistry?: OutboxConsumerRegistry;
   readonly eventIds?: readonly string[];
-  /** Durable authenticated mutation families, including pending descendants. */
   readonly causationIds?: readonly string[];
-  /** Complete types of the scoped input events, expanded with captured children. */
   readonly eventTypes?: readonly string[];
   readonly topicMap?: TopicMap;
   readonly nextCheckpoint?: () => string;
   readonly maxPasses?: number;
   readonly limit?: number;
-  /** Where the drain's service targets are counted; one per drain. */
   readonly service?: ServiceRecorder;
 };
 
-/** Drain bounded causal passes, publishing each committed result before the next pass. */
 export async function drainAndNotifyOutbox(
   args: DrainAndNotifyArgs
 ): Promise<number> {
@@ -166,7 +152,6 @@ export async function drainAndNotifyOutbox(
     eventTypes = extendEventTypes(eventTypes, captured.eventTypes);
     if (result.processed === 0) break;
     if (pass + 1 >= maxPasses) break;
-    // Captured appends retain the next pass, even if their savepoint rolled back.
     const eventWrites = capture.attempted.some((part) =>
       part.getCapture().tables.includes('outbox_events')
     );
@@ -190,7 +175,6 @@ function withComposedTopicMap(
   return topicMap === undefined ? args : { ...args, topicMap };
 }
 
-/** Only successful handlers' images survive their savepoints and may be published. */
 function capturedPass(
   args: DrainAndNotifyArgs,
   registry: OutboxConsumerRegistry,
@@ -226,7 +210,6 @@ function capturedPass(
       ),
     observeClaimed: targets.claimed,
     afterDelivery: async (result) => {
-      // Handler success precedes COMMIT, which may still lose a database race.
       if (result.processed > 0 && pending?.capture !== undefined) {
         committed.push(pending.capture);
         targets.noticesDelivered(pending.dueAtMs, pending.capture.getCapture());
@@ -243,7 +226,6 @@ function capturedPass(
       notified = committed.length;
     },
     observeDelivery: (info, run) => {
-      // The drain constructs this handler's wrapper immediately before observing it.
       const capture = attempted.at(-1);
       return observeOutboxDelivery(info, async () => {
         const result = await run();
@@ -291,8 +273,6 @@ async function notifyCommittedPass(
     pubsub,
     sql: args.db,
     topics: plan.topics,
-    // Row images require the same ordering fence as query snapshots. Hosts
-    // without that clock keep invalidation-only pushes.
     ...(plan.rowsByTopic === undefined || args.nextCheckpoint === undefined
       ? {}
       : { rowsByTopic: plan.rowsByTopic }),

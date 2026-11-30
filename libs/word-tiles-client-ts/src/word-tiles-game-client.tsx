@@ -41,7 +41,6 @@ function sideLabel(side: GameSide): string {
   return seatName(['white', 'black', 'red', 'blue'].indexOf(side));
 }
 
-/** How a shared top score drew the game, by how play ended. */
 function sharedLead(position: string): string | undefined {
   const decoded = decodePosition(position);
   if (decoded === null || winningSeats(decoded).length < 2) return undefined;

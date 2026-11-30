@@ -4,7 +4,6 @@ import { logSummary } from '../pong-overhaul/log-evidence';
 
 test.use({ video: 'on', trace: 'on' });
 
-// On a phone the court status broke mid-phrase ("Match / point").
 // regression: pong-status-breaks-mid-phrase
 test('storybook integration: pong-overhaul court status keeps each part on one line on a phone', async ({
   page,

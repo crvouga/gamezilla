@@ -1,14 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
-/**
- * `ThemeTokens` -- the living inventory of every design token, read from
- * the token layer itself, so a token added to `design-tokens.json` appears
- * here without an edit: color primitives, the roles that alias them, game
- * palettes, material finishes, composite elevations, the type styles, radii,
- * spacing and motion. Every sample paints with the token's CSS variable, so
- * a retheme (the `Retheme` story) repaints this page too.
- */
-
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { Chip } from '@pkgs/ui-root-client-ts/chip';
@@ -196,18 +185,8 @@ function Scales(): JSX.Element {
   );
 }
 
-/**
- * `Retheme` -- proof that the token layer alone themes the product. Picking
- * a palette overrides six primitive variables on the document root, built
- * from other primitives so no new color is spelled: every role that aliases
- * them (keys, links, focus, switches, selection, badges, progress) repaints,
- * and so does every other story in this frame until the palette is reset.
- * The same override in `design-tokens.json` (or a browser's devtools on
- * `:root`) rethemes the running app.
- */
 type Palette = 'violet' | 'mint' | 'coral';
 
-/** The primitives a retheme edits, each pointed at another primitive. */
 const PRIMITIVES = [
   'primary',
   'primary-face',

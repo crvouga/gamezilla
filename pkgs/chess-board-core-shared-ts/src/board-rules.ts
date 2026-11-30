@@ -1,8 +1,3 @@
-/**
- * Rules port for {@link BoardInteraction}: either a live {@link ChessGame}
- * or a controlled dests map from the parent.
- */
-
 import type { ChessGame, MoveInput, TryMoveResult } from './game';
 import { indexFromSquare } from './geometry';
 import type { PieceColor, Position, Square } from './types';
@@ -24,7 +19,6 @@ export type BoardRulesPort = {
 
 const EMPTY: readonly Square[] = Object.freeze([]);
 
-/** Adapt {@link ChessGame} to the interaction rules port. */
 export function chessGameRules(game: ChessGame): BoardRulesPort {
   return {
     getTurn: () => game.getSnapshot().turn,
@@ -59,7 +53,6 @@ export type ControlledRulesArgs = {
   readonly requiresPromotion?: (from: Square, to: Square) => boolean;
 };
 
-/** Parent-owned dests + position; moves are intents via `onTryMove`. */
 export function controlledRules(args: ControlledRulesArgs): BoardRulesPort {
   const colorOk = (square: Square): boolean => {
     const movable = args.movableColor();

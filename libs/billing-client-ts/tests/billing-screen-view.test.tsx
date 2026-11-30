@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The billing screen rendered for every caller × membership row × billing
- * switch × customer link: exactly the controls, notice and status the view
- * model decided, and nothing else.
- */
 import { describe, expect, mock, test } from 'bun:test';
 import type { BillingActions } from '@libs/billing-client-ts/billing-plan-actions';
 import {
@@ -67,7 +61,6 @@ function present(testId: string): boolean {
   return screen.queryByTestId(testId) !== null;
 }
 
-/** The status line's date and the current plan, as machine-readable marks. */
 function expectMarkers(view: BillingView, status: HTMLElement): void {
   expect(status.getAttribute('data-period-end')).toBe(
     view.periodEndMs === null ? null : new Date(view.periodEndMs).toISOString()
@@ -172,7 +165,6 @@ describe('billing screen: actions', () => {
   });
 });
 
-/** A router that never navigates: the layout only needs one to exist. */
 const STILL_ROUTER: AppRouter = {
   push: () => undefined,
   replace: () => undefined,

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
 import { SURFACE_STACK_BASE } from '@pkgs/ui-root-shared-ts/constants';
 import type {
@@ -90,7 +88,6 @@ export function useSurfaceStackHostFrame(): Accessor<PortalHostFrame> {
   );
 }
 
-/** Static string or accessor (surface ids are usually fixed per component). */
 export type SurfaceId = string | Accessor<string>;
 
 function readId(id: SurfaceId): string {
@@ -111,18 +108,11 @@ export type SurfaceStackSlotState = {
   readonly zIndex: Accessor<number>;
 };
 
-/**
- * Registers `id` while `visible()`; unregisters on hide / dispose. Throws when
- * a visible slot has no provider (surfaces must never silently render inline).
- */
 export function useSurfaceStackSlot(
   id: SurfaceId,
   visible: Accessor<boolean>
 ): SurfaceStackSlotState {
   const api = useSurfaceStackOptional();
-  // Registered while the surface renders: its place in the stack (`isTop`,
-  // z-index) is known before any effect runs, so a focus trap is active
-  // before the content inside it takes focus.
   createRenderEffect(
     () => {
       if (!visible()) return undefined;

@@ -1,14 +1,8 @@
-// @io-wall-ok — contract manifest CLI entry root (scripts/**).
+// @io-wall-ok
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { APP } from '@libs/runtime-shared-ts/app-subs';
 
-/**
- * The current query and mutation surface, recorded for review. Removed names
- * must disappear from the manifest too; they never remain as migration shims.
- * Unknown queued writes receive the sync engine's explicit permanent rejection.
- * Record changes with `bun run --filter @apps/product-api-ts contract:write`.
- */
 export type ContractManifest = {
   readonly mutations: readonly string[];
   readonly queries: readonly string[];
@@ -27,7 +21,6 @@ export function readCommittedContractManifest(): ContractManifest {
   return JSON.parse(readFileSync(MANIFEST_PATH, 'utf8')) as ContractManifest;
 }
 
-/** `field:name` for every name in `from` that `to` does not have. */
 export function missingNames(
   from: ContractManifest,
   to: ContractManifest

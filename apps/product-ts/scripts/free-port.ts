@@ -1,13 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * OS-assigned ports and the readiness probes that follow them.
- *
- * Asking the kernel for port 0 and reading back what it gave is the only way
- * to allocate without a registry. Holding the socket until the moment the
- * real listener binds keeps two concurrent stacks from being handed the same
- * number, so the window is narrowed rather than merely hoped away.
- */
+// @io-wall-ok
 
 import {
   nextOwnerPort,
@@ -16,7 +7,6 @@ import {
 
 export type PortReservation = {
   readonly port: number;
-  /** Release the placeholder listener so the real server can bind. */
   release(): Promise<void>;
 };
 
@@ -33,17 +23,11 @@ export function reservePort(port = 0): PortReservation {
     async release() {
       if (released) return;
       released = true;
-      // Awaited, not fire-and-forget: the caller spawns the real listener
-      // immediately after, and an open placeholder is a port collision.
       await server.stop(true);
     },
   };
 }
 
-/**
- * A port the stack plan chose before this process started. The plan released
- * its placeholder already, so there is nothing left to hold or release.
- */
 export function plannedPort(port: number): PortReservation {
   return { port, release: () => Promise.resolve() };
 }
@@ -52,9 +36,7 @@ async function waitForResponse(args: {
   readonly url: string;
   readonly init?: RequestInit;
   readonly timeoutMs: number;
-  /** Statuses that mean ready; anything else keeps polling. */
   readonly accept: (status: number) => boolean;
-  /** A response that will never become ready — throws with this message. */
   readonly failOn?: (response: Response, body: string) => string | null;
 }): Promise<void> {
   const deadline = Date.now() + args.timeoutMs;
@@ -78,20 +60,10 @@ async function waitForResponse(args: {
   throw new Error(`timed out waiting for ${args.url}: ${last}`);
 }
 
-/**
- * Ready when the listener answers anything below 500 — a 503 from the
- * balancer means "a backend is not up yet", a normal state to wait through.
- */
 export function waitForHttp(url: string, timeoutMs = 60_000): Promise<void> {
   return waitForResponse({ url, timeoutMs, accept: (status) => status < 500 });
 }
 
-/**
- * `/api/health` proves only that the listener bound: the API worker boots
- * lazily on the first real request, and a fatal misconfiguration answers 503
- * `api misconfigured` forever after. Send a real request so a stack that
- * cannot serve fails with the server's own reason instead of a bare timeout.
- */
 export function waitForApiBooted(
   origin: string,
   timeoutMs = 90_000

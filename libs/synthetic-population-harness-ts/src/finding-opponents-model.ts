@@ -1,9 +1,3 @@
-/**
- * The finding-opponents model's world: people looking for a chess opponent,
- * and Synthetic Users that, apart from the activity a step starts, only
- * ever answer the people waiting for them.
- */
-
 import { sendMoveFromBoard } from '@libs/game-matchmaking-harness-ts/multiplayer-board';
 import { sendMultiplayerCommand } from '@libs/game-matchmaking-harness-ts/multiplayer-commands';
 import { multiplayerView } from '@libs/game-matchmaking-harness-ts/multiplayer-reads';
@@ -26,7 +20,6 @@ import { lookForMultiplayerOpponent } from './opponent-finding-actions';
 export const GAME = 'chess';
 const SYNTHETIC = ['Cedar', 'Maple', 'Birch'] as const;
 const PEOPLE = ['bob', 'carol', 'dave', 'erin', 'frank', 'grace'] as const;
-/** Long enough for a Synthetic User sent to a person to have answered. */
 const ANSWER_MS = 45_000;
 
 type World = { synthetic: string[]; people: string[] };
@@ -46,7 +39,6 @@ async function pausedNames(s: ProductHarness): Promise<Set<string>> {
   return new Set(rows.map((row) => row.username));
 }
 
-/** What an actor's own device shows: looking, playing, or neither. */
 async function standing(s: ProductHarness, actor: string) {
   const view = await multiplayerView(s, actor);
   if (view.game !== null && view.game.outcome === 'ongoing') return 'playing';
@@ -54,7 +46,6 @@ async function standing(s: ProductHarness, actor: string) {
   return 'idle';
 }
 
-/** A first move each side can always make: White's, and Black's answer to any. */
 const FIRST_MOVES = ['e2e4', 'g8f6'] as const;
 
 function offline(s: ProductHarness, person: string): boolean {
@@ -63,10 +54,6 @@ function offline(s: ProductHarness, person: string): boolean {
     .some((pair) => (pair as readonly string[]).includes(person));
 }
 
-/**
- * People play the games they are matched into: each makes their first move
- * when it is theirs, so no game is called off for a first move nobody made.
- */
 async function peopleMakeTheirFirstMove(s: ProductHarness): Promise<void> {
   for (const person of worldOf(s).people) {
     if (offline(s, person)) continue;
@@ -84,20 +71,17 @@ async function peopleMakeTheirFirstMove(s: ProductHarness): Promise<void> {
   }
 }
 
-/** `available` Synthetic Users, each signed in and answering only people who wait for it. */
 export const givenFindingOpponents = scenarioAction({
   name: 'givenFindingOpponents',
   act: async (s, available: number) => {
     const synthetic = SYNTHETIC.slice(0, available);
     worlds.set(s, { synthetic: [...synthetic], people: [] });
-    // A paused Synthetic User rests until it is resumed; people play on.
     setScenarioCarryOn(s, {
       people: () => peopleMakeTheirFirstMove(s),
       resting: () => pausedNames(s),
     });
     for (const name of synthetic) {
       await Promise.resolve(givenSyntheticGameChoice.act(s, name));
-      // It browses unless sent to a person; it never offers a rematch.
       setPlaySetup(s, name, {
         persona: { hostingWeight: 0, rematchWeight: 0 },
         random: () => 0.95,
@@ -106,12 +90,10 @@ export const givenFindingOpponents = scenarioAction({
   },
 });
 
-/** The Synthetic Users carry on: everyone not paused. */
 async function carryOn(s: ProductHarness, settled: () => Promise<boolean>) {
   await carryOnSyntheticUsers(s, { maxMs: ANSWER_MS, settled });
 }
 
-/** A new person looks for a chess opponent; the Synthetic Users carry on meanwhile. */
 export const personLooks = scenarioAction({
   name: 'personLooks',
   act: async (s) => {
@@ -123,7 +105,6 @@ export const personLooks = scenarioAction({
   },
 });
 
-/** The first available Synthetic User starts looking for a chess opponent. */
 export const syntheticUserStarts = scenarioAction({
   name: 'syntheticUserStarts',
   act: async (s) => {
@@ -154,7 +135,6 @@ async function setPaused(s: ProductHarness, name: string, paused: boolean) {
     });
 }
 
-/** The first available Synthetic User is paused. */
 export const pauseAvailable = scenarioAction({
   name: 'pauseAvailable',
   act: async (s) => {
@@ -178,7 +158,6 @@ async function nobodyWaiting(s: ProductHarness) {
   return !(await someoneWaiting(s));
 }
 
-/** A paused Synthetic User is resumed; it answers a person waiting, if any. */
 export const resumePaused = scenarioAction({
   name: 'resumePaused',
   act: async (s) => {
@@ -192,7 +171,6 @@ export const resumePaused = scenarioAction({
   },
 });
 
-/** A person's game against a Synthetic User ends (the person leaves it); it answers a person waiting, if any. */
 export const personGameEnds = scenarioAction({
   name: 'personGameEnds',
   act: async (s) => {
@@ -205,13 +183,11 @@ export const personGameEnds = scenarioAction({
         )
       ).map((row) => row.account_id)
     );
-    // The model ends a game only while every person has a connection.
     for (const person of worldOf(s).people) {
       const view = await multiplayerView(s, person);
       if (view.game === null || view.game.outcome !== 'ongoing') continue;
       const against = [view.game.white_id, view.game.black_id];
       if (!against.some((id) => id !== null && synthetic.has(id))) continue;
-      // Before both have moved a game is aborted, afterwards resigned.
       for (const name of ['abortMultiplayer', 'resignMultiplayer'])
         await Promise.resolve(
           sendMultiplayerCommand.act(s, person, {
@@ -229,7 +205,6 @@ export const personGameEnds = scenarioAction({
   },
 });
 
-/** The model's counts, from what each person's and Synthetic User's device shows. */
 export async function observeFindingOpponents(s: ProductHarness) {
   const world = worldOf(s);
   const paused = await pausedNames(s);

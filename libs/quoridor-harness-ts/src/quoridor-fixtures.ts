@@ -1,4 +1,3 @@
-/** Canonical accepted histories for the concrete positions named by the Quoridor specs. */
 export const QUORIDOR_POSITIONS: Readonly<Record<string, readonly string[]>> = {
   backward: ['e2', 'e8', 'e3', 'a1h'],
   'step-wall': ['d2h', 'e8', 'e2', 'a1h'],

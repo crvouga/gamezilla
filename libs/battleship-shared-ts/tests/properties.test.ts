@@ -28,7 +28,6 @@ function drawnGame(drawn: { readonly seed: number; readonly plies: number }) {
   return { fleets, ...playOut(fleets, choose, drawn.plies) };
 }
 const cellOf = (action: string) => action.split(':')[0]!;
-/** The cells each attacker has hit after each step, by an independent tally. */
 function hitTally(
   steps: readonly Step[],
   fleets: Record<BattleshipSide, string>
@@ -42,7 +41,6 @@ function hitTally(
 }
 
 describe('combat properties', () => {
-  // regression: battleship-nightly-repeated-parsing
   test('P-007 a side never shoots the same cell twice', () =>
     assertProperty(
       'shot uniqueness',

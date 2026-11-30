@@ -1,11 +1,3 @@
-/**
- * The puzzle a space is reviewing from its stats, and the review's cursor:
- * shared room state, so everyone in the space sees the same review. Its
- * room keys (`chess.main-menu.selected-review-*`) and messages
- * (`chess-cmd` / `chess-evt`) keep their established names; a game's own
- * room may add messages of its own to the same namespaces.
- */
-
 import { GAME_PLATFORM_NAMESPACE } from '@libs/game-matchmaking-shared-ts/durable-names';
 import type { GameCommandContext } from '@libs/spaces-shared-ts/game';
 import { createAttrNamespace } from '@pkgs/attribute-shared-ts/attribute';
@@ -34,13 +26,11 @@ function isNonNegativeInteger(v: unknown): v is number {
 
 const reviewNs = createAttrNamespace(GAME_PLATFORM_NAMESPACE, 'main-menu');
 
-/** Room keys for the reviewed puzzle and the review's cursor. */
 export const PuzzleReviewAttr = {
   selectedReviewPuzzleId: reviewNs.textOrNull(
     'selected-review-puzzle-id',
     readSelectedReviewPuzzleId
   ),
-  /** Null displays the line's end; zero is a selected supplied position. */
   selectedReviewSolveIdx: reviewNs.integerOrNull(
     'selected-review-solve-idx',
     readReviewIndex
@@ -49,7 +39,6 @@ export const PuzzleReviewAttr = {
 
 export type SelectReviewPuzzlePayload = {
   puzzleId: string | null;
-  /** The established selection message uses zero to request the line's end. */
   solveIdx: number;
 };
 

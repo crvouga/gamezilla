@@ -1,4 +1,3 @@
-/** A non-2xx answer from Paddle, with its error code when it sent one. */
 export class PaddleApiError extends Error {
   constructor(
     readonly status: number,

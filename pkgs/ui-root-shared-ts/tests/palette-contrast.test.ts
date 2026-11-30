@@ -14,10 +14,6 @@ import {
   materialVariables,
 } from '@pkgs/ui-root-shared-ts/document-palette';
 
-/**
- * WCAG AA: body text 4.5:1; large text, borders that carry meaning, focus
- * rings and icons 3:1.
- */
 const TEXT = 4.5;
 const GLYPH = 3;
 
@@ -34,17 +30,8 @@ const PLAYERS = [
   'player8',
 ] as const satisfies readonly ColorTokenName[];
 
-/**
- * Seat colors must differ in lightness, not only hue, so a person who cannot
- * tell the hues apart can still tell the seats apart: every two seat colors
- * sit at least this far apart in CIELAB lightness (L*, 0–100).
- */
 const PLAYER_LIGHTNESS_STEP = 4.5;
 
-/**
- * Every foreground the design system paints, on every surface it paints it
- * on. Translucent surfaces composite over `background` first.
- */
 const PAIRS: readonly Pair[] = [
   ...(
     [
@@ -91,7 +78,6 @@ const PAIRS: readonly Pair[] = [
   ['boardCardInk', 'boardCardFace', TEXT],
   ['boardCardInkRed', 'boardCardFace', TEXT],
   ['onPrimary', 'tintActive', TEXT],
-  // The switch knob on its off and on tracks.
   ['onPrimary', 'surfaceMuted', GLYPH],
   ['onPrimary', 'toggleOn', GLYPH],
   ['onDestructive', 'destructiveActive', TEXT],
@@ -104,7 +90,6 @@ const PAIRS: readonly Pair[] = [
   ['warning', 'warningSurface', TEXT],
   ['info', 'infoSurface', TEXT],
   ['textSecondary', 'disabled', GLYPH],
-  // The live pill's words and light in its dark well.
   ['onPrimarySoft', 'well', TEXT],
   ['primaryGlow', 'well', TEXT],
   ['mint', 'well', GLYPH],
@@ -121,7 +106,6 @@ function ratio(fg: ColorTokenName, bg: ColorTokenName) {
   return contrastRatio(front, rgbaToRgb8(compositeOver(back, canvas)));
 }
 
-/** CIELAB L* of an opaque color: perceived lightness, 0 (black) to 100. */
 function lightness(color: string): number {
   const rgb = parseColor(color);
   if (rgb === null) throw new Error(`unparseable ${color}`);
@@ -145,7 +129,6 @@ describe('player colors', () => {
   });
 });
 
-/** Composite the possible endpoint colors back to front, including overlapping highlights. */
 function faceColors(
   finish:
     | 'action-primary'
@@ -242,10 +225,6 @@ describe('palette contrast', () => {
   });
 });
 
-/**
- * Chrome is one violet plastic: the canvas, panels, wells, inks and edges
- * share a hue, so nothing in the frame competes with a board.
- */
 const CHROME = [
   'background',
   'surface',
@@ -260,10 +239,8 @@ const CHROME = [
   'onPrimarySoft',
 ] as const satisfies readonly ColorTokenName[];
 
-/** Chrome roles stay within this many degrees of one hue. */
 const CHROME_HUE_SPAN = 8;
 
-/** The one accent: links, the primary fill, selection and focus. */
 const ACCENT = [
   'tint',
   'tintHover',
@@ -272,7 +249,6 @@ const ACCENT = [
   'focusRing',
 ] as const satisfies readonly ColorTokenName[];
 
-/** Accent roles stay within this many degrees of one hue. */
 const ACCENT_HUE_SPAN = 12;
 
 function hue(color: string): number {
@@ -318,15 +294,10 @@ describe('application palette', () => {
   });
 });
 
-/** How far apart in L* the yellow and orange paths sit. */
 const YELLOW_ORANGE_STEP = 8;
 
 describe('path colors', () => {
-  // regression: numberlink-light-yellow-olive — the light scheme's yellow
-  // path was #8a6100, darker than its orange neighbour (L* 44 against 46),
-  // so a "3" pair read as a muddy olive beside the orange "2". Yellow now
-  // stays the lighter of the two by a clear step while it keeps 3:1 on the
-  // canvas, as every path colour must.
+  // regression: numberlink-light-yellow-olive
   test(`yellow reads lighter than orange, not as olive`, () => {
     const colors = COLOR_PALETTE;
     const step = lightness(colors.pathYellow) - lightness(colors.pathOrange);

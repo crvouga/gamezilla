@@ -1,11 +1,3 @@
-/**
- * Battleship as a person plays it on the Game Session screen: a game session
- * set up through ordinary choices, a fleet arranged with the setup board's
- * own gestures (by pointer or by keyboard), readiness, the start, and shots
- * on the targeting board. A choice the screen does not offer is sent as a
- * modified device would, so a refusal is always the product's.
- */
-
 import { battleshipAutomation } from '@libs/battleship-shared-ts/battleship-automation';
 import {
   SHIP_IDS,
@@ -33,24 +25,17 @@ import { BATTLESHIP_SETUP_BOARD } from './battleship-view';
 
 type DriverNode = ReturnType<Awaited<ReturnType<typeof actorUi>>['get']>;
 
-/** A Battleship game session: who plays each fleet, its setups and its shots. */
 export type BattleshipLineup = {
-  /** Whose space it is; they create the game (default: Alice). */
   readonly host?: string;
   readonly first?: GameSessionSeat;
   readonly second?: GameSessionSeat;
   readonly watchers?: readonly string[];
-  /** Every person is ready with a fleet (default). */
   readonly ready?: boolean;
-  /** The game is started (default). */
   readonly active?: boolean;
-  /** Each side's fleet other than its known one. */
   readonly fleets?: { readonly first?: string; readonly second?: string };
-  /** The cells shot at from the start, the sides taking turns. */
   readonly shots?: readonly string[];
 };
 
-/** The shared game-session lineup, in Battleship's own words. */
 export const establishBattleship = scenarioAction({
   name: 'establishBattleship',
   act: async (s, lineup: BattleshipLineup = {}) => {
@@ -76,7 +61,6 @@ export const establishBattleship = scenarioAction({
   },
 });
 
-/** Press a control as a person does: a tap, or the keyboard on it. */
 async function press(
   node: DriverNode,
   keyboard: boolean | undefined,
@@ -86,14 +70,8 @@ async function press(
   else await node.tap();
 }
 
-/** The lobby's row for the person's own fleet, which opens the setup board. */
 const FLEET_ROW = 'game-session-setup-open';
 
-/**
- * `actor` opens their fleet's setup board from the lobby, as a person does
- * before arranging or looking at it; nothing when their screen offers no
- * such row (they are there already, or the game is no longer set up).
- */
 export async function openFleetSetup(
   s: ProductHarness,
   actor: string
@@ -103,7 +81,6 @@ export async function openFleetSetup(
   await openGameSessionPlace(s, actor, FLEET_ROW, BATTLESHIP_SETUP_BOARD);
 }
 
-/** {@link openFleetSetup}, as a step of a scenario. */
 export const showFleetSetup = scenarioAction({
   name: 'showFleetSetup',
   act: openFleetSetup,
@@ -115,7 +92,6 @@ async function setupBoard(s: ProductHarness, actor: string) {
   return (await setupBoardIsEditable(ui, BATTLESHIP_SETUP_BOARD)) ? ui : null;
 }
 
-/** Choose `ship` on the setup board and turn the placing to `orientation`. */
 async function chooseShip(
   s: ProductHarness,
   actor: string,
@@ -139,12 +115,6 @@ async function rotateChosen(
 
 export type ShipPlacement = Parameters<typeof placeShipOnSetupBoard>[2];
 
-/**
- * Place `ship` from `cell` running `orientation` (`h` along the row, `v`
- * down the column) on the setup board: choose the ship, turn it, press the
- * cell. Turning a placed ship turns it where it lies, so when the new place
- * is refused the person turns it back, and the ship stays where it was.
- */
 export const placeBattleshipShip = scenarioAction<
   [actor: string, placement: ShipPlacement, keyboard?: boolean]
 >({
@@ -167,7 +137,6 @@ export const placeBattleshipShip = scenarioAction<
   },
 });
 
-/** Turn a ship between horizontal and vertical on the setup board. */
 export const rotateBattleshipShip = scenarioAction<
   [actor: string, ship: ShipId, keyboard?: boolean]
 >({
@@ -179,10 +148,6 @@ export const rotateBattleshipShip = scenarioAction<
   },
 });
 
-/**
- * Arrange exactly `fleet` on the setup board: take every ship off it, then
- * place each with the board's own gestures.
- */
 export const arrangeBattleshipFleet = scenarioAction({
   name: 'arrangeBattleshipFleet',
   act: async (s, actor: string, fleet: string) => {
@@ -199,16 +164,12 @@ export const arrangeBattleshipFleet = scenarioAction({
   },
 });
 
-/** Ask for a random fleet in place of the ships placed so far. */
 export const askForRandomFleet = scenarioAction({
   name: 'askForRandomFleet',
   act: async (s, actor: string) => {
     await openFleetSetup(s, actor);
     const ui = await actorUi(s, actor);
     const random = ui.get('game-session-setup-random');
-    // regression: battleship-random-fleet-disabled-tap
-    // A ready player's control is shown disabled: a person cannot press it,
-    // so asking comes to nothing and the screen's notice is the refusal.
     if (!(await pressable(random))) return;
     await random.tap();
     await s.session.waitForIdle();
@@ -223,11 +184,6 @@ async function pressable(node: DriverNode): Promise<boolean> {
   );
 }
 
-/**
- * Press "I'm ready" with the fleet on the setup board. A control the screen
- * does not offer (an incomplete fleet), or one that would withdraw
- * readiness, is not pressed: nothing happens.
- */
 export const becomeBattleshipReady = scenarioAction({
   name: 'becomeBattleshipReady',
   act: async (s, actor: string) => {
@@ -244,14 +200,12 @@ export const becomeBattleshipReady = scenarioAction({
   },
 });
 
-/** Start the game session as its creator does. */
 export const startBattleship = scenarioAction({
   name: 'startBattleship',
   act: (s, actor: string) =>
     operateGameSessionControls(s, actor, { operation: 'start' }),
 });
 
-/** Shoot at `cell` on the targeting board: the cell when it fires, else the choice. */
 export const shootBattleship = scenarioAction<
   [actor: string, cell: string, keyboard?: boolean]
 >({
@@ -292,7 +246,6 @@ export const shootBattleship = scenarioAction<
   },
 });
 
-/** Choose a cell of the targeting board with the keyboard (Enter on it). */
 export const chooseBattleshipTarget = scenarioAction({
   name: 'chooseBattleshipTarget',
   act: async (s, actor: string, cell: string) => {
@@ -313,7 +266,6 @@ export const preferBattleshipReducedMotion = scenarioAction({
   },
 });
 
-/** `actor` listens to the app as it reads the Battleship board aloud. */
 export const listenToBattleship = scenarioAction({
   name: 'listenToBattleship',
   act: async (s, actor: string) => {

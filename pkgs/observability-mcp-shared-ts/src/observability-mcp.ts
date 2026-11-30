@@ -49,7 +49,6 @@ function result(text: string, isError = false): McpTextResult {
   };
 }
 
-/** Search options that remember a search which stopped before it saw every match. */
 function searching(): {
   readonly notes: string[];
   readonly options: SearchOptions;
@@ -198,7 +197,6 @@ function window(input: Range): TimeRange {
   return { startMs: input.startMs, endMs: input.endMs };
 }
 
-/** The tool call that asks the same question again. */
 function personToolCall(
   userId: string,
   question: { readonly at: string; readonly windowMs: number },

@@ -1,8 +1,3 @@
-/**
- * LIFO stack of Escape dismiss handlers for nested web overlays.
- * Innermost active overlay receives Escape.
- */
-
 type EscapeDismissHandler = () => void;
 
 const stack: EscapeDismissHandler[] = [];
@@ -29,7 +24,6 @@ function teardownListenerIfIdle(): void {
   listening = false;
 }
 
-/** Register an Escape dismiss handler; returns unsubscribe. */
 export function pushEscapeDismissHandler(
   handler: EscapeDismissHandler
 ): () => void {

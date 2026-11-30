@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
 for (const width of [390, 768, 1440]) {
-  // regression: quoridor-forced-pass-buried
   test(`storybook integration: mandatory Hill pass remains readable at ${width} dark`, async ({
     page,
   }) => {
@@ -55,7 +54,6 @@ async function checkReadout(page: Page, width: number) {
     withinWidth: true,
     withinHeight: true,
   });
-  // Forced pass renders only the legal command; no move or wall tool is offered.
   await expect(page.locator('[data-testid$="-tools"] button')).toHaveCount(1);
   for (const id of ['mode-move', 'mode-h', 'mode-v'])
     await expect(page.getByTestId(`game-session-board-${id}`)).toHaveCount(0);
@@ -64,8 +62,6 @@ async function checkReadout(page: Page, width: number) {
     .getByRole('button');
   await expect(squares).toHaveCount(81);
   for (const square of await squares.all()) await expect(square).toBeDisabled();
-  // The game's one status line says why the only command is a pass. Its
-  // pill also holds the visually hidden lineup for a listener.
   const status = page.getByTestId('game-session-status');
   await expect(status).toBeVisible();
   await expect(status).toContainText(

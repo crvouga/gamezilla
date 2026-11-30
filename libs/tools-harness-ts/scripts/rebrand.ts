@@ -1,9 +1,3 @@
-/**
- * What the synthetic rebrand checks after the copy's identity changed: the
- * old brand's display names and domain must not survive anywhere outside the
- * identity package, except inside the external identifiers that keep their
- * value through a rebrand on purpose.
- */
 import type { ProductIdentity } from '@libs/product-identity-shared-ts/product-identity';
 import { IDENTITY_DIR, type ScannedFile } from './brand-policy';
 
@@ -13,7 +7,6 @@ export type Trace = {
   readonly spelling: string;
 };
 
-/** External identifiers, longest first: removed from text before matching. */
 function externalValues(identity: ProductIdentity): string[] {
   const { external } = identity;
   return [
@@ -27,10 +20,6 @@ function externalValues(identity: ProductIdentity): string[] {
   ].sort((a, b) => b.length - a.length);
 }
 
-/**
- * Every place the old brand's name (case-sensitive: the technical namespace
- * may share its letters in lower case) or its domain (any case) remains.
- */
 export function oldBrandTraces(
   files: readonly ScannedFile[],
   old: ProductIdentity

@@ -1,9 +1,3 @@
-/**
- * Who plays Hearts and how a Hearts game begins and begins again: four
- * people, or people and bots, seated and ready; the start that deals every
- * hand; the game's choices; and the rematch.
- */
-
 import { expect } from 'bun:test';
 import {
   goBackInGame,
@@ -54,7 +48,6 @@ Given(
     await table(w);
   }
 );
-// The table is set up once the Givens after this one have said how far it has gone.
 Given(
   '{actor}, {actor}, {actor} and {actor} are playing Hearts as {heartsSeat}, {heartsSeat}, {heartsSeat} and {heartsSeat}',
   (w, ...named: string[]) => plan(w, { seats: seatsNamed(named) })
@@ -164,7 +157,6 @@ Then(
   'every player has played 13 cards and the first deal is scored',
   async (w) => {
     const before = remembered(w, people(w)[0]!).screen.current?.moves.length;
-    // The first deal's pass, then its 52 cards.
     const view = await seesOnce(
       w,
       people(w)[0]!,

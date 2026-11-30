@@ -2,22 +2,9 @@ import { cellName, parseCell } from './word-tiles-board';
 import { RULESET } from './word-tiles-ruleset';
 import { isBlankTile, isLetter, tileOf } from './word-tiles-tiles';
 
-/**
- * Two languages of moves. A **proposal** is what a seat submits, naming the
- * physical tiles of its own rack: `pass`, `swap:12.40` (exchange those
- * tiles), `play:h8=12.i8=98E` (tile 12 on h8, the blank 98 as `E` on i8).
- * An **action** is what the authority records and everyone reads, with no
- * tile identity and nothing private: `pass`, `swap:2`, `play:h8C.i8e`
- * (a blank shows as its lowercase letter), each followed by `;end:<values>`
- * when it ends the game (every seat's rack value left, in seat order).
- * One complete placement is one proposal and one action: tiles are never
- * committed one at a time.
- */
-
 export type ProposedTile = {
   readonly cell: number;
   readonly tile: number;
-  /** The letter a blank is played as; `null` for any other tile. */
   readonly assigned: string | null;
 };
 
@@ -37,7 +24,6 @@ export type PublicAction = (
   | { readonly kind: 'exchange'; readonly count: number }
   | { readonly kind: 'place'; readonly placed: readonly PlacedLetter[] }
 ) & {
-  /** Every seat's rack value left when this action ended the game. */
   readonly end: readonly number[] | null;
 };
 
@@ -56,7 +42,6 @@ function parseProposedTile(text: string): ProposedTile | null {
   const tile = parseTileId(match[2]!);
   if (cell === null || tile === null) return null;
   const assigned = match[3] === '' ? null : match[3]!;
-  // A blank must be assigned a letter; any other tile must not be.
   if (isBlankTile(tile) !== (assigned !== null)) return null;
   return { cell, tile, assigned };
 }
@@ -65,7 +50,6 @@ function distinct(values: readonly number[]): boolean {
   return new Set(values).size === values.length;
 }
 
-/** The proposal `text` writes, or `null` when it is malformed. */
 export function parseProposal(text: string): Proposal | null {
   if (text === 'pass') return { kind: 'pass' };
   if (text.startsWith('swap:')) {
@@ -124,13 +108,11 @@ function parseBody(body: string): PublicAction | null {
     return null;
   const letters = placed as PlacedLetter[];
   if (!distinct(letters.map((p) => p.cell))) return null;
-  // One spelling per placement: cells in ascending order.
   if (letters.some((p, i) => i > 0 && p.cell < letters[i - 1]!.cell))
     return null;
   return { kind: 'place', placed: letters, end: null };
 }
 
-/** The recorded action `text` writes, or `null` when it is malformed. */
 export function parseAction(text: string): PublicAction | null {
   const [body, end, ...rest] = text.split(';');
   if (body === undefined || rest.length > 0) return null;

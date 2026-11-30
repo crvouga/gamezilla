@@ -9,7 +9,6 @@ import {
 
 const ASSISTANT = 'puzzle-assistant';
 
-/** Reads the rendered message and its playback/position markers together. */
 export async function readPuzzleAssistant(s: ProductHarness, actor: string) {
   const ui = await actorUi(s, actor);
   const html = await ui.snapshotHtml();
@@ -51,7 +50,6 @@ export const unmutePuzzleAssistant = scenarioAction({
   },
 });
 
-/** The injected audio device, independent of the avatar's status indicator. */
 export async function readAssistantAudioState(
   s: ProductHarness,
   actor: string
@@ -108,7 +106,6 @@ export const preferReducedMotion = scenarioAction({
   },
 });
 
-/** Select a movable piece from the position the person actually sees. */
 export const chooseMovablePuzzlePiece = scenarioAction({
   name: 'chooseMovablePuzzlePiece',
   act: async (s, actor: string) => {

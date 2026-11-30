@@ -1,9 +1,3 @@
-/**
- * What finding an opponent shows a person: how long their search has run,
- * and once paired, who they play, at which clock choice and on which side,
- * named as the game itself names its sides.
- */
-
 import { expect } from 'bun:test';
 import { ownerOf } from '@libs/game-matchmaking-harness-ts/matched-game-world';
 import {
@@ -22,7 +16,6 @@ import { nameEveryoneSeesOf } from '@libs/profile-harness-ts/profile-ui-reads';
 import { clockShown, daily } from './finding-an-opponent-world';
 import { gameOf } from './game-world';
 
-/** How the game names `side` to a person. */
 function sideName(w: HarnessWorld, side: 'white' | 'black'): string {
   const presentation = gameOf(w).client.presentation;
   if (presentation === undefined)
@@ -30,7 +23,6 @@ function sideName(w: HarnessWorld, side: 'white' | 'black'): string {
   return presentation.sideLabel(side);
 }
 
-/** `viewer` sees `opponent`, the clock choice, the rating and their side. */
 async function pairedAs(
   w: HarnessWorld,
   people: { readonly viewer: string; readonly opponent: string },

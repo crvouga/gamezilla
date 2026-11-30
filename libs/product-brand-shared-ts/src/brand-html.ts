@@ -1,8 +1,3 @@
-/**
- * HTML shells (`index.html`) cannot import the identity, so the build replaces
- * their `%BRAND_NAME%` placeholder
- * (`brandHtmlPlugin` for Vite, `renderBrandHtml` anywhere else).
- */
 import {
   PRODUCT,
   type ProductIdentity,
@@ -15,7 +10,6 @@ export function renderBrandHtml(
   return html.replaceAll('%BRAND_NAME%', escapeHtml(identity.brand.name));
 }
 
-/** A Vite plugin (structurally typed: no Vite import here). */
 export function brandHtmlPlugin(identity: ProductIdentity = PRODUCT): {
   readonly name: string;
   readonly transformIndexHtml: (html: string) => string;

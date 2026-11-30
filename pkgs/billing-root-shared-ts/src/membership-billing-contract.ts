@@ -1,17 +1,7 @@
-/**
- * The membership port's contract, as a test suite every implementation runs.
- *
- * Every provider — Stripe, Paddle, the mock — is the same kind of thing to the app: an
- * adapter it hands a checkout, a portal and a callback to. This suite is how
- * that stays true — each adapter package calls
- * {@link describeMembershipBillingContract} with a harness over its own
- * provider's wire, and the assertions are identical for all of them.
- */
 import { describe, expect, test } from 'bun:test';
 import type { ContractSituation } from './contract-fixtures';
 import {
   CONTRACT_EXPECTED,
-  CONTRACT_OFFER,
   CONTRACT_PERIOD_END_MS,
   CONTRACT_SITUATIONS,
 } from './contract-fixtures';
@@ -22,16 +12,13 @@ import type {
 } from './membership';
 import { isMembershipProviderId } from './providers';
 
-/** One subscription as the harness's provider will report it. */
 export type ContractSubscription = {
   readonly id: string;
   readonly customerId: string;
-  /** An offer price key, or `null` for a price outside the offer. */
   readonly priceKey: string | null;
   readonly situation: ContractSituation;
 };
 
-/** How the harness signs a callback. */
 export type ContractSignature =
   | 'valid'
   | 'missing'
@@ -46,21 +33,10 @@ export type ContractCallbackKind =
   | 'subscription_resumed'
   | 'unrelated';
 
-/** A provider, as far as the contract needs to drive one. */
 export type MembershipBillingContractHarness = {
-  /** The adapter under test, configured with {@link CONTRACT_OFFER}. */
   readonly billing: MembershipBilling;
-  /** Make the provider's API report `subscription` from now on. */
   setSubscription(subscription: ContractSubscription): void;
-  /**
-   * Make every provider API call fail with a server error (`true`) or answer
-   * again (`false`) — an outage, not a missing object.
-   */
   setUnavailable(unavailable: boolean): void;
-  /**
-   * The callback the provider would deliver about subscription `id` right
-   * now, carrying a snapshot of its current state.
-   */
   callback(args: {
     readonly subscriptionId: string;
     readonly kind: ContractCallbackKind;
@@ -103,7 +79,6 @@ async function changeOf(
   return result;
 }
 
-/** The checkout a start opened (or handed back); fails on any other answer. */
 function opened(result: StartCheckoutResult) {
   if (result.kind !== 'checkout') {
     throw new Error(`expected a checkout, got ${result.kind}`);
@@ -156,7 +131,6 @@ function describeSessions(
   });
 }
 
-/** A customer has at most one checkout that can take a payment. */
 function describeOneCheckout(
   open: () => Promise<MembershipBillingContractHarness>
 ): void {
@@ -215,7 +189,6 @@ function describeOneCheckout(
   });
 }
 
-/** Before checkouts move to another provider, this one closes its own. */
 function describeClosingCheckouts(
   open: () => Promise<MembershipBillingContractHarness>
 ): void {
@@ -317,7 +290,6 @@ function describeProjection(
   for (const situation of CONTRACT_SITUATIONS) {
     const reason = unreachable[situation];
     if (reason !== undefined) {
-      // Declared by name, with a reason, rather than silently left out.
       test(`${situation} cannot arise: ${reason}`, () => {
         expect(reason.trim().length).toBeGreaterThan(0);
       });
@@ -401,8 +373,6 @@ function describeDelivery(
   });
 
   test('an ended callback is final even when a re-read still reads live', async () => {
-    // Deletion is terminal at every provider; a read that disagrees lags.
-    // Failing closed ends access rather than trusting it.
     const harness = await open();
     const change = await changeOf(
       harness,
@@ -484,20 +454,10 @@ function describeRecheck(
   });
 }
 
-/**
- * Situations a provider's object model cannot express, each with the reason
- * (Paddle creates a subscription only once its first payment settles, so it
- * never holds an incomplete one). Every situation not named here must map.
- */
 export type ContractUnreachable = Readonly<
   Partial<Record<ContractSituation, string>>
 >;
 
-/**
- * Registers the whole contract for one implementation. `open` builds a fresh
- * harness (and provider state) per test, with its adapter configured with
- * {@link CONTRACT_OFFER} and its clock at {@link CONTRACT_NOW_MS}.
- */
 export function describeMembershipBillingContract(
   name: string,
   open: () => Promise<MembershipBillingContractHarness>,

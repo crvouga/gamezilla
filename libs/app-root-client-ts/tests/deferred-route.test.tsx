@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { BootLoadingShell } from '@libs/app-root-client-ts/boot-loading-shell';
@@ -23,7 +22,6 @@ function SpaceScreen(): JSX.Element {
   return <h1>Space</h1>;
 }
 
-/** A screen kept out of the opening, whose chunk the test delivers. */
 function deferredSpace() {
   let attempts = 0;
   let settle = {
@@ -46,7 +44,6 @@ function deferredSpace() {
   };
 }
 
-/** The shell's route outlet: one loading state and the root recovery. */
 function mountApp(space: ReturnType<typeof deferredSpace>) {
   const harness = createHarnessClock();
   const history = memoryHistory();
@@ -90,7 +87,6 @@ function mountApp(space: ReturnType<typeof deferredSpace>) {
   return { open: (path: string) => history.set({ value: path }) };
 }
 
-/** Whatever the person sees: a screen heading or the loading state. */
 function visible(): string {
   const heading = screen.queryByRole('heading');
   if (heading !== null) return heading.textContent ?? '';

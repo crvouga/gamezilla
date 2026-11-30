@@ -8,20 +8,6 @@ import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 
 const REPO_ROOT = join(import.meta.dirname, '../../..');
 
-/**
- * The import-boundary Grit rules (`libs/tools-harness-ts/biome-plugins/import-*.grit`)
- * replaced dependency-cruiser, which had cruised 0 modules per package and so
- * enforced nothing for as long as it ran. A rule that silently stops matching
- * is the failure this pins: every rule gets a probe that must be reported and
- * one that must not, linted by the real root config at a path its `includes`
- * select.
- */
-/**
- * Probes live outside the repo, under a copy of the root Biome config with
- * absolute plugin paths: inside the repo they would race this package's own
- * `lint` (turbo runs `test` and `lint` concurrently). The probe paths below
- * carry the path segments the plugins' `includes` select on.
- */
 const PROBE_ROOT = mkdtempSync(join(tmpdir(), 'import-boundary-probe-'));
 
 type BiomeConfig = {
@@ -553,7 +539,6 @@ beforeAll(() => {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, `${probe.source}\n`);
   }
-  // The repo's Biome, not whatever `bunx` resolves outside the repo.
   const result = spawnSync(
     join(REPO_ROOT, 'node_modules/.bin/biome'),
     ['lint', '--reporter=json', '--max-diagnostics=none', '.'],
@@ -562,15 +547,12 @@ beforeAll(() => {
   const report = JSON.parse(result.stdout) as {
     readonly diagnostics: readonly Diagnostic[];
   };
-  // Biome prints each path relative to the run with the OS separator
-  // (`libs\\zz\\src\\x.ts` on Windows); the probes name repository paths.
   diagnostics = report.diagnostics
     .filter((d) => d.category === 'plugin')
     .map((d) => ({
       ...d,
       location: { ...d.location, path: slashPath(d.location.path) },
     }));
-  // One Biome run over the probes; a loaded verification run can take seconds.
 }, 60_000);
 
 afterAll(() => {

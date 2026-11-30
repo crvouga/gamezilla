@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Switch } from '@pkgs/ui-root-client-ts/switch';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';

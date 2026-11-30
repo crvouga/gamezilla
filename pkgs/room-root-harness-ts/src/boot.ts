@@ -20,10 +20,8 @@ import type { RoomApp } from './scenario-app';
 
 export const HARNESS_START_MS = 1_700_000_000_000;
 
-/** Every room app system has the same surface and args shape. */
 export type RoomSystemDef = System<RoomHarness, RoomArgs>;
 
-/** Default virtual host for room systems. */
 export function roomVirtual() {
   return virtualTimeRuntime({ startTime: HARNESS_START_MS });
 }
@@ -34,10 +32,6 @@ export const ROOM_VIRTUAL_RUNTIME = defineRuntime({
   create: roomVirtual,
 });
 
-/**
- * Inline virtual runtime pinned to `startTime`, for scenarios that assert
- * against a small absolute clock epoch. Pass into `system.run({ runtime })`.
- */
 export function roomEpoch(startTime: number) {
   return defineRuntime({
     name: `virtual@${String(startTime)}`,
@@ -50,10 +44,6 @@ export type BootRoomOpts = {
   readonly storage?: InMemoryRoomStorage;
 };
 
-/**
- * Domain boot for a room system `create`: one kit, `clientCount` clients, and
- * a session that settles through `kit.drain` rather than the bare scheduler.
- */
 export async function bootRoomHarness(
   session: Session,
   app: RoomApp,
@@ -81,16 +71,13 @@ export async function bootRoomHarness(
   } satisfies RoomHarness;
 }
 
-/** Shared explore pool + domain action for one room app. */
 export function roomLibraryActions(app: RoomApp): CatalogAction<RoomHarness>[] {
   return [domainAction(app), ...LIBRARY_ACTIONS, ...SCRIPTED_ACTIONS];
 }
 
-/** Standing properties registered on every room system. */
 export const ROOM_LIBRARY_PROPERTIES: readonly CatalogProperty<RoomHarness>[] =
   [invariants, staysInSync];
 
-/** Default runtime + shared catalogs for a room `defineSystem`. */
 export function roomSystemCatalog(app: RoomApp): {
   readonly runtimes: readonly [typeof ROOM_VIRTUAL_RUNTIME];
   readonly actions: CatalogAction<RoomHarness>[];

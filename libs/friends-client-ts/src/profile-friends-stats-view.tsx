@@ -23,8 +23,6 @@ const FACES_SHOWN = 4;
  * so it shows a placeholder rather than a wrong "0".
  */
 export function ProfileFriendsCount(): JSX.Element {
-  // Keep the store object — destructuring `friends` snapshots the array once
-  // in Solid and freezes the count at the first paint (often 0).
   const friendsState = useFriends();
   return (
     <Show
@@ -47,7 +45,6 @@ export function ProfileFriendsStats(): JSX.Element {
   const navigate = useFriendsProfileNavigation();
   const friendsState = useFriends();
 
-  // A bare row: the profile groups it with Find friends in one panel.
   return (
     <MenuRow
       leading={<FriendsArt />}

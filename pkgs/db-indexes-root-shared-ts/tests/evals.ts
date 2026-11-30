@@ -6,9 +6,6 @@ import type {
 import { asOwnedIndexName } from '@pkgs/db-indexes-root-shared-ts/types';
 import fc from 'fast-check';
 
-/**
- * Adversarial eval responses: all equal, exactly minImprovementFactor, ±ε.
- */
 export function genEvalResponses(
   candidates: readonly Candidate[],
   minImprovementFactor: number

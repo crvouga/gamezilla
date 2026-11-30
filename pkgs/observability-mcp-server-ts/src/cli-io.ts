@@ -1,5 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — stdio MCP composition root owns process I/O and wall adapters.
+// @io-wall-ok
 
 import { resolve } from 'node:path';
 import type { McpServer } from '@modelcontextprotocol/server';

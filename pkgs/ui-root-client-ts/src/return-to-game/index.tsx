@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -9,7 +7,6 @@ import { PlayIcon } from '../icons';
 import { P } from '../text';
 import { useLayoutMode } from '../use-layout-mode';
 
-/** Where the offer sits: pinned above the tab bar, or within a screen. */
 export type ReturnToGamePlacement = 'dock' | 'inline';
 
 export type ReturnToGameProps = {
@@ -55,7 +52,6 @@ export type ReturnToGameProps = {
 export function ReturnToGame(props: ReturnToGameProps): JSX.Element {
   const mode = useLayoutMode();
   const inline = (): boolean => props.placement === 'inline';
-  // A row only where the words keep their room beside the command.
   const row = (): boolean => !inline() && mode() === 'wide';
   const command = (): JSX.Element => (
     <Button

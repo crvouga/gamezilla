@@ -17,8 +17,6 @@ import { applyPlanContext } from './verify-shard-run';
 const REPO = join(import.meta.dirname, '../../..');
 
 function rootLintHash(root: string): string {
-  // The turbo bin is a JS launcher, not an executable on Windows: run it
-  // through Bun so it starts the platform binary on every OS.
   const result = execFileSync(
     process.execPath,
     [

@@ -11,7 +11,6 @@ export type SpaceHostMembershipDisplay = {
   readonly deviceLabel: string | null;
 };
 
-/** Host member display fields from the spaces row (member id = profile id). */
 export function useSpaceHostMembershipDisplay(
   spaceId: string | Accessor<string>
 ): Accessor<SpaceHostMembershipDisplay | null> {

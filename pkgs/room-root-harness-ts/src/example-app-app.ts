@@ -13,14 +13,12 @@ import {
 } from './game-room';
 import type { RoomApp } from './scenario-app';
 
-/** The time each player starts a pool-drawn match with, in ms. */
 const POOL_MATCH_MS = 5_000;
 
 function whole(v: unknown, fallback: number): number {
   return typeof v === 'number' ? v : fallback;
 }
 
-/** One arbitrary per command of the game room, from any device in it. */
 export function exampleDomainOpArbs(ctx: {
   readonly clientIds: readonly string[];
 }): fc.Arbitrary<DomainOp>[] {
@@ -47,7 +45,6 @@ export function exampleDomainOpArbs(ctx: {
   ];
 }
 
-/** The command a domain op sends. */
 export function exampleToPayload(op: DomainOp) {
   switch (op.command) {
     case 'take-one':
@@ -72,11 +69,6 @@ export function exampleToPayload(op: DomainOp) {
   }
 }
 
-/**
- * The room framework's one example app — the game room from
- * `@pkgs/room/harness` — as the room harness runs it. Every spec, model
- * binding and test of the room packages drives this app.
- */
 export const exampleApp: RoomApp = {
   module: gameRoomModule,
   domainOpArbs: exampleDomainOpArbs,

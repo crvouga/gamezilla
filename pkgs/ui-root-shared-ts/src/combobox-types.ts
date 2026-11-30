@@ -9,9 +9,7 @@ export type ComboboxOption<T extends ComboboxValue = string> = {
   label: JSX.Element;
   value: T;
   preview?: JSX.Element | undefined;
-  /** Used for the default filter when `label` is not a string. */
   searchText?: string | undefined;
-  /** DOM `data-*` identifiers for the option row. */
   dataSet?: ComponentDataSet | undefined;
 };
 

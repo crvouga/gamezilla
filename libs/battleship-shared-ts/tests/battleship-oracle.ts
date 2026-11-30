@@ -6,10 +6,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { createSeededRng } from '@pkgs/uuid-shared-ts/seeded-rng';
 
-/**
- * Independent test oracles: the fleet spelling and board geometry written
- * again from the rules' own words, never by calling the package's parser.
- */
 const LETTERS = 'abcdefghij';
 export const LENGTHS: Readonly<Record<string, number>> = {
   carrier: 5,
@@ -28,7 +24,6 @@ export const token = (p: Point): string => `${LETTERS[p.c]}${p.r + 1}`;
 export const rules = battleshipRules;
 export const setupRules = battleshipRules.setup!;
 
-/** Which ship occupies each cell of the spelled fleet (assumed well formed). */
 export function occupancy(setup: string): ReadonlyMap<string, string> {
   const cells = new Map<string, string>();
   for (const entry of setup.slice('fleet:'.length).split(';')) {
@@ -43,7 +38,6 @@ export function occupancy(setup: string): ReadonlyMap<string, string> {
   }
   return cells;
 }
-/** The canonical spelling of a fleet given each ship's cells. */
 export function spellFleet(ships: ReadonlyMap<string, readonly Point[]>) {
   const entries = CANONICAL.map((ship) => {
     const cells = [...ships.get(ship)!].sort((a, b) => a.r - b.r || a.c - b.c);
@@ -79,7 +73,6 @@ export type Chooser = (
   position: string,
   mover: BattleshipSide
 ) => string | null;
-/** Two random fleets drawn from `seed`. */
 export function seededFleets(seed: string): GameSetups {
   const rng = createSeededRng(`battleship-fleets-${seed}`);
   return {
@@ -87,7 +80,6 @@ export function seededFleets(seed: string): GameSetups {
     black: setupRules.random(rng.fork('black').random),
   };
 }
-/** Plays `choose`'s proposals, resolved with `fleets`, for at most `plies`. */
 export function playOut(fleets: GameSetups, choose: Chooser, plies = 200) {
   let position = rules.initial();
   const actions: string[] = [];
@@ -107,7 +99,6 @@ export function playOut(fleets: GameSetups, choose: Chooser, plies = 200) {
   }
   return { position, actions, steps };
 }
-/** A chooser drawing uniformly among the legal cells with a seeded stream. */
 export function randomChooser(seed: string): Chooser {
   const rng = createSeededRng(`battleship-shots-${seed}`);
   return (position) => {

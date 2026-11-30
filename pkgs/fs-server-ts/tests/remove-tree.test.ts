@@ -8,7 +8,6 @@ function failure(code: string): Error {
   return Object.assign(new Error(`${code}: simulated`), { code });
 }
 
-/** A remove that fails `failures` times with `code`, then succeeds. */
 function ports(failures: number, code = 'EBUSY') {
   const calls = { removed: 0, slept: [] as number[], warned: [] as string[] };
   return {
@@ -30,8 +29,6 @@ function ports(failures: number, code = 'EBUSY') {
 
 // regression: release-journeys-teardown-ebusy
 test('a tree Windows still holds is removed once the locks go, without a warning', () => {
-  // Verify run 40769518282: every scenario passed, then the stack's data
-  // directory was EBUSY and the throw made the task exit 1.
   const { calls, ports: io } = ports(3);
   removeTree('stack-data', { ports: io });
   expect(calls.removed).toBe(4);

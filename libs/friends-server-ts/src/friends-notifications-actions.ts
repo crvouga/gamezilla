@@ -16,7 +16,6 @@ export type FriendsNotificationsActionArgs = {
   readonly requestId: string;
 };
 
-/** Runs friend mutations from notification card actions; outbox covers notify. */
 export class FriendsNotificationsActionHandler {
   constructor(
     private readonly tx: SqlTx,

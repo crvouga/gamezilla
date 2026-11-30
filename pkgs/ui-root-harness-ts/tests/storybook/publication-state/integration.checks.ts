@@ -16,7 +16,6 @@ const samples = [
 
 for (const width of [390, 768, 1440]) {
   for (const sample of samples) {
-    // regression: publication-current-copy-status-ambiguous
     test(`storybook integration: ${sample.story} has truthful publication status at ${width}/dark`, async ({
       page,
     }) => {

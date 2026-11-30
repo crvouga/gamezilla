@@ -16,11 +16,6 @@ import { gameShownToOthers } from './secret-choices-world';
 
 const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 
-/**
- * Alice, Bob, Carol and Dave in a game session that followed its known
- * victory until the side at `seat` (0 for the first) is to move, no round of
- * secret choices open.
- */
 async function toMove(w: HarnessWorld, seat: number): Promise<void> {
   const game = turnGameOf(w);
   const line = game.fixtures.firstSideVictory;
@@ -107,7 +102,6 @@ Then(
   '{actor} is told every side needs a participant',
   async (w, actor: string) => toldOf(w, actor, 'every side needs a participant')
 );
-// As the others see it: a person away keeps showing what they last saw.
 Then('{actor} keeps the game session turn', async (w, actor: string) => {
   const game = await gameShownToOthers(w, actor);
   expect(game.status).toBe('active');

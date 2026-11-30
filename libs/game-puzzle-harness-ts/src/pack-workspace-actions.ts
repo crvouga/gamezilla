@@ -10,11 +10,6 @@ import type { ContentHarness } from './content-system';
 import { mountContentExample } from './mount-content-example';
 import { movePackRowUp } from './pack-row-menu';
 
-/**
- * Literal race: request the preview at once while the second item moves
- * up. The preview is a command of the bar under the pack's puzzles, so the
- * person presses it while the change is still kept.
- */
 export const previewDuringPackReorder = defineAction({
   name: 'previewDuringPackReorder',
   act: async (s: ContentHarness) => {
@@ -34,13 +29,11 @@ export const previewDuringPackReorder = defineAction({
       );
       const row = view.getByTestId(`content-pack-item-${puzzleId}`);
       movePackRowUp(view, row);
-      // At once, before the change settles: no wait between the two presses.
       s.notices.set(
         'pack-preview-pending',
         String(contentPlaceOffered(view, 'preview') === false)
       );
       fireEvent.click(view.getByTestId('content-preview'));
-      // The pack's operations outlive the screen that started them.
       await openContentPlace(wait, view, 'board');
       await waitForContent(s, () =>
         Promise.resolve(

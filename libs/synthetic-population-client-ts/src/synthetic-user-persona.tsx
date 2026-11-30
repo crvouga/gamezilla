@@ -9,7 +9,6 @@ import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import { useGameName } from './game-names';
 
-/** A skill level as people say it. */
 export function useSkillLabel(): (level: SkillLevel) => string {
   const { t } = useLingui();
   const labels: Record<SkillLevel, () => string> = {
@@ -21,16 +20,11 @@ export function useSkillLabel(): (level: SkillLevel) => string {
   return (level) => labels[level]();
 }
 
-/** A persona's favorite games by the names people know them by. */
 function useFavoriteGames(): (persona: Persona) => string {
   const gameName = useGameName();
   return (persona) => persona.favoriteGames.map(gameName).join(', ');
 }
 
-/**
- * One line about who a Synthetic User is as a player, for its directory row:
- * home region, skill level and favorite games (left out when it has none).
- */
 export function usePersonaCaption(): (persona: Persona) => string {
   const { t } = useLingui();
   const skill = useSkillLabel();

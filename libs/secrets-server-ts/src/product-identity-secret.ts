@@ -1,7 +1,6 @@
 import { identityInput } from '@libs/product-brand-shared-ts/identity-input';
 import { Secret } from '@libs/secrets-shared-ts/secret';
 
-/** Optional Infisical override for public deployment configuration. */
 export const PRODUCT_IDENTITY_JSON = new Secret({
   name: 'PRODUCT_IDENTITY_JSON',
   optional: true,

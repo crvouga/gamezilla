@@ -1,10 +1,4 @@
-// @io-wall-ok — live health: synced client_config rows in the env's Postgres.
-/**
- * `specs/runtime/serving-people.feature` and `specs/auth/sign-in.feature`. `/api/health/ready` runs behind the
- * request-db middleware, so any answer from it means the Worker has
- * materialized the rows; a failing readiness dependency is the API
- * feature's to report.
- */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import {
@@ -41,11 +35,6 @@ export async function liveRows(): Promise<readonly ClientConfigDbRow[]> {
 
 const API_ANSWERED = 'api-answered';
 
-/**
- * The API materializes the synced client config on its first database
- * request, so a fresh deploy has none until something wakes it: wait (once
- * per scenario) until the API has answered.
- */
 export async function awaitApiAnswered(w: LiveWorld): Promise<void> {
   if (w.memo.has(API_ANSWERED)) return;
   const url = `${w.origins.api}/api/health/ready`;
@@ -54,7 +43,6 @@ export async function awaitApiAnswered(w: LiveWorld): Promise<void> {
       try {
         const res = await w.http.fetch(url);
         await res.body?.cancel();
-        // Any Worker answer means the middleware ran; 502/504 are warmup.
         return res.status !== 502 && res.status !== 504;
       } catch {
         return false;
@@ -66,7 +54,6 @@ export async function awaitApiAnswered(w: LiveWorld): Promise<void> {
   w.memo.set(API_ANSWERED, true);
 }
 
-/** Every client config key is stored. */
 Then('the app is given every setting it needs', async (w) => {
   await awaitApiAnswered(w);
   const rows = await liveRows();

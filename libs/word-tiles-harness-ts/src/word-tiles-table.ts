@@ -36,12 +36,6 @@ import { defineSystem } from '@pkgs/harness-root-shared-ts/define-system';
 import { virtualTimeRuntime } from '@pkgs/harness-root-shared-ts/virtual-time-runtime';
 import { replayPuzzleEvidence } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-/**
- * A table of Word Tiles as its authority keeps it — the public position,
- * the hidden state and what the last turn was told — driven through the
- * game's own authority and rules. Racks are written as letters; each
- * letter is played as one of the seat's own tiles, as a person picks one.
- */
 export type WordTilesTable = {
   position: string;
   hidden: string;
@@ -56,13 +50,10 @@ export type WordTilesTable = {
 
 const PEOPLE = ['alice', 'bob', 'carol', 'dave'] as const;
 
-// The table decides with the pinned word list, as a prepared authority does.
 await loadLexicon(DEFAULT_LEXICON_KEY);
 
 export type TableSetup = {
-  /** Each player's rack, as letters (a blank as `?`), in seat order. */
   readonly racks: readonly string[];
-  /** Words already on the board: `[first square, across or down, letters]`. */
   readonly words?: readonly (readonly [string, 'across' | 'down', string])[];
   readonly bag?: number;
   readonly scores?: readonly number[];
@@ -91,7 +82,6 @@ function boardWith(words: TableSetup['words']): string {
   return cells.join('');
 }
 
-/** The table a scenario describes, every tile in exactly one place. */
 export function tableOf(setup: TableSetup): WordTilesTable {
   const seats = setup.racks.length as 2 | 3 | 4;
   const taken = new Set<number>();
@@ -135,7 +125,6 @@ function hiddenOf(s: WordTilesTable): HiddenState {
   return decodeHidden(s.hidden, position.seats)!;
 }
 
-/** Tiles of `actor`'s rack spelling `letters`, each used once (a blank for `?`). */
 function rackTiles(
   s: WordTilesTable,
   actor: string,
@@ -149,7 +138,6 @@ function rackTiles(
   });
 }
 
-/** Decide `proposal` by `actor` as the authority does, recording a refusal. */
 function decide(s: WordTilesTable, actor: string, proposal: string): void {
   s.refusal = null;
   s.last = null;
@@ -186,11 +174,9 @@ function decide(s: WordTilesTable, actor: string, proposal: string): void {
 export type Placement = {
   readonly letter: string;
   readonly square: string;
-  /** The letter a blank plays. */
   readonly as?: string;
 };
 
-/** The squares of `word` from `from` to `to` that are still empty, with their letters. */
 export function wordPlacements(
   table: WordTilesTable,
   word: string,
@@ -239,11 +225,6 @@ export const placeTiles = defineAction({
   act: placeTilesAs,
 });
 
-/**
- * `actor` places `word` from one square to another: its letters on the
- * squares still empty, a blank for `blankAs`; on a one-move challenge when
- * one is open.
- */
 export const placeWord = defineAction({
   name: 'placeWordTilesWord',
   act: (
@@ -270,7 +251,6 @@ export const passTurn = defineAction({
   act: (s: WordTilesTable, actor: string) => decide(s, actor, 'pass'),
 });
 
-/** Exchange `letters`; tiles `actor` does not hold are named by another seat's tiles. */
 export const exchangeTiles = defineAction({
   name: 'exchangeWordTiles',
   act: (s: WordTilesTable, actor: string, letters: string) => {
@@ -284,7 +264,6 @@ export const exchangeTiles = defineAction({
   },
 });
 
-/** What `observer` is shown: the public position and their own rack alone. */
 export function viewOf(s: WordTilesTable, observer: string) {
   const position = decodePosition(s.position)!;
   const rack = hiddenOf(s).racks[seatOf(observer)] ?? [];
@@ -312,12 +291,10 @@ export function lettersBetween(
   return word;
 }
 
-/** Every tile on the board, as the board shows it (`.` for empty squares dropped). */
 export function boardLetters(s: WordTilesTable): string {
   return decodePosition(s.position)!.board.replaceAll('.', '');
 }
 
-/** A one-move challenge on an empty board with `rack` and `target`. */
 export const openChallenge = defineAction({
   name: 'openWordTilesChallenge',
   act: (s: WordTilesTable, rack: string, target: number) => {
@@ -336,7 +313,6 @@ export const openChallenge = defineAction({
   },
 });
 
-/** A challenge action naming rack positions for `placements`. */
 function challengeAction(
   s: WordTilesTable,
   placements: readonly Placement[]
@@ -371,7 +347,6 @@ function playChallengeTiles(
   }
 }
 
-/** The author publishes the challenge with `placements` as its witness. */
 export const publishChallenge = defineAction({
   name: 'publishWordTilesChallenge',
   act: (
@@ -398,12 +373,10 @@ export const publishChallenge = defineAction({
   },
 });
 
-/** The refusal the last turn was told, as the game's rules name it. */
 export function lastRefusal(s: WordTilesTable): string | null {
   return s.refusal;
 }
 
-/** The last accepted placement's score and words. */
 export function lastScore(s: WordTilesTable) {
   return s.last;
 }

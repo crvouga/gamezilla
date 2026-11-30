@@ -1,11 +1,3 @@
-/**
- * The rules most probes vary: a count from zero to a finish, each action
- * counting on by its step. A probe says who moves next and who wins on
- * reaching the finish; everything else is ordinary `GameRules`, written
- * from the public game API alone. A position is `<id>:<count><w|b>`, the
- * side to move last.
- */
-
 import type {
   GameRules,
   GameSide,
@@ -18,14 +10,10 @@ import {
 
 export type CountGame = {
   readonly id: string;
-  /** How far each action counts on. */
   readonly steps: Readonly<Record<string, number>>;
   readonly finish: number;
-  /** A bounded one-person probe has no second side or positions for it. */
   readonly singlePlayer?: boolean;
-  /** Who moves once `mover` has brought the count to `count`. */
   readonly next: (count: number, mover: GameSide) => GameSide;
-  /** Who wins when `mover` reaches the finish, and the ending's reason. */
   readonly ending: (mover: GameSide) => {
     readonly winner: GameSide;
     readonly reason: string;

@@ -1,15 +1,4 @@
-// @io-wall-ok — writes and reads evidence files in a package's report bucket.
-/**
- * Evidence lives beside the other run artifacts of a spec suite, under
- * `<reportDir>/evidence/`, written by the runner that checked the spec
- * (`@pkgs/dmn/bun-test`, `@pkgs/alloy/bun-test`, …).
- *
- * Slices of one spec run in parallel workers, so a write never reads or
- * merges: each call writes its own file, named by the spec and the ids it
- * decides (`<key>.<ids-hash>.json`). Deciding the same obligations again
- * replaces that file, so a rerun never leaves a stale verdict beside a fresh
- * one. Reading merges every file of a spec text into one record.
- */
+// @io-wall-ok
 
 import {
   existsSync,
@@ -37,7 +26,6 @@ export function evidenceDir(reportDir: string): string {
   return join(reportDir, 'evidence');
 }
 
-/** Record `record`'s obligations in `reportDir`, atomically and without merging. */
 export function recordEvidence(
   reportDir: string,
   record: EvidenceRecord
@@ -60,11 +48,6 @@ function readRecord(file: string): EvidenceRecord | null {
   return isEvidenceRecord(parsed) ? parsed : null;
 }
 
-/**
- * Every evidence record in `reportDir`, one per spec text: the files written
- * for one spec (same uri, text and package) are merged, later obligations
- * replacing earlier ones of the same id. Malformed files are reported.
- */
 export function readEvidence(reportDir: string): {
   readonly records: readonly EvidenceRecord[];
   readonly malformed: readonly string[];
@@ -122,11 +105,6 @@ function variantsDir(reportDir: string): string {
   return join(reportDir, 'variants');
 }
 
-/**
- * Record what `requirements.packageName` requires of its specs per variant
- * (`<reportDir>/variants/<package>.json`), atomically: every worker of one
- * run writes the same declaration.
- */
 export function recordVariantRequirements(
   reportDir: string,
   requirements: VariantRequirements
@@ -139,7 +117,6 @@ export function recordVariantRequirements(
   renameReplacing(temporary, file);
 }
 
-/** Every variant requirement declared in `reportDir`; malformed files are reported. */
 export function readVariantRequirements(reportDir: string): {
   readonly requirements: readonly VariantRequirements[];
   readonly malformed: readonly string[];

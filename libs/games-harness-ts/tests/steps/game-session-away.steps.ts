@@ -13,12 +13,9 @@ import {
 import { backToGameSessions, hostOf, sideOf } from './game-world';
 
 const SECOND_MS = 1_000;
-/** How long the other participant may take to be shown someone went away. */
 const AWAY_NOTICED_MS = 10_000;
-/** Everyone a game session scenario casts. */
 const CAST = ['alice', 'bob', 'carol'] as const;
 
-/** The person on the other side of `actor` in the game session. */
 async function opponentOf(w: HarnessWorld, actor: string): Promise<string> {
   const game = await current(w);
   const other = (await sideOf(w, actor)) === 'white' ? game.black : game.white;
@@ -32,11 +29,6 @@ async function opponentOf(w: HarnessWorld, actor: string): Promise<string> {
   throw new Error(`${actor} has no other participant`);
 }
 
-/**
- * `actor` loses the connection and stays away until `ms` have passed since
- * the other participant was shown them going (the host's absence counts at
- * once).
- */
 async function stayAway(
   w: HarnessWorld,
   actor: string,
@@ -97,7 +89,6 @@ Then(
 Then('{actor} is told {actor} may still return', async (w, actor: string) =>
   toldOf(w, actor, 'may still return')
 );
-// regression: game-session-reconnect-read-before-settlement
 Then(
   '{actor} (still )sees the game session under way with the first side to move',
   async (w, actor: string) => {

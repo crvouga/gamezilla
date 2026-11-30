@@ -36,10 +36,6 @@ import { sharedSwipe, sharedTouchBounds } from './light-cycles-swipe.example';
 const TRIO = LIGHT_CYCLES_SEATS[3];
 const codec = lightCyclesPositionCodec(3);
 
-/**
- * A three-rider round played for `ticks` with nobody steering (each rider
- * rides straight from its spawn), first to `targetScore` round wins.
- */
 function trio(ticks: number, targetScore = 3): string {
   const config = lightCyclesConfig({ targetScore });
   const step = createLightCyclesStep(config);
@@ -54,7 +50,6 @@ function trio(ticks: number, targetScore = 3): string {
   return codec.encode(state);
 }
 
-/** The controls of a person riding `sides` from this device. */
 function riding(
   sides: readonly GameSide[],
   overrides: Partial<GameSimulationControls> = {}
@@ -69,22 +64,12 @@ function riding(
   };
 }
 
-/** The countdown before the first round: riders on their spawns. */
 const COUNTDOWN = trio(0);
-/** Every rider riding straight across the arena. */
 const RUNNING = trio(120);
-/** Nova has crashed into a trail; Comet and Ember still ride. */
 const CRASHED = trio(140);
-/** Ember outlasted the others and takes the round. */
 const ROUND_OVER = trio(153);
-/** The same round, first to one round win, ends the game. */
 const COMPLETED = trio(153, 1);
 
-/**
- * The trio's own presentation, as the app mounts it: its board session
- * says the stage's line and offers riding from this device (`sound` is off
- * in every story).
- */
 const presentation = lightCyclesTrioClient.presentation;
 
 const meta = {
@@ -96,7 +81,6 @@ const meta = {
   parameters: {
     appRouter: true,
     controls: { exclude: [...BOARD_CONTROLS_EXCLUDE] },
-    // Played in real time: no turns, so the record lists no moves.
     table: { turns: false } satisfies GameTableStory,
   },
   args: boardArgs(RUNNING, { simulation: riding(['white']) }),
@@ -162,7 +146,6 @@ export const TwoRidersOnOneDevice: Story = {
 export const Unreadable: Story = {
   args: { position: 'light-cycles-3:not-a-position', simulation: undefined },
   play: async ({ canvasElement }) => {
-    // regression: light-cycles-unreadable-no-recovery
     const link = within(canvasElement).getByRole('link', {
       name: 'Check app version',
     });
@@ -176,7 +159,6 @@ export const Unreadable: Story = {
   },
 };
 
-/** Inputs advance the real deterministic simulation and repaint the production board. */
 function interactiveRender(
   count: 2 | 3 | 4,
   sides: readonly GameSide[],
@@ -213,10 +195,6 @@ function interactiveRender(
       seats,
       {
         ...args,
-        // regression: light-cycles-seat-rider-mismatch — a story riding
-        // Nova kept the board drawn from Comet, so the person's own seat
-        // said Comet while the line said "Get ready to ride Nova". The
-        // person's seat is the rider they steer, as in the app.
         orientation: sides[0] ?? args.orientation,
         get position() {
           return position();
@@ -228,8 +206,6 @@ function interactiveRender(
   }) satisfies NonNullable<Story['render']>;
 }
 
-// regression: light-cycles-steer-up-wide-story
-// regression: light-cycles-desktop-steer-up
 export const SteerUp: Story = {
   render: (args, context) => interactiveRender(3, ['white'])(args, context),
   play: async ({ canvasElement }) => {
@@ -300,7 +276,6 @@ export const SharedKeyboard: Story = {
   },
 };
 
-// regression: light-cycles-player-facts-overflow
 async function playerBounds({ canvasElement }: { canvasElement: HTMLElement }) {
   const cards = canvasElement.querySelectorAll(
     '[data-component="GamePlayerChip"], [data-component="GamePlayerBar"]'
@@ -328,7 +303,6 @@ async function playerBounds({ canvasElement }: { canvasElement: HTMLElement }) {
   }
 }
 
-// regression: light-cycles-inactive-steering-guidance
 async function unavailableGuidance({
   canvasElement,
 }: {
@@ -366,9 +340,6 @@ function collisionJourney(): Story {
       await expect(
         canvas.getByTestId('game-session-board-arena-rider-2')
       ).toHaveAttribute('data-alive', 'false');
-      // The crashed rider's pad offers nothing: on a phone its room stays,
-      // so the arena above never moves, but nothing shows, steers or is
-      // announced; a wide screen draws no pads.
       const pad = canvas.queryByTestId('game-session-board-red-pad');
       if (pad !== null) {
         await expect(pad).toHaveAttribute('aria-hidden', 'true');
@@ -404,7 +375,6 @@ function collisionJourney(): Story {
     },
   };
 }
-// regression: light-cycles-crash-pad-and-obscured-result
 export const CollisionThroughNextRound = collisionJourney();
 
 function recoveryJourney(): Story {
@@ -439,7 +409,6 @@ function recoveryJourney(): Story {
 }
 export const ResumedSteering = recoveryJourney();
 
-// regression: light-cycles-shared-device-guidance
 export const SharedSwipe: Story = {
   render: (args, context) =>
     interactiveRender(3, ['white', 'black'])(args, context),
@@ -448,7 +417,6 @@ export const SharedSwipe: Story = {
     const left = canvas.queryByTestId('game-session-board-black-pad');
     const right = canvas.queryByTestId('game-session-board-white-pad');
     if (left && right) {
-      // regression: light-cycles-pad-swipe-spatial-mismatch
       await expect(left.getBoundingClientRect().right).toBeLessThanOrEqual(
         right.getBoundingClientRect().left
       );
@@ -458,7 +426,6 @@ export const SharedSwipe: Story = {
   },
 };
 
-/** Four riders retain one line per identity and counter before steering. */
 async function quadIdentityLines(canvas: HTMLElement) {
   const rail = canvas.querySelector(
     '[data-component="GameSessionParticipants"], [data-testid="game-session-scoreboard"]'

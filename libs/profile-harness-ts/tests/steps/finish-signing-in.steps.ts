@@ -1,5 +1,3 @@
-/** How long signing in takes to finish once the provider says yes. */
-
 import { slowAccountReady } from '@libs/harness-ts/auth-actions';
 import { Given } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';

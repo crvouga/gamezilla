@@ -86,7 +86,6 @@ function el(testid: string): HTMLElement {
   return found;
 }
 
-/** A right-click as a pointer of this kind makes it; whether the page kept it. */
 function rightClick(
   testid: string,
   options: { pointerType?: string; shiftKey?: boolean } = {}
@@ -178,7 +177,6 @@ describe('opening the menu', () => {
       el('settings').dispatchEvent(key);
       expect(key.defaultPrevented).toBe(true);
       expect(control.state().open).toBe(true);
-      // Some browsers still raise their own for the key: it never shows over ours.
       const menu = new MouseEvent('contextmenu', {
         bubbles: true,
         cancelable: true,
@@ -263,7 +261,6 @@ describe('what it offers', () => {
       'select-all',
       'report-bug',
     ]);
-    // Nothing selected: nothing to cut or copy.
     const field = control.state().groups[1]?.items ?? [];
     expect(field.map((item) => item.disabled === true)).toEqual([
       true,

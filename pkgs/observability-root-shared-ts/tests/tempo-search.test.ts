@@ -8,7 +8,6 @@ import {
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-/** Tempo as it behaves: a full page of whichever matches it reads first. */
 function tempoOf(hits: readonly SearchHit[]) {
   const asked: { startMs: number; endMs: number }[] = [];
   return {

@@ -1,8 +1,3 @@
-/**
- * The CI capacity brief as one markdown document. Pure: `ci-stats.ts` gathers
- * the numbers and writes what this returns, for a person or an LLM to size
- * hardware from.
- */
 import {
   LEAF_VERIFY_SECONDS,
   NARROW_VERIFY_SECONDS,
@@ -44,7 +39,6 @@ export type StatsInput = {
   readonly variables: Readonly<Record<string, string>>;
   readonly fleet: readonly FleetRunner[] | undefined;
   readonly history: HistoryStats | undefined;
-  /** Runs left out because GitHub would not return their jobs. */
   readonly skippedRuns: number;
 };
 

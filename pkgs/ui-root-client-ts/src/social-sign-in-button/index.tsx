@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import './google-font.css';
 
@@ -35,20 +33,11 @@ export type SocialSignInButtonProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/**
- * Google Sans Medium 14/20 per Google's spec.
- * @see https://developers.google.com/identity/branding-guidelines#font
- */
 const FONT_SIZE = 14;
 const LINE_HEIGHT = 20;
 const FONT_WEIGHT = '500' as const;
-/** Self-hosted vendor typeface, isolated to social sign-in controls. */
 const FONT_FAMILY = '"Google Sans", system-ui, sans-serif';
 
-/**
- * Padding spec: 12px before the logo, 10px logo→label, 12px after the label.
- * @see https://developers.google.com/identity/branding-guidelines#padding
- */
 const PADDING_LEFT = 12;
 const ICON_GAP = 10;
 const PADDING_RIGHT = 12;
@@ -86,7 +75,6 @@ function LeadingSlot(props: {
         width: `${ICON_SIZE}px`,
         height: `${ICON_SIZE}px`,
         'margin-right': `${ICON_GAP}px`,
-        // Monochrome marks (Apple's) draw in the label's color.
         color: props.palette.font,
       }}
     >

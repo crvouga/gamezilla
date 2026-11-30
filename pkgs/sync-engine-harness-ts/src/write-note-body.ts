@@ -3,10 +3,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { HarnessServer } from './server';
 import { NOTES_ALL_TOPIC } from './topics';
 
-/**
- * Direct domain write bypassing mutations. Prefer `notify: true`.
- * When false, peers stay briefly stale until the reconcile tick.
- */
 export async function writeNoteBody(
   server: HarnessServer,
   args: {

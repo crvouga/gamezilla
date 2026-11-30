@@ -23,7 +23,6 @@ import type { PuzzleStageScreenViewProps } from './puzzle-play-screen-model';
 import { savedFeedSpoken } from './puzzle-settings-row';
 import { PuzzleShareLabel } from './puzzle-share-label';
 
-/** A setting's row: its name, its unsaved value, and the way to its screen. */
 function SettingRow(props: {
   readonly view: PuzzleStageScreenViewProps;
   readonly screen: PuzzleFeedSettingScreen;
@@ -41,7 +40,6 @@ function SettingRow(props: {
   );
 }
 
-/** One row per setting, each showing what the draft holds. */
 function FeedRows(props: PuzzleStageScreenViewProps): JSX.Element {
   const themeLabel = (theme: string): string =>
     props.feed.themes?.label(theme) ?? theme;
@@ -90,7 +88,6 @@ function FeedRows(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The settings, or why they cannot be set, each state on its own. */
 function FeedSettings(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Switch>
@@ -107,7 +104,6 @@ function FeedSettings(props: PuzzleStageScreenViewProps): JSX.Element {
   );
 }
 
-/** The puzzle on the board, by its link. */
 function ThisPuzzle(props: PuzzleStageScreenViewProps): JSX.Element {
   return (
     <Show when={props.share} keyed>
@@ -140,8 +136,6 @@ export function PuzzlesHomeView(
       screenId="puzzles-home"
       title={<Trans>Puzzle settings</Trans>}
       subtitle={
-        // The rows carry the values; what is saved now, beside the draft
-        // they hold, is for a listener, who cannot see the rows at once.
         <>
           <Trans>Choose what the feed serves next, then save.</Trans>
           <VisuallyHidden testId="chess-puzzle-feed-description">

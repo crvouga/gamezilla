@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -40,7 +38,6 @@ const RECONNECTING: GamePlayerState = {
   label: 'Reconnecting',
 };
 
-/** Seat 2 is to move; seat 3 is out and seat 4 reconnecting, when present. */
 function stateOf(index: number): GamePlayerState | null {
   if (index === 2) return OUT;
   if (index === 3) return RECONNECTING;
@@ -195,7 +192,6 @@ function Watching(): JSX.Element {
   );
 }
 
-/** Play: every way the table sits around the board. */
 export default function GameFramePlayExample(): JSX.Element {
   return (
     <ExampleRoot>

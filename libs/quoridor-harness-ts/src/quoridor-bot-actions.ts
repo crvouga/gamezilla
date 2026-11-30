@@ -11,21 +11,17 @@ import {
 } from '@libs/quoridor-shared-ts/quoridor';
 import { establishQuoridor } from './quoridor-actions';
 
-/** The person playing against the bots; South is the first bot. */
 const PLAYER = 'alice';
 const SOUTH = 0;
-/** Walls far from every path to the goal, for the person's first turns. */
 const OUT_OF_THE_WAY = ['a1h', 'g1h', 'a8h', 'g8h', 'c1h'];
 const BOT_TURN_MS = 1000;
 const MOST_TURNS = 60;
 
-/** Whether South, to move, can reach its goal with one pawn move. */
 function southOneMoveAway(game: Quoridor): boolean {
   if (game.winner !== null || game.turn !== SOUTH) return false;
   return pawnMoves(game, SOUTH).some((cell) => quoridorGoal(game, SOUTH, cell));
 }
 
-/** The person's turn: a wall out of the way, or else a step of her own pawn. */
 function playersMove(game: Quoridor, placed: number): string {
   const wall = OUT_OF_THE_WAY[placed];
   if (wall !== undefined && (game.remaining[game.turn] ?? 0) > 0) return wall;
@@ -36,12 +32,6 @@ function playersMove(game: Quoridor, placed: number): string {
   return quoridorCellName(step);
 }
 
-/**
- * Ordinary turns bring the South bot one move from the selected goal: the
- * person playing against the bots spends her turns out of its way, every
- * other side is a bot of its own, and play goes on until South is to move
- * one pawn move from victory.
- */
 export const establishQuoridorBotVictory = scenarioAction({
   name: 'establishQuoridorBotVictory',
   act: async (s, mode: QuoridorMode) => {

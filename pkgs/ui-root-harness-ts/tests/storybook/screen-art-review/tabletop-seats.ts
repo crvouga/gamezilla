@@ -13,7 +13,6 @@ async function bounds(element: Locator) {
   return box;
 }
 
-/** The same position with both seats, a turn, a move record and real pieces. */
 export async function checkChessSeatLayout(page: Page, info: TestInfo) {
   for (const viewport of [
     { width: 1280, height: 713 },

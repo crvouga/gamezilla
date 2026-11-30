@@ -1,10 +1,3 @@
-/**
- * The Stripe adapter against the shared membership contract. The real Stripe
- * SDK runs end to end — request encoding, response parsing, webhook signature
- * verification — against Stripe in test mode, simulated
- * (`@pkgs/billing-stripe/harness`).
- */
-
 import type { ContractSituation } from '@pkgs/billing-root-shared-ts/contract-fixtures';
 import {
   CONTRACT_ENDED_AT_MS,
@@ -82,7 +75,6 @@ async function openStripeHarness(): Promise<MembershipBillingContractHarness> {
       now: () => CONTRACT_NOW_MS,
       transport: {
         origin: stripe.origin,
-        // The adapter reads the subscription as last pinned.
         fetch: async (input, init) => {
           await pinned;
           return await stripe.fetch(input, init);

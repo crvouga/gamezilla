@@ -1,10 +1,4 @@
-// @io-wall-ok — CI renderer setup: asks mise where the pinned Chrome is installed.
-/**
- * The pinned Chrome for Testing (`mise.toml` `http:chrome-for-testing`), the
- * renderer browser tests and visual checks use in CI. mise downloads and
- * unpacks it the same way on Linux, macOS and Windows, so CI needs no
- * browser installer of its own. Prints the browser's executable.
- */
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import {
   CHROME_FOR_TESTING_TOOL,

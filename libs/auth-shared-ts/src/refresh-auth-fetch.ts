@@ -1,7 +1,6 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { HttpFetch } from '@pkgs/http-client-shared-ts/types';
 
-/** Must match {@link ANON_ID_HEADER} in libs/auth session-middleware. */
 const X_ANON_ID = 'x-anon-id';
 
 export type RefreshAuthArgs = {
@@ -9,11 +8,6 @@ export type RefreshAuthArgs = {
   bearerToken: string;
   deviceId: string;
   fetchFn: HttpFetch;
-  /**
-   * Best-effort device metadata keyed directly by `device/...` sync
-   * attribute names (see {@link collectDeviceSnapshot}). The server merges
-   * these into `device/<deviceId>` verbatim — no field-name remapping.
-   */
   deviceSnapshot: Record<string, string>;
 };
 
@@ -21,7 +15,6 @@ export type RefreshAuthResult = {
   accountId: string;
 };
 
-/** Non-OK `POST /identity/refresh` — carries HTTP status for recovery branching. */
 export class RefreshAuthError extends Error {
   readonly status: number;
 
@@ -32,7 +25,6 @@ export class RefreshAuthError extends Error {
   }
 }
 
-/** Dead / expired bearer — clear local capability and fall through to anon. */
 export function isUnauthorizedRefreshError(err: unknown): boolean {
   return (
     err instanceof RefreshAuthError &&
@@ -40,12 +32,6 @@ export function isUnauthorizedRefreshError(err: unknown): boolean {
   );
 }
 
-/**
- * `POST /identity/refresh` — idempotent server upsert of the auth-related sync
- * entities (auth user snapshot, device binding) for the current bearer +
- * device. Returns just the internal `accountId`; everything else flows back
- * to the client through sync sync.
- */
 export async function refreshAuth(
   args: RefreshAuthArgs
 ): Promise<RefreshAuthResult> {
@@ -84,7 +70,6 @@ export async function refreshAuth(
     );
   }
   if (json === null || typeof json !== 'object' || Array.isArray(json)) {
-    // Empty 2xx (Hono/RN wiped body) — recoverable like a dead session.
     throw new RefreshAuthError(
       401,
       `auth/refresh empty/non-object body (status ${String(res.status)}, bytes ${String(text.length)}): ${text}`

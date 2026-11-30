@@ -4,8 +4,6 @@ mkdir -p .cache/pr-load
 export PR_HEAD="$REVISION"
 PR_BASE=$(git rev-parse HEAD^)
 export PR_BASE
-# The dispatch revision owns selection. The historical checkout supplies the
-# real task implementations, portable package filters, toolchain and cache keys.
 tasks=$(bun -e 'console.log((await import(process.env.RUNNER_TEMP + "/pr-tasks.ts")).PR_TASKS.join("\n"))')
 mapfile -t gate <<< "$tasks"
 TURBO_CONCURRENCY=$(bun -e 'console.log(Math.max(1, Math.min(require("node:os").availableParallelism(), Math.floor(process.availableMemory() / (2 * 1024 ** 3)) - 1)))')
@@ -45,7 +43,6 @@ elapsed = time.monotonic() - started
 usage = resource.getrusage(resource.RUSAGE_CHILDREN)
 text = log.read_text(errors='replace')
 print(text)
-# Parse before GitHub's masking can replace a digit in the textual log.
 tasks = re.search(r'(\d+) tasks — (\d+) cached, (\d+) to execute', text)
 phases = dict(re.findall(r'\b(plan|prefetch|turbo) ([\d.]+)s', text))
 cpu = usage.ru_utime + usage.ru_stime

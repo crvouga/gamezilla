@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { Notification } from '@libs/notifications-shared-ts/notification';
 import type { NotificationCardActions } from '@libs/notifications-shared-ts/notification-action';
 import { notificationCardTestId } from '@libs/notifications-shared-ts/notification-id';
@@ -20,8 +18,6 @@ export function NotificationCard(props: NotificationCardProps): JSX.Element {
     () => props.interaction.sourceNamespace
   );
 
-  // Marking read needs a connection. Without one the notification stays
-  // unread and still opens.
   const markRead = (): void => {
     props.actions.markRead(props.interaction.id).catch(() => undefined);
   };
@@ -43,7 +39,6 @@ export function NotificationCard(props: NotificationCardProps): JSX.Element {
     provider()?.onCardPress?.(props.interaction, props.actions);
   };
 
-  // A card no sub draws is still addressable: by what it is about.
   const sourceTestId = (): string =>
     notificationCardTestId({
       namespace: props.interaction.sourceNamespace,

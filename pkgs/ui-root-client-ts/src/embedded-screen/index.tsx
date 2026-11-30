@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -177,7 +175,6 @@ function EmbeddedScroller(props: ScrolledProps): JSX.Element {
   );
 }
 
-/** The 16px inset: neither compact inset was asked for. */
 function standardInset(inset: EmbeddedScreenProps['compactInset']): boolean {
   return inset !== 'narrow' && inset !== 'narrowest';
 }

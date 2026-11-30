@@ -131,7 +131,6 @@ test('screens-games-quoridor-hill--four-player-round regression quoridor-hill-ca
   }
 });
 
-// A page region and the layout boxes enclosing it all expose the viewport canvas.
 async function expectCanvasBehind(region: Locator): Promise<void> {
   const paint = await region.evaluate((element) => {
     const painted: string[] = [];
@@ -166,8 +165,6 @@ test('screens-space-home--host-choosing regression space-canvas-restarts-in-cont
     });
     const launcher = page.locator('[data-component="SpaceLauncher"]');
     const actions = page.locator('[data-space-row="actions"]');
-    // The canvas runs on behind the content; what it is painted with is
-    // the design's (owner direction, 2026-11-30).
     await expectCanvasBehind(launcher);
     await expect(actions).toHaveAttribute('data-component', 'SpaceBar');
     await expect(actions).not.toHaveCSS('background-image', 'none');
@@ -175,7 +172,6 @@ test('screens-space-home--host-choosing regression space-canvas-restarts-in-cont
     const row = await launcher.boundingBox();
     if (!row) throw new Error('Missing space launcher');
     const wide = width === 1280;
-    // Compare the stage's canvas at its left inset, away from the painted bar.
     const left = wide ? Math.round(row.x) - 1 : 1;
     const top = Math.ceil(row.y) + 1;
     const shot = await page.screenshot({

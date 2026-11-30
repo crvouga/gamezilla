@@ -10,13 +10,9 @@ import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
 import { For, Match, Switch } from 'solid-js';
 
-/** A game whose puzzles load from a file, as the choice of game lists it. */
 export type CatalogueGameEntry = {
-  /** The game's id: its loader's page and the row's test id. */
   readonly id: string;
-  /** The game's loader, by name ("Load chess puzzles"). */
   readonly title: JSX.Element;
-  /** One line under it, in the game's words. */
   readonly caption: JSX.Element;
 };
 

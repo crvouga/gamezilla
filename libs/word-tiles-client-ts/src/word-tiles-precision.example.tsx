@@ -2,12 +2,10 @@ import { expect, userEvent, within } from 'storybook/test';
 import { assertClear } from './word-tiles-geometry.example';
 import { boardViewTools, closeBoardView } from './word-tiles-view.example';
 
-/** Phone defaults are measured before any input or focus can scroll the board. */
 export async function expectPrecisionDefault(
   canvasElement: HTMLElement,
   testId: string
 ) {
-  // regression: word-tiles-phone-precision-default
   const canvas = within(canvasElement);
   const board = canvas.getByTestId(testId);
   const phone =
@@ -29,16 +27,13 @@ export async function expectPrecisionDefault(
   await expect(center.getBoundingClientRect().height).toBeGreaterThanOrEqual(
     44
   );
-  // The phone's view tools wait behind the Board tools button, in a centred dialog.
   const tools = await boardViewTools(canvasElement);
-  // regression: word-tiles-region-purpose-hidden
   await assertClear(tools.getByText('View an area'));
   await assertClear(tools.getByText('Outline shows viewing area.'));
   await assertClear(tools.getByText('Find a square'));
   await expect(
     tools.getByRole('button', { name: 'View a1 to e5' })
   ).toHaveTextContent('↖');
-  // regression: word-tiles-map-fine-target-detour
   const regions = tools.getByRole('group', { name: 'View a board region' });
   for (const button of within(regions).getAllByRole('button')) {
     await assertClear(button);
@@ -63,14 +58,12 @@ export async function expectPrecisionDefault(
   await viewPrecisionRegion(canvasElement, 'View f6 to j10');
 }
 
-/** Navigate through the real region controls before clicking a distant placement. */
 export async function viewPrecisionRegion(
   canvasElement: HTMLElement,
   name: string
 ) {
   const tools = await boardViewTools(canvasElement);
   const button = tools.queryByRole('button', { name });
-  // A fitted board already exposes every square.
   if (!button) return closeBoardView(canvasElement);
   await assertClear(button);
   await userEvent.click(button);

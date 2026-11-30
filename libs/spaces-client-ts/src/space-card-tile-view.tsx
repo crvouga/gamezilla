@@ -24,10 +24,6 @@ const HOST_FACE_SIZE = 20;
 const GUEST_AVATAR_SIZE = 24;
 const GUEST_AVATAR_MAX_VISIBLE = 5;
 
-/**
- * The faces of who else is in the space, then who they are in words.
- * Nothing when the card cannot say who is there.
- */
 function SpaceTileGuests(props: {
   readonly space: SpaceCardData;
 }): JSX.Element {
@@ -57,10 +53,6 @@ function SpaceTileGuests(props: {
   );
 }
 
-/**
- * Who hosts the space, with their face when it is someone else's: the
- * space's own mark leads the card, so the host's face is secondary.
- */
 function SpaceTileHost(props: { readonly space: SpaceCardData }): JSX.Element {
   return (
     <StackHorizontal align="center" gap="xs">

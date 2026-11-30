@@ -10,17 +10,10 @@ import type { JSX } from '@solidjs/web';
 import { merge } from 'solid-js';
 import { heartsPresentation } from './hearts-presentation';
 
-/** The cards played so far this deal, as the app's move list writes them. */
 export function heartsMoves(position: string): readonly string[] {
   return decodeHearts(position)?.plays.map(cardLabel) ?? [];
 }
 
-/**
- * A story's table settings for Hearts: no seat beside a move, and the
- * cards played as the moves unless the story names its own. Merged, not
- * spread: a story's table may be reactive (a refusal that appears), and a
- * spread would read it only once.
- */
 export function heartsTableStory(
   table: GameTableStory,
   position: () => string
@@ -32,11 +25,6 @@ export function heartsTableStory(
   });
 }
 
-/**
- * The Hearts table in the production frame, its move list showing the cards
- * played as the app shows them: no seat beside a move, since Hearts' rules,
- * not a fixed rotation, say who plays next. A story's own `moves` win.
- */
 export function renderHeartsTable(
   args: GameBoardProps,
   context: Parameters<typeof renderGameTable>[3]

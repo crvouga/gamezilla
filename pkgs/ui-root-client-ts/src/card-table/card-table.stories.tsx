@@ -12,15 +12,11 @@ const meta = {
 export default meta;
 
 export const States: StoryObj = {
-  // Related board components keep a desktop reference beside the phone one.
   tags: ['viewport-responsive'],
   parameters: { controls: { disable: true } },
   render: () => <Example />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // regression: card-table-pass-prompt-covers-direction — the passing
-    // table drew its prompt in the same place as where the cards go, so
-    // 'Choose three cards to pass' covered 'Passing to the left'.
     const prompt = canvas
       .getByTestId('example-card-table-center')
       .getBoundingClientRect();

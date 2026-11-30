@@ -45,15 +45,9 @@ function steer(
   controls?.onInput(side, { round: state.round, heading });
 }
 
-/**
- * Every rider's round wins and the round, for a listener: the eye reads
- * them from the players' strips (round wins) and the turn line (the
- * round), so they are not drawn a second time over the arena.
- */
 function Scores(props: { state: LightCyclesState; testId: string }) {
   return (
     <VisuallyHidden>
-      {/* By seat index: a new decoded state every tick reuses these nodes. */}
       <For keyed={false} each={props.state.riders}>
         {(rider, index) => (
           <Text
@@ -81,12 +75,6 @@ function Scores(props: { state: LightCyclesState; testId: string }) {
   );
 }
 
-/**
- * How to steer, for a listener: by keys on a wide screen (keyboard first,
- * so no pad is drawn there), by swipe or the pad under the arena on a
- * phone. The eye reads it in the stage's one line; nothing is written
- * around the arena, so nothing there can move it.
- */
 function SteeringHint(props: {
   id: string;
   sides: readonly GameSide[];
@@ -135,15 +123,6 @@ function SteeringHint(props: {
   );
 }
 
-/**
- * The keys at a glance, under a wide screen's arena (where no pad is
- * drawn), for a device that steers a rider: the arrow keys or W, A, S and
- * D; two riders on one keyboard, each rider's own keys. It shows for the
- * whole game, so the arena above never moves; a listener also has the
- * full words (`SteeringHint`). A device that steers no rider (watching,
- * riding from another device, the game over) keeps one line's room with
- * nothing in it, as a phone keeps a pad's.
- */
 function SteeringKeys(props: {
   sides: readonly GameSide[];
   testId: string;
@@ -169,12 +148,6 @@ function SteeringKeys(props: {
   );
 }
 
-/**
- * A phone's thumb pad per rider this device steers, under the arena. A
- * rider that cannot steer now (crashed, between rounds, away) keeps its
- * pad's room with nothing in it, and a device that steers no rider keeps
- * one pad's room, so the arena above never moves as the game goes on.
- */
 function Pads(props: {
   state: LightCyclesState;
   board: GameBoardProps;
@@ -199,15 +172,11 @@ function Pads(props: {
         <For each={sides()}>
           {(side) => (
             <StackVertical gap="xs" align="center">
-              {/* One pad is the person's own rider, named above the arena;
-                  pads for two riders on one device say whose each is. */}
               <Show when={(props.board.simulation?.sides.length ?? 0) > 1}>
                 <Text variant="label">{riderName(side)}</Text>
               </Show>
               <DirectionPad
                 size="sm"
-                // The arrow keys' T, a row shorter than a cross, so the
-                // arena keeps more of a phone's screen.
                 layout="arrows"
                 labels={{
                   up: t`Steer ${riderName(side)} up`,
@@ -243,19 +212,14 @@ function Arena(props: {
     steeringOf(props.state, props.board.simulation, side);
   const steerable = (side: GameSide) =>
     steering(side) === 'riding' || steering(side) === 'countdown';
-  // The person's own rider, steered here or from another of their devices.
   const primary = () =>
     controlled()[0] ?? props.board.simulation?.elsewhere?.[0];
   const ownSteering = () => steering(primary());
   const canSteerHere = () => controlled().some(steerable);
-  // The game is away: the arena dims and says so where the player looks.
   const away = () =>
     props.board.simulation?.stale === true ||
     props.board.simulation?.paused === true;
   return (
-    // A phone's stage runs edge to edge: the arena keeps the seat chips'
-    // inset above it, so its walls and focus ring are never cut by the
-    // screen's edge.
     <StackVertical
       gap="md"
       paddingX={mode() === 'wide' ? undefined : 'sm'}
@@ -267,9 +231,6 @@ function Arena(props: {
           {arenaDescription(props.state, controlled())}
         </P>
       </VisuallyHidden>
-      {/* The eye reads the round, who it rides and a round's result in the
-          stage's one line (the board session's `line`); a listener hears
-          them here. */}
       <VisuallyHidden>
         <P
           id={statusId}
@@ -328,13 +289,10 @@ function Arena(props: {
             steer(props.board.simulation, props.state, side, heading);
         }}
         label={t`Light Cycles arena`}
-        // A phone's cells are small: its heads are drawn larger.
         heads={mode() === 'wide' ? 'regular' : 'large'}
         instructionsId={`${canSteerHere() ? instructionsId : statusId} ${descriptionId}`}
         testId={`${props.board.testId}-arena`}
       />
-      {/* A phone's thumb pad sits right under the arena, where the thumb
-          is. */}
       <Pads state={props.state} board={props.board} steerable={steerable} />
       <Show when={mode() === 'wide'}>
         <SteeringKeys sides={controlled()} testId={props.board.testId} />
@@ -360,8 +318,6 @@ export function LightCyclesBoardView(props: GameBoardProps): JSX.Element {
     <Show
       when={state()}
       fallback={
-        // The way back leads, on a warning surface, ahead of the quiet
-        // game actions below the board.
         <Notice
           tone="warning"
           dataSet={{ testid: `${props.testId}-unreadable` }}

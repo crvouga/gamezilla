@@ -1,8 +1,3 @@
-/**
- * Host seam contract: `openLoopbackRoom` runs one device linked straight to
- * its room, with no simulated network in between.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { RoomMetaAttr } from '@pkgs/room-root-client-ts/room-meta';
@@ -30,7 +25,6 @@ async function openStandalone(seed: string) {
       errors.push(error);
     },
   });
-  /** Flush the loopback link and step virtual time until `done` holds. */
   const settle = async (done: () => boolean): Promise<void> => {
     for (let step = 0; step < SETTLE_STEPS; step += 1) {
       await room.flushIo();

@@ -19,10 +19,6 @@ import { handleOauthCallback, handleOauthLaunch } from './oauth-handlers';
 import { createOauthProviders } from './registry';
 import { handleSyntheticMonitorCode } from './synthetic-monitor';
 
-/**
- * Application-agnostic IdP Hono app. Runtime mounts with `.route('/', app)`.
- * All I/O is injected — safe for Workers, Node tests, and in-process harness.
- */
 export function createAuthApp(deps: CreateAuthAppDeps): Hono {
   const ctx: AuthAppCtx = {
     deps,
@@ -42,7 +38,6 @@ export function createAuthApp(deps: CreateAuthAppDeps): Hono {
     })
   );
   app.get('/auth/oauth/launch', (c) => handleOauthLaunch(c, ctx));
-  // Google returns with a redirect; Apple POSTs a form (`form_post`).
   app.get('/auth/callback/:provider', (c) => handleOauthCallback(c, ctx));
   app.post('/auth/callback/:provider', (c) => handleOauthCallback(c, ctx));
   app.post('/auth/session', (c) => handleSessionExchange(c, ctx));

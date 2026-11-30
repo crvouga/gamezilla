@@ -48,7 +48,6 @@ describe('resolveSpaceJoinSnapshot', () => {
     });
   });
 
-  // regression: journey-host-dumped-onto-own-live-space
   test('a tombstoned space is not offered as a live space to join', () => {
     const snapshot = resolveSpaceJoinSnapshot(
       input({ ...liveRow, deleted_at: '2026-09-29T23:00:00.000Z' })

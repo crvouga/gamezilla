@@ -18,7 +18,6 @@ import type { AddClientArgs, BootedHarnessKernel, ClientMeta } from './types';
 export type RestartServerOpts = {
   readonly preserveDb?: boolean;
   readonly checkpointFloor?: bigint;
-  /** Additive domain schema reconcile on a preserved DB (rolling upgrade). */
   readonly localSchema?: LocalDomainSchema;
   readonly mutationRegistry?: MutationRegistry;
   readonly queryRegistry?: QueryRegistry;
@@ -33,11 +32,6 @@ type StickySchemaArgs = Pick<
   | 'schemaEpoch'
 >;
 
-/**
- * Preserve-DB reopen must reconcile with the schema that produced the DB.
- * Pack baseline after an additive upgrade fails SQLite reconcile (undeclared
- * extras need an explicit deprecation entry).
- */
 function resolveStickySchemaArgs(
   meta: ClientMeta,
   opts: RestartClientOpts | undefined,
@@ -51,8 +45,6 @@ function resolveStickySchemaArgs(
     meta.lastMutationRegistry
   );
   const queryRegistry = pick(opts?.queryRegistry, meta.lastQueryRegistry);
-  // Session query is client config (which scopes to hydrate), not DB content —
-  // stick across wipe restarts so cold hydrate still uses the same session.
   const sessionQuery = opts?.sessionQuery ?? meta.lastSessionQuery;
   const schemaEpoch = pick(opts?.schemaEpoch, meta.lastSchemaEpoch);
   return {
@@ -75,12 +67,10 @@ function finalizeRestartMeta(
     live.lastDbBundle = handle.dbBundle;
     return;
   }
-  // Fresh DB: drop sticky upgrade unless this restart re-supplied it.
   if (opts?.localSchema === undefined) delete live.lastLocalSchema;
   if (opts?.mutationRegistry === undefined) delete live.lastMutationRegistry;
   if (opts?.queryRegistry === undefined) delete live.lastQueryRegistry;
   if (opts?.schemaEpoch === undefined) delete live.lastSchemaEpoch;
-  // lastSessionQuery stays — carried via resolveStickySchemaArgs + registerClientMeta.
 }
 
 export async function restartClientImpl(
@@ -98,7 +88,6 @@ export async function restartClientImpl(
   let existingDb = preserve
     ? (existing?.dbBundle ?? meta.lastDbBundle)
     : undefined;
-  // Revoke wipe closes SQLite; keepDb must not hand a dead handle to reconcile.
   if (existingDb !== undefined && !(await isDbOpen(existingDb.serial))) {
     existingDb = undefined;
     delete meta.lastDbBundle;
@@ -142,12 +131,10 @@ export async function restartServerImpl(
   const mutationRegistry = opts?.mutationRegistry ?? k.domain.mutationRegistry;
   const queryRegistry = opts?.queryRegistry ?? k.domain.queryRegistry;
 
-  // Rolling upgrade: additive reconcile of the preserved DB to the new domain schema.
   if (existingDb !== undefined && opts?.localSchema !== undefined) {
     await reconcileSqliteSchema(existingDb, opts.localSchema.domainSchema, {
       ownership: 'declared-only',
     });
-    // Keep domain pack in sync so later restoreNetwork/settle restarts use the new schema.
     (k as { domain: BootedHarnessKernel['domain'] }).domain = {
       ...k.domain,
       localSchema,

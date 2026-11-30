@@ -172,7 +172,6 @@ describe('broker-core', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    // Age past the reap window, then keep b alive with a heartbeat.
     timers.advance(16_000);
     broker.handleMessage('b', {
       id: 'h1',
@@ -187,7 +186,6 @@ describe('broker-core', () => {
     expect(become).toBeDefined();
   });
 
-  // regression: sqlite-throttled-owner-reaped
   test('a silent page that still holds its liveness lock keeps the database', async () => {
     const timers = mockTimers();
     const gone = new Map<string, () => void>();
@@ -214,7 +212,6 @@ describe('broker-core', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    // A hidden tab's timers run about once a minute: no heartbeat arrives.
     timers.advance(60_000);
     broker.tickHeartbeatReaper();
 
@@ -255,7 +252,6 @@ describe('broker-core', () => {
       (m) => 'op' in m && m.op === 'releaseOwner'
     ) as { id: string; op: string };
     expect(release).toBeDefined();
-    // Slots stay until the owner finishes closeAsync (ack).
     expect(broker.getSlot('db1')).toBeDefined();
     expect(
       resetInbox.find((m) => 'ok' in m && m.id === 'force-release-all')
@@ -421,7 +417,6 @@ describe('broker-core', () => {
       payload: { sql: 'SELECT 1', values: [] },
     });
     broker.forceReleaseAll();
-    // Proxies are rejected immediately; slots clear after owner ack / timeout.
     const res = proxyInbox.find((m) => 'ok' in m && m.id === 'q1') as {
       ok: false;
       error: { code?: string };

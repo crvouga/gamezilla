@@ -29,7 +29,6 @@ describe('governingSubscription', () => {
   });
 
   test('a live membership at one provider outranks a newer ended one at another', () => {
-    // Newest first: the old provider's late "ended" callback came in last.
     const snapshot = governingSubscription([
       row('ended', '2026-12-01T00:00:00.000Z'),
       row('active', '2026-10-01T00:00:00.000Z'),

@@ -1,5 +1,3 @@
-# global.tfvars.json, then envs.tfvars.json (every env file)
-
 variable "project" {
   type = string
 }
@@ -82,7 +80,6 @@ variable "infisical_token" {
   sensitive = true
 }
 
-# The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }

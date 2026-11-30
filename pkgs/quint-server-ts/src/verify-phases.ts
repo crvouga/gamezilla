@@ -7,12 +7,6 @@ export type PhaseSelection = {
   readonly count: number;
 };
 
-/**
- * The phases a task runs. An unsplit check runs all of them. A split task
- * runs the indexes it names, and refuses a count that no longer matches
- * the model: a new induction case must be given its own task rather than
- * skipped.
- */
 export function selectVerifyPhase(
   phases: readonly VerifyPhase[],
   selection: PhaseSelection | undefined
@@ -66,7 +60,6 @@ export type VerifyPhase = {
   readonly case?: number;
 };
 
-/** Induction checks initialization, preservation and implication separately. */
 export function verifyPhases(input: {
   readonly source: string;
   readonly module: string;
@@ -129,7 +122,6 @@ export function verifyPhases(input: {
   ];
 }
 
-/** Split only solver obligations, retaining the complete bound in each phase. */
 function boundedPhases(input: {
   readonly invariants: readonly string[];
   readonly maxSteps: number;
@@ -155,7 +147,6 @@ function boundedPhases(input: {
   return phases;
 }
 
-/** Regroup every alternative; a group's shared frame is their intersection. */
 function groupSteps(
   steps: readonly (string | undefined)[],
   requestedSize: number | undefined

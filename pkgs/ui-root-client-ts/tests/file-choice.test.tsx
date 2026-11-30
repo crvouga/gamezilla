@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, mock, test } from 'bun:test';
 import { FilePicker } from '@pkgs/ui-root-client-ts/file-picker';
 import { FileTrigger } from '@pkgs/ui-root-client-ts/file-trigger';

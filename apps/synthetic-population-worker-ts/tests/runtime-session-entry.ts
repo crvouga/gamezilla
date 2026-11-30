@@ -2,7 +2,6 @@ import { startSessionRealm } from '@apps/synthetic-population-worker-ts/session-
 import { PLAYABLE_GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
 import { gameSides } from '@pkgs/turn-game-shared-ts/game-rules';
 
-// These native scenarios require two real people to form the same match before a fault.
 const game = PLAYABLE_GAME_DEFINITIONS.find(
   (candidate) =>
     candidate.turnGame?.capabilities.matchmaking !== undefined &&

@@ -18,7 +18,6 @@ const LightCyclesBoard = deferredComponent(
   'LightCyclesBoard'
 );
 
-/** The round limit reached with the lead shared: the rules' only draw. */
 function sharedLead(position: string): string | undefined {
   const state = decodeLightCycles(position);
   const result = state?.result;

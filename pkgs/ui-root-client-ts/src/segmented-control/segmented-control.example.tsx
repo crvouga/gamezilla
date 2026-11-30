@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { SegmentedControl } from '@pkgs/ui-root-client-ts/segmented-control';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';

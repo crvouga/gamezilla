@@ -1,10 +1,8 @@
 import { expect, userEvent, within } from 'storybook/test';
 
-/** Assert before userEvent can scroll a clipped target into view. */
 export async function checkSetupPlacementBounds(
   cell: HTMLElement
 ): Promise<void> {
-  // regression: battleship-enlargement-below-fold
   const bounds = cell.getBoundingClientRect();
   await expect(bounds.top).toBeGreaterThanOrEqual(0);
   await expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
@@ -15,9 +13,7 @@ export async function checkSetupPlacementBounds(
   await expect(bounds.height).toBeGreaterThanOrEqual(44);
 }
 
-/** Literal 390×844 / 1440×844 enlarged setup, before any target scroll. */
 export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
-  // regression: battleship-placement-detached-overview
   const find = (id: string) => {
     const element = root.querySelector<HTMLElement>(
       `[data-testid="game-session-setup-${id}"]`
@@ -31,10 +27,8 @@ export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
     );
     if (!control) throw new Error(`Missing ${label}`);
     const bounds = control.getBoundingClientRect();
-    // regression: battleship-round8-spatial-placement
     const text = control.querySelector<HTMLElement>('p');
     if (!text) throw new Error('Missing selected ship text');
-    // regression: battleship-ship-picker-label-in-name
     await expect(control).toHaveAccessibleName(
       `Ship to place: ${text.textContent}`
     );
@@ -47,8 +41,6 @@ export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
   }
   const working = find('precision');
   const overview = find('grid');
-  // regression: battleship-placement-overview-legibility
-  // regression: battleship-round8-spatial-placement
   await expect(overview.width).toBe(224);
   await expect(overview.height).toBe(overview.width);
   await expect(overview.height).toBeLessThan(working.height);
@@ -57,7 +49,6 @@ export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
   await expect(working.width).toBeGreaterThanOrEqual(270);
   await expect(working.bottom).toBeLessThanOrEqual(window.innerHeight);
   await expect(overview.top).toBeGreaterThanOrEqual(0);
-  // regression: battleship-placement-guidance-gap
   const feedback =
     root.querySelector<HTMLElement>(
       '[data-component="BattleshipPlacementLayout"] [role="alert"]'
@@ -69,8 +60,6 @@ export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
   await expect(
     working.top - feedback.getBoundingClientRect().bottom
   ).toBeLessThanOrEqual(8);
-  // The space kept for a longer refusal sits above "Place in …", never
-  // between the heading and its guidance (battleship-placement-heading-band).
   const heading = root.querySelector<HTMLElement>(
     '[data-testid="game-session-setup-region-heading"]'
   );
@@ -89,9 +78,7 @@ export async function checkSetupWorkspace(root: HTMLElement): Promise<void> {
   }
 }
 
-/** The overview's regions cover the same cells a player sees on the map. */
 async function checkOverviewCoordinates(root: HTMLElement): Promise<void> {
-  // regression: battleship-overview-detached-coordinates
   const canvas = within(root);
   const board = canvas.getByTestId('game-session-setup-grid');
   const columns = board.querySelectorAll<HTMLElement>('[data-corner="column"]');
@@ -129,7 +116,6 @@ async function checkOverviewCoordinates(root: HTMLElement): Promise<void> {
   }
 }
 
-/** Reposition the completed fleet through the same labeled selectors. */
 export async function repositionEnlargedShip(
   canvasElement: HTMLElement
 ): Promise<void> {
@@ -159,12 +145,10 @@ export async function repositionEnlargedShip(
   ).toHaveTextContent('All five ships placed');
 }
 
-/** Check the literal overlap recovery before any click can scroll the controls. */
 export async function checkSetupRecovery(
   root: HTMLElement,
   previousTop: number
 ): Promise<void> {
-  // regression: battleship-placement-recovery-travel
   const canvas = within(root);
   const refusal = canvas
     .getByTestId('game-session-setup-refusal')
@@ -183,7 +167,6 @@ export async function checkSetupRecovery(
   await checkSetupWorkspace(root);
 }
 
-/** A region switch never relies on click scrolling to reveal its control. */
 export async function chooseSetupRegion(
   root: HTMLElement,
   region: string
@@ -199,11 +182,6 @@ export async function chooseSetupRegion(
   await expect(control).toHaveAttribute('aria-pressed', 'true');
 }
 
-/**
- * The app's own set-up screen on a phone, before anything is scrolled:
- * every command reads whole, and the dock leaves the map of regions, the
- * commands, the guidance and the grid on screen together.
- */
 export async function checkSetupScreenOnPhone(
   root: HTMLElement
 ): Promise<void> {
@@ -213,9 +191,7 @@ export async function checkSetupScreenOnPhone(
     return element;
   };
   const at = (id: string) => find(`[data-testid="game-session-${id}"]`);
-  // regression: battleship-phone-rotate-label-clipped
   for (const id of ['setup-rotate', 'setup-random', 'place-back']) {
-    // A button clips its label row, so a cut label is wider than its row.
     const label = at(id).firstElementChild;
     if (!label) throw new Error(`Missing the label of ${id}`);
     await expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
@@ -227,7 +203,6 @@ export async function checkSetupScreenOnPhone(
   await expect(rotate.bottom).toBeLessThanOrEqual(
     at('setup-guidance').getBoundingClientRect().top
   );
-  // regression: private-setup-dock-covers-placement
   const dock = find('[data-component="GameLobbyDock"]');
   await expect(dock.querySelectorAll('button')).toHaveLength(2);
   const grid = at('setup-precision');
@@ -235,7 +210,6 @@ export async function checkSetupScreenOnPhone(
   const screenTop = find(
     '[data-component="GameLobbyScreen"]'
   ).getBoundingClientRect().top;
-  // A scroll offset lands on a whole pixel: within one of the dock's edge.
   const dockTop = dock.getBoundingClientRect().top + 1;
   for (const id of [
     'setup-grid',

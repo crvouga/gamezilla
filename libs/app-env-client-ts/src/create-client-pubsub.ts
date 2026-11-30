@@ -30,11 +30,6 @@ export async function readPubSubUrlFromLocalDb(
   return url.length > 0 ? url : null;
 }
 
-/**
- * What a live-update connection needs: the hub's address (synced
- * `client_config.pubsub_url`) and who is connecting. The composition root
- * supplies the socket.
- */
 export type ClientPubSubArgs = {
   readonly url: string;
   readonly credentials: WebSocketPubSubCredentials;
@@ -43,11 +38,6 @@ export type ClientPubSubArgs = {
   readonly logger: Logger;
 };
 
-/**
- * The session the sync engine holds, as query parameters (a browser cannot
- * set headers on a WebSocket). After a connection that was never admitted
- * the session token is renewed, so an expired one does not keep failing.
- */
 export function sessionPubSubCredentials(args: {
   readonly auth: SyncClientAuth;
   readonly getFreshAuthToken?: GetFreshAuthToken | undefined;
@@ -65,10 +55,6 @@ export function sessionPubSubCredentials(args: {
   };
 }
 
-/**
- * The socket address for a synced live-update address: a path resolves
- * against the API origin the device talks to, on `ws:` / `wss:` to match.
- */
 export function pubsubSocketUrl(synced: string, apiUrl: string): string {
   const url = new URL(synced, apiUrl);
   if (url.protocol === 'https:') url.protocol = 'wss:';

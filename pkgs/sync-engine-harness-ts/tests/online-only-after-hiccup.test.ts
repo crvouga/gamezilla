@@ -20,7 +20,6 @@ async function settle(): Promise<void> {
 
 type Failure = () => Error;
 
-/** A synced, online device whose next requests fail as `failures` say. */
 async function openLiveDevice() {
   const db = SqlClientImplBunSqlite.openMemory();
   const time = createHarnessClock();

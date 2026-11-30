@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 
-/** A former device may retain the deletion acknowledgment, without account contents. */
 export const deletionReceipts = defineQuery({
   name: 'deletionReceipts',
   allowAnon: true,

@@ -12,12 +12,6 @@ import { createSignal, merge } from 'solid-js';
 
 type Table = Parameters<typeof renderGameTable>;
 
-/**
- * A journey through the production rules. Position, turn, moves and ending
- * update in place, as a live table does, instead of rebuilding the table
- * after every move. `seat: 'turn'` passes the device to whoever moves next;
- * `'fixed'` keeps the story's own seat and board orientation.
- */
 export function quoridorJourney(journey: {
   readonly presentation: Table[0];
   readonly sides: Table[1];

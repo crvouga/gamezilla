@@ -59,7 +59,6 @@ Then(
         pred: (shown) => shown,
       })
     ).toBe(true);
-    // The invitation names its creator as the creator's own seat shows them.
     const seated = GAME_SESSION_SIDES.find(
       (seat) => game[seat].person === creatorId
     );

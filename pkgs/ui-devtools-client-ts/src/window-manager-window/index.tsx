@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The chrome of one window: a frame, a tab bar and the window's controls.
- * The frame floats above the panel it surrounds and lets the pointer
- * through, so the panel's own element never has to live inside it.
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
   windowById,
@@ -45,7 +38,6 @@ export type WindowManagerWindowProps = {
 
 const CONTROL_SIZE = 26;
 
-/** The window's rectangle, inset by half the gap on every side. */
 export function windowFrameStyle(rect: WindowRect): JSX.CSSProperties {
   const half = WINDOW_GAP / 2;
   return {

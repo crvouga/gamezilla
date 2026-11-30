@@ -11,7 +11,6 @@ import {
   StoryReviewBoard,
 } from './puzzle-screen-story.example';
 
-/** Positions by how far into the line the review cursor stands. */
 const POSITIONS = [
   STORY_LINE.start,
   STORY_LINE.start,
@@ -22,7 +21,6 @@ const POSITIONS = [
   STORY_LINE.mate,
 ] as const;
 
-/** The replay board and move list at the story's cursor, fresh per mount. */
 function renderAt(
   args: PuzzleReviewScreenViewProps,
   context: { parameters: Record<string, unknown> }

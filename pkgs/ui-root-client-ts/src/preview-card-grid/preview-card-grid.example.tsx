@@ -42,7 +42,6 @@ const CARDS = [
   { id: 'c', title: 'Corridor', difficulty: 'Medium', meta: undefined },
 ] as const;
 
-/** Puzzles told apart by their boards: a grid when wide, rows when narrow. */
 export default function PreviewCardGridExample(): JSX.Element {
   return (
     <ExampleRoot>

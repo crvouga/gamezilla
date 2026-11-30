@@ -18,7 +18,6 @@ forEveryTurnGame(import.meta.path, (game) => {
       const replies = await Promise.all(names.map((name) => host.send(name)));
       for (let i = 0; i < replies.length; i++) {
         if (replies[i]!.status === 500) {
-          // A conflicting transaction is retryable; the same logical result is resubmitted.
           const retry = await host.send(names[i]!);
           expect(retry.status).toBe(200);
         } else expect(replies[i]!.status).toBe(200);

@@ -1,4 +1,4 @@
-// @io-wall-ok — retain completed proof diagnostics after the task supervisor kills a checker.
+// @io-wall-ok
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { copyModelEvidence } from './verify-model-evidence';

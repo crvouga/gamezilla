@@ -1,7 +1,5 @@
-// @io-wall-ok — platform entrypoint; bug reporting never imports product bootstrap
+// @io-wall-ok
 
-// The local listener opens its HTTP scope before loading the product lazily.
-// Install native context here so that first scope supports concurrent requests.
 import '@libs/app-root-server-ts/install-native-als';
 
 import type { ApiWorkerEnv } from '@libs/app-root-shared-ts/env';

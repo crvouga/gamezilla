@@ -22,7 +22,6 @@ type HarnessSchema = {
   readonly reconcile?: (ctx: SchemaContext) => Promise<void>;
 };
 
-/** One ordered registry drives both migration and seed compatibility. */
 export function harnessPostgresSchemas(
   app: Pick<ComposedSubs, 'schema'>
 ): readonly HarnessSchema[] {

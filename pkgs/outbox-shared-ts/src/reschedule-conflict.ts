@@ -4,7 +4,6 @@ import { resolveRetryPolicy } from './define-consumer';
 import type { ClaimRow } from './delivery-claim';
 import type { DrainOutboxDeps } from './drain';
 
-/** The failed delivery has rolled back; only its retry record runs again here. */
 export async function rescheduleConflict(
   deps: DrainOutboxDeps,
   claim: ClaimRow,

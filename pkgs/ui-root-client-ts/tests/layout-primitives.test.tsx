@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The closed layout primitives: token props in, classes out, and nothing a
- * caller could use to paint around them.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { Grid } from '@pkgs/ui-root-client-ts/grid';
 import {

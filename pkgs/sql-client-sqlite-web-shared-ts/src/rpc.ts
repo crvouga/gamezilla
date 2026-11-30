@@ -1,10 +1,6 @@
 import type { RunResult } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { Value } from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Compile-time documentation marker: values at the RPC boundary must be
- * structured-clone safe (no functions / class instances / `Sql` objects).
- */
 export type CloneSafe<T> = T;
 
 export type SqlWire = {
@@ -63,11 +59,6 @@ export type DbChangedNotify = {
 };
 
 type OpPayloadMap = {
-  /**
-   * `liveness` names a Web Lock the page holds for as long as it lives. The
-   * broker watches that lock instead of heartbeats, which a background tab's
-   * throttled timers stop sending while it still holds the database.
-   */
   connect: { readonly liveness?: string };
   disconnect: Record<string, never>;
   heartbeat: Record<string, never>;
@@ -116,7 +107,6 @@ export type RpcRequest<O extends RpcOp = RpcOp> = {
   readonly dbName: string;
   readonly op: O;
   readonly payload: OpPayloadMap[O];
-  /** Present on BroadcastChannel leader path for response routing. */
   readonly from?: string;
 };
 

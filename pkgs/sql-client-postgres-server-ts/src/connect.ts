@@ -1,13 +1,3 @@
-/**
- * The only sanctioned way to open a Postgres connection in this codebase.
- *
- * Every factory pins the session to a {@link PostgresDbScope}, so unqualified
- * SQL always resolves to the application schema (`public` by default). Direct
- * `new Pool()` / `new Client()` outside `@pkgs/sql-client` is banned by CI
- * (Biome plugin `no-direct-pg-imports.grit` via `bun run lint`), which makes pointing at a
- * different schema impossible without going through here.
- */
-
 import { SqlClientImplPg } from '@pkgs/sql-client-postgres-shared-ts/impl-pg';
 import { SqlClientImplPgClient } from '@pkgs/sql-client-postgres-shared-ts/impl-pg-client';
 import type { PgExecutor } from '@pkgs/sql-client-postgres-shared-ts/impl-pg-shared';
@@ -31,7 +21,6 @@ import { Client as PgClient, Pool as PgPool } from 'pg';
 import { type ObservePgOpen, openSession } from './open-session';
 import { createPgClientSession } from './pg-client-session';
 
-/** Extra `pg.Client` knobs that standalone tools occasionally need. */
 export type PgClientOptions = {
   readonly connectionTimeoutMillis?: number;
   readonly keepAlive?: boolean;
@@ -39,7 +28,6 @@ export type PgClientOptions = {
   readonly application_name?: string;
 };
 
-/** True when `connectionString` targets loopback Postgres (embedded dev cluster). */
 export function isLoopbackPostgresUrl(connectionString: string): boolean {
   try {
     const url = new URL(connectionString);
@@ -60,11 +48,6 @@ export function isLoopbackPostgresUrl(connectionString: string): boolean {
 export type OpenPgClientArgs = {
   readonly connectionString: string;
   readonly dbScope: PostgresDbScope;
-  /**
-   * Create the schema if it does not exist before pinning the session. Use for
-   * standalone tools / scripts that may connect before migrations have run
-   * (the API request path leaves this false — the schema always exists there).
-   */
   readonly ensureSchema?: boolean;
   readonly clientOptions?: PgClientOptions;
   readonly observeOpen?: ObservePgOpen;
@@ -75,12 +58,6 @@ export type OpenPgClientResult = {
   readonly sqlClient: PostgresSqlClient;
 };
 
-/**
- * Opens one pinned `pg.Client` (one TCP session). For per-request TCP wiring:
- * construct per request, do not share across requests. The session is
- * pinned via an explicit `SET search_path` so it works even when the transport
- * does not forward startup `options`.
- */
 export async function openPgClient(
   args: OpenPgClientArgs
 ): Promise<OpenPgClientResult> {
@@ -103,9 +80,6 @@ export async function openPgClient(
           `CREATE SCHEMA IF NOT EXISTS ${quotePgIdent(args.dbScope.schema)}`
         );
       }
-      // Always pin at open — even on Neon/PgBouncer pooler URLs. Per-query
-      // SET LOCAL still covers transaction pooling, but connect()/assert must see
-      // the app schema (tests may leave backends on e.g. acme_test_scope).
       await pinAndVerifyPgSessionSchema(
         client,
         args.dbScope,
@@ -123,12 +97,6 @@ export async function openPgClient(
   };
 }
 
-/**
- * Presents one pinned {@link Client} as a `pg.Pool` for Kysely / legacy auth
- * without opening a second TCP session. The adapter pins `search_path` on every
- * query via {@link pgRawQueryWithSearchPathPin} — real `pg.Pool` monkey-patches
- * deadlock on Neon pooler URLs when `max: 1`.
- */
 export function adaptPgClientAsPool(
   client: Client,
   dbScope: PostgresDbScope,
@@ -192,9 +160,7 @@ export function adaptPgClientAsPool(
       ended = true;
       try {
         await client.end();
-      } catch {
-        // already closed by sqlClient.disconnect()
-      }
+      } catch {}
     },
     on: () => poolAdapter,
     totalCount: 1,
@@ -215,12 +181,6 @@ export type CreatePgPoolResult = {
   readonly sqlClient: PostgresSqlClient;
 };
 
-/**
- * Creates a `pg.Pool` whose every connection has `search_path` pinned to the
- * scope's schema. The awaited `onConnect` hook runs `SET search_path` before a
- * connection is handed out, so the pin is race-free even when startup
- * `options` are not forwarded by the transport.
- */
 export function createPgPool(args: CreatePgPoolArgs): CreatePgPoolResult {
   const pinSearchPathEachQuery = postgresRejectsStartupSearchPathOption(
     args.connectionString

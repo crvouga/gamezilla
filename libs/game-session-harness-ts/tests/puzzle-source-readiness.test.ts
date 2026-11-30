@@ -4,7 +4,6 @@ import { savePuzzleFile } from '@libs/game-session-harness-ts/puzzle-source-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { PILE_HEADER, pileSource } from './pile-catalogue-game';
 
-/** The controls each place of the loader holds while the file is missing. */
 const SOURCE_PLACE = [
   'puzzle-source-missing',
   'puzzle-source-save',

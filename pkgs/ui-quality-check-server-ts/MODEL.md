@@ -35,7 +35,7 @@ Pin provider, batch size, media/decoder, model and package versions for CI repro
 
 ## Reproducible preparation
 
-`scripts/export-model.py` is development-only tooling, with dependency versions in its header. It accepts local checkpoint/tokenizer directories, exports an opset-17 dynamic-batch vision graph, maps every initializer to a pinned checkpoint tensor, and checks PyTorch/ONNX CPU output agreement. It never performs network requests and is not included in the consumer runtime.
+`scripts/export-model.py` is development-only tooling, with dependencies pinned in [requirements.txt](scripts/requirements.txt). It accepts local checkpoint/tokenizer directories, exports an opset-17 dynamic-batch vision graph, maps every initializer to a pinned checkpoint tensor, and checks PyTorch/ONNX CPU output agreement. It never performs network requests and is not included in the consumer runtime.
 
 ```bash
 python scripts/export-model.py CHECKPOINT_DIR TOKENIZER_DIR SCRATCH_OUTPUT_DIR

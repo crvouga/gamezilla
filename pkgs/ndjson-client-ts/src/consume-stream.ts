@@ -3,18 +3,9 @@ import type { OnNdjsonErrorFrame } from './indexed-collector';
 import { IndexedNdjsonCollector } from './indexed-collector';
 
 export type CollectIndexedNdjsonOptions = {
-  /** Optional eager hook fired when an `error` frame is decoded. */
   onErrorFrame?: OnNdjsonErrorFrame;
 };
 
-/**
- * Drain a `ReadableStream<Uint8Array>` of NDJSON bytes into an ordered
- * `T[]`. Reads chunks, decodes lines, threads each frame through an
- * {@link IndexedNdjsonCollector}, and finalizes once the stream
- * completes. Throws {@link IndexedNdjsonStreamError} on the first
- * per-item failure, or a plain `Error` on protocol violations
- * (truncated stream, missing slot, frame after `end`, …).
- */
 export async function collectIndexedNdjsonStream<T>(
   body: ReadableStream<Uint8Array> | null,
   expected: number,

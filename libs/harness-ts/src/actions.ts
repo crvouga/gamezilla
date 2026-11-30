@@ -27,7 +27,6 @@ export const resetActor = defineAction({
   },
 });
 
-/** App killed and reopened (same device, same storage). */
 export const restartApp = defineAction({
   name: 'restartApp',
   pool: false,
@@ -37,7 +36,6 @@ export const restartApp = defineAction({
   },
 });
 
-/** What the app kept on this device stops being usable (damaged, full, locked). */
 export const damageDeviceData = defineAction({
   name: 'damageDeviceData',
   pool: false,
@@ -48,12 +46,10 @@ export const damageDeviceData = defineAction({
 
 export const partition = defineAction({
   name: 'partition',
-  // Connectivity can change while every app is closed, before a later reopen.
   enabled: (s: ProductHarness) =>
     caps(s).includes('partition') || productExtra(s).ui.kind === 'bun-webview',
   act: async (s: ProductHarness, id: string) => {
     if (id === '') return;
-    // regression: browser-room-connection-control
     if (!caps(s).includes('partition')) {
       await chooseOfflineCommand(s, id.replace(/:events$/, ''), true);
       return;
@@ -80,7 +76,6 @@ export const restoreNetwork = defineAction({
   },
 });
 
-/** Restore one person's connection while others may remain away. */
 export const restoreActorConnection = defineAction({
   name: 'restoreActorConnection',
   enabled: (s: ProductHarness) =>
@@ -97,14 +92,12 @@ export const restoreActorConnection = defineAction({
   },
 });
 
-/** Observe the current origin through the app's health probe. */
 export const refreshActorConnection = defineAction({
   name: 'refreshActorConnection',
   pool: false,
   act: refreshOrigin,
 });
 
-/** Let query-backed commands observe a changed connection before the next action. */
 export const refreshActorQueries = defineAction({
   name: 'refreshActorQueries',
   pool: false,
@@ -129,25 +122,15 @@ export const refreshActorQueries = defineAction({
   },
 });
 
-/** A returning connection wakes the health probe, including after offline boot. */
 async function refreshOrigin(s: ProductHarness, id: string): Promise<void> {
   if (!s.actors.has(id)) return;
   const env = await s.harness.client(id);
   await originAvailabilityFor(env).refresh();
 }
 
-/** How far one jump of {@link letTimePass} moves the world. */
 const TIME_PASS_HOP_MS = 60 * 60 * 1000;
-/** After each jump: long enough for the requests it set off to answer. */
 const TIME_PASS_SETTLE_MS = 2_000;
 
-/**
- * Every device and server sleeps through `ms` at once, as a machine closed
- * overnight does. Only virtual time can jump: a live browser against a
- * running stack (`HARNESS_MODE=real|stack`) is on the wall clock, which
- * cannot be moved ahead of the processes it does not own. That is a harness
- * limit, so the scenario or trace ends here instead of failing.
- */
 export async function sleepThroughTime(
   s: ProductHarness,
   ms: number
@@ -156,22 +139,13 @@ export async function sleepThroughTime(
   await s.session.scheduler.underlying.sleep(ms);
 }
 
-/** A host on the wall clock cannot make hours or days pass. */
 export function requireVirtualTime(s: Pick<ProductHarness, 'session'>): void {
-  // regression: wall-clock-time-travel-host-limit
   if (!s.session.caps.has('virtualTime'))
     throw hostLimit(
       'this host runs on the wall clock and cannot let time pass'
     );
 }
 
-/**
- * Days go by for everyone — devices, servers, the payment provider — in
- * hour-long jumps, as a sleeping machine sees them: each jump fires whatever
- * fell due once, then lets the answers land. Stepping every heartbeat through
- * a week of virtual time would take minutes; this takes a few seconds and
- * still wakes each device every hour. Needs virtual time.
- */
 export const letTimePass = defineAction({
   name: 'letTimePass',
   pool: false,
@@ -191,7 +165,6 @@ export const letTimePass = defineAction({
   },
 });
 
-/** Replay of a concrete UI op. */
 export const uiOp = defineAction({
   name: 'uiOp',
   pool: false,

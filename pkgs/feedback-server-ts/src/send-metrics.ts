@@ -1,16 +1,6 @@
 import type { MetricContract } from '@pkgs/observability-root-shared-ts/metric-contract';
 import { createMetric } from '@pkgs/observability-root-shared-ts/metric-contract';
 
-/**
- * What became of one bug report a person's device sent.
- *
- * - `taken`: it is on the team's list of work, now or from an earlier send.
- * - `refused`: it was turned down for good (past the daily limit, not from
- *   the app, not a bug report). The server did its job.
- * - `failed`: the server could not take it (storage or the list of work did
- *   not answer); the device keeps it and sends it again. This is the
- *   server's failure, never the person's.
- */
 export const BUG_REPORT_SEND_OUTCOMES = ['taken', 'refused', 'failed'] as const;
 export type BugReportSendOutcome = (typeof BUG_REPORT_SEND_OUTCOMES)[number];
 
@@ -38,7 +28,6 @@ export function bugReportSendOutcome(status: number): BugReportSendOutcome {
   return status >= 400 ? 'refused' : 'taken';
 }
 
-/** Counts each answered send; made once the runtime's meter is installed. */
 export function createBugReportSendMetrics(): (sent: {
   readonly status: number;
   readonly durationMs: number;

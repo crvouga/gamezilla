@@ -79,7 +79,6 @@ function reduce(state: RoomState, list: readonly Message[]): RoomState {
   return list.reduce((s, e) => ROOM.reduce(s, e), state);
 }
 
-/** What `person`'s device holds: only the events the room lets it read. */
 function seenBy(person: string, state: RoomState, list: readonly Message[]) {
   return list
     .filter((e) => {
@@ -151,7 +150,6 @@ test('a proposal is resolved by the room alone; a device predicts nothing', () =
   });
   const result = handle(ROOM, state, 'alice', proposal);
   if (!result.ok) throw new Error('refused');
-  // Only the mover's hand changed, so only it is shown again.
   expect(
     result.events
       .filter((e) => GameSessionHandShown.is(e))
@@ -208,7 +206,6 @@ test('a bot proposes from its own hand, which only a solo game’s creator reads
   expect(played.moves[1]?.uci).toBe(blackCard >= 4 ? 'keep' : 'swap');
 });
 
-/** The creator's device, drawing its own numbers. */
 function practiceDevice(): SpaceModule {
   const draws = [0.1, 0.7, 0.3, 0.9, 0.2, 0.6];
   return createSpaceModule(assertRoomModuleName('hands-room'), [handDraw], {
@@ -233,7 +230,6 @@ function local(state: RoomState, input: GameSessionInput): Message {
   });
 }
 
-/** The same command on the creator's device and in the room: the same events. */
 function bothDecide(device: SpaceModule, state: RoomState, payload: Message) {
   const prepared = device.prepareLocalCommand(state, payload, 1000);
   commands += 1;
@@ -329,7 +325,6 @@ test('with another person at the table, nobody but the room chooses a bot’s mo
   };
   state = decide(state, 'alice', { operation: 'create', mode: 'vs-human' });
   state = decide(state, 'bob', { operation: 'claim', side: 'black' });
-  // An earlier saved four-seat table can contain both people and bots.
   const bot = { kind: 'bot', person: '' } as const;
   state = {
     ...state,

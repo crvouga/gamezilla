@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -32,9 +30,6 @@ const ALIGN_CLASS: Record<TopBarCenterAlign, string> = {
   end: 'justify-end',
 };
 
-// Side slots / overlay are pointer-transparent via the `.boxNone` class (its
-// `> *` rule re-enables children) rather than inline `pointer-events:none`,
-// which children would inherit.
 const SIDE_SLOT_CLASS =
   'boxNone flex-1 flex-row items-center gap-2 min-w-0 z-3';
 
@@ -43,16 +38,6 @@ type SlotsProps = Pick<
   'leading' | 'center' | 'trailing' | 'centerAlign' | 'centerPosition'
 >;
 
-/**
- * In flow, the trailing content is laid out as items of the row itself (no
- * wrapper), so the room is shared in one place. The center's basis is its
- * title's own width and it takes any room left over. When the row is short,
- * an `ActionBar` in the trailing content gives up room first (it shrinks
- * far faster, collapsing into its More menu) and only then does the title
- * shrink and end in an ellipsis, so a collapsed bar never holds empty room
- * a title needs. Leading and fixed trailing controls never shrink, so
- * nothing overlaps.
- */
 function FlexLayout(props: SlotsProps): JSX.Element {
   return (
     <>

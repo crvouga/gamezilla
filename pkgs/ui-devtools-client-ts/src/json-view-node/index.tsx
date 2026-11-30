@@ -1,12 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Recursive renderer for one node in the {@link JsonView} tree.
- *
- * The node is responsible for:
- * - Drawing its own header row (chevron + key + type-colored value/summary)
- * - Recursing into children when expanded
- */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type {
   JsonPath,
@@ -52,7 +43,6 @@ const VALUE_COLORS: Record<JsonValueKind, ColorTokenName> = {
   unknown: 'textSecondary',
 };
 
-/** Injected clipboard sink (never a bare `navigator.clipboard`). */
 export type JsonViewCopy = (text: string) => Promise<void>;
 
 export type JsonViewNodeProps = {

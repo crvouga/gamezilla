@@ -10,7 +10,6 @@ import {
 } from '@pkgs/gherkin-shared-ts/registry';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 
-// Tiles, words, squares and refusals as the scenarios write them.
 for (const spec of PARAMETER_TYPES) defineParameterType(spec);
 
 type WordTilesWorld = { readonly run: Run<WordTilesTable> };

@@ -35,7 +35,6 @@ function idsOf(rows: readonly IdRow[]): ReadonlySet<string> {
   return new Set(rows.map((row) => row.id));
 }
 
-/** Live spaces this person hosts, earliest first. */
 function useLiveHostedIds(): Accessor<readonly string[]> {
   const myId = useMyId();
   const query = createQuery(
@@ -50,7 +49,6 @@ function useLiveHostedIds(): Accessor<readonly string[]> {
   return createMemo(() => query.rows().map((row) => row.id));
 }
 
-/** A create that the account refused because one live space is the limit. */
 function useRejectedCreateIds(): Accessor<ReadonlySet<string>> {
   const query = createQuery(
     () => sql<ArgsRow>`

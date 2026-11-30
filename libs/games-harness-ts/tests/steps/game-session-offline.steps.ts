@@ -28,8 +28,6 @@ Given(
       clock: clockChoice(clock),
     })
 );
-// Her device answers her move with the bot's reply, unless only the room
-// decides it (a game with private setups): then the move waits, unanswered.
 Given('{actor} has made her move while offline', async (w, actor: string) => {
   await cutConnection(w, actor);
   await w.s.apply(makeGameSessionMove, actor, gameOf(w).shared.id);
@@ -69,7 +67,6 @@ Then("the game session keeps her move and the bot's reply", async (w) => {
   const kept = w.memo.get(OFFLINE_MOVES) as GameSession['moves'];
   const rules = turnGameOf(w).shared.turnGame.rules;
   if (kept.length === 0) {
-    // Her waiting move was played once sent, and the bot replied.
     const seen = await w.s.until((s) => gameSessionView(s, hostOf(w)), {
       pred: (view) => view.current?.moves.length === 2,
       maxMs: 5 * SECOND_MS,
@@ -81,7 +78,6 @@ Then("the game session keeps her move and the bot's reply", async (w) => {
   }
   const game = await current(w);
   expect(game.moves).toHaveLength(2);
-  // Her move is the first the game's rules allow from its start.
   expect(game.moves[0]?.uci).toBe(
     firstLegalMove(turnGameOf(w), rules.initial())
   );

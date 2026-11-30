@@ -22,10 +22,6 @@ function holds(bytes: Uint8Array, mark: readonly number[], at = 0): boolean {
   return mark.every((byte, index) => bytes[at + index] === byte);
 }
 
-/**
- * What kind of picture the bytes are, whatever their sender called them;
- * `null` for anything a bug report does not carry.
- */
 export function pictureType(bytes: Uint8Array): string | null {
   if (holds(bytes, PNG)) return 'image/png';
   if (holds(bytes, JPEG)) return 'image/jpeg';
@@ -35,11 +31,9 @@ export const BUG_REPORT_ID =
   /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
 const MAX_DEBUG_EVENTS = 300;
-/** How many enclosing `data-testid`s a subject names. */
 export const MAX_SUBJECT_TEST_IDS = 12;
 const MAX_SUBJECT_TEXT = 200;
 export const MAX_SUBJECT_SELECTION = 1000;
-/** Further than any screen reaches, in CSS px. */
 const MAX_SCREEN_PX = 100_000;
 const MAX_DEBUG_DETAILS = 20;
 const EVENT_KINDS: readonly DebugEventKind[] = [
@@ -49,13 +43,11 @@ const EVENT_KINDS: readonly DebugEventKind[] = [
   'connection',
 ];
 
-/** A description is what happened, in the person's words; blank says nothing. */
 export function isDescribed(description: string): boolean {
   const length = description.trim().length;
   return length > 0 && length <= MAX_DESCRIPTION_LENGTH;
 }
 
-/** The first line names the issue; the whole description stays in its body. */
 export function bugReportTitle(description: string): string {
   const line = description.trim().split('\n')[0]?.trim() ?? '';
   return line.length > 80 ? `${line.slice(0, 79)}…` : line;
@@ -153,7 +145,6 @@ function readSubject(value: unknown): BugReportSubject {
   };
 }
 
-/** The one reader of a bug report that crossed a boundary; anything else is refused. */
 export function readBugReportSubmission(value: unknown): BugReportSubmission {
   const input = record(value);
   const id = text(input['id'], 36);

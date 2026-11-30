@@ -2,11 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { showGameSessions } from '@libs/game-session-harness-ts/game-navigation';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/**
- * Bob is in the space as its game menu shows a game, but the menu moves on
- * by itself before his tap lands (the host's chosen game arrives); the
- * game sessions then show.
- */
 function menuThatMovesOn(firstHandle: string, tapDurationMs: number) {
   let moved = false;
   let now = 0;
@@ -45,7 +40,6 @@ function menuThatMovesOn(firstHandle: string, tapDurationMs: number) {
 }
 
 describe('reaching the game sessions of a space', () => {
-  // regression: game-session-navigation-offline-or-watching
   // regression: space-menu-moves-on-before-tap
   test('a menu that moves on before the tap lands is looked at again', async () => {
     await expect(

@@ -1,32 +1,3 @@
-# Vanilla PlanetScale Postgres. Each environment is its own database
-# (`<project>-<suffix>-pg`, branch `main`), so a standard environment can be
-# created and torn down without touching production, and Release can apply
-# standard environments before production. A new database starts empty:
-# `@libs/runtime#migrate` builds the schema. The app only has a connection
-# string. This is not Neki: no routers, no shards, no admin service.
-#
-# The branch is `PS_DEV_AWS_ARM`, the smallest single-node Postgres this
-# provider can create. In us-east that is one node at $5/month. PS-5
-# single-node is the same price (1/16 vCPU, 512 MB), but
-# `planetscale_postgres_branch.replicas` is read-only through provider 1.12
-# (planetscale/terraform-provider-planetscale#293), so `PS_5_AWS_ARM` comes
-# up as a 3-node HA cluster at $15. PS-DEV is PlanetScale's development
-# branch size: one node, no replicas, and it cannot be a default branch.
-# This database's only branch is `main`.
-#
-# The API Worker reaches Postgres through Cloudflare Hyperdrive (pooling
-# next to the database, query cache off). Migrations use a separate role
-# that inherits `postgres`, because the app role can read and write rows
-# and cannot change tables.
-#
-# Branches and roles are deleted only by tearing down a whole standard
-# environment. Production's branch is deletion-protected and
-# `prevent_destroy`. libs/infra-shared-ts/policy/stateful.rego refuses a production
-# teardown and any ordinary delete of these types. The previous Neki
-# databases stay at PlanetScale: foundation forgets their addresses with
-# `destroy = false`, and this database is a new `-pg` name, so an apply does
-# not delete the old rows and does not create Postgres on the Neki database.
-
 terraform {
   required_providers {
     cloudflare  = { source = "cloudflare/cloudflare" }
@@ -96,7 +67,6 @@ resource "planetscale_postgres_branch" "standard" {
   deletion_protected = false
 }
 
-# DDL. `postgres` is the inherited role that may change tables.
 resource "planetscale_postgres_branch_role" "migrate" {
   organization    = var.organization
   database        = var.database_name
@@ -111,7 +81,6 @@ resource "planetscale_postgres_branch_role" "migrate" {
   ]
 }
 
-# The API Worker. Row access; not DDL.
 resource "planetscale_postgres_branch_role" "app" {
   organization    = var.organization
   database        = var.database_name
@@ -125,8 +94,6 @@ resource "planetscale_postgres_branch_role" "app" {
   ]
 }
 
-# `bun obs person`. pg_read_all_data covers SELECT; pg_monitor covers
-# pg_stat_statements. The login name PlanetScale issues may carry a branch suffix.
 resource "planetscale_postgres_branch_role" "obs_read" {
   organization    = var.organization
   database        = var.database_name
@@ -155,13 +122,9 @@ locals {
   )
 }
 
-# Hyperdrive pools connections from every Worker isolate to Postgres.
-# Query caching is off: sync hydration must read its own writes.
-# Replacing it only changes the id the next Worker deploy binds.
 resource "cloudflare_hyperdrive_config" "this" {
-  account_id = var.account_id
-  name       = var.hyperdrive_name
-  # PS-DEV allows 25 sessions; reserve capacity for migrations and live checks.
+  account_id              = var.account_id
+  name                    = var.hyperdrive_name
   origin_connection_limit = 10
 
   origin = {

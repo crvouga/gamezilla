@@ -1,10 +1,3 @@
-/**
- * Chess's own puzzle themes in the feed ("fork"): a pool stocked with chess
- * puzzles with and without one, and the feed limited to it. How every
- * game's feed is customized is the Games context's (`@libs/games-harness-ts`
- * puzzle steps).
- */
-
 import { expect } from 'bun:test';
 import { readServerPuzzles } from '@libs/chess-puzzle-harness-ts/chess-puzzle-data';
 import { GOOD_PUZZLE } from '@libs/chess-puzzle-harness-ts/puzzle-pool-stock';
@@ -38,7 +31,6 @@ Given(
         themes: [theme],
       }))
     );
-    // Precondition guard: the pool holds both kinds.
     const withTheme = (await w.s.read(readServerPuzzles)).map((row) =>
       (typeof row.themes === 'string'
         ? row.themes

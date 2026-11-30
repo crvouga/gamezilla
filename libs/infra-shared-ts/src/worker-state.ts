@@ -19,7 +19,6 @@ const missingWorkerSchema = z.object({
   errors: z.array(z.object({ code: z.number() })),
 });
 
-/** Read-only account inventory, injected so migration checks run offline. */
 export class WorkerState {
   constructor(
     private readonly http: HttpClient,

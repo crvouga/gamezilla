@@ -98,7 +98,6 @@ export async function readContentRevision(
   return rows[0] ?? null;
 }
 
-/** An edition from storage, or one the game ships. */
 export async function readEdition(
   ctx: ContentMutationCtx,
   id: string

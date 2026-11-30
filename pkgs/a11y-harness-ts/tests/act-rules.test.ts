@@ -1,8 +1,3 @@
-/**
- * Each ACT rule on passed, failed and inapplicable examples adapted from its
- * W3C ACT Rules test cases.
- */
-
 import { describe, expect, test } from 'bun:test';
 import type { ActRule } from '@pkgs/a11y-shared-ts/act-rule';
 import {

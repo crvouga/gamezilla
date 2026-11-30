@@ -28,8 +28,6 @@ test('the shards of a suite run every file exactly once, neighbours apart', () =
     shareOf(files, { index, count })
   );
   expect(shares.flat().toSorted()).toEqual(files.toSorted());
-  // One package's files sit together in the sorted list; no shard takes two
-  // neighbours, so a slow package spreads over every runner.
   for (const share of shares)
     for (const file of share)
       expect(share).not.toContain(files[files.indexOf(file) + 1]);

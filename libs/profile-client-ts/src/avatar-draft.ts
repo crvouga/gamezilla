@@ -35,7 +35,6 @@ export function createAvatarDraft(args: {
   const save = async () => {
     const submitted = draft();
     await args.write(submitted);
-    // The local write has committed even if its query notification is pending.
     setSaved(submitted);
   };
   return { draft, setDraft, dirty, save };

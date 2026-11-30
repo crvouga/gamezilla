@@ -39,7 +39,6 @@ export const playMultiplayerMoveMutation = defineMutation({
           },
           rules
         );
-        // The hands change with the move, in the same transaction.
         if (moved.hidden !== null)
           await saveMultiplayerHands(tx, moved.game, {
             hidden: moved.hidden,

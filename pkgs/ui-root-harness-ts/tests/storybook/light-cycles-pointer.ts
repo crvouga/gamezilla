@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-/** The story uses synthetic touches; this also drives trusted input with native pointer capture restored. */
 export async function verifySharedSwipeCapture(page: Page): Promise<void> {
   const failures: string[] = [];
   page.on('pageerror', (error) => failures.push(error.message));

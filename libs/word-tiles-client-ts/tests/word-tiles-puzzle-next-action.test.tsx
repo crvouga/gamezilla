@@ -56,7 +56,6 @@ test('the solved eight-point move against target six offers a library action', (
   );
   fireEvent.click(view.getByRole('button', { name: 'Puzzle library' }));
   expect(opened).toBe(1);
-  // The word list's retry would float in a toast, outside the container.
   flush();
   expect(screen.queryByRole('button', { name: 'Retry word list' })).toBeNull();
 });

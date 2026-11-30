@@ -1,14 +1,3 @@
-/**
- * A dealt hand reaches only its person, for every game whose authority
- * deals hands, read where it leaves the platform: everything the space's
- * room sends each connection catching up from the start (what a
- * reconnecting device receives), and every row each device holds. The other
- * participant and a watcher never receive another's hand, and nobody ever
- * receives the hidden state (the bag, the random state) — but the creator
- * of a solo game practising against a bot, whose own device deals and plays
- * it: a watcher still receives neither.
- */
-
 import { expect, test } from 'bun:test';
 import { hostedSpaceId } from '@libs/game-matchmaking-harness-ts/multiplayer-spaces';
 import { establishGameSession } from '@libs/game-session-harness-ts/game-session-lineup';
@@ -22,7 +11,6 @@ import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import { openConformanceHarness } from '../../conformance-world';
 import { forEveryGame } from '../game-suite';
 
-/** The two first hands of the known deal, and its hidden state. */
 function knownDeal(game: TurnHarnessGame) {
   const deal = game.fixtures.knownDeal;
   const first = deal?.hands?.[0];
@@ -69,7 +57,6 @@ forEveryGame(
         received.carol.includes(white),
         received.carol.includes(black),
       ]).toEqual([false, false]);
-      // Not the hidden state, nor its bag in any spelling.
       const bag = (JSON.parse(hidden) as { bag: number[] }).bag
         .slice(0, 12)
         .join(',');

@@ -8,8 +8,6 @@ function box(height: () => number): DOMRect {
 }
 
 // regression: board-fit-subpixel-overflow
-// A board drawn 0.4px taller than its whole-pixel height read as fitting a
-// room it overflowed: its bottom at 756.31px in a 756px region.
 test('a board whose drawn height has a fraction still fits inside its room', () => {
   const cell = document.createElement('div');
   const stage = document.createElement('div');
@@ -29,7 +27,6 @@ test('a board whose drawn height has a fraction still fits inside its room', () 
   region.getBoundingClientRect = () => box(() => 366);
   const width = () =>
     Number.parseFloat(stage.style.getPropertyValue('--game-board-room')) || 414;
-  // The board draws 0.4px taller than wide; whole pixels round it away.
   const drawn = () => width() + 0.4;
   Object.defineProperties(surface, {
     offsetWidth: { get: width },
@@ -52,7 +49,6 @@ test('a board whose drawn height has a fraction still fits inside its room', () 
     flush();
     const fit = owned.fit();
     expect(fit).toBeDefined();
-    // The room is 546 - 180 = 366px tall: the drawn board must fit in it.
     expect((fit ?? 414) + 0.4).toBeLessThanOrEqual(366);
   } finally {
     owned.dispose();

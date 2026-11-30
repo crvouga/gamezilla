@@ -64,7 +64,6 @@ function requireWaitingOffer(game: MultiplayerGame, actorId: string): void {
     refuse('CHESS_REMATCH_ENDED', 'The multiplayer rematch offer has ended.');
 }
 
-/** Neither person may be looking for an opponent or have moved on to another game. */
 async function requireBothFree(
   tx: SqlTx,
   game: MultiplayerGame,
@@ -92,11 +91,6 @@ async function requireBothFree(
   }
 }
 
-/**
- * A rematch is a new matched game, so it needs one left in today's matched
- * game allowance: a guest who has used theirs is refused with the way to sign
- * in, and the other person is told the rematch is unavailable today.
- */
 async function requireMatchedGamesLeft(
   ctx: MutationCtx,
   game: MultiplayerGame,
@@ -122,7 +116,6 @@ async function requireMatchedGamesLeft(
   }
 }
 
-/** The same two people at the same time control, colours swapped, no search. */
 async function startRematch(
   ctx: MutationCtx,
   game: MultiplayerGame,
@@ -192,7 +185,6 @@ async function decideRematch(
   return { ...game, rematch_offer_by: actorId };
 }
 
-/** Offer, accept or decline a rematch of the person's finished game. */
 export async function answerRematch(
   ctx: MutationCtx,
   args: {

@@ -37,7 +37,6 @@ const guest = (host: JourneyHost) => ({
   act: host.actAsGuest,
 });
 
-/** Bob starts the pack's first puzzle, pushes once, and closes the app. */
 export async function playSokobanPartway(
   host: JourneyHost
 ): Promise<SokobanContinuity> {

@@ -1,8 +1,3 @@
-/* Quoridor's own sizing for the shared cell grid. The board takes the class
-   of the same name here as well as `cell-grid-board.module.css`'s; every
-   rule is scoped to the Quoridor board theme. */
-
-/* The Quoridor palette: sand squares, dark wood and the seats' inks. */
 .board[data-board-theme="quoridor"] {
   --ui-color-background: var(--ui-color-game-quoridor-canvas);
   --color-background: var(--ui-color-background);
@@ -54,16 +49,11 @@
   --color-success-surface: var(--ui-color-success-surface);
 }
 
-/* Keep the whole Quoridor board above its precise picker and confirmation. */
 .board[data-fill="true"][data-board-theme="quoridor"] {
   max-width: calc(var(--ui-control-size-lg) * 9);
   aspect-ratio: 1;
   grid-auto-rows: minmax(0, 1fr);
 }
-/* In a game column the board is at least the phone measure (seven large
-   controls) and otherwise grows, centred, to the column while its tools,
-   picker, status and wall confirmation still fit the first view. The
-   height allowance is fixed, so choosing a wall never resizes the board. */
 @container game-column (min-width: 0) {
   .board[data-fill="true"][data-board-theme="quoridor"] {
     --chrome: clamp(440px, calc(500px - (100vw - 768px) * 0.09), 500px);
@@ -72,13 +62,6 @@
     margin-inline: auto;
   }
 }
-/* Beside the record rail (a desktop window) the frame's title and the
-   seats stand above the board, and under it only the tools and one row
-   of the picker beside the guidance or a proposed wall's Place and Cancel
-   (about 300px in all, the column's own height bound). A slim frame and
-   rank labels' column give the squares the board's width, so in a
-   1280x800 window the board fills its column with 44px squares and every
-   control is in the first view. */
 @container game-column (min-width: 880px) {
   .board[data-fill="true"][data-board-theme="quoridor"] {
     --chrome: 300px;
@@ -87,9 +70,6 @@
   }
 }
 
-/* The seats over a Quoridor board stand a small step from it, and a
-   bigger table's chips are as slim as their two lines, so the board has
-   the room for its squares and every control under it. */
 [data-game-fixed="true"]
 [data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
   gap: var(--ui-space-1);
@@ -113,18 +93,10 @@
   gap: 0;
 }
 
-/* Under the board: the tools, the picker, then one row for the guidance.
-   A proposed wall's Place and Cancel take that row; the guidance would
-   only repeat the picker's wall and the buttons there, so it stays the
-   board's description and live status for assistive technology alone,
-   and proposing a wall never needs a row of its own. */
 [data-quoridor-mode]:not(:has(> [data-quoridor-confirmation]))
   > [data-quoridor-surface]
   + button
   ~ [role="status"] {
-  /* The centered board must keep the same gap under the second tap when
-     Place wall and Cancel replace this line: wrapped onto two lines, the
-     guidance fills one control row exactly, never more. */
   min-block-size: var(--ui-control-size-md);
   line-height: calc(var(--ui-control-size-md) / 2);
   align-content: center;
@@ -138,11 +110,8 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* A wide board has room for the mode buttons, picker and confirmation
-   along one row. Direct play uses the last two columns for its guidance. */
 @container game-column (min-width: 880px) {
   [data-quoridor-mode]:has(> [data-quoridor-surface]:first-child) {
-    /* The control height, with clearance for the grid labels and row gap. */
     --quoridor-tool-room: calc(var(--ui-control-size-md) + var(--ui-space-4));
     display: grid;
     grid-template-columns: max-content repeat(2, minmax(0, 1fr));
@@ -167,12 +136,6 @@
   }
 }
 
-/* A fixed stage holds the board's box still: the board spans the
- screen's whole width like every game's board, out past the inset its
- tools and picker keep (`--game-board-workspace-inset`), and the box
- scrolls for what does not fit. The seats stand right under the status
- line and the box runs down to the commands (the bar draws its own
- rule). */
 [data-game-fixed="true"] [data-board-workspace="true"] [data-quoridor-surface] {
   align-self: center;
   justify-self: center;
@@ -196,9 +159,6 @@
   > [data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
   padding-block: 0;
 }
-/* The board stands at the top of its room, not in its middle: the rows
-   under it (guidance, a refusal, Place and Cancel) grow and shrink while
-   a finger is still down, and a centred board would slide under it. */
 [data-game-fixed="true"]
   [data-board-workspace="true"]
   > [data-game-board]:has([data-quoridor-surface])
@@ -206,10 +166,6 @@
   margin-block: 0 auto;
 }
 
-/* Direct play has the Coordinates button and one status or confirmation
-   row below the grid. Opening the coordinate tools adds the picker and allows the guidance to wrap. Each
-   row is a control and the gap above it, so a board as tall as its room
-   allows leaves every row whole under it. */
 @container quoridor-room (min-height: 0) {
   [data-game-fixed="true"]
     [data-board-workspace="true"]

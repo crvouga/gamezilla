@@ -1,4 +1,4 @@
-// @io-wall-ok — compact plan transport, with no credentials or runtime metadata.
+// @io-wall-ok
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -9,7 +9,6 @@ const FILES = [
   'plan.json',
   'planning.json',
   'context.json',
-  // The profile and its depth, kept with the nightly run's details.
   'profile.json',
   'audit.json',
 ] as const;
@@ -66,7 +65,6 @@ export function decodePlan(payload: string): Record<string, string> {
   return files;
 }
 
-/** A production shard installs only the pinned CLIs its cache misses execute. */
 export function deploymentTools(
   tasks: readonly { readonly hit: boolean; readonly taskId: string }[]
 ): string {

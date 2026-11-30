@@ -20,11 +20,8 @@ import {
 export type LightCyclesDifficulty = 'easy' | 'medium' | 'hard';
 
 type Level = {
-  /** Most cells one candidate's flood fill visits. */
   readonly reach: number;
-  /** How a cell another rider could also enter is weighed. */
   readonly risk: 'ignore' | 'penalise' | 'avoid';
-  /** Chance of keeping straight without looking. */
   readonly inattention: number;
 };
 
@@ -34,7 +31,6 @@ const LEVELS: Readonly<Record<LightCyclesDifficulty, Level>> = {
   hard: { reach: 96, risk: 'avoid', inattention: 0 },
 };
 
-/** A blocked cell scores -1; risk lowers an open cell's score but keeps it above that. */
 function headingScore(
   state: LightCyclesState,
   rider: LightCyclesRider,
@@ -51,7 +47,6 @@ function headingScore(
   return space;
 }
 
-/** Straight, then left, then right win ties; a reversal is never a candidate. */
 function bestHeading(
   state: LightCyclesState,
   rider: LightCyclesRider,
@@ -73,11 +68,6 @@ function bestHeading(
   return best;
 }
 
-/**
- * Bot commands for the framework's `(state, seat, difficulty, context)`
- * contract. A bot looks only on the tick just before a movement step and
- * otherwise repeats its planned heading, which the step ignores as no turn.
- */
 export function lightCyclesBotInput(config: LightCyclesConfig) {
   return (
     state: LightCyclesState,

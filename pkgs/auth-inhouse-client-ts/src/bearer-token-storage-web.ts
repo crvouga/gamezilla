@@ -3,10 +3,6 @@ import {
   createInMemoryAuthClientStorage,
 } from '@pkgs/auth-inhouse-shared-ts/bearer-token-store';
 
-/**
- * Web {@link AuthClientStorage} that prefixes every key with `namespace.` in
- * `localStorage` so multiple in-process actors do not share bearer tokens.
- */
 export function createNamespacedAuthClientStorage(
   namespace: string
 ): AuthClientStorage {
@@ -26,7 +22,6 @@ export function createNamespacedAuthClientStorage(
   };
 }
 
-/** Removes every `localStorage` key that starts with `namespace.`. */
 export function clearNamespacedAuthClientStorage(namespace: string): void {
   const storage = globalThis.localStorage;
   if (storage === undefined) return;

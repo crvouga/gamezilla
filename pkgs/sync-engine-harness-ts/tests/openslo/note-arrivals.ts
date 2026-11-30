@@ -1,12 +1,3 @@
-/**
- * The product adapter for `specs/sync-engine/note-delivery.openslo.yaml`:
- * one `exampleSystem` run (pinned seed, virtual clock) in which three people
- * share a space over the slow connections of "Notes arrive quickly" (60 ms ±
- * 40 ms each way, lossless) and take turns writing notes, one after another.
- * Every note yields one sample per other person: how long, on the run's
- * clock, from the write until the note shows on that person's device.
- */
-
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import {
   createSpace,
@@ -27,7 +18,6 @@ import {
 } from '@pkgs/sync-engine-harness-ts/sync-observations';
 import { roomTopic } from '@pkgs/sync-engine-harness-ts/topics';
 
-/** The same network model as "Notes arrive quickly". */
 const SLOW = {
   latencyMeanMs: 60,
   latencyJitterMs: 40,
@@ -40,18 +30,13 @@ const SLOW = {
 
 const PEOPLE = ['alice', 'bob', 'carol'] as const;
 const SPACE = 'trip';
-/** Notes written in turn; each gives one sample per other person. */
 const NOTE_COUNT = 100;
-/** How often the other devices are looked at, on the run's clock. */
 const POLL_MS = 5;
-/** Past this a note has not arrived at all; it counts as this slow. */
 const GIVE_UP_MS = 2_000;
 const SETTLE_MS = 15_000;
 
 export type Arrival = {
-  /** When the note was written, on the run's clock. */
   readonly writtenAtMs: number;
-  /** How long it took to show on one other person's device. */
   readonly tookMs: number;
 };
 
@@ -62,7 +47,6 @@ async function inSpace(s: Run<SyncHarness>, person: string): Promise<void> {
   });
 }
 
-/** Everyone in the shared space, every connection slow. */
 async function shareSpace(s: Run<SyncHarness>): Promise<void> {
   for (const person of PEOPLE) {
     await s.apply(addClient, {
@@ -84,7 +68,6 @@ async function shareSpace(s: Run<SyncHarness>): Promise<void> {
   }
 }
 
-/** How long the note took to show on each of `others`, polled together. */
 async function arrivalTimes(
   s: Run<SyncHarness>,
   note: { readonly id: string; readonly writtenAtMs: number },
@@ -123,7 +106,6 @@ async function writeInTurn(
   return times.map((tookMs) => ({ writtenAtMs, tookMs }));
 }
 
-/** Every note's arrival at every other person, in the order written. */
 export async function noteArrivals(
   open: () => Promise<Run<SyncHarness>>
 ): Promise<{ readonly arrivals: readonly Arrival[]; readonly endMs: number }> {

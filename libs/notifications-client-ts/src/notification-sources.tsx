@@ -1,18 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Where notifications come from.
- *
- * Notifications owns the inbox — fetching, read state, rendering rows. It
- * does not know what a friend request is, or a space invite. Each sub
- * that can produce a notification registers a source here, and notifications
- * renders whatever it was given.
- *
- * Sources accumulate down the tree: each provider appends to the set its
- * parent published, so contributing subs nest in composition order and
- * none of them has to know about the others. A shell composed with no
- * sources has an empty inbox, which is a real state rather than a broken one.
- */
-
 import type { NotificationProvider } from '@libs/notifications-shared-ts/notification-provider';
 import { defineContext } from '@pkgs/solid-context-client-ts/define-context';
 import type { JSX } from '@solidjs/web';
@@ -24,7 +9,6 @@ const NotificationSourcesContext = defineContext<
 
 const NO_SOURCES: Accessor<readonly NotificationProvider[]> = () => [];
 
-/** Every source registered above this point, in registration order. */
 export function useNotificationSources(): Accessor<
   readonly NotificationProvider[]
 > {

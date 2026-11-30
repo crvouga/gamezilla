@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Production-capable performance HUD as a thin top banner (FPS / INP / long
- * tasks). Portals into the in-flow banner host so it pushes app content.
- * Tap to expand secondary metrics; "Hide" turns the preference off.
- */
-
 import type { PerfSnapshot } from '@libs/app-root-shared-ts/types';
 import { InFlowBanner } from '@pkgs/ui-root-client-ts/dismissible-top-banner';
 import { Divider } from '@pkgs/ui-root-client-ts/divider';

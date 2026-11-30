@@ -1,4 +1,4 @@
-// @io-wall-ok — hosted artwork evidence adapter.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 

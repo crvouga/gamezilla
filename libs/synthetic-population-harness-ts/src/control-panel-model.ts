@@ -1,9 +1,3 @@
-/**
- * The control panels as the model sees them: Alice acts on her phone and
- * follows the Synthetic Users table on her tablet; Cedar and Maple are
- * Synthetic Users, each with a person to play a matched game against.
- */
-
 import { GAME_AUTOMATIONS } from '@libs/game-catalog-shared-ts/game-automations';
 import { givenMultiplayerPosition } from '@libs/game-matchmaking-harness-ts/matched-game-fixtures';
 import {
@@ -42,15 +36,12 @@ import {
 import { syntheticUserActor } from './synthetic-sign-in-actions';
 import { givenSyntheticUser } from './synthetic-user-fixtures';
 
-/** Alice's devices: her phone controls, her tablet follows the panel. */
 export const ALICE_CONTROL = 'alice';
 export const ALICE_LIST = 'alice:tablet';
-/** Who each Synthetic User plays its matched games against. */
 const OPPONENT: Record<string, string> = { Cedar: 'bob', Maple: 'carol' };
 const SYNTHETIC_USERS = ['Cedar', 'Maple'] as const;
 const READY_MS = 15_000;
 
-/** Alice may control; Cedar and Maple are available; her tablet follows them in the Synthetic Users table. */
 export const givenControlPanels = scenarioAction({
   name: 'givenControlPanels',
   act: async (s) => {
@@ -71,7 +62,6 @@ export const givenControlPanels = scenarioAction({
   },
 });
 
-/** Alice opens the Synthetic Users table on the device that follows it. */
 export const openControlPanels = scenarioAction({
   name: 'openControlPanels',
   act: async (s) => {
@@ -80,7 +70,6 @@ export const openControlPanels = scenarioAction({
   },
 });
 
-/** A short known position, so the game reaches its result quickly. */
 async function shortPosition(
   s: ProductHarness,
   actor: string,
@@ -96,10 +85,6 @@ async function shortPosition(
   );
 }
 
-/**
- * Into a space to look for the game from: the one the player already hosts,
- * since a second is refused at the hosting limit, or else a new one.
- */
 async function enterGameSpace(
   s: ProductHarness,
   player: string,
@@ -117,10 +102,6 @@ async function enterGameSpace(
   );
 }
 
-/**
- * The Synthetic User starts its next activity: a matched game against its
- * opponent, both looking for one with the game's usual choice.
- */
 export const startSyntheticGame = scenarioAction({
   name: 'startSyntheticGame',
   act: async (s, name: string, label: string) => {
@@ -130,8 +111,6 @@ export const startSyntheticGame = scenarioAction({
     if (matched === undefined)
       throw new Error(`${label} offers no matchmaking`);
     await Promise.resolve(signInWithGoogle.act(s, person));
-    // After an earlier matched game the person is still in its space, where
-    // neither the tab bar nor a back button is offered: leave it first.
     await Promise.resolve(backToTabs.act(s, person));
     await configureUsername(
       await actorUi(s, person),
@@ -155,7 +134,6 @@ export const startSyntheticGame = scenarioAction({
   },
 });
 
-/** The Synthetic User plays its ongoing game on to its result. */
 export const finishSyntheticGame = scenarioAction({
   name: 'finishSyntheticGame',
   act: async (s, name: string) => {
@@ -187,7 +165,6 @@ export const finishSyntheticGame = scenarioAction({
   },
 });
 
-/** Alice's devices lose, or regain, their connection. */
 export const setAliceConnection = scenarioAction({
   name: 'setAliceConnection',
   act: async (s, online: boolean) => {
@@ -201,11 +178,6 @@ export const setAliceConnection = scenarioAction({
   },
 });
 
-/**
- * What Alice and the Synthetic Users see: who her table shows as paused and
- * offers a control panel for, and who is in an ongoing game on its own
- * screen.
- */
 export async function observeControlPanels(s: ProductHarness) {
   const paused: string[] = [];
   const offered: string[] = [];

@@ -11,7 +11,6 @@ test('pausing and resuming every Synthetic User changes all of them once per ope
     expect(await f.admin.commandAll(pause, actor)).toBe(true);
     const paused = await f.repo.users();
     expect(paused.map((user) => user.paused)).toEqual([true, true]);
-    // A retried request is the same command, not another one.
     expect(await f.admin.commandAll(pause, actor)).toBe(true);
     expect(await f.admin.commandAll(pause, f.createId())).toBe(false);
     for (const lease of [first.lease, second.lease])
@@ -25,7 +24,6 @@ test('pausing and resuming every Synthetic User changes all of them once per ope
       false,
       false,
     ]);
-    // Workers never receive a bulk command as one of their own to complete.
     expect((await f.sessions.renew(first.lease))?.commands).toEqual([]);
   } finally {
     await f.db.disconnect();

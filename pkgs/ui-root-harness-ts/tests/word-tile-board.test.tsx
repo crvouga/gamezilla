@@ -161,7 +161,6 @@ test('a 390px board centers the selected tile in the space between classic scrol
   expect(viewport.style.getPropertyValue('--word-tile-gutter-y')).toBe('15px');
 });
 
-// regression: word-tiles-enlarged-context-loss
 test('enlargement retains all squares in an overview and announces the chosen mode', () => {
   const view = example();
   const enlarge = view.getByRole('button', { name: 'Enlarge board' });
@@ -178,8 +177,6 @@ test('enlargement retains all squares in an overview and announces the chosen mo
   const indicator = overview.querySelector('[data-viewport-indicator]');
   expect(indicator).not.toBeNull();
   const viewport = view.getByRole('region', { name: 'Scrollable word board' });
-  // regression: word-tiles-enlarged-coordinate-axes
-  // The 800px square area and its visible 320×260 part exclude 24px axes.
   Object.defineProperties(viewport, {
     scrollWidth: { value: 824 },
     scrollHeight: { value: 824 },
@@ -208,7 +205,6 @@ test('enlargement retains all squares in an overview and announces the chosen mo
   ).toBe('false');
 });
 
-// regression: word-tiles-overview-unreadable-context
 // regression: word-tiles-map-stale-harness-name
 test('board map locates a committed intersection without placing the selected rack tile', () => {
   const view = example();
@@ -300,7 +296,6 @@ test('square details show the center value, inspect committed tiles, and preserv
 // regression: word-tile-overview-rebuilds-squares
 test('a placement updates the changed square in place instead of rebuilding the board and overview', () => {
   const [letter, setLetter] = createSignal('');
-  // A fresh object for every square on every change, as a caller computes them.
   const cells = (shown: string): readonly WordTileBoardCell[] =>
     Array.from({ length: 9 }, (_, at) => ({
       id: `c${String(at)}`,

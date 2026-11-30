@@ -3,12 +3,6 @@ import { parseProposal } from './word-tiles-action';
 import { cellName } from './word-tiles-board';
 import { wordTilesBots } from './word-tiles-rules';
 
-/**
- * How a synthetic person plays a proposal on the Word Tiles board, with the
- * same controls a person uses: tap a rack tile, (for a blank) its letter,
- * then a cell, for each tile, then submit; or pass; or choose the tiles to
- * exchange and confirm.
- */
 export const wordTilesAutomation: TurnGame['turnAutomation'] = {
   choose: (position, random, hand, strength = 'medium') =>
     wordTilesBots.choose(position, strength, random, hand),

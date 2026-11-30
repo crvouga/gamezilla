@@ -1,4 +1,4 @@
-// @io-wall-ok — Synthetic Population Worker process and isolated-realm composition ports.
+// @io-wall-ok
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 
 export function workerWallPorts() {

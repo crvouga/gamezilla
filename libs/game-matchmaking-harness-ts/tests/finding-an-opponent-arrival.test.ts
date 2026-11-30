@@ -49,19 +49,15 @@ test('an ended space is the arrival, even though Back is also on screen', () => 
 });
 
 test('a place opened within finding an opponent is the arrival, never a Back to press', () => {
-  // Its Back steps out of the place: pressing it would undo what the person opened.
   const opened = new Set([Handles.navBack, 'multiplayer-screen']);
   expect(findingAnOpponentStep(opened, GAME, false)).toBe('arrived');
   expect(findingAnOpponentStep(opened, GAME, true)).toBe('arrived');
 });
 
-// regression: finish-game-session-first-dead-end
 test('a space held on a game session under way is as far as finding an opponent goes', () => {
-  // The board offers no way out while the game lasts: there is nothing to tap.
   const held = new Set([GAME_SESSION_CONTENT]);
   expect(findingAnOpponentStep(held, GAME, false)).toBe('arrived');
   expect(findingAnOpponentStep(held, GAME, true)).toBe('arrived');
-  // A finished game session still has its Back to the game's choices.
   expect(
     findingAnOpponentStep(
       new Set([GAME_SESSION_CONTENT, Handles.navBack]),
@@ -92,7 +88,6 @@ test('a second device waits in the join preview and enters when Join appears', (
 
 // regression: second-device-join-gone-before-tap
 test('a way in that goes before the tap lands is looked at again, not a failure', async () => {
-  // A second device's Join gives way to the space once its membership arrives.
   const gone = {
     tap: () => Promise.reject(new Error('Timed out waiting for space-join')),
     isVisible: () => Promise.resolve(false),
@@ -109,10 +104,6 @@ test('a way in that goes before the tap lands is looked at again, not a failure'
   );
 });
 
-/**
- * A device whose screen turns from `before` to `after` once `reads` handles
- * have been read: the page goes on changing during a look.
- */
 function changingDuringLook(
   before: ReadonlySet<string>,
   after: ReadonlySet<string>,
@@ -133,9 +124,6 @@ function changingDuringLook(
 
 // regression: second-device-back-read-before-space-loading
 test("a second device's space that shows itself during a look is never left by its Back", async () => {
-  // Nightly browser partition 75: alice_computer saw nothing, then
-  // `[nav-back]` alone, as the space's loading frame mounted between reading
-  // `space-loading` and reading `nav-back`. Its Back left for the spaces list.
   const space = [
     new Set<string>(),
     new Set<string>([Handles.navBack, Handles.spaceLoading]),

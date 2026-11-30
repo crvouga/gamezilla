@@ -1,6 +1,5 @@
 import type { RoleId } from './catalog';
 
-/** Thrown when a subject role or a `grants` target is absent from the policy. */
 export class UnknownRoleError extends Error {
   readonly role: RoleId;
 

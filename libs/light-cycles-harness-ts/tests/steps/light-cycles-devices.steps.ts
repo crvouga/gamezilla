@@ -11,7 +11,6 @@ import {
 import { steerLightCyclesRider } from '@libs/light-cycles-harness-ts/light-cycles-person-steering';
 import { steeringShown } from '@libs/light-cycles-harness-ts/light-cycles-reads';
 
-/** The time a device takes to show the game it has just opened. */
 const CAUGHT_UP_MS = 5000;
 
 Given('{actor} has switched devices', (w, person: string) =>

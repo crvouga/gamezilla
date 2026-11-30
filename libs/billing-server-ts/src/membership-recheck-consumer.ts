@@ -6,12 +6,6 @@ import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consu
 
 import { projectMembershipChange } from './apply-membership-change';
 
-/**
- * Asks the provider about a membership again once its re-check falls due,
- * through the same reading a callback gets, and projects what it says. A
- * provider that cannot be reached fails the delivery so the outbox retries
- * it; one no longer configured cannot be asked, so the re-check ends there.
- */
 export function registerMembershipRecheck(
   registry: OutboxConsumerRegistry,
   providers: MembershipProviders | null

@@ -8,7 +8,6 @@ export type AppTraceProbe = {
   readonly spanId: string;
 };
 
-/** Ask the real app to handle a harmless request with a known investigation id. */
 export async function requestAppTrace(
   http: HttpClient,
   apiOrigin: string,
@@ -23,13 +22,6 @@ export async function requestAppTrace(
   return response.ok;
 }
 
-/**
- * Ask the real app for something that needs its database, with a known
- * investigation id. The session route opens a connection before it decides
- * whether anyone is signed in (it answers 401 to a stranger, which is an
- * answer); `/api/health` never touches the database, so it cannot say how far
- * away the data is.
- */
 export async function requestDatabaseTrace(
   http: HttpClient,
   apiOrigin: string,
@@ -51,12 +43,6 @@ export type AppTraceCredentials = {
   readonly nowMs: number;
 };
 
-/**
- * How long the request took to reach its database (the connection and the
- * statements that pin its session), from the request's own trace; null while
- * the trace is not readable yet. It is the part of a request that grows with
- * the distance between the app and its data.
- */
 export async function readDatabaseOpenMs(
   http: HttpClient,
   args: AppTraceCredentials
@@ -78,7 +64,6 @@ export async function readDatabaseOpenMs(
   return open === undefined ? null : open.durationMs;
 }
 
-/** An empty accepted batch or a working query token is insufficient evidence. */
 export async function appTraceIsReadable(
   http: HttpClient,
   args: {
@@ -108,7 +93,6 @@ export async function appTraceIsReadable(
   );
 }
 
-/** The spans carrying an environment label, which may differ from their trace root. */
 export async function readEnvironmentSpanSources(
   http: HttpClient,
   args: Omit<AppTraceCredentials, 'probe'> & {

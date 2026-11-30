@@ -1,4 +1,3 @@
-/** Tempo's protobuf JSON encodes ids as bytes; OTLP JSON uses hex. */
 export function normalizeId(value: unknown, bytes: number): string | undefined {
   if (typeof value !== 'string') return undefined;
   if (value.length !== Math.ceil(bytes / 3) * 4 || !value.endsWith('='))

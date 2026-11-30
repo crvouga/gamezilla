@@ -135,7 +135,6 @@ Then(
 
 Then('{actor} is not told the host is offline', async (w, actor: Actor) => {
   await w.s.apply(focusActor, actor);
-  // The notice is confirmed after a short absence. Wait that window out.
   await w.s.advanceTime(20_000);
   expect(await w.s.read(spaceHostOfflineShown, actor)).toBe(false);
 });

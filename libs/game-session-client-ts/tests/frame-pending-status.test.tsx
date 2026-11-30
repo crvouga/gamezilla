@@ -14,7 +14,6 @@ import {
 } from './frame-pending-status-fixture';
 
 const live = { live: () => true } as GameSessionReview;
-// A frame with no caption to carry the line shows the status itself.
 function mount(fixture: ReturnType<typeof pendingFrameModel>) {
   return renderPendingFrame(() => {
     const status = useFrameStatus(fixture.model);
@@ -77,7 +76,6 @@ test('a refused choice restores the own-turn cue and retry eligibility with the 
 test('pending suppresses only the submitting viewer seat, including simultaneous choices', async () => {
   const fixture = pendingFrameModel();
   const game = { ...fixture.initial, awaiting: ['white', 'black'] as const };
-  // The model stores a mutable array, as the room snapshot does.
   const simultaneous = { ...game, awaiting: [...game.awaiting] };
   const completion = Promise.withResolvers<void>();
   const request = fixture.submit(completion.promise);

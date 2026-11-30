@@ -29,7 +29,6 @@ const SOURCE_B = ['package.json', 'src/b.ts'];
 const SECRETS = '@libs/tools-harness-ts#verify:secrets';
 const ACTIONLINT = '@libs/tools-harness-ts#verify:actionlint';
 
-/** `@x/b` depends on `@x/a`; `@x/c` on neither. */
 const GRAPH: readonly Task[] = [
   { taskId: '@x/a#src', directory: 'libs/a', inputs: SOURCE_A, command: NO_OP },
   {

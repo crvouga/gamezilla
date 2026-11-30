@@ -1,5 +1,3 @@
-/** Best-effort events obey the same network cuts as HTTP and room connections. */
-
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type {
   PubSub,

@@ -15,7 +15,6 @@ export type ContentPublicationProps = {
   writer: ReturnType<typeof useContentDraftSave>;
 };
 
-/** Validate or publish the saved working copy, and whether it is proven. */
 export function useContentPublication(props: ContentPublicationProps) {
   const { t } = useLingui();
   const game = useContentGame();
@@ -23,7 +22,6 @@ export function useContentPublication(props: ContentPublicationProps) {
   const mutations = useMutationClient();
   const draft = () =>
     data.content().drafts.find((entry) => entry.id === props.writer.draftId());
-  // The saved row can arrive after the body it holds: prove the body itself.
   const currentProof = () =>
     contentDraftProof({
       content: data.content(),
@@ -64,8 +62,6 @@ export function useContentPublication(props: ContentPublicationProps) {
           t`The draft could not be checked. Try again.`
       );
   };
-  // A pack's puzzles that are still drafts: they are published first.
-  /** A pack's puzzles that are still drafts, in the pack's order. */
   const waiting = (): readonly { id: string; title: string }[] => {
     if (props.document.kind !== 'pack') return [];
     const pack = decodePackDefinition(props.writer.body().definition);
@@ -87,7 +83,6 @@ export function useContentPublication(props: ContentPublicationProps) {
     publish: () => run(true),
     proven: () => currentProof() !== null,
     waitingOn,
-    /** The first of a pack's draft puzzles, to open and publish. */
     firstWaiting: (): string | undefined => waiting()[0]?.id,
   };
 }

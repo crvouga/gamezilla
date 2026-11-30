@@ -23,8 +23,6 @@ export function SpaceUnreachableScreenView(
   props: SpaceUnreachableScreenViewProps
 ): JSX.Element {
   const { t } = useLingui();
-  // One centred unit, the screen's title in it; the space is named in
-  // full in the message, which a header would cut.
   return (
     <ContentScreen
       screenId="space-unreachable"

@@ -12,13 +12,11 @@ const meta = {
 export default meta;
 
 export const States: StoryObj = {
-  // Related board components keep a desktop reference beside the phone one.
   tags: ['viewport-responsive'],
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
 
-/** Choose Fit or Enlarge: beside the board, or in a phone's Board tools dialog. */
 async function chooseView(canvasElement: HTMLElement, name: string) {
   const canvas = within(canvasElement);
   const view = canvas.queryByRole('button', {
@@ -37,7 +35,6 @@ async function chooseView(canvasElement: HTMLElement, name: string) {
 
 /** Enlarge the same board, place a tile, then retain it in the overview. */
 export const EnlargedPlacement: StoryObj = {
-  // Related board components keep a desktop reference beside the phone one.
   tags: ['viewport-responsive'],
   render: () => <Example />,
   play: async ({ canvasElement }) => {

@@ -13,15 +13,12 @@ import type {
   Screenshot,
 } from '@pkgs/feedback-shared-ts/types';
 
-/** Every device together, a day: a backstop against one sender posing as many. */
 export const DAILY_BUG_REPORT_CEILING = 500;
 
 export type IntakeOptions = {
   readonly store: BugReportStore;
   readonly clock: Clock;
-  /** Where this report's pictures and JSON are read back, without a trailing slash. */
   readonly reportsUrl: string;
-  /** Told why a bug report could not be received, so the team hears of it. */
   readonly onFailure?: (error: unknown) => void;
 };
 
@@ -41,7 +38,6 @@ async function readPictures(form: FormData): Promise<readonly Picture[]> {
     if (typeof file === 'string' || file.size > MAX_SCREENSHOT_BYTES)
       throw new Error('Invalid screenshot');
     const bytes = new Uint8Array(await file.arrayBuffer());
-    // Told from the bytes: what a sender calls a file is only its word.
     const contentType = pictureType(bytes);
     if (contentType === null) throw new Error('Invalid screenshot');
     pictures.push({ contentType, bytes });
@@ -60,7 +56,6 @@ async function readSubmission(
   };
 }
 
-/** The device a report kept but never recorded came from, if any. */
 async function keptSender(
   store: BugReportStore,
   id: string
@@ -134,10 +129,6 @@ async function receive(
   return { status: 201, id: report.id };
 }
 
-/**
- * Takes a bug report in and makes it an issue exactly once: a report sent
- * again, because its sender never heard back, gets the first answer.
- */
 export function createBugReportIntake(options: IntakeOptions) {
   const receiving = new Map<string, Promise<IntakeOutcome>>();
   return async (form: FormData): Promise<IntakeOutcome> => {

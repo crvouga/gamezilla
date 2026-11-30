@@ -17,7 +17,6 @@ import { refuseConnectionCommand } from './room-server-connections';
 import { sendDedupReplay } from './room-server-fanout';
 import { sessionDenial } from './session-grant';
 
-/** Already on the room serial chain; admission and dedup precede domain handling. */
 export async function processRoomCommand(args: {
   readonly connection: RoomConnection | undefined;
   readonly connections: Map<string, RoomConnection>;
@@ -70,8 +69,6 @@ export async function processRoomCommand(args: {
   if (refuseConnectionCommand(conn, args.connections, commandId)) return;
   const refusal = sessionDenial(denied, conn.grants, args.now());
   if (refusal !== null) {
-    // A lapsed session is no verdict on the command: no outcome is kept, so
-    // the same command is accepted once its device has been admitted again.
     if (denied === null) send(rejectedFrame(commandId, refusal));
     else await args.reject(commandId, refusal, send);
     return;

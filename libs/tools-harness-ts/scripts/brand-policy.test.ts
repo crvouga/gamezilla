@@ -7,7 +7,6 @@ import {
   verifiedArtifacts,
 } from './brand-policy';
 
-// A synthetic brand, so this test spells nothing real.
 const identity = {
   ...syntheticIdentity(),
   technical: { namespace: 'nwarcade' },

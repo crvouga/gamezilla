@@ -8,16 +8,6 @@ import sql, { ident, join } from '@pkgs/sql-root-shared-ts/sql';
 
 type IdRow = { readonly id: string };
 
-/**
- * Display names live on `idp_users.name` and `idp_accounts.name`, and email on
- * `idp_users.email`. Those rows belong to the identity provider and carry its
- * ids; a span carries the app account id (`profile.id`), which
- * `auth_external_accounts` links to the provider's user. Resolving a name or
- * an email to the provider's id would match no span at all, so every lookup
- * here ends in the app account. The compared value is already normalized; the
- * whitespace pattern is a bound parameter. `obs_read` (libs/infra-shared-ts/tofu)
- * is the only role granted these reads.
- */
 export function peopleByName(db: SqlClient): NameLookup {
   return async (value) => {
     const name = normalizePersonName(value);
@@ -27,7 +17,6 @@ export function peopleByName(db: SqlClient): NameLookup {
   };
 }
 
-/** The app account of the person whose provider email this is, or null. */
 export function peopleByEmail(db: SqlClient): IdentityLookup {
   return async (email) => {
     const rows = await db.query(sql<IdRow>`
@@ -43,10 +32,6 @@ export function peopleByEmail(db: SqlClient): IdentityLookup {
   };
 }
 
-/**
- * The app accounts signed in through these identity-provider users. A provider
- * user who never opened the app has none, and is not a person the traces know.
- */
 export async function accountsOfIdentities(
   db: SqlClient,
   identities: readonly string[]

@@ -1,26 +1,4 @@
-/**
- * Probe: a completion result that is not simply one winner and one loser.
- *
- * Supported (executable): a result the mover does not win. The rules name
- * the winner (`PlayedPosition.winner`), and a game session credits that
- * side — the probe found game sessions crediting the mover instead
- * (regression `game-session-mover-credited-win`, fixed in
- * `game-session-play`). A margin or score can be told only as the ending's
- * reason, which the presentation describes (`endingDescription(reason)`).
- *
- * Supported (executable): joint winners. A result is one side, a draw,
- * or several sides (`GameWinner`, Hearts' tie for the lowest score); its
- * plainest form (`plainWinner`) is a draw when it goes to every seat. A
- * game session stores it as `white and red win by …` and credits each
- * winner (`specs/games/shared-victories.feature`).
- *
- * Limitation (executable, type-level): a ranking or a score the platform
- * rates or counts is not expressible — a score is told only as the
- * ending's reason. A matched game records one winner or a draw, since its
- * Glicko-2 ratings compare people by a win, a loss or a draw.
- */
-
-import { expect, test } from 'bun:test';
+import { expect, expectTypeOf, test } from 'bun:test';
 import { establishGameSession } from '@libs/game-session-harness-ts/game-session-lineup';
 import { makeGameSessionMove } from '@libs/game-session-harness-ts/game-session-moves';
 import { readGameSessionScreen } from '@libs/game-session-harness-ts/game-session-screen';
@@ -52,7 +30,6 @@ test('a game session credits the side the rules name, not the side that moved la
   await s.apply(establishGameSession, 'misere-tally', {
     moves: victory.slice(0, -1),
   });
-  // Bob, on the second side, is left to count from six to seven.
   await s.apply(makeGameSessionMove, 'bob', 'misere-tally', victory.at(-1));
   const finished = (await s.read(readGameSessionScreen, 'alice'))?.current;
   expect(finished?.status).toBe('completed');
@@ -68,9 +45,10 @@ test('a result names one side, a draw, joint winners or none, but never a score'
     null,
   ];
   const outcome: GameRecordMetadata['outcome'][] = ['white', 'draw'];
-  // @ts-expect-error: a game record's result is a side, a draw or sides, never a score.
-  outcome.push({ white: 12, black: 9 });
-  expect([ended.length, outcome.length]).toEqual([5, 3]);
+  expectTypeOf({ white: 12, black: 9 }).not.toExtend<
+    GameRecordMetadata['outcome']
+  >();
+  expect([ended.length, outcome.length]).toEqual([5, 2]);
 });
 
 test('joint winners are a draw when they are every seat, and named in seat order otherwise', () => {

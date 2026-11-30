@@ -4,11 +4,6 @@ import type { GameSide } from '@pkgs/turn-game-shared-ts/game-rules';
 import { formatOrdinal } from '@pkgs/ui-root-client-ts/game-ordinal';
 import { sideNames } from './side-names';
 
-/**
- * What the game-over headline says, before it is put into words: a draw
- * (every seat shares first place), the viewer's own finish when they sat at
- * the table, and otherwise who won.
- */
 export type FrameHeadline =
   | { readonly kind: 'draw' }
   | { readonly kind: 'you-win' }
@@ -28,17 +23,11 @@ export function frameHeadline(
   const own = standings.find((standing) => standing.side === viewer);
   if (own === undefined) return { kind: 'won', winners };
   if (own.place === 1) return { kind: 'you-win' };
-  // Between two, second is simply a loss; at a bigger table the place says more.
   return standings.length === 2
     ? { kind: 'you-lost' }
     : { kind: 'you-placed', place: own.place };
 }
 
-/**
- * The headline in words, past tense and without a full stop, as a matched
- * game's says it: "You won", "You lost", "You came 3rd", "Erin won",
- * "The game was drawn".
- */
 export function frameHeadlineText(
   headline: FrameHeadline,
   nameOf: (side: GameSide) => string,
@@ -59,7 +48,6 @@ export function frameHeadlineText(
   return t`${names} won`;
 }
 
-/** One standings row before its avatar: who, where they placed, their score. */
 export type FrameStandingRow = {
   readonly id: GameSide;
   readonly place: number;
@@ -69,7 +57,6 @@ export type FrameStandingRow = {
   readonly testId: string;
 };
 
-/** The standings in finishing order (first place first, ties in seat order). */
 export function frameStandingRows(
   standings: readonly GameStanding[],
   viewer: GameSide | null,

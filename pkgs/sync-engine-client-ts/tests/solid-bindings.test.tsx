@@ -1,11 +1,8 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 // regression: sync-engine-self-export-skips-tsx
-// This literal public self-import must resolve from the package's own test process.
 import {
   SyncEnginePaintGateProvider,
   SyncEngineProvider,

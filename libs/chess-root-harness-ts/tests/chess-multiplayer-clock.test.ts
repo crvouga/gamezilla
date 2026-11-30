@@ -1,8 +1,3 @@
-/**
- * Whether Black could still win: the framework draws a flag fall against a
- * side that cannot be beaten (`GameRules.canWin`), so chess's mating
- * material decides a timeout. White, to move, is out of time.
- */
 import { describe, expect, test } from 'bun:test';
 import { chessTurnGame } from '@libs/chess-game-shared-ts/chess-game';
 

@@ -7,7 +7,6 @@ export type MutableMotionPreferencePort = MotionPreferencePort & {
   readonly setReduced: (reduced: boolean) => void;
 };
 
-/** A per-device preference; it never changes another device's browser settings. */
 export function createMotionPreference(
   reduced = false
 ): MutableMotionPreferencePort {

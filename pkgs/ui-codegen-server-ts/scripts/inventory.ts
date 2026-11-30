@@ -1,11 +1,4 @@
-// @io-wall-ok — inventory CLI entry root (scripts/**); reads the component sources and writes INVENTORY.md
-/**
- * Writes `docs/INVENTORY.md`: what the component
- * package's code says today — registry, tokens, components, props, states,
- * ARIA, keys and literals — read by the TypeScript type checker.
- *
- *   bunx turbo run inventory --filter=@pkgs/ui-codegen-server-ts
- */
+// @io-wall-ok
 import {
   existsSync,
   mkdirSync,

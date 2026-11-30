@@ -43,11 +43,6 @@ function historyPlayer(participant: GameHistoryRecord['participants'][number]) {
   };
 }
 
-/**
- * Who made each move. Seats in rotation move in seat order from the first;
- * a game that names the next side itself (a trick's winner leads) or deals
- * hands names no mover, so its record numbers every move alone.
- */
 function useReplayMoves() {
   const rules = useTurnGames();
   const presentation = useGamePresentation();
@@ -71,20 +66,15 @@ function useReplayMoves() {
   };
 }
 
-/** Replays one finished game on the game's own board, read-only. */
 function RecordReview(props: {
   record: GameHistoryRecord;
   onBack: () => void;
 }): JSX.Element {
-  // The review opens on the record's last position: read once, so a record
-  // read again from the device does not move the person off their place.
   const [ply, setPly] = createSignal(untrack(() => props.record.moves.length));
   const presentation = useGamePresentation();
   const replayMoves = useReplayMoves();
   const myId = useMyId();
   const game = () => presentation(props.record.position);
-  // A game with a private setup faces the viewer's side, showing only their
-  // own setup; every other game's review faces the first side as before.
   const side = () =>
     props.record.participants.find(
       (participant) => participant.person === myId()
@@ -156,7 +146,6 @@ function AllowedGameHistory(props: {
       const outcome = recordOutcome(record, myId());
       return {
         id: record.id,
-        // An unfilled place of a cancelled set-up is nobody to name.
         players: record.participants
           .filter(
             (participant) =>
@@ -167,7 +156,6 @@ function AllowedGameHistory(props: {
           )
           .map(historyPlayer),
         outcome,
-        // A watched game's row says who won and when; how is left to the replay.
         label:
           outcome === null && record.result === 'won'
             ? ''

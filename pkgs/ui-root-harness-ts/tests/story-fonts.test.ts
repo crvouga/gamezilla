@@ -12,7 +12,6 @@ function registeredFonts(load: FontFaceSet['load']) {
   } as unknown as FontFaceSet;
 }
 
-// regression: storybook-word-tiles-font-focus-scroll-race
 test('an already-resolved fonts.ready cannot bypass explicit face loads', async () => {
   const held = Promise.withResolvers<FontFace[]>();
   const requested: string[] = [];

@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
+import {
+  assertProperty,
+  propertyNumRuns,
+} from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { openBrowserExample } from './browser-fixture';
 import type { BoardGeometry } from './geometry-read';
@@ -32,8 +35,6 @@ function assertGeometry(actual: BoardGeometry, width: number, scale: number) {
       const first = ordered[0];
       if (square === undefined || first === undefined)
         throw new Error('Missing square');
-      // Layout and transformed DOMRect edges are quantized independently.
-      // Bound both at 1/64px, comparing adjacent edges without accumulated error.
       const previousColumn = ordered[row * 8 + col - 1];
       const previousRow = ordered[(row - 1) * 8 + col];
       if (col > 0 && previousColumn !== undefined)
@@ -107,22 +108,28 @@ test('all centers still take input across the resizes reached at the Nightly dea
   );
 });
 
-test('generated fractional resize sequences preserve square tiling, centered pieces and actual input mapping', async () => {
-  await assertProperty(
-    'browser-fractional-resize',
-    fc.asyncProperty(
-      fc.array(
-        fc.double({
-          min: 8,
-          max: 16384,
-          noNaN: true,
-          noDefaultInfinity: true,
-        }),
-        { minLength: 3, maxLength: 6 }
-      ),
-      fc.constantFrom('white', 'black'),
-      fc.constantFrom(0.5, 1, 1.25, 2, 3, 4),
-      checkResizes
-    )
-  );
-}, 60_000);
+const RESIZE_PROPERTY_TIMEOUT_MS = (60_000 * propertyNumRuns()) / 40;
+
+test(
+  'generated fractional resize sequences preserve square tiling, centered pieces and actual input mapping',
+  async () => {
+    await assertProperty(
+      'browser-fractional-resize',
+      fc.asyncProperty(
+        fc.array(
+          fc.double({
+            min: 8,
+            max: 16384,
+            noNaN: true,
+            noDefaultInfinity: true,
+          }),
+          { minLength: 3, maxLength: 6 }
+        ),
+        fc.constantFrom('white', 'black'),
+        fc.constantFrom(0.5, 1, 1.25, 2, 3, 4),
+        checkResizes
+      )
+    );
+  },
+  RESIZE_PROPERTY_TIMEOUT_MS
+);

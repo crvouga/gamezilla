@@ -1,4 +1,4 @@
-// @io-wall-ok — hosted Chromium writes the measured board bounds and evidence.
+// @io-wall-ok
 import { writeFile } from 'node:fs/promises';
 import { expect, type Page, type TestInfo, test } from '@playwright/test';
 import { openBoard } from './capture';
@@ -82,7 +82,6 @@ async function inspect(page: Page, info: TestInfo, touch: boolean) {
     await driver.fingers('touchMove', [side(-50), side(50)]);
     await driver.fingers('touchEnd', []);
   } else {
-    // Start the trackpad pinch independently of any pressed button.
     await page.mouse.move(p.x, p.y);
     await page.keyboard.down('Control');
     await page.mouse.wheel(0, -200);
@@ -110,7 +109,6 @@ async function inspect(page: Page, info: TestInfo, touch: boolean) {
   const next = await column(page, 1).boundingBox();
   expect(next?.x).toBeGreaterThan(prior?.x ?? 0);
   await capture(page, info, 'inspect');
-  // Hit testing follows the transformed column. A click there only inspects.
   await driver.start(p);
   await driver.release();
   await expect(board(page)).toHaveAttribute('data-cells', after ?? '');

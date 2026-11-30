@@ -2,13 +2,9 @@ import { type Accessor, createMemo } from 'solid-js';
 import { usePuzzleGame } from './puzzle-game-context';
 import { usePuzzleFeedConfig } from './use-puzzle-feed-config';
 
-/** How the move list writes the game's moves, under the person's notation. */
 export type PuzzleMoveWriting = {
-  /** The notation in use: the stored one when the game offers it, else its first. */
   readonly notation: Accessor<string>;
-  /** A move's text in that notation. */
   readonly format: (label: string) => string;
-  /** The number shown before a move, as the game numbers its moves. */
   readonly moveNumber: (before: string, plyIndex: number) => string | null;
 };
 

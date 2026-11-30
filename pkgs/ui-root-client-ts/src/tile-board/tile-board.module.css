@@ -23,8 +23,6 @@
   --color-tint-active: var(--ui-color-tint-active);
   --ui-color-tint-subtle: var(--ui-color-game-sokoban-surface);
   --color-tint-subtle: var(--ui-color-tint-subtle);
-  /* The ring sits on the page past a 2px gap, so it is drawn for the page:
-     at least 3:1 against it and against the board's dark edge. */
   --ui-color-focus-ring: var(--ui-color-game-sokoban-focus);
   --color-focus-ring: var(--ui-color-focus-ring);
   --ui-color-destructive: var(--ui-color-game-sokoban-one);
@@ -47,8 +45,6 @@
   --color-on-success: var(--ui-color-on-success);
 }
 .board {
-  /* Figure over ground: raised slate masonry, a slate floor lit from the
-     upper left, amber crates and mint goals, so what moves reads first. */
   --tile-board-wall: var(--ui-color-game-sokoban-wall);
   --tile-board-wall-edge: var(--ui-color-game-sokoban-canvas);
   --tile-board-floor: var(--ui-color-game-sokoban-floor-deep);
@@ -58,7 +54,6 @@
   --tile-board-actor: var(--ui-color-game-sokoban-accent);
   --tile-board-object: var(--ui-color-game-sokoban-one);
   --tile-board-settled: var(--ui-color-game-sokoban-two);
-  /* A 2.75rem (44px) tile where it fits; a tall board also fits the viewport. */
   container-type: inline-size;
   position: relative;
   width: min(
@@ -66,8 +61,6 @@
     calc(var(--tile-board-columns) * var(--board-fit-tile-max, 2.75rem)),
     calc(65dvh * var(--tile-board-columns) / var(--tile-board-rows))
   );
-  /* A host that bounds its height (a card's picture) says how tall the
-     board may be; elsewhere this is unset and so is the cap. */
   max-width: calc(
     var(--board-fit-block-size) *
     var(--tile-board-columns) /
@@ -84,10 +77,6 @@
 .board[data-interactive="true"] {
   touch-action: none;
 }
-/* The hero board: as wide as its column, tiles up to 5rem (80px), never
-   taller than most of the viewport, and short enough on a short screen to
-   leave room for the title above and the movement pad below (24rem); its
-   pieces scale with its tiles. */
 .board[data-size="fill"] {
   width: min(
     100%,
@@ -103,8 +92,6 @@
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
-/* A board waiting on something is dimmed; a picture of a board (a
-   preview's thumbnail) says it is still and is drawn at full strength. */
 .board[data-disabled="true"] {
   opacity: var(--board-still-opacity, 0.7);
 }
@@ -127,9 +114,6 @@
   border-color: var(--tile-board-grout);
 }
 .tile[data-terrain="solid"] {
-  /* A wall is one block to its square: a raised slate fill with its mortar on the
-     square's own edges, where the floor's grout runs, so every wall sits on
-     the board's grid and a run of walls reads as blocks laid side by side. */
   background: var(--ui-finish-piece) var(--tile-board-wall);
   border: max(1px, calc(2cqw / var(--tile-board-columns))) solid
     var(--tile-board-wall-edge);
@@ -137,8 +121,6 @@
 .tile[data-terrain="none"] {
   background: transparent;
 }
-/* A goal: a dashed mint ring around a dot, where a crate belongs. The dash
-   and the dot, not only the hue, mark it. */
 .mark {
   width: 64%;
   height: 64%;

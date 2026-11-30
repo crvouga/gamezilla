@@ -1,4 +1,4 @@
-// @sql-vendor-ok — local SQLite client uses PRAGMA table_info for merge.
+// @sql-vendor-ok
 
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -9,10 +9,6 @@ import type { MutationEnv } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { sqliteWireValue } from '@pkgs/sync-engine-shared-ts/sqlite-wire-value';
 import type { QueryRow } from '@pkgs/sync-engine-shared-ts/v2';
 
-/**
- * Lowest common SQLITE_MAX_VARIABLE_NUMBER on mobile / wasm SQLite.
- * Chunk so cols * rows stays under this.
- */
 const MAX_SQLITE_VARS = 999;
 
 const TABLE_NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -47,7 +43,6 @@ export async function tableColumns(
     unsafe<{ name: string }>(`PRAGMA table_info("${table}")`)
   );
   const cols = info.map((c) => c.name);
-  // Do not cache empty — unknown tables become real after mid-life migrate.
   if (cols.length > 0) byTable.set(table, cols);
   return cols;
 }
@@ -71,7 +66,6 @@ function withManagedDefaults(
   return filled as QueryRow;
 }
 
-/** Columns present on the row ∩ local schema — never invent missing keys as NULL. */
 function intersectCols(
   filled: QueryRow,
   localCols: readonly string[]
@@ -124,10 +118,6 @@ async function upsertRowsSameCols(args: {
   }
 }
 
-/**
- * Upsert intersecting columns verbatim (including `deleted_at`).
- * Groups by column signature so missing keys are never bound as NULL.
- */
 export async function upsertRowsIntersect(args: {
   readonly tx: SqlClient;
   readonly table: string;
@@ -175,22 +165,12 @@ export async function upsertRowsIntersect(args: {
   return true;
 }
 
-/** Columns a merge fills itself when an image leaves them out. */
 const FILLED_COLUMNS = new Set(['id', 'created_at', 'updated_at']);
 
-/** A pushed row image that would create a row with columns missing. */
 export class IncompleteRowImageError extends Error {
   override readonly name = 'IncompleteRowImageError';
 }
 
-/**
- * A pushed image of a row the device does not hold yet must carry every
- * column the device keeps for that table: inserting it otherwise would show
- * a row with empty fields (a garbled push that renamed `body` would show a
- * note with no text). Such a push is refused, and the caller refetches the
- * row whole. Images of rows the device holds may be partial: missing columns
- * keep their value (a device-only column survives).
- */
 export async function assertCompleteNewRowImages(
   tx: SqlClient,
   table: string,
@@ -199,8 +179,6 @@ export async function assertCompleteNewRowImages(
   const cols = await tableColumns(tx, table);
   if (cols.length === 0) return;
   const required = cols.filter((c) => !FILLED_COLUMNS.has(c));
-  // Complete images can create or update a row without consulting local data.
-  // Only partial images need proof that the row already exists.
   const partial = rows.filter(
     (row) =>
       isValidRowId(row['id']) &&

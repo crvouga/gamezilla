@@ -1,26 +1,16 @@
-/** @jsxImportSource @solidjs/web */
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, For, Show } from 'solid-js';
 import { useTileBoardActions } from './actions';
 import styles from './tile-board.module.css';
 
-/** `solid` blocks, `open` is walkable ground, `none` is no part of the board. */
 export type TileBoardTerrain = 'open' | 'solid' | 'none';
 export type TileBoardTile = {
   readonly terrain: TileBoardTerrain;
-  /** A ring drawn on the tile: a place something belongs. */
   readonly marked: boolean;
-  /** The tile's whole accessible name: where it is and what is on it. */
   readonly label: string;
 };
-/**
- * What stands on a tile, drawn as a token most of a tile wide: `actor` a
- * round figure, `object` a square block, `settled` a block in the place it
- * belongs. Each tone also differs by its shape and its glyph.
- */
 export type TileBoardPiece = {
-  /** Keep each piece at the same array position as it moves, so it glides. */
   readonly id: string;
   readonly column: number;
   readonly row: number;
@@ -65,10 +55,8 @@ const KEYS: Readonly<Record<string, TileBoardDirection>> = {
   a: 'left',
   d: 'right',
 };
-/** Travel shorter than this is a tap, longer a swipe (CSS px). */
 const SWIPE_PX = 24;
 
-/** A swipe's direction from its travel, or `null` for a tap. */
 export function tileBoardSwipe(
   dx: number,
   dy: number
@@ -152,7 +140,7 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
   const input = createTileBoardInput(props);
   const actions = useTileBoardActions(props);
   return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the focused board owns the direction keys that steer it
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
     <div
       {...actions}
       ref={(board) => props.bindPointerInput?.(board)}
@@ -160,7 +148,7 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
       aria-details={props.inputDescription ? instructionsId : undefined}
       class={styles['board']}
       role="group"
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the board itself takes focus so the direction keys reach it
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
       tabindex={input.interactive() ? 0 : -1}
       aria-label={props.label}
       aria-describedby={props.describedBy}
@@ -211,7 +199,6 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
         data-board-layer="pieces"
         aria-hidden="true"
       >
-        {/* By position: a piece keeps its element as it moves, so it glides. */}
         <For keyed={false} each={props.pieces}>
           {(piece) => (
             <span
@@ -222,7 +209,6 @@ export function TileBoard(props: TileBoardProps): JSX.Element {
                 transform: `translate(${piece().column * 100}%, ${piece().row * 100}%)`,
               }}
             >
-              {/* The token fills most of its tile, its glyph inside it. */}
               <span class={styles['token']}>
                 <Show when={piece().art} keyed fallback={piece().glyph}>
                   {(draw) => draw()}

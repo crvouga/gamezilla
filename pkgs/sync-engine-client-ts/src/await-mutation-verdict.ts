@@ -6,17 +6,6 @@ import {
 } from './mutation-status';
 import type { SyncEngine } from './sync-engine-port';
 
-/**
- * Settle on the server's verdict for `mutationId`: re-check whenever its
- * queue row or its rejection changes (the upload queue writes one of them
- * when a verdict lands). Backs `pendingUx: 'pending'` mutations.
- *
- * A rejected optimistic write settles once the device holds the server's rows again.
- * The local apply's optimistic write outlives its rejection until the next
- * merge, and a caller told "rejected" acts next on what the device shows:
- * a retry checked locally against that write (a cooldown it started, a
- * value it claimed) was refused for a write the server had just refused.
- */
 export async function awaitMutationVerdict(
   engine: Pick<SyncEngine, 'db' | 'watch' | 'refreshQueries'>,
   mutationId: string
@@ -42,7 +31,6 @@ async function waitForSettlement(
   };
   const unsubscribe = watch.subscribe(check);
   try {
-    // The first snapshot covers a retirement that raced subscription.
     check();
     return await finished.promise;
   } finally {

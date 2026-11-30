@@ -48,7 +48,6 @@ type Seen = {
 };
 type Opened = OpenedPlace<MultiplayerStage, MultiplayerPlace> | null;
 
-/** One step of a device, as `useMultiplayerPlaces` takes it. */
 function after(at: Seen, opened: Opened, next: Step): Opened {
   if (next.kind === 'open') return { stage: at.stage, place: next.place };
   if (next.kind === 'back') {
@@ -59,7 +58,6 @@ function after(at: Seen, opened: Opened, next: Step): Opened {
   return kept === null ? opened : { stage: next.stage, place: kept };
 }
 
-/** A device walking the machine from `idle`. */
 function walk(steps: readonly Step[]): Seen[] {
   let at: Seen = { stage: 'idle', place: MULTIPLAYER_PLACES.home.idle };
   let opened: Opened = null;
@@ -87,7 +85,6 @@ const standing = fc.record<MultiplayerStanding>({
   mayFind: fc.boolean(),
 });
 
-/** The stage a standing is in, decided one question at a time. */
 function expectedStage(facts: MultiplayerStanding): MultiplayerStage {
   const candidates: readonly [boolean, MultiplayerStage][] = [
     [facts.denied, 'denied'],
@@ -215,7 +212,6 @@ describe('the places of finding an opponent', () => {
       'home'
     );
     expect(behind('idle', { screen: 'ratings', from: 'home' })).toBe('home');
-    // A finished game's hub and moves lead back to its result.
     expect(behind('finished', at('home'))).toBe('result');
     expect(behind('finished', at('time-control'))).toBe('home');
     expect(behind('finished', at('moves'))).toBe('result');

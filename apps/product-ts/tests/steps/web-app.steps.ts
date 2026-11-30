@@ -1,5 +1,4 @@
-// @io-wall-ok — live health: the environment's client assets Worker.
-/** `specs/runtime/reaching-the-app.feature`. */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { httpProbe } from '@libs/secrets-server-ts/http-probe';
@@ -8,7 +7,6 @@ import type { LiveWorld } from './live-world';
 
 const PROBE_TIMEOUT_MS = 15_000;
 
-/** `path` on www answers with the app's page. */
 async function expectPageAt(w: LiveWorld, path: string): Promise<void> {
   const result = await httpProbe(`${w.origins.web}${path}`, PROBE_TIMEOUT_MS);
   expect(result.status).toBe(200);

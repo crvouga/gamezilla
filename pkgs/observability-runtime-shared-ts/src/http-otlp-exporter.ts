@@ -5,7 +5,6 @@ import { acknowledgementBytes } from './otlp-acknowledgement';
 
 type Outcome = { readonly code: 0 | 1; readonly error?: Error };
 
-/** Injected Worker transport; SDK fetch transport leaves acknowledgements unread. */
 export class HttpOtlpExporter<T, R> {
   readonly #pending = new Set<Promise<void>>();
   #failure: Error | undefined;
@@ -67,8 +66,6 @@ export class HttpOtlpExporter<T, R> {
     try {
       await Promise.race([request, deadline]);
     } catch (error) {
-      // Aborting transport is asynchronous. The invocation still owns its
-      // request/body until cancellation settles, including on a deadline.
       abort.abort();
       await request.catch(() => undefined);
       throw error;

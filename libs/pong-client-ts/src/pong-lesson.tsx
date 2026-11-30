@@ -35,7 +35,6 @@ function incoming(y: number) {
   });
 }
 
-/** Let the real ball reach the paddle after each steering gesture. */
 function returnBall(position: string, action: string) {
   let court = pongPositionCodec.decode(position);
   const input = parsePongInput(JSON.parse(action));

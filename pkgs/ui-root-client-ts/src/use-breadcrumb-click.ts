@@ -1,12 +1,3 @@
-/**
- * Resolve a breadcrumb's click handler: explicit `onClick` wins; otherwise
- * compact back controls pop app history when possible, else replace to `href`.
- *
- * Router context is optional until a routed crumb is activated. Persistent
- * header islands can change from callback-only to href trails without stale
- * routing contexts. Pill ancestors navigate to their named route.
- */
-
 import { releaseWebFocus } from '@pkgs/ui-root-shared-ts/release-web-focus';
 import { useOptionalRouter } from './app-router/index';
 import type { ScreenBaseBreadcrumb } from './screen-base-types';

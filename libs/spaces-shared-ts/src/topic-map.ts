@@ -3,7 +3,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { MutationDb } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { HeldRows, TopicMap } from '@pkgs/sync-engine-shared-ts/topic-map';
 
-/** The host's people. `host_id` names the hosting device, never a person. */
 function hostTopics(row: Record<string, unknown>): Topic[] {
   const out: Topic[] = [];
   for (const key of ['host_member_id', 'host_account_id'] as const) {
@@ -82,10 +81,6 @@ async function hostFriendTopics(
   return topics;
 }
 
-/**
- * The broker grants a room only while its space is live, so a membership in an
- * ended space must not subscribe to it: the refusal never settles the session.
- */
 function spaceHasEnded(held: HeldRows, spaceId: string): boolean {
   return (held['spaces'] ?? []).some(
     (space) => space['id'] === spaceId && space['ended_at'] != null
@@ -115,8 +110,6 @@ export const SPACES_TOPIC_MAP = {
       }
       return [...new Set([...base, ...friendTopics])];
     },
-    // Space-row queries need the room's updates too: the membership query
-    // hydrates a different table and cannot refresh a renamed space for them.
     subscribeTopics(row, ctx, held) {
       const id = String(row['id'] ?? '');
       if (
@@ -144,7 +137,6 @@ export const SPACES_TOPIC_MAP = {
       if (userId.length > 0) out.push(`user:${userId}`);
       return out;
     },
-    // Held-row subscribe: only the actor's membership rows drive room topics.
     subscribeTopics(row, ctx, held) {
       if (row['user_id'] !== ctx.actorId) return [];
       const spaceId = String(row['space_id'] ?? '');

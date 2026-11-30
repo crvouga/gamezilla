@@ -14,10 +14,6 @@ const EMPTY_BODY_BYTES = encoder.encode(
   JSON.stringify({ queries: [] })
 ).byteLength;
 
-/**
- * Split a sweep into batches the server accepts: at most `MAX_QUERY_BATCH`
- * queries and `MAX_QUERY_BODY_BYTES` of `{ queries }` body each.
- */
 function protocolChunks(
   requests: readonly QueryRequestItem[]
 ): QueryRequestItem[][] {
@@ -41,7 +37,6 @@ function protocolChunks(
   return chunks;
 }
 
-/** POST /query in protocol-sized chunks; validate response length per chunk. */
 export async function postQueryBatch(
   postQueries: (
     requests: readonly QueryRequestItem[]

@@ -1,10 +1,3 @@
-/**
- * The game whose puzzles a run adds from a file: its id (its loader's
- * page), its puzzle file and its author's lines of that file. A run names
- * it when it first follows adding puzzles; until then the world's only
- * game offering a puzzle file is meant.
- */
-
 import { scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import type { PuzzleCatalogueSource } from '@pkgs/turn-game-shared-ts/game-puzzles';
@@ -20,7 +13,6 @@ export type PuzzleFileGame = {
 
 const chosen = new WeakMap<ProductHarness, PuzzleFileGame>();
 
-/** `game`'s puzzle file, or `null` for a game offering none. */
 function puzzleFileGame(
   game: ReturnType<typeof harnessGameOf>
 ): PuzzleFileGame | null {
@@ -31,7 +23,6 @@ function puzzleFileGame(
   return { id: game.shared.id, source, file: game.puzzleFile };
 }
 
-/** The run `s` adds the puzzles of `game` from here on. */
 export function usePuzzleFileGame(
   s: ProductHarness,
   game: PuzzleFileGame
@@ -39,14 +30,12 @@ export function usePuzzleFileGame(
   chosen.set(s, game);
 }
 
-/** The run `s` adds the puzzles of the game `id`, as its world registers it. */
 export function usePuzzleFileGameOf(s: ProductHarness, id: string): void {
   const game = puzzleFileGame(harnessGameOf(s, id));
   if (game === null) throw new Error(`${id} offers no puzzle file`);
   usePuzzleFileGame(s, game);
 }
 
-/** From here on the run adds the puzzles of the game `id`. */
 export const addPuzzlesOfGame = scenarioAction({
   name: 'addPuzzlesOfGame',
   act: (s, id: string) => {
@@ -54,7 +43,6 @@ export const addPuzzlesOfGame = scenarioAction({
   },
 });
 
-/** The game whose puzzles `s` adds: the one it named, or the world's only one. */
 export function puzzleFileGameOf(s: ProductHarness): PuzzleFileGame {
   const named = chosen.get(s);
   if (named !== undefined) return named;

@@ -27,10 +27,6 @@ import {
 
 export const BATTLESHIP_ID = 'battleship';
 
-/**
- * The public shot `proposal` by the side to move resolves to against the
- * defender's hidden fleet, or `null` when it is refused.
- */
 export function resolveBattleshipShot(
   position: string,
   proposal: string,

@@ -3,7 +3,6 @@ import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { PublicGameSession } from './game-session-party-journey';
 import { check, JOURNEY_WAIT_MS, tap } from './journey-gestures';
 
-/** Read one rendered snapshot, including whether this device can act on it. */
 export async function readPublicGameSession(
   ui: Driver
 ): Promise<PublicGameSession> {
@@ -94,7 +93,6 @@ export type PartyTurnProgress = {
   } | null;
 };
 
-/** Whether the board changed under a move chosen from `chosen`, at the same ply. */
 async function replacedBoard(
   ui: Driver,
   chosen: PublicGameSession
@@ -108,11 +106,6 @@ async function replacedBoard(
     : null;
 }
 
-/**
- * Choose, play and see the move accepted. The host's device shows its own
- * choice for a bot until the room's replaces it, so a move chosen from a
- * board that then changed at the same ply is chosen again.
- */
 async function playOnSettledBoard(
   ui: Driver,
   game: PlayableGame,
@@ -150,7 +143,6 @@ async function playOnSettledBoard(
       }
       if (!performed) throw error;
       if (last) throw await moveFailure(ui, view, action, error);
-      // Not replaced, only slow: the move still has its full wait.
       try {
         await accepted.expect.visible({ timeoutMs: JOURNEY_WAIT_MS });
       } catch (cause) {
@@ -161,7 +153,6 @@ async function playOnSettledBoard(
   }
 }
 
-/** A parked observer's position is never the acting person's decision. */
 export async function playGameSessionPartyTurn(
   ui: Driver,
   game: PlayableGame,
@@ -178,8 +169,6 @@ export async function playGameSessionPartyTurn(
     return view.ply;
   check(view.status === 'active', 'The party game never started');
   if (!view.canMove && progress.returnedLiveAt !== view.ply) {
-    // The live board never shows an earlier move: a person looking back is
-    // on the moves place, and returns to the game from there.
     if (await ui.get('game-session-back-to-live').isVisible())
       await tap(ui, 'game-session-back-to-live');
     progress.returnedLiveAt = view.ply;

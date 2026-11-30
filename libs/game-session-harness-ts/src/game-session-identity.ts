@@ -2,7 +2,6 @@ import { ensureActor } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { deviceMemberIdOf } from '@libs/harness-ts/identity';
 
-/** The current profile identity, including the guest profile, exactly as the app uses it. */
 export async function readGameSessionIdentity(
   s: ProductHarness,
   actor: string

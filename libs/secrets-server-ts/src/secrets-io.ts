@@ -1,9 +1,3 @@
-/**
- * Secret admin I/O — thin wrappers over {@link createSecretAdminStore}.
- * Kept separate from the registry so secret definitions can import fetch/set
- * helpers without a circular dependency on `registry.ts`.
- */
-
 import { cliClock } from '@libs/secrets-shared-ts/cli-io';
 import { activeEnvFile } from '@libs/secrets-shared-ts/secret';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
@@ -25,7 +19,6 @@ function getAdminStore(): Promise<SecretAdminStore> {
   return adminStorePromise;
 }
 
-/** Reset cached admin store (tests). */
 export function _resetSecretAdminStoreForTesting(): void {
   adminStorePromise = null;
 }
@@ -72,18 +65,12 @@ async function readCachedSecretsMap(
   return readSecretsCacheMap(store, env);
 }
 
-/** Always hit Infisical admin CLI (ignore local `.cache/secrets`). */
 export async function exportSecretsMapLive(
   envOverride?: string
 ): Promise<ReadonlyMap<string, string>> {
   return (await getAdminStore()).exportSecrets(envOverride);
 }
 
-/**
- * Export secrets for an env. Prefers `.cache/secrets/<env>.json` when present
- * so `bun verify` stays offline-first after `secrets:pull`.
- * Use {@link exportSecretsMapLive} for provision/seed writes.
- */
 export async function exportSecretsMap(
   envOverride?: string
 ): Promise<ReadonlyMap<string, string>> {
@@ -93,7 +80,6 @@ export async function exportSecretsMap(
   return exportSecretsMapLive(envOverride);
 }
 
-/** An environment's own secrets, live — none it reads through an import. */
 export async function exportOwnSecretsLive(
   env: string
 ): Promise<ReadonlyMap<string, string>> {
@@ -106,7 +92,6 @@ export async function listSecretNames(
   return [...(await exportSecretsMap(envOverride)).keys()];
 }
 
-/** Live Infisical names (ignore local cache) — for provision orphan purge. */
 export async function listSecretNamesLive(
   envOverride?: string
 ): Promise<ReadonlyArray<string>> {

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { Trans } from '@pkgs/lingui-solid-client-ts/macro';
 import { BackIconButton } from '@pkgs/ui-root-client-ts/back-icon-button';
@@ -198,16 +196,13 @@ describe('useMutationButton', () => {
     ));
     const join = screen.getByRole('button', { name: 'Join' });
     fireEvent.click(join);
-    // A wait too short to notice keeps the resting face: no spinner flash.
     clock.advance(LOADING_FACE_DELAY_MS - 1);
     expect(join).toHaveAttribute('data-phase', 'idle');
-    // Pressing again joins the run in flight.
     fireEvent.click(join);
     expect(operation).toHaveBeenCalledTimes(1);
     clock.advance(1);
     const busy = await screen.findByRole('button', { name: 'Joining…' });
     expect(busy).toHaveAttribute('aria-busy', 'true');
-    // Clicking while loading does not re-run.
     fireEvent.click(busy);
     expect(operation).toHaveBeenCalledTimes(1);
 
@@ -340,7 +335,6 @@ describe('FloatingActionButton', () => {
       </>
     ));
     const fab = screen.getByRole('button', { name: 'New' });
-    // `skin.css` `.fab[data-extended="false"]`: a --ui-control-size-lg disc.
     expect(fab.className).toContain('fab');
     expect(fab).toHaveAttribute('data-extended', 'false');
     expect(screen.getByRole('button', { name: 'Compose' })).toHaveAttribute(

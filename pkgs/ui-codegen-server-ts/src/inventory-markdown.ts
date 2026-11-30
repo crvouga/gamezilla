@@ -1,6 +1,3 @@
-/** Markdown helpers for the inventory tables. */
-
-/** A table cell: one line, pipes escaped. */
 export function cell(text: string): string {
   return text
     .replace(/\\/g, '\\\\')

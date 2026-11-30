@@ -1,6 +1,5 @@
 import type axe from 'axe-core';
 
-/** Runs inside the browser; keep unresolved contrast checks and bounded context. */
 export async function auditQuoridorAccessibility() {
   const result = await (window as unknown as { axe: typeof axe }).axe.run(
     '#storybook-root'

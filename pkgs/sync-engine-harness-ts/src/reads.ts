@@ -1,9 +1,3 @@
-/**
- * Domain reads for example scenarios, built on the framework `rows` observation.
- * Scenario tests stay on `s.apply` / `s.observe` — the run API hands out no
- * live database handles.
- */
-
 import { expect } from 'bun:test';
 import type { JsonValue } from '@pkgs/harness-root-shared-ts/json';
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
@@ -29,10 +23,6 @@ export type LiveNoteRow = {
   readonly deletedAt: string | null;
 };
 
-/**
- * Note row on `nodeId` (`'server'` or a client id). `null` means the row is
- * absent; a non-null `deletedAt` means present but tombstoned.
- */
 export async function liveNote(
   s: SyncHarness,
   nodeId: string,
@@ -57,7 +47,6 @@ export type LiveSpaceRow = {
   readonly deletedAt: string | null;
 };
 
-/** Space row on `nodeId` — same absent / tombstoned rules as {@link liveNote}. */
 export async function liveSpace(
   s: SyncHarness,
   nodeId: string,
@@ -96,7 +85,6 @@ export type OpenSessionRow = {
   readonly deviceId: string;
 };
 
-/** Live (non-tombstoned) notes on `nodeId`, ordered by id. */
 export async function liveNotes(
   s: SyncHarness,
   nodeId: string
@@ -114,7 +102,6 @@ export async function liveNotes(
   );
 }
 
-/** Live folders on `nodeId`, ordered by id. */
 export async function liveFolders(
   s: SyncHarness,
   nodeId: string
@@ -137,10 +124,6 @@ export type SpaceMemberRow = {
   readonly userId: string | null;
 };
 
-/**
- * Each live space on `nodeId` with its live members, ordered by space then
- * member (`userId` is null for a space nobody is in).
- */
 export async function spaceMembers(
   s: SyncHarness,
   nodeId: string
@@ -165,7 +148,6 @@ export type TagRow = {
   readonly label: string;
 };
 
-/** Live tag rows on `nodeId` — only present on the extra-table variant. */
 export async function liveTags(
   s: SyncHarness,
   nodeId: string
@@ -180,7 +162,6 @@ export async function liveTags(
   );
 }
 
-/** Live space open-session rows on `nodeId`, ordered by id. */
 export async function liveOpenSessions(
   s: SyncHarness,
   nodeId: string
@@ -198,7 +179,6 @@ export async function liveOpenSessions(
   );
 }
 
-/** Column names of the local `notes` table on `nodeId`. */
 export async function noteColumns(
   s: SyncHarness,
   nodeId: string
@@ -211,7 +191,6 @@ export async function noteColumns(
   );
 }
 
-/** `color` on one note — only present on the extra-column schema variant. */
 export async function noteColor(
   s: SyncHarness,
   nodeId: string,
@@ -227,7 +206,6 @@ export async function noteColor(
   );
 }
 
-/** Local tables named `name` on `nodeId` — empty when the table is absent. */
 export async function localTable(
   s: SyncHarness,
   nodeId: string,
@@ -243,7 +221,6 @@ export async function localTable(
   );
 }
 
-/** True when `nodeId`'s local database has a table called `name`. */
 export async function hasLocalTable(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -252,17 +229,12 @@ export async function hasLocalTable(
   return (await s.read(localTable, nodeId, name)).length === 1;
 }
 
-/** Narrow a raw observation value to a row object, or null. */
 function asRow(value: JsonValue): Record<string, JsonValue> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? value
     : null;
 }
 
-/**
- * Predicate for `untilExample(s, (s) => liveNote(s, node, id), { pred: noteBodyIs(x) })`
- * — true once the row is present, live, and carries `body`.
- */
 export function noteBodyIs(body: string) {
   return (value: JsonValue): boolean => {
     const row = asRow(value);
@@ -270,32 +242,21 @@ export function noteBodyIs(body: string) {
   };
 }
 
-/**
- * Predicate for `neverExample(s, (s) => liveNote(s, node, id), { pred: noteLive })`
- * — true once the row is present and not tombstoned, whatever its body.
- */
 export const noteLive = (value: JsonValue): boolean =>
   asRow(value)?.['deletedAt'] === null;
 
-/**
- * Predicate for `untilExample(s, (s) => liveNote(s, node, id), { pred: noteNotLive })`
- * — true while the row is absent or tombstoned.
- */
 export const noteNotLive = (value: JsonValue): boolean => !noteLive(value);
 
-/** Predicate for `untilExample(s, (s) => subscribedTopics(s, id), { pred: hasTopic(t) })`. */
 export function hasTopic(topic: string) {
   return (value: JsonValue): boolean =>
     Array.isArray(value) && value.includes(topic);
 }
 
-/** Negation of {@link hasTopic} — the topic handler is gone. */
 export function lacksTopic(topic: string) {
   return (value: JsonValue): boolean =>
     Array.isArray(value) && !value.includes(topic);
 }
 
-/** Live note ids on `nodeId`. */
 export async function readLiveNoteIds(
   s: Run<SyncHarness>,
   nodeId: string
@@ -303,7 +264,6 @@ export async function readLiveNoteIds(
   return (await s.read(liveNotes, nodeId)).map((n) => n.id);
 }
 
-/** Tombstone stamp for one note, or `null` when the row is absent or live. */
 export async function readNoteTombstoneAt(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -312,7 +272,6 @@ export async function readNoteTombstoneAt(
   return (await s.read(liveNote, nodeId, id))?.deletedAt ?? null;
 }
 
-/** True when a note row is present and not tombstoned on `nodeId`. */
 export async function isNoteLiveAt(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -322,7 +281,6 @@ export async function isNoteLiveAt(
   return row !== null && row.deletedAt === null;
 }
 
-/** Assert one live note body (and optional title) on `nodeId`. */
 export async function expectLiveNoteAt(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -338,7 +296,6 @@ export async function expectLiveNoteAt(
   }
 }
 
-/** Assert a note is not live on `nodeId` — absent or tombstoned. */
 export async function expectNoteNotLiveAt(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -347,7 +304,6 @@ export async function expectNoteNotLiveAt(
   expect(await isNoteLiveAt(s, nodeId, id)).toBe(false);
 }
 
-/** Assert one client's live notes equal the server's (domain rows only). */
 export async function expectNotesAgree(
   s: Run<SyncHarness>,
   clientId: string
@@ -357,7 +313,6 @@ export async function expectNotesAgree(
   expect(local).toEqual(server);
 }
 
-/** Assert every named client's live notes equal the server's. */
 export async function expectAllNotesAgree(
   s: Run<SyncHarness>,
   ids: readonly string[]
@@ -365,14 +320,12 @@ export async function expectAllNotesAgree(
   for (const id of ids) await expectNotesAgree(s, id);
 }
 
-/** Assert every client still live on the run agrees with the server. */
 export async function expectEveryClientNotesAgree(
   s: Run<SyncHarness>
 ): Promise<void> {
   await expectAllNotesAgree(s, await s.read(clientIds));
 }
 
-/** Assert this install holds exactly one live open session for `spaceId`. */
 export async function expectOpenSessionAt(
   s: Run<SyncHarness>,
   clientId: string,
@@ -386,7 +339,6 @@ export async function expectOpenSessionAt(
   expect(owned.length).toBe(1);
 }
 
-/** Assert no live open-session row on `clientId` belongs to another device. */
 export async function expectNoForeignOpenSessionsAt(
   s: Run<SyncHarness>,
   clientId: string
@@ -396,7 +348,6 @@ export async function expectNoForeignOpenSessionsAt(
   expect(sessions.filter((s) => s.deviceId !== device)).toEqual([]);
 }
 
-/** Assert one client's live folders equal the server's. */
 export async function expectFoldersAgree(
   s: Run<SyncHarness>,
   clientId: string
@@ -406,7 +357,6 @@ export async function expectFoldersAgree(
   expect(local).toEqual(server);
 }
 
-/** True when a space row is present and not tombstoned on `nodeId`. */
 export async function isSpaceLiveAt(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -416,7 +366,6 @@ export async function isSpaceLiveAt(
   return row !== null && row.deletedAt === null;
 }
 
-/** Assert one live space on `nodeId` (optional title / owner). */
 export async function expectLiveSpaceAt(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -432,7 +381,6 @@ export async function expectLiveSpaceAt(
   }
 }
 
-/** Assert a space is not live on `nodeId` — absent or tombstoned. */
 export async function expectSpaceNotLiveAt(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -441,7 +389,6 @@ export async function expectSpaceNotLiveAt(
   expect(await isSpaceLiveAt(s, nodeId, id)).toBe(false);
 }
 
-/** Live username on one profile row, or null when absent / empty. */
 export async function profileUsername(
   s: SyncHarness,
   nodeId: string,
@@ -459,7 +406,6 @@ export async function profileUsername(
   );
 }
 
-/** Username for a profile on `nodeId`, or null when absent / empty. */
 export async function readProfileUsernameAt(
   s: Run<SyncHarness>,
   nodeId: string,
@@ -470,7 +416,6 @@ export async function readProfileUsernameAt(
   return typeof username === 'string' && username.length > 0 ? username : null;
 }
 
-/** Every live note's body on each of `nodeIds`, keyed `node/noteId`. */
 export async function noteBodies(
   s: SyncHarness,
   nodeIds: readonly string[]
@@ -484,13 +429,6 @@ export async function noteBodies(
   return out;
 }
 
-/**
- * A fresh watcher for `s.never((s) => noteBodies(…), { pred: goesBack() })`:
- * true once any key shows a body it showed before and has since moved away
- * from. `changes()` counts the moves it saw, so a caller can tell a watch
- * that saw nothing arrive from one that saw every note move forward;
- * `wentBack()` says which note went back, and to what.
- */
 export function goesBack(): ((seen: Record<string, string>) => boolean) & {
   readonly changes: () => number;
   readonly wentBack: () => string | null;

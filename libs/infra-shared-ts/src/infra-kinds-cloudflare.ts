@@ -1,5 +1,3 @@
-/** Cloudflare resource kinds. */
-
 import type { Kind } from './infra-kind-helpers';
 import {
   bucketLink,

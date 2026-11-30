@@ -51,7 +51,6 @@ export class UserBlockRepository {
     `);
   }
 
-  /** Insert with managed id/timestamps (server block path). */
   async insertManaged(
     blockerId: string,
     blockedId: string,
@@ -92,7 +91,6 @@ export class UserBlockRepository {
     `);
   }
 
-  /** Soft-delete and bump updated_at (server unblock path). */
   async delete(
     blockerId: string,
     blockedId: string,

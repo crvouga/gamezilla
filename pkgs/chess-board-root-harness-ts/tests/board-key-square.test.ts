@@ -19,7 +19,6 @@ function pressOn(square: Square, key: string, cursor: Square) {
     host: () => host,
     orientation: () => 'white',
     session,
-    // The cursor as it stood before focus moved to the pressed square.
     cursor: () => cursor,
     setCursor: (next) => moved.push(next),
     clearAnnotations: () => {},

@@ -1,4 +1,4 @@
-// @io-wall-ok — transfer exact Turbo artifacts; never omit dependency hashes or rerun another owner.
+// @io-wall-ok
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { prefetchRemoteHits, resolveTurboCacheDir } from './turbo-preflight';
@@ -16,7 +16,6 @@ export function requiredTasks(plan: VerifyPlan, roots: VerifyShard['tasks']) {
   return plan.tasks.filter((task) => needed.has(task.taskId));
 }
 
-/** A cached consumer's start confirms its uncached prerequisite has finished. */
 export function executionRoots(tasks: VerifyShard['tasks']) {
   const uncached = new Set(
     tasks.filter((task) => task.cacheable === false).map((task) => task.taskId)
@@ -38,14 +37,8 @@ export function publishedTasks(plan: VerifyPlan, shard: VerifyShard) {
 
 type StageTask = VerifyShard['tasks'][number];
 
-/** Patient retries for a published cache hit's artifact. */
 export const PUBLISHED_RETRY_TIMEOUTS_MS = [60_000, 120_000, 240_000] as const;
 
-/**
- * Every published cache hit is in the local cache before the stage runs:
- * missing artifacts are fetched again with longer timeouts, and one still
- * absent fails the producer here instead of leaving consumers without it.
- */
 export async function ensurePublishedHits(
   hits: readonly StageTask[],
   cacheDir: string,
@@ -85,8 +78,6 @@ export async function prepareStage(
     root,
     env
   );
-  // Turbo never runs a cached task, so a published hit the prefetch missed
-  // would leave consumers without it; fetch those again, more patiently.
   await ensurePublishedHits(
     publish.filter((task) => task.hit),
     resolveTurboCacheDir(root, env),
@@ -113,7 +104,6 @@ export async function prepareStage(
   return { roots, dependencies, publish, missing, blocked };
 }
 
-/** Files for consumers, even if remote upload is unavailable. */
 export function stageCachePaths(
   plan: VerifyPlan,
   shard: VerifyShard,

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createEffect, untrack } from 'solid-js';
@@ -50,11 +48,9 @@ export type MutationModalProps = MutationStepProps & {
  */
 export function MutationModal(props: MutationModalProps): JSX.Element {
   const step = useMutationStep(props);
-  // Every open starts from the confirm body again.
   createEffect(
     () => props.visible,
     (visible) => {
-      // The phase as it stands at the open: a later phase change is not one.
       if (visible && untrack(step.phase) !== 'loading') step.reset();
     }
   );
@@ -63,12 +59,9 @@ export function MutationModal(props: MutationModalProps): JSX.Element {
       visible={props.visible}
       onClose={step.close}
       closable
-      // Once it is done the question is answered: the surface is titled with
-      // the outcome ("Space ended"), never still asking "End space?".
       title={step.title()}
       presentation="modal"
       size="small"
-      // A form needs the phone's width for its field; a confirm stays inset.
       inset={!('children' in props)}
       stackId={props.stackId}
       dataSet={{ component: 'MutationModal', ...props.dataSet }}

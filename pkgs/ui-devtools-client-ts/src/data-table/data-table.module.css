@@ -1,6 +1,3 @@
-/* Semantic <table> skeleton for DataTable. Cell content is styled with
-   class / style on hosts; this module only owns the table-specific structure. */
-
 .scroller {
   flex: 1 1 auto;
   min-height: 0;

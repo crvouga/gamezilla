@@ -8,7 +8,6 @@ import { useHostingInvite } from './hosting-invite';
 import { useSpaceAdmissionsInFlight } from './space-admissions-in-flight';
 import { useHostedSpaceCount } from './use-hosted-space-count';
 
-/** A new space, or the hosting limit's decision (an invitation, not an error). */
 export type CreateSpaceResult =
   | { readonly kind: 'created'; readonly spaceId: string }
   | { readonly kind: 'limited'; readonly decision: Decision };
@@ -26,8 +25,6 @@ export function useCreateSpace(): () => Promise<CreateSpaceResult> {
   const admissions = useSpaceAdmissionsInFlight();
   const hosted = useHostedSpaceCount();
   const invite = useHostingInvite();
-  // What this device knows now. A membership it could not confirm past grace
-  // no longer lifts the limit, although its synced row still reads as paid.
   const limit = useLimitDecision(LIMIT.hostedSpaces, hosted.count);
 
   return async () => {
@@ -41,7 +38,6 @@ export function useCreateSpace(): () => Promise<CreateSpaceResult> {
       spaceId,
     });
     if (result.ok) {
-      // The room opens once this reaches the server (host grants).
       admissions?.record(spaceId, result.mutationId);
       return { kind: 'created', spaceId };
     }

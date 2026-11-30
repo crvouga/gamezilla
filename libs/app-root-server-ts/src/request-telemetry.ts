@@ -17,14 +17,12 @@ import { routePath } from 'hono/route';
 
 const requestTraceIds = new WeakMap<Request, string>();
 
-/** The trace id recorded for this request, then forgotten. */
 export function takeRequestTraceId(request: Request): string | undefined {
   const traceId = requestTraceIds.get(request);
   requestTraceIds.delete(request);
   return traceId;
 }
 
-/** One server span per request, including where the connection appeared. */
 export function createRequestTelemetryMiddleware(
   now: () => number
 ): MiddlewareHandler {
@@ -61,8 +59,6 @@ export function createRequestTelemetryMiddleware(
         { kind: SpanKind.SERVER }
       );
     try {
-      // The scope opens inside the extracted parent: that context replaces the
-      // active one, so a scope opened outside it would be lost.
       return await (parent === undefined
         ? withIdentityScope(run)
         : context.with(parent, () => withIdentityScope(run)));

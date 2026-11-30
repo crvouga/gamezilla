@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Spacer } from '@pkgs/ui-root-client-ts/spacer';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { Surface } from '@pkgs/ui-root-client-ts/surface';

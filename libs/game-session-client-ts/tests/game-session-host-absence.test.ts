@@ -16,7 +16,6 @@ test('a guest who has just joined does not take the host for absent', () => {
     gameSessionHostKnownAbsent({ ...view, roster: [], hasRoster: false })
   ).toBe(false);
   expect(gameSessionHostKnownAbsent({ ...view, connected: false })).toBe(false);
-  // Once the room says who is present, a missing host is known.
   expect(gameSessionHostKnownAbsent(view)).toBe(true);
   expect(gameSessionHostKnownAbsent({ ...view, roster: [host] })).toBe(false);
   expect(gameSessionHostKnownAbsent({ ...view, myId: 'alice' })).toBe(false);

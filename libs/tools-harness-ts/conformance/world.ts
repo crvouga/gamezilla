@@ -1,13 +1,4 @@
-// @io-wall-ok — reads specs/, the manifest, package manifests and turbo.json for the conformance gate and report.
-/**
- * The facts the closed-world verification decides over, read from the repository:
- * the manifest, every spec file with where it runs and whether it is bound
- * (`spec-packages.ts`, the same discovery as `@libs/tools-harness-ts#ci:specs`), every decision
- * table's capability values (`@pkgs/dmn`), every objective's service
- * (`@pkgs/openslo`) and the package tasks in `MAIN_VERIFY_TASKS`. What cannot be read
- * (a manifest, decision table or objective file that does not parse) is a
- * problem, never skipped.
- */
+// @io-wall-ok
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -36,13 +27,10 @@ import type { PackageScripts, TurboTasks } from './gating-tasks';
 import { reachableVerifyTasks } from './gating-tasks';
 
 export const MANIFEST_PATH = `${SPECS_DIR}/conformance.yaml`;
-/** The task that runs a package's live domains against a deployment. */
 const LIVE_TASK = 'health';
-/** A decision table's capability input: its id, or its name. */
 const CAPABILITY_INPUT = { id: 'capability', name: 'what they want to do' };
 
 const KINDS: readonly (readonly [SpecFileKind, string, string])[] = [
-  // kind, suffix, how a package-level binding problem names the kind
   ['behavior', '.feature', 'spec domains'],
   ['dynamics', '.qnt', 'Quint models'],
   ['decisions', '.dmn', 'decision tables'],
@@ -65,7 +53,6 @@ export function specDirectories(): readonly string[] {
     .sort();
 }
 
-/** The live package runs its domains, plus every synthetic feature and `# live` objective. */
 function runsLive(
   pkg: SpecPackage,
   input: {
@@ -88,7 +75,6 @@ function scriptsOf(dir: string): readonly string[] {
   return Object.keys(manifest.scripts ?? {});
 }
 
-/** Whether `pkg` lists `problem` against the spec: its path, or its kind as a whole. */
 function unbound(pkg: SpecPackage, path: string, noun: string): boolean {
   return pkg.problems.some(
     (problem) =>
@@ -116,7 +102,6 @@ function specFile(input: {
     synthetic || liveObjective
       ? []
       : input.packages.filter((pkg) => pkg.specDomains.includes(input.context));
-  // A live run verifications features and objectives only (spec-packages.ts).
   const liveKinds: readonly SpecFileKind[] = ['behavior', 'objectives'];
   const live = liveKinds.includes(kindName)
     ? input.packages.filter((pkg) =>
@@ -180,8 +165,6 @@ function decisionFacts(
       );
       continue;
     }
-    // Capability closure concerns access answers. Other decisions still
-    // belong to the spec inventory and run their own conformance binding.
     for (const decision of parsed.definitions.decisions.filter((decision) =>
       decision.outputs.some(
         (output) =>
@@ -228,7 +211,6 @@ function objectiveFacts(
   return out;
 }
 
-/** Every task definition, root and package configs merged (`turbo-config.ts`). */
 export function turboTasks(): TurboTasks {
   return readTurboTasks();
 }
@@ -259,16 +241,13 @@ export function packageScripts(): PackageScripts {
 }
 
 export type ConformanceWorld = {
-  /** Null when the manifest does not parse (its issues are in `problems`). */
   readonly world: ClosureWorld | null;
   readonly manifest: ConformanceManifest | null;
   readonly packages: readonly SpecPackage[];
   readonly specs: readonly SpecFile[];
-  /** What kept a file from being read. */
   readonly problems: readonly string[];
 };
 
-/** Read everything the closed-world verification needs. */
 export function readConformanceWorld(): ConformanceWorld {
   const problems: string[] = [];
   const parsed = parseManifest(read(MANIFEST_PATH));

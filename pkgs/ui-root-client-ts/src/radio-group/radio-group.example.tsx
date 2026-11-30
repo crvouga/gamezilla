@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Radio, RadioGroup } from '@pkgs/ui-root-client-ts/radio-group';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';

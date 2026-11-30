@@ -1,8 +1,7 @@
-// @io-wall-ok — independent browser processes cannot share a browser profile.
+// @io-wall-ok
 import { fork } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import type { IsolatedWorker } from './wall-isolated-worker';
-/** The worker port backed by a process, for libraries with process-global state. */
 export function createIsolatedProcess(moduleUrl: URL): IsolatedWorker {
   const child = fork(fileURLToPath(moduleUrl), [], {
     execPath: process.execPath,

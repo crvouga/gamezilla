@@ -15,8 +15,6 @@ import {
 } from '@pkgs/sync-engine-harness-ts/sync-observations';
 import { acknowledgeWriteRejectionMutation } from '@pkgs/sync-engine-shared-ts/acknowledge-write-rejection';
 
-// An instant write: `mutate()` answers on the local apply, so its caller
-// never hears the server refuse it.
 const instantNote = { ...pendingNote, pendingUx: 'instant' as const };
 const NOTE = { id: 'Groceries', title: 'Groceries' };
 const WAIT_MS = 15_000;
@@ -79,7 +77,6 @@ test('acknowledging a refusal on the device acknowledges it where it is kept for
 });
 
 test('a refused instant write stays unheard until acknowledged; a refused pending one is never unheard', async () => {
-  // regression: refused-instant-write-silently-undone
   await using s = await exampleSystem.run({
     seed: 1,
     args: { clientCount: 0 },
@@ -108,7 +105,6 @@ test('a refused instant write stays unheard until acknowledged; a refused pendin
     pred: (found) => found.length === 0,
   });
   stop();
-  // Bob's write is pending: his `mutate()` answers with the refusal itself.
   await s.apply(addClient, 'bob');
   const bobUnheard = await s.read(watchUnheard, 'bob');
   const stopBob = bobUnheard.subscribe(() => undefined);

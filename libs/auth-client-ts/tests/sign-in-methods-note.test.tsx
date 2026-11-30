@@ -1,6 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/** What Remove does is said inside the sign-in methods card, as its last row. */
-
 import { afterEach, expect, test } from 'bun:test';
 import { SignInMethodsSection } from '@libs/auth-client-ts/sign-in-methods-section';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -12,9 +9,7 @@ import { cleanup, screen } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-// regression: account-sign-in-note-outside-card — "Your account needs at
-// least one way to sign in" sat under the methods card as loose text, so it
-// read as the start of the next section. It is the card's last row.
+// regression: account-sign-in-note-outside-card
 test('the only-method note is the methods card last row, on phone and desktop', () => {
   for (const width of [390, 1440]) {
     const time = createHarnessClock();

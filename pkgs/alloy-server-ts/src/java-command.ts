@@ -4,7 +4,6 @@ export type JavaCandidates = {
   readonly onPath: string | null;
 };
 
-/** Prefer the pinned JVM to platform launchers that may have no runtime. */
 export function javaCommand(
   candidates: JavaCandidates,
   exists: (path: string) => boolean

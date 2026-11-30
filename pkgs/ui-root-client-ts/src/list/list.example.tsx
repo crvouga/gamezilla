@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { Badge, HostBadge, LiveBadge } from '@pkgs/ui-root-client-ts/badge';
 import {

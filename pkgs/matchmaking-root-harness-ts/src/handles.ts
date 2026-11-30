@@ -1,7 +1,3 @@
-/**
- * Participant + replica handle builders for the matchmaking harness surface.
- */
-
 import type {
   Matchmaking,
   TickOptions,
@@ -89,7 +85,6 @@ export function resolveReplica(
   return r;
 }
 
-/** Narrow helper so `facade.ts` stays under the function size cap. */
 export async function joinOnReplica(
   deps: FacadeDeps,
   input: HarnessJoinInput,

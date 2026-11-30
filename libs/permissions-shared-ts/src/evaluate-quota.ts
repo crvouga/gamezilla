@@ -12,11 +12,6 @@ import { readAccess } from './read-access';
 
 type LedgerRow = { readonly amount: unknown; readonly consumed_at: unknown };
 
-/**
- * Units of `quota` the owner consumed since `startMs` (live rows). Filtered
- * in code: synced timestamps are not uniformly formatted across engines, so
- * a SQL string comparison would miscount.
- */
 async function usedSince(
   db: AccessReader,
   args: {
@@ -35,12 +30,6 @@ async function usedSince(
   return unitsSince(rows, args.startMs);
 }
 
-/**
- * The single quota evaluation run identically by the optimistic client, the
- * client's `remaining`/`can` reads and the server replay: policy version
- * active at `clientAtMs`, facts and consumed units read from synced rows,
- * window computed at `nowMs`. `amount: 0` asks "what is left right now".
- */
 export async function evaluateQuota(
   db: AccessReader,
   args: {

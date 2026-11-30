@@ -47,15 +47,9 @@ export type Report = {
 };
 
 export type ExploreOptions<S, Args = void> = {
-  /** Runtime name or inline RuntimeDef. Omit → system default. */
   readonly runtime?: RuntimeOption;
-  /**
-   * Slice of the walk: registered action names and/or action objects.
-   * Default: every registered action with `pool !== false`.
-   */
   readonly actions?: ActionSlice<S>;
   readonly seed?: number;
-  /** Fixed args, Partial overlay, or a Gen that draws per episode. */
   readonly args?: [Args] extends [void]
     ? undefined
     : Args | Partial<Args> | Gen<Args>;
@@ -71,7 +65,6 @@ export type ExploreOptions<S, Args = void> = {
   };
 };
 
-/** Resolve a RuntimeOption to a name for recording meta (no create). */
 function resolveRuntimeName(
   system: System<unknown, unknown>,
   runtime: RuntimeOption | undefined
@@ -247,7 +240,6 @@ async function scriptEpisode<S, Args>(args: {
   }
 }
 
-/** Package-internal — preferred entry is `system.explore`. */
 export async function explore<S, Args = void>(
   system: System<S, Args>,
   opts: ExploreOptions<S, Args> = {}
@@ -309,7 +301,6 @@ export async function explore<S, Args = void>(
   return report;
 }
 
-/** What every shrink trial replays against: system, host, slice, and the failure to match. */
 type ShrinkCtx = {
   readonly system: System<unknown, unknown>;
   readonly opts: ExploreOptions<unknown, unknown>;
@@ -393,12 +384,6 @@ async function shrinkRepro(
 
 const PROPERTY_VIOLATION_PREFIX = /^PropertyViolation: ([^ ]+) at /;
 
-/**
- * A shrink candidate only counts when it reproduces the *same* failure: the
- * same property for a `PropertyViolation`, or any failure for a thrown error.
- * Otherwise minified args (empty ids, zero clients) "fail" for unrelated
- * reasons and the repro degenerates.
- */
 function sameFailure(original: string, candidate: string): boolean {
   const property = PROPERTY_VIOLATION_PREFIX.exec(original)?.[1];
   if (property === undefined) return true;
@@ -420,7 +405,6 @@ async function fails(ctx: ShrinkCtx, repro: Recording): Promise<boolean> {
 
 export type ReplayOptions<S> = {
   readonly runtime?: RuntimeOption;
-  /** Slice to dispatch from (names or objects). Default: every registered action. */
   readonly actions?: ActionSlice<S>;
 };
 
@@ -439,7 +423,6 @@ function toRepro<S, Args>(
   };
 }
 
-/** Package-internal — preferred entry is `system.replay`. */
 export async function replay<S, Args = void>(
   system: System<S, Args>,
   input: Recording | RandomActionsReport | string,

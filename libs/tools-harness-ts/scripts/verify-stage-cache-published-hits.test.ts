@@ -27,7 +27,6 @@ test('a published cache hit the first prefetch missed is fetched again before th
       dir,
       async (tasks, timeoutMs) => {
         timeouts.push(timeoutMs);
-        // The first retry times out again; the second arrives.
         if (timeouts.length === 2)
           for (const task of tasks)
             writeFileSync(join(dir, `${task.hash}.tar.zst`), 'artifact');

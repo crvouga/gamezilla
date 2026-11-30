@@ -35,7 +35,6 @@ import {
 const SNAPSHOT_TICKS =
   LIGHT_CYCLES_TIMING.tickRate / LIGHT_CYCLES_TIMING.snapshotRate;
 
-/** Why a device has not caught up with the authority, or null once it has. */
 function lagOf(world: LightCyclesWorld, peer: LightCyclesPeer): string | null {
   const latest = world.tap.latest();
   const sent = world.tap.lastSentTo(peer.id);
@@ -56,7 +55,6 @@ function lagOf(world: LightCyclesWorld, peer: LightCyclesPeer): string | null {
   return null;
 }
 
-/** The device's picture is an authority arena it received, not paused or stale. */
 function presentationLagOf(
   world: LightCyclesWorld,
   peer: LightCyclesPeer
@@ -112,7 +110,6 @@ export function convergenceViolations(world: LightCyclesWorld): string[] {
   });
 }
 
-/** A reconnected device shows the live arena or the room's committed final result. */
 export const devicesConverge = defineProperty({
   name: 'devices-converge',
   check: (world: LightCyclesWorld, _model: void, action) => {
@@ -149,7 +146,6 @@ export const lightCyclesNetworkSystem = defineSystem({
   ],
 });
 
-/** A replay fingerprint: every publication and every input, in wire order. */
 export function readLightCyclesTimeline(world: LightCyclesWorld) {
   return {
     publications: world.tap.emissions.map(
@@ -165,7 +161,6 @@ export function readLightCyclesTimeline(world: LightCyclesWorld) {
   };
 }
 
-/** What a scenario observed: outcome counts, for coverage and reporting. */
 export function readLightCyclesNetwork(world: LightCyclesWorld) {
   const latest = world.tap.latest();
   const final = simulationRoomResult(world.kit.server.getCommittedState());

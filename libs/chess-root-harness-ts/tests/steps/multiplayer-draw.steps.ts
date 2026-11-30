@@ -10,7 +10,6 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import { givenGame } from './multiplayer-world';
 
-/** The scenario's words for how a game was drawn, and the product's reason. */
 const DRAW_REASONS: Record<string, string> = {
   'insufficient mating material': 'insufficient material',
   'White running out of time against a bare king':

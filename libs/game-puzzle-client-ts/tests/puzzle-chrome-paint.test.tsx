@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, test } from 'bun:test';
 import { HistoryPlyCluster } from '@libs/game-puzzle-client-ts/puzzle-move-history-ply';
 import { PuzzleRatingBadge } from '@libs/game-puzzle-client-ts/puzzle-rating-badge';
@@ -44,10 +43,7 @@ test('the current move is highlighted by classes, not token names', () => {
   ));
   const chip = screen.getByTestId('chess-puzzle-move-ply-0');
   expect(chip.getAttribute('aria-pressed')).toBe('true');
-  // regression: puzzle-move-highlight-reads-as-correct — the current move
-  // was the success green, the same paint as the "Correct" pill over it,
-  // so the two read as one signal. The move on the board is what is
-  // chosen: the selection's blue, never the green of a correct answer.
+  // regression: puzzle-move-highlight-reads-as-correct
   expect(chip.querySelector('.bg-success-surface')).toBeNull();
   const fill = chip.querySelector('.bg-tint-subtle');
   expect(fill).not.toBeNull();
@@ -68,7 +64,6 @@ test('a two-line status prompt grows its row instead of overlapping the coach', 
       </ThemeProvider>
     </I18nProvider>
   ));
-  // The row sizes to its content: no fixed height can clip a second line.
   const row = screen.getByTestId('chess-puzzle-status-row');
   expect(row.contains(screen.getByTestId('chess-puzzle-status-label'))).toBe(
     true

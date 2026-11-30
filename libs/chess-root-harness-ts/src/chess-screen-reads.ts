@@ -7,10 +7,6 @@ import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { CHESS_GAME_ID } from './chess-playable';
 
-/**
- * Bring the chess screen a person was told something on into view: the
- * Game Session they are looking at, otherwise multiplayer chess.
- */
 export const focusChessScreen = scenarioAction({
   name: 'focusChessScreen',
   act: async (s, actor: string) => {
@@ -21,10 +17,6 @@ export const focusChessScreen = scenarioAction({
   },
 });
 
-/**
- * What the person's chess screen tells them: a Game Session's refusal alert,
- * else multiplayer chess's search status.
- */
 export async function readChessToldText(
   s: ProductHarness,
   actor: string

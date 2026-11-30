@@ -1,4 +1,4 @@
-// @io-wall-ok — build-tool composition root
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { brandHtmlPlugin } from '@libs/product-brand-shared-ts/brand-html';
@@ -31,11 +31,6 @@ function git(args: readonly string[]): string {
   return execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8' }).trim();
 }
 
-/**
- * What the embedded application reads from its build, when served by `vite`.
- * The harness has no servers behind it, so its API is its own origin
- * (answered in the tab) and the commit is the checkout's.
- */
 function servedBuildEnv(): void {
   process.env['VITE_API_URL'] ??= `http://localhost:${String(DEV_PORT)}`;
   process.env['VITE_COMMIT_HASH'] ??= git(['rev-parse', 'HEAD']);
@@ -47,7 +42,6 @@ const canvasColor = JSON.stringify(COLOR_PALETTE.background);
 export default defineConfig(({ mode }) => {
   servedBuildEnv();
   const plugins: PluginOption[] = [
-    // `index.html` spells `%BRAND_NAME%`; the identity fills it in.
     inlineDocumentFragments(
       { 'opening.css': resolve(harnessDir, 'src/opening.css') },
       withDocumentPalette

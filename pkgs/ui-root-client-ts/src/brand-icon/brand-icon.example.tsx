@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { BrandIcon } from '@pkgs/ui-root-client-ts/brand-icon';
 import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';

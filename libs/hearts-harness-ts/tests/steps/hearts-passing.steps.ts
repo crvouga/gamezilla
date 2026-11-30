@@ -1,9 +1,3 @@
-/**
- * Passing three cards: the deals that await passes, each player's secret
- * pass from their own hand with the board's gestures, what everyone sees of
- * who has passed, and the cards changing hands all at once.
- */
-
 import { expect } from 'bun:test';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import { passHeartsCards } from '@libs/hearts-harness-ts/hearts-actions';
@@ -35,7 +29,6 @@ import {
   table,
 } from './hearts-world';
 
-/** The first deal passes to the left: the seat each seat's pass goes to. */
 const FIRST_DEAL_PASSES_TO: Readonly<Record<GameSide, GameSide>> = {
   white: 'black',
   black: 'red',
@@ -120,7 +113,6 @@ When(
   }
 );
 
-/** `view` shows `side` has passed. */
 function shownPassed(side: GameSide) {
   return (view: HeartsView) => hasPassed(view, side);
 }
@@ -189,7 +181,6 @@ Then(
       );
       expect(given).toHaveLength(3);
       for (const card of given) expect(held(view)).toContain(card);
-      // Every pass changes hands in one move of the game, never one by one.
       expect(view.screen.current?.moves.length).toBe(before + 1);
     }
   }

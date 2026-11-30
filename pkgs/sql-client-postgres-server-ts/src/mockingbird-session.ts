@@ -7,8 +7,6 @@ type Session = {
 
 const sessions = new WeakMap<Database, Session>();
 
-/** Serialize transaction ownership of the engine's one session. Single SQL
- * statements execute synchronously, including callbacks within a transaction. */
 export function mockingbirdSession(db: Database): Session {
   const existing = sessions.get(db);
   if (existing !== undefined) return existing;

@@ -1,7 +1,5 @@
 language js
 
-// Perf: a whole-file substring test gates the tree walk. Every match deletes
-// recursively, so a file without both tokens is skipped for ~free.
 file($body) where {
   $body <: includes "recursive",
   $body <: or {

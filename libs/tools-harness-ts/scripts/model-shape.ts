@@ -1,8 +1,4 @@
-// @io-wall-ok — the spec gate reads every aggregate model.
-/**
- * Static shape of every Quint aggregate under `specs/`. A context's
- * `events.qnt` is its published language, not an aggregate.
- */
+// @io-wall-ok
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +8,6 @@ import { formatModelShapeIssue } from '@pkgs/quint-shared-ts/shape-model';
 import { maintenanceVocabulary } from './spec-glossary';
 import { REPO_ROOT, SPECS_DIR } from './spec-packages';
 
-/** One printable line per shape problem, repo-relative. */
 export function modelShapeProblems(
   campaignDomains: ReadonlySet<string>,
   root = REPO_ROOT,
@@ -28,7 +23,6 @@ export function modelShapeProblems(
   const problems: string[] = [];
   for (const file of files) {
     if (file === 'events.qnt' || file.endsWith('/events.qnt')) continue;
-    // Campaign roots and imported helpers retain their own safety/temporal verifications.
     if (campaignDomains.has(file.split('/')[0] ?? '')) continue;
     const specUri = `${SPECS_DIR}/${file}`;
     const text = readFileSync(join(root, specUri), 'utf8');

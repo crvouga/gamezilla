@@ -4,7 +4,6 @@ import {
   uncachedTaskGroups,
 } from './verify-uncached-tasks';
 
-/** Builds run once; fan-in consumers run after the distributed verifications. */
 export function verifyStages(tasks: readonly VerifyTask[]) {
   const byId = new Map(tasks.map((task) => [task.taskId, task]));
   const prerequisites = new Set<string>();
@@ -17,9 +16,6 @@ export function verifyStages(tasks: readonly VerifyTask[]) {
   const users = new Map<string, number>();
   for (const task of tasks)
     for (const id of task.dependencies) users.set(id, (users.get(id) ?? 0) + 1);
-  // A producer's private input (a generator nothing else reads) travels with
-  // it: `include` promotes it alongside, so it never makes the producer a
-  // fan-in of several shards.
   const ready = (id: string, seen = new Set<string>()): boolean => {
     if (!byId.has(id) || prerequisites.has(id) || id.endsWith('#build'))
       return true;
@@ -29,12 +25,9 @@ export function verifyStages(tasks: readonly VerifyTask[]) {
     seen.add(id);
     return task.dependencies.every((dep) => ready(dep, seen));
   };
-  // A shared producer may itself consume generated inputs. Promote the
-  // chain to a fixed point, independent of task discovery order.
   for (let size = -1; size !== prerequisites.size; ) {
     size = prerequisites.size;
     for (const task of tasks) {
-      // Uncached tasks and their consumers cannot transfer Turbo archives.
       if (untransferable.has(task.taskId)) continue;
       const sharedSource =
         task.cacheable !== false &&
@@ -65,8 +58,6 @@ export function verifyStages(tasks: readonly VerifyTask[]) {
         task.dependencies.some((id) => consumers.has(id))
       )
         consumers.add(task.taskId);
-      // A live check has no Turbo archive to transfer. Keep it alongside
-      // every consumer, even when a fan-in moves that chain to the last stage.
       if (consumers.has(task.taskId))
         for (const id of task.dependencies)
           if (byId.has(id) && !transferable(id, byId)) consumers.add(id);
@@ -83,7 +74,6 @@ export function verifyStages(tasks: readonly VerifyTask[]) {
   };
 }
 
-/** Only reusable cache artifacts can cross a prerequisite-stage boundary. */
 export function transferable(
   id: string,
   tasks: ReadonlyMap<string, VerifyTask>,

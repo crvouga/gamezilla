@@ -1,7 +1,6 @@
 import { schema as coreSchema } from '@dicebear/core';
 import type { AvatarStyle } from './dicebear-styles';
 
-/** Subset of JSON Schema props DiceBear uses for options. */
 type JsonSchemaProp = {
   type?: string;
   default?: unknown;
@@ -70,7 +69,6 @@ const CORE_TRANSFORM_KEYS = new Set([
 
 const SKIP_KEYS = new Set(['seed', 'size']);
 
-/** Merged JSON Schema properties: core options + style-specific options. */
 export function getMergedSchemaProperties(
   style: AvatarStyle
 ): Record<string, JsonSchemaProp> {
@@ -261,7 +259,6 @@ export function getFieldsByTab(
   return empty;
 }
 
-/** Defaults object from merged schema (for reset). */
 export function getDefaultOptionsFromSchema(
   style: AvatarStyle
 ): Record<string, unknown> {

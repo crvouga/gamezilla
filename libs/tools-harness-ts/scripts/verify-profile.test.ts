@@ -112,7 +112,6 @@ describe('verification profiles', () => {
     expect(Number(env['PBT_NUM_RUNS'])).toBeGreaterThan(40);
     expect(activeProfile(env).reports).toBe(true);
     expect(activeProfile(env).continueAfterFailure).toBe(true);
-    // The depth is the only thing a nightly run needs to be run again.
     expect(profileManifest(env)).toEqual({
       profile: 'nightly',
       env: {
@@ -143,7 +142,6 @@ describe('verification profiles', () => {
       ...suite.tasks,
     ]);
     expect(nightly.slice(MAIN_VERIFY_TASKS.length)).toEqual(suites);
-    // A suite never repeats a task the gate already ran.
     for (const task of suites) expect(MAIN_VERIFY_TASKS).not.toContain(task);
     expect(new Set(suites).size).toBe(suites.length);
     expect(verifyAggregatorTasks('lint', MAIN_VERIFY_TASKS)).toBeNull();
@@ -172,8 +170,6 @@ describe('verification profiles', () => {
   });
 
   test('a planned spec part may replay nightly what its nightly budget allows', () => {
-    // The spec split caps a part's nightly replays at the gate's cap times
-    // NIGHTLY_REPLAY_SCALE: the scale of the nightly per-task budget.
     expect(NIGHTLY_REPLAY_SCALE).toBe(activeProfile(NIGHTLY).taskBudgetScale);
     expect(activeProfile({}).taskBudgetScale).toBe(1);
   });
@@ -185,7 +181,6 @@ describe('verification profiles', () => {
     expect(profileDeadlineSeconds(NIGHTLY, true)).toBeGreaterThan(
       CI_RUN_DEADLINE_SECONDS
     );
-    // A suite task has its suite's deadline and no tighter budget.
     expect(
       taskBudgetSeconds('@apps/product-ts#test:stack', true, NIGHTLY)
     ).toBe(NIGHTLY_SUITES.browser.deadlineSeconds);
@@ -248,11 +243,9 @@ describe('Verify Nightly workflow', () => {
     ]);
     expect(nightly.on['schedule']).toEqual([{ cron: '23 10 * * *' }]);
     expect(nightly.env['VERIFY_PROFILE']).toBe('nightly');
-    // A second night waits; it never discards the one still running.
     expect(nightly.concurrency['cancel-in-progress']).toBe(
       "${{ github.event_name == 'workflow_dispatch' && inputs.group != '' && inputs.group != 'all' }}"
     );
-    // Dev secrets only, and no release: production stays out of reach.
     expect(nightly.env['SECRETS_ENV']).toBe('dev');
     const text = readFileSync(
       join(ROOT, '.github/workflows/verify-nightly.yml'),
@@ -269,7 +262,6 @@ describe('Verify Nightly workflow', () => {
     });
   });
 
-  /** A matrix's shards; the browser suite runs one for a focused diagnostic. */
   function shardList(job: Job): number[] {
     const shard = job.strategy?.matrix?.shard ?? [1];
     if (Array.isArray(shard)) return shard;
@@ -302,8 +294,6 @@ describe('Verify Nightly workflow', () => {
   });
 
   // regression: nightly-visual-sibling-cancelled
-  // Visual shards are disjoint partitions; a failing shard must not cancel the
-  // shard it shares a matrix with, or the group never reports a full verdict.
   const FAIL_FAST: Readonly<Record<string, boolean | string>> = {
     browser: "${{ inputs.browser-journey != 'game-table' }}",
     visual: false,
@@ -351,12 +341,10 @@ describe('Verify Nightly workflow', () => {
 
   test('no nightly job or step outlives the nightly time limit', () => {
     for (const [id, job] of Object.entries(nightly.jobs)) {
-      // The gate's jobs are Verify PR's, limited there.
       if (job.uses !== undefined) continue;
       expect(job['timeout-minutes'], id).toBeLessThanOrEqual(
         NIGHTLY_JOB_MINUTES
       );
-      // A step's limit is minutes, or what is left of the workflow's budget.
       for (const step of job.steps ?? [])
         if (typeof step['timeout-minutes'] === 'number')
           expect(step['timeout-minutes'], step.name).toBeLessThan(
@@ -397,19 +385,16 @@ describe('Verify Nightly workflow', () => {
       expect(run.run).toContain(
         `libs/tools-harness-ts/scripts/turbo-ci-run.ts verify-nightly:${suite}`
       );
-      // The suite's own deadline fires first and names what was running.
       expect(Number(run['timeout-minutes']) * 60).toBeGreaterThan(
         config.deadlineSeconds
       );
       expect(job['timeout-minutes']! * 60).toBeGreaterThan(
         Number(run['timeout-minutes']) * 60
       );
-      // Evidence is kept on failure too, and a red suite stops no other.
       const upload = job.steps!.find((step) =>
         step.uses?.startsWith('actions/upload-artifact@')
       )!;
       expect(upload.if).toBe('always() && !cancelled()');
-      // Each shard keeps an artifact of its own.
       expect(upload.with?.['name']).toBe(
         config.shards > 1
           ? `verify-nightly-${suite}-\${{ github.run_id }}-\${{ matrix.shard }}`
@@ -451,7 +436,6 @@ describe('Verify Nightly workflow', () => {
     expect(
       formatNightlyMarkdown(groups, { url: 'run', sha: 'head' })
     ).toContain(note!);
-    // The selected partitions still decide the group: red is red.
     const red = nightlyGroups({
       ...green,
       'verify-nightly-browser': { result: 'failure' },
@@ -482,7 +466,6 @@ describe('Verify Nightly workflow', () => {
       'verify-nightly-coverage': { result: 'success' },
     };
     const groups = nightlyGroups(needs);
-    // A group the workflow did not report is a failure, never a pass.
     expect(failedGroups(groups).map((group) => group.name)).toEqual([
       'random',
       'visual',
@@ -539,7 +522,6 @@ describe('the gate', () => {
   });
 });
 
-// regression: release-journeys-outran-task-budget
 test('the release journeys are split into parts that the scripts, turbo and the gate agree on', () => {
   const product = JSON.parse(
     readFileSync(join(ROOT, 'apps/product-ts/package.json'), 'utf8')
@@ -553,7 +535,6 @@ test('the release journeys are split into parts that the scripts, turbo and the 
       `bun run scripts/test-release-journeys.ts --part=${String(part)}/${String(RELEASE_JOURNEY_PARTS)}`
     );
   }
-  // The undivided task is no longer part of the gate: it outran its budget.
   expect(MAIN_VERIFY_TASKS).not.toContain(
     '@apps/product-ts#test:release-journeys'
   );

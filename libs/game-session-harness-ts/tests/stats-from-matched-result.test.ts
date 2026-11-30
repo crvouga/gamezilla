@@ -5,11 +5,6 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 
 type Screen = 'result' | 'choices' | 'stats';
 
-/**
- * Alice is in her own space on a finished matched game's result: one of
- * finding an opponent's small places, which carries no Find control. Back
- * leads to the game's choices, and the stats choice to the stats.
- */
 function resultInOwnSpace() {
   let screen: Screen = 'result';
   const shows: Record<Screen, readonly string[]> = {

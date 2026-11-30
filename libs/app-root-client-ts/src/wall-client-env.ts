@@ -6,12 +6,7 @@ import { openMainSqlClient } from '@libs/app-env-client-ts/open-main-sql-client'
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { canSubscribeToTopic } from '@libs/sub-shared-ts/sync';
 
-// @io-wall-ok — browser / production ClientEnv composition root.
-/**
- * Production / localhost `ClientEnv` built from browser APIs only. Call only
- * from `main.tsx` (or another wall composition root); harnesses and tests build
- * their own env (`tests/support/harness-client-env.ts`).
- */
+// @io-wall-ok
 
 import type {
   ClientEnv,
@@ -74,7 +69,6 @@ function apiHealthUrl(serverUrl: string): string {
   return `${serverUrl.replace(/\/+$/, '')}/api/health`;
 }
 
-/** Browser `location.origin` when present. */
 function readBrowserOrigin(): string | undefined {
   const loc = (globalThis as { location?: { origin?: unknown } }).location;
   if (loc === undefined || typeof loc.origin !== 'string') return undefined;
@@ -82,19 +76,13 @@ function readBrowserOrigin(): string | undefined {
   return origin.length > 0 ? origin : undefined;
 }
 
-/** The browser's id mint, for roots that run before a client env exists. */
 export const wallCreateId = (): string => crypto.randomUUID();
 
 export type WallClientEnvArgs = {
   readonly serverUrl?: string | undefined;
   readonly offline: OfflineNetworkController;
   readonly http: HttpClient;
-  /** Hosts without browser persistence provide their own object-store port. */
   readonly objectStore?: ClientEnv['objectStore'];
-  /**
-   * Whoever owns rooms supplies the transport. The shell knows a client may
-   * open one; it does not know a room is a space.
-   */
   readonly room: CreateRoomTransport;
 };
 
@@ -116,7 +104,6 @@ function wallFetch(
   return runInInteractionRequestContext(traceparent, run);
 }
 
-/** Browser HTTP adapter governed by the tab's shared kill switch. */
 export function createWallOfflineHttp(
   offline: OfflineNetworkController,
   http: HttpClient
@@ -128,20 +115,10 @@ export function createWallOfflineHttp(
   };
 }
 
-/**
- * Start the local database's workers from the page entry, so the WASM fetch
- * and compile overlap the application's download instead of following it.
- * `openSqlClient` then opens the signed-in person's database on them.
- */
 export function warmLocalDatabase(): void {
   warmWebSqlClient();
 }
 
-/**
- * The tab's HTTP, counting each request to the app's own API as answered or
- * not. The device is offline when the person chose to work offline or the
- * browser has no network; failures then are not counted.
- */
 function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
   return measureApiRequests(
     createWallOfflineHttp(args.offline, args.http).fetch,
@@ -152,10 +129,6 @@ function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
   );
 }
 
-/**
- * The browser's live-update socket; none until the address has synced. The
- * synced address is the API's path, resolved against the API origin.
- */
 function createWallPubSub(
   options: ClientPubSubArgs,
   serverUrl: string
@@ -214,7 +187,6 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
       args.objectStore ??
       createBrowserObjectStore({ baseDir: OBJECT_STORE_BASE_DIR }),
     serverUrl,
-    // The in-house IdP, reached on the API origin through same-tab navigation.
     createAuthClient: (http) =>
       createInhouseAuthClient({
         baseURL: serverUrl,

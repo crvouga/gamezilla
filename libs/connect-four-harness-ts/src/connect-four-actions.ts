@@ -14,7 +14,6 @@ const COLUMNS = 7;
 const CELLS = 42;
 const column = (index: number) => `${GAME_SESSION_BOARD}-column-${index + 1}`;
 
-/** A Connect Four game session by its sides' disc colours and its drops. */
 export type ConnectFourSetup = {
   readonly host?: string;
   readonly red?: GameSessionSeat;
@@ -25,7 +24,6 @@ export type ConnectFourSetup = {
   readonly watchers?: readonly string[];
 };
 
-/** The shared game-session lineup, in Connect Four's own words. */
 export const establishConnectFour = scenarioAction({
   name: 'establishConnectFour',
   act: async (s, options: ConnectFourSetup = {}) => {
@@ -45,7 +43,6 @@ export const establishConnectFour = scenarioAction({
   },
 });
 
-/** Drop into a column as a person does: its control when offered, else by choosing it. */
 export const dropConnectFour = scenarioAction({
   name: 'dropConnectFour',
   act: async (s, actor: string, index: number, keyboard = false) => {
@@ -75,7 +72,6 @@ export const dropConnectFour = scenarioAction({
   },
 });
 
-/** A positive interaction that must reach the actual column control. */
 export const clickConnectFourColumn = scenarioAction({
   name: 'clickConnectFourColumn',
   act: async (s, actor: string, index: number) => {
@@ -87,7 +83,6 @@ export const clickConnectFourColumn = scenarioAction({
   },
 });
 
-/** Move the keyboard preview onto a column without dropping. */
 export const previewConnectFour = scenarioAction({
   name: 'previewConnectFour',
   act: async (s, actor: string, index: number) => {
@@ -104,7 +99,6 @@ export const preferConnectFourReducedMotion = scenarioAction({
   },
 });
 
-/** The Connect Four board `actor` sees, decoded from what is rendered. */
 export async function connectFourView(s: ProductHarness, actor = 'alice') {
   const screen = await readGameSessionScreen(s, actor);
   if (screen?.current === undefined || screen.current === null)
@@ -131,7 +125,6 @@ export async function connectFourView(s: ProductHarness, actor = 'alice') {
   };
 }
 
-/** How one column presents itself to someone following the board. */
 export async function connectFourColumn(
   s: ProductHarness,
   actor: string,

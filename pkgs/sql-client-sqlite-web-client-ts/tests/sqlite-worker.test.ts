@@ -26,7 +26,6 @@ beforeAll(async () => {
   sqlite3 = await sqlite3InitModule();
 });
 
-/** Two ends of an in-process "worker": host on port2, caller on port1. */
 function createFakeWorker(
   backend: SqliteWorkerBackend,
   onTerminate?: () => void
@@ -63,10 +62,6 @@ function createFakeWorker(
   };
 }
 
-/**
- * `expect(promise).rejects` stalls under bun test when the rejection settles
- * after MessagePort turns; await the failure explicitly instead.
- */
 async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
   try {
     await promise;
@@ -208,11 +203,6 @@ describe('sqlite worker protocol (memory backend)', () => {
   });
 });
 
-/**
- * The owner's timers only bound open / close with a timeout. Every case here
- * settles through the in-process MessageChannel first, so the virtual clock is
- * never advanced and no timeout can fire.
- */
 describe('createSqliteWorkerSqlOwner', () => {
   function createTrackedSpawner(backend: SqliteWorkerBackend) {
     const events: string[] = [];
@@ -265,7 +255,6 @@ describe('createSqliteWorkerSqlOwner', () => {
     });
     await owner.open();
     const closing = owner.close();
-    // The page freezes now: neither the RPC nor its timeout can finish.
     owner.release();
     owner.release();
     expect(events).toEqual(['spawn:user_a', 'terminate']);

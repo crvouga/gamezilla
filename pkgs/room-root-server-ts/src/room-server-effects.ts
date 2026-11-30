@@ -9,7 +9,6 @@ import type { RoomEffect } from '@pkgs/room-root-shared-ts/types';
 
 const crash: Assert = Assert.crash();
 
-/** Bind committed effect delivery once to the host's injected clock and command path. */
 export function createRoomEffectDelivery(args: {
   readonly handlers: readonly RoomEffectHandler[];
   readonly topic: string;

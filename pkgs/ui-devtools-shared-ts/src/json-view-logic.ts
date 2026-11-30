@@ -1,8 +1,3 @@
-/**
- * Helpers for {@link JsonView}: value classification, safe stringification,
- * and path encoding shared across the node renderer and toolbar.
- */
-
 export type JsonValueKind =
   | 'string'
   | 'number'
@@ -23,12 +18,10 @@ export type JsonPath = readonly (string | number)[];
 
 const SAFE_REPLACEMENT = '[Circular]';
 
-/** Stable string key for an absolute path (used by the expansion-state map). */
 export function encodePath(path: JsonPath): string {
   return JSON.stringify(path);
 }
 
-/** Render a path as a `$.foo[0].bar`-style string (for display + copy-as-path). */
 export function formatPathLabel(path: JsonPath): string {
   let out = '$';
   for (const segment of path) {
@@ -70,11 +63,6 @@ export function isContainer(kind: JsonValueKind): boolean {
   return kind === 'object' || kind === 'array';
 }
 
-/**
- * Returns the child entries `(key, value)` for a container in render order.
- * Arrays expose numeric indices, objects expose own enumerable keys (sorted by
- * insertion order, matching `Object.entries`).
- */
 export function entriesOf(
   value: unknown,
   kind: JsonValueKind
@@ -119,13 +107,11 @@ const LEAF_FORMATTERS: Partial<
   circular: () => SAFE_REPLACEMENT,
 };
 
-/** One-line preview shown for a leaf or collapsed container row. */
 export function formatLeafPreview(value: unknown, kind: JsonValueKind): string {
   const formatter = LEAF_FORMATTERS[kind];
   return formatter ? formatter(value) : '';
 }
 
-/** Summary like `{ 3 keys }` or `[ 5 ]` for a collapsed container. */
 export function formatContainerSummary(
   count: number,
   kind: JsonValueKind
@@ -177,11 +163,6 @@ function makeSafeReplacer(): (key: string, value: unknown) => unknown {
   };
 }
 
-/**
- * Stringify any value into pretty JSON, replacing circular references and
- * non-JSON values (BigInt, Function, Symbol, Date, Error) with stable strings.
- * Never throws.
- */
 export function safeStringify(value: unknown, indent = 2): string {
   try {
     return JSON.stringify(value, makeSafeReplacer(), indent).replace(
@@ -197,11 +178,6 @@ export function safeStringify(value: unknown, indent = 2): string {
   }
 }
 
-/**
- * Walks the whole tree and returns every container path encoded with
- * {@link encodePath}. Used by "Expand all" and to seed the initial expansion
- * map when a fixed depth isn't enough.
- */
 export function collectAllContainerPaths(
   root: unknown,
   options: { maxDepth?: number; formatPath?: (path: JsonPath) => string } = {}
@@ -227,15 +203,12 @@ export function collectAllContainerPaths(
   return out;
 }
 
-/** Clipboard text for a node: raw string leaves, pretty JSON containers. */
 export function stringifyForCopy(value: unknown): string {
   const kind = classifyValue(value);
   if (isContainer(kind)) return safeStringify(value);
   if (kind === 'string' && typeof value === 'string') return value;
   return formatLeafPreview(value, kind);
 }
-
-// --- Expansion state (pure) -------------------------------------------------
 
 export type JsonExpansionBaseline = 'depth' | 'all' | 'none';
 

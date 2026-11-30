@@ -7,9 +7,6 @@ import {
 
 // regression: chess-fixed-stage-board-below-playable
 test('a chess board in a 320 x 640 room stays large enough to take moves', () => {
-  // The board with its guidance under it, in a 320 x 640 phone's room: the
-  // stage narrowed it to 184px, under the 196px a chess board needs
-  // inside its 2px border to take a move, so the board went inert.
   expect(
     boardRoomLimit({
       width: 320,
@@ -23,10 +20,6 @@ test('a chess board in a 320 x 640 room stays large enough to take moves', () =>
 
 // regression: quoridor-fixed-stage-narrows-precision-board
 test('a board whose tools wrap when narrowed keeps its width', () => {
-  // Quoridor's board, wall tools and target picker in a 390 x 844 phone's
-  // room: shown at 350px it was 464px tall, not the 428px its shape
-  // promised, then at 323px its tools wrapped to 485px, and the stage
-  // gave its width back, the board jumping on first paint.
   const quoridor = {
     width: 390,
     height: 589,
@@ -48,8 +41,6 @@ test('a board whose tools wrap when narrowed keeps its width', () => {
 });
 
 test('a board that redraws in the same room is not laid out again', () => {
-  // A move redraws the board and its observers read the room again; the
-  // tries cost a layout each, so the same room and board reuse the fit.
   const fit = createBoardRoomFitter();
   const room = {
     width: 320,
@@ -74,10 +65,6 @@ test('a board that redraws in the same room is not laid out again', () => {
 
 // regression: full-disc-board-fit-gives-up
 test('a board a pixel narrower at the same height still narrows to fit', () => {
-  // A full Connect Four board under its result on a 390 x 844 phone: 336px
-  // drew 353px, 327px drew 345px and 326px drew 345px too (whole-pixel
-  // cells), and the fit gave up, leaving the board at the room's width and
-  // the person's own seat under the commands.
   const room = {
     width: 390,
     height: 504,

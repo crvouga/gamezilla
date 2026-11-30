@@ -1,6 +1,5 @@
 import { expect, userEvent, within } from 'storybook/test';
 
-/** Geometry is sampled before any input can scroll a control into view. */
 export async function expectQuoridorWorkingArea(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   const board = await canvas.findByTestId('game-session-board');
@@ -71,7 +70,6 @@ export async function expectQuoridorTargetVisible(element: Element) {
   ).toEqual([]);
 }
 
-/** Uses the production picker and asserts its actual option size before selection. */
 export async function chooseQuoridorCoordinate(
   canvasElement: HTMLElement,
   coordinate: string
@@ -91,7 +89,6 @@ export async function chooseQuoridorCoordinate(
   await userEvent.click(option);
 }
 
-/** Goals use small corner diamonds; only physical walls use straight edges. */
 export async function expectQuoridorGoalMarker(
   canvasElement: HTMLElement,
   cell: string
@@ -113,8 +110,6 @@ export async function expectQuoridorGoalMarker(
   );
 }
 
-/** Literal opening cells: a8 is quiet, e2 is legal, a9 names the goal. */
-// regression: quoridor-competing-cell-chrome
 export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
   const quiet = canvas.getByTestId('game-session-board-action-a8');
@@ -139,11 +134,6 @@ export async function expectQuoridorCellHierarchy(canvasElement: HTMLElement) {
   await expectQuoridorGoalMarker(canvasElement, 'a9');
 }
 
-/**
- * On tablet and desktop the board is centred in its column and uses the
- * room the first view allows; phones keep their own measure.
- */
-// regression: quoridor-tablet-board-undersized
 export async function expectQuoridorBoardUsesColumn(
   canvasElement: HTMLElement
 ) {
@@ -163,8 +153,6 @@ export async function expectQuoridorBoardUsesColumn(
   ).toBeLessThanOrEqual(2);
 }
 
-/** Each pawn's ink stays readable against its own square in every app theme. */
-// regression: quoridor-pawn-ink-vanishes-in-dark-theme
 export async function expectQuoridorPawnInk(
   canvasElement: HTMLElement,
   cells: readonly string[]
@@ -175,14 +163,12 @@ export async function expectQuoridorPawnInk(
     const pawn = within(canvasElement).getByTestId(
       `game-session-board-action-${cell}`
     );
-    // The first painted ancestor is the square behind the glyph.
     let ground: Element | null = pawn;
     let background = '';
     while (ground && (background === '' || background.endsWith(', 0)'))) {
       background = view.getComputedStyle(ground).backgroundColor;
       ground = ground.parentElement;
     }
-    // A translucent square would blend with the board; measure only opaque grounds.
     await expect(background, `${cell} square is opaque`).not.toMatch(
       /rgba\(.*, 0?\.\d+\)$/
     );

@@ -29,7 +29,6 @@ const clients = {
   prefetch: () => Promise.resolve(),
 } satisfies ComposedSubClients;
 
-/** The shipped space destination with deterministic navigation. */
 export function SpaceBarDestinationsExample(props: {
   onNavigate: (href: unknown) => void;
 }): JSX.Element {

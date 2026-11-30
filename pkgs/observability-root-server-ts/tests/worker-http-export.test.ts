@@ -4,7 +4,6 @@ import { HttpResponseScope } from '@pkgs/http-client-shared-ts/response-scope';
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 
 test('Worker telemetry drains seven spans in one acknowledged HTTP batch', async () => {
-  // regression: worker-http-response-body-leak
   const { clock, timers } = createHarnessClock();
   let calls = 0;
   let encoded = '';

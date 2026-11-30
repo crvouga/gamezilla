@@ -1,4 +1,4 @@
-// @io-wall-ok — prepare external configuration before the child imports product modules.
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { configuredIdentity } from '@libs/product-brand-shared-ts/identity-input';
@@ -39,7 +39,6 @@ const identity =
 const configuredEnv = {
   ...process.env,
   PRODUCT_IDENTITY_MODE: mode,
-  // Fixture builds render the fixture but still scan tracked source for deployment names.
   VERIFY_BRAND_IDENTITY_JSON:
     mode === 'fixture'
       ? (process.env['PRODUCT_IDENTITY_JSON'] ??

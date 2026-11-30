@@ -54,10 +54,6 @@ function forgedAcknowledged(emission: Emission): string[] {
 
 type ArenaModel = { seen: number; readonly last: Map<string, ArenaSample> };
 
-/**
- * (b, c) Every publication: a valid arena, a lawful step from the game's
- * previous publication, nothing paused, and no forged command acknowledged.
- */
 export const authoritativeArena = defineProperty({
   name: 'authoritative-arena',
   setup: (): ArenaModel => ({ seen: 0, last: new Map() }),
@@ -72,7 +68,6 @@ export const authoritativeArena = defineProperty({
         ...arenaViolations(sample)
       );
       const previous = model.last.get(emission.epoch);
-      // A publication stored after a newer one is never applied by a replica.
       if (previous !== undefined && sample.revision < previous.revision)
         continue;
       if (previous !== undefined)
@@ -94,7 +89,6 @@ function stalledMs(world: LightCyclesWorld, from: number, to: number) {
   );
 }
 
-/** The latest committed tick when the absence began, bounded from above. */
 function absenceTickBound(absence: LightCyclesAbsence): number {
   return (
     absence.tickBefore + ticksIn(absence.leftAtMs - absence.tickBeforeAtMs) + 2
@@ -123,7 +117,6 @@ function absenceViolations(
   const riding =
     end - absence.leftAtMs - stalledMs(world, absence.leftAtMs, end);
   const latest = world.tap.latest();
-  // A finished game stops its tick loop; only an unfinished arena must keep going.
   const over = latest !== null && sampleOf(latest).state.phase === 'completed';
   if (
     !over &&
@@ -136,7 +129,6 @@ function absenceViolations(
   return problems;
 }
 
-/** A retirement crash appears only for a seat whose person was away its whole grace. */
 function retirementViolations(world: LightCyclesWorld): string[] {
   const problems: string[] = [];
   const reported = new Set<string>();
@@ -161,7 +153,6 @@ function retirementViolations(world: LightCyclesWorld): string[] {
   return problems;
 }
 
-/** One live connection per rider's device: a replaced connection never steers. */
 function controllerViolations(world: LightCyclesWorld): string[] {
   return Object.values(LIGHT_CYCLES_RIDERS).flatMap((person) => {
     const live = world.kit.server.connectionIdsForActor(person, person);
@@ -171,11 +162,6 @@ function controllerViolations(world: LightCyclesWorld): string[] {
   });
 }
 
-/**
- * (d) The arena keeps going while a rider's person is away, the rider is
- * retired after the grace period, only then, and a returning or replaced
- * connection leaves exactly one controller.
- */
 export const absentRiders = defineProperty({
   name: 'absent-riders',
   check: (world: LightCyclesWorld) => {
@@ -187,7 +173,6 @@ export const absentRiders = defineProperty({
   },
 });
 
-/** Devices never fail, never present an invalid arena and never rewind. */
 export const devicesStayValid = defineProperty({
   name: 'devices-stay-valid',
   check: (world: LightCyclesWorld) => fail(world.errors),

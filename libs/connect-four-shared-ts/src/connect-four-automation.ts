@@ -9,7 +9,6 @@ export const connectFourAutomation: TurnGame['turnAutomation'] = {
     if (column === null)
       throw new Error('Invalid automated Connect Four action');
     const target = ui.get(`${board}-column-${column + 1}`);
-    // regression: connect-four-journey-pending-column
     await target.wait('enabled');
     await target.key('enter');
   },

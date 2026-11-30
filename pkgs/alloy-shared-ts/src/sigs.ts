@@ -1,22 +1,10 @@
-/**
- * The sigs of a model, complete enough to pin a snapshot. Alloy's receipt
- * lists every sig with its fields, their arities and resolved types, but not
- * the hierarchy: which sig `extends` which, which is `abstract`, which is a
- * `var` sig. Those come from the sig declarations in the source, which this
- * reads without evaluating anything (Alloy has already parsed the same text).
- * Sigs of opened modules (`util/ordering`) are not listed by the receipt and
- * stay out of every snapshot.
- */
-
 import type { FieldInfo, ReceiptSig } from './receipt';
 
 export type Multiplicity = 'set' | 'one' | 'lone' | 'some';
 
 export type SigDeclaration = {
   readonly name: string;
-  /** The sig it `extends`, if any. */
   readonly parent: string | null;
-  /** The sigs it is declared `in` (a subset sig), else empty. */
   readonly subsetOf: readonly string[];
   readonly abstract: boolean;
   readonly multiplicity: Multiplicity;
@@ -32,7 +20,6 @@ const SIG_HEADER =
   /(?<![\w/])((?:(?:var|abstract|private|lone|one|some)\s+)*)sig\s+([^{]*)\{/g;
 const ENUM = /(?<![\w/])enum\s+(\w+)\s*\{([^}]*)\}/g;
 
-/** The source without `//`, `--` and block comments. */
 export function stripAlloyComments(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, ' ')
@@ -79,7 +66,6 @@ function headerDeclarations(
     }));
 }
 
-/** Every `sig` and `enum` the source declares, in source order. */
 export function sigDeclarations(source: string): readonly SigDeclaration[] {
   const text = stripAlloyComments(source);
   const found: { at: number; declarations: SigDeclaration[] }[] = [];
@@ -122,10 +108,6 @@ function receiptMultiplicity(cardinality: string): Multiplicity | null {
     : null;
 }
 
-/**
- * The receipt's sigs (fields, types) joined with the source's declarations
- * (hierarchy), builtins left out, in the receipt's order.
- */
 export function modelSigs(
   receiptSigs: readonly ReceiptSig[],
   source: string

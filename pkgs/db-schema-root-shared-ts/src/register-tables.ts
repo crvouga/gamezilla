@@ -37,7 +37,6 @@ function mergeTableDefs(tables: readonly TableDef[]): MergedTableDefs {
   return { tables: tableMap, indexes, uniqueIndexes, retiredColumns };
 }
 
-/** Sorted unique domain ids used when composing a schema. */
 export function domainsFromTables(
   tables: readonly TableDef[],
   retiredTables: readonly RetiredTable[] = []
@@ -53,13 +52,9 @@ export function domainsFromTables(
 }
 
 export type RegisterTablesOptions = {
-  /** Tables removed from the schema that the server must keep present. */
   readonly retiredTables?: readonly RetiredTable[];
 };
 
-/**
- * Compose registered {@link defineTable} results into an immutable {@link Schema}.
- */
 export function registerTables(
   tables: readonly TableDef[],
   options?: RegisterTablesOptions

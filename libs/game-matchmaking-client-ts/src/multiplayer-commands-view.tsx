@@ -24,11 +24,6 @@ type CommandsProps = MultiplayerPlaceFrame & {
   readonly onBrowse: () => void;
 };
 
-/**
- * A command being sent: its row shows it and the others wait. Accepted, the
- * person is back on the game; refused, they stay here and the notice above
- * says why.
- */
 function useSending(onAccepted: () => void) {
   const [sending, setSending] = createSignal(false);
   const send = (operation: () => Promise<void>): void => {
@@ -41,10 +36,6 @@ function useSending(onAccepted: () => void) {
   return { sending, send };
 }
 
-// Each label is short for the eye. A listener, who cannot see which game the
-// row belongs to, also hears the rest of the sentence.
-
-/** Aborting before play begins, resigning after: either asks first. */
 function LeaveRows(
   props: CommandsProps & { readonly busy: boolean }
 ): JSX.Element {
@@ -89,7 +80,6 @@ function LeaveRows(
   );
 }
 
-/** What changes only this device's view of the game. */
 function BoardRows(
   props: CommandsProps & { readonly busy: boolean }
 ): JSX.Element {
@@ -140,8 +130,6 @@ export function MultiplayerCommandsView(props: CommandsProps): JSX.Element {
   const reviewable = () =>
     props.stage === 'playing' && props.game.moves !== null;
   return (
-    // A few commands make a sheet over the stage, never a page of their
-    // own: the board stays in view behind it, and closing it is back.
     <ResponsiveSurface
       visible
       onClose={() => props.onBack()}

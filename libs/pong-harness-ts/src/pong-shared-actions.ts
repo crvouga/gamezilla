@@ -6,7 +6,6 @@ import { pongBoardId } from './pong-controls-view';
 import { type PongPlace, pongSharedView } from './pong-shared-view';
 import type { PongPaddle } from './pong-view';
 
-/** Production mutation fixtures pair real accounts, with the first person on Left. */
 export const establishSharedPong = scenarioAction({
   name: 'establishSharedPong',
   act: async (s) => {
@@ -24,7 +23,6 @@ export const joinSharedPong = scenarioAction({
   },
 });
 
-/** Use the offered paddle control. An unoffered paddle has no gesture to send. */
 export const guideSharedPong = scenarioAction({
   name: 'guideSharedPong',
   act: async (s, actor: string, paddle: PongPaddle, place: PongPlace) => {
@@ -47,7 +45,6 @@ export const guideSharedPong = scenarioAction({
   },
 });
 
-/** Build a visible court location using the same human control, not an injected position. */
 export const arrangeSharedPong = scenarioAction({
   name: 'arrangeSharedPong',
   act: async (s, actor: string, place: PongPlace) => {

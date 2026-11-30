@@ -9,7 +9,6 @@ import type { WordTileBoardCell, WordTileBoardProps } from './index';
 import styles from './word-tile-overview.module.css';
 import { WordTileRegions } from './word-tile-regions';
 
-/** The visible squares, excluding the fixed coordinate strips. */
 function viewingArea(viewport: HTMLDivElement) {
   const axisWidth =
     viewport.querySelector('[data-axis="row"]')?.getBoundingClientRect()
@@ -88,8 +87,6 @@ export function WordTileOverview(props: {
           <P>{t`Choose a square to view on the enlarged board. This does not place a tile.`}</P>
           {props.locator((id) => {
             setOpen(false);
-            // The square takes focus once the surface has closed and let go
-            // of it.
             onSettled(() => {
               props.onLocate(id);
             });

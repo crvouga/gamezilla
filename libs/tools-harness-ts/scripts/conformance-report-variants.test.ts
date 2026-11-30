@@ -1,11 +1,3 @@
-/**
- * A spec its host runs once per variant (a shared game specification, once
- * per game) is decided cell by cell: each variant the host declared it needs
- * by a fresh verdict of its own. One game's pass never satisfies another's,
- * a game the spec does not need is not applicable, and a game whose only
- * verdict is from another text of the spec is stale.
- */
-
 import { describe, expect, test } from 'bun:test';
 import type {
   EvidenceRecord,
@@ -41,7 +33,6 @@ const MODEL: ReportSpec = {
   scenarios: [],
 };
 
-/** The games harness's declaration: chess and Connect Four need both specs. */
 const DECLARED: VariantRequirements = {
   packageName: '@libs/games-harness-ts',
   variants: GAMES,

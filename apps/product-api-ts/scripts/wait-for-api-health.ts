@@ -1,8 +1,4 @@
 // @io-wall-ok
-/**
- * Poll `/api/health` until ready (used by CI after starting `serve:api`).
- * Optional `API_PID` / `API_LOG` fail fast if the process dies.
- */
 
 import { existsSync, readFileSync } from 'node:fs';
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';

@@ -11,7 +11,6 @@ import { usePuzzleFeedConfig } from './use-puzzle-feed-config';
 
 type PuzzleRatingValueRow = { readonly value: number };
 
-/** Profile rating from the synced profile row, or the default seed rating. */
 export function usePuzzleProfileRating(): Accessor<number> {
   const myId = useMyId();
   const { namespace } = usePuzzleGame();
@@ -27,10 +26,6 @@ export function usePuzzleProfileRating(): Accessor<number> {
   return createMemo(() => resolveProfilePuzzleRating(rows()[0]?.value));
 }
 
-/**
- * Rating the feed targets for a given config accessor: profile rating + auto
- * offset, or the custom target. Drives both the sync bands and the pick window.
- */
 export function useEffectivePuzzleRatingFor(
   config: Accessor<PuzzleFeedConfig>
 ): Accessor<number> {
@@ -43,7 +38,6 @@ export function useEffectivePuzzleRatingFor(
   );
 }
 
-/** {@link useEffectivePuzzleRatingFor} over the shared feed config. */
 export function useEffectivePuzzleRating(): Accessor<number> {
   const [config] = usePuzzleFeedConfig();
   return useEffectivePuzzleRatingFor(config);

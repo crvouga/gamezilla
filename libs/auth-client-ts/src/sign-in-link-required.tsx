@@ -1,10 +1,3 @@
-/**
- * "Connect your accounts": a sign-in's address matched an existing account,
- * but not with both providers vouching for it. The person either proves the
- * existing account (signing in with one of its methods attaches the new one)
- * or keeps the new sign-in as a separate account. Nothing is linked for them.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import type { AuthLinkRequiredError } from '@pkgs/auth-root-client-ts/auth-link-required-error';
 import type { OauthProviderId } from '@pkgs/auth-root-shared-ts/sign-in-method';

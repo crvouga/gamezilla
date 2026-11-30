@@ -106,7 +106,6 @@ export function CompactLine(props: PuzzleStageScreenViewProps): JSX.Element {
   const { t } = useLingui();
   const hasPlies = (): boolean => props.line.plies.length > 0;
   return (
-    // One line, the latest move in view, in the fixed row over the board.
     <StackHorizontal align="center" gap="sm" grow testId="chess-puzzle-moves">
       <StackVertical grow>
         <MoveStrip testId="chess-puzzle-move-history" overflow="scroll">

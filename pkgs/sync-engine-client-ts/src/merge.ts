@@ -40,7 +40,6 @@ export type MergeFullInput = {
   readonly checkpoint: string;
   readonly hash: string;
   readonly tables: Readonly<Record<string, readonly QueryRow[]>>;
-  /** Rechecked after the merge and database queues grant this response its turn. */
   readonly isCurrent?: () => boolean;
 };
 
@@ -52,7 +51,6 @@ export type MergeApplierDeps = {
   readonly clientId: string;
 };
 
-/** Per-db single-flight chain — concurrent polls queue; never overlap writers. */
 type MergeGate = { chain: Promise<void> };
 const mergeGates = new WeakMap<object, MergeGate>();
 
@@ -69,8 +67,6 @@ export async function withMergeSingleFlight<T>(
   write: () => Promise<T>
 ): Promise<T> {
   const gate = mergeGateFor(db);
-  // Start the wait span at enqueue time; the execution span starts only once
-  // the preceding writer releases the gate. Both close on success or failure.
   const previous = gate.chain;
   const ready = observeSync('queue', () => previous);
   const execute = () => observeSync('merge', write);
@@ -104,10 +100,6 @@ async function touchScopeMeta(
   now: () => Date
 ): Promise<void> {
   const nowIso = now().toISOString();
-  // UPDATE-first: mockingbird-sqlite may allocate a stale rowid before ON CONFLICT
-  // runs (UNIQUE on sync_engine_scope_meta.rowid). Skip allocate when the
-  // row already exists (including soft-deleted). Fresh inserts pick
-  // MAX(rowid)+1 explicitly so allocation does not consult the stale cache.
   const updated = await tx.run(sql`
     UPDATE sync_engine_scope_meta SET
       last_checkpoint = ${input.checkpoint},
@@ -145,7 +137,6 @@ type PendingMutation = {
   readonly created_at: string;
 };
 
-/** Rebase every pending local mutation after a server merge. */
 async function rebasePending(
   tx: SqlClient,
   deps: Pick<MergeApplierDeps, 'registry' | 'env' | 'clientId'>,
@@ -171,7 +162,6 @@ async function rebasePending(
   const writes: Array<(db: SqlTx) => Promise<void>> = [];
   for (const row of pending) {
     const mutation = deps.registry[row.name] as Mutation<unknown> | undefined;
-    // Unknown mutation after an upgrade: keep queued for an upload verdict.
     if (mutation === undefined) continue;
     let rawArgs: unknown;
     try {
@@ -195,11 +185,6 @@ async function rebasePending(
   }
 }
 
-/**
- * After the CACHE tables were wiped (cleared data, an epoch bump), show the
- * device's queued writes again: re-apply them on the empty tables, as a merge
- * would, so what the person wrote and has not sent yet never disappears.
- */
 export async function reapplyPendingAfterWipe(
   deps: MergeApplierDeps,
   replay: 'all' | 'marked' = 'all'
@@ -268,10 +253,6 @@ export async function applyFullMerge(
   return withMergeSingleFlight(deps.db, () => runMerge(deps, input));
 }
 
-/**
- * Drop peer-install rows that declare `device_id` ownership. Device-private
- * tables (e.g. open sessions) must not land via user-topic fanout.
- */
 function filterDeviceOwnedRows(
   deps: MergeApplierDeps,
   rows: readonly QueryRow[]
@@ -285,17 +266,6 @@ function filterDeviceOwnedRows(
   });
 }
 
-/**
- * Apply post-replay row images from a push through the same upsert +
- * rebase path as a full snapshot merge.
- *
- * Intentionally does **not** update `sync_engine_scope_meta.last_hash`: the hash echoes
- * the server's last full-snapshot content so `not_modified` stays sound. A
- * rows-apply changes local content without claiming a full snapshot.
- *
- * `raise` lifts the listed scopes' `last_checkpoint` in the same transaction
- * so no stale snapshot can slip in between the row apply and the fence.
- */
 export type RowImageCheckpointRaise = {
   readonly checkpoint: string;
   readonly scopes: readonly string[];
@@ -310,7 +280,6 @@ export async function applyRowImages(
 ): Promise<void> {
   const filtered: Record<string, readonly QueryRow[]> = {};
   for (const [table, rows] of Object.entries(tables)) {
-    // Drop invalid names before merging row images.
     if (!isValidTableName(table)) continue;
     filtered[table] = filterDeviceOwnedRows(deps, rows);
   }
@@ -324,8 +293,6 @@ export async function applyRowImages(
           () => assertCompleteNewRowImages(tx, table, rows),
           { [ATTR.APP_SYNC_BATCH_SIZE]: rows.length }
         );
-        // Skip unknown tables (empty PRAGMA); skip bad ids. Do not
-        // blanket-catch SQL errors (that would commit a partial table).
         const ok = await mergeTable({
           tx,
           table,
@@ -351,9 +318,6 @@ export async function applyRowImages(
   });
 }
 
-/**
- * Drop scope checkpoint/hash only. Domain rows stay (unsubscribe / denied).
- */
 export async function detachScope(
   deps: Pick<MergeApplierDeps, 'db' | 'bus' | 'env'>,
   scopeHash: string

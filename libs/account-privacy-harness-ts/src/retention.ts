@@ -39,7 +39,6 @@ export function retainedForPurpose(
   return preservation(s).review(accountId, use);
 }
 
-/** Erasure evidence reads the actual ordinary content, including withdrawn rows. */
 export async function ordinaryProfileData(
   s: ProductHarness,
   accountId: string

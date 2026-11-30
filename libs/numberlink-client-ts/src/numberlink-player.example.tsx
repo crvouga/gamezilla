@@ -4,23 +4,10 @@ import type {
   NumberlinkPath,
 } from '@libs/numberlink-shared-ts/numberlink-types';
 
-/** `[x, y]` pairs as cells. */
 function cells(...points: readonly (readonly [number, number])[]): Cell[] {
   return points.map(([x, y]) => ({ x, y }));
 }
 
-/**
- * Story-only: a five-by-five puzzle whose five pairs fill every cell, and
- * the paths that solve it.
- *
- * ```
- * 1 1 1 1 2
- * 3 3 3 1 2
- * 4 4 3 1 2
- * 5 4 3 2 2
- * 5 5 5 5 5
- * ```
- */
 export const FIVE_BY_FIVE: NumberlinkDefinition = {
   format: 1,
   width: 5,
@@ -75,7 +62,6 @@ export const FIVE_BY_FIVE: NumberlinkDefinition = {
   ],
 };
 
-/** Pair 1's path, along the top and down to its second endpoint. */
 export const PATH_1: NumberlinkPath = {
   pairId: 'pair-1',
   cells: cells([0, 0], [1, 0], [2, 0], [3, 0], [3, 1], [3, 2]),
@@ -84,12 +70,10 @@ const PATH_2: NumberlinkPath = {
   pairId: 'pair-2',
   cells: cells([4, 0], [4, 1], [4, 2], [4, 3], [3, 3]),
 };
-/** Pair 3's path, across the second row and down the middle. */
 export const PATH_3: NumberlinkPath = {
   pairId: 'pair-3',
   cells: cells([0, 1], [1, 1], [2, 1], [2, 2], [2, 3]),
 };
-/** Pair 4's path, a short hook. */
 export const PATH_4: NumberlinkPath = {
   pairId: 'pair-4',
   cells: cells([0, 2], [1, 2], [1, 3]),

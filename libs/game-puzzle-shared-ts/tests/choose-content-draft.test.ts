@@ -42,7 +42,6 @@ const CHOICE = {
   draftId: 'chosen-harbor',
 };
 
-// regression: puzzle-pending-draft-rebase-loses-head
 test('a pending kept-copy choice restores its head after an earlier snapshot', async () => {
   await withContentFixture(async (f) => {
     await branches(f);

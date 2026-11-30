@@ -13,7 +13,6 @@ import {
 } from '@pkgs/sync-engine-shared-ts/topic-map';
 import type { WriteCaptureSnapshot } from '@pkgs/sync-engine-shared-ts/write-capture';
 
-/** Cap queued outbound optimistic publishes (Tiger bound). */
 const MAX_OUTBOUND_LIVE = 256;
 
 export type OptimisticFanoutPayload = {
@@ -35,11 +34,6 @@ export type BuildOptimisticFanoutArgs = {
   readonly topicMap?: TopicMap;
 };
 
-/**
- * Build optimistic topic+payload pairs from a local write capture.
- * Row images are partitioned per topic so device-private tables do not
- * ride along on a sibling table's user wake.
- */
 export async function buildOptimisticFanout(
   args: BuildOptimisticFanoutArgs
 ): Promise<readonly OutboundLiveItem[]> {
@@ -107,10 +101,6 @@ export type PublishOptimisticFanoutArgs = BuildOptimisticFanoutArgs & {
   readonly pubsub: PubSub;
 };
 
-/**
- * Lossy peer-visible hint: publish local row images over pubsub immediately
- * after a successful local mutate, without waiting for server replay.
- */
 export async function publishOptimisticFanout(
   args: PublishOptimisticFanoutArgs
 ): Promise<void> {
@@ -126,7 +116,6 @@ export type OutboundLiveBuffer = {
   readonly clear: () => void;
 };
 
-/** In-memory queue of optimistic publishes to flush when pubsub reconnects. */
 export function createOutboundLiveBuffer(): OutboundLiveBuffer {
   const queue: OutboundLiveItem[] = [];
   return {

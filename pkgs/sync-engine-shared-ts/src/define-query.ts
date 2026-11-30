@@ -4,10 +4,6 @@ import { DEFAULT_QUERY_LIMIT } from './queries-types';
 import { emptyObjectSchema, parseStandardSchema } from './standard-schema';
 import type { QueryRow } from './v2';
 
-/**
- * Register a query. `hydrates` is derived from `run` return keys on first
- * execution. `limit` defaults to {@link DEFAULT_QUERY_LIMIT}.
- */
 export function defineQuery<P = Record<string, never>>(
   q: QueryDefInput<P>
 ): QueryDef<P> {
@@ -64,7 +60,6 @@ const resolveStubCtx: QueryCtx = {
   },
 };
 
-/** Resolve boot/workload stub params: `{}` then optional `sampleParams`. */
 export async function resolveQueryStubParams(
   query: QueryDef<unknown>
 ): Promise<unknown> {
@@ -80,10 +75,6 @@ export async function resolveQueryStubParams(
   );
 }
 
-/**
- * Force-resolve `hydrates` by executing `run` against an empty stub DB.
- * Used by channel-exhaustiveness CI (no authoring `hydrates` field).
- */
 export async function resolveQueryHydrates(
   query: QueryDef<unknown>
 ): Promise<readonly string[]> {
@@ -93,7 +84,6 @@ export async function resolveQueryHydrates(
   return query.hydrates;
 }
 
-/** An intentional, temporary refusal of one query; never a transport outage. */
 export class RetryableQueryError extends Error {
   constructor(
     readonly code: string,

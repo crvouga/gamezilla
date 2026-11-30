@@ -12,8 +12,6 @@ import fc from 'fast-check';
 const PKG = join(import.meta.dirname, '../../infra-shared-ts');
 const POLICY = join(PKG, 'policy');
 
-// The conftest pinned in mise.toml, whether or not mise is on PATH. Resolved
-// once: `mise exec` per property run costs ~1 s of mise startup each.
 const CONFTEST = Bun.spawnSync(['mise', 'which', 'conftest'])
   .stdout.toString()
   .trim();
@@ -31,7 +29,6 @@ const conftest: ConftestRunner = ({ args, stdin }) => {
   };
 };
 
-/** The allow-list, read from the policy itself. */
 const DELETABLE: ReadonlySet<string> = new Set(
   [
     ...(
@@ -42,19 +39,12 @@ const DELETABLE: ReadonlySet<string> = new Set(
   ].map((m) => m[1] ?? '')
 );
 
-/**
- * Resource types the modules declare that hold data (or can't be recreated
- * losslessly). Every managed type in tofu/modules must be in exactly one of
- * DELETABLE or PROTECTED, so adding a resource forces a decision.
- */
 const PROTECTED: ReadonlySet<string> = new Set([
   'cloudflare_r2_bucket',
   'github_branch_default',
   'github_repository_ruleset',
-  // Deleting a label strips it from every issue and PR that carries it.
   'github_issue_label',
   'github_repository_environment',
-  // Deleting it would let any branch deploy to production.
   'github_repository_environment_deployment_policy',
   'github_actions_repository_permissions',
   'github_workflow_repository_permissions',
@@ -62,32 +52,24 @@ const PROTECTED: ReadonlySet<string> = new Set([
   'github_repository_dependabot_security_updates',
   'github_repository',
   'grafana_cloud_stack',
-  // These Grafana resources hold views that cannot be reconstructed from telemetry.
   'grafana_folder',
   'grafana_dashboard',
   'grafana_rule_group',
   'grafana_folder',
   'grafana_dashboard',
   'grafana_rule_group',
-  // The IRM integration's address is in every alert sent so far; the
-  // Synthetic Monitoring installation is the stack's tenant.
   'grafana_oncall_integration',
   'grafana_synthetic_monitoring_installation',
   'infisical_identity',
   'infisical_identity_oidc_auth',
   'infisical_project_environment',
   'infisical_project_identity',
-  // Replacing a Postgres role mints a new password. The branch holds the data.
   'planetscale_postgres_branch',
   'planetscale_postgres_branch_role',
   'postgresql_extension',
   'random_password',
 ]);
 
-/**
- * Resources retired on purpose (policy `retired`): these addresses are
- * excluded from deletion protection and the production mass-delete brake.
- */
 const RETIRED: ReadonlySet<string> = new Set([
   'module.report_access.cloudflare_account_token.read',
   'module.report_access.cloudflare_account_token.write',
@@ -131,7 +113,6 @@ const deletes = (c: Change): boolean => c.change.actions.includes('delete');
 const drops = (c: Change): boolean =>
   deletes(c) && !c.change.actions.includes('create');
 
-/** Independent model of policy/stateful.rego. */
 function modelDenies(changes: readonly Change[], protection: string): boolean {
   const managed = changes.filter((c) => c.mode === 'managed');
   if (

@@ -28,7 +28,6 @@ import {
   told,
 } from './matched-game';
 
-/** `person`'s other device, once it holds their matched game. */
 async function otherDeviceWithGame(w: HarnessWorld, person: string) {
   const device = await otherDevice(w, person);
   actOnOtherDevice(w, person, device);
@@ -38,7 +37,6 @@ async function otherDeviceWithGame(w: HarnessWorld, person: string) {
   return device;
 }
 
-/** `device` shows `count` moves played on finding an opponent. */
 async function movesSeen(w: HarnessWorld, device: string, count: number) {
   await w.s.apply(openFindingAnOpponent, device, gameOf(w).shared.id);
   await w.s.until((s) => shownMoveCount(s, device), {

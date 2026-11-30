@@ -10,29 +10,24 @@ import { createComponent, lazy } from 'solid-js';
 import type { CatalogueLoadCopy } from './catalogue-load-client';
 import type { GamePuzzlesClient } from './puzzle-client';
 
-// Each page downloads only when it is opened, or when the shell prefetches it.
 const GAMES_PAGE = deferredModule(() => import('./catalogue-games-route'));
 const LOAD_PAGE = deferredModule(() => import('./catalogue-load-route'));
 
-/** A registered game's client, as far as its catalogue file needs. */
 export type CatalogueGameClient = {
   readonly id: string;
   readonly puzzles?: Pick<GamePuzzlesClient, 'catalogue'> | undefined;
 };
 
-/** A game whose catalogue loads from a file, with the words its loader uses. */
 type CatalogueGame = {
   readonly id: string;
   readonly offer: CatalogueSourceOffer;
   readonly copy: CatalogueLoadCopy;
 };
 
-/** The loader page of the game `gameId`, under the choice of game at `path`. */
 export function catalogueGamePath(path: Href, gameId: string): Href {
   return `${path}/${gameId}`;
 }
 
-/** Every registered game that offers a catalogue file and names it. */
 function catalogueGames(
   turnGames: TurnGames,
   clients: readonly CatalogueGameClient[]
@@ -46,14 +41,7 @@ function catalogueGames(
     return id === undefined || copy === undefined ? [] : [{ id, offer, copy }];
   });
 }
-/**
- * Loading puzzle catalogues from games' files, for administrators: a page
- * at `path` choosing among every registered game that offers a file, and
- * each such game's loader at `catalogueGamePath(path, id)`. Every page
- * downloads only when it is opened or the shell prefetches it.
- */
 export function createPuzzleCatalogueClient(options: {
-  /** The choice of game, under administration's page. */
   readonly path: Href;
   readonly administration: Href;
   readonly turnGames: TurnGames;

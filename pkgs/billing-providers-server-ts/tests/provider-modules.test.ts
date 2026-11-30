@@ -1,8 +1,3 @@
-/**
- * Every provider module is interchangeable with every other: the same shape,
- * the same behaviour when unconfigured, an adapter that answers to the
- * module's id, and secrets that never collide.
- */
 import { describe, expect, test } from 'bun:test';
 import { PaddleSecretKeys } from '@pkgs/billing-paddle-shared-ts/secret-keys';
 import {
@@ -24,7 +19,6 @@ function env(secrets: Readonly<Record<string, string>>): MembershipProviderEnv {
   };
 }
 
-/** Enough configuration to build each provider. */
 const CONFIGURED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   stripe: { [StripeSecretKeys.secretKey]: 'sk_test_x' },
   paddle: { [PaddleSecretKeys.apiKey]: 'pdl_sdbx_apikey_x' },

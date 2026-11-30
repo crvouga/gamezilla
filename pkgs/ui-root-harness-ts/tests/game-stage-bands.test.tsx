@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
 import { FixedGameSession } from '@pkgs/ui-root-client-ts/game-session-layout';
@@ -9,11 +7,6 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, flush, Show } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
-/**
- * A fixed stage keeps every part around its board in a band of its own, so
- * nothing that comes or goes during a game is laid out in the board's flow
- * (the board's pixels are proven by the Storybook stage stability check).
- */
 function stage(
   overrides: Partial<Parameters<typeof FixedGameSession>[0]> = {}
 ): () => JSX.Element {
@@ -41,7 +34,6 @@ describe('GameSessionLayout fixed stage', () => {
     const notices = mustQuery('[data-component="GameSessionNotices"]');
     expect(notices.contains(screen.getByTestId('offline'))).toBe(true);
     expect(layout().contains(notices)).toBe(false);
-    // The session's own rows are only the layout.
     expect(
       [...layout().children].map((child) =>
         child.getAttribute('data-game-slot')
@@ -77,11 +69,8 @@ describe('GameSessionLayout fixed stage', () => {
       dialog.contains(screen.getByRole('button', { name: 'Resign' }))
     ).toBe(true);
     expect(dialog.closest('[data-game-slot="stage"]')).toBeNull();
-    // The bar holds a placeholder of its commands' height while they are
-    // in the dialog, so nothing above it moves.
     const controls = mustQuery('[data-game-slot="controls"]');
     expect(controls.querySelector('button')).toBeNull();
-    // Closed, the commands come back to the bar with a way to reopen it.
     fireEvent.click(screen.getByTestId('game-result-close'));
     expect(screen.queryByRole('dialog', { name: 'Game over' })).toBeNull();
     expect(

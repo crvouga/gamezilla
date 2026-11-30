@@ -1,6 +1,5 @@
 export type TableChangeListener = (tables: ReadonlySet<string>) => void;
 
-/** Post-commit batched table-change notifications. */
 export function createTableChangeBus() {
   const listeners = new Set<TableChangeListener>();
   return {

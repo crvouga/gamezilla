@@ -3,7 +3,6 @@ import type { ObjectStore } from '@pkgs/object-store-root-shared-ts/interface';
 
 const PREFIX = 'shared/';
 
-/** Mount shared reference data without changing environment-owned storage. */
 export class SharedObjectStore implements ObjectStore {
   constructor(
     private readonly environment: ObjectStore,

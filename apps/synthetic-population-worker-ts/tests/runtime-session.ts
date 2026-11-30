@@ -13,7 +13,6 @@ export async function runtimeSession(
   backend: Backend,
   workerId: string,
   version = 'realm-test',
-  /** The realm offers one game, so fresh fixture peers always meet in it. */
   realmGame: {
     readonly policySeed: string;
     readonly entry:
@@ -26,8 +25,6 @@ export async function runtimeSession(
   const { assignment: stored } = await response.json();
   if (stored === null)
     throw new Error('An application instance was not assigned');
-  // regression: synthetic-native-pair-different-games
-  // Fresh fixture peers share the requested activity; registered users retain their checkpoint.
   const assignment = stored.registered
     ? stored
     : {
@@ -62,7 +59,6 @@ export async function runtimeSession(
   });
   let renewal: ReturnType<typeof backend.wall.timers.setInterval>;
   const stopRenewing = () => backend.wall.timers.clearInterval(renewal);
-  // What the lease holder hands its realm from the user's internal inbox.
   const signInLinks: string[] = [];
   const thread: IsolatedWorker = {
     ...realm,
@@ -80,7 +76,6 @@ export async function runtimeSession(
     log: createNoopLogger(),
     onClose: stopRenewing,
   });
-  // Native fixtures renew leases just as the real Worker does, including auth.
   let renewing = false;
   renewal = backend.wall.timers.setInterval(() => {
     if (renewing) return;

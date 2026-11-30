@@ -1,11 +1,5 @@
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 
-/**
- * Person-like usernames from curated word lists. Every style reads like one
- * a person picked; none carries a prefix or suffix shared across the
- * Synthetic Population. Usernames keep to what a profile accepts: letters,
- * digits and underscores, 3 to 24 characters.
- */
 const FIRST_NAMES = [
   'Maya',
   'Jonah',
@@ -225,21 +219,18 @@ function letter(random: Random): string {
 }
 
 const STYLES: readonly Style[] = [
-  // First name and an initial: MayaK, maya_k
   (random) => {
     const name = pick(FIRST_NAMES, random);
     return random() < 0.5
       ? `${name}${letter(random)}`
       : `${name.toLowerCase()}_${letter(random).toLowerCase()}`;
   },
-  // A nickname and a year: rook1987, Pixel_92
   (random) => {
     const nick = pick(NICKNAMES, random);
     return random() < 0.5
       ? `${nick}${year(random)}`
       : `${capitalized(nick)}_${year(random)}`;
   },
-  // An adjective and a noun: quiet_otter, BraveFalcon
   (random) => {
     const adjective = pick(ADJECTIVES, random);
     const noun = pick(NOUNS, random);
@@ -247,7 +238,6 @@ const STYLES: readonly Style[] = [
       ? `${adjective}_${noun}`
       : `${capitalized(adjective)}${capitalized(noun)}`;
   },
-  // A name and what they do: jonah_games, LenaPlays
   (random) => {
     const name = pick(FIRST_NAMES, random);
     const ending = pick(ENDINGS, random);
@@ -255,7 +245,6 @@ const STYLES: readonly Style[] = [
       ? `${name.toLowerCase()}_${ending}`
       : `${name}${capitalized(ending)}`;
   },
-  // A plain nickname with a lucky number: mango7, Nimbus42
   (random) => {
     const nick = pick(NICKNAMES, random);
     const number = String(2 + Math.floor(random() * 98));
@@ -263,25 +252,17 @@ const STYLES: readonly Style[] = [
       ? `${nick}${number}`
       : `${capitalized(nick)}${number}`;
   },
-  // A first name and a nickname: Hana_rook
   (random) => `${pick(FIRST_NAMES, random)}_${pick(NICKNAMES, random)}`,
 ];
 
-/** One person-like username drawn from `random`. */
 export function drawUsername(random: Random): string {
   return pick(STYLES, random)(random).slice(0, 24);
 }
 
-/** What two usernames would share if they differed only by a number, case or separator. */
 function stem(username: string): string {
   return username.toLowerCase().replace(/[0-9_]/g, '');
 }
 
-/**
- * Whether `candidate` keeps the Synthetic Population free of shared
- * patterns: no username taken twice, no three beginning with the same three
- * letters, no two differing only by a number.
- */
 export function usernameFitsPopulation(
   candidate: string,
   taken: readonly string[]
@@ -299,11 +280,6 @@ export function usernameFitsPopulation(
 
 const ATTEMPTS = 64;
 
-/**
- * A username that fits the population: redrawn until it does. A very large
- * population can exhaust the patterns; then only uniqueness is kept, by a
- * distinguishing ending drawn from the identity.
- */
 export function provisionUsername(
   random: Random,
   taken: readonly string[],

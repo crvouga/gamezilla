@@ -1,4 +1,4 @@
-// @io-wall-ok — schema contract CLI entry root (scripts/**).
+// @io-wall-ok
 import { writeFileSync } from 'node:fs';
 import { appSchema } from '@libs/runtime-shared-ts/app-schema';
 import { assertEvolvable } from '@pkgs/db-schema-root-shared-ts/schema-evolution';
@@ -12,7 +12,6 @@ function main(): void {
   const previous = readSnapshotFile();
   const snapshot = appSchema.snapshot();
   if (previous !== null) {
-    // Regeneration must not launder an unsafe change.
     const warnings = assertEvolvable(previous.snapshot, snapshot);
     for (const warning of warnings) {
       console.warn(`warning ${warning.path}: ${warning.message}`);

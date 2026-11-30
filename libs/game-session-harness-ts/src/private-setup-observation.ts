@@ -1,11 +1,3 @@
-/**
- * What reaches a person of a game with private setups, read where it
- * leaves the platform rather than where a screen draws it: every entry the
- * space's room sends their connection when it catches up from the start,
- * and every row their device's own database holds. The shared privacy suite
- * holds each to carrying no setup but the person's own.
- */
-
 import { ensureActor, pollUntil } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorLocalSql } from '@libs/harness-ts/identity';
@@ -17,11 +9,6 @@ import {
 import sql, { raw } from '@pkgs/sql-root-shared-ts/sql';
 import { readGameSessionIdentity } from './game-session-identity';
 
-/**
- * Every entry the space's room sends `actor` when their connection asks
- * for its history from the start, as it travels: what a reconnecting or
- * newly joining device of theirs receives.
- */
 export async function roomHistorySentTo(
   s: ProductHarness,
   actor: string,
@@ -78,7 +65,6 @@ export async function roomHistorySentTo(
   }
 }
 
-/** Every row of every table `actor`'s device holds, as one text. */
 export async function deviceRowsOf(
   s: ProductHarness,
   actor: string

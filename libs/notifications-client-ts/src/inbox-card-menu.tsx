@@ -1,14 +1,10 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { ArchiveIcon, EllipsisIcon } from '@pkgs/ui-root-client-ts/icons';
 import { OverflowMenuButton } from '@pkgs/ui-root-client-ts/overflow-menu-button';
 import type { JSX } from '@solidjs/web';
 
-/** The quiet disc: small beside a card's words, its hit area still 44px. */
 const MENU_DISC_SIZE = 32;
-/** Wide enough for its one row, not a panel. */
 const MENU_WIDTH = 200;
 
 /**

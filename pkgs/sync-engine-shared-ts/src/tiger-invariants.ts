@@ -1,9 +1,5 @@
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-/**
- * Named Tiger Style invariants for the local sync stack.
- * Importing this module asserts load-time resource bounds.
- */
 import {
   MAX_IN_FLIGHT_POLLS,
   MAX_MUTATIONS_BATCH,
@@ -17,7 +13,6 @@ assert.ok(
   'Tiger: query batch concurrency upper bound'
 );
 
-/** Invariants checked by {@link checkClientFrameworkInvariants} in harness/DST. */
 export const TIGER_INVARIANTS = [
   'seq-monotonicity',
   'permanent-vs-transient-verdicts',

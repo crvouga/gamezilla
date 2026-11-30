@@ -13,7 +13,6 @@ import { deviceLibrary, devicePlay, screensOf } from './sokoban-screen';
 import type { SokobanHarness } from './sokoban-system';
 
 const ALICE = 'alice:phone';
-/** Boards 0 and 1 have nothing to correct; board 2 lacks its worker. */
 const BOARDS = [
   ['#####', '#@$.#', '#####'],
   ['~####', '#@$.#', '#####'],
@@ -34,7 +33,6 @@ export const setupPublicationProof = defineAction({
   },
 });
 
-/** Board edits between the model's boards: A1 outside, B2 the worker. */
 export const editProofBoard = defineAction({
   name: 'editProofBoard',
   act: async (s: SokobanHarness, next: number) => {
@@ -54,7 +52,6 @@ export const editProofDetails = defineAction({
     editTitleInBuilder.act(s, ALICE, TITLES[details] ?? ''),
 });
 
-/** The latest playtest: what it plays, under which rules, and how it stands. */
 async function latestPlaytest(s: SokobanHarness) {
   const documentId = s.editors.get(ALICE)?.documentId;
   const attempt = (await devicePlay(s, ALICE)).attempts
@@ -77,7 +74,6 @@ async function latestPlaytest(s: SokobanHarness) {
 
 export async function publicationProofState(s: SokobanHarness) {
   const documentId = s.editors.get(ALICE)?.documentId;
-  // Editions as the authority shared them: another person's device sees them.
   const editions = (await deviceLibrary(s, 'bob:phone')).revisions
     .filter((edition) => edition.document_id === documentId)
     .toSorted((a, b) => a.edition - b.edition)

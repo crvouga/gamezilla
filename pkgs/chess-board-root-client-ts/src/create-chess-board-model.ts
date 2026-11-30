@@ -1,10 +1,3 @@
-/**
- * Reactive board model: binds the framework-free {@link ChessGame} and
- * {@link BoardInteraction} stores to Solid signals, keeps the local rules
- * instance in sync with the parent-owned `fen` / `fenSyncKey`, sequences move
- * SFX, and derives stable piece rows + the capture ghost for the pieces layer.
- */
-
 import { chessGameRules } from '@pkgs/chess-board-core-shared-ts/board-rules';
 import type { CaptureGhost } from '@pkgs/chess-board-core-shared-ts/capture-ghost';
 import { captureGhostForTransition } from '@pkgs/chess-board-core-shared-ts/capture-ghost';
@@ -48,18 +41,14 @@ export type ChessBoardModelArgs = {
   readonly interactive: Accessor<boolean>;
   readonly soundEnabled: Accessor<boolean>;
   readonly orientation: Accessor<BoardOrientation>;
-  /** Pieces slide (motion policy); the capture ghost only covers a slide. */
   readonly animated: Accessor<boolean>;
-  /** Slide duration; capture SFX and the ghost follow it. */
   readonly moveDurationMs: Accessor<number>;
   readonly onMove: (move: Move) => void;
-  /** A gesture tried an illegal move (after the illegal sound). */
   readonly onIllegal: () => void;
   readonly sounds: ChessMoveSoundPlayer & { readonly cancel: () => void };
   readonly timers: Timers;
   readonly premoves: Accessor<boolean>;
   readonly autoPromoteQueen: Accessor<boolean>;
-  /** Seated color for premove ownership (from board orientation). */
   readonly playerColor: Accessor<PieceColor | null>;
 };
 
@@ -95,9 +84,6 @@ function createExternalFenSync(
       if (result === null) return;
       cancelSound();
       interaction.clear({ retainPremmove: result.moved !== null });
-      // A canonical successor may include confirmation and the opponent reply
-      // in one parent update. Replacements and rejected optimistic moves
-      // have no legal inferred move, so they stay silent and unhighlighted.
       if (result.moved !== null) {
         playMove(result.moved, result);
         interaction.flushPremmove();
@@ -143,8 +129,6 @@ function createCaptureGhost(
     handle = undefined;
   };
   onCleanup(clear);
-  // The ghost shown now, tracked beside the signal: a transition decides
-  // from what it last set, before that write is readable.
   let shown: CaptureGhost | null = null;
   const show = (next: CaptureGhost | null): void => {
     shown = next;
@@ -209,8 +193,6 @@ export function createChessBoardModel(
       if (!enabled) cancelSound();
     }
   );
-  // A move is played by a gesture, by a parent's position or by a queued
-  // premove: each reads the sound and motion settings as they are then.
   const soundOn = (): boolean => untrack(args.soundEnabled);
   const playMove = (move: Move, post: PostMoveAudio): void => {
     args.sounds.cancel();
@@ -235,7 +217,6 @@ export function createChessBoardModel(
         args.onIllegal();
       },
     },
-    // The first value only: the effect below keeps the store in step.
     untrack(args.interactive)
   );
   createEffect(args.interactive, (value) => {
@@ -256,7 +237,6 @@ export function createChessBoardModel(
 
   createExternalFenSync(args, actions, playMove, cancelSound);
 
-  // Local apply flips the turn — flush if a premove was queued somehow.
   createEffect(
     () => game().turn,
     () => {

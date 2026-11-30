@@ -5,7 +5,6 @@ export type PgClientConnection = Omit<Client, 'connect'> & {
   readonly on: (event: 'error', listener: (error: Error) => void) => unknown;
 };
 
-/** Owns the transport's lifetime alongside its query promises. */
 export function createPgClientSession(connection: PgClientConnection): Client {
   let failure: Error | undefined;
   connection.on('error', (error) => {
@@ -30,8 +29,6 @@ export function createPgClientSession(connection: PgClientConnection): Client {
       await connection.end().catch((error: unknown) => {
         throw failure ?? error;
       });
-      // An idle transport failure still belongs to the owner, even when it
-      // has no later query. Closing reports it through the normal boundary.
       if (failure !== undefined) throw failure;
     },
   };

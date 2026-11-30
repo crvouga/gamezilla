@@ -5,7 +5,6 @@ import type {
 } from './interaction-entities';
 import { isOutcomeKind, PUZZLE_INTERACTION_KIND } from './interaction-entities';
 
-/** Rows for the current open play of `puzzleId` (since last `started`). */
 export function sliceCurrentPlay(
   interactions: readonly PuzzleInteractionRow[],
   puzzleId: string
@@ -23,7 +22,6 @@ export function sliceCurrentPlay(
   return forPuzzle.slice(startIdx);
 }
 
-/** Hint and wrong-move counts for the currently open play of a puzzle. */
 export function deriveCurrentPlayCounts(
   interactions: readonly PuzzleInteractionRow[],
   puzzleId: string
@@ -40,7 +38,6 @@ export function deriveCurrentPlayCounts(
   return { hintsUsed, wrongMoves };
 }
 
-/** The play's rated outcome row: its first solved / failed / abandoned row. */
 export function playOutcome(
   play: readonly PuzzleInteractionRow[]
 ): (PuzzleInteractionRow & { readonly kind: PuzzleOutcomeKind }) | null {
@@ -55,11 +52,6 @@ export function playOutcome(
   );
 }
 
-/**
- * Rating score of a play from its first outcome (§5): 1 = clean solve,
- * 0.5 = hinted solve or wrong move, 0 = solution shown or abandoned.
- * Rows after the outcome never count.
- */
 export function deriveOutcomeScore(
   play: readonly PuzzleInteractionRow[]
 ): 0 | 0.5 | 1 {
@@ -80,7 +72,6 @@ export function deriveOutcomeScore(
   return 0;
 }
 
-/** Most-recent N distinct puzzleIds the user has started (for next-puzzle exclusion). */
 export function deriveRecentlyAttemptedPuzzleIds(
   interactions: readonly PuzzleInteractionRow[],
   limit: number
@@ -98,7 +89,6 @@ export function deriveRecentlyAttemptedPuzzleIds(
   return out;
 }
 
-/** Consecutive solved plays (most recent outcomes). */
 export function deriveCurrentStreak(
   interactions: readonly PuzzleInteractionRow[]
 ): number {
@@ -115,7 +105,6 @@ export function deriveCurrentStreak(
   return streak;
 }
 
-/** Whether the current play of `puzzleId` already has its rated outcome. */
 export function hasPlayOutcome(
   interactions: readonly PuzzleInteractionRow[],
   puzzleId: string
@@ -123,10 +112,6 @@ export function hasPlayOutcome(
   return playOutcome(sliceCurrentPlay(interactions, puzzleId)) !== null;
 }
 
-/**
- * Whether `puzzleId` has a play that started and has no outcome yet — the
- * pending attempt a reload / return restores (no new `started` row).
- */
 export function hasPendingPlay(
   interactions: readonly PuzzleInteractionRow[],
   puzzleId: string

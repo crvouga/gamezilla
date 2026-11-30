@@ -11,7 +11,6 @@ import { contentWait, waitForContent } from './content-sync';
 import type { ContentHarness } from './content-system';
 import { mountContentExample } from './mount-content-example';
 
-/** Two moves in one event, before the first is saved: both are kept, in order. */
 export const playTwoMovesAtOnce = defineAction({
   name: 'playTwoMovesAtOnce',
   act: async (s: ContentHarness, clientId: string) => {

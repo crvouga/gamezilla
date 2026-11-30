@@ -1,9 +1,3 @@
-/**
- * Reactive state for {@link Combobox}: controlled / uncontrolled open and
- * query, filtered options, highlight index, and pick / clear / remove
- * handlers for both selection modes.
- */
-
 import {
   clampHighlightedIndex,
   filterComboboxOptions,
@@ -42,7 +36,6 @@ export type ComboboxController<T extends ComboboxValue> = {
   selectedSingle: Accessor<ComboboxOption<T> | undefined>;
   selectedMulti: Accessor<ComboboxOption<T>[]>;
   selectedSet: Accessor<ReadonlySet<T> | undefined>;
-  /** Reset the (uncontrolled) query and open the surface. */
   openSurface: () => void;
   handleClose: () => void;
   handlePick: (next: T) => void;
@@ -82,7 +75,6 @@ function createHighlight(
   query: Accessor<string>,
   count: Accessor<number>
 ) {
-  // Opening, closing or typing puts the highlight back on the first option.
   const [highlightedIndex, setIndex] = createSignal(() => {
     open();
     query();

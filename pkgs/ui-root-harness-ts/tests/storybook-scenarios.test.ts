@@ -42,7 +42,6 @@ test('storybook untagged chrome retains its existing responsive coverage', () =>
   ]).toEqual([390, 1440, 768]);
 });
 
-// regression: storybook-header-compact-viewport
 test('storybook literal Search and Notifications headers retain desktop coverage without unsupported phone captures', () => {
   for (const name of ['search-current', 'notifications-current']) {
     expect(
@@ -120,9 +119,7 @@ test('storybook responsive tags compose with desktop-only eligibility without du
   ).toEqual([390, 1440]);
 });
 
-// regression: storybook-desktop-captured-at-phone-height — a desktop (1440)
-// capture used the phone's 844px height although the desktop viewport is
-// 1440x900, so states a desktop window shows fell below the reference.
+// regression: storybook-desktop-captured-at-phone-height
 test('a story asking for native heights captures each width at its own viewport height', () => {
   const frame = {
     ...APP_BAR,
@@ -174,8 +171,6 @@ test('a globals-matrix story owns one scenario per combination and width', () =>
     tags: ['viewport-responsive'],
   };
   const scenarios = visualScenarios(story);
-  // 2 widths x 5 games x 2 roles. Chess is one of the games,
-  // though its board comes from its own package.
   expect(scenarios).toHaveLength(20);
   expect(new Set(scenarios.map(({ suffix }) => suffix)).size).toBe(20);
   expect(
@@ -223,8 +218,6 @@ test('a globals-matrix story owns one scenario per combination and width', () =>
 type MatrixStory = { parameters?: { spaceMatrix?: SpaceMatrix } };
 type SpaceMatrix = { games: readonly string[]; roles: readonly string[] };
 
-// The index carries no story parameters, so the browser suite's registry must
-// equal what each story declares in `parameters.spaceMatrix`.
 test('the globals-matrix registry matches every story that declares a space matrix', async () => {
   const root = resolve(import.meta.dirname, '../../..');
   const declared: Record<string, StoryGlobalsMatrix> = {};

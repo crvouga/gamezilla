@@ -1,4 +1,3 @@
-/** The process must terminate even when draining or flushing telemetry fails. */
 export async function shutdownSyntheticPopulationWorker(
   drain: () => Promise<void>,
   flush: () => Promise<void>,

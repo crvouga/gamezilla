@@ -11,10 +11,6 @@ export function refuseGameSession(reason: string): HandleResult {
   return { ok: false, error: { type: ROOM_ERROR_TYPE.conflict, reason } };
 }
 
-/**
- * The game sessions as a choice left them, with the private events it made
- * (a setup chosen, a hand dealt), each read only by its audience.
- */
 export function changedGameSessions(
   games: GameSessions,
   ctx: GameCommandContext,

@@ -1,13 +1,4 @@
-# Stack-wide alerting: Grafana Synthetic Monitoring and its checks of every
-# environment, and the notification policy and IRM integrations every
-# environment's rules route through. The stack is shared by every
-# environment. Release reconciles these through the guarded --alerting scope.
-# Each environment's foundation owns its rules and dashboards
-# (modules/observability-views).
-
 locals {
-  # Match the pinned Grafana provider's Cloud OnCall endpoint explicitly so
-  # the post-apply verifier and provider address the same backend.
   irm_api_url = "https://oncall-prod-us-central-0.grafana.net/oncall"
   envs        = var.envs
   routing_ready = alltrue([
@@ -15,8 +6,6 @@ locals {
     value != null && try(trimspace(value) != "", false)
   ])
 }
-
-# ---- Synthetic Monitoring -------------------------------------------------
 
 resource "grafana_cloud_access_policy" "synthetic_monitoring" {
   region = var.grafana.region
@@ -34,14 +23,11 @@ resource "grafana_cloud_access_policy_token" "synthetic_monitoring" {
   access_policy_id = grafana_cloud_access_policy.synthetic_monitoring.policy_id
   name             = "${var.project}-synthetic-monitoring-token-${formatdate("YYYYMMDDhhmmss", plantimestamp())}"
 
-  # Tokens cannot be imported: each new one gets a name of its own.
   lifecycle {
     ignore_changes = [name]
   }
 }
 
-# STATEFUL in Grafana's sense (the stack's Synthetic Monitoring tenant):
-# never deleted by an ordinary apply (policy/stateful.rego).
 resource "grafana_synthetic_monitoring_installation" "this" {
   stack_id              = module.trace_stack.id
   metrics_publisher_key = grafana_cloud_access_policy_token.synthetic_monitoring.token
@@ -54,7 +40,6 @@ provider "grafana" {
 }
 
 module "synthetic_monitoring" {
-  # Data queries must wait for the provider credential on a first apply.
   depends_on   = [grafana_synthetic_monitoring_installation.this]
   source       = "../../modules/synthetic-monitoring"
   environments = local.envs
@@ -65,14 +50,6 @@ module "synthetic_monitoring" {
   }
 }
 
-# ---- Routing: IRM and the notification policy -----------------------------
-# Off until `alerting` in global.tfvars.json names the responder's IRM
-# username. Until then alerts keep the stack's
-# existing notification policy. In Grafana Cloud the provider reaches IRM
-# through the instance `url` and `auth`; no IRM address is needed.
-
-# Mint a stack-scoped credential with the Cloud service-account permission.
-# The bootstrap credential manages access policies, not stack service accounts.
 resource "grafana_cloud_access_policy" "alerting_management" {
   region = var.grafana.region
   name   = "${var.project}-alerting-management"
@@ -104,8 +81,7 @@ resource "grafana_cloud_stack_service_account" "alerting" {
   provider   = grafana.alerting_management
   stack_slug = var.grafana.stack_slug
   name       = "${var.project}-alerting"
-  # Kept as Editor: changing a Cloud service-account role replaces its credential.
-  role = "Editor"
+  role       = "Editor"
 }
 
 resource "grafana_cloud_stack_service_account_token" "alerting" {
@@ -129,7 +105,6 @@ provider "grafana" {
 }
 
 module "alert_routing" {
-  # Wait for the provider credential before provisioning integrations.
   depends_on = [grafana_cloud_stack_service_account_token.alerting_provisioner]
   count      = local.routing_ready ? 1 : 0
   source     = "../../modules/alert-routing"

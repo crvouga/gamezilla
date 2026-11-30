@@ -34,7 +34,6 @@ test("the Storybook diagnostic runs the gate's browser states, or the selected o
     "${{ github.event_name == 'workflow_dispatch' && inputs.group == 'storybook' }}"
   );
   expect(job['runs-on']).toBe('ubuntu-24.04');
-  // Stories are not compared against stored pictures, so nothing is authored.
   expect(
     Object.keys(workflow.on.workflow_dispatch.inputs).filter((input) =>
       input.includes('baseline')

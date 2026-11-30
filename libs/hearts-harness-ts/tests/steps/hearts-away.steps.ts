@@ -1,8 +1,3 @@
-/**
- * A stand-in for a person who is away: it passes and plays from their own
- * hand, and they take their side back when they return.
- */
-
 import { expect } from 'bun:test';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import {
@@ -33,7 +28,6 @@ Given(
   "{actor}'s phone has been offline for {int} seconds",
   async (w, actor: string, seconds: number) => {
     await table(w);
-    // What everyone saw before going offline stays the view to compare with.
     await w.s.apply(stayOffline, actor, seconds * SECOND_MS);
   }
 );

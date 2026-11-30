@@ -32,11 +32,6 @@ function statusLabel(kind: PuzzleStatusKind): JSX.Element | null {
   }
 }
 
-/**
- * §5 prompt once the setup move has played: the solver's side is to move,
- * in the board's own words; the coach beside it adds the one hint worth
- * saying, so the two never repeat each other.
- */
 function yourTurnLabel(side: string, correct: boolean): JSX.Element {
   return correct ? (
     <Trans>Correct · {side} to move</Trans>
@@ -76,9 +71,6 @@ export type PuzzleStatusHeaderProps = {
 export function PuzzleStatusHeader(
   props: PuzzleStatusHeaderProps
 ): JSX.Element {
-  // The row is as tall as its content: a prompt that wraps grows it rather
-  // than overlapping the coach's message below. Three lines keep the whole
-  // prompt beside the clock in the narrow panel beside a wide board.
   return (
     <StackHorizontal
       align="center"
@@ -108,8 +100,6 @@ export function PuzzleStatusHeader(
               props.solutionShown ? (
                 <Trans>Solution shown</Trans>
               ) : props.solvedLate === true && props.kind === 'solved' ? (
-                // The recorded result leads; the result below says the
-                // solution came after a wrong move.
                 <Trans>Failed</Trans>
               ) : props.retryOpen === true && props.kind === 'failed' ? (
                 <Trans>Wrong move</Trans>
@@ -118,8 +108,6 @@ export function PuzzleStatusHeader(
               )
             }
           >
-            {/* The solver's turn in the accent pill the game screens put on
-                the seat to move, right above (or beside) the board. */}
             {(side) => (
               <Badge
                 intent={props.correct === true ? 'success' : 'brand'}

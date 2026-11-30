@@ -1,12 +1,3 @@
-/**
- * The puzzle catalogue's one way in. A game's import pipeline hands the
- * platform its puzzles; the platform admits a puzzle only into the
- * namespace of the game that recognises its position, only as that game's
- * `content.validate` accepts it, and keys its duplicates by the game's
- * `content.positionKey`. Only an admitted row can be written, and a write
- * outside a mutation wakes the catalogue topic its readers hold.
- */
-
 import type { Topic } from '@pkgs/pubsub-root-shared-ts/topic';
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql, { bulk } from '@pkgs/sql-root-shared-ts/sql';
@@ -14,10 +5,8 @@ import type { PuzzleRecord } from '@pkgs/turn-game-shared-ts/game-puzzles';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { puzzleNamespaceOf } from './puzzle-namespace';
 
-/** A puzzle a game offers the catalogue, with where it came from. */
 export type CataloguePuzzle = {
   readonly record: PuzzleRecord;
-  /** The source game's link and opening tags, stored beside the puzzle. */
   readonly source: {
     readonly url: string | null;
     readonly tags: readonly string[];
@@ -26,7 +15,6 @@ export type CataloguePuzzle = {
 
 declare const admitted: unique symbol;
 
-/** A `chess_puzzles` row, as only {@link admitCataloguePuzzle} makes one. */
 export type CatalogueRow = {
   readonly id: string;
   readonly fen: string;
@@ -50,11 +38,6 @@ export type CatalogueAdmission =
       readonly detail: string;
     };
 
-/**
- * Admit `puzzle` into the catalogue of the registered `games`: its id's
- * namespace must be a game's puzzle namespace, that game must recognise
- * its position, and the game's `content.validate` must accept it.
- */
 export function admitCataloguePuzzle(
   games: TurnGames,
   puzzle: CataloguePuzzle
@@ -118,10 +101,6 @@ function values(rows: readonly CatalogueRow[]) {
   ]);
 }
 
-/**
- * Insert or update admitted rows by id (an import that refreshes a source):
- * every column but the id takes the new value.
- */
 export async function upsertCatalogueRows(
   tx: Pick<SqlTx, 'run'>,
   rows: readonly CatalogueRow[]
@@ -138,10 +117,6 @@ export async function upsertCatalogueRows(
   `);
 }
 
-/**
- * Insert admitted rows stamped `at`, leaving any row whose id or position
- * key is already stored (a bulk seed); the number inserted.
- */
 export async function insertNewCatalogueRows(
   tx: Pick<SqlTx, 'run'>,
   rows: readonly CatalogueRow[],
@@ -175,10 +150,6 @@ export async function insertNewCatalogueRows(
   return result.changes;
 }
 
-/**
- * Broadcast topic of the puzzle catalogue, every game's puzzles in one
- * stream (its name predates the other games and is kept).
- */
 export function puzzleCatalogueTopic(): Topic {
   return 'system:chess_puzzles';
 }

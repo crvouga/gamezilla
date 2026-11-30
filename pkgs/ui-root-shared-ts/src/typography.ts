@@ -1,14 +1,6 @@
-/**
- * The eight text styles of `design-tokens.json` (`typography`), each a face,
- * a size, a weight and a line height read through their aliases. A text
- * component names a style (`TextStyle` in `token-names.ts`); `tokens.css`
- * emits each as `--ui-text-<style>-{family,size,weight,leading}`.
- */
-
 import { aliasPath, isTokenTree, tokenNames } from './design-tokens';
 import { typography } from './design-tokens.json';
 
-/** The token each part of a style names: `font.size.3xl` → `3xl`. */
 export type TypographyParts = {
   readonly family: string;
   readonly size: string;
@@ -36,14 +28,11 @@ function readStyle(style: string): TypographyParts {
   };
 }
 
-/** Style names in source order: `display-xl` … `label`. */
 export const textStyleNames: readonly string[] = tokenNames(typography);
 
-/** Every style's parts, keyed by style name. */
 export const textStyles: Readonly<Record<string, TypographyParts>> =
   Object.fromEntries(textStyleNames.map((name) => [name, readStyle(name)]));
 
-/** The `--ui-text-<style>-*` declarations `tokens.css` carries. */
 export function textStyleCssLines(): string[] {
   return Object.entries(textStyles).flatMap(([name, parts]) => [
     `  --ui-text-${name}-family: var(--ui-font-${parts.family});`,

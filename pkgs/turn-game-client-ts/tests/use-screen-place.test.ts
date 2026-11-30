@@ -28,7 +28,6 @@ test('a place opened in a stage is forgotten once the stage changes, even when t
   setStage('over');
   flush();
   expect(navigation.place()).toEqual({ screen: 'result' });
-  // The next game: its board, not the menu left open in the last one.
   setStage('play');
   flush();
   expect(navigation.place()).toEqual({ screen: 'board' });
@@ -53,7 +52,6 @@ test('the data behind the stage changing leaves the opened place when the stage 
   const { navigation, dispose } = mounted(() => game().stage);
   navigation.open({ screen: 'menu' });
   flush();
-  // A move arrives: the game is new data, its stage is not.
   setGame({ stage: 'play', moves: 1 });
   flush();
   expect(navigation.place()).toEqual({ screen: 'menu' });
@@ -67,8 +65,6 @@ test('the data behind the stage changing leaves the opened place when the stage 
 test('a move made from an effect leaves the effect nothing to clean up with', () => {
   const [stage] = createSignal<Stage>('play');
   const { navigation, dispose } = mounted(stage);
-  // An effect that opens a place returns what the move returns: anything but
-  // undefined would be taken for its cleanup.
   expect(navigation.open({ screen: 'menu' }) as unknown).toBeUndefined();
   expect(navigation.home() as unknown).toBeUndefined();
   dispose();

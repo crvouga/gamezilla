@@ -21,10 +21,6 @@ function requireLocalStorage(): Storage {
   return globalThis.localStorage;
 }
 
-/**
- * Web {@link Kv} that stores rows under `namespace.${keyword}` in localStorage
- * so multiple in-process actors (product-harness Alice/Bob) do not share KV state.
- */
 export class KvImplWebNamespaced implements Kv {
   private chain: Promise<void> = Promise.resolve();
 
@@ -77,7 +73,6 @@ export class KvImplWebNamespaced implements Kv {
   }
 }
 
-/** Removes every localStorage key that starts with `namespace.`. */
 export function clearNamespacedKvWeb(namespace: string): void {
   const storage = globalThis.localStorage;
   if (storage === undefined) return;
@@ -94,7 +89,6 @@ export function clearNamespacedKvWeb(namespace: string): void {
   }
 }
 
-/** Dump `namespace.*` localStorage entries (relative keys without prefix). */
 export function dumpNamespacedKvWeb(namespace: string): Record<string, string> {
   const storage = globalThis.localStorage;
   if (storage === undefined) return {};
@@ -109,7 +103,6 @@ export function dumpNamespacedKvWeb(namespace: string): Record<string, string> {
   return out;
 }
 
-/** Restore dump from {@link dumpNamespacedKvWeb} (clears namespace first). */
 export function restoreNamespacedKvWeb(
   namespace: string,
   entries: Record<string, string>

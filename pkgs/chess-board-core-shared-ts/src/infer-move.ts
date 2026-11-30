@@ -1,8 +1,3 @@
-/**
- * Infer the single ply between two positions (external FEN, engine reply,
- * opponent staging) so piece identities survive position swaps.
- */
-
 import { indexFromSquare, squareFromIndex } from './geometry';
 import { pieceEq } from './position';
 import type { Move, Piece, PieceType, Position, Square } from './types';
@@ -31,7 +26,6 @@ function setsEqual(a: number[], b: number[]): boolean {
   return true;
 }
 
-/** Single-ply diff → Move so piece rows keep stable ids (external FEN / engine). */
 export function inferLastMoveFromPositionDiff(
   prev: Position,
   next: Position

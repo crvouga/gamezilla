@@ -25,10 +25,6 @@ type SpaceHostRow = {
 
 export const spaceIdArgs = z.object({ spaceId: z.string().min(1) });
 
-/**
- * Space actor id: the signed-in account, or the install's `users.id` for a
- * guest. Guests can host and join; membership rows are keyed by this id.
- */
 export function spaceActorId(env: MutationEnv): string {
   const id = env.accountId ?? env.actorId;
   if (id.length === 0) {
@@ -151,11 +147,6 @@ export async function closeSession(
   `);
 }
 
-/**
- * Ending a live space tombstones membership rows; held-row topic projection
- * drops the room subscribe. attachPush syncs topics incrementally (no pubsub
- * remake) so same-account peers still receive createSpace on user:{account}.
- */
 export async function endSpace(
   tx: MutationDb,
   env: MutationEnv,

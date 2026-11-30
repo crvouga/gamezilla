@@ -1,8 +1,3 @@
-/**
- * Document-level shortcut wiring for the command registry: the palette open
- * shortcuts (`mod+k`, `mod+shift+p`) and per-command `shortcut` bindings.
- */
-
 import type { WebKeyboardEventLike } from '@pkgs/ui-root-shared-ts/match';
 import { matchesWebShortcut } from '@pkgs/ui-root-shared-ts/match';
 import type { Accessor } from 'solid-js';
@@ -23,7 +18,6 @@ export function matchOpenShortcut(
   return openShortcuts.some((spec) => matchesWebShortcut(spec, like));
 }
 
-/** First enabled + visible command whose web shortcut matches `like`. */
 export function findCommandForShortcut(
   commands: readonly RegisteredCommand[],
   like: WebKeyboardEventLike
@@ -38,10 +32,6 @@ export function findCommandForShortcut(
   });
 }
 
-/**
- * Bind the palette open shortcuts and every registered command shortcut on
- * `document` while `enabled()` (and the ambient `KeyboardShortcutScope`) allow.
- */
 export function useRegistryDocumentShortcuts(options: {
   readonly enabled: Accessor<boolean>;
   readonly openShortcuts: readonly string[];

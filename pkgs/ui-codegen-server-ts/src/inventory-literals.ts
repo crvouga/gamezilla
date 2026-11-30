@@ -1,10 +1,3 @@
-/**
- * Finds visual values written in source instead of read from a token:
- * colors, lengths, durations, z-indexes, font settings, easings, opacities,
- * Tailwind steps off the token utilities (`w-12`, `h-7`) and numeric
- * constants. Comments are blanked first, so prose such as "48x28" in a doc
- * comment is not a literal.
- */
 import type { LiteralFact, LiteralKind } from './inventory-types';
 
 export type SourceLanguage = 'css' | 'ts';
@@ -24,7 +17,6 @@ const GRID_UTILITY = new RegExp(
   'g'
 );
 
-/** In priority order: an earlier pattern's match masks later ones. */
 const PATTERNS: readonly Pattern[] = [
   {
     kind: 'font',
@@ -66,7 +58,6 @@ const PATTERNS: readonly Pattern[] = [
 const NUMERIC_CONSTANT =
   /^\s*(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*(?::\s*[\w.]+\s*)?=\s*(-?\d[\d_.]*)\s*(?:as const\s*)?;/;
 
-/** Blanks comments, keeping every newline so line numbers stay true. */
 export function blankComments(text: string, language: SourceLanguage): string {
   const blank = (match: string): string => match.replace(/[^\n]/g, ' ');
   const block = text.replace(/\/\*[\s\S]*?\*\//g, blank);
@@ -74,7 +65,6 @@ export function blankComments(text: string, language: SourceLanguage): string {
   return block.replace(/(?<![:'"\\\w])\/\/[^\n]*/g, blank);
 }
 
-/** `line-height: var(--ui-leading-sm)` reads a token; it is no literal. */
 function onlyTokenReads(match: string): boolean {
   const value = match.includes(':') ? match.slice(match.indexOf(':') + 1) : '';
   return (
@@ -117,7 +107,6 @@ function lineLiterals(
     .map(({ kind, literal }) => ({ kind, literal }));
 }
 
-/** Every literal in one file. */
 export function scanLiterals(
   file: string,
   text: string,

@@ -29,7 +29,6 @@ import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 import type { MiddlewareHandler } from 'hono';
 import { notifyClientConfigChannels } from './notify-client-config-channels';
 
-/** Per-request Postgres + session auth (AsyncLocalStorage). */
 async function resolveRequestDatabaseUrl(
   secretStore: SecretStore,
   databaseUrlOverride?: string | null
@@ -41,10 +40,8 @@ async function resolveRequestDatabaseUrl(
   return (await secretStore.getRequired(ApiSecretName.dbUrl)).readSecretValue();
 }
 
-/** Per middleware-instance latch (not process-global) for multi-app harnesses. */
 type PolicyLatch = { checked: boolean };
 
-/** Every non-production deployment refuses a production-looking database. */
 async function ensureNonProductionDatabasePolicy(
   databaseUrl: string,
   protection: DeploymentProtection,
@@ -67,11 +64,9 @@ export type RequestDbMiddlewareOptions = {
   readonly protection: DeploymentProtection;
   readonly clock: Clock;
   readonly timers: Timers;
-  /** Spreads retries of conflicting transactions (`retryingConflicts`). */
   readonly random: () => number;
   readonly http: HttpClient;
   readonly createId: CreateId;
-  /** Public client_config rows derived from Worker secrets at boot. */
   readonly desiredClientConfig: DesiredClientConfig | null;
   readonly openSqlClient: OpenSqlClient;
   readonly skipDatabaseUrlPolicy?: boolean;
@@ -127,9 +122,6 @@ async function materializeClientConfigIfNeeded(
   latch: ClientConfigLatch
 ): Promise<void> {
   if (latch.done || options.desiredClientConfig === null) return;
-  // Never share an in-flight Promise across requests — Workers cancels the
-  // waiter ("hung and would never generate a response"). Concurrent first
-  // requests may both materialize; EnsureClientConfigMaterialized is idempotent.
   const result = await new EnsureClientConfigMaterialized(
     sqlClient,
     options.clock
@@ -146,9 +138,6 @@ async function attachRequestDatabase(
   const { c, next, options, secretStore, clientConfigLatch } = args;
   const { authServer, clock, timers, createId } = options;
   const raw = await openObservedSqlClient(options.openSqlClient);
-  // Under SERIALIZABLE, concurrent writers abort each other; every
-  // transaction of the request reruns with a jittered backoff instead of
-  // answering 500.
   const sqlClient = retryingConflicts(
     wrapSqlClientForObservability(raw),
     timerBackoff({

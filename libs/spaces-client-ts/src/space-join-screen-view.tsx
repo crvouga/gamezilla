@@ -32,7 +32,6 @@ import { SpacePersonAvatar } from './space-person-view';
 import { SpaceRecoveryState } from './space-recovery-state';
 import { SpacesNeedConnectionNotice } from './spaces-notices';
 
-/** What the viewer's device knows about a space it is not in (not ended). */
 export type SpaceJoinStatus =
   | 'loading'
   | 'live'
@@ -40,7 +39,6 @@ export type SpaceJoinStatus =
   | 'missing'
   | 'offline';
 
-/** The link to the space's host: up, still checking, or down on either side. */
 export type SpaceJoinConnection =
   | 'ready'
   | 'loading'
@@ -75,10 +73,6 @@ export type SpaceJoinScreenViewProps = {
   readonly onRetry: () => Promise<void>;
 };
 
-/**
- * Who is here in words, on one line: the first name (the viewer's "You"
- * first) ends in an ellipsis on its own, so "and 6 others" always shows.
- */
 function JoinGuestsLine(props: {
   readonly guests: readonly SpacePerson[];
   readonly viewerId?: string | undefined;
@@ -101,8 +95,6 @@ function JoinGuestsLine(props: {
     if (list.length > 2) return t`and ${list.length - 1} others`;
     return '';
   };
-  // One sentence over up to two lines: a long name wraps, so the guest
-  // reads who is here and the count always shows.
   return (
     <P variant="caption" lines={2} testId="space-join-guests">
       <NameText name={nameOf(ordered()[0])} />
@@ -114,10 +106,6 @@ function JoinGuestsLine(props: {
 const JOIN_FACE_SIZE = 32;
 const JOIN_FACES_SHOWN = 5;
 
-/**
- * Who is in the space now, its host first: how many, their faces, then
- * who they are in words.
- */
 function SpaceJoinWhoIsHere(props: {
   readonly people: readonly SpacePerson[];
 }): JSX.Element {
@@ -131,8 +119,6 @@ function SpaceJoinWhoIsHere(props: {
       <Text variant="sectionLabel" tone="secondary">
         {count()}
       </Text>
-      {/* The faces, then the names on a line of their own, so the person
-          named is never cut by the stack beside them. */}
       <StackVertical gap="sm">
         <AvatarGroup
           size={JOIN_FACE_SIZE}
@@ -151,19 +137,8 @@ function SpaceJoinWhoIsHere(props: {
   );
 }
 
-/**
- * The invitation: the space's mark, name and host with its Live tag, then
- * who is in it, in one card, so a person sees what they are joining.
- */
-/** How the host's side stands, as the invitation tags it. */
 type SpaceJoinHost = 'ready' | 'checking' | 'offline' | 'unknown';
 
-/**
- * Who the invitation counts as here: the host, then everyone else in the
- * space. Before joining that means the others, so the viewer is neither
- * counted nor named. Nobody until the host is known to be there: a screen
- * still checking, or one whose host is away, never says the space is empty.
- */
 function spaceJoinPeopleHere(
   space: SpaceCardData,
   host: SpaceJoinHost
@@ -174,7 +149,6 @@ function spaceJoinPeopleHere(
   );
 }
 
-/** The invitation's tag: Live once the host is reachable, else why not. */
 function SpaceJoinStatusTag(props: {
   readonly space: SpaceCardData;
   readonly host: SpaceJoinHost;
@@ -219,9 +193,6 @@ function SpaceJoinInvitation(props: {
             </StackHorizontal>
           </StackHorizontal>
         </StackHorizontal>
-        {/* Who hosts, on a row of the card's full width: a long name wraps
-            at its separators over two lines, so the guest confirms whose
-            space it is; the full name is its title. */}
         <StackHorizontal align="start" gap="xs">
           <Show when={props.space.host} keyed>
             {(host) => <SpacePersonAvatar person={host} size={20} />}
@@ -241,10 +212,6 @@ function SpaceJoinInvitation(props: {
   );
 }
 
-/**
- * Without a connection nothing about the space is current: no Live tag,
- * and nothing about who is there.
- */
 function joinHostState(props: {
   readonly checkingHost: boolean;
   readonly needsConnection: boolean;
@@ -253,12 +220,10 @@ function joinHostState(props: {
   return props.checkingHost ? 'checking' : 'ready';
 }
 
-/** Live (not joined): the invitation and what joining does. */
 function SpaceJoinLiveBody(props: {
   readonly space: SpaceCardData | null;
   readonly checkingHost: boolean;
   readonly needsConnection: boolean;
-  /** An earlier join was not confirmed: the notice and its button say so. */
   readonly joinPending: boolean;
 }): JSX.Element {
   return (
@@ -271,9 +236,6 @@ function SpaceJoinLiveBody(props: {
       <Show
         when={props.checkingHost}
         fallback={
-          // Needing the connection is said once, in the alert that stays
-          // while it lasts, and a join not confirmed in the notice and its
-          // button; what joining does is said only when joining can happen.
           <Show when={!props.joinPending && !props.needsConnection}>
             <P tone="secondary">
               <Trans>
@@ -294,7 +256,6 @@ function SpaceJoinLiveBody(props: {
   );
 }
 
-/** A state that cannot join (or is still opening), in words. */
 type JoinRecoveryCopy = {
   readonly title: string;
   readonly body?: string | undefined;
@@ -302,11 +263,6 @@ type JoinRecoveryCopy = {
   readonly testId?: string | undefined;
 };
 
-/**
- * What a state that is not the live invitation says: its title is the
- * screen's one heading, drawn with the message rather than in the header,
- * so every sibling state reads alike and never says its words twice.
- */
 function useJoinRecoveryCopy(): (status: SpaceJoinStatus) => JoinRecoveryCopy {
   const { t } = useLingui();
   return (status) => {
@@ -363,12 +319,6 @@ function JoinPromptBody(props: SpaceJoinScreenViewProps): JSX.Element {
   );
 }
 
-/**
- * The page's title. With the invitation card on screen the card names the
- * space, so the header says what the page is for ("Join space"), never the
- * name twice. Every other state draws its title with its message (see
- * `useJoinRecoveryCopy`).
- */
 function useSpaceJoinPageTitle(
   props: SpaceJoinScreenViewProps
 ): () => JSX.Element {
@@ -408,8 +358,6 @@ export function SpaceJoinScreenView(
       }
     >
       <StackVertical grow gap="md">
-        {/* What comes and goes (no connection, a join not confirmed, the
-            host away) floats over the screen, never a row in it. */}
         <ToastStack persistent>
           <Show when={props.status === 'live' && props.joinPending}>
             <Notice

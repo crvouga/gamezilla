@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, test } from 'bun:test';
 import { accessibleName } from '@pkgs/a11y-shared-ts/accessible-name';
 import { Badge } from '@pkgs/ui-root-client-ts/badge';
@@ -67,8 +65,6 @@ describe('Game frame: the players', () => {
     ]);
     expect(chips[1]).toHaveAttribute('data-active', 'true');
     expect(rail).toHaveAttribute('data-component', 'GamePlayerRail');
-    // The chips wrap onto rows, never a strip cut off at the screen's edge
-    // (phone-player-rail-clipped); a long name truncates inside its chip.
     expect(rail.className).toContain('playerRail');
     expect(rail.className).not.toContain('scrollHorizontal');
   });

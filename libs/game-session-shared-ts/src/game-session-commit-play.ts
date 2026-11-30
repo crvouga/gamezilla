@@ -20,15 +20,6 @@ import { refuseGameSession } from './game-session-result';
 import type { GameSession, GameSessionSide } from './game-session-state';
 import { GameSessionsAttr, gameSessionPersonSide } from './game-session-state';
 
-/**
- * Private commitments: while every named side commits (passing three
- * cards), each commits once, from its own hand, recorded for its person
- * alone; the public game shows only who has committed. The commitment that
- * completes the phase resolves all of them at once, in the same room
- * command, into one public action and every hand after it — so no
- * commitment is ever a public turn, and a device predicts nothing.
- */
-
 type Decision = {
   readonly state: RoomState;
   readonly ctx: GameCommandContext;
@@ -36,7 +27,6 @@ type Decision = {
   readonly rules: TurnGames;
 };
 
-/** The game sessions after `current`: the commitment recorded first, hands after. */
 function changed(
   decision: Decision,
   current: GameSession,
@@ -58,7 +48,6 @@ function changed(
   };
 }
 
-/** `side` commits; the room resolves the phase once every side has. */
 export function commitGameSessionSide(
   decision: Decision,
   side: GameSessionSide,
@@ -67,7 +56,6 @@ export function commitGameSessionSide(
   const { game, ctx, rules, state } = decision;
   const hands = rules.turnsForPosition(game.fen)?.hands;
   const commit = hands?.commit;
-  // The room holds every hand; a device only its own person's.
   const hand = gameSessionHand(state, game, side);
   if (hands === undefined || commit === undefined || hand === null)
     return refuseGameSession('nothing to choose now');
@@ -76,8 +64,6 @@ export function commitGameSessionSide(
   const acceptance = commit.accept(game.fen, side, hand, commitment);
   if ('refusal' in acceptance) return refuseGameSession(acceptance.refusal);
   const accepted = acceptance.commitment;
-  // The room decides; so does the creator's device in their solo practice,
-  // which holds the hidden state and plays the bots offline too.
   const decides =
     ctx.authority ||
     (soloGameSession(game, rules) && gameSessionHidden(state, game) !== null);
@@ -109,12 +95,11 @@ export function commitGameSessionSide(
     ...gameSessionHandEvents(state, game, {
       hidden: resolution.hidden,
       hands,
-      all: false,
+      includeUnchangedHands: false,
     }),
   ]);
 }
 
-/** A person's own commitment, or `null` when the choice is not one. */
 export function commitmentChoice(
   decision: Decision,
   choice: GameSessionChoice

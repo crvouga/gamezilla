@@ -18,7 +18,6 @@ const environments = new WeakMap<
     run: OpenHarness;
     before: number;
     ready: boolean;
-    /** What the other environment's loader said when it was last refreshed. */
     source?: Awaited<ReturnType<typeof inspectPuzzleSource>>;
   }
 >();
@@ -56,7 +55,6 @@ export const followOtherPuzzleEnvironment = scenarioAction({
   },
 });
 
-/** What the other environment's loader said at its last refresh. */
 export async function readOtherPuzzleSource(s: ProductHarness) {
   const source = environments.get(s)?.source;
   if (!source)

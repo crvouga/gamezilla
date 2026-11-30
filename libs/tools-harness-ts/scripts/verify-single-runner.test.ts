@@ -1,4 +1,4 @@
-// @io-wall-ok — exercise Turbo's hashing and execution in a disposable workspace.
+// @io-wall-ok
 import { expect, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import {
@@ -53,7 +53,6 @@ function fixture(dir: string) {
   );
 }
 
-// regression: release-product-build-invalidates-sibling-plan
 test('a cold build can generate a file before verification while Turbo records the hashes originally planned', () => {
   const cache = join(repo, '.cache');
   mkdirSync(cache, { recursive: true });

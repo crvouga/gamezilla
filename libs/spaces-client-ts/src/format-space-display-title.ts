@@ -5,10 +5,6 @@ type Translate = (
   ...values: unknown[]
 ) => string;
 
-/**
- * Pure formatter for tests / non-UI callers.
- * Prefer {@link useSpaceDisplayTitle} in UI so Lingui macros extract strings.
- */
 export function formatSpaceDisplayTitle(
   customTitle: string | null,
   hostUsername: string | null | undefined,

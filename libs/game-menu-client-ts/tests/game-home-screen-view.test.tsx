@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A game's menu leads with its first way to play, keeps the other ways to
- * play and the supporting choices in order; how to play is a place
- * behind it.
- */
 import { expect, mock, test } from 'bun:test';
 import {
   GameHomeScreenView,
@@ -74,10 +68,7 @@ function menu(options: {
   ));
 }
 
-// regression: game-menu-tagline-repeats-rules — under Connect Four's name
-// the menu said "Drop discs and line up four" and then the rules, the same
-// instruction twice. The rules now have a place of their own: the menu
-// says what the game is once and offers how to play as a direct row.
+// regression: game-menu-tagline-repeats-rules
 test.each([390, 1440])(
   'at %ipx the menu omits its subtitle, and how to play is a direct row',
   (width) => {
@@ -95,7 +86,7 @@ test.each([390, 1440])(
 );
 
 test.each([390, 1440])(
-  'at %ipx the first way to play is the one primary control and no row is tagged',
+  'at %ipx every destination uses the same treatment without priority tags',
   (width) => {
     const view = menu({
       width,
@@ -103,23 +94,24 @@ test.each([390, 1440])(
       place: { screen: 'home' },
       choices: [FIND_AN_OPPONENT, ...PLAY_CHOICES],
     });
-    const primary = view.container.querySelectorAll(
-      '[data-testid^="game-choice-"][data-emphasis="primary"]'
-    );
-    expect(primary).toHaveLength(1);
-    expect(primary[0]?.getAttribute('data-testid')).toBe(
-      'game-choice-multiplayer'
-    );
-    expect(primary[0]?.textContent).toContain('Find opponents');
-    expect(
-      view.getByTestId('game-choice-vs-human').getAttribute('data-emphasis')
-    ).toBeNull();
+    const choices = view
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('button'));
+    expect(choices).toHaveLength(4);
+    for (const choice of choices) {
+      expect(choice?.getAttribute('data-emphasis')).toBeNull();
+      expect(choice?.className).toBe(
+        view.getByTestId('game-choice-multiplayer').className
+      );
+    }
     expect(view.queryByText('Recommended')).toBeNull();
     view.unmount();
   }
 );
 
-test('the primary control is finding an opponent, else vs human, else puzzles', () => {
+// regression: game-menu-retired-emphasis-caller
+// regression: game-menu-puzzle-stats-not-quiet
+test('play and puzzle statistics remain peers in the supplied catalog order', () => {
   const puzzle: GameMenuChoiceView = {
     screen: 'puzzle',
     title: 'Solve puzzles',
@@ -130,24 +122,43 @@ test('the primary control is finding an opponent, else vs human, else puzzles', 
     title: 'History and stats',
     caption: 'Puzzle rating trend and game log',
   };
-  const leads = (choices: readonly GameMenuChoiceView[]): string | null => {
+  const destinations = (choices: readonly GameMenuChoiceView[]): string[] => {
     const view = menu({
       width: 390,
       lesson: undefined,
       place: { screen: 'home' },
       choices,
     });
-    const lead = view.container
-      .querySelector('[data-emphasis="primary"][data-testid^="game-choice-"]')
-      ?.getAttribute('data-testid');
+    const buttons = view
+      .getAllByRole('listitem')
+      .map((item) => item.querySelector('button'));
+    const statsChoice = view.getByTestId('game-choice-stats');
+    expect(statsChoice.getAttribute('data-emphasis')).toBeNull();
+    for (const button of buttons)
+      expect(button?.className).toBe(statsChoice.className);
+    const keys = buttons.map(
+      (button) => button?.getAttribute('data-testid') ?? ''
+    );
     view.unmount();
-    return lead ?? null;
+    return keys;
   };
-  expect(leads([FIND_AN_OPPONENT, PLAY_CHOICES[0]!, puzzle, stats])).toBe(
-    'game-choice-multiplayer'
-  );
-  expect(leads([PLAY_CHOICES[0]!, puzzle, stats])).toBe('game-choice-vs-human');
-  expect(leads([puzzle, stats])).toBe('game-choice-puzzle');
+  expect(
+    destinations([FIND_AN_OPPONENT, PLAY_CHOICES[0]!, puzzle, stats])
+  ).toEqual([
+    'game-choice-multiplayer',
+    'game-choice-vs-human',
+    'game-choice-puzzle',
+    'game-choice-stats',
+  ]);
+  expect(destinations([PLAY_CHOICES[0]!, puzzle, stats])).toEqual([
+    'game-choice-vs-human',
+    'game-choice-puzzle',
+    'game-choice-stats',
+  ]);
+  expect(destinations([puzzle, stats])).toEqual([
+    'game-choice-puzzle',
+    'game-choice-stats',
+  ]);
 });
 
 test('the other ways to play are full-width rows with their captions', () => {

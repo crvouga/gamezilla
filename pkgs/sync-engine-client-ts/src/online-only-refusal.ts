@@ -4,13 +4,11 @@ import type { MutationRegistry } from '@pkgs/sync-engine-shared-ts/mutations-typ
 import { storeRejection } from './mutation-upload-queue';
 import type { TableChangeBus } from './table-change-bus';
 
-/** The verdict an online-only action gets without a connection. */
 export const OFFLINE_REFUSAL = {
   code: 'OFFLINE',
   message: 'This action needs a connection.',
 } as const;
 
-/** The last action queued before the trouble began (`0`: none). */
 export async function lastQueuedSeq(
   db: SqlClient,
   clientId: string
@@ -22,24 +20,12 @@ export async function lastQueuedSeq(
   return Number(rows[0]?.seq ?? 0);
 }
 
-/**
- * Refuse the queued online-only actions taken after `afterSeq` with
- * {@link OFFLINE_REFUSAL}.
- *
- * An online-only action taken during a hiccup is accepted, because a hiccup
- * is not being offline. When the hiccup turns out to be a lost connection,
- * that action was in fact tried offline: it gets the offline verdict now and
- * never goes out later on its own. One taken before the trouble began was
- * sent while the connection worked; it keeps waiting for the server's verdict.
- */
-// regression: online-only-action-accepted-in-hiccup-never-settles
 export async function refuseQueuedOnlineOnly(args: {
   readonly db: SqlClient;
   readonly bus: TableChangeBus;
   readonly registry: MutationRegistry;
   readonly clientId: string;
   readonly now: () => number;
-  /** The last action queued before the trouble began; it and earlier ones keep waiting. */
   readonly afterSeq: number;
 }): Promise<void> {
   const queued = await args.db.query(sql<{ id: string; name: string }>`
@@ -72,14 +58,6 @@ export async function refuseQueuedOnlineOnly(args: {
   args.bus.emit(['sync_engine_mutations', 'sync_engine_write_rejections']);
 }
 
-/**
- * Online-only actions across a lost connection: when the trouble begins it
- * records the last action already queued; when the connection proves lost the
- * ones taken after it (while a hiccup looked like one) get the offline
- * verdict instead of waiting for a server that cannot answer. Their local
- * effect is repaired by the next sweep that reaches the server, as for any
- * refused write.
- */
 export function createOnlineOnlyRefusal(
   engine: {
     readonly db: SqlClient;
@@ -93,7 +71,6 @@ export function createOnlineOnlyRefusal(
   let before: Promise<number> = Promise.resolve(0);
   return {
     troubleBegan: () => {
-      // Unread, nothing counts as taken during the trouble: none is refused.
       before = lastQueuedSeq(engine.db, engine.getClientId()).catch(
         (error: unknown) => {
           onError(error);

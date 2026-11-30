@@ -15,8 +15,6 @@ const log = createLogger({ name: 'billing sync', now: wallClock.now });
 const cliHttp = createGlobalHttpClient();
 
 await syncBillingOffer({
-  // Apply only in a production environment (its env file's `protection`);
-  // every other environment validates the offer and stops.
   production: isProductionEnv(
     envFile(process.env['SECRETS_ENV']?.trim() || 'dev')
   ),

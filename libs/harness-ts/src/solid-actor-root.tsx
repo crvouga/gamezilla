@@ -1,15 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Solid root for one harness actor: the product `App` in embedded mode (memory
- * router, no document shortcuts) so many actors share one document, with the
- * actor's web browser drawn over it while a page is open.
- *
- * The memory history is created once per actor and owned by the caller,
- * outside the component: the multi-actor session unmounts a parked actor's
- * tree and remounts it on focus, and the route must survive that round trip.
- * It is also how the actor opens a link (`HarnessActor.openLink`).
- */
-
 import type {
   Client,
   ClientAppProps,
@@ -23,11 +11,9 @@ import type { HarnessBrowser } from './browser';
 
 import { HarnessBrowserSheet } from './browser-sheet';
 
-/** The app plus the actor's browser sheet, as one `App` component. */
 export function harnessActorApp(args: {
   readonly live: Client;
   readonly browser: HarnessBrowser;
-  /** Shadow-root the page's own CSS (a live document, not happy-dom). */
   readonly isolateStyles: boolean;
 }): Component<ClientAppProps> {
   const App = args.live.App;

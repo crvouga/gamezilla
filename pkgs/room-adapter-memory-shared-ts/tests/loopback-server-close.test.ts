@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { LoopbackRoomTransport } from '@pkgs/room-adapter-memory-shared-ts/loopback-transport';
 
-// regression: space-link-preview-orphaned-after-leave
 test('a server close notifies the client and permits a fresh registration', async () => {
   const connections = new Set<string>();
   const transport = new LoopbackRoomTransport({

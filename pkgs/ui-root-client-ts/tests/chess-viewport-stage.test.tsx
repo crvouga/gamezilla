@@ -3,7 +3,6 @@ import { GameBoardStage } from '@pkgs/ui-root-client-ts/game-board-stage';
 import { render } from '@solidjs/testing-library';
 import { createSignal, flush } from 'solid-js';
 
-/** Synthetic layout verifies the sizing adapter; hosted captures prove geometry. */
 function mountStage(input: {
   viewportWidth: number;
   viewportHeight: number;

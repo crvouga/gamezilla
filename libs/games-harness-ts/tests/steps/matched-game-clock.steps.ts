@@ -1,8 +1,3 @@
-/**
- * A matched game's clocks, as both people see them: seconds outside a daily
- * game, days in one, and a victory on time once a clock runs out.
- */
-
 import { expect } from 'bun:test';
 import { matchedClockObservation } from '@libs/game-matchmaking-harness-ts/matched-clock-observation';
 import { matchedClockReferenceAt } from '@libs/game-matchmaking-harness-ts/matched-game-wait';
@@ -31,7 +26,6 @@ import { firstMoveOf, firstMoves, pairedAt } from './matched-game';
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Check the stated clock instant and each device's later live display. */
 async function clocksSeen(
   w: HarnessWorld,
   unit: 'seconds' | 'days',

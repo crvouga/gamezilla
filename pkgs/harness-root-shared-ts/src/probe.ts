@@ -18,11 +18,6 @@ export type ProbeResult =
       readonly args: readonly unknown[];
     };
 
-/**
- * Probe an action: await enabled + weight (+ draw args when walk asks).
- * Never runs `act`. Shares a memo frame with other probes in the same step
- * when the caller wraps with pushMemoFrame.
- */
 export async function probe<S>(
   action: Action<S, unknown[]>,
   surface: S,
@@ -42,7 +37,6 @@ export async function probe<S>(
     const gen = await action.sample(surface);
     args = gen(rng as never) as unknown as readonly unknown[];
     if (!Array.isArray(args)) {
-      // Gen may return a single value or a tuple — normalize to args list.
       args = [args] as unknown as readonly unknown[];
     }
   }
@@ -50,7 +44,6 @@ export async function probe<S>(
   return { enabled: true, weight, args };
 }
 
-/** Resolve weight/enabled for every action under one shared memo frame. */
 export async function probeAll<S>(
   actions: readonly Action<S, unknown[]>[],
   surface: S,
@@ -82,7 +75,6 @@ export async function probeAll<S>(
   }
 }
 
-/** Helper for enabled/weight that go through memo when a frame is active. */
 export async function readThroughMemo<A extends unknown[], T>(
   fn: (s: never, ...args: A) => T | Promise<T>,
   surface: unknown,

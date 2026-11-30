@@ -40,7 +40,6 @@ test('Bob reads the provider after its main document is ready despite the earlie
   event('Page.frameStoppedLoading', 'child');
   expect(await document()).toBeNull();
   event('Page.domContentEventFired');
-  // A stale title can now be resolved by checking the real visible form.
   expect(await document()).toEqual({
     origin: 'http://google.test',
     title: 'Account',

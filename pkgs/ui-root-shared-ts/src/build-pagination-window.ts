@@ -2,12 +2,6 @@ export type PaginationWindowItem =
   | { readonly type: 'page'; readonly pageIndex: number }
   | { readonly type: 'ellipsis'; readonly id: 'start' | 'end' };
 
-/**
- * Build the middle page-number strip for pagination controls.
- * When `pageCount` is small, every page is listed. Otherwise a window of
- * `siblingCount` pages on each side of the current page is shown, with
- * ellipsis markers when the window does not reach an edge.
- */
 export function buildPaginationWindow(
   pageIndex: number,
   pageCount: number,
@@ -38,7 +32,6 @@ export function buildPaginationWindow(
   return items;
 }
 
-/** Stable identity for a window item (list keys). */
 export function paginationWindowItemKey(item: PaginationWindowItem): string {
   return item.type === 'ellipsis'
     ? `ellipsis-${item.id}`

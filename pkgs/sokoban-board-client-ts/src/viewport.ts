@@ -5,8 +5,6 @@ export const fit: View = { scale: 1, x: 0, y: 0 };
 const clamp = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, n));
 
-/** Coordinates are fractions of the visible board. Preserve the world point
- * beneath the old midpoint at the new one, until an edge reaches the frame. */
 export function navigate(
   view: View,
   from: Point,

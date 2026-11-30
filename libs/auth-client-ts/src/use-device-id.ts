@@ -8,7 +8,6 @@ import { useCreateId } from '@pkgs/uuid-client-ts/solid';
 import { isUuid } from '@pkgs/uuid-shared-ts/uuid';
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 
-/** The id minted for each store that had none, so every reader names one. */
 const mintedIds = new WeakMap<SecureStorageStore, string>();
 
 function mintedIdFor(store: SecureStorageStore, createId: () => string) {
@@ -19,13 +18,10 @@ function mintedIdFor(store: SecureStorageStore, createId: () => string) {
   return id;
 }
 
-/** Empty until storage hydrates; mints at most one id per shared store. */
 export function useDeviceId(): Accessor<string> {
   const store = useSecureStorageStore();
   const createId = useCreateId();
   const item = createSecureStorageItem(DEVICE_ID_KEY);
-  // A hydrated store without an id has one from this moment: whatever reads
-  // the id as hydration shows already sees it. Saving it follows below.
   const deviceId = createMemo(() => {
     const value = item.value();
     if (value !== null && isUuid(value)) return value;

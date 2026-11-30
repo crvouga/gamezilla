@@ -10,7 +10,6 @@ import {
   turnSentence,
 } from './battleship-copy';
 
-/** The latest shot and whose turn it is, in words; `viewer` is `null` for a watcher. */
 export function statusText(
   battle: BattleshipPosition,
   viewer: GameSide | null
@@ -24,8 +23,6 @@ export function statusText(
       : shotSentence(shot, shooter === viewer ? null : sideName(shooter));
   if (fired === '')
     return turnSentence({ turn: battle.turn, winner: battle.winner, viewer });
-  // After the shot's own sentence the viewer's turn needs no more than
-  // "Your turn.", so a sinking still fits one line on a phone.
   const yours = battle.winner === null && viewer === battle.turn;
   return yours
     ? `${fired} ${ownTurnAfterShot()}`

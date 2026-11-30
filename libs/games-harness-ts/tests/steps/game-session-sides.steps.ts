@@ -15,7 +15,6 @@ import {
 } from './game-session-set-up-world';
 import { spaceLinkOf, view } from './game-world';
 
-// Choosing a bot for a side is choosing how strongly it plays.
 When(
   '{actor} assigns a bot to the {gameSide}',
   async (w, actor: string, side: GameSessionSide) =>
@@ -46,8 +45,6 @@ When(
       await choose(w, actor, { operation: 'claim', side });
       return;
     }
-    // Someone outside the space has no game session to claim from, so the
-    // claim is sent as a modified device would.
     const game = await current(w);
     await w.s.apply(attemptGameSessionBoundary, actor, {
       spaceId: (await spaceLinkOf(w)).split('/space/')[1] ?? '',
@@ -102,7 +99,6 @@ Then(
 Then(
   'the {gameSide} has at most one participant',
   async (w, side: GameSessionSide) => {
-    // Everyone in the scenario, as each of their own devices sees it.
     const holders: string[] = [];
     for (const person of ['alice', 'bob', 'carol'])
       if ((await w.s.read(sideShownTo, person)) === side) holders.push(person);
@@ -110,8 +106,6 @@ Then(
   }
 );
 
-// Someone not yet in the space joins it to watch; anyone shown the custom
-// games stays as they are.
 Given('{actor} is watching the game session', async (w, actor: string) => {
   await inSpace(w, actor);
   const seen = await view(w, actor);

@@ -69,7 +69,6 @@ test('a backend that resets the connection is a bad gateway, not a failed run', 
   }
 });
 
-/** A network that costs nothing to wait on and remembers every wait it was asked for. */
 function recordedNetwork(ms: number): {
   readonly latency: { readonly ms: number; sleep(ms: number): Promise<void> };
   readonly waits: number[];
@@ -88,7 +87,6 @@ function recordedNetwork(ms: number): {
 }
 
 test('an edge latency delays a request and its answer, as a network does', async () => {
-  // regression: deploy-health-escaped-pull-request
   const backend = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
@@ -111,7 +109,6 @@ test('an edge latency delays a request and its answer, as a network does', async
 });
 
 test('an edge latency delays every socket frame each way and keeps frames in order', async () => {
-  // regression: deploy-health-escaped-pull-request
   const backend = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
@@ -150,7 +147,6 @@ test('an edge latency delays every socket frame each way and keeps frames in ord
     socket.send('second');
     await both;
     expect(replies).toEqual(['first', 'second']);
-    // The upgrade, then each frame there and back.
     expect(network.waits.length).toBeGreaterThanOrEqual(5);
     expect(new Set(network.waits)).toEqual(new Set([50]));
   } finally {

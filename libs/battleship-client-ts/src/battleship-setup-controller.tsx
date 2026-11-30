@@ -35,7 +35,6 @@ import { hullEdges } from './battleship-hull';
 export type SetupController = {
   readonly pickup: (cell: string) => FleetDrag | undefined;
   readonly draft: Accessor<Draft>;
-  /** The ship a cell press places: the one chosen, else the next to place. */
   readonly selected: Accessor<ShipId | null>;
   readonly orientation: Accessor<Orientation>;
   readonly refusal: Accessor<string | null>;
@@ -124,7 +123,6 @@ function placementInstruction(
   return t`${name}: ${length} cells ${direction}. Tap its first cell to place it or drag to preview placement.`;
 }
 
-/** Why the spot under the pointer is refused, said where guidance is. */
 function previewRefusal(
   draft: Draft,
   ship: ShipId | null,
@@ -140,7 +138,6 @@ function previewRefusal(
     : t`${reason} Choose another bow cell or rotate.`;
 }
 
-/** Commits an accepted change; a refused one only says why. */
 function commit(
   state: SetupState,
   ship: ShipId,
@@ -195,7 +192,6 @@ function setupActions(state: SetupState): SetupActions {
   };
 }
 
-/** The setup board's state: what is chosen, previewed and refused. */
 export function createSetupController(
   props: GameSetupBoardProps
 ): SetupController {

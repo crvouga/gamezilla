@@ -1,7 +1,3 @@
-# Public hostnames onto the Workers `wrangler deploy` just shipped. Runs after
-# the Worker deploys (`@libs/infra#apply:edge`) because a custom domain needs
-# its script to exist.
-
 data "cloudflare_zone" "this" {
   filter = {
     name    = var.cloudflare.zone_name
@@ -19,11 +15,6 @@ module "edge" {
       web  = { hostname = var.hosts.web, service = var.worker.name }
       apex = { hostname = var.hosts.apex, service = var.worker.name }
     },
-    # The OAuth callback Google calls (`/api/auth/callback/<provider>`),
-    # served by the product Worker. Cloudflare refuses to attach a hostname
-    # another Worker holds (409), so an env that takes it over imports the
-    # existing domain (`imports.edge.custom_domains`); the plan then replaces
-    # it, because `service` cannot change in place.
     var.hosts.auth == null ? {} : {
       auth = { hostname = var.hosts.auth, service = var.worker.name }
     },

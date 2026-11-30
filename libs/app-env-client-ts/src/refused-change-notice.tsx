@@ -1,19 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Tells the person, where the change lives, about a change that showed at
- * once on this device and was then refused, so the device undid it (a
- * rename made offline under rules that changed meanwhile, say). Without it
- * the change would just quietly revert. It is a quiet inline `Notice` in the
- * screen's own flow — never a banner or a floating note over every screen —
- * and it stays until the person dismisses it, which acknowledges the refusal
- * here and wherever it is kept.
- *
- * - `RefusedChangeNotice` shows the oldest unheard refusal among the given
- *   changes (the space screen passes the space's changes, and so on).
- * - `OtherRefusedChanges` lists every refusal no screen tells in context,
- *   for Settings › Sync.
- */
-
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useUnheardRefusals } from '@pkgs/sync-engine-client-ts/use-unheard-refusals';
 import type { WriteRefusal } from '@pkgs/sync-engine-client-ts/write-outcome-reads';
@@ -27,13 +11,10 @@ import {
 } from './refused-change-copy';
 
 export type RefusedChanges = {
-  /** The unheard refusals this place tells, oldest first. */
   readonly refusals: Accessor<readonly WriteRefusal[]>;
-  /** Puts one away: hidden here at once, and acknowledged. */
   readonly dismiss: (refusal: WriteRefusal) => void;
 };
 
-/** The unheard refusals whose change `tells` names, live. */
 export function useRefusedChanges(
   tells: (mutationName: string | null) => boolean
 ): RefusedChanges {

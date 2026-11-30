@@ -9,11 +9,9 @@ export type StoredMembership = {
   readonly current_period_end: string | null;
 };
 
-/** Reads of the account's `billing_subscriptions` projection rows. */
 export class MembershipRepository {
   constructor(private readonly tx: SqlTx) {}
 
-  /** The row that governs the account, at whichever provider it is. */
   async governing(accountId: string): Promise<StoredMembership | null> {
     const rows = await this.tx.query(sql<StoredMembership>`
       SELECT provider, status, current_period_end

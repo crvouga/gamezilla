@@ -17,9 +17,7 @@ function spawnDetached(cmd: string, args: readonly string[]): void {
   try {
     const child = spawn(cmd, [...args], { stdio: 'ignore', detached: true });
     child.unref();
-  } catch {
-    // Missing dialog/sound helpers must not mask the test failure.
-  }
+  } catch {}
 }
 
 function commandExists(cmd: string): boolean {
@@ -98,7 +96,6 @@ function showFailureDialog(notice: PbtFailureNotice): void {
   }
 }
 
-/** Sound + native alert so long local runs fail visibly. Opt out with PBT_FAIL_LOUD=0. */
 export function notifyPbtFailure(notice: PbtFailureNotice): void {
   if (!shouldFailLoud()) return;
   playFailureSound();

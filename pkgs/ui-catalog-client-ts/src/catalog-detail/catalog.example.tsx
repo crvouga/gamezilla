@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { CatalogDetail } from '@pkgs/ui-catalog-client-ts/catalog-detail';
 import { CatalogList } from '@pkgs/ui-catalog-client-ts/catalog-list';
 import type { CatalogItem } from '@pkgs/ui-root-shared-ts/catalog-item';

@@ -90,7 +90,6 @@ function scorePoint(
   };
 }
 
-/** Pong owns only mechanics; the shared fixed-step engine owns time, input ordering and execution. */
 export function createPongStep(
   config: PongConfig
 ): SimulationStep<PongState, PongInput> {

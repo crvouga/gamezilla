@@ -4,10 +4,6 @@ import { bringToFront } from '@libs/harness-ts/observations';
 import { soundSourceKey } from '@libs/harness-ts/sound-source';
 import { soundAssetUrls } from '@pkgs/sounds-shared-ts/sound-urls';
 
-/**
- * Whether a person's multiplayer screen shows one multiplayer clock as low
- * on time; null while that clock is not on their screen.
- */
 export async function shownMultiplayerClockLow(
   s: ProductHarness,
   actor: string,
@@ -19,10 +15,6 @@ export async function shownMultiplayerClockLow(
   return (await clock.attribute('data-low')) === 'true';
 }
 
-/**
- * How many times this device has sounded the low on time warning: its
- * actual playback calls, never a player's status.
- */
 export async function lowOnTimeWarningsHeard(
   s: ProductHarness,
   actor: string

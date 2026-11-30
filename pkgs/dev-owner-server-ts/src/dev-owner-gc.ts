@@ -1,4 +1,4 @@
-// @io-wall-ok — signals only checkout-owned processes, including reparented session leaders.
+// @io-wall-ok
 import { realpathSync } from 'node:fs';
 import { stopDevResources } from './dev-owner-resources';
 import {
@@ -76,7 +76,6 @@ function selectOwned(
   onlyBoot?: string
 ): OwnedProcess[] {
   const boots = ownerRecords<OwnerBoot>(root, 'boot-');
-  // A boot whose launcher is gone is abandoned, its supervisor included.
   const live = new Set(
     boots.filter((boot) => bootAttended(boot, rows)).map((boot) => boot.id)
   );
@@ -97,7 +96,6 @@ function selectOwned(
     intentional,
     onlyBoot,
   });
-  // Snapshot descendants before signalling; never cross an explicit foreign stamp.
   for (const parent of selected.values()) {
     for (const row of rows) {
       if (
@@ -150,9 +148,7 @@ function signalRows(
       continue;
     try {
       process.kill(-group, signal);
-    } catch {
-      /* exited */
-    }
+    } catch {}
   }
   for (const row of rows) {
     const now = current.find((entry) => sameProcess(entry, row));
@@ -162,9 +158,7 @@ function signalRows(
     );
     try {
       process.kill(row.pid, signal);
-    } catch {
-      /* exited */
-    }
+    } catch {}
   }
 }
 
@@ -189,7 +183,6 @@ export async function gcDevOwner(
   }
   signalRows(rows, 'SIGTERM', snapshot, report);
   await Bun.sleep(2000);
-  // Include processes born during shutdown as well as the original snapshot.
   const remaining = processSnapshot();
   const targets = [
     ...new Map(

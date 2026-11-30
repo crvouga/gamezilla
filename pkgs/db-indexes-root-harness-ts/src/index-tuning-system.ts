@@ -1,13 +1,3 @@
-/**
- * Index tuning as the team sees it: one reconciler over an in-memory
- * {@link HarnessDb} on a virtual clock. The team declares lookups (a workload
- * manifest), tuning runs (`reconcileIndexes`), days pass, lookups use tuned
- * indexes, and the team keeps an index of its own. The standing
- * {@link tuningInvariantsHold} property checks the reconciler's safety
- * invariants after every action. `tests/index-tuning.property.test.ts` runs
- * it beside a reference model of the tuning rules.
- */
-
 import type { Config } from '@pkgs/db-indexes-root-shared-ts/config';
 import { fingerprintSql } from '@pkgs/db-indexes-root-shared-ts/fingerprint';
 import { isOwnedName } from '@pkgs/db-indexes-root-shared-ts/naming';
@@ -26,7 +16,6 @@ import { createHarnessClock } from './clock';
 import { HarnessDb } from './db';
 import { checkInvariantsAsync } from './invariants';
 
-/** A lookup the team can declare, by the notes field it finds them by. */
 export type Lookup = 'notesByAuthor' | 'notesByOwner';
 
 export const LOOKUPS: readonly Lookup[] = ['notesByAuthor', 'notesByOwner'];
@@ -40,7 +29,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_PER_TABLE = 6;
 const TEAM_INDEX_NAME = 'ix_notes_title';
 
-/** Tuning settings: a one-day retirement window, every table worth tuning. */
 export const TUNING_CONFIG: Partial<Config> = {
   minTableRows: 1,
   createEstimatedMs: 10,
@@ -87,7 +75,6 @@ function lookupOfField(field: string | undefined): Lookup {
   return lookup;
 }
 
-/** The tuned index each lookup has, by its name. */
 async function tunedIndexByLookup(
   s: IndexTuning
 ): Promise<Map<Lookup, string>> {
@@ -100,12 +87,10 @@ async function tunedIndexByLookup(
   return out;
 }
 
-/** The lookups that have a tuned index. */
 export async function tunedLookups(s: IndexTuning): Promise<Lookup[]> {
   return [...(await tunedIndexByLookup(s)).keys()].sort();
 }
 
-/** The lookups whose tuned index is retiring. */
 export async function retiringLookups(s: IndexTuning): Promise<Lookup[]> {
   const byLookup = await tunedIndexByLookup(s);
   const metas = await s.tuner.db.readOwnedMeta();
@@ -118,7 +103,6 @@ export async function retiringLookups(s: IndexTuning): Promise<Lookup[]> {
     .sort();
 }
 
-/** How many times each tuned index has been used, by its lookup. */
 export async function usesByLookup(
   s: IndexTuning
 ): Promise<Map<Lookup, number>> {
@@ -131,23 +115,19 @@ export async function usesByLookup(
   return out;
 }
 
-/** Whether the team's own index is there. */
 export async function teamIndexKept(s: IndexTuning): Promise<boolean> {
   const indexes = await s.tuner.db.introspectIndexes();
   return indexes.some((ix) => ix.name === TEAM_INDEX_NAME);
 }
 
-/** How many changes the last tuning run made (0 before any run). */
 export function lastTuningChanges(s: IndexTuning): number {
   return s.tuner.lastReport?.plan.actions.length ?? 0;
 }
 
-/** Every tuned index's name, in order — the tuning outcome replay compares. */
 export function tunedIndexNames(s: IndexTuning): string[] {
   return s.tuner.db.getOwnedIndexNames().sort();
 }
 
-/** The team declares exactly these lookups. */
 export const declare = defineAction({
   name: 'declare',
   act: (s: IndexTuning, lookups: readonly Lookup[]) => {
@@ -155,7 +135,6 @@ export const declare = defineAction({
   },
 });
 
-/** One tuning run over the declared lookups. */
 export const tune = defineAction({
   name: 'tune',
   act: async (s: IndexTuning) => {
@@ -176,7 +155,6 @@ export const daysPass = defineAction({
   },
 });
 
-/** The lookup finds its answer through its tuned index once. */
 export const use = defineAction({
   name: 'use',
   act: async (s: IndexTuning, lookup: Lookup) => {
@@ -186,7 +164,6 @@ export const use = defineAction({
   },
 });
 
-/** The team adds an index of its own. */
 export const keepOwnIndex = defineAction({
   name: 'keepOwnIndex',
   act: (s: IndexTuning) => {
@@ -204,11 +181,6 @@ export const keepOwnIndex = defineAction({
   },
 });
 
-/**
- * The reconciler's safety invariants: only owned names in the owned set and
- * in what the last run executed, no unique owned index, the per-table
- * budget, and no retiring index dropped after it was used.
- */
 export const tuningInvariantsHold = defineProperty({
   name: 'tuning-invariants',
   check: async (s: IndexTuning) => {
@@ -232,7 +204,6 @@ export const tuningInvariantsHold = defineProperty({
   },
 });
 
-/** One reconciler over two 50 000-row tables, nothing declared yet. */
 export const indexTuningSystem = defineSystem<IndexTuning>({
   name: 'db-indexes.index-tuning',
   create(session) {

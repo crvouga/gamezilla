@@ -1,7 +1,3 @@
-/**
- * Fast-path bulk writer for the chess puzzle seed.
- */
-
 import type { CatalogueRow } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import { insertNewCatalogueRows } from '@libs/game-puzzle-shared-ts/puzzle-catalogue';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
@@ -21,7 +17,6 @@ import { partitionPuzzleBatch } from './puzzle-ingest';
 import type { PuzzleSeedReporter } from './reporter';
 import type { PuzzleBatchEntry } from './row';
 
-/** Stored rows sharing an id or a position key with the batch. */
 async function readExistingKeys(
   tx: Pick<SqlTx, 'query'>,
   rows: readonly CatalogueRow[]
@@ -131,11 +126,6 @@ export class PuzzleSeedFastPath {
     return new Promise((res) => timers.setTimeout(res, ms));
   }
 
-  /**
-   * Bulk insert validated puzzle rows, skipping ids already stored and
-   * position + solution duplicates (§23). `ON CONFLICT DO NOTHING` stays as
-   * the backstop for both unique keys.
-   */
   async insertPuzzleTableRows(
     rows: readonly CatalogueRow[],
     io: InsertPuzzleTableRowsIo

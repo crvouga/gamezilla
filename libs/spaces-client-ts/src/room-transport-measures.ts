@@ -8,7 +8,6 @@ const roundTrip = createMetric({
   dimensions: {},
 });
 
-/** One aggregate series across rooms; no URL, topic, identity or game label. */
 export function roomRoundTrip(milliseconds: number): void {
   roundTrip(milliseconds / 1000, {});
 }

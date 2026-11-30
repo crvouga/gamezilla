@@ -1,7 +1,6 @@
 import type { LogEntry } from '@pkgs/room-root-shared-ts/types';
 import { MemoryRoomStorage } from './memory-room-storage';
 
-/** Engine storage with read counters and strict append sequencing. */
 export class CountingRoomStorage extends MemoryRoomStorage {
   lastSeqReads = 0;
 

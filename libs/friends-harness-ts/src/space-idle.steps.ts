@@ -56,7 +56,6 @@ async function ensureOtherDevice(w: HarnessWorld, actor: Actor): Promise<void> {
   await w.s.apply(returnToTabs, device);
 }
 
-/** Put `actor`'s other device, signed in to their account, in their space. */
 export async function putOtherDeviceInSpace(
   w: HarnessWorld,
   actor: Actor
@@ -67,8 +66,6 @@ export async function putOtherDeviceInSpace(
   if (link === null) throw new Error(`${actor} is not in a space`);
   const device = otherDevice(actor);
   await w.s.apply(joinViaLink, device, link);
-  // Joining is something they did. Wait until that arrival is recorded,
-  // before any later quiet time, or the stamp lands during the quiet wait.
   await w.s.until((s) => ownActivityAt(s, device), {
     pred: (at) => at !== null,
     maxMs: 20_000,
@@ -188,8 +185,6 @@ When(
 );
 
 Given("{actor}'s other device is in the space", async (w, actor: Actor) => {
-  // The same sentence is also the check that they stayed. Once this scenario
-  // has placed them, a later use only reads that they are still there.
   if (w.memo.get(otherDevicePlacedKey(actor)) === true) {
     expect(await w.s.read(activeSpaceVisible, otherDevice(actor))).toBe(true);
     return;

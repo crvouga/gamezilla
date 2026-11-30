@@ -4,7 +4,6 @@ import { rulesTrail } from './game-puzzle-laws';
 import type { TurnHarnessGame } from './harness-game';
 import type { PuzzleFixture } from './known-puzzles';
 
-/** A named point in the author's line, including its supplied position. */
 export function knownPuzzleLinePoint(
   game: TurnHarnessGame,
   fixture: PuzzleFixture,
@@ -27,7 +26,6 @@ export function knownPuzzleLinePoint(
   return { move, of: end, position };
 }
 
-/** The authored position one recorded action before the reached frontier. */
 export function knownPuzzlePreviousPoint(
   game: TurnHarnessGame,
   fixture: PuzzleFixture,

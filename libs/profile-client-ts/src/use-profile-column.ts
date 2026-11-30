@@ -11,10 +11,6 @@ export const ProfileField = {
 
 export type ProfileFieldKey = keyof typeof ProfileField;
 
-/**
- * Profile column for `profileId`. Uses {@link createQuery} (same display/cache
- * path as other account UI). Pass an accessor so the id stays reactive.
- */
 export function useProfileColumn(
   profileId: Accessor<string>,
   field: ProfileFieldKey

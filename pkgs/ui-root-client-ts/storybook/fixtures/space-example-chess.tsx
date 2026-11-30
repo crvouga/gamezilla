@@ -7,27 +7,19 @@ import type {
   SpacePersonData,
 } from '../../src/space-types';
 
-/** A chess side. */
 export type SpaceExampleChessSide = 'White' | 'Black';
 
-/**
- * Sides by story person id, never by the `you` / `host` flags (the stories
- * flip those when the viewer is the host): bob, the host, plays White; the
- * guest, `you` (named ana), plays Black.
- */
 const SIDE_OF_ID: Readonly<Record<string, SpaceExampleChessSide>> = {
   bob: 'White',
   you: 'Black',
 };
 
-/** The side a person plays in the Chess example; none for anyone else. */
 export function spaceExampleChessSide(
   person: SpacePerson
 ): SpaceExampleChessSide | undefined {
   return SIDE_OF_ID[person.id];
 }
 
-/** A side drawn as its king, kept as a text glyph (never an emoji). */
 export function spaceExampleChessSideLook(
   side: SpaceExampleChessSide
 ): GameSeatLook {
@@ -40,10 +32,6 @@ const CLOCK_MINUTES: Readonly<Record<string, number>> = {
   '30': 30,
 };
 
-/**
- * Chess as a space's game while it is set up: two players, no bots, a mode
- * and a clock; each person's data line is their side and their clock.
- */
 export function spaceExampleChessSetup(): SpaceGame {
   const [mode, setMode] = createSignal('custom');
   const [clock, setClock] = createSignal('10');

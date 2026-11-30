@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { RootErrorBoundary } from '@libs/app-root-client-ts/root-error-boundary';
@@ -128,9 +127,9 @@ test('a denied clipboard write keeps recovery usable and shows a retryable error
 });
 
 test('reload invokes the host reload action', () => {
-  const reload = spyOn(globalThis.location, 'reload').mockImplementation(() => {
-    /* Record reload without navigating the test host. */
-  });
+  const reload = spyOn(globalThis.location, 'reload').mockReturnValue(
+    undefined
+  );
   try {
     mountCrash();
     fireEvent.click(screen.getByRole('button', { name: 'Reload app' }));
@@ -174,7 +173,6 @@ test('a screen that crashes again on Try again still offers a way to Spaces', ()
 
 const TRACE_ID = '4bf92f3577b34da6a3ce929d0e0e4736';
 
-/** A tracer whose every span carries {@link TRACE_ID}, as a live exporter would. */
 function installTracer(): void {
   const span = () =>
     trace.wrapSpanContext({

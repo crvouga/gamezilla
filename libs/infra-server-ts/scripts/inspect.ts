@@ -1,16 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — process entry: DuckDB UI inspect launcher (env from secrets-run).
-/**
- * Boots DuckDB UI wired to **every** environment (one per
- * `tofu/envs/<env>.tfvars.json`) at once:
- * - Postgres: `pg_<env>` (each env that has a DATABASE_URL)
- * - S3: `s3_<env>` (+ macro `s3_<env>_objects()`)
- *
- * Env names become SQL identifiers with `-` → `_`.
- *
- * Launch: `bun run inspect` (secrets-run for Infisical auth; every env loaded
- * via secret admin). Do not run bare.
- */
+// @io-wall-ok
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -119,9 +108,7 @@ function registerCleanup(tmpDir: string): void {
   const cleanup = (): void => {
     try {
       removeTree(tmpDir);
-    } catch {
-      // best-effort
-    }
+    } catch {}
   };
   process.on('exit', cleanup);
   process.on('SIGINT', () => {

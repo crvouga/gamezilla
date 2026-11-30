@@ -1,17 +1,3 @@
-/**
- * Individual DDL statements that install SQLite JSON1-shaped functions on
- * Postgres. Ordered so helpers exist before dependents. Each statement is
- * run via {@link unsafe} (function bodies contain `;`).
- *
- * `LANGUAGE sql` over `#>` / `jsonb_set` / `jsonb_each` — works on real
- * Postgres and `@crvouga/mockingbird-service-postgres` (no PL/pgSQL / jsonpath).
- *
- * Common call shapes match SQLite (`json_extract(col, '$.a')`). Postgres
- * type-name collisions (`json`) and VARIADIC quirks are avoided.
- *
- * @internal
- */
-
 export const SQLITE_JSON_INSTALL_STATEMENTS: readonly string[] = [
   `
 CREATE OR REPLACE FUNCTION sqlite_json_atom_text(v jsonb)
@@ -329,11 +315,6 @@ $fn$
 `.trim(),
 ];
 
-/**
- * `json_valid` needs PL/pgSQL `EXCEPTION` on real Postgres. mockingbird-postgres has
- * no PL/pgSQL — use this `LANGUAGE sql` stand-in (invalid JSON may throw at
- * call sites instead of returning false).
- */
 export const SQLITE_JSON_VALID_SQL_FOR_MEM = `
 CREATE OR REPLACE FUNCTION json_valid(p_text text)
 RETURNS boolean
@@ -347,7 +328,6 @@ AS $fn$
 $fn$
 `.trim();
 
-/** Statements safe to `exec` on `@crvouga/mockingbird-service-postgres` (no PL/pgSQL). */
 export function sqliteJsonInstallStatementsForMockingbirdPostgres(): readonly string[] {
   return SQLITE_JSON_INSTALL_STATEMENTS.map((statement) =>
     statement.includes('LANGUAGE plpgsql') &&

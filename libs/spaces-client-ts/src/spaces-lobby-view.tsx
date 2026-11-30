@@ -16,7 +16,6 @@ import { SpaceCardTileView } from './space-card-tile-view';
 import type { SpaceCardData } from './space-card-view';
 import { SpaceCardView } from './space-card-view';
 
-/** The lobby is still reading, or has answered. */
 export type SpacesLobbyStatus = 'loading' | 'ready';
 
 export type SpacesLobbyViewProps = {
@@ -29,11 +28,6 @@ export type SpacesLobbyViewProps = {
   readonly onOpenSpace: (spaceId: string) => void;
 };
 
-/**
- * Nothing to list yet. The screen's own New space (the header's button, a
- * phone's floating one) is the one way to start: the empty state says where
- * it is rather than offering a second button beside it.
- */
 function SpacesEmptyState(): JSX.Element {
   return (
     <EmptyState
@@ -49,7 +43,6 @@ function SpacesEmptyState(): JSX.Element {
   );
 }
 
-/** "Hosting 2 spaces": the title of the viewer's own group. */
 function SpacesHostingCount(props: { readonly count: number }): JSX.Element {
   return (
     <Plural
@@ -60,11 +53,6 @@ function SpacesHostingCount(props: { readonly count: number }): JSX.Element {
   );
 }
 
-/**
- * A group's title over its cards, on the page's own edge (the edge the
- * screen's title starts on), at the size every page's section titles take
- * ("Needs you", "Who's here"): never a faint eyebrow over the cards.
- */
 function SpacesGroupHeading(props: {
   readonly title: JSX.Element;
   readonly testId?: string | undefined;
@@ -76,11 +64,6 @@ function SpacesGroupHeading(props: {
   );
 }
 
-/**
- * A group's cards two by two, each one column wide: a lone card, or the
- * last of an odd group, keeps its column on the page's leading edge
- * instead of stretching across the page.
- */
 function SpacesCardGrid(props: {
   readonly spaces: readonly SpaceCardData[];
   readonly onOpenSpace: (spaceId: string) => void;
@@ -99,11 +82,6 @@ function SpacesCardGrid(props: {
   );
 }
 
-/**
- * One group of the lobby: its label above one panel of space rows, or on
- * desktop above a two-column grid of cards, so the page uses its width for
- * the faces of who is in each space instead of stretching rows.
- */
 function SpacesGroup(props: {
   readonly title: JSX.Element;
   readonly titleTestId?: string | undefined;
@@ -135,11 +113,6 @@ function SpacesGroup(props: {
   );
 }
 
-/**
- * The spaces the viewer hosts, under "Hosting N spaces". While the count has
- * answered but no hosted card has (a card waits on its host), the label
- * still says how many the viewer hosts.
- */
 function HostedSpaces(props: {
   readonly count: number;
   readonly spaces: readonly SpaceCardData[];

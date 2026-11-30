@@ -2,35 +2,22 @@ import { DEFAULT_LOCAL_PREVIEW_API_ORIGIN } from '@libs/app-config-shared-ts/loc
 import { apiHost } from '@libs/product-identity-shared-ts/brand-hosts';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 
-/**
- * Production API Worker hostname(s). Development must not target these unless
- * {@link productionApiUrlTigerExceptionEnabled} (Tiger Style: fail loud, never silent drift to prod).
- */
 export const PRODUCTION_API_HTTP_HOSTNAMES: readonly string[] = [apiHost()];
 
 function isProductionApiHttpHostname(hostname: string): boolean {
   return PRODUCTION_API_HTTP_HOSTNAMES.includes(hostname);
 }
 
-/** Vite sets `import.meta.env.DEV === true` only in development builds. */
 function isViteDevelopmentBundle(): boolean {
   const env = import.meta.env as { DEV?: boolean };
   return env.DEV === true;
 }
 
-/** Opt-in escape hatch for rare check / incident tooling (must be explicit `1`). */
 export function productionApiUrlTigerExceptionEnabled(): boolean {
   const env = import.meta.env as { VITE_ALLOW_PRODUCTION_API_URL?: string };
   return env.VITE_ALLOW_PRODUCTION_API_URL === '1';
 }
 
-/**
- * Tiger invariant: block production API origin in local / dev contexts unless
- * {@link productionApiUrlTigerExceptionEnabled}.
- *
- * - `forbid-prod-on-this-machine`: any process (e.g. `setup-env.ts` writing `.env.local`).
- * - `forbid-prod-in-dev-bundle`: only when `DEV` is true (shipped production bundles exempt).
- */
 export function assertTigerPolicyForResolvedApiOrigin(
   origin: string,
   policy: 'forbid-prod-on-this-machine' | 'forbid-prod-in-dev-bundle'
@@ -97,11 +84,6 @@ function readViteApiUrlOrigin(): string {
   return origin;
 }
 
-/**
- * Resolves the API base URL. Production web uses the inlined `VITE_API_URL`
- * (`https://api.<domain>`) — the SPA is on a separate origin from the API
- * Worker.
- */
 export function getServerBaseUrl(): string {
   return readViteApiUrlOrigin();
 }

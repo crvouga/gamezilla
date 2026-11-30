@@ -38,7 +38,6 @@ const results = new WeakMap<
 type Verdict = () => Promise<MutateResult | null>;
 type CommandArgs = () => Promise<Record<string, unknown>>;
 
-/** The harness's own client for an in-process device, which it holds itself. */
 async function sendInProcess(
   s: ProductHarness,
   actor: string,
@@ -79,11 +78,6 @@ async function sendInProcess(
   };
 }
 
-/**
- * A live browser's own client: the page sends the command, as its screen
- * does. The in-process client the harness also holds is not this device: it
- * never opens the person's database, so it has no identity bound to send as.
- */
 async function sendFromDevice(
   mutations: DeviceMutations,
   name: string,
@@ -98,7 +92,6 @@ async function sendFromDevice(
   };
 }
 
-/** Same client mutation boundary as the UI, including offline and pending verdicts. */
 export const sendMultiplayerCommand = scenarioAction({
   name: 'sendMultiplayerCommand',
   act: async (s, actor: string, command: MultiplayerCommand) => {
@@ -121,8 +114,6 @@ export const sendMultiplayerCommand = scenarioAction({
             commandArgs
           )
         : await sendFromDevice(device, command.name, commandArgs);
-    // Fine steps: a verdict arrives within milliseconds, and a coarser poll
-    // would spend clock time a multiplayer game's deadlines count.
     const result = await pollUntil(s, verdict, {
       maxMs: 5000,
       stepMs: 1,
@@ -146,15 +137,10 @@ export function multiplayerCommandReply(s: ProductHarness, actor: string) {
   return results.get(s)?.get(actor) ?? null;
 }
 
-/** A UI gesture starts afresh: an earlier command's verdict no longer speaks for it. */
 export function forgetMultiplayerReply(s: ProductHarness, actor: string): void {
   results.get(s)?.delete(actor);
 }
 
-/**
- * The refusal a person was last given on this device: the verdict of their
- * last command, or the reason on the denial the screen shows.
- */
 export async function multiplayerRefusalCode(
   s: ProductHarness,
   actor: string
@@ -177,11 +163,6 @@ export async function multiplayerRefusalCode(
   return tag?.match(/data-reason="([^"]+)"/)?.[1] ?? null;
 }
 
-/**
- * Whether the person was last invited to sign in: the refusal of their last
- * command, whose decision's way forward (as the shipped policy configures
- * it) is signing in, or the sign-in action on the denial the screen shows.
- */
 export async function multiplayerSignInInvited(
   s: ProductHarness,
   actor: string

@@ -1,9 +1,3 @@
-/**
- * Enrollment is automatic and complete: every registered game is in the
- * shared suites with production's very definitions, so no game can avoid
- * them by being left off a list.
- */
-
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

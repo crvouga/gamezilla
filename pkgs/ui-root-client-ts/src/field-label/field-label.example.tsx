@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { FieldLabel } from '@pkgs/ui-root-client-ts/field-label';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { TextInput } from '@pkgs/ui-root-client-ts/text-input';

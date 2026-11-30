@@ -1,6 +1,5 @@
 import type { GameRules } from '@pkgs/turn-game-shared-ts/game-rules';
 
-/** A finite counting game for catalog and formation contracts. */
 export function countingRules(id: string): GameRules {
   const position = (count: number) => `${id}:${count}`;
   return {

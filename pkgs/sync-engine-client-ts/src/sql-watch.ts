@@ -4,11 +4,6 @@ import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
 import type { TableChangeBus } from './table-change-bus';
 
-/**
- * Schedules watch listener notification. The default runs listeners
- * synchronously; a UI host may inject a lower-priority scheduler so
- * scroll/tap paint wins over snapshot apply (INP).
- */
 export type ScheduleNotify = (notify: () => void) => void;
 
 export const notifySynchronously: ScheduleNotify = (notify) => notify();
@@ -46,11 +41,6 @@ function logWatchError(error: unknown): void {
   console.warn(`SQL watch refresh failed: ${message}`);
 }
 
-/**
- * Event-driven SQL watch. Reads once immediately, then only after a relevant
- * post-commit table notification. Listener notifies run through the injected
- * {@link ScheduleNotify} (synchronous by default).
- */
 export function createSqlWatch<T extends Record<string, unknown>>(args: {
   readonly db: Pick<SqlClient, 'query'>;
   readonly bus: TableChangeBus;

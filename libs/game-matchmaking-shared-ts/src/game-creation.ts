@@ -57,11 +57,6 @@ async function shownRatings(
   );
 }
 
-/**
- * Starts one multiplayer game: White to move, both clocks full, White's 30
- * seconds for the first move running. Both people become its current game
- * and leave matchmaking until it ends.
- */
 async function initialMultiplayerGame(
   tx: SqlTx,
   input: NewMultiplayerGame,
@@ -161,7 +156,6 @@ async function insertGame(
       ${null}, ${null}, ${game.red_id}, ${game.blue_id}, ${game.red_ms}, ${game.blue_ms}, ${game.red_rating}, ${game.blue_rating}, ${null}, ${null}, ${null}, ${null}, ${game.setup_ready}, ${iso}, ${iso}, ${null})`);
 }
 
-/** Fills the declared seats atomically and publishes the one authoritative game. */
 export async function createMultiplayerGame(
   tx: SqlTx,
   input: NewMultiplayerGame,

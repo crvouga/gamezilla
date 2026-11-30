@@ -7,11 +7,6 @@ import { LoadingState } from '@pkgs/ui-root-client-ts/loading-state';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
 
-/**
- * Where opening the link stands: going to the person's space, stopped at
- * the hosting limit (`denial`), failed or stalled, or a link to a game that
- * offers no matchmaking.
- */
 export type MultiplayerLinkStatus =
   | 'opening'
   | 'limited'

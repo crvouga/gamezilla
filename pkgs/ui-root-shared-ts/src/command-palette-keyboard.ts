@@ -1,15 +1,8 @@
-/**
- * Framework-free selection math for the command palette list: arrows and
- * Tab / Shift+Tab wrap, Home / End jump. Escape / Enter are handled by the
- * palette itself.
- */
-
 export type PaletteNavKey = {
   key: string;
   shiftKey: boolean;
 };
 
-/** Index to select after `key`, or `null` when the key is not navigation. */
 export function nextPaletteSelection(args: {
   key: PaletteNavKey;
   current: number;
@@ -35,7 +28,6 @@ export function nextPaletteSelection(args: {
   }
 }
 
-/** Keep the selection inside `[0, count)` after the row set changes. */
 export function clampPaletteSelection(current: number, count: number): number {
   if (count <= 0) return 0;
   return Math.min(Math.max(current, 0), count - 1);

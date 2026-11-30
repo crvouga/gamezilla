@@ -1,12 +1,3 @@
-/**
- * Judge an SLO's burn-rate policies against a binding's measures, the way
- * `check` judges its objectives. Each distinct lookback window is measured
- * once (a measure is asked for that window's `startMs`..`endMs`), then every
- * policy is evaluated from the counts. This is what makes a live objective
- * file an alerting path of its own: a policy that fires fails its test, with
- * the response a person needs.
- */
-
 import type {
   AlertBundle,
   BurnTier,
@@ -32,16 +23,12 @@ import type {
 import { parseDuration, withinBounds } from './window';
 
 export type AlertResult = {
-  /** The evidence obligation: `alert:<slo>:<policy>`. */
   readonly id: string;
   readonly slo: string;
   readonly policy: string;
-  /** Quiet, or too little traffic to judge; false means a person must act. */
   readonly ok: boolean;
   readonly detail: string;
-  /** Nothing was counted at all: not ok, but nothing failed either. */
   readonly noEvidence?: true;
-  /** A firing policy's numbers and response, for whoever answers it. */
   readonly firing?: {
     readonly severity: string;
     readonly readings: readonly BurnReading[];
@@ -54,10 +41,6 @@ export function alertId(slo: string, policy: string): string {
   return `alert:${slo}:${policy}`;
 }
 
-/**
- * The file's own policies for an SLO when it names any, else the standard
- * ones (in `tiers` when the binding chooses them).
- */
 export function bundleFor(
   doc: OpenSloDoc,
   slo: Slo,
@@ -140,14 +123,12 @@ export async function measureAlerts(input: {
   );
 }
 
-/** One policy's verdict, with what a person needs when it fires. */
 function policyResult(input: {
   readonly slo: Slo;
   readonly policy: AlertPolicy;
   readonly evaluation: PolicyEvaluation;
   readonly target: number;
   readonly alerting: AlertingBinding;
-  /** Events over the objective's whole window. */
   readonly windowCounts: Counts;
 }): AlertResult {
   const { slo, policy, evaluation, target, alerting, windowCounts } = input;
@@ -181,10 +162,6 @@ function policyResult(input: {
       },
     };
   }
-  // Nothing in the policy's windows while the objective's window has events
-  // is quiet traffic, not missing evidence: a burn rate cannot be judged,
-  // and a failing test every quiet hour would bury a real one. Nothing in
-  // the objective's whole window is no evidence.
   if (evaluation.state === 'no-data' && windowCounts.total <= 0) {
     return {
       ...result(
@@ -245,7 +222,6 @@ function percent(share: number | null): string {
     : `${String(Math.round(share * 1000) / 10)}%`;
 }
 
-/** Good and total events a measurement holds inside `bounds`. */
 function countsOf(
   measurement: Measurement,
   bounds: { readonly startMs: number; readonly endMs: number }

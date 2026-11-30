@@ -1,5 +1,3 @@
-/** Ending sessions: signing out everywhere, and Apple acting on its side. */
-
 import { expect } from 'bun:test';
 import {
   signInWithApple,
@@ -26,7 +24,6 @@ import {
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { remember, signedInAccountKey } from '@libs/harness-ts/spec-world';
 
-/** The Apple Account these scenarios sign in with: not linked to Google. */
 const APPLE_ACCOUNT = 'icloud';
 const SIGNED_OUT_WAIT_MS = 150_000;
 const SECOND_MS = 1_000;

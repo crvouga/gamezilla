@@ -10,7 +10,6 @@ import {
   trailMark,
 } from '@libs/light-cycles-shared-ts/light-cycles-state';
 
-/** Alive riders sit on distinct in-bounds cells of their own trail. */
 export function shapeViolations(
   state: LightCyclesState,
   config: LightCyclesConfig
@@ -67,7 +66,6 @@ function riderViolations(
   return found;
 }
 
-/** Within a round, trails only grow and only alive riders move, one cell at most. */
 export function roundViolations(
   before: LightCyclesState,
   after: LightCyclesState
@@ -88,7 +86,6 @@ export function roundViolations(
   ];
 }
 
-/** Scores never fall and rise by one at most, only as a round ends with a survivor. */
 export function scoringViolations(
   before: LightCyclesState,
   after: LightCyclesState

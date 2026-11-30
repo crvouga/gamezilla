@@ -1,7 +1,3 @@
-/**
- * How many jobs ran, or wanted to run, at once: a sweep over job start and
- * end edges. Pure over records; `ci-stats-build.ts` feeds it.
- */
 import { type JobRecord, secondsBetween } from './ci-stats-history';
 
 const MS_PER_SECOND = 1000;
@@ -33,7 +29,6 @@ type Interval = {
   readonly to: string | null;
 };
 
-/** One edge pair per job that really ran: from `from` to `to`. */
 export function intervalEdges(intervals: readonly Interval[]): Edge[] {
   const edges: Edge[] = [];
   for (const interval of intervals) {
@@ -42,11 +37,9 @@ export function intervalEdges(intervals: readonly Interval[]): Edge[] {
     edges.push({ at: Date.parse(interval.from ?? ''), delta: 1, workflow });
     edges.push({ at: Date.parse(interval.to ?? ''), delta: -1, workflow });
   }
-  // Ends first at a tie, so back-to-back jobs do not count as overlapping.
   return edges.sort((a, b) => a.at - b.at || a.delta - b.delta);
 }
 
-/** Jobs on a runner: from the moment a runner took them until they finished. */
 export function runningEdges(jobs: readonly JobRecord[]): Edge[] {
   return intervalEdges(
     jobs.map((job) => ({
@@ -57,7 +50,6 @@ export function runningEdges(jobs: readonly JobRecord[]): Edge[] {
   );
 }
 
-/** Jobs wanting a runner: queued time counts as well as running time. */
 export function demandEdges(jobs: readonly JobRecord[]): Edge[] {
   return intervalEdges(
     jobs.map((job) => ({
@@ -144,7 +136,6 @@ function summarize(sweep: Sweep): ConcurrencyStats {
   };
 }
 
-/** The level that busy time stays at or under for `p` of its duration. */
 function weightedLevel(
   levelMs: ReadonlyMap<number, number>,
   p: number

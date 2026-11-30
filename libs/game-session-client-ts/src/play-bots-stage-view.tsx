@@ -29,7 +29,6 @@ function lineSpokenOnly(props: Props): boolean {
   return realTime(props);
 }
 
-/** The line beside the commands: the player's turn, or the bot's. */
 function PlayLine(props: Props): JSX.Element {
   const status = (): Props['status'] => {
     const line = props.status;

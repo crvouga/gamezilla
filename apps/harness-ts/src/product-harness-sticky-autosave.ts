@@ -1,7 +1,3 @@
-/**
- * Debounced sticky `latest` snapshot so product-harness refresh restores session.
- */
-
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { ProductHarnessSession } from '@pkgs/harness-console-shared-ts/ports';
 import type { SnapshotSessionCtx } from './product-harness-snapshots';
@@ -16,10 +12,6 @@ export type StickyAutosaveArgs = {
   readonly disposed: () => boolean;
 };
 
-/**
- * Debounce domain-wake captures into sticky `latest`, and best-effort flush
- * on `pagehide` / tab hide. Returns a disposer that cancels the timer.
- */
 export function installProductHarnessStickyAutosave(
   args: StickyAutosaveArgs
 ): () => void {
@@ -44,9 +36,7 @@ export function installProductHarnessStickyAutosave(
         if (disposed() || stopped) return;
         await session.refreshSnapshotPaletteCommands().catch(() => {});
       })
-      .catch(() => {
-        // Snapshot store down/slow — next wake retries.
-      })
+      .catch(() => {})
       .finally(() => {
         inFlight = null;
       });
@@ -80,7 +70,6 @@ export function installProductHarnessStickyAutosave(
     globalThis.document?.addEventListener('visibilitychange', onVisibility);
   }
 
-  // Capture post-boot / post-restore state even if no further domain wakes fire.
   schedule();
 
   return () => {

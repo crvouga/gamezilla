@@ -47,29 +47,18 @@ export const MULTIPLAYER_TOPIC_MAP = {
       return [`user:${String(row['owner_id'] ?? ctx.actorId)}`];
     },
   },
-  /**
-   * A private setup reaches only its owner's devices: a change wakes the
-   * owner alone, and the setup itself never travels as a row image (not
-   * even on the owner's channel), so their devices read it through their
-   * own authorized query.
-   */
   chess_multiplayer_setups: {
     topics(row, ctx) {
       return [`user:${String(row['owner_id'] ?? ctx.actorId)}`];
     },
     rowImage: { publish: () => false },
   },
-  /**
-   * A dealt hand reaches only its owner's devices, as a private setup does:
-   * a change wakes the owner alone and never travels as a row image.
-   */
   chess_multiplayer_hands: {
     topics(row, ctx) {
       return [`user:${String(row['owner_id'] ?? ctx.actorId)}`];
     },
     rowImage: { publish: () => false },
   },
-  /** The hidden state wakes nobody: no device ever reads it. */
   chess_multiplayer_hidden: {
     topics() {
       return [];

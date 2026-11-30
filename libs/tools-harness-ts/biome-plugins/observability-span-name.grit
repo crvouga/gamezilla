@@ -1,7 +1,5 @@
 language js
 
-// Literal span names must contain at least one domain separator and use only
-// lowercase low-cardinality segments. Dynamic names are reviewed separately.
 file($body) where {
   $body <: or {
     includes "startSpan(",

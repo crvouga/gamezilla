@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -18,21 +16,15 @@ import styles from './overflow-menu-button.module.css';
 export const OVERFLOW_MENU_DEFAULT_WIDTH = 280;
 
 export type OverflowMenuAction = {
-  /** Stable id used for the row key + a11y. */
   id: string;
   label: JSX.Element;
-  /** Secondary line under the label (e.g. email). */
   subtitle?: JSX.Element | undefined;
-  /** Defaults to the ellipsis icon when omitted. */
   icon?: IconComponent | undefined;
-  /** When set, replaces the icon glyph in the menu row (e.g. avatar). */
   leading?: JSX.Element | undefined;
   onClick: () => void;
   trailing?: JSX.Element | undefined;
   disabled?: boolean | undefined;
-  /** When true, inserts a divider row after this action. */
   endsGroup?: boolean | undefined;
-  /** `destructive` paints the row red (end, leave, delete). */
   tone?: 'default' | 'destructive' | undefined;
   'aria-label'?: string | undefined;
   dataSet?: ComponentDataSet | undefined;
@@ -42,7 +34,6 @@ export type OverflowMenuHeader = {
   title: JSX.Element;
   subtitle?: JSX.Element | undefined;
   avatar?: JSX.Element | undefined;
-  /** Status chip on its own row under the title (e.g. a plan tier). */
   badge?: JSX.Element | undefined;
 };
 
@@ -64,12 +55,10 @@ export type OverflowMenuContentRow =
   | { type: 'divider'; id: string };
 
 export type OverflowMenuContent = {
-  /** Optional panel header; `ActionBar` overflow menus omit it. */
   header?: OverflowMenuHeader | undefined;
   rows: readonly OverflowMenuContentRow[];
 };
 
-/** What `renderMenu` receives: open state, anchor, content, and geometry. */
 export type OverflowMenuRenderProps = {
   open: boolean;
   onClose: () => void;
@@ -122,13 +111,11 @@ export type OverflowMenuButtonProps = {
 
 const DEFAULT_ACTION_ICON = EllipsisIcon;
 
-/** The trigger glyph on the icon scale: 24 on the 40px disc, smaller below. */
 function triggerIconSize(size: number): number {
   if (size >= 40) return 24;
   return size >= 32 ? 20 : 16;
 }
 
-/** Pure: turn `actions` into menu rows, closing the menu before each `onClick`. */
 export function buildOverflowMenuContent(
   actions: readonly OverflowMenuAction[],
   onClose: () => void,
@@ -160,7 +147,6 @@ export function buildOverflowMenuContent(
   return header === undefined ? { rows } : { header, rows };
 }
 
-/** Default `renderMenu`: a {@link FloatingMenu} anchored to the trigger. */
 export function renderDefaultOverflowMenu(
   menu: OverflowMenuRenderProps
 ): JSX.Element {
@@ -176,7 +162,6 @@ export function renderDefaultOverflowMenu(
   );
 }
 
-/** A labelled trigger's face: its icon and its word in an outlined pill. */
 function LabelledFace(props: {
   icon: IconComponent;
   label: string;
@@ -269,8 +254,6 @@ export function OverflowMenuButton(
   const renderMenu = () => props.renderMenu ?? renderDefaultOverflowMenu;
   return (
     <Show when={props.actions.length > 0}>
-      {/* A custom trigger (a face and a name) gives up width to its row, so
-          a long name truncates instead of running past its container. */}
       <div
         class={['box', { 'shrink max-w-full': props.trigger !== undefined }]}
         data-component="OverflowMenuButton"

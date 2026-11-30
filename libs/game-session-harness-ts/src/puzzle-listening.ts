@@ -1,11 +1,3 @@
-/**
- * Puzzles of any game with the keyboard alone and by listening: Tab reaches
- * each of the platform's puzzle controls and Enter presses it, and the
- * platform's live region about the attempt's results is what someone
- * listening to the app hears of a wrong move, a solve and the rating
- * change. A game's own words about its moves are its companion's.
- */
-
 import { actorPage, tabTo } from '@libs/harness-ts/actor-page';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -21,7 +13,6 @@ import {
 const WAIT_MS = 15_000;
 const POLL_MS = 100;
 
-/** Tab to the control and press Enter on it. */
 async function pressWithKeyboard(
   s: ProductHarness,
   actorId: string,
@@ -64,8 +55,6 @@ async function showSolutionWithKeyboard(
   s: ProductHarness,
   actorId: string
 ): Promise<void> {
-  // After a wrong move the bar has its own Solution action; while solving
-  // the one hint button escalates Hint → Solution → the whole line.
   if (await visible(s, actorId, Handles.chessPuzzleActionSolution)) {
     await pressWithKeyboard(s, actorId, Handles.chessPuzzleActionSolution);
   } else {
@@ -98,7 +87,6 @@ async function nextWithKeyboard(
   await waitNextPuzzle(s, actorId);
 }
 
-/** Use one puzzle control with the keyboard alone. */
 export const usePuzzleControlWithKeyboard = scenarioAction({
   name: 'usePuzzleControlWithKeyboard',
   act: async (s, actorId: string, control: PuzzleKeyboardControl) => {
@@ -119,13 +107,10 @@ export const usePuzzleControlWithKeyboard = scenarioAction({
 });
 
 export type PuzzleResultHeard = {
-  /** What the platform's live region about the attempt says right now. */
   readonly words: string;
-  /** Accessibility failures on the page, as a person would place them. */
   readonly problems: readonly string[];
 };
 
-/** What someone listening to the app hears of the attempt's results. */
 export async function readPuzzleResultHeard(
   s: ProductHarness,
   actorId: string
@@ -147,7 +132,6 @@ export async function readPuzzleResultHeard(
   };
 }
 
-/** Listen to the app: its page, as assistive technology reads it, on screen. */
 export const listenToPuzzles = scenarioAction({
   name: 'listenToPuzzles',
   act: async (s, actorId: string) => {

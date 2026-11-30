@@ -41,7 +41,6 @@ function view(moves: GameMoveListEntry[], withSample: boolean) {
   ));
 }
 
-// regression: record-empty-well-grows-on-first-move
 test('an empty turn strip shows its label over an unseen, inert sample first turn', () => {
   const empty = view([], true);
   const reserve = empty.container.querySelector(
@@ -51,7 +50,6 @@ test('an empty turn strip shows its label over an unseen, inert sample first tur
   expect(reserve?.getAttribute('aria-hidden')).toBe('true');
   expect(reserve?.hasAttribute('inert')).toBe(true);
   expect(reserve?.querySelectorAll('button')).toHaveLength(2);
-  // The sample never lends its test ids to the page.
   expect(empty.container.querySelector('[data-testid="s1"]')).toBeNull();
   cleanup();
   const played = view(sample.slice(0, 1), true);

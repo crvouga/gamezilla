@@ -34,7 +34,6 @@ import { createLightCyclesStep } from './light-cycles-step';
 
 const config = lightCyclesConfig();
 
-/** A seat absent for this long has its rider crash at the next tick boundary. */
 export const LIGHT_CYCLES_GRACE_MS = 3000;
 
 export function lightCyclesSideLabel(side: GameSide): string {
@@ -89,7 +88,6 @@ function simulationOf(mode: LightCyclesMode): RegisteredSimulation {
     },
     {
       bots: { input: bot },
-      // A turn is a discrete command: every one counts, in arrival order.
       input: { mode: 'commands', maxPendingPerPlayer: 4, maxAgeTicks: 30 },
       rounds: {
         current: (state) => state.round,
@@ -131,7 +129,6 @@ function record(mode: LightCyclesMode) {
   };
 }
 
-/** One registered mode; the product registers three, a model check may define a small one. */
 export function defineLightCyclesMode(mode: LightCyclesMode) {
   const simulation = simulationOf(mode);
   const id = mode.id;
@@ -144,7 +141,6 @@ export function defineLightCyclesMode(mode: LightCyclesMode) {
       'vs-human': { ...(count === 2 ? { localPlayers: true as const } : {}) },
       'vs-bot': {
         bots: { difficulties: ['easy', 'medium', 'hard'] },
-        // Two people can share one keyboard: arrows and W, A, S, D.
       },
       matchmaking: {
         namespace: `${id}/`,
@@ -163,7 +159,6 @@ export function defineLightCyclesMode(mode: LightCyclesMode) {
   });
 }
 
-/** Light Cycles supplies arena mechanics; the framework owns sessions, rooms and transport. */
 export const lightCyclesDuelShared = defineLightCyclesMode(lightCyclesMode(2));
 export const lightCyclesTrioShared = defineLightCyclesMode(lightCyclesMode(3));
 export const lightCyclesQuadShared = defineLightCyclesMode(lightCyclesMode(4));

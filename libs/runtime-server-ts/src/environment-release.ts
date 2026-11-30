@@ -1,9 +1,3 @@
-/**
- * Decisions for preparing an environment and putting out a release.
- * The facts come from the shipped preparation and release definitions;
- * these functions only say what those facts mean for the team.
- */
-
 export type PreparationPolicy = {
   readonly preparationFailureIsTold: boolean;
   readonly preparationFailureStillOpens: boolean;

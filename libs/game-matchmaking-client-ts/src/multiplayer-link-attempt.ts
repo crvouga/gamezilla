@@ -1,15 +1,5 @@
-/**
- * One try at opening the multiplayer link: find (or create) the person's own
- * space, then go there. It always ends — in the space, at the hosting limit,
- * or failed with a way to retry — and never waits past a deadline.
- */
-
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 
-/**
- * Opening needs only this device (its own space and a local write), so it
- * normally finishes at once; past this it is stuck, not slow.
- */
 export const MULTIPLAYER_LINK_DEADLINE_MS = 10_000;
 
 export type MultiplayerLinkOpening =
@@ -17,7 +7,6 @@ export type MultiplayerLinkOpening =
   | { readonly kind: 'spaceLimited'; readonly decision: Decision }
   | { readonly kind: 'failed' };
 
-/** Where the link leads: the space to open, or the hosting limit's decision. */
 export type MultiplayerLinkTarget =
   | { readonly kind: 'space'; readonly spaceId: string | undefined }
   | { readonly kind: 'spaceLimited'; readonly decision: Decision };
@@ -28,9 +17,7 @@ type DeadlineTimers = {
 };
 
 export type MultiplayerLinkAttempt = {
-  /** The local space query has answered: resolve the target and go. */
   readonly ready: () => void;
-  /** Abandon this try (unmount or retry); nothing it started lands later. */
   readonly cancel: () => void;
 };
 

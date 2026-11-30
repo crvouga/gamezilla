@@ -48,7 +48,6 @@ export const Selected: StoryObj<typeof meta> = {
       if (!(input instanceof HTMLInputElement))
         throw new Error('Missing native file input');
 
-      // Supply the system chooser's response when the trigger opens it.
       input.addEventListener(
         'click',
         (event) => {

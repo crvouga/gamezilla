@@ -10,7 +10,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
-/** A recovery runs with writes paused and keeps the live deletion journal. */
 export class RecoverAccountData {
   constructor(
     private readonly db: SqlClient,

@@ -28,7 +28,6 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
   const { t } = useLingui();
   const game = useContentGame();
   const data = useContentLibraryState();
-  // One operations object belongs to the parent workspace for this editor's lifetime.
   const tools = untrack(() => props.tools);
   const pack = createMemo(() =>
     decodePackDefinition(props.writer.body().definition)
@@ -99,7 +98,6 @@ export function ContentPackEditor(props: PackEditorProps): JSX.Element {
   );
 }
 
-/** A new puzzle draft made inside the pack, then a way into it. */
 function CreateInPack(props: {
   tools: ReturnType<typeof useContentPackEdit>;
   disabled: boolean;

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { afterEach, describe, expect, test } from 'bun:test';
 import {
   EditorStageScreen,
@@ -133,8 +131,6 @@ describe('EditorStageScreen', () => {
     ).toBeNull();
   });
 
-  // The stage never remounts as the status line changes: an editor's
-  // in-progress gesture survives a save finishing.
   test('a changing status line keeps the stage mounted', () => {
     const [status, setStatus] = createSignal('Saving…');
     renderUi(() => (

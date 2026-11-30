@@ -5,11 +5,6 @@ import { replayContentEvidence } from './content-evidence';
 import type { ContentLibrary } from './content-library';
 import type { ContentDraft } from './content-types';
 
-/**
- * What can prove a draft's current definition: the newest completed playtest
- * of exactly that definition under the current rules, or evidence a passed
- * check kept. Publication replays either one again before relying on it.
- */
 export type ContentProof =
   | { readonly kind: 'playtest'; readonly attemptId: string }
   | { readonly kind: 'kept' };

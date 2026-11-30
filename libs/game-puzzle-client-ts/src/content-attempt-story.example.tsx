@@ -1,9 +1,3 @@
-/**
- * Story-only: a game's puzzle player inside the screens a person plays a
- * pack puzzle on (`PuzzlePackStageScreenView`), so a game's player stories
- * show the title, the difficulty, its commands and, behind "Progress", the
- * puzzle panel as the app does. Production never imports this module.
- */
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import type { JSX } from '@solidjs/web';
@@ -18,7 +12,6 @@ import {
   type PuzzlePackStageScreenViewProps,
 } from './puzzle-pack-stage-screen-view';
 
-/** A saved attempt at a published counting puzzle, on its board. */
 export const ATTEMPT_STORY_ARGS = {
   status: 'ready',
   place: { screen: 'attempt' },
@@ -41,7 +34,6 @@ export const ATTEMPT_STORY_ARGS = {
   onReturnToLibrary: fn(),
 } satisfies PuzzlePackStageScreenViewProps;
 
-/** What an attempt story's controls leave out: its data and slots. */
 export const ATTEMPT_STORY_PARAMETERS = {
   appRouter: true,
   controls: {
@@ -58,7 +50,6 @@ export const ATTEMPT_STORY_PARAMETERS = {
   },
 } as const;
 
-/** The puzzle a story plays, as its pack publishes it. */
 export type StoryPackPuzzle = {
   readonly title: string;
   readonly difficulty: string;
@@ -66,11 +57,9 @@ export type StoryPackPuzzle = {
   readonly pack: ContentAttemptPack | null;
 };
 
-/** A pack puzzle's way on, as its progress shows it: next once solved, then the overview. */
 export function StoryPackActions(props: {
   readonly next?: { title: string; open: () => void } | undefined;
   readonly onOverview?: (() => void) | undefined;
-  /** The quieter way on's name; a pack's overview unless it says otherwise. */
   readonly overview?: string | undefined;
 }): JSX.Element {
   return (
@@ -96,10 +85,6 @@ export function StoryPackActions(props: {
   );
 }
 
-/**
- * An attempt's commands at rest: undo, redo and restart. Undo waits for a
- * move, as the app's own does (`canUndo`).
- */
 function StoryPackAttemptControls(props: {
   readonly disabled: boolean;
   readonly played: boolean;
@@ -131,35 +116,22 @@ function StoryPackAttemptControls(props: {
   );
 }
 
-/**
- * `player` on a saved attempt at `puzzle`, as the app shows it: on its
- * board, with "Progress" opening where the attempt stands and its own
- * "Back to the board" returning, so a story can walk both screens.
- */
 export function StoryPackAttempt(props: {
   readonly puzzle: StoryPackPuzzle;
   readonly complete?: boolean | undefined;
   readonly saving?: boolean | undefined;
   readonly next?: { title: string; open: () => void } | undefined;
   readonly disabled?: boolean | undefined;
-  /** Whether the attempt has a move to undo; by default it has. */
   readonly played?: boolean | undefined;
   readonly player: JSX.Element;
-  /** The game's quieter aids under the commands (`PuzzleContentClient.Support`). */
   readonly support?: JSX.Element;
-  /** Stateful controls supplied by a game's rules-backed history fixture. */
   readonly controls?: JSX.Element;
-  /** A game's own way on; by default next (once solved) and overview. */
   readonly wayOn?: JSX.Element;
-  /** The game's own figures for the attempt (`Connected pairs 2`). */
   readonly figures?: readonly AttemptFigure[] | undefined;
   readonly figuresPlacement?: PuzzleContentFrame['figuresPlacement'];
-  /** A completion is already saved, as the production screen reads it. */
   readonly solvedBefore?: boolean | undefined;
-  /** The screen the story opens on; the board unless it says `progress`. */
   readonly place?: ContentAttemptPlace['screen'] | undefined;
 }): JSX.Element {
-  // Only the opening screen: later ones come from the story's own presses.
   const [place, setPlace] = createSignal<ContentAttemptPlace>({
     screen: untrack(() => props.place) ?? 'attempt',
   });

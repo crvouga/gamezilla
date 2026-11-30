@@ -10,12 +10,6 @@ import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-c
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createEffect } from 'solid-js';
 
-/**
- * A device in the space notes who sits in its room's game session, once per
- * change it sees, so every device of each person seated in it knows there
- * is a game session to return to (the seat index). The server
- * keeps a note only when the room agrees, so a late one changes nothing.
- */
 export function GameSessionSeatsNote(): null {
   const games = useSpaceRoomSelector(GameSessionsAttr.from);
   const spaceId = useSpaceRoomSessionId();

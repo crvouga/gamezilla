@@ -1,9 +1,3 @@
-/**
- * Every default backend returns safe integers as number, never bigint: the
- * product harness's hydrate once died with `Cannot convert BigInt to number`
- * when mockingbird-postgres returned `bigint` for domain `integer` (physical `bigint`)
- * columns. Fixed by `normalizePgInt8Value` (decimal text, engine-safe).
- */
 import { describe, expect, test } from 'bun:test';
 import { reconcilePostgresSchema } from '@pkgs/db-schema-postgres-shared-ts/reconcile-postgres-schema';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';

@@ -3,17 +3,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { NIGHTLY_VISUAL_JOBS } from './verify-nightly-verdict';
 
-/**
- * Every workflow run title has one shape — `<Workflow> · <trigger>`, never a
- * branch or ref (too dynamic to scan) — and every job is named `<prefix>` or `<prefix>:<stage>` after its id
- * (`<prefix>:<env>` for a job with an env matrix, the shard appended for a
- * job with a shard matrix), so
- * the Actions run list and the PR verifications box read the same everywhere.
- */
 const WORKFLOWS_DIR = join(import.meta.dirname, '../../../.github/workflows');
 const SEPARATOR = ' · ';
 
-/** The `<trigger>` label each event renders as. */
 const TRIGGER_LABELS: Record<string, string> = {
   workflow_run: 'completed',
   pull_request: "format('pr #{0}', github.event.pull_request.number)",
@@ -37,12 +29,6 @@ type Workflow = {
   >;
 };
 
-/**
- * Each workflow's display name and the prefix its jobs share. The merge
- * gate's jobs are `verify:*` wherever it runs — a pull request, Release's
- * verification, the nightly run — so the required status `verify:end` never
- * moves with a file name.
- */
 const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'verify-nightly.yml': { name: 'Verify Nightly', jobs: 'verify-nightly' },
   'verify-full.yml': { name: 'Verify Full', jobs: 'verify' },
@@ -56,7 +42,6 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
   'health.yml': { name: 'Health', jobs: 'health' },
 };
 
-/** Release and Infra names explain what each job changes on the run page. */
 const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
   'deploy.yml': {
     'deploy-prd': 'Release production',
@@ -70,7 +55,6 @@ const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
   },
 };
 
-/** A job fanned out over the env files renders as `<prefix>:<env>`. */
 const MATRIX_ENV = '${{ matrix.env }}';
 
 const workflows = readdirSync(WORKFLOWS_DIR)
@@ -108,7 +92,6 @@ describe.each(workflows)('$file', ({ file, workflow }) => {
     expect(segments).toHaveLength(2);
     expect(runName).not.toMatch(/github\.(head_|base_)?ref/u);
     expect(segments[0]).toBe(workflow.name);
-    // GitHub never renders a called workflow's run-name: the caller's shows.
     for (const event of Object.keys(workflow.on).filter(
       (name) => name !== 'workflow_call'
     )) {

@@ -1,11 +1,3 @@
-/**
- * Build the infrastructure model from the OpenTofu source tree: parse every
- * stack, instantiate its modules for each environment's variables, evaluate
- * what is knowable offline, and resolve dependency edges. Pure — the script
- * that reads the files and the page that draws the result are the only
- * places that touch the outside world.
- */
-
 import type { Block } from './hcl-ast';
 import { evaluate } from './hcl-eval';
 import { addressOf } from './hcl-refs';
@@ -103,7 +95,6 @@ function instancesOf(
   return { instances, expansion: expanded.expansion };
 }
 
-/** True when an import block's `for_each` is empty: declared, but inert. */
 function inertImport(block: Block, scope: Scope): boolean {
   const forEach = block.body.attributes.get('for_each');
   if (forEach === undefined) return false;
@@ -265,7 +256,6 @@ function stackModel(
   };
 }
 
-/** An env file, resolved as OpenTofu is handed it (`tofu-vars.ts`). */
 function envVars(sources: TofuSources, file: string): Vars {
   return resolveEnvVars(jsonObject(sources, file)) as Vars;
 }
@@ -306,7 +296,6 @@ export function buildInfraModel(sources: TofuSources): InfraModel {
   const envs = envFiles
     .map((file) => envModel(file, globalVars, sources, build))
     .sort((a, b) => rank(a) - rank(b) || compareText(a.env, b.env));
-  // A global stack's second var file: every env file by name.
   const everyEnv: Vars = {
     ...globalVars,
     envs: Object.fromEntries(

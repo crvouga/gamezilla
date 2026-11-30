@@ -2,11 +2,6 @@ import { expect, test } from 'bun:test';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { winPongPoint } from '@libs/pong-harness-ts/pong-actions';
 
-/**
- * Alice's court at 1 to 0 with a target of 2. The deciding point lands as
- * the paddles are guided: the finished board takes both paddle controls
- * away, so the guide finds none.
- */
 function courtWhoseFinalPointLandsMidGuide(): ProductHarness {
   let finished = false;
   const attributes: Record<string, Record<string, string>> = {

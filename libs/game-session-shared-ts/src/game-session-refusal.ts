@@ -9,15 +9,11 @@ import {
   gameSessionTerminal,
 } from './game-session-state';
 
-/** How long the other participant must stay away before a claim, in ms. */
 export const GAME_SESSION_AWAY_CLAIM_MS = 60_000;
 
-/** What the space tells a Game Session choice about the people in it. */
 export type GameSessionRoom = {
   readonly members: readonly string[];
-  /** Whether either of two people has blocked the other. */
   readonly restricted: (a: string, b: string) => boolean;
-  /** Since when a member has been away, or `null` while present. */
   readonly awaySince: (person: string) => number | null;
   readonly now: number;
 };
@@ -181,7 +177,6 @@ function startRefusal(game: GameSession, choice: GameSessionChoice): string {
   return gameSessionStartable(game) ? '' : 'every person must be ready';
 }
 
-/** A participant other than the creator cancels only a two-person game, early. */
 export function gameSessionCancelRefusal(
   game: GameSession,
   actor: string
@@ -196,7 +191,6 @@ export function gameSessionCancelRefusal(
   return game.moves.length >= game.sides.length ? 'resign instead' : '';
 }
 
-/** The win is claimed only once the other participant has stayed away long enough. */
 function claimWinRefusal(
   game: GameSession,
   actor: string,
@@ -273,11 +267,6 @@ function playRefusal(
   return turnRefusal(game, choice, actor);
 }
 
-/**
- * A move needs the turn, and a commitment the side's own open choice; a side
- * a stand-in plays is the stand-in's alone until its person takes it back,
- * and a stale ply names a board that changed.
- */
 function turnRefusal(
   game: GameSession,
   choice: GameSessionChoice,
@@ -315,7 +304,6 @@ function moveTurnRefusal(game: GameSession, actor: string): string {
     : 'only the participant to move may play';
 }
 
-/** Only the creator makes the creator's choices, however connected they are. */
 export function gameSessionCreatorRefusal(
   game: GameSession | null,
   choice: GameSessionChoice,

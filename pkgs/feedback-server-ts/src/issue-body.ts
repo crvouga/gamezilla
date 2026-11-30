@@ -1,21 +1,14 @@
 import { bugReportTitle } from '@pkgs/feedback-shared-ts/bug-report';
 import type { BugReport, Diagnostic } from '@pkgs/feedback-shared-ts/types';
 
-/** GitHub refuses an issue body longer than this. */
 const MAX_ISSUE_BODY = 65_536;
 const MAX_TIMELINE_TEXT = 22_000;
 const MAX_TROUBLE_TEXT = 14_000;
 const MAX_DETAILS_TEXT = 15_000;
-/** A timeline longer than this folds away, so the issue still opens on the words. */
 const MAX_OPEN_TIMELINE = 60;
 const MAX_TROUBLE_LINE = 300;
 const COMMIT = /^[0-9a-f]{7,40}$/;
 
-/**
- * Text a person or their app wrote is only ever shown inside a fence longer
- * than any run of backticks it holds, so it can neither mention people nor
- * break out into the rest of the issue.
- */
 function fenced(text: string, language: string): string {
   const longest = Math.max(
     0,
@@ -25,7 +18,6 @@ function fenced(text: string, language: string): string {
   return `${fence}${language}\n${text}\n${fence}`;
 }
 
-/** Keeps the newest lines: what happened last is closest to the bug. */
 function newestWithin(lines: readonly string[], budget: number): string {
   const kept: string[] = [];
   let size = 0;
@@ -62,7 +54,6 @@ function missingDebugInfo(details: readonly Diagnostic[]): string[] {
     : [];
 }
 
-/** A short value from the report, shown inline where it can neither run on nor break out. */
 function inline(value: unknown): string | null {
   if (typeof value !== 'string' && typeof value !== 'number') return null;
   const text = String(value)
@@ -80,22 +71,16 @@ function detail(report: BugReport, name: string): Record<string, unknown> {
     : {};
 }
 
-/** The commit the app was built from, when its version names one. */
 function commitOf(report: BugReport): string | null {
   const version = detail(report, 'app')['version'];
   return typeof version === 'string' && COMMIT.test(version) ? version : null;
 }
 
-/**
- * Who sent the bug report: the account the app named, which it does only
- * for a signed-in person, or else a guest.
- */
 function sentBy(report: BugReport): string[] {
   const account = inline(detail(report, 'account')['id']);
   return [`**Sent by** ${account ? `account ${account}` : 'a guest'}`, ''];
 }
 
-/** One line saying where the bug was: the screen, the version and the device. */
 function where(report: BugReport, repository: string | undefined): string[] {
   const app = detail(report, 'app');
   const device = detail(report, 'device');
@@ -118,11 +103,6 @@ function where(report: BugReport, repository: string | undefined): string[] {
   return facts.length ? ['**Where**', '', facts.join(' · '), ''] : [];
 }
 
-/**
- * The one thing on the screen the person reported a bug about, named the
- * way the app names it, or nothing in particular. Its box is marked on the
- * first screenshot.
- */
 function about(report: BugReport): string[] {
   const subject = report.subject;
   if (!subject) return ['**About** nothing in particular', ''];
@@ -154,7 +134,6 @@ function about(report: BugReport): string[] {
   ];
 }
 
-/** The timeline in order; trouble keeps one line here and its stack below. */
 function timeline(report: BugReport): string[] {
   const lines = report.debugInfo.events.map((event) => {
     const text =
@@ -187,11 +166,8 @@ function troubleInFull(report: BugReport): string[] {
 }
 
 export type BugReportIssueOptions = {
-  /** Where the full report can be read back. */
   readonly reportUrl?: string;
-  /** The owner/name of the app's repository, to link the commit it was built from. */
   readonly repository?: string;
-  /** Anything more the team's own tools make of a report, one line each. */
   readonly notes?: (report: BugReport) => readonly string[];
 };
 
@@ -218,7 +194,6 @@ function forWhoeverFixesThis(
   ];
 }
 
-/** The issue the team reads: the person's words, their pictures, and the debug info. */
 export function bugReportIssue(
   report: BugReport,
   options: BugReportIssueOptions = {}

@@ -54,8 +54,6 @@ test('the room profile measures real input processing and snapshot fanout over o
   expect(viewers.traffic.snapshots.frames).toBe(
     players.traffic.snapshots.frames * 2
   );
-  // Joining viewers adds snapshot revisions; crossing a decimal boundary changes their JSON size.
-  // Each run's actual publication bytes, above, are the independent fanout denominator.
   expect(viewers.traffic.snapshotPublications.frames).toBe(
     players.traffic.snapshotPublications.frames
   );

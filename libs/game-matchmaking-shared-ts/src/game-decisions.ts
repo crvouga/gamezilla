@@ -12,7 +12,6 @@ import {
   multiplayerVotes,
 } from './multiplayer-roster';
 
-/** Once play begins, either may give up the game, whoever's turn it is. */
 export function resignGame(
   game: MultiplayerGame,
   actorId: string,
@@ -33,7 +32,6 @@ export function resignGame(
   );
 }
 
-/** Before play begins, either may end the game with no result. */
 export function abortGame(
   game: MultiplayerGame,
   started = bothHaveMoved(game)
@@ -51,7 +49,6 @@ function drawByAgreement(game: MultiplayerGame): MultiplayerGame {
   return endMultiplayerGame(game, 'draw', 'agreement');
 }
 
-/** Offering a draw back accepts the waiting offer; offering twice keeps one. */
 export function offerDraw(
   game: MultiplayerGame,
   actorId: string

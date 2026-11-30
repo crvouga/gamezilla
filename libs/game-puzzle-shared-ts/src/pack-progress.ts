@@ -56,7 +56,6 @@ export function packProgress(args: {
       },
     ];
   });
-  // The last puzzle played in this pack, if unfinished; else the first unfinished.
   const active = attempts.find(
     (attempt) => attempt.pack_revision_id === args.packRevisionId
   );

@@ -36,8 +36,6 @@ export const sokobanGameClient = defineGameClient({
     authoring: {
       Editor: SokobanEditor,
       initialDefinition: initialSokobanDefinition,
-      // A draft that cannot be played (unreadable, or still needing a
-      // worker, crates or goals) cannot be playtested.
       readable: (definition) =>
         sokobanGameShared.puzzleContent.rules.validateDefinition(definition)
           .valid,

@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Whether this account has already been welcomed to Plus. The welcome shows
- * once, the first time a live membership appears, and dismissing it is kept
- * on the device for that account.
- */
-
 import { useMyAccountId } from '@libs/auth-client-ts/use-current-user';
 import { asKeyword } from '@pkgs/keyword-shared-ts/keyword';
 import { createKvState } from '@pkgs/kv-root-client-ts/solid';
@@ -31,7 +24,6 @@ const WELCOMED_CODEC = jsonKvCodec<Welcomed>(
 );
 
 export type PlusWelcome = {
-  /** This account has already dismissed the welcome. */
   readonly welcomed: Accessor<boolean>;
   readonly dismiss: () => void;
 };

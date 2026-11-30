@@ -1,4 +1,3 @@
-/** Playwright numbers shards from one, including both endpoints. */
 export function storybookShard(value: string) {
   const match = /^([1-9]\d*)\/([1-9]\d*)$/.exec(value);
   const current = Number(match?.[1]);

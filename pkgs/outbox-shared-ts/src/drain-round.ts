@@ -3,11 +3,6 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { CreateId } from '@pkgs/uuid-shared-ts/create-id';
 
-/**
- * How long a round owns its schedule. Rounds have taken up to about a minute
- * and a half, so a live round keeps it; a round whose Worker died frees it for
- * the next one. Delivery leases still keep a round that outlives it safe.
- */
 export const OUTBOX_DRAIN_ROUND_LEASE_MS = 5 * 60_000;
 
 const SCHEDULED_ROUND = 'scheduled';
@@ -22,11 +17,6 @@ export type DrainRoundResult<T> =
   | { readonly ran: true; readonly value: T }
   | { readonly ran: false };
 
-/**
- * Run one scheduled drain round unless another round still holds the schedule.
- * The hold lives in the database because overlapping rounds run in different
- * Worker invocations, which share nothing else.
- */
 export async function runOutboxDrainRound<T>(
   deps: DrainRoundDeps,
   run: () => Promise<T>
@@ -37,7 +27,6 @@ export async function runOutboxDrainRound<T>(
   try {
     value = await run();
   } catch (error) {
-    // The lease expires on its own; the drain's failure is the one to report.
     await releaseRound(deps, holder).catch(() => undefined);
     throw error;
   }
@@ -70,7 +59,6 @@ async function acquireRound(
   return rows.length > 0;
 }
 
-/** Frees the schedule only while this round still holds it. */
 async function releaseRound(
   deps: DrainRoundDeps,
   holder: string

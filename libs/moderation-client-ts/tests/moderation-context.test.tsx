@@ -22,7 +22,6 @@ describe('ModerationProvider', () => {
     });
     let label: (() => string) | undefined;
     const dispose = createRoot((done) => {
-      // A provider renders what is under it only while its output is observed.
       const rendered = children(() =>
         ModerationProvider({
           rules: moderation,

@@ -13,10 +13,6 @@ type Page = {
   fetch: (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 };
 
-/**
- * A browser device whose page sends its own requests, as one on the stack
- * does: what reaches the server is whatever the page's fetch sends.
- */
 function browserDevice() {
   const sent: string[] = [];
   const openDocument = (): Page => ({
@@ -32,7 +28,6 @@ function browserDevice() {
       page = openDocument();
       return Promise.resolve();
     },
-    // A page script runs in the page's own realm and closes over nothing.
     evaluate: (script: string) =>
       Promise.resolve(
         script.includes('__harnessAppBuild')
@@ -51,7 +46,6 @@ function browserDevice() {
         }),
     },
   } as unknown as ActorBrowserStorage;
-  /** What the app's sync client sends: its protocol on every sync call. */
   const sync = () =>
     page.fetch('https://api.test/sync/pull', {
       method: 'POST',

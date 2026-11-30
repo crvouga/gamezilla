@@ -27,7 +27,6 @@ import { hostOf, setupGameSession, sideOf } from './game-world';
 
 const SECOND_MS = 1000;
 
-/** The seconds `side`'s clock shows the host. */
 function secondsShown(w: HarnessWorld, side: GameSessionSide): Promise<number> {
   return w.s.read(readGameSessionSeconds, hostOf(w), side);
 }
@@ -37,7 +36,6 @@ Given(
   async (w, _first: string, _second: string, clock: string) =>
     setupGameSession(w, { clock: clockChoice(clock) })
 );
-// regression: matched-game-wait-counted-from-screen-open
 Given('{int} seconds have passed', async (w, seconds: number) => {
   if (inMatchedGame(w)) {
     await passMatchedGameTime(w, seconds * SECOND_MS);
@@ -50,7 +48,6 @@ Given(
   async (w, actor: string, clock: string) =>
     chosen(w, actor, { operation: 'clock', ...clockChoice(clock) })
 );
-// A game session's clock, or the matched game's: the side's time passes.
 Given(
   'the {gameSide} has run out of time',
   async (w, side: GameSessionSide) => {

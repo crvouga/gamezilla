@@ -1,28 +1,16 @@
 import type { RoomModuleName } from '@pkgs/room-root-shared-ts/types';
 import { parseRoomModuleName } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * Per-WebSocket metadata persisted via the Hibernation WebSocket API
- * (`serializeAttachment` / `deserializeAttachment`) so routing survives DO
- * eviction. Must stay under the 16 KiB structured-clone size limit.
- */
 export type RoomSocketAttachment = {
   readonly connId: string;
   readonly identityRaw: string;
-  /** Per-tab / per-app-instance id; falls back to connId when absent on legacy. */
   readonly clientId: string;
   readonly moduleName: RoomModuleName;
   readonly topic: string;
-  /** OTel connection context; null when application export is disabled. */
   readonly traceparent: string | null;
-  /** Grants the gateway admitted the connection with; none on legacy. */
   readonly grants: readonly string[];
 };
 
-/**
- * Workers-only methods on hibernatable WebSockets. Absent from the DOM
- * `WebSocket` lib used by the web build, so we cast structurally.
- */
 type HibernatableWebSocket = WebSocket & {
   serializeAttachment(value: unknown): void;
   deserializeAttachment(): unknown;
@@ -55,8 +43,6 @@ function resolveAttachmentClientId(
   raw: Record<string, unknown>,
   connId: string
 ): string {
-  // Legacy attachments (pre-clientId) fall back to connId so hibernated
-  // sockets still rebuild a usable roster after deploy.
   const clientIdRaw = raw['clientId'];
   return typeof clientIdRaw === 'string' && clientIdRaw.length > 0
     ? clientIdRaw
@@ -69,10 +55,6 @@ function readGrants(raw: Record<string, unknown>): readonly string[] {
   return grants.filter((g): g is string => typeof g === 'string');
 }
 
-/**
- * Reads and validates the attachment written at upgrade time.
- * Returns `null` when missing or malformed (caller should close the socket).
- */
 export function readRoomSocketAttachment(
   ws: WebSocket
 ): RoomSocketAttachment | null {

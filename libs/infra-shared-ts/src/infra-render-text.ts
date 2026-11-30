@@ -1,5 +1,3 @@
-/** Escaping and small text helpers for the generated page. */
-
 const ENTITIES: Readonly<Record<string, string>> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -12,7 +10,6 @@ export function esc(value: string): string {
   return value.replace(/[&<>"']/g, (c) => ENTITIES[c] ?? c);
 }
 
-/** A lowercase DOM-id fragment. */
 export function slug(value: string): string {
   return value
     .toLowerCase()
@@ -28,7 +25,6 @@ export function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-/** Ids shared by the sections and the graphs that link to them. */
 export function moduleAnchor(
   env: string | null,
   stack: string,
@@ -49,7 +45,6 @@ export function resourceAnchor(
   return `r-${slug(env ?? 'global')}-${slug(stack)}-${slug(address)}`;
 }
 
-/** Escape text, then turn `backtick` spans into <code>. */
 export function inlineCode(value: string): string {
   return esc(value).replace(/`([^`]+)`/g, '<code>$1</code>');
 }

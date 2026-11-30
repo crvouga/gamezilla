@@ -28,7 +28,6 @@ const meta = {
   args: { size: 320, sound: false, animations: false, showCoordinates: true },
 } satisfies Meta<typeof ChessBoard>;
 export default meta;
-// regression: storybook-clock-context-child-spread
 export const Initial: StoryObj<typeof meta> = { tags: ['viewport-responsive'] };
 export const BlackOrientation: StoryObj<typeof meta> = {
   args: { orientation: 'black' },

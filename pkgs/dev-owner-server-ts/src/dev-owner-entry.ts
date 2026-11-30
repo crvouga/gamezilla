@@ -1,4 +1,4 @@
-// @io-wall-ok — re-exec the existing supervisor with an observable launch-time stamp.
+// @io-wall-ok
 import { realpathSync } from 'node:fs';
 import { spawnOwned } from './dev-owner-spawn';
 import { ownerParents, ownerProcess } from './dev-owner-state';

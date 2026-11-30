@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * The friend requests waiting reach the person on the friends list on
- * every size: a desktop lists them in the column beside the list, a phone
- * has a "Friend requests" entry with their count at the top of the list.
- */
 import { afterEach, expect, test } from 'bun:test';
 import { FriendRequestsEntryView } from '@libs/friends-client-ts/friend-requests-entry';
 import { FriendsListScreenView } from '@libs/friends-client-ts/friends-list-screen-view';
@@ -81,7 +75,6 @@ test('a phone tops the friends list with a Friend requests entry and count', () 
   expect(controls?.contains(entry)).toBe(true);
   expect(entry.textContent).toContain(String(ASKERS.length));
   expect(screen.queryByTestId('requests-column')).toBe(null);
-  // It opens to the same askers the desktop column lists.
   expect(screen.queryByTestId('asker-quinn')).toBe(null);
   fireEvent.click(entry);
   expect(screen.getByTestId('asker-quinn')).toBeTruthy();

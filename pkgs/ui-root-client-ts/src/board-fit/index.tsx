@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
@@ -8,14 +6,12 @@ import { bindElementTargets } from '../element-targets';
 import { createMeasure } from '../measure';
 import styles from './board-fit.module.css';
 
-/** Raw press events over the board frame (a swipe recognizer's input). */
 export type PointerHandlers = {
   readonly onPointerDown?: ((event: PointerEvent) => void) | undefined;
   readonly onPointerUp?: ((event: PointerEvent) => void) | undefined;
   readonly onPointerCancel?: (() => void) | undefined;
 };
 
-/** `fill` claims the parent's leftover room; `bounded` caps the height. */
 export type BoardFitHeight = 'fill' | 'bounded';
 
 export type BoardFitProps = {
@@ -34,7 +30,6 @@ export type BoardFitProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** The largest whole-px square that fits a `width` × `height` frame. */
 export function boardFitSize(width: number, height: number): number {
   return Math.max(0, Math.floor(Math.min(width, height)));
 }
@@ -66,8 +61,6 @@ export function boardFitSize(width: number, height: number): number {
  */
 export function BoardFit(props: BoardFitProps): JSX.Element {
   const frame = createMeasure();
-  // A frame that collapses for a moment (hidden, mid-layout) keeps the last
-  // square instead of unmounting the board.
   const size = createMemo<number>((previous) => {
     const next = boardFitSize(frame.width(), frame.height());
     return next > 0 ? next : (previous ?? 0);

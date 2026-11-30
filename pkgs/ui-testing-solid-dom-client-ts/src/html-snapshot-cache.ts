@@ -1,10 +1,5 @@
 import type { SerializeDomHtmlOptions } from '@pkgs/ui-testing-solid-dom-shared-ts/serialize-dom-html';
 
-/**
- * Reuse the last HTML when the document has not mutated. Layout and text
- * both notify the observer, including records not yet delivered to the
- * callback (`takeRecords`). A parked tree is not read through this cache.
- */
 export function createHtmlSnapshotCache(
   document: Document,
   read: (options?: SerializeDomHtmlOptions) => string | undefined

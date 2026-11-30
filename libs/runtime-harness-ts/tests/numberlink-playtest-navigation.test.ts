@@ -30,7 +30,6 @@ function openingPlaytest(appears: boolean) {
         if (!appears) throw new Error('Playtest did not open');
         screen = 'player';
       }
-      // The editor also has enabled numberlink-board-cell-* controls.
     },
     key: async (key) => {
       keys.push(`${screen}:${path.at(-1)}:${key}`);

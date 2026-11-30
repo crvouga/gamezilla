@@ -1,5 +1,3 @@
-/** Styles for the system overview drawing; extends the page stylesheet. */
-
 const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';
 
 export const SYSTEM_STYLE = `

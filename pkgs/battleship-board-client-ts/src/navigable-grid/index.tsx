@@ -30,8 +30,6 @@ export function BattleshipNavigableGrid(props: GridProps) {
 function InteractiveGrid(props: GridProps) {
   let root: HTMLElement | undefined;
   const [view, setView] = createSignal(FIT);
-  // Hit-testing uses the mounted document. A cloned template can still
-  // belong to its inert template document when the ref first runs.
   onSettled(
     () =>
       root &&

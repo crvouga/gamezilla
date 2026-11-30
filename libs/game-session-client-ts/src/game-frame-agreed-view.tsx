@@ -44,8 +44,6 @@ export function FrameOptionsPlace(
       }
     >
       <StackVertical gap="md">
-        {/* The count is read here, its note right under it; the seats in
-            setup change it. */}
         <Show when={props.options.players}>
           {(players) => (
             <StackVertical gap="none">
@@ -76,10 +74,6 @@ export function FrameOptionsPlace(
   );
 }
 
-/**
- * A time for each side, saved as each field is left (a time is set by its
- * two fields together, so not at every keystroke).
- */
 function ClockTimeFields(props: {
   readonly minutes: string;
   readonly increment: string;
@@ -120,8 +114,6 @@ function ClockTimeFields(props: {
 export function FrameClockPlace(
   props: Props & { readonly clock: NonNullable<FrameOptions['clock']> }
 ): JSX.Element {
-  // Prefilled once with the clock as the place opens: a time being typed is
-  // the person's until it is saved.
   const [minutes, setMinutes] = createSignal(
     untrack(() => String(props.clock.minutes || 5))
   );
@@ -129,8 +121,6 @@ export function FrameClockPlace(
     untrack(() => String(props.clock.increment))
   );
   const choices = createFrameChoices(() => props.onClose());
-  // A time is saved as its field is left, and on the way back too, so
-  // leaving never drops an edit.
   const edited = (): boolean =>
     props.clock.minutes > 0 &&
     Number(minutes()) > 0 &&
@@ -163,8 +153,6 @@ export function FrameClockPlace(
         </Show>
       }
     >
-      {/* The clock first: none, or the same time for each side; then the
-          sides, apart, since changing them is not a clock setting. */}
       <MenuSection title={<Trans>Clock</Trans>}>
         <FrameChoiceRow
           choices={choices}
@@ -213,7 +201,6 @@ export function FrameClockPlace(
   );
 }
 
-/** Where the setup stands, in the dock's one line. */
 function PrivateSetupStatus(props: {
   readonly complete: boolean;
 }): JSX.Element {
@@ -233,7 +220,6 @@ function PrivateSetupStatus(props: {
   );
 }
 
-/** What getting ready still needs, read above the board. */
 function PrivateSetupHint(props: {
   readonly complete: boolean;
   readonly ready: boolean;
@@ -259,7 +245,6 @@ function PrivateSetupHint(props: {
   );
 }
 
-/** Getting ready with the setup, or taking that readiness back. */
 function PrivateSetupReady(
   props: Pick<Props, 'onChoose' | 'onReady' | 'onClose'> & {
     readonly ready: boolean;
@@ -301,7 +286,6 @@ export function FramePrivateSetupPlace(
   }
 ): JSX.Element {
   const ready = (): boolean => props.setup?.start.readiness?.ready === true;
-  // Readiness is offered when it can be given now, or taken back.
   const offered = (): boolean =>
     ready() || props.setup?.start.readiness?.blocked === false;
   return (
@@ -315,8 +299,6 @@ export function FramePrivateSetupPlace(
           <Show when={offered()}>
             <PrivateSetupReady {...props} ready={ready()} />
           </Show>
-          {/* The way back sits in the dock beside the random setup, so the
-              footer never hides it. */}
           <GameActions sizing="fill">
             <GameActionButton
               title={<Trans>Random setup</Trans>}

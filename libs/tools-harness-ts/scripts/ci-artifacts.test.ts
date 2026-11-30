@@ -145,8 +145,6 @@ test('names and runs cannot escape their scope', async () => {
 // regression: ci-artifact-upload-r2-same-object-throttle
 // regression: nightly-browser-reports-not-uploaded
 test('every artifact step is a pinned node24 action that replaces its name, keeps hidden report paths and expires within days', () => {
-  // GitHub artifact storage is free only for a public repository; a private
-  // one filled its quota and stopped every Verify run.
   const global = JSON.parse(
     readFileSync(
       join(REPO, 'libs/infra-shared-ts/tofu/global.tfvars.json'),
@@ -178,7 +176,6 @@ test('every artifact step is a pinned node24 action that replaces its name, keep
           name === 'pr-load-${{ matrix.revision }}' ? 'error' : 'ignore',
       },
     });
-    // Diagnostic uploads never fail the verification they describe.
     expect({
       name,
       bestEffort: step['continue-on-error'] === true,
@@ -193,14 +190,12 @@ test('every artifact step is a pinned node24 action that replaces its name, keep
     step.uses?.startsWith('actions/download-artifact@')
   ))
     expect(step.uses).toBe(DOWNLOAD);
-  // The browser report keeps whole report directories, not just traces.
   const browser = uploads.find(({ step }) =>
     String(step.with?.['name']).startsWith('verify-nightly-browser-')
   );
   expect(String(browser?.step.with?.['path'])).toContain(
     'apps/*/.cache/harness-report'
   );
-  // No workflow reaches the retired R2 bucket.
   for (const file of readdirSync(WORKFLOWS))
     expect({
       file,

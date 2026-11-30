@@ -1,10 +1,3 @@
-/**
- * The Tailwind theme is the design tokens and nothing else: every palette
- * role is a var-backed `@theme` color, the breakpoints written out for media
- * queries are the token breakpoints, every stock namespace is cleared, and
- * `hosts.css` stays layered so utilities can override host defaults.
- */
-
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { breakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';

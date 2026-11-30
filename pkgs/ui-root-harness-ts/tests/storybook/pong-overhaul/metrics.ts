@@ -1,4 +1,4 @@
-// @io-wall-ok — wall timings are measured only in this browser evidence adapter.
+// @io-wall-ok
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { timingMicroseconds } from '../../../storybook/timing-measurement';
 import { refuseTraceSnapshots } from '../../../storybook/timing-trace';
@@ -8,22 +8,18 @@ type Samples = {
   frames: number[];
   inputs: number[];
   longTasks: number[];
-  /** Frames over 50ms with the scripts that ran in them (Chromium LoAF). */
   longFrames: {
     duration: number;
     blocking: number;
     scripts: { invoker: string; source: string; duration: number }[];
   }[];
-  /** Time inside the page's input handlers, bracketed at window capture/bubble. */
   handlers: number[];
-  /** Input to the first change of a controlled paddle's drawn position. */
   inputToPaddle: number[];
   addedNodes: number;
   removedNodes: number;
 };
 type MetricsWindow = Window & { pongMetrics?: () => Samples };
 
-/** Frame and long-task observations plus event-to-two-animation-frames proxy. */
 export async function startPongMetrics(page: Page) {
   await page.evaluate(refuseTraceSnapshots);
   await page.evaluate(() => {
@@ -54,9 +50,6 @@ export async function startPongMetrics(page: Page) {
     const handlerEnd = () => {
       samples.handlers.push(performance.now() - handlerStart);
     };
-    // Only input that can move a paddle: a paddle key, a press, or a drag
-    // with a button held. A hover or another key moves nothing, so timing it
-    // would charge the wait for a later press to the court.
     const paddleKeys = new Set(['arrowup', 'arrowdown', 'w', 's']);
     const input = (event: Event) => {
       if (
@@ -88,7 +81,6 @@ export async function startPongMetrics(page: Page) {
           samples.inputToPaddle.push(performance.now() - pending);
           pending = undefined;
         }
-        // Rebuilt drawing is churn; a status appearing over the court is not.
         if (record.target instanceof Element && record.target.closest('svg')) {
           samples.addedNodes += record.addedNodes.length;
           samples.removedNodes += record.removedNodes.length;
@@ -103,7 +95,6 @@ export async function startPongMetrics(page: Page) {
     });
     for (const type of ['keydown', 'pointermove']) {
       window.addEventListener(type, handlerBegin, { capture: true });
-      // Solid delegates to document; Storybook's own window key handler follows.
       document.addEventListener(type, handlerEnd);
     }
     court.addEventListener('keydown', input);
@@ -186,8 +177,6 @@ export async function finishPongMetrics(
     viewport: page.viewportSize(),
     cpuRate,
     inputs: samples.inputs.length,
-    // The first input of the run: in a live rally, a key pressed while
-    // nothing has focus.
     firstInputToPaddle: samples.inputToPaddle[0],
     inputToPaddleP50: percentile(samples.inputToPaddle, 0.5),
     inputToPaddleP95: percentile(samples.inputToPaddle, 0.95),
@@ -201,7 +190,6 @@ export async function finishPongMetrics(
     drawingNodesAdded: samples.addedNodes,
     drawingNodesRemoved: samples.removedNodes,
   };
-  // Readable from the hosted run's own log.
   logSummary('PONG_TIMING', summary);
   await info.attach('pong-responsiveness', {
     contentType: 'application/json',
@@ -218,14 +206,8 @@ export async function finishPongMetrics(
       2
     ),
   });
-  // Budgets: a paddle follows input within two frames (three under 4x CPU
-  // throttling), frames keep that pace, no task blocks input for 100ms or
-  // more, and frames move the existing court drawings instead of rebuilding
-  // them. Every task over 50ms is still recorded with its scripts above.
   const frames = cpuRate === 1 ? 2 : 3;
   expect(samples.inputToPaddle.length).toBeGreaterThanOrEqual(24);
-  // Timestamp subtraction carries binary noise; keep the same budget in
-  // integer microseconds. Raw samples remain unchanged in the evidence.
   const budget = timingMicroseconds(frames * 16.7);
   expect(
     timingMicroseconds(summary.inputToPaddleP95 ?? Infinity)

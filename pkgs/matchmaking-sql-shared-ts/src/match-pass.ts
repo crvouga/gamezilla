@@ -47,12 +47,10 @@ export type FormationPorts = {
   readonly radius: RadiusOptions;
   readonly nowMs: number;
   readonly createId: () => string;
-  /** Consumer-owned restrictions, read after the participating owners are locked. */
   readonly restrictionsFor?: (
     tx: SqlTx,
     owners: readonly string[]
   ) => Promise<readonly (readonly [string, string])[]>;
-  /** A failure rolls back the whole formation, including the consuming handoff. */
   readonly onFormed?: (tx: SqlTx, formation: MatchFormation) => Promise<void>;
 };
 
@@ -136,7 +134,6 @@ async function commitGroup(
   await args.onFormed?.(tx, { matchId, participants: group });
 }
 
-/** Every entry point locks the pool before owners, and owners in the same order. */
 export async function formMatches(
   tx: SqlTx,
   args: FormationPorts

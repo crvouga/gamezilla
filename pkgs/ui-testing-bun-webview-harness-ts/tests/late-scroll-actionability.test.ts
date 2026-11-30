@@ -70,7 +70,6 @@ async function lateShift(args: {
     evaluate: async (script: string) => runInThisContext(script),
     click: async () => {
       clicks++;
-      // The late offline banner changes layout after the locator already scrolled.
       top = args.top;
       covered = args.cover === true;
       let previousTop: number | null = null;

@@ -32,7 +32,6 @@ import { useMultiplayerPlaces } from './use-multiplayer-places';
 
 const resolved = () => fn(() => Promise.resolve());
 
-/** A rating per speed, some settled and some provisional. */
 export const SPEED_RATINGS = [
   { pool: 'bullet', rating: 1500, games: 0 },
   { pool: 'blitz', rating: 1623, games: 41 },
@@ -43,14 +42,12 @@ export const SPEED_RATINGS = [
 
 const DROPS = [3, 3, 4, 2, 4];
 
-/** The story game's moves, on the position after `shownPly` of them. */
 export function storyMoves(
   shownPly = DROPS.length,
   drops: readonly number[] = DROPS
 ): MultiplayerMovesShown {
   const moves = drops.map((column, index) => {
     const round = Math.floor(index / 2) + 1;
-    // A drop is named as Connect Four names it: its column, from 1.
     const san = String(column + 1);
     const ordinal = `${String(round)}${index % 2 === 0 ? '.' : '...'}`;
     return {
@@ -58,7 +55,6 @@ export function storyMoves(
       san,
       numbering: index % 2 === 0 ? ordinal : '',
       name: `${ordinal} ${san}`,
-      // Each move beside the disc of the seat that made it, as the app does.
       swatch:
         index % 2 === 0
           ? ({ color: 'disc-one', mark: '●' } as const)
@@ -72,12 +68,10 @@ export function storyMoves(
       shownPly >= moves.length
         ? null
         : { after: moves[shownPly - 1]?.name ?? null },
-    // Connect Four's word for its bare-number moves, as its presentation says.
     heading: 'Column',
   };
 }
 
-/** A two-player game in play, as the person to move may act on it. */
 export const STORY_GAME: MultiplayerGameView = {
   timeControl: '5+0',
   players: 2,
@@ -90,7 +84,6 @@ export const STORY_GAME: MultiplayerGameView = {
   record: null,
 };
 
-/** The same game once it is over with a result. */
 export const STORY_FINISHED_GAME: MultiplayerGameView = {
   ...STORY_GAME,
   leave: null,
@@ -103,7 +96,6 @@ export const STORY_FINISHED_GAME: MultiplayerGameView = {
   },
 };
 
-/** Commands that succeed and record that they were given. */
 export function storyCommands(): MultiplayerGameCommands {
   return {
     offerDraw: resolved(),
@@ -124,7 +116,6 @@ export function storyCommands(): MultiplayerGameCommands {
   };
 }
 
-/** The two players as the app shows them: each with their own picture. */
 function StoryAvatar(props: {
   readonly who: 'alice' | 'bob';
   readonly size: number;
@@ -137,23 +128,14 @@ function StoryAvatar(props: {
   );
 }
 
-/**
- * Story-only: the matched game's stage, standing in for the board slot
- * `MultiplayerScreen` fills: two seats around Connect Four's board.
- */
 export function StoryStage(props: {
   readonly moves?: readonly number[] | undefined;
   readonly onDrop?: ((column: number) => void) | undefined;
-  /** How many of the story game's drops the board shows. */
   readonly shown?: number | undefined;
-  /** Whether the person is to move. */
   readonly active: boolean;
-  /** The person's own name; a long one must stay one cut-short line. */
   readonly ownName?: string | undefined;
-  /** The viewer only watches: neither seat is theirs, no move is theirs. */
   readonly watching?: boolean | undefined;
   readonly offline?: boolean | undefined;
-  /** A draw offered to the person waits for their answer first. */
   readonly answering?: boolean | undefined;
   readonly information: JSX.Element;
   readonly preparation?: JSX.Element;
@@ -170,8 +152,6 @@ export function StoryStage(props: {
           avatar={<StoryAvatar who="bob" size={GAME_PLAYER_AVATAR_SIZE} />}
           swatch={{ color: 'disc-two', mark: '◆' }}
           swatchLabel="Yellow"
-          // The story game is played at 5+0: each seat shows its clock, as
-          // the app's seats do.
           trailing={<GameClock label="Yellow" value="4:12" />}
         />
       }
@@ -182,9 +162,6 @@ export function StoryStage(props: {
           avatar={<StoryAvatar who="alice" size={GAME_PLAYER_AVATAR_SIZE} />}
           swatch={{ color: 'disc-one', mark: '●' }}
           swatchLabel="Red"
-          // As the app's seat: `You` after the person's own name, their
-          // colour the swatch (and, to a listener, `You play Red`); a
-          // watcher reads a seat's side from its swatch alone.
           nameTag={
             <Show when={props.watching !== true}>
               <Badge
@@ -205,11 +182,7 @@ export function StoryStage(props: {
             </Show>
           }
           tagsPlacement="line"
-          // As the app's seat: a draw offered to the person keeps their
-          // seat to move (playing on declines it), its clock running.
           active={props.active && props.offline !== true}
-          // The person's own turn is the status line's "Your turn.": as
-          // the app's seat, only a watcher's seat says it in words.
           turnLabel={props.watching === true ? 'To move' : undefined}
           trailing={
             <GameClock
@@ -228,8 +201,6 @@ export function StoryStage(props: {
         interactive={
           props.active && props.watching !== true && props.offline !== true
         }
-        // A move still declines the offer, so the board stays playable,
-        // but the answer is asked for first, as the app's board says.
         prompt={
           props.answering === true
             ? 'Drop a disc to decline and play on'
@@ -240,11 +211,9 @@ export function StoryStage(props: {
   );
 }
 
-/** Story-only: the line under the board while the game is played. */
 export function StoryAnnouncement(props: {
   readonly title: string;
   readonly detail?: string | undefined;
-  /** An offer waiting for the person's answer: the filled pill, as the app's. */
   readonly answer?: boolean | undefined;
 }): JSX.Element {
   return (
@@ -258,7 +227,6 @@ export function StoryAnnouncement(props: {
   );
 }
 
-/** What every story of `MatchmakingScreenView` shares: its route and its controls. */
 export const STORY_PARAMETERS = {
   appRouter: true,
   controls: {
@@ -282,7 +250,6 @@ export const STORY_PARAMETERS = {
   },
 };
 
-/** Every argument a story of `MatchmakingScreenView` starts from. */
 export function storyArgs(): MatchmakingScreenViewProps {
   return {
     title: 'Connect Four',
@@ -309,10 +276,6 @@ export function storyArgs(): MatchmakingScreenViewProps {
   };
 }
 
-/**
- * Story-only: the private setup panel, standing in for the setup slot
- * `MultiplayerScreen` fills with the game's own setup board.
- */
 function StorySetup(props: {
   readonly status: string;
   readonly choosing?: boolean | undefined;
@@ -341,12 +304,6 @@ function StorySetup(props: {
   );
 }
 
-/**
- * Story-only: `MatchmakingScreenView` moved by the template's own place
- * machine, opening on the story's `place`, so a story is one place and a
- * play function can cross to the next as a person does. The clock chosen on
- * the way is kept, as the screen's container keeps it.
- */
 export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
   const nav = useMultiplayerPlaces(
     () => props.stage,
@@ -383,32 +340,20 @@ export function StoryPlaces(props: MatchmakingScreenViewProps): JSX.Element {
   );
 }
 
-/** What a story puts in the view's slots. */
 export type StorySlots = {
-  /** How many of the story game's drops the board shows. */
   readonly shown?: number;
-  /** The person's own name, when the story is about a long one. */
   readonly ownName?: string;
-  /** The viewer watches the game: no seat and no move are theirs. */
   readonly watching?: boolean;
-  /** No connection: the board takes no move until it returns. */
   readonly offline?: boolean;
-  /** The line under the board. */
   readonly announcement?: {
     readonly title: string;
     readonly detail?: string;
     readonly answer?: boolean;
   };
-  /** How the game ended, on the result card. */
   readonly result?: MultiplayerResultShown;
-  /** The private setup panel. */
   readonly setup?: { readonly status: string; readonly choosing?: boolean };
 };
 
-/**
- * A story's render: `StoryPlaces` with its slots filled when a place asks
- * for them, never at module load.
- */
 export function renderStory(slots: StorySlots = {}) {
   return (args: MatchmakingScreenViewProps): JSX.Element => (
     <StoryPlaces

@@ -2,10 +2,6 @@ import { expect, test } from 'bun:test';
 import { joinSpaceFromLink } from '@libs/spaces-harness-ts/space-link';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-/**
- * Bob's browser tab reloads the app when he opens a link: for `bootMs` no
- * shell is painted, then the invitation opens for `openingMs` before Join.
- */
 function reloadingBrowser(bootMs: number, openingMs: number) {
   let now = 0;
   let openedAt: number | null = null;

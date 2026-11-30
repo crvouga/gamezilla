@@ -8,11 +8,6 @@ import type {
 
 import { BillingSubscriptionRepository } from './billing-subscription-repository';
 
-/**
- * Projects the membership change a provider reported — a verified callback,
- * a checkout that found the membership already paid, or a re-check — and
- * schedules the next re-check while the membership is not over.
- */
 export async function projectMembershipChange(args: {
   readonly tx: SqlTx;
   readonly clock: Clock;
@@ -39,10 +34,6 @@ export async function projectMembershipChange(args: {
   return applied;
 }
 
-/**
- * The single writer of `billing_subscriptions`: opens one transaction and
- * projects the change.
- */
 export async function applyMembershipChange(args: {
   readonly sql: SqlClient;
   readonly clock: Clock;
@@ -52,7 +43,6 @@ export async function applyMembershipChange(args: {
   return args.sql.transaction((tx) => projectMembershipChange({ ...args, tx }));
 }
 
-/** Whether two readings of one membership project the same row. */
 function sameReading(a: MembershipChange, b: MembershipChange): boolean {
   return (
     a.subscriptionId === b.subscriptionId &&
@@ -64,18 +54,8 @@ function sameReading(a: MembershipChange, b: MembershipChange): boolean {
   );
 }
 
-/** Writes a reading may take before the next re-check settles it. */
 const MAX_PROJECTIONS = 3;
 
-/**
- * Projects a provider reading, then asks the provider again and projects
- * again until the answer matches what was written. Readings about one
- * membership can commit out of order (two callbacks, a callback and a
- * checkout); because every writer reads after its own last write, the last
- * write always agrees with a reading taken after it, so an older reading can
- * never be what remains. No lock is held while the provider is asked.
- * `read` returns `null` when the provider no longer knows the membership.
- */
 export async function applyCurrentMembership(args: {
   readonly sql: SqlClient;
   readonly clock: Clock;

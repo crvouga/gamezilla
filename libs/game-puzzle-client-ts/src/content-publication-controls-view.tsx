@@ -22,10 +22,6 @@ import {
   PublicationSteps,
 } from './content-publication-steps';
 
-/**
- * The last publication of this draft still on its way: waiting for the
- * connection, or for the server's confirmation while online.
- */
 export type ContentPublicationPending = 'offline' | 'online' | null;
 
 export type ContentPublicationControlsViewProps = {
@@ -72,10 +68,6 @@ export type ContentPublicationControlsViewProps = {
   readonly refusalIssue?: string | null | undefined;
 };
 
-/**
- * A publication still on its way stays said across places and app
- * reopening, after the actions so its removal never moves one.
- */
 function PublicationPending(props: {
   pending: ContentPublicationPending;
   copyState: ContentPublicationCopyState;
@@ -111,7 +103,6 @@ function PublicationPending(props: {
   );
 }
 
-/** The ways to the details and the board, where a finding is corrected. */
 function FixRoutes(props: {
   onFix: (where: 'details' | 'board') => void;
 }): JSX.Element {
@@ -138,11 +129,6 @@ function FixRoutes(props: {
   );
 }
 
-/**
- * What blocks publishing and the ways to correct it: a failed check as a
- * notice holding the routes to the details and the board; after a refused
- * publication (its notice, above, says why) just those routes.
- */
 function Finding(props: ContentPublicationControlsViewProps): JSX.Element {
   const { t } = useLingui();
   const refusalReason = useRefusalReason();
@@ -154,7 +140,6 @@ function Finding(props: ContentPublicationControlsViewProps): JSX.Element {
           <Notice tone="warning" dataSet={{ testid: 'content-refusal-fixes' }}>
             <StackVertical gap="sm">
               {refusalReason(props.refusalIssue ?? null)}
-              {/* With a known place to fix it the lead opens it; otherwise both. */}
               <Show when={props.fixTarget === undefined && props.onFix}>
                 {(onFix) => <FixRoutes onFix={onFix()} />}
               </Show>
@@ -176,10 +161,6 @@ function Finding(props: ContentPublicationControlsViewProps): JSX.Element {
   );
 }
 
-/**
- * The draft's actions: Validate and Publish with their progress, and the
- * one next step, the only one filled.
- */
 function usePublicationActions(props: ContentPublicationControlsViewProps) {
   const { t } = useLingui();
   const validate = useMutationButton({
@@ -211,7 +192,6 @@ function usePublicationActions(props: ContentPublicationControlsViewProps) {
         if (props.copyState.kind === 'pending') return t`Retry sending`;
         if (props.copyState.kind === 'edition' || props.refused === true)
           return t`Publish again`;
-        // A newer draft beside a published edition becomes a new edition.
         return props.published ? t`Publish new edition` : t`Publish`;
       },
       get loading() {
@@ -241,7 +221,6 @@ function usePublicationActions(props: ContentPublicationControlsViewProps) {
 
 type PublicationActions = ReturnType<typeof usePublicationActions>;
 
-/** A step's action as drawn where it stands. */
 function placed(place: PublicationActionPlace) {
   if (place === 'lead') return { intent: 'primary', variant: 'solid' } as const;
   if (place === 'done')
@@ -276,7 +255,6 @@ function PublishButton(props: {
   );
 }
 
-/** A failed check or publication, retryable; then view / withdraw once out. */
 function PublicationAftermath(props: {
   controls: ContentPublicationControlsViewProps;
   actions: PublicationActions;
@@ -345,7 +323,6 @@ function PublicationAftermath(props: {
   );
 }
 
-/** What became of a copy that was sent, drawn in the Publication step. */
 function publicationProgress(
   props: ContentPublicationControlsViewProps,
   actions: PublicationActions
@@ -419,7 +396,6 @@ export function ContentPublicationControlsView(
         }
       />
       <PublicationAftermath controls={props} actions={actions} />
-      {/* Last, so confirmation removing it moves no action under a finger. */}
       <PublicationPending pending={props.pending} copyState={props.copyState} />
     </StackVertical>
   );

@@ -46,7 +46,6 @@ export type ExportChoiceState = {
   readonly cancelReplace: () => void;
 };
 
-/** The export request's state and its mutation, for `ExportChoice`. */
 export function useExportChoice(
   row: Accessor<AccountPrivacyRow | null>
 ): ExportChoiceState {

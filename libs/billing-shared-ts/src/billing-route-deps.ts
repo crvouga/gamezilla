@@ -1,7 +1,3 @@
-/**
- * Dependency contract shared by the billing HTTP routes. Each route class
- * lives in its own use case; this is the composition seam the app satisfies.
- */
 import type { MembershipProviders } from '@pkgs/billing-root-shared-ts/providers';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
@@ -19,7 +15,6 @@ export type BillingRequireAuth = (
   request: Request
 ) => Promise<BillingAuthContext>;
 
-/** Best-effort user-topic push after a DOMAIN write (app-injected). */
 export type BillingNotify = (
   accountId: string,
   label: string,
@@ -28,7 +23,6 @@ export type BillingNotify = (
 
 export type BillingRouteDeps = {
   readonly getSqlClient: () => SqlClient;
-  /** Every configured provider, or `null` when billing is off. */
   readonly billing: MembershipProviders | null;
   readonly requireAuth: BillingRequireAuth;
   readonly createId: CreateId;
@@ -41,14 +35,8 @@ export function billingNotConfigured(c: Context): Response {
   return c.json({ error: 'Billing is not configured' }, 503);
 }
 
-/** Which provider call failed, for the record of an outage. */
 export type BillingProviderOperation = 'checkout' | 'portal';
 
-/**
- * The provider could not be reached (or failed) while the person waited: a
- * plain 503 the app explains as "try again in a moment", recorded with the
- * provider and the kind of failure only — never who asked.
- */
 export function billingProviderUnavailable(
   c: Context,
   log: Logger,

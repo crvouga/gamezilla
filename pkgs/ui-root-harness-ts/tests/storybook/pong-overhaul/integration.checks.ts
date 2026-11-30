@@ -1,4 +1,4 @@
-// @io-wall-ok — automated Pong capture, never a manual playthrough.
+// @io-wall-ok
 import { expect, test } from '@playwright/test';
 import { timingTrace } from '../../../storybook/timing-trace';
 import { openPong, recordPong } from './evidence';
@@ -52,7 +52,6 @@ for (const viewport of [
     const cpuRate = viewport.width < 1024 ? 4 : 1;
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: cpuRate });
-    // Discover the court through actual tab order, without synthetic key dispatch.
     for (let i = 0; i < 24; i++) {
       await page.keyboard.press('Tab');
       if (await court.evaluate((element) => element === document.activeElement))

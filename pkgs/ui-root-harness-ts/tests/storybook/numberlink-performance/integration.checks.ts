@@ -11,10 +11,6 @@ test.use({
   trace: 'off',
 });
 
-// Two halves of the same twenty-route journey, each well inside the
-// default budget: the whole journey ran 22 to over 30 seconds on identical
-// code across hosted runners. The second half opens with the first ten rows
-// saved and ends with the board solved.
 const HALVES = [
   {
     name: 'first half',
@@ -42,14 +38,9 @@ for (const width of [390, 1440])
         await capture(page, info, 'before-measurement');
         const cpuRate = width < 768 ? 4 : 1;
         const session = await startMeasurements(page, cpuRate);
-        // Ten full native routes; screenshots and axe run outside the timed
-        // interval. Video remains enabled, so encoding overhead is included.
-        // Each route's duration reaches the log.
         const started = Date.now();
         for (let row = half.rows[0]; row < half.rows[1]; row++) {
           const routeStart = Date.now();
-          // A straight row has equally spaced cells. Read its endpoints
-          // before pickup so geometry queries never interrupt the stroke.
           const targets = await rowTargets(page, row);
           const { start, end } = targets;
           if (

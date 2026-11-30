@@ -4,7 +4,6 @@ import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import { arbJsonValue } from '@pkgs/property-shared-ts/json';
 import fc from 'fast-check';
 
-/** Oracle: JSON with keys sorted at every level (no -0 / NaN in the domain). */
 function canonical(v: unknown): string {
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
@@ -16,7 +15,6 @@ function canonical(v: unknown): string {
   return `{${body}}`;
 }
 
-/** Deep copy with every object's keys re-inserted in reverse order. */
 function reversedCopy(v: unknown): unknown {
   if (v === null || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map(reversedCopy);
@@ -32,10 +30,8 @@ function reversedCopy(v: unknown): unknown {
   return out;
 }
 
-/** Small domain so independently drawn pairs are often equal. */
 const arbSmallJson = arbJsonValue(2).filter((v) => canonical(v).length < 60);
 
-/** A pair that is sometimes equal (copy), sometimes differing only in one nested leaf, sometimes unrelated. */
 const arbJsonPair = fc.oneof(
   arbJsonValue().map((a) => [a, reversedCopy(a)] as const),
   fc.tuple(arbSmallJson, arbSmallJson),
@@ -48,7 +44,6 @@ const arbJsonPair = fc.oneof(
   )
 );
 
-/** Values beyond JSON: Date, RegExp, Map, Set, NaN, -0, undefined, bigint. */
 const { rich: arbRich } = fc.letrec<{ rich: unknown }>((tie) => ({
   rich: fc.oneof(
     { depthSize: 'small', withCrossShrink: true },
@@ -72,7 +67,6 @@ const { rich: arbRich } = fc.letrec<{ rich: unknown }>((tie) => ({
   ),
 }));
 
-/** Structural deep clone preserving the rich types above. */
 function cloneRich(v: unknown): unknown {
   if (v === null || typeof v !== 'object') return v;
   if (Array.isArray(v)) return v.map(cloneRich);

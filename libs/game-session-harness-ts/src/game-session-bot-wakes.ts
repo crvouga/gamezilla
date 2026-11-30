@@ -5,7 +5,6 @@ import type { RoomServerApp } from '@libs/spaces-harness-ts/in-process-room-node
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { readGameSessionProbe } from './game-session-probe';
 
-/** Redeliver a stale wake, or the other side's wake, without moving time. */
 export const redeliverGameSessionBotWake = scenarioAction({
   name: 'redeliverGameSessionBotWake',
   act: async (s, observer: string, kind: 'wrong' | 'stale') => {
@@ -17,8 +16,6 @@ export const redeliverGameSessionBotWake = scenarioAction({
     if (typeof node.dispatchScheduled !== 'function')
       throw new Error('Captured scheduler wakes need the in-process room host');
     const topic = `space:${link.split('/space/')[1]}`;
-    // A device may have unuploaded moves. A server wake is stale relative
-    // to the committed turn, rather than that device's local board.
     const committed = GameSessionsAttr.from(
       await node.services.read(topic)
     ).current;

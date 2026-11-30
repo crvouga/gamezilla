@@ -1,10 +1,3 @@
-# yaml-language-server: $schema=https://json.schemastore.org/github-action.json
-# zizmor `github-env`: the `$GITHUB_ENV`/`$GITHUB_PATH` writes below carry
-# runner values and this repository's own files. They could only escalate
-# where untrusted code shares a job with privileged credentials; no workflow
-# here has such a trigger (`pull_request_target`, `workflow_run`;
-# libs/tools-harness-ts/scripts/workflow-pinning.test.ts refuses them), and a
-# fork's pull request gets no secret or OIDC token to steal.
 name: Inject secrets via Infisical OIDC
 description: Provider adapter — Infisical machine identity OIDC → GITHUB_ENV
 
@@ -26,14 +19,9 @@ inputs:
 runs:
   using: composite
   steps:
-    # GitHub mints no OIDC token for a pull request from a fork or from
-    # Dependabot, so such a run can read no secret. Say so plainly instead of
-    # failing inside the secrets action; a maintainer re-runs the change from a
-    # branch of this repository.
-    # Normalize queryless token URLs before the action appends &audience.
     - name: Prepare OIDC request URL
       shell: bash
-      run: |  # zizmor: ignore[github-env] -- see the note at the top of this file
+      run: |  # zizmor: ignore[github-env]
         set -euo pipefail
         if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
           echo "::error::No OIDC token is available to this run (a pull request from a fork or Dependabot, or a job without id-token: write). The gate needs the dev secrets; push the change to a branch of this repository to verify it."
@@ -53,19 +41,11 @@ runs:
         env-slug: ${{ inputs.environment }}
         domain: ${{ inputs.endpoint != '' && inputs.endpoint || 'https://app.infisical.com' }}
 
-    # Infisical/secrets-action injects secret *values* only. Admin CLI
-    # paths (`bun health`, `@libs/infra` OpenTofu applies) re-auth via OIDC using
-    # `resolveInfisicalAccessTokenForWrites`, which needs the machine
-    # identity id in the job env (not merely as this action's input).
-    #
-    # `inputs.project-id` is the Infisical *slug* (secrets-action
-    # `project-slug`). Export the workspace UUID from `.secrets.json` as
-    # `SECRETS_PROJECT_ID` — machine-identity `infisical export` 404s on a slug.
     - name: Export secrets auth coords for admin CLI
       shell: bash
       env:
         IDENTITY_ID: ${{ inputs.identity-id }}
-      run: |  # zizmor: ignore[github-env] -- see the note at the top of this file
+      run: |  # zizmor: ignore[github-env]
         set -euo pipefail
         echo "SECRETS_IDENTITY_ID=${IDENTITY_ID}" >> "$GITHUB_ENV"
         project_id="$(bun -p 'require("./.secrets.json").projectId ?? ""')"
@@ -75,14 +55,9 @@ runs:
         fi
         echo "SECRETS_PROJECT_ID=${project_id}" >> "$GITHUB_ENV"
 
-    # Infisical holds TURBO_TEAM=local, and a bare `turbo run` (the setup
-    # action's postinstall generation) lets that env var override
-    # `remoteCache.teamSlug`: Vercel answers 403 and Turbo drops the remote
-    # cache for the run. Laptops hide it behind the teamId in the ignored
-    # .turbo/config.json. Pin both to the root turbo.json, as turbo-ci-run does.
     - name: Pin the Turbo Remote Cache team
       shell: bash
-      run: |  # zizmor: ignore[github-env] -- see the note at the top of this file
+      run: |  # zizmor: ignore[github-env]
         set -euo pipefail
         echo "TURBO_TEAM=$(bun -p 'require("./turbo.json").remoteCache.teamSlug')" >> "$GITHUB_ENV"
         echo "TURBO_API=$(bun -p 'require("./turbo.json").remoteCache.apiUrl')" >> "$GITHUB_ENV"

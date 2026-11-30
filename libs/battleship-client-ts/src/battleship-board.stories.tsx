@@ -27,15 +27,12 @@ import {
   showCell,
 } from './battleship-targeting.example';
 
-/** Blue's fleet along rows 1, 3, 5, 7 and 9 from column A. */
 const BLUE_FLEET =
   'fleet:carrier@a1h;battleship@a3h;cruiser@a5h;submarine@a7h;destroyer@a9h';
-/** Red's fleet along rows 2, 4, 6, 8 and 10 from column F. */
 const RED_FLEET =
   'fleet:carrier@f2h;battleship@f4h;cruiser@f6h;submarine@f8h;destroyer@f10h';
 const FLEETS: GameSetups = { white: BLUE_FLEET, black: RED_FLEET };
 
-/** The position after `cells` are fired at in turn, Blue first, against the fleets above. */
 function after(cells: readonly string[]): string {
   const actions: string[] = [];
   for (const cell of cells) {
@@ -50,14 +47,11 @@ function after(cells: readonly string[]): string {
   return encodeBattleshipPosition(actions);
 }
 
-/** The shots fired to reach `position`, as the game's record writes them. */
 function recorded(position: string): readonly string[] {
   return battleshipRules.moves(position, '', []).map((move) => move.label);
 }
 
-/** Blue sinks Red's destroyer and hits its carrier; Red misses twice and hits once. */
 const VOLLEYS = ['f10', 'a2', 'g10', 'b9', 'f2', 'a1', 'g2', 'c4'];
-/** Every one of Red's fleet cells, Blue firing; Red misses along row 2 and 4. */
 const RED_CELLS = [
   'f2',
   'g2',
@@ -83,11 +77,6 @@ const BLUE_VICTORY = RED_CELLS.flatMap((cell, i) => {
   return reply === undefined ? [cell] : [cell, reply];
 });
 
-/**
- * The board in the frame as the app runs it: a move the board hands over is
- * sent, so the board stops taking input and the line says the choice is
- * being sent, until a story's own position answers it.
- */
 function renderSending(
   args: GameBoardProps,
   context: { readonly parameters: Readonly<Record<string, unknown>> }
@@ -180,14 +169,12 @@ export const SunkByRival: Story = {
       moves: recorded(after(['j1', 'a9', 'j3', 'b9'])),
     } satisfies GameTableStory,
   },
-  // Pins the longest phone turn line against the seat (sink-line fit).
   play: async ({ canvasElement }) => assertTargetWorkbench(canvasElement),
 };
 
 /** Blue sinks the whole Red fleet and is told so. */
 export const Won: Story = {
   play: async ({ canvasElement }) => {
-    // regression: battleship-victory-hides-enemy-fleet
     await expect(
       within(canvasElement).getByTestId('game-session-board-view-panels')
     ).toHaveAttribute('data-selected', 'target');
@@ -217,7 +204,6 @@ export const Lost: Story = {
   },
 };
 
-/** Resolve a shot with the production rules and hand the turn to Red. */
 function shotJourney(
   cells: readonly string[],
   target: string,
@@ -268,7 +254,6 @@ function shotJourney(
       await assertTargetViewport(canvasElement, [aim]);
       await userEvent.click(aim);
       await userEvent.click(canvas.getByTestId('game-session-board-fire'));
-      // Red's turn: the waters are read as a whole board at every size.
       const cell = canvas.getByTestId(`game-session-board-target-${target}`);
       await expect(cell).toHaveAccessibleName(outcome);
       await expect(cell).toHaveAttribute('aria-disabled', 'true');
@@ -313,7 +298,6 @@ export const CorrectTargetBeforeFiring: Story = {
   ...shotJourney([], 'j10', 'J10: miss, latest shot'),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // regression: battleship-touch-spends-mistarget
     await assertTargetWorkbench(canvasElement);
     await userEvent.click(aimCell(canvasElement, 'b1'));
     await showCell(canvasElement, 'j10');
@@ -368,7 +352,6 @@ export const PendingShot: Story = {
     await expect(
       canvas.getByTestId('game-session-board-fire')
     ).toHaveTextContent('Firing at J10');
-    // regression: battleship-submitting-shot-loses-feedback
     await expect(canvasElement).not.toHaveTextContent('Shots so far');
     await expect(canvas.getByTestId('game-session-status')).toHaveTextContent(
       'Sending choice…'

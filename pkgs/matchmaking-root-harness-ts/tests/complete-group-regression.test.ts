@@ -9,9 +9,6 @@ import { statusOf } from '@pkgs/matchmaking-root-harness-ts/observations';
 import { matchmaking } from '@pkgs/matchmaking-root-harness-ts/system';
 import type { StatusResult } from '@pkgs/matchmaking-root-shared-ts/types';
 
-// regression: matchmaking-incomplete-greedy-group
-// Bob can accept Alice, Carol and Dave. Alice accepts only Bob: taking
-// Alice first must not hide the complete Bob/Carol/Dave group.
 test('an earlier incompatible choice cannot hide a complete group', async () => {
   await using s = await matchmaking.run({
     seed: 'complete-group',
@@ -54,9 +51,6 @@ test('an earlier incompatible choice cannot hide a complete group', async () => 
   ).toBe('waiting');
 });
 
-// regression: matchmaking-formula-radius-pruned
-// Both people accept a distance of 199 despite the host's default radius
-// of 50. A storage bucket is not an additional acceptance rule.
 test('a per-person range is not pruned by the host default radius', async () => {
   await using s = await matchmaking.run({
     seed: 'formula-radius',

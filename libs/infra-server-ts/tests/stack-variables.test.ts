@@ -12,14 +12,6 @@ import {
 } from '@libs/infra-shared-ts/tofu-command';
 import { resolvedVarFiles } from '@libs/infra-shared-ts/tofu-var-files';
 
-/**
- * `tofu validate` never sees variable values. A required variable no var
- * file sets fails at plan time, mid-deploy. A var-file key the stack does
- * not declare is only OpenTofu's "Value for undeclared variable" warning,
- * and the plan still exits 0. Both are pinned here, offline, against the
- * resolved files `scripts/tofu.ts` passes (global, then the env's or every
- * env's) and the `TF_VAR_*` the wrapper exports.
- */
 const STACKS_DIR = join(
   import.meta.dirname,
   '../../infra-shared-ts/tofu/stacks'
@@ -30,10 +22,6 @@ type VariableBlock = {
   readonly hasDefault: boolean;
 };
 
-/**
- * `TF_VAR_*` that `scripts/tofu.ts` / `tofu-command.ts` export: the stack's
- * credential mapping, plus the Infisical token `tofu.ts` mints itself.
- */
 function fromWrapper(stack: Stack): Set<string> {
   const names = Object.keys(CREDENTIAL_ENV[stack])
     .filter((key) => key.startsWith('TF_VAR_'))
@@ -41,7 +29,6 @@ function fromWrapper(stack: Stack): Set<string> {
   return new Set([...names, 'infisical_token']);
 }
 
-/** Root variable blocks, including ones that live outside `variables.tf`. */
 function variableBlocks(stack: string): VariableBlock[] {
   const dir = join(STACKS_DIR, stack);
   const blocks: VariableBlock[] = [];

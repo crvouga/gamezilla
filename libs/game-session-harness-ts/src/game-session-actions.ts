@@ -45,7 +45,6 @@ import { PUZZLE_ROOM_PROBE_ACTIONS } from './puzzle-room-probe';
 import { PUZZLE_SCREEN_ACTIONS } from './puzzle-screen';
 import { SPACE_GAME_CHOICE_ACTIONS } from './space-game-choice';
 
-/** The testing tool's shared game actions, the same for every game. */
 export const GAME_SESSION_HARNESS_ACTIONS = [
   ...GAME_NAVIGATION_ACTIONS,
   ...SPACE_GAME_CHOICE_ACTIONS,

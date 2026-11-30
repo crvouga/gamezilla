@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Select } from '@pkgs/ui-root-client-ts/select';
 import type { SelectOption } from '@pkgs/ui-root-shared-ts/select-types';
 import type { JSX } from '@solidjs/web';
@@ -16,7 +14,6 @@ function Swatch(props: { tone: keyof typeof SWATCH }): JSX.Element {
   return <div class={`box h-7 w-7 rounded-sm ${SWATCH[props.tone]}`} />;
 }
 
-/** Built inside the component: `preview` is JSX and needs the theme context. */
 function previewOptions(): readonly SelectOption[] {
   return [
     { value: 'a', label: 'Alpha', preview: <Swatch tone="tint" /> },

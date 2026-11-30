@@ -4,9 +4,6 @@ import { type Accessor, createMemo } from 'solid-js';
 
 type SpaceIdRow = { readonly id: string };
 
-/**
- * Ids of every live (non-ended) space, ordered newest-first.
- */
 export function useLiveSpaceIds(): {
   readonly spaceIds: Accessor<readonly string[]>;
   readonly isLoading: Accessor<boolean>;

@@ -1,9 +1,3 @@
-/**
- * The space's puzzle session as a scenario reaches it below the screens: a
- * command as a (possibly modified) client sends it, and what the session's
- * room state holds. For specifications that prove the room — not the
- * screen — refuses or accepts something.
- */
 import { PuzzlePlayAttr } from '@libs/game-puzzle-shared-ts/play-attr';
 import {
   RequestPuzzleHint,
@@ -20,7 +14,6 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 
-/** One command of the puzzle session. */
 export type PuzzleSessionCommand =
   | { readonly kind: 'move'; readonly action: string }
   | {
@@ -33,7 +26,6 @@ export type PuzzleSessionCommand =
         | 'retry';
     };
 
-/** `command` as the room's command payload. */
 export function puzzleSessionCommand(
   command: PuzzleSessionCommand
 ): RoomCommandPayload {
@@ -55,7 +47,6 @@ export function puzzleSessionCommand(
   }
 }
 
-/** What the session holds: who solves, the line, how far, the board. */
 export type PuzzleSessionView = {
   readonly hostIdentity: string | null;
   readonly line: readonly string[];

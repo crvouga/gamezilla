@@ -58,15 +58,9 @@ async function snapshotContext(s: ProductHarness): Promise<SnapshotSessionCtx> {
     detachClientsForSnapshotLoad: async () => {
       for (const id of [...s.actors.keys()]) await s.runtime.restartActor(id);
     },
-    refreshServers: () => {
-      /* The harness fleet map is authoritative; there is no separate console map. */
-    },
-    notify: () => {
-      /* Actor reads use the live map without a chrome subscriber. */
-    },
-    endSnapshotRestoring: () => {
-      /* This host has no sticky autosave to resume. */
-    },
+    refreshServers: () => undefined,
+    notify: () => undefined,
+    endSnapshotRestoring: () => undefined,
     runQuiet: (fn) => fn(),
   };
 }
@@ -136,7 +130,6 @@ export const investigatePeople = scenarioAction({
     await rememberKept(s);
   },
 });
-/** The next save hits a store fault, so an unfinished save is not listed. */
 export const interruptNextCheckpointSave = scenarioAction({
   name: 'interruptNextCheckpointSave',
   act: (s) => {
@@ -217,7 +210,6 @@ export const checkpointOperation = scenarioAction({
     } else throw new Error('Unknown checkpoint operation');
   },
 });
-/** The next restore cannot finish, and the world the team had stays. */
 export const failCheckpointRestore = scenarioAction({
   name: 'failCheckpointRestore',
   act: async (s, label: string) => {
@@ -237,7 +229,6 @@ export const failCheckpointRestore = scenarioAction({
     }
   },
 });
-/** Close and open the testing tool on the world it kept. */
 export const reopenTestingTool = scenarioAction({
   name: 'reopenTestingTool',
   act: async (s) => {

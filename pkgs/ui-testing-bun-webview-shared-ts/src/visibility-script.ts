@@ -1,4 +1,3 @@
-/** Check alternate landing controls with one page evaluation. */
 export function visibilityScript(
   selectors: readonly string[],
   primary: 'visible' | 'hidden' = 'visible'

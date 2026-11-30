@@ -3,10 +3,6 @@ import {
   FRAMEWORK_DURABLE_TABLE_NAMES,
 } from './framework-server-ddl';
 
-/**
- * Opaque collision check: domain table names must not collide with framework
- * durable/cache tables. Framework table name lists stay Internal.
- */
 export function assertDomainTablesAvoidFrameworkNames(
   domainTableNames: readonly string[]
 ): void {

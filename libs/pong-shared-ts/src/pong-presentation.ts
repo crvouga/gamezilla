@@ -27,7 +27,6 @@ export function createPongPrediction(config: PongConfig) {
   };
 }
 
-/** Compare only the controlled paddle across an uninterrupted point and phase. */
 export function createPongPredictionError(config: PongConfig) {
   return (
     predicted: PongState,

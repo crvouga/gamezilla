@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { JSX } from '@solidjs/web';
 import type { LayoutProps, PaintProps } from '../layout-host/index';
 import { LayoutHost } from '../layout-host/index';

@@ -11,10 +11,6 @@ function sanitizeOptions(
   return out;
 }
 
-/**
- * SVG markup for a deterministic DiceBear avatar from a stored
- * {@link AvatarConfig}, drawn with its style's loaded art.
- */
 export function profileAvatarSvg(
   style: AvatarStyle,
   config: AvatarConfig,

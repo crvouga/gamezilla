@@ -1,9 +1,3 @@
-/**
- * The run's game in a matched game: the shared matched-game world
- * (`@libs/game-matchmaking-harness-ts/matched-game-world`) given the game's
- * people, its clock namespace and the moves from its fixtures.
- */
-
 import {
   abortedByFirst,
   acceptedMoves,
@@ -30,9 +24,6 @@ import {
 } from '@libs/harness-ts/spec-world';
 import { gameOf, turnGameOf } from './game-world';
 
-/** The clock choice a new matched game is played at unless one is named. */
-
-/** `clock` (`5+0`) as the run's game names it among its time controls. */
 export function timeControlFor(w: HarnessWorld, clock?: string) {
   const matchmaking = gameOf(w).shared.registration.capabilities.matchmaking;
   if (matchmaking === undefined)
@@ -42,10 +33,8 @@ export function timeControlFor(w: HarnessWorld, clock?: string) {
     : `${matchmaking.namespace}${clock}`;
 }
 
-/** Each person signed in, with a space of their own to play in. */
 export async function readyPeople(w: HarnessWorld, people: readonly string[]) {
   for (const person of people) {
-    // A guest the scenario named stays one: guests seek and play alike.
     if (
       !isScenarioGuest(w, person) &&
       (await w.s.read(signedInAccountOf, person)) === null
@@ -56,7 +45,6 @@ export async function readyPeople(w: HarnessWorld, people: readonly string[]) {
   }
 }
 
-/** A new matched game of the run's game, `first` on the first side. */
 export async function pairedAt(
   w: HarnessWorld,
   first: string,
@@ -74,17 +62,14 @@ export async function pairedAt(
   return game;
 }
 
-/** The game's fixture moves, from the first side, that win it. */
 function victory(w: HarnessWorld): readonly string[] {
   return turnGameOf(w).fixtures.firstSideVictory;
 }
 
-/** The first move of `actor`'s side: the first side's, then the second's. */
 export function firstMoveOf(w: HarnessWorld, actor: string): string {
   return victory(w)[pairOf(w).indexOf(actor)]!;
 }
 
-/** The move of the game's victory due after `revision` moves. */
 export function victoryMoveAt(w: HarnessWorld, revision: number): string {
   const due = victory(w)[revision];
   if (due === undefined)
@@ -92,26 +77,19 @@ export function victoryMoveAt(w: HarnessWorld, revision: number): string {
   return due;
 }
 
-/**
- * The move of the game's victory due after `revision` moves; once the whole
- * victory is played, its winning move again, which a finished game refuses.
- */
 export function nextVictoryMove(w: HarnessWorld, revision: number): string {
   const line = victory(w);
   return line[Math.min(revision, line.length - 1)]!;
 }
 
-/** A move the game refuses. */
 export function refusedMove(w: HarnessWorld): string {
   return turnGameOf(w).fixtures.refusedOpenings[0]!;
 }
 
-/** Both people have made their first move. */
 export function firstMoves(w: HarnessWorld) {
   return acceptedMoves(w, victory(w).slice(0, 2));
 }
 
-/** A matched game both people began, then the second side resigned. */
 export async function finishedAt(
   w: HarnessWorld,
   first: string,
@@ -144,12 +122,10 @@ export async function drawnAfterFirstMoves(
   await drawnByAgreement(w);
 }
 
-/** `person`'s other device, signed in to their account. */
 export async function otherDevice(w: HarnessWorld, person: string) {
   const device = `${person}_computer`;
   const account = await w.s.read(signedInAccountOf, person);
   const present = await w.s.read((s) => s.actors.has(device));
-  // A device still signed in keeps the account after the phone signed out.
   const onDevice = present ? await w.s.read(signedInAccountOf, device) : null;
   if (onDevice === null || (account !== null && onDevice !== account))
     await w.s.apply(signInWithGoogleAsAccount, device, person);
@@ -157,7 +133,6 @@ export async function otherDevice(w: HarnessWorld, person: string) {
   return device;
 }
 
-/** `person` acts on `device` from now on in the scenario. */
 export function actOnOtherDevice(
   w: HarnessWorld,
   person: string,
@@ -166,17 +141,14 @@ export function actOnOtherDevice(
   w.memo.set(`matched-game:acting:${person}`, device);
 }
 
-/** The device `person` last acted on, where what they are told shows. */
 export function actingDevice(w: HarnessWorld, person: string): string {
   return String(w.memo.get(`matched-game:acting:${person}`) ?? person);
 }
 
-/** The device `person` opened finding an opponent on last. */
 export function seenOn(w: HarnessWorld, person: string): string {
   return String(w.memo.get(`multiplayer:other:${person}`) ?? person);
 }
 
-/** `person` was refused with `code` where they acted. */
 export function told(w: HarnessWorld, person: string, code: string) {
   return refusal(w, actingDevice(w, person), code);
 }

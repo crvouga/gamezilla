@@ -23,13 +23,6 @@ export type RoomServerConfig<
   topic: string;
   module: RoomModule<S, C, E, Identity>;
   storage: RoomStorage;
-  /**
-   * Per-command gate, run before `handle` (injected commands included).
-   * `grants` are the opaque grants the sender's connection was admitted with
-   * ({@link RoomConnectionOptions.grants}) — whatever the host in front of
-   * the room decided at upgrade; a socket-less (injected) command has none.
-   * A refusal rejects the command as `unauthorized`, never logged.
-   */
   authorize?: (
     identity: Identity,
     topic: string,
@@ -37,7 +30,6 @@ export type RoomServerConfig<
     grants: readonly string[]
   ) => Promise<{ ok: true } | { ok: false; reason: string }>;
   clock: Clock;
-  /** Required when live execution actually uses scheduled work, not for other games in its registry. */
   timers?: Timers;
   onError?: (error: unknown) => void;
   effectHandlers?: readonly RoomEffectHandler[];
@@ -50,18 +42,11 @@ export type RoomConnection = {
   readonly send: Sender;
   readonly actor: RoomActor;
   readonly view: import('./types').RoomConnectionView;
-  /** Opaque grants the connection was admitted with (never broadcast). */
   readonly grants: readonly string[];
 };
 
 export type RoomConnectionOptions = {
-  /** Skip the roster broadcast (bulk re-attach after hibernation). */
   readonly silent?: boolean;
-  /**
-   * Opaque grants decided by the host in front of the room when it admitted
-   * the connection (e.g. an API gateway); handed to `authorize` with every
-   * command the connection sends. Default: none.
-   */
   readonly grants?: readonly string[];
 };
 

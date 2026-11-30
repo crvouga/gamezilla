@@ -1,4 +1,4 @@
-// @io-wall-ok — supervisor diagnostics must survive the child and its collector.
+// @io-wall-ok
 import type { ChildProcess } from 'node:child_process';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -52,7 +52,6 @@ export function recordProcessFailure(
   );
 }
 
-/** Capture terminal evidence before a failed child can bring down its supervisor. */
 export function observeChildFailures(
   child: ChildProcess,
   source: Source,
@@ -92,7 +91,6 @@ export function observeChildFailures(
   });
 }
 
-/** Keep Node/Bun's fatal-exception behavior, while writing evidence synchronously. */
 export function installProcessDiagnostics(
   source: Source,
   serviceName: string

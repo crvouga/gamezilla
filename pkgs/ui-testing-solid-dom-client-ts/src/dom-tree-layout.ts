@@ -1,9 +1,3 @@
-/**
- * Flex-aware layout synthesis for happy-dom (all rects start at 0).
- * Walks an actor tree and installs `getBoundingClientRect` so components that
- * measure anchors (FloatingMenu, etc.) place panels under their triggers.
- */
-
 import type { ElementLayout } from '@pkgs/ui-testing-root-shared-ts/driver';
 import { MULTI_APP_ACTOR_FRAME } from '@pkgs/ui-testing-solid-dom-shared-ts/snapshot-frame';
 import { installElementLayout } from './dom-layout';
@@ -17,7 +11,6 @@ const DEFAULT_ICON = 40;
 const DEFAULT_ROW = 44;
 const DEFAULT_TEXT_H = 22;
 
-/** Known chrome sizes when inline styles are absent. */
 const COMPONENT_SIZE: Record<string, { w?: number; h?: number }> = {
   ScreenBaseHeader: { h: 56 },
   AppTabBar: { h: 56 },
@@ -32,8 +25,6 @@ const COMPONENT_SIZE: Record<string, { w?: number; h?: number }> = {
 };
 
 function isHtml(el: Element): el is HTMLElement {
-  // Avoid `instanceof HTMLElement` — happy-dom elements are from a different realm.
-  // `style` may be missing until touched; `classList` is enough.
   return 'classList' in el;
 }
 
@@ -149,7 +140,6 @@ function fillsHeight(el: Element): boolean {
   );
 }
 
-/** Visible element children; `display:contents` hosts are flattened. */
 function flowChildren(el: Element): Element[] {
   const out: Element[] = [];
   for (const child of el.children) {
@@ -229,9 +219,6 @@ function estimateFlowWidth(el: Element): number | null {
     }
     return sum;
   }
-  // Column / block: a fill-width child means this node stretches with its parent
-  // (CSS width:auto / align-items:stretch). Treating null as 0 collapsed
-  // ScreenBaseHeader → TopBar row (w-full) to 0×56 and pinned menus at x=0.
   let max = 0;
   for (const kid of kids) {
     const w = estimateFlowWidth(kid);
@@ -327,8 +314,6 @@ function layoutColumn(
   let y = box.y;
   flow.forEach((child, i) => {
     const h = heights[i] ?? 0;
-    // Default flex column stretch: fill parent width unless the child has a
-    // concrete intrinsic width (and is not marked to grow/fill).
     const hintW = estimateFlowWidth(child);
     const w = hintW === null ? box.width : Math.min(hintW, box.width);
     const childBox = {
@@ -355,10 +340,6 @@ function layoutFlow(
   else layoutColumn(el, box, kids, frame);
 }
 
-/**
- * Assign synthesized boxes under `root` (typically the actor container).
- * Safe to call repeatedly; overwrites prior installed rects.
- */
 export function layoutDomTree(
   root: HTMLElement,
   frame: TreeLayoutFrame = MULTI_APP_ACTOR_FRAME

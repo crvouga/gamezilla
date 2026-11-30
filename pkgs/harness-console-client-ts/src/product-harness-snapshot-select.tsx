@@ -140,7 +140,6 @@ function SnapshotSurfaceExtra(props: {
   );
 }
 
-/** Snapshot picker: age per option, sort, bulk select and delete. */
 export function SnapshotSelect(props: {
   readonly list: SnapshotListApi;
   readonly sortedSnaps: readonly ProductHarnessSnapshotInfo[];

@@ -38,7 +38,6 @@ export function assertJsonValue(value: unknown, path = 'value'): JsonValue {
   throw new Error(`JsonValue: unsupported type at ${path}`);
 }
 
-/** Recursive sorted-key canonical JSON. */
 export function canonicalJsonStringify(value: JsonValue): string {
   return JSON.stringify(sortJson(value));
 }

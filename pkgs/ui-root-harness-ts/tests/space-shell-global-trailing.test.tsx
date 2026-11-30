@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { AppFrameChromeProvider } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { SpaceShell } from '@pkgs/ui-root-client-ts/space-shell';
@@ -9,7 +7,6 @@ import { screen } from '@solidjs/testing-library';
 import type { JSX } from '@solidjs/web';
 import { renderUi } from './render';
 
-/** A variable, not a literal: a literal `role` reads as an ARIA role to jsx-a11y. */
 const GUEST: SpaceRole = 'guest';
 
 function shell(): JSX.Element {

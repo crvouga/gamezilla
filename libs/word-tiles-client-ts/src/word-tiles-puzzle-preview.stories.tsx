@@ -23,7 +23,6 @@ const meta = {
       target: 20,
     }),
   },
-  // As a builder shows it: in the page's own gutter, not against the bar.
   render: (args) => (
     <StackVertical padding="lg">
       <WordTilesPuzzlePreview {...args} />

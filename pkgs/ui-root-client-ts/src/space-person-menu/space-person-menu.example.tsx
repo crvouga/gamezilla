@@ -7,7 +7,6 @@ import { ExampleSection } from '../../storybook/fixtures/example-section';
 
 const PERSON = { kind: 'person' } as const;
 
-/** The host looking at a guest, a bot and an open seat. */
 const PEOPLE: readonly SpacePerson[] = [
   { ...PERSON, id: 'you', name: 'ana', initials: 'A', you: true, host: true },
   {
@@ -22,7 +21,6 @@ const PEOPLE: readonly SpacePerson[] = [
   { id: 'seat', kind: 'openSeat', name: 'Open seat' },
 ];
 
-/** The people row with each entry's menu, as the host sees it in setup. */
 export default function SpacePersonMenuExample(props: {
   onPersonAction: (personId: string, action: string) => void;
   onInvite: () => void;

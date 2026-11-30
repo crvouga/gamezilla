@@ -4,7 +4,6 @@ import type {
 } from '@pkgs/harness-console-shared-ts/ports';
 import { createEffect, createSignal } from 'solid-js';
 
-/** List + mutate ObjectStore product-harness snapshots (busy/error included). */
 export function useProductHarnessSnapshots(
   session: () => ProductHarnessSession
 ) {

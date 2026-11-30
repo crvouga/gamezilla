@@ -2,10 +2,6 @@ import { actorVisibleLiveSpacesPredicateSql } from '@libs/spaces-shared-ts/actor
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/**
- * Space ids the actor can see via mySpaces scope: host (member or account),
- * spaces_users membership, or a friend's live space. Used for pubsub ACL.
- */
 export class MySpaceIdsLoader {
   constructor(private readonly db: SqlClient) {}
 

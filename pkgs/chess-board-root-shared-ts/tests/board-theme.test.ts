@@ -35,7 +35,6 @@ describe('boardThemeToCssVars', () => {
     expect(vars['--chess-legal-ring']).toBe(theme.legalMoveCaptureRing);
     expect(vars['--chess-premove']).toBe(theme.premove);
     expect(vars['--chess-hover']).toBe(theme.hover);
-    // Only what the stylesheet reads.
     expect(Object.keys(vars).every((k) => k.startsWith('--chess-'))).toBe(true);
     expect(vars['--chess-feedback-check']).toBeUndefined();
   });

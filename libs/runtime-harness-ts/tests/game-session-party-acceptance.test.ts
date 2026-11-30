@@ -5,8 +5,6 @@ import { delayedPartyHost } from './game-session-party-fixture';
 
 // regression: party-journey-optimistic-ply-accepted
 test('party acceptance reports both devices when optimistic move 17 rolls back to recorded Hill ply 16', async () => {
-  // Observed input: peer waiting for 17 at this exact authoritative position.
-  // The provisional g6 and attempted f5 model a possible cause; neither was captured in the failure trace.
   const fixture = delayedPartyHost('rollback');
   let failure: unknown;
   try {

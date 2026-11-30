@@ -1,21 +1,3 @@
-/**
- * The Informal Trace Format (ITF) Quint writes with `--out-itf`, decoded into
- * plain JS values, and one rendering of those values that is both what a
- * failure prints and what two values are compared by.
- *
- *   ITF                         JS
- *   true / "s" / 3              boolean / string / number
- *   {"#bigint": "123"}          number (bigint beyond the safe range)
- *   {"#tup": [a, b]}            [a, b]            (readonly array)
- *   [a, b]                     [a, b]            (ordered list)
- *   {"#set": [a, b]}            Set
- *   {"#map": [[k, v], …]}       Map
- *   {"tag": "T", "value": v}    { tag: 'T', value: v }   (a variant)
- *   {"f": v, …}                 { f: v, … }       (a record)
- *
- * https://apalache-mc.org/docs/adr/015adr-trace.html
- */
-
 export type QuintValue =
   | boolean
   | string
@@ -104,13 +86,7 @@ function isUnit(value: QuintValue): boolean {
   return Array.isArray(value) && value.length === 0;
 }
 
-/**
- * Quint syntax for a value, with set elements and map entries sorted, so two
- * values are equal exactly when they render the same.
- */
 export function renderQuint(value: QuintValue): string {
-  // Quint has no null; a product read can still return one (a missing
-  // field). It renders as itself, so it differs from every model value.
   const raw: unknown = value;
   if (raw === null || raw === undefined) return String(raw);
   if (typeof value === 'string') return JSON.stringify(value);
@@ -147,17 +123,13 @@ export function quintEqual(a: QuintValue, b: QuintValue): boolean {
   return renderQuint(a) === renderQuint(b);
 }
 
-/** A variant value, as a binding's `observe` builds one. */
 export function variant(tag: string, value: QuintValue = []): QuintValue {
   return { tag, value };
 }
 
 export type ItfState = {
-  /** `mbt::actionTaken`: the action Quint took to reach this state. */
   readonly action: string;
-  /** `mbt::nondetPicks`: the nondeterministic values it drew (`Some` only). */
   readonly picks: Readonly<Record<string, QuintValue>>;
-  /** The model's state variables. */
   readonly vars: Readonly<Record<string, QuintValue>>;
 };
 
@@ -180,7 +152,6 @@ function decodePicks(raw: Json | undefined): Record<string, QuintValue> {
   return picks;
 }
 
-/** Decode one `--mbt --out-itf` trace file's JSON. */
 export function decodeItfTrace(json: unknown): ItfTrace {
   if (typeof json !== 'object' || json === null) {
     throw new Error('itf: trace is not an object');

@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -11,7 +9,6 @@ import { AnimatedSpeakerWaves } from '../animated-speaker-waves/index';
 import { Volume2Icon, VolumeXIcon } from '../icons';
 import { useThemeTokens } from '../theme-context/index';
 
-/** Padding around the icon, scaled to size for visual balance. */
 const PADDING_RATIO = 0.25;
 const DEFAULT_SIZE = 16;
 

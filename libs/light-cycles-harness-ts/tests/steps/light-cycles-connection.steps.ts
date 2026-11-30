@@ -29,9 +29,7 @@ import {
 import { startingCellOf } from '@libs/light-cycles-harness-ts/light-cycles-starting-cells';
 
 const SECOND_MS = 1000;
-/** Long enough for a device to notice it has lost its connection. */
 const NOTICED_MS = 2000;
-/** One step and a little more: a rider riding on is seen moving within it. */
 const STEP_SEEN_MS = 200;
 const ROUND_WINS = 'round wins before the connection came back';
 

@@ -1,9 +1,3 @@
-/**
- * One directory of `.tf` files, parsed and sorted into the block kinds the
- * model cares about. A file that does not parse is reported, never thrown:
- * the map still renders and the report names the file.
- */
-
 import type { Block, Expr } from './hcl-ast';
 import { parseConfig } from './hcl-parse';
 import type { SourceFiles } from './infra-source';
@@ -25,11 +19,9 @@ export type LoadedConfig = {
   readonly removed: readonly Located<Block>[];
   readonly terraform: readonly Located<Block>[];
   readonly diagnostics: readonly Diagnostic[];
-  /** The leading comment of `main.tf`: what the directory is for. */
   readonly header: string;
 };
 
-/** The comment block at the top of a file, without comment markers. */
 export function leadingComment(source: string): string {
   const lines: string[] = [];
   for (const raw of source.split('\n')) {

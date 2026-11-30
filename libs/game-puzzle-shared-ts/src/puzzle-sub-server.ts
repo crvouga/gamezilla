@@ -6,23 +6,15 @@ import { puzzleCatalogueTopic } from './puzzle-catalogue';
 import { offersPuzzles, type PuzzleGameOffering } from './sub';
 import { PUZZLE_TELEMETRY } from './telemetry';
 
-/**
- * The puzzle sub's server half: the puzzle telemetry its writes record, and
- * the catalogue topic every device's puzzle queries subscribe to.
- */
 export const GAME_PUZZLE_SERVER = defineSubServer({
   name: 'game-puzzle',
   telemetryEvents: PUZZLE_TELEMETRY,
-  // The catalogue every device reads: without this grant the pub/sub gateway
-  // refuses the subscription.
   pubsubTopics: async () => [puzzleCatalogueTopic(), puzzleContentTopic],
-  // Monitoring's packs are withdrawn even when its run ends before cleanup.
   registerOutbox: (registry) => {
     registry.register(syntheticPublicationExpiryConsumer);
   },
 });
 
-/** The puzzle server half exactly when a registered game offers puzzles. */
 export function gamePuzzleServers(
   games: readonly PuzzleGameOffering[]
 ): readonly SubServer[] {

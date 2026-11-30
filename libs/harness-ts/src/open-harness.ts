@@ -1,8 +1,3 @@
-/**
- * Open a product UI simulation: `system.run` on a registered host
- * (`in-process` / `bun-webview`) of a {@link defineProductSystem} system.
- */
-
 import type { Client } from '@libs/app-root-client-ts/create-client';
 import type { HarnessSystemSnapshot } from '@pkgs/harness-console-shared-ts/system-snapshot';
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
@@ -52,10 +47,6 @@ async function restoreSnapshot(
   await restoreSystemSnapshot(snapshotCtx, snapshot);
 }
 
-/**
- * Pin the surface for setup wiring only. `Run` is the sole public handle —
- * scenarios never see this, and nothing outside this module may call it.
- */
 async function pinHarness(s: Run<ProductHarness>): Promise<ProductHarness> {
   const pin: { current: ProductHarness | null } = { current: null };
   const capture = defineAction({
@@ -71,7 +62,6 @@ async function pinHarness(s: Run<ProductHarness>): Promise<ProductHarness> {
   return pin.current;
 }
 
-/** Open a product harness on the host its mode selects. */
 export async function openHarness(
   system: ProductSystem,
   options?: OpenHarnessOptions
@@ -98,7 +88,6 @@ export async function openHarness(
   if (extra.http.kind === 'localhost') {
     httpListener = await listenHarnessHttpServer(surface.harness);
   }
-  // Replace create()-default runtime with snapshot / HTTP extras.
   wireProductRuntime(surface, {
     ...(snapshot !== undefined ? { snapshot } : {}),
     onDispose: async () => {
@@ -111,7 +100,5 @@ export async function openHarness(
       });
     },
   });
-  // create() already registered disposeResources on session.onDispose; the
-  // replacement runtime is what runs on dispose.
   return s;
 }

@@ -13,7 +13,6 @@ export type PeerHandler = (data: unknown) => void;
 export type PubSubPeer = {
   readonly endpointId: EndpointId;
   readonly handlers: Map<Topic, Set<PeerHandler>>;
-  /** Topics this instance subscribed to (kept after unsubscribe-before-close). */
   readonly interestedTopics: Set<Topic>;
   status: PubSubStatus;
   readonly statusListeners: Set<(s: PubSubStatus) => void>;
@@ -44,13 +43,10 @@ export type CreatePeerPubSubArgs = {
   readonly brokerId: EndpointId;
   readonly clientEndpointId: EndpointId;
   readonly peers: Map<EndpointId, PubSubPeer>;
-  /** Snapshot subscribed topics before close (for optional offline buffer). */
   readonly onClose?: (topics: readonly Topic[]) => void;
-  /** After a handler is registered — flush buffered delivers for this topic. */
   readonly onSubscribe?: (topic: Topic) => void;
 };
 
-/** One peer PubSub instance registered on the harness network. */
 export function createPeerPubSub(args: CreatePeerPubSubArgs): PubSub {
   const interestedTopics = new Set<Topic>();
   const peer: PubSubPeer = {

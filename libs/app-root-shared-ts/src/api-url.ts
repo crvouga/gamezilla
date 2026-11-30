@@ -1,10 +1,3 @@
-/**
- * API base URL for the Vite web client. `VITE_API_URL` is inlined at build
- * time; production and local preview both set it explicitly (no silent
- * default). Tiger invariant: a development bundle must never target the
- * production API unless `VITE_ALLOW_PRODUCTION_API_URL=1`.
- */
-
 import { DEFAULT_LOCAL_PREVIEW_API_ORIGIN } from '@libs/app-config-shared-ts/local-preview-api-origin';
 import { apiHost } from '@libs/product-identity-shared-ts/brand-hosts';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
@@ -40,7 +33,6 @@ function parseOrigin(raw: string): string {
   return origin;
 }
 
-/** Development bundles fall back to the local preview origin instead of prod. */
 function coerceDevBundleApiOrigin(origin: string): string {
   if (viteEnv().DEV !== true) return origin;
   if (productionApiUrlTigerExceptionEnabled()) return origin;
@@ -61,10 +53,6 @@ function loopbackBrowserOrigin(): string | null {
   return origin.origin;
 }
 
-/**
- * Resolves the API base URL. The SPA is served from a separate origin from the
- * API Worker, so the URL is always absolute.
- */
 export function getServerBaseUrl(): string {
   const raw = viteEnv().VITE_API_URL;
   if (typeof raw !== 'string' || raw.trim().length === 0) {

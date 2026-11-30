@@ -8,7 +8,6 @@ import {
 } from '@pkgs/observability-root-shared-ts/experience-metrics';
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 
-/** Judges each confirmed payment once, when its access check falls due. */
 export function registerPaymentAccessCheck(
   registry: OutboxConsumerRegistry,
   service: () => ServiceRecorder = createServiceRecorder

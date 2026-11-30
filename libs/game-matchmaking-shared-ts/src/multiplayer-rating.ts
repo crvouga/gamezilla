@@ -1,11 +1,3 @@
-/**
- * Multiplayer ratings: one Glicko-2 rating per speed (Mark Glickman,
- * "Example of the Glicko-2 system"), one rating period per finished game.
- *
- * Stored integral like the puzzle rating: rating and deviation rounded,
- * volatility in micros, so every engine rounds a result to the same value.
- */
-
 import {
   GLICKO2_DEFAULT_RATING,
   GLICKO2_DEFAULT_RD,
@@ -21,14 +13,12 @@ const RD_MIN = 45;
 const VOLATILITY_MICROS_MIN = 1_000;
 const VOLATILITY_MICROS_MAX = 500_000;
 
-/** A rating settles (loses its "?") after this many rated games at its speed. */
 export const MULTIPLAYER_SETTLED_GAMES = 12;
 
 export type MultiplayerRating = {
   readonly rating: number;
   readonly ratingDeviation: number;
   readonly volatilityMicros: number;
-  /** Rated multiplayer games played at this speed. */
   readonly games: number;
 };
 
@@ -48,12 +38,10 @@ export function isProvisional(rating: Pick<MultiplayerRating, 'games'>) {
   return rating.games < MULTIPLAYER_SETTLED_GAMES;
 }
 
-/** As people see it: `1620`, or `1500?` while it has not settled. */
 export function formatMultiplayerRating(rating: MultiplayerRating): string {
   return `${String(rating.rating)}${isProvisional(rating) ? '?' : ''}`;
 }
 
-/** One finished game against `opponent`: score 1 win, 0.5 draw, 0 loss. */
 export function rateMultiplayerGame(
   player: MultiplayerRating,
   opponent: MultiplayerRating,
@@ -62,7 +50,6 @@ export function rateMultiplayerGame(
   return rateMultiplayerRound(player, [{ opponent, score }]);
 }
 
-/** One rating period against every other participant, using their pre-round ratings. */
 export function rateMultiplayerRound(
   player: MultiplayerRating,
   results: readonly {

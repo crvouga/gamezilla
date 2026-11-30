@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
@@ -44,7 +42,6 @@ export type EmptyStateProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/** `<root testid>-<suffix>`, or undefined without a root testid. */
 function suffixedDataSet(
   dataSet: ComponentDataSet | undefined,
   suffix: string
@@ -55,7 +52,6 @@ function suffixedDataSet(
     : undefined;
 }
 
-/** `<root testid>-action` so spec can tap the primary action (undefined otherwise). */
 export function emptyStateActionDataSet(
   dataSet: ComponentDataSet | undefined
 ): ComponentDataSet | undefined {

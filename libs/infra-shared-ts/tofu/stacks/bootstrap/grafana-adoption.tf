@@ -1,28 +1,3 @@
-# Adopting the stack-wide Grafana objects Grafana kept when OpenTofu forgot
-# them (#1249 retired Grafana Cloud, #1284 dropped the forgets; both were
-# reverted). Inert unless global.tfvars.json sets
-# `global_imports.grafana_objects`; delete that entry once they are in state.
-# The stack itself is adopted by imports.tf (`global_imports.grafana_stack`).
-#
-# Each lookup reads with a credential an earlier stage of the alerting apply
-# put in state (`ALERTING_STAGES`, libs/infra-shared-ts/src/alerting-deployment.ts):
-#   1. credentials: the access policies, by name, with the bootstrap
-#      credential;
-#   2. accounts and probes: the service accounts (alerting-management token)
-#      and the Synthetic Monitoring checks (the installation's token);
-#   3. routing: the IRM integrations (the provisioner account's token), the
-#      contact point and the notification policy.
-# A stage's `-target` leaves out the imports of what it does not plan, so no
-# import waits on a credential its own plan creates.
-#
-# Nothing here recovers a token: Grafana never returns a token's secret
-# again, so every policy and service-account token is minted anew under a
-# name of its own (Grafana keeps the old one, still valid, under the old
-# name). The Synthetic Monitoring installation cannot be imported either;
-# installing it again on the stack hands back a new access token for the
-# same tenant. The CI webhook was deleted, not forgotten (#1249), so it is
-# created again.
-
 locals {
   adopt_grafana = var.global_imports.grafana_objects
   kept_policy_names = local.adopt_grafana ? {
@@ -43,8 +18,6 @@ locals {
       tostring(account.id) if account.name == name
     ]
   }
-  # A check's key in modules/synthetic-monitoring is `<env>-<check>`; its job
-  # is `<check>-<env>`.
   kept_check_ids = {
     for pair in setproduct(keys(local.envs), ["app-shell", "api-ready", "broker"]) :
     "${pair[0]}-${pair[1]}" => [

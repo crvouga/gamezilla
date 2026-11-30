@@ -1,22 +1,4 @@
-// @io-wall-ok — reads the spec file and writes evidence into the report bucket.
-/**
- * Run a DMN spec under `bun test`: one `describe` per spec file with a test
- * per obligation —
- *
- * - `is well-formed`: the file parses (evidence `valid`);
- * - `<decision> answers every case (complete)` and
- *   `<decision> never answers twice (consistent)`: the table over its
- *   declared domain (`complete:<id>`, `consistent:<id>`);
- * - `is bound to the implementation`: the package's binding names decisions
- *   the file has and at least one layer (`bound`);
- * - `<decision>: the <layer> agrees`: every generated case the layer
- *   governs, compared on what it observes (`agree:<id>:<layer>`).
- *
- * Each test records its obligation in the report bucket before it passes or
- * fails: evidence is the record, the test is the gate. The runner-generated
- * stub (`.cache/spec/<name>.dmn.test.ts`) imports the package's decisions
- * entry (which registers the bindings) and calls {@link runDecisionSpec}.
- */
+// @io-wall-ok
 
 import { describe, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
@@ -39,11 +21,8 @@ import { decisionBinding } from '@pkgs/dmn-shared-ts/registry';
 
 export type RunDecisionSpecOptions = {
   readonly packageName: string;
-  /** Absolute path of the `.dmn` file. */
   readonly specPath: string;
-  /** Repo-relative path, as reported (`specs/billing/access.dmn`). */
   readonly specUri: string;
-  /** The package's report bucket; evidence lands in `evidence/`. */
   readonly reportDir: string;
 };
 
@@ -51,7 +30,6 @@ type Settle = (obligation: Obligation) => void;
 
 const SHOWN = 20;
 
-/** Register the spec's tests with `bun test`. Call at module top level. */
 export function runDecisionSpec(options: RunDecisionSpecOptions): void {
   const text = readFileSync(options.specPath, 'utf8');
   const settle = settler(options, sha256(text));

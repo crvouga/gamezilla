@@ -1,7 +1,3 @@
-/**
- * Public types for the matchmaking deterministic harness.
- */
-
 import type {
   Matchmaking,
   TickOptions,
@@ -40,12 +36,10 @@ export type HarnessReplica = {
   readonly tick: (opts?: TickOptions) => Promise<TickResult>;
 };
 
-/** Kit methods on the matchmaking surface. */
 export type MatchmakingHarnessRuntime = {
   readonly replicas: ReadonlyMap<string, HarnessReplica>;
   readonly replica: (id: string) => HarnessReplica;
   readonly addReplica: (id: string) => Promise<HarnessReplica>;
-  /** Convenience: first replica's Matchmaking port. */
   readonly mm: Matchmaking;
   readonly join: (
     input: HarnessJoinInput,

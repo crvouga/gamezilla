@@ -13,22 +13,17 @@ import {
 } from './sokoban-types';
 
 export type SokobanSolution =
-  /** A shortest-in-moves witness in LURD actions. */
   | { readonly status: 'solved'; readonly actions: readonly string[] }
-  /** Only after every reachable position was examined within the budget. */
   | { readonly status: 'unsolvable' }
-  /** The budget ran out first; nothing is claimed. */
   | { readonly status: 'inconclusive' }
   | { readonly status: 'invalid'; readonly issues: readonly SokobanIssue[] };
 
 export type SokobanSolverOptions = {
-  /** The most distinct positions (worker and crate squares) examined. */
   readonly maxStates: number;
 };
 
 type Visit = { readonly parent: string | null; readonly action: string };
 
-/** Crates are interchangeable for search: the key ignores their indices. */
 function positionKey(board: SokobanBoard, position: SokobanPosition): string {
   const crates = [...position.crates]
     .sort(compareCells)
@@ -48,10 +43,6 @@ function witness(visits: ReadonlyMap<string, Visit>, key: string): string[] {
   return actions.reverse();
 }
 
-/**
- * Deterministic breadth-first search over moves, so the first completed
- * position found is reached in the fewest moves.
- */
 export function solveSokoban(
   board: SokobanBoard,
   options: SokobanSolverOptions

@@ -59,7 +59,6 @@ export class BoardContacts {
       this.suppressClick = true;
       this.clearGrip();
     }
-    // Capture on the originating target so a stationary contact keeps its native click.
     if (e.isTrusted) e.target.setPointerCapture(e.pointerId);
   }
 

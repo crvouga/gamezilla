@@ -1,10 +1,4 @@
 // @io-wall-ok
-/**
- * Wipe a non-production environment's Postgres (DROP SCHEMA public) then
- * remigrate (`bun run db:wipe:dev` targets `dev`).
- * Prefers `.dev.vars` (loopback Mockingbird Postgres) then secrets-run env.
- * No confirm flags — every guard exists only to block production.
- */
 
 import { join } from 'node:path';
 import { readDevVarsDatabaseUrl } from '@libs/db-server-ts/dev-vars';
@@ -62,10 +56,6 @@ function resolveDatabaseUrlForWipe(): string {
   return fromEnv;
 }
 
-/**
- * Live `DATABASE_URL` of every production environment. Fail-closed: a wipe
- * never runs without comparing against all of them.
- */
 async function fetchProductionDatabaseUrls(
   secretsEnv: string
 ): Promise<readonly string[]> {
@@ -91,11 +81,6 @@ async function fetchProductionDatabaseUrls(
   return urls;
 }
 
-/**
- * Fail-closed Tiger policy for wipe: a non-production secrets env only,
- * refuse the production escape hatch, require a live dual-fetch of every
- * production DATABASE_URL, then run the shared non-prod URL checks.
- */
 async function assertWipeDatabasePolicy(databaseUrl: string): Promise<void> {
   const secretsEnv = await resolveSecretsEnvForWipe();
   assertNonProductionSecretsEnv(secretsEnv, PRODUCTION_ENV_NAMES);

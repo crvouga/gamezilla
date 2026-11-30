@@ -1,10 +1,3 @@
-/**
- * {@link ObjectStore} over the browser Cache API — fallback for browsers
- * without OPFS (or contexts where `navigator.storage.getDirectory` throws).
- * Objects are stored as synthetic `Response`s under a private origin so they
- * never collide with real network cache entries.
- */
-
 import { readBytes } from '@pkgs/object-store-root-shared-ts/helpers';
 import { ObjectStoreWithPrefix } from '@pkgs/object-store-root-shared-ts/impl-with-prefix';
 import type {
@@ -17,7 +10,6 @@ import { bytesStream, toArrayBuffer } from './opfs-helpers';
 const LABEL = 'ObjectStoreImplCacheApi';
 const CACHE_ORIGIN = 'https://object-store.local';
 
-/** Structural subset of the DOM `Cache` used here (testable without a browser). */
 export type CacheLike = {
   match(request: Request): Promise<Response | undefined>;
   put(request: Request, response: Response): Promise<void>;
@@ -31,7 +23,6 @@ export type CacheStorageLike = {
 
 export type ObjectStoreImplCacheApiOptions = {
   readonly baseDir: string;
-  /** Injected — composition roots pass `globalThis.caches`. */
   readonly caches: CacheStorageLike;
 };
 

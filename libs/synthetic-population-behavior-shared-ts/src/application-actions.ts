@@ -12,22 +12,12 @@ export async function openAccount(driver: Driver): Promise<void> {
   await driver.get(Handles.globalMenuAccount).tap({ timeoutMs: 15_000 });
 }
 export type SyntheticSignIn = {
-  /** The Synthetic User's provisioned address. */
   readonly email: string;
-  /**
-   * Takes the newest sign-in link from the user's internal inbox over the
-   * worker control plane. A link is handed out once; `null` when none waits.
-   */
   readonly takeSignInLink: () => Promise<string | null>;
 };
 
 const SIGN_IN_WAIT = { timeoutMs: 30_000 };
 
-/**
- * One attempt, as a person would make it: ask for a link, read the mail,
- * paste the link. The Driver can only tap and type, so the link is typed
- * into the form rather than opened.
- */
 async function signInByEmailedLink(
   driver: Driver,
   input: SyntheticSignIn
@@ -51,7 +41,6 @@ export async function authenticateThroughUi(
 ): Promise<void> {
   await openAccount(driver);
   if (!(await signInByEmailedLink(driver, input))) {
-    // A spent link can lose its acknowledgement. A fresh link proves the identity again.
     await driver.get(Handles.authModalClose).tap();
     if (!(await signInByEmailedLink(driver, input)))
       throw new Error('Normal authentication was refused');
@@ -84,11 +73,6 @@ export async function configureUsername(
   await driver.get(Handles.profileUsernameSave).expect.text('Saved');
   await driver.get(Handles.profileUsernameCancel).tap();
 }
-/**
- * Choose the persona's avatar in the profile's avatar editor, as a person
- * would: its style from the style picker, then its seed, then Save. An
- * avatar that is already the persona's is left as it is.
- */
 export async function configureAvatar(
   driver: Driver,
   avatar: string
@@ -102,8 +86,6 @@ export async function configureAvatar(
     await driver.get(Handles.profileAvatarCancel).tap();
     return;
   }
-  // The style list scrolls; a person types the style's name and takes the
-  // first match, the style itself (its variants are named after it).
   await driver.get(Handles.profileAvatarStyle).tap();
   await driver.get(Handles.profileAvatarStyleSearch).input(chosen.style);
   await driver.get(Handles.profileAvatarStyleSearch).key('enter');
@@ -114,7 +96,6 @@ export async function configureAvatar(
   await driver.get(Handles.profileAvatarSave).expect.text('Saved');
   await driver.get(Handles.profileAvatarCancel).tap();
 }
-/** Set up the profile a person would after signing in: username, then avatar. */
 export async function configureProfile(
   driver: Driver,
   profile: { readonly username: string; readonly avatar: string }
@@ -124,9 +105,7 @@ export async function configureProfile(
     await driver.get(Handles.profileEdit).tap();
   await configureAvatar(driver, profile.avatar);
 }
-/** End the host's space or leave as a guest. */
 export async function leaveSpace(driver: Driver): Promise<void> {
-  // The host's bar offers both; ending is theirs to do, so it is tried first.
   for (const pair of [
     [Handles.spaceEnd, Handles.spaceEndConfirm],
     [Handles.spaceLeave, Handles.spaceLeaveConfirm],

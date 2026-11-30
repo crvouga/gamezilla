@@ -1,4 +1,4 @@
-// @io-wall-ok — navigates the real browser, delivers trusted input, and reads its frame samples.
+// @io-wall-ok
 import { JOURNEY_WAIT_MS } from '@libs/runtime-harness-ts/journey-gestures';
 import type { OpeningResult } from '@libs/runtime-harness-ts/journey-types';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -66,7 +66,6 @@ function scriptLatency(view: Device['view'], delay: boolean): Promise<unknown> {
   });
 }
 
-/** Fresh Chrome on the first opening; a new document in the existing profile on return. */
 export async function measureAppOpening(
   target: Parameters<typeof openDevice>[0],
   devices: LiveDevices
@@ -114,7 +113,6 @@ async function measure(
         slowScripts = false;
       }
     }
-    // After the click the document samples every frame without driver polling.
     await Bun.sleep(tapped.has(controls.settings) ? 80 : 8);
   }
   processLifecycle().writeOutput(

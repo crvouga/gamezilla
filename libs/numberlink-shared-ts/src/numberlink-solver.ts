@@ -17,7 +17,6 @@ export type NumberlinkSolveOptions = {
   readonly checkUniqueness?: boolean;
 };
 
-/** Work is bounded by visited states, never elapsed time, on every host. */
 export function solveNumberlink(
   input: unknown,
   options: NumberlinkSolveOptions = {}

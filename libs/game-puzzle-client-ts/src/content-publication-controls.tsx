@@ -31,17 +31,11 @@ function validationMessage(draft: ContentDraft | undefined): string {
   }
 }
 
-/**
- * Where a finding is corrected, by its code: a missing title in the
- * details, anything about the definition (or a pack's puzzles) on the
- * board. A playtest finding, or none, names no place.
- */
 function issueTarget(code: string | null): 'details' | 'board' | undefined {
   if (code === null || code === 'PUZZLE_PLAYTEST_INCOMPLETE') return undefined;
   return code === 'PUZZLE_TITLE_REQUIRED' ? 'details' : 'board';
 }
 
-/** The first finding's code of a failed check. */
 function checkIssue(draft: ContentDraft | undefined): string | null {
   if (draft?.validation_status !== 'invalid') return null;
   try {

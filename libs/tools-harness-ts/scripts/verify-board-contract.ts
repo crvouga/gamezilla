@@ -1,4 +1,4 @@
-// @io-wall-ok — package-owned source conformance gate, with no external I/O.
+// @io-wall-ok
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';

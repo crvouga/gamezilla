@@ -89,7 +89,6 @@ describe('HistoryStore', () => {
     await a.hydrate();
     a.touch('x');
     a.touch('y');
-    // Persistence is async; give the write a tick.
     await Promise.resolve();
     await Promise.resolve();
 

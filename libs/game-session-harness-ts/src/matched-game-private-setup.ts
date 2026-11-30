@@ -1,12 +1,3 @@
-/**
- * A person's own private setup in a matched game of a game that has one: as
- * they arrange it on the setup board of their matched game, choose it (once,
- * for good) through the same client mutation boundary as the screen, and as
- * their screen and device show it. A change the screen no longer takes (the
- * setup is chosen) is the choice a modified device would send again, so its
- * refusal is the product's.
- */
-
 import {
   forgetMultiplayerReply,
   sendMultiplayerCommand,
@@ -21,13 +12,11 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { controlIsEnabled } from '@pkgs/ui-testing-root-shared-ts/control-is-enabled';
 import { turnHarnessGameAt } from './harness-game-of';
 
-/** The setup board of a matched game. */
 export const MATCHED_GAME_SETUP_BOARD = 'multiplayer-setup';
 const CHOOSE = 'multiplayer-setup-choose';
 
 const arranged = new WeakMap<ProductHarness, Map<string, string>>();
 
-/** `actor`'s matched game, brought to the front of their device. */
 async function matchedGameShown(s: ProductHarness, actor: string) {
   const game = (await multiplayerView(s, actor)).game;
   if (game === null) throw new Error(`${actor} has no matched game`);
@@ -68,10 +57,6 @@ async function sendSetupChoice(
   );
 }
 
-/**
- * `actor` arranges `setup` on the setup board of their matched game
- * (`null`: nothing, so it stays incomplete).
- */
 export const arrangeMatchedPrivateSetup = scenarioAction({
   name: 'arrangeMatchedPrivateSetup',
   act: async (s, actor: string, setup: string | null) => {
@@ -83,11 +68,6 @@ export const arrangeMatchedPrivateSetup = scenarioAction({
   },
 });
 
-/**
- * `actor` chooses the private setup on their board, as its choose control
- * sends it. A control the screen disables (the setup is incomplete) sends
- * nothing, and no earlier verdict speaks for it.
- */
 export const chooseMatchedPrivateSetup = scenarioAction({
   name: 'chooseMatchedPrivateSetup',
   act: async (s, actor: string) => {
@@ -111,11 +91,6 @@ export const chooseMatchedPrivateSetup = scenarioAction({
 
 const RANDOM = 'multiplayer-setup-random';
 
-/**
- * Whether `actor`'s setup board takes a new arrangement now: it is shown
- * while they are still choosing, and holds still (its random setup control
- * disabled with it) while their device has no connection.
- */
 export async function matchedSetupBoardTakes(
   s: ProductHarness,
   actor: string
@@ -133,10 +108,6 @@ export async function matchedSetupBoardTakes(
   );
 }
 
-/**
- * `actor` changes their private setup to `setup`: on the setup board while
- * it takes one, otherwise as the choice a modified device sends.
- */
 export const changeMatchedPrivateSetup = scenarioAction({
   name: 'changeMatchedPrivateSetup',
   act: async (s, actor: string, setup: string) => {
@@ -149,10 +120,6 @@ export const changeMatchedPrivateSetup = scenarioAction({
   },
 });
 
-/**
- * `actor` brings their matched game to the front: a person playing it opens
- * it; a watcher already has it in front of them.
- */
 export const showMatchedGame = scenarioAction({
   name: 'showMatchedGame',
   act: async (s, actor: string) => {
@@ -162,7 +129,6 @@ export const showMatchedGame = scenarioAction({
   },
 });
 
-/** What `actor` is told of their own private setup, if anything. */
 export async function matchedPrivateSetupStatus(
   s: ProductHarness,
   actor: string
@@ -173,10 +139,6 @@ export async function matchedPrivateSetupStatus(
   return (await status.isVisible()) ? ((await status.text()) ?? '') : null;
 }
 
-/**
- * Whether `actor`'s screen shows `side` ready (`Ready`) or still choosing
- * (`Getting ready`); `null` when it shows neither.
- */
 export async function matchedSideReadinessShown(
   s: ProductHarness,
   actor: string,
@@ -191,7 +153,6 @@ export async function matchedSideReadinessShown(
   return text.includes('Ready') ? true : null;
 }
 
-/** The private setup `actor`'s device holds as their own in their matched game. */
 export async function ownMatchedPrivateSetup(
   s: ProductHarness,
   actor: string

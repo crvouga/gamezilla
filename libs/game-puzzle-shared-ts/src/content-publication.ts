@@ -17,7 +17,6 @@ import type {
   ContentPublication,
 } from './content-types';
 
-/** `syntheticAt`: when automated monitoring published this edition, else null. */
 export async function writeContentPublication(
   tx: MutationDb,
   publication: ContentPublication,
@@ -37,7 +36,6 @@ export async function writeContentPublication(
   `);
 }
 
-/** Private documents retain the author's current working head; public heads are complete on their own. */
 export function contentDocuments(
   documents: readonly ContentDocumentRow[],
   publications: readonly ContentPublication[]
@@ -58,17 +56,6 @@ export function contentDocuments(
   return [...own.values()];
 }
 
-/*
- * Automated monitoring (the live Health journeys) publishes packs as a
- * synthetic author and withdraws them when the run ends. A run that fails
- * before its cleanup would leave its pack near the top of Browse for real
- * people, so every synthetic publication also schedules its own withdrawal an
- * hour later through the outbox; the scheduled sweep that drains the outbox
- * runs it. Synthetic provenance is the host's verified `MutationEnv.synthetic`,
- * never a mutation argument, so a person cannot have their own pack withdrawn.
- */
-
-/** How long a synthetic publication stays public: past any Health run. */
 export const SYNTHETIC_PUBLICATION_LIFETIME_MS = 60 * 60 * 1000;
 
 export const syntheticPublicationExpiry = createMessageNamespace(
@@ -82,11 +69,6 @@ export const syntheticPublicationExpiry = createMessageNamespace(
     value['documentId'].length > 0
 );
 
-/**
- * When a publication counts as synthetic: the authoritative replay's server
- * time, only for a host-verified synthetic actor. Optimistic application and
- * every person's publication record null.
- */
 export function syntheticPublicationAt(
   env: Pick<MutationEnv, 'synthetic' | 'serverNow'>
 ): string | null {
@@ -94,7 +76,6 @@ export function syntheticPublicationAt(
   return env.serverNow().toISOString();
 }
 
-/** One withdrawal per synthetic edition; publishing it again schedules nothing new. */
 export async function scheduleSyntheticPublicationExpiry(
   ctx: Pick<MutationCtx, 'tx' | 'env'>,
   documentId: string,
@@ -110,12 +91,6 @@ export async function scheduleSyntheticPublicationExpiry(
   });
 }
 
-/**
- * Withdraw `documentId` when it is still a published synthetic publication
- * older than {@link SYNTHETIC_PUBLICATION_LIFETIME_MS}; the same withdrawal an
- * author makes. Anything else is left alone, so a repeat is a no-op.
- * Returns the owners whose documents changed.
- */
 export async function withdrawExpiredSyntheticPublication(
   tx: SqlTx,
   documentId: string,
@@ -141,7 +116,6 @@ export async function withdrawExpiredSyntheticPublication(
   return owner === null ? [] : [owner];
 }
 
-/** Runs each scheduled withdrawal; the drain's delivery span is its telemetry. */
 export const syntheticPublicationExpiryConsumer = defineOutboxConsumer({
   id: 'puzzle-content.synthetic-publication-expiry',
   delivery: 'background',

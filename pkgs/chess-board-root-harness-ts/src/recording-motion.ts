@@ -1,11 +1,3 @@
-/**
- * Motion environment for the harness: slides run on the injected virtual
- * clock and are logged as `piece:from>to@ms` so a driver can read what moved
- * and how. Squares are recovered from the one-cell transforms
- * (`translate(col·12.5cqw, row·12.5cqw)`); a pixel transform (a piece the pointer
- * left somewhere) logs as `hand`, an interpolated one as `mid`.
- */
-
 import { xyToSquare } from '@pkgs/chess-board-core-shared-ts/geometry';
 import type { BoardOrientation } from '@pkgs/chess-board-core-shared-ts/types';
 import type {
@@ -40,7 +32,6 @@ export function squareOfTransform(
   return xyToSquare(cell.x + 0.5, cell.y + 0.5, 8, orientation) ?? 'off';
 }
 
-/** Linear stand-in for the painted mid-flight transform. */
 function paintedAt(run: Running, now: number): string {
   const from = cellOf(run.from);
   const to = cellOf(run.to);
@@ -51,7 +42,6 @@ function paintedAt(run: Running, now: number): string {
   return `translate(${x}cqw, ${y}cqw)`;
 }
 
-/** One actual retired handle survives remounting; no position is remembered. */
 export type EarlierCompletionSlot = {
   callback: (() => void) | undefined;
 };
@@ -63,7 +53,6 @@ export type RecordingMotion = {
   readonly activePieces: () => readonly { piece: string; square: string }[];
   readonly setReducedMotion: (on: boolean) => void;
   readonly setHidden: (hidden: boolean) => void;
-  /** Deliver the most recent cancelled animation's real registered callback. */
   readonly finishEarlier: () => boolean;
   readonly hasEarlierCompletion: () => boolean;
   readonly earlierCompletion: EarlierCompletionSlot;
@@ -84,8 +73,6 @@ export function createRecordingMotion(args: {
   const running = new Map<HTMLElement, Running>();
   const earlierCompletion = args.earlierCompletion ?? { callback: undefined };
   const animate: AnimateTransform = (element, from, to, durationMs) => {
-    // The board asks for a slide from its own effects: record it as the
-    // board faces at that moment.
     const o = untrack(args.orientation);
     const piece = element.dataset['piece'] ?? '?';
     const line = `${piece}:${squareOfTransform(from, o)}>${squareOfTransform(to, o)}@${durationMs}`;

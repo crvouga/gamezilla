@@ -7,7 +7,6 @@ import { HttpAbortError } from '@pkgs/http-client-shared-ts/http-abort-error';
 import type { OriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
 import type { OfflineNetworkController } from './offline-network-controller';
 
-/** Voluntary offline is exposed as a disconnected device to every consumer. */
 export function createOfflineNetworkState(
   offline: OfflineNetworkController,
   physical: NetworkStatePort
@@ -32,7 +31,6 @@ export function createOfflineNetworkState(
   };
 }
 
-/** Health probing is stopped while voluntary offline is enabled. */
 export function createOfflineOriginAvailability(
   offline: OfflineNetworkController,
   physical: OriginAvailability

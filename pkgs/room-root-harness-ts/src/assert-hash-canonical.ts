@@ -5,9 +5,6 @@ import type {
   RoomState,
 } from '@pkgs/room-root-shared-ts/types';
 
-/**
- * M2: rebuild each state with shuffled key insertion order; hashes must match.
- */
 export function assertHashCanonical<
   S extends RoomState,
   C extends RoomCommandPayload = RoomCommandPayload,

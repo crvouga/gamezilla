@@ -1,11 +1,3 @@
-/**
- * Near-duplicate step wording. Two definitions of the same kind that differ
- * only in filler ("again", "still", "own", articles, tense) are one behavior
- * with two names — the spec writer picks the wrong one and the catalog
- * splits. A negation, a different verb or a different object is a different
- * behavior and is never flagged. Deterministic, no fuzzy libraries.
- */
-
 const STOP_WORDS = new Set([
   'a',
   'an',
@@ -29,7 +21,6 @@ const STOP_WORDS = new Set([
   'its',
 ]);
 
-/** Words whose presence alone never makes a step a different behavior. */
 const FILLER = new Set([
   '_',
   'again',
@@ -81,7 +72,6 @@ function stem(token: string): string {
     .replace(/s$/, '');
 }
 
-/** Typed parameters stay distinct; plurals and possessives fold. */
 export function normalizeStepText(text: string): readonly string[] {
   return text
     .toLowerCase()
@@ -120,10 +110,6 @@ function negated(tokens: readonly string[]): boolean {
   return tokens.some((token) => NEGATION.has(token));
 }
 
-/**
- * Whether two wordings say the same thing: same negation, same number of
- * typed parameters, and everything that differs between them is filler.
- */
 export function sameBehavior(
   a: readonly string[],
   b: readonly string[]
@@ -141,10 +127,6 @@ export type NearDuplicate<T> = {
   readonly b: T;
 };
 
-/**
- * Pairs of distinct texts of the same kind that say the same thing
- * (order: as given).
- */
 export function nearDuplicates<T>(
   items: readonly T[],
   textOf: (item: T) => string,

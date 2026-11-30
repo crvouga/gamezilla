@@ -47,9 +47,6 @@ async function adapters(
 
 for (const backend of ['sqlite', 'postgres-live'] as const)
   describe(backend, () => {
-    // regression: matchmaking-serialization-conflict-refuses-begin
-    // regression: matchmaking-concurrent-postgres-boot
-    // regression: matchmaking-postgres-scope-overwritten
     test('simultaneous begins on three replicas retain one owner and original receipts', async () => {
       await using lobby = await adapters(backend);
       const requests = ['phone-1', 'computer-1', 'phone-1'];
@@ -115,9 +112,6 @@ for (const backend of ['sqlite', 'postgres-live'] as const)
     });
   });
 
-// regression: matchmaking-uncommitted-handoff-visible
-// SQLite readers sharing the connection must not publish the match while its
-// consuming handoff is suspended and will fail.
 test('a suspended handoff never publishes an uncommitted match', async () => {
   let entered!: () => void;
   let release!: () => void;
@@ -143,7 +137,6 @@ test('a suspended handoff never publishes an uncommitted match', async () => {
     published = view?.result?.status;
   });
   try {
-    // Drain the deterministic promise continuations while the transaction is paused.
     for (let at = 0; at < 32; at++) await Promise.resolve();
     expect(published).not.toBe('matched');
   } finally {

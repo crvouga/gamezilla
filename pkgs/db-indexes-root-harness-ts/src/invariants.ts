@@ -19,7 +19,6 @@ function usageScans(usage: readonly UsageInfo[], name: string): number {
   return 0;
 }
 
-/** Sync ownership check against HarnessDb owned set. */
 export function checkInvariants(db: HarnessDb): InvariantViolation[] {
   const violations: InvariantViolation[] = [];
   const indexes = db.getOwnedIndexNames();
@@ -99,7 +98,6 @@ function assertCompletedDrops(
   }
 }
 
-/** I3 companion: deprecated indexes with usage growth must still exist. */
 function assertUsageHoldInvariant(
   indexes: readonly IndexInfo[],
   metas: readonly OwnedMeta[],
@@ -120,10 +118,6 @@ function assertUsageHoldInvariant(
   }
 }
 
-/**
- * Full invariant suite: ownership, per-table budget, usage-guarded drops,
- * and optional fixpoint (empty plan after a fault-free re-plan).
- */
 export async function checkInvariantsAsync(
   db: HarnessDb,
   maxPerTable: number,

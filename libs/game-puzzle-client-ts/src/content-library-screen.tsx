@@ -29,10 +29,6 @@ import { byContentId } from './use-content-pages';
 import { useContentPlay } from './use-content-play';
 import { useDeniedView } from './use-denied-view';
 
-/**
- * The puzzle definition a row's thumbnail draws: a puzzle's own, or a
- * pack's first puzzle that has reached this device.
- */
 function previewOf(
   content: ContentLibrary,
   kind: ContentKind,
@@ -51,7 +47,6 @@ function previewOf(
   return undefined;
 }
 
-/** How many of a pack's puzzles the person solved; absent for a puzzle. */
 function progressOf(
   content: ContentLibrary,
   play: AttemptLibrary,
@@ -64,7 +59,6 @@ function progressOf(
     : { completed: progress.completedCount, total: progress.total };
 }
 
-/** A listed edition with the board its thumbnail draws and its progress. */
 function withPreview(
   content: ContentLibrary,
   play: AttemptLibrary,
@@ -77,7 +71,6 @@ function withPreview(
   };
 }
 
-/** The pack an attempt was started in, by title, with its solved count. */
 function packOf(
   content: ContentLibrary,
   play: AttemptLibrary,
@@ -94,7 +87,6 @@ function packOf(
     : { title: pack.title, ...progress };
 }
 
-/** The saved attempts of `mode` on the loaded page, titled by their source. */
 function savedAttempts(args: {
   content: ContentLibrary;
   play: AttemptLibrary;
@@ -126,7 +118,6 @@ function savedAttempts(args: {
     });
 }
 
-/** The person's own drafts and publications on the loaded page. */
 function ownedDrafts(
   content: ContentLibrary,
   ownerId: string,
@@ -149,7 +140,6 @@ function ownedDrafts(
     });
 }
 
-/** Published (not shipped) editions on the loaded pages, newest publication first. */
 function publishedEditions(
   content: ContentLibrary,
   play: AttemptLibrary,

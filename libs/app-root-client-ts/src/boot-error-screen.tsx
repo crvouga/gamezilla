@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { OPFS_WIPE_CHANNEL } from '@libs/app-env-client-ts/open-main-sql-client';
 import { reloadApp } from '@libs/app-root-shared-ts/reload-app';
 import { useTimers } from '@pkgs/clock-client-ts/solid';
@@ -14,7 +12,6 @@ import {
 } from './boot-error-screen-view';
 import { OpeningContent } from './browser-opening';
 
-/** Synthetic error when open hangs past the UI watchdog (stale worker / SW). */
 export const BOOT_STUCK_MESSAGE =
   'Local database did not become ready in time. This can happen after an app update when cached worker scripts are stale.';
 

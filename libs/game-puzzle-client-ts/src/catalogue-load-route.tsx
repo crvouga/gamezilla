@@ -16,7 +16,6 @@ export function CatalogueLoadRoute(props: {
   readonly copy: CatalogueLoadCopy;
   readonly catalogues: Href;
 }): JSX.Element {
-  // One game's loader for the life of the page.
   const client = untrack(() => catalogueLoadClient(props.offer, props.copy));
   return (
     <CatalogueLoadScreen

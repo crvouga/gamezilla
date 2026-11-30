@@ -18,7 +18,6 @@ import { soloGameSession } from './game-session-local';
 import { type GameSession, GameSessionsAttr } from './game-session-state';
 import { simulationCommandKey } from './simulation-command-state';
 
-/** One current local court, forwarded by its creator through this existing room. */
 export class LocalSimulationRelay {
   private game: GameSession | null = null;
   private simulation: RegisteredSimulation | undefined;
@@ -67,7 +66,6 @@ export class LocalSimulationRelay {
     actor: RoomActor
   ): RoomError | null {
     const game = this.game;
-    // The creator can publish while its first ordinary checkpoint is still queued.
     if (
       game?.execution === undefined &&
       identity === game?.creator &&

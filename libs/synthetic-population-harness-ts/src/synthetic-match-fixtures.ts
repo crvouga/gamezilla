@@ -21,7 +21,6 @@ import {
   syntheticGameView,
 } from './synthetic-game-actions';
 
-/** Keep the existing short turn-game fixture; continuous games begin from their real initial play. */
 async function preparePosition(
   s: ProductHarness,
   game: HarnessGame,
@@ -29,7 +28,6 @@ async function preparePosition(
 ) {
   if (!isTurnHarnessGame(game)) return null;
   const victory = game.fixtures.firstSideVictory;
-  // As the authority plays it: with the game's known private setups.
   const fen = playedRulesOf(game).replay(victory, victory.length - 1);
   await Promise.resolve(
     givenMultiplayerPosition.act(s, 'cedar', { gameId, fen })
@@ -37,7 +35,6 @@ async function preparePosition(
   return fen;
 }
 
-/** Cedar's real account and a person use the registered matchmaking choice. */
 export async function prepareSyntheticMatch(s: ProductHarness, label: string) {
   const game = syntheticGame(label);
   const matched = game.shared.capabilities.matchmaking;
@@ -65,7 +62,6 @@ export async function prepareSyntheticMatch(s: ProductHarness, label: string) {
     }
   );
   const fen = await preparePosition(s, game, gameId);
-  // One move from its win, Cedar plays as a strong player sees it.
   setPlaySetup(s, 'Cedar', { persona: { skillLevel: 'strong' } });
   await Promise.resolve(openSyntheticGame.act(s, 'cedar', label));
   await pollUntil(

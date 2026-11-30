@@ -34,8 +34,6 @@ test('Find observes connection readiness after the multiplayer screen mounts', a
       text: unused,
       wait: unused,
       tap: async () => {
-        // tap auto-waits for Find, mounting the offline screen too late
-        // for an earlier negative readiness assertion to have seen it.
         mounted = true;
         accepted = online;
       },

@@ -1,6 +1,5 @@
 import { FixedStepSimulation } from '@libs/game-simulation-shared-ts/simulation-engine';
 
-/** Live subscriptions, opened through a probe and not yet closed. */
 export type SubscriptionLedger = { active: number };
 
 function counted(
@@ -24,7 +23,6 @@ const SUBSCRIBERS = new Set<PropertyKey>([
   'subscribeCommandResult',
 ]);
 
-/** The same room client, with every subscription it hands out counted. */
 export function countingRoom<R extends object>(
   room: R,
   ledger: SubscriptionLedger
@@ -44,11 +42,6 @@ export function countingRoom<R extends object>(
 const ticks: SubscriptionLedger = { active: 0 };
 let installed = false;
 
-/**
- * Counts every engine tick subscription in this process from now on. The
- * engine is constructed inside the session runtime, so the count is taken
- * where every subscription is made: the engine's own method.
- */
 export function activeTickSubscriptions(): number {
   if (!installed) {
     installed = true;

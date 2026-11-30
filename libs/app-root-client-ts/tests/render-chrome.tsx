@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Mount a piece of the shell chrome under English source strings, the theme
- * and a virtual clock.
- */
-
 import { setupI18n } from '@lingui/core';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';

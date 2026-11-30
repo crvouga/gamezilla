@@ -1,5 +1,4 @@
-// @io-wall-ok — live health: billing vendor keys, validated against the vendor.
-/** `specs/billing/payments.feature`: billing keys per environment. */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { isProductionEnv } from '@libs/infra-shared-ts/env-file';
@@ -10,14 +9,12 @@ import { StripeSecretKeys } from '@pkgs/billing-stripe-shared-ts/secret-keys';
 import { Then } from './define';
 import { liveSecretOrEmpty, liveSecrets } from './live-secrets';
 
-/** Live-mode key prefix per vendor secret; test/sandbox keys use another. */
 const LIVE_PREFIX: ReadonlyArray<readonly [string, string]> = [
   [StripeSecretKeys.secretKey, 'sk_live_'],
   [StripeSecretKeys.publishableKey, 'pk_live_'],
   [PaddleSecretKeys.apiKey, 'pdl_live_'],
 ];
 
-/** The vendor keys that take a payment; one accepted key is enough. */
 const PAYMENT_KEYS = [StripeSecretKeys.secretKey, PaddleSecretKeys.apiKey];
 
 Then('people can pay for Plus', async (w) => {

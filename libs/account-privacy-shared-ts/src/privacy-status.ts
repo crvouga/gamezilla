@@ -1,7 +1,6 @@
 import type { SqlTx } from '@pkgs/sql-client-root-shared-ts/interface';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 
-/** Operational view of the erasure job, without any retained personal content. */
 export async function readPrivacyStatus(
   db: SqlTx,
   accountId: string,

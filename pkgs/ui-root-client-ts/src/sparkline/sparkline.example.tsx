@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { Sparkline } from '@pkgs/ui-root-client-ts/sparkline';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';

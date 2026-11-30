@@ -1,8 +1,3 @@
-/**
- * Puzzles with the keyboard alone and by listening: what the puzzle's live
- * region says, and every puzzle control and move done from the keyboard.
- */
-
 import { expect } from 'bun:test';
 import type { PuzzleHeard } from '@libs/chess-puzzle-harness-ts/puzzle-keyboard';
 import {
@@ -16,7 +11,6 @@ import { focusActor } from '@libs/harness-ts/shell-actions';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { SETTLE_MS, uciOf, waitSolverToMove } from './puzzle-world';
 
-/** What the actor hears once it says `words` (every one of them). */
 async function hears(
   w: HarnessWorld,
   actor: Actor,
@@ -31,13 +25,10 @@ async function hears(
   return heard;
 }
 
-/** `a7-a6` as it is said: `a7 to a6`. */
 function spoken(move: string): string {
   const uci = uciOf(move);
   return `${uci.slice(0, 2)} to ${uci.slice(2, 4)}`;
 }
-
-// --------------------------------------------------------------- listening
 
 Given('{actor} is listening to the app', async (w, actor: Actor) => {
   await w.s.apply(listenToTheApp, actor);
@@ -70,8 +61,6 @@ Then(
     await hears(w, actor, ['Hint', `${piece} on ${square}`]);
   }
 );
-
-// ---------------------------------------------------------------- keyboard
 
 Given(
   '{actor} has played {word} with the keyboard',

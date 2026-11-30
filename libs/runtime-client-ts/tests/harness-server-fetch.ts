@@ -1,9 +1,3 @@
-/**
- * Stub product API for shell tests: `/api/health` 200, anon identity echo,
- * empty sync query batches / mutation uploads. Records every request path so
- * tests can assert what the shell touched during boot.
- */
-
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 
 const JSON_HEADERS = { 'content-type': 'application/json' };
@@ -55,7 +49,6 @@ function queryBatchResponse(init: RequestInit | undefined): Response {
 
 export type HarnessServerFetch = {
   readonly fetch: ServerHttp;
-  /** Request paths in call order (pathname only). */
   readonly requests: readonly string[];
 };
 

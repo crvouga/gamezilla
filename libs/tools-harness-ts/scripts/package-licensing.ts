@@ -1,19 +1,9 @@
-/**
- * The repository is proprietary and public: every workspace package is
- * covered by the root `LICENSE` (all rights reserved), so none may grant a
- * license of its own. A package stays `private` (never published), declares
- * no `license` but `UNLICENSED`, and keeps no license file of its own;
- * third-party material's notices live in `THIRD_PARTY_NOTICES.md` or beside
- * that material.
- */
-
 export type LicensedPackage = {
   readonly dir: string;
   readonly private?: unknown;
   readonly license?: unknown;
 };
 
-/** Basenames that grant or state a license when they sit in a package root. */
 export const LICENSE_FILE = /^(?:licen[cs]e|copying|unlicense)(?:\.[a-z]+)?$/i;
 
 export function packageLicenseViolations(

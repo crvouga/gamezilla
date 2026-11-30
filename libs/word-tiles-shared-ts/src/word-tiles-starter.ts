@@ -5,18 +5,6 @@ import { EMPTY_BOARD } from './word-tiles-position';
 import { encodePuzzle } from './word-tiles-puzzle';
 import { RULESET } from './word-tiles-ruleset';
 
-/**
- * The introductory pack: five original one-move challenges, each with a
- * witness (a placement that reaches its target), scored here by hand:
- *
- * 1. CAT on g8–i8: C3 + A1 + T1 = 5, doubled on the centre = 10.
- * 2. ZOO on f8–h8: Z10 × 3 on f8 + O1 + O1 = 32, doubled = 64 (target 60).
- * 3. CAT on the board; S on j8: C3 + A1 + T1 + S1 × 3 on j8 = 8 (the centre's
- *    double word is spent).
- * 4. RETAINS on d8–j8: R1 E1 T1 × 3 A1 I1 N1 S1 × 3 = 11, doubled = 22, plus 50
- *    for all seven tiles = 72 (target 70).
- * 5. HOUSE on the board; the blank as D on k8: H4 O1 U1 S1 E1 D0 = 8.
- */
 function boardOf(start: string, letters: string): string {
   const cells = EMPTY_BOARD.split('');
   const first = parseCell(start) ?? 0;

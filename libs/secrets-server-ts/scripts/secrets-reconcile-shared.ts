@@ -1,21 +1,5 @@
 #!/usr/bin/env bun
-/**
- * Converge every environment on the shared secrets environment (see
- * `shared-reconcile.ts`), in two phases around the fleet stack's apply
- * (the Release workflow's deploy:fleet job):
- *
- *   promote  copy unanimous values into the shared env (additive; the fleet
- *            apply itself reads its state passphrase from there)
- *   prune    delete the copies that would shadow the import — only after the
- *            fleet apply gave every environment that import
- *
- * Either phase fails, changing nothing for that name, on a copy that
- * disagrees. Both are no-ops once converged.
- *
- *   SECRETS_ENV=shared bun run libs/secrets-server-ts/scripts/secrets-run.ts -- \
- *     bun run libs/secrets-server-ts/scripts/secrets-reconcile-shared.ts <promote|prune>
- */
-// @io-wall-ok — composition root (Infisical admin CLI)
+// @io-wall-ok
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { ok, warn } from '@libs/secrets-server-ts/fmt';
 import {
@@ -52,7 +36,6 @@ async function main(): Promise<number> {
     await setSecretIn(SHARED_SECRETS_ENV, name, value);
     ok(name, `promoted to ${SHARED_SECRETS_ENV}`);
   }
-  // Pruning waits for `promote`: a copy is only deleted once shared has it.
   const prunable = plan.promote.length === 0 ? plan.remove : [];
   for (const { env, name } of phase === 'prune' ? prunable : []) {
     await deleteSecretIn(env, name);

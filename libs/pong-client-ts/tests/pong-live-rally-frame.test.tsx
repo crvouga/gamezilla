@@ -84,7 +84,6 @@ test.each([
 ])(
   'a live rally at $width by $height moves the paddle and updates the score in place',
   async (layout) => {
-    // The seats' faces draw once their avatar art has loaded, as in the app.
     await loadAllAvatarStyles();
     playUntilPoint(layout);
   }

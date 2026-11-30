@@ -13,7 +13,6 @@ Then(
   '{actor} is told that side is not available to him',
   async (w, actor: string) => toldOf(w, actor, 'side not available')
 );
-// What a game session tells him, or what his search for an opponent shows.
 Then(
   '{actor} is not told {actor} blocked him',
   async (w, actor: string, blocker: string) => {

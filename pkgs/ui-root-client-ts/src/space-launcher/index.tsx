@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -68,13 +66,10 @@ function useCopy(props: SpaceLauncherProps) {
         ? t`Choose one to set it up. You'll pick its mode and any bots next.`
         : guestHint(),
     section: () => (host() || !suggests() ? t`Games` : t`Suggest a game`),
-    // The host's page needs no foot: nothing shows guests which tile they
-    // are on, so it promises nothing.
     foot: () => (host() ? '' : guestFoot()),
   };
 }
 
-/** Where a fit sorts: games everyone here can play lead, short ones last. */
 const FIT_ORDER: Readonly<Record<SpaceGameFit['kind'], number>> = {
   fits: 0,
   bots: 1,
@@ -83,11 +78,6 @@ const FIT_ORDER: Readonly<Record<SpaceGameFit['kind'], number>> = {
   needs: 4,
 };
 
-/**
- * The games in the order a group reads them: those that seat everyone here
- * first (with bots next), then those where some watch, then those too few
- * are here for. The given order holds within each.
- */
 function orderedGames(
   games: readonly SpaceLauncherGame[],
   present: number,
@@ -134,8 +124,6 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
         <h2 class="text textTitle" data-testid={props.testIds?.status}>
           {copy.status()}
         </h2>
-        {/* A guest is waiting on the host: the one activity indicator says
-            so beside the words, so their screen reads as a wait, not a menu. */}
         <p class={`text textBody ${styles['muted']} ${styles['hint']}`}>
           <Show when={props.role === 'guest'}>
             <Spinner size="sm" decorative />
@@ -149,7 +137,6 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
             each={orderedGames(
               props.games,
               props.present,
-              // A guest who cannot suggest reads every game as the host does.
               props.role === 'guest' && props.onSuggest === undefined
                 ? 'host'
                 : props.role
@@ -167,7 +154,6 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
             )}
           </For>
         </div>
-        {/* What the choice means, right under the games it is about. */}
         <Show when={props.games.length > 0 && copy.foot() !== ''}>
           <p class={`text textCaption ${styles['foot']}`}>{copy.foot()}</p>
         </Show>
@@ -176,18 +162,14 @@ export function SpaceLauncher(props: SpaceLauncherProps): JSX.Element {
   );
 }
 
-/** One game in the launcher: the game's data and who suggested it. */
 export type SpaceLauncherGame = Pick<
   SpaceGame,
   'key' | 'name' | 'motif' | 'players'
 > & {
-  /** Who suggested this game to the host. */
   suggestedBy?: { name: string; you?: boolean | undefined } | undefined;
-  /** The tile's `data-testid`, for harness bindings. */
   testId?: string | undefined;
 };
 
-/** The fit of a game in words: `2–4 players`, `Needs 4`, `4 · add 2 bots`. */
 export function useFitWords(): (
   fit: SpaceGameFit,
   present?: number,
@@ -211,7 +193,6 @@ export function useFitWords(): (
       ? t`${present} players + 1 bot`
       : t`${present} players + ${bots} bots`;
   };
-  // With the head count, a game that seats fewer says who sits out.
   const watch = (n: number): string => t`${n} watching`;
   return (fit, present, guest) => {
     if (fit.kind === 'fits') return counts(fit.counts);
@@ -224,7 +205,6 @@ export function useFitWords(): (
         ? t`Up to ${fit.max}`
         : t`${fit.max} players · ${watch(present - fit.max)}`;
     if (fit.kind === 'needs') return t`Needs ${fit.target}`;
-    // Bots are the host's to add: a guest reads only how many it seats.
     if (guest === true || present === undefined)
       return t`${fit.target} players`;
     return playersAndBots(present, fit.bots);
@@ -235,7 +215,6 @@ function TileMark(props: {
   game: SpaceLauncherGame;
   fit: SpaceGameFit;
   present: number;
-  /** A guest reads player counts, never the host's bots. */
   guest: boolean;
   looking: boolean;
   hostName: string;
@@ -288,8 +267,6 @@ export function SpaceLauncherTile(props: {
   /** Pressing does something for this viewer: unset, the tile only shows. */
   onPress: (() => void) | undefined;
 }): JSX.Element {
-  // A guest who cannot suggest only watches the host choose: every game
-  // reads as the host sees it, none dimmed, none looking pressable.
   const watching = () => props.role === 'guest' && props.onPress === undefined;
   const fit = () =>
     spaceGameFit(
@@ -327,8 +304,6 @@ export function SpaceLauncherTile(props: {
           game={props.game}
           fit={fit()}
           present={props.present}
-          // A guest who only watches reads each count as the host's tile
-          // says it (`3 players + 1 bot`), so every tile counts the same room.
           guest={props.role === 'guest' && !watching()}
           looking={props.looking}
           hostName={props.hostName}

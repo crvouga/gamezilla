@@ -20,12 +20,6 @@ import type {
 
 const CLOCK_CHOICE = 'multiplayer-time-control-';
 
-/**
- * A device on finding an opponent, as its places stand: a game that is
- * unfinished (`leftover`) keeps its commands one press from the board, and
- * one that is over keeps the search's hub one row from its result. The
- * hub's clock row names the clock chosen, at first a previous run's 2+1.
- */
 function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
   let ongoing = leftover;
   let commands = false;
@@ -72,7 +66,6 @@ function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
       },
       text: unused,
       isVisible: async () =>
-        // The app's chrome is up: its account control shows.
         id === Handles.statusCurrentUser ||
         id === 'multiplayer-game' ||
         (id === 'multiplayer-dismiss' && !ongoing) ||
@@ -80,7 +73,6 @@ function loadingScreen(leftover = false): { ui: Driver; taps: string[] } {
         (id === 'multiplayer-abort' && ongoing && commands) ||
         (id === 'multiplayer-open-find' && !ongoing && !hub) ||
         (id === 'multiplayer-find' && hub) ||
-        // A permission surface that shows while the screen loads.
         id === 'multiplayer-access-denial',
       tap: async () => {
         taps.push(id);
@@ -149,8 +141,6 @@ test('a chess journey leaves Connect Four choices before finding an opponent', a
 test('a monitor left in an unfinished game retires it before finding a new opponent', async () => {
   const { ui, taps } = loadingScreen(true);
   await startMultiplayerSearch('5+0')(ui);
-  // Its commands are one press from the board; once it is over, the
-  // search's hub is one row from its result, and the clock one row on.
   expect(taps).toEqual([
     'multiplayer-open-commands',
     'multiplayer-abort',
@@ -189,7 +179,6 @@ test('the same completed board on both devices is not a newly matched game', asy
       expect: {
         ...node.expect,
         visible: async () => {
-          // A game that is over has no commands to open, so no Abort.
           if (id === 'multiplayer-open-commands')
             throw new Error('there is no ongoing game');
         },
@@ -241,7 +230,6 @@ test('an ongoing rematch can reach its score target as cleanup opens commands', 
 });
 
 // regression: pong-rematch-abort-refused-after-play-began
-// Health 46362435041: the rematch rally began between Abort and its confirm.
 test('cleanup resigns a game whose Abort was refused because play began', async () => {
   const taps: string[] = [];
   let started = false;
@@ -274,7 +262,6 @@ test('cleanup resigns a game whose Abort was refused because play began', async 
         dialog = id;
       if (id === 'multiplayer-cancel') dialog = null;
       if (id === 'multiplayer-confirm') {
-        // The rally begins before the abort lands.
         started = true;
         if (dialog === 'multiplayer-resign') outcome = 'white';
       }
@@ -652,8 +639,6 @@ test.each(['black', 'ongoing', null])(
       await expect(retirePreviousMultiplayer(ui)).rejects.toThrow(
         'retirement was refused'
       );
-      // A refused Abort is followed by Resign; a refused Resign stays on
-      // screen for the failure report.
       expect(taps).toEqual([
         'multiplayer-open-commands',
         'multiplayer-abort',

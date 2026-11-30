@@ -24,14 +24,6 @@ function sameFacts(a: Facts, b: Facts): boolean {
   );
 }
 
-/**
- * Local, offline-capable facts for the caller: the local session's sign-in
- * state plus the synced `billing_subscriptions` / `client_config` rows the
- * server replay also reads — never the network — and when the server last
- * confirmed them, so a device offline past grace falls back to free. The
- * facts re-read themselves when grace runs out. The only client code that
- * reads sign-in state or membership, and it is private to this package.
- */
 export function useAccessFacts(
   clientConfig: ReturnType<typeof useClientConfig>
 ) {

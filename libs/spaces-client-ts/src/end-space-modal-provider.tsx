@@ -6,7 +6,6 @@ import { useEndSpace } from './use-end-space';
 import { useSpaceCardData } from './use-space-card-data';
 
 export type RequestEndSpaceOptions = {
-  /** Optional hook after the user dismisses the success state. Prefer staying on screen. */
   onSuccess?: () => void;
 };
 

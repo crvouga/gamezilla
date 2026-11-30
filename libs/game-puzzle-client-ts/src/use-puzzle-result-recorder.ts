@@ -8,7 +8,6 @@ import {
   untrack,
 } from 'solid-js';
 
-/** Reconcile a decided result after restore, including an interrupted rating write. */
 export function usePuzzleResultRecorder(args: {
   readonly recorder: {
     readonly puzzleId: Accessor<string>;
@@ -43,7 +42,6 @@ export function usePuzzleResultRecorder(args: {
     readonly outcome: PuzzleOutcomeKind;
     readonly score: 0 | 500 | 1000;
   };
-  /** The decided result this member is to record, if there is one. */
   const decided = (): Decided | null => {
     const r = args.recorder;
     const result = r.result();

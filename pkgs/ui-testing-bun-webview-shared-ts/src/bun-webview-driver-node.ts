@@ -1,7 +1,4 @@
-// @io-wall-ok — host adapter polls with wall clock / timers (like waitUntil).
-/**
- * Locator node for {@link BunWebviewDriver} — CSS `[data-testid]` chains.
- */
+// @io-wall-ok
 
 import { wallClock, wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { controlIsEnabled } from '@pkgs/ui-testing-root-shared-ts/control-is-enabled';
@@ -39,19 +36,8 @@ import { diagnosePress } from './press-diagnosis';
 import { pressableTargetScript } from './pressable-target';
 import { visibilityScript } from './visibility-script';
 
-/**
- * Page-side predicate: `el` is an `<input>` / `<textarea>`. Not `'value' in
- * el` — every `<button>` has a `value` too (`""` unless set).
- */
 const IS_TEXT_FIELD = `(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)`;
 
-/**
- * Page-side function: the text a person sees in `node`. Skips the branches
- * the Solid DOM driver's `collectVisibleText` skips (`hidden`, `inert`,
- * `aria-hidden="true"`, `display:none`, `visibility:hidden`), so a button's
- * width-lock spacer does not read as part of its label ("Save Saved").
- * Blocks and `<br>` separate words, as `innerText` does.
- */
 const VISIBLE_TEXT = `function visibleText(node) {
   let out = '';
   for (const child of node.childNodes) {
@@ -67,21 +53,10 @@ const VISIBLE_TEXT = `function visibleText(node) {
   return out;
 }`;
 
-/**
- * Page-side expression for the text field under selector `sel`: the matched
- * node when it is one, else its first `<input>` / `<textarea>` — a
- * design-system `TextInput` puts its test id on the wrapper, like the Solid
- * DOM driver's `findTextField`.
- */
 function textFieldExpr(sel: string): string {
   return `(function(){ const el = document.querySelector(${sel}); if (!el) return null; return ${IS_TEXT_FIELD} ? el : el.querySelector('input, textarea'); })()`;
 }
 
-/**
- * Page-side drag: `pointerdown` on the element under `start`, `pointermove`
- * to `mid` and `end`, `pointerup` at `end`; each with its compat mouse event.
- * A secondary drag also opens the context menu on press (macOS / Linux).
- */
 const DISPATCH_DRAG = `function (pts) {
   var target = document.elementFromPoint(pts.start.x, pts.start.y);
   if (!target) return;
@@ -113,7 +88,6 @@ function cssPath(path: readonly string[]): string {
   return path.map((id) => `[data-testid=${JSON.stringify(id)}]`).join(' ');
 }
 
-// A delayed failure diagnosis can only release the gesture that requested it.
 let nextPressId = 0;
 
 export class BunWebviewDriverNode implements DriverNode {
@@ -140,12 +114,7 @@ export class BunWebviewDriverNode implements DriverNode {
       pressableTargetScript(cssPath(this.path), pressId)
     );
     if (typeof target === 'string') {
-      // A trusted click can arrive even when WebKit suppresses pointerup
-      // during a physical chord. Repeating that delivered button click
-      // would activate a menu twice; coordinate gestures still await pointers.
       try {
-        // Keep the selected element, not coordinates that a late notice can
-        // move. Bun resolves its current bounds when sending trusted input.
         await nativeClick(view, target, 'primary', 'click');
       } catch (error) {
         throw new UiTestError(
@@ -155,9 +124,6 @@ export class BunWebviewDriverNode implements DriverNode {
       }
       return;
     }
-    // Nothing pressable yet: the selector click waits for actionability.
-    // Its timeout names no cause, so say whether the element kept moving
-    // or what covers it.
     const selector = cssPath(this.path);
     try {
       await view.click(selector);
@@ -175,16 +141,9 @@ export class BunWebviewDriverNode implements DriverNode {
     const box = await this.requireBox();
     const x = box.x + box.width * position.xRatio;
     const y = box.y + box.height * position.yRatio;
-    // Native click: trusted pointerdown / mousedown / pointerup / mouseup /
-    // click at the point, exactly what a person's tap delivers.
     await nativeClick(await this.view(), { x, y }, options?.button);
   }
 
-  /**
-   * Press at `from`, move through the midpoint, release at `to`: the same
-   * PointerEvent (+ compat mouse) stream as the Solid DOM driver, dispatched
-   * on the element under each point. `Bun.WebView` has no native drag.
-   */
   async drag(
     from: TapPosition,
     to: TapPosition,
@@ -294,7 +253,6 @@ export class BunWebviewDriverNode implements DriverNode {
           if (state !== 'enabled')
             return state === 'visible' ? visible : !visible;
           if (!visible) return false;
-          // Keep nullable DOM flags on the page and return one coherent boolean.
           const enabled = await (await this.view()).evaluate(
             `(function(){ const el = document.querySelector(${JSON.stringify(cssPath(this.path))}); return el !== null && (${controlIsEnabled.toString()})(el.getAttribute('disabled'), el.getAttribute('aria-disabled')); })()`
           );

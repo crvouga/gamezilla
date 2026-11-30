@@ -1,11 +1,3 @@
-/**
- * Chess puzzles with the keyboard alone and by listening: the arrow keys
- * walk the board and Enter picks a piece up and puts it down; chess's live
- * region is what someone listening to the app hears of the moves. The
- * puzzle controls with the keyboard, and the results heard, are every
- * game's (`@libs/game-session-harness-ts/puzzle-listening`).
- */
-
 import {
   actorPage,
   keyboardElement,
@@ -19,10 +11,8 @@ import { isHiddenFromAt } from '@pkgs/a11y-shared-ts/visibility';
 import type { DriverKey } from '@pkgs/ui-testing-root-shared-ts/keys';
 import { readPuzzleBoardProbe } from './chess-puzzle-solve-ui';
 
-/** More arrow presses than any walk across the board takes. */
 const MAX_ARROWS = 16;
 
-/** Press `key` where the keyboard is, as a person at the keyboard does. */
 async function press(
   s: ProductHarness,
   actorId: string,
@@ -33,8 +23,6 @@ async function press(
   await s.session.waitForIdle();
 }
 
-// ------------------------------------------------------------- the board
-
 function boardSquareUnderKeyboard(page: HTMLElement): string | null {
   const element = keyboardElement(page);
   if (element?.closest(`[data-testid="${Handles.chessPuzzleBoard}"]`) == null) {
@@ -43,7 +31,6 @@ function boardSquareUnderKeyboard(page: HTMLElement): string | null {
   return element.getAttribute('data-square');
 }
 
-/** Tab until the keyboard is on the puzzle board. */
 async function tabToBoard(s: ProductHarness, actorId: string): Promise<void> {
   const page = await actorPage(s, actorId);
   const lap = page.querySelectorAll('*').length;
@@ -54,7 +41,6 @@ async function tabToBoard(s: ProductHarness, actorId: string): Promise<void> {
   throw new Error(`${actorId}'s keyboard never reached the puzzle board`);
 }
 
-/** The arrow that walks from `at` toward `to`, as the board faces the solver. */
 function arrowToward(
   at: string,
   to: string,
@@ -68,7 +54,6 @@ function arrowToward(
   return ranks > 0 ? 'arrowUp' : 'arrowDown';
 }
 
-/** Walk the board's keyboard cursor to `square` and press Enter there. */
 async function enterOnSquare(
   s: ProductHarness,
   actorId: string,
@@ -89,7 +74,6 @@ async function enterOnSquare(
   throw new Error(`the keyboard never reached ${square}`);
 }
 
-/** Play `uci` on the puzzle board with the keyboard alone. */
 export const playPuzzleMoveWithKeyboard = scenarioAction({
   name: 'playPuzzleMoveWithKeyboard',
   act: async (s, actorId: string, uci: string) => {
@@ -99,16 +83,11 @@ export const playPuzzleMoveWithKeyboard = scenarioAction({
   },
 });
 
-// ------------------------------------------------------------- listening
-
 export type PuzzleHeard = {
-  /** What the puzzle's live region says right now. */
   readonly words: string;
-  /** Accessibility failures on the page, as a person would place them. */
   readonly problems: readonly string[];
 };
 
-/** What someone listening to the app hears about the puzzle. */
 export async function readPuzzleHeard(
   s: ProductHarness,
   actorId: string
@@ -131,7 +110,6 @@ export async function readPuzzleHeard(
   };
 }
 
-/** Listen to the app: its page, as assistive technology reads it, on screen. */
 export const listenToTheApp = scenarioAction({
   name: 'listenToTheApp',
   act: async (s, actorId: string) => {

@@ -7,7 +7,6 @@ export async function center(cell: Locator) {
 }
 export type Point = Awaited<ReturnType<typeof center>>;
 
-/** Send a native touch sequence; CDP lets both contacts belong to one gesture. */
 export async function input(page: Page, phone: boolean) {
   const cdp = await page.context().newCDPSession(page);
   const touch = async (

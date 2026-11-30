@@ -1,21 +1,3 @@
-/**
- * Pure command lines and environment for running OpenTofu against one
- * target. The wrapper (`scripts/tofu.ts`) is the only caller; keeping this
- * pure lets tests pin exactly what reaches `tofu`.
- *
- *   bootstrap   global, by a person: state bucket, shared secrets
- *               environment, CI identity, repo
- *   fleet       global, by CI: every env file's secrets environment and its
- *               import of the shared one;
- *               the private spec-report bucket every env's API reads;
- *   foundation  per environment, before Worker code ships
- *   edge        per environment, after Worker code ships
- *   restore-drill
- *               per environment, only in Infra's twice-weekly restore drill:
- *               a disposable copy of production's database restored from its
- *               newest backup, applied, checked and destroyed in one job
- */
-
 export type Stack =
   | 'bootstrap'
   | 'fleet'
@@ -31,23 +13,15 @@ export const STACKS: readonly Stack[] = [
   'restore-drill',
 ];
 
-/** Stacks with one state object for the whole project, not one per env. */
 export const GLOBAL_STACKS: readonly Stack[] = ['bootstrap', 'fleet'];
 
-/**
- * The per-environment stacks the deploy chain applies (and Health checks for
- * drift). Not `restore-drill`: it exists only while a drill runs.
- */
 export const ENV_STACKS: readonly Stack[] = ['foundation', 'edge'];
 
 export type TofuPaths = {
-  /** `libs/infra-shared-ts/tofu` */
   readonly tofuDir: string;
-  /** `libs/infra/.cache/tofu` */
   readonly cacheDir: string;
 };
 
-/** A stack plus the environment it runs for (`null` for a global stack). */
 export type Target = {
   readonly stack: Stack;
   readonly env: string | null;
@@ -57,14 +31,8 @@ export function stackDir(paths: TofuPaths, stack: Stack): string {
   return `${paths.tofuDir}/stacks/${stack}`;
 }
 
-/**
- * The resolved variable files OpenTofu reads (`tofu-var-files.ts`), relative
- * to `varsDir`: the committed ones carry identity placeholders, so the
- * wrapper writes these into the cache before any `tofu` run.
- */
 export const GLOBAL_VAR_FILE = 'global.tfvars.json';
 
-/** A global stack's second file: `envs`, every env file by name. */
 export const ENVS_VAR_FILE = 'envs.tfvars.json';
 
 export function envVarFile(env: string): string {
@@ -83,13 +51,11 @@ export function planFilePath(paths: TofuPaths, target: Target): string {
   return `${paths.cacheDir}/${targetLabel(target)}.tfplan`;
 }
 
-/** The resolved files a target reads, in order (later files win). */
 export function varFiles(target: Target): readonly string[] {
   if (target.env === null) return [GLOBAL_VAR_FILE, ENVS_VAR_FILE];
   return [GLOBAL_VAR_FILE, envVarFile(target.env)];
 }
 
-/** Global first, then the environment's file — or every env file. */
 export function varFileArgs(paths: TofuPaths, target: Target): string[] {
   return varFiles(target).map((file) => `-var-file=${varsDir(paths)}/${file}`);
 }
@@ -108,7 +74,6 @@ export function initArgs(paths: TofuPaths, target: Target): readonly string[] {
   ];
 }
 
-/** Moves local state into the S3 backend (the bootstrap stack's first run). */
 export function migrateStateArgs(
   paths: TofuPaths,
   target: Target
@@ -123,11 +88,6 @@ export function migrateStateArgs(
   ];
 }
 
-/**
- * Read-only `plan` / `drift` must not take the remote state lock: a hard-killed
- * Health or Verify runner otherwise abandons it and blocks Release. Apply and
- * destroy keep the lock so concurrent mutators stay serialized.
- */
 export type PlanOptions = {
   readonly lock?: boolean;
 };
@@ -136,7 +96,6 @@ function planLockArgs(options?: PlanOptions): readonly string[] {
   return options?.lock === false ? ['-lock=false'] : [];
 }
 
-/** `-detailed-exitcode`: 0 = no changes, 2 = changes, 1 = error. */
 export function planArgs(
   paths: TofuPaths,
   target: Target,
@@ -157,7 +116,6 @@ export function showArgs(paths: TofuPaths, target: Target): readonly string[] {
   return [chdir(paths, target), 'show', '-json', planFilePath(paths, target)];
 }
 
-/** Applies exactly the saved, policy-checked plan — never a fresh one. */
 export function applyArgs(paths: TofuPaths, target: Target): readonly string[] {
   return [
     chdir(paths, target),
@@ -171,7 +129,6 @@ export function outputArgs(
   paths: TofuPaths,
   target: Target
 ): readonly string[] {
-  // The S3 backend reads `var.env` and `var.state`, so even a read needs them.
   return [
     chdir(paths, target),
     'output',
@@ -180,10 +137,6 @@ export function outputArgs(
   ];
 }
 
-/**
- * Secret names (from `secrets-run`) → the variables OpenTofu and its
- * providers read. Missing inputs are reported, never defaulted.
- */
 const STATE_CREDENTIALS: Readonly<Record<string, string>> = {
   AWS_ACCESS_KEY_ID: 'TOFU_STATE_ACCESS_KEY_ID',
   AWS_SECRET_ACCESS_KEY: 'TOFU_STATE_SECRET_ACCESS_KEY',
@@ -210,14 +163,12 @@ export const CREDENTIAL_ENV: Readonly<
     CLOUDFLARE_API_TOKEN: 'CLOUDFLARE_API_TOKEN',
     ...STATE_CREDENTIALS,
   },
-  // The restore drill only restores a PlanetScale branch from a backup.
   'restore-drill': {
     TF_VAR_state_passphrase: 'TOFU_STATE_PASSPHRASE',
     PLANETSCALE_SERVICE_TOKEN_ID: 'PLANETSCALE_SERVICE_TOKEN_ID',
     PLANETSCALE_SERVICE_TOKEN: 'PLANETSCALE_SERVICE_TOKEN',
     ...STATE_CREDENTIALS,
   },
-  // The state credential is optional here: bootstrap creates it.
   bootstrap: {
     TF_VAR_state_passphrase: 'TOFU_STATE_PASSPHRASE',
     CLOUDFLARE_API_TOKEN: 'CLOUDFLARE_API_TOKEN',
@@ -261,7 +212,6 @@ export function tofuEnvironment(
   return { env, missing };
 }
 
-/** Assemble only the credentials used by the selected provider graph. */
 export function tofuCredentialEnvironment(
   secrets: Readonly<Record<string, string | undefined>>,
   paths: TofuPaths,
@@ -288,7 +238,6 @@ export function missingSecretsMessage(
   return `missing secrets for the ${stack} stack: ${missing.join(', ')} (${hint})`;
 }
 
-/** Bootstrap has run once the state credential exists in the store. */
 export function stateBackendExists(
   secrets: Readonly<Record<string, string | undefined>>
 ): boolean {
@@ -297,10 +246,6 @@ export function stateBackendExists(
   );
 }
 
-/**
- * The override file that points the bootstrap stack at a local backend for
- * its very first apply (the bucket it creates does not exist yet).
- */
 export function localBackendOverride(statePath: string): string {
   return `terraform {\n  backend "local" {\n    path = ${JSON.stringify(statePath)}\n  }\n}\n`;
 }

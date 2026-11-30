@@ -1,10 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { captureBattleEvidence, openBattleStory } from '../evidence';
 
-/**
- * A phone or tablet aims through the last region's enlarged cells; a wide
- * screen aims at the whole board. Returns the locator for a cell's aim.
- */
 async function aimSurface(page: Page) {
   const workbench =
     (await page.getByTestId('game-session-board-region').count()) > 0;
@@ -40,7 +36,6 @@ export function defineInputChecks() {
       await aim('j9').focus();
       await page.keyboard.press('ArrowDown');
       await expect(aim('j10')).toBeFocused();
-      // Evidence: the keyboard focus ring, distinct from selection.
       await info.attach('keyboard-focus', {
         body: await page.screenshot({ animations: 'disabled' }),
         contentType: 'image/png',
@@ -56,8 +51,6 @@ export function defineInputChecks() {
       await expect(aim('j10')).toHaveAccessibleName(
         'J10: fired, waiting for the result'
       );
-      // regression: battleship-submitting-shot-loses-feedback
-      // The idle title stays in the DOM beside the visible busy label.
       await expect(page.getByTestId('game-session-board-fire')).toContainText(
         'Firing at J10'
       );
@@ -78,9 +71,7 @@ export function defineInputChecks() {
     );
     const switcher = page.getByTestId('game-session-board-view-target');
     if (await switcher.isVisible()) await switcher.click();
-    // A watcher reads the whole board at every size: no aiming workbench.
     await expect(page.getByTestId('game-session-board-region')).toHaveCount(0);
-    // Both of a watcher's boards say it; the board on show must.
     await expect(
       page.getByText('Shots so far').filter({ visible: true }).first()
     ).toBeVisible();

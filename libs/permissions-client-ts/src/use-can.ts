@@ -21,7 +21,6 @@ import type { AccessScopeAccessor } from './use-permission-subject';
 import { usePermissionInputs } from './use-permission-subject';
 import { usePrivacyDecision } from './use-privacy-decision';
 
-/** A live decision for holding one more of a consumer's counted resource. */
 export function useLimitDecision(
   key: AppLimit,
   used: Accessor<number>
@@ -30,10 +29,6 @@ export function useLimitDecision(
   return () => decideLimit(policy(), subject(), key, used());
 }
 
-/**
- * A live decision for seeking another multiplayer game: the unfinished
- * multiplayer game limit, then an active Game Session the caller takes part in.
- */
 export function useUnfinishedGamesDecision(
   held: Accessor<UnfinishedGames>
 ): Accessor<Decision> {
@@ -44,11 +39,6 @@ export function useUnfinishedGamesDecision(
   return () => decideUnfinishedGames(limit(), held().gameSessions);
 }
 
-/**
- * Today's matched game allowance as this device knows it, from when each of
- * the caller's matched games that got under way began: whether one more may
- * begin, and how many are left once few are (`matchedGamesLeftShown`).
- */
 export function useMatchedGameAllowance(
   begunAt: Accessor<readonly unknown[]>
 ): {
@@ -64,10 +54,6 @@ export function useMatchedGameAllowance(
   };
 }
 
-/**
- * The caller's live decision for `key` (restrictions applied). `scope` adds
- * resource roles, e.g. `() => ({ spacePresence: 'host' })` inside a space.
- */
 export function useDecision(
   key: AppGrantKey,
   scope?: AccessScopeAccessor
@@ -75,7 +61,6 @@ export function useDecision(
   return useDecisionRead(key, scope).decision;
 }
 
-/** Readiness follows the very same inputs used for the decision. */
 export function useDecisionRead(key: AppGrantKey, scope?: AccessScopeAccessor) {
   const { policy, subject, isLoading } = usePermissionInputs(scope);
   const privacyDecision =
@@ -90,7 +75,6 @@ export function useDecisionRead(key: AppGrantKey, scope?: AccessScopeAccessor) {
   return { decision: read, isLoading };
 }
 
-/** Whether the caller may `key` right now. */
 export function useCan(
   key: AppGrantKey,
   scope?: AccessScopeAccessor

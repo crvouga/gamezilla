@@ -1,21 +1,9 @@
-/**
- * What each provider accepts as a resource name. A rule is the provider's
- * documented limit; a resource kind not listed here is not named by
- * `resourceName` (add its rule first).
- */
 export type ProviderRule = {
   readonly minLength: number;
   readonly maxLength: number;
-  /** Every character the provider accepts. */
   readonly allowed: RegExp;
-  /** The first and last character must match this. */
   readonly edge: RegExp;
-  /** The provider folds case or refuses upper case. */
   readonly lowercase: boolean;
-  /**
-   * Names share one namespace across every account (S3 buckets): a new one
-   * needs a stable scope (`uniqueIn`) so two deployments never collide.
-   */
   readonly globallyUnique: boolean;
 };
 
@@ -29,15 +17,10 @@ const DNS_LABEL: ProviderRule = {
 };
 
 export const PROVIDER_RULES = {
-  /** A DNS label (one part of a hostname). */
   'dns-label': DNS_LABEL,
-  /** Cloudflare Workers script name. */
   'cloudflare-worker': DNS_LABEL,
-  /** Cloudflare R2 bucket. */
   'cloudflare-r2-bucket': { ...DNS_LABEL, minLength: 3 },
-  /** Cloudflare Hyperdrive configuration. */
   'cloudflare-hyperdrive': DNS_LABEL,
-  /** Amazon S3 bucket (one namespace across every account). */
   'aws-s3-bucket': {
     minLength: 3,
     maxLength: 63,
@@ -46,7 +29,6 @@ export const PROVIDER_RULES = {
     lowercase: true,
     globallyUnique: true,
   },
-  /** Grafana folder or dashboard uid. */
   'grafana-uid': {
     minLength: 1,
     maxLength: 40,

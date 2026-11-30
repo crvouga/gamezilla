@@ -1,11 +1,3 @@
-/**
- * The feed choices `specs/games/puzzle-feed.qnt` names, each one kind of
- * feed setting, for any game offering puzzles: previewed through the feed
- * settings themselves, and read back from the feed bar's whole description
- * (as a screen reader hears it). "chosen theme" is the game's
- * {@link chosenFeedTheme}.
- */
-
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -64,10 +56,6 @@ const HISTORY_LABELS: Readonly<Record<FeedHistoryFilter, string>> = {
   failed: 'Failed',
 };
 
-/**
- * "A theme of the game's known puzzle": the first theme of the game's
- * known puzzle that the game lets a feed be limited to.
- */
 export function chosenFeedTheme(game: TurnHarnessGame): string {
   const offered = feedThemesOf(game);
   const theme = theKnownPuzzle(game).record.themes.find((candidate) =>
@@ -80,7 +68,6 @@ export function chosenFeedTheme(game: TurnHarnessGame): string {
   return theme;
 }
 
-/** The saved feed choice the feed bar describes on `actor`'s device. */
 export async function readSavedFeedChoice(
   s: ProductHarness,
   actor: string,
@@ -140,10 +127,6 @@ async function adjustStepper(
   throw new Error('the feed stepper did not reach its target');
 }
 
-/**
- * Set every kind of feed setting in the open settings to the choice `name`
- * makes of it, leaving it unsaved.
- */
 export const previewPuzzleFeedChoice = scenarioAction({
   name: 'previewPuzzleFeedChoice',
   act: async (s, actor: string, gameId: string, name: string) => {

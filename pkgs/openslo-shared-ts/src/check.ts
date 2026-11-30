@@ -1,11 +1,3 @@
-/**
- * Check a parsed objective file against a binding: whether the binding
- * measures exactly the indicators the file's SLOs use, and — per SLO —
- * measure its indicator once and evaluate every objective. This is what the
- * bun-test bridge runs; a product's own mutation tests can run it with a
- * degraded measure and require an objective to fail.
- */
-
 import type { Evaluation, Measurement } from './evaluate';
 import { evaluateObjective } from './evaluate';
 import type { OpenSloDoc, Slo } from './model';
@@ -14,7 +6,6 @@ import type { MeasureContext, ObjectivesBinding } from './registry';
 import { windowBounds } from './window';
 
 export type ObjectiveResult = {
-  /** The evidence obligation: `objective:<slo>:<displayName>`. */
   readonly id: string;
   readonly slo: string;
   readonly objective: string;
@@ -25,7 +16,6 @@ export function objectiveId(slo: string, displayName: string): string {
   return `objective:${slo}:${displayName}`;
 }
 
-/** SLIs the SLOs use without a measure, and measures naming no SLI. */
 export function bindingIssues(
   doc: OpenSloDoc,
   binding: ObjectivesBinding
@@ -49,7 +39,6 @@ export function bindingIssues(
   return issues;
 }
 
-/** Measure the SLO's indicator once, then evaluate each objective. */
 export async function measureSlo(input: {
   readonly doc: OpenSloDoc;
   readonly slo: Slo;
@@ -93,7 +82,6 @@ export async function measureSlo(input: {
   }));
 }
 
-/** Parse, check the binding, and evaluate every objective of every SLO. */
 export async function checkObjectiveSpec(input: {
   readonly text: string;
   readonly binding: ObjectivesBinding;

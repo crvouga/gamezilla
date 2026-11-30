@@ -11,7 +11,6 @@ import { claimFlag, claimString } from './provider-identity';
 export type GoogleProviderConfig = {
   readonly clientId: string;
   readonly clientSecret: string;
-  /** Production Google, or a simulated provider on loopback. */
   readonly endpoints: GoogleOauthEndpoints;
 };
 
@@ -71,11 +70,6 @@ async function redeemCode(args: {
   return { accessToken, refreshToken: claimString(fields['refresh_token']) };
 }
 
-/**
- * Code → tokens → userinfo. The userinfo call is made over TLS straight to
- * Google with the fresh access token, which is what makes its answer
- * trustworthy without verifying the id_token signature (OIDC core 3.1.3.7).
- */
 export async function exchangeGoogleAuthorizationCode(args: {
   readonly http: HttpClient;
   readonly google: GoogleProviderConfig;

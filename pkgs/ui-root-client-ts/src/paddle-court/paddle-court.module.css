@@ -44,7 +44,6 @@
   --ui-color-on-success: var(--ui-color-game-pong-canvas);
   --color-on-success: var(--ui-color-on-success);
 }
-/* The court, and over each half this device controls, its own slider. */
 .stage {
   position: relative;
   width: 100%;
@@ -55,7 +54,6 @@
   bottom: 0;
   width: 50%;
   display: flex;
-  /* A finger drags on the court under it; only keys reach the slider. */
   pointer-events: none;
 }
 .half[data-side="first"] {
@@ -79,14 +77,10 @@
   touch-action: none;
   cursor: crosshair;
 }
-/* Focus rings the court from inside its edge: the light ring always sits on
-   the court's dark canvas (well over 3:1), and no ancestor
-   that clips its overflow can cut its sides off. */
 .court:focus-visible {
   outline: 3px solid var(--ui-color-focus-ring);
   outline-offset: -3px;
 }
-/* Keep the unchanging finish out of the moving SVG's raster work. */
 .court::before {
   content: "";
   position: absolute;
@@ -145,7 +139,6 @@
   .paddle[data-side="second"] {
   stroke: var(--ui-color-game-pong-accent);
 }
-/* Each paddle in its player's color, as their swatch beside their name. */
 .paddle[data-color="player1"] {
   fill: var(--ui-color-player1);
 }
@@ -158,22 +151,14 @@
 .paddle[data-color="player4"] {
   fill: var(--ui-color-player4);
 }
-/* Every paddle needs a readable edge, including an opponent or spectator's
-   blue paddle in the light theme. Keep its boundary visible after resizing. */
 .paddle {
   stroke: var(--ui-color-text);
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
 }
-/* The person's own paddle retains the stronger boundary. */
 .paddle[data-controlled="true"] {
   stroke-width: 3;
 }
-/* The court under its scoreboard. Sized by the column's width and, on a
-   short window such as a phone in landscape, by the window's height too:
-   the screen's top bar, the game's title row, the scoreboard and the gaps
-   around them come off first, so the scoreboard and the whole court show
-   together from the first view, before anything is focused. */
 .frame {
   --paddle-court-score-block: calc(var(--ui-font-size-2xl) + var(--ui-space-2));
   --paddle-court-fit-block: calc(
@@ -194,19 +179,12 @@
   );
   margin-inline: auto;
 }
-/* No scoreboard of its own: the host shows each player's points on a seat
-   row above the court and another below it (a game stage's seats), and a
-   short window takes both off the court's height instead. */
 .frame[data-scoreboard="false"] {
   --paddle-court-score-block: calc(
     2 *
     (var(--ui-space-12) + var(--ui-space-1) + var(--ui-space-3))
   );
 }
-/* Its own scoreboard only in a short landscape window, a phone on its side
-   (`scoreboard="short-landscape"`): there the host drops its seat rows, so
-   the court takes their height and shows the points itself. Elsewhere the
-   points stay on the host's seats, above and below the court. */
 .frame[data-scoreboard="short-landscape"] {
   --paddle-court-score-block: calc(
     2 *
@@ -227,8 +205,6 @@
     display: flex;
   }
 }
-/* The fixed stage provides the court's actual room after seats, status,
-   history and commands. Leave room for the scoreboard when it is visible. */
 @container arena-room (min-height: 0) {
   .frame {
     max-width: calc(
@@ -245,15 +221,11 @@
     }
   }
 }
-/* Focusing the court or a paddle's slider scrolls only as far as keeps the
-   scoreboard above it in view, and leaves the court's lower edge clear of
-   the window's (a scroll stops on a whole pixel, the court may not). */
 .court,
 .half * {
   scroll-margin-block-start: var(--paddle-court-score-block);
   scroll-margin-block-end: var(--ui-space-2);
 }
-/* Over the court, outside the play: each side's points at its own end. */
 .scoreboard {
   display: flex;
   align-items: baseline;
@@ -268,11 +240,9 @@
   gap: var(--ui-space-2);
   min-width: 0;
 }
-/* The second side reads from its own end: its name, then its points. */
 .side[data-side="second"] {
   flex-direction: row-reverse;
 }
-/* Who plays each side, small beside its points: `You` in the person's own. */
 .own {
   overflow: hidden;
   color: var(--ui-color-text-secondary);
@@ -284,10 +254,6 @@
 .own[data-own="true"] {
   color: var(--ui-color-text);
 }
-/* Where the person's thumb drags their paddle: a slim lane of the court's
-   lighter violet along their half's outer edge, shown only while a thumb is
-   on the court or keys reach the paddle's slider. At rest the court is one
-   colour edge to edge, so no unexplained band runs down its side. */
 .lane {
   fill: var(--ui-color-surface);
   opacity: 0;
@@ -302,7 +268,6 @@
     transition: none;
   }
 }
-/* The points: large and in the page's bright ink, the first thing read. */
 .score {
   color: var(--ui-color-text);
   opacity: 1;
@@ -312,7 +277,6 @@
   line-height: 1;
 }
 
-/* State feedback belongs to the court, but never intercepts paddle input. */
 .status {
   position: absolute;
   inset: 24% 10%;
@@ -327,8 +291,6 @@
   font-size: var(--ui-font-size-xl);
   font-weight: var(--ui-font-weight-semibold);
   line-height: var(--ui-line-height-tight);
-  /* Each part of a status (who scored, match point, the serve) on its own
-     line, so none breaks mid-phrase on a phone. */
   white-space: pre-line;
   text-wrap: balance;
   pointer-events: none;

@@ -1,10 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Live relative-time label ("3m ago") via injected `Clock` / `Timers`.
- *
- * Re-evaluates every {@link RELATIVE_TIME_TICK_MS} and whenever `at` changes.
- */
-
 import { useClock, useTimers } from '@pkgs/clock-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import {
@@ -18,7 +11,6 @@ import {
   createSignal,
 } from 'solid-js';
 
-/** `clock.now()` sampled on mount, on every `restart` change, and every tick. */
 function createLiveNow(restart: Accessor<unknown>): Accessor<number> {
   const clock = useClock();
   const timers = useTimers();
@@ -35,10 +27,6 @@ function createLiveNow(restart: Accessor<unknown>): Accessor<number> {
   return nowMs;
 }
 
-/**
- * Live relative-time label that re-evaluates on an injected timer tick.
- * `at` is an accessor so a changing timestamp restarts the interval.
- */
 export function useRelativeTimeLabel(at: Accessor<string>): Accessor<string> {
   const { t } = useLingui();
   const nowMs = createLiveNow(at);

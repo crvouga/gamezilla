@@ -7,7 +7,6 @@ import { hashBytes, hashFile, readBytes, writeBytes } from './files';
 
 export interface SetupOptions {
   readonly modelDir?: string;
-  /** Offline setup from the pinned official safetensors checkpoint. */
   readonly sourcePath?: string;
   readonly signal?: AbortSignal;
 }
@@ -43,7 +42,6 @@ function convertWeights(source: Uint8Array): Uint8Array {
     const columns = tensor.shape[1] ?? 0;
     if (rows * columns * 4 !== entry.length)
       throw new Error(`Invalid matrix shape: ${entry.tensor}`);
-    // Bytewise transpose also works on big-endian hosts: ONNX weights are little-endian.
     const input = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
     const output = new DataView(weights.buffer, entry.offset, entry.length);
     for (let row = 0; row < rows; row++) {
@@ -100,7 +98,6 @@ export async function prepareModel(args: {
       await verifyModel(files, modelDir, options.signal);
       return { ...manifest, modelDir, installed: false };
     } catch {
-      // Explicit setup repairs corrupt installations; checks never download.
       options.signal?.throwIfAborted();
     }
   }

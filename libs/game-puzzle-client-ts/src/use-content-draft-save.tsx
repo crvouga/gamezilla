@@ -16,11 +16,6 @@ type KeptDraft = {
   dirty: boolean;
 };
 
-/**
- * The working copy as the screen shows it (signals) beside the same values
- * as last set (`kept`): the saving loop reads straight after a change,
- * before the signals show it.
- */
 function createKeptDraft(seed: ContentDraft) {
   const kept: KeptDraft = {
     body: contentBody(seed),
@@ -39,10 +34,6 @@ function createKeptDraft(seed: ContentDraft) {
   return { body, draftId, dirty, kept, keep };
 }
 
-/**
- * Serial saves coalesce edits and retain the local body when persistence
- * refuses. `onSaved` hears each kept copy and the working copy it followed.
- */
 export function useContentDraftSave(
   initial: () => ContentDraft,
   onSaved: (from: string, to: string) => void
@@ -55,8 +46,6 @@ export function useContentDraftSave(
   const [saving, setSaving] = createSignal(false);
   const [error, setError] = createSignal<string | null>(null);
   let active: Promise<void> | null = null;
-  // A confirmed departure abandons the edits in flight; editing again in a
-  // builder that stayed open resumes saving. Disposal stops it for good.
   let abandoned = false;
   let disposed = false;
   const drain = async (): Promise<void> => {

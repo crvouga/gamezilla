@@ -59,7 +59,6 @@ function harnessWith(actorId: string, ui: Driver): ProductHarness {
 
 // regression: return-to-tabs-compact-account-stack
 test('a compact Account screen returns to the tabs through Settings', async () => {
-  // Profile > Settings > Account: on a phone only Profile shows the tab bar.
   const stack = ['profile', 'settings', 'account'];
   const ui = scriptedUi({
     visible: (id) =>

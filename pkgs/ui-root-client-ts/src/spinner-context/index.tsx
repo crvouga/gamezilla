@@ -1,15 +1,11 @@
-/** @jsxImportSource @solidjs/web */
-
 import { useClock } from '@pkgs/clock-client-ts/solid';
 import { ACTIVITY_REVOLUTION_MS } from '@pkgs/ui-root-shared-ts/activity-indicator';
 import type { JSX } from '@solidjs/web';
 import { createContext, useContext } from 'solid-js';
 
-/** One full revolution (matches `spinner.module.css`). */
 export const SPIN_DURATION_MS = ACTIVITY_REVOLUTION_MS;
 
 type SpinnerContextValue = {
-  /** Phase offset (ms, 0 ≤ n < SPIN_DURATION_MS) for a spinner mounting now. */
   phaseOffsetMs: () => number;
   quietActivity: () => boolean;
 };
@@ -39,10 +35,6 @@ export function SpinnerProvider(props: {
   return <SpinnerContext value={value}>{props.children}</SpinnerContext>;
 }
 
-/**
- * `animation-delay` for a spinner mounting now, or `undefined` without a
- * provider (fresh 0° start).
- */
 export function useSharedSpinnerDelay(): string | undefined {
   const ctx = useContext(SpinnerContext);
   if (ctx === null) return undefined;
@@ -50,7 +42,6 @@ export function useSharedSpinnerDelay(): string | undefined {
   return offset === 0 ? undefined : `-${offset}ms`;
 }
 
-/** Sample once when an operation starts. A gesture never animates earlier work. */
 export function quietActivityAtMount(): boolean {
   return useContext(SpinnerContext)?.quietActivity() ?? false;
 }

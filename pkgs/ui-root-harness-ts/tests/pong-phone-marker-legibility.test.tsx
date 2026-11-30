@@ -3,8 +3,6 @@ import { PaddleCourt } from '@pkgs/ui-root-client-ts/paddle-court';
 import { mustQuery, renderUi } from './render';
 
 // regression: pong-phone-marker-legibility
-// Literal 358px phone court from the reviewed 390px capture: retain the
-// physical 20-unit ball and 18-unit paddle while making their marks readable.
 test('phone court enlarges markers around unchanged physical centres', () => {
   renderUi(
     () => (

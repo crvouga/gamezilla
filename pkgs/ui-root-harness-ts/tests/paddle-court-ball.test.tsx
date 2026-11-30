@@ -1,11 +1,8 @@
-/** @jsxImportSource @solidjs/web */
 import { expect, test } from 'bun:test';
 import { PaddleCourt } from '@pkgs/ui-root-client-ts/paddle-court';
 import { mustQuery, renderUi } from './render';
 
-// regression: pong-ball-drawn-size-breaks-court-reads — the ball became a
-// larger circle than it plays, and readers of the court (the Pong harness)
-// lost its position; the ball now carries its played position and size.
+// regression: pong-ball-drawn-size-breaks-court-reads
 test('the court ball carries where and how large it plays, apart from its drawn size', () => {
   renderUi(
     () => (

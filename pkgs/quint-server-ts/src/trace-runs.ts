@@ -1,9 +1,3 @@
-/**
- * The runs of one model trace: once, or — when the host varies the model
- * (`defineTraceVariants`) — once per variant, each named for it so its test,
- * world and verdict are its own.
- */
-
 import type { ItfTrace } from '@pkgs/quint-shared-ts/itf';
 import type {
   ModelParameters,
@@ -16,11 +10,9 @@ import {
 } from '@pkgs/quint-shared-ts/replay-budget';
 import { DEFAULT_REPLAY_TRACES } from '@pkgs/quint-shared-ts/wall';
 
-/** One run of a trace: the only one, or the one for a variant of the model. */
 export type TraceRun = { readonly variant?: TraceVariant };
 export const ONCE: readonly TraceRun[] = [{}];
 
-/** `ctx` for `run`: its test id and title name the variant. */
 export function runContext(ctx: TraceContext, run: TraceRun): TraceContext {
   const variant = run.variant;
   if (variant === undefined) return ctx;
@@ -32,21 +24,14 @@ export function runContext(ctx: TraceContext, run: TraceRun): TraceContext {
   };
 }
 
-/** A test name for `run`, naming its variant. */
 export function runName(name: string, run: TraceRun): string {
   return run.variant === undefined ? name : `${name} [${run.variant.label}]`;
 }
 
-/** An obligation id for `run` (`trace:3 [chess]`), so each variant has its own. */
 export function runObligation(id: string, run: TraceRun): string {
   return run.variant === undefined ? id : `${id} [${run.variant.id}]`;
 }
 
-/**
- * The runs trace `i` (0-based) is replayed for: every run when the trace is
- * in the cover (so each variant takes every bound action) or the model is
- * not varied; otherwise one, the variants taking the rest in turn.
- */
 export function runsOfTrace(
   i: number,
   runs: readonly TraceRun[],
@@ -55,16 +40,8 @@ export function runsOfTrace(
   return runs.length <= 1 || cover.has(i) ? runs : [runs[i % runs.length]!];
 }
 
-/** One of the files a model's tests are spread over (`index` of `count`). */
 export type TraceSlice = { readonly index: number; readonly count: number };
 
-/**
- * Whether run `run` (0-based, of `runCount`) of the model's `test`-th test
- * (0-based: its traces, then its pinned histories) belongs to `slice`. A
- * varied model's runs are dealt out among the slices one by one, so each
- * slice holds about its share of every run rather than every run of its
- * own tests; an unvaried model's tests are sliced as they always were.
- */
 export function runInSlice(
   test: number,
   run: number,
@@ -74,12 +51,6 @@ export function runInSlice(
   return (test * runCount + run) % slice.count === slice.index;
 }
 
-/**
- * What one model's tests replay through the product on the pinned seed: the
- * plan a package commits (`tests/quint/replays.json`) so its spec parts are
- * sized by the replays that run, not by the draw. The model's run checks the
- * plan against its own draw (`runQuintModel`'s `replayPlan`).
- */
 export type ReplayPlan =
   | ReplayDrawPlan
   | {
@@ -91,30 +62,17 @@ export type ReplayPlan =
     };
 
 export type ReplayDrawPlan = {
-  /** The draw the plan describes; another seed's run does not check it. */
   readonly seed: string;
-  /** Traces drawn. */
   readonly traces: number;
-  /** 0-based positions every variant replays: the bound-action cover. */
   readonly cover: readonly number[];
-  /** 0-based positions the bounded gate replays (`QUINT_REPLAY_TRACES` unset). */
   readonly replayed: readonly number[];
-  /** Pinned histories, each replayed for every variant. */
   readonly regressions: number;
-  /** Whether each variant replays its longest trace twice (a fingerprint). */
   readonly determinism: boolean;
-  /** Runs of the model: one, or one per variant. */
   readonly variants: number;
 };
 
-/** The pull-request gate replays the plan's selection; nightly every trace. */
 export type ReplayProfile = 'pr' | 'nightly';
 
-/**
- * Trace replays the model's `slice` registers under `profile`, dealt exactly
- * as `runQuintModel` deals them ({@link runsOfTrace}, {@link runInSlice});
- * a determinism check replays its trace twice, so it counts two.
- */
 export function sliceReplays(
   plan: ReplayPlan,
   profile: ReplayProfile,
@@ -169,7 +127,6 @@ function historiesInSlice(
   return count;
 }
 
-/** An unvaried model checks determinism in slice 0; a varied one deals it out. */
 function determinismInSlice(
   plan: ReplayDrawPlan,
   runs: readonly TraceRun[],
@@ -182,10 +139,6 @@ function determinismInSlice(
   return 2 * runs.filter((run) => mine(test, run)).length;
 }
 
-/**
- * The model's {@link ReplayPlan} on this draw: what the bounded gate replays
- * and for how many runs.
- */
 export function replayPlanOf(
   drawn: { readonly seed: string; readonly traces: readonly ItfTrace[] },
   binding: {

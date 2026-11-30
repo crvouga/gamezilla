@@ -24,7 +24,6 @@ type ArgsOption<Args> = [Args] extends [void]
 
 export type RunOptions<_S, Args = void> = {
   readonly seed: number | bigint | string;
-  /** Runtime name or inline RuntimeDef. Omit → system default runtime. */
   readonly runtime?: RuntimeOption;
 } & ArgsOption<Args>;
 
@@ -99,19 +98,11 @@ async function runUntil<S, T>(
     const value = await s.read(read);
     if (pred(value)) return value;
     if (waited >= maxMs) {
-      // Say what it actually saw. "predicate not met" alone cannot tell a
-      // scenario that converged on the wrong value from one that never
-      // converged at all, and that is the whole difference when diagnosing.
       throw new Error(
         `until: predicate not met within ${String(maxMs)}ms of virtual time ` +
           `(${String(Math.round(maxMs / stepMs))} polls); last value: ${describeValue(value)}`
       );
     }
-    // A poll the drain spent running ahead of unfinished wall work did not
-    // advance the simulation, so it must not spend the budget either: that is
-    // how a busy machine turns a converging scenario into a timeout. The grace
-    // is capped, so a genuinely stuck wait still ends — at worst it polls
-    // twice as many times.
     const starvedBefore = starvedAdvances();
     await s.advanceTime(stepMs);
     const starved = starvedAdvances() > starvedBefore;
@@ -123,7 +114,6 @@ async function runUntil<S, T>(
   }
 }
 
-/** A short, safe rendering of whatever a read returned. */
 function describeValue(value: unknown): string {
   if (value === undefined) return 'undefined';
   if (value === null) return 'null';
@@ -166,8 +156,6 @@ async function applyAction<S>(
   applyArgs: unknown[]
 ): Promise<void> {
   const resolved = resolveApplyArgs(action, applyArgs);
-  // Scripted apply is gated by `enabled` only — `weight` 0 merely keeps
-  // an action out of randomActions (probe), so pins can still drive it.
   pushMemoFrame();
   let enabled: boolean;
   try {
@@ -255,7 +243,6 @@ function buildRun<S>(args: {
   return s;
 }
 
-/** Package-internal — preferred entry is `system.run`. */
 export async function run<S, Args = void>(
   system: System<S, Args>,
   opts: RunOptions<S, Args>

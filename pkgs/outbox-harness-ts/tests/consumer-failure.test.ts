@@ -32,11 +32,6 @@ class DatabaseError extends Error {
   }
 }
 
-/**
- * Postgres refuses every statement of a transaction after one fails, until the
- * transaction returns to a savepoint. SQLite does not, which is how a drain that
- * recorded a consumer's failure on the aborted transaction passed every test.
- */
 function postgresAborts(db: SqlClient, failure: DatabaseError): SqlClient {
   const wrap = (inner: SqlClient): SqlClient => {
     let aborted = false;
@@ -51,7 +46,6 @@ function postgresAborts(db: SqlClient, failure: DatabaseError): SqlClient {
           'current transaction is aborted, commands ignored until end of transaction block',
           '25P02'
         );
-      // SSI conflicts doom the snapshot even after rolling back a savepoint.
       if (lostSnapshot) throw failure;
       if (statement.includes('conflicting_table')) {
         aborted = true;

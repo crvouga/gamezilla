@@ -1,4 +1,3 @@
-/** Build-local identity, materialized from external configuration; never committed. */
 import raw from '@libs/product-identity/product-identity.json' with {
   type: 'json',
 };

@@ -20,7 +20,6 @@ test('a control surface reads no reactive state, so releasing input while a boar
       allowed
     );
     const controls = untrack(simulation.controls);
-    // A board's teardown hands its surface neutral input, then releases it.
     createEffect(
       () => {
         runs += 1;

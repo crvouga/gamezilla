@@ -7,11 +7,6 @@ const ROWS = 6;
 
 type Cell = 0 | 1 | 2;
 
-/**
- * The cells a list of drops fills, discs alternating from 1. Rows count from
- * the bottom, as `DiscDropBoard` reads them: a drop lands in its column's
- * lowest empty row.
- */
 function dropAll(moves: readonly number[]): {
   readonly cells: readonly Cell[];
   readonly last: number | undefined;
@@ -30,20 +25,11 @@ function dropAll(moves: readonly number[]): {
   return { cells, last };
 }
 
-/**
- * Story-only: a Connect Four position drawn with the design-system board
- * Connect Four's own client draws (`DiscDropBoard`). Shared game packages
- * may not import a concrete game (`import-game-implementation.grit`), so
- * the position is replayed here from its drops, columns counted from 0.
- */
 export function ConnectFourStoryBoard(props: {
   readonly moves: readonly number[];
   readonly interactive?: boolean | undefined;
-  /** The line under an interactive board; Connect Four's own by default. */
   readonly prompt?: string | undefined;
-  /** A drop into a column, counted from 0; none by default. */
   readonly onDrop?: ((column: number) => void) | undefined;
-  /** The four cells of a finished line, bottom row first. */
   readonly winning?: readonly number[] | undefined;
 }): JSX.Element {
   const board = createMemo(() => dropAll(props.moves));

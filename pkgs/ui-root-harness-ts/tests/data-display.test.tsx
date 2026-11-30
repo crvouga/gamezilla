@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { describe, expect, mock, test } from 'bun:test';
 import { AVATAR_SIZES, Avatar } from '@pkgs/ui-root-client-ts/avatar';
 import { AvatarGroup } from '@pkgs/ui-root-client-ts/avatar-group';
@@ -80,7 +78,6 @@ describe('Avatar', () => {
     expect(img).toHaveAttribute('src', 'https://x/y.png');
     expect(img).toHaveAttribute('alt', '');
     expect(cssOf(root)).toContain('width:40px');
-    // The hairline ring is on by default, and round.
     expect(root.className).toMatch(/(^|\s)border(\s|$)/);
     expect(root.className).toContain('rounded-full');
   });
@@ -144,7 +141,6 @@ describe('Avatar placeholder', () => {
     );
     const glyph = nobody.querySelector('svg');
     expect(glyph?.getAttribute('aria-hidden')).toBe('true');
-    // Drawn to the plate edge: no stroked icon floating in the middle.
     expect(glyph?.getAttribute('viewBox')).toBe('0 0 40 40');
     expect(glyph?.getAttribute('stroke')).toBeNull();
     expect(glyph?.querySelector('circle')).not.toBeNull();
@@ -327,8 +323,6 @@ describe('MenuRow / MenuList / MenuSection', () => {
     expect(item.querySelector('svg')).not.toBeNull();
     const body = item.firstElementChild;
     if (!(body instanceof HTMLElement)) throw new Error('missing body');
-    // At least 52px tall (`min-h-13`) on 16px insets: the start on the row,
-    // the end on the text column that draws the hairline.
     expect(body.className).toMatch(/\bmin-h-13\b/);
     expect(body.className).toMatch(/\bpl-4\b/);
     const column = body.querySelector('.panelRule');

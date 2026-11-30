@@ -5,14 +5,12 @@ import { GameSeatSwatch } from '../src/game-seat-swatch/index';
 
 afterEach(cleanup);
 
-/** A palette color as opaque `#rrggbb`, every alias resolved. */
 function tokenHex(name: string): string {
   return (
     (COLOR_PALETTE as Readonly<Record<string, string>>)[name]?.slice(0, 7) ?? ''
   );
 }
 
-/** `text-game-connect-four-ink` / `bg-game-connect-four-one` → token name. */
 function tokenOf(utility: string, prefix: 'text-' | 'bg-'): string {
   const words = utility.slice(prefix.length).split('-');
   return words

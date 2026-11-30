@@ -1,10 +1,4 @@
-// @io-wall-ok — live health: this environment's secrets, exported live.
-/**
- * This environment's secrets as the secret store holds them now, exported
- * once per scenario into the world's memo. The process env `secrets-run`
- * injected at the start of a run can be stale: an apply may have replaced a
- * value since.
- */
+// @io-wall-ok
 
 import { expect } from 'bun:test';
 import { exportSecretsMapLive } from '@libs/secrets-server-ts/secrets-io';
@@ -12,7 +6,6 @@ import type { LiveWorld } from './live-world';
 
 const STORED = 'stored-secrets';
 
-/** This environment's secrets, exported from the secret store once per scenario. */
 export async function liveSecrets(
   w: LiveWorld
 ): Promise<ReadonlyMap<string, string>> {
@@ -24,7 +17,6 @@ export async function liveSecrets(
   return exported;
 }
 
-/** One secret's trimmed live value, or `''` when it is not set. */
 export async function liveSecretOrEmpty(
   w: LiveWorld,
   name: string
@@ -32,7 +24,6 @@ export async function liveSecretOrEmpty(
   return (await liveSecrets(w)).get(name)?.trim() ?? '';
 }
 
-/** One secret's live value; throws when it is not set. */
 export async function liveSecret(w: LiveWorld, name: string): Promise<string> {
   const value = await liveSecretOrEmpty(w, name);
   if (value.length === 0) {

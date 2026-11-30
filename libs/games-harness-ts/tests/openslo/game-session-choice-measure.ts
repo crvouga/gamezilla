@@ -3,10 +3,6 @@ import {
   isTurnHarnessGame,
 } from '@libs/game-session-harness-ts/harness-game';
 
-/**
- * The accepted choice for sample `index`: a turn game's clock, or a game
- * without turns alternating between two of its options.
- */
 export function measuredChoice(game: HarnessGame, index: number) {
   if (isTurnHarnessGame(game))
     return {

@@ -137,8 +137,6 @@ const box = (left: number, top: number, right: number, bottom: number) => ({
 // regression: hearts-phone-table-seats-overlap
 test('the literal 390x844 bot table cannot lay a seat over another seat or the trick', () => {
   const felt = box(4, 179, 386, 435);
-  // As drawn in a game against three bots, the first trick under way: the
-  // felt was pinned at 256px and its middle row squeezed to 66px.
   const trick = [
     box(177, 289, 213, 339.4),
     box(129, 259.8, 165, 310.2),
@@ -148,13 +146,11 @@ test('the literal 390x844 bot table cannot lay a seat over another seat or the t
   const south = {
     position: 'bottom',
     plate: box(67, 324, 323, 430),
-    // The name broke over three lines inside a word.
     parts: [box(81, 330, 156, 396), box(109, 400, 161, 424)],
   };
   const west = {
     position: 'left',
     plate: box(13, 254, 121, 320),
-    // The name stood over North's plate, `Deal points 0` over South's.
     parts: [box(19.5, 233, 114.5, 255), box(31.5, 323, 102.5, 341)],
   };
   const north = {
@@ -177,7 +173,6 @@ test('the literal 390x844 bot table cannot lay a seat over another seat or the t
   expect(() => assertHeartsSeatBounds(felt, [east], trick)).toThrow(
     'right seat draws outside its plate'
   );
-  // South took a trick: `Took it` hung under its card, over its own name.
   const taken = box(13, 362, 377, 430);
   expect(() =>
     assertHeartsSeatBounds(
@@ -186,7 +181,6 @@ test('the literal 390x844 bot table cannot lay a seat over another seat or the t
       [box(173, 360.4, 217, 377.2)]
     )
   ).toThrow('bottom seat covers the trick');
-  // The same table once every row holds what it draws.
   const fitted = [
     {
       position: 'bottom',
@@ -223,7 +217,6 @@ test('the literal 390x844 bot table cannot lay a seat over another seat or the t
       [box(222, 334.6, 266, 351.4)]
     )
   ).not.toThrow();
-  // Two plates that share ground are refused by name.
   expect(() =>
     assertHeartsSeatBounds(
       felt,

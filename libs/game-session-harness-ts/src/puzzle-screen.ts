@@ -1,13 +1,3 @@
-/**
- * The platform's puzzle board as a person reaches and uses it, for any game
- * offering puzzles: the way in from the space's game choice and back, the
- * attempt's controls (hint, solution, retry, skip, moving on), and what the
- * board and its probes say — the attempt's state, the move of the line it
- * shows, the solver's side, the prompt, the rating change and the
- * puzzle's own rating and themes. Nothing here knows a game's board: a
- * move on it is the game's own gesture (`puzzle-moves`).
- */
-
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { spaceBarShown } from '@libs/harness-ts/driver-gestures';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -31,31 +21,19 @@ import {
 
 const WAIT_MS = 15_000;
 const POLL_MS = 250;
-/** How long a board that is never the solver's to move is waited for. */
 const INTERACTIVE_MS = 2_500;
 
-/** The board a puzzle is solved on, as the platform's play screen names it. */
 export const PUZZLE_BOARD = Handles.chessPuzzleBoard;
 
 function stripProbe(text: string | null | undefined): string {
   return (text ?? '').replace(/​/g, '').trim();
 }
 
-// ------------------------------------------------------------------ probes
-
-/**
- * The attempt as the play screen's probe states it:
- * `status|interactive|solveIdx|line|next|hintStage|rating|themes`.
- */
 export type PuzzleProbe = {
-  /** `solving`, `wrong`, `solved`, `revealed`, `skipped`, … */
   readonly status: string;
-  /** Whether the solver may move now. */
   readonly interactive: boolean;
-  /** The move of the line the board shows (1: after the setup move). */
   readonly solveIdx: number;
   readonly line: string;
-  /** The line's next solver move, while solving. */
   readonly next: string;
   readonly hintStage: string;
   readonly puzzleRating: number | null;
@@ -87,7 +65,6 @@ export async function readPuzzleProbe(
   }
 }
 
-/** The attempt's state on the actor's board, or null off the board. */
 export async function readPuzzleState(
   s: ProductHarness,
   actorId: string
@@ -95,7 +72,6 @@ export async function readPuzzleState(
   return (await readPuzzleProbe(s, actorId))?.status ?? null;
 }
 
-/** The help on show: `none`, `highlight` or `solution`. */
 export async function readPuzzleHelp(
   s: ProductHarness,
   actorId: string
@@ -103,7 +79,6 @@ export async function readPuzzleHelp(
   return (await readPuzzleProbe(s, actorId))?.hintStage ?? null;
 }
 
-/** The position the puzzle board shows, in the game's own notation. */
 export async function readPuzzleBoardPosition(
   s: ProductHarness,
   actorId: string
@@ -119,7 +94,6 @@ export async function readPuzzleBoardPosition(
   }
 }
 
-/** The side the puzzle board faces (`white` / `black`), or null. */
 export async function readPuzzleBoardFacing(
   s: ProductHarness,
   actorId: string
@@ -135,14 +109,12 @@ export async function readPuzzleBoardFacing(
   }
 }
 
-/** A watcher's suggestion: who made it, and the cells it names. */
 export type PuzzleSuggestionSeen = {
   readonly by: string;
   readonly from: string;
   readonly to: string;
 };
 
-/** Who watches, the header's kind, the clock and the suggestions shown. */
 export type PuzzleWatchProbe = {
   readonly spectating: boolean;
   readonly role: 'host' | 'guest' | 'unknown';
@@ -151,7 +123,6 @@ export type PuzzleWatchProbe = {
   readonly suggestions: readonly PuzzleSuggestionSeen[];
 };
 
-/** `by:from-to` pairs, comma separated, oldest first: cells of any game. */
 function parseSuggestions(raw: string): readonly PuzzleSuggestionSeen[] {
   if (raw.length === 0) return [];
   return raw.split(',').flatMap((entry) => {
@@ -190,7 +161,6 @@ export async function readPuzzleWatch(
   }
 }
 
-/** What the header says of the attempt (`started`, `solved`, …), or null. */
 export async function readPuzzleStatusKind(
   s: ProductHarness,
   actorId: string
@@ -218,7 +188,6 @@ async function readPickField(
   }
 }
 
-/** The id of the puzzle on the actor's board, or null when there is none. */
 export async function readPuzzleOnBoard(
   s: ProductHarness,
   actorId: string
@@ -229,7 +198,6 @@ export async function readPuzzleOnBoard(
     : value;
 }
 
-/** Whether the attempt on the board can still move the rating. */
 export async function isPuzzleAttemptRated(
   s: ProductHarness,
   actorId: string
@@ -238,7 +206,6 @@ export async function isPuzzleAttemptRated(
   return raw === undefined ? null : raw === '1';
 }
 
-/** Where picking a puzzle stands (`ready`, `waiting`, `offline`, …). */
 export async function readPuzzlePickState(
   s: ProductHarness,
   actorId: string
@@ -246,7 +213,6 @@ export async function readPuzzlePickState(
   return (await readPickField(s, actorId, 'pickState')) ?? null;
 }
 
-/** Whether the puzzle is solved: its result says so, or the attempt does. */
 export async function isPuzzleSolved(
   s: ProductHarness,
   actorId: string
@@ -261,7 +227,6 @@ export async function isPuzzleSolved(
   return (await readPuzzleState(s, actorId)) === 'solved';
 }
 
-/** Until the attempt on the actor's board is in `state`. */
 export async function waitPuzzleState(
   s: ProductHarness,
   actorId: string,
@@ -274,7 +239,6 @@ export async function waitPuzzleState(
   );
 }
 
-/** Until the help on the actor's board is `help`. */
 export async function waitPuzzleHelp(
   s: ProductHarness,
   actorId: string,
@@ -287,7 +251,6 @@ export async function waitPuzzleHelp(
   );
 }
 
-/** Until the solver may move: the attempt is live and the board takes moves. */
 export async function waitSolverMayMove(
   s: ProductHarness,
   actorId: string
@@ -302,9 +265,6 @@ export async function waitSolverMayMove(
   );
 }
 
-// --------------------------------------------------------------- the board
-
-/** The board frame is laid out and the game's board is drawn inside it. */
 async function boardReadyNow(
   s: ProductHarness,
   actorId: string
@@ -319,7 +279,6 @@ async function boardReadyNow(
   return true;
 }
 
-/** A finished puzzle's result is what shows, in the board's place. */
 async function resultShownNow(
   s: ProductHarness,
   actorId: string
@@ -328,7 +287,6 @@ async function resultShownNow(
   return ui.get(Handles.chessPuzzleSummary).isVisible();
 }
 
-/** The puzzle's board is up, or the result of a puzzle already over. */
 async function waitBoardReady(s: ProductHarness, actorId: string) {
   await pollUntil(
     s,
@@ -340,7 +298,6 @@ async function waitBoardReady(s: ProductHarness, actorId: string) {
   );
 }
 
-/** A board is up and the solver may move, or its puzzle is already over. */
 async function waitBoardSettled(s: ProductHarness, actorId: string) {
   await waitBoardReady(s, actorId);
   try {
@@ -355,15 +312,9 @@ async function waitBoardSettled(s: ProductHarness, actorId: string) {
       },
       { maxMs: INTERACTIVE_MS, stepMs: POLL_MS, description: 'board settled' }
     );
-  } catch {
-    // A watcher's board never takes the host's moves: it is settled as is.
-  }
+  } catch {}
 }
 
-/**
- * The positions two people's puzzle boards show now, each brought into view
- * to be read (an opponent's automatic reply included).
- */
 export async function readPuzzleBoardPair(
   s: ProductHarness,
   first: string,
@@ -376,7 +327,6 @@ export async function readPuzzleBoardPair(
   return { first: firstPosition, second: secondPosition };
 }
 
-/** Whether the puzzles offer the way back to the game's choices. */
 export async function isPuzzleExitOffered(
   s: ProductHarness,
   actorId: string
@@ -385,7 +335,6 @@ export async function isPuzzleExitOffered(
   return ui.get(Handles.navBack).isVisible();
 }
 
-/** Whether the puzzle board's screen is the one on show. */
 export async function isPuzzleScreenShown(
   s: ProductHarness,
   actorId: string
@@ -394,7 +343,6 @@ export async function isPuzzleScreenShown(
   return ui.get(Handles.chessPuzzlePlayScreen).isVisible();
 }
 
-/** The board says puzzles need a connection, in place of a puzzle. */
 export async function isPuzzleOfflineNoticeShown(
   s: ProductHarness,
   actorId: string
@@ -405,7 +353,6 @@ export async function isPuzzleOfflineNoticeShown(
   return ui.get(Handles.chessPuzzleOffline).isVisible();
 }
 
-/** The feed has no puzzle to place: the board says so in its place. */
 export async function isEmptyFeedShown(
   s: ProductHarness,
   actorId: string
@@ -416,7 +363,6 @@ export async function isEmptyFeedShown(
   return ui.get(Handles.chessPuzzleEmptyPool).isVisible();
 }
 
-/** The empty feed says it is empty because nothing was ever failed. */
 export async function isEmptyFeedForNoFailedAttempts(
   s: ProductHarness,
   actorId: string
@@ -426,7 +372,6 @@ export async function isEmptyFeedForNoFailedAttempts(
   return ui.get(Handles.chessPuzzleEmptyPoolNoFailed).isVisible();
 }
 
-/** Press the empty feed's own action ("Include played puzzles"). */
 export async function pressEmptyFeedAction(
   s: ProductHarness,
   actorId: string
@@ -442,7 +387,6 @@ export async function pressEmptyFeedAction(
     .tap({ timeoutMs: WAIT_MS });
 }
 
-/** The daily puzzle limit is shown in place of a puzzle. */
 export async function isPuzzleLimitShown(
   s: ProductHarness,
   actorId: string
@@ -453,7 +397,6 @@ export async function isPuzzleLimitShown(
   return ui.get(Handles.chessPuzzleLimit).isVisible();
 }
 
-/** The limit invites the person to sign in for more ("Sign in"). */
 export async function isPuzzleLimitSignInOffered(
   s: ProductHarness,
   actorId: string
@@ -465,12 +408,6 @@ export async function isPuzzleLimitSignInOffered(
   return (await action.text())?.trim() === 'Sign in';
 }
 
-// ----------------------------------------------------- in and out of puzzles
-
-/**
- * Into `gameId`'s puzzles from the space: the game from the space's game
- * choice unless its choices are already shown, then Puzzle.
- */
 async function openPuzzleChoice(
   s: ProductHarness,
   actorId: string,
@@ -487,7 +424,6 @@ async function openPuzzleChoice(
   await ui.get(Handles.gameChoice('puzzle')).tap({ timeoutMs: WAIT_MS });
 }
 
-/** Open `gameId`'s puzzles in the actor's space and wait for the board. */
 export const openGamePuzzles = scenarioAction({
   name: 'openGamePuzzles',
   act: async (s, actorId: string, gameId: string) => {
@@ -501,23 +437,16 @@ export const openGamePuzzles = scenarioAction({
   },
 });
 
-/**
- * Open `gameId`'s puzzles without waiting for a board: offline with no
- * puzzle on the device, or with an empty feed, the screen says so instead.
- */
 export const openGamePuzzlesNoWait = scenarioAction({
   name: 'openGamePuzzlesNoWait',
   act: (s, actorId: string, gameId: string) =>
     openPuzzleChoice(s, actorId, gameId),
 });
 
-/** Leave the puzzle for the game's choices, as the back control does. */
 export const leavePuzzleForGameChoices = scenarioAction({
   name: 'leavePuzzleForGameChoices',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
-    // Back steps through the open places (a line, the settings) to the
-    // stage's home, and from there out to the game's choices.
     await showPuzzleHome(s, actorId);
     await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
     await ui
@@ -526,7 +455,6 @@ export const leavePuzzleForGameChoices = scenarioAction({
   },
 });
 
-/** A step toward the puzzles from wherever a person is: `true` once there. */
 async function stepTowardPuzzles(
   s: ProductHarness,
   actorId: string
@@ -538,24 +466,14 @@ async function stepTowardPuzzles(
     await puzzle.tap({ timeoutMs: WAIT_MS });
     return null;
   }
-  // A screen stacked over the puzzles, in the space or out of it (Account).
   if (await ui.get(Handles.navBack).isVisible()) {
     await ui.get(Handles.navBack).tap({ timeoutMs: WAIT_MS });
     return null;
   }
-  // Out of the space, which went on behind: back into it, where the game's
-  // choices are waiting.
   if (!(await spaceBarShown(ui))) await reenterOwnSpace(s, actorId);
   return null;
 }
 
-/**
- * Back to the puzzles of the game the space is on, as a person would make
- * their way: out of whatever is stacked over them, into the space if they
- * stepped out of it (the account menu is outside a space), then Puzzle; then
- * the board, or what the screen shows in its place (the limit, the offline
- * notice). An unfinished puzzle comes back as it was.
- */
 export const goBackToGamePuzzles = scenarioAction({
   name: 'goBackToGamePuzzles',
   act: async (s, actorId: string) => {
@@ -577,7 +495,6 @@ export const goBackToGamePuzzles = scenarioAction({
   },
 });
 
-/** What each person in the space has in view, as the puzzle model names it. */
 export type PuzzleView = 'Board' | 'GameChoices' | 'GameChoice' | 'Elsewhere';
 
 export async function readPuzzleView(
@@ -595,13 +512,6 @@ export async function readPuzzleView(
   return 'Elsewhere';
 }
 
-// ---------------------------------------------------------------- controls
-
-/**
- * Press one of the attempt's controls. They are on the stage's home (the
- * board while solving); from another place (the line, the settings) the
- * person goes back there first.
- */
 async function tapControl(
   s: ProductHarness,
   actorId: string,
@@ -613,10 +523,6 @@ async function tapControl(
   await ui.get(handle).tap({ timeoutMs: WAIT_MS });
 }
 
-/**
- * Leave a finished puzzle's result for its line on the board, by the
- * result's own row, when the result is what shows.
- */
 export async function closeResultPanel(
   s: ProductHarness,
   actorId: string
@@ -629,10 +535,6 @@ export async function closeResultPanel(
     .expect.hidden({ timeoutMs: WAIT_MS });
 }
 
-/**
- * The control that moves on to the next puzzle, where the person is: the
- * result's own, or the one under the finished puzzle's line.
- */
 async function nextPuzzleControl(
   s: ProductHarness,
   actorId: string
@@ -643,11 +545,6 @@ async function nextPuzzleControl(
     : Handles.chessPuzzleActionNext;
 }
 
-/**
- * The board, ready for a move: from the line or the settings of a puzzle
- * being solved, back to the board itself. Nothing to do when it shows, or
- * when the puzzle is over.
- */
 export async function showPuzzleBoard(
   s: ProductHarness,
   actorId: string
@@ -658,7 +555,6 @@ export async function showPuzzleBoard(
   await showPuzzleHome(s, actorId);
 }
 
-/** The first hint: where the solution move starts is highlighted. */
 export const takePuzzleHint = scenarioAction({
   name: 'takePuzzleHint',
   act: async (s, actorId: string) => {
@@ -667,7 +563,6 @@ export const takePuzzleHint = scenarioAction({
   },
 });
 
-/** The second hint: the solution move is shown. */
 export const takeSecondPuzzleHint = scenarioAction({
   name: 'takeSecondPuzzleHint',
   act: async (s, actorId: string) => {
@@ -676,14 +571,11 @@ export const takeSecondPuzzleHint = scenarioAction({
   },
 });
 
-/** Show the solution: the rest of the line plays out and the puzzle is over. */
 export const showPuzzleSolution = scenarioAction({
   name: 'showPuzzleSolution',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
     await showPuzzleBoard(s, actorId);
-    // After a wrong move the bar has its own Solution control; while
-    // solving, the one hint control goes on from the hints to the line.
     const solution = ui.get(Handles.chessPuzzleActionSolution);
     if (await solution.isVisible()) {
       await solution.tap({ timeoutMs: WAIT_MS });
@@ -698,7 +590,6 @@ export const showPuzzleSolution = scenarioAction({
   },
 });
 
-/** Give up on the puzzle. */
 export const skipGamePuzzle = scenarioAction({
   name: 'skipGamePuzzle',
   act: async (s, actorId: string) => {
@@ -707,7 +598,6 @@ export const skipGamePuzzle = scenarioAction({
   },
 });
 
-/** The same puzzle again, once the board offers a retry. */
 export const retryGamePuzzle = scenarioAction({
   name: 'retryGamePuzzle',
   act: async (s, actorId: string) => {
@@ -718,7 +608,6 @@ export const retryGamePuzzle = scenarioAction({
   },
 });
 
-/** Retry only if the board offers it; nothing to press otherwise. */
 export const retryGamePuzzleIfOffered = scenarioAction({
   name: 'retryGamePuzzleIfOffered',
   act: async (s, actorId: string) => {
@@ -728,7 +617,6 @@ export const retryGamePuzzleIfOffered = scenarioAction({
   },
 });
 
-/** Until a puzzle is placed on the board and has finished loading. */
 export async function waitNextPuzzle(
   s: ProductHarness,
   actorId: string
@@ -745,18 +633,11 @@ export async function waitNextPuzzle(
   await waitBoardSettled(s, actorId);
 }
 
-/**
- * Until the board holds a puzzle other than `previous`. A live browser still
- * shows the old one, loaded, for a moment after the tap, which would read as
- * the next puzzle being the same; a feed that really serves it again is left
- * to `nextPuzzleDifferent` to report.
- */
 async function waitPuzzleReplaced(
   s: ProductHarness,
   actorId: string,
   previous: string | null
 ): Promise<void> {
-  // regression: next-puzzle-read-before-replaced
   if (previous === null) return;
   await pollUntil(
     s,
@@ -768,7 +649,6 @@ async function waitPuzzleReplaced(
   ).catch(() => undefined);
 }
 
-/** Move on to the next puzzle and wait for it. */
 export const moveOnToNextPuzzle = scenarioAction({
   name: 'moveOnToNextPuzzle',
   act: async (s, actorId: string) => {
@@ -779,14 +659,12 @@ export const moveOnToNextPuzzle = scenarioAction({
   },
 });
 
-/** Move on, without waiting for a puzzle: the feed may have none left. */
 export const moveOnWithoutWaiting = scenarioAction({
   name: 'moveOnWithoutWaiting',
   act: async (s, actorId: string) =>
     tapControl(s, actorId, await nextPuzzleControl(s, actorId)),
 });
 
-/** Ask for the next puzzle: press it only when the screen offers it. */
 export const askForNextPuzzle = scenarioAction({
   name: 'askForNextPuzzle',
   act: async (s, actorId: string) => {
@@ -796,11 +674,6 @@ export const askForNextPuzzle = scenarioAction({
   },
 });
 
-/**
- * The next puzzle asked for twice back to back: the result's own control
- * when it shows, else the one under the line; then whichever is still
- * there, pressed again.
- */
 export const askForNextPuzzleTwice = scenarioAction({
   name: 'askForNextPuzzleTwice',
   act: async (s, actorId: string) => {
@@ -814,10 +687,6 @@ export const askForNextPuzzleTwice = scenarioAction({
   },
 });
 
-/**
- * Look back one move of the line, or forward again toward the latest, on
- * the line's own place.
- */
 export const stepThroughPuzzleLine = scenarioAction({
   name: 'stepThroughPuzzleLine',
   act: async (s, actorId: string, direction: 'back' | 'forward') => {
@@ -828,7 +697,6 @@ export const stepThroughPuzzleLine = scenarioAction({
   },
 });
 
-/** Choose a reached position: a recorded move, or the supplied solo position at zero. */
 export const choosePuzzleLineMove = scenarioAction({
   name: 'choosePuzzleLineMove',
   act: async (s, actorId: string, move: number) => {
@@ -846,14 +714,12 @@ export const choosePuzzleLineMove = scenarioAction({
   },
 });
 
-/** Set the puzzles to advance one second after a solve, in the feed settings. */
 export const advancePuzzlesAfterASecond = scenarioAction({
   name: 'advancePuzzlesAfterASecond',
   act: async (s, actorId: string) => {
     const ui = await actorUi(s, actorId);
     await openPuzzleFeed(s, actorId);
     await openFeedSetting(s, actorId, 'feed-advance');
-    // The choice is applied and returns to the settings, where Done saves.
     await ui
       .get(Handles.chessPuzzleFeedAutoAdvanceSegment('after1s'))
       .tap({ timeoutMs: WAIT_MS });
@@ -863,12 +729,10 @@ export const advancePuzzlesAfterASecond = scenarioAction({
   },
 });
 
-/** Which of the attempt's controls the screen offers right now. */
 export async function readPuzzleControls(s: ProductHarness, actorId: string) {
   const place = await readPuzzlePlace(s, actorId);
   return {
     retryOffered: await visible(s, actorId, [Handles.chessPuzzleActionRetry]),
-    // Moving on is offered by the result, or under the finished line.
     moveOnOffered:
       (await visible(s, actorId, [Handles.chessPuzzleActionNext])) ||
       (await visible(s, actorId, [Handles.chessPuzzleSummaryNext])),
@@ -882,9 +746,6 @@ export async function readPuzzleControls(s: ProductHarness, actorId: string) {
   };
 }
 
-// --------------------------------------------------------- what is shown
-
-/** The prompt above the board ("Your turn — …"). */
 export async function readPuzzlePrompt(
   s: ProductHarness,
   actorId: string
@@ -897,22 +758,12 @@ export async function readPuzzlePrompt(
   }
 }
 
-/**
- * A move's chip leads with its number when the turn has one (`41. Kh4`,
- * `4… g6`); the move itself, as the game writes it, is what follows.
- */
 const MOVE_NUMBER = /^\d+(?:\.{1,3}|…)[\s\u00a0]+/;
 
-/** The move a chip shows, without its number. */
 export function moveChipText(text: string | null | undefined): string {
   return stripProbe(text).replace(MOVE_NUMBER, '');
 }
 
-/**
- * The move the move list highlights: its index from 0 and its text. The
- * board and the line show the moves; a result does not (`showPuzzleLine`
- * first).
- */
 export async function readPuzzleHighlightedMove(
   s: ProductHarness,
   actorId: string
@@ -928,11 +779,6 @@ export async function readPuzzleHighlightedMove(
 
 export type ShownRatingChange = 'raised' | 'lowered' | 'unchanged' | 'unrated';
 
-/**
- * The rating change on screen, read off its signed number; null if none.
- * A finished puzzle's change is on its result (`showPuzzleResult` first,
- * from its line).
- */
 export async function readShownRatingChange(
   s: ProductHarness,
   actorId: string
@@ -954,10 +800,6 @@ export async function readShownRatingChange(
   return (await unrated.isVisible()) ? 'unrated' : null;
 }
 
-/**
- * The puzzle on the board is marked unrated (a repeat): on the board's
- * status line while it is solved, on its result once it is over.
- */
 export async function isPuzzleUnratedShown(
   s: ProductHarness,
   actorId: string
@@ -966,10 +808,6 @@ export async function isPuzzleUnratedShown(
   return ui.get(Handles.chessPuzzleFeedUnratedLabel).isVisible();
 }
 
-/**
- * The puzzle's own rating shows. It is a fact of the result, hidden while
- * the puzzle is solved.
- */
 export async function isPuzzleOwnRatingShown(
   s: ProductHarness,
   actorId: string
@@ -979,7 +817,6 @@ export async function isPuzzleOwnRatingShown(
   return (await node.isVisible()) && /\d/.test(stripProbe(await node.text()));
 }
 
-/** The puzzle's themes show: a fact of the result, as its own rating is. */
 export async function isPuzzleThemesShown(
   s: ProductHarness,
   actorId: string
@@ -989,7 +826,6 @@ export async function isPuzzleThemesShown(
   return (await node.isVisible()) && stripProbe(await node.text()).length > 0;
 }
 
-/** The haptics the actor's device played, in order. */
 export async function readDeviceHaptics(
   s: ProductHarness,
   actorId: string
@@ -998,10 +834,6 @@ export async function readDeviceHaptics(
   return [...(env.haptics as RecordingHaptics).calls];
 }
 
-/**
- * Puzzle starts the actor has left today, when the puzzles show them: on
- * the settings row of a stage's home (and a watcher's board).
- */
 export async function readPuzzleStartsLeft(
   s: ProductHarness,
   actorId: string
@@ -1009,8 +841,6 @@ export async function readPuzzleStartsLeft(
   const ui = await actorUi(s, actorId);
   const node = ui.get('chess-puzzle-remaining-today');
   if (!(await node.isVisible())) return null;
-  // Reconnecting can replace the allowance after it was seen: its absence
-  // then is a normal loading state; any other failure is one.
   const text = await node.text().catch((error: unknown) => {
     if (error instanceof ElementNotFoundError) return null;
     throw error;
@@ -1019,16 +849,11 @@ export async function readPuzzleStartsLeft(
   return match === null || match === undefined ? null : Number(match[1]);
 }
 
-/** Open the line's own place, where the moves are stepped through. */
 export const showPuzzleLine = scenarioAction({
   name: 'showPuzzleLine',
   act: openPuzzleLine,
 });
 
-/**
- * Back to the home of the puzzles' stage: the board being solved, the
- * result of a finished puzzle, or why there is no puzzle.
- */
 export const showPuzzleStageHome = scenarioAction({
   name: 'showPuzzleStageHome',
   act: async (s, actorId: string) => {

@@ -1,5 +1,3 @@
-/* A card whose whole closed row is its toggle: the title and a summary at
-   the start, a chevron at the end. */
 .card {
   display: flex;
   flex-direction: column;

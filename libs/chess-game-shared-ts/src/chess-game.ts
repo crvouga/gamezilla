@@ -11,11 +11,6 @@ import { chessAutomation } from './chess-automation';
 
 export { chessPositionDraw } from '@libs/chess-rules-shared-ts/chess-rules';
 
-/**
- * Chess offers every shared capability, puzzles included. Its clock and
- * puzzle namespaces are the unprefixed one, the established identity of
- * every stored chess search, rating, game and puzzle.
- */
 export const chessGameShared = defineGame({
   rules: chessRules,
   unprefixedNamespace: true,
@@ -35,5 +30,4 @@ export const chessGameShared = defineGame({
 
 export const chessTurnGame = chessGameShared.turnGame;
 
-/** Chess alone, for its own suites and fixtures: never another game's rules. */
 export const CHESS_TURN_GAMES = createTurnGames([chessTurnGame]);

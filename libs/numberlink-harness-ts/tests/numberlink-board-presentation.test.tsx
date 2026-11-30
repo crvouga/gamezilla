@@ -73,9 +73,6 @@ test('long labels break at a space, or mid-word with a hyphen', () => {
 });
 
 // regression: numberlink-focus-ring-shown-while-pointer-drawing
-// Pointer drawing focuses its start cell from script so Escape reaches it;
-// browsers count that as keyboard focus, so the keyboard ring showed under
-// a finger or mouse for the whole drawing.
 test('the focus ring belongs to the keyboard, not to pointer drawing', () => {
   const f = playerFixture();
   try {

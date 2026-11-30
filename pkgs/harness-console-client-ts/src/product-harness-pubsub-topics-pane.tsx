@@ -8,12 +8,8 @@ import { For, Show } from 'solid-js';
 import { InspectorRow, InspectorSection } from './inspector-row';
 import { createLiveReading, subscribeWithPolling } from './live-reading';
 
-/** How often a node is read again without being told it changed. */
 const POLL_MS = 500;
 
-/**
- * Live pubsub topic inventory across in-memory bus peers.
- */
 export function ProductHarnessPubSubTopicsPane(props: {
   readonly pubsub: ProductHarnessPubSubNode;
   readonly subscribe: (listener: () => void) => () => void;

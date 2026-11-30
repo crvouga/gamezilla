@@ -7,7 +7,6 @@ export type LocalAdminIdentity = {
   readonly name: string;
 };
 
-/** Ask the simulator for the subject this client receives, including Apple's scoped IDs. */
 export async function localAdminIdentities(
   provider: LocalAdminIdentity['provider'],
   clientId: string,
@@ -35,7 +34,6 @@ export async function localAdminIdentities(
   );
 }
 
-/** Shared by both local provider choosers and the app-account seeder. */
 export const LOCAL_ADMIN_ACCOUNTS: readonly Account[] = [
   {
     id: 'admin-gmail-com',

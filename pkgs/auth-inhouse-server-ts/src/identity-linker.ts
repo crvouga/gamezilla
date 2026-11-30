@@ -1,27 +1,3 @@
-/**
- * Who a freshly authenticated identity signs in as — the account linking
- * policy, in one place. An identity comes from a provider callback or from
- * an opened email link (the address itself, verified by opening it).
- *
- * Sign-in:
- * 1. A known identity signs in as its user (its address and name refresh).
- * 2. A new identity whose **verified** address matches another identity's
- *    **verified** address joins that user (automatic linking). Both sides
- *    must be verified: a provider that does not vouch for the address is not
- *    evidence the same person holds both accounts.
- * 3. A new identity whose address matches but where either side is
- *    unverified is parked as a *pending link*: the person must sign in with
- *    the existing account to attach it, or explicitly choose a separate one.
- * 4. Otherwise it is a new user.
- *
- * Linking from a signed-in session attaches the identity to that user, unless
- * it already belongs to someone else, or the user already has a different
- * identity from the same provider (one per provider).
- *
- * Nothing here ever moves an identity from one user to another: merging two
- * existing accounts is refused, never guessed.
- */
-
 import type { AuthErrorCode } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import { AUTH_ERROR } from '@pkgs/auth-root-shared-ts/auth-error-code';
 import type { SignInMethodId } from '@pkgs/auth-root-shared-ts/sign-in-method';
@@ -39,20 +15,15 @@ export type LinkOutcome =
   | {
       readonly kind: 'signed_in';
       readonly userId: string;
-      /** The identity was attached to an existing user just now. */
       readonly linked: boolean;
-      /** A brand-new user was created. */
       readonly created: boolean;
     }
   | { readonly kind: 'error'; readonly error: AuthErrorCode }
   | {
       readonly kind: 'link_required';
       readonly token: string;
-      /** The existing account's address, masked for display. */
       readonly email: string;
-      /** Sign-in methods that can prove the existing account. */
       readonly providers: readonly SignInMethodId[];
-      /** The sign-in method whose identity is parked. */
       readonly provider: SignInMethodId;
     };
 
@@ -62,7 +33,6 @@ export type LinkerDeps = {
   readonly secret: string;
 };
 
-/** `alice@gmail.com` → `a•••e@gmail.com`: enough to recognise, not to harvest. */
 export function maskEmail(email: string): string {
   const at = email.indexOf('@');
   if (at <= 0) return '•••';
@@ -109,10 +79,6 @@ export class IdentityLinker {
     });
   }
 
-  /**
-   * Attach to an existing user. An identity someone else holds is refused
-   * first (it is the more fundamental "no"), then "one identity per provider".
-   */
   private async attach(
     userId: string,
     identity: ProviderIdentity
@@ -124,13 +90,11 @@ export class IdentityLinker {
     if (holder !== null && holder.userId !== userId) {
       return error(AUTH_ERROR.identityAlreadyLinked);
     }
-    // Already this user's (linked meanwhile from another device): done.
     if (holder !== null) return signedIn(userId);
     const mine = await this.identities.listForUser(userId);
     if (mine.some((row) => row.provider === identity.provider)) {
       return error(AUTH_ERROR.providerAlreadyLinked);
     }
-    // Concurrent callbacks race on the unique key; the loser adopts the winner.
     const owner = await this.identities.insert(userId, identity);
     if (owner !== userId) return error(AUTH_ERROR.identityAlreadyLinked);
     await this.sync(userId);
@@ -151,7 +115,6 @@ export class IdentityLinker {
     return signedIn(userId, { created: true });
   }
 
-  /** Link from a signed-in session (`intent=link`). */
   async link(userId: string, identity: ProviderIdentity): Promise<LinkOutcome> {
     const existing = await this.identities.find(
       identity.provider,
@@ -168,7 +131,6 @@ export class IdentityLinker {
     return await this.attach(userId, identity);
   }
 
-  /** Sign in (`intent=sign_in`), optionally finishing a pending link. */
   async signIn(
     identity: ProviderIdentity,
     pendingLinkId: string | null
@@ -186,11 +148,6 @@ export class IdentityLinker {
     return signedIn(existing.userId);
   }
 
-  /**
-   * The person was asked to prove the account a parked identity matched.
-   * Proving it attaches the parked identity; signing in as anyone else —
-   * including a brand-new identity — discards it.
-   */
   private async confirmPending(
     identity: ProviderIdentity,
     existing: IdentityRow | null,
@@ -206,12 +163,6 @@ export class IdentityLinker {
     return await this.attach(existing.userId, pending.identity);
   }
 
-  /**
-   * Identities elsewhere claiming the same address, dropping users who
-   * already hold an identity from this provider: they could never accept a
-   * second one, so they are not candidates (two accounts at one provider that
-   * swapped an address are two people as far as linking is concerned).
-   */
   private async candidates(identity: ProviderIdentity): Promise<IdentityRow[]> {
     if (identity.email === null || identity.isPrivateEmail) return [];
     const matches = await this.identities.findByEmail(identity.email);
@@ -255,7 +206,6 @@ export class IdentityLinker {
     };
   }
 
-  /** The person declined to link: the parked identity becomes its own user. */
   async createSeparate(token: string): Promise<LinkOutcome> {
     const pending = await this.pending.findByToken(token);
     if (pending === null) return error(AUTH_ERROR.expired);

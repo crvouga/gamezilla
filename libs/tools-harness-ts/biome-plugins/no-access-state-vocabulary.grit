@@ -1,13 +1,5 @@
 language js
 
-// Sign-in state and membership are access input, read only inside their own
-// contexts (auth, billing) and the permission system that turns them into
-// decisions. Product code outside those names neither — no `isAnon` /
-// `isSignedIn` flag, no permission internals, no query of `is_anon` or
-// `billing_subscriptions` — and gates through `useCan` / `usePermissions` /
-// `requireInMutation` instead.
-// Perf: a whole-file substring test gates the tree walk. Every match must
-// contain one of these tokens, so files without them are skipped for ~free.
 file($body) where {
   $body <: or {
     includes "isAnon",

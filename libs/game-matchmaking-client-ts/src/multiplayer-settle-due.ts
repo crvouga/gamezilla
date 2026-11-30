@@ -1,7 +1,6 @@
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { multiplayerDeadlineMs } from '@libs/game-matchmaking-shared-ts/multiplayer-clock';
 
-/** A live room has finished while this device's copy of the same game is still in play. */
 export function unrecordedLiveResult(
   shown: MultiplayerGame | null,
   stored: MultiplayerGame | null
@@ -15,12 +14,6 @@ export function unrecordedLiveResult(
     : null;
 }
 
-/**
- * The game this device asks the server to settle now, if any: one whose
- * deadline passed (a missed first move or a clock at zero), or a live game
- * whose room shows a result its durable record does not have yet, which
- * the durable record then takes now rather than at the next scheduled sweep.
- */
 export function multiplayerSettleDue(
   shown: MultiplayerGame | null,
   stored: MultiplayerGame | null,

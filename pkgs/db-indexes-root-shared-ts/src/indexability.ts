@@ -57,7 +57,6 @@ function pathCovered(
   const key = pathKeyColumns(path);
   const hasFilter = path.equality.length > 0 || path.range.length > 0;
   if (!hasFilter) {
-    // Unfiltered snapshot (optional ORDER BY) — catalog allowlist only.
     if (catalogTables.has(path.table)) {
       return { ok: true, detail: 'catalog' };
     }
@@ -155,7 +154,7 @@ function assertIndexabilityInputs(args: AnalyzeIndexabilityArgs): void {
   assert.ok(args.manifest !== undefined, 'manifest required');
   assert.ok(Array.isArray(args.schemaIndexes), 'schemaIndexes array');
   assert.ok(args.catalogTables !== undefined, 'catalogTables required');
-  resolveConfig(); // assert defaults still valid
+  resolveConfig();
 
   for (let i = 0; i < args.schemaIndexes.length; i++) {
     const ix = args.schemaIndexes[i]!;
@@ -178,18 +177,11 @@ function assertGapShape(gaps: readonly IndexabilityGap[]): void {
   }
 }
 
-/**
- * Static indexability: every access path must be PK, schema leftmost-prefix,
- * an autoidx candidate, or a catalog full-scan. Does not require hypopg /
- * below_min_rows — only that a candidate *could* exist when the table grows.
- */
 export function analyzeIndexability(
   args: AnalyzeIndexabilityArgs
 ): IndexabilityReport {
   assertIndexabilityInputs(args);
 
-  // Workload SQL is `?`-normalized; Sqlite dialect matches RecordingPort and
-  // accepts product identifiers that Postgres treats as reserved (e.g. `at`).
   const parse =
     args.parseStatement ??
     ((sql: string) => parseWithNodeSqlParser(sql, 'Sqlite'));
@@ -213,9 +205,6 @@ export function analyzeIndexability(
   return { gaps, classified: ingested.statements.length };
 }
 
-/**
- * Throw if any statement is unindexable. Message lists all gaps.
- */
 export function assertIndexableWorkload(args: AnalyzeIndexabilityArgs): void {
   const report = analyzeIndexability(args);
   if (report.gaps.length === 0) return;

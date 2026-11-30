@@ -53,10 +53,8 @@ const faultNames = Object.keys(STORAGE_FAULTS) as StorageFaultName[];
 
 const scenarioArb = fc.record({
   ops: fc.array(opArb, { minLength: 1, maxLength: 14 }),
-  /** Storage dies before this op, for good. */
   breakAt: fc.option(fc.nat(13), { nil: undefined }),
   fault: fc.constantFrom(...faultNames),
-  /** One odd, one-off error before this op; the database stays healthy. */
   transientAt: fc.option(fc.nat(13), { nil: undefined }),
 });
 
@@ -117,7 +115,6 @@ async function outcomeOf(client: SqlClient, op: Op): Promise<Outcome> {
 
 type Model = Map<string, string>;
 
-/** What a healthy database holding `store` answers; mutates `store`. */
 function modelOutcome(store: Model, op: Op): Outcome {
   switch (op.kind) {
     case 'set':

@@ -11,7 +11,6 @@ import {
   type PuzzlePackStageScreenViewProps,
 } from './puzzle-pack-stage-screen-view';
 
-/** Renders where the attempt stands with fresh kept positions. */
 function render(args: PuzzlePackStageScreenViewProps) {
   return (
     <PuzzlePackStageScreenView

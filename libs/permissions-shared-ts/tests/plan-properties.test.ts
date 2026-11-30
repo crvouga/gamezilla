@@ -1,8 +1,3 @@
-/**
- * Properties of the plan resolver over arbitrary snapshots, clocks and grace
- * windows — the laws the enumerated state space (`plan-state-space.test.ts`)
- * samples at fixed points.
- */
 import { describe, expect, test } from 'bun:test';
 import type {
   AccessInputs,

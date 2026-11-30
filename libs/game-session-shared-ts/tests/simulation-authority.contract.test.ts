@@ -162,8 +162,6 @@ test('a held control its round trip made late applies at the next tick', async (
     const alice = await rig.connect('alice');
     rig.clock.advance(100);
     const committed = rig.simulation.snapshot().tick;
-    // The device chose a tick the authority committed while the control
-    // was crossing the network.
     alice.sendSignal(input('first', 1, committed - 2));
     await requestState(alice);
     rig.clock.advance(1000 / 60);
@@ -171,7 +169,6 @@ test('a held control its round trip made late applies at the next tick', async (
       `${committed + 1}:first:1:4`,
     ]);
     expect(rig.errors).toEqual([]);
-    // One older than the lead window is still refused.
     rig.clock.advance(2500);
     alice.sendSignal(input('first', 2, committed));
     await requestState(alice);

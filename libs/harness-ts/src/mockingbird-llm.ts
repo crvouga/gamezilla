@@ -11,7 +11,6 @@ import { mockingbirdClock } from './mockingbird-clock';
 
 const OPENAI_ORIGIN = 'http://openai.mock';
 
-/** The production OpenAI client talks to Mockingbird's vendor protocol in process. */
 export function createHarnessLlm(args: {
   readonly clock: Clock;
   readonly scripts?: OpenAIRuntimeOptions['scripts'];
@@ -24,12 +23,10 @@ export function createHarnessLlm(args: {
   });
   return {
     runtime,
-    /** The emulator itself, for an operator looking into it. */
     emulator: {
       id: 'openai',
       title: 'Language model (OpenAI)',
       origin: OPENAI_ORIGIN,
-      // The operator is the administrator: this emulator asks for its key.
       fetch: (input, init) => {
         const request = new Request(input, init);
         request.headers.set('x-mockingbird-admin-key', DEFAULT_ADMIN_KEY);

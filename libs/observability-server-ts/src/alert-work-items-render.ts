@@ -1,11 +1,3 @@
-/**
- * Work items as people read them (Markdown: the Health job summary, the
- * uploaded artifact, `bun alerts`) and as the job log carries them: one
- * marker line, `HEALTH_ALERTS_V1 <base64 JSON>`, that `bun alerts` finds with
- * nothing but `gh` (CI keeps no GitHub Actions artifact, and the CI
- * artifacts bucket needs the secret store).
- */
-
 import type {
   AlertEvidence,
   WorkItem,
@@ -32,7 +24,6 @@ export function isWorkItemsDocument(
   );
 }
 
-/** The last work-items document a job log carries, or `null`. */
 export function decodeLogBlock(log: string): WorkItemsDocument | null {
   const lines = log.split('\n');
   for (let i = lines.length - 1; i >= 0; i--) {
@@ -45,9 +36,7 @@ export function decodeLogBlock(log: string): WorkItemsDocument | null {
         Buffer.from(payload, 'base64').toString('utf8')
       );
       if (isWorkItemsDocument(parsed)) return parsed;
-    } catch {
-      // A line that only looks like the marker; keep looking.
-    }
+    } catch {}
   }
   return null;
 }
@@ -97,7 +86,6 @@ function numbersLines(item: WorkItem): readonly string[] {
   ];
 }
 
-/** A command in code style; a sentence as it is. */
 function step(text: string): string {
   return /^(bun|gh|SECRETS_ENV=)\b/.test(text) ? `- \`${text}\`` : `- ${text}`;
 }

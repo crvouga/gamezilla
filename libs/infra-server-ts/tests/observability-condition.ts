@@ -13,9 +13,6 @@ const module = readFileSync(
 
 const condition = module.match(/condition\s*=\s*([^\n]+)/)?.[1];
 if (condition === undefined) throw new Error('Stack postcondition missing');
-// This predicate compares entire strings with literals. Those literals and
-// one other value exhaust its equivalence classes. Reject new expression
-// forms so a future rule cannot silently outgrow this finite evaluation.
 if (
   !/^contains\(\s*\[(?:\s*"[^"\\]*"\s*,?)+\],\s*self\.status\s*\)\s*&&\s*self\.traces_status\s*==\s*"[^"\\]*"\s*$/.test(
     condition
@@ -32,8 +29,6 @@ const inputs = values.flatMap((status) =>
   values.map((traces_status) => ({ status, traces_status }))
 );
 
-// OpenTofu evaluates the actual deployed predicate for every class in one
-// process, rather than launching a process for each property sample.
 function evaluate(): boolean[] {
   const result = Bun.spawnSync([tofu, 'console', '-no-color'], {
     cwd: import.meta.dirname,

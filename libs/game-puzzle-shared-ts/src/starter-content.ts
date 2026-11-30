@@ -6,15 +6,6 @@ import type {
 } from '@pkgs/turn-game-shared-ts/puzzle-content';
 import { replayPuzzleEvidence } from '@pkgs/turn-game-shared-ts/puzzle-content';
 
-/**
- * Writing the starter content games ship: each puzzle published once, as an
- * immutable first edition by the platform's own author, and one pack of
- * them. Every puzzle is proven first — its witness must pass the game's
- * publication check against its exact definition — so nothing unproven is
- * ever published. Writing is idempotent and never changes what is already
- * there: a later release adds new puzzles under new ids instead of editing
- * an edition a pack or an attempt references.
- */
 export const STARTER_CONTENT_OWNER = 'starter-content';
 
 type StarterGame = {
@@ -30,7 +21,6 @@ export function starterRevisionId(gameId: string, id: string): string {
   return `${starterDocumentId(gameId, id)}:1`;
 }
 
-/** What is wrong with a game's starter content; empty when every witness proves its puzzle. */
 export function starterContentProblems(game: StarterGame): readonly string[] {
   const content = game.puzzleContent;
   const starter = content?.starter;
@@ -118,10 +108,6 @@ async function publishPack(
       ON CONFLICT (id) DO NOTHING`);
 }
 
-/**
- * Publish every game's starter content that is not yet published. Throws,
- * writing nothing, when a witness fails to prove its puzzle.
- */
 export async function seedStarterContent(
   tx: SqlTx,
   games: readonly StarterGame[],

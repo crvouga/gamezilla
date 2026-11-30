@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { ariaBoolean } from '@pkgs/ui-root-shared-ts/aria-boolean';
 import { componentDataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { VirtualListViewport } from '@pkgs/ui-root-shared-ts/virtual-list-types';
@@ -58,7 +56,6 @@ export type VirtualListProps<ItemT> = ScrollFrameProps & {
   'aria-multiselectable'?: boolean | undefined;
 };
 
-/** Where a row sits in a grouped list: see {@link VirtualListProps.panelGroups}. */
 export type VirtualListPanelPlace =
   | 'heading'
   | 'first'
@@ -67,7 +64,6 @@ export type VirtualListPanelPlace =
   | 'only';
 
 const DEFAULT_ESTIMATE = 56;
-/** A panel's hairline, top and bottom, around the measured rows. */
 const PANEL_BORDER_PX = 2;
 
 type RowsProps<ItemT> = {
@@ -80,7 +76,6 @@ type RowsProps<ItemT> = {
     | undefined;
 };
 
-/** The row's panel class and place, from `panel` or `panelGroups`. */
 function rowPanel<ItemT>(
   props: RowsProps<ItemT>,
   row: ItemT,
@@ -101,9 +96,6 @@ function VirtualRow<ItemT>(props: {
   rows: RowsProps<ItemT>;
   item: VirtualItem;
 }): JSX.Element {
-  // A row is a slot: it keeps its index while the data underneath changes
-  // (filtered lists swap items without changing the slot) and while the
-  // rows above it are measured, which moves its offset.
   const index = untrack(() => props.item.index);
   const data = createMemo(() => props.rows.items[index]);
   return (
@@ -133,7 +125,6 @@ function VirtualRow<ItemT>(props: {
 }
 
 function VirtualRows<ItemT>(props: RowsProps<ItemT>): JSX.Element {
-  // One panel around every row: `panel` without `panelGroups`.
   const outerPanel = (): boolean =>
     props.panel && props.panelGroups === undefined;
   return (
@@ -168,8 +159,6 @@ function createVirtualizer<ItemT>(
   getScrollElement: () => HTMLDivElement | null,
   testViewport: VirtualListViewport | null
 ): ListVirtualizer {
-  // Layout mode is decided once at mount. The test-host viewport fills in
-  // for happy-dom (no ResizeObserver rects) when the prop is unset.
   const fixed = untrack(() => local.fixedViewport ?? testViewport);
   const estimate = (index: number): number => {
     const e = local.estimateSize;

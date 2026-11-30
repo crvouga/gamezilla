@@ -17,7 +17,6 @@ export type DevicePorts = {
   >;
 };
 
-/** A connected device receives current outcomes; an offline device keeps its last view. */
 export class MatchmakingDevice {
   private online = true;
   private known: CurrentSearch | null = null;

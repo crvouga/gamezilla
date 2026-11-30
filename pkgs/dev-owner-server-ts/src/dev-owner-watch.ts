@@ -1,4 +1,4 @@
-// @io-wall-ok — independent boot watchdog survives supervisor SIGKILL.
+// @io-wall-ok
 import { gcDevOwner } from './dev-owner-gc';
 import {
   bootAttended,

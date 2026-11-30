@@ -58,16 +58,18 @@
     "@pkgs/os-server-ts": "workspace:*",
     "@pkgs/os-shared-ts": "workspace:*",
     "@pkgs/property-shared-ts": "workspace:*",
-    "@pkgs/ui-root-shared-ts": "workspace:*",
     "@pkgs/quint-server-ts": "workspace:*",
     "@pkgs/quint-shared-ts": "workspace:*",
+    "@pkgs/ui-root-shared-ts": "workspace:*",
     "@pkgs/ui-testing-bun-webview-server-ts": "workspace:*",
     "@solidjs/web": "catalog:",
     "fast-check": "catalog:",
+    "postcss": "8.5.31",
     "resolve-pkg-maps": "catalog:",
     "sharp": "0.35.5",
     "typescript": "catalog:",
-    "wrangler": "catalog:"
+    "wrangler": "catalog:",
+    "yaml": "2.9.1"
   },
   "category": "harness",
   "language": "typescript"

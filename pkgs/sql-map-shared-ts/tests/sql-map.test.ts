@@ -9,7 +9,6 @@ import {
 } from '@pkgs/sql-map-shared-ts/sql-map-registry';
 import sql, { Sql } from '@pkgs/sql-root-shared-ts/sql';
 
-/** Node crash handler calls `process.exit`; register one that throws so tests can assert failures. */
 function registerThrowingCrashHandlerForTests(): () => void {
   return assert.registerCrashHandler({
     priority: 5,

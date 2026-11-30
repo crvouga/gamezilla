@@ -33,10 +33,8 @@ import { harnessGameOf } from './harness-game-of';
 import { splitCommittedProposal } from './played-rules';
 import { queueRoomDraws } from './room-draws';
 
-/** Who takes each side: a person by name, a bot, or nobody yet. */
 export type GameSessionSeat = string | 'bot' | 'local' | 'open';
 
-/** A game session of any game, reached through ordinary choices only. */
 export type GameSessionLineup = {
   readonly host?: string;
   readonly first?: GameSessionSeat;
@@ -44,32 +42,14 @@ export type GameSessionLineup = {
   readonly third?: GameSessionSeat;
   readonly fourth?: GameSessionSeat;
   readonly watchers?: readonly string[];
-  /** The clock choice the creator makes before anyone agrees (default: untimed). */
   readonly clock?: { readonly minutes: number; readonly increment: number };
-  /** Every person in it agrees to start (default). */
   readonly ready?: boolean;
-  /** It is started (default). */
   readonly active?: boolean;
-  /** People may establish the game as guests, without creating accounts. */
   readonly guests?: boolean;
-  /** The game's own configuration, chosen before readiness. */
   readonly configuration?: string;
-  /** Moves played from the start, alternating sides. */
   readonly moves?: readonly string[];
-  /**
-   * Proposals played first, as an earlier history, straight through the
-   * real server's room boundary under each seat's device: a long game (every
-   * card of a Hearts game) reaches its end in seconds, then `moves` follow
-   * through the participants' choices.
-   */
   readonly history?: readonly string[];
-  /** A side's private setup other than the game's known one, for a game with private setups. */
   readonly setups?: Partial<Record<GameSessionSide, string>>;
-  /**
-   * For a game with dealt hands, the numbers the room's random draws return
-   * as it starts the game, in place of the game's known deal: a deal a
-   * scenario names. An empty list leaves every draw to the room.
-   */
   readonly draws?: readonly number[];
 };
 
@@ -104,7 +84,6 @@ async function seat(
   await configureGameSession(s, person, { operation: 'accept', side });
 }
 
-/** Play `moves` by whoever has each turn, through the participants' choices. */
 export async function playGameSessionMoves(
   s: ProductHarness,
   observer: string,
@@ -133,7 +112,6 @@ export async function playGameSessionMoves(
   }
 }
 
-/** Every committing side's person commits its part of a combined proposal, in seat order. */
 async function commitGameSessionSides(
   s: ProductHarness,
   seats: Readonly<Partial<Record<GameSide, GameSessionSeat>>>,
@@ -159,7 +137,6 @@ async function commitGameSessionSides(
   }
 }
 
-/** `person` signs in with Google, unless their device already has an account. */
 async function signIn(s: ProductHarness, person: string): Promise<void> {
   if ((await signedInAccountOf(s, person)) === null)
     await Promise.resolve(signInWithGoogle.act(s, person));
@@ -177,19 +154,16 @@ async function preparePeople(
   }
 }
 
-/** `person` comes into `link`'s space at the game's game sessions. */
 async function enterGameSessions(
   s: ProductHarness,
   gameId: string,
   person: string,
   link: string
 ): Promise<void> {
-  // regression: connect-four-fixture-before-space-join
   await joinSpaceFromLink(s, person, link, 'enter');
   await showGameSessions(s, person, gameId);
 }
 
-/** Who joins whose space, for the game's game sessions, signed in or not. */
 type Joining = {
   readonly gameId: string;
   readonly host: string;
@@ -207,29 +181,18 @@ async function join(s: ProductHarness, joining: Joining): Promise<void> {
   await enterGameSessions(s, gameId, person, link);
 }
 
-/**
- * `person` joins `host`'s space from its link and opens the game's custom
- * games, as anyone the host shares the link with does; someone already
- * shown them stays as they are.
- */
 export const joinGameSessions = scenarioAction({
   name: 'joinGameSessions',
   act: (s, gameId: string, host: string, person: string) =>
     join(s, { gameId, host, person, guest: false }),
 });
 
-/** {@link joinGameSessions} as a guest, who has not signed in. */
 export const joinGameSessionsAsGuest = scenarioAction({
   name: 'joinGameSessionsAsGuest',
   act: (s, gameId: string, host: string, person: string) =>
     join(s, { gameId, host, person, guest: true }),
 });
 
-/**
- * `person`, in the space at `link` but away from its game sessions (on
- * another tab, back from signing in or reopening the app), returns to them;
- * someone already shown them stays as they are.
- */
 export const returnToGameSessions = scenarioAction({
   name: 'returnToGameSessions',
   act: async (s, gameId: string, person: string, link: string) => {
@@ -239,7 +202,6 @@ export const returnToGameSessions = scenarioAction({
   },
 });
 
-/** Every person seated agrees, each with the setup the lineup names, if any. */
 async function readyEveryPerson(
   s: ProductHarness,
   seats: Record<GameSessionSide, GameSessionSeat>,
@@ -258,11 +220,6 @@ async function readyEveryPerson(
   }
 }
 
-/**
- * The creator starts the game: from the game's known deal, or, when the
- * lineup names its own draws, from those, pressing the start control so
- * nothing replaces them with the known deal.
- */
 async function startGameSession(
   s: ProductHarness,
   host: string,
@@ -281,10 +238,6 @@ async function startGameSession(
   if (refused !== '') throw new Error(`could not establish start: ${refused}`);
 }
 
-/**
- * An earlier history nobody watches: the people's devices are cut off while
- * it is played and catch up with the game it reached after.
- */
 async function playHistory(
   s: ProductHarness,
   history: {
@@ -346,14 +299,12 @@ async function seatLineup(
     for (const side of sides) await seat(s, host, side, seats[side]);
     return;
   }
-  // Against a bot the creator always plays a side, the first unless swapped.
   if (seats.white === 'bot' && seats.black === 'bot')
     throw new Error('A game session against a bot seats its creator');
   if (seats.white === 'bot')
     await configureGameSession(s, host, { operation: 'swap' });
 }
 
-/** Preconditions use ordinary space and game choices, never inject a board or a winner. */
 export const establishGameSession = scenarioAction({
   name: 'establishGameSession',
   act: async (s, gameId: string, lineup: GameSessionLineup = {}) => {
@@ -374,7 +325,6 @@ export const establishGameSession = scenarioAction({
       ]),
     ].filter(isPerson);
     await preparePeople(s, people, lineup.guests === true);
-    // A host already hosting a space plays in it.
     const hosted = await hostedSpaceId(s, host);
     if (hosted === null) await Promise.resolve(createSpace.act(s, host));
     else {
@@ -405,7 +355,6 @@ export const establishGameSession = scenarioAction({
         operation: 'rules',
         choice: lineup.configuration,
       });
-    // Changing either side withdraws all readiness, so agree to the final lineup.
     if (lineup.ready !== false) await readyEveryPerson(s, seats, lineup);
     if (lineup.active !== false) await startGameSession(s, host, lineup.draws);
     if (lineup.history !== undefined && lineup.history.length > 0)

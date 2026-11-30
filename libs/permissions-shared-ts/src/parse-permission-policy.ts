@@ -13,10 +13,6 @@ function coerceJsonValue(value: unknown): unknown {
   }
 }
 
-/**
- * Parses a stored `permission_policy` value. Malformed config degrades to the
- * shipped policy rather than crashing a caller.
- */
 export function parsePermissionPolicy(
   raw: unknown
 ): PermissionPolicy<AppPolicyKey, AppLimit> {

@@ -12,7 +12,6 @@ import { PERSON_HARNESS_ACTIONS } from './person-actions';
 import { acceptShownRequest, keepShownRequest } from './privacy-actions';
 import { setupBlock } from './setup-block';
 
-/** Friends in a harness: requests, the list, block / remove, search's pills. */
 export const FRIENDS_HARNESS_SLICE: HarnessSlice = {
   name: 'friends',
   sub: FRIENDS_SUB,

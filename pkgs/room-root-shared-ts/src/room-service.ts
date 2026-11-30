@@ -1,12 +1,10 @@
 import type { Message } from '@pkgs/message-shared-ts/message';
 import type { RoomError, RoomState } from './types';
 
-/** Accepted retries return current state; refused retries retain their original error. */
 export type RoomServiceReceipt =
   | { readonly ok: true; readonly state: RoomState }
   | { readonly ok: false; readonly error: RoomError };
 
-/** An injected service binding to authoritative rooms, never a client API. */
 export type RoomServicePort = {
   read(topic: string): Promise<RoomState>;
   setAvailability(topic: string, available: boolean): Promise<void>;
@@ -28,7 +26,6 @@ export type RoomIdentityErasure = {
   readonly replacement: string;
 };
 
-/** Replace opaque identifiers in keys and values without discarding game records. */
 export function eraseRoomIdentity<T>(
   value: T,
   erasure: RoomIdentityErasure

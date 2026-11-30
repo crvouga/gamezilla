@@ -11,15 +11,8 @@ import { useSpaceHostMembershipDisplay } from './use-space-host-membership-displ
 import { useSpaceHostUsername } from './use-space-host-username';
 import { useSpacePeople, useSpacePerson } from './use-space-people';
 
-/** Everything a space card shows about `spaceId`, plus whether it ended. */
 export type SpaceCardRead = SpaceCardData & { readonly ended: boolean };
 
-/**
- * Who is in the space besides its host, and whether the host is: the
- * people its People list counts, from the room this device holds for it
- * on any screen. Their profiles are kept synced so each has a name and a
- * face.
- */
 function useSpaceCardPeople(spaceId: Accessor<string>) {
   const hostId = useSpaceColumn(spaceId, SpaceField.hostMemberId);
   const present = useOpenSpacePeople(spaceId);
@@ -39,7 +32,6 @@ function useSpaceCardPeople(spaceId: Accessor<string>) {
   };
 }
 
-/** Reads one space for {@link SpaceCardView} and the join prompt's summary. */
 export function useSpaceCardData(
   spaceId: Accessor<string>
 ): Accessor<SpaceCardRead> {

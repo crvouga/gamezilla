@@ -1,2 +1,2 @@
-// @io-wall-ok — literal child-process exit for the public process-port regression.
+// @io-wall-ok
 process.exit(23);

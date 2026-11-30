@@ -1,4 +1,4 @@
-// @io-wall-ok — the hosted journey writes synthetic browser evidence and runs its video encoder.
+// @io-wall-ok
 import { join } from 'node:path';
 import type { OpeningResult } from '@libs/runtime-harness-ts/journey-types';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
@@ -88,7 +88,6 @@ async function saveVideo(
   }
 }
 
-/** Record only the opt-in journey against the disposable production build. */
 export async function recordOpening(
   device: Device,
   profile: Profile,

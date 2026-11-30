@@ -1,4 +1,4 @@
-// @io-wall-ok — story-only real-time driver; frame time is read only here.
+// @io-wall-ok
 import { pongConfig } from '@libs/pong-shared-ts/pong-config';
 import { pongPositionCodec } from '@libs/pong-shared-ts/pong-game';
 import {
@@ -13,12 +13,6 @@ import type { JSX } from '@solidjs/web';
 import { createSignal, onCleanup } from 'solid-js';
 import { createPongLiveInputs } from './pong-live-inputs.example';
 
-/**
- * A rally played in real time by the product's own fixed-step mechanics: the
- * court holds still at a fixed mid-rally position until the first paddle
- * input, so its first frame is the same on every run, then the ball and
- * paddles advance at the game's tick rate until the match ends.
- */
 export function PongLiveRally(props: {
   sides: readonly GameSide[];
   children: (
@@ -30,9 +24,6 @@ export function PongLiveRally(props: {
   const config = pongConfig({ targetScore: 11 });
   const step = createPongStep(config);
   const tickMs = 1000 / config.tickRate;
-  // A served ball crossing toward the right paddle, mid-court.
-  // The rally as last stepped: a frame steps from this, never from a signal
-  // read back before it has settled.
   let rally: PongState = {
     ...initialPongState(config, () => 0),
     phase: 'playing',
@@ -66,8 +57,6 @@ export function PongLiveRally(props: {
   const run = (now: number) => {
     owed += Math.min(now - last, 250);
     last = now;
-    // Every tick owed since the last frame, then one paint: the court is
-    // drawn once per frame, as a player's screen shows it.
     let next = rally;
     while (owed >= tickMs && next.phase !== 'completed') {
       owed -= tickMs;
@@ -75,8 +64,6 @@ export function PongLiveRally(props: {
     }
     if (next !== rally) {
       const encoded = pongPositionCodec.encode(next);
-      // The room checkpoints Pong's phase and points. Motion between those
-      // checkpoints only changes the live court that the board displays.
       if (
         next.phase !== rally.phase ||
         next.feedback.points !== rally.feedback.points

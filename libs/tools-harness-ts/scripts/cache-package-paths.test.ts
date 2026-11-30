@@ -52,14 +52,6 @@ test('cache inputs reference existing package owners after package splits', () =
   }
 });
 
-/**
- * These tests scan every workspace manifest for the `game` / `gameRegistry`
- * markers, so a game package's `package.json` is an input. They name those
- * manifests instead of globbing every `package.json`: an edit to a manifest
- * with no marker (a dependency bump in an unrelated package) would otherwise
- * rerun every one of them. A new game package must be added to the lists, and
- * this test says which.
- */
 const GAME_MANIFEST_TASKS: readonly string[] = [
   '@apps/product-client-ts#test',
   '@libs/games-harness-ts#test',
@@ -105,7 +97,6 @@ test('tests that scan manifests for game markers list every marked manifest and 
   }
 });
 
-/** Relative imports reachable from `entry`, as repo-relative paths. */
 function relativeImportClosure(entry: string): Set<string> {
   const seen = new Set<string>();
   const queue = [entry];

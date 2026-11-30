@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Loading puzzle catalogues for every game that offers a file: a choice of
- * game, then each game's own loader. Two test-only games stand in for any.
- */
-
 import { afterEach, describe, expect, mock, test } from 'bun:test';
 import {
   CatalogueGamesScreenView,
@@ -33,7 +27,6 @@ import { cleanup, fireEvent, screen } from '@solidjs/testing-library';
 
 afterEach(cleanup);
 
-/** A test-only game `id`, whose puzzles load from a file when `file` is set. */
 function game(id: string, file: boolean) {
   const rules: GameRules = {
     id,
@@ -100,7 +93,6 @@ describe('every game whose puzzles load from a file gets a loader', () => {
       '/admin/puzzles/pile',
       '/admin/puzzles/lanterns',
     ]);
-    // Every page downloads only when it is opened.
     for (const route of routes ?? [])
       expect(route.component).toHaveProperty('preload');
   });

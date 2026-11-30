@@ -1,7 +1,3 @@
-/*
- * Pinned under the host's top bar while the body scrolls (a phone's game
- * status strip). An opaque surface masks the board as it scrolls past.
- */
 .pinned {
   position: sticky;
   top: 0;
@@ -10,7 +6,6 @@
   background: var(--ui-finish-surface) var(--ui-color-surface);
 }
 
-/* Outcome precedes the final position, never the standings and player stack. */
 .outcome {
   padding: var(--ui-space-2);
   background: var(--ui-color-surface);
@@ -27,13 +22,6 @@
   text-overflow: ellipsis;
 }
 
-/* Participant chips share the row; each name and counter is one line,
-   cut short at the chip's edge (the full name is its title), so every
-   chip, and the band of seats over the board, is one height at every
-   table. A phone's row shares its width evenly, so every chip keeps room
-   for its figure; beside a wide board the chips share it by what they
-   hold, so one with a figure and a status (`Points 12`, `Chosen`) takes
-   the room a bare `Out` leaves, and every word it holds reads whole. */
 .participants {
   --game-player-facts-row-gap: 0;
   container: game-participants / inline-size;
@@ -53,9 +41,6 @@
     flex-basis: auto;
   }
 }
-/* Four or more beside a board too narrow for them in one row (a Light
-   Cycles arena) stand in rows of two, every seat the same weight and
-   every name, figure and status whole; a wide board keeps them in one. */
 @container game-participants (max-width: 36rem) {
   .participants > [role="list"]:has(> :nth-child(4)) {
     display: grid;
@@ -63,9 +48,6 @@
     grid-auto-flow: row;
   }
 }
-/* Three in one row need about 29rem for every figure and `Out` whole; a
-   narrower board (a Light Cycles arena beside the rail) stands them in
-   rows of two too, as on a phone. */
 @container game-participants (max-width: 30rem) {
   .participants > [role="list"]:has(> :nth-child(3)) {
     display: grid;
@@ -80,9 +62,6 @@
   text-overflow: ellipsis;
 }
 
-/* On a phone: two chips share one row, three or more stand in rows of
-   two, every seat in view (`GamePlayerRail`), the avatar left to the
-   swatch. */
 @container game-column (max-width: 879px) {
   .participants > [role="list"]:has(> :nth-child(3)) {
     display: grid;

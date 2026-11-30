@@ -6,11 +6,6 @@ import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-/**
- * Where a piece of the person's content stands. A draft is still theirs
- * alone; published is out for everyone; withdrawn was taken back; an
- * attempt is in progress or completed; a playtest counts for nothing.
- */
 export type ContentStatus =
   | 'draft'
   | 'published'
@@ -36,12 +31,6 @@ export function ContentKindChip(props: { kind: ContentKind }): JSX.Element {
   );
 }
 
-/**
- * How hard the usual words say a puzzle is, as a tint that climbs with it:
- * easy green, medium amber, hard red; any other word an author chose, the
- * plain info blue. The word itself is always the label, so the tint is
- * never the only cue.
- */
 const DIFFICULTY_TINT: Readonly<
   Record<string, 'success' | 'warning' | 'destructive'>
 > = {

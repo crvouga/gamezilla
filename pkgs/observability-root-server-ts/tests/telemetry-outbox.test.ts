@@ -90,7 +90,6 @@ test('a stalled upload expires on virtual time and preserves evidence', async ()
     body: '{}',
   });
   const pending = outbox.flush();
-  // Allow the local object read to reach the injected HTTP transport.
   for (let turn = 0; turn < 20; turn++) await Promise.resolve();
   s.options.clock.advance(5000);
   await expect(pending).rejects.toThrow('timed out');

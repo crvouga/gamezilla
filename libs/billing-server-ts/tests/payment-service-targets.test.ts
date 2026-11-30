@@ -113,7 +113,6 @@ async function grantAccess(db: SqlClient, atMs: number) {
   `);
 }
 
-/** Handle one payment confirmation at `confirmedAt`, then drain at `checkedAt`. */
 async function judgePayment(args: {
   readonly confirmedAt: number;
   readonly grantedAt: number | null;
@@ -140,7 +139,6 @@ async function judgePayment(args: {
     const provider = stubProvider(async () => PAYMENT);
     const app = appFor(db, provider, args.confirmedAt, createId);
     expect((await callback(app)).status).toBe(200);
-    // The provider delivers the same confirmation again.
     expect((await callback(app)).status).toBe(200);
     if (args.grantedAt !== null && args.grantedAt > args.confirmedAt)
       await grantAccess(db, args.grantedAt);

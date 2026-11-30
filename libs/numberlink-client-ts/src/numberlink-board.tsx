@@ -43,8 +43,6 @@ function createCellLabels(
   connected: () => ReadonlySet<string>
 ) {
   const { t } = useLingui();
-  // One pass per drawing step, so each of a dense board's cells labels
-  // itself by lookup instead of searching every pair and path.
   const owners = createMemo(() => {
     const width = props.definition.width;
     const byId = new Map(props.definition.pairs.map((pair) => [pair.id, pair]));
@@ -93,7 +91,6 @@ function createCellLabels(
 
 export function NumberlinkBoard(props: NumberlinkBoardProps): JSX.Element {
   const { t } = useLingui();
-  // Equal membership keeps endpoints and statuses still while a path grows.
   const connected = createMemo(
     () => new Set(connectedPairs(props.definition, props.state)),
     { equals: sameMembers }

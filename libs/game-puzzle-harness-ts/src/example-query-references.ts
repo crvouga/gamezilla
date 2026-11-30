@@ -41,7 +41,6 @@ async function editions(
   return results;
 }
 
-/** The reference app chooses retained copies and saved pack references through the production reads. */
 export async function exampleReferencedEditions(
   ctx: QueryCtx,
   base: Snapshot

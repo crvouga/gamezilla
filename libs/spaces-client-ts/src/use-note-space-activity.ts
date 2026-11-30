@@ -15,10 +15,6 @@ import {
 
 const NOTE_RETRY_MS = 1_000;
 
-/**
- * Tell the space this device is here. Repeats until the room records a new
- * time, and again when the connection comes back.
- */
 export function useNoteSpaceActivity(): () => void {
   const dispatch = useSpaceRoomDispatch();
   const clientId = useSpaceRoomClientId();
@@ -53,7 +49,6 @@ export function useNoteSpaceActivity(): () => void {
     dispatch(NoteActivity({ clientId: id, at: clock.now() }));
   };
 
-  // Availability of the host never turns this device's quiet time into activity.
   createEffect(
     () => engine.status().online,
     (online) => {
@@ -68,8 +63,6 @@ export function useNoteSpaceActivity(): () => void {
     }
   );
 
-  // A stamp already in the room is this device's last action. Noting again
-  // on a remount would wipe idle. A return from offline must note.
   const alreadyNoted = (recorded: number | undefined, current: number) => {
     if (current === 0) return recorded !== undefined;
     if (baselinedEpoch.current !== current) {
@@ -90,8 +83,6 @@ export function useNoteSpaceActivity(): () => void {
     },
     (due) => {
       if (due === null || alreadyNoted(due.recorded, due.epoch)) return;
-      // One note until the retry. A rejection rolls the stamp back; noting
-      // again in that same moment never lands.
       sendPending(due.id, due.epoch);
       const handle = timers.setTimeout(() => {
         sent.current = false;

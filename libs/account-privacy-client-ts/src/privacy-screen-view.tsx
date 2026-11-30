@@ -20,11 +20,8 @@ import type { ExportDownloadState, ExportPhase } from './privacy-export-state';
 import { PrivacyScreenLayout } from './privacy-screen-layout';
 import type { AccountPrivacyRow } from './use-account-privacy';
 
-/** A confirmed deletion's receipt, once it is on record. */
 export type DeletionReceipt = {
-  /** When ordinary personal data will be erased by (ISO). */
   readonly eraseBy: string;
-  /** The payment provider has confirmed the membership is canceled. */
   readonly cancellationComplete: boolean;
 };
 
@@ -56,7 +53,6 @@ export type PrivacyScreenViewProps = {
   readonly onConfirmDelete: () => Promise<void>;
 };
 
-/** The export controls and their status, once the privacy row is read. */
 function PrivacyExport(props: PrivacyScreenViewProps): JSX.Element {
   const { t } = useLingui();
   return (
@@ -86,7 +82,6 @@ function PrivacyExport(props: PrivacyScreenViewProps): JSX.Element {
   );
 }
 
-/** The applicable obligation stays with the complete retention explanation. */
 function PrivacyLegalNotice(props: PrivacyScreenViewProps): JSX.Element {
   return (
     <Show when={props.row?.legal_purpose}>
@@ -97,7 +92,6 @@ function PrivacyLegalNotice(props: PrivacyScreenViewProps): JSX.Element {
   );
 }
 
-/** A persisted acknowledgment describes a past deletion, not the current account's access. */
 function DeletionOutcome(props: {
   readonly receipt: DeletionReceipt;
 }): JSX.Element {

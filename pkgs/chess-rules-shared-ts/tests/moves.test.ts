@@ -271,7 +271,6 @@ describe('promotion', () => {
     for (const piece of ['q', 'r', 'b', 'n'])
       expect(legal(fen, `a7a8${piece}`)).toBe(true);
     expect(legal(fen, 'a7a8')).toBe(false);
-    // A promotion suffix on a non-promoting move is rejected, not ignored.
     expect(legal(fen, 'a1b1q')).toBe(false);
     expect(sanFromUci(fen, 'a7a8q')).toBe('a8=Q');
   });

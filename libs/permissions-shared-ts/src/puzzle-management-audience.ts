@@ -1,7 +1,6 @@
 import { ROLE } from './permission-catalog';
 import { type AccessReader, readPermissionPolicy } from './read-access';
 
-/** The deployment's explicitly configured puzzle-management recipients. */
 export async function puzzleManagementAudience(
   db: AccessReader
 ): Promise<readonly string[]> {

@@ -13,7 +13,6 @@ export type DryRunTask = {
   readonly resolvedTaskDefinition?:
     | { readonly cache?: boolean | undefined }
     | undefined;
-  /** Whether one of the changed paths the projection was given is an input. */
   readonly readsChange?: boolean;
 };
 
@@ -28,10 +27,6 @@ export type TurboDryRun = {
   readonly globalCacheInputs?: GlobalCacheInputs | undefined;
 };
 
-/**
- * Discard per-task input inventories before reading the next task, keeping
- * only whether they hold one of `changedPaths` (repository-relative).
- */
 export function projectTurboDryRun(
   chunks: Iterable<string>,
   changedPaths?: readonly string[]
@@ -61,7 +56,10 @@ function readDryRun(
     if (key === 'tasks') {
       if (tasks !== undefined)
         throw new Error('turbo --dry=json: duplicate tasks');
-      tasks = readTasks(source, changedPaths);
+      tasks = readTasks(
+        source,
+        changedPaths === undefined ? undefined : new Set(changedPaths)
+      );
     } else if (key === 'globalCacheInputs') {
       globalCacheInputs = JSON.parse(source.value()) as GlobalCacheInputs;
     } else JSON.parse(source.value());
@@ -77,7 +75,7 @@ function readDryRun(
 
 function readTasks(
   source: JsonValues,
-  changedPaths: readonly string[] | undefined
+  changedPaths: ReadonlySet<string> | undefined
 ): DryRunTask[] {
   source.consume('[');
   const tasks: DryRunTask[] = [];
@@ -116,14 +114,13 @@ function readTasks(
   return tasks;
 }
 
-/** Turbo keys a task's inputs by their path from its package directory. */
 function readsAny(
   task: { readonly directory: string; readonly inputs?: unknown },
-  paths: readonly string[]
+  paths: ReadonlySet<string>
 ): boolean {
   const inputs = task.inputs;
   if (typeof inputs !== 'object' || inputs === null) return false;
-  return paths.some((path) =>
-    Object.hasOwn(inputs, posix.relative(task.directory, path))
+  return Object.keys(inputs).some((input) =>
+    paths.has(posix.join(task.directory, input))
   );
 }

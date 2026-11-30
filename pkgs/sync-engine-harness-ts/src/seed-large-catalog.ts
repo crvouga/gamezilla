@@ -3,7 +3,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import type { HarnessServer } from './server';
 import { NOTES_ALL_TOPIC } from './topics';
 
-/** Chess-scale catalog hydrate (~2k rows) for large-snapshot DST pins. */
 export async function seedLargeCatalogNotes(
   server: HarnessServer,
   args: {

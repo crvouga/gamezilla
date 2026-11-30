@@ -23,7 +23,6 @@ export function useGameSessionReview(model: GameSessionScreenModel) {
       ? ''
       : (gameSessionPositionAt(chosen, displayedPly(), rules) ?? chosen.fen);
   });
-  /** The move that reached the shown position; `null` at the start. */
   const lastAction = createMemo((): string | null => {
     const chosen = game();
     const shown = displayedPly();

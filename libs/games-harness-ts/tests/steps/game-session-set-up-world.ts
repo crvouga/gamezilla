@@ -1,8 +1,3 @@
-/**
- * The shared game-session set-up world on top of `game-world`: the people in
- * the host's space, the choices they make and the game session they see.
- */
-
 import { expect } from 'bun:test';
 import { operateGameSession } from '@libs/game-session-harness-ts/game-session-controls';
 import { readGameSessionIdentity } from '@libs/game-session-harness-ts/game-session-identity';
@@ -24,7 +19,6 @@ import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 import { readSpaceLink } from '@libs/spaces-harness-ts/spaces-ui-reads';
 import { backToGameSessions, gameOf, hostOf, view } from './game-world';
 
-/** `5+2` as the minutes each side starts with and the seconds a move adds. */
 export function clockChoice(text: string): {
   minutes: number;
   increment: number;
@@ -35,7 +29,6 @@ export function clockChoice(text: string): {
   return { minutes, increment };
 }
 
-/** A choice `actor` makes, with the screen's own controls where it has them. */
 export async function choose(
   w: HarnessWorld,
   actor: string,
@@ -44,7 +37,6 @@ export async function choose(
   await w.s.apply(operateGameSession, actor, input);
 }
 
-/** A choice a scenario relies on: a refusal fails the precondition. */
 export async function chosen(
   w: HarnessWorld,
   actor: string,
@@ -53,12 +45,10 @@ export async function chosen(
   await w.s.apply(configureGameSessionChoice, actor, input);
 }
 
-/** `person` is in the host's space, shown the game's game sessions. */
 export async function inSpace(w: HarnessWorld, person: string): Promise<void> {
   await w.s.apply(joinGameSessions, gameOf(w).shared.id, hostOf(w), person);
 }
 
-/** Who `person` is to the game session, in or out of the space. */
 export async function identityOf(
   w: HarnessWorld,
   person: string
@@ -67,7 +57,6 @@ export async function identityOf(
   return seen?.myId || (await w.s.read(readGameSessionIdentity, person));
 }
 
-/** The game session as its host sees it now, back at the game sessions. */
 export async function current(w: HarnessWorld): Promise<GameSession> {
   await backToGameSessions(w, hostOf(w));
   const game = (await view(w, hostOf(w))).current;
@@ -75,7 +64,6 @@ export async function current(w: HarnessWorld): Promise<GameSession> {
   return game;
 }
 
-/** The side taken by `person`, as the game session records it. */
 export async function seatOf(
   w: HarnessWorld,
   person: string
@@ -83,7 +71,6 @@ export async function seatOf(
   return { kind: 'person', person: await identityOf(w, person) };
 }
 
-/** The sides `actor` is ready on. */
 export async function readySidesOf(
   w: HarnessWorld,
   actor: string
@@ -93,10 +80,6 @@ export async function readySidesOf(
   return game.ready.filter((side) => game[side].person === id);
 }
 
-/**
- * Send every choice for the game session as it is now at the same instant,
- * each from its person's device, before any answer comes back.
- */
 export async function race(
   w: HarnessWorld,
   attempts: readonly {
@@ -121,7 +104,6 @@ export async function race(
   });
 }
 
-/** `actor` is told one of `reasons`, the refusal their game session shows. */
 export async function toldOf(
   w: HarnessWorld,
   actor: string,
@@ -130,7 +112,6 @@ export async function toldOf(
   expect(reasons).toContain((await view(w, actor)).error);
 }
 
-/** A game session `host` is setting up, Bob in the space unless he plays. */
 export function settingUp(
   host: string,
   second: string | 'open' = 'open'
@@ -145,7 +126,6 @@ export function settingUp(
   };
 }
 
-/** A game session against a bot that `host` is setting up: the host first, a bot on every other side. */
 export function settingUpAgainstBots(host: string): GameSessionLineup {
   return {
     host,
@@ -158,7 +138,6 @@ export function settingUpAgainstBots(host: string): GameSessionLineup {
   };
 }
 
-/** The side `person`'s own device says they hold, if they are on stage. */
 export async function sideShownTo(
   s: ProductHarness,
   person: string

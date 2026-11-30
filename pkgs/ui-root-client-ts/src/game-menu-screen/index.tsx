@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
@@ -13,14 +11,10 @@ import type { MainMenuItem } from '../main-menu-item-row/index';
 import { useConfirmNavigation } from '../pending-navigation';
 import styles from './game-menu-screen.module.css';
 
-/**
- * A destination on the game menu. Every destination has equal visual emphasis.
- */
 export type GameMenuChoice = Pick<
   MainMenuItem,
   'key' | 'title' | 'caption' | 'dataSet'
 > & {
-  /** What the choice is, as a picture heading its tile (or its row). */
   icon: IconComponent;
   onClick: () => void;
 };
@@ -39,11 +33,6 @@ export type GameMenuScreenProps = {
   dataSet?: ComponentDataSet | undefined;
 };
 
-/**
- * A choice as a row, read in one line across: its picture, its name, then
- * a chevron centred at the far edge, level with the words. Sized by its
- * words, with equal height and matching chevrons for every destination.
- */
 function ChoiceTile(props: { choice: GameMenuChoice }): JSX.Element {
   const confirmNavigation = useConfirmNavigation();
   const Artwork = dynamic(() => props.choice.icon);

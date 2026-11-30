@@ -1,5 +1,3 @@
-/** Profile steps other packages reuse (`@libs/profile/steps/profile.steps`). */
-
 import { expect } from 'bun:test';
 import {
   returnToTabs,
@@ -63,7 +61,6 @@ async function saveAvatarAs(
   await w.s.apply(leaveAvatarEditor, actor);
 }
 
-// Setup, from any screen with the tabs: open Edit profile, then submit.
 async function tryUsername(
   w: HarnessWorld,
   actor: string,
@@ -96,7 +93,6 @@ When("{actor}'s account opens on another device", async (w, actor: Actor) => {
   await w.s.apply(returnToTabs, otherDevice(actor));
 });
 
-/** `actor` saves `username`, failing the scenario if it is not saved. */
 async function takeUsername(
   w: HarnessWorld,
   actor: Actor,
@@ -117,7 +113,6 @@ Given(
     if ((await w.s.read(readProfileUsernameShown, actor)) !== name)
       await takeUsername(w, actor, name);
     remember(w, usernameKey(actor), name);
-    // A username they have, not one they changed moments ago.
     await w.s.advanceTime(USERNAME_CHANGE_COOLDOWN_MS * 2);
   }
 );
@@ -302,8 +297,6 @@ Then('{actor} already has an avatar', async (w, actor: Actor) => {
     pred: (avatar) => avatar !== null && (avatar.seed ?? '') !== '',
   });
 });
-
-// ------------------------------------------------------------ team rules
 
 When(
   'the team stops allowing the username {username}',

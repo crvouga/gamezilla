@@ -1,9 +1,3 @@
-/**
- * The Synthetic Users a scenario has, carrying on as deployed ones do: each
- * on its own device, its application ticking at the worker's pace, renewing
- * its Worker Lease through the worker control plane (which tells it whom to
- * play and when its day is over) and reporting what it is doing.
- */
 import { GAME_AUTOMATIONS } from '@libs/game-catalog-shared-ts/game-automations';
 import { actorUi } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -20,7 +14,6 @@ import { parsePersona } from '@libs/synthetic-population-shared-ts/persona';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { fixtureWorkerRpc } from './fixture-worker-rpc';
 
-/** How often a deployed worker renews each lease. */
 const RENEW_MS = 5_000;
 
 export type LiveSyntheticUser = {
@@ -29,7 +22,6 @@ export type LiveSyntheticUser = {
   readonly userId: string;
   readonly accountId: string;
 };
-/** What a scenario decided about a Synthetic User before it plays. */
 export type PlaySetup = {
   readonly persona?: Partial<PlayingPersona>;
   readonly memory?: PlayMemory;
@@ -52,17 +44,13 @@ type Running = {
   renewedAt: number;
   nextTickAt: number;
   closed: boolean;
-  /** It saw its game reach a result while it was still online now. */
   readonly finishedOnline: boolean;
-  /** Its game is still ongoing (if it went offline, it left mid-game). */
   readonly leftMidGame: boolean;
 };
 type Population = {
   readonly setups: Map<string, PlaySetup>;
   readonly running: Map<string, Running>;
-  /** What the scenario's people do meanwhile, on every tick. */
   people: (() => Promise<void>) | null;
-  /** The Synthetic Users the scenario keeps out of what carries on. */
   resting: (() => Promise<ReadonlySet<string>>) | null;
 };
 const populations = new WeakMap<ProductHarness, Population>();
@@ -80,7 +68,6 @@ function population(s: ProductHarness): Population {
   return fresh;
 }
 
-/** Decide something about how the named Synthetic User plays, before it does. */
 export function setPlaySetup(
   s: ProductHarness,
   name: string,
@@ -98,12 +85,6 @@ export function setPlaySetup(
   population(s).running.delete(actor);
 }
 
-/**
- * How the scenario's world carries on beside its Synthetic Users: what its
- * people do meanwhile, as people do between the moments a scenario names
- * (answering their games), and which Synthetic Users (by name) rest instead
- * of carrying on.
- */
 export function setScenarioCarryOn(
   s: ProductHarness,
   world: {
@@ -115,7 +96,6 @@ export function setScenarioCarryOn(
   population(s).resting = world.resting;
 }
 
-/** The Synthetic Users signed in on the scenario's devices. */
 export async function liveSyntheticUsers(
   s: ProductHarness
 ): Promise<LiveSyntheticUser[]> {
@@ -154,10 +134,6 @@ async function personaOf(
   return parsePersona(typeof raw === 'string' ? JSON.parse(raw) : raw);
 }
 
-/**
- * The Synthetic User's application on its device, playing as its persona
- * and as the scenario decided before it plays.
- */
 export async function syntheticApplication(
   s: ProductHarness,
   member: Pick<LiveSyntheticUser, 'actor' | 'userId'>,
@@ -198,7 +174,6 @@ async function running(
   if (known !== undefined && !known.closed) return known;
   const games = { ongoing: false, finished: false };
   const app = await syntheticApplication(s, member, (event) => {
-    // Its game, as it sees it: a result reached while it is still online.
     if (event.name === 'GameStarted' || event.action === 'MATCH')
       games.ongoing = true;
     if (event.name === 'GameCompleted' && games.ongoing) {
@@ -240,7 +215,6 @@ async function lease(s: ProductHarness, member: LiveSyntheticUser) {
   };
 }
 
-/** Renew the Worker Lease as its worker does; `null` once the lease is lost. */
 async function renew(s: ProductHarness, run: Running): Promise<void> {
   const owned = await lease(s, run.member);
   const answering = (run.renewal?.waitingOpponents.length ?? 0) > 0;
@@ -248,7 +222,6 @@ async function renew(s: ProductHarness, run: Running): Promise<void> {
     run.closed = true;
     return;
   }
-  // As its worker does, a person newly waiting for it is answered now.
   if (!answering && (run.renewal?.waitingOpponents.length ?? 0) > 0)
     run.nextTickAt = s.harness.clock.now();
 }
@@ -266,7 +239,6 @@ async function renewed(
   return true;
 }
 
-/** Report what the Synthetic User is doing, as its worker checkpoints it. */
 async function checkpoint(s: ProductHarness, run: Running): Promise<void> {
   const owned = await lease(s, run.member);
   if (owned === null) return;
@@ -285,7 +257,6 @@ async function checkpoint(s: ProductHarness, run: Running): Promise<void> {
   });
 }
 
-/** One worker tick: its whole next activity, as the deployed worker runs it. */
 async function tick(s: ProductHarness, run: Running): Promise<void> {
   const now = s.harness.clock.now();
   if (now - run.renewedAt >= RENEW_MS) await renew(s, run);
@@ -310,7 +281,6 @@ async function tick(s: ProductHarness, run: Running): Promise<void> {
   run.nextTickAt = s.harness.clock.now() + run.renewal.config.actionIntervalMs;
   await checkpoint(s, run);
   if (active) return;
-  // The application logged out: its worker releases the lease.
   const owned = await lease(s, run.member);
   if (owned !== null)
     await (await fixtureWorkerRpc(s)).release.$post({ json: owned });
@@ -318,12 +288,6 @@ async function tick(s: ProductHarness, run: Running): Promise<void> {
   run.closed = true;
 }
 
-/**
- * Every Synthetic User the scenario has carries on, as deployed ones do,
- * for up to `maxMs`; sooner once `settled` says what the scenario waits
- * for has happened. `observe` runs after every step of time, to record
- * what people see as it happens.
- */
 export async function carryOnSyntheticUsers(
   s: ProductHarness,
   options: {
@@ -354,18 +318,15 @@ export async function carryOnSyntheticUsers(
   }
 }
 
-/** Whether the named Synthetic User stayed online now until its game had its result. */
 export function stayedOnlineToFinish(s: ProductHarness, name: string): boolean {
   const run = population(s).running.get(name.toLowerCase());
   return run !== undefined && run.finishedOnline && !run.leftMidGame;
 }
 
-/** Whether the named Synthetic User's application has closed and its lease is released. */
 export function syntheticUserClosed(s: ProductHarness, name: string): boolean {
   return population(s).running.get(name.toLowerCase())?.closed === true;
 }
 
-/** How long Synthetic Users above the desired population get to finish and leave. */
 const SETTLE_MS = 5 * 60_000;
 
 async function onlineCount(s: ProductHarness): Promise<number> {
@@ -377,11 +338,6 @@ async function onlineCount(s: ProductHarness): Promise<number> {
   return rows.length;
 }
 
-/**
- * After the desired synthetic population is lowered, the scenario's
- * Synthetic Users carry on as deployed ones do while more are online now
- * than desired: those above it finish what they are doing and leave.
- */
 export async function settleAboveDesired(
   s: ProductHarness,
   desired: number

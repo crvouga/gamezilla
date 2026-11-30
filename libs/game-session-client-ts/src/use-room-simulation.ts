@@ -20,7 +20,6 @@ import {
 } from 'solid-js';
 import { connectRoomSimulation } from './room-simulation-session';
 
-/** The screen owns one controller for its board and its choices. */
 export function useRoomSimulation(
   current: Accessor<GameSession | null>,
   myId: Accessor<string>,
@@ -39,7 +38,6 @@ export function useRoomSimulation(
   const [error, setError] = createSignal(false);
   const [steering, setSteering] = createSignal<Steering>({});
   const [elsewhere, setElsewhere] = createSignal(false);
-  // Reopening after the engine stopped starts the execution afresh.
   const [attempt, setAttempt] = createSignal(0);
   let connection: ReturnType<typeof connectRoomSimulation> | null = null;
   const key = useSimulationKey(current, myId);
@@ -95,7 +93,6 @@ export function useRoomSimulation(
     position,
     controls,
     error,
-    /** Starts the stopped game's engine again from the saved score. */
     restart: () => setAttempt((n) => n + 1),
     active: () => key() !== '',
     chooseLocal: (choice: GameSessionChoice) =>
@@ -105,7 +102,6 @@ export function useRoomSimulation(
 
 type Steering = Readonly<Record<string, string>>;
 
-/** What the board may do with the running execution, on this device. */
 function useSimulationControls(
   connection: () => ReturnType<typeof connectRoomSimulation> | null,
   sides: ReturnType<typeof useSteeredSides>,
@@ -117,8 +113,6 @@ function useSimulationControls(
 ): Accessor<GameSimulationControls> {
   return createMemo<GameSimulationControls>(() => {
     const claim = connection()?.claim;
-    // Handlers keep the sides these controls offer: a board releasing its
-    // input while it is disposed must not read (and so rerun) the tree.
     const here = sides.here();
     return {
       paused: state.paused(),
@@ -134,7 +128,6 @@ function useSimulationControls(
   });
 }
 
-/** Which live execution the screen shows: '' while none runs. */
 function useSimulationKey(
   current: Accessor<GameSession | null>,
   myId: Accessor<string>
@@ -155,15 +148,9 @@ function reportStopped(
 ): void {
   try {
     logger.error('The local simulation stopped', { error });
-  } catch {
-    // Recovery remains available when the diagnostic sink fails.
-  }
+  } catch {}
 }
 
-/**
- * The person's own sides, and which of them this device steers: one of a
- * person's devices steers their sides, the others only show the game.
- */
 function useSteeredSides(
   current: Accessor<GameSession | null>,
   myId: Accessor<string>,

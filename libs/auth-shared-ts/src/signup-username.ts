@@ -1,8 +1,3 @@
-/**
- * Client-side create-account username rules.
- * Keep in sync with `libs/profile-shared-ts/src/username.ts`.
- */
-
 import type { AppModeration } from '@libs/moderation-shared-ts/policy';
 
 const USERNAME_MIN_LENGTH = 3;

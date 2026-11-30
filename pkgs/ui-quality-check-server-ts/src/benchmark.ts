@@ -1,4 +1,4 @@
-// @io-wall-ok — benchmark composition root; measurements are separate from quality results.
+// @io-wall-ok
 
 import type { CheckerOptions } from '@pkgs/ui-quality-check-shared-ts/ui-quality-check-types';
 import { createUIQualityChecker } from './api';

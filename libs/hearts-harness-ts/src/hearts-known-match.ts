@@ -1,14 +1,3 @@
-/**
- * A known Hearts game for the shared suites: the draws the authority's random
- * returns while dealing (fifty-one for the first deal's shuffle, four that
- * seed the shuffler for later deals), the hidden state they deal, and a whole game from that deal in which South alone has the lowest
- * score when a score reaches 100. Each pass phase is one proposal of every
- * side's three cards in seat order (`commit:South|West|North|East`); every
- * other proposal is a card. It was played once by the medium bots and frozen
- * here; `assertHarnessGame` replays every proposal through the rules, and the
- * rules' own examples (`@libs/hearts-shared-ts` tests) are written by hand.
- */
-
 export const KNOWN_DRAWS: readonly number[] = [
   0.455114, 0.454428, 0.489177, 0.222077, 0.342403, 0.084662, 0.939016, 0.05231,
   0.74093, 0.866873, 0.131817, 0.499564, 0.509022, 0.488997, 0.362626, 0.372026,

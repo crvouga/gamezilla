@@ -13,10 +13,6 @@ import {
   enlargeBoard,
 } from './word-tiles-view.example';
 
-/**
- * What sits under the enlarged board: its overview on a wide screen, or the
- * Board tools button a phone keeps it behind.
- */
 function underBoard(canvasElement: HTMLElement): HTMLElement {
   return (
     within(canvasElement).queryByTestId('game-session-board-overview') ??
@@ -56,10 +52,6 @@ async function assertFocusedCoordinates(
   await expect(bounds.right).toBeLessThanOrEqual(clip.right);
   await expect(top.left).toBe(bounds.left);
   await expect(left.top).toBe(bounds.top);
-  // The overview stays clear of the window: under it and within its width
-  // (a phone, a narrow column), or beside it and within its height (a wide
-  // column, where it stands under Fit and Enlarge so the window keeps its
-  // rows). Either way it never covers a square and stays in view.
   const context = underBoard(canvasElement).getBoundingClientRect();
   await expect(context.bottom).toBeLessThanOrEqual(window.innerHeight);
   if (context.left >= clip.right) {
@@ -72,11 +64,9 @@ async function assertFocusedCoordinates(
   }
 }
 
-/** Keyboard navigation must reveal its cell without concealing either coordinate. */
 export async function checkEnlargedCoordinates(canvasElement: HTMLElement) {
   await checkInitialWordWorkspace(canvasElement);
   await enlargeBoard(canvasElement);
-  // regression: word-tiles-enlarged-context-loss
   const canvas = within(canvasElement);
   const tools = await boardViewTools(canvasElement);
   const overview = tools.getByTestId('game-session-board-overview');
@@ -114,11 +104,9 @@ export async function checkEnlargedCoordinates(canvasElement: HTMLElement) {
   await expectBoardMap(canvasElement, 'game-session-board');
 }
 
-/** Literal 390×844 and 1440×900 placements must use the native available area. */
 async function checkPrecisionWorkspace(
   canvasElement: HTMLElement
 ): Promise<void> {
-  // regression: word-tiles-cramped-precision-window
   const canvas = within(canvasElement);
   const viewport = canvas.getByRole('region', {
     name: 'Scrollable word board',
@@ -131,7 +119,6 @@ async function checkPrecisionWorkspace(
   await expect(rect.height).toBeGreaterThanOrEqual(308);
   await assertClear(viewport, false);
   await assertClear(underBoard(canvasElement));
-  // A phone's Board tools button stands for its overview, checked in its dialog.
   if (!boardViewButton(canvasElement))
     await expect(
       underBoard(canvasElement).getBoundingClientRect().width

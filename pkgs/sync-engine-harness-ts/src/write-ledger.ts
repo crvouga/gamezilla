@@ -1,9 +1,3 @@
-/**
- * The writes a person was told were saved, and the checks that each one
- * ends up applied exactly once or visibly refused — never lost, never
- * doubled, never dropped without a word.
- */
-
 import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { liveNotes } from './reads';
@@ -17,20 +11,16 @@ import {
   rejections,
 } from './sync-observations';
 
-/** One write the device accepted locally (the person saw it saved). */
 export type LedgerWrite = {
   readonly clientId: string;
   readonly mutationId: string;
   readonly noteId: string;
-  /** Unique text the write appends; counted on the server to spot doubles. */
   readonly piece: string;
-  /** The server is expected to refuse this write. */
   readonly refusable: boolean;
 };
 
 type AppliedRow = { readonly mutation_id: string; readonly status: string };
 
-/** Server idempotency markers: mutation id → `applied` / `rejected`. */
 export async function serverAppliedMarkers(
   s: SyncHarness
 ): Promise<[string, string][]> {
@@ -89,10 +79,6 @@ function writeViolation(
   return null;
 }
 
-/**
- * Every ledger write is applied exactly once or refused on its device, and
- * no device still holds a write it never heard back about.
- */
 export async function ledgerViolations(
   s: Run<SyncHarness>,
   writes: readonly LedgerWrite[]
@@ -127,7 +113,6 @@ const CONNECTIONS = new Set([
   'syncing',
 ]);
 
-/** The sync status the UI renders is always a well-formed value. */
 export async function statusViolations(s: Run<SyncHarness>): Promise<string[]> {
   const out: string[] = [];
   for (const id of await s.read(clientIds)) {

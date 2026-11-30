@@ -1,12 +1,3 @@
-/**
- * App-independent explore / walk pool. Every entry reads the booted app from
- * `s.runtime`, so one catalog is passed into every sync `defineSystem` via
- * `SYNC_POOL_ACTIONS`. Pool actions fold in the care a random walk needs
- * (restoreNetwork before restart, remake crashed clients on `connect`, tolerate the
- * faults chaos deliberately races into) — the raw one-call pins live in
- * `regression-actions.ts` / `regression-random-faults-actions.ts`.
- */
-
 import { defineAction } from '@pkgs/harness-root-shared-ts/define-action';
 import type {
   Action,
@@ -54,7 +45,6 @@ type Awaitable<T> = T | Promise<T>;
 
 type PoolDef<A extends unknown[]> = {
   readonly name: string;
-  /** Defaults to "at least one client is booted". */
   readonly enabled?: (s: SyncHarness) => boolean;
   readonly weight?: (s: SyncHarness) => number;
   readonly sample: (s: SyncHarness) => ArgsSampler<A>;
@@ -65,10 +55,6 @@ function hasClients(s: SyncHarness): boolean {
   return clientIds(s).length > 0;
 }
 
-/**
- * Pool wrapper: tolerate chaos-vs-constraint races and record any client the
- * step tore down so `connect` / `restart` / `recoverAll` remake it later.
- */
 function definePoolAction<const A extends unknown[]>(
   def: PoolDef<A>
 ): Action<SyncHarness, A> {
@@ -111,8 +97,6 @@ function sessionQueryOf(s: SyncHarness): HarnessSessionQuery {
   return s.runtime.sessionQuery ?? s.runtime.app.pack.sessionQuery;
 }
 
-// --- connectivity ----------------------------------------------------------
-
 const offline = definePoolAction<[string]>({
   name: 'offline',
   sample: drawClient,
@@ -133,7 +117,6 @@ const disconnect = definePoolAction<[string]>({
   },
 });
 
-/** Reconnect; a client the pool crashed / revoked / cut is remade first. */
 const connect = definePoolAction<[string]>({
   name: 'connect',
   sample: drawClient,
@@ -162,8 +145,6 @@ const foreground = definePoolAction<[string]>({
   sample: drawClient,
   act: (s, clientId) => s.clients.get(clientId)?.foreground(true),
 });
-
-// --- network ---------------------------------------------------------------
 
 const partition = definePoolAction<[string, HarnessTraffic]>({
   name: 'partition',
@@ -197,7 +178,6 @@ const setFaults = definePoolAction<[string, HarnessTraffic]>({
   },
 });
 
-/** Full fabric restoreNetwork — walks draw it only while links are down, weighted by count. */
 const restoreNetwork = definePoolAction<[]>({
   name: 'restoreNetwork',
   weight: (s) => partitioned(s).length,
@@ -221,8 +201,6 @@ const thaw = definePoolAction<[string]>({
     void s.clients.get(clientId)?.nudge();
   },
 });
-
-// --- boundary faults -------------------------------------------------------
 
 const armHttpFault = definePoolAction<[string, HarnessHttpFault]>({
   name: 'armHttpFault',
@@ -266,7 +244,6 @@ const armPubsubFault = definePoolAction<[HarnessPubsubFault]>({
   },
 });
 
-/** Revoked auth tears the session down and owes a fresh-db restart. */
 const auth = definePoolAction<[string, HarnessAuthStatus]>({
   name: 'auth',
   sample: (s) =>
@@ -279,7 +256,6 @@ const auth = definePoolAction<[string, HarnessAuthStatus]>({
   },
 });
 
-/** Pending mutations survive the cut; settle remakes the engine after it. */
 const protocolCut = definePoolAction<[string]>({
   name: 'protocolCut',
   sample: drawClient,
@@ -288,8 +264,6 @@ const protocolCut = definePoolAction<[string]>({
     oweRestart(s, clientId);
   },
 });
-
-// --- lifecycle -------------------------------------------------------------
 
 const crash = definePoolAction<[string]>({
   name: 'crash',
@@ -310,7 +284,6 @@ async function remake(
   try {
     await restart();
   } catch (error) {
-    // Client removed mid-restart; the wrapper records the owed restart.
     if (!isExpectedRestartFault(error)) throw error;
   }
   if (s.clients.has(clientId)) forgetOwedRestart(s, clientId);
@@ -363,7 +336,6 @@ const serverCrash = definePoolAction<[]>({
   },
 });
 
-/** Bring the server back and reconnect every client that is not owed a remake. */
 const serverRestart = definePoolAction<[]>({
   name: 'serverRestart',
   sample: () => gen(fc.constant([] as const)),
@@ -391,17 +363,12 @@ const skew = definePoolAction<[string, number]>({
   },
 });
 
-// --- chaos -----------------------------------------------------------------
-
-/** Tamper, then remake the client immediately so the run can still settle. */
 const tamperLocalStorage = definePoolAction<[string, LocalStorageTamper]>({
   name: 'tamperLocalStorage',
   sample: (s) =>
     gen(fc.tuple(pickClient(s), fc.constantFrom(...STORAGE_TAMPERS))),
   act: async (s, clientId, tamper) => {
     await s.tamperLocalStorage(clientId, tamper);
-    // Disarm before restoreNetwork so a pending upload cannot crash the live engine
-    // in the gap before restartClientForConverge clears arms.
     s.clearEdgeFaults();
     restoreNetworkForIdle(s);
     await restartClientForConverge(s, clientId);
@@ -451,7 +418,6 @@ const pruneServerArtifacts = definePoolAction<[number]>({
   },
 });
 
-/** Boot a second engine over a donor's local db (multi-tab / shared cache). */
 const addPeerEngine = definePoolAction<[string, string]>({
   name: 'addPeerEngine',
   sample: (s) => {
@@ -463,8 +429,6 @@ const addPeerEngine = definePoolAction<[string, string]>({
   act: async (s, clientId, donorId) => {
     const donor = s.clients.get(donorId);
     if (donor === undefined || s.clients.has(clientId)) return;
-    // Revoked / crashed / cut donors hold a closed or doomed handle — a real
-    // second tab would open its own db, so skip rather than share it.
     if (s.runtime.owed.restart.has(donorId)) return;
     await s.addClient({
       id: clientId,
@@ -474,9 +438,6 @@ const addPeerEngine = definePoolAction<[string, string]>({
   },
 });
 
-// --- app ops ---------------------------------------------------------------
-
-/** One app mutation drawn from `app.domainOpArbs`; missing clients are skipped. */
 const domain = definePoolAction<[DomainOp]>({
   name: 'domain',
   enabled: (s) =>
@@ -495,7 +456,6 @@ const domain = definePoolAction<[DomainOp]>({
   },
 });
 
-/** One out-of-band server write drawn from `app.serverOpArbs`. */
 const server = definePoolAction<[ServerOp]>({
   name: 'server',
   enabled: (s) =>
@@ -516,10 +476,6 @@ const server = definePoolAction<[ServerOp]>({
   },
 });
 
-/**
- * Pool actions by name. Recording pins apply these (`s.apply(pool.restart,
- * 'c0')`) to keep walk semantics; explore slices name them as strings.
- */
 export const pool = {
   offline,
   online,
@@ -559,6 +515,5 @@ export const pool = {
   server,
 } as const;
 
-/** Existential view of {@link pool} — mixed arities in one registration list. */
 export const SYNC_POOL_ACTIONS: readonly CatalogAction<SyncHarness>[] =
   Object.values(pool) as unknown as readonly CatalogAction<SyncHarness>[];

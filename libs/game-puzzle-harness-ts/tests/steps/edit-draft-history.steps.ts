@@ -82,8 +82,6 @@ Given(
   }
 );
 
-// The edit reaches the tablet before the phone loses its connection, so the
-// tablet can only show the undone title once the phone's undo arrives.
 Given(
   'Alice has undone the draft title {string} on her offline phone',
   async (w, title: string) => {
@@ -105,7 +103,6 @@ When('Alice redoes her last draft edit', async (w) => {
   await w.run.apply(redoDraftEditThroughScreen, 'alice:phone');
 });
 
-// The two words are the builder's choices, "undo" and "redo".
 Then(
   'Alice is offered {word} but no {word} for her draft',
   async (w, offered: string, withheld: string) => {

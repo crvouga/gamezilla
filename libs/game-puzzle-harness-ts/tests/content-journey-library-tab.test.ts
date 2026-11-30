@@ -48,9 +48,7 @@ const LEADS = {
   'board:content-pack-order': 'board',
 };
 
-// regression: numberlink-draft-hidden-library-tab — the draft was pressed
-// while its list was hidden. Drafts are under Build puzzles, a choice of
-// its own: the journey opens it from the game's choices, then the draft.
+// regression: numberlink-draft-hidden-library-tab
 test('opens Build puzzles from the game choices before the draft listed there', async () => {
   const device = journeyScreensDriver({
     start: 'choices',

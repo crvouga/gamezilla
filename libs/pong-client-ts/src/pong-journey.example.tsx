@@ -13,7 +13,6 @@ import { Text } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 
-/** Story-only transport and virtual ticks; all motion and scoring use product mechanics. */
 export function PongJourney(props: {
   children: (
     position: () => string,
@@ -22,8 +21,6 @@ export function PongJourney(props: {
 }): JSX.Element {
   const config = pongConfig({ targetScore: 3 });
   const step = createPongStep(config);
-  // The court as last stepped: several ticks in one press each step from
-  // this, never from a signal read back before it has settled.
   let court = {
     ...initialPongState(config, () => 0),
     phase: 'playing' as const,

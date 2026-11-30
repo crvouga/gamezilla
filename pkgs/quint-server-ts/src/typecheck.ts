@@ -1,8 +1,4 @@
-// @io-wall-ok — runs the Quint CLI (a child process).
-/**
- * `quint typecheck`: the model parses, its names resolve and its types and
- * effects check. Everything else a model run does assumes it.
- */
+// @io-wall-ok
 
 import { spawnSync } from 'node:child_process';
 

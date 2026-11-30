@@ -14,7 +14,6 @@ export function useContentSubscriptions(
   const requests = createMemo(readRequests, {
     equals: (left, right) => JSON.stringify(left) === JSON.stringify(right),
   });
-  // Other requests are not ready until their own subscription says so.
   const [ready, setReady] = createSignal((): boolean => {
     requests();
     return false;

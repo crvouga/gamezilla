@@ -1,10 +1,8 @@
 import type { ClientRoomStorage } from './core-storage';
 import type { LogEntry } from './types';
 
-/** Entries per persisted segment blob; bounds every append to O(segment). */
 export const COMMITTED_LOG_SEGMENT_SIZE = 128;
 
-/** Upper bound on orphan-segment probing when the manifest is missing. */
 const MAX_ORPHAN_PROBE = 1024;
 
 export type CommittedLogManifest = {
@@ -12,11 +10,6 @@ export type CommittedLogManifest = {
   readonly segments: number;
 };
 
-/**
- * Blob port for {@link createSegmentedCommittedLog}. Adapters map these to
- * their store (`localStorage` keys, `Kv` records, …) and own soft parsing:
- * a corrupt or absent blob reads as `null`.
- */
 export interface CommittedLogBlobs {
   readManifest(): Promise<CommittedLogManifest | null>;
   writeManifest(manifest: CommittedLogManifest): Promise<void>;
@@ -51,7 +44,6 @@ async function removeSegments(
   await blobs.removeManifest();
 }
 
-/** Manifest missing: sweep any orphaned segments left by an aborted reset. */
 async function removeOrphans(blobs: CommittedLogBlobs): Promise<void> {
   for (let i = 0; i < MAX_ORPHAN_PROBE; i++) {
     if ((await blobs.readSegment(i)) === null) return;
@@ -76,20 +68,11 @@ async function readAllSegments(
   return isContiguous(entries) ? { entries, tail } : null;
 }
 
-/**
- * Committed-log persistence in fixed-size segments over a blob store.
- *
- * Appending writes only the open tail segment (≤ `segmentSize` entries) plus
- * the tiny manifest, so a long-lived room never re-serializes its history.
- * Any unreadable blob invalidates the whole cache (wiped; the client re-syncs
- * from the server), matching the recovery-cache contract.
- */
 export function createSegmentedCommittedLog(
   blobs: CommittedLogBlobs,
   segmentSize: number = COMMITTED_LOG_SEGMENT_SIZE
 ): SegmentedCommittedLog {
   let manifest: CommittedLogManifest | null = null;
-  /** Entries of the open (last) segment; empty when `segments === 0`. */
   let tail: LogEntry[] = [];
 
   const reset = async (): Promise<void> => {

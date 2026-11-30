@@ -27,7 +27,6 @@ type SearchViewRow = {
   readonly peer_metadata: unknown;
 };
 
-/** Standing, range and every peer come from the same database snapshot. */
 function viewQuery(ownerId: string, scope: Sql<unknown>): Sql<SearchViewRow> {
   return sql<SearchViewRow>`SELECT w.id, w.data, w.metadata, w.formulas, w.joined_at, w.ended_at, m.match_id,
     CASE WHEN m.id IS NOT NULL THEN 'matched' WHEN w.deleted_at IS NULL THEN 'waiting' ELSE 'ended' END AS status,

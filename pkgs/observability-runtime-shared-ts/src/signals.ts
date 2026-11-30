@@ -118,10 +118,7 @@ function createMeter(
         }));
   return metricExporter === undefined
     ? undefined
-    : // The SDK's own metrics stay off: nothing reads them, but each would
-      // be stored series that count against the metrics backend's
-      // active-series limit.
-      new MeterProvider({
+    : new MeterProvider({
         resource,
         readers: [
           worker

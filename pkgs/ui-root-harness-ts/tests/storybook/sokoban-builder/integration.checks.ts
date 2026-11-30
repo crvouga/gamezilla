@@ -21,7 +21,6 @@ async function capture(page: Page, info: TestInfo, state: string) {
   await info.attach(state, { path, contentType: 'image/png' });
 }
 
-// regression: sokoban-builder-scrollport-clipping-is-not-overlap
 test('storybook integration: Sokoban builder clipping and scroll reachability', async ({
   page,
 }, info) => {

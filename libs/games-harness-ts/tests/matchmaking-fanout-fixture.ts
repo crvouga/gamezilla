@@ -54,9 +54,7 @@ function observedSql(
   };
 }
 
-/** Decorate the existing runtime's injected server SQL before the actual app boots. */
 export function observedServerRuntime(observe: (query: Sql<unknown>) => void) {
-  // Registry lookup uses object identity; it never invokes the system's void-argument creator.
   const system = FANOUT_SYSTEM as SystemCore<ProductHarness, unknown>;
   const runtime = getSystemRegistry(system).runtimeEntries.find(
     (entry) => entry.name === 'in-process'
@@ -77,7 +75,6 @@ export function observedServerRuntime(observe: (query: Sql<unknown>) => void) {
   });
 }
 
-/** Both future participants and a guest in each hosted space, before the final Find. */
 export async function prepareFanoutFind(s: OpenHarness): Promise<void> {
   if (FANOUT_CONTROL === undefined)
     throw new Error('No five-minute game clock');

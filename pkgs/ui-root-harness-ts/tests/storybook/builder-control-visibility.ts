@@ -1,6 +1,4 @@
-/** Serializable browser probe: clipping is distinct from an obscured control. */
 export function builderControlsUncovered() {
-  // The builder's board is a screen of its own, with nothing pinned over it.
   const scroller = document.querySelector<HTMLElement>(
     '[data-screen="puzzle-pack-builder-board"]'
   );

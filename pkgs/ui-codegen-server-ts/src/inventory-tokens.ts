@@ -1,8 +1,3 @@
-/**
- * Flattens a W3C Design Tokens document into one fact per token (its path,
- * inherited `$type`, exact `$value` and alias) and reads the custom
- * properties a compiled stylesheet declares, block by block.
- */
 import type { CssVarFact, TokenFact } from './inventory-types';
 
 type Node = { readonly [key: string]: unknown };
@@ -30,7 +25,6 @@ function tokenFact(path: string, node: Node, inheritedType: string): TokenFact {
   };
 }
 
-/** Every token of the document, in document order. */
 export function flattenTokens(tree: unknown): TokenFact[] {
   const out: TokenFact[] = [];
   const walk = (node: unknown, path: readonly string[], type: string): void => {
@@ -48,7 +42,6 @@ export function flattenTokens(tree: unknown): TokenFact[] {
   return out;
 }
 
-/** Each `--name: value;` of a stylesheet with the selector it sits in. */
 export function readCssVars(css: string): CssVarFact[] {
   const out: CssVarFact[] = [];
   const blocks = css

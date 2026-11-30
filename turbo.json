@@ -1792,6 +1792,10 @@
       "cache": false,
       "passThroughEnv": ["*"]
     },
+    "//#task:deploy:local": {
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
     "//#task:health": {
       "cache": false,
       "passThroughEnv": ["*"]

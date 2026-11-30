@@ -17,9 +17,7 @@ test('an existing offline friend name requires no setup mutation', async () => {
     read: async (read: unknown, actor: string) => {
       if (read === signedInAccountOf) return 'alice-account';
       if (read === readProfileTabUsername) return actor;
-      // Outside a shared stack an actor claims their bare name.
       if (read === actorUsernameOf) return actor;
-      // The profile control is absent on the current spaces tab.
       return null;
     },
     apply: async (action: { readonly name: string }) => {

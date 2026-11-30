@@ -1,30 +1,12 @@
-/**
- * Stripe's webhook deliveries from a harness payment provider to the app.
- *
- * Every event the provider records goes to every webhook endpoint its account
- * registered through the API (`POST /v1/webhook_endpoints` — the app's own
- * offer reconcile creates it), signed `Stripe-Signature` with that endpoint's
- * secret, one at a time in the order they happened. A delivery the app does
- * not accept (a non-2xx answer, a partition) is retried with backoff, as
- * Stripe retries.
- *
- * The provider's own delivery hub signs with the wall clock and retries on
- * real timers, so a virtual-time harness delivers here instead, on the
- * harness clock and timers
- * (https://github.com/crvouga/mockingbird/issues/160).
- */
-
 import type { StripeWebhookEvent } from '@crvouga/mockingbird-service-stripe';
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import type { Clock, Timers } from '@pkgs/clock-shared-ts/types';
 import Stripe from 'stripe';
 
-/** Backoff after each failed attempt; after the last the delivery is dropped. */
 const DELIVERY_BACKOFF_MS = [
   1000, 5000, 30_000, 120_000, 600_000, 3_600_000,
 ] as const;
 
-/** An endpoint an account registered through the API. */
 export type StripeWebhookEndpoint = {
   readonly account: string;
   readonly url: string;
@@ -40,9 +22,7 @@ type Delivery = {
 };
 
 export type StripeWebhookRelay = {
-  /** Queue `event` for every endpoint subscribed to it. */
   publish(event: StripeWebhookEvent): void;
-  /** Deliver an event again, exactly as it was sent (a replay). */
   resend(eventId: string): void;
   dispose(): void;
 };
@@ -59,7 +39,6 @@ function subscribed(
 
 export function createStripeWebhookRelay(deps: {
   readonly endpoints: () => readonly StripeWebhookEndpoint[];
-  /** The provider's route to the app (the load balancer, from its node). */
   readonly send: ServerHttp;
   readonly clock: Clock;
   readonly timers: Timers;
@@ -105,7 +84,6 @@ export function createStripeWebhookRelay(deps: {
     );
   };
 
-  /** Oldest first; a failed delivery holds the ones behind it until it lands. */
   const drain = async (): Promise<void> => {
     if (draining) return;
     draining = true;
@@ -137,7 +115,6 @@ export function createStripeWebhookRelay(deps: {
       if (!subscribed(endpoint, event)) continue;
       queue.push({ event, endpoint, attempts: 0, dueAtMs: deps.clock.now() });
     }
-    // Never inside the provider's own request: it has not answered yet.
     if (!draining) schedule();
   };
 

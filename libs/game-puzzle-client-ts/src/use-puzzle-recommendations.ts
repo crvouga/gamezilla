@@ -9,16 +9,10 @@ import {
 import { type Accessor, createMemo } from 'solid-js';
 import type { PuzzleSuggestion } from './puzzle-client';
 
-/**
- * Suggestions other members made for the live position, plus the colours that
- * identify them (assigned over the recommender set so two suggesters never
- * share a palette slot).
- */
 export function usePuzzleRecommendations(args: {
   readonly excludeMemberId: Accessor<string | null>;
 }): {
   entries: Accessor<readonly PuzzleRecommendationEntry[]>;
-  /** What the board draws: everyone's but the viewer's own (their drag shows it). */
   suggestions: Accessor<readonly PuzzleSuggestion[]>;
   colorFor: (memberId: string) => string;
 } {

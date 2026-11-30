@@ -11,8 +11,6 @@ import type {
   SyntheticUserReplayResult,
 } from './synthetic-population-api';
 
-/** Story-only Synthetic Population panel fixtures: fixed ids and instants, no I/O. */
-
 export const OBSERVED_AT = '2026-03-14T12:00:00.000Z';
 const OBSERVED_AT_MS = Date.parse(OBSERVED_AT);
 
@@ -28,7 +26,6 @@ export const CONFIG: SyntheticPopulationConfig = {
 
 type UserRow = SyntheticPopulationDirectoryPage['users'][number];
 
-/** The space Tobi_plays is playing Connect Four in. */
 const SPACE_ID = '8ee775b1-7215-448f-a21f-4101c16872dc';
 
 function checkpoint(
@@ -49,10 +46,6 @@ function checkpoint(
   };
 }
 
-/**
- * The games the fixtures' personas favor, named as the composition root
- * names registered games: platform stories never spell a real game's id.
- */
 export const GAME_NAMES: readonly GameName[] = [
   { id: 'backgammon', title: 'Backgammon' },
   { id: 'checkers', title: 'Checkers' },
@@ -62,19 +55,16 @@ export const GAME_NAMES: readonly GameName[] = [
   { id: 'reversi', title: 'Reversi' },
 ];
 
-/** Story decorator: the games' names, as the composition root supplies them. */
 export const withGameNames = createJSXDecorator((Story) => (
   <GameNamesProvider games={GAME_NAMES}>
     <Story />
   </GameNamesProvider>
 ));
 
-/** A persona's avatar, serialized as provisioning writes it. */
 export function face(style: string, seed: string): string {
   return JSON.stringify({ style, seed, options: {} });
 }
 
-/** Tobi_plays's persona, complete as provisioning records it. */
 export const PERSONA: Persona = {
   schemaVersion: 2,
   username: 'Tobi_plays',
@@ -88,7 +78,6 @@ export const PERSONA: Persona = {
   hostingWeight: 0.21,
 };
 
-/** Each Synthetic User row's id, worker and persona, by row index. */
 const USER_IDS: Readonly<Record<number, string>> = {
   1: '18294352-39a5-4cc7-a138-7de8e33c125a',
   2: 'b12c7e2b-2478-451a-a693-8d4ed2423dcb',
@@ -108,12 +97,10 @@ const ACCOUNT_IDS: Readonly<Record<number, string>> = {
   7: '71f17992-1272-425b-86af-5a7296212da8',
 };
 
-/** The workers' ids, as each worker process mints its own. */
 export const WORKER_BERLIN = 'dcdc3377-16ce-4b49-94e3-898b11113b6f';
 const WORKER_DRAINING = '072f36a0-24e7-40fd-90f9-8d78bb7d476f';
 const WORKER_UNREACHABLE = '22628de4-3d3d-4ead-9c7d-e4f3f6d573f9';
 
-/** One Synthetic User row; `overrides` shapes a particular state. */
 export function userRow(
   index: number,
   username: string,
@@ -144,10 +131,6 @@ export function userRow(
   };
 }
 
-/**
- * Four Synthetic Users from three continents: one mid-game, one looking
- * for an opponent, one paused and one recorded before personas.
- */
 export const USERS: readonly UserRow[] = [
   userRow(1, 'Tobi_plays'),
   userRow(2, 'quietpawn', {
@@ -200,7 +183,6 @@ export const USERS: readonly UserRow[] = [
     region: 'Sydney, AU',
     worker_id: WORKER_DRAINING,
     last_error: 'Socket closed during move',
-    // Recorded before personas: the directory falls back to its id.
     persona: null,
   }),
 ];
@@ -241,7 +223,6 @@ export const EVENTS: readonly SyntheticPopulationEventView[] = [
 
 type Worker = SyntheticPopulationOverview['workers'][number];
 
-/** One worker heartbeat row; `overrides` shapes its health. */
 export function worker(id: string, overrides: Partial<Worker> = {}): Worker {
   return {
     id,
@@ -256,7 +237,6 @@ export function worker(id: string, overrides: Partial<Worker> = {}): Worker {
   };
 }
 
-/** A running population: three workers (ready, draining, unreachable). */
 export const OVERVIEW: SyntheticPopulationOverview = {
   config: CONFIG,
   online: 12,
@@ -292,7 +272,6 @@ export const OVERVIEW: SyntheticPopulationOverview = {
   observedAtMs: OBSERVED_AT_MS,
 };
 
-/** Nothing running yet: no users, workers or events. */
 export const EMPTY_OVERVIEW: SyntheticPopulationOverview = {
   ...OVERVIEW,
   config: { ...CONFIG, desired: 0 },
@@ -312,10 +291,6 @@ export const PAGE: SyntheticPopulationDirectoryPage = {
   nextCursor: null,
 };
 
-/**
- * Live DOM capture for generation 3, Tobi_plays's turn in Connect Four:
- * the inspection keeps the accessible structure only (an excerpt).
- */
 export const SNAPSHOT: Inspection = {
   capturedAtMs: Date.parse('2026-03-14T11:59:50.000Z'),
   generation: 3,
@@ -364,7 +339,6 @@ export const SNAPSHOT: Inspection = {
   ],
 };
 
-/** The detail read for one Synthetic User; `overrides` shapes its state. */
 export function userDetail(
   overrides: Partial<SyntheticUserDetail> = {}
 ): SyntheticUserDetail {

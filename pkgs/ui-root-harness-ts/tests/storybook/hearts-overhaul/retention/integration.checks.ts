@@ -1,4 +1,4 @@
-// @io-wall-ok — verifies the exact files retained by the CI evidence uploader.
+// @io-wall-ok
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { auditHearts, captureHearts, openHearts } from '../evidence';

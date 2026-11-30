@@ -83,8 +83,6 @@ describe('specUnits', () => {
 });
 
 describe('a planned model', () => {
-  // Three games; traces 1 and 4 of ten take every bound action; two pinned
-  // histories; a determinism check replaying its trace twice.
   const plan: ReplayPlan = {
     seed: '0x2a',
     traces: 10,
@@ -98,9 +96,7 @@ describe('a planned model', () => {
     units.reduce((total, unit) => total + unit.replays![profile], 0);
 
   test('counts the replays the gate runs for every variant, not the draw', () => {
-    // Per game: the two covering traces, the two histories, the check twice.
     expect(sliceReplays(plan, 'pr', { index: 0, count: 1 })).toBe(3 * 6);
-    // Nightly adds the eight other traces, each for one game in turn.
     expect(sliceReplays(plan, 'nightly', { index: 0, count: 1 })).toBe(
       3 * 6 + 8
     );
@@ -131,7 +127,6 @@ describe('a planned model', () => {
 
   // regression: nightly-model-replays-overfill-one-file
   test('a model drawing far more traces than it covers splits its nightly replays to fit a part', () => {
-    // Hearts' secret choices: 128 drawn traces, two of them covering.
     const wide: ReplayPlan = {
       seed: '0x67932',
       traces: 128,
@@ -169,7 +164,6 @@ describe('a planned model', () => {
     const units = plannedModelUnits('specs/games/secret-choices.qnt', heavy);
     expect(light.length).toBe(3);
     expect(units.length).toBe(9);
-    // Every replay still runs once, in each profile.
     expect(sum(units, 'pr')).toBe(sum(light, 'pr'));
     expect(sum(units, 'nightly')).toBe(133);
     for (const unit of units) {
@@ -178,7 +172,6 @@ describe('a planned model', () => {
       expect(partLoad([unit]).nightly).toBeLessThanOrEqual(
         PART_REPLAYS * NIGHTLY_REPLAY_SCALE
       );
-      // The gate's load of a file is its replays, whatever they cost nightly.
       expect(partLoad([unit]).load).toBe(TRACE_WEIGHT * unit.replays!.pr);
     }
     expect(plannedModelFiles(heavy)).toBe(units.length);
@@ -188,7 +181,6 @@ describe('a planned model', () => {
     expect(specUnits('specs/g/m.qnt', '', 64, plan)).toEqual(
       plannedModelUnits('specs/g/m.qnt', plan)
     );
-    // Unplanned, a model stays the fixed draw it always was.
     expect(specUnits('specs/g/m.qnt', '', 1, null)).toEqual(
       specUnits('specs/g/m.qnt', '', 1)
     );
@@ -333,7 +325,6 @@ describe('partOf', () => {
   });
 });
 
-// regression: chess-model-preparation-timeout
 test('preparation retains every draw and bounds the workers for the combined chess suite', () => {
   const draws = [
     [96, 14],

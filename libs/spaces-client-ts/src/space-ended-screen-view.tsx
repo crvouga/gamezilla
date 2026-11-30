@@ -29,8 +29,6 @@ export function SpaceEndedScreenView(
     const username = props.hostName;
     return username.length > 0 ? t`${label}, hosted by ${username}` : label;
   };
-  // One centred unit, the screen's title in it: what happened heads it,
-  // and the space is named in full under it, which a header would cut.
   return (
     <ContentScreen
       screenId="space-ended"

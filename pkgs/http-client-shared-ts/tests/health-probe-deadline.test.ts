@@ -2,7 +2,6 @@ import { expect, test } from 'bun:test';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
 import { createHealthOriginAvailability } from '@pkgs/http-client-shared-ts/origin-availability';
 
-// regression: stalled-response-keeps-choice-working
 test('a stalled health probe stops waiting and can recover on a later probe', async () => {
   const { clock, timers } = createHarnessClock();
   let working = false;

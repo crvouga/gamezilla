@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { gameCommandArgs, runGameCommand } from './game-command';
 import { chooseSetup, insertMultiplayerSetup } from './multiplayer-setup';
 
-/** A person chooses their private setup for a matched game, once. */
 export const chooseMultiplayerSetupMutation = defineMutation({
   name: 'chooseMultiplayerSetup',
   requiresOnline: true,

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import type { BreakpointName } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { getBreakpoint } from '@pkgs/ui-root-shared-ts/breakpoints';
 import { COLOR_PALETTE } from '@pkgs/ui-root-shared-ts/color-palette';
@@ -34,24 +33,17 @@ export type ThemeLayout = {
   height: number;
 };
 
-/** Stable design tokens independent of container size. */
 export type ThemeTokens = {
-  /** Palette-shaped map of `var(--ui-color-*)` references. */
   colors: ColorTokens;
-  /** Resolved colors for contrast calculations, canvas and SVG. */
   palette: ColorTokens;
   fonts: FontStacks;
-  /** Global casing for UI-chrome `Text` variants. */
   textCasing: TextCasing;
   motion: MotionTokens;
-  /** Elevation uses `var(--ui-elevation-N)`. */
   elevation: (level: ElevationLevel) => ElevationStyle;
 };
 
-/** Layout metrics — track resize / orientation of the theme host. */
 export type ThemeLayoutValue = {
   layout: Accessor<ThemeLayout>;
-  /** Current layout bucket from host width. */
   breakpoint: Accessor<BreakpointName>;
 };
 
@@ -80,7 +72,6 @@ export type ThemeProviderProps = {
   children: JSX.Element;
 };
 
-/** Host overrides for `--ui-font-*`. Omitted when the caller keeps defaults. */
 function themeFontStyle(
   overrides: Partial<FontStacks> | undefined,
   merged: FontStacks
@@ -123,8 +114,6 @@ function createHostLayout(
  * @summary Provide theme tokens and responsive layout context
  */
 export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
-  // Static options: `fonts`, `textCasing` and `fixedLayout` are read once by
-  // design, so a later change to them is ignored.
   const fixed = untrack(() => ({
     fonts: props.fonts,
     textCasing: props.textCasing,
@@ -175,7 +164,6 @@ export function ThemeProvider(props: ThemeProviderProps): JSX.Element {
   );
 }
 
-/** Design tokens only — never re-runs on container resize. */
 export function useThemeTokens(): ThemeTokens {
   const ctx = useContext(ThemeTokensContext);
   if (ctx === null) {
@@ -186,20 +174,14 @@ export function useThemeTokens(): ThemeTokens {
   return ctx;
 }
 
-/** Layout metrics — track resize / orientation. */
 export function useThemeLayout(): ThemeLayoutValue {
   return useContext(ThemeLayoutContext);
 }
 
-/**
- * The element the nearest theme draws the app in: everything the app shows
- * on screen, with its theme. `undefined` before it mounts or outside one.
- */
 export function useThemeHost(): Accessor<HTMLElement | undefined> {
   return useContext(ThemeHostContext);
 }
 
-/** Combined theme; prefer {@link useThemeTokens} when layout is unused. */
 export function useTheme(): Theme {
   return { ...useThemeTokens(), ...useThemeLayout() };
 }

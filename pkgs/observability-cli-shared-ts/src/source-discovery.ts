@@ -56,7 +56,6 @@ function candidate(value: unknown): ManifestCandidate | null {
   };
 }
 
-/** Picks the newest valid running-stack trace source, with a stable id tie-break. */
 export async function discoverLatestLocalTraceSource(
   manifests: ObjectStore
 ): Promise<LocalTraceSource | null> {
@@ -68,9 +67,7 @@ export async function discoverLatestLocalTraceSource(
     try {
       const parsed = candidate(JSON.parse(await text(object.body)));
       if (parsed !== null) found.push(parsed);
-    } catch {
-      // A partially-written or stale manifest is not a usable source.
-    }
+    } catch {}
   }
   found.sort(
     (a, b) =>

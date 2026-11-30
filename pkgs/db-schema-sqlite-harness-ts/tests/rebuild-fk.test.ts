@@ -37,8 +37,6 @@ describe('sqlite rebuild foreign keys', () => {
     const v1 = schemaWithNotes(true);
     await sqlite(v1, client).reconcile();
 
-    // The schema declaration owns the table and columns; add the legacy FK
-    // constraint exactly as an existing host table would have been provisioned.
     await client.run(raw(`DROP TABLE legacy_notes`));
     await client.run(
       raw(

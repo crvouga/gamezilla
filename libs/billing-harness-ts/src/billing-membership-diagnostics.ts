@@ -15,7 +15,6 @@ async function membershipRows(db: SqlTx, accountId: string) {
   `);
 }
 
-/** Only lifecycle facts for a failing automated check, without payment details. */
 export async function billingMembershipDiagnostics(
   s: ProductHarness,
   actor: string

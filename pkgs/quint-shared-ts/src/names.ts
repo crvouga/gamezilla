@@ -1,14 +1,3 @@
-/**
- * The names a Quint spec declares, read statically so the glossary gate can
- * hold every product-facing identifier to the bounded context's ubiquitous
- * language (`specs/<domain>/ubiquitous-language.yml`).
- *
- * Only top-level declarations count — the module's own two-space-indented
- * `type` / `var` / `const` / `val` / `def` / `action` lines and the variants
- * of its sum types. Locals, parameters and `nondet` picks are the model's
- * working, not its vocabulary.
- */
-
 export type QuintDeclarationKind =
   | 'type'
   | 'variant'
@@ -22,26 +11,21 @@ export type QuintDeclarationKind =
 export type QuintDeclaration = {
   readonly name: string;
   readonly kind: QuintDeclarationKind;
-  /** 1-based source line. */
   readonly line: number;
 };
 
 export type QuintImport = {
-  /** As written: `events.*`, `events.GameEnded`. */
   readonly what: string;
-  /** As written: `../play/events`. */
   readonly from: string;
   readonly line: number;
 };
 
 export type QuintNames = {
-  /** The `module <name>` the file declares, or null. */
   readonly module: string | null;
   readonly imports: readonly QuintImport[];
   readonly declarations: readonly QuintDeclaration[];
 };
 
-/** Blank comments and strings out, keeping line numbers and columns. */
 function blankNoise(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
@@ -53,14 +37,11 @@ const MODULE = /^module\s+([A-Za-z_]\w*)/m;
 const IMPORT = /^\s*import\s+([\w.*]+)(?:\s+as\s+\w+)?\s+from\s+"([^"]+)"/;
 const DECLARATION =
   /^ {2}(?:pure\s+)?(type|var|const|val|def|action|temporal)\s+([A-Za-z_]\w*)/;
-/** A line that ends a type's right-hand side: the next declaration or the module's `}`. */
 const TOP_LEVEL = /^ {0,2}\S/;
 
-/** Variants of a sum type's right-hand side, or none for an alias. */
 function variantsOf(rhs: string): readonly string[] {
   const body = rhs.trim();
   if (body.startsWith('{')) return [];
-  // Only a sum has a top-level `|`; drop payloads so their types don't count.
   let depth = 0;
   let flat = '';
   for (const ch of body) {
@@ -75,14 +56,12 @@ function variantsOf(rhs: string): readonly string[] {
     .filter((name): name is string => name !== undefined);
 }
 
-/** A sum type's variants, where each is first written after line `from`. */
 function typeVariants(
   lines: readonly string[],
   from: number
 ): readonly QuintDeclaration[] {
   const head = lines[from] ?? '';
   if (!head.includes('=')) return [];
-  // The right-hand side runs to the next top-level line.
   let rhs = head.slice(head.indexOf('=') + 1);
   for (
     let end = from + 1;
@@ -103,7 +82,6 @@ function typeVariants(
 export function quintNames(source: string): QuintNames {
   const clean = blankNoise(source);
   const lines = clean.split('\n');
-  // Raw lines keep the import path (strings are blanked in `clean`).
   const raw = source.split('\n');
   const imports: QuintImport[] = [];
   const declarations: QuintDeclaration[] = [];

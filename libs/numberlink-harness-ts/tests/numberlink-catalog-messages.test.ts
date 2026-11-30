@@ -8,9 +8,6 @@ const CATALOG = join(
 );
 
 // regression: numberlink-drawing-messages-missing-from-catalog
-// Production looks messages up by hashed id; a message missing from the
-// catalog renders the hash instead of English. The drawing status, saved
-// progress and cancel messages shipped without catalog entries.
 test('the drawing messages a player reads are in the translation catalog', () => {
   const catalog = readFileSync(CATALOG, 'utf8');
   for (const message of [

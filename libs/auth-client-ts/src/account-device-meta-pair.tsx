@@ -7,7 +7,6 @@ export type AccountDeviceMetaPairProps = {
   valueAtom: JSX.Element;
 };
 
-/** Long values (timestamps, versions) wrap instead of ending at one line. */
 const VALUE_LINES = 4;
 
 /** Detail row — label on the left, atom-rendered value right-aligned. */

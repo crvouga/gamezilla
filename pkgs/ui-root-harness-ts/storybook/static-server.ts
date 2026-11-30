@@ -1,4 +1,4 @@
-// @io-wall-ok — test-owned static Storybook server; Playwright owns cleanup
+// @io-wall-ok
 import { resolve, sep } from 'node:path';
 import { storybookTestNetwork } from './network';
 

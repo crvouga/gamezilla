@@ -1,10 +1,13 @@
 # CI stage policy
 
-The PR gate checks affected work, and it is the only gate before production:
-Release ships what merged without verifying it again (owner decision,
-2026-11-28). Nightly owns integration, the critical browser journeys, the broad
-Storybook matrix and the deep checks. Each stage reuses successful Turbo results
-for identical inputs.
+The [mandatory delivery practices and audit](CD_PRACTICES.md) define the required
+contract. This document records the current implementation and its known gaps.
+It does not establish compliance or authorize exceptions.
+
+The current PR gate checks affected work. Release ships what merged without
+testing it again. Nightly currently owns integration, critical browser journeys,
+the broad Storybook matrix, and deep checks. Each stage reuses successful Turbo
+results for identical inputs.
 
 | Pull-request task | Why it cannot wait |
 | --- | --- |
@@ -12,11 +15,12 @@ for identical inputs.
 | Affected unit tests | Run short source-only unit tests of the change. Overflow runs in Nightly. |
 | `verify:secrets` | A credential that reaches `main` has leaked. |
 | `verify:actionlint` | A workflow that does not parse cannot run Release, so nothing would report it. |
+| Changed source files | The [source comment check](../libs/tools-harness-ts/scripts/verify-source-comments.ts) and [configuration check](../libs/tools-harness-ts/scripts/config-comments.py) enforce the repository’s comment policy before the affected package checks run. |
 
-Accepted cost: a pull request that breaks a check it skips merges green and
-ships. Release's smoke check and automatic rollback catch a Worker that does not
-serve; Nightly and Health catch the rest after the fact. To prove a change
-before merging, dispatch the whole gate on the branch: `gh workflow run verify-nightly.yml -f group=gate
+Compliance gap: a pull request that breaks a check it skips can merge green and
+ship. Smoke checks and later Nightly or Health runs do not replace the missing
+pre-production evidence. A branch diagnostic can expose failures during
+remediation: `gh workflow run verify-nightly.yml -f group=gate
 --ref <branch>`.
 
 ## Workflow audit
@@ -30,16 +34,17 @@ before merging, dispatch the whole gate on the branch: `gh workflow run verify-n
 | Verify Nightly: daily at 10:23 UTC or manual dispatch | Complete catalog at nightly depth plus random, browser, visual, coverage and performance groups. Groups run independently. Manual `all` gives a complete verdict; individual groups give diagnostic verdicts. |
 | Health: daily at 06:41 UTC or manual dispatch | Live probes, critical journeys, infrastructure/repository drift and historical SLO checks. Releases nothing. Historical SLO debt cannot block a corrective release. |
 
-`verify:end` remains the required status. The main ruleset (verified PRs, not required to be up to date), SHA-pinned
-actions, fresh Ubuntu runners, read-only default token and protected production
-environment remain.
+`verify:end` remains the required status. The declared main ruleset requires
+verified PRs against current main with no bypass actors. SHA-pinned actions,
+fresh Ubuntu runners, a read-only default token, and the protected production
+environment remain. Infra applies the declarations after merge.
 
 ## Blocking check classification
 
 A mergeable change passes the affected PR checks. A released version must also
 answer `/api/health` with `{ "status": "ok" }` on the apex and API hosts within
 about a minute of taking all traffic, or Release redeploys the version it
-replaced. That is the whole release bar; it does not promise that every
+replaced. That is the current release bar; it does not establish that every
 feature, visual state or performance case is correct.
 
 Manual branch diagnostics retain the broad gate. Nightly runs repository-wide lint and type checking, unit and model suites, integration and the rotating browser corpus. Health runs the live probes, the critical journeys, full multiplayer games, feedback and indexing probes, and infrastructure drift against production.
@@ -95,7 +100,7 @@ trust to fork artifacts. Keep its scope restricted and rotate it through existin
 
 Rollback sends all traffic to an earlier version: Release does it automatically
 when the smoke check fails, and `gh workflow run deploy.yml -f rollback=true
-[-f version_id=<id>]` does it by hand with one Cloudflare API call from a job
+[-f version_id=<id>]` does it by hand with one Cloudflare traffic-change API call and health validation from a job
 that installs nothing from the workspace and has its own concurrency group
 (empty `version_id` is the newest earlier version no rollback moved away from). Each Release writes the released and previous version
 ids to its job summary. Migrations are expand-only, so an earlier version runs
@@ -109,11 +114,11 @@ deduplicated by Turbo, so a change executes only what its inputs reach. A change
 hub package reruns its dependents' gate tasks, sized into up to 64 shards. Superseded
 pending releases no longer consume deployment work.
 
-Accepted risk: a failure in any check a pull request skips, merge interactions, live
-environment failures and findings only the nightly-only groups make may reach
-production; nightly intentionally does not become a release gate. The smoke
-check with automatic rollback, assigned triage and pinned gate regressions close
-that loop.
+Unresolved compliance gap: checks omitted before deployment, merge interactions,
+live environment failures, and findings from nightly-only groups can reach
+production. Automatic rollback and later triage reduce the damage but do not
+satisfy the missing pre-production criteria. Remediation follows
+[the mandatory delivery practices](CD_PRACTICES.md#remediation-order).
 
 ## Authoritative references
 

@@ -1,6 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// regression: compact-word-tile-values-unavailable
 for (const width of [390, 768, 1440]) {
   test(`storybook integration: word tile value readout is legible at ${width}/dark`, async ({
     page,
@@ -31,7 +30,6 @@ async function checkReadout(page: Page, width: number) {
   const tile = await occupied.boundingBox();
   if (tile === null) throw new Error('Committed tile is missing');
   await page.mouse.click(tile.x + tile.width / 2, tile.y + tile.height / 2);
-  // A short visible line; the square's whole name stays for listeners.
   await expect(details.locator('[aria-hidden="true"]')).toHaveText('g8 · C 3');
   await expect(details).toContainText(label);
   expect(

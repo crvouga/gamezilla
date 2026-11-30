@@ -5,7 +5,6 @@ import { deviceMemberIdOf } from '@libs/harness-ts/identity';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { askToJoinWithoutAnswer } from './space-join-interruption';
 
-/** A fixture precondition: the real service accepted this person's join. */
 async function joinAccepted(
   s: ProductHarness,
   actorId: string,
@@ -22,7 +21,6 @@ async function joinAccepted(
   return rows.length === 1;
 }
 
-/** Accept through the mutation port, lose its answer, then keep the device offline. */
 export const joinBeforeLosingAnswer = scenarioAction({
   name: 'joinBeforeLosingAnswer',
   act: async (s, actorId: string, link: string) => {
@@ -38,7 +36,6 @@ export const joinBeforeLosingAnswer = scenarioAction({
       }
     );
     await Promise.resolve(partition.act(s, actorId));
-    // The real HTTP deadline aborts the held answer. The durable mutation remains queued.
     await s.session.advanceTime(11_000);
     s.harness.net.releaseHttp(actorId, '/api/mutations');
   },

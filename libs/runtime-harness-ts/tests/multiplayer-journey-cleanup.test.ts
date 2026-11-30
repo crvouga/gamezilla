@@ -1,8 +1,3 @@
-/**
- * Every device a multiplayer journey searches on retires its search when the
- * scenario closes. The live pool is shared: a search left waiting is the next
- * person's opponent, and that game is aborted when nobody plays its first move.
- */
 import { expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import type {
@@ -25,7 +20,6 @@ const SEARCHES = new Set([
   'startMultiplayerSearch',
 ]);
 
-/** Records what each device does; gestures never run, cleanups are kept. */
 function recordingHost(): {
   readonly host: JourneyHost;
   readonly searched: Set<Device>;

@@ -1,4 +1,3 @@
-/** Installed before app startup so a handled crash retains its exception in evidence. */
 export const LIVE_CRASH_EVIDENCE_SCRIPT = `
   document.addEventListener('product-crash', (event) => {
     const error = event.detail;

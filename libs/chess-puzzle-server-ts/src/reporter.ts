@@ -63,7 +63,6 @@ export class PuzzleSeedReporter {
     this.#tty = args.pretty === true && process.stderr.isTTY === true;
   }
 
-  /** Human heading / machine `log.info` when not pretty. */
   phase(title: string, detail?: Record<string, unknown>): void {
     if (this.#tty) {
       const time = new Date(this.#now()).toLocaleTimeString(undefined, {
@@ -85,7 +84,6 @@ export class PuzzleSeedReporter {
     this.#logger.info(title, detail);
   }
 
-  /** Throttled download bytes (TTY: one `\r` line). */
   downloadProgress(args: {
     receivedBytes: number;
     totalBytes: number | null;
@@ -111,7 +109,6 @@ export class PuzzleSeedReporter {
     });
   }
 
-  /** End the in-place download line so following logs start clean. */
   endDownloadProgressLine(): void {
     if (this.#tty && this.#downloadLineActive) {
       writeErr('\n');
@@ -119,7 +116,6 @@ export class PuzzleSeedReporter {
     }
   }
 
-  /** CSV parse row count (TTY: `\r` line). */
   parseProgress(parsedRows: number): void {
     if (this.#tty) {
       this.#parseLineActive = true;
@@ -138,7 +134,6 @@ export class PuzzleSeedReporter {
     }
   }
 
-  /** Structured batch line (always also `log.info` for CI). */
   batchSummary(msg: string, detail: Record<string, unknown>): void {
     if (this.#tty) {
       writeErr(`\n${ansi.yellow}▸ ${msg}${ansi.reset}`);

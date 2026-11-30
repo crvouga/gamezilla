@@ -6,7 +6,6 @@ import { GameSetupPanel } from '@pkgs/ui-root-client-ts/game-setup-panel';
 import type { JSX } from '@solidjs/web';
 import { createSignal, For } from 'solid-js';
 
-/** Illustrative play surface; no game implementation or product dependency. */
 export function ScreenExampleBoard(): JSX.Element {
   const [selected, setSelected] = createSignal<number[]>([]);
   return (

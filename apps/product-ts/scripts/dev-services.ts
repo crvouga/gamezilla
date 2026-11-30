@@ -1,14 +1,4 @@
-// @io-wall-ok — tools composition root.
-
-/**
- * The stack, one service per process.
- *
- * Each entry is what the Turborepo task `dev:<name>` runs (`dev-service.ts`):
- * start one service on the port the plan gave it, waiting first for the ones
- * it talks to. Turborepo is the only thing that runs them side by side; the
- * same starters boot a whole stack in one process for a test run
- * (`boot-stack.ts`).
- */
+// @io-wall-ok
 
 import type { ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
@@ -36,24 +26,19 @@ import {
 export type ServiceContext = {
   readonly plan: StackPlan;
   readonly repoRoot: string;
-  /** What another service published; null when the stack runs without it. */
   need<K extends ServiceName>(name: K): Promise<StackServices[K] | null>;
 };
 
 export type RunningService<T> = {
-  /** What dependents are told once this service can serve. */
   readonly value: T;
-  /** Processes this service is made of: when one exits, so has the service. */
   readonly children?: readonly ChildProcess[];
   stop(): Promise<void>;
 };
 
-/** Null when the stack's options turn the service off. */
 type Service<K extends ServiceName> = (
   context: ServiceContext
 ) => Promise<RunningService<StackServices[K]> | null>;
 
-/** A service every stack has: its absence is a broken boot, not an option. */
 async function required<K extends ServiceName>(
   context: ServiceContext,
   name: K
@@ -63,7 +48,6 @@ async function required<K extends ServiceName>(
   return value;
 }
 
-/** The web process owns its assets independently of the API process. */
 export function createWebStarter(spawnWeb: typeof startWeb): Service<'web'> {
   return async (context) => {
     const { plan } = context;
@@ -92,7 +76,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
       skipLocalSeed: plan.options.skipLocalSeed,
     });
     try {
-      // Before the service is announced: no worker may claim a lease first.
       await configureLocalPopulation(
         postgres.url,
         plan.options.syntheticPopulationWorkers
@@ -161,7 +144,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     };
   },
 
-  /** The API: N instances of the production Worker behind one balancer. */
   async server(context) {
     const { plan } = context;
     const [postgres, openai, s3, observability, idp, billing] =
@@ -179,7 +161,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
       apiOrigin: plan.apiOrigin,
       idpEnv: {
         ...idp.apiEnv,
-        // Administration is served by this API, so it reads the roster too.
         ...(await localAdminEnv(postgres.databaseUrl, idp.adminIdentities)),
       },
       billing,
@@ -187,7 +168,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
       infraEnv: infraEnv({
         databaseUrl: postgres.databaseUrl,
         openAiUrl: openai.url,
-        // The dev server archives bug reports itself (`bun feedback --list`).
         gitHubUrl: null,
         s3Endpoint: s3?.endpoint ?? null,
         observability,
@@ -242,11 +222,9 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     return { value: { workers }, children, stop };
   },
 
-  /** The product web app (`/`, `/simulator`): Vite itself. */
   web: createWebStarter(startWeb),
 };
 
-/** Start `name`; null when the stack's options turn it off. */
 export function startService<K extends ServiceName>(
   name: K,
   context: ServiceContext

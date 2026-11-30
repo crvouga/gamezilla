@@ -1,7 +1,3 @@
-/**
- * Dual-backend contract: same {@link runKvContractTests} against mockingbird-postgres
- * via {@link KvImplPostgres}.
- */
 import { afterAll, beforeAll, describe } from 'bun:test';
 import { KvImplPostgres } from '@pkgs/kv-postgres-shared-ts/impl-postgres';
 import { runKvContractTests } from '@pkgs/kv-root-shared-ts/kv-contract';

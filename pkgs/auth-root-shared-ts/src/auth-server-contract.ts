@@ -1,44 +1,26 @@
-/**
- * The server auth port's contract, as a test suite every adapter runs.
- *
- * The product treats every auth service the same way: it hands the service a
- * bearer, gets back a user id in the service's namespace, and reads that
- * user's sign-in methods. This suite is how that stays true — each adapter
- * package calls {@link describeAuthServerContract} with a harness over its
- * own service, and the assertions are identical for all of them.
- */
 import { describe, expect, test } from 'bun:test';
 
 import type { AuthProvider, AuthProviderModule } from './auth-provider-module';
 import type { OauthProviderId } from './sign-in-method';
 import { isSignInMethodId } from './sign-in-method';
 
-/** A person the harness signs in, as the provider would vouch for them. */
 export type ContractPerson = {
   readonly provider: OauthProviderId;
-  /** The subject at that provider. */
   readonly subject: string;
   readonly email: string;
   readonly name: string;
 };
 
-/** A session the harness minted for a {@link ContractPerson}. */
 export type ContractSession = {
-  /** The bearer a client would send. */
   readonly token: string;
   readonly externalUserId: string;
 };
 
-/** A service, as far as the contract needs to drive one. */
 export type AuthServerContractHarness = {
   readonly module: AuthProviderModule;
-  /** The service built by `module.create` over the harness's configuration. */
   readonly provider: AuthProvider;
-  /** Sign `person` in the way a client would, returning the minted session. */
   signIn(person: ContractPerson): Promise<ContractSession>;
-  /** End `session` at the service (a sign-out). */
   signOut(session: ContractSession): Promise<void>;
-  /** Move the service's clock past every session's lifetime. */
   expireSessions(): Promise<void>;
   close(): Promise<void>;
 };

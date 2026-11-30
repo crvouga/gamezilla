@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import type { LocalizedString } from '@pkgs/i18n-shared-ts/localized-string';
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
@@ -55,7 +53,6 @@ export function SelectTrigger<T extends SelectValue>(
   return (
     <SelectParts.Trigger
       onPointerDown={(event) => {
-        // The modal covers the trigger. Open on click so the release still lands on it.
         if (event.button === 0 && event.pointerType === 'mouse')
           event.preventDefault();
       }}

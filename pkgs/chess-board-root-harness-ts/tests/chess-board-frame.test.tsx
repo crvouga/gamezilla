@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,14 +14,12 @@ const TOKENS = new Map(
   ].map(([, name, value]) => [name, value?.trim()])
 );
 
-/** A stylesheet with every design token replaced by the value it resolves to. */
 function resolved(path: string): string {
   return readFileSync(path, 'utf8').replace(
     /var\((--ui-[\w-]+)\)/g,
     (token, name: string) => TOKENS.get(name) ?? token
   );
 }
-/** The px length a declaration in a resolved stylesheet section sets. */
 function px(css: string, pattern: RegExp): number {
   const value = css.match(pattern)?.[1];
   if (value === undefined) throw new Error(`no match for ${pattern}`);
@@ -33,13 +29,11 @@ function px(css: string, pattern: RegExp): number {
   return length;
 }
 
-/** The rule body of the first rule after `selector`. */
 function ruleAfter(css: string, selector: string): string {
   const rule = css.slice(css.indexOf(selector));
   return rule.slice(0, rule.indexOf('}'));
 }
 
-/** Minimum width at which the opt-in outside frame has room for its labels. */
 const PLAYING_QUERY = '@container chess-frame (min-width: 280px) {';
 
 function labels(container: HTMLElement): readonly string[][] {
@@ -48,9 +42,7 @@ function labels(container: HTMLElement): readonly string[][] {
   );
 }
 
-// regression: chessboard-phone-coordinates-minute — on a 358px phone board
-// the corner labels were capped at what a square's corner holds (~9px),
-// still minute: a phone-sized board labels its edges outside the squares.
+// regression: chessboard-phone-coordinates-minute
 test('the frame labels ranks down its edge and files along its foot, from the viewer side', () => {
   const white = render(() => (
     <ChessBoardFrame orientation="white">
@@ -87,18 +79,13 @@ test('requesting an outside frame shows its labels once it has room and hides th
   );
   expect(frame).toContain(PLAYING_QUERY);
   expect(frame).not.toContain('max-width: 479px');
-  // Legible labels, whatever size the design picks above that floor.
   expect(px(frame, /font-size:\s*([^;]+);/)).toBeGreaterThanOrEqual(12);
   const corner = board.slice(board.indexOf(PLAYING_QUERY));
   expect(board.indexOf(PLAYING_QUERY)).toBeGreaterThan(-1);
   expect(corner).toMatch(/\.coords\s*\{\s*display:\s*none;/);
 });
 
-// regression: chess-board-inset-from-seats — the rank labels stood in a
-// 20px gutter inside the board's column, so the squares started 20px in
-// from the player bars above and below them. The frame marks that gutter,
-// and a game's board stage starts its seats past it: the bars and the
-// squares share both edges, and the labels stand out in the margin.
+// regression: chess-board-inset-from-seats
 test('the frame marks its labels gutter, and the stage starts its seats past it', () => {
   const view = render(() => (
     <ChessBoardFrame orientation="white">
@@ -112,8 +99,6 @@ test('the frame marks its labels gutter, and the stage starts its seats past it'
     join(SRC, 'chess-board-frame/chess-board-frame.module.css')
   );
   const playing = frame.slice(frame.indexOf(PLAYING_QUERY));
-  // The seats start exactly one labels gutter (the ranks' track and the
-  // gap after it) in, so they share the squares' edge.
   const gutter =
     px(playing, /grid-template-columns:\s*([^\s;]+) minmax\(0, 1fr\);/) +
     px(playing, /column-gap:\s*([^;]+);/);
@@ -126,12 +111,7 @@ test('the frame marks its labels gutter, and the stage starts its seats past it'
   expect(px(rule, /margin-inline-start:\s*([^;]+);/)).toBe(gutter);
 });
 
-// regression: chess-board-inset-from-title — wide, the squares still began
-// 20px in from the screen's title, the rank labels' gutter standing inside
-// the board's column at its start. Wide, the ranks now stand at the
-// board's end edge: the squares start at the column's edge, under the
-// title, and the seats end short of the gutter instead. A phone keeps the
-// ranks at the start.
+// regression: chess-board-inset-from-title
 test('wide, the ranks stand at the end, the squares under the title', () => {
   const view = render(() => (
     <ChessBoardFrame orientation="white" ranks="end">
@@ -151,7 +131,6 @@ test('wide, the ranks stand at the end, the squares under the title', () => {
   expect(playing).toMatch(
     /\.frame\[data-ranks="end"\] \.ranks \{\s*grid-column: 2;/
   );
-  // The seats end exactly one labels gutter short of the frame's end edge.
   const gutter =
     px(
       playing,

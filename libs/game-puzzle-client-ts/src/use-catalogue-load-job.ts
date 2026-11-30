@@ -20,11 +20,6 @@ import { useCatalogueLoadStop } from './use-catalogue-load-stop';
 import { useCatalogueSourceUpload } from './use-catalogue-source-upload';
 import { useSavedCatalogueSource } from './use-saved-catalogue-source';
 
-/**
- * One game's catalogue load on this device: the person's permission, the
- * saved file, an upload of a chosen one, and the load's synced progress,
- * started and stopped through mutations.
- */
 export function useCatalogueLoadJob(offer: CatalogueSourceOffer) {
   const decision = useDecision(PERMISSION.puzzlesManage);
   const connection = useSyncEngine();

@@ -1,17 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * Product client root — `ClientEnvProvider` is applied by `createClient`.
- * Rendered as the router's root layout, so `props.children` is the route outlet.
- * Production and harnesses mount the same component; embedded hosts (multi-App
- * product-harness) get a memory history from `createClient` instead of the URL.
- *
- * Paint order (low-end Android): AppFrame chrome → session/SQLite. Nothing
- * gates the frame: fonts swap in (`font-display: swap`) and sync boot shows
- * {@link BootLoadingShell} inside it (see README.md). Anything a
- * sub needs painted above the SQLite gate — an unread-count root, a game
- * registry — is its `chrome` contribution, mounted by `AppProvidersSession`.
- */
-
 import { reportAppUsable } from '@libs/app-env-client-ts/browser-boundaries';
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
 import { GlobalMenuIdentityRoot } from '@libs/app-env-client-ts/global-menu-identity-context';
@@ -46,7 +32,6 @@ export type ProductAppProps = {
   readonly children: JSX.Element;
 };
 
-/** What the app tells a person wherever they are: offline, or out of reach. */
 function AppStatus(): JSX.Element {
   return (
     <StackHorizontal align="center" gap="sm">
@@ -56,11 +41,6 @@ function AppStatus(): JSX.Element {
   );
 }
 
-/**
- * The opening carries only what the first screen needs; each sub loads the
- * rest once the app is on screen, before a person reaches it. That is also
- * the moment the app is usable: its tabs, not the opening's, answer a tap.
- */
 function PrefetchAfterOpening(): JSX.Element {
   const subs = useAppSubs();
   const opening = useBrowserOpening();
@@ -80,8 +60,6 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
   const subs = useAppSubs();
   const availability = originAvailabilityFor(env);
   const navigate = useNavigate();
-  // A fresh page leaves the crash behind. Embedded Apps share one page, so
-  // they move their own in-memory router and re-render instead.
   const goToSpaces = (reset: () => void): void => {
     if (!props.embedded) {
       openAppAt('/');
@@ -125,7 +103,6 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
                     >
                       <AppFrame header={<AppBarHost />}>
                         <AppProvidersSession>
-                          {/* Lazy routes load their chunk behind one loading state. */}
                           <Loading fallback={<BootLoadingShell />}>
                             <OpeningContent>
                               <PrefetchAfterOpening />

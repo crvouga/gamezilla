@@ -1,9 +1,4 @@
 // @io-wall-ok
-/**
- * Wall browser device adapters — the only module that reads `window`,
- * `document`, and `navigator` for device ports. Composition roots call these
- * once and inject the resulting ports.
- */
 
 import type { ClipboardPort } from '@pkgs/device-shared-ts/clipboard';
 import type { HapticsPort } from '@pkgs/device-shared-ts/haptics';
@@ -37,7 +32,6 @@ function browser(): BrowserGlobals {
   return globalThis as unknown as BrowserGlobals;
 }
 
-/** Vibration API when present (mobile browsers); silent elsewhere. */
 export function wallWebHaptics(): HapticsPort {
   const nav = browser().navigator;
   const vibrate = nav?.vibrate;
@@ -77,7 +71,6 @@ export function wallWebAppLifecycle(): AppLifecycle {
   });
 }
 
-/** Async Clipboard API; rejects when the browser has no clipboard surface. */
 export function wallWebClipboard(): ClipboardPort {
   return {
     writeText: (text) => {

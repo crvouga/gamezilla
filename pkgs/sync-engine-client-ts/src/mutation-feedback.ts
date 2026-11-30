@@ -5,7 +5,6 @@ import type {
 } from './mutation-status';
 import type { SyncEngine, WatchSubscription } from './sync-engine-port';
 
-/** The queue retains completed choices, so feedback survives route and app reopening. */
 export function watchMutationFeedback(
   watch: SyncEngine['watch'],
   clientId: string,

@@ -143,8 +143,6 @@ export async function newestPaymentRefund(
 export const agePaymentRetention = scenarioAction({
   name: 'agePaymentRetention',
   act: async (s, accountId: string) => {
-    // regression: payment-retention-fixture-renewals
-    // Age existing evidence without creating seven years of new renewals.
     for (const { provider, subscriptions } of await subscriptionsEverywhere(
       s,
       accountId
@@ -199,8 +197,6 @@ export const makeMembershipPayment = scenarioAction({
         : payment.latest_charge?.id;
     if (chargeId === undefined)
       throw new Error('The provider did not capture a membership payment');
-    // regression: membership-payment-evidence-settlement
-    // A previous renewal's evidence cannot settle this newly captured charge.
     await pollUntil(
       s,
       async () =>

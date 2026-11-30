@@ -19,20 +19,10 @@ import {
   roomsByFriend,
 } from './friends-playing-now';
 
-/**
- * Story people share one id each with the space fixtures
- * (`spaces-story.example.tsx`), so a person wears the same face in every
- * story: friends, search, the inbox and a space.
- */
 function personId(suffix: string): string {
   return `5a1e0000-0000-4000-8000-0000000000${suffix}`;
 }
 
-/**
- * A friend with the default face every profile is seeded with
- * (`synced: false` for one whose profile has not reached this device, which
- * shows their initials).
- */
 function friend(
   suffix: string,
   username: string,
@@ -49,11 +39,6 @@ function friend(
   };
 }
 
-/**
- * The signed-in viewer's (avery's) friends, newest first: never the viewer
- * themselves. An active player's circle: a dozen people, about half of them
- * in a room right now, one whose profile has not reached this device yet.
- */
 const FRIENDS: readonly Friend[] = [
   friend('02', 'jordan_plays', '2026-08-03T12:00:00.000Z'),
   friend('03', 'morgan', '2026-04-12T09:15:00.000Z'),
@@ -74,13 +59,6 @@ function friendNamed(username: string): Friend {
   return found;
 }
 
-/**
- * The rooms friends are in right now, as the space fixtures name them:
- * jordan_plays hosts "Friday chess" (robin_42 and theo with them), sam
- * hosts "Quick connect four" (priya_k with them) — the rooms their invites
- * in the inbox name — and morgan hosts a space with no name of its own,
- * which goes by theirs.
- */
 function storyRooms(): readonly PlayingRoom[] {
   return [
     {
@@ -114,16 +92,10 @@ function storyRooms(): readonly PlayingRoom[] {
   ];
 }
 
-/** Who is in a live space right now: the room each is in, and whether they host it. */
 const LIVE = roomsByFriend(storyRooms());
 
-/** The list as the container orders it: by room (hosts first), then the rest. */
 const LIVE_FIRST: readonly Friend[] = liveFriendsFirst(FRIENDS, LIVE);
 
-/**
- * People who asked avery to be friends and are waiting on an answer (one
- * more avery sent is still waiting on them).
- */
 const ASKERS: readonly Friend[] = [
   friend('16', 'quinn', '2026-11-03T09:00:00.000Z'),
   friend('17', 'dana_r', '2026-11-01T18:00:00.000Z'),

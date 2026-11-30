@@ -1,17 +1,3 @@
-/**
- * Per-variant evidence: a spec its host runs once per variant (a shared game
- * specification, once per game) is decided per variant cell, each by its own
- * verdict — `scenario:<scenario> [<variant>]` for a feature, any obligation
- * `… [<variant>]` of the layer for a model, whose traces are dealt out among
- * the variants. Which variants a spec needs is what its host declared
- * (`@pkgs/conformance-shared-ts/variants`), never inferred from the evidence, so
- * one variant's verdict never stands for another's.
- *
- * A cell is `passed`, `failed`, `stale` (its only verdict is from another
- * text of the spec), `required but missing` (no verdict at all), or
- * `not applicable` (a variant the spec does not need). Pure.
- */
-
 import type {
   Layer,
   Obligation,
@@ -21,11 +7,8 @@ import type { SpecVariants } from '@pkgs/conformance-shared-ts/variants';
 
 export const key = (layer: Layer, id: string): string => `${layer}\n${id}`;
 
-/** What one spec's evidence says, by `key`. */
 export type VariantEvidence = {
-  /** Null when nothing is fresh. */
   readonly fresh: ReadonlyMap<string, Obligation> | null;
-  /** Every obligation recorded only from another text of the spec. */
   readonly staleIds: ReadonlySet<string>;
 };
 
@@ -44,7 +27,6 @@ export type VariantCell = {
   readonly status: VariantStatus;
 };
 
-/** The layer a kind's per-variant runs record, or null when it runs once. */
 export function variantLayer(kind: SpecKind): Layer | null {
   if (kind === 'behavior') return 'system';
   if (kind === 'dynamics') return 'implementation';
@@ -54,16 +36,11 @@ export function variantLayer(kind: SpecKind): Layer | null {
 const tagged = (id: string, variant: string): boolean =>
   id.endsWith(` [${variant}]`);
 
-/** One verdict a variant needs: what it is called, and how it is found. */
 type Need = {
   readonly what: string;
   readonly matches: (k: string) => boolean;
 };
 
-/**
- * What `variant` needs: a verdict for every scenario of a feature, or any
- * verdict of the layer for a model.
- */
 function needsOf(
   layer: Layer,
   scenarios: readonly string[] | null,
@@ -122,15 +99,9 @@ function judge(
   return { status: 'passed', problems };
 }
 
-/**
- * Every problem of a varied spec's required cells: stale and missing
- * verdicts, each naming its variant. (A failing verdict is reported with
- * the spec's other failures.) A spec requiring no variant proves nothing.
- */
 export function variantProblems(input: {
   readonly path: string;
   readonly layer: Layer;
-  /** A feature's scenarios; null for a model. */
   readonly scenarios: readonly string[] | null;
   readonly evidence: VariantEvidence | undefined;
   readonly requirement: SpecVariants;
@@ -147,7 +118,6 @@ export function variantProblems(input: {
   );
 }
 
-/** Every cell of a varied spec: each variant there is, judged or not applicable. */
 export function variantCells(input: {
   readonly path: string;
   readonly kind: SpecKind;
@@ -172,7 +142,6 @@ export function variantCells(input: {
   }));
 }
 
-/** How many cells have each status, for the job log. */
 export function variantSummary(cells: readonly VariantCell[]): string {
   return VARIANT_STATUSES.map(
     (status) =>

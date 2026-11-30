@@ -1,8 +1,3 @@
-/**
- * The sequential focus order agrees with a model of HTML § 6.6.3 built from
- * the page's description alone, on random pages; and Tab / Shift+Tab walk it.
- */
-
 import { describe, expect, test } from 'bun:test';
 import {
   nextInFocusOrder,
@@ -38,7 +33,6 @@ function modelTabIndex(node: NodeSpec): number | null {
   return NATIVE.has(node.tag) ? 0 : null;
 }
 
-/** HTML's order, computed from the description: no DOM involved. */
 function modelOrder(nodes: readonly NodeSpec[]): string[] {
   const stops: { id: string; index: number; tabindex: number }[] = [];
   walk(nodes, false, (node, id, hiddenAbove) => {

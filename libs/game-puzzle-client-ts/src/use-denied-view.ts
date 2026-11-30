@@ -4,14 +4,8 @@ import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import type { Accessor } from 'solid-js';
 
-/** Stands in while there is nothing denied: it resolves to no copy or CTA. */
 const NOT_DENIED: Decision = { allowed: true, policyVersion: '' };
 
-/**
- * A decision resolved to the plain data a screen view's denied state takes,
- * or undefined while it allows (or there is none). Keeps the view mounted
- * when the decision flips, unlike a gate.
- */
 export function useDeniedView(props: {
   readonly decision: Decision | null;
   readonly icon?: IconComponent | undefined;

@@ -12,11 +12,6 @@ export function cfAccountId(): string {
   return (process.env['CLOUDFLARE_ACCOUNT_ID'] ?? '').trim();
 }
 
-/**
- * Probe whether the token has a specific Cloudflare permission by making a
- * real API call.  Returns `true` if the token has access (any non-403 status),
- * `false` if 403/unauthorized.
- */
 export async function probeCfPermission(
   headers: Record<string, string>,
   method: string,

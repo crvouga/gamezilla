@@ -51,9 +51,6 @@ export function ActiveSpaceBody(props: ActiveSpaceBodyProps): JSX.Element {
     },
   };
 
-  // The game choice stays while the host is offline. A first look waits
-  // until the host is known; once the menu has shown, a later check does
-  // not hide it.
   const gamesLoading = (): boolean =>
     connection() === 'loading' && engine.status().online && !keptMenu();
   const status = () => (gamesLoading() ? 'loading' : 'ready');

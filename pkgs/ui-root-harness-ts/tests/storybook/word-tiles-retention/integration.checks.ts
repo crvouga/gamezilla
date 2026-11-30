@@ -1,4 +1,4 @@
-// @io-wall-ok — verify real Playwright attachment persistence, without a browser.
+// @io-wall-ok
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { retainEvidence } from '../word-tiles/retained-evidence';

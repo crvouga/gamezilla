@@ -20,7 +20,6 @@ import {
 export type SpaceSetupTemplateExampleProps = SpaceExampleSpies & {
   game: SpaceExampleGameKey;
   role: SpaceRole;
-  /** Whether ana said she is ready. */
   ready: boolean;
   onReadyChange: (ready: boolean) => void;
   onStart: () => void;
@@ -28,7 +27,6 @@ export type SpaceSetupTemplateExampleProps = SpaceExampleSpies & {
   onGameAction: (id: string) => void;
 };
 
-/** bob's space while bob sets up `game`, seen by `role`. */
 export default function SpaceSetupTemplateExample(
   props: SpaceSetupTemplateExampleProps
 ): JSX.Element {

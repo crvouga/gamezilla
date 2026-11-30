@@ -31,7 +31,6 @@ export function connectRoomSimulation(options: {
   readonly rules: TurnGames;
   readonly clock: Clock;
   readonly timers: Timers;
-  /** The display's frames; absent, the document's own window. */
   readonly frames?: FrameScheduler;
   readonly createId: CreateId;
   readonly changed: (value: {
@@ -40,7 +39,6 @@ export function connectRoomSimulation(options: {
     stale: boolean;
   }) => void;
   readonly failed: (error: unknown) => void;
-  /** Which device steers each seat a person controls, as the room says. */
   readonly steered?: (steering: Readonly<Record<string, string>>) => void;
 }) {
   const { room, game, rules, clock, timers, createId } = options;
@@ -82,7 +80,6 @@ export function connectRoomSimulation(options: {
     subscribeSignal:
       local === null
         ? (receive) =>
-            // The room says which device steers on the same signal subscription.
             room.subscribeSignal((message) => {
               if (SimulationSteeringChanged.is(message))
                 options.steered?.(message.payload.steering);
@@ -98,9 +95,7 @@ export function connectRoomSimulation(options: {
   return {
     replica: connection.replica,
     chooseLocal: (choice: GameSessionChoice) => local?.choose(choice) ?? null,
-    /** A local game this device saw begin elsewhere runs on that device. */
     runsElsewhere: () => local?.runsElsewhere() ?? false,
-    /** Steer this person's seats of a shared game from this device. */
     claim:
       local === null
         ? () => {

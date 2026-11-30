@@ -1,5 +1,3 @@
-/** What a signed-in person sees of Plus: the billing plans and their prices. */
-
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { openGlobalMenu } from '@libs/harness-ts/driver-gestures';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
@@ -11,7 +9,6 @@ import {
   tap,
 } from './journey-gestures';
 
-/** Settings → Billing. */
 export async function viewBillingPlans(ui: Driver): Promise<void> {
   await atTabShell(ui);
   await openGlobalMenu(ui, Handles.globalMenuSettings, JOURNEY_WAIT_MS);
@@ -20,10 +17,6 @@ export async function viewBillingPlans(ui: Driver): Promise<void> {
   await expectVisible(ui, Handles.billingPricing);
 }
 
-/**
- * A price as a person reads it in English: `$7.00`. The amounts are the
- * decided offer's, in its own currency.
- */
 function priceText(price: {
   readonly unitAmount: number;
   readonly currency: string;
@@ -36,7 +29,6 @@ function priceText(price: {
   return format.format(price.unitAmount / 10 ** digits);
 }
 
-/** Plus is offered monthly and yearly, each at the offer's price. */
 export async function expectPlusPrices(ui: Driver): Promise<void> {
   const { subscription_monthly: monthly, subscription_yearly: yearly } =
     PLUS_MEMBERSHIP_OFFER.prices;

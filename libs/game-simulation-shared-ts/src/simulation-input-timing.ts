@@ -3,7 +3,6 @@ import { simulationInteger } from '@pkgs/turn-game-shared-ts/simulation';
 
 type SentInputs = { latest: number; readonly sent: Map<number, number> };
 
-/** Same-clock submission-to-acknowledgment durations, with bounded retention. */
 export class SimulationInputTiming {
   private readonly players = new Map<GameSide, SentInputs>();
 

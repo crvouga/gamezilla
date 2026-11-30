@@ -1,4 +1,4 @@
-// @io-wall-ok — port cleanup refuses listeners without checkout ownership evidence.
+// @io-wall-ok
 import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import {
@@ -54,9 +54,7 @@ export function killListenersOnPorts(ports: readonly number[]): void {
       );
       try {
         process.kill(pid, 'SIGKILL');
-      } catch {
-        /* exited */
-      }
+      } catch {}
     }
   }
 }

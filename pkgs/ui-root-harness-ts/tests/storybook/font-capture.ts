@@ -25,7 +25,6 @@ async function routeFonts(page: Page, held: boolean) {
   return { release: release.resolve, requested: requested.promise };
 }
 
-/** Fonts are released by observed loader/play events, never by a sleep. */
 export async function captureFontSchedule(
   page: Page,
   options: { story: string; held: boolean; width: number },

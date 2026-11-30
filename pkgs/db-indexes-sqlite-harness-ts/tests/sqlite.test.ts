@@ -78,7 +78,6 @@ describe('sqlite port integration', () => {
     const owned = indexes.filter((i) => i.isOwned);
     expect(owned.length).toBeGreaterThanOrEqual(0);
 
-    // Empty workload → deprecate
     await reconcileIndexes({
       manifest: { version: 1, queries: [] },
       db,

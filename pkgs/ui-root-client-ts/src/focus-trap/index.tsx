@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { pushEscapeDismissHandler } from '@pkgs/ui-root-shared-ts/escape-dismiss-stack';
 import {
   collectTabbable,
@@ -34,13 +32,6 @@ export type FocusTrapProps = {
 
 const COVER_HOST_CLASS = 'absolute inset-0 flex-1';
 
-/**
- * Where focus lands on activate: what asked for it (`autofocus`, a name
- * field), else the dialog itself, which reads its name to a listener and
- * draws no ring. Tab then reaches the first control, so nothing (the X, a
- * destructive confirm, Copy link) wears a focus ring before anyone has
- * pressed a key. Focus a child already moved in on mount is kept.
- */
 function focusInto(host: HTMLElement): void {
   if (host.contains(document.activeElement) && document.activeElement !== host)
     return;
@@ -50,8 +41,6 @@ function focusInto(host: HTMLElement): void {
 
 function useTrapLifecycle(props: FocusTrapProps, host: () => HTMLElement) {
   const active = createMemo(() => props.active);
-  // Whether to hand focus back is decided when the trap lets go, from the
-  // value the trap holds then.
   let returnFocus = true;
   createRenderEffect(
     () => props.returnFocus ?? true,
@@ -60,7 +49,6 @@ function useTrapLifecycle(props: FocusTrapProps, host: () => HTMLElement) {
     }
   );
   createEffect(
-    // Activating starts the trap; `autoFocus` is read as it stands then.
     () => (active() ? untrack(() => props.autoFocus ?? true) : undefined),
     (autoFocus) => {
       if (autoFocus === undefined) return undefined;

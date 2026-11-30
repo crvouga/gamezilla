@@ -1,9 +1,3 @@
-/**
- * The stored worlds of the unfinished-matched-game table, for one game at a
- * time: the account's earlier matched games of that game and the custom
- * game under way its space room holds.
- */
-
 import { BILLING_TABLES } from '@libs/billing-shared-ts/tables';
 import { MULTIPLAYER_TABLES } from '@libs/game-matchmaking-shared-ts/multiplayer-tables';
 import type { HarnessGame } from '@libs/game-session-harness-ts/harness-game';
@@ -24,24 +18,15 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 export const MULTIPLAYER_LIMIT_TABLES = [
   ...BILLING_TABLES,
   ...MULTIPLAYER_TABLES,
-  // regression: unfinished-game-limit-no-profile-table
-  // A search reads the searcher's account kind (a Synthetic User searches at
-  // the waiting person's rating).
   ...PROFILE_TABLES,
   ...SPACES_TABLES,
 ];
 export const UNFINISHED_INPUT = 'unfinished matched games';
 export const GAME_SESSION_INPUT = 'game sessions under way as a participant';
-/** The space the account seeks an opponent from. */
 export const LIMIT_SPACE = 'multiplayer-limit-space';
 
 const GAME_SESSION_SPACE = 'game-session-space-of-';
 
-/**
- * The space rooms the server reads: a game-session space a case seeded holds
- * a game session of `game` under way, its host on the first side against a
- * bot; every other room none.
- */
 export function limitRooms(game: HarnessGame) {
   return {
     read: async (topic: string) => {
@@ -64,7 +49,6 @@ export function limitRooms(game: HarnessGame) {
   };
 }
 
-/** Earlier accepted matched games of `game`, including the numeric refusal boundary. */
 export function seedUnfinishedGames(game: HarnessGame) {
   return async (c: ServerCase) => {
     await reconcileSqliteSchema(c.db, matchmakingSchema, {

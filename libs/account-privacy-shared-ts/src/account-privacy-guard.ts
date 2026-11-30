@@ -2,7 +2,6 @@ import type { AccountPrivacyGuard } from '@libs/sub-shared-ts/account-privacy';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-/** Withdrawal shares the mutation transaction and its captured wake topics. */
 export const accountPrivacyGuard: AccountPrivacyGuard =
   (contributions) => async (ctx) => {
     const deleted = await ctx.tx.query(

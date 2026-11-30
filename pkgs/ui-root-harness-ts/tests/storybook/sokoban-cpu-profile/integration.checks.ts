@@ -1,4 +1,4 @@
-// @io-wall-ok — browser profiling is diagnostic, never product timing.
+// @io-wall-ok
 import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import {
@@ -39,7 +39,6 @@ function summarize(profile: CpuProfile) {
     .map(([name, micros]) => ({ name, ms: micros / 1000 }));
 }
 
-// Profiling is a separate trial: its overhead must not alter timing verdicts.
 test.use({ viewport: { width: 320, height: 740 }, trace: 'off', video: 'off' });
 
 test('storybook integration: Sokoban maximum close view CPU profile at 4x for diagnosis', async ({
@@ -70,8 +69,6 @@ test('storybook integration: Sokoban maximum close view CPU profile at 4x for di
       profile: CpuProfile;
     };
     await counts(page, 26, 6);
-    // Twenty alternating steps return the worker to H2. Trace the same walk
-    // after the CPU profile is stopped so the two profilers do not compete.
     const trace = await traceWindow(cdp, () =>
       runSokobanMoves(page, walking(26), moves.readAfterFrame)
     );

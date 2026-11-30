@@ -1,10 +1,6 @@
 #!/usr/bin/env bun
-// @io-wall-ok — composition root
+// @io-wall-ok
 
-/**
- * Writes tmp/package-deps-graph.html — Mermaid flowchart (DAG-style layout)
- * of @apps|@libs|@pkgs/* runtime imports.
- */
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -41,7 +37,6 @@ function buildMermaidSource(graph: PackageEdges): {
   for (const name of names) {
     const id = idFor.get(name);
     if (!id) continue;
-    // Mermaid has no backslash escape: a quote in a label is `#quot;`.
     const label = name.replace(/"/g, '#quot;');
     lines.push(`  ${id}["${label}"]`);
   }

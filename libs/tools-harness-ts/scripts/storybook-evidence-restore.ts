@@ -1,4 +1,4 @@
-// @io-wall-ok — local authenticated evidence transfer entry point.
+// @io-wall-ok
 import {
   createReadStream,
   existsSync,

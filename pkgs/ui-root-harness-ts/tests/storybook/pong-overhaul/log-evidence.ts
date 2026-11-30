@@ -1,22 +1,11 @@
-// @io-wall-ok — hosted evidence written to the job log, read back from the run itself.
+// @io-wall-ok
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { type Page, test } from '@playwright/test';
 
-/**
- * A diagnostic run, started by hand with `bun storybook:test
- * --update-snapshots` (no job passes the flag, and nothing is authored by
- * it): only then does media go to the log, once per run. The gate logs
- * summaries alone.
- */
 export const diagnosticRun = (): boolean =>
   test.info().config.updateSnapshots !== 'none';
 
-/**
- * One compact JSON summary line, e.g. `PONG_TIMING {...}`. Hosted logs mask a
- * secret whose value is the digit one, so every `1` is written as `~` (absent
- * from base64 and from these values); readers swap it back before parsing.
- */
 export function logSummary(tag: string, value: unknown): void {
   process.stdout.write(
     `${tag} ${JSON.stringify(value).replaceAll('1', '~')}\n`
@@ -25,10 +14,6 @@ export function logSummary(tag: string, value: unknown): void {
 
 const CHUNK = 16_000;
 
-/**
- * Media as base64 chunks with their SHA-256, so a reviewer rebuilds the exact
- * bytes from the job log: `PONG_MEDIA {"name","sha256","bytes","part","of","data"}`.
- */
 export function logMedia(name: string, bytes: Uint8Array): void {
   const data = Buffer.from(bytes).toString('base64');
   const sha256 = createHash('sha256').update(bytes).digest('hex');
@@ -44,7 +29,6 @@ export function logMedia(name: string, bytes: Uint8Array): void {
     });
 }
 
-/** A compressed full-page screenshot for the log (diagnostic runs only). */
 export async function logScreenshot(page: Page, name: string): Promise<void> {
   if (!diagnosticRun()) return;
   logMedia(
@@ -53,10 +37,6 @@ export async function logScreenshot(page: Page, name: string): Promise<void> {
   );
 }
 
-/**
- * The test's recorded video, once the page closes (diagnostic runs only).
- * Call last: the page is closed afterwards.
- */
 export async function logVideo(page: Page, name: string): Promise<void> {
   if (!diagnosticRun()) return;
   const video = page.video();

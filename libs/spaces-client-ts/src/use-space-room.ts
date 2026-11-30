@@ -28,18 +28,11 @@ import { useSpaceRoomConnection } from './use-space-room-connection';
 type SpaceRoom = RoomClient<RoomState, RoomCommandPayload, RoomEvent, string>;
 
 export type SpaceRoomUiState = {
-  /**
-   * Open room client for registry-backed hooks. `null` only before local
-   * hydrate finishes (or if open failed hard). Not tied to WebSocket /
-   * Connecting… — once set, optimistic dispatch works offline.
-   */
   readonly room: SpaceRoom | null;
   readonly transport: ClientTransport | null;
   readonly isSynced: boolean;
   readonly roomActive: boolean;
-  /** Stable per open-session client id for the live roster. */
   readonly clientId: string;
-  /** Whether `room` was opened for the space's present identity. */
   readonly roomIsCurrent: () => boolean;
 };
 
@@ -73,8 +66,6 @@ export function useSpaceRoom(
       : '';
   });
 
-  // Lifetime is owned by SpaceOpenRoomSlot (open-session row). Do not gate on
-  // presence/paintReady — those flap and were destroying the single WS.
   const bootstrap = createMemo((): SpaceRoomConnectionBootstrap | null => {
     const id = resolveId(spaceId);
     const device = deviceId();

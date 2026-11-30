@@ -1,29 +1,3 @@
-/**
- * Model-based test of index tuning: generated sequences of declaring lookups,
- * tuning runs, lookups using their tuned index, days passing and the team
- * adding an index of its own, run against the tuning harness
- * (`indexTuningSystem`, whose `tuningInvariantsHold` property is checked
- * after every action) and against the reference model below. After every
- * step the two must agree on which lookups have a tuned index, which of
- * those are retiring, how many times each has been used, and whether the
- * team's own index is there; a tuning run must change something exactly when
- * the model says it changes which indexes there are or which are retiring.
- * The model's invariants hold after every step, and the same sequence
- * replayed on a fresh harness ends in the same state (indexes, retirement
- * bookkeeping, use counts and the last tuning report).
- *
- * Complementary generated reference-model agreement checks. The executable
- * specification lives in specs/db-indexes and is replayed by tests/quint.
- *
- * The rules the model states:
- * - every declared lookup gets a tuned index when tuning runs;
- * - tuning again with nothing new to do changes nothing;
- * - a tuned index no declared lookup needs starts retiring and stays;
- * - a retiring index unused for a whole retirement window is removed;
- * - declaring its lookup again stops an index retiring;
- * - a retiring index used during its window is kept (its window restarts);
- * - tuning never touches the team's own index, however long it goes unused.
- */
 import { describe, expect, test } from 'bun:test';
 import type {
   IndexTuning,
@@ -48,9 +22,7 @@ import type { Run } from '@pkgs/harness-root-shared-ts/run-types';
 import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 
-/** How long a retiring index must go unused before tuning removes it. */
 const RETIREMENT_WINDOW_DAYS = 1;
-/** Days passing at once: less than a window, one, and many. */
 const DAYS = [1, 2, 40] as const;
 
 type Command =
@@ -60,7 +32,6 @@ type Command =
   | { readonly kind: 'daysPass'; readonly days: number }
   | { readonly kind: 'keepOwnIndex' };
 
-/** The reference model: index tuning as the team sees it. */
 type Model = {
   declared: Set<Lookup>;
   tuned: Set<Lookup>;
@@ -68,9 +39,7 @@ type Model = {
   uses: Map<Lookup, number>;
   teamIndex: boolean;
   today: number;
-  /** The day each retiring index's retirement window began. */
   windowStart: Map<Lookup, number>;
-  /** How many times each retiring index had been used when its window began. */
   usesAtWindowStart: Map<Lookup, number>;
 };
 
@@ -91,11 +60,6 @@ function sorted(set: Iterable<Lookup>): Lookup[] {
   return [...set].sort();
 }
 
-/**
- * One tuning run on the model; returns whether it changed which lookups have
- * a tuned index or which of those are retiring (restarting a retirement
- * window is bookkeeping, not a change the team sees).
- */
 function modelTune(m: Model): boolean {
   const usesOf = (l: Lookup) => m.uses.get(l) ?? 0;
   const usedSince = sorted(m.retiring).filter(
@@ -140,18 +104,13 @@ function modelTune(m: Model): boolean {
   return JSON.stringify(snapshotOf(m)) !== before;
 }
 
-/** The indexes and retirements a tuning run can change. */
 function snapshotOf(m: Model) {
   return { tuned: sorted(m.tuned), retiring: sorted(m.retiring) };
 }
 
-/** The model's standing invariants, after every step. */
 function expectModelInvariants(m: Model): void {
-  // Only a tuned index retires.
   for (const l of m.retiring) expect(m.tuned.has(l)).toBe(true);
-  // The team sees a use count for every tuned index and no other.
   expect(sorted(m.uses.keys())).toEqual(sorted(m.tuned));
-  // Every retiring index has a retirement window that has already begun.
   for (const l of m.retiring) {
     const start = m.windowStart.get(l);
     expect(start).toBeDefined();
@@ -162,7 +121,6 @@ function expectModelInvariants(m: Model): void {
   }
 }
 
-/** The harness's own view of each retiring index's window. */
 async function retirementWindowsBegun(s: IndexTuning): Promise<boolean[]> {
   const now = s.tuner.clock.now();
   const metas = await s.tuner.db.readOwnedMeta();
@@ -177,10 +135,6 @@ async function retirementWindowsBegun(s: IndexTuning): Promise<boolean[]> {
     );
 }
 
-/**
- * Whether `c` can run from the model's state: a lookup uses only its tuned
- * index, and the team adds its own index once.
- */
 function enabled(m: Model, c: Command): boolean {
   if (c.kind === 'use') return m.tuned.has(c.lookup);
   if (c.kind === 'keepOwnIndex') return !m.teamIndex;
@@ -230,10 +184,6 @@ async function expectAgreement(m: Model, h: Run<IndexTuning>): Promise<void> {
   );
 }
 
-/**
- * The harness's whole end state — every index, its retirement bookkeeping and
- * its use count — so two runs of the same sequence can be compared.
- */
 async function fingerprint(s: IndexTuning): Promise<string> {
   return JSON.stringify({
     indexes: await s.tuner.db.introspectIndexes(),
@@ -243,7 +193,6 @@ async function fingerprint(s: IndexTuning): Promise<string> {
   });
 }
 
-/** Runs `commands` on a fresh harness and model; returns its end state. */
 async function runCommands(
   commands: readonly Command[],
   seed: string
@@ -282,12 +231,7 @@ const arbCommand: fc.Arbitrary<Command> = fc.oneof(
 );
 
 describe('index tuning', () => {
-  // Each run boots one harness and replays its sequence on a second; all 128
-  // runs take ~0.3 s idle. The timeout leaves room for a loaded runner. 128
-  // runs of 10-40 steps reach every rule on the pinned seed (retiring,
-  // removal, a use keeping an index, re-declaring, 40 idle days).
   test('the tuning harness agrees with the model after every step, and replays identically', async () => {
-    // The model counts the same retirement window the harness tunes with.
     expect(TUNING_CONFIG.deprecationWindowDays).toBe(RETIREMENT_WINDOW_DAYS);
     await assertProperty(
       'index tuning = model',

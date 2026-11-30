@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
@@ -10,7 +8,6 @@ import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 
-/** Which commit this build came from, with its date already formatted. */
 export type CommitProvenance = {
   readonly fullHash: string;
   readonly shortHash: string;

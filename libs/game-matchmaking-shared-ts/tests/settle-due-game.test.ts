@@ -1,10 +1,3 @@
-/**
- * The deadline sweep and a person's command can reach one game at once.
- * Commands serialise on both people's owner lock (`lockOwners`); the sweep
- * takes it too, so a game ended while it waited is never ended again. The
- * transaction below models the lock: the sweep's request for it is granted
- * only after the competing resignation, which held it, has committed.
- */
 import { expect, test } from 'bun:test';
 import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { settleDueGame } from '@libs/game-matchmaking-shared-ts/settle-due-game';
@@ -25,7 +18,6 @@ const rules: GameRules = {
 };
 const GAMES = createTurnGames([{ rules, capabilities: {} }]);
 
-/** White to move after both moved, out of time at 1s on a 1+0 clock. */
 const DUE: MultiplayerGame = {
   id: 'game-1',
   white_id: 'white-user',
@@ -61,7 +53,6 @@ test('a game resigned while the sweep waited for its lock is not ended, rated or
     query: async (query: Sql<unknown>) => {
       const statement = text(query);
       if (statement.includes('INSERT INTO matchmaking_owners')) {
-        // The resignation held this lock; it commits before the sweep gets it.
         if (resignationWaiting)
           game = {
             ...game,

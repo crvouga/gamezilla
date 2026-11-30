@@ -1,14 +1,6 @@
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 
-/**
- * Tiny example app domain schema for black-box sync-engine scenarios.
- * Managed columns (`id`, `created_at`, `updated_at`, `deleted_at`) are
- * implicit via `@pkgs/db-schema`.
- *
- * `spaces` / `spaces_users` mirror product membership table names so
- * `attachPush` table-change hooks schedule topic sync.
- */
 export const exampleAppSchema = registerTables([
   defineTable({
     domain: 'folders',

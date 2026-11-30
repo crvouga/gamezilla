@@ -13,7 +13,6 @@ async function settle(): Promise<void> {
   for (let turn = 0; turn < 64; turn++) await Promise.resolve();
 }
 
-/** A hub that answers only when the test says so. */
 function manualHub() {
   const sockets: { handlers: SocketHandlers; sent: string[] }[] = [];
   const openSocket: OpenSocket = (_url, handlers) => {
@@ -52,7 +51,6 @@ test('connected is announced only once the hub has accepted every subscription',
       encodeFrame({ op: 'sub', topic: 'room:space' }),
     ]);
     expect(pubsub.status()).toBe('connecting');
-    // The hub cannot deliver this change to a subscription it has not stored.
     server = 'matched';
     socket.handlers.onMessage(
       encodeFrame({ op: 'suback', topic: 'room:space' })
@@ -118,7 +116,6 @@ test('a connection that ends before it is admitted renews its credentials', asyn
   });
   try {
     await settle();
-    // Refused at the door (an expired session): closed, never admitted.
     hub.sockets[0]?.handlers.onClose();
     clock.clock.advance(1);
     await settle();
@@ -127,7 +124,6 @@ test('a connection that ends before it is admitted renews its credentials', asyn
       encodeFrame({ op: 'grants', topics: [] })
     );
     expect(pubsub.status()).toBe('connected');
-    // Admitted, then dropped by the network: the session is still good.
     hub.sockets[1]?.handlers.onClose();
     clock.clock.advance(1);
     await settle();

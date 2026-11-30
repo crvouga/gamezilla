@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import {
   AppBar,
   type BarAccent,
@@ -43,7 +41,6 @@ const ACCENTS: readonly BarAccent[] = [
   'sky',
 ];
 
-/** The bar itself: a bar, a sheet, each accent, and its keys. */
 function MaterialSections(): JSX.Element {
   return (
     <>
@@ -112,7 +109,6 @@ function MaterialSections(): JSX.Element {
   );
 }
 
-/** The shell's bars: the three states, the pill and the tab bar. */
 function ShellSections(): JSX.Element {
   return (
     <>
@@ -197,7 +193,6 @@ function ShellSections(): JSX.Element {
   );
 }
 
-/** Every bar the shell draws, in every state it can be in. */
 export default function BarSurfaceExample(): JSX.Element {
   return (
     <ExampleRoot gap="xl">

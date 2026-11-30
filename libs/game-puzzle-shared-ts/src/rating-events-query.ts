@@ -1,7 +1,6 @@
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { defineQuery } from '@pkgs/sync-engine-shared-ts/define-query';
 
-/** §8 rating history for the signed-in player (one row per rated puzzle). */
 export const chessPuzzleRatingEvents = defineQuery({
   name: 'chessPuzzleRatingEvents',
   limit: 5000,

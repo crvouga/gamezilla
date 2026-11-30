@@ -1,5 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-
 import { componentId } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { directionClass, flexContainerClass, spaced } from '../layout-classes';
@@ -8,10 +6,8 @@ import type { Responsive } from '../responsive';
 import type { SpacingProps } from '../space-classes';
 import { spacingClass } from '../space-classes';
 
-/** What the layer covers. */
 export type LayerInset = 'parent' | 'viewport';
 
-/** `base` stays in document order, `raised` paints above its siblings. */
 export type LayerZ = 'base' | 'raised';
 
 export type LayerProps = SpacingProps & {

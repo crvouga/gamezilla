@@ -1,16 +1,9 @@
-/**
- * Per-database Web Lock so only one tab runs sync upload/push against a
- * shared local SQLite database. Hosts without `navigator.locks` (happy-dom,
- * some test runtimes) always own.
- */
-
 export function syncOwnerLockName(dbName: string): string {
   return `sync-owner:${dbName}`;
 }
 
 export type SyncOwnerLease = {
   readonly isOwner: boolean;
-  /** Release the lock (no-op for followers). */
   readonly release: () => void;
 };
 
@@ -56,12 +49,6 @@ function heldLease(): {
   };
 }
 
-/**
- * Try to become the sync owner for `dbName`. Followers get `isOwner: false`;
- * Web Locks auto-release on tab death so a follower can retry later. A
- * browser that refuses the lock (a sandboxed frame, a storage policy) cannot
- * coordinate tabs, so that tab owns alone: it never fails to boot over this.
- */
 export async function tryAcquireSyncOwnerLease(
   dbName: string
 ): Promise<SyncOwnerLease> {

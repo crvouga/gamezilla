@@ -7,7 +7,6 @@ import type {
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import type { Random } from '@pkgs/uuid-shared-ts/create-id';
 
-/** Owns decision cadence, never simulation time or authoritative input sequences. */
 export class ContinuousInputPlayer {
   private currentGame: string | null = null;
   private startedAt = 0;
@@ -61,7 +60,6 @@ export class ContinuousInputPlayer {
     }
     this.interval = automation.intervalMs;
     if (now < this.nextAt) return;
-    // A delayed worker samples the present once, without a burst of obsolete controls.
     this.nextAt = now + automation.intervalMs;
     const suggested = automation.choose(position, side, {
       elapsedMs: now - this.startedAt,

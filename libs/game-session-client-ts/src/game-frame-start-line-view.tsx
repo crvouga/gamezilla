@@ -39,13 +39,11 @@ type StartProps = {
   readonly fillSeat?: FrameFillSeat | undefined;
 };
 
-/** Filling the seat that holds a friend's game back, and how. */
 export type FrameFillSeat = {
   readonly invite: boolean;
   readonly onOpen: () => void;
 };
 
-/** The viewer cannot get ready until their private setup is complete. */
 function mustArrange(props: StartProps): boolean {
   const readiness = props.start.readiness;
   return (
@@ -56,15 +54,10 @@ function mustArrange(props: StartProps): boolean {
   );
 }
 
-/** The viewer's own readiness is the next thing to do. */
 function mustGetReady(start: FrameStart): boolean {
   return start.readiness !== null && !start.readiness.ready;
 }
 
-/**
- * Start stands for the viewer's readiness too: they are the only person,
- * may start, and nothing but their own readiness holds the game back.
- */
 function startsAtOnce(props: StartProps): boolean {
   const { reason, readiness, canStart } = props.start;
   return (
@@ -83,7 +76,6 @@ function startsAtOnce(props: StartProps): boolean {
  * they are not; taking it back is an outlined one of the same size once they are.
  */
 export function FrameReadinessButton(props: StartProps): JSX.Element {
-  // Filling a seat leads while one is open; readiness waits beside it.
   const quiet = (ready: boolean): boolean =>
     ready || props.fillSeat !== undefined;
   return (
@@ -110,12 +102,6 @@ export function FrameReadinessButton(props: StartProps): JSX.Element {
   );
 }
 
-/**
- * Start, once the viewer is ready: held back, with the line over it saying
- * why, until the game can start. Before that their own readiness is the
- * one command, so the dock never shows a start that cannot be pressed
- * beside the thing to press.
- */
 function StartButton(props: StartProps): JSX.Element {
   return (
     <Show
@@ -146,7 +132,6 @@ function StartButton(props: StartProps): JSX.Element {
   );
 }
 
-/** How the seat can be filled, said on its command. */
 function FillSeatButton(props: { readonly fill: FrameFillSeat }): JSX.Element {
   const title = (): JSX.Element =>
     props.fill.invite ? (
@@ -165,7 +150,6 @@ function FillSeatButton(props: { readonly fill: FrameFillSeat }): JSX.Element {
   );
 }
 
-/** The command the viewer's own readiness asks for: arrange, or get ready. */
 function ReadinessCommand(props: StartProps): JSX.Element {
   return (
     <Show
@@ -183,23 +167,15 @@ function ReadinessCommand(props: StartProps): JSX.Element {
   );
 }
 
-/**
- * The line over the dock's command. The last person everyone waits for is
- * told so in the second person, never counted as "1 person". Offline, a
- * game that is ready says the start waits on the connection, as its button
- * does, never a bare "Ready to start." over a start that cannot happen yet.
- */
 function startLine(
   start: FrameStart,
   invitedTo?: string,
   offline?: boolean,
   atOnce?: boolean
 ): string {
-  // Start takes the viewer's readiness with it: nothing is left to wait for.
   const reason = atOnce === true ? null : start.reason;
   if (reason === null && offline === true)
     return t`Ready to start once you're back online.`;
-  // The person the game waits for is told what to do, not counted.
   if (reason?.kind === 'invitations' && invitedTo !== undefined)
     return t`Accept to play ${invitedTo}, or decline.`;
   const last =
@@ -235,8 +211,6 @@ export function FrameStartView(
   return (
     <GameLobbyDock
       status={
-        // Someone with nothing to press (a watcher, a ready guest): who moves the game on leads, and
-        // where the game stands follows, quietly.
         <Show
           when={
             props.watching !== true &&
@@ -256,8 +230,6 @@ export function FrameStartView(
                 tone="secondary"
                 testId="game-session-startable"
               >
-                {/* Where the game stands, never an instruction they cannot
-                    follow: "Everyone is ready." for one they cannot start. */}
                 <Show
                   when={props.start.reason !== null}
                   fallback={<Trans>Everyone is ready.</Trans>}
@@ -276,15 +248,12 @@ export function FrameStartView(
               startsAtOnce(props)
             )}
           </P>
-          {/* A seated guest, with nothing to press here, is told who moves
-              the game on. */}
           <Show when={props.start.hostStarts}>
             <P
               variant="caption"
               tone="secondary"
               testId="game-session-host-starts"
             >
-              {/* Until the viewer is ready, the host waits on them. */}
               <Show
                 when={mustGetReady(props.start)}
                 fallback={<Trans>Waiting for the host to start.</Trans>}

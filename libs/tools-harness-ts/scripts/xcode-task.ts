@@ -1,19 +1,5 @@
 #!/usr/bin/env bun
-// @io-wall-ok — Xcode app task entry, run from an Apple app package's directory.
-/**
- * `build` and `test` of an Xcode app package (`xcode-task.ts build|test`).
- * The package holds one `<name>.xcodeproj` with a shared `<name>` scheme.
- *
- * - `build`: the app for the iOS Simulator, signed to run locally only
- *   (`CODE_SIGN_IDENTITY = -`, no team), into `.cache/derived-data/`.
- * - `test`: the scheme's tests on a simulator of the pinned device and
- *   runtime, created for this run and deleted after it, so concurrent runs and
- *   a person's own simulators never share a device. Fails when the result
- *   bundle records no passed test.
- *
- * Only macOS with the pinned Xcode can do either; anywhere else this fails
- * and says so, because an Apple build that did not happen is not a pass.
- */
+// @io-wall-ok
 import { spawnSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,7 +24,6 @@ type TestSummary = {
   readonly failedTests?: number;
 };
 
-/** Why a result bundle's summary is not a pass, or null when it is. Pure. */
 export function summaryProblem(summary: TestSummary): string | null {
   if ((summary.failedTests ?? 0) > 0)
     return `${summary.failedTests} test(s) failed`;
@@ -92,9 +77,6 @@ async function main(command: Command): Promise<number> {
     scheme,
     '-configuration',
     'Debug',
-    // One derived-data tree per Xcode, so a version bump never links
-    // against another compiler's objects, and per command, so `build` and
-    // `test` can run side by side.
     '-derivedDataPath',
     join('.cache', 'derived-data', `xcode-${pins.xcode}-${command}`),
     '-clonedSourcePackagesDirPath',

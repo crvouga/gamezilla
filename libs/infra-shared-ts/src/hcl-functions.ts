@@ -1,9 +1,3 @@
-/**
- * The OpenTofu built-in functions this configuration (and a reasonable
- * neighbourhood of it) uses. A function over an unknown argument is unknown;
- * the few that are not (`nonsensitive`, `length` of a known list) say so.
- */
-
 import type { Value } from './hcl-value';
 import {
   compareText,
@@ -202,7 +196,6 @@ const FUNCTIONS: Readonly<Record<string, Fn>> = {
   can: ([v]) => !isUnknown(v as Value),
 };
 
-/** Functions that are known even when an argument is unknown. */
 const TOLERANT = new Set(['nonsensitive', 'sensitive', 'length', 'keys']);
 
 export function callFunction(

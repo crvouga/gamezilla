@@ -9,8 +9,6 @@ function middle(a: Contact, b: Contact): Contact {
 
 const distance = (a: Contact, b: Contact) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Scale the real grid's layout inside its native scrolling viewport. Browser
- * hit testing, sticky coordinates, and scrollbar clamping share that layout. */
 export function bindWordNavigation(
   viewport: HTMLElement,
   board: HTMLElement,
@@ -21,7 +19,6 @@ export function bindWordNavigation(
   const zoom = (from: Contact, to: Contact, ratio: number) => {
     const before = board.getBoundingClientRect();
     if (!baseWidth) {
-      // Whole-cell snapping would move the pinch midpoint to a neighbouring square.
       viewport.dataset['gestureZoom'] = 'true';
       baseWidth = before.width;
       viewport.style.height = `${viewport.getBoundingClientRect().height}px`;
@@ -129,8 +126,6 @@ type Interaction = {
 
 const point = (e: PointerEvent): Contact => ({ x: e.clientX, y: e.clientY });
 
-/** Native clicks own taps. Once movement or another contact wins, consume the
- * corresponding compatibility clicks, including a release over another control. */
 function wordContacts(
   host: HTMLElement,
   start: (event: PointerEvent) => Interaction | undefined
@@ -192,8 +187,6 @@ function wordContacts(
     contacts.clear();
   };
   const touchMove = (e: TouchEvent) => {
-    // A claimed drag or pinch already moved the tile or board. Cancel its
-    // browser gesture so a quick tap on the next control can activate it.
     if (moved && contacts.size > 0 && e.cancelable) e.preventDefault();
   };
   return { down, move, end, interrupt, consumed, touchMove };

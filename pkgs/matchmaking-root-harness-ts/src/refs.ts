@@ -1,7 +1,6 @@
 import type { Matchmaking } from '@pkgs/matchmaking-root-shared-ts/matchmaking';
 import type { MatchmakingHarness } from './facade';
 
-/** Identifies a participant either by test alias or by raw id. */
 export type ParticipantTarget = {
   readonly ref?: string;
   readonly ownerId?: string;

@@ -37,24 +37,20 @@ export const numberlinkDefinitionSchema = z
   })
   .strict();
 
-/** Editable content may be unfinished; publication uses the complete definition validator. */
 export const numberlinkDraftSchema = numberlinkDefinitionSchema.extend({
   pairs: z.array(pairSchema.extend({ label: z.string().max(8) })).max(200),
 });
 
-/** A board written in notation, complete and playable, or the reason it is not. */
 function decodeNotation(text: string): Validation<NumberlinkDefinition> {
   const notation = parseNumberlinkNotation(text);
   if (!notation.valid) return notation;
   const board = definitionOfNotation(notation.value);
-  // The same checks as a JSON definition, so both forms play identically.
   return board.valid ? validateNumberlinkDefinition(board.value) : board;
 }
 
 export function decodeNumberlinkDraft(
   text: string
 ): Validation<NumberlinkDefinition> {
-  // A shipped board opens in the editor; the next edit saves it as JSON.
   if (isNumberlinkNotation(text)) {
     const board = decodeNotation(text);
     if (board.valid) return board;
@@ -62,9 +58,7 @@ export function decodeNumberlinkDraft(
   try {
     const parsed = numberlinkDraftSchema.safeParse(JSON.parse(text));
     if (parsed.success) return { valid: true, value: parsed.data };
-  } catch {
-    /* The saved draft stays untouched when it cannot be read. */
-  }
+  } catch {}
   return {
     valid: false,
     issues: [
@@ -118,7 +112,6 @@ function endpointIssues(definition: NumberlinkDefinition): NumberlinkIssue[] {
   return issues;
 }
 
-/** Structural validity alone does not claim that a puzzle has a solution. */
 export function validateNumberlinkDefinition(
   input: unknown
 ): Validation<NumberlinkDefinition> {
@@ -139,7 +132,6 @@ export function validateNumberlinkDefinition(
     : { valid: false, issues };
 }
 
-/** Reads a JSON definition or a board in notation (`NL1:`); never throws. */
 export function decodeNumberlinkDefinition(
   text: string
 ): Validation<NumberlinkDefinition> {

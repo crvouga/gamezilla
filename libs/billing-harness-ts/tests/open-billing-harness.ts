@@ -6,13 +6,6 @@ import type { OpenHarness } from '@libs/harness-ts/open-harness';
 import { openHarness as openSystemHarness } from '@libs/harness-ts/open-harness';
 import { composeHarnessSlices } from '@libs/harness-ts/slices';
 
-/**
- * Billing on the platform alone: sign-in, the settings menu that reaches the
- * billing screen and the payment provider node's hosted pages come from the platform
- * slices plus billing's own (the harness lands on its bare home screen, since
- * nothing here owns `/`). No profile, spaces or games: profile devDepends on
- * billing for its own spec, and a change anywhere else leaves this cached.
- */
 const BILLING_SYSTEM = defineProductSystem(
   composeHarnessSlices('billing', [
     ACCOUNT_PRIVACY_HARNESS_SLICE,

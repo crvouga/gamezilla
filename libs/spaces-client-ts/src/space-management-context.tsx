@@ -25,7 +25,6 @@ export function SpaceManagementProvider(props: {
   return <Management value={state}>{props.children}</Management>;
 }
 
-/** The route keeps the open page across reconnects and resets it for another space. */
 export function useSpaceManagement() {
   return useContext(Management);
 }

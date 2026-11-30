@@ -147,7 +147,6 @@ export function GameLayout(props: {
   const setup = createScreenSlot(() => props.setup);
   const controls = createScreenSlot(() => props.controls);
   const aside = createScreenSlot(() => props.aside);
-  // The rail's rows, one per slot beside the stage, so the stage spans them.
   const railRows = (): number =>
     [setup.present(), controls.present(), aside.present()].filter(Boolean)
       .length;

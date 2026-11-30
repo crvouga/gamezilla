@@ -7,7 +7,6 @@ export type SimulationDriverPorts<S> = {
   readonly timers: Timers;
   readonly snapshotRate: number;
   readonly publish: (snapshot: SimulationSnapshot<S>) => void;
-  /** Aggregation/OTel belongs to the host; callbacks avoid per-tick telemetry allocation. */
   readonly measure: (sample: {
     durationMs: number;
     delayMs: number;
@@ -17,16 +16,10 @@ export type SimulationDriverPorts<S> = {
   readonly enqueue?: (work: () => void) => void;
 };
 
-/**
- * Whether `now` has reached `at`. Clocks count from the epoch, where one ulp
- * is about 0.2 µs, so an on-time wake can land a rounding error short of an
- * exact boundary; a fixed tolerance below that would skip the boundary.
- */
 function reached(now: number, at: number): boolean {
   return now + 1e-9 + Math.abs(at) * Number.EPSILON * 8 >= at;
 }
 
-/** Owns one injected timer. Publication cadence is independent of simulation cadence. */
 export function driveSimulation<S, I>(
   simulation: FixedStepSimulation<S, I>,
   ports: SimulationDriverPorts<S>
@@ -52,13 +45,6 @@ export function driveSimulation<S, I>(
   let publishAt = previous + publishInterval;
   let wakeAt = previous + interval;
   let timer: unknown;
-  /**
-   * Wakes keep the tick grid: a timer firing a little late or rounded to a
-   * whole millisecond never drifts the next one, so publications stay evenly
-   * spaced in ticks. Falling a whole tick behind restarts the grid. On time
-   * (within what an epoch-scale clock resolves), the next wake is exactly
-   * one tick away.
-   */
   const schedule = (now: number) => {
     wakeAt += interval;
     if (wakeAt <= now) wakeAt = now + interval;
@@ -79,9 +65,6 @@ export function driveSimulation<S, I>(
       const elapsed = Math.max(0, now - previous);
       const result = simulation.advance(elapsed);
       previous = Math.max(previous, now);
-      // Publications keep their own grid: each goes out on the wake nearest
-      // its moment, so a wake landing a hair early never stretches one gap
-      // to an extra tick. Falling a whole publication behind restarts it.
       if (reached(now + interval / 2, publishAt)) {
         ports.publish(simulation.snapshot());
         publishAt += publishInterval;

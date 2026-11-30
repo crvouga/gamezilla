@@ -9,12 +9,6 @@ export type PuzzleSwipeHandlers = {
 
 type Origin = { x: number; y: number } | null;
 
-/**
- * Thin DOM adapter over {@link puzzleNavIntentFromSwipe}: remember where the
- * press started, classify the travel on release. The decision itself stays in
- * the pure kernel, and a press that does not travel far enough is left alone
- * so taps still reach the elements underneath.
- */
 export function puzzleSwipeHandlers(
   onNavigate: (intent: PuzzleNavIntent) => void
 ): PuzzleSwipeHandlers {

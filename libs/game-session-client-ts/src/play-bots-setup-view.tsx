@@ -43,7 +43,6 @@ type Props = FramePlaceProps & { readonly setup: FrameSetup };
 const SEAT_AVATAR_SIZE = 32;
 const OPPONENT_AVATAR_SIZE = 64;
 
-/** Under the holder's name: the side's look and name. */
 function SeatFacts(props: { readonly seat: FrameSetupSeat }): JSX.Element {
   return (
     <StackHorizontal gap="sm" align="center" wrap>
@@ -65,7 +64,6 @@ function SeatName(props: Props & { readonly seat: FrameSetupSeat }) {
   );
 }
 
-/** What a bot says of itself, by how strongly it plays. */
 function botLine(level: BotDifficulty | undefined): string {
   switch (level) {
     case 'easy':
@@ -106,16 +104,9 @@ function strengthChoice(side: GameSide, level: BotDifficulty): GameChoice {
   }
 }
 
-/**
- * A bot at the table, as the opponent the player is about to face: its
- * picture, what it says, and how strongly it plays, chosen on the card
- * itself. A refused choice leaves the card as it was; the frame's notice
- * says why.
- */
 function BotOpponent(
   props: Props & {
     readonly seat: FrameSetupSeat;
-    /** The only bot at the table speaks; several keep their cards short. */
     readonly speaks: boolean;
   }
 ): JSX.Element {
@@ -163,7 +154,6 @@ function BotOpponent(
   );
 }
 
-/** A seat a person holds at a bot table: it only reads. */
 function PersonSeatRow(
   props: Props & { readonly seat: FrameSetupSeat }
 ): JSX.Element {
@@ -187,10 +177,6 @@ function PersonSeatRow(
 
 const isBot = (seat: FrameSetupSeat): boolean => seat.holder.kind === 'bot';
 
-/**
- * The table: each bot as an opponent card, then the people at it. A lone
- * person is headed `You`.
- */
 function BotTable(props: Props): JSX.Element {
   const bots = () => props.setup.seats.filter(isBot);
   const people = () => props.setup.seats.filter((seat) => !isBot(seat));
@@ -233,7 +219,6 @@ function optionsSummary(options: FrameOptions): string {
     .join(' · ');
 }
 
-/** Rules, the clock, and the player's private setup. */
 function AgreedRows(props: Props): JSX.Element {
   const options = () => props.setup.options;
   const rules = (): FrameOptions | null => {
@@ -316,7 +301,6 @@ function AgreedRows(props: Props): JSX.Element {
   );
 }
 
-/** The viewer is the only person at the table: a bot holds every other seat. */
 function aloneWithBots(setup: FrameSetup): boolean {
   return setup.seats.every((seat) => seat.own || seat.holder.kind === 'bot');
 }

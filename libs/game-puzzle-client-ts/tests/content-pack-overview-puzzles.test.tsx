@@ -1,9 +1,3 @@
-/** @jsxImportSource @solidjs/web */
-/**
- * A pack's puzzles: numbered tiles in the pack's order, whatever they are
- * named; a listener hears each name.
- */
-
 import { afterEach, expect, test } from 'bun:test';
 import { PackPuzzleGrid } from '@libs/game-puzzle-client-ts/content-pack-overview';
 import type { PackPuzzleProgress } from '@libs/game-puzzle-shared-ts/pack-progress';

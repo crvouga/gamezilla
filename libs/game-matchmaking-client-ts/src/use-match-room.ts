@@ -96,7 +96,6 @@ export function useMatchRoom(gameId: Accessor<string | undefined>) {
   return {
     game: () => matchRoomGame(state()),
     room,
-    /** From a known room until its device-stored state is restored. */
     opening: () => connectionKey() !== null && room() === null,
   };
 }

@@ -1,4 +1,3 @@
-/** @jsxImportSource @solidjs/web */
 import { setupI18n } from '@lingui/core';
 import type { BoardArrow, Move } from '@pkgs/chess-board-core-shared-ts/types';
 import { BoardMotionProvider } from '@pkgs/chess-board-root-client-ts/board-motion-context';

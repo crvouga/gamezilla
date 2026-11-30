@@ -1,9 +1,3 @@
-/**
- * `requireChargedInMutation`: the result of a quota-charged action needs its
- * charge (on any day), unless the actor has no limit. It reads the synced
- * ledger and policy only, so the device's optimistic apply and the server's
- * replay answer alike.
- */
 import { describe, expect, test } from 'bun:test';
 import {
   QUOTA_NOT_CHARGED,
@@ -23,7 +17,6 @@ import sql from '@pkgs/sql-root-shared-ts/sql';
 import { MutationError } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import { wrapMutationDb } from '@pkgs/sync-engine-shared-ts/wrap-mutation-db';
 
-/** Shape of billing's synced table (the resolver reads it; billing owns it). */
 const billingSubscriptionsFixture = defineTable({
   domain: 'billing',
   name: 'billing_subscriptions',
@@ -74,7 +67,6 @@ async function charge(
   `);
 }
 
-/** Today's other puzzles, `count` of them charged at noon. */
 function othersToday(count: number): readonly Charge[] {
   return Array.from({ length: count }, (_, i) => ({
     key: `${ACTION.puzzleRatedSolve}:other-${String(i)}:today`,
@@ -82,7 +74,6 @@ function othersToday(count: number): readonly Charge[] {
   }));
 }
 
-/** The refusal code, or null when the result may be recorded. */
 async function verdict(
   person: Person,
   charges: readonly Charge[]

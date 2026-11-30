@@ -48,8 +48,6 @@ async function open(page: Page, id: string, width: number): Promise<void> {
 test('storybook integration: the crash screen details are shown once their fade-in starts on a slow frame', async ({
   page,
 }) => {
-  // A busy runner paints late, so the disclosed body keeps its transparent
-  // starting style for a while after the click.
   await page.addInitScript(() => {
     const frame = window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame = (callback) =>
@@ -130,8 +128,6 @@ test('storybook integration: screens-space-home--host-choosing has exactly one r
   page,
 }) => {
   await open(page, 'screens-space-home--host-choosing', 390);
-  // One top bar, which names the space on its home and is the space's alone:
-  // the app's account menu stays outside a space.
   await expect(page.getByTestId('space-title')).toHaveCount(1);
   await expect(page.getByTestId('space-title')).toHaveText('Friday game night');
   const bar = page.locator('[data-space-row="actions"]');
@@ -155,8 +151,6 @@ test('storybook integration: a stack route keeps its header without bottom tabs'
 
 // regression: space-menu-tooltip-obscures-choosing-heading
 // regression: space-bar-minimize-tooltip-over-stage
-// #1216 put End last and gave it the sideways tooltip; Minimize's name then
-// opened down over the choosing heading again.
 test('storybook integration: a focused Minimize button keeps the choosing heading clear on a phone', async ({
   page,
 }) => {
@@ -202,8 +196,6 @@ async function expectSpaceActions(
     await expect(button).toBeInViewport({ ratio: 1 });
     const box = await button.boundingBox();
     if (!box) throw new Error(`Missing button: ${name}`);
-    // Touch targets on a phone; the desktop bar's small keys match the
-    // app bar's tabs (36px).
     const target = width >= 1024 ? 36 : 44;
     expect(box.width).toBeGreaterThanOrEqual(target);
     expect(box.height).toBeGreaterThanOrEqual(target);
@@ -213,11 +205,9 @@ async function expectSpaceActions(
     expect(box.x).toBeGreaterThanOrEqual(previousRight);
     previousRight = box.x + box.width;
   }
-  // The bar draws no title; its heading stays for assistive technology.
   await expect(bar.getByTestId('space-title')).toHaveCount(1);
 }
 
-// regression: space-bar-actions-hidden
 // regression: space-toolbar-wraps-on-phone
 test('storybook integration: every host space action fits at 320px with a long title', async ({
   page,

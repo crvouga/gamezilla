@@ -20,7 +20,6 @@ import type {
 } from './game-frame-view-types';
 import type { GameSessionPlace } from './game-session-places';
 
-/** What the room says about the game; `PlayFriendScreenView` adds the place and the confirmation. */
 export type GameFrameScreenData = FrameReviewHandlers & {
   readonly title: JSX.Element;
   /** How the game is won, in one sentence; absent before there is a game. */
@@ -118,7 +117,6 @@ export type GameSessionScreenViewProps = GameFrameScreenData & {
   readonly onClose: () => void;
 };
 
-/** What every place is given: the frame's data, and asking for its one confirmation. */
 export type FramePlaceProps = GameSessionScreenViewProps & {
   readonly mode: PlayMode;
   /** Ask to resign or cancel: confirmed over whichever place is shown. */

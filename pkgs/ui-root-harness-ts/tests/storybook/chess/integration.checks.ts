@@ -29,7 +29,6 @@ test('a 1280x800 chess puzzle keeps the first rank above the action dock', async
   expect(king.y + king.height).toBeLessThanOrEqual(hint.y);
 });
 
-// regression: chess-tablet-recovery-guidance-collapse
 test('storybook integration: chess tablet recovery keeps every square anchored', async ({
   page,
 }, info) => {
@@ -43,8 +42,6 @@ test('storybook integration: chess puzzle 320x640 Retry brings the whole board b
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  // The story reaches Retry below the fold, then requires every square
-  // unclipped by the scrolling screen after it.
   await openChessStory(page, 'screens-games-chess-puzzle--wrong-move-recovery');
   const board = await page
     .locator('[data-component="ChessBoard"]')
@@ -83,7 +80,6 @@ test('storybook integration: chess puzzle 844x390 opens keyboard help with every
   page,
 }) => {
   await page.setViewportSize({ width: 844, height: 390 });
-  // The story opens Keyboard controls and asserts every square stays in view.
   await openChessStory(page, 'screens-games-chess-puzzle--keyboard-help');
   const summary = await page.getByText('Keyboard controls').boundingBox();
   if (!summary) throw new Error('Missing Keyboard controls');
@@ -106,7 +102,6 @@ test('storybook integration: chess puzzle 768x900 keeps Hint and Skip in the fir
   expect(cell.width).toBeGreaterThanOrEqual(40);
 });
 
-/** Keyboard, mouse drag and touch moves, with the timing samples first. */
 async function inputJourney(
   page: Page,
   info: TestInfo,
@@ -172,7 +167,6 @@ const states = [
   'product-chessboard--endgame',
 ] as const;
 
-// Small phone, phone, tablet, desktop and a short landscape phone.
 const sizes = [
   { width: 320, height: 640 },
   { width: 390, height: 900 },
@@ -216,7 +210,7 @@ for (const { width, height } of sizes) {
       await capturePromotion(page, info);
     });
 
-    // regression: chess-puzzle-dock-clips-ranks — solution shown at 320×640.
+    // regression: chess-puzzle-dock-clips-ranks
     for (const id of states) {
       test(`storybook integration: ${id} evidence`, async ({ page }, info) => {
         const errors: string[] = [];
@@ -235,8 +229,6 @@ for (const { width, height } of sizes) {
   });
 }
 
-// Animated moves: every other capture runs with reduced motion.
-
 test.describe(`chess 390 dark motion`, () => {
   test.use({
     viewport: { width: 390, height: 900 },
@@ -246,7 +238,6 @@ test.describe(`chess 390 dark motion`, () => {
     page,
   }, info) => {
     await inputJourney(page, info, 'system');
-    // The story must render with motion, not the preview's reduced default.
     await expect(
       page.locator('[data-component="ThemeProvider"]').first()
     ).not.toHaveAttribute('data-reduced-motion', 'true');

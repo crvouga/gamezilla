@@ -34,10 +34,6 @@ export function localGameSessionEffects(
   return schedules(game, rules, true);
 }
 
-/**
- * The side whose bot decides next: the bot or stand-in to move, or, while
- * every side commits, the first such side still to commit.
- */
 function botToDecide(game: GameSession): GameSession['turn'] | null {
   if (game.awaiting.length > 0)
     return (

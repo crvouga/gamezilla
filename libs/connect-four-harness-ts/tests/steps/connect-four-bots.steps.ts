@@ -7,7 +7,6 @@ import { Given, Then, When } from '@libs/harness-ts/define';
 import { four } from './connect-four-world';
 
 Given('a Hard Connect Four bot can win on its turn', async (w) => {
-  // regression: connect-four-solo-bot-tactical-precondition
   await w.s.apply(establishConnectFourBotPosition, [0, 0, 1, 1, 2]);
 });
 Given(

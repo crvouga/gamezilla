@@ -1,12 +1,8 @@
 #!/usr/bin/env bash
-# A successful exit lets this main push reuse both shared reconciliation jobs.
-# Any uncertainty (including GitHub unavailability) requests a fresh apply.
 set -euo pipefail
 [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
 
 api="repos/$GITHUB_REPOSITORY/actions"
-# Apply results are reusable for an hour. Include the preceding ten minutes
-# because an earlier run could have applied during that hour before its deadline.
 fresh=$(date -u -d '1 hour ago' +%FT%TZ)
 since=$(date -u -d '70 minutes ago' +%FT%TZ)
 runs=$(gh api -X GET "$api/workflows/deploy.yml/runs" -f branch=main -f "created=>=$since" -F per_page=100)
@@ -18,7 +14,6 @@ history=$(jq -er --argjson current "$GITHUB_RUN_ID" '
 while read -r id sha status attempt created conclusion; do
   [[ "$status" == completed && "$attempt" == 1 && "$created" > "$fresh" ]]
   jobs=$(gh api "$api/runs/$id/attempts/1/jobs?per_page=100")
-  # GitHub can supersede a queued release before it starts any job.
   if [[ "$conclusion" == cancelled ]] && jq -e '.total_count == 0 and .jobs == []' <<< "$jobs" >/dev/null; then
     continue
   fi
@@ -30,8 +25,6 @@ while read -r id sha status attempt created conclusion; do
   [[ "$results" != 'skipped skipped' ]] || continue
   [[ "$results" == 'success success' ]]
   git merge-base --is-ancestor "$sha" HEAD
-  # Only paths disjoint from shared infrastructure, shared credentials and
-  # its toolchain are allowed. Inspect both sides of renames.
   git diff --quiet --no-renames "$sha" HEAD -- . \
     ':(exclude)README.md' \
     ':(exclude).github/workflows/verify-nightly.yml' \

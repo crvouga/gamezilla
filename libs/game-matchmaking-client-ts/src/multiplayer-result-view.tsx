@@ -41,10 +41,6 @@ type ResultProps = MultiplayerPlaceFrame & {
   readonly onLeave?: (() => void) | undefined;
 };
 
-// Each label is short for the eye. A listener, who cannot see which game the
-// row belongs to, also hears the rest of the sentence.
-
-/** A rematch to offer, or one offered to the person to answer. */
 function Rematch(props: ResultProps): JSX.Element {
   return (
     <Show
@@ -90,10 +86,6 @@ function Rematch(props: ResultProps): JSX.Element {
   );
 }
 
-/**
- * Seeking someone new. It is the screen's one filled command, unless a
- * rematch offered to the person waits for their answer.
- */
 function NewOpponent(props: ResultProps): JSX.Element {
   const many = () => props.game.players > 2;
   return (
@@ -129,11 +121,6 @@ function NewOpponent(props: ResultProps): JSX.Element {
   );
 }
 
-/**
- * Stepping through the finished game: its moves, or its record. A game
- * ended before any move (aborted on a missed first move) has nothing to
- * step through, so it offers no review.
- */
 function Review(props: ResultProps): JSX.Element {
   const played = (): boolean =>
     (props.game.moves?.moves.length ?? 0) > 0 || props.game.record !== null;
@@ -153,14 +140,7 @@ function Review(props: ResultProps): JSX.Element {
   );
 }
 
-/**
- * Where else the result leads, on its card: a new game at another clock
- * and the person's ratings, as quiet text under the decision, so the
- * commands that answer the game carry its weight.
- */
 function Onward(props: ResultProps): JSX.Element {
-  // Destinations, not answers to the game: one row of two quiet buttons
-  // with a chevron, each a full tap target, so the card stays short.
   return (
     <Show when={props.game.newOpponent || props.game.rematch !== 'none'}>
       <StackHorizontal gap="sm" testId="multiplayer-onward">
@@ -203,15 +183,10 @@ export function MultiplayerResultView(props: ResultProps): JSX.Element {
     <MultiplayerStagePlace {...props} title={props.title}>
       <FixedGameSession
         notices={props.notices}
-        // The card lies over the stage's foot (heading the rail beside a
-        // wide board), so the final board keeps the live board's place.
         sheet={<MultiplayerResultCard result={props.result} />}
-        // Other options and ratings come after the next game's commands.
         sheetFooter={<Onward {...props} />}
         actions={
           <GameActionBar aria-label={t`What next`} items={[]} width="content">
-            {/* Someone who watched has no next game here: their one way on
-                is back, filled, as a game session's watcher's is. */}
             <Show
               when={
                 !props.game.newOpponent &&

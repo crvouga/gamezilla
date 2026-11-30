@@ -1,23 +1,12 @@
-/*
- * The table is a compass at every width: North across the top, West and
- * East either side of the trick, the viewer across the bottom, each played
- * card on its owner's side of the middle, so who led and whose card won
- * reads at a glance. The felt keeps one height in every phase (passing,
- * playing, watching, game over); the middle row takes what the seats
- * leave, so nothing on the table moves as the game goes on. These classes
- * sit beside the layout module's own on the same elements.
- */
 .table[role="group"] {
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--ui-space-2);
   min-height: 16rem;
 }
-/* Room either side of the top and bottom cards for `Took it`. */
 .trick[data-trick] {
   column-gap: var(--ui-space-3);
   padding-block: 0;
 }
-/* North and South lie along their edge: the person beside their facts. */
 .seat[data-position="top"],
 .seat[data-position="bottom"] {
   flex-direction: row;
@@ -46,14 +35,10 @@
   align-self: stretch;
   justify-content: center;
 }
-/* What the table is doing wraps in the middle rather than narrowing the
-   side seats until a name is cut short. */
 .table > .center {
   max-width: min(16rem, 36cqw);
   overflow-wrap: anywhere;
 }
-/* Where the pass goes wraps over its places rather than widening the
-   middle at the side seats' cost. */
 .pass {
   max-width: calc(3 * var(--card-w) + 2 * var(--ui-space-1) + 1rem);
 }
@@ -61,12 +46,6 @@
   white-space: normal;
   text-align: center;
 }
-/* A phone's side seats are narrow: a compact plate, its facts one under
-   another (the seat's own container query), the trick's cards between.
-   Every row is as tall as what it holds, so no seat lies over another or
-   over the trick; the felt is 16rem while its seats fit, which they do:
-   North and South are strips the felt's width, the person beside their
-   facts, and every fact is a line of the type scale's own leading. */
 @container card-table not (min-width: 26rem) {
   .table[role="group"] {
     box-sizing: border-box;
@@ -104,8 +83,6 @@
   }
 }
 
-/* The felt takes the table's colours; the hand under it sits on the page
-   and keeps the app's, so a chosen card wears the app's selection ring. */
 .felt {
   --ui-color-background: var(--ui-color-game-hearts-canvas);
   --color-background: var(--ui-color-background);
@@ -153,20 +130,10 @@
   --color-on-success: var(--ui-color-on-success);
 }
 
-/* The table's passing states, kept beside the table's own layout: the
-   trick just taken, and a hand waiting for the person's turn. Cards are
-   found by their data attributes, as the layout module owns their class. */
-
-/* The trick just taken: the winning card is outlined and labelled in words
-   until the next card is played. */
 [data-won="true"] > span[data-card] {
   outline: 3px solid var(--ui-color-game-hearts-accent);
   outline-offset: 2px;
 }
-/* `Took it` sits off the card, clear of its outline (3px, 2px out) by a
-   step, in a corner of the trick nothing uses: beside North's and South's
-   cards, which have a seat above and below them; under a phone's side
-   cards and over a wide table's. */
 .won {
   --won-gap: calc(
     var(--ui-space-1) +
@@ -188,8 +155,6 @@
   text-align: center;
   white-space: nowrap;
 }
-/* Beside a phone's seat the card that took the trick rises half its tag,
-   so card and tag sit together inside the seat's row. */
 @container card-table not (min-width: 26rem) {
   span[data-won="true"]:has(> .won) {
     margin-block-end: calc(
@@ -201,8 +166,6 @@
     );
   }
 }
-/* The trick is a cross: the top and bottom cards' tags sit to their
-   right, at every width, never over the seat or the card beyond them. */
 [data-position="top"] > .won,
 [data-position="bottom"] > .won {
   left: calc(100% + var(--won-gap));
@@ -215,7 +178,6 @@
   top: auto;
   bottom: 0;
 }
-/* A wide table's side cards wear theirs above them. */
 @container card-table (min-width: 26rem) {
   [data-position="left"] > .won,
   [data-position="right"] > .won {
@@ -224,22 +186,13 @@
   }
 }
 
-/* Not the person's turn: the hand is inactive as a whole, said once above
-   it, rather than every card marked as refused. */
 [data-waiting="true"] > button[data-card] {
   opacity: 0.8;
   box-shadow: none;
   cursor: not-allowed;
 }
 
-/*
- * Under the table: the hand (two rows kept, `--hand-h`, which the hand
- * takes as its least height), the action, and the guidance (room for two
- * lines kept under them, so any spare room falls at the tray's foot). The tray keeps that height in every
- * phase, hand or none, so nothing on the board moves.
- */
 .tray {
-  /* A row of seven cards, as the hand sizes them: at most 72px wide. */
   --hand-card: min(72px, (100cqw - 8 * var(--ui-space-1)) / 7);
   --guide-h: calc(3 * var(--ui-font-size-sm));
   --hand-h: calc(
@@ -260,7 +213,6 @@
     2
   );
 }
-/* Three rows of five square cards in a narrow hand, whatever the count. */
 @container card-table (max-width: 21.25rem) {
   .tray {
     --hand-card: min(48px, (100cqw - 6 * var(--ui-space-1)) / 5);

@@ -6,7 +6,6 @@ import {
 } from 'storybook-solidjs-vite';
 import { BootLoadingShell } from './boot-loading-shell';
 
-/** Give the session status its normal viewport. */
 const withViewport = createJSXDecorator((Story) => (
   <StackVertical minHeight="screen">
     <Story />

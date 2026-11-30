@@ -1,11 +1,3 @@
-/**
- * Minimal Cloudflare Workers type stubs for api.ts.
- *
- * We intentionally avoid pulling in @cloudflare/workers-types because
- * the full package conflicts with the DOM types required by the web bundle
- * web build that shares this tsconfig.
- */
-
 interface WebSocket {
   accept(): void;
   send(data: string | ArrayBuffer): void;
@@ -35,7 +27,6 @@ declare interface DurableObjectNamespace {
   get(id: DurableObjectId): DurableObjectStub;
 }
 
-/** KV-style persistence for Durable Objects (see Cloudflare DO storage API). */
 interface DurableObjectStorage {
   get<T = unknown>(key: string): Promise<T | undefined>;
   put<T>(key: string, value: T): Promise<void>;

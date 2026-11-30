@@ -1,4 +1,3 @@
-/** An observation deadline is not a rejection or cancellation of the choice. */
 export class MutationOutcomeUnknownError extends Error {
   override readonly name = 'MutationOutcomeUnknownError';
   constructor() {

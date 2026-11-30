@@ -6,11 +6,6 @@ import {
 import { defineSubClient } from '@libs/sub-client-ts/client';
 import { lazy } from 'solid-js';
 
-/**
- * Administration's dashboard, and the User Observatory: a hub linking to
- * Online now (whoever is online now, people and Synthetic Users, as a table)
- * and watching any of them live.
- */
 export const OBSERVATORY_CLIENT = defineSubClient({
   name: 'observatory',
   routes: [

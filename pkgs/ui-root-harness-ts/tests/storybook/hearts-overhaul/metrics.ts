@@ -1,4 +1,4 @@
-// @io-wall-ok — browser timing is measured by the automated evidence adapter.
+// @io-wall-ok
 
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { attachHeartsText } from './attachments';

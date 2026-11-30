@@ -5,10 +5,6 @@ import type {
   MutationEnv,
 } from '@pkgs/sync-engine-shared-ts/mutations-types';
 
-/**
- * The acting user, once the permission system lets them use friends. A denial
- * is a permanent rejection carrying the decision; friends never learns why.
- */
 export async function friendsActor(
   tx: MutationDb,
   env: MutationEnv

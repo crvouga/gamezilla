@@ -1,4 +1,4 @@
-// @io-wall-ok — reads the generated build artifacts, OpenTofu sources and docs.
+// @io-wall-ok
 import { describe, expect, test } from 'bun:test';
 import { ENVIRONMENT_PLACEHOLDER } from '@libs/observability-server-ts/alert-links';
 import type { AlertRule } from '@libs/observability-server-ts/alert-rule';
@@ -203,7 +203,6 @@ describe('the failure-count rules', () => {
     expect(counted.map((s) => s.name)).toContain('the-app-serves-people');
     for (const rule of rules()) {
       expect(['push', 'page']).toContain(rule.route);
-      // A healthy majority cannot hide a real failure.
       expect(rule.expr).not.toContain('and on()');
       expect(rule.for).toBe('0s');
     }
