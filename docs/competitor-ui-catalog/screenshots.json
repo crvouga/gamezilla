@@ -1,0 +1,128 @@
+[
+  {
+    "file": "papergames-home-desktop.png",
+    "source": "https://papergames.io/en/",
+    "capturedOn": "2026-11-30",
+    "width": 1280,
+    "height": 800,
+    "caption": "Public game catalog and navigation",
+    "sha256": "88e4397cdf708a2bb6bdee419d2ca8df90fa480588a2c7fa257d567e3d9e0c6c"
+  },
+  {
+    "file": "papergames-connect-four-menu-desktop.png",
+    "source": "https://papergames.io/en/connect4",
+    "capturedOn": "2026-11-30",
+    "width": 1280,
+    "height": 800,
+    "caption": "Game choices: friend, robot, tournament and online play.",
+    "sha256": "f4947330fbf302311afeb79176bde1a9976e6a4e08c1f04f01b3842efed36014"
+  },
+  {
+    "file": "papergames-connect-four-menu-mobile.png",
+    "source": "https://papergames.io/en/connect4",
+    "capturedOn": "2026-11-30",
+    "width": 390,
+    "height": 844,
+    "caption": "Phone game entry and play choices.",
+    "sha256": "09d3d55c59112eafe3b700fd71329437ddafe1b3c9629d90803271784b59ff19"
+  },
+  {
+    "file": "papergames-chess-menu-mobile.png",
+    "source": "https://papergames.io/en/chess",
+    "capturedOn": "2026-11-30",
+    "width": 390,
+    "height": 844,
+    "caption": "Phone chess entry.",
+    "sha256": "b7dffb26cfe370c413e09239a609e7b2584f1c6f405b2fced8389ec0c01d0a15"
+  },
+  {
+    "file": "plato-home-mobile.png",
+    "source": "https://platoapp.com/en",
+    "capturedOn": "2026-11-30",
+    "width": 390,
+    "height": 844,
+    "caption": "Public website: mobile catalog/marketing, not native app UI.",
+    "sha256": "531975303e0b515b33566feab7faaf91256505fd4725fc6ae3b52b2ac3a30a3c"
+  },
+  {
+    "file": "plato-chess-guide-mobile.png",
+    "source": "https://platoapp.com/en/games/chess",
+    "capturedOn": "2026-11-30",
+    "width": 390,
+    "height": 844,
+    "caption": "Public chess rules page and illustrated teaching content; not playable native chess.",
+    "sha256": "bf6ff7a376caa9907f40049cfc172d7d136ab3a8c98645b6a7b48a8fb6c57777"
+  },
+  {
+    "file": "plato-chess-guide-desktop.png",
+    "source": "https://platoapp.com/en/games/chess",
+    "capturedOn": "2026-11-30",
+    "width": 1440,
+    "height": 900,
+    "caption": "Public chess rules and game presentation.",
+    "sha256": "3348b3c07c6e394c70f549499178816f8349c32fa58d24b3f6f73c84f7349249"
+  },
+  {
+    "file": "plato-groups-desktop.png",
+    "source": "https://platoapp.com/en/solutions/groups",
+    "capturedOn": "2026-11-30",
+    "width": 1440,
+    "height": 900,
+    "caption": "Public group-play marketing and product imagery; not an authenticated group session.",
+    "sha256": "3552835ece79f09e641fb548a1ecd2387b0e59171742648d4061f2677e7172ec"
+  },
+  {
+    "file": "playstrategy-lobby-desktop.png",
+    "source": "https://playstrategy.org/",
+    "capturedOn": "2026-11-30",
+    "width": 1440,
+    "height": 900,
+    "caption": "Live public lobby: games, tournaments, puzzles and navigation.",
+    "sha256": "9fceac6ab40940454ac7b81769728fd9af1374a1d7a0b4b6dd853dc5957e384b"
+  },
+  {
+    "file": "playstrategy-lobby-mobile.png",
+    "source": "https://playstrategy.org/",
+    "capturedOn": "2026-11-30",
+    "width": 390,
+    "height": 844,
+    "caption": "Public lobby at phone width. Direct setup URL returned to lobby; no creation dialog captured.",
+    "sha256": "4973f43cb57874ad7bcf3751ba9933d6669bb97091de30a7ccdb125c59392441"
+  },
+  {
+    "file": "playstrategy-puzzle-mobile.png",
+    "source": "https://playstrategy.org/training",
+    "capturedOn": "2026-11-30",
+    "width": 390,
+    "height": 844,
+    "caption": "Public puzzle board and solve controls.",
+    "sha256": "0c168222257074d0d81d98342f41c0686f74d7a0f679598e4df7d0a957cc99b0"
+  },
+  {
+    "file": "playstrategy-puzzle-desktop.png",
+    "source": "https://playstrategy.org/training",
+    "capturedOn": "2026-11-30",
+    "width": 1440,
+    "height": 900,
+    "caption": "Puzzle board with surrounding learning/navigation UI.",
+    "sha256": "dedefd06925da11fa5468126c8bb09594a8288c2fcf1a58c0bbe86e14e4b12dc"
+  },
+  {
+    "file": "playstrategy-analysis-desktop.png",
+    "source": "https://playstrategy.org/analysis",
+    "capturedOn": "2026-11-30",
+    "width": 1440,
+    "height": 900,
+    "caption": "Public analysis workspace.",
+    "sha256": "d07ea4fbbe6a53d89fb4805abe7522836f34eebd9b85c436c5633b05ea423e58"
+  },
+  {
+    "file": "papergames-battleship-menu-mobile.png",
+    "source": "https://papergames.io/en/battleship",
+    "capturedOn": "2026-11-30",
+    "width": 390,
+    "height": 844,
+    "caption": "Phone Battleship entry and play choices.",
+    "sha256": "9485b813ba5883f1375d3f27dc4f944c80e550310609adee3a3e0e541eef1b96"
+  }
+]
