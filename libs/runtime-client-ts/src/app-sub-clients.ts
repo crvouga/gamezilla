@@ -14,19 +14,22 @@ import { ACCOUNT_PRIVACY_CLIENT } from '@libs/account-privacy-client-ts/sub-clie
 import { BILLING_CLIENT } from '@libs/billing-client-ts/sub-client';
 import { FRIENDS_CLIENT } from '@libs/friends-client-ts/sub-client';
 import { createMultiplayerLinkClient } from '@libs/game-matchmaking-client-ts/multiplayer-link-client';
+import { createPuzzleCatalogueClient } from '@libs/game-puzzle-client-ts/puzzle-catalogue-client';
 import { createPuzzleLinkClient } from '@libs/game-puzzle-client-ts/puzzle-link-client';
 import { GAME_CLIENT_DEFINITIONS } from '@libs/games-client-ts/game-plugins.client';
 import { GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
 import { NOTIFICATIONS_CLIENT } from '@libs/notifications-client-ts/sub-client';
 import { LIVE_REPORTING_CLIENT } from '@libs/observatory-client-ts/reporting-client';
 import { OBSERVATORY_CLIENT } from '@libs/observatory-client-ts/sub-client';
-import { PUZZLE_CATALOGUE_PATH } from '@libs/observatory-shared-ts/observatory-routes';
+import {
+  ADMINISTRATION_PATH,
+  PUZZLE_CATALOGUE_PATH,
+} from '@libs/observatory-shared-ts/observatory-routes';
 import { PROFILE_CLIENT } from '@libs/profile-client-ts/sub-client';
 import { SEARCH_CLIENT } from '@libs/search-client-ts/sub-client';
 import { createSpacesClient } from '@libs/spaces-client-ts/sub-client';
 import { defineSubClient, type SubClient } from '@libs/sub-client-ts/client';
 import { createSyntheticPopulationClient } from '@libs/synthetic-population-client-ts/sub-client';
-import { lazy } from 'solid-js';
 
 /**
  * Games depend on spaces, so the composition root hands spaces its plugin
@@ -43,18 +46,11 @@ const SPACES_CLIENT = createSpacesClient({
  * Administration's tools. Every screen is loaded only when it is opened and
  * shows its own permission decision, so people who play never download it.
  */
-const PUZZLE_CATALOGUE_CLIENT = defineSubClient({
-  name: 'puzzle-catalogue',
-  routes: [
-    {
-      path: PUZZLE_CATALOGUE_PATH,
-      component: lazy(async () => ({
-        default: (
-          await import('@libs/chess-puzzle-client-ts/puzzle-management-screen')
-        ).PuzzleManagementScreen,
-      })),
-    },
-  ],
+const PUZZLE_CATALOGUE_CLIENT = createPuzzleCatalogueClient({
+  path: PUZZLE_CATALOGUE_PATH,
+  administration: ADMINISTRATION_PATH,
+  turnGames: TURN_GAMES,
+  clients: GAME_CLIENT_DEFINITIONS,
 });
 
 const SYNTHETIC_POPULATION_CLIENT = createSyntheticPopulationClient({

@@ -17,6 +17,8 @@
   "dependencies": {
     "@libs/app-env-client-ts": "workspace:*",
     "@libs/auth-client-ts": "workspace:*",
+    "@libs/auth-shared-ts": "workspace:*",
+    "@libs/game-puzzle-catalogue-shared-ts": "workspace:*",
     "@libs/game-puzzle-shared-ts": "workspace:*",
     "@libs/permissions-client-ts": "workspace:*",
     "@libs/permissions-shared-ts": "workspace:*",
@@ -30,6 +32,7 @@
     "@pkgs/collab-root-shared-ts": "workspace:*",
     "@pkgs/device-client-ts": "workspace:*",
     "@pkgs/feedback-shared-ts": "workspace:*",
+    "@pkgs/http-client-client-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/logger-client-ts": "workspace:*",
     "@pkgs/observability-root-shared-ts": "workspace:*",
@@ -48,6 +51,7 @@
     "@pkgs/uuid-client-ts": "workspace:*",
     "@pkgs/uuid-shared-ts": "workspace:*",
     "@solidjs/web": "catalog:",
+    "fzstd": "catalog:",
     "solid-js": "catalog:"
   },
   "devDependencies": {
@@ -70,7 +74,6 @@
   "category": "client",
   "gameApi": [
     "catalogue-load-client",
-    "catalogue-load-screen",
     "content-attempt-story.example",
     "content-builder-story.example",
     "puzzle-client",

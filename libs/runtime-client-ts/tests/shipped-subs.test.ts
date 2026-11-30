@@ -12,7 +12,7 @@ const DATA_NAMES = [
   'friends',
   'notifications',
   'game-puzzle',
-  'chess',
+  'puzzle-catalogue',
   'game-session',
   'billing',
   'permissions',

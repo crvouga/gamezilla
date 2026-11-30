@@ -13,6 +13,7 @@ import type {
   PuzzleRecord,
   PuzzlesCapability,
 } from '@pkgs/turn-game-shared-ts/game-puzzles';
+import { lichessPuzzleSource } from './puzzle-records';
 import { puzzlePositionKey, validatePuzzleFields } from './puzzle-validation';
 import { isBoardSquare } from './recommendation-arrows';
 
@@ -57,4 +58,5 @@ export const chessPuzzles: PuzzlesCapability = {
     return move === null ? null : { from: move.from, to: move.to };
   },
   isCell: isBoardSquare,
+  source: lichessPuzzleSource,
 };

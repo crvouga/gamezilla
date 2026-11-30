@@ -6,7 +6,6 @@
       "dependsOn": [
         "@libs/account-privacy-client-ts#src",
         "@libs/billing-client-ts#src",
-        "@libs/chess-puzzle-client-ts#src",
         "@libs/friends-client-ts#src",
         "@libs/game-catalog-shared-ts#src",
         "@libs/game-matchmaking-client-ts#src",

@@ -153,6 +153,8 @@ type Manifest = WorkspaceExports & {
   readonly game?: string;
   /** This package composes concrete games: a game registry or composition root. */
   readonly gameRegistry?: boolean;
+  /** This package is a plugin list: the one place games are named one by one. */
+  readonly gamePlugins?: boolean;
   /**
    * A game framework package's public modules: the `src/<module>` files a
    * game package may import. Every other module is the framework's own
@@ -449,6 +451,86 @@ function stringLiterals(
   return out;
 }
 
+/** The modules that create a domain, and what each one creates. */
+const DOMAIN_MODULES: readonly (readonly [RegExp, string])[] = [
+  [/^@pkgs\/sync-engine-shared-ts\/define-mutation$/, 'a mutation'],
+  [/^@pkgs\/sync-engine-shared-ts\/define-query$/, 'a query'],
+  [/^@pkgs\/sync-engine-shared-ts\/topic-map$/, 'a topic map'],
+  [/^@pkgs\/db-schema-root-shared-ts\/define-(table|schema)$/, 'a table'],
+  [/^@libs\/sub-shared-ts(\/|$)/, 'a sub'],
+  [/^@pkgs\/outbox-shared-ts\/define-consumer$/, 'an outbox consumer'],
+  [/^(hono|@hono\/[^/]+)(\/|$)/, 'an HTTP route'],
+  [
+    /^@pkgs\/sync-engine-client-ts\/(mutation-client-context|create-mutation-client)$/,
+    'a client write path',
+  ],
+];
+
+/**
+ * A game owns no domain. It supplies contracts — `defineGame`,
+ * `defineGameClient`, capabilities — and the framework packages run the
+ * domain for every game: sessions, matchmaking, puzzles, catalogues. So a
+ * game's source never imports what creates one: mutations, queries, topic
+ * maps, tables, subs, outbox consumers, HTTP routes or its own writes.
+ */
+export function gameDomainViolations(
+  manifest: Manifest,
+  options: {
+    readonly sources: readonly {
+      readonly path: string;
+      readonly text: string;
+    }[];
+  }
+): readonly string[] {
+  if (manifest.game === undefined) return [];
+  const out: string[] = [];
+  for (const file of options.sources)
+    for (const { specifier } of sourceImports(file.text, file.path)) {
+      const creates = DOMAIN_MODULES.find(([module]) =>
+        module.test(specifier)
+      )?.[1];
+      if (creates === undefined) continue;
+      out.push(
+        `${file.path}: imports ${specifier}, which creates ${creates}: a game owns no domain. Games supply contracts (defineGame, defineGameClient, capabilities); the domain belongs in the framework packages (game-session, game-matchmaking, game-puzzle), parameterized by the game`
+      );
+    }
+  return out;
+}
+
+/**
+ * Only plugin lists name games. A library that is neither a game nor a
+ * harness depends on a game package only when it declares `"gamePlugins":
+ * true` — the lists that build `GAME_DEFINITIONS` and
+ * `GAME_CLIENT_DEFINITIONS`. Every other composition root reaches games
+ * through those lists. A plugin list composes games, so it is a registry.
+ */
+export function gamePluginViolations(
+  manifest: Manifest,
+  workspace: ReadonlyMap<string, Manifest>
+): readonly string[] {
+  const name = manifest.name ?? '';
+  const out: string[] = [];
+  if (manifest.gamePlugins === true && manifest.gameRegistry !== true)
+    out.push(
+      `${name} is a game plugin list: declare "gameRegistry": true, since it composes games`
+    );
+  if (
+    !name.startsWith('@libs/') ||
+    manifest.game !== undefined ||
+    manifest.category === 'harness' ||
+    manifest.gamePlugins === true
+  )
+    return out;
+  for (const dep of Object.keys(manifest.dependencies ?? {})) {
+    const game = workspace.get(dep)?.game;
+    if (game === undefined) continue;
+    out.push(
+      `${name} depends on ${dep} of game ${game}: only a plugin list ("gamePlugins": true) names games; composition roots reach games through GAME_DEFINITIONS / GAME_CLIENT_DEFINITIONS, never by importing one game`
+    );
+  }
+  return out;
+}
+
 /** Every workspace manifest by name, and each package's name by directory. */
 function workspaceManifests(pkgDir: string): {
   readonly byName: ReadonlyMap<string, Manifest>;
@@ -526,6 +608,9 @@ export function packageBoundaryViolations(
   const manifest = workspace.get(`@${dir}`);
   if (!manifest) return [`missing workspace package for ${dir}`];
   const src = modules.filter((file) => file.path.startsWith('src/'));
+  const production = src.filter(
+    (file) => !/\.test\.[cm]?[jt]sx?$/.test(file.path)
+  );
   const legacyPath = join(pkgDir, 'legacy-private-imports.txt');
   const legacy = existsSync(legacyPath)
     ? readFileSync(legacyPath, 'utf8').split(/\r?\n/).filter(Boolean)
@@ -539,10 +624,12 @@ export function packageBoundaryViolations(
           .filter(([, other]) => other.language === 'neutral')
           .map(([name]) => name)
       ),
-      sources: src.filter((file) => !/\.test\.[cm]?[jt]sx?$/.test(file.path)),
+      sources: production,
     }),
     ...languageAndNativeViolations(pkgDir, manifest, manifests),
     ...gameViolations(manifest, workspace),
+    ...gameDomainViolations(manifest, { sources: production }),
+    ...gamePluginViolations(manifest, workspace),
     ...gameApiViolations(manifest, {
       workspace,
       modules: new Set(

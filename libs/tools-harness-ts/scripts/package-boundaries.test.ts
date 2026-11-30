@@ -4,7 +4,9 @@ import {
   familyMayDependOn,
   familyOf,
   gameApiViolations,
+  gameDomainViolations,
   gameIdentityViolations,
+  gamePluginViolations,
   gameViolations,
 } from './package-boundaries';
 
@@ -442,6 +444,99 @@ describe('game identity', () => {
         gameRegistry: true,
       } as never)
     ).toEqual([]);
+  });
+});
+
+describe('game domains', () => {
+  const race = { name: '@libs/race-shared', game: 'race' };
+  const scan = (text: string, manifest: object = race) =>
+    gameDomainViolations(manifest, {
+      sources: [{ path: 'src/race.ts', text }],
+    });
+  test('a game supplies contracts and uses the framework', () => {
+    expect(
+      scan(
+        [
+          "import { defineGame } from '@libs/game-session-shared-ts/game-definition';",
+          "import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';",
+          "import sql from '@pkgs/sql-root-shared-ts/sql';",
+        ].join('\n')
+      )
+    ).toEqual([]);
+  });
+  test('a game never creates a domain, statically, dynamically or by type', () => {
+    for (const text of [
+      "import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';",
+      "import type { DefineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';",
+      "const m = await import('@pkgs/sync-engine-shared-ts/define-mutation');",
+    ])
+      expect(scan(text)).toEqual([
+        'src/race.ts: imports @pkgs/sync-engine-shared-ts/define-mutation, which creates a mutation: a game owns no domain. Games supply contracts (defineGame, defineGameClient, capabilities); the domain belongs in the framework packages (game-session, game-matchmaking, game-puzzle), parameterized by the game',
+      ]);
+  });
+  test('queries, topic maps, tables, subs, consumers, routes and writes are a domain', () => {
+    for (const module of [
+      '@pkgs/sync-engine-shared-ts/define-query',
+      '@pkgs/sync-engine-shared-ts/topic-map',
+      '@pkgs/db-schema-root-shared-ts/define-table',
+      '@libs/sub-shared-ts/manifest',
+      '@libs/sub-shared-ts/server',
+      '@pkgs/outbox-shared-ts/define-consumer',
+      'hono',
+      'hono/body-limit',
+      '@pkgs/sync-engine-client-ts/mutation-client-context',
+    ])
+      expect(scan(`import x from '${module}';`)).toHaveLength(1);
+  });
+  test('the framework creates the domain', () => {
+    expect(
+      scan(
+        "import { defineMutation } from '@pkgs/sync-engine-shared-ts/define-mutation';",
+        { name: '@libs/game-session-shared-ts' }
+      )
+    ).toEqual([]);
+  });
+});
+
+describe('game plugins', () => {
+  const workspace = new Map([
+    ['@libs/race-shared', { name: '@libs/race-shared', game: 'race' }],
+    ['@libs/game-session-shared-ts', { name: '@libs/game-session-shared-ts' }],
+  ]);
+  const runtime = {
+    name: '@libs/runtime-shared-ts',
+    category: 'isomorphic',
+    gameRegistry: true,
+    dependencies: { '@libs/race-shared': 'workspace:*' },
+  };
+  test('a composition root never imports one game', () => {
+    expect(gamePluginViolations(runtime, workspace)).toEqual([
+      '@libs/runtime-shared-ts depends on @libs/race-shared of game race: only a plugin list ("gamePlugins": true) names games; composition roots reach games through GAME_DEFINITIONS / GAME_CLIENT_DEFINITIONS, never by importing one game',
+    ]);
+  });
+  test('a plugin list, a game, a harness, an app and dev dependencies may name games', () => {
+    for (const manifest of [
+      { ...runtime, name: '@libs/games-shared-ts', gamePlugins: true },
+      { ...runtime, name: '@libs/race-client', game: 'race' },
+      { ...runtime, name: '@libs/race-harness-ts', category: 'harness' },
+      { ...runtime, name: '@apps/product-client-ts' },
+      {
+        ...runtime,
+        dependencies: { '@libs/game-session-shared-ts': 'workspace:*' },
+        devDependencies: { '@libs/race-shared': 'workspace:*' },
+      },
+    ])
+      expect(gamePluginViolations(manifest, workspace)).toEqual([]);
+  });
+  test('a plugin list is a game registry', () => {
+    expect(
+      gamePluginViolations(
+        { name: '@libs/games-client-ts', gamePlugins: true },
+        workspace
+      )
+    ).toEqual([
+      '@libs/games-client-ts is a game plugin list: declare "gameRegistry": true, since it composes games',
+    ]);
   });
 });
 

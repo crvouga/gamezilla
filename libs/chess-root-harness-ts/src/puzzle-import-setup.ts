@@ -1,3 +1,4 @@
+import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import {
@@ -5,7 +6,6 @@ import {
   readPuzzleImport,
   startPuzzleLoading,
 } from './puzzle-import-ui';
-import { joinPuzzleTeam } from './puzzle-import-world';
 
 export const preparePuzzleImport = scenarioAction({
   name: 'preparePuzzleImport',

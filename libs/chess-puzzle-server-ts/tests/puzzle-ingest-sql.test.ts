@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { ChessPuzzleLoadFileSeeder } from '@libs/chess-puzzle-server-ts/chess-puzzle-load-file-seeder';
 import { PuzzleValidationReport } from '@libs/chess-puzzle-server-ts/puzzle-validation-report';
 import { validatePuzzleTable } from '@libs/chess-puzzle-server-ts/puzzle-validation-sources';
-import { CHESS_TABLES } from '@libs/chess-sub-shared-ts/chess-tables';
 import { GAME_PUZZLE_SUB } from '@libs/game-puzzle-shared-ts/sub';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
@@ -37,13 +36,9 @@ let idSeq = 0;
 async function openDb(): Promise<SqlClient> {
   const db = SqlClientImplMockingbirdSqlite.open();
   await db.connect();
-  await reconcileSqliteSchema(
-    db,
-    registerTables([...GAME_PUZZLE_SUB.tables, ...CHESS_TABLES]),
-    {
-      ownership: 'declared-only',
-    }
-  );
+  await reconcileSqliteSchema(db, registerTables([...GAME_PUZZLE_SUB.tables]), {
+    ownership: 'declared-only',
+  });
   return db;
 }
 

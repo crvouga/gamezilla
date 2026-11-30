@@ -6,6 +6,8 @@
       "dependsOn": [
         "@libs/app-env-client-ts#src",
         "@libs/auth-client-ts#src",
+        "@libs/auth-shared-ts#src",
+        "@libs/game-puzzle-catalogue-shared-ts#src",
         "@libs/game-puzzle-shared-ts#src",
         "@libs/permissions-client-ts#src",
         "@libs/permissions-shared-ts#src",
@@ -18,6 +20,7 @@
         "@pkgs/collab-root-shared-ts#src",
         "@pkgs/device-client-ts#src",
         "@pkgs/feedback-shared-ts#src",
+        "@pkgs/http-client-client-ts#src",
         "@pkgs/lingui-solid-client-ts#src",
         "@pkgs/logger-client-ts#src",
         "@pkgs/observability-root-shared-ts#src",

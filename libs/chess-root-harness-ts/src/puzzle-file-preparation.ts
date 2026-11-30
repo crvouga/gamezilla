@@ -1,3 +1,4 @@
+import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
 import { partition } from '@libs/harness-ts/actions';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
@@ -11,7 +12,6 @@ import {
   saveChosenLichessFile,
 } from './lichess-file-actions';
 import { followPuzzleImport, readPuzzleImport } from './puzzle-import-ui';
-import { joinPuzzleTeam } from './puzzle-import-world';
 import { type LoaderRunner, showLoaderPlace } from './puzzle-loader-places';
 import {
   inspectPuzzleSource,

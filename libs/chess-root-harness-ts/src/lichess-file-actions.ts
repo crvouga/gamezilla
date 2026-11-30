@@ -1,10 +1,13 @@
+import { lichessPuzzleSource } from '@libs/chess-puzzle-shared-ts/puzzle-records';
+import { catalogueSourceRequestPath } from '@libs/game-session-harness-ts/catalogue-load';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { importFixture } from './puzzle-import-fixtures';
 import { showLoaderPlace } from './puzzle-loader-places';
 import { surveyPuzzleSource } from './puzzle-source-ui';
 
-export const LICHESS_SOURCE_PATH = '/api/admin/puzzle-management/source';
+export const LICHESS_SOURCE_PATH =
+  catalogueSourceRequestPath(lichessPuzzleSource);
 
 export const leavePuzzleLoading = scenarioAction({
   name: 'leavePuzzleLoading',

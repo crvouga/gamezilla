@@ -1,3 +1,7 @@
+import {
+  advanceCatalogueLoad,
+  joinPuzzleTeam,
+} from '@libs/game-session-harness-ts/catalogue-load';
 import { actorUi, pollUntil, scenarioAction } from '@libs/harness-ts/actor-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
 import type { ProductHarness } from '@libs/harness-ts/harness';
@@ -12,7 +16,6 @@ import {
   readPuzzleImport,
   startPuzzleLoading,
 } from './puzzle-import-ui';
-import { advancePuzzleImport, joinPuzzleTeam } from './puzzle-import-world';
 import { failStoppingPuzzleLoading } from './puzzle-stop-failure';
 
 export const preparePuzzleStopChoice = scenarioAction({
@@ -36,7 +39,7 @@ export const preparePuzzleStopChoice = scenarioAction({
           : null,
       { maxMs: 15000, description: 'accepted puzzle addition' }
     );
-    await Promise.resolve(advancePuzzleImport.act(s));
+    await Promise.resolve(advanceCatalogueLoad.act(s));
     if (phase === 'idle') return;
     await Promise.resolve(askToStopPuzzleLoading.act(s));
     if (phase === 'confirming') return;

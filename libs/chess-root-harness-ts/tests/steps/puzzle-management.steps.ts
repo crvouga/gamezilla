@@ -14,15 +14,15 @@ import {
   stopPuzzleLoading,
   untilPuzzleImport,
 } from '@libs/chess-root-harness-ts/puzzle-import-ui';
-import {
-  advancePuzzleImport,
-  failPuzzleImport,
-  finishPuzzleImport,
-  joinPuzzleTeam,
-  readImportPool,
-} from '@libs/chess-root-harness-ts/puzzle-import-world';
 import { openLoaderPlace } from '@libs/chess-root-harness-ts/puzzle-loader-places';
 import { followPuzzleStopChoice } from '@libs/chess-root-harness-ts/puzzle-stop-choice';
+import {
+  advanceCatalogueLoad,
+  failCatalogueLoad,
+  finishCatalogueLoad,
+  joinPuzzleTeam,
+  readCataloguePool,
+} from '@libs/game-session-harness-ts/catalogue-load';
 import {
   openGamePuzzles,
   readPuzzleState,
@@ -42,7 +42,7 @@ const BASELINE = 'puzzle-management:baseline';
 async function onTeam(w: HarnessWorld, actor: Actor) {
   await w.s.apply(signInWithGoogle, actor);
   await w.s.apply(joinPuzzleTeam, actor);
-  w.memo.set(BASELINE, await w.s.read(readImportPool));
+  w.memo.set(BASELINE, await w.s.read(readCataloguePool));
   await w.s.apply(createSpace, actor);
   w.memo.set(
     'puzzle-management:solver-space',
@@ -62,7 +62,7 @@ Given(
   '{actor} is signed in and not on the team for this environment',
   async (w, actor: Actor) => {
     await w.s.apply(signInWithGoogle, actor);
-    w.memo.set(BASELINE, await w.s.read(readImportPool));
+    w.memo.set(BASELINE, await w.s.read(readCataloguePool));
     await w.s.apply(followPuzzleImport, actor);
   }
 );
@@ -72,11 +72,11 @@ Given('this environment is ready to add puzzles', async (w) => {
 Given('this environment is adding puzzles', ongoing);
 Given('this environment finished adding puzzles', async (w) => {
   await ongoing(w);
-  await w.s.apply(finishPuzzleImport);
+  await w.s.apply(finishCatalogueLoad);
 });
 Given('this environment failed to add puzzles', async (w) => {
   await ongoing(w);
-  await w.s.apply(failPuzzleImport);
+  await w.s.apply(failCatalogueLoad);
 });
 Given('this environment stopped adding puzzles', async (w) => {
   await ongoing(w);
@@ -86,7 +86,7 @@ Given(
   'this environment has added some puzzles and is adding more',
   async (w) => {
     await ongoing(w);
-    await w.s.apply(advancePuzzleImport);
+    await w.s.apply(advanceCatalogueLoad);
   }
 );
 Given(
@@ -100,7 +100,7 @@ Given(
   async (w, actor: Actor) => {
     await ongoing(w);
     await w.s.apply(partition, actor);
-    await w.s.apply(finishPuzzleImport);
+    await w.s.apply(finishCatalogueLoad);
   }
 );
 Given(
@@ -108,7 +108,7 @@ Given(
   async (w, actor: Actor) => {
     await ongoing(w);
     await w.s.apply(partition, actor);
-    await w.s.apply(advancePuzzleImport);
+    await w.s.apply(advanceCatalogueLoad);
   }
 );
 Given(
@@ -124,7 +124,7 @@ Given(
 );
 When('{actor} adds puzzles to this environment', async (w, actor: Actor) => {
   await w.s.apply(startPuzzleLoading, actor);
-  await w.s.apply(advancePuzzleImport);
+  await w.s.apply(advanceCatalogueLoad);
 });
 When(
   '{actor} tries to add puzzles to this environment',
@@ -136,7 +136,7 @@ When(
   '{actor} adds these puzzles again to this environment',
   async (w, actor: Actor) => {
     await w.s.apply(startPuzzleLoading, actor);
-    await w.s.apply(finishPuzzleImport);
+    await w.s.apply(finishCatalogueLoad);
   }
 );
 When(
@@ -152,13 +152,13 @@ When(
   }
 );
 When('this environment adds some of the puzzles', async (w) => {
-  await w.s.apply(advancePuzzleImport);
+  await w.s.apply(advanceCatalogueLoad);
 });
 When('this environment finishes adding puzzles', async (w) => {
-  await w.s.apply(finishPuzzleImport);
+  await w.s.apply(finishCatalogueLoad);
 });
 When('this environment fails to add puzzles', async (w) => {
-  await w.s.apply(failPuzzleImport);
+  await w.s.apply(failCatalogueLoad);
 });
 When("{actor}'s device comes back online", async (w, actor: Actor) => {
   await w.s.apply(restoreActorConnection, actor);

@@ -10,20 +10,20 @@ import {
 } from '@libs/chess-root-harness-ts/lichess-file-actions';
 import { preparePuzzleImport } from '@libs/chess-root-harness-ts/puzzle-import-setup';
 import { inspectPuzzleImport } from '@libs/chess-root-harness-ts/puzzle-import-ui';
-import {
-  advancePuzzleImport,
-  failPuzzleImport,
-  finishPuzzleImport,
-} from '@libs/chess-root-harness-ts/puzzle-import-world';
 import { preparePuzzleStopChoice } from '@libs/chess-root-harness-ts/puzzle-stop-choice';
 import { failStoppingPuzzleLoading } from '@libs/chess-root-harness-ts/puzzle-stop-failure';
+import {
+  advanceCatalogueLoad,
+  failCatalogueLoad,
+  finishCatalogueLoad,
+} from '@libs/game-session-harness-ts/catalogue-load';
 import { Given, Then, When } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 import type { HarnessWorld } from '@libs/harness-ts/spec-world';
 
 async function confirming(w: HarnessWorld, actor: Actor) {
   await w.s.apply(preparePuzzleImport);
-  await w.s.apply(advancePuzzleImport);
+  await w.s.apply(advanceCatalogueLoad);
   await w.s.apply(askToStopPuzzleLoading, actor);
 }
 Given('{actor} is being asked to confirm stopping adding puzzles', confirming);
@@ -41,7 +41,7 @@ Given(
   'adding puzzles finished while {actor} was being asked to confirm stopping',
   async (w, actor: Actor) => {
     await confirming(w, actor);
-    await w.s.apply(finishPuzzleImport);
+    await w.s.apply(finishCatalogueLoad);
   }
 );
 When('{actor} asks to stop adding puzzles', (w, actor: Actor) =>
@@ -134,7 +134,7 @@ Given(
   'adding puzzles failed while {actor} was being asked to confirm stopping',
   async (w, actor: Actor) => {
     await confirming(w, actor);
-    await w.s.apply(failPuzzleImport);
+    await w.s.apply(failCatalogueLoad);
   }
 );
 
