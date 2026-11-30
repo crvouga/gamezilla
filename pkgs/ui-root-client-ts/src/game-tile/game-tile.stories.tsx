@@ -17,6 +17,12 @@ export const Motifs: StoryObj = {
   render: () => <Example />,
 };
 
+/** Full-size Connect Four app artwork uses the same cobalt and stamped discs as play. */
+export const DiscsAppIcon: StoryObj = {
+  args: { motif: 'discs', size: 'hero' },
+  tags: ['viewport-responsive'],
+};
+
 /** Sokoban's loading-bay icon at its smallest and menu sizes. */
 export const Sokoban: StoryObj = {
   tags: ['viewport-responsive'],

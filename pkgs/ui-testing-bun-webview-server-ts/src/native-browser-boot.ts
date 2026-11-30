@@ -5,6 +5,7 @@ import { browserCallDiagnostics } from './browser-call-diagnostics';
 import { serveBrowserProcess } from './browser-process-server';
 import { chromeDocumentLoad } from './chrome-document-load';
 import { chromeDocumentVisibility } from './chrome-document-visibility';
+import { crashAwareView } from './chrome-renderer-crash';
 import { chromeExposedControl } from './document-region';
 import type { BrowserDeviceOptions } from './wall-io';
 
@@ -20,11 +21,13 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
   });
   const diagnostics = browserCallDiagnostics(wallClock, wallTimers);
   const documentLoad = chromeDocumentLoad(view);
+  // regression: crashed-renderer-hangs-page-calls
+  const opener = crashAwareView(view);
   const driver = new BunWebviewDriver({
-    view: diagnostics.view(view, 'opener'),
+    view: diagnostics.view(opener, 'opener'),
     ...(backend !== 'webkit' && {
       // regression: browser-liveness-probe-crash
-      readDocumentVisibility: chromeDocumentVisibility(view, diagnostics),
+      readDocumentVisibility: chromeDocumentVisibility(opener, diagnostics),
     }),
     baseUrl: options.initialUrl,
     ...(options.actorId === undefined ? {} : { actorId: options.actorId }),
@@ -42,12 +45,12 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
       documentLoad,
       readExposedControl: chromeExposedControl((method, params) =>
         diagnostics.watch(`opener.cdp(${method})`, () =>
-          view.cdp(method, params)
+          opener.cdp(method, params)
         )
       ),
       // The new document seeds sync from its initial visibility.
       activateBeforeNavigate: async () => {
-        await view.cdp('Page.bringToFront', {});
+        await opener.cdp('Page.bringToFront', {});
       },
     }),
     traceCall: diagnostics.traceCall,
