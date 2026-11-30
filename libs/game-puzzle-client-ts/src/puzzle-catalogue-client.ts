@@ -1,10 +1,16 @@
 import { catalogueSources } from '@libs/game-puzzle-catalogue-shared-ts/catalogue-load';
 import { defineSubClient } from '@libs/sub-client-ts/client';
+import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import type { TurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
-import { createComponent, lazy } from 'solid-js';
+import { createComponent } from 'solid-js';
 import type { CatalogueLoadCopy } from './catalogue-load-client';
 import type { GamePuzzlesClient } from './puzzle-client';
+
+const CatalogueLoadRoute = deferredComponent(
+  () => import('./catalogue-load-route'),
+  'CatalogueLoadRoute'
+);
 
 /** A registered game's client, as far as its catalogue file needs. */
 export type CatalogueGameClient = {
@@ -14,8 +20,8 @@ export type CatalogueGameClient = {
 
 /**
  * Loading the puzzle catalogue from a game's file, for administrators,
- * exactly when a registered game offers one. The loader downloads only when
- * it is opened. One game's file has the page; a second needs a choice of
+ * exactly when a registered game offers one. The shell prefetches the loader
+ * after opening. One game's file has the page; a second needs a choice of
  * game, which the loader does not offer yet.
  */
 export function createPuzzleCatalogueClient(options: {
@@ -48,17 +54,12 @@ export function createPuzzleCatalogueClient(options: {
     routes: [
       {
         path: options.path,
-        component: lazy(async () => {
-          const { CatalogueLoadRoute } = await import('./catalogue-load-route');
-          return {
-            default: () =>
-              createComponent(CatalogueLoadRoute, {
-                offer,
-                copy,
-                administration: options.administration,
-              }),
-          };
-        }),
+        component: () =>
+          createComponent(CatalogueLoadRoute, {
+            offer,
+            copy,
+            administration: options.administration,
+          }),
       },
     ],
   });
