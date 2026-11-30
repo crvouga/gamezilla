@@ -50,9 +50,9 @@ test('a blocking surface with nothing focusable inside can still be scrolled by 
   ));
   try {
     const dialog = await screen.findByRole('dialog');
-    const scroller = screen.getByText(
-      'Opening payment provider…'
-    ).parentElement;
+    const scroller = screen
+      .getByText('Opening payment provider…')
+      .closest<HTMLElement>('[data-component="ScrollView"]');
     expect(scroller && dialog.contains(scroller)).toBe(true);
     expect(scroller?.tabIndex).toBe(0);
   } finally {
