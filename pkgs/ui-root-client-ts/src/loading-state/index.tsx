@@ -9,7 +9,6 @@ import { Spinner } from '../spinner/index';
 import { quietActivityAtMount } from '../spinner-context/index';
 import type { StateBlockVariant } from '../state-block/index';
 import { StateBlock } from '../state-block/index';
-import styles from './loading-state.module.css';
 
 export type LoadingStateProps = {
   /** Optional caption rendered under the spinner. */
@@ -64,7 +63,7 @@ export function LoadingState(props: LoadingStateProps): JSX.Element {
       variant={props.variant}
       dataSet={{ component: 'LoadingState', ...props.dataSet }}
     >
-      <div class={['box items-center gap-2', styles['reveal']]}>
+      <div class="box items-center gap-2 loadingReveal">
         <Show when={!quiet}>
           <Spinner
             size={props.size ?? loadingStateSpinnerSize(props.variant)}
