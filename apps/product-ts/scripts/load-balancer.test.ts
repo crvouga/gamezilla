@@ -159,3 +159,41 @@ test('an edge latency delays every socket frame each way and keeps frames in ord
     await backend.stop(true);
   }
 });
+
+test('every request for the pub/sub hub reaches one instance, as one Durable Object would', async () => {
+  const backends = ['a', 'b', 'c'].map((id) =>
+    Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      fetch: () => new Response(id),
+    })
+  );
+  const balancer = startLoadBalancer({
+    port: 0,
+    backends: backends.map((backend, index) => ({
+      id: String(index),
+      origin: backend.url.origin,
+    })),
+  });
+  try {
+    const answers = new Set<string>();
+    for (const path of [
+      '/api/pubsub',
+      '/__pubsub-hub/publish',
+      '/api/pubsub',
+      '/__pubsub-hub/publish',
+      '/__pubsub-hub/service',
+    ]) {
+      answers.add(await (await fetch(`${balancer.origin}${path}`)).text());
+    }
+    expect(answers.size).toBe(1);
+    const spread = new Set<string>();
+    for (let i = 0; i < 3; i++) {
+      spread.add(await (await fetch(`${balancer.origin}/api/query`)).text());
+    }
+    expect(spread.size).toBe(3);
+  } finally {
+    await balancer.stop();
+    for (const backend of backends) await backend.stop(true);
+  }
+});

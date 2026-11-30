@@ -3,7 +3,7 @@
 /**
  * Runs this package's `liveDomains` (`specs/journeys/`) and every
  * `@synthetic` feature, wherever it sits, against the environment
- * `SECRETS_ENV` names — its Workers, database, bucket, broker, secrets and
+ * `SECRETS_ENV` names — its Workers, database, bucket, secrets and
  * infrastructure, and the critical journeys in a real browser. `--synthetic`
  * runs only the `@synthetic` features. `--release` (`health:release`, the
  * last step of every deploy) runs the release probes and critical journeys; the Health
@@ -72,7 +72,7 @@ const STEPS_ENTRY = join(PACKAGE_DIR, 'tests/steps/live-index.ts');
 const SLO_ENTRY = join(PACKAGE_DIR, 'tests/openslo/index.ts');
 const FEATURE_SUFFIX = '.feature';
 const SLO_SUFFIX = '.openslo.yaml';
-/** Per scenario: a broker built from scratch gets ten minutes to come up. */
+/** Per scenario: a deployment built from scratch gets ten minutes to come up. */
 const SCENARIO_TIMEOUT_MS = 15 * 60 * 1000;
 
 /** Where a run of each kind writes its stubs and its report bucket. */
@@ -360,7 +360,7 @@ export const HOST_LIMITS: readonly HostLimit[] = [
   {
     feature: 'specs/spaces/live-updates.feature',
     needs: 'deployment',
-    why: "it reads the deployed environment's database and broker from its secret store",
+    why: "it reads the deployed environment's synced configuration from its database",
   },
 ];
 

@@ -82,8 +82,6 @@ export function deploymentTools(
   for (const { hit, taskId } of tasks) {
     if (hit) continue;
     for (const tool of byTask[taskId] ?? []) tools.add(tool);
-    if (taskId.startsWith('@apps/product-ts#test:release-journeys:'))
-      tools.add('github:emqx/emqx');
   }
   return [...tools].sort().join(' ');
 }

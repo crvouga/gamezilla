@@ -43,17 +43,26 @@ const base = Bun.TOML.parse(
   readFileSync(join(import.meta.dirname, '../wrangler.toml'), 'utf8')
 ) as WranglerConfig;
 
-/** The steps that created, then deleted, the retired metrics writer. */
-const METRIC_AGGREGATE = [
-  {
-    tag: 'v4-app-metric-aggregate',
-    new_sqlite_classes: ['MetricAggregateDurableObject'],
-  },
-  {
-    tag: 'v5-app-metric-aggregate-deleted',
-    deleted_classes: ['MetricAggregateDurableObject'],
-  },
-];
+/** The step that created the retired metrics writer. */
+const METRIC_AGGREGATE = {
+  tag: 'v4-app-metric-aggregate',
+  new_sqlite_classes: ['MetricAggregateDurableObject'],
+};
+
+/** The step that creates the live-update hub: additive, never a rename. */
+const PUBSUB_HUB = {
+  tag: 'v5-app-pubsub-hub',
+  new_sqlite_classes: ['PubSubHubDurableObject'],
+};
+
+/** The step that deleted it; its storage held nothing worth keeping. */
+const METRIC_AGGREGATE_DELETED = {
+  tag: 'v6-app-metric-aggregate-deleted',
+  deleted_classes: ['MetricAggregateDurableObject'],
+};
+
+/** Every step after the room history, in order. */
+const LATER_STEPS = [METRIC_AGGREGATE, PUBSUB_HUB, METRIC_AGGREGATE_DELETED];
 
 describe('wrangler.toml', () => {
   test('replica endpoints follow its declared hosts regardless of copied vars', () => {
@@ -67,7 +76,6 @@ describe('wrangler.toml', () => {
               apex: `${label}.example.test`,
               web: `web-${label}.example.test`,
               api: `api-${label}.example.test`,
-              broker: `broker-${label}.example.test`,
             },
           },
           'replica endpoint property'
@@ -83,9 +91,6 @@ describe('wrangler.toml', () => {
         expect(vars['WEB_CLIENT_APEX_ORIGIN']).toBe(
           `https://${label}.example.test`
         );
-        expect(vars['EMQX_WSS_URL']).toBe(
-          `wss://broker-${label}.example.test/mqtt`
-        );
       })
     );
   });
@@ -95,12 +100,10 @@ describe('wrangler.toml', () => {
       getApiWorkerSecrets().map((entry) => [entry.name, 'fixture-value'])
     );
     copied['API_URL'] = 'https://dev-api.stale.example';
-    copied['EMQX_WSS_URL'] = 'wss://obsolete-broker.stale.example/mqtt';
     const stale = {
       ...base,
       vars: {
         API_URL: copied['API_URL'],
-        EMQX_WSS_URL: copied['EMQX_WSS_URL'],
         WEB_CLIENT_ORIGIN: 'https://obsolete-client.stale.example',
       },
     };
@@ -111,11 +114,9 @@ describe('wrangler.toml', () => {
         string
       >;
       expect(vars['API_URL']).toBe(envOrigins(env).api);
-      expect(vars['EMQX_WSS_URL']).toBe(`wss://${env.hosts.broker}/mqtt`);
       expect(vars['WEB_CLIENT_ORIGIN']).toBe(envOrigins(env).web);
       expect(vars['WEB_CLIENT_APEX_ORIGIN']).toBe(envOrigins(env).apex);
       expect(secrets['API_URL']).toBeUndefined();
-      expect(secrets['EMQX_WSS_URL']).toBeUndefined();
       expect(secrets['SECRETS_ENV']).toBe(env.env);
     }
   });
@@ -159,10 +160,7 @@ describe('wrangler.toml', () => {
       roomMigrations: migrations,
     });
     // The room history is rendered whole; later steps follow it.
-    expect(rendered['migrations']).toEqual([
-      ...migrations,
-      ...METRIC_AGGREGATE,
-    ]);
+    expect(rendered['migrations']).toEqual([...migrations, ...LATER_STEPS]);
     expect(migrations[1]).toEqual({
       tag: ROOM_ARCHIVE_TAG,
       renamed_classes: [{ from: ROOM_CLASS, to: ROOM_ARCHIVE_CLASS }],
@@ -219,7 +217,7 @@ describe('wrangler.toml', () => {
           ...base,
           migrations: [
             ...(base['migrations'] as readonly unknown[]),
-            { tag: 'v6-drop-rooms', deleted_classes: [ROOM_CLASS] },
+            { tag: 'v7-drop-rooms', deleted_classes: [ROOM_CLASS] },
           ],
         },
         env
@@ -246,12 +244,16 @@ describe('wrangler.toml', () => {
             name: 'ROOM',
             class_name: 'RoomServerDurableObject',
           },
+          {
+            name: 'PUBSUB_HUB',
+            class_name: 'PubSubHubDurableObject',
+          },
         ],
       });
     }
   });
 
-  test('every environment creates and deletes the retired metrics writer after the room history, whatever that history is', () => {
+  test('every environment creates the live-update hub and deletes the retired metrics writer after the room history, whatever that history is', () => {
     for (const env of Object.values(ENV_FILES)) {
       const histories = [env.worker.name, env.worker.transfer_rooms_from].map(
         (script) =>
@@ -263,12 +265,12 @@ describe('wrangler.toml', () => {
         const rendered = renderWranglerConfig(base, env, {
           roomMigrations: history,
         })['migrations'] as readonly { tag: string }[];
-        expect(rendered.slice(-2)).toEqual(METRIC_AGGREGATE);
+        expect(rendered.slice(-3)).toEqual(LATER_STEPS);
         expect(rendered.map((migration) => migration.tag)).toEqual([
           ROOM_MIGRATION_TAG,
           ROOM_ARCHIVE_TAG,
           ROOM_TRANSFER_TAG,
-          ...METRIC_AGGREGATE.map((migration) => migration.tag),
+          ...LATER_STEPS.map((migration) => migration.tag),
         ]);
       }
     }

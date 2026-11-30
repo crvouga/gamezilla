@@ -55,8 +55,6 @@ libs/chess/.cache/
 # Legacy Lichess cache location (kept ignored so old checkouts that still
 # have files under apps/api/.cache don't dirty the tree).
 apps/api/.cache/
-apps/emqx/.cache/
-apps/emqx/data/
 apps/postgres/data/
 
 # Legacy local PostgreSQL cluster paths (kept ignored so old checkouts don't dirty the tree)

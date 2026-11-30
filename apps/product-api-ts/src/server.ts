@@ -16,6 +16,7 @@ import {
   handleRootBugReport,
 } from './root-bug-report-boot';
 
+export { PubSubHubDurableObject } from './pubsub-hub';
 export { RoomServerDurableObject } from './room';
 
 export default {

@@ -67,6 +67,11 @@ export type ApiWorkerEnv = {
   FEEDBACK_GITHUB_API_ORIGIN?: string;
   ROOM?: RoomNamespace;
   /**
+   * The pub/sub hub Durable Object every live-update socket and publish goes
+   * to. The localhost stack's API nodes provide it in process.
+   */
+  PUBSUB_HUB?: RoomNamespace;
+  /**
    * Hyperdrive in front of the environment's Postgres (rendered by
    * `@libs/infra/public/wrangler` from OpenTofu's config id). Absent in
    * `wrangler dev` and the localhost stack, which connect directly.
