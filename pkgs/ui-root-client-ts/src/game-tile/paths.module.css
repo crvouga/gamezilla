@@ -47,7 +47,7 @@
   fill: var(--slate);
   stroke: var(--cable);
   stroke-width: 1.5;
-  filter: drop-shadow(0 1px 0 var(--ui-color-on-tint-scrim));
+  filter: var(--ui-drop-piece);
 }
 .pin {
   fill: var(--cable);
