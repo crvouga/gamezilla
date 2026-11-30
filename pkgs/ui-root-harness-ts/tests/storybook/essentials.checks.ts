@@ -235,6 +235,24 @@ async function shadow(node: Locator) {
   return node.evaluate((element) => getComputedStyle(element).boxShadow);
 }
 
+// regression: switch-knob-press-shadow
+test('storybook integration: a pressed switch sinks its knob', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openControls(page, 'components-inputs-switch');
+  const control = page.getByRole('switch', { name: 'Notifications' });
+  const thumb = control.locator('.switchThumb');
+  const resting = await shadow(thumb);
+  await control.hover();
+  await page.mouse.down();
+  try {
+    await expect(thumb).not.toHaveCSS('box-shadow', resting);
+  } finally {
+    await page.mouse.up();
+  }
+});
+
 for (const width of [390, 1280]) {
   test(`storybook integration: molded control materials at ${width}px`, async ({
     page,

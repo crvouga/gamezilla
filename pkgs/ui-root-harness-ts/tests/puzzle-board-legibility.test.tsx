@@ -98,7 +98,7 @@ describe('Sokoban board', () => {
     ).toContain('var(--tile-board-floor)');
     expect(
       declared(rule(css, '.tile[data-terrain="solid"]'), 'background')
-    ).toBe('var(--tile-board-wall)');
+    ).toBe('var(--ui-finish-piece) var(--tile-board-wall)');
     // A wall and every piece are boundaries a player must see: 3:1 on the floor.
     for (const part of [
       'var(--tile-board-wall)',
@@ -156,6 +156,17 @@ describe('Sokoban walls', () => {
       expect(wall).not.toContain('box-shadow');
       expect(wall).not.toContain('background-image');
       expect(wall).not.toContain('background-position');
+      expect(wall).not.toContain('linear-gradient');
+      expect(wall).not.toContain('repeating-');
+      if (file.startsWith('tile-board/')) {
+        const finish = declared(
+          readFileSync(join(UI_SRC, 'tokens.css'), 'utf8'),
+          '--ui-finish-piece'
+        );
+        expect(finish.match(/radial-gradient/g)).toHaveLength(3);
+        expect(finish).not.toContain('linear-gradient');
+        expect(finish).not.toContain('repeating-');
+      }
       // One even border on all four edges: the mortar is the square's outline.
       expect(wall).not.toMatch(/border-(?:top|right|bottom|left|block|inline)/);
       expect(declared(wall, 'border')).toMatch(
