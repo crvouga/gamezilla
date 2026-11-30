@@ -24,7 +24,7 @@
   z-index: -1;
   pointer-events: none;
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-finish-slot) var(--ui-color-surface-muted);
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-canvas);
   box-shadow: var(--ui-elev-slot);
 }
 @container (max-width: 20rem) {
@@ -61,8 +61,8 @@
 .floating {
   border: var(--ui-space-hairline) solid var(--ui-color-board-card-ink);
   border-radius: var(--ui-radius-sm);
-  background: var(--ui-finish-piece) var(--ui-color-game-word-tiles-accent);
-  box-shadow: var(--ui-elev-piece);
+  background: var(--ui-finish-piece) var(--ui-color-game-word-tiles-ink);
+  box-shadow: var(--ui-elev-bevel);
 }
 .tile[aria-disabled="true"] {
   cursor: default;
