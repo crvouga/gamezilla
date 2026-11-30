@@ -54,6 +54,8 @@ export type PushSubscriptions = {
   readonly topicUnsubs: Map<Topic, () => void>;
   readonly topicToScopes: Map<Topic, Set<string>>;
   readonly pendingTopicPushSeqs: Map<Topic, string>;
+  /** Pushes heard per topic, each shown once its refetch is swept in. */
+  readonly pendingPeerShows: Map<Topic, Array<(shown: boolean) => void>>;
   /** Row-derived topics per scope (live projection after merge). */
   readonly scopeRowTopics: Map<string, readonly Topic[]>;
   /** Tables with `subscribeTopics` — local writes resync held-row topics. */
@@ -78,6 +80,7 @@ export function createPushSubscriptions(
     topicUnsubs: new Map(),
     topicToScopes: new Map(),
     pendingTopicPushSeqs: new Map(),
+    pendingPeerShows: new Map(),
     scopeRowTopics: new Map(),
     subscribeTables:
       options.topicMap !== undefined
