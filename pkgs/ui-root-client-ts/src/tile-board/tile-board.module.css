@@ -43,13 +43,13 @@
   --color-on-info: var(--ui-color-on-info);
 }
 .board {
-  /* Figure over ground: dark solid walls, a light floor, and pieces drawn
-     as outlined tokens most of a tile wide, so what moves reads first. */
-  --tile-board-wall: var(--ui-color-game-sokoban-canvas);
-  --tile-board-wall-edge: var(--ui-color-game-sokoban-surface);
-  --tile-board-floor: var(--ui-color-game-sokoban-ink);
-  --tile-board-grout: var(--ui-color-game-sokoban-muted);
-  --tile-board-mark: var(--ui-color-game-sokoban-surface);
+  /* Figure over ground: raised slate masonry, a slate floor lit from the
+     upper left, amber crates and mint goals, so what moves reads first. */
+  --tile-board-wall: var(--ui-color-game-sokoban-wall);
+  --tile-board-wall-edge: var(--ui-color-game-sokoban-canvas);
+  --tile-board-floor: var(--ui-color-game-sokoban-floor-deep);
+  --tile-board-grout: var(--ui-color-game-sokoban-canvas);
+  --tile-board-mark: var(--ui-color-game-sokoban-two);
   --tile-board-outline: var(--ui-color-game-sokoban-canvas);
   --tile-board-actor: var(--ui-color-game-sokoban-accent);
   --tile-board-object: var(--ui-color-game-sokoban-one);
@@ -71,9 +71,9 @@
   );
   aspect-ratio: var(--tile-board-columns) / var(--tile-board-rows);
   margin-inline: auto;
-  border-radius: var(--ui-radius-card);
-  background: var(--ui-finish-slot) var(--color-surface-muted);
-  box-shadow: var(--ui-elev-card);
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-finish-slot) var(--ui-color-game-sokoban-canvas);
+  box-shadow: var(--ui-elev-inset);
   overflow: hidden;
   user-select: none;
 }
@@ -119,11 +119,11 @@
   border: 1px solid transparent;
 }
 .tile[data-terrain="open"] {
-  background: var(--tile-board-floor);
+  background: var(--ui-finish-sokoban-floor) var(--tile-board-floor);
   border-color: var(--tile-board-grout);
 }
 .tile[data-terrain="solid"] {
-  /* A wall is one block to its square: a dark fill with its mortar on the
+  /* A wall is one block to its square: a raised slate fill with its mortar on the
      square's own edges, where the floor's grout runs, so every wall sits on
      the board's grid and a run of walls reads as blocks laid side by side. */
   background: var(--tile-board-wall);
@@ -133,12 +133,13 @@
 .tile[data-terrain="none"] {
   background: transparent;
 }
-/* A target: a ring around a dot, where an object belongs. */
+/* A goal: a dashed mint ring around a dot, where a crate belongs. The dash
+   and the dot, not only the hue, mark it. */
 .mark {
-  width: 52%;
-  height: 52%;
+  width: 64%;
+  height: 64%;
   box-sizing: border-box;
-  border: max(1px, calc(6cqw / var(--tile-board-columns))) solid
+  border: max(1px, calc(5cqw / var(--tile-board-columns))) dashed
     var(--tile-board-mark);
   border-radius: 50%;
   background: radial-gradient(
@@ -180,12 +181,15 @@
   border-radius: 50%;
   background-color: var(--tile-board-actor);
 }
-.piece[data-tone="object"] .token {
+.piece[data-tone="object"] .token,
+.piece[data-tone="settled"] .token {
   border-radius: 18%;
+  box-shadow: var(--ui-elev-bevel);
+}
+.piece[data-tone="object"] .token {
   background-color: var(--tile-board-object);
 }
 .piece[data-tone="settled"] .token {
-  border-radius: 18%;
   background-color: var(--tile-board-settled);
 }
 @media (prefers-reduced-motion: reduce) {

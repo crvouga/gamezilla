@@ -32,7 +32,7 @@ test('the focused board ring reads against the page and the board edge', () => {
   const ring = hex('gameSokobanFocus');
   expect(contrast(ring, hex('background'))).toBeGreaterThanOrEqual(3);
   expect(contrast(ring, hex('gameSokobanCanvas'))).toBeGreaterThanOrEqual(3);
-  expect(tokenHex('gameSokobanFocus')).toBe('#f5cf6a');
+  expect(tokenHex('gameSokobanFocus')).toBe('#ffc94d');
   for (const sheet of [
     'pkgs/ui-root-client-ts/src/tile-board/tile-board.module.css',
     'pkgs/ui-root-client-ts/src/cell-grid-board/cell-grid-board.module.css',

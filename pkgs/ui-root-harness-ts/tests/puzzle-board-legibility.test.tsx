@@ -56,7 +56,7 @@ function boardColor(variable: string): string {
     'utf8'
   );
   const token = declared(css, variable.replace(/^var\((.+)\)$/, '$1'));
-  const name = /--ui-color-game-(sokoban-[a-z]+)/.exec(token)?.[1];
+  const name = /--ui-color-game-(sokoban-[a-z-]+)/.exec(token)?.[1];
   if (name === undefined) throw new Error(token);
   const camel = name.replace(/-([a-z])/g, (_, c: string) => c.toUpperCase());
   return sokoban(`game${camel[0]?.toUpperCase()}${camel.slice(1)}`);
@@ -66,9 +66,9 @@ describe('Sokoban board', () => {
   // regression: sokoban-pieces-tiny-walls-dominate — the worker, crates and
   // goals were 12px glyphs in 50–76px tiles, and the walls were pale tiles
   // with cream grout over a dark floor, so the walls led and the pieces
-  // read last. Walls are now dark solid blocks on a light floor, and each
-  // piece is an outlined token most of its tile wide.
-  test('walls are dark, the floor light, and pieces fill most of a tile', () => {
+  // read last. Each piece is now a filled token most of its tile wide that
+  // stands out from the floor, and the walls are a distinct raised block.
+  test('walls part from the floor, and pieces fill most of a tile', () => {
     const view = renderUi(() => (
       <TileBoard
         label="Board"
@@ -92,16 +92,21 @@ describe('Sokoban board', () => {
     expect(Number.parseFloat(declared(token, 'width'))).toBeGreaterThanOrEqual(
       60
     );
-    const wall = boardColor(
-      declared(rule(css, '.tile[data-terrain="solid"]'), 'background')
-    );
-    const floor = boardColor(
+    const floor = boardColor('var(--tile-board-floor)');
+    expect(
       declared(rule(css, '.tile[data-terrain="open"]'), 'background')
-    );
-    const outline = boardColor('var(--tile-board-outline)');
-    // The floor is the light ground the dark walls and outlines stand on.
-    expect(contrast(floor, wall)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(outline, floor)).toBeGreaterThanOrEqual(4.5);
+    ).toContain('var(--tile-board-floor)');
+    expect(
+      declared(rule(css, '.tile[data-terrain="solid"]'), 'background')
+    ).toBe('var(--tile-board-wall)');
+    // A wall and every piece are boundaries a player must see: 3:1 on the floor.
+    for (const part of [
+      'var(--tile-board-wall)',
+      'var(--tile-board-actor)',
+      'var(--tile-board-object)',
+      'var(--tile-board-settled)',
+    ])
+      expect(contrast(boardColor(part), floor)).toBeGreaterThanOrEqual(3);
   });
 
   test("the builder's board draws its pieces as the player does", () => {
@@ -121,7 +126,7 @@ describe('Sokoban board', () => {
         ),
         'background'
       )
-    ).toBe('var(--ui-color-game-sokoban-canvas)');
+    ).toBe('var(--ui-color-game-sokoban-wall)');
   });
 });
 

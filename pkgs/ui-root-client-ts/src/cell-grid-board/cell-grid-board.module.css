@@ -367,16 +367,18 @@
 }
 .board[data-board-theme="sokoban"] .cell {
   border-radius: 0;
-  background: var(--ui-color-game-sokoban-ink);
-  border-color: var(--ui-color-game-sokoban-muted);
+  background: var(--ui-finish-sokoban-floor)
+    var(--ui-color-game-sokoban-floor-deep);
+  border-color: var(--ui-color-game-sokoban-canvas);
 }
 /* A wall is one block to its square, as the player's board draws it: a
-   dark fill with its mortar on the square's own edges, so each wall sits
-   under its column and row labels and a run of walls reads as blocks. */
+   raised slate fill with its mortar on the square's own edges, so each
+   wall sits under its column and row labels and a run of walls reads as
+   blocks. */
 .board[data-board-theme="sokoban"] .cell[data-tone="occupied"] {
-  background: var(--ui-color-game-sokoban-canvas);
+  background: var(--ui-color-game-sokoban-wall);
   border: max(1px, calc(2cqw / var(--cell-grid-columns))) solid
-    var(--ui-color-game-sokoban-surface);
+    var(--ui-color-game-sokoban-canvas);
 }
 .board[data-board-theme="sokoban"] .cell[data-tone="quiet"] {
   background: transparent;
@@ -387,7 +389,8 @@
   font-size: clamp(0.875rem, 4vw, 1.5rem);
 }
 .board[data-board-theme="sokoban"] .cell[data-identity] {
-  background: var(--ui-color-game-sokoban-ink);
+  background: var(--ui-finish-sokoban-floor)
+    var(--ui-color-game-sokoban-floor-deep);
 }
 .board[data-board-theme="sokoban"] .cell[data-identity] .glyph {
   box-shadow: var(--ui-elev-piece);
@@ -414,13 +417,15 @@
   background: var(--ui-finish-piece) var(--ui-color-game-sokoban-accent);
 }
 .board[data-board-theme="sokoban"] .cell[data-identity="four"] .glyph {
-  width: 52%;
-  height: 52%;
-  border-color: var(--ui-color-game-sokoban-surface);
+  width: 64%;
+  height: 64%;
+  border-style: dashed;
+  border-color: var(--ui-color-game-sokoban-two);
   border-radius: 50%;
+  box-shadow: none;
   background: radial-gradient(
     circle,
-    var(--ui-color-game-sokoban-surface) 0 24%,
+    var(--ui-color-game-sokoban-two) 0 24%,
     transparent 26%
   );
 }

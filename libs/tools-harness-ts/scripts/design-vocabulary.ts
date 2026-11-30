@@ -240,7 +240,7 @@ function materialIssue(
       .every((owner) => CANVAS_OWNERS.has(owner.trim()))
   )
     return 'page gradient on a nested surface — leave the layout transparent or use its own surface finish';
-  if (/^--ui-(elev|finish)-/.test(property))
+  if (/^--ui-(elev|finish|drop)-/.test(property))
     return 'local material definition — define the finish or elevation in the shared token generator';
   if (
     GRADIENT.test(value) &&
@@ -298,7 +298,7 @@ function stylesheetViolations(
     }
   }
   if (
-    !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish)-[\w-]+\s*:/i.test(
+    !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish|drop)-[\w-]+\s*:/i.test(
       code
     )
   )

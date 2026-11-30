@@ -9,14 +9,15 @@ import type {
   BoardMotionEnvironment,
 } from '@pkgs/chess-board-root-shared-ts/board-motion';
 import { isLowEndDevice } from '@pkgs/chess-board-root-shared-ts/board-motion';
+import { easing } from '@pkgs/ui-root-shared-ts/motion';
 import { createContext, createSignal, onCleanup, useContext } from 'solid-js';
 
 const BoardMotionContext = createContext<BoardMotionEnvironment | null>(null);
 
 export const BoardMotionProvider = BoardMotionContext;
 
-/** Slide easing: fast start, gentle landing (reads as responsive). */
-const SLIDE_EASING = 'cubic-bezier(0.25, 0.8, 0.25, 1)';
+/** A piece lands with the design system's small spring overshoot. */
+const SLIDE_EASING = easing.spring;
 
 function webAnimate(): AnimateTransform | null {
   if (typeof Element === 'undefined') return null;
