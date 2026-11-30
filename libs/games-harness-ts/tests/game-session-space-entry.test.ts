@@ -43,6 +43,7 @@ function wordTilesSpace(joined: boolean) {
       ['bob', bob],
     ]),
     session: {
+      ports: { ui: { kind: 'solid-dom' } },
       scheduler: { virtual: true, starvedAdvances: () => 0 },
       advanceTime: async () => {},
       waitForIdle: async () => {},
