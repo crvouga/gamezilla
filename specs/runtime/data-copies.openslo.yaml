@@ -1,0 +1,103 @@
+# live
+# Reliability is judged from observed outcomes; missing evidence is not a pass.
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: data-copy-checks-passing
+  displayName: The team's checks that a fresh copy of the app's data exists
+spec:
+  description: >-
+    Of the team's daily checks from outside, the share that found a complete
+    copy of everything the app keeps for people, taken within the last day.
+    A check that did not run is not a pass.
+  ratioMetric:
+    counter: false
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            The team's daily checks that found a complete copy taken within
+            the last day.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every one of the team's daily checks for a fresh copy of what the
+            app keeps.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: a-fresh-copy-is-always-kept
+  displayName: A fresh copy of everyone's data is always kept
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    A fresh copy of everyone's data is always kept. Every check over the last
+    seven days passes; the team's checks run once a day, so one failed check
+    breaks the promise. A check that did not run is not a pass.
+  service: runtime
+  indicatorRef: data-copy-checks-passing
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Timeslices
+  objectives:
+    - displayName: Every check passes
+      target: 1
+      timeSliceTarget: 1
+      timeSliceWindow: 1h
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: copies-brought-back
+  displayName: The team's drills that bring the latest copy back
+spec:
+  description: >-
+    Twice a week the team brings the latest copy of what the app keeps back
+    on its own, apart from the live app, and checks that it holds what the
+    live app holds. This is the share of those drills that succeeded. A drill
+    that did not run is not a pass.
+  ratioMetric:
+    counter: false
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Drills in which the latest copy came back and held what the live
+            app holds.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every drill of bringing the latest copy back.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-latest-copy-can-be-brought-back
+  displayName: The latest copy can be brought back
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    The latest copy can be brought back. Every drill over the last seven days
+    succeeds; the team runs one twice a week, so one failed drill breaks the
+    promise. A drill that did not run is not a pass.
+  service: runtime
+  indicatorRef: copies-brought-back
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Timeslices
+  objectives:
+    - displayName: Every drill succeeds
+      target: 1
+      timeSliceTarget: 1
+      timeSliceWindow: 1h
