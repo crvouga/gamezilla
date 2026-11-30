@@ -53,6 +53,11 @@
     var(--ui-elev-inset),
     0 0 0 2px var(--chess-border),
     var(--ui-elev-card);
+  /* Its own layer, rasterized whole and only when the board resizes. A move
+     or flip re-rasters just the squares it touches, and a blurred shadow
+     re-rastered under such a clip paints different pixels than the whole
+     board does: a position reached twice would look different. */
+  will-change: transform;
 }
 
 .layer {
