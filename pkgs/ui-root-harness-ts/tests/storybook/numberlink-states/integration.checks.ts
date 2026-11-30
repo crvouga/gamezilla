@@ -26,6 +26,7 @@ function routeKey(previous: number | undefined, current: number | undefined) {
 /** Each board cell's size and whether its endpoint label stays inside it. */
 function cellGeometry(page: Page) {
   return page.getByTestId('numberlink-board').evaluate((board) => {
+    const context = document.createElement('canvas').getContext('2d');
     const cells = [...board.querySelectorAll('button')];
     return cells.map((cell) => {
       const box = cell.getBoundingClientRect();
@@ -35,9 +36,25 @@ function cellGeometry(page: Page) {
       const text = label ? range.getBoundingClientRect() : null;
       // Inside the endpoint's own border, not merely inside the cell.
       const ring = label?.getBoundingClientRect();
-      const border = label
-        ? Number.parseFloat(getComputedStyle(label).borderLeftWidth)
-        : 0;
+      const style = label ? getComputedStyle(label) : null;
+      const border = style ? Number.parseFloat(style.borderLeftWidth) : 0;
+      // Down, what must fit is the glyphs' ink. A text box also holds the
+      // font's empty ascent and descent, which differ from font to font, so
+      // the ink is found from the text box's first and last line and the
+      // font's own metrics (a label may wrap onto two lines).
+      let ink: [number, number] | null = null;
+      if (context && style && text) {
+        context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const metrics = context.measureText(label?.textContent ?? '');
+        ink = [
+          text.top +
+            metrics.fontBoundingBoxAscent -
+            metrics.actualBoundingBoxAscent,
+          text.bottom -
+            metrics.fontBoundingBoxDescent +
+            metrics.actualBoundingBoxDescent,
+        ];
+      }
       const round = (value: number | undefined) =>
         value === undefined ? null : Math.round(value * 100) / 100;
       return {
@@ -48,26 +65,28 @@ function cellGeometry(page: Page) {
           text === null
             ? null
             : [text.left, text.top, text.right, text.bottom].map(round),
+        ink: ink === null ? null : ink.map(round),
         ring:
           ring === undefined
             ? null
             : [ring.left, ring.top, ring.right, ring.bottom].map(round),
         border,
-        fontSize: label ? getComputedStyle(label).fontSize : null,
+        fontSize: style ? style.fontSize : null,
         labelFits:
           text === null ||
           ring === undefined ||
           // Across: inside the endpoint's own border, where long labels
-          // touched it. Down: a text box includes the font's empty ascent
-          // and descent, so it must stay within the endpoint and centred.
-          // Half a pixel absorbs sub-pixel layout rounding.
-          (text.left >= ring.left + border - 0.5 &&
+          // touched it. Down: the glyphs inside that border too. Half a
+          // pixel absorbs sub-pixel layout rounding.
+          (ink !== null &&
+            text.left >= ring.left + border - 0.5 &&
             text.right <= ring.right - border + 0.5 &&
-            text.top >= ring.top - 0.5 &&
-            text.bottom <= ring.bottom + 0.5 &&
-            Math.abs(text.top + text.bottom - (ring.top + ring.bottom)) <= 2 &&
+            ink[0] >= ring.top + border - 0.5 &&
+            ink[1] <= ring.bottom - border + 0.5 &&
             ring.left >= box.left &&
-            ring.right <= box.right),
+            ring.right <= box.right &&
+            ring.top >= box.top &&
+            ring.bottom <= box.bottom),
       };
     });
   });
@@ -86,7 +105,7 @@ test('storybook integration: numberlink-states labels fit narrow cells', async (
       .filter((cell) => !cell.labelFits)
       .map(
         (cell) =>
-          `${cell.name} text=${JSON.stringify(cell.text)} ring=${JSON.stringify(cell.ring)} border=${cell.border} font=${cell.fontSize}`
+          `${cell.name} text=${JSON.stringify(cell.text)} ink=${JSON.stringify(cell.ink)} ring=${JSON.stringify(cell.ring)} border=${cell.border} font=${cell.fontSize}`
       );
     expect(overflowing).toEqual([]);
   }
