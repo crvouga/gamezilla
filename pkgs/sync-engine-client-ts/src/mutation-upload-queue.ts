@@ -20,9 +20,9 @@ import type {
 import { fitUploadBatch, oversizedVerdict } from './mutation-upload-batch';
 import { clearOptimisticRowsForMutation } from './optimistic-own-rows';
 import { raceUntilAborted } from './race-until-aborted';
-import { createPendingChangeTiming } from './sync-experience';
 import { SyncHttpPayloadTooLargeError } from './sync-http-payload-too-large-error';
 import { parseRateLimitRetryMs } from './sync-http-rate-limit-error';
+import { createPendingChangeTiming } from './sync-reachability';
 import type { TableChangeBus } from './table-change-bus';
 import { validMutationResponse } from './valid-mutation-response';
 

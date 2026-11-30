@@ -1,7 +1,10 @@
 import { ATTR } from '@pkgs/observability-root-shared-ts/attributes';
 import { validateEvent } from '@pkgs/observability-root-shared-ts/event-contract';
 import { EXPERIENCE_TARGET_METRIC } from '@pkgs/observability-root-shared-ts/experience-metrics';
-import { type MetricContract, SYNC_TARGET_METRIC } from '@pkgs/observability-root-shared-ts/metric-contract';
+import {
+  type MetricContract,
+  SYNC_TARGET_METRIC,
+} from '@pkgs/observability-root-shared-ts/metric-contract';
 import { allowlistedAttributes } from '@pkgs/observability-root-shared-ts/redaction';
 import { WEB_VITAL_EVENT } from '@pkgs/observability-root-shared-ts/web-vital';
 

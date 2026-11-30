@@ -8,7 +8,7 @@ import {
   createPendingChangeTiming,
   createReconnectOutcome,
   RECONNECT_GIVE_UP_MS,
-} from '@pkgs/sync-engine-client-ts/sync-experience';
+} from '@pkgs/sync-engine-client-ts/sync-reachability';
 
 let release: (() => void) | undefined;
 afterEach(() => release?.());
