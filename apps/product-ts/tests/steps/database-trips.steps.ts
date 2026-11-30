@@ -1,15 +1,15 @@
-// @io-wall-ok — live health: the deployed app's own trace of one request.
-/** `specs/runtime/serving-people.feature` (skipped with `OBSERVABILITY_ENABLED=0`). */
+// @io-wall-ok — live health: the deployed app's own record of one request.
+/** `specs/runtime/serving-people.feature`. */
 
 import { expect } from 'bun:test';
 import {
   readDatabaseOpenMs,
   requestDatabaseTrace,
 } from '@libs/observability-server-ts/app-trace-probe';
-import { ObservabilitySecretName as Name } from '@libs/observability-shared-ts/secret-names';
+import { findTrailRecord } from '@libs/observability-server-ts/trail-probes';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { eventually, Then } from './define';
-import { requireSecret } from './live-world';
+import { trailAccess } from './trail-access';
 import { wallWait } from './wall-wait';
 
 /**
@@ -25,7 +25,7 @@ import { wallWait } from './wall-wait';
 export const REACH_DATABASE_MS_LIMIT = 60;
 /** The quickest of a few, so one cold start does not decide it. */
 const PROBES = 3;
-const TRACE_WAIT_MS = 3 * 60 * 1000;
+const RECORD_WAIT_MS = 3 * 60 * 1000;
 const RETRY_MS = 10_000;
 
 function newProbe() {
@@ -49,23 +49,32 @@ Then(
       async () => {
         for (const probe of probes) {
           if (reached.has(probe.traceId)) continue;
-          const ms = await readDatabaseOpenMs(w.http, {
+          const ms = await readDatabaseOpenMs({
             probe,
-            tempoUrl: requireSecret(Name.tempoUrl),
-            tempoUser: requireSecret(Name.tempoUser),
-            tempoToken: requireSecret(Name.tempoToken),
+            access: trailAccess(w),
             nowMs: wallClock.now(),
+            lookbackMs: RECORD_WAIT_MS + RETRY_MS,
           });
           if (ms !== null) reached.set(probe.traceId, ms);
         }
         return reached.size === probes.length;
       },
-      { maxWaitMs: TRACE_WAIT_MS, retryMs: RETRY_MS, ...wallWait }
+      { maxWaitMs: RECORD_WAIT_MS, retryMs: RETRY_MS, ...wallWait }
     );
-    expect(
-      readable,
-      'the requests were answered but their trips to what people saved never became readable'
-    ).toBe(true);
+    if (!readable) {
+      const found = await Promise.all(
+        probes.map((probe) =>
+          findTrailRecord(trailAccess(w), {
+            traceId: probe.traceId,
+            nowMs: wallClock.now(),
+            lookbackMs: RECORD_WAIT_MS + RETRY_MS,
+          })
+        )
+      );
+      throw new Error(
+        `the requests were answered but their trips to what people saved never became readable; their records: ${JSON.stringify(found.map((record) => (record === null ? null : { trail: record['trail'], statusCode: record['statusCode'], spans: record['spans'], steps: record['steps'] })))}`
+      );
+    }
     const times = [...reached.values()];
     expect(
       Math.min(...times),
