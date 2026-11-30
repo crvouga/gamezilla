@@ -491,7 +491,6 @@ export const INDICATORS: readonly Indicator[] = [
     sli: 'team-tool-checks-passing',
     owner: 'observability',
     checks: [
-      'profile.finding-a-person',
       'runtime.declared-environment',
       'runtime.request-records',
     ],
