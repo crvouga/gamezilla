@@ -79,13 +79,23 @@ export const Settings: Story = {
         name: 'Space settings',
       })
     );
+    // regression: space-settings-modal-height
+    const frame = dialog
+      .getByRole('tab', { name: 'General' })
+      .closest<HTMLElement>('[data-component="ModalContent"]');
+    if (!frame) throw new Error('Space settings requires a modal frame');
+    const height = frame.offsetHeight;
+    await expect(height).toBeGreaterThan(0);
     await userEvent.click(dialog.getByRole('tab', { name: 'People' }));
     await expect(dialog.getByText('This device')).toBeVisible();
+    await expect(frame.offsetHeight).toBe(height);
     await userEvent.click(dialog.getByRole('tab', { name: 'Sharing' }));
     await expect(
       dialog.getByRole('button', { name: 'Copy link' })
     ).toBeVisible();
+    await expect(frame.offsetHeight).toBe(height);
     await userEvent.click(dialog.getByRole('tab', { name: 'General' }));
+    await expect(frame.offsetHeight).toBe(height);
     await userEvent.click(dialog.getByRole('button', { name: 'Edit name' }));
     await expect(args.onRename).toHaveBeenCalled();
   },
