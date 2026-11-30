@@ -54,6 +54,7 @@ test('a callback read before a newer one committed never overwrites it', async (
       cancelMembership: async () => {},
       refundPayment: async () => {},
       readMembership: async () => null,
+      readPaidCheckout: async () => null,
       readCallback: async () => ({
         kind: 'membership',
         provider: 'stub',

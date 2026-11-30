@@ -188,6 +188,10 @@ class OtherProviderBilling implements MembershipBilling {
     });
   }
 
+  readPaidCheckout(_sessionId: string): Promise<null> {
+    return Promise.resolve(null);
+  }
+
   readMembership(ref: string): Promise<MembershipChange | null> {
     if (this.world.down) {
       return Promise.reject(new Error('other provider: 503'));

@@ -241,6 +241,9 @@ export const Handles = {
   /** Plus credit left on the billing screen, with `data-credit-cents`. */
   billingCredit: 'billing-credit',
   billingNotice: 'billing-notice',
+  /** The welcome shown once a new Plus membership is in place. */
+  billingPlusWelcome: 'billing-plus-welcome',
+  billingPlusWelcomeContinue: 'billing-plus-welcome-continue',
   billingPricing: 'billing-pricing',
   billingPrice: (priceKey: string) => `billing-price-${priceKey}`,
   /** Inside a price: its amount, its terms line, and its saving badge. */

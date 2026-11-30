@@ -7,7 +7,10 @@
 import { describe, expect, test } from 'bun:test';
 import type { BillingActions } from '@libs/billing-client-ts/billing-plan-actions';
 import { BillingRequestError } from '@libs/billing-client-ts/billing-request-error';
-import { BillingScreenBody } from '@libs/billing-client-ts/billing-screen-view';
+import {
+  BillingScreenBody,
+  BillingScreenView,
+} from '@libs/billing-client-ts/billing-screen-view';
 import type {
   BillingView,
   BillingViewInput,
@@ -17,6 +20,7 @@ import {
   buildBillingView,
   CHECKOUT_CONFIRMING_MS,
 } from '@libs/billing-client-ts/billing-view-model';
+import { PlusWelcomeModal } from '@libs/billing-client-ts/plus-welcome-modal';
 import { PLUS_MEMBERSHIP_OFFER } from '@libs/billing-shared-ts/plus-membership-offer';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { setupI18n } from '@lingui/core';
@@ -157,6 +161,46 @@ describe('billing screen: back from paying at checkout', () => {
     });
     expect(view.notice).toBe('confirming');
     expect(view.primary).toBe('none');
+  });
+});
+
+describe('billing screen: welcome to Plus', () => {
+  test('a new membership welcomes the person once, then stays dismissed', () => {
+    let open = true;
+    const harness = createHarnessClock();
+    const i18n = setupI18n({ locale: 'en', messages: { en: {} } });
+    const view = buildBillingView(account({ row: row('trialing') }));
+    render(() => (
+      <I18nProvider i18n={i18n}>
+        <ClockProvider clock={harness.clock} timers={harness.timers}>
+          <ThemeProvider fixedLayout={{ width: 1024, height: 768 }}>
+            <SurfaceStackProvider>
+              <BillingScreenView
+                view={view}
+                offer={PLUS_MEMBERSHIP_OFFER}
+                locale="en-US"
+                formatDate={(ms) => new Date(ms).toISOString().slice(0, 10)}
+                actions={NO_ACTIONS}
+                welcome={
+                  <PlusWelcomeModal
+                    open={open}
+                    onClose={() => {
+                      open = false;
+                    }}
+                  />
+                }
+              />
+            </SurfaceStackProvider>
+          </ThemeProvider>
+        </ClockProvider>
+      </I18nProvider>
+    ));
+    expect(
+      screen.getByTestId(Handles.billingPlusWelcome).textContent
+    ).toContain('Welcome to Plus');
+    fireEvent.click(screen.getByTestId(Handles.billingPlusWelcomeContinue));
+    expect(open).toBe(false);
+    cleanup();
   });
 });
 
