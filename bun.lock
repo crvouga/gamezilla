@@ -8067,7 +8067,7 @@
     "browserslist": "4.28.8",
     "esbuild": "^0.28.1",
     "fast-uri": "^3.1.6",
-    "hono": "^4.13.9",
+    "hono": "^4.13.23",
     "ip-address": "^10.3.1",
     "js-cookie": "^3.0.7",
     "js-yaml": "^4.3.2",
@@ -8178,7 +8178,7 @@
     "fast-check": "^4.10.2",
     "fzstd": "^0.1.1",
     "happy-dom": "^21.0.4",
-    "hono": "^4.13.13",
+    "hono": "^4.13.23",
     "jiti": "^2.7.0",
     "jose": "^6.2.13",
     "make-plural": "^8.1.0",
@@ -10134,7 +10134,7 @@
 
     "hasown": ["hasown@2.0.4", "", { "dependencies": { "function-bind": "^1.1.2" } }, "sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A=="],
 
-    "hono": ["hono@4.13.13", "", {}, "sha512-CQ46U0ZkAGmbT/4UxdzzGJpacP2IeKgY4a5/tOI9AABbpOMfK739wfDXmv1usCk+3RkKj1hQy4/fjhiwa2xlrA=="],
+    "hono": ["hono@4.13.23", "", {}, "sha512-OS90dj7dcsftEEWCOef8jRbnHE5lbrOq0hNRqjSyPsOnaGZvvfof1KS05hQNb4kUOCfDq1mG3PmHoX37DMnHQg=="],
 
     "html-entities": ["html-entities@2.3.3", "", {}, "sha512-DV5Ln36z34NNTDgnz0EWGBLZENelNAtkiFA4kyNOG2tDI6Mz1uSWiq1wAKdyjnJwyDiDO7Fa2SO1CTxPXL8VxA=="],
 

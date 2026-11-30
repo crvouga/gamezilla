@@ -36,6 +36,8 @@ const MoreSyncScreen = deferredComponent(() => import('./more-sync'));
 const MoreTroubleshootingScreen = deferredComponent(
   () => import('./more-troubleshooting')
 );
+const PrivacyPolicyScreen = deferredComponent(() => import('./privacy'));
+const TermsOfServiceScreen = deferredComponent(() => import('./terms'));
 const SsoCallbackScreen = deferredComponent(() => import('./sso-callback'));
 
 /** Previously shared settings links land on the page that now owns the control. */
@@ -53,6 +55,8 @@ export const SHELL_ROUTE_TABLE: readonly AppRouteEntry[] = [
   { path: '/more/performance', component: MorePerformanceScreen },
   { path: '/more/sound', component: redirectTo('/more') },
   { path: '/more/about', component: MoreAboutScreen },
+  { path: '/privacy', component: PrivacyPolicyScreen },
+  { path: '/terms', component: TermsOfServiceScreen },
   { path: '/more/sync', component: MoreSyncScreen },
   { path: '/more/troubleshooting', component: MoreTroubleshootingScreen },
   {
