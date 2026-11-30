@@ -15,7 +15,10 @@ import { resolveIdentityPlaceholders } from '@libs/product-identity-shared-ts/id
 import type { EnvFile } from './env-file';
 import { apiWorkerVars } from './env-file';
 import { GLOBAL } from './global';
-import type { RoomMigration } from './worker-lifecycle';
+import {
+  DISPOSABLE_DURABLE_OBJECT_CLASSES,
+  type RoomMigration,
+} from './worker-lifecycle';
 
 export type WranglerConfig = Record<string, unknown>;
 
@@ -53,15 +56,6 @@ function rerootedAssets(assets: unknown): unknown {
     ? { ...record, directory: reroot(directory) }
     : record;
 }
-
-/**
- * Classes whose storage holds nothing worth keeping, so a migration may delete
- * them. Add one only if losing every object's storage loses no data. The
- * metrics writer kept running totals it had already exported.
- */
-export const DISPOSABLE_DURABLE_OBJECT_CLASSES: ReadonlySet<string> = new Set([
-  'MetricAggregateDurableObject',
-]);
 
 /**
  * Durable Object migrations may add or rename classes, and delete only a

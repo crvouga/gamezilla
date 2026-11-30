@@ -114,4 +114,24 @@ describe('application Worker storage adoption', () => {
       )
     ).toThrow('was not preserved');
   });
+
+  // regression: disposable-namespace-deletion-fails-release
+  test('a deleted disposable class may take its namespace with it; any other may not', () => {
+    const disposable: WorkerNamespace = {
+      id: 'metrics',
+      script: dev.worker.name,
+      class: 'MetricAggregateDurableObject',
+    };
+    expect(() =>
+      assertRoomNamespacePreserved(dev, [source, disposable], [target])
+    ).not.toThrow();
+    const hub: WorkerNamespace = {
+      ...disposable,
+      id: 'hub',
+      class: 'PubSubHubDurableObject',
+    };
+    expect(() =>
+      assertRoomNamespacePreserved(dev, [source, hub], [target])
+    ).toThrow('Retained room namespace was not preserved');
+  });
 });
