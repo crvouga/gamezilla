@@ -3,7 +3,8 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { createUniqueId, Match, Switch } from 'solid-js';
+import { TrailIcon } from '../trail-arena-parts';
 import { CourtArtwork, Crates, DiscsIcon, Walls } from './board-artwork';
 import styles from './game-tile.module.css';
 
@@ -148,51 +149,6 @@ function Cards(): JSX.Element {
   );
 }
 
-function Letters(): JSX.Element {
-  return (
-    <>
-      <rect
-        class={styles['shade']}
-        x="4"
-        y="15"
-        width="14"
-        height="14"
-        rx="2"
-      />
-      <rect
-        class={styles['shade']}
-        x="22"
-        y="15"
-        width="14"
-        height="14"
-        rx="2"
-      />
-      <rect class={styles['c3']} x="4" y="13" width="14" height="14" rx="2" />
-      <rect class={styles['c3']} x="22" y="13" width="14" height="14" rx="2" />
-      <rect class={styles['c1']} x="13" y="4" width="14" height="5" rx="1.5" />
-      <rect class={styles['c2']} x="13" y="31" width="14" height="5" rx="1.5" />
-      <text
-        class={styles['glyph']}
-        x="11"
-        y="24.5"
-        font-size="10"
-        text-anchor="middle"
-      >
-        A
-      </text>
-      <text
-        class={styles['glyph']}
-        x="29"
-        y="24.5"
-        font-size="10"
-        text-anchor="middle"
-      >
-        Z
-      </text>
-    </>
-  );
-}
-
 function Paths(): JSX.Element {
   return (
     <>
@@ -216,32 +172,6 @@ function Paths(): JSX.Element {
       <circle class={styles['c1']} cx="21" cy="31" r="4" />
       <circle class={styles['c2']} cx="31" cy="9" r="4" />
       <circle class={styles['c2']} cx="31" cy="31" r="4" />
-    </>
-  );
-}
-
-function Trails(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['s1']}
-        d="M5 33V21h14V8"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <path
-        class={styles['s2']}
-        d="M35 7v14H26v12"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-dasharray="5 2.5"
-      />
-      <circle class={styles['c1']} cx="19" cy="8" r="3" />
-      <circle class={styles['c2']} cx="26" cy="33" r="3" />
     </>
   );
 }
@@ -305,7 +235,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <CourtArtwork />
             </Match>
             <Match when={props.motif === 'trails'}>
-              <Trails />
+              <TrailIcon />
             </Match>
           </Switch>
         </svg>
@@ -332,5 +262,115 @@ export function GameTitleLockup(props: {
       {props.tile}
       <span class={styles['lockupName']}>{props.children}</span>
     </span>
+  );
+}
+
+/** A cream letter cross seated in the same garden-green tray as the board. */
+function Letters(): JSX.Element {
+  const faceId = createUniqueId();
+  const trayId = createUniqueId();
+  return (
+    <g>
+      <defs>
+        <linearGradient id={faceId} x1="0" y1="0" x2="1" y2="1">
+          <stop class={styles['letter-cream']} offset="0" />
+          <stop class={styles['letter-honey']} offset="1" />
+        </linearGradient>
+        <linearGradient id={trayId} x1="0" y1="0" x2="1" y2="1">
+          <stop class={styles['letter-sage']} offset="0" />
+          <stop class={styles['letter-green']} offset="1" />
+        </linearGradient>
+      </defs>
+      <rect
+        fill={`url(#${trayId})`}
+        class={styles['letter-rim']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="8"
+      />
+      <rect
+        class={styles['letter-well']}
+        x="4"
+        y="4"
+        width="32"
+        height="32"
+        rx="5"
+      />
+      <path
+        class={styles['letter-grid']}
+        d="M4 14h32M4 25h32M14 4v32M25 4v32"
+      />
+      <rect
+        class={styles['letter-coral']}
+        x="5"
+        y="5"
+        width="8"
+        height="8"
+        rx="1"
+      />
+      <rect
+        class={styles['letter-blue']}
+        x="27"
+        y="27"
+        width="8"
+        height="8"
+        rx="1"
+      />
+      <LetterPiece
+        faceId={faceId}
+        transform="translate(5 13) rotate(-9 9 11)"
+        letter="A"
+        points="1"
+      />
+      <LetterPiece
+        faceId={faceId}
+        transform="translate(18 5) rotate(8 9 10)"
+        letter="Z"
+        points="10"
+      />
+    </g>
+  );
+}
+
+function LetterPiece(props: {
+  faceId: string;
+  transform: string;
+  letter: string;
+  points: string;
+}): JSX.Element {
+  return (
+    <g transform={props.transform}>
+      <rect
+        class={styles['letter-shadow']}
+        x="0"
+        y="2"
+        width="17"
+        height="19"
+        rx="3"
+      />
+      <rect class={styles['letter-edge']} width="17" height="19" rx="3" />
+      <rect
+        fill={`url(#${props.faceId})`}
+        class={styles['letter-face']}
+        width="17"
+        height="17"
+        rx="3"
+      />
+      <path class={styles['letter-light']} d="M3 1h11q2 0 2 2" />
+      <text
+        class={styles['letter-glyph']}
+        x="8"
+        y="13"
+        font-size="13"
+        text-anchor="middle"
+      >
+        {props.letter}
+      </text>
+      <text class={styles['letter-glyph']} x="12" y="15" font-size="4">
+        {props.points}
+      </text>
+    </g>
   );
 }
