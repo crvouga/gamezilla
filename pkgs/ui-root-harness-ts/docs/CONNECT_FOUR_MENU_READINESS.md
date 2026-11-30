@@ -14,7 +14,7 @@ friends and bot artwork.
 
 ## Repair and evidence
 
-Nightly [46427386979](https://github.com/crvouga/gamezilla/actions/runs/46427386979)
+Nightly run `46427386979` (linked in the pull request)
 at `324287662664f14e19ebbee322defd7932241d54` failed all three menu cases
 because the check still expected retired destination names. The repair aligns
 the exact copy and artwork selectors with the current production story; it
@@ -34,5 +34,5 @@ The same Nightly run's browser partition 4 failed during Word Tiles account
 deletion setup: Google's sign-in page did not answer `Runtime.evaluate` within
 the existing browser operation budget. This is an unclassified harness/runtime
 failure, not evidence of a product recovery defect. It remains unresolved by
-this repair. Issue [925](https://github.com/crvouga/gamezilla/issues/925) remains
+this repair. Issue #925 remains
 open for the wider Nightly failures.
