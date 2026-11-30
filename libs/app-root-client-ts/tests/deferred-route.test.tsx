@@ -1,8 +1,9 @@
 /** @jsxImportSource @solidjs/web */
-import { afterEach, expect, test } from 'bun:test';
+import { afterEach, expect, spyOn, test } from 'bun:test';
 import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { BootLoadingShell } from '@libs/app-root-client-ts/boot-loading-shell';
 import { RootErrorBoundary } from '@libs/app-root-client-ts/root-error-boundary';
+import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { i18n } from '@lingui/core';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -107,13 +108,13 @@ test('a screen opened before its code has arrived shows a loading state, never n
   await waitFor(() => expect(visible()).toBe('Space'));
 });
 
-test('a screen whose code cannot load offers Reload, and Try again loads it again', async () => {
+test('an ordinary screen load error can be retried in place', async () => {
   const space = deferredSpace();
   const app = mountApp(space);
   await waitFor(() => expect(visible()).toBe('Spaces'));
   app.open('/space/s1');
   await waitFor(() => expect(space.attempts()).toBe(1));
-  space.fail(new TypeError('Failed to fetch dynamically imported module'));
+  space.fail(new Error('Screen data unavailable'));
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Reload app' })).toBeTruthy()
   );
@@ -121,4 +122,40 @@ test('a screen whose code cannot load offers Reload, and Try again loads it agai
   await waitFor(() => expect(space.attempts()).toBe(2));
   space.arrive();
   await waitFor(() => expect(visible()).toBe('Space'));
+});
+
+// regression: lazy-route-retry-stale-module
+test('a failed production module reloads the current route instead of retrying its stale URL', async () => {
+  const reload = spyOn(globalThis.location, 'reload').mockImplementation(
+    () => undefined
+  );
+  const route = globalThis.location.href;
+  const saved = '{"pendingMoves":[{"cell":7,"value":3}]}';
+  localStorage.setItem('lazy-route-regression-work', saved);
+  try {
+    const space = deferredSpace();
+    const app = mountApp(space);
+    await waitFor(() => expect(visible()).toBe('Spaces'));
+    app.open('/space/s1');
+    await waitFor(() => expect(space.attempts()).toBe(1));
+    space.fail(
+      new TypeError(
+        `Failed to fetch dynamically imported module: https://www.${PRODUCT.brand.domain}/assets/space-BtVpUQ6M.js`
+      )
+    );
+    const primary = await screen.findByRole('button', { name: 'Reload app' });
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain(
+      'Check your connection'
+    );
+    expect(reload).not.toHaveBeenCalled();
+    primary.click();
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(space.attempts()).toBe(1);
+    expect(globalThis.location.href).toBe(route);
+    expect(localStorage.getItem('lazy-route-regression-work')).toBe(saved);
+  } finally {
+    reload.mockRestore();
+    localStorage.removeItem('lazy-route-regression-work');
+  }
 });
