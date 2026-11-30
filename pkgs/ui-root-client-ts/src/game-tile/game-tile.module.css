@@ -273,3 +273,56 @@
   stroke-width: 0.8;
   stroke-linecap: round;
 }
+
+.tile[data-motif="crates"] {
+  --tile-bg: var(--ui-color-game-sokoban-canvas);
+  --tile-3: var(--ui-color-game-sokoban-accent);
+  --tile-4: var(--ui-color-game-sokoban-surface);
+}
+.tile[data-motif="paths"] {
+  --tile-bg: var(--ui-color-game-numberlink-canvas);
+  --tile-1: var(--ui-color-path-orange);
+  --tile-2: var(--ui-color-path-purple);
+}
+.tile[data-motif="court"] {
+  --tile-bg: var(--ui-color-game-pong-canvas);
+  --tile-1: var(--ui-color-game-pong-one);
+  --tile-2: var(--ui-color-game-pong-two);
+  --tile-3: var(--ui-color-game-pong-ink);
+  --tile-4: var(--ui-color-game-pong-muted);
+}
+.tile[data-motif="trails"] {
+  --tile-bg: var(--ui-color-game-light-cycles-canvas);
+  --tile-1: var(--ui-color-game-light-cycles-one);
+  --tile-2: var(--ui-color-game-light-cycles-two);
+}
+
+.lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ui-space-3);
+  max-width: 100%;
+  vertical-align: middle;
+}
+.lockupName {
+  min-width: 0;
+}
+
+.tile[data-motif="crates"] {
+  border-radius: 24%;
+  background: var(--ui-color-game-sokoban-canvas);
+  box-shadow: var(--ui-elev-piece);
+}
+.tile[data-motif="crates"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.tile[data-motif="crates"] .miniature::before {
+  display: none;
+}
+.tile[data-motif="crates"] .miniature::after {
+  background: var(--ui-finish-piece);
+  box-shadow: var(--ui-elev-bevel);
+}
