@@ -20,9 +20,11 @@ import {
 } from './game-session-set-up-world';
 import {
   gameOf,
+  hostOf,
   joinHostsSpace,
   rememberGameSession,
   setupGameSession,
+  view,
 } from './game-world';
 
 Given('{actor} is setting up a game session', async (w, host: string) =>
@@ -133,7 +135,13 @@ Then('the {gameSide} is a bot', async (w, side: GameSessionSide) => {
   expect((await current(w))[side].kind).toBe('bot');
 });
 Then('the {gameSide} is open', async (w, side: GameSessionSide) => {
-  expect((await current(w))[side]).toEqual({ kind: 'open', person: '' });
+  await current(w);
+  // regression: game-session-open-seat-read-before-delivery
+  const seat = await w.s.until(
+    async () => (await view(w, hostOf(w))).current?.[side],
+    { pred: (seen) => seen?.kind === 'open' && seen.person === '' }
+  );
+  expect(seat).toEqual({ kind: 'open', person: '' });
 });
 Then('the {gameSide} is closed', async (w, side: GameSessionSide) => {
   expect((await current(w))[side].kind).toBe('closed');
