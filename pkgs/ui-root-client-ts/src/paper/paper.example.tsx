@@ -1,6 +1,6 @@
 /** @jsxImportSource @solidjs/web */
 
-import { AppBar } from '@pkgs/ui-root-client-ts/app-bar';
+import { AppBar, LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppLogo } from '@pkgs/ui-root-client-ts/app-logo';
 import { BottomTabBar } from '@pkgs/ui-root-client-ts/bottom-tab-bar';
 import { Button } from '@pkgs/ui-root-client-ts/button';
@@ -13,9 +13,8 @@ import {
   UserIcon,
   UsersIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { LiveSpacePill } from '@pkgs/ui-root-client-ts/live-space-pill';
 import { Paper, type PaperAccent } from '@pkgs/ui-root-client-ts/paper';
-import { SpaceBar } from '@pkgs/ui-root-client-ts/space-bar';
+import { SpaceBar } from '@pkgs/ui-root-client-ts/space-shell';
 import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';

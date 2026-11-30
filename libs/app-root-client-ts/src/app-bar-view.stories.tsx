@@ -1,4 +1,4 @@
-import { LiveSpacePill } from '@pkgs/ui-root-client-ts/live-space-pill';
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { STORY_SIGNED_IN_IDENTITY } from './account-face-story.example';

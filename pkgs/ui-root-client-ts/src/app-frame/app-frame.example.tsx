@@ -8,7 +8,7 @@ import {
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { AppLogo } from '@pkgs/ui-root-client-ts/app-logo';
 import { HouseIcon, SearchIcon, UserIcon } from '@pkgs/ui-root-client-ts/icons';
-import { SpaceBar } from '@pkgs/ui-root-client-ts/space-bar';
+import { SpaceBar } from '@pkgs/ui-root-client-ts/space-shell';
 import type { JSX } from '@solidjs/web';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
 import { ExampleSection } from '../../storybook/fixtures/example-section';

@@ -9,12 +9,14 @@ import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, Show } from 'solid-js';
 import {
+  runShellTransition,
   useAppFrameGlobalTrailing,
   useAppFrameLiveSpace,
 } from '../app-frame-chrome/index';
 import type { IconComponent } from '../create-icon/index';
+import { Maximize2Icon } from '../icons';
 import { Paper } from '../paper/index';
-import styles from './app-bar.module.css';
+import styles from '../paper/paper.module.css';
 
 /** One primary destination in the app bar or the phone's tab bar. */
 export type AppNavItem = {
@@ -52,14 +54,14 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
   return (
     <SdkButton
       type="button"
-      class={styles['item']}
+      class={styles['appBarItem']}
       data-lip=""
       aria-label={props.item.label}
       aria-current={props.item.active ? 'page' : undefined}
       onClick={() => props.item.onClick()}
       {...dataAttrs({ component: 'AppBarItem', ...props.item.dataSet })}
     >
-      <span class={styles['art']}>
+      <span class={styles['appBarArt']}>
         <Art
           size={ART_SIZE}
           color={props.item.active ? 'onPrimary' : 'textSecondary'}
@@ -68,7 +70,7 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
       {/* Current or not, the label is the same face and weight, so
           selecting a destination never moves the row. */}
       <span
-        class={styles['itemLabel']}
+        class={styles['appBarItemLabel']}
         data-slot="label"
         data-label={props.item.label}
       >
@@ -96,25 +98,89 @@ export function AppBar(props: AppBarProps): JSX.Element {
   const live = (): JSX.Element => props.live ?? published();
   const trailing = (): JSX.Element => props.trailing ?? globalTrailing();
   return (
-    <div class={styles['frame']}>
+    <div class={styles['appBarFrame']}>
       <Paper
         shape="bar"
         as="header"
         dataSet={{ component: 'AppBar', ...props.dataSet }}
       >
-        <div class={styles['brand']}>{props.leading}</div>
+        <div class={styles['appBarBrand']}>{props.leading}</div>
         <Show when={(props.items?.length ?? 0) > 0}>
-          <nav class={styles['nav']} aria-label={t`Navigation`}>
+          <nav class={styles['appBarNav']} aria-label={t`Navigation`}>
             <For each={props.items ?? []}>
               {(item) => <NavItem item={item} />}
             </For>
           </nav>
         </Show>
-        <div class={styles['live']}>{live()}</div>
+        <div class={styles['appBarLive']}>{live()}</div>
         <Show when={trailing()}>
-          {(node) => <div class={styles['account']}>{node()}</div>}
+          {(node) => <div class={styles['appBarAccount']}>{node()}</div>}
         </Show>
       </Paper>
     </div>
+  );
+}
+
+export type LiveSpacePillProps = {
+  /** What is running: the space, or its game (`Chess`). */
+  title: string;
+  /** Where it stands, after a dot: `your turn`, `2 people here`. */
+  detail?: string | undefined;
+  /**
+   * `live` (mint light) while the space is in touch; `reconnecting` (amber)
+   * while it is not. The words say it too.
+   */
+  status?: 'live' | 'reconnecting' | undefined;
+  /** The whole accessible name: "Return to Chess, your turn". */
+  label: string;
+  /** Reopens the space; the pill grows back into it. */
+  onOpen: () => void;
+  /**
+   * `bar` (default): set into the app bar. `dock`: spans the column above a
+   * phone's tab bar.
+   */
+  placement?: 'bar' | 'dock' | undefined;
+  /** Rendered as `data-testid`. */
+  testId?: string | undefined;
+  dataSet?: ComponentDataSet | undefined;
+};
+
+/**
+ * `LiveSpacePill` -- a minimized space, still running: a dark well set into
+ * the paper app bar with a status light, what is running and where it
+ * stands ("Chess · your turn"), and an expand glyph. Pressing it reopens
+ * the space, which grows back out of the pill (a fade under reduced
+ * motion). It replaces the bottom mini-player.
+ *
+ * @example
+ * ```tsx
+ * <LiveSpacePill title="Chess" detail="your turn" label="Return to Chess, your turn" onOpen={open} />
+ * ```
+ */
+export function LiveSpacePill(props: LiveSpacePillProps): JSX.Element {
+  return (
+    <button
+      type="button"
+      class={styles['livePill']}
+      data-status={props.status ?? 'live'}
+      data-placement={props.placement ?? 'bar'}
+      data-testid={props.testId}
+      aria-label={props.label}
+      onClick={() => runShellTransition(props.onOpen)}
+      {...dataAttrs({ component: 'LiveSpacePill', ...props.dataSet })}
+    >
+      <span class={styles['pillLight']} aria-hidden="true" />
+      <span class={styles['pillLabel']} aria-hidden="true">
+        <span class={styles['pillTitle']}>{props.title}</span>
+        <Show when={props.detail}>
+          {(detail) => (
+            <span class={styles['pillDetail']}>{`· ${detail()}`}</span>
+          )}
+        </Show>
+      </span>
+      <span class={styles['pillExpand']} aria-hidden="true">
+        <Maximize2Icon size={20} color="currentColor" />
+      </span>
+    </button>
   );
 }

@@ -1,7 +1,7 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { LiveSpacePill } from '@pkgs/ui-root-client-ts/live-space-pill';
 import type { JSX } from '@solidjs/web';
 import { createMemo, Show } from 'solid-js';
 import { openSpaceDetail } from './space-routes';

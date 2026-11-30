@@ -6,12 +6,12 @@ import { STORY_APP_TABS } from '@libs/app-root-client-ts/app-tabs-story.example'
 import { StorySpaceFrame } from '@libs/spaces-client-ts/space-screen-chrome-story.example';
 import { SpacesScreenView } from '@libs/spaces-client-ts/spaces-screen-view';
 import { LOBBY_SPACES } from '@libs/spaces-client-ts/spaces-story.example';
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { AppFrame } from '@pkgs/ui-root-client-ts/app-frame';
 import {
   AppFrameChromeProvider,
   usePublishLiveSpace,
 } from '@pkgs/ui-root-client-ts/app-frame-chrome';
-import { LiveSpacePill } from '@pkgs/ui-root-client-ts/live-space-pill';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';

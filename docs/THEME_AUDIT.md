@@ -62,6 +62,8 @@ its well.
 | Space row 1 inside `SpaceShell` | `SpaceBar` (accent-tinted, taped paper) |
 | `MiniPlayerDock` / `MiniPlayerBar` | `LiveSpacePill` (in the app bar, or docked above the phone tab bar) |
 | `TabBar` | `BottomTabBar` (paper, with a `dock` slot) |
+
+To hold the design system at its 475-file cache-hygiene cap, the shell family shares one stylesheet (`paper/paper.module.css`), `LiveSpacePill` is exported from `@pkgs/ui-root-client-ts/app-bar`, `SpaceBar` from `…/space-shell` and `runShellTransition` from `…/app-frame-chrome`.
 | – | `Paper` surface primitive, `Button variant="paper"`, `runShellTransition` |
 
 ## Screens and states captured

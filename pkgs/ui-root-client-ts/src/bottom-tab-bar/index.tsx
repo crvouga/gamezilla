@@ -9,7 +9,7 @@ import { Badge } from '../badge/index';
 import type { IconComponent } from '../create-icon/index';
 import { LinkHost } from '../link-host';
 import { Paper } from '../paper/index';
-import styles from './bottom-tab-bar.module.css';
+import styles from '../paper/paper.module.css';
 
 export type BottomTabBarItem = {
   /** Stable key for the destination. */
@@ -66,7 +66,7 @@ function BottomTabBarItemFace(props: { item: BottomTabBarItem }): JSX.Element {
     <>
       <span
         class={[
-          styles['indicator'],
+          styles['tabBarIndicator'],
           {
             'group-hover:bg-interactive-hover group-active:bg-interactive-press':
               !props.item.current,
@@ -189,12 +189,12 @@ function BottomTabBarButton(props: { item: BottomTabBarItem }): JSX.Element {
 export function BottomTabBar(props: BottomTabBarProps): JSX.Element {
   return (
     <div
-      class={[styles['dock'], 'safeBottom']}
+      class={[styles['tabBarDock'], 'safeBottom']}
       {...dataAttrs({ component: 'BottomTabBar', ...props.dataSet })}
     >
       {props.dock}
       <Paper shape="bar" as="nav" label={props['aria-label']}>
-        <div class={styles['items']}>
+        <div class={styles['tabBarItems']}>
           <For each={props.items}>
             {(item) => (
               <Show

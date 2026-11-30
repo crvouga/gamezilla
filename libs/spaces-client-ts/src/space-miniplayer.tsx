@@ -1,8 +1,8 @@
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { usePublishLiveSpace } from '@pkgs/ui-root-client-ts/app-frame-chrome';
-import { LiveSpacePill } from '@pkgs/ui-root-client-ts/live-space-pill';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo, createSignal, Show } from 'solid-js';
