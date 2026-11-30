@@ -98,7 +98,6 @@ variable "worker" {
       source_id = string
       target_id = string
     }))
-    retire            = optional(list(string), [])
     admin_account_ids = optional(list(string), [])
   })
 }

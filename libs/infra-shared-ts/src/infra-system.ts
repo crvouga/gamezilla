@@ -59,13 +59,11 @@ export type SystemOverview = {
   readonly lanes: readonly SystemLane[];
 };
 
-/** "released by Release" for routine runs, "Infra destroys it on request" otherwise. */
+/** "released by Release" for routine runs, "Release rolls it back on request" otherwise. */
 const PASSIVE: Readonly<Record<Verb, string>> = {
   apply: 'applied by',
   release: 'released by',
   rollback: 'rolled back by',
-  destroy: 'destroyed by',
-  retire: 'old Workers retired by',
   check: 'checked by',
 };
 
@@ -73,8 +71,6 @@ const ACTIVE: Readonly<Record<Verb, string>> = {
   apply: 'applies it',
   release: 'releases it',
   rollback: 'rolls it back',
-  destroy: 'destroys it',
-  retire: 'retires old Workers',
   check: 'checks it',
 };
 

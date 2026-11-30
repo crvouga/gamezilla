@@ -3,7 +3,6 @@ import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import type { WorkerNamespace } from '@libs/infra-shared-ts/worker-lifecycle';
 import {
   assertRoomNamespacePreserved,
-  assertWorkersRetirable,
   ROOM_CLASS,
   ROOM_MIGRATION_TAG,
   roomMigrations,
@@ -17,7 +16,6 @@ const dev = configuredDev && {
   worker: {
     name: configuredDev.worker.name,
     transfer_rooms_from: configuredDev.worker.transfer_rooms_from,
-    retire: configuredDev.worker.retire,
     admin_account_ids: configuredDev.worker.admin_account_ids,
   },
 };
@@ -31,12 +29,6 @@ const source: WorkerNamespace = {
   class: ROOM_CLASS,
 };
 const target = { ...source, script: dev.worker.name };
-const domains = [dev.hosts.api, dev.hosts.web, dev.hosts.apex].map(
-  (hostname) => ({
-    hostname,
-    service: dev.worker.name,
-  })
-);
 
 describe('application Worker storage adoption', () => {
   test('any adopted namespace retains its identity through repeated deployments', () => {
@@ -121,46 +113,5 @@ describe('application Worker storage adoption', () => {
         [{ ...target, id: 'replacement' }]
       )
     ).toThrow('was not preserved');
-  });
-});
-
-describe('superseded Worker retirement', () => {
-  test('allows retirement once all hosts and storage have moved', () => {
-    expect(() => assertWorkersRetirable(dev, [target], domains)).not.toThrow();
-  });
-
-  test('refuses retirement of any Worker still owning storage', () => {
-    expect(() =>
-      assertWorkersRetirable(dev, [source, target], domains)
-    ).toThrow('still owns namespace');
-  });
-
-  test('refuses incomplete domain cutover and additional old routes', () => {
-    expect(() =>
-      assertWorkersRetirable(dev, [target], domains.slice(1))
-    ).toThrow('has not moved');
-    expect(() =>
-      assertWorkersRetirable(
-        dev,
-        [target],
-        [...domains, { hostname: 'extra.example.test', service: source.script }]
-      )
-    ).toThrow('still serves extra.example.test');
-  });
-
-  test('refuses missing destination storage or retirement of the new application', () => {
-    expect(() => assertWorkersRetirable(dev, [], domains)).toThrow(
-      'namespace is missing'
-    );
-    expect(() =>
-      assertWorkersRetirable(
-        {
-          ...dev,
-          worker: { ...dev.worker, retire: [dev.worker.name] },
-        },
-        [target],
-        domains
-      )
-    ).toThrow('Cannot retire the application Worker');
   });
 });
