@@ -198,7 +198,7 @@
 }
 
 /* Direct play has the Coordinates button and one status or confirmation
-   row below the grid. Opening the coordinate tools adds the picker. Each
+   row below the grid. Opening the coordinate tools adds the picker and allows the guidance to wrap. Each
    row is a control and the gap above it, so a board as tall as its room
    allows leaves every row whole under it. */
 @container quoridor-room (min-height: 0) {
@@ -218,6 +218,6 @@
   [data-game-fixed="true"]
     [data-board-workspace="true"]
     [data-quoridor-surface]:has(~ * [aria-pressed]) {
-    --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 3);
+    --under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * 4);
   }
 }
