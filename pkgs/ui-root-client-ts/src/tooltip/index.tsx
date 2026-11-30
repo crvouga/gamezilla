@@ -19,7 +19,7 @@ import {
   useContext,
 } from 'solid-js';
 import { FloatingTooltip } from '../floating-tooltip/index';
-import { useHoverCapable } from '../use-hover-capable';
+import { useHoverCapable } from '../media-query';
 import styles from './tooltip.module.css';
 
 /** Static CSS placement — no measurement or auto-flip. Bare `top`/`bottom`
