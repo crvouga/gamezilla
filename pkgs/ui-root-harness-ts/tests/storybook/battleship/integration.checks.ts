@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { verifyStoryScenario } from '../verify-story-scenario';
 import { captureBattleEvidence, openBattleStory } from './evidence';
 import { measureTargeting } from './responsiveness';
 
@@ -65,3 +66,39 @@ for (const viewport of screens)
         contentType: 'application/json',
       });
     });
+
+// Capture the same fixture and viewports as the shared before review.
+for (const width of [390, 1280]) {
+  for (const story of [
+    'screens-games-battleship-setup--partial',
+    'screens-games-battleship-board--your-turn',
+    'games-shared-game-tile--motifs',
+  ]) {
+    test(`battleship material review ${story} ${width}`, async ({
+      page,
+    }, info) => {
+      await verifyStoryScenario(page, story, {
+        width,
+        height: width === 390 ? 844 : 800,
+        globals: {},
+        suffix: '',
+      });
+      await page.screenshot({
+        path: info.outputPath(`${story}--${width}-dark.png`),
+        fullPage: story === 'games-shared-game-tile--motifs',
+        animations: 'disabled',
+      });
+      if (story === 'games-shared-game-tile--motifs') {
+        for (const size of ['md', 'hero']) {
+          const icon = page.locator(
+            `[data-motif="fleet"][data-size="${size}"]`
+          );
+          await expect(icon).toBeVisible();
+          await icon.screenshot({
+            path: info.outputPath(`fleet-${size}-${width}.png`),
+          });
+        }
+      }
+    });
+  }
+}
