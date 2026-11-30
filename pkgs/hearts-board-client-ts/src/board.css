@@ -1,8 +1,8 @@
 /* An inset oval rail surrounds the four seats without consuming hand space. */
 [data-hearts-table] [data-table-felt] {
   isolation: isolate;
-  background: var(--ui-finish-piece) var(--ui-color-game-hearts-canvas);
-  box-shadow: var(--ui-elev-card);
+  background: var(--ui-finish-hearts-rail) var(--ui-color-game-hearts-canvas);
+  box-shadow: var(--ui-elev-bevel), var(--ui-elev-card);
   border-color: var(--ui-color-game-hearts-muted);
 }
 [data-hearts-table] [data-table-felt]::before {
@@ -11,8 +11,8 @@
   pointer-events: none;
   z-index: -1;
   inset: var(--ui-space-1);
-  border-radius: 50%;
-  background: var(--ui-finish-slot) var(--ui-color-game-hearts-surface);
+  border-radius: var(--ui-radius-sheet);
+  background: var(--ui-finish-hearts-felt) var(--ui-color-game-hearts-surface);
   box-shadow: var(--ui-elev-slot);
   border: 1px solid var(--ui-color-game-hearts-muted);
 }
@@ -100,4 +100,17 @@
   [data-game-fixed="true"] [data-hearts-navigation] {
     grid-column: 1;
   }
+}
+
+/* Paper stays quiet behind the printed indices and penalty marks. */
+[data-hearts-table] [data-card] {
+  background: var(--ui-finish-hearts-paper) var(--ui-color-board-card-face);
+}
+[data-hearts-table] section[data-position] {
+  background: var(--ui-finish-hearts-rail) var(--ui-color-game-hearts-canvas);
+  box-shadow: var(--ui-elev-bevel);
+}
+[data-hearts-table] [data-pass-tray] {
+  background: var(--ui-finish-slot) var(--ui-color-game-hearts-canvas);
+  box-shadow: var(--ui-elev-slot);
 }

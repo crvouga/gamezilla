@@ -247,42 +247,55 @@ function Fleet(): JSX.Element {
   );
 }
 
+/** A heart-led paper fan seated in the same padded green felt as the table. */
 function Cards(): JSX.Element {
   return (
     <>
       <rect
-        class={styles['underCard']}
-        x="5"
-        y="9"
-        width="15"
-        height="21"
-        rx="2"
-        transform="rotate(-14 16.5 19.5)"
-      />
-      <path class={styles['c1']} d="m10 14 2.5-3 2.5 3-2.5 3z" />
-      <rect
-        class={styles['shade']}
-        x="16"
-        y="12"
-        width="16"
-        height="22"
-        rx="2"
-        transform="rotate(10 24.5 20.5)"
+        class={styles['cardsRail']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="9"
       />
       <rect
-        class={styles['c3']}
-        x="17"
-        y="10"
-        width="15"
-        height="21"
-        rx="2"
-        transform="rotate(10 24.5 20.5)"
+        class={styles['cardsFelt']}
+        x="4"
+        y="4"
+        width="32"
+        height="32"
+        rx="7"
       />
-      <path
-        class={styles['c1']}
-        d="M24.6 25.2c-3.6-2.5-5.6-4.4-5.6-6.6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.4 1.3.6-.8 1.5-1.3 2.4-1.3 1.4 0 2.5 1.1 2.5 2.6 0 2.2-2 4.1-5.6 6.6z"
-        transform="rotate(10 24.5 20.5)"
-      />
+      <g transform="rotate(-20 20 23)">
+        <rect
+          class={styles['cardsPaper']}
+          x="7"
+          y="8"
+          width="18"
+          height="25"
+          rx="2"
+        />
+        <path
+          class={styles['cardsBlack']}
+          d="m12 11 2 3-2 3-2-3zm6 7c-5 4-5 7-2 7l-1 2h5l-1-2c3 0 3-3-1-7z"
+        />
+      </g>
+      <g transform="rotate(12 24 22)">
+        <rect
+          class={styles['cardsPaper']}
+          x="16"
+          y="8"
+          width="18"
+          height="25"
+          rx="2"
+        />
+        <path
+          class={styles['c1']}
+          d="M25 26c-7-5-8-8-5-10 2-1 4 0 5 2 1-2 3-3 5-2 3 2 2 5-5 10zM20 14c-3-2-3-3-2-4 1 0 2 0 2 1 1-1 2-1 3-1 1 1 0 2-3 4z"
+        />
+        <path class={styles['cardsEdge']} d="M18 30h14M18 10v18" />
+      </g>
     </>
   );
 }
