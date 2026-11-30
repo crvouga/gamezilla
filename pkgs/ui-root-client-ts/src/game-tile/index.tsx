@@ -5,6 +5,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import styles from './game-tile.module.css';
+import { Letters } from './letters';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -191,51 +192,6 @@ function Walls(): JSX.Element {
       <rect class={styles['c4']} x="25" y="14" width="2" height="22" rx="1" />
       <circle class={styles['c1']} cx="9" cy="31" r="3.5" />
       <circle class={styles['c2']} cx="20" cy="9" r="3.5" />
-    </>
-  );
-}
-
-function Letters(): JSX.Element {
-  return (
-    <>
-      <rect
-        class={styles['shade']}
-        x="4"
-        y="15"
-        width="14"
-        height="14"
-        rx="2"
-      />
-      <rect
-        class={styles['shade']}
-        x="22"
-        y="15"
-        width="14"
-        height="14"
-        rx="2"
-      />
-      <rect class={styles['c3']} x="4" y="13" width="14" height="14" rx="2" />
-      <rect class={styles['c3']} x="22" y="13" width="14" height="14" rx="2" />
-      <rect class={styles['c1']} x="13" y="4" width="14" height="5" rx="1.5" />
-      <rect class={styles['c2']} x="13" y="31" width="14" height="5" rx="1.5" />
-      <text
-        class={styles['glyph']}
-        x="11"
-        y="24.5"
-        font-size="10"
-        text-anchor="middle"
-      >
-        A
-      </text>
-      <text
-        class={styles['glyph']}
-        x="29"
-        y="24.5"
-        font-size="10"
-        text-anchor="middle"
-      >
-        Z
-      </text>
     </>
   );
 }

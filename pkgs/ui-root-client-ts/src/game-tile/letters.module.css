@@ -1,0 +1,55 @@
+.rim {
+  stroke: var(--ui-color-game-word-tiles-canvas);
+  stroke-width: 1;
+}
+.well {
+  fill: var(--ui-color-game-word-tiles-canvas);
+  stroke: var(--ui-color-on-tint-scrim);
+  stroke-width: 1;
+}
+.grid {
+  fill: none;
+  stroke: var(--ui-color-game-word-tiles-muted);
+  stroke-width: 0.4;
+  opacity: 0.5;
+}
+.coral {
+  fill: var(--ui-color-game-word-tiles-one);
+}
+.blue {
+  fill: var(--ui-color-game-word-tiles-two);
+}
+.shadow {
+  fill: var(--ui-color-on-tint-scrim);
+}
+.edge {
+  fill: var(--ui-color-game-word-tiles-accent);
+}
+.face {
+  stroke: var(--ui-color-game-word-tiles-accent);
+  stroke-width: 0.5;
+}
+.light {
+  fill: none;
+  stroke: var(--ui-color-highlight);
+  stroke-width: 0.6;
+  stroke-linecap: round;
+}
+.glyph {
+  fill: var(--ui-color-board-card-ink);
+  font-family: var(--ui-text-label-family);
+  font-weight: var(--ui-font-weight-bold);
+}
+
+.cream {
+  stop-color: var(--ui-color-game-word-tiles-ink);
+}
+.honey {
+  stop-color: var(--ui-color-game-word-tiles-accent);
+}
+.sage {
+  stop-color: var(--ui-color-game-word-tiles-muted);
+}
+.green {
+  stop-color: var(--ui-color-game-word-tiles-canvas);
+}
