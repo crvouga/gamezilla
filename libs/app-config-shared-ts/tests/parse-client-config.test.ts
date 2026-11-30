@@ -85,7 +85,7 @@ describe('parseClientConfigRows', () => {
     expect(config.google_web_client_id).toBeNull();
   });
 
-  test('parses emqx scalar', () => {
+  test('parses the live-update address', () => {
     const config = parseClientConfigRows([
       {
         id: ClientConfigKey.pubsubUrl,
