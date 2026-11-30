@@ -4,8 +4,10 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Match, Show, Switch } from 'solid-js';
+import { TrailIcon } from '../trail-arena-parts';
 import styles from './game-tile.module.css';
-import { Crates } from './sokoban-art';
+import { CourtArtwork, Crates, Letters, Paths, Walls } from './puzzle-art';
+import artworkStyles from './puzzle-art.module.css';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -61,27 +63,49 @@ const CELLS = [0, 1, 2, 3] as const;
 function Checkered(): JSX.Element {
   return (
     <>
-      {CELLS.flatMap((row) =>
-        CELLS.map((col) => (
-          <rect
-            class={(row + col) % 2 === 0 ? styles['c1'] : styles['c2']}
-            x={col * 10}
-            y={row * 10}
-            width="10"
-            height="10"
-          />
-        ))
-      )}
-      <ellipse class={styles['shade']} cx="27" cy="23" rx="7" ry="1.8" />
-      <g class={styles['c4']}>
-        <path d="M20 8h3v2h2V8h3v2h2V8h3v5l-2.5 2 .5 5 2 1v2H20v-2l2-1 .5-5-2.5-2z" />
-        <path class={styles['glint']} d="M21 9h1v3h-1zm3 6h1l-.5 4H23z" />
+      <rect class={artworkStyles['c2']} width="40" height="40" />
+      <g transform="translate(3 3) scale(.85)">
+        {CELLS.flatMap((row) =>
+          CELLS.map((col) => (
+            <rect
+              class={
+                (row + col) % 2 === 0
+                  ? artworkStyles['c1']
+                  : artworkStyles['c2']
+              }
+              x={col * 10}
+              y={row * 10}
+              width="10"
+              height="10"
+            />
+          ))
+        )}
       </g>
-      <ellipse class={styles['shade']} cx="13" cy="33" rx="7" ry="1.8" />
-      <g class={styles['c3']}>
-        <circle cx="12" cy="21" r="3.9" />
-        <path d="M9.5 24h5l-1 1.8c0 2 1.2 3.4 3 4l1.2 1v2H6.3v-2l1.2-1c1.8-.6 3-2 3-4z" />
-      </g>
+      <path class={styles['glintLine']} d="M4 36V4h32" />
+      <ellipse class={styles['shade']} cx="28" cy="27" rx="9" ry="3" />
+      <path
+        class={artworkStyles['c4']}
+        stroke="var(--tile-1)"
+        stroke-width=".6"
+        stroke-linejoin="round"
+        d="M21 25q0-5 5-8l1-3-5 3-3-1 1-3 4-5V5l3 3 3-1 1 3q6 3 5 15l2 3H19v-2z"
+      />
+      <path class={styles['glintLine']} d="M30 12q4 4 3 10M23 26h11" />
+      <ellipse class={styles['shade']} cx="15" cy="34" rx="11" ry="3" />
+      <path
+        class={artworkStyles['c3']}
+        stroke="var(--tile-2)"
+        stroke-width=".7"
+        stroke-linejoin="round"
+        d="M13 9h4v4h4v4h-4v3q5-4 8 0 3 5-5 8v2l5 3v3H5v-3l5-3v-2q-8-3-5-8 3-4 8 0v-3H9v-4h4z"
+      />
+      <path
+        class={artworkStyles['line']}
+        fill="none"
+        stroke-width=".8"
+        d="M10 27q5 2 10 0M10 31h10M8 34h14"
+      />
+      <path class={styles['glintLine']} d="M7 23q-1-3 3-2M14 11v4" />
     </>
   );
 }
@@ -206,259 +230,122 @@ function DiscsIcon(): JSX.Element {
   );
 }
 
+/** A steel fleet and glossy pegs set into the same navy chart as the board. */
 function Fleet(): JSX.Element {
+  const metal = createUniqueId();
+  const water = createUniqueId();
+  const peg = createUniqueId();
   return (
     <>
-      {CELLS.flatMap((row) =>
-        CELLS.map((col) => (
-          <circle
-            class={styles['c3']}
-            cx={5 + col * 10}
-            cy={5 + row * 10}
-            r="1"
-          />
-        ))
-      )}
-      <path class={styles['shade']} d="M4 27q7-6 14-6h12l4 4-5 4H10z" />
-      <path class={styles['c4']} d="M4 25q7-6 14-6h12l4 4-5 4H10z" />
-      <path class={styles['glint']} d="M6 24.5q7-4.5 13-4.5h10l2 1.5H18z" />
-      <circle class={styles['c1']} cx="15" cy="25" r="2.25" />
-      <circle class={styles['c2']} cx="30" cy="9" r="3" />
+      <defs>
+        <linearGradient id={metal} x1="0" y1="0" x2="1" y2="1">
+          <stop class={artworkStyles['fleetMetalLight']} />
+          <stop offset="0.55" class={artworkStyles['fleetMetalMid']} />
+          <stop offset="1" class={artworkStyles['fleetMetalDark']} />
+        </linearGradient>
+        <linearGradient id={water} x1="0" y1="0" x2="1" y2="1">
+          <stop class={artworkStyles['fleetWaterLight']} />
+          <stop offset="1" class={artworkStyles['fleetWaterDark']} />
+        </linearGradient>
+        <radialGradient id={peg} cx="0.3" cy="0.2" r="0.8">
+          <stop class={artworkStyles['fleetMetalLight']} />
+          <stop offset="0.5" class={artworkStyles['fleetPegMid']} />
+          <stop offset="1" class={artworkStyles['fleetWaterDark']} />
+        </radialGradient>
+      </defs>
+      <rect
+        class={artworkStyles['fleetRim']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="8"
+      />
+      <rect fill={`url(#${water})`} x="3" y="3" width="34" height="34" rx="6" />
+      <path
+        class={artworkStyles['fleetGrid']}
+        d="M4 12h32M4 20h32M4 28h32M12 4v32M20 4v32M28 4v32"
+      />
+      <g transform="rotate(-35 20 22)">
+        <path class={artworkStyles['fleetShadow']} d="M6 20h23l7 5-7 5H6z" />
+        <path fill={`url(#${metal})`} d="M5 17h23l7 5-7 5H5z" />
+        <path class={artworkStyles['fleetDeck']} d="M7 19h20l5 3-5 3H7z" />
+        <rect
+          fill={`url(#${metal})`}
+          x="13"
+          y="18"
+          width="10"
+          height="7"
+          rx="2"
+        />
+        <path
+          class={artworkStyles['fleetHighlight']}
+          d="M7 18h20l5 3M14 19h8"
+        />
+        <path class={artworkStyles['fleetGrid']} d="M10 20v4m16-4v4" />
+      </g>
+      <circle class={artworkStyles['fleetShadow']} cx="10" cy="10" r="4" />
+      <circle fill={`url(#${peg})`} cx="9" cy="8" r="3.5" />
+      <path class={artworkStyles['fleetHighlight']} d="M7 8a2 2 0 0 1 2-2" />
+      <circle class={artworkStyles['fleetShadow']} cx="31" cy="32" r="3.5" />
+      <circle fill={`url(#${metal})`} cx="30" cy="30" r="3" />
+      <path
+        class={artworkStyles['fleetHighlight']}
+        d="M28.5 30a1.5 1.5 0 0 1 1.5-1.5"
+      />
     </>
   );
 }
 
+/** A heart-led paper fan seated in the same padded green felt as the table. */
 function Cards(): JSX.Element {
   return (
     <>
       <rect
-        class={styles['underCard']}
-        x="5"
-        y="9"
-        width="15"
-        height="21"
-        rx="2"
-        transform="rotate(-14 16.5 19.5)"
-      />
-      <path class={styles['c1']} d="m10 14 2.5-3 2.5 3-2.5 3z" />
-      <rect
-        class={styles['shade']}
-        x="16"
-        y="12"
-        width="16"
-        height="22"
-        rx="2"
-        transform="rotate(10 24.5 20.5)"
+        class={styles['cardsRail']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="9"
       />
       <rect
-        class={styles['c3']}
-        x="17"
-        y="10"
-        width="15"
-        height="21"
-        rx="2"
-        transform="rotate(10 24.5 20.5)"
-      />
-      <path
-        class={styles['c1']}
-        d="M24.6 25.2c-3.6-2.5-5.6-4.4-5.6-6.6 0-1.5 1.1-2.6 2.5-2.6.9 0 1.8.5 2.4 1.3.6-.8 1.5-1.3 2.4-1.3 1.4 0 2.5 1.1 2.5 2.6 0 2.2-2 4.1-5.6 6.6z"
-        transform="rotate(10 24.5 20.5)"
-      />
-    </>
-  );
-}
-
-/** Sand inlays, timber barriers and turned pawns share the playing board's finish. */
-function Walls(): JSX.Element {
-  const id = createUniqueId();
-  const paint = (name: string) => `url(#${id}-${name})`;
-  return (
-    <g class={styles['walls-icon']}>
-      <defs>
-        <linearGradient id={`${id}-wood`} x2=".8" y2="1">
-          <stop stop-color="var(--ui-color-game-quoridor-muted)" />
-          <stop offset="1" stop-color="var(--ui-color-game-quoridor-ink)" />
-        </linearGradient>
-        <linearGradient id={`${id}-sand`} x2=".6" y2="1">
-          <stop stop-color="var(--ui-color-game-quoridor-surface)" />
-          <stop offset="1" stop-color="var(--ui-color-game-quoridor-canvas)" />
-        </linearGradient>
-        <radialGradient id={`${id}-light`} cx=".28" cy=".18" r=".8">
-          <stop
-            stop-color="var(--ui-color-game-quoridor-surface)"
-            stop-opacity=".8"
-          />
-          <stop offset=".45" stop-color="currentColor" stop-opacity="0" />
-          <stop
-            offset="1"
-            stop-color="var(--ui-color-game-quoridor-ink)"
-            stop-opacity=".6"
-          />
-        </radialGradient>
-      </defs>
-      <rect width="40" height="40" rx="9" fill={paint('wood')} />
-      <rect
-        x="3"
-        y="3"
-        width="34"
-        height="34"
-        rx="6"
-        class={styles['walls-well']}
-      />
-      {[0, 1, 2].flatMap((row) =>
-        [0, 1, 2].map((col) => (
-          <rect
-            x={4 + col * 11}
-            y={4 + row * 11}
-            width="10"
-            height="10"
-            rx="1.5"
-            fill={paint('sand')}
-            class={styles['walls-inlay']}
-          />
-        ))
-      )}
-      <g fill={paint('wood')} class={styles['walls-barriers']}>
-        <rect x="3" y="13" width="22" height="3" rx="1" />
-        <rect x="24" y="15" width="3" height="22" rx="1" />
-      </g>
-      <path d="M4 13.5h20M24.5 16v19" class={styles['walls-edge']} />
-      <g class={styles['walls-red']} transform="translate(10 28)">
-        <ellipse cy="5" rx="5.5" ry="2" class={styles['walls-shadow']} />
-        <path d="M-4 3q3-2 2-6h4Q1 1 4 3v2h-8z" />
-        <circle cy="-4" r="3.5" />
-        <path d="M-2-5q0-1 2-1M-2 3h3" class={styles['walls-edge']} />
-      </g>
-      <g class={styles['walls-gold']} transform="translate(30 8)">
-        <ellipse cy="4" rx="4" ry="1.5" class={styles['walls-shadow']} />
-        <path d="m0-4 4 4-4 4-4-4z" />
-        <path d="m-2 0 2-2" class={styles['walls-edge']} />
-      </g>
-      <rect
-        x=".5"
-        y=".5"
-        width="39"
-        height="39"
-        rx="8.5"
-        fill={paint('light')}
-        class={styles['walls-rim']}
-      />
-    </g>
-  );
-}
-
-function Letters(): JSX.Element {
-  return (
-    <>
-      <rect
-        class={styles['shade']}
+        class={styles['cardsFelt']}
         x="4"
-        y="15"
-        width="14"
-        height="14"
-        rx="2"
+        y="4"
+        width="32"
+        height="32"
+        rx="7"
       />
-      <rect
-        class={styles['shade']}
-        x="22"
-        y="15"
-        width="14"
-        height="14"
-        rx="2"
-      />
-      <rect class={styles['c3']} x="4" y="13" width="14" height="14" rx="2" />
-      <rect class={styles['c3']} x="22" y="13" width="14" height="14" rx="2" />
-      <rect class={styles['c1']} x="13" y="4" width="14" height="5" rx="1.5" />
-      <rect class={styles['c2']} x="13" y="31" width="14" height="5" rx="1.5" />
-      <text
-        class={styles['glyph']}
-        x="11"
-        y="24.5"
-        font-size="10"
-        text-anchor="middle"
-      >
-        A
-      </text>
-      <text
-        class={styles['glyph']}
-        x="29"
-        y="24.5"
-        font-size="10"
-        text-anchor="middle"
-      >
-        Z
-      </text>
-    </>
-  );
-}
-
-function Paths(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['s1']}
-        d="M9 9v22h12"
-        fill="none"
-        stroke-width="4"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <path
-        class={styles['s2']}
-        d="M31 9H19v11h12v11"
-        fill="none"
-        stroke-width="4"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <circle class={styles['c1']} cx="9" cy="9" r="4" />
-      <circle class={styles['c1']} cx="21" cy="31" r="4" />
-      <circle class={styles['c2']} cx="31" cy="9" r="4" />
-      <circle class={styles['c2']} cx="31" cy="31" r="4" />
-    </>
-  );
-}
-
-function Court(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['line']}
-        d="M20 3v34"
-        fill="none"
-        stroke-width="1.5"
-        stroke-dasharray="3 3"
-      />
-      <rect class={styles['c1']} x="5" y="8" width="4" height="12" rx="2" />
-      <rect class={styles['c2']} x="31" y="19" width="4" height="12" rx="2" />
-      <ellipse class={styles['shade']} cx="26.5" cy="18.5" rx="3.5" ry="1.5" />
-      <circle class={styles['c3']} cx="25" cy="15" r="3" />
-    </>
-  );
-}
-
-function Trails(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['s1']}
-        d="M5 33V21h14V8"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <path
-        class={styles['s2']}
-        d="M35 7v14H26v12"
-        fill="none"
-        stroke-width="3"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-dasharray="5 2.5"
-      />
-      <circle class={styles['c1']} cx="19" cy="8" r="3" />
-      <circle class={styles['c2']} cx="26" cy="33" r="3" />
+      <g transform="rotate(-20 20 23)">
+        <rect
+          class={styles['cardsPaper']}
+          x="7"
+          y="8"
+          width="18"
+          height="25"
+          rx="2"
+        />
+        <path
+          class={styles['cardsBlack']}
+          d="m12 11 2 3-2 3-2-3zm6 7c-5 4-5 7-2 7l-1 2h5l-1-2c3 0 3-3-1-7z"
+        />
+      </g>
+      <g transform="rotate(12 24 22)">
+        <rect
+          class={styles['cardsPaper']}
+          x="16"
+          y="8"
+          width="18"
+          height="25"
+          rx="2"
+        />
+        <path
+          class={artworkStyles['c1']}
+          d="M25 26c-7-5-8-8-5-10 2-1 4 0 5 2 1-2 3-3 5-2 3 2 2 5-5 10zM20 14c-3-2-3-3-2-4 1 0 2 0 2 1 1-1 2-1 3-1 1 1 0 2-3 4z"
+        />
+        <path class={styles['cardsEdge']} d="M18 30h14M18 10v18" />
+      </g>
     </>
   );
 }
@@ -481,6 +368,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
     <span
       class={[
         `${styles['tile']}`,
+        props.motif === 'court' ? artworkStyles['courtTile'] : undefined,
         {
           'rounded-control': size() === 'md' || size() === 'lg',
           'rounded-card': size() === 'xl' || size() === 'hero',
@@ -519,10 +407,10 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Paths />
             </Match>
             <Match when={props.motif === 'court'}>
-              <Court />
+              <CourtArtwork />
             </Match>
             <Match when={props.motif === 'trails'}>
-              <Trails />
+              <TrailIcon />
             </Match>
           </Switch>
         </svg>

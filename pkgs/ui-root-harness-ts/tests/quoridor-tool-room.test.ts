@@ -15,7 +15,8 @@ test('the Quoridor board leaves each tool row a control and its gap', () => {
     ),
     'utf8'
   ).replace(/\s+/g, ' ');
-  for (const rows of [2, 3])
+  // Precise coordinates also reserve a row for wrapped guidance.
+  for (const rows of [2, 4])
     expect(css).toContain(
       `--under: calc((var(--ui-control-size-md) + var(--ui-space-1)) * ${rows});`
     );
