@@ -71,7 +71,7 @@ const config: StorybookConfig = {
     };
     config.define = {
       ...config.define,
-      'import.meta.env.VITE_TEST_HOOKS': 'true',
+      'import.meta.env.VITE_TEST_HOOKS': JSON.stringify('1'),
     };
     return config;
   },
