@@ -29,8 +29,7 @@
 }
 
 /* A space's bar is the lighter, raised plastic washed with the space's
-   accent (`--ui-accent`) and taped at its corner, so it never reads as the
-   app's own bar. */
+   accent (`--ui-accent`), so it never reads as the app's own bar. */
 .surface[data-accent] {
   background-color: var(--ui-color-surface-elevated);
   background-image: var(--ui-finish-bar-accent);
@@ -51,33 +50,13 @@
   --ui-accent: var(--ui-color-sky);
 }
 
-/* A strip of tape across the top-left corner: you are inside a space. */
-.tape {
-  position: absolute;
-  top: calc(var(--ui-space-xs) * -1.5);
-  left: var(--ui-space-2xl);
-  z-index: 1;
-  width: var(--ui-bar-tape);
-  height: var(--ui-space-md);
-  border-radius: var(--ui-radius-none);
-  background-image: var(--ui-finish-tape);
-  filter: var(--ui-drop-piece);
-  transform: rotate(-2deg);
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .surface:hover .tape {
-    transform: rotate(-3deg);
-    transition: transform var(--ui-duration-normal) var(--ui-easing-spring);
-  }
-}
-
 /* ── appBar ─────────────────────────────────────────── */
+/* The brand and the trailing group share the room either side equally, so
+   the destinations (or a subscreen's breadcrumbs) sit at the bar's center. */
 .appBarBrand {
   display: flex;
   align-items: center;
-  flex: none;
+  flex: 1 1 0;
   min-width: 0;
   padding-inline: var(--ui-space-xs) var(--ui-space-sm);
   overflow: hidden;
@@ -86,18 +65,21 @@
 .appBarNav {
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex: none;
   gap: var(--ui-space-xs);
   min-width: 0;
+  max-width: 60%;
 }
 
 /* A destination on the bar; the current one is a raised tile of
-   violet plastic on its own lip, lit along its crown. */
+   violet plastic, set inside the bar with room above and below it. */
 .appBarItem {
   display: inline-flex;
   align-items: center;
   gap: var(--ui-space-sm);
-  min-height: var(--ui-control-size-md);
-  padding-inline: var(--ui-space-sm) var(--ui-space-lg);
+  min-height: var(--ui-control-size-sm);
+  padding-inline: var(--ui-space-sm) var(--ui-space-md);
   border: 0;
   border-radius: var(--ui-radius-control);
   background-color: transparent;
@@ -127,17 +109,15 @@
 }
 
 .appBarItem[aria-current="page"] {
-  --ui-lip: var(--ui-color-primary-lip);
   background-color: var(--ui-color-primary);
   background-image: var(--ui-finish-action-primary);
-  box-shadow: var(--ui-elev-button), var(--ui-elev-glow);
+  box-shadow: var(--ui-elev-piece);
   color: var(--ui-color-on-primary);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   .appBarItem[aria-current="page"]:active {
-    transform: translateY(calc(var(--ui-space-hairline) * 3));
-    box-shadow: var(--ui-elev-button-pressed);
+    transform: scale(0.97);
   }
 }
 
@@ -146,23 +126,28 @@
   flex: none;
 }
 
-.appBarLive {
+/* The live pill and the account, at the bar's trailing edge. */
+.appBarEnd {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  flex: 1 1 auto;
+  gap: var(--ui-space-sm);
+  flex: 1 1 0;
   min-width: 0;
 }
 
-/* The account sits in an inset well pressed into the bar. */
+.appBarLive {
+  display: flex;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
 .appBarAccount {
   display: flex;
   align-items: center;
   gap: var(--ui-space-sm);
   flex: none;
-  padding: var(--ui-space-xs);
-  border-radius: var(--ui-radius-full);
-  background-color: var(--ui-color-well);
-  box-shadow: var(--ui-elev-inset);
 }
 
 /* In a narrow window the labels give way and the destinations keep their art. */
@@ -198,14 +183,15 @@
   min-width: 0;
 }
 
-/* The title gives up room before the tools. */
+/* The bar shows no title: what the space is showing is on the stage below
+   it. The heading and the space's name stay for assistive technology. */
 .spaceBarWhere {
-  display: flex;
-  align-items: baseline;
-  gap: var(--ui-space-sm);
-  flex: 1;
-  min-width: 0;
-  padding-inline-start: var(--ui-space-xs);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .spaceBarTools {
@@ -217,28 +203,10 @@
   margin-inline-start: auto;
 }
 
-/* On a phone the game gets the title room; the space's full name stays
-   available to assistive technology and in Settings. */
+/* On a phone the tools close up. */
 @container space-bar (max-width: 600px) {
-  .spaceBarWhere > :nth-child(2) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   .spaceBarTools {
     gap: var(--ui-space-none);
-  }
-}
-
-@container space-bar (max-width: 320px) {
-  .spaceBarWhere {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }
 

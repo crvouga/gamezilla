@@ -9,15 +9,17 @@ import { dynamic, type JSX } from '@solidjs/web';
 import { Button as SdkButton } from '@ui-sdk/solid/button';
 import { For, Show } from 'solid-js';
 import {
-  runShellTransition,
+  useAppFrameBreadcrumbs,
   useAppFrameGlobalTrailing,
   useAppFrameLiveSpace,
+  useAppFrameScreenTitleId,
 } from '../app-frame-chrome/index';
 import type { IconComponent } from '../create-icon/index';
 import { Maximize2Icon } from '../icons';
+import { BreadcrumbPills } from '../screen-breadcrumb-trail/pills';
 import styles from './bar-surface.module.css';
 
-/** The accent a space wears on its bar: its tape and a faint wash. */
+/** The accent a space wears on its bar: a faint wash. */
 export type BarAccent = 'primary' | 'amber' | 'coral' | 'mint' | 'sky';
 
 export type BarSurfaceProps = {
@@ -32,8 +34,6 @@ export type BarSurfaceProps = {
   label?: string | undefined;
   /** Tints the sheet with a space's accent. */
   accent?: BarAccent | undefined;
-  /** A strip of tape at the upper left, in the accent: inside a space. */
-  tape?: boolean | undefined;
   children: JSX.Element;
   /** DOM `data-*` identifiers (`data-component`, `data-src`, …). */
   dataSet?: ComponentDataSet | undefined;
@@ -43,13 +43,12 @@ export type BarSurfaceProps = {
  * `BarSurface` -- the plastic the app's floating bars are made of: the
  * table's panel finish on a deeper floating shadow (`--elev-bar`), 58px
  * tall with an 18px radius. With an `accent` it is the lighter raised
- * plastic washed with that color, and `tape` marks the corner: a space's
- * bar. Text, icons and focus keep the app's roles. Features never paint a
+ * plastic washed with that color: a space's bar. Text, icons and focus keep the app's roles. Features never paint a
  * bar themselves: they compose `AppBar`, `SpaceBar`, `BottomTabBar` or this.
  *
  * @example
  * ```tsx
- * <BarSurface shape="bar" as="header" accent="primary" tape>…</BarSurface>
+ * <BarSurface shape="bar" as="header" accent="primary">…</BarSurface>
  * ```
  */
 export function BarSurface(props: BarSurfaceProps): JSX.Element {
@@ -59,13 +58,10 @@ export function BarSurface(props: BarSurfaceProps): JSX.Element {
       class={styles['surface']}
       data-bar=""
       data-shape={props.shape}
-      data-accent={props.accent ?? (props.tape ? 'primary' : undefined)}
+      data-accent={props.accent}
       aria-label={props.label}
       {...dataAttrs({ component: 'BarSurface', ...props.dataSet })}
     >
-      <Show when={props.tape}>
-        <span class={styles['tape']} data-slot="tape" aria-hidden="true" />
-      </Show>
       {props.children}
     </Host>
   );
@@ -108,7 +104,6 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
     <SdkButton
       type="button"
       class={styles['appBarItem']}
-      data-lip=""
       aria-label={props.item.label}
       aria-current={props.item.active ? 'page' : undefined}
       onClick={() => props.item.onClick()}
@@ -135,9 +130,10 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
 
 /**
  * `AppBar` -- the app's own bar when no space is open: a floating plastic
- * sheet with the product's mark, the primary destinations (the current one
- * a raised tile of violet plastic, `aria-current="page"`), a minimized
- * space's `LiveSpacePill`, and the account in a well. An open space
+ * sheet with the product's mark, the primary destinations centered (the
+ * current one a raised tile of violet plastic, `aria-current="page"`), a
+ * minimized space's `LiveSpacePill`, and the account. On a subscreen (a
+ * screen with ancestors) the destinations give way to its breadcrumbs. An open space
  * replaces it with its `SpaceBar`; the two never stack. Wide layouts only:
  * a phone navigates from the `BottomTabBar`.
  *
@@ -148,6 +144,8 @@ export function AppBar(props: AppBarProps): JSX.Element {
   const { t } = useLingui();
   const globalTrailing = useAppFrameGlobalTrailing();
   const published = useAppFrameLiveSpace();
+  const breadcrumbs = useAppFrameBreadcrumbs();
+  const titleId = useAppFrameScreenTitleId();
   const live = (): JSX.Element => props.live ?? published();
   const trailing = (): JSX.Element => props.trailing ?? globalTrailing();
   return (
@@ -158,17 +156,28 @@ export function AppBar(props: AppBarProps): JSX.Element {
         dataSet={{ component: 'AppBar', ...props.dataSet }}
       >
         <div class={styles['appBarBrand']}>{props.leading}</div>
-        <Show when={(props.items?.length ?? 0) > 0}>
-          <nav class={styles['appBarNav']} aria-label={t`Navigation`}>
-            <For each={props.items ?? []}>
-              {(item) => <NavItem item={item} />}
-            </For>
-          </nav>
+        <Show
+          when={breadcrumbs().length > 1}
+          fallback={
+            <Show when={(props.items?.length ?? 0) > 0}>
+              <nav class={styles['appBarNav']} aria-label={t`Navigation`}>
+                <For each={props.items ?? []}>
+                  {(item) => <NavItem item={item} />}
+                </For>
+              </nav>
+            </Show>
+          }
+        >
+          <div class={styles['appBarNav']}>
+            <BreadcrumbPills breadcrumbs={breadcrumbs()} titleId={titleId()} />
+          </div>
         </Show>
-        <div class={styles['appBarLive']}>{live()}</div>
-        <Show when={trailing()}>
-          {(node) => <div class={styles['appBarAccount']}>{node()}</div>}
-        </Show>
+        <div class={styles['appBarEnd']}>
+          <div class={styles['appBarLive']}>{live()}</div>
+          <Show when={trailing()}>
+            {(node) => <div class={styles['appBarAccount']}>{node()}</div>}
+          </Show>
+        </div>
       </BarSurface>
     </div>
   );
@@ -186,7 +195,7 @@ export type LiveSpacePillProps = {
   status?: 'live' | 'reconnecting' | undefined;
   /** The whole accessible name: "Return to Chess, your turn". */
   label: string;
-  /** Reopens the space; the pill grows back into it. */
+  /** Reopens the space. */
   onOpen: () => void;
   /**
    * `bar` (default): set into the app bar. `dock`: spans the column above a
@@ -202,8 +211,8 @@ export type LiveSpacePillProps = {
  * `LiveSpacePill` -- a minimized space, still running: a dark well set into
  * the app bar with a status light, what is running and where it
  * stands ("Chess · your turn"), and an expand glyph. Pressing it reopens
- * the space, which grows back out of the pill (a fade under reduced
- * motion). It replaces the bottom mini-player.
+ * the space at once, without a transition. It replaces the bottom
+ * mini-player.
  *
  * @example
  * ```tsx
@@ -219,7 +228,7 @@ export function LiveSpacePill(props: LiveSpacePillProps): JSX.Element {
       data-placement={props.placement ?? 'bar'}
       data-testid={props.testId}
       aria-label={props.label}
-      onClick={() => runShellTransition(props.onOpen)}
+      onClick={() => props.onOpen()}
       {...dataAttrs({ component: 'LiveSpacePill', ...props.dataSet })}
     >
       <span class={styles['pillLight']} aria-hidden="true" />

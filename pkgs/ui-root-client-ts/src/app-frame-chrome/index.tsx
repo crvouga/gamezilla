@@ -11,6 +11,14 @@ import {
   useContext,
 } from 'solid-js';
 
+import type { ScreenBaseBreadcrumb } from '../screen-base-types';
+
+/** A wide screen's breadcrumbs and the id of its one page heading. */
+type ScreenNavigation = {
+  readonly titleId: string;
+  readonly breadcrumbs: Accessor<readonly ScreenBaseBreadcrumb[]>;
+};
+
 export type AppFrameHeaderOverride = JSX.Element | false | null;
 
 /** A registration held by identity, so a leaving owner withdraws only its own. */
@@ -23,6 +31,10 @@ type AppFrameChromeContextValue = {
   readonly liveSpace: Accessor<JSX.Element | null>;
   /** Publishes a minimized space's pill; the returned function withdraws it. */
   readonly publishLiveSpace: (node: JSX.Element) => () => void;
+  readonly screenNavigation: () => boolean;
+  readonly screen: Accessor<ScreenNavigation | null>;
+  /** Publishes the mounted wide screen; the returned function withdraws it. */
+  readonly publishScreen: (screen: ScreenNavigation) => () => void;
   readonly globalTrailing: Accessor<JSX.Element | null>;
   readonly globalStatus: Accessor<JSX.Element | null>;
   readonly notifications: Accessor<JSX.Element | null>;
@@ -33,6 +45,12 @@ const AppFrameChromeContext = createContext<AppFrameChromeContextValue | null>(
 );
 
 export type AppFrameChromeProviderProps = {
+  /**
+   * Wide screens publish their breadcrumbs to the `AppBar`: on a subscreen
+   * the bar shows them, the page heading included, in place of the app's
+   * destinations. Only where an `AppBar` is mounted.
+   */
+  readonly screenNavigation?: boolean | undefined;
   /** Always-visible trailing chrome (e.g. avatar global menu). */
   readonly globalTrailing?: JSX.Element | undefined;
   /**
@@ -63,7 +81,8 @@ function useRegistration<T>(): [Accessor<T | null>, (node: T) => () => void] {
 
 /**
  * App-frame chrome registry: screens can override (or hide) the app bar for
- * their lifetime, and a minimized space publishes its pill into it.
+ * their lifetime, publish their breadcrumbs into it, and a minimized space
+ * publishes its pill into it.
  */
 export function AppFrameChromeProvider(
   props: AppFrameChromeProviderProps
@@ -71,11 +90,15 @@ export function AppFrameChromeProvider(
   const [headerOverride, overrideHeader] =
     useRegistration<AppFrameHeaderOverride>();
   const [liveSpace, publishLiveSpace] = useRegistration<JSX.Element>();
+  const [screen, publishScreen] = useRegistration<ScreenNavigation>();
   const value: AppFrameChromeContextValue = {
     headerOverride: () => headerOverride() ?? null,
     overrideHeader,
     liveSpace,
     publishLiveSpace,
+    screenNavigation: () => props.screenNavigation === true,
+    screen,
+    publishScreen,
     globalTrailing: () => props.globalTrailing ?? null,
     globalStatus: () => props.globalStatus ?? null,
     notifications: () => props.notifications ?? null,
@@ -106,6 +129,37 @@ export function usePublishLiveSpace(node: JSX.Element): void {
   const ctx = useContext(AppFrameChromeContext);
   if (ctx === null) return;
   onSettled(() => ctx.publishLiveSpace(node));
+}
+
+/**
+ * Publish the calling wide screen's breadcrumbs to the app bar for its
+ * lifetime. Returns whether the bar is showing them (screen navigation is
+ * on and no screen has replaced the bar), so the screen leaves its own
+ * trail out; on a subscreen the bar then holds the page heading (`titleId`).
+ */
+export function usePublishScreenNavigation(
+  breadcrumbs: Accessor<readonly ScreenBaseBreadcrumb[]>,
+  titleId: string
+): Accessor<boolean> {
+  const ctx = useContext(AppFrameChromeContext);
+  if (ctx === null) return () => false;
+  onSettled(() => ctx.publishScreen({ breadcrumbs, titleId }));
+  return () => ctx.screenNavigation() && ctx.headerOverride() === null;
+}
+
+/** The current screen's breadcrumbs; empty when no screen published any. */
+export function useAppFrameBreadcrumbs(): Accessor<
+  readonly ScreenBaseBreadcrumb[]
+> {
+  const ctx = useContext(AppFrameChromeContext);
+  return () =>
+    ctx?.screenNavigation() === true ? (ctx.screen()?.breadcrumbs() ?? []) : [];
+}
+
+/** The id of the page heading the app bar draws on a subscreen. */
+export function useAppFrameScreenTitleId(): Accessor<string | undefined> {
+  const ctx = useContext(AppFrameChromeContext);
+  return () => ctx?.screen()?.titleId;
 }
 
 /** The pill a minimized space published, for the app bar to show. */
@@ -161,10 +215,10 @@ type TransitionDocument = Document & {
 };
 
 /**
- * Runs a change of the shell's state (minimizing a space into its pill,
- * reopening it) as one view transition: the open space carries the
- * `live-space` transition name and so does the pill, so the browser draws
- * the space shrinking into the pill and growing back out of it. The motion
+ * Runs a change of the shell's state (minimizing a space into its pill) as
+ * one view transition: the open space carries the `live-space` transition
+ * name and so does the pill, so the browser draws the space shrinking into
+ * the pill. Reopening is immediate. The motion
  * is `motion.css`'s: transform and opacity only, a plain cross-fade under
  * either reduced-motion setting. Where the browser has no view transitions
  * the change simply happens.

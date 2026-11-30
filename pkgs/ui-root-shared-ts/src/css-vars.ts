@@ -151,8 +151,8 @@ function lipBlock(): string {
 }
 
 /**
- * Likewise a space's accent (`--ui-accent`) reaches the paper and tape
- * finishes only on the element that sets it, which carries `data-accent`.
+ * Likewise a space's accent (`--ui-accent`) reaches the bar finish
+ * only on the element that sets it, which carries `data-accent`.
  */
 function accentBlock(): string {
   const lines = materialVariables()

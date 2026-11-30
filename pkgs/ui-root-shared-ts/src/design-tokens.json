@@ -2119,13 +2119,6 @@
           "value": 58,
           "unit": "px"
         }
-      },
-      "tape": {
-        "$description": "Length of the strip of tape on a space's bar.",
-        "$value": {
-          "value": 72,
-          "unit": "px"
-        }
       }
     },
     "toggle": {

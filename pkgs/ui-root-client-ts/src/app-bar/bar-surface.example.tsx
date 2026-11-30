@@ -43,7 +43,7 @@ const ACCENTS: readonly BarAccent[] = [
   'sky',
 ];
 
-/** The bar itself: a bar, a sheet, each accent with tape, and its keys. */
+/** The bar itself: a bar, a sheet, each accent, and its keys. */
 function MaterialSections(): JSX.Element {
   return (
     <>
@@ -59,11 +59,11 @@ function MaterialSections(): JSX.Element {
           </BarSurface>
         </StackVertical>
       </ExampleSection>
-      <ExampleSection title="A space's bar: raised plastic washed with its accent, and taped">
+      <ExampleSection title="A space's bar: raised plastic washed with its accent">
         <StackVertical gap="lg">
           <For each={ACCENTS}>
             {(accent) => (
-              <BarSurface shape="bar" accent={accent} tape>
+              <BarSurface shape="bar" accent={accent}>
                 <P variant="bodyBold">{`Accent: ${accent}`}</P>
               </BarSurface>
             )}

@@ -194,6 +194,7 @@ export function StoryProductShell(props: {
   );
   return (
     <AppFrameChromeProvider
+      screenNavigation={!admin}
       globalTrailing={admin ? undefined : <AccountMenu />}
     >
       <StoryFrame

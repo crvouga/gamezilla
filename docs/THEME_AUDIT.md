@@ -45,9 +45,9 @@ for clashing with the app):
 | `primaryHalo` | `primaryGlow` at 35% | the glow around the current destination |
 | `--ui-elev-bar` | card recipe, deeper cast shadow | the floating bars |
 | `--ui-elev-glow`, `--ui-elev-status-light` | – | the current tile's halo; the live pill's lit bead |
-| `--ui-finish-bar-accent`, `--ui-finish-tape` | – | a space's bar: raised plastic washed with `--ui-accent`, and its tape |
+| `--ui-finish-bar-accent` | – | a space's bar: raised plastic washed with `--ui-accent` |
 | `--ui-radius-bar` | 18px | |
-| `--ui-bar-height`, `--ui-bar-tape` | 58px, 72px | |
+| `--ui-bar-height` | 58px | |
 
 `palette-contrast.test.ts` also holds the live pill's words and light in
 its well to AA.
@@ -57,7 +57,7 @@ its well to AA.
 | Before | After |
 | --- | --- |
 | `AppHeaderIsland` (horizontal row and vertical sidebar), `sidebarRow`, breadcrumb pills in the header | `AppBar`; the sidebar and the unused header-breadcrumb mode are deleted |
-| Space row 1 inside `SpaceShell` | `SpaceBar` (raised, accent-washed, taped) |
+| Space row 1 inside `SpaceShell` | `SpaceBar` (raised, accent-washed) |
 | `MiniPlayerDock` / `MiniPlayerBar` | `LiveSpacePill` (in the app bar, or docked above the phone tab bar) |
 | `TabBar` | `BottomTabBar` (floating, with a `dock` slot) |
 | – | `BarSurface` surface primitive, `runShellTransition` |

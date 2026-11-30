@@ -197,17 +197,19 @@ async function expectSpaceActions(
     await expect(button).toBeInViewport({ ratio: 1 });
     const box = await button.boundingBox();
     if (!box) throw new Error(`Missing button: ${name}`);
-    expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    // Touch targets on a phone; the desktop bar's small keys match the
+    // app bar's tabs (36px).
+    const target = width >= 1024 ? 36 : 44;
+    expect(box.width).toBeGreaterThanOrEqual(target);
+    expect(box.height).toBeGreaterThanOrEqual(target);
     expect(
       Math.abs(box.y + box.height / 2 - (back.y + back.height / 2))
     ).toBeLessThan(2);
     expect(box.x).toBeGreaterThanOrEqual(previousRight);
     previousRight = box.x + box.width;
   }
-  const title = await bar.getByTestId('space-title').boundingBox();
-  if (!title) throw new Error('Missing space title');
-  if (width > 320) expect(title.width).toBeGreaterThan(1);
+  // The bar draws no title; its heading stays for assistive technology.
+  await expect(bar.getByTestId('space-title')).toHaveCount(1);
 }
 
 // regression: space-bar-actions-hidden
