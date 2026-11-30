@@ -72,7 +72,7 @@ export function BreadcrumbPills(props: {
                         ? 'nav-back'
                         : undefined
                     }
-                    class="clickable clickableTint text textBody px-3 h-9 rounded-full border border-transparent"
+                    class="clickable clickableTint text textBody px-3 h-9 inline-flex flex-row items-center justify-center rounded-full border border-transparent"
                     onClick={() => click()()}
                   >
                     {crumb.name}

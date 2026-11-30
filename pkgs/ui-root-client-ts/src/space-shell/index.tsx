@@ -189,6 +189,7 @@ function BarButton(props: BarButtonProps): JSX.Element {
           <Button
             title={props.shortLabel}
             aria-label={props.label}
+            size="sm"
             icon={props.icon}
             intent={props.destructive ? 'danger' : 'neutral'}
             variant={props.destructive ? 'outline' : 'solid'}
@@ -288,12 +289,13 @@ function Where(props: SpaceBarProps): JSX.Element {
 /**
  * `SpaceBar` -- an open space's bar. It replaces the `AppBar` while the
  * space is open (the two never stack, so the board keeps its height): back,
- * what the space is showing and the space's name, the app's status and its
- * notifications bell (an invitation is never invisible mid-game), then
+ * the app's status and its notifications bell (an invitation is never invisible mid-game), then
  * People, Settings, Minimize and End (or Leave). It is the app bar's
  * plastic, but the lighter raised plate washed with the space's accent, so
  * a person always knows they are inside a space. Minimize shrinks the
- * space into its `LiveSpacePill` (`runShellTransition`).
+ * space into its `LiveSpacePill` (`runShellTransition`). It draws no
+ * title: the stage below says what the space is showing. The heading and
+ * the space's name stay for assistive technology.
  */
 export function SpaceBar(props: SpaceBarProps): JSX.Element {
   const { t } = useLingui();
