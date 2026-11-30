@@ -240,7 +240,9 @@ describe('infrastructure map model', () => {
 
   test('forgotten resources are listed as retired', () => {
     const removed = stack(env('prd'), 'foundation').removed;
-    expect(removed.some((r) => r.address.includes('neon_branch'))).toBe(true);
+    expect(
+      removed.some((r) => r.address.includes('planetscale_neki_branch'))
+    ).toBe(true);
     // Only a type the plan policy lets an apply delete is ever destroyed on
     // removal: the retired hosted Grafana SLOs.
     expect(
@@ -287,7 +289,6 @@ describe('infrastructure map page', () => {
       'planetscale',
       'infisical',
       'github',
-      'railway',
     ]) {
       expect(HTML).toContain(`<symbol id="logo-${id}"`);
       expect(HTML).toContain(`href="#logo-${id}"`);

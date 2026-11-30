@@ -85,7 +85,6 @@ import { restoreGrafana } from './grafana-restore';
 import { planGrafanaScope, retireArchivedGrafana } from './grafana-retirement';
 import { resolveInfisicalToken } from './infisical-token';
 import { infraOperation } from './infra-operation';
-import { forgetRetiredRemotes } from './retired-remote';
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofuInit } from './tofu-process';
 import { writeResolvedVarFiles } from './tofu-var-files';
@@ -273,7 +272,7 @@ const APPLY_RETRY_WAIT_MS = 30_000;
 
 /**
  * State-only foundation steps that must precede the fully refreshed plan:
- * forget deleted remote objects, then retire or restore Grafana views.
+ * retire or restore Grafana views.
  * Returns `done` when a preview or drift stops before that plan.
  */
 async function prepareFoundation(
@@ -285,20 +284,6 @@ async function prepareFoundation(
   const { command } = cli;
   let env = initialEnv;
   if (target.stack !== 'foundation') return env;
-  if (
-    await forgetRetiredRemotes({
-      paths: PATHS,
-      target,
-      env,
-      policyDir: POLICY_DIR,
-      lock: planOptionsFor(cli).lock,
-      preview: command !== 'apply',
-    })
-  ) {
-    if (command === 'drift')
-      fail(`${label}: deleted remote objects still need forgetting`);
-    return 'done';
-  }
   if (cli.exclusions.length > 0) {
     console.log(
       '[infra] Grafana views are reconciled by a full foundation apply.'

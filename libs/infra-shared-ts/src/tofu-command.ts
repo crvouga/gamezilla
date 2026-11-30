@@ -211,7 +211,6 @@ export const CREDENTIAL_ENV: Readonly<
   fleet: {
     TF_VAR_state_passphrase: 'TOFU_STATE_PASSPHRASE',
     CLOUDFLARE_API_TOKEN: 'CLOUDFLARE_API_TOKEN',
-    RAILWAY_TOKEN: 'RAILWAY_TOKEN',
     ...STATE_CREDENTIALS,
   },
   // The restore drill only restores a PlanetScale branch from a backup.
