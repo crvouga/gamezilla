@@ -58,12 +58,15 @@ const WORKFLOWS: Record<string, { name: string; jobs: string }> = {
 
 /** Release and Infra names explain what each job changes on the run page. */
 const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
-  'deploy.yml': { 'deploy-prd': 'Release production' },
+  'deploy.yml': {
+    'deploy-prd': 'Release production',
+    'deploy-rollback': 'Roll production back',
+  },
   'infra.yml': {
     'infra-repository-policy': 'Repository policy and alerting',
     'infra-fleet': 'Shared services',
     'infra-production': 'Production foundation and edge',
-    'infra-retire-development': 'Retire development deployment',
+    'infra-restore-drill': 'Restore drill',
   },
 };
 

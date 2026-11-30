@@ -71,7 +71,9 @@ export const Screen: Story = {
       await expect(
         canvas.getByRole('heading', { name: 'Pick a game for 2 players' })
       ).toBeVisible();
-      await expect(canvas.getByText('2 players + 2 bots')).toBeVisible();
+      await expect(
+        canvas.getByRole('button', { name: /Hearts/ })
+      ).toHaveAccessibleName(/2 players \+ 2 bots/);
       await userEvent.click(
         canvas.getByRole('button', { name: /Light Cycles/ })
       );
@@ -83,7 +85,9 @@ export const Screen: Story = {
       canvas.getByRole('heading', { name: 'bob is choosing a game' })
     ).toBeVisible();
     // A guest reads the host's count for the chosen table.
-    await expect(canvas.getByText('2 players + 2 bots')).toBeVisible();
+    await expect(
+      canvas.getByRole('button', { name: /Hearts/ })
+    ).toHaveAccessibleName(/2 players \+ 2 bots/);
     await expect(
       canvas.getByRole('button', { name: /^Chess/ })
     ).toHaveAttribute('aria-disabled', 'true');

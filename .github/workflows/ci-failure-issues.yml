@@ -34,7 +34,10 @@ jobs:
             const repo = context.repo;
             const scope = run.head_branch === 'main' && run.head_repository.full_name === `${repo.owner}/${repo.repo}`
               ? 'main' : `${run.head_repository.full_name}:${run.head_branch}`;
-            const title = `${run.name} is failing on ${scope}`;
+            // The workflow's own name, not the run's display title
+            // ("Health · manual"), so every run of a workflow on a branch
+            // shares one issue and main reuses "Health is failing on main".
+            const title = `${context.payload.workflow.name} is failing on ${scope}`;
             const label = 'ci-failure';
             const issues = await github.paginate(github.rest.issues.listForRepo, {
               ...repo, state: 'open', labels: label, per_page: 100

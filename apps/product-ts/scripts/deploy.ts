@@ -2,8 +2,14 @@
 // @io-wall-ok — deploy CLI entry.
 /**
  * Releases the application Worker for the environment in `SECRETS_ENV`: one
- * version with assets, API, rooms and schedules, uploaded, deployed at 100%,
- * smoke-checked and rolled back on failure (`releaseAppWorker`). The assets
+ * version with assets, API, rooms and schedules, in two phases.
+ *
+ *   deploy.ts upload    uploads the version (no traffic) while the database
+ *                       migrates (`@apps/product-ts#release:upload`)
+ *   deploy.ts go-live   after the migration: deploys it at 100%, smoke-checks
+ *                       and rolls back on failure (`@apps/product-ts#deploy`)
+ *
+ * The assets
  * are the ones Turbo's `@apps/product-ts#build` left in `dist`, built for this
  * environment's API and commit; they are deployed as they are, never rebuilt.
  * Hostnames belong to the OpenTofu edge stack (`infra.yml`).
@@ -12,7 +18,8 @@ import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   activeEnvFile,
-  releaseAppWorker,
+  goLiveAppWorker,
+  uploadAppWorker,
 } from '@libs/infra-server-ts/worker-deploy';
 import {
   assertRoomNamespacePreserved,
@@ -75,26 +82,53 @@ async function checkBuiltWeb(commitHash: string): Promise<void> {
   );
 }
 
-const commitHash = resolveCommitHash();
-try {
-  await checkBuiltWeb(commitHash);
-  const env = activeEnvFile();
-  const secrets = { ...(await workerSecrets()), BUILD_SHA: commitHash };
-  const state = workerState(env);
-  const before = await state.namespaces();
-  const migration = roomMigrations(env, before);
-  const release = await releaseAppWorker({
-    appDir: productDir,
-    secrets,
-    resources: { hyperdriveId: hyperdriveId(), roomMigrations: migration },
-    message: commitHash,
-  });
-  ok('Application Worker', `version ${release.versionId}`);
-  assertRoomNamespacePreserved(env, before, await state.namespaces());
-} finally {
-  cleanupProductDist();
-}
-ok(
-  'Application Worker',
-  `released to ${activeEnvFile().env} (${commitHash.slice(0, 12)})`
+const phase = process.argv[2];
+assert.ok(
+  phase === 'upload' || phase === 'go-live',
+  'product-worker: deploy.ts takes `upload` or `go-live`',
+  { phase }
 );
+const commitHash = resolveCommitHash();
+const env = activeEnvFile();
+const secrets = { ...(await workerSecrets()), BUILD_SHA: commitHash };
+const state = workerState(env);
+const before = await state.namespaces();
+const release = {
+  appDir: productDir,
+  secrets,
+  resources: {
+    hyperdriveId: hyperdriveId(),
+    roomMigrations: roomMigrations(env, before),
+  },
+  message: commitHash,
+};
+
+if (phase === 'upload') {
+  const upload = await (async () => {
+    try {
+      await checkBuiltWeb(commitHash);
+      return await uploadAppWorker(release);
+    } catch (error) {
+      cleanupProductDist();
+      throw error;
+    }
+  })();
+  ok(
+    'Application Worker',
+    upload.mode === 'version'
+      ? `uploaded version ${upload.versionId}`
+      : 'carries a Durable Object migration; ships at go-live'
+  );
+} else {
+  try {
+    const result = await goLiveAppWorker(release);
+    ok('Application Worker', `version ${result.versionId}`);
+    assertRoomNamespacePreserved(env, before, await state.namespaces());
+  } finally {
+    cleanupProductDist();
+  }
+  ok(
+    'Application Worker',
+    `released to ${env.env} (${commitHash.slice(0, 12)})`
+  );
+}

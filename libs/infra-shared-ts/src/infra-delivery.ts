@@ -9,13 +9,7 @@
 import { z } from 'zod';
 import { compareText } from './hcl-value';
 
-export type Verb =
-  | 'apply'
-  | 'release'
-  | 'rollback'
-  | 'destroy'
-  | 'retire'
-  | 'check';
+export type Verb = 'apply' | 'release' | 'rollback' | 'check';
 
 /** What a job does, to a stack (`bootstrap`…) or to the `worker`. */
 export type DeliveryAction = {
@@ -96,16 +90,8 @@ const RULES: readonly Rule[] = [
     action: () => ({ verb: 'rollback', target: 'worker' }),
   },
   {
-    pattern: /\bretire:workers\b/g,
-    action: () => ({ verb: 'retire', target: 'worker' }),
-  },
-  {
     pattern: /\bhealth:local\b/g,
     action: () => ({ verb: 'check', target: 'worker' }),
-  },
-  {
-    pattern: /\binfra:destroy\b[^\n]*--env\s+(\w+)/g,
-    action: (m) => ({ verb: 'destroy', target: 'env', env: m[1] ?? '' }),
   },
 ];
 
@@ -228,7 +214,7 @@ export function deliveryOf(
   scripts: Readonly<Record<string, string>>
 ): DeliveryWorkflow[] {
   const stackOf = (task: string): string | null =>
-    /--stack\s+(\w+)/.exec(scripts[task] ?? '')?.[1] ?? null;
+    /--stack\s+([\w-]+)/.exec(scripts[task] ?? '')?.[1] ?? null;
   return [...sources]
     .sort((a, b) => compareText(a.file, b.file))
     .map((source) => {

@@ -74,11 +74,11 @@ export function createSignals(
             : { cohort: options.syncCohort }),
         });
   const releaseExperience =
-    measured === undefined || options.experiencePlatform === undefined
+    measured === undefined || options.deviceOs === undefined
       ? undefined
       : installExperience(
           createExperienceRecorder({
-            platform: options.experiencePlatform,
+            os: options.deviceOs,
             now: measured,
             ...(options.performanceTimers === undefined
               ? {}

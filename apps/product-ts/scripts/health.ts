@@ -348,6 +348,11 @@ export const HOST_LIMITS: readonly HostLimit[] = [
     why: "it checks the deployed environment's credentials with each outside service",
   },
   {
+    feature: 'specs/runtime/data-copies.feature',
+    needs: 'deployment',
+    why: "it asks PlanetScale for the deployed environment's database backups",
+  },
+  {
     feature: 'specs/spaces/spaces.feature',
     needs: 'deployment',
     why: "it reads the deployed environment's Cloudflare account",
@@ -360,7 +365,8 @@ export const HOST_LIMITS: readonly HostLimit[] = [
 ];
 
 /**
- * Features that open no browser and never sign in the monitor account. Each
+ * Features that open no browser and never share the journeys' monitor account
+ * (a monitor sign-in here mints its own account and holds no hosted space). Each
  * runs in its own `bun test` beside the browser journeys, so their waits
  * (Tempo indexing a planted trail, an OpenTofu plan) overlap the journeys and
  * each other instead of adding up. A feature left off this list runs with the
@@ -374,6 +380,7 @@ export const BROWSER_FREE_FEATURES: readonly string[] = [
   'specs/feedback/receiving-bug-reports.feature',
   'specs/profile/finding-a-person.feature',
   'specs/runtime/connected-services.feature',
+  'specs/runtime/data-copies.feature',
   'specs/runtime/declared-environment.feature',
   'specs/runtime/reaching-the-app.feature',
   'specs/runtime/request-records.feature',

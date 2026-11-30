@@ -1,8 +1,7 @@
 # Object storage: one R2 bucket and an S3 credential scoped to it.
 #
 # STATEFUL: the bucket holds user data. `policy/stateful.rego` refuses any
-# plan that deletes or replaces it, except the teardown of a whole standard
-# environment (`bun run infra:destroy`, which empties it first).
+# plan that deletes or replaces it.
 
 terraform {
   required_providers {

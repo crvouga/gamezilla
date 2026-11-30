@@ -48,8 +48,6 @@ const DELETABLE: ReadonlySet<string> = new Set(
  * DELETABLE or PROTECTED, so adding a resource forces a decision.
  */
 const PROTECTED: ReadonlySet<string> = new Set([
-  'railway_project',
-  'railway_environment',
   'cloudflare_r2_bucket',
   'github_branch_default',
   'github_repository_ruleset',
@@ -93,13 +91,8 @@ const PROTECTED: ReadonlySet<string> = new Set([
  * excluded from deletion protection and the production mass-delete brake.
  */
 const RETIRED: ReadonlySet<string> = new Set([
-  'railway_project.this',
-  'railway_environment.this["dev"]',
-  'railway_environment.this["prd"]',
-  'module.secrets.random_password.generated_value["POPULATION_WORKER_TOKEN"]',
   'module.report_access.cloudflare_account_token.read',
   'module.report_access.cloudflare_account_token.write',
-  'module.population_service.railway_project.worker',
   'module.secrets.random_password.generated_value["POPULATION_CREDENTIAL_SECRET"]',
 ]);
 
@@ -137,18 +130,10 @@ const deletes = (c: Change): boolean => c.change.actions.includes('delete');
 const drops = (c: Change): boolean =>
   deletes(c) && !c.change.actions.includes('create');
 
-type Teardown = 'production' | 'standard' | null;
-
 /** Independent model of policy/stateful.rego. */
-function modelDenies(
-  changes: readonly Change[],
-  protection: string,
-  teardown: Teardown
-): boolean {
-  if (teardown === 'production') return true;
+function modelDenies(changes: readonly Change[], protection: string): boolean {
   const managed = changes.filter((c) => c.mode === 'managed');
   if (
-    teardown !== 'standard' &&
     managed.some(
       (c) => deletes(c) && !DELETABLE.has(c.type) && !RETIRED.has(c.address)
     )
@@ -171,28 +156,22 @@ describe('policy/stateful.rego', () => {
       fc.property(
         fc.array(arbChange, { maxLength: 8 }),
         fc.constantFrom('production', 'standard'),
-        fc.constantFrom<Teardown>(null, 'standard', 'production'),
-        (changes, protection, teardown) => {
+        (changes, protection) => {
           const verdict = evaluatePlanPolicy(
             {
               resource_changes: changes,
               variables: { protection: { value: protection } },
-              ...(teardown === null
-                ? {}
-                : { teardown: { protection: teardown } }),
             },
             POLICY,
             conftest
           );
-          expect(!verdict.allowed).toBe(
-            modelDenies(changes, protection, teardown)
-          );
+          expect(!verdict.allowed).toBe(modelDenies(changes, protection));
         }
       )
     );
   }, 120_000);
 
-  test('never allows deleting or replacing a protected type outside a standard teardown', () => {
+  test('never allows deleting or replacing a protected type', () => {
     assertProperty(
       'protected types are never deleted',
       fc.property(
@@ -247,33 +226,6 @@ describe('policy/stateful.rego', () => {
     expect(verdict.allowed).toBe(true);
   });
 
-  test('only the retired disposable Railway projects may be deleted', () => {
-    for (const address of [
-      'module.population_service.railway_project.worker',
-      'railway_project.this',
-      'railway_project.some_other_project',
-    ]) {
-      const verdict = evaluatePlanPolicy(
-        {
-          resource_changes: [
-            {
-              address,
-              mode: 'managed',
-              type: 'railway_project',
-              change: { actions: ['delete'] },
-            },
-          ],
-          variables: { protection: { value: 'production' } },
-        },
-        POLICY,
-        conftest
-      );
-      expect(verdict.allowed).toBe(
-        address !== 'railway_project.some_other_project'
-      );
-    }
-  });
-
   test('only the retired generated secret may be deleted; every other one is kept', () => {
     const verdictFor = (name: string, protection: string) =>
       evaluatePlanPolicy(
@@ -295,9 +247,6 @@ describe('policy/stateful.rego', () => {
       expect(
         verdictFor('POPULATION_CREDENTIAL_SECRET', protection).allowed
       ).toBe(true);
-      expect(verdictFor('POPULATION_WORKER_TOKEN', protection).allowed).toBe(
-        true
-      );
       for (const name of ['AUTH_SECRET', 'EMQX_JWT_SECRET'])
         expect(verdictFor(name, protection).allowed).toBe(false);
     }

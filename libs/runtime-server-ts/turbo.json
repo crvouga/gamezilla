@@ -64,6 +64,13 @@
     "migrate": {
       "cache": false
     },
+    "migrate:schema": {
+      "cache": false
+    },
+    "migrate:indexes": {
+      "cache": false,
+      "dependsOn": ["migrate:schema"]
+    },
     "db:wipe:dev": {
       "cache": false,
       "passThroughEnv": ["*"]
