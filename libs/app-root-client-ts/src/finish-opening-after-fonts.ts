@@ -21,10 +21,7 @@ export function finishOpeningAfterFonts(options: {
   );
   void faces
     .load(`${fontWeight.semibold} 16px ${fontStacks.display}`)
-    .then(
-      () => undefined,
-      () => undefined
-    );
+    .then(undefined, () => undefined);
   void Promise.allSettled(body).then(finish, finish);
   return () => {
     cancelled = true;
