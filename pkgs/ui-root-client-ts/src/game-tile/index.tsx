@@ -5,7 +5,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { createUniqueId, Match, Show, Switch } from 'solid-js';
 import styles from './game-tile.module.css';
-import { Crates } from './sokoban-art';
+import { Crates, Paths, Walls } from './puzzle-art';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -269,84 +269,6 @@ function Cards(): JSX.Element {
 }
 
 /** Sand inlays, timber barriers and turned pawns share the playing board's finish. */
-function Walls(): JSX.Element {
-  const id = createUniqueId();
-  const paint = (name: string) => `url(#${id}-${name})`;
-  return (
-    <g class={styles['walls-icon']}>
-      <defs>
-        <linearGradient id={`${id}-wood`} x2=".8" y2="1">
-          <stop stop-color="var(--ui-color-game-quoridor-muted)" />
-          <stop offset="1" stop-color="var(--ui-color-game-quoridor-ink)" />
-        </linearGradient>
-        <linearGradient id={`${id}-sand`} x2=".6" y2="1">
-          <stop stop-color="var(--ui-color-game-quoridor-surface)" />
-          <stop offset="1" stop-color="var(--ui-color-game-quoridor-canvas)" />
-        </linearGradient>
-        <radialGradient id={`${id}-light`} cx=".28" cy=".18" r=".8">
-          <stop
-            stop-color="var(--ui-color-game-quoridor-surface)"
-            stop-opacity=".8"
-          />
-          <stop offset=".45" stop-color="currentColor" stop-opacity="0" />
-          <stop
-            offset="1"
-            stop-color="var(--ui-color-game-quoridor-ink)"
-            stop-opacity=".6"
-          />
-        </radialGradient>
-      </defs>
-      <rect width="40" height="40" rx="9" fill={paint('wood')} />
-      <rect
-        x="3"
-        y="3"
-        width="34"
-        height="34"
-        rx="6"
-        class={styles['walls-well']}
-      />
-      {[0, 1, 2].flatMap((row) =>
-        [0, 1, 2].map((col) => (
-          <rect
-            x={4 + col * 11}
-            y={4 + row * 11}
-            width="10"
-            height="10"
-            rx="1.5"
-            fill={paint('sand')}
-            class={styles['walls-inlay']}
-          />
-        ))
-      )}
-      <g fill={paint('wood')} class={styles['walls-barriers']}>
-        <rect x="3" y="13" width="22" height="3" rx="1" />
-        <rect x="24" y="15" width="3" height="22" rx="1" />
-      </g>
-      <path d="M4 13.5h20M24.5 16v19" class={styles['walls-edge']} />
-      <g class={styles['walls-red']} transform="translate(10 28)">
-        <ellipse cy="5" rx="5.5" ry="2" class={styles['walls-shadow']} />
-        <path d="M-4 3q3-2 2-6h4Q1 1 4 3v2h-8z" />
-        <circle cy="-4" r="3.5" />
-        <path d="M-2-5q0-1 2-1M-2 3h3" class={styles['walls-edge']} />
-      </g>
-      <g class={styles['walls-gold']} transform="translate(30 8)">
-        <ellipse cy="4" rx="4" ry="1.5" class={styles['walls-shadow']} />
-        <path d="m0-4 4 4-4 4-4-4z" />
-        <path d="m-2 0 2-2" class={styles['walls-edge']} />
-      </g>
-      <rect
-        x=".5"
-        y=".5"
-        width="39"
-        height="39"
-        rx="8.5"
-        fill={paint('light')}
-        class={styles['walls-rim']}
-      />
-    </g>
-  );
-}
-
 function Letters(): JSX.Element {
   return (
     <>
@@ -389,60 +311,6 @@ function Letters(): JSX.Element {
         Z
       </text>
     </>
-  );
-}
-
-function Paths(): JSX.Element {
-  const slateId = createUniqueId();
-  return (
-    <g class={styles['path-icon-icon']}>
-      <defs>
-        <linearGradient id={slateId} x1="0" y1="0" x2="1" y2="1">
-          <stop class={styles['path-icon-lit-slate']} offset="0" />
-          <stop class={styles['path-icon-dark-slate']} offset="1" />
-        </linearGradient>
-      </defs>
-      <rect
-        class={styles['path-icon-rim']}
-        x="1"
-        y="1"
-        width="38"
-        height="38"
-        rx="9"
-      />
-      <rect
-        fill={`url(#${slateId})`}
-        class={styles['path-icon-slate']}
-        x="3"
-        y="3"
-        width="34"
-        height="33"
-        rx="7"
-      />
-      <path
-        class={styles['path-icon-grid']}
-        d="M14 4v31M25 4v31M4 14h32M4 25h32"
-      />
-      <g class={styles['path-icon-orange']}>
-        <path class={styles['path-icon-seat']} d="M9 9v22h11" />
-        <path class={styles['path-icon-cable']} d="M9 9v22h11" />
-        <path class={styles['path-icon-shine']} d="M8 9v21h12" />
-        <circle class={styles['path-icon-socket']} cx="9" cy="9" r="4" />
-        <circle class={styles['path-icon-socket']} cx="20" cy="31" r="4" />
-        <circle class={styles['path-icon-pin']} cx="9" cy="9" r="2" />
-        <circle class={styles['path-icon-pin']} cx="20" cy="31" r="2" />
-      </g>
-      <g class={styles['path-icon-purple']}>
-        <path class={styles['path-icon-seat']} d="M31 9H20v11h11v11" />
-        <path class={styles['path-icon-cable']} d="M31 9H20v11h11v11" />
-        <path class={styles['path-icon-shine']} d="M31 8H19v11h11v12" />
-        <circle class={styles['path-icon-socket']} cx="31" cy="9" r="4" />
-        <circle class={styles['path-icon-socket']} cx="31" cy="31" r="4" />
-        <circle class={styles['path-icon-pin']} cx="31" cy="9" r="2" />
-        <circle class={styles['path-icon-pin']} cx="31" cy="31" r="2" />
-      </g>
-      <path class={styles['path-icon-edge']} d="M4 11a7 7 0 0 1 7-7h18" />
-    </g>
   );
 }
 
