@@ -11,10 +11,8 @@ afterAll(() => browser.close());
 // redraw on resize. Variants override the background's computed style inline.
 const VARIANTS = `{
   shipped: () => ({}),
-  noGradients: () => ({backgroundImage:'none'}),
-  noSheen: (cs) => ({backgroundImage: layers(cs.backgroundImage).filter(l => !l.startsWith('linear')).join(', '), backgroundSize: '25% 100%, 25% 25%'}),
   noGrain: (cs) => ({backgroundImage: layers(cs.backgroundImage).filter(l => !l.startsWith('repeating-linear')).join(', '), backgroundSize: '100% 100%, 25% 25%'}),
-  noConic: (cs) => ({backgroundImage: layers(cs.backgroundImage).filter(l => !l.includes('conic')).join(', ')}),
+  grain90: (cs) => ({backgroundImage: layers(cs.backgroundImage).map(l => l.startsWith('repeating-linear') ? l.replace('92deg', '90deg') : l).join(', ')}),
 }`;
 
 const HELPERS = `
@@ -100,7 +98,7 @@ test('diagnostic: which variants paint the shipped pixels', async () => {
   const same: Record<string, boolean> = {};
   for (const width of [319.5, 640]) {
     const shipped = await shot('shipped', width);
-    for (const name of ['shipped', 'noGradients'])
+    for (const name of ['shipped', 'noGrain', 'grain90'])
       same[`${name}@${width}`] = (await shot(name, width)).equals(shipped);
   }
   console.log('BACKGROUND_PIXELS', JSON.stringify(same));
