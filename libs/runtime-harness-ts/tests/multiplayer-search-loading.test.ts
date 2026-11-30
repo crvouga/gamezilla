@@ -240,6 +240,59 @@ test('an ongoing rematch can reach its score target as cleanup opens commands', 
   expect(outcome).toBe('black');
 });
 
+// regression: pong-rematch-abort-refused-after-play-began
+// Health 46362435041: the rematch rally began between Abort and its confirm.
+test('cleanup resigns a game whose Abort was refused because play began', async () => {
+  const taps: string[] = [];
+  let started = false;
+  let commands = false;
+  let dialog: string | null = null;
+  let outcome = 'ongoing';
+  const { ui } = loadingScreen(true);
+  const get = ui.get.bind(ui);
+  ui.get = (id) => ({
+    ...get(id),
+    attribute: async () => outcome,
+    isVisible: async () =>
+      id === 'multiplayer-game' ||
+      (id === 'multiplayer-open-commands' && outcome === 'ongoing') ||
+      (id === 'multiplayer-abort' && commands && !started) ||
+      (id === 'multiplayer-resign' && commands && started) ||
+      (id === 'multiplayer-dismiss' && outcome !== 'ongoing'),
+    expect: {
+      ...get(id).expect,
+      visible: async () => {
+        if (!(id === 'multiplayer-abort' && commands && !started))
+          throw new Error(`${id} is not visible`);
+      },
+    },
+    wait: async () => {},
+    tap: async () => {
+      taps.push(id);
+      if (id === 'multiplayer-open-commands') commands = true;
+      if (id === 'multiplayer-abort' || id === 'multiplayer-resign')
+        dialog = id;
+      if (id === 'multiplayer-cancel') dialog = null;
+      if (id === 'multiplayer-confirm') {
+        // The rally begins before the abort lands.
+        started = true;
+        if (dialog === 'multiplayer-resign') outcome = 'white';
+      }
+    },
+  });
+  await retirePreviousMultiplayer(ui);
+  expect(outcome).toBe('white');
+  expect(taps).toEqual([
+    'multiplayer-open-commands',
+    'multiplayer-abort',
+    'multiplayer-confirm',
+    'multiplayer-cancel',
+    'multiplayer-resign',
+    'multiplayer-confirm',
+    'multiplayer-dismiss',
+  ]);
+});
+
 // regression: multiplayer-recovery-given-inherits-pairing-deadline
 test('recovery setup can establish its unfinished game beyond the separate timed pairing assertion', async () => {
   const { ui } = loadingScreen();
@@ -599,7 +652,17 @@ test.each(['black', 'ongoing', null])(
       await expect(retirePreviousMultiplayer(ui)).rejects.toThrow(
         'retirement was refused'
       );
-      expect(taps).not.toContain('multiplayer-cancel');
+      // A refused Abort is followed by Resign; a refused Resign stays on
+      // screen for the failure report.
+      expect(taps).toEqual([
+        'multiplayer-open-commands',
+        'multiplayer-abort',
+        'multiplayer-confirm',
+        'multiplayer-cancel',
+        'multiplayer-open-commands',
+        'multiplayer-resign',
+        'multiplayer-confirm',
+      ]);
     }
   }
 );
