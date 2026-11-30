@@ -19,4 +19,11 @@ export const Motifs: StoryObj = {
 /** Battleship's full icon composition at row and menu sizes. */
 export const FleetIcon: StoryObj = {
   args: { motif: 'fleet', size: 'hero' },
+}
+
+/** Sokoban's loading-bay icon at its smallest and menu sizes. */
+export const Sokoban: StoryObj = {
+  tags: ['viewport-responsive'],
+  args: { motif: 'crates', size: 'hero' },
+  render: (args) => <GameTile {...args} motif="crates" />,
 };
