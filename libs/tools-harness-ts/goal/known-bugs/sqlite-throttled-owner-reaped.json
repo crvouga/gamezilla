@@ -1,0 +1,4 @@
+{
+  "summary": "A tab left in the background stopped sending database heartbeats, because browsers run a hidden tab's timers about once a minute. The shared-worker broker reaped it as dead while its SQLite worker still held the OPFS files, so the next tab was made owner, sat on 'Reading your spaces…' through about 15 seconds of locked-handle retries, then showed 'Could not start local database'. Pages now prove they are alive by holding a Web Lock, and a frozen page releases the database.",
+  "regressionTest": "pkgs/sql-client-sqlite-web-client-ts/tests/shared-worker-transport.test.ts"
+}

@@ -44,6 +44,47 @@ export type WebSqlTransport = {
   getOwnerRuntime: () => OwnerRuntime | null;
 };
 
+/** The part of the Web Locks API a page uses to prove it is alive. */
+export type LivenessLocks = Pick<LockManager, 'request'>;
+
+type HeldLock = { readonly name: string; readonly release: () => void };
+
+function tryHoldLock(
+  locks: LivenessLocks,
+  name: string
+): Promise<HeldLock | null> {
+  return new Promise((resolve) => {
+    void locks.request(name, { ifAvailable: true }, (lock) => {
+      if (lock === null) {
+        resolve(null);
+        return;
+      }
+      return new Promise<void>((release) => resolve({ name, release }));
+    });
+  });
+}
+
+/**
+ * Hold the first free lock in `prefix:1`, `prefix:2`, … for as long as this
+ * connection lives. No two live pages hold the same name, and the browser
+ * frees it when the page goes, however it goes.
+ */
+async function holdLivenessLock(
+  locks: LivenessLocks | undefined,
+  prefix: string
+): Promise<HeldLock | null> {
+  if (locks === undefined) return null;
+  for (let slot = 1; ; slot++) {
+    const held = await tryHoldLock(locks, `${prefix}:${slot}`);
+    if (held !== null) return held;
+  }
+}
+
+function defaultLocks(): LivenessLocks | undefined {
+  return (globalThis as { navigator?: { locks?: LivenessLocks } }).navigator
+    ?.locks;
+}
+
 class SharedWorkerTransport implements WebSqlTransport {
   private generation = 0;
   private pageReleased = false;
@@ -64,6 +105,8 @@ class SharedWorkerTransport implements WebSqlTransport {
   private unsubOwnerChanged: (() => void) | null = null;
   private heartbeatTimer: unknown | null = null;
   private connected = false;
+  private readonly locks: LivenessLocks | undefined;
+  private liveness: HeldLock | null = null;
 
   constructor(args: {
     readonly dbName: string;
@@ -71,7 +114,9 @@ class SharedWorkerTransport implements WebSqlTransport {
     readonly workerUrl: string;
     readonly createOwnerRuntimeFn: TransportOwnerRuntimeFactory;
     readonly protocolVersion?: number;
+    readonly locks?: LivenessLocks;
   }) {
+    this.locks = args.locks ?? defaultLocks();
     this.dbName = args.dbName;
     this.timers = args.timers;
     this.workerUrl = args.workerUrl;
@@ -175,10 +220,25 @@ class SharedWorkerTransport implements WebSqlTransport {
     this.pending.clear();
   }
 
+  private releaseLiveness(): void {
+    this.liveness?.release();
+    this.liveness = null;
+  }
+
   async connect(): Promise<ConnectResult> {
     if (this.pageReleased) throw new Error('SQLite page released');
     if (this.connected && this.role !== null) return { role: this.role };
     const generation = this.generation;
+    this.releaseLiveness();
+    const liveness = await holdLivenessLock(
+      this.locks,
+      `${sqlDbHostSharedWorkerName(this.protocolVersion)}:page`
+    );
+    if (generation !== this.generation) {
+      liveness?.release();
+      throw new Error('SQLite page released');
+    }
+    this.liveness = liveness;
     this.worker = new SharedWorker(this.workerUrl, {
       name: sqlDbHostSharedWorkerName(this.protocolVersion),
       type: 'module',
@@ -199,7 +259,12 @@ class SharedWorkerTransport implements WebSqlTransport {
       timers: this.timers,
       timeoutMs: OPEN_DATABASE_TIMEOUT_MS,
       send: () => {
-        this.post({ id, dbName: this.dbName, op: 'connect', payload: {} });
+        this.post({
+          id,
+          dbName: this.dbName,
+          op: 'connect',
+          payload: liveness === null ? {} : { liveness: liveness.name },
+        });
       },
     })) as ConnectResult;
     if (generation !== this.generation) throw new Error('SQLite page released');
@@ -261,6 +326,7 @@ class SharedWorkerTransport implements WebSqlTransport {
     }
     this.worker = null;
     this.role = null;
+    this.releaseLiveness();
   }
 
   leaveOnUnload(): void {
@@ -278,7 +344,10 @@ class SharedWorkerTransport implements WebSqlTransport {
     }
     // Ownership starts before open() settles. Navigation during that open
     // must release the worker and broker slot as well.
-    if (this.port === null) return;
+    if (this.port === null) {
+      this.releaseLiveness();
+      return;
+    }
     this.unsubOwnerChanged?.();
     this.unsubOwnerChanged = null;
     this.ownerRuntime?.release();
@@ -290,6 +359,7 @@ class SharedWorkerTransport implements WebSqlTransport {
       op: 'disconnect',
       payload: {},
     });
+    this.releaseLiveness();
   }
 
   async request<O extends RpcOp>(
@@ -354,6 +424,8 @@ export function createSharedWorkerTransport(args: {
   readonly workerUrl: string;
   readonly createOwnerRuntimeFn: TransportOwnerRuntimeFactory;
   readonly protocolVersion?: number;
+  /** Default: the page's `navigator.locks`. */
+  readonly locks?: LivenessLocks;
 }): WebSqlTransport {
   return new SharedWorkerTransport(args);
 }

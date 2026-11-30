@@ -1,9 +1,19 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { OwnerRuntime } from '@pkgs/sql-client-sqlite-web-client-ts/owner-runtime';
-import { createSharedWorkerTransport } from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
-import { releaseOnPageHide } from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
-import { createBrokerCore } from '@pkgs/sql-client-sqlite-web-shared-ts/broker-core';
+import {
+  createSharedWorkerTransport,
+  type LivenessLocks,
+} from '@pkgs/sql-client-sqlite-web-client-ts/shared-worker-transport';
+import {
+  releaseOnFreeze,
+  releaseOnPageHide,
+} from '@pkgs/sql-client-sqlite-web-client-ts/web-sql-client';
+import {
+  type BrokerCore,
+  type BrokerLiveness,
+  createBrokerCore,
+} from '@pkgs/sql-client-sqlite-web-shared-ts/broker-core';
 import type {
   ConnectResult,
   DbChangedNotify,
@@ -22,12 +32,20 @@ const parkedTimers: Timers = {
  * like a real MessagePort; a discarded page's port never fires `close`
  * (WebKit has no MessagePort close event).
  */
-function installSharedWorker(): void {
-  const broker = createBrokerCore({
-    setTimeout: () => 0,
-    clearTimeout: () => undefined,
-    now: () => 0,
-  });
+function installSharedWorker(
+  options: {
+    readonly liveness?: BrokerLiveness;
+    readonly now?: () => number;
+  } = {}
+): BrokerCore {
+  const broker = createBrokerCore(
+    {
+      setTimeout: () => 0,
+      clearTimeout: () => undefined,
+      now: options.now ?? (() => 0),
+    },
+    options.liveness
+  );
   let nextPortId = 0;
   class FakeSharedWorker {
     onerror: unknown = null;
@@ -57,6 +75,50 @@ function installSharedWorker(): void {
     }
   }
   (globalThis as { SharedWorker?: unknown }).SharedWorker = FakeSharedWorker;
+  return broker;
+}
+
+/** One browser's Web Locks: exclusive, first come first served, `ifAvailable`. */
+function fakeLocks(): LivenessLocks & {
+  readonly watch: BrokerLiveness;
+  readonly held: () => readonly string[];
+} {
+  const held = new Set<string>();
+  const queues = new Map<string, (() => void)[]>();
+  const grant = (name: string, callback: (lock: Lock | null) => unknown) => {
+    held.add(name);
+    void Promise.resolve(callback({ name, mode: 'exclusive' } as Lock)).finally(
+      () => {
+        held.delete(name);
+        queues.get(name)?.shift()?.();
+      }
+    );
+  };
+  const request = (
+    name: string,
+    second: LockOptions | ((lock: Lock | null) => unknown),
+    third?: (lock: Lock | null) => unknown
+  ): Promise<unknown> => {
+    const options = typeof second === 'function' ? {} : second;
+    const callback = typeof second === 'function' ? second : third;
+    if (callback === undefined) throw new Error('lock callback missing');
+    if (!held.has(name)) grant(name, callback);
+    else if (options.ifAvailable === true) void callback(null);
+    else {
+      const queue = queues.get(name) ?? [];
+      queue.push(() => grant(name, callback));
+      queues.set(name, queue);
+    }
+    return Promise.resolve();
+  };
+  return {
+    request: request as LivenessLocks['request'],
+    watch: (lock, gone) => {
+      void request(lock, () => gone());
+      return true;
+    },
+    held: () => [...held],
+  };
 }
 
 function stubOwnerRuntime(dbName: string, onRelease: () => void): OwnerRuntime {
@@ -322,6 +384,90 @@ describe('shared-worker transport across page loads', () => {
 
     expect((await next.connect()).role).toBe('owner');
     expect(first.storeReleased()).toBe(true);
+  });
+
+  // regression: sqlite-throttled-owner-reaped — an app tab left in the
+  // background stopped heartbeating (hidden-tab timers run about once a
+  // minute), the broker reaped it while its worker still held the OPFS
+  // files, and every new tab was made owner and failed to open the database.
+  test('a background owner whose heartbeats stop keeps serving the next tab', async () => {
+    let now = 0;
+    const locks = fakeLocks();
+    const broker = installSharedWorker({
+      liveness: locks.watch,
+      now: () => now,
+    });
+    const page = (name: string) =>
+      createSharedWorkerTransport({
+        dbName: 'app',
+        timers: parkedTimers,
+        workerUrl: '/db-host-shared-worker.js',
+        locks,
+        createOwnerRuntimeFn: ({ dbName }) => ({
+          ...stubOwnerRuntime(dbName, () => undefined),
+          handleRequest: async (request) => ({
+            id: request.id,
+            ok: true,
+            result: [{ servedBy: name }],
+          }),
+        }),
+      });
+    const background = page('background');
+    const foreground = page('foreground');
+    try {
+      expect((await background.connect()).role).toBe('owner');
+      now = 60_000;
+      broker.tickHeartbeatReaper();
+
+      expect((await foreground.connect()).role).toBe('proxy');
+      expect(
+        await foreground.request('query', { sql: 'SELECT 1', values: [] })
+      ).toEqual([{ servedBy: 'background' }]);
+
+      background.leaveOnUnload();
+      for (let turn = 0; turn < 20; turn++) await Promise.resolve();
+
+      expect(foreground.isOwner()).toBe(true);
+      expect(locks.held()).toHaveLength(1);
+    } finally {
+      foreground.leaveOnUnload();
+      background.leaveOnUnload();
+    }
+  });
+
+  test('a frozen page leaves the database and reloads when resumed', async () => {
+    installSharedWorker();
+    let released = false;
+    const transport = createSharedWorkerTransport({
+      dbName: 'app',
+      timers: parkedTimers,
+      workerUrl: '/db-host-shared-worker.js',
+      createOwnerRuntimeFn: ({ dbName }) =>
+        stubOwnerRuntime(dbName, () => {
+          released = true;
+        }),
+    });
+    const listeners = new Map<string, () => void>();
+    let reloads = 0;
+    releaseOnFreeze(
+      { addEventListener: (type, listener) => listeners.set(type, listener) },
+      { disconnect: () => new Promise<void>(() => undefined) },
+      transport,
+      () => {
+        reloads += 1;
+      }
+    );
+    expect((await transport.connect()).role).toBe('owner');
+
+    listeners.get('resume')?.();
+    expect(reloads).toBe(0);
+
+    listeners.get('freeze')?.();
+    expect(released).toBe(true);
+    expect((await openPage().connect()).role).toBe('owner');
+
+    listeners.get('resume')?.();
+    expect(reloads).toBe(1);
   });
 
   test('a page restored from the back/forward cache reloads', () => {

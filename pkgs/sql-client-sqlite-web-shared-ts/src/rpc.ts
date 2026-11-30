@@ -63,7 +63,12 @@ export type DbChangedNotify = {
 };
 
 type OpPayloadMap = {
-  connect: Record<string, never>;
+  /**
+   * `liveness` names a Web Lock the page holds for as long as it lives. The
+   * broker watches that lock instead of heartbeats, which a background tab's
+   * throttled timers stop sending while it still holds the database.
+   */
+  connect: { readonly liveness?: string };
   disconnect: Record<string, never>;
   heartbeat: Record<string, never>;
   query: SqlWire;

@@ -187,6 +187,50 @@ describe('broker-core', () => {
     expect(become).toBeDefined();
   });
 
+  // regression: sqlite-throttled-owner-reaped
+  test('a silent page that still holds its liveness lock keeps the database', async () => {
+    const timers = mockTimers();
+    const gone = new Map<string, () => void>();
+    const broker = createBrokerCore(timers, (lock, onGone) => {
+      gone.set(lock, onGone);
+      return true;
+    });
+    const backgroundInbox: BrokerToTabMessage[] = [];
+    const foregroundInbox: BrokerToTabMessage[] = [];
+    broker.attachPort(mockPort('background', backgroundInbox));
+    broker.attachPort(mockPort('foreground', foregroundInbox));
+    broker.handleMessage('background', {
+      id: 'c1',
+      dbName: 'db1',
+      op: 'connect',
+      payload: { liveness: 'page:1' },
+    });
+    broker.handleMessage('foreground', {
+      id: 'c2',
+      dbName: 'db1',
+      op: 'connect',
+      payload: { liveness: 'page:2' },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // A hidden tab's timers run about once a minute: no heartbeat arrives.
+    timers.advance(60_000);
+    broker.tickHeartbeatReaper();
+
+    expect(broker.getSlot('db1')?.ownerPortId).toBe('background');
+    expect(
+      foregroundInbox.some((m) => 'op' in m && m.op === 'becomeOwner')
+    ).toBe(false);
+
+    gone.get('page:1')?.();
+
+    expect(broker.getSlot('db1')?.ownerPortId).toBe('foreground');
+    expect(
+      foregroundInbox.some((m) => 'op' in m && m.op === 'becomeOwner')
+    ).toBe(true);
+  });
+
   test('force-release-all waits for owner releaseOwner ack before clearing', async () => {
     const timers = mockTimers();
     const broker = createBrokerCore(timers);

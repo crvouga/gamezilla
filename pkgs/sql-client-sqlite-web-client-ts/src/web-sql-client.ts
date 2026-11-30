@@ -206,15 +206,43 @@ export function releaseOnPageHide(
   });
 }
 
+type FreezeTarget = {
+  addEventListener(type: 'freeze' | 'resume', listener: () => void): void;
+};
+
+/**
+ * On `freeze`, leave like {@link releaseOnPageHide}. A frozen background tab
+ * still holds its page alive, so every other tab would wait on an owner that
+ * can no longer answer. A resumed page has lost its database, so it reloads.
+ */
+export function releaseOnFreeze(
+  target: FreezeTarget,
+  client: Pick<WebSqlClient, 'disconnect'>,
+  transport: Pick<WebSqlTransport, 'leaveOnUnload'>,
+  reload: () => void
+): void {
+  let frozen = false;
+  target.addEventListener('freeze', () => {
+    frozen = true;
+    transport.leaveOnUnload();
+    void client.disconnect();
+  });
+  target.addEventListener('resume', () => {
+    if (frozen) reload();
+  });
+}
+
 function attachLifecycle(
   client: WebSqlClient,
   transport: WebSqlTransport,
   wipeChannel: string
 ): void {
   if (typeof window !== 'undefined') {
-    releaseOnPageHide(window, client, transport, () => {
+    const reload = () => {
       window.location.reload();
-    });
+    };
+    releaseOnPageHide(window, client, transport, reload);
+    releaseOnFreeze(window.document, client, transport, reload);
     attachWipeChannelLifecycle(client, wipeChannel);
   }
 }

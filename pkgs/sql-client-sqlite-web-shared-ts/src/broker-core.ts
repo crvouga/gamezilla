@@ -30,6 +30,13 @@ export type BrokerTimers = {
   now: () => number;
 };
 
+/**
+ * Calls `gone` once the page holding the Web Lock `lock` has released it,
+ * which it does when it disconnects or is destroyed. False when this realm
+ * cannot watch locks, so the port stays on the heartbeat reaper.
+ */
+export type BrokerLiveness = (lock: string, gone: () => void) => boolean;
+
 export type BrokerCore = {
   attachPort: (port: BrokerPort) => void;
   detachPort: (portId: string) => void;
@@ -67,6 +74,9 @@ type BrokerState = {
   >;
   forceReleaseWait: ForceReleaseWait | null;
   readonly timers: BrokerTimers;
+  /** Ports whose page proves it is alive by holding a lock, not by heartbeat. */
+  readonly lockWatched: Set<string>;
+  readonly liveness: BrokerLiveness | undefined;
 };
 
 function isRpcRequest(message: unknown): message is RpcRequest {
@@ -160,11 +170,23 @@ function releasePortFromDb(
   if (slot.refCount === 0) scheduleClose(state, dbName, slot);
 }
 
+function watchPortLiveness(
+  state: BrokerState,
+  portId: string,
+  lock: string | undefined
+): void {
+  if (lock === undefined || state.liveness === undefined) return;
+  if (state.lockWatched.has(portId) || !state.ports.has(portId)) return;
+  if (state.liveness(lock, () => detachPort(state, portId)))
+    state.lockWatched.add(portId);
+}
+
 async function handleConnect(
   state: BrokerState,
   portId: string,
   request: RpcRequest<'connect'>
 ): Promise<void> {
+  watchPortLiveness(state, portId, request.payload.liveness);
   const chain =
     state.connectChains.get(request.dbName) ??
     Promise.resolve(getOrCreateSlot(state, request.dbName));
@@ -484,13 +506,18 @@ function detachPort(state: BrokerState, portId: string): void {
   });
   state.ports.delete(portId);
   state.lastSeen.delete(portId);
+  state.lockWatched.delete(portId);
 }
 
 /**
  * Pure SharedWorker broker: elects one owner port per dbName, refcounts
- * connects, routes proxy RPC to the owner, and reaps silent ports.
+ * connects, routes proxy RPC to the owner, and detaches a port when its page
+ * releases its liveness lock. Only a port without one is reaped when silent.
  */
-export function createBrokerCore(timers: BrokerTimers): BrokerCore {
+export function createBrokerCore(
+  timers: BrokerTimers,
+  liveness?: BrokerLiveness
+): BrokerCore {
   const state: BrokerState = {
     ports: new Map(),
     lastSeen: new Map(),
@@ -499,6 +526,8 @@ export function createBrokerCore(timers: BrokerTimers): BrokerCore {
     pendingRoutes: new Map(),
     forceReleaseWait: null,
     timers,
+    lockWatched: new Set(),
+    liveness,
   };
   return {
     attachPort: (port) => {
@@ -511,6 +540,7 @@ export function createBrokerCore(timers: BrokerTimers): BrokerCore {
     tickHeartbeatReaper: () => {
       const now = timers.now();
       for (const [portId, seen] of state.lastSeen) {
+        if (state.lockWatched.has(portId)) continue;
         if (now - seen < HEARTBEAT_REAP_MS) continue;
         detachPort(state, portId);
       }
