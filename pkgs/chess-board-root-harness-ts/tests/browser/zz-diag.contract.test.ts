@@ -1,7 +1,8 @@
 // TEMPORARY DIAGNOSTIC — never merged.
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { inflateSync } from 'node:zlib';
+import { CAPTURE } from '@pkgs/chess-board-root-harness-ts/positions';
 import { openBrowserExample } from './browser-fixture';
+import { geometryRead } from './geometry-read';
 
 let browser: Awaited<ReturnType<typeof openBrowserExample>>;
 beforeAll(async () => {
@@ -9,145 +10,76 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => browser.close());
 
-async function act(script: string) {
-  await browser.view.evaluate(
-    `(() => { ${script}; return window.boardExample.paint(); })()`
-  );
-}
-type Raw = { w: number; h: number; px: Uint8Array };
-function decode(png: Buffer): Raw {
-  let o = 8;
-  let w = 0;
-  let h = 0;
-  let ct = 0;
-  const idat: Buffer[] = [];
-  while (o < png.length) {
-    const len = png.readUInt32BE(o);
-    const type = png.toString('ascii', o + 4, o + 8);
-    const data = png.subarray(o + 8, o + 8 + len);
-    if (type === 'IHDR') {
-      w = data.readUInt32BE(0);
-      h = data.readUInt32BE(4);
-      ct = data[9] ?? 0;
+const BG = '[class*="_background_"]';
+const VARIANTS: Record<string, string> = {
+  shipped: '',
+  noBackground: `${BG}{display:none!important}`,
+  noShadow: `${BG}{box-shadow:none!important}`,
+  conicOnly: `${BG}{background-image:repeating-conic-gradient(var(--chess-sq-dark) 0% 25%,var(--chess-sq-light) 0% 50%)!important;background-size:25% 25%!important}`,
+  noConic: `${BG}{background-image:linear-gradient(135deg,var(--ui-color-highlight),transparent 46%,var(--ui-color-on-tint-scrim)),repeating-linear-gradient(92deg,transparent 0 12px,var(--ui-color-highlight-faint) 12px 13px,transparent 13px 28px)!important;background-size:100% 100%,25% 100%!important}`,
+  grainUntiled: `${BG}{background-size:100% 100%,100% 100%,25% 25%!important}`,
+  noGrain: `${BG}{background-image:linear-gradient(135deg,var(--ui-color-highlight),transparent 46%,var(--ui-color-on-tint-scrim)),repeating-conic-gradient(var(--chess-sq-dark) 0% 25%,var(--chess-sq-light) 0% 50%)!important;background-size:100% 100%,25% 25%!important}`,
+  noLayer: `${BG}{will-change:auto!important}`,
+};
+const WIDTHS = [16384, 9389.1, 2106.9, 640.3, 18.9, 12000.5];
+
+function resizeScript(scale: number) {
+  return `(async () => {
+    const api = window.boardExample;
+    const out = [];
+    api.reset({size:undefined, interactive:false, orientation:"black"});
+    for (const width of ${JSON.stringify(WIDTHS)}) {
+      const t0 = api.now();
+      api.parent(width, ${scale});
+      await api.paint();
+      const t1 = api.now();
+      ${geometryRead};
+      const t2 = api.now();
+      await api.paint();
+      out.push([Math.round(t1-t0), Math.round(t2-t1), Math.round(api.now()-t2)]);
     }
-    if (type === 'IDAT') idat.push(data);
-    o += 12 + len;
-  }
-  const bpp = ct === 6 ? 4 : 3;
-  const raw = inflateSync(Buffer.concat(idat));
-  const px = new Uint8Array(w * h * 4);
-  const stride = w * bpp;
-  const prev = new Uint8Array(stride);
-  const cur = new Uint8Array(stride);
-  for (let y = 0; y < h; y++) {
-    const f = raw[y * (stride + 1)] ?? 0;
-    for (let x = 0; x < stride; x++) {
-      const v = raw[y * (stride + 1) + 1 + x] ?? 0;
-      const a = x >= bpp ? (cur[x - bpp] ?? 0) : 0;
-      const b = prev[x] ?? 0;
-      const c = x >= bpp ? (prev[x - bpp] ?? 0) : 0;
-      let r = v;
-      if (f === 1) r = v + a;
-      else if (f === 2) r = v + b;
-      else if (f === 3) r = v + ((a + b) >> 1);
-      else if (f === 4) {
-        const p = a + b - c;
-        const pa = Math.abs(p - a);
-        const pb = Math.abs(p - b);
-        const pc = Math.abs(p - c);
-        r = v + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c);
-      }
-      cur[x] = r & 255;
+    api.parent(640, 1);
+    return out;
+  })()`;
+}
+function captureScript(width: number) {
+  return `(async () => {
+    const api = window.boardExample;
+    let notMoved = 0; const painted = [];
+    const center = e => { const r = e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; };
+    for (let press = 0; press < 30; press++) {
+      api.reset({fen:${JSON.stringify(CAPTURE)},size:${width},orientation:press%2?"black":"white",showCoordinates:false});
+      await api.paint();
+      const board = document.querySelector('[data-testid="browser-board"]');
+      const from = center(board.querySelector('[data-square="e4"]'));
+      const to = center(board.querySelector('[data-square="d5"]'));
+      const start = api.now();
+      api.tapAt(from.x, from.y); api.tapAt(to.x, to.y);
+      await api.paint(); await api.paint();
+      const a = center(board.querySelector('[data-piece="wp"][data-piece-square="d5"]'));
+      painted.push(Math.round(api.now()-start));
+      if (!(Math.hypot(a.x-to.x,a.y-to.y) < Math.hypot(from.x-to.x,from.y-to.y))) notMoved++;
     }
-    for (let x = 0; x < w; x++)
-      for (let k = 0; k < 4; k++)
-        px[(y * w + x) * 4 + k] = k < bpp ? (cur[x * bpp + k] ?? 0) : 255;
-    prev.set(cur);
-  }
-  return { w, h, px };
+    painted.sort((a,b)=>a-b);
+    return {notMoved, p50: painted[15], p90: painted[27], max: painted[29]};
+  })()`;
 }
-async function image(): Promise<Raw> {
-  await act('document.querySelector("[data-testid=browser-board]").focus()');
-  const png = await new Bun.Image(await browser.view.screenshot())
-    .png({ compressionLevel: 0 })
-    .buffer();
-  return decode(Buffer.from(png));
-}
-function diff(a: Raw, b: Raw) {
-  let n = 0;
-  let max = 0;
-  let x0 = 1e9;
-  let y0 = 1e9;
-  let x1 = -1;
-  let y1 = -1;
-  const hist: Record<number, number> = {};
-  const samples: string[] = [];
-  for (let i = 0; i < a.px.length; i += 4) {
-    let d = 0;
-    for (let k = 0; k < 4; k++)
-      d = Math.max(d, Math.abs((a.px[i + k] ?? 0) - (b.px[i + k] ?? 0)));
-    if (d === 0) continue;
-    n++;
-    max = Math.max(max, d);
-    hist[d] = (hist[d] ?? 0) + 1;
-    const p = i / 4;
-    const x = p % a.w;
-    const y = Math.floor(p / a.w);
-    x0 = Math.min(x0, x);
-    y0 = Math.min(y0, y);
-    x1 = Math.max(x1, x);
-    y1 = Math.max(y1, y);
-    if (samples.length < 12 && n % 37 === 1)
-      samples.push(
-        `${x},${y}:${[...a.px.subarray(i, i + 4)]}/${[...b.px.subarray(i, i + 4)]}`
-      );
-  }
-  return { size: [a.w, a.h, b.w, b.h], n, max, box: [x0, y0, x1, y1], hist, samples };
-}
-const BG = `[...document.querySelectorAll('[data-testid=browser-board] *')].find(e => getComputedStyle(e).backgroundImage.includes('conic'))`;
 const report: Record<string, unknown> = {};
-
-async function roundTrip(name: string, setup: string) {
-  await act('window.boardExample.reset({size: 319.5, showCoordinates: false})');
-  await act(setup);
-  const html0 = await browser.view.evaluate<string>(
-    'document.querySelector("[data-testid=browser-board]").outerHTML'
-  );
-  const a = await image();
-  await act('window.boardExample.configure({orientation: "black"})');
-  await image();
-  await act('window.boardExample.configure({orientation: "white"})');
-  const b = await image();
-  const html1 = await browser.view.evaluate<string>(
-    'document.querySelector("[data-testid=browser-board]").outerHTML'
-  );
-  await act(
-    `const r = document.querySelector("[data-testid=browser-board]"); r.style.visibility = "hidden"`
-  );
-  await act(
-    `const r = document.querySelector("[data-testid=browser-board]"); r.style.visibility = ""`
-  );
-  const c = await image();
-  report[name] = {
-    htmlEqual: html0 === html1,
-    htmlLen: [html0.length, html1.length],
-    roundTrip: diff(a, b),
-    afterFullRepaint: diff(a, c),
-  };
-}
-
-test('diag raster', async () => {
-  report['bg'] = await browser.view.evaluate<string>(
-    `(() => { const e = ${BG}; if (!e) return 'none'; const s = getComputedStyle(e); return [s.backgroundImage, s.backgroundSize, s.boxShadow, s.willChange, e.className].join(' | '); })()`
-  );
-  await roundTrip('shipped', '');
-  await roundTrip('noBackground', `${BG}.style.display = "none"`);
-  await roundTrip(
-    'conicOnly',
-    `const e = ${BG}; e.style.backgroundImage = getComputedStyle(e).backgroundImage.split(/,\\s*(?=repeating-conic)/).pop(); e.style.backgroundSize = "25% 25%"`
-  );
-  await roundTrip('noShadow', `${BG}.style.boxShadow = "none"`);
-  await roundTrip('bgLayer', `${BG}.style.willChange = "transform"`);
-  console.log(`DIAG ${JSON.stringify(report)}`);
+test('diag cost', async () => {
+  for (const [name, css] of Object.entries(VARIANTS)) {
+    await browser.view.evaluate(
+      `(() => { let s = document.getElementById('diag-style'); if (!s) { s = document.createElement('style'); s.id = 'diag-style'; document.head.append(s); } s.textContent = ${JSON.stringify(css)}; })()`
+    );
+    const r: Record<string, unknown> = {};
+    for (const scale of [1, 4]) {
+      const t0 = Date.now();
+      r[`resize${scale}`] = await browser.view.evaluate(resizeScript(scale));
+      r[`resize${scale}Total`] = Date.now() - t0;
+    }
+    r['capture640'] = await browser.view.evaluate(captureScript(640));
+    r['capture196'] = await browser.view.evaluate(captureScript(196));
+    report[name] = r;
+    console.log(`DIAG ${name} ${JSON.stringify(r)}`);
+  }
   expect(JSON.stringify(report)).toBe('diagnostic');
-}, 120_000);
+}, 600_000);
