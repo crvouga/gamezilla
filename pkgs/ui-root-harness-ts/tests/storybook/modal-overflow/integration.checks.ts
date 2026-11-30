@@ -35,12 +35,12 @@ test('storybook integration: dialogs scroll only when content exceeds the viewpo
             message: JSON.stringify(
               await frame.evaluate((node) => ({
                 viewport: { width: innerWidth, height: innerHeight },
-                frame: node.getBoundingClientRect().toJSON(),
+                frameHeight: node.getBoundingClientRect().height,
                 children: Array.from(
                   node.querySelectorAll<HTMLElement>('[data-component]')
                 ).map((child) => ({
                   component: child.dataset['component'],
-                  rect: child.getBoundingClientRect().toJSON(),
+                  height: child.getBoundingClientRect().height,
                   scrollHeight: child.scrollHeight,
                   clientHeight: child.clientHeight,
                 })),
