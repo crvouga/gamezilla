@@ -47,7 +47,7 @@ Given(
 When('{actor} asks to stop adding puzzles', (w, actor: Actor) =>
   w.s.apply(askToStopPuzzleLoading, actor)
 );
-When('{actor} cancels stopping adding puzzles', (w, actor: Actor) =>
+When('{actor} decides not to stop adding puzzles', (w, actor: Actor) =>
   w.s.apply(cancelStoppingPuzzleLoading, actor)
 );
 When('{actor} confirms stopping adding puzzles', (w, actor: Actor) =>
@@ -63,7 +63,7 @@ When('stopping adding puzzles fails', async (w) => {
 When('{actor} asks to stop saving the puzzle file', (w, actor: Actor) =>
   w.s.apply(askToStopPuzzleLoading, actor)
 );
-When('{actor} cancels stopping the puzzle file save', (w, actor: Actor) =>
+When('{actor} decides not to stop the puzzle file save', (w, actor: Actor) =>
   w.s.apply(cancelStoppingPuzzleLoading, actor)
 );
 When('{actor} confirms stopping the puzzle file save', (w, actor: Actor) =>

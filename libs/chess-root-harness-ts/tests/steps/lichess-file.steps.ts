@@ -7,11 +7,9 @@
 import { expect } from 'bun:test';
 import { CHESS_GAME_ID } from '@libs/chess-root-harness-ts/chess-playable';
 import { joinPuzzleTeam } from '@libs/game-session-harness-ts/catalogue-load';
-import { finishSavingChosenPuzzleFile } from '@libs/game-session-harness-ts/puzzle-file-actions';
 import { prepareChosenPuzzleFile } from '@libs/game-session-harness-ts/puzzle-file-setup';
 import {
   followPuzzleImport,
-  inspectPuzzleImport,
   untilPuzzleImport,
 } from '@libs/game-session-harness-ts/puzzle-import-ui';
 import { openLoaderPlace } from '@libs/game-session-harness-ts/puzzle-loader-places';
@@ -20,7 +18,7 @@ import {
   readPuzzleSource,
 } from '@libs/game-session-harness-ts/puzzle-source-ui';
 import { signInWithGoogle } from '@libs/harness-ts/auth-actions';
-import { Given, Then, When } from '@libs/harness-ts/define';
+import { Given, Then } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 
 Given(
@@ -42,9 +40,6 @@ Given(
   '{actor} has chosen a file that is not a Lichess file',
   (w, actor: Actor) => w.s.apply(prepareChosenPuzzleFile, true, actor)
 );
-When('{actor} saves the chosen file', (w, actor: Actor) =>
-  w.s.apply(finishSavingChosenPuzzleFile, actor)
-);
 Then(
   '{actor} is offered to add puzzles from the saved Lichess file',
   async (w, actor: Actor) => {
@@ -61,9 +56,6 @@ Then(
     });
   }
 );
-Then('this environment is not adding puzzles', async (w) => {
-  expect((await inspectPuzzleImport(w.s)).status).not.toBe('adding');
-});
 Then(
   '{actor} is told the file could not be saved and why',
   async (w, actor: Actor) => {

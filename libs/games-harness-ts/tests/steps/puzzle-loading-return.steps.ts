@@ -16,23 +16,17 @@ import { preparePuzzleImport } from '@libs/game-session-harness-ts/puzzle-import
 import { Given } from '@libs/harness-ts/define';
 import type { Actor } from '@libs/harness-ts/parameter-types';
 
-Given(
-  'adding puzzles finished while {actor} was away',
-  async (w, actor: Actor) => {
-    await w.s.apply(preparePuzzleImport);
-    await w.s.apply(leavePuzzleLoading, actor);
-    await w.s.apply(finishCatalogueLoad);
-  }
-);
-Given(
-  'adding puzzles failed while {actor} was away',
-  async (w, actor: Actor) => {
-    await w.s.apply(preparePuzzleImport);
-    await w.s.apply(advanceCatalogueLoad);
-    await w.s.apply(leavePuzzleLoading, actor);
-    await w.s.apply(failCatalogueLoad);
-  }
-);
+Given('adding puzzles finished after {actor} left', async (w, actor: Actor) => {
+  await w.s.apply(preparePuzzleImport);
+  await w.s.apply(leavePuzzleLoading, actor);
+  await w.s.apply(finishCatalogueLoad);
+});
+Given('adding puzzles failed after {actor} left', async (w, actor: Actor) => {
+  await w.s.apply(preparePuzzleImport);
+  await w.s.apply(advanceCatalogueLoad);
+  await w.s.apply(leavePuzzleLoading, actor);
+  await w.s.apply(failCatalogueLoad);
+});
 Given(
   '{actor} left before the first puzzle file finished saving',
   async (w, actor: Actor) => {

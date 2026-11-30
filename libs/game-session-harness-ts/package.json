@@ -113,7 +113,8 @@
     "puzzle-file-setup",
     "puzzle-file-actions",
     "puzzle-source-ui",
-    "puzzle-loader-places"
+    "puzzle-loader-places",
+    "puzzle-file.steps"
   ],
   "language": "typescript"
 }

@@ -6,7 +6,6 @@ import {
   confirmStoppingPuzzleLoading,
   controlPuzzleFileCheck,
   controlPuzzleFileSave,
-  finishSavingChosenPuzzleFile,
   reopenPuzzleFile,
   saveChosenPuzzleFile,
 } from '@libs/game-session-harness-ts/puzzle-file-actions';
@@ -36,7 +35,7 @@ Given('checking for the saved puzzle file has not finished', async (w) => {
   await w.s.apply(controlPuzzleFileCheck, 'hold');
   await w.s.apply(reopenPuzzleFile);
 });
-Given('checking for the saved puzzle file fails', async (w) => {
+Given('checking for the saved puzzle file has failed', async (w) => {
   await w.s.apply(controlPuzzleFileCheck, 'fail');
   await w.s.apply(checkPuzzleFileAgain);
 });
@@ -129,9 +128,6 @@ When("saving {actor}'s puzzle file finishes", async (w, actor: Actor) => {
 });
 When("saving {actor}'s puzzle file fails", async (w, actor: Actor) => {
   await w.s.apply(controlPuzzleFileSave, 'fail', actor);
-});
-When('{actor} saves the chosen file', async (w, actor: Actor) => {
-  await w.s.apply(finishSavingChosenPuzzleFile, actor);
 });
 When('{actor} saves the chosen puzzle file again', async (w, actor: Actor) => {
   await w.s.apply(saveChosenPuzzleFile, actor);

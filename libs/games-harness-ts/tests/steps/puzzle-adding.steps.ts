@@ -194,9 +194,6 @@ Then('this environment is still adding puzzles', async (w) => {
   await w.s.apply(openLoaderPlace, 'alice', 'load');
   expect((await w.s.read(readEnvironmentPuzzleImport)).status).toBe('adding');
 });
-Then('this environment is not adding puzzles', async (w) => {
-  expect((await inspectPuzzleImport(w.s)).status).not.toBe('adding');
-});
 Then(
   '{actor} is told only the team can add or stop adding puzzles',
   async (w, actor: Actor) => {

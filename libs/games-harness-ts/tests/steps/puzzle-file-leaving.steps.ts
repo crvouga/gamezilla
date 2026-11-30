@@ -18,7 +18,7 @@ Given(
 When('{actor} asks to leave adding puzzles', (w, actor: Actor) =>
   w.s.apply(askToLeaveAddingPuzzles, actor)
 );
-When('{actor} cancels leaving adding puzzles', (w, actor: Actor) =>
+When('{actor} decides not to leave adding puzzles', (w, actor: Actor) =>
   w.s.apply(cancelLeavingAddingPuzzles, actor)
 );
 When('{actor} confirms leaving adding puzzles', (w, actor: Actor) =>
@@ -43,7 +43,7 @@ Then(
     });
   }
 );
-Then('{actor} is away from adding puzzles', async (w, actor: Actor) => {
+Then('{actor} is out of adding puzzles', async (w, actor: Actor) => {
   expect(await w.s.read(readPuzzleFileDeparture, actor)).toMatchObject({
     followingAddingPuzzles: false,
     leavingAddingPuzzles: false,
