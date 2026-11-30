@@ -65,14 +65,14 @@ test('choosing a game ranks its own results, then All games restores the shared 
       {
         ...match,
         id: 'match-2',
-        time_control: 'connect-four/play',
+        time_control: 'game-b/play',
         outcome: 'black',
       },
     ],
     (row) =>
       row.time_control === '5+0'
-        ? { id: 'chess', name: 'Chess' }
-        : { id: 'connect-four', name: 'Connect Four' }
+        ? { id: 'game-a', name: 'Chess' }
+        : { id: 'game-b', name: 'Connect Four' }
   );
   const time = createHarnessClock();
   const view = renderWithI18n(() => (

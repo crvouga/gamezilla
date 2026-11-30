@@ -11,7 +11,7 @@ export function PopulatedMatchLeaderboard(): JSX.Element {
         kind: 'ready',
         games: [
           {
-            id: 'chess',
+            id: 'game-a',
             name: 'Chess',
             entries: [
               { person: 'mika', rank: 1, wins: 3, games: 5 },
@@ -19,7 +19,7 @@ export function PopulatedMatchLeaderboard(): JSX.Element {
             ],
           },
           {
-            id: 'connect-four',
+            id: 'game-b',
             name: 'Connect Four',
             entries: [
               { person: 'mika', rank: 1, wins: 3, games: 4 },
@@ -27,7 +27,7 @@ export function PopulatedMatchLeaderboard(): JSX.Element {
             ],
           },
           {
-            id: 'battleship',
+            id: 'game-c',
             name: 'Battleship',
             entries: [
               { person: 'mika', rank: 1, wins: 1, games: 3 },
