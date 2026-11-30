@@ -84,8 +84,8 @@ export type AppBarProps = {
    */
   trailing?: JSX.Element | undefined;
   /**
-   * A minimized space's `LiveSpacePill`. Defaults to the pill a space
-   * published (`usePublishLiveSpace`).
+   * A minimized space's `LiveSpacePill`, set into the bar before the
+   * account. Defaults to the pill a space published (`usePublishLiveSpace`).
    */
   live?: JSX.Element | undefined;
   dataSet?: ComponentDataSet | undefined;
@@ -124,8 +124,9 @@ function NavItem(props: { item: AppNavItem }): JSX.Element {
 /**
  * `AppBar` -- the app's own bar when no space is open: a floating plastic
  * sheet with the product's mark, the primary destinations centered (the
- * current one a raised tile of violet plastic, `aria-current="page"`), a
- * account. A minimized space’s `LiveSpacePill` sits on its own row below. On a subscreen (a
+ * current one a raised tile of violet plastic, `aria-current="page"`), and
+ * the account. A minimized space’s `LiveSpacePill` sits inside the bar before
+ * the account, so it never adds a row or moves the page. On a subscreen (a
  * screen with ancestors) the destinations give way to its breadcrumbs. An open space
  * replaces it with its `SpaceBar`; the two never stack. Wide layouts only:
  * a phone navigates from the `BottomTabBar`.
@@ -166,14 +167,14 @@ export function AppBar(props: AppBarProps): JSX.Element {
           </div>
         </Show>
         <div class={styles['appBarEnd']}>
+          <Show when={live()}>
+            {(node) => <div class={styles['appBarLive']}>{node()}</div>}
+          </Show>
           <Show when={trailing()}>
             {(node) => <div class={styles['appBarAccount']}>{node()}</div>}
           </Show>
         </div>
       </BarSurface>
-      <Show when={live()}>
-        {(node) => <div class={styles['appBarLive']}>{node()}</div>}
-      </Show>
     </div>
   );
 }
@@ -193,8 +194,8 @@ export type LiveSpacePillProps = {
   /** Reopens the space. */
   onOpen: () => void;
   /**
-   * `bar` (default): below the app bar. `dock`: compact chip above a
-   * phone's tab bar.
+   * `bar` (default): inside the app bar, before the account. `dock`: a chip
+   * floating above a phone's tab bar.
    */
   placement?: 'bar' | 'dock' | undefined;
   /** Rendered as `data-testid`. */
@@ -203,11 +204,12 @@ export type LiveSpacePillProps = {
 };
 
 /**
- * `LiveSpacePill` -- a minimized space, still running: a separate return control below
- * the app bar with a status light, what is running and where it
- * stands ("Chess · your turn"), and an expand glyph. Pressing it reopens
- * the space at once, without a transition. It replaces the bottom
- * mini-player.
+ * `LiveSpacePill` -- a minimized space, still running: a return control with
+ * a status light, what is running and where it stands ("Chess · your turn").
+ * In the app bar (`bar`) it sits inside the bar's own height; docked on a
+ * phone (`dock`) it floats above the tab bar with an expand glyph and takes
+ * no space in the flow. Neither placement moves the page. Pressing it
+ * reopens the space at once, without a transition.
  *
  * @example
  * ```tsx
@@ -223,6 +225,7 @@ export function LiveSpacePill(props: LiveSpacePillProps): JSX.Element {
       data-placement={props.placement ?? 'bar'}
       data-testid={props.testId}
       aria-label={props.label}
+      title={props.label}
       onClick={() => props.onOpen()}
       {...dataAttrs({ component: 'LiveSpacePill', ...props.dataSet })}
     >

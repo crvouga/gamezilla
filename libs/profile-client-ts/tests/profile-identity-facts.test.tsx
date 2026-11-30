@@ -23,6 +23,7 @@ const router: AppRouter = {
 };
 
 const PHONE = { width: 390, height: 844 };
+const DESKTOP = { width: 1280, height: 900 };
 
 const STILL = {
   clock: { now: () => Date.parse('2024-01-01T00:00:00.000Z') },
@@ -36,14 +37,15 @@ const STILL = {
 
 function mountProfile(
   friends: boolean,
-  onChangeAvatar = () => {}
+  onChangeAvatar = () => {},
+  viewport = PHONE
 ): HTMLElement {
   const { container } = renderWithI18n(() => (
     <ClockProvider clock={STILL.clock} timers={STILL.timers}>
-      <ThemeProvider fixedLayout={PHONE}>
+      <ThemeProvider fixedLayout={viewport}>
         <SurfaceStackProvider>
           <StaticAppRouterProvider router={router}>
-            <TestViewportProvider value={PHONE}>
+            <TestViewportProvider value={viewport}>
               <ModerationProvider rules={shippedModerationRules()}>
                 <ProfileScreenView
                   status="ready"
@@ -108,6 +110,14 @@ test('on a phone the picture is small, beside the name, not a hero', () => {
   ) as HTMLElement | null;
   expect(avatar).not.toBeNull();
   expect(avatar?.style.width).toBe('64px');
+});
+
+test('on a desktop the picture is large, overlapping the identity banner', () => {
+  const container = mountProfile(true, () => {}, DESKTOP);
+  const avatar = container.querySelector(
+    '[data-component="ProfileIdentity"] [data-component="Avatar"]'
+  ) as HTMLElement | null;
+  expect(avatar?.style.width).toBe('96px');
 });
 
 // regression: profile-joined-date-outweighs-name
