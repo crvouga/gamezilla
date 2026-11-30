@@ -18,7 +18,7 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -45,12 +45,7 @@ async function openDb(): Promise<SqlClient> {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([
-      ...AUTH_TABLES,
-      ...BILLING_TABLES,
-      outboxEvents,
-      outboxDeliveries,
-    ])
+    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
   );
   return db;
 }

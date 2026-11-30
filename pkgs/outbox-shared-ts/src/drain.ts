@@ -17,7 +17,7 @@ import {
   leaseDueDeliveries,
   releaseLeases,
 } from './delivery-claim';
-import { ensureDeliveries } from './ensure-deliveries';
+import { findMissingDeliveries, insertDeliveries } from './ensure-deliveries';
 import { rescheduleConflict } from './reschedule-conflict';
 import type { OutboxConsumerDef } from './types';
 
@@ -74,8 +74,8 @@ export type DrainOutboxResult = {
 };
 
 /**
- * Ensure delivery rows exist for registered consumers, claim due work, run
- * handlers, mark processed or schedule retry.
+ * Reconcile deliveries event writers missed (in scope, or else recent), claim
+ * due work, run handlers, mark processed or schedule retry.
  */
 export async function drainOutbox(
   deps: DrainOutboxDeps
@@ -127,9 +127,14 @@ async function materializeClaims(
   observe: ObserveOutboxPhase,
   limit: number
 ): Promise<readonly ClaimRow[]> {
+  // Read before the claim transaction: a writing transaction whose range read
+  // over outbox_events met every concurrent event append lost to it.
+  const missing = await observe('outbox-materialize', () =>
+    findMissingDeliveries(deps.db, deps)
+  );
   // A fresh transaction is required: a savepoint retains the losing snapshot.
   return retryConflictingTransaction(deps.db, async (tx) => {
-    await observe('outbox-materialize', () => ensureDeliveries(tx, deps));
+    await insertDeliveries(tx, deps, missing);
     return observe('outbox-claim', () =>
       leaseDueDeliveries(tx, {
         clock: deps.clock,

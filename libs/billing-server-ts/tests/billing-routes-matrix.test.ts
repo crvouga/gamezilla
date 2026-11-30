@@ -79,6 +79,8 @@ function worldSql(world: World): SqlClient {
         world.runs.push('link');
       } else if (text.startsWith('INSERT INTO billing_subscriptions')) {
         world.runs.push(`project:${String(query.values[8])}`);
+      } else if (text.startsWith('INSERT INTO outbox_deliveries')) {
+        // The appended event's deliveries, written in the same transaction.
       } else {
         world.runs.push(outboxRun(query));
       }

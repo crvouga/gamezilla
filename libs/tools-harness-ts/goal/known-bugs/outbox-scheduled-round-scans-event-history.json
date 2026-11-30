@@ -1,0 +1,4 @@
+{
+  "summary": "Every scheduled outbox round looked for events missing a delivery by scanning the whole event history inside its SERIALIZABLE claim transaction. Every mutation that appended an event entered that range read, so rounds failed with 'could not serialize access' after six full rescans and request-side drains retried, slowing saves. Event writers now create each subscribed consumer's delivery in the transaction that appends the event, and the round reconciles only the last hour of events, read before its claim transaction.",
+  "regressionTest": "libs/app-root-server-ts/tests/scheduled-outbox-round-postgres.test.ts"
+}

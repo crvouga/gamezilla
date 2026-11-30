@@ -333,6 +333,7 @@ async function bootHarnessKernel(
     clientConfigOwner: opts.clientConfigOwner ?? 'this-server',
     composition,
     rooms,
+    serverSql: serverSql.sqlClient,
     buildEnv: serverEnvBuilder({
       session,
       seed,

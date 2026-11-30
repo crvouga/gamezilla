@@ -5,7 +5,7 @@ import { createAuthApp } from '@pkgs/auth-inhouse-server-ts/create-auth-app';
 import { reconcileIdpSqlite } from '@pkgs/auth-inhouse-server-ts/reconcile-idp-sqlite';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
 import {
@@ -22,7 +22,7 @@ export async function localAdminFixture() {
   await reconcileIdpSqlite(db);
   await reconcileSqliteSchema(
     db,
-    registerTables([...AUTH_TABLES, outboxEvents, outboxDeliveries]),
+    registerTables([...AUTH_TABLES, ...OUTBOX_TABLES]),
     { ownership: 'declared-only' }
   );
   const ports = createHarnessAdapters({ seed: 71 });

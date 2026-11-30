@@ -8,7 +8,7 @@ import { FRIENDS_TABLES } from '@libs/friends-shared-ts/tables';
 import { defineTable } from '@pkgs/db-schema-root-shared-ts/define-table';
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -34,8 +34,7 @@ export async function openFriendsDb(): Promise<SqlClient> {
       ...FRIENDS_TABLES,
       ...BILLING_TABLES,
       clientConfigFixture,
-      outboxEvents,
-      outboxDeliveries,
+      ...OUTBOX_TABLES,
     ]),
     { ownership: 'declared-only' }
   );

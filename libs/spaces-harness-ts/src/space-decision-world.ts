@@ -25,13 +25,17 @@ import {
 } from '@libs/spaces-shared-ts/participation-ids';
 import { SPACES_TABLES } from '@libs/spaces-shared-ts/tables';
 import { createHarnessClock } from '@pkgs/clock-shared-ts/harness-clock';
-import { outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createInProcessRoomNode } from './in-process-room-node';
 import { answerOfRoomCommand } from './room-command-probe';
 
 /** Everything the spaces operations read and write, plus memberships. */
-export const SPACE_TABLES = [...BILLING_TABLES, ...SPACES_TABLES, outboxEvents];
+export const SPACE_TABLES = [
+  ...BILLING_TABLES,
+  ...SPACES_TABLES,
+  ...OUTBOX_TABLES,
+];
 
 /** The space every space-roles case is about. */
 export const SPACE_ID = 'the-space';
