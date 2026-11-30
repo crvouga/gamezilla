@@ -28,6 +28,19 @@ Nunito Sans carries copy, labels and numbers (tabular figures). Fluent
 artwork identifies people, destinations and modes. The board is the
 colorful hero, and each game has its own material.
 
+The shell's bars are **paper**, a second material over the table: a cream
+sheet (`paper` to `paperShade`) under a fine fractal grain, a long cast
+shadow and a pressed lower edge (`--ui-elev-paper`), 58px tall with an 18px
+radius, floating inset from the window's edges and never full-bleed. `Paper`
+is the only way to draw it. Inside a sheet the text, icon, link, border and
+focus roles (and Tailwind's colors) print in ink (`ink`, `inkMuted`,
+`primaryDeep` for focus, `inkDanger` for destructive words), so components
+read on it without choosing a color. Keys printed on paper are
+`Button variant="paper"`: a cream face on a 2px lip, coral-washed for a
+destructive action. The live pill is a dark `well` set into the paper with
+a mint status light. A space's sheet takes its accent through
+`data-accent` (`--ui-accent`), which also colors its tape.
+
 Game-prefixed color tokens and `--ui-finish-<game>-*` finishes belong only to
 playing surfaces. Component-local variables scope them to the board, leaving
 the surrounding chrome on the shared plastic. Chess is cream maple and
@@ -141,14 +154,23 @@ preserve its interactive target when changing the size of its glyph.
    stylesheet pair a `--ui-finish-*` with its `--ui-elev-*` recipe.
    Piece, slot and action finishes layer over the underlying seat or intent
    color. Overlay depth separates a sheet from the table.
-7. **One navigation surface.** Wide layouts navigate from the sidebar
-   (`AppHeaderIsland orientation="vertical"` in `AppFrame` `rail`): logo,
-   one row per destination, the global chrome at its foot. Screens beside it
-   draw their own breadcrumb header, so every subpage keeps one semantic,
-   focusable heading. A screen that draws its own chrome (an open space)
-   draws it at the top of its column, beside the sidebar, which stays. Compact screens keep
-   their title/back bar and the tab bar. Standalone screens retain their own
-   headers.
+7. **One bar at a time.** The shell has three states, and only one bar
+   shows in each. **A, the app:** wide layouts float the paper `AppBar`
+   (`AppFrame` `header`) at the top of the column: logo, one raised
+   plastic tile per destination (`aria-current="page"` on the current one),
+   the account in a well. Compact screens keep their own title/back bar and
+   navigate from the paper `BottomTabBar`. **B, a space is open:** its
+   `SpaceBar` replaces the app bar (`useSetAppFrameHeader(false)`); the two
+   never stack, so a board keeps the window's height. The space's bar is
+   paper tinted with the space's accent and taped at its corner, so a person
+   always knows they are inside a space, and it keeps the notifications
+   bell in sight (`AppFrameChromeProvider` `notifications`). **C, a space is
+   minimized:** the app bar returns with the space's `LiveSpacePill`
+   (`usePublishLiveSpace`); on a phone the pill docks above the tab bar
+   (`BottomTabBar` `dock`). Minimizing and reopening run through
+   `runShellTransition`: the open space and its pill share the `live-space`
+   view-transition name, so the space shrinks into the pill and grows back
+   out of it, a plain fade under reduced motion.
    **Left-aligned.** Header titles sit after the back control and line up
    with the body. Only identity heroes and full-screen empty states center.
 8. **Each fact is its own tag.** Metadata strips are rows of `Badge`s, never
