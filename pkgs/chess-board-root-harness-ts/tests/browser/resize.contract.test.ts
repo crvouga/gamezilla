@@ -115,22 +115,26 @@ test('all centers still take input across the resizes reached at the Nightly dea
 // (owner decision on the Verify Nightly gate, run 46422001268).
 const RESIZE_PROPERTY_TIMEOUT_MS = (60_000 * propertyNumRuns()) / 40;
 
-test('generated fractional resize sequences preserve square tiling, centered pieces and actual input mapping', async () => {
-  await assertProperty(
-    'browser-fractional-resize',
-    fc.asyncProperty(
-      fc.array(
-        fc.double({
-          min: 8,
-          max: 16384,
-          noNaN: true,
-          noDefaultInfinity: true,
-        }),
-        { minLength: 3, maxLength: 6 }
-      ),
-      fc.constantFrom('white', 'black'),
-      fc.constantFrom(0.5, 1, 1.25, 2, 3, 4),
-      checkResizes
-    )
-  );
-}, RESIZE_PROPERTY_TIMEOUT_MS);
+test(
+  'generated fractional resize sequences preserve square tiling, centered pieces and actual input mapping',
+  async () => {
+    await assertProperty(
+      'browser-fractional-resize',
+      fc.asyncProperty(
+        fc.array(
+          fc.double({
+            min: 8,
+            max: 16384,
+            noNaN: true,
+            noDefaultInfinity: true,
+          }),
+          { minLength: 3, maxLength: 6 }
+        ),
+        fc.constantFrom('white', 'black'),
+        fc.constantFrom(0.5, 1, 1.25, 2, 3, 4),
+        checkResizes
+      )
+    );
+  },
+  RESIZE_PROPERTY_TIMEOUT_MS
+);
