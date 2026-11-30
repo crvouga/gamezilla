@@ -1,12 +1,17 @@
-// @io-wall-ok — live health: the deployed Worker's trail in Workers Logs.
-/** `specs/runtime/request-records.feature` and the after-work scenario of `serving-people.feature`. */
+// @io-wall-ok — live health: Grafana Cloud OTLP ingest and Tempo query.
+/** `specs/runtime/request-records.feature` (skipped with `OBSERVABILITY_ENABLED=0`). */
 
 import { expect } from 'bun:test';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
+import { workerName } from '@libs/infra-shared-ts/wrangler';
 import {
   appTraceIsReadable,
   requestAppTrace,
 } from '@libs/observability-server-ts/app-trace-probe';
+import {
+  probeIngest,
+  probeQuery,
+} from '@libs/observability-server-ts/grafana-probes';
 import {
   type ReportSource,
   reportsHeard,
@@ -15,58 +20,78 @@ import {
   backgroundWork,
   newestTrailAgeMs,
   signedInRequests,
-  trailSample,
-  unownedTrailRecords,
+  trailEnvironmentSources,
+  trailEnvironments,
+  unknownEnvironments,
 } from '@libs/observability-server-ts/trail-probes';
 import { ObservabilitySecretName as Name } from '@libs/observability-shared-ts/secret-names';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
+import { readCloudflareErrors } from '@pkgs/observability-cli-shared-ts/cloudflare-errors';
 import { createPrometheusClient } from '@pkgs/observability-root-shared-ts/prometheus';
 import { eventually, Then } from './define';
-import { type LiveWorld, requireSecret } from './live-world';
-import { trailAccess } from './trail-access';
+import { requireSecret } from './live-world';
 import { wallWait } from './wall-wait';
 
-/** Workers Logs makes a record searchable within a minute or so. */
-const INDEX_WAIT_MS = 3 * 60 * 1000;
+/** Tokens OpenTofu just minted take a moment to authenticate everywhere. */
+const TOKEN_WARMUP_MS = 3 * 60 * 1000;
 const RETRY_MS = 10_000;
-/** The scheduled drain runs every minute; five missed ones is a stopped trail. */
-const TRAIL_STALE_MS = 5 * 60 * 1000;
-/** Short, so records written before the last deploy do not decide it. */
-const RECENT_MS = 5 * 60 * 1000;
 
-async function freshTrail(w: LiveWorld, name?: string) {
-  let ageMs: number | null = null;
-  const fresh = await eventually(
-    async () => {
-      ageMs = await newestTrailAgeMs(trailAccess(w), {
-        environment: w.env.env,
-        ...(name === undefined ? {} : { name }),
-        nowMs: wallClock.now(),
-        lookbackMs: TRAIL_STALE_MS,
-      });
-      return ageMs !== null;
-    },
-    { maxWaitMs: INDEX_WAIT_MS, retryMs: RETRY_MS, ...wallWait }
-  );
-  if (fresh) return;
-  const sample = await trailSample(trailAccess(w), {
-    nowMs: wallClock.now(),
-    lookbackMs: TRAIL_STALE_MS,
-  });
-  throw new Error(
-    `nothing${name === undefined ? '' : ` named ${name}`} was written to the trail for ${w.env.env} in the last ${String(TRAIL_STALE_MS / 60_000)} minutes (${sample})`
-  );
+function foundationSecret(name: string): string {
+  try {
+    return requireSecret(name);
+  } catch (cause) {
+    throw new Error(`${name} missing — run @libs/infra#apply:foundation`, {
+      cause,
+    });
+  }
 }
 
-/** The Worker writes one record for each request it answers and each scheduled run. */
+/** The Workers send traces to the Grafana OTLP gateway, with a write token it accepts. */
 Then('the app leaves a trail of what it does for people', async (w) => {
-  await freshTrail(w);
+  const url = new URL(foundationSecret(Name.collectorUrl));
+  expect(url.protocol).toBe('https:');
+  expect(url.pathname).toEndWith('/otlp/v1/traces');
+  const ok = await eventually(
+    () =>
+      probeIngest(
+        w.http,
+        foundationSecret(Name.collectorUrl),
+        foundationSecret(Name.collectorUser),
+        foundationSecret(Name.collectorToken)
+      ),
+    { maxWaitMs: TOKEN_WARMUP_MS, retryMs: RETRY_MS, ...wallWait }
+  );
+  expect(ok, 'OTLP ingest rejected the write token').toBe(true);
 });
 
-/** A request sent with a known investigation id is found by it. */
+/** The agents' read token can query Tempo. */
 Then(
   'the team can follow the trail of what the app did for someone',
   async (w) => {
+    const ok = await eventually(
+      () =>
+        probeQuery(
+          w.http,
+          foundationSecret(Name.tempoUrl),
+          foundationSecret(Name.tempoUser),
+          foundationSecret(Name.tempoToken)
+        ),
+      { maxWaitMs: TOKEN_WARMUP_MS, retryMs: RETRY_MS, ...wallWait }
+    );
+    expect(ok, 'Tempo rejected the read token').toBe(true);
+    const nowMs = wallClock.now();
+    const platform = await readCloudflareErrors({
+      http: w.http,
+      accountId: requireSecret('CLOUDFLARE_ACCOUNT_ID'),
+      token: requireSecret('CLOUDFLARE_API_TOKEN'),
+      service: workerName(w.env),
+      range: { startMs: nowMs - 60_000, endMs: nowMs },
+      signal: AbortSignal.timeout(15_000),
+    });
+    expect(
+      Number.isFinite(platform.count),
+      'retained platform errors are inaccessible'
+    ).toBe(true);
     const probe = {
       traceId: crypto.randomUUID().replaceAll('-', ''),
       spanId: crypto.randomUUID().replaceAll('-', '').slice(0, 16),
@@ -77,45 +102,85 @@ Then(
     ).toBe(true);
     const readable = await eventually(
       () =>
-        appTraceIsReadable({
+        appTraceIsReadable(w.http, {
           probe,
-          access: trailAccess(w),
+          tempoUrl: foundationSecret(Name.tempoUrl),
+          tempoUser: foundationSecret(Name.tempoUser),
+          tempoToken: foundationSecret(Name.tempoToken),
           nowMs: wallClock.now(),
-          lookbackMs: INDEX_WAIT_MS + RETRY_MS,
         }),
-      { maxWaitMs: INDEX_WAIT_MS, retryMs: RETRY_MS, ...wallWait }
+      { maxWaitMs: TOKEN_WARMUP_MS, retryMs: RETRY_MS, ...wallWait }
     );
     expect(
       readable,
-      'the real app handled the request but its record never became readable'
+      'the real app handled the request but its trace never became readable'
     ).toBe(true);
   }
 );
 
+/** The scheduled drain runs every minute; five missed ones is a stopped trail. */
+const TRAIL_STALE_MS = 5 * 60 * 1000;
+/** Short, so records written before the last deploy do not decide it. */
+const RECENT_MS = 5 * 60 * 1000;
+
+function trailAccess() {
+  return {
+    tempoUrl: foundationSecret(Name.tempoUrl),
+    tempoUser: foundationSecret(Name.tempoUser),
+    tempoToken: foundationSecret(Name.tempoToken),
+  };
+}
+
 /** The app writes the trail on its own clock, so silence means it stopped. */
 Then('the trail is up to date', async (w) => {
-  await freshTrail(w, 'outbox.drain');
+  let ageMs: number | null = null;
+  const fresh = await eventually(
+    async () => {
+      ageMs = await newestTrailAgeMs(w.http, trailAccess(), {
+        environment: w.env.env,
+        nowMs: wallClock.now(),
+        lookbackMs: TRAIL_STALE_MS,
+      });
+      return ageMs !== null;
+    },
+    { maxWaitMs: TOKEN_WARMUP_MS, retryMs: RETRY_MS, ...wallWait }
+  );
+  expect(
+    fresh,
+    `nothing was written to the trail for ${w.env.env} in the last ${String(TRAIL_STALE_MS / 60_000)} minutes`
+  ).toBe(true);
 });
 
 /** A record under a name no environment owns is missed by every query that names one. */
 Then(
   'every record in the trail comes from an environment of the app',
   async (w) => {
-    const unowned = await unownedTrailRecords(trailAccess(w), {
-      deployed: Object.values(ENV_FILES).map((file) => file.env),
+    const deployed = Object.values(ENV_FILES).map((file) => file.env);
+    const found = await trailEnvironments(w.http, trailAccess(), {
       nowMs: wallClock.now(),
       lookbackMs: RECENT_MS,
     });
+    const unknown = unknownEnvironments(found, deployed);
+    const sources = await Promise.all(
+      unknown.map(async (environment) => ({
+        environment,
+        traces: await trailEnvironmentSources(w.http, trailAccess(), {
+          environment,
+          nowMs: wallClock.now(),
+          lookbackMs: RECENT_MS,
+        }),
+      }))
+    );
     expect(
-      unowned,
-      `records name an environment no deployment owns: ${JSON.stringify(unowned)}`
+      unknown,
+      `records name an environment no deployment owns: ${JSON.stringify(sources)}`
     ).toEqual([]);
   }
 );
 
 /** Without it the team cannot go from a person to what happened to them. */
 Then('a request that needs an account says whose it was', async (w) => {
-  const seen = await signedInRequests(trailAccess(w), {
+  const seen = await signedInRequests(w.http, trailAccess(), {
     environment: w.env.env,
     nowMs: wallClock.now(),
     lookbackMs: RECENT_MS,
@@ -137,7 +202,7 @@ Then('the app finishes the work it does after answering people', async (w) => {
   let seen = { runs: 0, failed: 0 };
   const succeeded = await eventually(
     async () => {
-      seen = await backgroundWork(trailAccess(w), {
+      seen = await backgroundWork(w.http, trailAccess(), {
         environment: w.env.env,
         nowMs: wallClock.now(),
         lookbackMs: WORK_WINDOW_MS,
@@ -145,7 +210,7 @@ Then('the app finishes the work it does after answering people', async (w) => {
       return seen.runs > 0 && seen.failed / seen.runs <= WORK_FAILURE_LIMIT;
     },
     {
-      maxWaitMs: INDEX_WAIT_MS + WORK_WINDOW_MS,
+      maxWaitMs: TOKEN_WARMUP_MS + WORK_WINDOW_MS,
       retryMs: RETRY_MS,
       ...wallWait,
     }
@@ -155,16 +220,6 @@ Then('the app finishes the work it does after answering people', async (w) => {
     `${String(seen.failed)} of ${String(seen.runs)} scheduled outbox drains in the last ${String(WORK_WINDOW_MS / 60_000)} minutes failed`
   ).toBe(true);
 });
-
-function foundationSecret(name: string): string {
-  try {
-    return requireSecret(name);
-  } catch (cause) {
-    throw new Error(`${name} missing — run @libs/infra#apply:foundation`, {
-      cause,
-    });
-  }
-}
 
 /**
  * The device and background reports the objectives are judged from reached

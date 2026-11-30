@@ -1,170 +1,152 @@
 /**
  * Live checks of the trail itself: that it is current, that every record says
- * which environment it came from, that the requests which need an account
- * name that account, and that the work done after answering finishes. They
- * read the one record per request or scheduled run that the deployed Worker
- * writes to Workers Logs (`trail-record-exporter.ts` in
- * `@pkgs/observability-runtime-shared-ts`), so they prove the trail end to end
- * rather than that a token is accepted. Used by
- * `specs/runtime/request-records.feature` and `serving-people.feature`
+ * which environment it came from, and that the requests which need an
+ * account name that account. They read what the deployed app has already
+ * written to Tempo, so they prove the pipeline end to end rather than that a
+ * token is accepted. Used by `specs/runtime/request-records.feature`
  * (`apps/product-ts/tests/steps/traces.steps.ts`).
  */
-import {
-  queryWorkersLogs,
-  type WorkersLogsAccess,
-  type WorkersLogsEvent,
-  type WorkersLogsFilter,
-} from '@pkgs/observability-cli-shared-ts/workers-logs';
+import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import { PROBE_ENVIRONMENT } from '@pkgs/observability-root-shared-ts/deployment-environment';
+import { readEnvironmentSpanSources } from './app-trace-probe';
 
-/** Where the deployed Worker's trail is kept, and which Worker it is. */
-export type TrailAccess = WorkersLogsAccess & { readonly service: string };
+export type TrailAccess = {
+  readonly tempoUrl: string;
+  readonly tempoUser: string;
+  readonly tempoToken: string;
+};
 
 export type TrailWindow = {
   readonly nowMs: number;
   readonly lookbackMs: number;
 };
 
-/** The fields of a trail record, as the Worker logs them. */
-export const TRAIL_FIELD = {
-  trail: 'trail',
-  traceId: 'traceId',
-  environment: 'environment',
-  status: 'status',
-  statusCode: 'statusCode',
-  route: 'route',
-  userId: 'userId',
-} as const;
+const SEARCH_LIMIT = 50;
 
-/** The trail of the scheduled run that delivers the app's after-work. */
-const DRAIN = 'outbox.drain';
-/** The trail of a request the Worker answered. */
-const REQUEST = 'worker.fetch';
 /** Routes that only answer someone the app knows. */
-const SIGNED_IN_ROUTES = '/api/query,/api/mutations';
+const SIGNED_IN_ROUTES = '/api/(query|mutations)';
 
-function eq(key: string, value: string | number): WorkersLogsFilter {
-  return {
-    key,
-    operation: 'eq',
-    type: typeof value === 'number' ? 'number' : 'string',
-    value,
-  };
+function authorization(access: TrailAccess): string {
+  return `Basic ${btoa(`${access.tempoUser}:${access.tempoToken}`)}`;
 }
 
-function isTrail(name?: string): WorkersLogsFilter {
-  return name === undefined
-    ? { key: TRAIL_FIELD.trail, operation: 'exists', type: 'string' }
-    : eq(TRAIL_FIELD.trail, name);
+function bounds(window: TrailWindow): string {
+  const end = Math.ceil(window.nowMs / 1000);
+  const start = Math.floor((window.nowMs - window.lookbackMs) / 1000);
+  return `start=${String(start)}&end=${String(end)}`;
 }
 
-async function trail(
+async function getJson(
+  http: HttpClient,
   access: TrailAccess,
-  queryId: string,
-  window: TrailWindow,
-  filters: readonly WorkersLogsFilter[]
-) {
-  return queryWorkersLogs(access, {
-    queryId,
-    service: access.service,
-    range: {
-      startMs: window.nowMs - window.lookbackMs,
-      endMs: window.nowMs,
-    },
-    filters,
-  });
+  path: string
+): Promise<unknown> {
+  const response = await http.fetch(
+    `${access.tempoUrl.replace(/\/$/, '')}${path}`,
+    { headers: { Authorization: authorization(access) } }
+  );
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(
+      `Tempo answered ${String(response.status)} for ${path.split('?')[0]}`
+    );
+  }
+  return response.json();
 }
 
-/** What a trail record says, read from the event Workers Logs kept. */
-export function recordOf(
-  event: WorkersLogsEvent
-): Readonly<Record<string, unknown>> {
-  return event.source ?? {};
+type SearchBody = {
+  readonly traces?: readonly {
+    readonly startTimeUnixNano?: string;
+    readonly traceID?: string;
+    readonly rootServiceName?: string;
+    readonly rootTraceName?: string;
+  }[];
+};
+
+async function search(
+  http: HttpClient,
+  access: TrailAccess,
+  find: { readonly query: string; readonly window: TrailWindow }
+): Promise<NonNullable<SearchBody['traces']>> {
+  const body = (await getJson(
+    http,
+    access,
+    `/api/search?q=${encodeURIComponent(find.query)}&${bounds(find.window)}&limit=${String(SEARCH_LIMIT)}`
+  )) as SearchBody;
+  return body.traces ?? [];
 }
 
 /**
- * The fields one kept record carries, for a failure message: what was found
- * instead of what was expected, without the values.
+ * How long ago the newest scheduled outbox drain of this environment started,
+ * or null when there is none in the window. The drain runs every minute with
+ * no one using the app, so silence means the trail stopped, not that it was
+ * quiet.
  */
-export function recordShape(events: readonly WorkersLogsEvent[]): string {
-  const event = events[0];
-  if (event === undefined) return 'no records';
-  return JSON.stringify({
-    top: Object.keys(event).sort(),
-    source: Object.keys(recordOf(event)).sort(),
+export async function newestTrailAgeMs(
+  http: HttpClient,
+  access: TrailAccess,
+  input: { readonly environment: string } & TrailWindow
+): Promise<number | null> {
+  const traces = await search(http, access, {
+    query: `{ name = "outbox.drain" && resource.deployment.environment.name = ${JSON.stringify(input.environment)} }`,
+    window: input,
   });
+  const starts = traces
+    .map((trace) => Number(trace.startTimeUnixNano ?? 0) / 1_000_000)
+    .filter((ms) => ms > 0);
+  return starts.length === 0 ? null : input.nowMs - Math.max(...starts);
 }
 
-/**
- * The fields of the Worker's newest events, whatever they are, for a failure
- * message: when no trail record is found, whether the Worker logged anything
- * and under which names.
- */
-export async function trailSample(
+/** The environment names the trail currently holds records for. */
+export async function trailEnvironments(
+  http: HttpClient,
   access: TrailAccess,
   window: TrailWindow
-): Promise<string> {
-  const found = await trail(access, 'trail-sample', window, []);
-  const records = found.events.filter(
-    (event) => recordOf(event)[TRAIL_FIELD.trail] !== undefined
+): Promise<readonly string[]> {
+  const body = (await getJson(
+    http,
+    access,
+    `/api/v2/search/tag/${encodeURIComponent('resource.deployment.environment.name')}/values?${bounds(window)}`
+  )) as { readonly tagValues?: readonly { readonly value?: unknown }[] };
+  return (body.tagValues ?? [])
+    .map((entry) => entry.value)
+    .filter((value): value is string => typeof value === 'string');
+}
+
+/** Small trace references identifying who emitted an unowned environment label. */
+export async function trailEnvironmentSources(
+  http: HttpClient,
+  access: TrailAccess,
+  input: { readonly environment: string } & TrailWindow
+) {
+  const traces = await search(http, access, {
+    query: `{ resource.deployment.environment.name = ${JSON.stringify(input.environment)} }`,
+    window: input,
+  });
+  const found = await Promise.all(
+    traces.slice(0, 3).map(async (trace) => {
+      if (trace.traceID === undefined) return [];
+      return readEnvironmentSpanSources(http, {
+        ...access,
+        nowMs: input.nowMs,
+        environment: input.environment,
+        traceId: trace.traceID,
+      });
+    })
   );
-  return `${String(found.count)} events, newest ${recordShape(found.events)}; newest trail record ${recordShape(records)}`;
-}
-
-/** How long ago the newest record of this environment began, or null when there is none. */
-export async function newestTrailAgeMs(
-  access: TrailAccess,
-  input: { readonly environment: string; readonly name?: string } & TrailWindow
-): Promise<number | null> {
-  const found = await trail(access, 'trail-newest', input, [
-    isTrail(input.name),
-    eq(TRAIL_FIELD.environment, input.environment),
-  ]);
-  const newest = Math.max(0, ...found.events.map((event) => event.timestamp));
-  return newest === 0 ? null : input.nowMs - newest;
-}
-
-/** The record of one request, found by the trace id it was sent with. */
-export async function findTrailRecord(
-  access: TrailAccess,
-  input: { readonly traceId: string } & TrailWindow
-): Promise<Readonly<Record<string, unknown>> | null> {
-  const found = await trail(access, 'trail-record', input, [
-    isTrail(REQUEST),
-    eq(TRAIL_FIELD.traceId, input.traceId),
-  ]);
-  const event = found.events[0];
-  return event === undefined ? null : recordOf(event);
+  return found.flat();
 }
 
 /**
- * Records that name an environment no deployment owns, with the service and
- * version that wrote them. A record under one would be missed by every
- * per-environment check.
+ * Environment names that no deployment owns. A record under one would be
+ * missed by every per-environment query, dashboard and objective.
  */
-export async function unownedTrailRecords(
-  access: TrailAccess,
-  input: { readonly deployed: readonly string[] } & TrailWindow
-) {
-  const known = [...new Set([...input.deployed, PROBE_ENVIRONMENT])];
-  const found = await trail(access, 'trail-unowned-environments', input, [
-    isTrail(),
-    {
-      key: TRAIL_FIELD.environment,
-      operation: 'not_in',
-      type: 'string',
-      value: known.join(','),
-    },
-  ]);
-  return found.events.slice(0, 3).map((event) => {
-    const record = recordOf(event);
-    return {
-      environment: record[TRAIL_FIELD.environment] ?? null,
-      trail: record[TRAIL_FIELD.trail],
-      traceId: record[TRAIL_FIELD.traceId],
-      version: event.$workers?.scriptVersion?.id,
-    };
-  });
+export function unknownEnvironments(
+  found: readonly string[],
+  deployed: readonly string[]
+): readonly string[] {
+  const known = new Set([...deployed, PROBE_ENVIRONMENT]);
+  return found.filter((name) => !known.has(name)).sort();
 }
 
 export type SignedInRequests = {
@@ -179,30 +161,21 @@ export type SignedInRequests = {
  * the team cannot go from a person to what happened to them.
  */
 export async function signedInRequests(
+  http: HttpClient,
   access: TrailAccess,
   input: { readonly environment: string } & TrailWindow
 ): Promise<SignedInRequests> {
-  const base: readonly WorkersLogsFilter[] = [
-    isTrail(REQUEST),
-    eq(TRAIL_FIELD.environment, input.environment),
-    {
-      key: TRAIL_FIELD.route,
-      operation: 'in',
-      type: 'string',
-      value: SIGNED_IN_ROUTES,
-    },
-    eq(TRAIL_FIELD.statusCode, 200),
-  ];
+  const base = `name = "http.server.request" && resource.deployment.environment.name = ${JSON.stringify(input.environment)} && span.http.route =~ ${JSON.stringify(SIGNED_IN_ROUTES)} && span.http.response.status_code = 200`;
   const [answered, named] = await Promise.all([
-    trail(access, 'trail-signed-in', input, base),
-    trail(access, 'trail-signed-in-named', input, [
-      ...base,
-      { key: TRAIL_FIELD.userId, operation: 'exists', type: 'string' },
-    ]),
+    search(http, access, { query: `{ ${base} }`, window: input }),
+    search(http, access, {
+      query: `{ ${base} && span.user.id != nil }`,
+      window: input,
+    }),
   ]);
   return {
-    answered: answered.count,
-    nameless: Math.max(0, answered.count - named.count),
+    answered: answered.length,
+    nameless: Math.max(0, answered.length - named.length),
   };
 }
 
@@ -220,16 +193,17 @@ export type BackgroundWork = {
  * while no one used the one thing it was blocking.
  */
 export async function backgroundWork(
+  http: HttpClient,
   access: TrailAccess,
   input: { readonly environment: string } & TrailWindow
 ): Promise<BackgroundWork> {
-  const base = [isTrail(DRAIN), eq(TRAIL_FIELD.environment, input.environment)];
+  const base = `name = "outbox.drain" && resource.deployment.environment.name = ${JSON.stringify(input.environment)}`;
   const [runs, failed] = await Promise.all([
-    trail(access, 'trail-background-work', input, base),
-    trail(access, 'trail-background-work-failed', input, [
-      ...base,
-      eq(TRAIL_FIELD.status, 'error'),
-    ]),
+    search(http, access, { query: `{ ${base} }`, window: input }),
+    search(http, access, {
+      query: `{ ${base} && status = error }`,
+      window: input,
+    }),
   ]);
-  return { runs: runs.count, failed: failed.count };
+  return { runs: runs.length, failed: failed.length };
 }
