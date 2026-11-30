@@ -127,7 +127,7 @@ describe('GameMenuScreen', () => {
   });
 
   // regression: game-menu-history-row-styled-apart
-  test("wide: history has the same card style as play", () => {
+  test('wide: history has the same card style as play', () => {
     const view = threeChoices(1440);
     const history = view.getByTestId('choice-history');
     expect(history.className).toBe(view.getByTestId('choice-find').className);

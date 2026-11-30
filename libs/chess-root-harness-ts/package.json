@@ -30,11 +30,11 @@
   },
   "dependencies": {
     "@libs/account-privacy-harness-ts": "workspace:*",
+    "@libs/chess-game-shared-ts": "workspace:*",
     "@libs/chess-puzzle-harness-ts": "workspace:*",
     "@libs/chess-puzzle-shared-ts": "workspace:*",
     "@libs/chess-root-client-ts": "workspace:*",
     "@libs/chess-rules-shared-ts": "workspace:*",
-    "@libs/chess-game-shared-ts": "workspace:*",
     "@libs/game-matchmaking-harness-ts": "workspace:*",
     "@libs/game-session-harness-ts": "workspace:*",
     "@libs/harness-ts": "workspace:*",
