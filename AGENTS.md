@@ -17,7 +17,9 @@ Keep living competitor research with its product area. Follow the [market resear
 
 ## Hard Rules
 
-- **P0: CI duration is a release requirement.** Follow the [hosted duration budgets](docs/CI_REQUIREMENTS.md#hosted-duration-budgets). Use successful creation-to-verdict p95 and report failures and cancellations alongside it. Evaluate wall-clock impact before changing a workflow, dependency or test. Keep the PR gate first-party, fast, affected, cached and fail-fast: it is the only gate before production. Put integration, critical journeys, full matrices and deep audits in Nightly; Release verifies nothing again. Stop outstanding checks at the ceiling and record the incomplete verdict. Hold a change that risks a ceiling until it fits or the owner accepts the measured trade-off.
+- **Continuous delivery has no exceptions.** Follow [the mandatory practices and compliance audit](docs/CD_PRACTICES.md). Earlier accepted-risk stage decisions are not waivers. Unverified criteria remain noncompliant; never report full compliance from policy text or a subset of passing checks.
+
+- **P0: CI duration is a release requirement.** Follow the [hosted duration budgets](docs/CI_REQUIREMENTS.md#hosted-duration-budgets). Use successful creation-to-verdict p95 and report failures and cancellations alongside it. Evaluate wall-clock impact before changing a workflow, dependency or test. Keep checks first-party, affected, cached and fail-fast. Meet the [delivery requirements](docs/CD_PRACTICES.md) within those budgets; do not omit deployability checks to fit. Stop outstanding checks at the ceiling and record the incomplete verdict. Hold a change that risks a ceiling until it fits.
 
 
 - **We never test manually. Ever.** Automated verification under the [CI stage policy](docs/CI_STAGE_POLICY.md) is the release decision; nothing is verified by hand — no click-through, no QA pass, no "tested locally". Running the app is for building and debugging, never evidence; if you want to look at it to know a change works, write the missing verification, and if no verification can reach the behavior, change the product until one can. Exploratory tests are property- or model-based (`assertProperty` from `@pkgs/property-shared-ts` only; `fc.commands` models; `@pkgs/harness-root-shared-ts` systems; Quint models for product subs — no product random walks). Every bug found gets its literal failing input pinned as an example test marked `// regression: <bug-id>` plus its own file `libs/tools-harness-ts/goal/known-bugs/<bug-id>.json` (`summary`, `regressionTest`). No skipped / `.only` / `.todo` / `.if` / `.failing` tests, no `--pass-with-no-tests`, no retries. Tests run in-process on virtual time and are fast. Policy: [`README.md`](README.md#correctness-machinery).
@@ -49,7 +51,7 @@ Keep living competitor research with its product area. Follow the [market resear
 - **Concurrent worktrees never share a hot file.** Many agents work at once, so nothing they routinely add to is one shared file. A register is a directory with one file per entry (`libs/tools-harness-ts/goal/known-bugs/<bug-id>.json`); a list of local modules is discovered from the filesystem (`tests/<kind>/index.ts` loads every `*.steps.ts` / `*.binding.ts`); output derived from sources (step catalogs, the Lingui catalog `messages.po` and its compiled `messages.ts`) is gitignored and written by `bun install` (`postinstall` → `bun run generate`), never committed; numbers measured from the workspace (the CI load in `docs/CI_REQUIREMENTS.md`) are printed by their script, not pasted into a document. A derived file that has to stay committed (`bun.lock`, the Biome scope slices) gets a rule in `libs/tools-harness-ts/scripts/generated-conflicts.ts`, so `bun run git-sync` rebuilds it on a merge conflict instead of anyone merging it by hand.
 
 
-- **No git hooks.** Do not add a `pre-commit`, `pre-push`, `core.hooksPath`, Husky, or any other git hook. Every change to `main` requires a pull request under the [git hygiene policy](README.md#git-hygiene). Verify PR is the only gate; Release ships what merged ([`README.md`](README.md#correctness-machinery)).
+- **No git hooks.** Do not add a `pre-commit`, `pre-push`, `core.hooksPath`, Husky, or any other git hook. Every change to `main` requires a pull request under the [git hygiene policy](README.md#git-hygiene). The [delivery requirements](docs/CD_PRACTICES.md) govern verification before production.
 
 - **Pull requests merge themselves when CI is green.** There is no human review; Verify PR is the merge gate and the release gate. [CI stage policy](docs/CI_STAGE_POLICY.md) assigns the remaining checks to Nightly. The contract:
   - Branch from fresh `origin/main`. One task is one small PR; never bundle unrelated changes.
@@ -57,7 +59,7 @@ Keep living competitor research with its product area. Follow the [market resear
   - The PR title is the squash commit's subject (Conventional Commits); the body is its message. Write both for a future reader of `git log`.
   - Resolve every review conversation by fixing the code or replying with the reason; never dismiss one.
   - Never push to `main`, never force-push a branch with an open PR, never `--admin`, never merge a red or pending PR by hand.
-  - Merge `main` into the PR only to resolve a conflict or to pick up a required change. The agent that owns the PR resolves conflicts and repairs failing checks.
+  - Merge `main` into the PR to satisfy current-main verification, resolve a conflict, or pick up a required change. Auto-merge does not update the branch. The agent that owns the PR refreshes stale verification, resolves conflicts, and repairs failing checks.
   - Apply merge holds according to [Git hygiene](README.md#merge-holds). Routine workflow edits follow the same auto-merge path as product code.
 
 - **Never patch dependencies.** No `bun patch`, `patch-package`, `pnpm patch`, `patches/` directory, or `patchedDependencies` / `resolutions` field. Work around a third-party bug in our code or accept it.
@@ -326,8 +328,9 @@ Five workflows, one contract each. Details:
   behind a release (`libs/infra-server-ts/scripts/rollback.ts`); the version
   ids are in each Release's job summary. Keep the rollback job free of the
   workspace: no setup action, no install. `bun health` and `bun deploy` dispatch their workflows and block
-  on the verdict; `bun health:local` and `bun deploy:local` run that work on
-  this machine.
+  on the verdict. `bun health:local` runs Health locally; `bun deploy:local`
+  is the guarded Release workflow runner and refuses local execution before
+  credentials or deployment tasks start.
 - **Five workflow entry points**: Verify PR, Verify Nightly, Release, Infra and Health. Prove a change to deploy, infra,
   secrets, Workers or `health` with its unit tests and, where it reads live
   state, a Health dispatch on the branch (`gh workflow run health.yml --ref

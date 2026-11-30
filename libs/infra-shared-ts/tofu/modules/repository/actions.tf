@@ -35,12 +35,11 @@ resource "github_repository_environment" "this" {
   repository          = github_repository.this.name
   environment         = each.value
   wait_timer          = 0
-  can_admins_bypass   = true
+  can_admins_bypass   = false
   prevent_self_review = false
-  # No reviewers: Release ships every push to main unattended. An environment
-  # in main_only_environments accepts deployments from `main` alone, so a
-  # workflow on another branch can never take its OIDC subject
-  # (`environment:production`).
+  # No reviewers: Release ships unattended. Main-only admission protects this
+  # environment; secret-store OIDC trust and roles are separate controls.
+  # Their current gap is recorded in docs/CD_PRACTICES.md.
   dynamic "deployment_branch_policy" {
     for_each = contains(var.main_only_environments, each.value) ? [true] : []
     content {

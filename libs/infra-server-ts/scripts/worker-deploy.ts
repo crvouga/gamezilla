@@ -28,6 +28,7 @@ import type {
 import { renderWranglerConfig } from '@libs/infra-shared-ts/wrangler';
 import { requireConfiguredIdentity } from '@libs/product-brand-shared-ts/identity-input';
 import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
+import { SMOKE_PROBE_TIMEOUT_MS } from '../src/release-health';
 import {
   currentVersionId,
   goLive,
@@ -134,7 +135,7 @@ function releasePorts(accountId: string): ReleasePorts {
     probe: async (url) => {
       try {
         const response = await fetch(url, {
-          signal: AbortSignal.timeout(10_000),
+          signal: AbortSignal.timeout(SMOKE_PROBE_TIMEOUT_MS),
         });
         if (response.status !== 200) return false;
         const body = (await response.json()) as { status?: unknown };

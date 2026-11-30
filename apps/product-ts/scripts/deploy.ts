@@ -16,6 +16,7 @@
  */
 import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { requireReleaseWorkflow } from '@libs/infra-server-ts/release-context';
 import {
   activeEnvFile,
   goLiveAppWorker,
@@ -88,6 +89,7 @@ assert.ok(
   'product-worker: deploy.ts takes `upload` or `go-live`',
   { phase }
 );
+requireReleaseWorkflow(process.env);
 const commitHash = resolveCommitHash();
 const env = activeEnvFile();
 const secrets = { ...(await workerSecrets()), BUILD_SHA: commitHash };

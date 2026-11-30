@@ -1,0 +1,4 @@
+{
+  "summary": "Automatic rollback reported that it restored a previous Worker version without probing health after rollback, concealing a failed recovery.",
+  "regressionTest": "libs/infra-server-ts/tests/worker-release.test.ts"
+}
