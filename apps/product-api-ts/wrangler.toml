@@ -23,6 +23,14 @@ class_name = "MetricAggregateDurableObject"
 tag = "v2-app-metric-aggregate"
 new_sqlite_classes = ["MetricAggregateDurableObject"]
 
+[[durable_objects.bindings]]
+name = "TOPIC"
+class_name = "TopicDurableObject"
+
+[[migrations]]
+tag = "v3-app-topic"
+new_sqlite_classes = ["TopicDurableObject"]
+
 [triggers]
 crons = ["*/1 * * * *"]
 

@@ -5,6 +5,7 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import type { Logger } from '@pkgs/logger-shared-ts/logger';
 import { createAedesPubSub } from '@pkgs/pubsub-aedes-shared-ts/create-aedes-pubsub';
 import { createEmqxPubSub } from '@pkgs/pubsub-emqx-shared-ts/create-emqx-pubsub';
+import { createWebSocketPubSub } from '@pkgs/pubsub-root-shared-ts/create-websocket-pubsub';
 import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
 import { iotWireTopic } from '@pkgs/pubsub-root-shared-ts/wire-topic';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
@@ -56,6 +57,13 @@ export type ClientPubSubArgs = SyncPubSubArgs | ObservationPubSubArgs;
 
 export function createClientPubSub(args: ClientPubSubArgs): PubSub {
   if ('clientIdPrefix' in args) return createObservationPubSub(args);
+  if (new URL(args.url).pathname === '/api/pubsub/connect') {
+    return createWebSocketPubSub({
+      ...args,
+      connect: (url, protocols) => new WebSocket(url, protocols),
+      auth: () => fetchPubSubToken(args),
+    });
+  }
   const deviceId = args.auth.getDeviceId() ?? 'device';
   const loopback = args.url.startsWith('ws:');
   const createPubSub = loopback ? createAedesPubSub : createEmqxPubSub;
@@ -87,6 +95,11 @@ export type ObservationPubSubArgs = {
 };
 
 export function createObservationPubSub(input: ObservationPubSubArgs) {
+  if (new URL(input.url).pathname === '/api/pubsub/connect')
+    return createWebSocketPubSub({
+      ...input,
+      connect: (url, protocols) => new WebSocket(url, protocols),
+    });
   const createPubSub = input.url.startsWith('ws:')
     ? createAedesPubSub
     : createEmqxPubSub;

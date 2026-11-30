@@ -75,6 +75,8 @@ export type ApiWorkerEnv = {
   /** A simulated GitHub's address; unset wherever GitHub itself is meant. */
   FEEDBACK_GITHUB_API_ORIGIN?: string;
   ROOM?: RoomNamespace;
+  /** Realtime topics are hibernating objects in the same application Worker. */
+  TOPIC?: RoomNamespace;
   /** Absent in the localhost stack, whose API processes export directly. */
   METRIC_AGGREGATE?: MetricAggregateNamespace;
   /**

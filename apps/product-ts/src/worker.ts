@@ -8,6 +8,7 @@ import type {
 export {
   MetricAggregateDurableObject,
   RoomServerDurableObject,
+  TopicDurableObject,
 } from '@apps/product-api-ts/room';
 export { RoomStorageArchive } from './room-storage-archive';
 

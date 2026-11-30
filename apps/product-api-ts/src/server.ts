@@ -15,8 +15,13 @@ import {
   countedBugReportSend,
   handleRootBugReport,
 } from './root-bug-report-boot';
+import { forwardTopicUpgrade } from './topic-durable-object';
 
-export { MetricAggregateDurableObject, RoomServerDurableObject } from './room';
+export {
+  MetricAggregateDurableObject,
+  RoomServerDurableObject,
+  TopicDurableObject,
+} from './room';
 
 export default {
   async fetch(
@@ -25,6 +30,8 @@ export default {
     ctx: ExecutionContext
   ): Promise<Response> {
     const { pathname } = new URL(request.url);
+    if (pathname === '/api/pubsub/connect')
+      return forwardTopicUpgrade(request, env);
     if (pathname === BUG_REPORT_PATH && request.method === 'POST')
       return countedBugReportSend(request, env, ctx);
     if (

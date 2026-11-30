@@ -44,6 +44,14 @@ tag = "v3-app-room-transfer"
 tag = "v4-app-metric-aggregate"
 new_sqlite_classes = ["MetricAggregateDurableObject"]
 
+[[durable_objects.bindings]]
+name = "TOPIC"
+class_name = "TopicDurableObject"
+
+[[migrations]]
+tag = "v5-app-topic"
+new_sqlite_classes = ["TopicDurableObject"]
+
 [triggers]
 # Replace the stalled production registration without changing its cadence.
 crons = ["* * * * *"]
