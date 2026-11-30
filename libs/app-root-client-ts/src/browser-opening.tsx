@@ -21,8 +21,8 @@ export const useBrowserOpening = (): Opening | null =>
 
 /**
  * The document shows only the app's canvas. The app stays hidden until its
- * first route or recovery has settled and its fonts have loaded, then appears
- * in one frame: no interim layout is ever drawn, so nothing can shift.
+ * first route or recovery has settled and the faces it asks for have answered,
+ * then appears in one frame: no interim layout is ever drawn, so nothing can shift.
  */
 export function BrowserOpening(props: {
   readonly root: HTMLElement;

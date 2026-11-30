@@ -50,6 +50,26 @@ describe('application Worker dispatch', () => {
     }
   });
 
+  test('robots.txt is a crawler policy, not the application document', async () => {
+    const env: AppWorkerEnv = {
+      ASSETS: {
+        fetch: async () => {
+          throw new Error('robots.txt reached the SPA');
+        },
+      },
+    };
+    const response = await worker.fetch(
+      new Request('https://app.example.test/robots.txt'),
+      env,
+      context
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe(
+      'text/plain; charset=utf-8'
+    );
+    expect(await response.text()).toBe('User-agent: *\nAllow: /\n');
+  });
+
   test('API navigation reaches the API handler instead of the SPA fallback', async () => {
     const env: AppWorkerEnv = {
       ASSETS: {

@@ -90,12 +90,13 @@ export const NIGHTLY_SUITES = {
     nightlyScope: 'whole',
   },
   performance: {
-    summary: 'Hot-path benchmarks',
+    summary: 'Hot-path benchmarks and the production Lighthouse audit',
     tasks: [
       '@pkgs/room-root-harness-ts#bench',
       '@pkgs/sync-engine-harness-ts#bench',
       '@libs/pong-harness-ts#bench',
       '@pkgs/sql-root-shared-ts#perf',
+      '@apps/product-ts#lighthouse',
     ],
     deadlineSeconds: 1800,
     shards: 1,

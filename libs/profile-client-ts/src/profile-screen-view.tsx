@@ -3,14 +3,13 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
-import { H2 } from '@pkgs/ui-root-client-ts/heading';
 import { SquarePenIcon } from '@pkgs/ui-root-client-ts/icons';
 import { SettingsArt, ThemeArt } from '@pkgs/ui-root-client-ts/illustration';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import { ProfileScreenLayout } from '@pkgs/ui-root-client-ts/profile-screen-layout';
 import { Skeleton } from '@pkgs/ui-root-client-ts/skeleton';
-import { StackHorizontal, StackVertical } from '@pkgs/ui-root-client-ts/stack';
+import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { P } from '@pkgs/ui-root-client-ts/text';
 import type { JSX } from '@solidjs/web';
 import { Match, Show, Switch } from 'solid-js';
@@ -205,15 +204,24 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         </>
       }
       identityActions={
-        <Button
-          title={t`Edit profile`}
-          intent="neutral"
-          variant="outline"
-          size="sm"
-          icon={SquarePenIcon}
-          onClick={() => props.onEditProfile()}
-          dataSet={{ testid: Handles.profileEdit }}
-        />
+        <StackHorizontal wrap gap="sm">
+          <Button
+            title={t`Edit profile`}
+            intent="neutral"
+            variant="outline"
+            icon={SquarePenIcon}
+            onClick={() => props.onEditProfile()}
+            dataSet={{ testid: Handles.profileEdit }}
+          />
+          <Button
+            title={t`Change avatar`}
+            dataSet={{ testid: 'profile-change-avatar' }}
+            icon={ThemeArt}
+            intent="neutral"
+            variant="ghost"
+            onClick={props.onChangeAvatar}
+          />
+        </StackHorizontal>
       }
       rail={
         <>
@@ -231,21 +239,6 @@ export function ProfileScreenView(props: ProfileScreenViewProps): JSX.Element {
         </>
       }
     >
-      <StackVertical gap="sm">
-        <H2 size="navigationTitle">
-          <Trans>Quick actions</Trans>
-        </H2>
-        <StackHorizontal wrap gap="sm">
-          <Button
-            title={t`Change avatar`}
-            dataSet={{ testid: 'profile-change-avatar' }}
-            icon={ThemeArt}
-            intent="neutral"
-            variant="outline"
-            onClick={props.onChangeAvatar}
-          />
-        </StackHorizontal>
-      </StackVertical>
       {props.matchActivity}
       {props.friendsPlaying}
     </ProfileScreenLayout>

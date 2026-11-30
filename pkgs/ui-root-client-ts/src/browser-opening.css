@@ -23,6 +23,8 @@ html {
 }
 
 .startup-shell {
+  align-items: center;
+  display: flex;
   font-family: var(
     --ui-font-sans,
     "Nunito Sans Variable",
@@ -30,11 +32,18 @@ html {
     sans-serif
   );
   font-size: var(--ui-text-body-size);
+  justify-content: center;
   line-height: var(--ui-text-body-leading);
   inset: 0;
   padding: env(safe-area-inset-top) var(--ui-space-lg)
     env(safe-area-inset-bottom);
   position: fixed;
+}
+
+.startup-shell-name {
+  font-size: var(--ui-font-size-xl);
+  font-weight: var(--ui-font-weight-bold);
+  margin: 0;
 }
 
 .startup-shell-failed {
