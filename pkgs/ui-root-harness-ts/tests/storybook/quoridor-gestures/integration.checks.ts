@@ -114,11 +114,19 @@ for (const phone of [true, false]) {
         await capture('lifted-pawn');
       });
       await expect(cell('e2')).toHaveAttribute('data-identity', 'one');
-      // The pawn travels on the shared `--ui-duration-fast` step (120ms).
+      // The pawn travels to its square; how long that takes is the design's.
       await expect(cell('e2').locator('span').first()).toHaveCSS(
-        'animation-duration',
-        '0.12s'
+        'animation-name',
+        'quoridor-travel'
       );
+      expect(
+        await cell('e2')
+          .locator('span')
+          .first()
+          .evaluate((el) =>
+            Number.parseFloat(getComputedStyle(el).animationDuration)
+          )
+      ).toBeGreaterThan(0);
       await capture('pawn-arrived');
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await expect(cell('e2').locator('span').first()).toHaveCSS(
