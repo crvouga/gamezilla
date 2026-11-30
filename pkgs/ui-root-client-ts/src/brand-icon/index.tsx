@@ -3,8 +3,21 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import { dynamic, type JSX } from '@solidjs/web';
-import type { BrandIconName } from '../brand-icon-registry';
-import { BRAND_ICON_REGISTRY } from '../brand-icon-registry';
+import type { Component } from 'solid-js';
+import {
+  AppleBrandLogo,
+  type BrandIconSvgProps,
+  DevIdpBrandLogo,
+  GoogleBrandLogo,
+} from '../brand-logos/index';
+
+const BRAND_ICON_REGISTRY = {
+  google: GoogleBrandLogo,
+  apple: AppleBrandLogo,
+  dev: DevIdpBrandLogo,
+} as const satisfies Record<string, Component<BrandIconSvgProps>>;
+
+export type BrandIconName = keyof typeof BRAND_ICON_REGISTRY;
 
 export type BrandIconProps = {
   name: BrandIconName;
