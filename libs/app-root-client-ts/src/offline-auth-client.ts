@@ -47,7 +47,7 @@ export function createOfflineAuthClient(
       requireOnline(() => inner.requestEmailLink(email, options)),
     signInWithEmailLink: (link) =>
       requireOnline(() => inner.signInWithEmailLink(link)),
-    signOut: () => requireOnline(() => inner.signOut()),
+    signOut: () => inner.signOut(),
     signOutEverywhere: () => requireOnline(() => inner.signOutEverywhere()),
     listIdentities: () => requireOnline(() => inner.listIdentities()),
     prepareLink: () => requireOnline(() => inner.prepareLink()),

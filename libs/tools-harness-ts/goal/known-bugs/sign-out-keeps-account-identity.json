@@ -1,0 +1,4 @@
+{
+  "summary": "Signing out with a saved product session but no confirmed provider session cleared the bearer before the bridge could recognize an account transition, leaving the old account's database and sidebar identity active. The offline auth wrapper also prevented the provider from clearing its persisted bearer. Sign-out now leaves the account locally before remote revocation, invalidates pending identity refreshes, and always permits local provider teardown.",
+  "regressionTest": "libs/app-root-client-ts/tests/sign-out-identity.test.tsx"
+}

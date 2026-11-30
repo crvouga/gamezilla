@@ -6,6 +6,7 @@ import { dismissDialogOutcome } from '@pkgs/ui-testing-root-shared-ts/dismiss-di
 import type { Driver } from '@pkgs/ui-testing-root-shared-ts/driver';
 import {
   atTabShell,
+  check,
   expectVisible,
   JOURNEY_WAIT_MS,
   openTab,
@@ -14,6 +15,12 @@ import {
 
 export async function signOut(ui: Driver): Promise<void> {
   await atTabShell(ui);
+  await openTab(ui, Handles.tabProfile);
+  await expectVisible(ui, Handles.profileDisplayUsername);
+  const previousName = (
+    await ui.get(Handles.profileDisplayUsername).text()
+  )?.trim();
+  check(!!previousName, 'the account has no displayed name before sign-out');
   await openGlobalMenu(ui, Handles.globalMenuAccount, JOURNEY_WAIT_MS);
   await tap(ui, Handles.globalMenuAccount);
   await tap(ui, Handles.accountSignOut);
@@ -24,6 +31,12 @@ export async function signOut(ui: Driver): Promise<void> {
     Handles.authSignOutModal,
     Handles.authSignOutDone,
     { timeoutMs: JOURNEY_WAIT_MS }
+  );
+  await expectVisible(ui, Handles.statusCurrentUser);
+  const accountControl = await ui.get(Handles.statusCurrentUser).text();
+  check(
+    accountControl !== null && !accountControl.includes(previousName),
+    'sign-out still shows the previous account name in the shell'
   );
 }
 
