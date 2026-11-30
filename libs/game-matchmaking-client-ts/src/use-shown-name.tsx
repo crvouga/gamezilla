@@ -2,7 +2,7 @@ import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { usernameText } from '@libs/moderation-shared-ts/display';
 import { t } from '@lingui/core/macro';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 
 /**
  * A person's name as others may see it now, by profile id: their username,

@@ -1,7 +1,7 @@
 import { useModeration } from '@libs/moderation-client-ts/moderation-context';
 import { spaceTitleText } from '@libs/moderation-shared-ts/display';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 
 type LiveTitleRow = { readonly id: string; readonly title: string | null };

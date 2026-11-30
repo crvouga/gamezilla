@@ -488,6 +488,20 @@ describe('game domains', () => {
     ])
       expect(scan(`import x from '${module}';`)).toHaveLength(1);
   });
+  test('a game reads no domain of its own, while the engine hook stays open', () => {
+    for (const module of [
+      '@pkgs/sync-engine-client-ts/create-query',
+      '@pkgs/sync-engine-client-ts/sql-watch',
+    ])
+      expect(scan(`import { createQuery } from '${module}';`)).toEqual([
+        `src/race.ts: imports ${module}, which creates a client read path: a game owns no domain. Games supply contracts (defineGame, defineGameClient, capabilities); the domain belongs in the framework packages (game-session, game-matchmaking, game-puzzle), parameterized by the game`,
+      ]);
+    expect(
+      scan(
+        "import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';"
+      )
+    ).toEqual([]);
+  });
   test('the framework creates the domain', () => {
     expect(
       scan(

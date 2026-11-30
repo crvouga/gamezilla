@@ -1,21 +1,16 @@
 /** @jsxImportSource @solidjs/web */
 
 import { createSubscriptionSignal } from '@pkgs/solid-context-client-ts/subscription-signal';
-import type { Sql } from '@pkgs/sql-root-shared-ts/sql';
 import {
   type Accessor,
   createContext,
-  createMemo,
-  createSignal,
-  onCleanup,
   type ParentProps,
   untrack,
   useContext,
 } from 'solid-js';
 
-import type { SyncEngine, WatchSubscription } from './sync-engine-port';
+import type { SyncEngine } from './sync-engine-port';
 import type { SyncEngineStatus } from './sync-status';
-import { computeWatchQueryIsLoading } from './watch-query-loading';
 
 // `null` is "no provider", so the hook can name the provider to mount.
 const EngineContext = createContext<SyncEngine | null>(null);
@@ -92,56 +87,4 @@ export function useSyncEngine(): SyncEngineApi {
     getStatus: () => engine.status.getSnapshot(),
     paintReady,
   };
-}
-
-export type QueryResult<T> = {
-  /** Current SQLite snapshot (tracked; `[]` until hydrated). */
-  readonly rows: Accessor<readonly T[]>;
-  /** True until the watch has hydrated once (tracked). */
-  readonly isLoading: Accessor<boolean>;
-};
-
-function watchKey(query: Sql<unknown>): string {
-  return `${query.sql}\u0000${JSON.stringify(query.values)}`;
-}
-
-/**
- * Live SQL watch as signals. `query` is an accessor: when its SQL text or
- * parameters change the previous watch is released and a new one attached.
- */
-export function createQuery<T extends Record<string, unknown>>(
-  query: Accessor<Sql<T>>
-): QueryResult<T> {
-  const engine = useSyncEngineInstance();
-  const key = createMemo(() => watchKey(query()));
-  // One watch per key: a changed key releases the watch before it.
-  const watch = createMemo(() => {
-    key();
-    const sub: WatchSubscription<readonly T[]> = untrack(() =>
-      engine.watch(query())
-    );
-    const [changes, setChanges] = createSignal(0);
-    onCleanup(sub.subscribe(() => setChanges((count) => count + 1)));
-    return { sub, changes };
-  });
-  const rows = createMemo(() => {
-    const current = watch();
-    current.changes();
-    return current.sub.getSnapshot();
-  });
-  const hydrated = createMemo(() => {
-    const current = watch();
-    current.changes();
-    return current.sub.getHydrated();
-  });
-
-  const isLoading = createMemo(() =>
-    computeWatchQueryIsLoading({
-      hydrated: hydrated(),
-      rows: rows(),
-      status: engine.status.getSnapshot(),
-    })
-  );
-
-  return { rows, isLoading };
 }

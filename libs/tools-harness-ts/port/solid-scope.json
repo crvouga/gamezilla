@@ -190,6 +190,7 @@
     "pkgs/sql-client-root-client-ts/src/solid.tsx",
     "pkgs/sync-engine-client-ts/src/mutation-client-context.tsx",
     "pkgs/sync-engine-client-ts/src/mutation-client-provider.tsx",
+    "pkgs/sync-engine-client-ts/src/create-query.ts",
     "pkgs/sync-engine-client-ts/src/sync-engine-context.tsx",
     "pkgs/sync-engine-client-ts/tests/solid-bindings.test.tsx",
     "pkgs/tts-root-client-ts/src/solid.tsx",

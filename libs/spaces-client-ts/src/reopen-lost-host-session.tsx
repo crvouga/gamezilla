@@ -2,7 +2,7 @@ import { useMyId } from '@libs/auth-client-ts/use-current-user';
 import { shouldEnterOwnLiveSpace } from '@libs/spaces-shared-ts/reopen-lost-host-session';
 import { isViewerSpaceHost } from '@libs/spaces-shared-ts/resolve-space-presence';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createEffect, createMemo } from 'solid-js';
 import { useSpacePresence } from './public-use-space-presence';
 import { useJoinSpace } from './use-join-space';

@@ -464,6 +464,10 @@ const DOMAIN_MODULES: readonly (readonly [RegExp, string])[] = [
     /^@pkgs\/sync-engine-client-ts\/(mutation-client-context|create-mutation-client)$/,
     'a client write path',
   ],
+  [
+    /^@pkgs\/sync-engine-client-ts\/(create-query|sql-watch)$/,
+    'a client read path',
+  ],
 ];
 
 /**
@@ -471,7 +475,8 @@ const DOMAIN_MODULES: readonly (readonly [RegExp, string])[] = [
  * `defineGameClient`, capabilities — and the framework packages run the
  * domain for every game: sessions, matchmaking, puzzles, catalogues. So a
  * game's source never imports what creates one: mutations, queries, topic
- * maps, tables, subs, outbox consumers, HTTP routes or its own writes.
+ * maps, tables, subs, outbox consumers, HTTP routes or its own reads and
+ * writes.
  */
 export function gameDomainViolations(
   manifest: Manifest,

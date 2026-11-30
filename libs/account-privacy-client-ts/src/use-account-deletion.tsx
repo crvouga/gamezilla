@@ -5,8 +5,8 @@ import { PERMISSION } from '@libs/permissions-shared-ts/permission-catalog';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { Decision } from '@pkgs/permissions-shared-ts/decision';
 import sql from '@pkgs/sql-root-shared-ts/sql';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { useMutationClient } from '@pkgs/sync-engine-client-ts/mutation-client-context';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createMemo, createSignal } from 'solid-js';
 import { privacyDenial } from './privacy-denial';
 

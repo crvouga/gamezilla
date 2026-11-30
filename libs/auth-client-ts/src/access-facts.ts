@@ -6,7 +6,7 @@ import {
 import { resolveHasAuthSession } from '@libs/auth-shared-ts/session-capability';
 import { createSecureStorageItem } from '@pkgs/secure-storage-root-client-ts/solid';
 import sql from '@pkgs/sql-root-shared-ts/sql';
-import { createQuery } from '@pkgs/sync-engine-client-ts/sync-engine-context';
+import { createQuery } from '@pkgs/sync-engine-client-ts/create-query';
 import { type Accessor, createMemo } from 'solid-js';
 import {
   useAccountIdRead,
