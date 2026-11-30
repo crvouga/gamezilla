@@ -34,7 +34,7 @@ export const reopenLichessFile = scenarioAction({
   name: 'reopenLichessFile',
   act: async (s, actor: string = 'alice') => {
     await Promise.resolve(leavePuzzleLoading.act(s, actor));
-    await s.actors.get(actor)?.openLink('/admin/puzzles');
+    await s.actors.get(actor)?.openLink('/admin/puzzles/chess');
     await s.session.waitForIdle();
   },
 });
