@@ -45,7 +45,7 @@ function cellGeometry(page: Page) {
     ) => {
       if (!context) return null;
       context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const metrics = context.measureText(label.textContent ?? '');
+      const metrics = context.measureText(label.textContent);
       return [
         text.top +
           metrics.fontBoundingBoxAscent -
