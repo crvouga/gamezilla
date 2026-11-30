@@ -34,3 +34,28 @@ test('a blocking surface owns focus and exposes the recovery action', async () =
     view.unmount();
   }
 });
+
+// regression: blocking-surface-scroll-unreachable
+test('a blocking surface with nothing focusable inside can still be scrolled by keyboard', async () => {
+  const view = renderUi(() => (
+    <SurfaceStackProvider>
+      <BlockingSurface
+        visible
+        label="Opening checkout"
+        onRequestClose={() => undefined}
+      >
+        <p>Opening payment provider…</p>
+      </BlockingSurface>
+    </SurfaceStackProvider>
+  ));
+  try {
+    const dialog = await screen.findByRole('dialog');
+    const scroller = screen.getByText(
+      'Opening payment provider…'
+    ).parentElement;
+    expect(scroller && dialog.contains(scroller)).toBe(true);
+    expect(scroller?.tabIndex).toBe(0);
+  } finally {
+    view.unmount();
+  }
+});

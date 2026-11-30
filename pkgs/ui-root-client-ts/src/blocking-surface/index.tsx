@@ -16,7 +16,11 @@ export function BlockingSurface(props: {
       onRequestClose={props.onRequestClose}
       dataSet={{ component: 'BlockingSurface' }}
     >
-      <div class="box absolute inset-0 bg-bg overflow-auto p-6">
+      {/* The surface scrolls when its content outgrows the screen; with
+          nothing focusable inside (a loading state), the scroller itself
+          takes keyboard focus so it can still be scrolled, as ScrollView's
+          does. */}
+      <div class="box absolute inset-0 bg-bg overflow-auto p-6" tabindex={0}>
         {props.children}
       </div>
     </ModalRoot>
