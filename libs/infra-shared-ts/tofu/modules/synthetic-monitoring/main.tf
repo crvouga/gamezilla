@@ -13,10 +13,18 @@
 # | api-ready | https://<api>/api/health/ready | 200 "pass": the API and its database answer |
 # | broker    | https://<broker>/mqtt        | the 426 the broker gives a browser about to upgrade to live updates |
 #
+# The opening checks (app-shell, api-ready) run from every probe in `probes`,
+# taking turns: an environment's `every_seconds` is how often the check runs
+# from some probe, so each of two probes runs it every two minutes for a
+# minute-by-minute environment. One place's network trouble then shows as one
+# failing probe rather than the app being down, and the cost stays the same.
+# The broker check runs from the first probe only.
+#
 # The free plan allows 100k API runs a month for the stack (a run is a minute
-# of check time per probe). Production's app-shell and api-ready every minute
-# are 2 x 44.6k in a 31-day month; its broker every ten minutes 4.5k; every
-# other environment's three checks hourly 2.2k: about 96k.
+# of check time per probe). Production's app-shell and api-ready once a
+# minute between both probes are 2 x 44.6k in a 31-day month; its broker
+# every ten minutes 4.5k; every other environment's checks hourly from each
+# probe about 3.7k: about 97k.
 #
 # Stateless: a check's results stay in the metrics backend if it is replaced.
 
@@ -34,9 +42,13 @@ variable "environments" {
   }))
 }
 
-variable "probe" {
-  type        = string
-  description = "The public probe the checks run from."
+variable "probes" {
+  type        = list(string)
+  description = "The public probes the checks run from; the first also checks the broker."
+  validation {
+    condition     = length(var.probes) > 0
+    error_message = "Name at least one probe."
+  }
 }
 
 variable "brand_name" {
@@ -50,6 +62,9 @@ locals {
   # The broker is checked every ten minutes at most: it is the most an
   # environment checked every minute can afford alongside its other checks.
   broker_every_seconds = 600
+  # Synthetic Monitoring runs a check at most once an hour.
+  longest_every_seconds = 3600
+  probes                = length(var.probes)
 
   checks = merge([
     for env, file in var.environments : {
@@ -57,7 +72,8 @@ locals {
         env    = env
         job    = "app-shell-${env}"
         target = "https://${file.hosts.web}/"
-        every  = file.synthetic_monitoring.every_seconds
+        every  = min(file.synthetic_monitoring.every_seconds * local.probes, local.longest_every_seconds)
+        probes = var.probes
         status = [200]
         # The app's own page, not an error page or a parked domain.
         body = "<title>${var.brand_name}</title>"
@@ -69,7 +85,8 @@ locals {
         env    = env
         job    = "api-ready-${env}"
         target = "https://${file.hosts.api}/api/health/ready"
-        every  = file.synthetic_monitoring.every_seconds
+        every  = min(file.synthetic_monitoring.every_seconds * local.probes, local.longest_every_seconds)
+        probes = var.probes
         status = [200]
         # Readiness reads the database (libs/app-root-server-ts/src/health-route.ts).
         body = "\"status\":\"pass\""
@@ -80,6 +97,7 @@ locals {
         job    = "broker-${env}"
         target = "https://${file.hosts.broker}/mqtt"
         every  = max(file.synthetic_monitoring.every_seconds, local.broker_every_seconds)
+        probes = [var.probes[0]]
         # The broker answers a plain request with 426, the answer a browser
         # gets just before it upgrades to live updates: DNS, TLS and the
         # broker itself are up.
@@ -97,7 +115,7 @@ resource "grafana_synthetic_monitoring_check" "http" {
   job       = each.value.job
   target    = each.value.target
   enabled   = true
-  probes    = [data.grafana_synthetic_monitoring_probes.public.probes[var.probe]]
+  probes    = [for probe in each.value.probes : data.grafana_synthetic_monitoring_probes.public.probes[probe]]
   frequency = each.value.every * 1000
   # Long enough to measure a slow answer (the latency objectives' 2.5 s),
   # short enough to fail a hung one.

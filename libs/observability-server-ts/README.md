@@ -192,7 +192,7 @@ value then adds nothing, and never a lifetime total.
 **Slices.** Every rule of an indicator with a `sliceBy` (route group, check,
 probe job) is split by it: each slice burns on its own and is its own alert,
 named in its `slice` annotation, so one broken game, route group or check pages
-while the total still looks healthy. The hourly Health judge counts a run of
+while the total still looks healthy. The daily Health judge counts a run of
 checks bad when any check in it failed, to the same effect.
 
 **Windows.** Every objective is judged over a rolling 7 days: the metrics backend
@@ -205,9 +205,9 @@ cadence allows (`slo-alerts.ts`, `tiersFor`):
 | Cadence | Page (critical) | Ticket (warning) |
 | --- | --- | --- |
 | standard | 3.36x over 1 h and 5 min; 1.4x over 6 h and 30 min | 0.7x over 1 d and 2 h; 1x over 3 d and 6 h |
-| sparse (Health, about hourly) | 10x over 12 h and 4 h | 1x over 3 d and 12 h |
+| sparse (Health) | 10x over 12 h and 4 h | 1x over 3 d and 12 h |
 
-The page tiers are Grafana SLO's fast burn, the ticket tiers its slow burn. No
+The page tiers are the fast burn, the ticket tiers the slow burn. No
 tier asks for more than three quarters of the fastest burn the target allows. A
 policy fires when all its windows burn at least that fast and the longest window
 saw enough traffic to judge (`minimumEventsPerHour`). The policies are written as
@@ -245,7 +245,7 @@ the same files (`companion-alerts.ts`):
 
 **Routing.** Every rule carries `route`, `tier`, `capability` and (for an
 objective) `slo` labels, and annotations with the budget spent and remaining,
-the burn rate, the SLO dashboard, Explore already scoped to the environment's
+the burn rate, the environment's dashboard folder, Explore already scoped to the environment's
 error logs and failed traces, the runbook section and the `bun obs` command.
 `route` is decided by `routeOf`: a critical alert on a objective
 pages (Grafana IRM's paging chain); any other critical alert and every
@@ -259,32 +259,16 @@ the responder's normal and Important mobile notification steps. A registered
 device with OS notification permission is still required. Rules use
 a threshold condition, so each slice of a split rule is its own alert instance.
 
-**Grafana SLO.** Each live objective becomes one `grafana_slo` per environment
-(`slo-grafana.ts` → `grafana-slos.generated.json` → `observability-views/slos.tf`):
-
-| OpenSLO | Grafana SLO |
-| --- | --- |
-| `metadata.displayName`, `spec.description` | name (with the environment), description |
-| the one objective's `target`, rolling `timeWindow` | objective value and window |
-| the indicator's catalog entry | a freeform ratio query (`sloRatioQuery`), grouped by its `sliceBy` |
-| `metadata.labels` `tier` | label `tier` |
-| `spec.service`, `metadata.name`, the entry's owner | labels `service`, `slo`, `owner` |
-| none | folder: the environment's observability folder; alerting: none, the rules above alert |
-
-Grafana SLO has no time slices: its dashboards show the share of good samples,
-and sparse hourly samples draw gaps. The authoritative judge is the hourly
-`health:objectives` job.
-
 An alert reaches a person by two paths from the same policies:
 
-1. **Health job.** The hourly `health:objectives` job on `main` measures each
+1. **Health job.** The daily `health:objectives` job on `main` measures each
    environment through `OBS_PROMETHEUS_URL`, `OBS_PROMETHEUS_USER` and the read
    token `OBS_TEMPO_TOKEN`, judges the 7-day objective (in time slices for the
    checks) and every policy, and fails with the owner, runbook, burn rate,
    remaining budget and command when one fires. No data, an unreachable backend
    or missing credentials fail it with the reason; they never pass.
 2. **Grafana.** While the instance is active, OpenTofu creates the rules in
-   `alert-rules.generated.json` and the SLOs in `grafana-slos.generated.json` in
+   `alert-rules.generated.json` in
    `libs/infra-shared-ts/tofu/modules/observability-views`.
 
 **Every context is watched.** `src/spec-coverage.ts` names, for each bounded
@@ -302,14 +286,13 @@ commit) with a `tier` label, add one entry to `INDICATORS` in
 (`liveMetricBinding`), add its section to `docs/SLO_RUNBOOK.md` and its row to
 `docs/SLO_COVERAGE.md`, then run
 `bun run libs/observability-server-ts/scripts/slo-generate.ts` and commit the
-three generated files. A new live feature also needs its name in
+generated files. A new live feature also needs its name in
 `SYNTHETIC_CHECKS` and an indicator that counts it. The checks follow: every live
 indicator is bound and every binding used; every check is counted by exactly one
 indicator; instruments, labels and values exist; a latency bound is a histogram
 bucket edge; every judged objective has a tier and the right budgeting; rules
 carry owner, severity, route, runbook, command and select their environment;
-generated files equal their generator and no `grafana_slo` exists without an
-objective; every objective has a runbook section.
+generated files equal their generator; every objective has a runbook section.
 
 Metric names are derived from the instrument contracts (`emitted-metrics.ts`,
 `prometheusSeries`), never typed.
@@ -502,7 +485,7 @@ server-only database/delivery targets. Do not label these metrics as a populatio
 Grafana uses one rule per diagnostic kind. Each target keeps its own predicate
 and becomes a separate `app_sync_target` alert series. This shares rule metadata
 without combining target outcomes, thresholds, delivery routes or hold times.
-The capacity regression includes both environments and Grafana SLO recording rules.
+The capacity regression counts both environments' generated alert rules.
 
 Start with `bun obs slow --source prod --since 1h`; inspect the environment on
 each trace (`--source prod` selects the store, not the deployment). Follow
@@ -606,5 +589,5 @@ the general search hit its 1,000-trace limit. These inspected examples were tagg
 These are individual observations, not percentile estimates, prevalence estimates,
 or a before/after comparison. No production speedup is claimed by this implementation.
 
-Implementation progress and remaining production evidence are recorded in
-[`SLO_IMPLEMENTATION.md`](../../docs/SLO_IMPLEMENTATION.md).
+What the objectives cover, the decisions behind them and the known gaps are
+in [`SLO_COVERAGE.md`](../../docs/SLO_COVERAGE.md).

@@ -32,6 +32,7 @@
     "@pkgs/feedback-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/logger-client-ts": "workspace:*",
+    "@pkgs/observability-root-shared-ts": "workspace:*",
     "@pkgs/permissions-shared-ts": "workspace:*",
     "@pkgs/room-root-client-ts": "workspace:*",
     "@pkgs/secure-storage-root-client-ts": "workspace:*",

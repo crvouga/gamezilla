@@ -1,0 +1,146 @@
+# live
+# Reliability is judged from observed outcomes; missing evidence is not a pass.
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: play-refreshes-on-time
+  displayName: Refreshes on time during play
+spec:
+  description: >-
+    While a person plays a game that moves on its own, such as Pong or
+    Light Cycles, the share of the screen's refreshes that come on time,
+    at sixty a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Refreshes during play that came on time.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every refresh while a person plays a game that moves
+            on its own.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: play-stays-smooth
+  displayName: Play stays smooth
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Play stays smooth. At least 99% of eligible outcomes meet this
+    promise over the last seven days. Every bad outcome counts, and an
+    outcome that could not be measured counts as bad; missing evidence
+    cannot establish that the promise is kept.
+  service: games
+  indicatorRef: play-refreshes-on-time
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: matched-games-ready-within-five-seconds
+  displayName: Matched games ready within five seconds
+spec:
+  description: >-
+    Each time a person is paired with an opponent, the time until both
+    can play the matched game. This is the share ready within five
+    seconds.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Pairings in which the matched game was ready to play
+            within five seconds.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every pairing of a person with an opponent.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: matched-games-start-quickly
+  displayName: Matched games start quickly
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    Matched games start quickly. At least 99% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: games
+  indicatorRef: matched-games-ready-within-five-seconds
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: next-puzzles-ready-within-a-second
+  displayName: Next puzzles ready within a second
+spec:
+  description: >-
+    Each time a person moves on to the next puzzle, the time until it is
+    on the board. This is the share ready within a second.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Next puzzles on the board within a second.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every move on to the next puzzle.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: the-next-puzzle-is-ready
+  displayName: The next puzzle is ready at once
+  labels:
+    tier: "0"
+spec:
+  description: >-
+    The next puzzle is ready at once. At least 99% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: games
+  indicatorRef: next-puzzles-ready-within-a-second
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99% meet this promise
+      target: 0.99

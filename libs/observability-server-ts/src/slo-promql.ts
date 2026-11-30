@@ -154,7 +154,7 @@ export function windowQueries(input: {
   );
 }
 
-/** The label an indicator's alerts and Grafana SLO split by, if any. */
+/** The label an indicator's alerts split by, if any. */
 export function sliceLabel(indicator: MetricIndicator): string | null {
   return indicator.sliceBy === null ? null : labelOf(indicator.sliceBy);
 }
@@ -184,60 +184,6 @@ export function sampleSelector(input: {
 /** Good over all; a slice with no good events at all is 0, never missing. */
 function share(good: string, total: string): string {
   return `((${good}) or (${total}) * 0) / (${total})`;
-}
-
-/**
- * The ratio a hosted SLO evaluates (Grafana SLO's freeform query): good over
- * all events per `$__rate_interval`, grouped by the indicator's slice so one
- * failing route group, check or probe shows apart from a healthy total.
- */
-export function sloRatioQuery(input: {
-  readonly indicator: MetricIndicator;
-  readonly environment: string;
-}): string {
-  const { indicator, environment } = input;
-  const metric = emittedMetric(indicator.metric);
-  const scope = scopeClauses({
-    metric,
-    scope: indicator.scope,
-    environment,
-  });
-  const total = sum(sliceLabel(indicator));
-  const rated = (name: string, clauses: readonly string[]) =>
-    `${total}(rate(${selector(name, clauses)}[$__rate_interval]))`;
-  const { series } = metric;
-  if (indicator.kind === 'counter-ratio' && series.kind === 'counter') {
-    return share(
-      rated(series.total, [...scope, ...indicator.good.map(clause)]),
-      rated(series.total, scope)
-    );
-  }
-  if (indicator.kind === 'histogram-under' && series.kind === 'histogram') {
-    return share(
-      rated(series.bucket, [
-        ...scope,
-        `le=${bucketLabel(indicator.underSeconds)}`,
-      ]),
-      rated(series.count, scope)
-    );
-  }
-  if (indicator.kind === 'sample-share' && series.kind === 'gauge') {
-    const picked = `${selector(series.value, scope)}[$__rate_interval]`;
-    return share(
-      `${total}(sum_over_time(${picked}))`,
-      `${total}(count_over_time(${picked}))`
-    );
-  }
-  if (indicator.kind === 'sample-under' && series.kind === 'gauge') {
-    const picked = selector(series.value, scope);
-    return share(
-      `${total}(sum_over_time((${picked} <= bool ${numberText(indicator.underSeconds)})[$__rate_interval:${SAMPLE_STEP}]))`,
-      `${total}(count_over_time(${picked}[$__rate_interval:${SAMPLE_STEP}]))`
-    );
-  }
-  throw new Error(
-    `observability: indicator ${indicator.sli} (${indicator.kind}) does not fit metric ${indicator.metric} (${series.kind})`
-  );
 }
 
 /**

@@ -359,6 +359,25 @@ MQTT carries invalidation. Postgres is the record. A missed message is recovered
 
 ### Map
 
+The diagram follows a device through one deployed environment. After a change, the Worker publishes an invalidation and the device fetches fresh rows through the API.
+
+```mermaid
+flowchart TD
+    accTitle: Application infrastructure in one environment
+    accDescr: Devices use the product Worker for API requests and AWS IoT Core for change notifications. The Worker accesses Postgres through Hyperdrive, stores uploads in R2 and connects live rooms to Durable Objects.
+    device["Device · local SQLite"]
+    device -->|HTTPS| edge["Product hostnames"]
+    subgraph cf["Cloudflare"]
+        edge --> worker["Product Worker · API and client assets"]
+        worker -->|SQL| pool["Hyperdrive"]
+        worker -->|Uploads| files["R2 object storage"]
+        worker -->|Live rooms| rooms["Durable Objects"]
+    end
+    pool --> db["PlanetScale Postgres"]
+    worker -->|Publish invalidation| broker["AWS IoT Core"]
+    broker -->|MQTT over WebSocket| device
+```
+
 `bun run infra:map` writes `libs/infra-shared-ts/.cache/infra-map.html`. It opens on a **system overview**, one picture of everything: the GitHub Actions workflows and what each applies, releases, checks or destroys; the global stacks; and each environment from foundation through the Worker (its assets, Durable Objects, schedule and telemetry from `apps/product-ts/wrangler.toml`) and edge to the hostnames people reach. Below it are every stack, module and resource, the topology between them, and a logo and console link for each, per environment. It is evaluated from `libs/infra-shared-ts/tofu`, `policy/stateful.rego`, `.github/workflows`, the Worker's wrangler file and the `apply:`/`drift:` task table in `libs/infra-server-ts/package.json` alone (no credentials, state or network), so it cannot drift and the same sources produce the same bytes: `bun install` regenerates it, `libs/infra-shared-ts/tests/infra-map.test.ts` fails when a declared resource is missing from it or a resource type has no title, logo or console link (add the type to `src/infra-kinds-<provider>.ts`), and `tests/infra-system.test.ts` fails when a workflow's infra task, a stack or a Durable Object binding is missing from the overview.
 
 ### Global, once (bootstrap)
@@ -685,11 +704,11 @@ Manual debugging can select a group with `gh workflow run verify-nightly.yml --r
 
 If Verify PR terminates before Turbo returns a task verdict, the shard retains that task's exact planned hash as a failure. Missing verdicts never supply a passing result or a measured duration.
 
-The required `verify:end` status is green only when every sharded Turbo task passes. `bun branches:cleanup` previews the removal of unused branches; `--apply` performs it, and hourly Health runs it with `--apply`.
+The required `verify:end` status is green only when every sharded Turbo task passes. `bun branches:cleanup` previews the removal of unused branches; `--apply` performs it, and daily Health runs it with `--apply`.
 
 Standing live checks are Gherkin features tagged exactly `@synthetic` on the feature line, after `@domain:`, in the context that owns the promise. The environment is where the runner points. A `.feature` has no schedule. The harness does not run `@synthetic`. `specs/journeys/` stays untagged: those journeys run on the harness in `bun verify` and live on Health. Tagging them `@synthetic` would take them out of the harness.
 
-Tagged: `specs/runtime/reaching-the-app.feature`, `serving-people.feature`, `declared-environment.feature`, `connected-services.feature`, `stored-files.feature`, `request-records.feature`; `specs/auth/sign-in.feature`; `specs/billing/payments.feature` (production checks that the keys are real and charges nobody); `specs/spaces/spaces.feature`, `live-updates.feature`; `specs/profile/finding-a-person.feature`. The `# live` objectives (`specs/<context>/*.openslo.yaml`) do not gate a deploy. Some count these checks (each health run records one sample per feature), some Grafana Synthetic Monitoring's checks every minute, the rest the requests people really make, all judged over 7 days with burn-rate alerts generated from them ([Service level objectives](libs/observability-server-ts/README.md#service-level-objectives), [`docs/SLO_COVERAGE.md`](docs/SLO_COVERAGE.md)).
+Tagged: `specs/runtime/reaching-the-app.feature`, `serving-people.feature`, `declared-environment.feature`, `connected-services.feature`, `stored-files.feature`, `request-records.feature`; `specs/auth/sign-in.feature`; `specs/billing/payments.feature` (production checks that the keys are real and charges nobody); `specs/spaces/spaces.feature`, `live-updates.feature`; `specs/profile/finding-a-person.feature`. The `# live` objectives (`specs/<context>/*.openslo.yaml`) do not gate a deploy. Some count these checks (each daily Health run records one sample per feature, and every check must pass), some Grafana Synthetic Monitoring's checks every minute, some what people's own devices measure, the rest the requests and background work the server sees, all judged over 7 days with alerts generated from them ([Service level objectives](libs/observability-server-ts/README.md#service-level-objectives), [`docs/SLO_COVERAGE.md`](docs/SLO_COVERAGE.md)).
 
 | Command | What it checks | Where |
 | --- | --- | --- |

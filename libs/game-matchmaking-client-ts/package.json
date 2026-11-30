@@ -38,6 +38,7 @@
     "@pkgs/kv-root-shared-ts": "workspace:*",
     "@pkgs/lingui-solid-client-ts": "workspace:*",
     "@pkgs/message-shared-ts": "workspace:*",
+    "@pkgs/observability-root-shared-ts": "workspace:*",
     "@pkgs/permissions-shared-ts": "workspace:*",
     "@pkgs/room-root-client-ts": "workspace:*",
     "@pkgs/room-root-shared-ts": "workspace:*",

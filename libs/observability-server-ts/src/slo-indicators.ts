@@ -8,8 +8,7 @@
  *
  * To add an objective: write the indicator and objective in the spec file,
  * add one entry below. The alert policies, the rules Grafana runs, the
- * Grafana SLO, the hourly evaluation and every consistency check follow from
- * the two.
+ * hourly evaluation and every consistency check follow from the two.
  *
  * Three kinds of evidence back an indicator:
  *
@@ -35,6 +34,7 @@ import {
 } from '@pkgs/observability-root-shared-ts/http-metrics';
 import { MUTATION_REPLAYS_METRIC } from '@pkgs/observability-root-shared-ts/mutation-metrics';
 import { OUTBOX_DRAIN_RUNS_METRIC } from '@pkgs/observability-root-shared-ts/outbox-metrics';
+import { JUDGED_TARGET_INDICATORS } from './slo-target-indicators';
 import type { SyntheticCheck } from './synthetic-checks';
 import {
   SYNTHETIC_CHECK_DIMENSION,
@@ -76,7 +76,7 @@ type Described = {
   /** `bun obs` command that starts an investigation. */
   readonly investigate: 'errors' | 'slow';
   /**
-   * The dimension the Grafana SLO groups by, so one failing route group,
+   * The dimension the alert rules group by, so one failing route group,
    * check or probe job shows apart from a healthy total.
    */
   readonly sliceBy: string | null;
@@ -183,8 +183,10 @@ function healthChecks(input: {
     sli: input.sli,
     owner: input.owner,
     evidence: 'schedule',
-    // One run every few hours: a tenth of a sample an hour is real traffic.
-    minimumEventsPerHour: 0.1,
+    // One run a day: a thirtieth of a sample an hour is real traffic. Every
+    // objective these feed allows no failed check, so a failure pages through
+    // the integrity rule and the failure count, never a burn rate.
+    minimumEventsPerHour: 0.03,
     investigate: 'errors',
     sliceBy: SYNTHETIC_CHECK_DIMENSION,
     cadence: 'sparse',
@@ -282,6 +284,7 @@ function probeDuration(input: {
 }
 
 export const INDICATORS: readonly Indicator[] = [
+  ...JUDGED_TARGET_INDICATORS,
   {
     kind: 'counter-ratio',
     sli: 'people-requests-served',
