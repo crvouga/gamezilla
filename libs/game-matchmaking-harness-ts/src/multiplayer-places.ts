@@ -5,9 +5,12 @@
  * act or read, and a read that opened a place steps back out with Back.
  */
 
+import type { MultiplayerGame } from '@libs/game-matchmaking-shared-ts/game-state';
 import { actorUi, pollUntil } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
+import { playerIdOf } from '@libs/harness-ts/identity';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
+import sql from '@pkgs/sql-root-shared-ts/sql';
 
 /** The mark every place of finding an opponent carries: its stage and place. */
 export const MULTIPLAYER_SCREEN = 'multiplayer-screen';
@@ -184,11 +187,56 @@ async function follow(
   for (const row of way) {
     const from = await multiplayerPlaceShown(s, actor);
     if (!(await ui.get(row).isVisible())) return false;
-    if (press === 'enter') await ui.get(row).key('enter');
-    else await ui.get(row).tap();
+    try {
+      if (press === 'enter') await ui.get(row).key('enter');
+      else await ui.get(row).tap();
+    } catch (error) {
+      if (error instanceof Error)
+        error.message += `; afterwards ${await describeMatchedGame(s, actor)}`;
+      throw error;
+    }
     await moved(s, actor, from);
   }
   return true;
+}
+
+/**
+ * What the device showed once a row could not be pressed, and the server's
+ * copy of the person's latest matched game: a row that vanished may have
+ * left with the game it belonged to.
+ */
+export async function describeMatchedGame(
+  s: ProductHarness,
+  actor: string
+): Promise<string> {
+  try {
+    const at = await shown(s, actor);
+    const screen =
+      at === null
+        ? 'off finding an opponent'
+        : `stage=${String(at.stage)} place=${String(at.place)}`;
+    const owner = await playerIdOf(s, actor);
+    if (owner === null) return `${screen}; no player`;
+    type Row = Pick<
+      MultiplayerGame,
+      'outcome' | 'reason' | 'revision' | 'clock_at_ms'
+    >;
+    const [game] = await s.harness.serverSql.sqlClient.query(sql<Row>`
+      SELECT g.outcome, g.reason, g.revision, g.clock_at_ms
+      FROM chess_multiplayer_games AS g
+      JOIN chess_multiplayer_players AS p ON p.game_id = g.id
+      WHERE p.owner_id = ${owner} AND g.deleted_at IS NULL
+      ORDER BY g.clock_at_ms DESC LIMIT 1
+    `);
+    if (game === undefined) return `${screen}; no matched game on the server`;
+    const since =
+      game.clock_at_ms === null
+        ? 'no wait'
+        : `${String(s.harness.clock.now() - game.clock_at_ms)}ms since its wait began`;
+    return `${screen}; server game ${game.outcome} (${String(game.reason)}) at revision ${String(game.revision)}, ${since}`;
+  } catch (cause) {
+    return `unreadable (${String(cause)})`;
+  }
 }
 
 /** Follows the first way to `place` the screen in front of `actor` offers. */
