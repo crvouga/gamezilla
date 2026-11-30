@@ -223,6 +223,24 @@
   box-shadow: var(--ui-elev-piece);
 }
 
+/* Connect Four is a full rounded-square app icon, in the rack's own resin. */
+.tile[data-motif="discs"] {
+  background: var(--ui-color-game-connect-four-canvas);
+  box-shadow: var(--ui-elev-piece);
+  overflow: hidden;
+}
+.tile[data-motif="discs"] .miniature {
+  width: 100%;
+  height: 100%;
+  transform: none;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.tile[data-motif="discs"] .miniature::before,
+.tile[data-motif="discs"] .miniature::after {
+  content: none;
+}
+
 .tile[data-motif="crates"] {
   border-radius: 24%;
   background: var(--ui-color-game-sokoban-canvas);
