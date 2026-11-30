@@ -1,3 +1,7 @@
+import {
+  type ClientPubSubArgs,
+  pubsubSocketUrl,
+} from '@libs/app-env-client-ts/create-client-pubsub';
 import { openMainSqlClient } from '@libs/app-env-client-ts/open-main-sql-client';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { canSubscribeToTopic } from '@libs/sub-shared-ts/sync';
@@ -14,7 +18,6 @@ import type {
   CreateRoomTransport,
 } from '@libs/app-env-client-ts/client-env';
 import { createNoopDevMenuPort } from '@libs/app-env-client-ts/client-env';
-import { createClientPubSub } from '@libs/app-env-client-ts/create-client-pubsub';
 import { getServerBaseUrl } from '@libs/app-root-shared-ts/api-url';
 import {
   createAppBearerTokenStore,
@@ -38,6 +41,9 @@ import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createBrowserObjectStore } from '@pkgs/object-store-opfs-client-ts/wall-browser-fs';
 import { measureApiRequests } from '@pkgs/observability-root-client-ts/experience-requests';
 import { createInMemoryPubSub } from '@pkgs/pubsub-root-shared-ts/in-memory';
+import type { PubSub } from '@pkgs/pubsub-root-shared-ts/interface';
+import { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';
+import { platformSocket } from '@pkgs/pubsub-websocket-shared-ts/socket';
 import { createSecureStorageStore } from '@pkgs/secure-storage-root-shared-ts/secure-storage-store';
 import { createWebSecureStorage } from '@pkgs/secure-storage-web-client-ts/impl-web';
 import { createWebAudioPlaybackPort } from '@pkgs/sounds-shared-ts/web-audio-playback-port';
@@ -146,6 +152,22 @@ function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
   );
 }
 
+/**
+ * The browser's live-update socket; none until the address has synced. The
+ * synced address is the API's path, resolved against the API origin.
+ */
+function createWallPubSub(
+  options: ClientPubSubArgs,
+  serverUrl: string
+): PubSub | null {
+  if (options.url.length === 0) return null;
+  return createWebSocketPubSub({
+    ...options,
+    url: pubsubSocketUrl(options.url, serverUrl),
+    openSocket: platformSocket(WebSocket),
+  });
+}
+
 export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
   const serverUrl = args.serverUrl ?? getServerBaseUrl();
   const innerFetch = measuredApiFetch(args, serverUrl);
@@ -173,8 +195,7 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     seed: mintWallSeed(),
     server,
     events: createInMemoryPubSub({ logger: pubsubLogger }),
-    createPubSub: (options) =>
-      options.url.length === 0 ? null : createClientPubSub(options),
+    createPubSub: (options) => createWallPubSub(options, serverUrl),
     canSubscribe: canSubscribeToTopic,
     openSqlClient: async (openArgs) => {
       return openMainSqlClient(

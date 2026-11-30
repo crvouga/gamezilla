@@ -1,6 +1,6 @@
 import { requireRequestStore } from '@libs/app-root-shared-ts/request-scope';
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
-import { HttpPubSubFromSecretStore } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
+import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import {
   SYNTHETIC_POPULATION_EVENT_PROTOCOL,
   SYNTHETIC_POPULATION_TOPIC,
@@ -18,12 +18,7 @@ export async function readSecret(name: string): Promise<string> {
 async function publishSyntheticPopulation(
   message: Readonly<Record<string, unknown>>
 ): Promise<void> {
-  const store = requireRequestStore();
-  const pubsub = await new HttpPubSubFromSecretStore(
-    store.secretStore,
-    store.clock.now,
-    store.http
-  ).get();
+  const pubsub = serverPubSub();
   if (pubsub === undefined) return;
   await pubsub.publish(SYNTHETIC_POPULATION_TOPIC, {
     ...message,

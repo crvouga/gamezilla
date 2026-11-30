@@ -1,9 +1,9 @@
 /** @jsxImportSource @solidjs/web */
 /**
- * Layout for the tab roots. Compact: bottom `AppTabBar` with any sub
- * docks above it. Wide: the header island (default `AppFrame` header,
- * `AppHeaderIslandHost`) owns tab navigation, and the docks sit under the
- * route body.
+ * Layout for the tab roots. Compact: the floating `AppTabBar` with any sub
+ * docks (a minimized space's pill) floating above it. Wide: the app bar
+ * (`AppFrame` header, `AppBarHost`) owns tab navigation, and a dock
+ * publishes its pill into it rather than drawing a row.
  *
  * Docks are a named slot, not a list of imports: whichever subs were
  * composed in contribute theirs, and a shell running one sub shows one.
@@ -23,15 +23,18 @@ export function TabsLayout(props: RouteSectionProps): JSX.Element {
   const pathname = usePathname();
   const router = useRouter();
   const subs = useAppSubs();
+  const docks = (): JSX.Element => (
+    <Loading fallback={null}>
+      <For each={subs.tabsDocks}>{(Dock) => <Dock />}</For>
+    </Loading>
+  );
   return (
     <StackVertical grow>
       <StackVertical grow>{props.children}</StackVertical>
-      <Loading fallback={null}>
-        <For each={subs.tabsDocks}>{(Dock) => <Dock />}</For>
-      </Loading>
-      <Show when={mode() === 'compact'}>
+      <Show when={mode() === 'compact'} fallback={docks()}>
         <AppTabBar
           pathname={pathname()}
+          dock={docks()}
           onSelect={(tab) => {
             if (pathname() !== tab.href) router.push(tab.href);
           }}

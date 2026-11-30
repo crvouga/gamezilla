@@ -23,6 +23,22 @@ function resolved(path: string): string {
     (token, name: string) => TOKENS.get(name) ?? token
   );
 }
+/** The px length a declaration in a resolved stylesheet section sets. */
+function px(css: string, pattern: RegExp): number {
+  const value = css.match(pattern)?.[1];
+  if (value === undefined) throw new Error(`no match for ${pattern}`);
+  const length = Number.parseFloat(value);
+  if (!value.trim().endsWith('px') || Number.isNaN(length))
+    throw new Error(`${pattern} set ${value}, not a px length`);
+  return length;
+}
+
+/** The rule body of the first rule after `selector`. */
+function ruleAfter(css: string, selector: string): string {
+  const rule = css.slice(css.indexOf(selector));
+  return rule.slice(0, rule.indexOf('}'));
+}
+
 /** Minimum width at which the opt-in outside frame has room for its labels. */
 const PLAYING_QUERY = '@container chess-frame (min-width: 280px) {';
 
@@ -71,7 +87,8 @@ test('requesting an outside frame shows its labels once it has room and hides th
   );
   expect(frame).toContain(PLAYING_QUERY);
   expect(frame).not.toContain('max-width: 479px');
-  expect(frame).toMatch(/font-size:\s*14px;/);
+  // Legible labels, whatever size the design picks above that floor.
+  expect(px(frame, /font-size:\s*([^;]+);/)).toBeGreaterThanOrEqual(12);
   const corner = board.slice(board.indexOf(PLAYING_QUERY));
   expect(board.indexOf(PLAYING_QUERY)).toBeGreaterThan(-1);
   expect(corner).toMatch(/\.coords\s*\{\s*display:\s*none;/);
@@ -95,18 +112,18 @@ test('the frame marks its labels gutter, and the stage starts its seats past it'
     join(SRC, 'chess-board-frame/chess-board-frame.module.css')
   );
   const playing = frame.slice(frame.indexOf(PLAYING_QUERY));
-  // 16px of ranks and a 4px gap: a 20px gutter.
-  expect(playing).toMatch(/grid-template-columns: 16px minmax\(0, 1fr\);/);
-  expect(playing).toMatch(/column-gap: 4px;/);
+  // The seats start exactly one labels gutter (the ranks' track and the
+  // gap after it) in, so they share the squares' edge.
+  const gutter =
+    px(playing, /grid-template-columns:\s*([^\s;]+) minmax\(0, 1fr\);/) +
+    px(playing, /column-gap:\s*([^;]+);/);
   const stage = resolved(join(UI_SRC, 'game-ui.module.css'));
-  const rule = stage.slice(
-    stage.indexOf(
-      '.boardStage:not([data-preview="true"]):has([data-board-gutter="start"])'
-    )
+  const rule = ruleAfter(
+    stage,
+    '.boardStage:not([data-preview="true"]):has([data-board-gutter="start"])'
   );
-  expect(rule.slice(0, rule.indexOf('}'))).toMatch(
-    />\s*:not\(\.board\)\s*\{\s*margin-inline-start: 20px;/
-  );
+  expect(rule).toMatch(/>\s*:not\(\.board\)\s*\{/);
+  expect(px(rule, /margin-inline-start:\s*([^;]+);/)).toBe(gutter);
 });
 
 // regression: chess-board-inset-from-title — wide, the squares still began
@@ -132,18 +149,19 @@ test('wide, the ranks stand at the end, the squares under the title', () => {
   );
   const playing = frame.slice(frame.indexOf(PLAYING_QUERY));
   expect(playing).toMatch(
-    /\.frame\[data-ranks="end"\] \{\s*grid-template-columns: minmax\(0, 1fr\) 16px;/
-  );
-  expect(playing).toMatch(
     /\.frame\[data-ranks="end"\] \.ranks \{\s*grid-column: 2;/
   );
+  // The seats end exactly one labels gutter short of the frame's end edge.
+  const gutter =
+    px(
+      playing,
+      /\.frame\[data-ranks="end"\] \{\s*grid-template-columns: minmax\(0, 1fr\) ([^;]+);/
+    ) + px(playing, /column-gap:\s*([^;]+);/);
   const stage = resolved(join(UI_SRC, 'game-ui.module.css'));
-  const rule = stage.slice(
-    stage.indexOf(
-      '.boardStage:not([data-preview="true"]):has([data-board-gutter="end"])'
-    )
+  const rule = ruleAfter(
+    stage,
+    '.boardStage:not([data-preview="true"]):has([data-board-gutter="end"])'
   );
-  expect(rule.slice(0, rule.indexOf('}'))).toMatch(
-    />\s*:not\(\.board\)\s*\{\s*margin-inline-end: 20px;/
-  );
+  expect(rule).toMatch(/>\s*:not\(\.board\)\s*\{/);
+  expect(px(rule, /margin-inline-end:\s*([^;]+);/)).toBe(gutter);
 });

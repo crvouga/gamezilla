@@ -47,8 +47,6 @@ export function developmentManifest(
     databaseUrl:
       services.postgres?.databaseUrl ?? databaseUrlFor(plan.ports.postgres),
     s3Endpoint: services.s3?.endpoint ?? null,
-    mqttWssUrl: services.mqtt?.wssUrl ?? null,
-    mqttUrl: services.mqtt?.mqttUrl ?? null,
     observabilityCollectorUrl: services.observability?.collectorUrl ?? null,
     observabilityTraceDir: services.observability?.traceDir ?? null,
     dataDir: plan.dataDir,

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { center, input } from '../quoridor-gestures/native';
+import { center, input, type Point } from '../quoridor-gestures/native';
 import { expectQuoridorStoryPasses } from '../quoridor-overhaul/evidence';
 
 test.use({
@@ -31,7 +31,8 @@ async function playFromBoard(page: Page, phone: boolean): Promise<void> {
   expect(await center(cell('e5'))).toEqual(e5);
   await tap(horizontal);
   await expect(cell('d4')).toHaveAttribute('data-edge-top', 'true');
-  await tap(vertical);
+  if (phone) await pressWithoutLifting(page, touch, vertical);
+  else await tap(vertical);
   await expect(
     page.getByTestId('game-session-board-wall-commit')
   ).toBeDisabled();
@@ -57,8 +58,26 @@ async function playFromBoard(page: Page, phone: boolean): Promise<void> {
   );
 }
 
+// The refusal under the board appears while the finger is still down; the
+// board must not move under it, or the release proposes another wall.
+async function pressWithoutLifting(
+  page: Page,
+  touch: Awaited<ReturnType<typeof input>>,
+  at: Point
+): Promise<void> {
+  const board = page.getByTestId('game-session-board');
+  const status = page.getByTestId('game-session-board-wall-status');
+  const guidance = (await status.textContent()) ?? '';
+  const before = await board.boundingBox();
+  await touch.touch('touchStart', [at]);
+  await expect(status).not.toHaveText(guidance);
+  expect((await board.boundingBox())?.y).toBe(before?.y);
+  await touch.touch('touchEnd', []);
+}
+
 // regression: quoridor-pawn-animation-wrapper-offsets
 // regression: quoridor-touch-confirmation-moves-gap
+// regression: quoridor-touch-refusal-lifts-board
 test('storybook integration: Quoridor gaps place both walls and a pawn travels from its previous square by touch', async ({
   page,
 }) => {

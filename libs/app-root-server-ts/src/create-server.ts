@@ -6,17 +6,14 @@ import {
 } from '@libs/app-root-shared-ts/auth-provider';
 import { apiCors } from '@libs/app-root-shared-ts/cors';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
-import { ApiSecretName } from '@libs/app-root-shared-ts/secret-names';
 import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
 import { AuthApiRoutes } from '@libs/auth-server-ts/auth-routes';
 import { registerAccountDeletionConsumers } from '@libs/auth-shared-ts/account-deletion-consumers';
 import type { ApiHonoEnv } from '@libs/auth-shared-ts/api-hono-env';
-import { isLocalApiOrigin } from '@libs/auth-shared-ts/local-api-origin';
 import type { AuthContext } from '@libs/auth-shared-ts/types';
 import { UnauthorizedError } from '@libs/auth-shared-ts/unauthorized-error';
 import { permissionPolicyForAdmins } from '@libs/permissions-shared-ts/permission-policy';
-import { setHttpPubSubOverride } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
-import { PubsubSecretName } from '@libs/pubsub-shared-ts/secret-names';
+import { setServerPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { ComposedSubs } from '@libs/sub-shared-ts/compose';
 import type { ComposedSubServers } from '@libs/sub-shared-ts/compose-server';
 import { SpanStatusCode } from '@opentelemetry/api';
@@ -28,7 +25,6 @@ import { createLlmAppFromBindings } from '@pkgs/llm-openai-server-ts/create-llm-
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { currentCorrelation } from '@pkgs/observability-root-shared-ts/correlation';
 import { activeSpan } from '@pkgs/observability-root-shared-ts/span';
-import type { SecretStore } from '@pkgs/secret-store-shared-ts/interface';
 import { createTtsAppFromBindings } from '@pkgs/tts-elevenlabs-server-ts/create-tts-app-from-bindings';
 import { prepareTurnGames } from '@pkgs/turn-game-shared-ts/game-rules';
 import { Hono } from 'hono';
@@ -37,7 +33,7 @@ import { mountBrowserTelemetryIngress } from './browser-telemetry-ingress';
 import { createHealthApp } from './health-route';
 import { notifyUserChannels } from './notify-user-channels';
 import { setOutboxConsumerRegistry } from './outbox-drain';
-import { createPubSubTokenRoutes } from './pubsub-token-routes';
+import { createPubSubApp } from './pubsub-route';
 import { pushChangedAuthUser } from './push-changed-auth-user';
 import { createRequestDbMiddleware } from './request-db-middleware';
 import {
@@ -173,53 +169,26 @@ async function createLlmAppForServer(env: ServerEnv) {
   return result;
 }
 
-const LOCAL_EMQX_WSS_URL = 'ws://127.0.0.1:8083/mqtt';
-
-async function readOptionalSecretValue(
-  secretStore: SecretStore,
-  name: string
-): Promise<string | null> {
-  const raw = (await secretStore.getOptional(name))?.readSecretValue();
-  if (typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
-  return trimmed.length > 0 ? trimmed : null;
+/**
+ * Where devices open their live-update socket: this API's own path, which
+ * each device resolves against the API origin it already talks to (one
+ * deployment serves both). None when the server has no publisher: nothing
+ * would ever arrive.
+ */
+function pubsubUrlForClientConfig(hasPublisher: boolean): string | null {
+  return hasPublisher ? `${API_PATH_PREFIX}/pubsub` : null;
 }
 
-async function resolveEmqxWssUrlForClientConfig(args: {
-  readonly secretStore: SecretStore;
-  readonly apiUrlOverride?: string | null;
-}): Promise<string | null> {
-  const apiUrl =
-    args.apiUrlOverride?.trim() ||
-    (await readOptionalSecretValue(args.secretStore, ApiSecretName.apiUrl)) ||
-    '';
-  const configured = await readOptionalSecretValue(
-    args.secretStore,
-    PubsubSecretName.wssUrl
-  );
-  if (configured !== null) return configured;
-  if (apiUrl.length > 0 && isLocalApiOrigin(apiUrl)) {
-    return LOCAL_EMQX_WSS_URL;
-  }
-  return null;
-}
-
-async function buildDesiredClientConfig(args: {
-  readonly secretStore: SecretStore;
+function buildDesiredClientConfig(args: {
   readonly auth: AuthProvider;
   readonly billingConfigured: boolean;
   readonly ttsConfigured: boolean;
   readonly llmConfigured: boolean;
-  readonly apiUrlOverride?: string | null;
   readonly adminAccountIds: readonly string[];
-}): Promise<DesiredClientConfig> {
-  const { auth, secretStore } = args;
-  const emqxWssUrl = await resolveEmqxWssUrlForClientConfig({
-    secretStore,
-    ...(args.apiUrlOverride !== undefined
-      ? { apiUrlOverride: args.apiUrlOverride }
-      : {}),
-  });
+  readonly hasPublisher: boolean;
+}): DesiredClientConfig {
+  const { auth } = args;
+  const pubsubUrl = pubsubUrlForClientConfig(args.hasPublisher);
   return {
     google: auth.signInMethods.includes('google'),
     apple: auth.signInMethods.includes('apple'),
@@ -227,7 +196,7 @@ async function buildDesiredClientConfig(args: {
     tts: args.ttsConfigured,
     llm: args.llmConfigured,
     googleWebClientId: null,
-    emqxWssUrl,
+    pubsubUrl,
     kind: 'complete',
     permissionPolicy: permissionPolicyForAdmins(args.adminAccountIds),
     billingGracePeriodMs: DEFAULT_BILLING_GRACE_PERIOD_MS,
@@ -309,7 +278,7 @@ function createServerRouter(args: {
       ).build()
     )
     .route('/', sync)
-    .route('/', createPubSubTokenRoutes(servers))
+    .route('/', createPubSubApp(servers))
     .route('/', tts.app)
     .route('/', llm.app)
     .route('/', createRoomApp(servers.roomGrants));
@@ -353,9 +322,7 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   registerTelemetryConsumers(args.servers, env);
   setOutboxConsumerRegistry(args.servers.outboxConsumers, args.app.topicMap);
 
-  if (env.events !== null) {
-    setHttpPubSubOverride(env.events);
-  }
+  setServerPubSub(env.events ?? undefined);
 
   const billing = env.billing;
   const [auth, tts, llm, sync] = await Promise.all([
@@ -380,14 +347,13 @@ export async function createServer(env: ServerEnv, args: CreateServerArgs) {
   const desiredClientConfig =
     args.clientConfigOwner === 'external'
       ? null
-      : await buildDesiredClientConfig({
-          secretStore: env.secrets,
+      : buildDesiredClientConfig({
           auth,
           billingConfigured: billing !== null,
           ttsConfigured: tts.configured,
           llmConfigured: llm.configured,
           adminAccountIds: env.adminAccountIds ?? [],
-          ...(env.serverUrl !== null ? { apiUrlOverride: env.serverUrl } : {}),
+          hasPublisher: env.events !== null,
         });
 
   return new Hono().route(

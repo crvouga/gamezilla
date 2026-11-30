@@ -9,7 +9,7 @@ run-name: "Health · ${{ github.event_name == 'schedule' && 'schedule' || 'manua
 # Each job runs `bun run health:local` (`@apps/product-ts#health`, turbo
 # `health` with `--only`, so nothing is deployed):
 # every Gherkin scenario in specs/health/ and specs/journeys/ against
-# production — Postgres, R2, EMQX, Grafana Cloud, vendor credentials, the
+# production — Postgres, R2, Grafana Cloud, vendor credentials, the
 # Worker, DNS and TLS — plus the critical user journeys, driven in a real
 # browser (the runner's preinstalled Chrome) against the production web
 # client. Release only smoke-checks `/api/health`; this suite catches what
@@ -157,8 +157,6 @@ jobs:
           fi
       - name: Detect repository configuration drift through OpenTofu
         run: bunx turbo run @libs/infra-server-ts#drift:repository-policy
-      - name: Detect alert delivery and probe configuration drift
-        run: bunx turbo run @libs/infra-server-ts#drift:alerting
 
   health-cleanup:
     name: health:cleanup

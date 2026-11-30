@@ -1,5 +1,6 @@
 import { useClientConfig } from '@libs/app-config-client-ts/use-client-config';
 import { useClientEnv } from '@libs/app-env-client-ts/client-env-context';
+import { useClientRequestAuth } from '@libs/auth-client-ts/use-client-request-auth';
 import {
   LIVE_PRESENCE_CHANGED,
   liveNotice,
@@ -7,7 +8,6 @@ import {
 } from '@libs/observatory-shared-ts/live-session';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
 import { createEffect } from 'solid-js';
-import { useObservatoryApi } from './observatory-api';
 
 /** Which notices a screen rereads on. */
 export type UpdateFilter = (notice: {
@@ -30,18 +30,20 @@ export function useObservatoryUpdates(
 ): void {
   const env = useClientEnv();
   const config = useClientConfig();
-  const api = useObservatoryApi();
+  const auth = useClientRequestAuth();
   createEffect(
-    () => config.config().emqx_wss_url,
+    () => config.config().pubsub_url,
     (url) => {
       if (!url) return;
       const pubsub = env.createPubSub({
         url,
-        clientIdPrefix: 'user-observatory',
         timers: env.timers,
         random: env.random,
         logger: createLogger({ name: 'user-observatory', now: env.clock.now }),
-        auth: () => api.subscriptionCredentials(),
+        credentials: async () => ({
+          anonId: auth.deviceId ?? '',
+          ...(auth.sessionToken ? { token: auth.sessionToken } : {}),
+        }),
       });
       if (pubsub === null) return;
       let timer: unknown;
@@ -81,7 +83,7 @@ export function useRefreshWithoutUpdates(
   const env = useClientEnv();
   const config = useClientConfig();
   createEffect(
-    () => !config.config().emqx_wss_url && active(),
+    () => !config.config().pubsub_url && active(),
     (polling) => {
       if (!polling) return;
       const id = env.timers.setInterval(() => void refresh(), everyMs);

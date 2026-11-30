@@ -42,8 +42,6 @@ export type StackManifest = {
   readonly billingOrigin: string;
   readonly databaseUrl: string;
   readonly s3Endpoint: string | null;
-  readonly mqttWssUrl: string | null;
-  readonly mqttUrl: string | null;
   /** Exact OTLP/HTTP traces endpoint, including `/v1/traces`. */
   readonly observabilityCollectorUrl: string | null;
   /** Durable local collector journal; null when tracing is off. */

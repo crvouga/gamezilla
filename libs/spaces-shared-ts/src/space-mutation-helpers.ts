@@ -153,7 +153,7 @@ export async function closeSession(
 
 /**
  * Ending a live space tombstones membership rows; held-row topic projection
- * drops the room subscribe. attachPush syncs topics incrementally (no MQTT
+ * drops the room subscribe. attachPush syncs topics incrementally (no pubsub
  * remake) so same-account peers still receive createSpace on user:{account}.
  */
 export async function endSpace(

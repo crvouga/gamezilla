@@ -41,11 +41,6 @@ export function useSyntheticPopulationApi() {
     clientAuthHeaders(auth, { requireAccountIdForBearer: true })
   );
   return {
-    async subscriptionCredentials() {
-      const response = await rpc.subscription.$get();
-      if (!response.ok) throw new Error('Observation permission is required.');
-      return response.json();
-    },
     async overview() {
       const response = await rpc.index.$get();
       if (!response.ok)

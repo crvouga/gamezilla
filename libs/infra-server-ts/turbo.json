@@ -34,18 +34,6 @@
       "outputLogs": "errors-only",
       "outputs": []
     },
-    "plan:alerting": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
-    "apply:alerting": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
-    "drift:alerting": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
     "unlock:foundation": {
       "cache": false,
       "passThroughEnv": ["*"]

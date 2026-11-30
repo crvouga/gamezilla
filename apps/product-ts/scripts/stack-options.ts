@@ -15,7 +15,6 @@ export type StackOptions = {
   /** Leave the migrated database to the spec suite’s own content fixtures. */
   readonly skipLocalSeed: boolean;
   readonly withS3: boolean;
-  readonly withMqtt: boolean;
   /** The native OTLP file collector, or none. */
   readonly observabilityBackend: ObservabilityBackend;
   /** Serve the web app. Off for API-only runs. */
@@ -157,7 +156,6 @@ export function parseStackOptions(argv: readonly string[]): StackOptions {
     syntheticPopulationWorkers,
     skipLocalSeed: flag(argv, 'no-local-seed'),
     withS3: !flag(argv, 'no-s3'),
-    withMqtt: !flag(argv, 'no-mqtt'),
     observabilityBackend: parseObservabilityBackend(argv),
     withWeb,
     webPort,

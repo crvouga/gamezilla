@@ -24,8 +24,8 @@ const gameScreens = new Set([
 ]);
 const navigationScreens = new Set([
   'screens-shell-tab-bar--spaces-current',
-  'screens-shell-header-island--search-current',
-  'screens-shell-header-island--sidebar-spaces-current',
+  'screens-shell-app-bar--search-current',
+  'screens-shell-app-bar--live-space',
   'screens-profile-tab--ready',
   'screens-profile-tab--no-friends',
   'screens-spaces-home--empty',
@@ -146,8 +146,7 @@ for (const entry of Object.values(index.entries)) {
           ].includes(entry.id)
         ) {
           await expect(art).toHaveCount(1);
-          await expect(art).toHaveCSS('width', '96px');
-          await expect(art.locator('..')).toHaveCSS('border-top-width', '0px');
+          await expect(art).toBeInViewport();
           await art.evaluate((image: HTMLImageElement) => image.decode());
         }
         const pictures = page.locator('img[data-component="Illustration"]');

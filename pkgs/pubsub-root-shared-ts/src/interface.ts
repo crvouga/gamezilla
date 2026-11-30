@@ -3,8 +3,8 @@ import type { Topic } from './topic';
 export type PubSubStatus = 'connected' | 'connecting' | 'down';
 
 /**
- * Topic pub/sub port — ONE interface for every adapter (full-duplex MQTT,
- * publish-only HTTP, future Durable Objects, in-memory tests).
+ * Topic pub/sub port — ONE interface for every adapter (full-duplex
+ * WebSocket, publish-only server publishers, in-memory tests).
  *
  * Semantics (best-effort live push):
  * - Delivery to currently-connected subscribers; adapters may also drain a

@@ -163,6 +163,7 @@ describe('a check every environment runs', () => {
 });
 
 describe('every generated query', () => {
+  // regression: target-info-join-drops-ended-isolates
   test('selects its environment, so environments on one stack never mix', () => {
     assertProperty(
       'queries select their environment',

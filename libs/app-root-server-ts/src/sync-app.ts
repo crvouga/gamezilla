@@ -2,7 +2,7 @@ import { resolveSessionReplayAuth } from '@libs/app-root-shared-ts/query-auth';
 import { apiRequestAsyncLocalStorage } from '@libs/app-root-shared-ts/request-scope';
 import type { ModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { authorizeAppMutation } from '@libs/permissions-shared-ts/authorize-app-mutation';
-import { HttpPubSubFromSecretStore } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
+import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { ComposedSubs } from '@libs/sub-shared-ts/compose';
 import { assert } from '@pkgs/assert-root-shared-ts/singleton';
 import { createLogger } from '@pkgs/logger-shared-ts/logger';
@@ -26,17 +26,11 @@ function openRequestSqlClient(): SqlClient {
   return requestStore.sqlClient;
 }
 
-/** Resolves the publish-only invalidation client from the request secret store. */
-function createRequestScopedPubSub(): PubSub {
+/** Publishes through the server's invalidation publisher, when it has one. */
+function createServerScopedPubSub(): PubSub {
   return {
     async publish(topic, data) {
-      const store = apiRequestAsyncLocalStorage.getStore();
-      if (store === undefined) return;
-      const pubsub = await new HttpPubSubFromSecretStore(
-        store.secretStore,
-        () => store.clock.now(),
-        store.http
-      ).get();
+      const pubsub = serverPubSub();
       if (pubsub === undefined) return;
       await pubsub.publish(topic, data);
     },
@@ -91,7 +85,7 @@ export async function createSyncApp(deps: {
     turnGames: deps.app.turnGames,
     ...(deps.rooms === undefined ? {} : { rooms: deps.rooms }),
     contentRulesAt: (atMs) => deps.moderation.at(atMs),
-    pubsub: createRequestScopedPubSub(),
+    pubsub: createServerScopedPubSub(),
     rowImageFanout: true,
     topicMap: deps.app.topicMap,
     onCommittedMutations: async (batch) => {

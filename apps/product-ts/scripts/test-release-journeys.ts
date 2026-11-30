@@ -2,13 +2,11 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import type { Denial } from '@pkgs/aedes-server-ts/start';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { createNodeFsObjectStore } from '@pkgs/object-store-node-fs-server-ts/impl-node-fs';
 import { wallNodeFs } from '@pkgs/object-store-node-fs-server-ts/wall-node-fs';
 import { build } from 'vite';
 import { bootLocalhostStack } from './boot-stack';
-import { brokerVerdict } from './broker-denials';
 import type { DatabaseLink } from './database-link';
 import {
   DOCUMENT_CACHE_CONTROL,
@@ -158,16 +156,6 @@ function databaseExitCode(booted: {
   return verdict.ok ? 0 : 1;
 }
 
-/** A device AWS IoT would have dropped has not passed, whatever its screens showed. */
-function brokerExitCode(booted: {
-  brokerDenials(): readonly Denial[];
-}): number {
-  const verdict = brokerVerdict(booted.brokerDenials());
-  for (const violation of verdict.violations)
-    console.error(`broker: ${violation}`);
-  return verdict.ok ? 0 : 1;
-}
-
 /** Teardown scratch: Windows may still hold a just-stopped stack's files. */
 function removeScratch(path: string): void {
   removeTree(path, { whenLocked: 'leave' });
@@ -200,7 +188,6 @@ try {
     process.env['VITE_COMMIT_HASH']!
   );
   const databaseCode = databaseExitCode(stack);
-  const brokerCode = brokerExitCode(stack);
   if (code !== 0) {
     await printReleaseQueryEvidence(stack.manifest.observabilityTraceDir).catch(
       (error: unknown) =>
@@ -211,7 +198,7 @@ try {
         console.error(`release pairing evidence failed: ${String(error)}`)
     );
   }
-  process.exitCode = code === 0 ? databaseCode || brokerCode : code;
+  process.exitCode = code === 0 ? databaseCode : code;
 } finally {
   await server?.stop(true);
   await stack.stop();

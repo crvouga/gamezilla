@@ -1,0 +1,4 @@
+{
+  "summary": "The tablet settings test opens the full app composition under bun's 5-second default timeout; on loaded CI runners it took 5.97 s and failed Verify PR for unrelated changes (runs 46385430570, 46385208526, 46383074712, 46353354861).",
+  "regressionTest": "libs/runtime-harness-ts/tests/tablet-settings-navigation.test.ts"
+}

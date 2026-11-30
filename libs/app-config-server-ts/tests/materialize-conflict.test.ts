@@ -12,7 +12,7 @@ const desired: DesiredClientConfig = {
   tts: false,
   llm: false,
   googleWebClientId: null,
-  emqxWssUrl: null,
+  pubsubUrl: null,
   permissionPolicy: {},
   billingGracePeriodMs: 0,
 };

@@ -9,12 +9,6 @@ import {
 }
 
 import {
-  for_each = var.imports.foundation.broker_dns == null ? toset([]) : toset([var.imports.foundation.broker_dns])
-  to       = module.pubsub.cloudflare_dns_record.broker
-  id       = each.value
-}
-
-import {
   for_each = toset(var.imports.foundation.secrets)
   to       = module.secrets.infisical_secret.managed[each.value]
   id       = "write-only:${var.infisical.project_id}:${var.env}:/:${each.value}"

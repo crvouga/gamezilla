@@ -1,3 +1,5 @@
+import { parseHubFrame } from '@pkgs/pubsub-websocket-shared-ts/wire';
+
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
     ? (value as Record<string, unknown>)
@@ -64,38 +66,15 @@ export function syncResponseEvidence(path: string, body: string) {
   return undefined;
 }
 
-function variableInteger(bytes: Uint8Array, offset: number) {
-  let value = 0;
-  let multiplier = 1;
-  for (let n = 0; n < 4 && offset < bytes.length; n++) {
-    const digit = bytes[offset++]!;
-    value += (digit & 127) * multiplier;
-    if (digit < 128) return { value, offset };
-    multiplier *= 128;
-  }
-  return null;
-}
-
-/** Decode only received PUBLISH metadata; CONNECT credentials are never inspected. */
-export function mqttPushEvidence(payload: string, protocol: number) {
+/** Only a received push's metadata; never its rows' contents or a credential. */
+export function pushFrameEvidence(payload: string) {
   try {
-    const bytes = Buffer.from(payload, 'base64');
-    if (bytes[0]! >> 4 !== 3) return undefined;
-    const remaining = variableInteger(bytes, 1);
-    if (remaining === null) return undefined;
-    let offset = remaining.offset;
-    const topicLength = (bytes[offset++]! << 8) | bytes[offset++]!;
-    const topic = bytes.subarray(offset, offset + topicLength).toString('utf8');
-    if (!/^(room|user|account)[:/][a-zA-Z0-9:_/-]+$/.test(topic))
+    const frame = parseHubFrame(payload);
+    if (frame === null || frame.op !== 'msg') return undefined;
+    const topic = frame.topic;
+    if (!/^(room|user|account|space)[:/][a-zA-Z0-9:_/-]+$/.test(topic))
       return undefined;
-    offset += topicLength;
-    if (((bytes[0]! >> 1) & 3) !== 0) offset += 2;
-    if (protocol === 5) {
-      const properties = variableInteger(bytes, offset);
-      if (properties === null) return undefined;
-      offset = properties.offset + properties.value;
-    }
-    const message = record(JSON.parse(bytes.subarray(offset).toString('utf8')));
+    const message = record(JSON.parse(frame.data));
     return {
       topic,
       pushSeq: message['pushSeq'],

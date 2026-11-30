@@ -2,10 +2,8 @@
 // @io-wall-ok — CI entry: reads the environment's secrets, records one workflow result.
 /**
  * Record one Health or Verify Nightly run on `main` as a sample of
- * `ci.workflow.result` in each listed environment's metrics backend, so a red run
- * raises the Grafana alert "An important CI workflow is failing on main"
- * (`libs/observability-server-ts/src/ci-workflow-alerts.ts`) and a green one
- * clears it. Called by `libs/tools-harness-ts/scripts/ci-workflow-alert.ts`.
+ * `ci.workflow.result` in each listed environment's metrics backend. The Grafana
+ * alert that read it is retired with Grafana Cloud. Called by `libs/tools-harness-ts/scripts/ci-workflow-alert.ts`.
  *
  *   bun run apps/product-ts/scripts/ci-workflow-result.ts \
  *     --workflow health|verify-nightly --passed true|false --envs '["prd"]'

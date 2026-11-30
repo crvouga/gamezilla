@@ -30,7 +30,6 @@ export type StackServices = {
   readonly postgres: { readonly databaseUrl: string };
   readonly openai: { readonly url: string };
   readonly s3: { readonly endpoint: string };
-  readonly mqtt: { readonly wssUrl: string; readonly mqttUrl: string };
   readonly observability: {
     readonly collectorUrl: string;
     readonly logsUrl: string;
@@ -60,7 +59,6 @@ export const SERVICE_NAMES = [
   'postgres',
   'openai',
   's3',
-  'mqtt',
   'observability',
   'idp',
   'billing',

@@ -62,7 +62,7 @@ test('a harness request preserves a thrown database route error', async () => {
       tts: false,
       llm: false,
       googleWebClientId: null,
-      emqxWssUrl: null,
+      pubsubUrl: null,
       permissionPolicy: {},
       billingGracePeriodMs: 0,
     });
@@ -75,14 +75,14 @@ test('a harness request preserves a thrown database route error', async () => {
 });
 
 // regression: fixture-api-overwrites-deployment-client-config
-test('the first request to a fixture API preserves the deployment operator policy and broker', async () => {
+test('the first request to a fixture API preserves the deployment operator policy and live-update address', async () => {
   const db = SqlClientImplBunSqlite.open(':memory:');
   await db.connect();
   try {
     await reconcileSqliteSchema(db, registerTables(CLIENT_CONFIG_TABLES));
     const before = [
-      { id: 'emqx_wss_url', value: '"wss://stack.invalid/mqtt"' },
       { id: 'permission_policy', value: '{"version":"operator-spec"}' },
+      { id: 'pubsub_url', value: '"wss://stack.invalid/api/pubsub"' },
     ];
     for (const row of before) {
       await db.run(
@@ -120,7 +120,7 @@ test('each application refreshes only the configuration it owns', async () => {
       tts: false,
       llm: false,
       googleWebClientId: null,
-      emqxWssUrl: 'wss://broker.invalid',
+      pubsubUrl: 'wss://app.invalid/api/pubsub',
       billingGracePeriodMs: 0,
     } as const;
     for (const owner of [product, admin, product, admin]) {
@@ -131,14 +131,14 @@ test('each application refreshes only the configuration it owns', async () => {
         sql<{
           id: string;
           value: string;
-        }>`SELECT id, value FROM client_config WHERE id IN ('permission_policy', 'emqx_wss_url') ORDER BY id`
+        }>`SELECT id, value FROM client_config WHERE id IN ('permission_policy', 'pubsub_url') ORDER BY id`
       )
     ).toEqual([
-      { id: 'emqx_wss_url', value: JSON.stringify(product.emqxWssUrl) },
       {
         id: 'permission_policy',
         value: JSON.stringify(admin.permissionPolicy),
       },
+      { id: 'pubsub_url', value: JSON.stringify(product.pubsubUrl) },
     ]);
   } finally {
     await db.disconnect();

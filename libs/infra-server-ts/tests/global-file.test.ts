@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
-import { COMMITTED_EMQX_CREDENTIALS } from '@pkgs/emqx-shared-ts/ports';
 import secretNames from '../../infra-shared-ts/tofu/stacks/foundation/secrets.json';
 
 const WRITTEN = new Set([...secretNames.generated, ...secretNames.derived]);
@@ -47,15 +46,9 @@ describe('secret adoption in env files', () => {
 });
 
 describe('secret placeholders', () => {
-  test('every committed sidecar credential is a placeholder OpenTofu never adopts', () => {
-    expect(new Set(secretNames.placeholders)).toEqual(
-      new Set(COMMITTED_EMQX_CREDENTIALS)
-    );
-  });
-
   test('placeholders are values, not secret names', () => {
     const names = new Set([...secretNames.generated, ...secretNames.derived]);
-    for (const value of secretNames.placeholders) {
+    for (const value of secretNames.placeholders as readonly string[]) {
       expect(value.trim().length).toBeGreaterThan(0);
       expect(names.has(value)).toBe(false);
     }

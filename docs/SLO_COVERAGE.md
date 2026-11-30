@@ -83,13 +83,9 @@ objectives above.
   requests, reconnections, waiting changes) and what the server judges in the
   background is what notices a broken release. Every device objective is
   sliced by platform, so one broken platform pages on its own.
-- **The free Grafana plan stays.** It caps alert and recording rules at 1,000
-  for the stack. A hosted Grafana SLO costs 13 recording rules per
-  environment, which the comprehensive catalog cannot afford, so hosted
-  Grafana SLOs are not used. The generated burn-rate, failure-count,
-  integrity and silence rules alert, and the daily `health:objectives` job
-  judges every objective (`bun alerts` prints the result).
-  `grafana-alert-rule-capacity.test.ts` holds the total under the cap.
+- **Grafana Cloud is retired.** Its alert rules, hosted SLOs and alert
+  routing are gone; the daily `health:objectives` job judges every objective
+  (`bun alerts` prints the result).
 - **Device metrics stay coarse.** The device metric is one counter of target
   × platform × outcome (207 combinations), never a histogram per screen or
   game, so it fits the per-instrument series budget and the plan's active

@@ -24,9 +24,6 @@ import {
 export type SyntheticPopulationRouteDeps = {
   readonly getDb: () => SqlClient;
   readonly ports: SyntheticPopulationPorts;
-  readonly subscriptionCredentials: (
-    actorId: string
-  ) => Promise<{ username: string; password: string; expiresAt: number }>;
   readonly authorize: (
     request: Request,
     permission: AppPermission
@@ -43,13 +40,6 @@ export function createSyntheticPopulationRoutes(
     new SyntheticPopulationRepository(deps.getDb(), deps.ports);
   return new Hono()
     .use('*', bodyLimit({ maxSize: 16_384 }))
-    .get('/subscription', async (c) => {
-      const actorId = await deps.authorize(
-        c.req.raw,
-        PERMISSION.syntheticPopulationView
-      );
-      return c.json(await deps.subscriptionCredentials(actorId));
-    })
     .get('/', async (c) => {
       await deps.authorize(c.req.raw, PERMISSION.syntheticPopulationView);
       const result = await admin().overview();

@@ -62,25 +62,6 @@ const CARDS: readonly Facts[] = [
     },
   },
   {
-    title: 'Grafana Cloud',
-    logo: 'grafana',
-    providers: ['grafana'],
-    facts: (v) => [
-      ['Stack', pick(v, 'grafana', 'stack_slug')],
-      ['Region', pick(v, 'grafana', 'region')],
-    ],
-    links: (v) => {
-      const slug = pick(v, 'grafana', 'stack_slug');
-      if (slug === null) return [];
-      const base = `https://${slug}.grafana.net`;
-      return [
-        { label: 'Stack', href: base },
-        { label: 'Dashboards', href: `${base}/dashboards` },
-        { label: 'Alerting', href: `${base}/alerting/list` },
-      ];
-    },
-  },
-  {
     title: 'PlanetScale',
     logo: 'planetscale',
     providers: ['planetscale'],

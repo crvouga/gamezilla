@@ -10,13 +10,6 @@ import { getApiWorkerSecrets } from '@libs/secrets-server-ts/registry';
 import { loadSecretsIntoEnv } from '@libs/secrets-server-ts/secrets';
 import { wallTimers } from '@pkgs/clock-shared-ts/wall';
 import { assertNonProductionSecretsEnv } from '@pkgs/database-url-policy-shared-ts/database-url-policy';
-import {
-  EMQX_API_KEY,
-  EMQX_API_SECRET,
-  EMQX_DASHBOARD_PORT,
-  EMQX_JWT_SECRET,
-  EMQX_WS_PORT,
-} from '@pkgs/emqx-shared-ts/ports';
 import { renameReplacing } from '@pkgs/fs-server-ts/rename-replacing';
 import { createRepoTreeObjectStore } from '@pkgs/object-store-node-fs-server-ts/repo-tree-store';
 import { LOCAL_DATABASE_URL } from '@pkgs/postgres-local-shared-ts/ports';
@@ -28,15 +21,6 @@ const repoRoot = join(apiRoot, '../..');
 const configStore = createRepoTreeObjectStore({ rootDir: repoRoot });
 const outPath = DEV_VARS_PATH;
 const tmpPath = `${outPath}.${process.pid}.tmp`;
-
-/** Loopback EMQX when CI boots `@pkgs/emqx-server-ts` — Infisical EMQX_* ignored. */
-const LOCAL_EMQX_DEV_SECRETS: Readonly<Record<string, string>> = {
-  EMQX_API_URL: `http://127.0.0.1:${String(EMQX_DASHBOARD_PORT)}`,
-  EMQX_API_KEY,
-  EMQX_API_SECRET,
-  EMQX_JWT_SECRET,
-  EMQX_WSS_URL: `ws://127.0.0.1:${String(EMQX_WS_PORT)}/mqtt`,
-};
 
 const LOCAL_POSTGRES_DATABASE_URL = LOCAL_DATABASE_URL;
 
@@ -54,11 +38,6 @@ const OPTIONAL_FEATURE_WORKER_SECRETS: ReadonlySet<string> = new Set([
   'WEB_CLIENT_GOOGLE_CLIENT_SECRET',
   'SYNTHETIC_MONITOR_TOKEN',
   'ELEVEN_LABS_API_KEY',
-  'EMQX_API_URL',
-  'EMQX_WSS_URL',
-  'EMQX_API_KEY',
-  'EMQX_API_SECRET',
-  'EMQX_JWT_SECRET',
   'API_URL',
   'VITE_API_URL',
   'LOCAL_PREVIEW_API_ORIGIN',
@@ -129,7 +108,7 @@ async function loadOptionalSecretsOverlay(): Promise<void> {
 async function main(): Promise<void> {
   const { env: secretsEnv } = await resolveSecretsScope(configStore);
   assertNonProductionSecretsEnv(secretsEnv, PRODUCTION_ENV_NAMES);
-  // Best-effort Infisical overlay; local Postgres/EMQX always win below.
+  // Best-effort Infisical overlay; local Postgres always wins below.
   await loadOptionalSecretsOverlay();
 
   await assertNonProdDatabaseUrlForTooling(
@@ -145,14 +124,6 @@ async function main(): Promise<void> {
 
   process.stdout.write(
     '[setup-dev-vars] DATABASE_URL → loopback Mockingbird Postgres (Infisical ignored).\n'
-  );
-
-  for (const [name, value] of Object.entries(LOCAL_EMQX_DEV_SECRETS)) {
-    lines.push(`${name}=${encodeDevVarValue(value)}`);
-    written.add(name);
-  }
-  process.stdout.write(
-    '[setup-dev-vars] EMQX_* → loopback EMQX (Infisical ignored).\n'
   );
 
   const authSecret = ensureAuthSecret();

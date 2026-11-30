@@ -53,6 +53,8 @@ export function StorySpaceFrame(props: {
   readonly guest?: boolean;
   readonly spaceName?: string;
   readonly title?: string | undefined;
+  /** What Minimize does; the story shell swaps to the lobby and its pill. */
+  readonly onMinimize?: (() => void) | undefined;
   readonly children: JSX.Element;
 }): JSX.Element {
   const value: SpaceScreenChromeValue = {
@@ -62,6 +64,7 @@ export function StorySpaceFrame(props: {
       : {}),
     spaceName: props.spaceName ?? STORY_SPACE_CHROME.spaceName,
     title: props.title ?? STORY_SPACE_CHROME.title,
+    onMinimize: props.onMinimize ?? STORY_SPACE_CHROME.onMinimize,
   };
   return (
     <SpaceScreenChromeValueProvider value={value}>

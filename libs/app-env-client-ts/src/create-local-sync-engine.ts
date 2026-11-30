@@ -5,7 +5,7 @@
  */
 
 import { createAppSyncLifecycle } from '@libs/app-root-shared-ts/app-sync-lifecycle';
-import { emqxUrlHolderFor } from '@libs/app-root-shared-ts/emqx-url-holder';
+import { pubsubUrlHolderFor } from '@libs/app-root-shared-ts/pubsub-url-holder';
 import { tryAcquireSyncOwnerLease } from '@libs/app-root-shared-ts/sync-owner-lock';
 import { localSyncActor } from '@libs/auth-shared-ts/auth-context';
 import type { ConfigService } from '@libs/auth-shared-ts/config-service-types';
@@ -33,8 +33,8 @@ import type { CreateId, Random } from '@pkgs/uuid-shared-ts/create-id';
 import { traceBrowserStartup } from './browser-boundaries';
 import {
   type ClientPubSubArgs,
-  createClientPubSub,
-  readEmqxWssUrlFromLocalDb,
+  readPubSubUrlFromLocalDb,
+  sessionPubSubCredentials,
 } from './create-client-pubsub';
 import { initializeWithOwnerHandoff } from './initialize-with-owner-handoff';
 import { openMainSqlClient } from './open-main-sql-client';
@@ -69,10 +69,8 @@ export type CreateAppLocalSyncEngineArgs = {
   readonly mutationRegistry: MutationRegistry;
   /** Harness override; defaults to the OPFS broker client. */
   readonly openSqlClient?: OpenSqlClient | undefined;
-  /** Harness override; defaults to EMQX from client_config URL. */
-  readonly createPubSub?:
-    | ((args: ClientPubSubArgs) => PubSub | null)
-    | undefined;
+  /** `ClientEnv.createPubSub`: the wall's live-update socket, a harness's bus. */
+  readonly createPubSub: (args: ClientPubSubArgs) => PubSub | null;
   /** See `ClientEnv.canSubscribe`. */
   readonly canSubscribe?:
     | ((topic: Topic, ctx: ChannelsCtx) => boolean)
@@ -129,23 +127,20 @@ function pushOptions(
   args: CreateAppLocalSyncEngineArgs,
   app: ComposedSubs,
   pushCtx: ReturnType<typeof createMembershipChannels>,
-  emqxUrlHolder: { url: string | null }
+  pubsubUrlHolder: { url: string | null }
 ) {
   return {
     push: {
       queryRegistry: app.queries,
       createPubSub: () => {
-        const url = emqxUrlHolder.url?.trim() ?? '';
-        // Cold start / missing broker: poll-only until client_config hydrates.
-        if (url.length === 0 && args.createPubSub === undefined) {
-          return null;
-        }
-        return (args.createPubSub ?? createClientPubSub)({
+        const url = pubsubUrlHolder.url?.trim() ?? '';
+        // Cold start: the env answers null until client_config hydrates the URL.
+        return args.createPubSub({
           url,
-          config: args.config,
-          fetchFn: args.fetchFn,
-          auth: args.auth,
-          getFreshAuthToken: args.getFreshAuthToken,
+          credentials: sessionPubSubCredentials({
+            auth: args.auth,
+            getFreshAuthToken: args.getFreshAuthToken,
+          }),
           timers: args.timers,
           random: args.random,
           logger: createLogger({ name: 'pubsub', now: args.clock.now }),
@@ -221,7 +216,7 @@ function buildEngine(
     auth: args.auth,
     userId: args.userId,
   });
-  const emqxUrlHolder = emqxUrlHolderFor(args.databaseName);
+  const pubsubUrlHolder = pubsubUrlHolderFor(args.databaseName);
   const webDb = db as Partial<WebSqlClient>;
   return createLocalSyncEngine({
     db,
@@ -247,7 +242,7 @@ function buildEngine(
       ? { waitUntilAvailable: args.waitUntilAvailable }
       : {}),
     ...webChangeBridge(webDb),
-    ...(isOwner ? pushOptions(args, app, pushCtx, emqxUrlHolder) : {}),
+    ...(isOwner ? pushOptions(args, app, pushCtx, pubsubUrlHolder) : {}),
   });
 }
 
@@ -262,9 +257,9 @@ async function acquireSyncLease(args: CreateAppLocalSyncEngineArgs) {
   return tryAcquireSyncOwnerLease(args.databaseName);
 }
 
-async function readEmqxUrl(db: SqlClient): Promise<string | null> {
+async function readPubSubUrl(db: SqlClient): Promise<string | null> {
   try {
-    return await readEmqxWssUrlFromLocalDb(db);
+    return await readPubSubUrlFromLocalDb(db);
   } catch {
     // The broker address is cached data too; push waits for the next sync.
     return null;
@@ -359,16 +354,16 @@ export async function createAppLocalSyncEngine(
       held,
       isOwner: syncLease.isOwner,
     });
-    emqxUrlHolderFor(args.databaseName).url = await traceBrowserStartup(
+    pubsubUrlHolderFor(args.databaseName).url = await traceBrowserStartup(
       'client.boot.config',
-      () => readEmqxUrl(db)
+      () => readPubSubUrl(db)
     );
     const disconnect = engine.disconnect.bind(engine);
     return {
       ...engine,
       ensurePush: () => {
-        void readEmqxUrl(db).then((url) => {
-          emqxUrlHolderFor(args.databaseName).url = url;
+        void readPubSubUrl(db).then((url) => {
+          pubsubUrlHolderFor(args.databaseName).url = url;
           engine.ensurePush();
         });
       },

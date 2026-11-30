@@ -21,11 +21,10 @@ run_worker_first = ["/api", "/api/*"]
 name = "ROOM"
 class_name = "RoomServerDurableObject"
 
-# The single metrics writer: every isolate hands it what it counted, and it
-# alone exports, so stored series do not multiply by isolate.
+# Every live-update socket and publish: one hub, hibernating while idle.
 [[durable_objects.bindings]]
-name = "METRIC_AGGREGATE"
-class_name = "MetricAggregateDurableObject"
+name = "PUBSUB_HUB"
+class_name = "PubSubHubDurableObject"
 
 # Fresh/local environments create rooms. Release replaces this initial
 # migration with a transfer when an existing room namespace needs adopting.
@@ -43,6 +42,16 @@ tag = "v3-app-room-transfer"
 [[migrations]]
 tag = "v4-app-metric-aggregate"
 new_sqlite_classes = ["MetricAggregateDurableObject"]
+
+[[migrations]]
+tag = "v5-app-pubsub-hub"
+new_sqlite_classes = ["PubSubHubDurableObject"]
+
+# The metrics writer went with Grafana Cloud. Its storage held only running
+# totals it had already exported (DISPOSABLE_DURABLE_OBJECT_CLASSES).
+[[migrations]]
+tag = "v6-app-metric-aggregate-deleted"
+deleted_classes = ["MetricAggregateDurableObject"]
 
 [triggers]
 # Replace the stalled production registration without changing its cadence.

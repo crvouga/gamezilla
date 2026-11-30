@@ -29,9 +29,6 @@ test('each administrative RPC rejects denied actors before reading or changing p
           throw new Error('Denied RPC reached the database');
         },
         ports: f.ports,
-        subscriptionCredentials: () => {
-          throw new Error('Denied RPC minted a subscription');
-        },
         authorize: async (_request, permission) => {
           checked.push(permission);
           throw new HTTPException(403);
@@ -42,7 +39,6 @@ test('each administrative RPC rejects denied actors before reading or changing p
       { path: '/', permission: PERMISSION.syntheticPopulationView },
       { path: '/users', permission: PERMISSION.syntheticPopulationView },
       { path: '/workers', permission: PERMISSION.syntheticPopulationView },
-      { path: '/subscription', permission: PERMISSION.syntheticPopulationView },
       ...(['pause-all', 'resume-all'] as const).map((command) => ({
         path: '/commands',
         method: 'POST',
@@ -101,11 +97,6 @@ test('view RPC never exposes sign-in mail or an inspect-only DOM snapshot', asyn
     const app = createSyntheticPopulationRoutes({
       getDb: () => f.db,
       ports: f.ports,
-      subscriptionCredentials: async () => ({
-        username: 'jwt',
-        password: 'scoped',
-        expiresAt: f.clock.now(),
-      }),
       authorize: async (_request, permission) => {
         if (permission !== PERMISSION.syntheticPopulationView)
           throw new HTTPException(403);

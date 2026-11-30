@@ -2,7 +2,7 @@ import type { Timers } from '@pkgs/clock-shared-ts/types';
 import { createDeadlineFetch } from '@pkgs/http-client-shared-ts/deadline-fetch';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import {
-  mqttPushEvidence,
+  pushFrameEvidence,
   syncRequestEvidence,
   syncResponseEvidence,
 } from './browser-sync-evidence';
@@ -22,13 +22,11 @@ function socketEvidence(
   view: Bun.WebView,
   record: (entry: unknown) => void
 ): void {
-  const protocols = new Map<string, number>();
   onNetwork<{ requestId: string; url: string }>(
     view,
     'Network.webSocketCreated',
     (data) => {
       const url = new URL(data.url);
-      protocols.set(data.requestId, url.protocol === 'wss:' ? 5 : 4);
       record({
         event: 'socket',
         id: data.requestId,
@@ -40,11 +38,8 @@ function socketEvidence(
     requestId: string;
     response: { opcode: number; payloadData: string };
   }>(view, 'Network.webSocketFrameReceived', (data) => {
-    if (data.response.opcode !== 2) return;
-    const push = mqttPushEvidence(
-      data.response.payloadData,
-      protocols.get(data.requestId) ?? 4
-    );
+    if (data.response.opcode !== 1) return;
+    const push = pushFrameEvidence(data.response.payloadData);
     if (push !== undefined)
       record({ event: 'push', id: data.requestId, ...push });
   });

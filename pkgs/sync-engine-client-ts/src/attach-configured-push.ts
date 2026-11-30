@@ -156,7 +156,7 @@ function abandonPushAttach(state: PushAttachState): void {
   state.pushPubSub = null;
 }
 
-/** Attach MQTT/live push, or leave poll-only when pubsub is missing. */
+/** Attach live push, or leave poll-only when pubsub is missing. */
 export async function attachPushIfConfigured(
   state: PushAttachState,
   getMergeDeps: () => MergeApplierDeps

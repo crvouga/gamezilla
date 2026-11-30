@@ -132,7 +132,6 @@
       "@libs/profile-harness-ts/*": ["../../libs/profile-harness-ts/src/*"],
       "@libs/profile-shared-ts/*": ["../../libs/profile-shared-ts/src/*"],
       "@libs/pubsub-server-ts/*": ["../../libs/pubsub-server-ts/src/*"],
-      "@libs/pubsub-shared-ts/*": ["../../libs/pubsub-shared-ts/src/*"],
       "@libs/room-app-server-ts/*": ["../../libs/room-app-server-ts/src/*"],
       "@libs/room-app-shared-ts/*": ["../../libs/room-app-shared-ts/src/*"],
       "@libs/runtime-client-ts/*": ["../../libs/runtime-client-ts/src/*"],
@@ -156,7 +155,6 @@
         "../../libs/user-search-shared-ts/src/*"
       ],
       "@pkgs/a11y-shared-ts/*": ["../../pkgs/a11y-shared-ts/src/*"],
-      "@pkgs/aedes-server-ts/*": ["../../pkgs/aedes-server-ts/src/*"],
       "@pkgs/alloy-server-ts/*": ["../../pkgs/alloy-server-ts/src/*"],
       "@pkgs/alloy-shared-ts/*": ["../../pkgs/alloy-shared-ts/src/*"],
       "@pkgs/assert-crash-browser-client-ts/*": [
@@ -286,8 +284,6 @@
       ],
       "@pkgs/dmn-server-ts/*": ["../../pkgs/dmn-server-ts/src/*"],
       "@pkgs/dmn-shared-ts/*": ["../../pkgs/dmn-shared-ts/src/*"],
-      "@pkgs/emqx-server-ts/*": ["../../pkgs/emqx-server-ts/src/*"],
-      "@pkgs/emqx-shared-ts/*": ["../../pkgs/emqx-shared-ts/src/*"],
       "@pkgs/entity-store-shared-ts/*": [
         "../../pkgs/entity-store-shared-ts/src/*"
       ],
@@ -417,17 +413,14 @@
         "../../pkgs/postgres-sqlite-compat-shared-ts/src/*"
       ],
       "@pkgs/property-shared-ts/*": ["../../pkgs/property-shared-ts/src/*"],
-      "@pkgs/pubsub-aedes-shared-ts/*": [
-        "../../pkgs/pubsub-aedes-shared-ts/src/*"
-      ],
-      "@pkgs/pubsub-emqx-shared-ts/*": [
-        "../../pkgs/pubsub-emqx-shared-ts/src/*"
-      ],
-      "@pkgs/pubsub-mqtt-shared-ts/*": [
-        "../../pkgs/pubsub-mqtt-shared-ts/src/*"
-      ],
       "@pkgs/pubsub-root-shared-ts/*": [
         "../../pkgs/pubsub-root-shared-ts/src/*"
+      ],
+      "@pkgs/pubsub-websocket-server-ts/*": [
+        "../../pkgs/pubsub-websocket-server-ts/src/*"
+      ],
+      "@pkgs/pubsub-websocket-shared-ts/*": [
+        "../../pkgs/pubsub-websocket-shared-ts/src/*"
       ],
       "@pkgs/quint-server-ts/*": ["../../pkgs/quint-server-ts/src/*"],
       "@pkgs/quint-shared-ts/*": ["../../pkgs/quint-shared-ts/src/*"],

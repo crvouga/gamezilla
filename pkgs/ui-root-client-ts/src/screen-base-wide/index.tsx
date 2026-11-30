@@ -2,10 +2,9 @@
 
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { createMemo, createUniqueId, Show } from 'solid-js';
+import { createMemo, Show } from 'solid-js';
 import { ActionBar } from '../action-bar/index';
 import { useActionBarChrome } from '../action-bar-chrome';
-import { usePublishScreenNavigation } from '../app-frame-chrome/index';
 import { ContentEdgePaddingProvider } from '../content-edge-padding/index';
 import {
   buildBodyContentProps,
@@ -36,7 +35,6 @@ type BodyProps = Pick<
 function WidePageHeader(
   props: ScreenBaseProps & {
     primary: ScreenBasePrimaryActionRender | undefined;
-    shellNavigation?: boolean | undefined;
   }
 ): JSX.Element {
   const chrome = useActionBarChrome();
@@ -59,9 +57,7 @@ function WidePageHeader(
           spacer keeps the actions at the end. */}
       <Show
         when={
-          !props.shellNavigation &&
-          props.titlePlacement !== 'content' &&
-          props.breadcrumbs.length > 0
+          props.titlePlacement !== 'content' && props.breadcrumbs.length > 0
         }
         fallback={<div class="box flex-1" aria-hidden="true" />}
       >
@@ -168,11 +164,6 @@ function WideShell(
       measure={props.measure}
     />
   );
-  const titleId = createUniqueId();
-  const shellNavigation = usePublishScreenNavigation(
-    () => props.breadcrumbs,
-    titleId
-  );
   const titleInContent = () => props.titlePlacement === 'content';
   const hasLocalActions = () =>
     (props.actions?.length ?? 0) > 0 ||
@@ -187,9 +178,6 @@ function WideShell(
     <div
       ref={root}
       class="box flex-1 min-h-0 gap-2"
-      aria-labelledby={
-        shellNavigation() && !titleInContent() ? titleId : undefined
-      }
       {...dataAttrs({
         component: 'ScreenBase',
         mode: 'wide',
@@ -197,21 +185,8 @@ function WideShell(
         screen: props.screenId,
       })}
     >
-      <Show
-        when={
-          shellNavigation() &&
-          !titleInContent() &&
-          props.breadcrumbs.length <= 1
-        }
-      >
-        <h1 id={titleId} class="text sr-only">
-          {lastBreadcrumbTitle(props.breadcrumbs)}
-        </h1>
-      </Show>
-      <Show
-        when={(!shellNavigation() && !titleInContent()) || hasLocalActions()}
-      >
-        <WidePageHeader {...props} shellNavigation={shellNavigation()} />
+      <Show when={!titleInContent() || hasLocalActions()}>
+        <WidePageHeader {...props} />
       </Show>
       {body()}
     </div>

@@ -5,10 +5,8 @@ import type {
   ExportedHandler,
 } from '@libs/app-root-shared-ts/worker-handler';
 
-export {
-  MetricAggregateDurableObject,
-  RoomServerDurableObject,
-} from '@apps/product-api-ts/room';
+export { PubSubHubDurableObject } from '@apps/product-api-ts/pubsub-hub';
+export { RoomServerDurableObject } from '@apps/product-api-ts/room';
 export { RoomStorageArchive } from './room-storage-archive';
 
 export type AppWorkerEnv = ApiWorkerEnv & {

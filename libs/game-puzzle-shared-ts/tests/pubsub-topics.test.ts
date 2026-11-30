@@ -8,7 +8,10 @@ import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 test('every device is granted the puzzle catalogue topic its queries subscribe to', async () => {
   const topics = await GAME_PUZZLE_SERVER.pubsubTopics?.({
     actorId: 'anyone',
+    deviceId: 'anyone',
+    accountId: null,
     db: {} as SqlClient,
+    nowMs: 0,
   });
   expect(topics).toEqual([puzzleCatalogueTopic(), puzzleContentTopic]);
   expect(topics).toEqual([

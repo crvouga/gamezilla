@@ -10,7 +10,6 @@ test('deployment identity and every branded build artifact are ignored and untra
   const root = join(import.meta.dirname, '../../..');
   const paths = [
     'libs/product-identity/product-identity.json',
-    'libs/infra-shared-ts/tofu/modules/observability-views/alert-rules.generated.json',
     ...BRAND_ARTIFACTS.map(({ path }) => path),
     ...BRAND_IMAGE_ARTIFACTS.map(({ path }) => path),
   ];

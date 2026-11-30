@@ -15,6 +15,7 @@ export type AppTabSpec = {
   readonly Icon: SubTab['Icon'];
   readonly testID: string;
   readonly alsoActiveUnder?: readonly string[] | undefined;
+  readonly showInSpaceBar?: boolean | undefined;
 };
 
 /**
@@ -31,6 +32,7 @@ export function useAppTabs(): Accessor<readonly AppTabSpec[]> {
       Icon: tab.Icon,
       testID: tab.testID,
       alsoActiveUnder: tab.alsoActiveUnder,
+      showInSpaceBar: tab.showInSpaceBar,
     }))
   );
 }

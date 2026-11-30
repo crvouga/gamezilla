@@ -127,6 +127,18 @@ export async function ownSpaceCard(
 }
 
 /**
+ * Whether a minimized space's live pill shows (one space's, or the count of
+ * several), in the app bar or above the phone's tab bar.
+ */
+export async function liveSpacePillShown(
+  s: ProductHarness,
+  actorId: string
+): Promise<boolean> {
+  const html = await actorHtml(s, actorId);
+  return /data-testid="space-miniplayer(?:-open-[^"]+)?"/.test(html ?? '');
+}
+
+/**
  * Back into the one space the actor is in, from wherever the app opened
  * (the space itself, or the tabs with the space open behind them), through
  * its lobby card. Works for a guest too, whose card carries a username the

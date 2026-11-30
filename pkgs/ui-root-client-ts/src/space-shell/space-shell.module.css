@@ -1,54 +1,23 @@
-/* The stage fills the space below the header. */
+/* The stage fills the space below the space's bar. The whole shell is the
+   shared element that minimizes into the live pill. */
 .shell {
   container-type: inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: var(--ui-space-sm);
   align-self: stretch;
   min-width: 0;
   min-height: 0;
   height: 100%;
   color: var(--ui-color-text);
+  view-transition-name: live-space;
 }
 
-/* The title gives up room before the tools. */
-.actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  column-gap: var(--ui-space-1);
-  min-height: 56px;
-  padding: var(--ui-space-1) var(--ui-space-2);
-}
-
-.context,
-.tools {
-  display: flex;
-  align-items: center;
-  gap: var(--ui-space-1);
-}
-
-.context {
-  flex: 1;
-  min-width: 0;
-}
-
-.where {
-  display: flex;
-  align-items: baseline;
-  gap: var(--ui-space-2);
-  flex: 1;
-  min-width: 0;
-}
-
-.tools {
-  justify-content: flex-end;
-  flex: none;
-  margin-inline-start: auto;
-}
-
-[data-component="AppFrame"] .shell[data-layout="wide"] .actions {
-  padding-inline: 0;
+/* On a phone the bar floats inset from the screen's edges, as on desktop
+   where the frame's column insets it. */
+.shell[data-layout="compact"] > :first-child {
+  padding: var(--ui-space-sm) var(--ui-space-sm) var(--ui-space-none);
 }
 
 /* Row 2: the stage. Scrolls on its own unless its content owns the room. */
@@ -64,26 +33,4 @@
 }
 .stage[data-scroll="fixed"] {
   overflow: hidden;
-}
-
-/* On a phone the game gets the available title space. The full space name
-   is available to assistive technology and in Settings. */
-@container (max-width: 600px) {
-  .where > :nth-child(2) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
-@container (max-width: 320px) {
-  .where {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
 }

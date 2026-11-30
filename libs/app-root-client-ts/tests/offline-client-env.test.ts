@@ -23,7 +23,7 @@ function networkEnv(overrides: Partial<ClientEnv> = {}): ClientEnv {
 }
 
 // regression: offline-production-push-factory
-test('the offline composition preserves the injected broker factory and connection arguments', async () => {
+test('the offline composition preserves the injected live-update factory and connection arguments', async () => {
   const offline = createOfflineNetworkController(new KvImplInMemory());
   await offline.ready();
   offline.setOffline(true);
@@ -36,19 +36,19 @@ test('the offline composition preserves the injected broker factory and connecti
   });
   const client = createOfflineClientEnv(source, offline);
   const push = client.env.createPubSub({
-    url: 'wss://broker.example.test',
+    url: 'wss://app.example.test/api/pubsub',
   } as ClientPubSubArgs);
   const detach = push?.subscribe('account:alice', () => undefined);
   expect(urls).toEqual([]);
 
   offline.setOffline(false);
-  expect(urls).toEqual(['wss://broker.example.test']);
+  expect(urls).toEqual(['wss://app.example.test/api/pubsub']);
   offline.setOffline(true);
   expect(push?.status()).toBe('down');
   offline.setOffline(false);
   expect(urls).toEqual([
-    'wss://broker.example.test',
-    'wss://broker.example.test',
+    'wss://app.example.test/api/pubsub',
+    'wss://app.example.test/api/pubsub',
   ]);
   detach?.();
   push?.close();
@@ -104,7 +104,7 @@ test('auth receives gated HTTP so going offline aborts requests already underway
 });
 
 // regression: population-observation-factory-arguments
-test('observation subscriptions preserve injected credentials and the offline broker factory', async () => {
+test('observation subscriptions preserve injected credentials and the offline live-update factory', async () => {
   const offline = createOfflineNetworkController(new KvImplInMemory());
   await offline.ready();
   offline.setOffline(true);
@@ -116,15 +116,11 @@ test('observation subscriptions preserve injected credentials and the offline br
     },
   });
   const args: ClientPubSubArgs = {
-    url: 'wss://broker.example.test',
-    clientIdPrefix: 'population-observation',
+    url: 'wss://app.example.test/api/pubsub',
+    credentials: async () => ({ token: 'test-credential', anonId: 'device' }),
     timers: source.timers,
     random: source.random,
     logger: createNoopLogger(),
-    auth: async () => ({
-      username: 'observation',
-      password: 'test-credential',
-    }),
   };
   const push = createOfflineClientEnv(source, offline).env.createPubSub(args);
   const detach = push?.subscribe(
@@ -141,7 +137,7 @@ test('observation subscriptions preserve injected credentials and the offline br
 });
 
 // regression: offline-wrapper-hides-missing-broker
-test('a missing broker stays unavailable until its address hydrates', async () => {
+test('a missing live-update address stays unavailable until its address hydrates', async () => {
   const offline = createOfflineNetworkController(new KvImplInMemory());
   await offline.ready();
   const urls: string[] = [];
@@ -162,15 +158,19 @@ test('a missing broker stays unavailable until its address hydrates', async () =
   const env = createOfflineClientEnv(source, offline).env;
   expect(env.createPubSub({ url: '' } as ClientPubSubArgs)).toBeNull();
   const push = env.createPubSub({
-    url: 'ws://broker.test/mqtt',
+    url: 'ws://app.test/api/pubsub',
   } as ClientPubSubArgs);
   expect(push).not.toBeNull();
   push!.subscribe('user:alice', () => undefined);
-  expect(urls).toEqual(['', 'ws://broker.test/mqtt']);
+  expect(urls).toEqual(['', 'ws://app.test/api/pubsub']);
   offline.setOffline(true);
   expect(closed).toBe(1);
   offline.setOffline(false);
-  expect(urls).toEqual(['', 'ws://broker.test/mqtt', 'ws://broker.test/mqtt']);
+  expect(urls).toEqual([
+    '',
+    'ws://app.test/api/pubsub',
+    'ws://app.test/api/pubsub',
+  ]);
   push!.close();
   expect(closed).toBe(2);
 });

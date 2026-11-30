@@ -13,6 +13,9 @@ import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { openHarness } from './open-app-harness';
 
 // regression: settings-navigation-assumes-compact-back
+// regression: tablet-settings-default-timeout
+// Match this package's full-composition integration timeout (the party review
+// contract); each UI operation still has its unchanged 15-second deadline.
 test('tablet settings keep preferences without a compact back button', async () => {
   await using s = await openHarness();
   await s.apply(changeAvailableSpace, 'alice', 1180, 820);
@@ -23,7 +26,7 @@ test('tablet settings keep preferences without a compact back button', async () 
   await s.apply(changeAvailableSpace, 'alice', 820, 1180);
   expect(await s.read(layoutPlaceAndPreferences, 'alice')).toEqual(before);
   expect(await s.read(layoutControlsReachable, 'alice')).toBe(true);
-});
+}, 240_000);
 
 /** The 1180×820 tablet's About screen offers global chrome, not compact back controls. */
 function tabletOnAbout() {

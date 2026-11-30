@@ -85,14 +85,14 @@ describe('parseClientConfigRows', () => {
     expect(config.google_web_client_id).toBeNull();
   });
 
-  test('parses emqx scalar', () => {
+  test('parses the live-update address', () => {
     const config = parseClientConfigRows([
       {
-        id: ClientConfigKey.emqxWssUrl,
-        value: 'ws://127.0.0.1:8083/mqtt',
+        id: ClientConfigKey.pubsubUrl,
+        value: 'ws://127.0.0.1:8787/api/pubsub',
         deleted_at: null,
       },
     ]);
-    expect(config.emqx_wss_url).toBe('ws://127.0.0.1:8083/mqtt');
+    expect(config.pubsub_url).toBe('ws://127.0.0.1:8787/api/pubsub');
   });
 });

@@ -12,13 +12,7 @@
 
 import type { ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
-import {
-  infraEnv,
-  startMqtt,
-  startOpenAi,
-  startPostgres,
-  startS3,
-} from './boot-infra';
+import { infraEnv, startOpenAi, startPostgres, startS3 } from './boot-infra';
 import {
   resolveIdpState,
   startApiTier,
@@ -121,18 +115,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     return { value: { endpoint: s3.endpoint }, stop: s3.stop };
   },
 
-  async mqtt({ plan }) {
-    if (!plan.options.withMqtt) return null;
-    const mqtt = await startMqtt({
-      mqttPort: plan.ports.mqtt,
-      wsPort: plan.ports.mqttWs,
-    });
-    return {
-      value: { wssUrl: mqtt.wssUrl, mqttUrl: mqtt.mqttUrl },
-      stop: mqtt.stop,
-    };
-  },
-
   async observability({ plan }) {
     const backend = plan.options.observabilityBackend;
     if (backend === 'off') return null;
@@ -181,12 +163,11 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
   /** The API: N instances of the production Worker behind one balancer. */
   async server(context) {
     const { plan } = context;
-    const [postgres, openai, s3, mqtt, observability, idp, billing] =
+    const [postgres, openai, s3, observability, idp, billing] =
       await Promise.all([
         required(context, 'postgres'),
         required(context, 'openai'),
         context.need('s3'),
-        context.need('mqtt'),
         context.need('observability'),
         required(context, 'idp'),
         required(context, 'billing'),
@@ -208,7 +189,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
         // The dev server archives bug reports itself (`bun feedback --list`).
         gitHubUrl: null,
         s3Endpoint: s3?.endpoint ?? null,
-        mqtt,
         observability,
       }),
       syntheticPopulationSecrets: syntheticPopulationStackSecrets(plan.dataDir),
