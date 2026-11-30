@@ -80,11 +80,12 @@ type Rule = {
 /** Commands in a `run:` step that change or check deployed infrastructure. */
 const RULES: readonly Rule[] = [
   {
-    pattern: /@libs\/infra-server-ts#(apply|drift):([\w-]+)/g,
+    pattern: /@libs\/infra-server-ts#(apply|drift|destroy):([\w-]+)/g,
     action: (m, stackOf) => {
       const target = stackOf(`${m[1]}:${m[2]}`);
       if (target === null) return null;
-      return { verb: m[1] === 'apply' ? 'apply' : 'check', target };
+      const verb = m[1] === 'drift' ? 'check' : (m[1] as 'apply' | 'destroy');
+      return { verb, target };
     },
   },
   {
@@ -220,15 +221,15 @@ export function scriptsOf(manifest: unknown): Record<string, string> {
 }
 
 /**
- * `scripts` is the infra package's script table; `apply:x` and `drift:x`
- * resolve to the stack named by their `--stack` flag.
+ * `scripts` is the infra package's script table; `apply:x`, `drift:x` and
+ * `destroy:x` resolve to the stack named by their `--stack` flag.
  */
 export function deliveryOf(
   sources: readonly WorkflowSource[],
   scripts: Readonly<Record<string, string>>
 ): DeliveryWorkflow[] {
   const stackOf = (task: string): string | null =>
-    /--stack\s+(\w+)/.exec(scripts[task] ?? '')?.[1] ?? null;
+    /--stack\s+([\w-]+)/.exec(scripts[task] ?? '')?.[1] ?? null;
   return [...sources]
     .sort((a, b) => compareText(a.file, b.file))
     .map((source) => {

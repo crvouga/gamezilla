@@ -44,6 +44,7 @@ export const SYNTHETIC_CHECKS = [
   'profile.finding-a-person',
   'quoridor.quoridor-health',
   'runtime.connected-services',
+  'runtime.data-copies',
   'runtime.declared-environment',
   'runtime.reaching-the-app',
   'runtime.request-records',
@@ -52,6 +53,21 @@ export const SYNTHETIC_CHECKS = [
   'spaces.live-updates',
   'spaces.spaces',
 ] as const;
+
+/**
+ * The Infra workflow's restore drill (`infra.yml`, job `infra-restore-drill`): not a
+ * feature Health runs, because it builds and removes infrastructure, but its
+ * result is recorded beside the Health checks so its objective reads the same
+ * evidence.
+ */
+export const RESTORE_DRILL_CHECK = 'runtime.restoring-a-copy';
+
+/** Every check whose result is recorded: the features, then the drill. */
+export const RECORDED_CHECKS = [
+  ...SYNTHETIC_CHECKS,
+  RESTORE_DRILL_CHECK,
+] as const;
+export type RecordedCheck = (typeof RECORDED_CHECKS)[number];
 
 export type SyntheticCheck = (typeof SYNTHETIC_CHECKS)[number];
 
@@ -64,7 +80,7 @@ export const SYNTHETIC_CHECK_METRIC: MetricContract = {
     'One sample per live feature per Health run: 1 when every scenario it decided passed, 0 when any failed or it decided none',
   type: 'gauge',
   unit: '{result}',
-  dimensions: { [SYNTHETIC_CHECK_DIMENSION]: SYNTHETIC_CHECKS },
+  dimensions: { [SYNTHETIC_CHECK_DIMENSION]: RECORDED_CHECKS },
   environmentScoped: true,
 };
 

@@ -64,6 +64,7 @@ const DESCRIBED_JOBS: Record<string, Record<string, string>> = {
     'infra-fleet': 'Shared services',
     'infra-production': 'Production foundation and edge',
     'infra-retire-development': 'Retire development deployment',
+    'infra-restore-drill': 'Restore drill',
   },
 };
 

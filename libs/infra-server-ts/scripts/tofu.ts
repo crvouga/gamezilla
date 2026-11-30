@@ -10,6 +10,8 @@
  *   bun run scripts/tofu.ts apply --stack fleet        # global; Release runs it
  *   bun run scripts/tofu.ts destroy --stack edge       # teardown (infra:destroy)
  *   bun run scripts/tofu.ts destroy --stack fleet --env <env>
+ *   bun run scripts/tofu.ts apply   --stack restore-drill  # Infra's drill:
+ *   bun run scripts/tofu.ts destroy --stack restore-drill  # copy, then remove
  *
  * `foundation` / `edge` run for the environment in `SECRETS_ENV` (whose
  * secrets `secrets-run` injected). Every run first writes the resolved var
@@ -24,7 +26,10 @@
  * `destroy` is the same path with a destroy plan, run only by
  * `scripts/destroy-env.ts` (`bun run infra:destroy`): the policy is told the
  * environment's protection, so a standard environment tears down completely
- * and a production one is refused. Nothing ever applies without a plan.
+ * and a production one is refused. The restore drill's stack is the one
+ * other stack that deletes: its plans carry `restore_drill`, which lets the
+ * policy delete that stack's disposable copy and nothing else. Nothing ever
+ * applies without a plan.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -185,7 +190,8 @@ async function toolEnvironment(
     ? ciIdentityRecoveryEnvironment(process.env, PATHS)
     : tofuEnvironment(process.env, PATHS, target, aws);
   if (missing.length > 0) fail(missingSecretsMessage(target.stack, missing));
-  if (target.stack === 'edge') return { ...env };
+  if (target.stack === 'edge' || target.stack === 'restore-drill')
+    return { ...env };
   return {
     ...env,
     TF_VAR_infisical_token: await infraOperation(
@@ -267,8 +273,10 @@ function checkPolicy(
   if (shown.status !== 0)
     fail(`${target.stack}: tofu show failed: ${shown.stderr}`);
   const plan = JSON.parse(shown.stdout) as PlanJson;
+  const marked: PlanJson =
+    target.stack === 'restore-drill' ? { ...plan, restore_drill: true } : plan;
   const verdict = evaluatePlanPolicy(
-    teardown === undefined ? plan : { ...plan, teardown },
+    teardown === undefined ? marked : { ...marked, teardown },
     POLICY_DIR,
     conftest
   );
@@ -293,6 +301,8 @@ function teardownOf(target: Target, cli: Cli): Teardown {
   if (cli.command !== 'destroy') return undefined;
   if (target.stack === 'bootstrap')
     fail('the bootstrap stack is never destroyed');
+  // Removing the drill's copy is not tearing the environment down.
+  if (target.stack === 'restore-drill') return undefined;
   const name = target.env ?? cli.env;
   if (name === null) fail('destroy needs an environment');
   return { protection: envFile(name).protection };

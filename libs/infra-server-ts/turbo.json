@@ -83,6 +83,18 @@
     "apply:fleet": {
       "cache": false,
       "passThroughEnv": ["*"]
+    },
+    "apply:restore-drill": {
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
+    "verify:restore-drill": {
+      "cache": false,
+      "passThroughEnv": ["*"]
+    },
+    "destroy:restore-drill": {
+      "cache": false,
+      "passThroughEnv": ["*"]
     }
   }
 }

@@ -1,0 +1,4 @@
+{
+  "summary": "Removing the hosted Grafana SLOs with destroy = false planned forgets that the foundation apply read as an archived Grafana instance's retirement, so it refused the alert-rule update and production kept its old alert rules.",
+  "regressionTest": "libs/infra-shared-ts/tests/grafana-retirement.test.ts"
+}

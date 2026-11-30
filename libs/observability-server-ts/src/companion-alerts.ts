@@ -11,6 +11,7 @@
  *   expires.
  */
 
+import { alertedObjective } from '@pkgs/openslo-shared-ts/alert-policy';
 import type { OpenSloDoc } from '@pkgs/openslo-shared-ts/model';
 import {
   ENVIRONMENT_PLACEHOLDER,
@@ -32,6 +33,7 @@ import {
 } from './slo-alerts';
 import {
   badCount,
+  budgetRemainingExpression,
   scopeClauses,
   sliceLabel,
   windowQueries,
@@ -106,6 +108,61 @@ export function failureCountRules(
       logs_path: logsPath(lookback),
       traces_path: tracesPath(lookback),
     }));
+  });
+}
+
+/**
+ * The objective's own judgement, live: the bad events in its whole window
+ * already exceed what its target allows. A burn rate needs enough events an
+ * hour to mean anything, and with few people most hours have too few, so
+ * without this a slow drift below a 95% target would wait for the daily
+ * `health:objectives` run. At any volume this pushes as soon as the budget is
+ * spent (with 20 cold launches a week at 95%, the second slow one), slice by
+ * slice. Only objectives with a budget: one of 100% already pages on its
+ * first violation (`integrity-alerts.ts`).
+ */
+export function budgetSpentRules(
+  docs: readonly OpenSloDoc[]
+): readonly AlertRule[] {
+  return metricBackedSlos(docs).flatMap((slo): AlertRule[] => {
+    const indicator = metricIndicatorOf(slo);
+    const target = alertedObjective(slo).target;
+    if (indicator.evidence !== 'people' || target >= 1) return [];
+    const by = sliceLabel(indicator);
+    const window = slo.timeWindow.duration;
+    const queries = windowQueries({
+      indicator,
+      window,
+      environment: ENVIRONMENT_PLACEHOLDER,
+      by,
+    });
+    const name = slo.displayName ?? slo.name;
+    const lookback = exploreLookback(window);
+    const severity = 'warning';
+    return [
+      {
+        ...blank(),
+        key: ruleKey(`budget-spent:${slo.name}`),
+        name: `${name}: error budget spent over ${window}`,
+        expr: `(${budgetRemainingExpression({ queries, target })} < 0)`,
+        for: '0s',
+        severity,
+        owner: indicator.owner,
+        tier: String(tierOf(slo)),
+        route: routeOf(severity, tierOf(slo)),
+        capability: slo.service,
+        covers: slo.name,
+        slice_label: by ?? '',
+        summary: `More of the events ${name} is judged by were bad over the last ${window} than its target allows. This judges the whole window at any volume, so it fires even when too few people used the app for a burn rate to mean anything.`,
+        runbook_url: runbookFor(slo.name),
+        investigate_command: investigationCommand({
+          indicator,
+          lookback: window,
+        }),
+        logs_path: logsPath(lookback),
+        traces_path: tracesPath(lookback),
+      },
+    ];
   });
 }
 

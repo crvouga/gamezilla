@@ -148,10 +148,6 @@ describe('foundation bootstrap', () => {
       OBSERVABILITY_VIEWS,
       OBSERVABILITY_ALERTS,
       OBSERVABILITY_WIRING,
-      join(
-        import.meta.dirname,
-        '../../infra-shared-ts/tofu/modules/observability-views/slos.tf'
-      ),
     ];
     let resources = 0;
     for (const file of files) {
@@ -166,7 +162,7 @@ describe('foundation bootstrap', () => {
         resources += 1;
       }
     }
-    expect(resources).toBe(6);
+    expect(resources).toBe(5);
   });
 
   // regression: neki-aws-region-name-is-not-region-slug

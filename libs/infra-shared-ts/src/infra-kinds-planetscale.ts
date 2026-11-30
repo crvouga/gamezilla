@@ -16,4 +16,10 @@ export const PLANETSCALE_KINDS: Readonly<Record<string, Kind>> = {
     category: 'Identity & access',
     links: (c) => link('Database', planetscale(c, text(c.attrs, 'database'))),
   },
+  planetscale_postgres_branch_backups: {
+    title: 'Postgres backups',
+    logo: 'planetscale',
+    category: 'Database',
+    links: (c) => link('Database', planetscale(c, text(c.attrs, 'database'))),
+  },
 };

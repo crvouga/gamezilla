@@ -39,7 +39,11 @@ import {
 import type { AlertRule } from './alert-rule';
 import { percent, ruleKey } from './alert-rule';
 import { ciWorkflowAlerts } from './ci-workflow-alerts';
-import { certificateRules, failureCountRules } from './companion-alerts';
+import {
+  budgetSpentRules,
+  certificateRules,
+  failureCountRules,
+} from './companion-alerts';
 import { evidenceFreshnessRules } from './evidence-freshness';
 import { integrityRules } from './integrity-alerts';
 import { PIPELINE_ALERTS } from './pipeline-alerts';
@@ -181,7 +185,7 @@ export function generateAlertRules(
     ...failureCountRules(docs),
     ...evidenceFreshnessRules(docs),
   ];
-  const slow: AlertRule[] = [];
+  const slow: AlertRule[] = [...budgetSpentRules(docs)];
   for (const slo of metricBackedSlos(docs)) {
     const indicator = metricIndicatorOf(slo);
     // By label, not name: one objective's name can begin another's.

@@ -24,7 +24,7 @@ type Launch = {
 export type LaunchTracker = {
   /** The app's tabs answer a tap: the pending launch is timed at the next frame. */
   readonly usable: () => void;
-  /** The page came back from the back-forward cache, or the native app to the front. */
+  /** The page came back from the back-forward cache. */
   readonly restored: (atMs: number) => void;
   /** The visit ended: a launch still waiting never became usable. */
   readonly ended: () => void;

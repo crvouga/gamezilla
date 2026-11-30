@@ -241,7 +241,11 @@ describe('infrastructure map model', () => {
   test('forgotten resources are listed as retired', () => {
     const removed = stack(env('prd'), 'foundation').removed;
     expect(removed.some((r) => r.address.includes('neon_branch'))).toBe(true);
-    expect(removed.every((r) => r.destroy === false)).toBe(true);
+    // Only a type the plan policy lets an apply delete is ever destroyed on
+    // removal: the retired hosted Grafana SLOs.
+    expect(
+      removed.filter((r) => r.destroy).map((r) => r.address.split('.').at(-2))
+    ).toEqual(['grafana_slo']);
   });
 });
 

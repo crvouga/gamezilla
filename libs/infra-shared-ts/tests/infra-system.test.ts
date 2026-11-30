@@ -101,11 +101,11 @@ describe('delivery', () => {
   test('every infra task a workflow runs resolves to a stack', () => {
     for (const [file, text] of WORKFLOW_TEXTS) {
       for (const m of text.matchAll(
-        /@libs\/infra-server-ts#((?:apply|drift):[\w-]+)/g
+        /@libs\/infra-server-ts#((?:apply|drift|destroy):[\w-]+)/g
       )) {
         const task = m[1] as string;
         expect(
-          `${file}: ${task} → ${/--stack\s+(\w+)/.exec(INFRA_SCRIPTS[task] ?? '')?.[1]}`
+          `${file}: ${task} → ${/--stack\s+([\w-]+)/.exec(INFRA_SCRIPTS[task] ?? '')?.[1]}`
         ).not.toEndWith('undefined');
       }
     }
@@ -120,6 +120,7 @@ describe('delivery', () => {
       'fleet',
       'foundation',
       'edge',
+      'restore-drill',
       'worker',
     ]) {
       expect(targets).toContain(stack);

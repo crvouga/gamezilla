@@ -129,3 +129,30 @@ test('only an archive, which plans pure forgets, is a retirement', () => {
     )
   ).toBe(true);
 });
+
+// regression: hosted-grafana-slos-forgotten-blocks-alert-rules
+// Infra 46370021818: removing the hosted Grafana SLOs (`destroy = false`)
+// planned forgets, which read as an archived instance's retirement, and the
+// retirement refused the ordinary alert-rule update beside them. They are
+// deleted now, so the plan is an ordinary one.
+test('deleting the retired hosted SLOs beside a rule update is not a retirement', () => {
+  const input: PlanJson = {
+    resource_changes: [
+      {
+        address:
+          'module.observability_views[0].grafana_slo.objectives["the-app-serves-people"]',
+        mode: 'managed',
+        type: 'grafana_slo',
+        change: { actions: ['delete'] },
+      },
+      {
+        address:
+          'module.observability_views[0].grafana_rule_group.groups["fast"]',
+        mode: 'managed',
+        type: 'grafana_rule_group',
+        change: { actions: ['update'] },
+      },
+    ],
+  };
+  expect(hasGrafanaRetirement(input)).toBe(false);
+});
