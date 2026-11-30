@@ -1,7 +1,10 @@
 import { parseAvatarConfig } from '@libs/profile-shared-ts/avatar-config';
 import { useSyncEngine } from '@pkgs/sync-engine-client-ts/sync-engine-context';
 import { createMemo } from 'solid-js';
-import type { ProfileIdentity, ProfileScreenStatus } from './profile-screen-view';
+import type {
+  ProfileIdentity,
+  ProfileScreenStatus,
+} from './profile-screen-view';
 import { useMyProfileId } from './public-use-my-profile-id';
 import { useProfileRow } from './public-use-profile-row';
 import { useFirstSyncError } from './use-first-sync-error';
