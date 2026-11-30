@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ENV_FILES } from '@libs/infra-shared-ts/envs';
-import { GLOBAL } from '@libs/infra-shared-ts/global';
+import { GLOBAL, globalFileSchema } from '@libs/infra-shared-ts/global';
 import {
   GLOBAL_STACKS,
   STACKS,
@@ -14,7 +14,6 @@ import { syntheticIdentity } from '@libs/product-brand-shared-ts/synthetic-ident
 import {
   apiHost,
   brandHost,
-  brandOrigin,
 } from '@libs/product-identity-shared-ts/brand-hosts';
 import { IDENTITY_PLACEHOLDERS } from '@libs/product-identity-shared-ts/identity-placeholders';
 import {
@@ -56,7 +55,7 @@ describe('resolved OpenTofu var files', () => {
       github: {
         owner: OWNER,
         repo: REPO,
-        settings: { homepage_url: brandOrigin() },
+        settings: { homepage_url: '' },
         environments: [...PRODUCT.external.githubEnvironments, 'production'],
       },
       global_imports: { github_repository: REPO },
@@ -155,6 +154,23 @@ describe('resolved OpenTofu var files', () => {
       expect(env).toMatchObject(parsed(FILES, `envs/${name}.tfvars.json`));
   });
 
+  // regression: repository-empty-homepage
+  test.each([
+    ['', true],
+    ['https://example.com', true],
+    ['not-a-url', false],
+    [' ', false],
+  ])('repository homepage %j is accepted: %j', (homepage, accepted) => {
+    const result = globalFileSchema.safeParse({
+      ...GLOBAL,
+      github: {
+        ...GLOBAL.github,
+        settings: { ...GLOBAL.github.settings, homepage_url: homepage },
+      },
+    });
+    expect(result.success).toBe(accepted);
+  });
+
   test('every file a stack is handed is written, under the tofu cache', () => {
     const paths = { tofuDir: '/repo/tofu', cacheDir: '/repo/cache' };
     const targets = STACKS.flatMap((stack): Target[] =>
@@ -206,7 +222,7 @@ function changedLeaves(
 }
 
 describe('a rebrand', () => {
-  test('changes only hostnames, the zone, the homepage and the display name; every namespace-derived name stays', () => {
+  test('changes only hostnames, the zone and the display name; every namespace-derived name stays', () => {
     const synthetic = syntheticIdentity();
     const changed = changedLeaves(FILES, resolvedVarFiles(synthetic));
     const hostsOf = (env: string, prefix: string) =>
@@ -217,7 +233,6 @@ describe('a rebrand', () => {
     expect([...changed.keys()].sort()).toEqual(
       [
         'global.tfvars.json:brand_name',
-        'global.tfvars.json:github.settings.homepage_url',
         ...Object.keys(ENV_FILES).flatMap((env) => [
           ...hostsOf(env, `envs/${env}.tfvars.json:`),
           ...hostsOf(env, `envs.tfvars.json:envs.${env}.`),
