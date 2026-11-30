@@ -70,9 +70,9 @@ type AxeSummary = { id: string; impact: string | null; nodes: number };
 async function scan(page: Page): Promise<AxeSummary[]> {
   await page.addScriptTag({ content: axe.source });
   return page.evaluate(async () => {
-    const result = await (
-      window as unknown as { axe: typeof axe }
-    ).axe.run(document.querySelector('#storybook-root') ?? document.body);
+    const result = await (window as unknown as { axe: typeof axe }).axe.run(
+      document.querySelector('#storybook-root') ?? document.body
+    );
     return result.violations.map((item) => ({
       id: item.id,
       impact: item.impact ?? null,
@@ -123,7 +123,10 @@ async function captureShots(browser: Browser, ids: Set<string>) {
     }
   }
   writeFileSync(join(phaseDir, 'axe.json'), JSON.stringify(axeReport, null, 2));
-  writeFileSync(join(phaseDir, 'missing.json'), JSON.stringify(missing, null, 2));
+  writeFileSync(
+    join(phaseDir, 'missing.json'),
+    JSON.stringify(missing, null, 2)
+  );
   process.stdout.write(`missing ${missing.length}: ${missing.join(', ')}\n`);
 }
 
@@ -131,7 +134,8 @@ async function captureVideos(browser: Browser, ids: Set<string>) {
   const videoDir = join(root, 'videos');
   mkdirSync(videoDir, { recursive: true });
   for (const video of EVIDENCE_VIDEOS) {
-    if (values.only !== undefined && !video.name.includes(values.only)) continue;
+    if (values.only !== undefined && !video.name.includes(values.only))
+      continue;
     if (!ids.has(video.story)) {
       process.stdout.write(`video ${video.name} skipped: no ${video.story}\n`);
       continue;
