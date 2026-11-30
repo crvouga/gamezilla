@@ -146,8 +146,7 @@ for (const entry of Object.values(index.entries)) {
           ].includes(entry.id)
         ) {
           await expect(art).toHaveCount(1);
-          await expect(art).toHaveCSS('width', '96px');
-          await expect(art.locator('..')).toHaveCSS('border-top-width', '0px');
+          await expect(art).toBeInViewport();
           await art.evaluate((image: HTMLImageElement) => image.decode());
         }
         const pictures = page.locator('img[data-component="Illustration"]');

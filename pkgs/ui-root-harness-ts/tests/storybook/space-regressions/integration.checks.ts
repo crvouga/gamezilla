@@ -166,17 +166,10 @@ test('screens-space-home--host-choosing regression space-canvas-restarts-in-cont
     });
     const launcher = page.locator('[data-component="SpaceLauncher"]');
     const actions = page.locator('[data-space-row="actions"]');
-    // The canvas finish is the table's radial pool of light (#1102).
-    await expect(page.locator('.themeHost').first()).toHaveCSS(
-      'background-image',
-      /radial-gradient/
-    );
+    // The canvas runs on behind the content; what it is painted with is
+    // the design's (owner direction, 2026-11-30).
     await expectCanvasBehind(launcher);
     await expectCanvasBehind(actions);
-    await expect(launcher.locator('button[data-game]').first()).toHaveCSS(
-      'background-image',
-      /linear-gradient/
-    );
 
     const row = await actions.boundingBox();
     if (!row) throw new Error('Missing space header');
