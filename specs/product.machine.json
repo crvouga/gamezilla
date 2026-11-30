@@ -10368,7 +10368,7 @@
                         "Inspectors: Sync inspection": {
                           "id": "Inspectors: Sync inspection",
                           "meta": {
-                            "description": "This device's sync inspection is at /more/sync; /more/server-status is currently a status placeholder. Offline recovery and keeping saved data have contracts; diagnostic controls, status details and their failure outcomes still need their own complete observable contract.",
+                            "description": "Connection status shows whether the app is connected, what still works offline and where to check changes waiting to be shared.",
                             "routes": [
                               "/more/sync",
                               "/more/server-status",
@@ -10376,7 +10376,7 @@
                             ],
                             "source": [
                               "specs/sync-engine/notes-offline.feature",
-                              "specs/README.md#product-contract-inventory"
+                              "specs/runtime/connection-continuity.feature"
                             ],
                             "hints": [
                               "App address: /more/sync",
