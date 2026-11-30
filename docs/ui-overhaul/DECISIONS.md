@@ -196,3 +196,37 @@ ones that need your eye.
     table, so `GamePlayerChip` takes a `tags` slot like the strip does (the
     game's `seats.facts`, Chosen, Stand-in bot). A chip's figure is the
     game's `seats.stat`, or the running clock in a timed game.
+
+## Premium game table (2026-11-29)
+
+The chrome became violet soft plastic and felt, keys gained a molded lip,
+and each game board its own material (`pkgs/ui-root-client-ts/README.md`).
+Calls made where the brief could not be met to the letter:
+
+1. **White key labels hold AA.** White on the brief's `--primary-top`
+   #8A7CFF is 3.3:1 and on `--primary` #7B6CFF 3.9:1. Those primitives are
+   kept, but the primary key face runs #6C5CF7 (`primaryFace`, 4.65:1) to
+   `--primary-deep` #5444E0 (6.4:1). Violet ink (links, selected labels)
+   is `--primary-glow`, never `--primary`.
+2. **Coral keys take dark ink.** White on coral is 2.8:1; the canvas ink is
+   6.7:1.
+3. **Numbers are Nunito Sans.** Fredoka has no tabular figures (its digits
+   are 396–608 units wide), so a Fredoka clock would jitter. Timers,
+   scores, ratings and coins use Nunito Sans 700, whose digits are all one
+   width.
+4. **Key labels are Fredoka at 16px**, the type-scale step nearest the
+   brief's 15px; small keys use Nunito Sans 700 at 14px, below Fredoka's
+   18px threshold.
+5. **`--text-faint` is for disabled and decorative ink only** (2.5–3.7:1).
+6. **Role names stay.** The brief's names are primitives (`--ui-color-bg`,
+   `--ui-color-surface2`, `--ui-elev-card`) that the existing roles alias,
+   so no screen or utility class was renamed.
+7. **Sokoban walls are raised pale slate.** On the slate floor a dark wall
+   cannot part from the floor at 3:1; pale masonry does (3.9:1).
+8. **Battleship's grid frame is #284A7A.** The brief's #1F3A63 / #10233F
+   pair is 1.38:1, below the 1.55:1 the washed-out-grid regression holds;
+   the water gradient keeps the exact pair.
+9. **Card padding stays per component.** Rows, menus and forms keep the
+   insets their layout tests hold; the 10px `--ui-space-card` token is
+   available to cards that own their padding.
+
