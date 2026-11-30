@@ -1,0 +1,4 @@
+{
+  "summary": "The games conformance plan held every game to a `# live` objective of specs/games, which the harness never runs, so adding one failed the whole games harness.",
+  "regressionTest": "libs/games-harness-ts/tests/game-conformance-matrix.test.ts"
+}

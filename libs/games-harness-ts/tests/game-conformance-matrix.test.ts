@@ -11,6 +11,8 @@
  */
 
 import { expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { isTurnHarnessGame } from '@libs/game-session-harness-ts/harness-game';
 import type {
   ConformanceArea,
@@ -30,6 +32,7 @@ import {
 } from '@libs/games-harness-ts/game-conformance';
 import { HARNESS_GAMES } from '@libs/games-harness-ts/harness-games';
 import { PLAYABLE_GAME_DEFINITIONS } from '@libs/games-shared-ts/game-plugins';
+import { isLiveObjectiveSource } from '@pkgs/openslo-shared-ts/live';
 import { planCodeSuites } from './conformance/game-suite';
 import {
   CONFORMANCE_GAMES,
@@ -39,6 +42,7 @@ import {
 import { COUNTING_RACE_GAME } from './reference-game/counting-race-game';
 
 const TESTS = import.meta.dir;
+const SPECS_GAMES = join(TESTS, '../../../specs/games');
 /** Every shared suite; planning must run inside a test. */
 async function suites(): Promise<readonly ConformanceSuite[]> {
   return [
@@ -58,6 +62,17 @@ test('the conformance plan is complete: enrollment, the specification table, eve
   });
   process.stdout.write(`\n${formatConformanceMatrix(matrix)}\n\n`);
   expect(problems).toEqual([]);
+});
+
+// regression: games-conformance-live-objective
+test('a live objective of specs/games, measured only against a deployment, binds no game', () => {
+  const live = [...new Bun.Glob('*.openslo.yaml').scanSync(SPECS_GAMES)]
+    .filter((file) =>
+      isLiveObjectiveSource(readFileSync(join(SPECS_GAMES, file), 'utf8'))
+    )
+    .map((file) => `specs/games/${file}`);
+  expect(live.length).toBeGreaterThan(0);
+  for (const uri of live) expect(sharedSpecifications()).not.toContain(uri);
 });
 
 test('every code suite registers every eligible game, with unsupported areas owing no cases', async () => {
