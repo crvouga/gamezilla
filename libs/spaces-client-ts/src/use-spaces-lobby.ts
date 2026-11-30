@@ -38,12 +38,18 @@ export function useSpacesLobby(): SpacesLobbyRead {
   );
   return {
     status: () =>
-      hosted.isLoading() || joinable.isLoading() ? 'loading' : 'ready',
+      hosted.isLoading() || joinable.isLoading() || open.isLoading()
+        ? 'loading'
+        : 'ready',
     hostedCount: hosted.count,
     spaces: createMemo(() =>
       cards()
         .map((card) => card())
         .filter((card) => !card.ended)
+        .map((card) => ({
+          ...card,
+          hostedByViewer: joinable.hostedIds().has(card.spaceId),
+        }))
     ),
   };
 }
