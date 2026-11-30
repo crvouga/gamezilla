@@ -174,6 +174,8 @@ describe('values derived from the tokens', () => {
       ascending([radiusRole.sm, radiusRole.control, radiusRole.card]) &&
         radiusRole.sheet >= radiusRole.card
     ).toBe(true);
+    // The floating bars are at least as round as a card.
+    expect(radiusRole.bar).toBeGreaterThanOrEqual(radiusRole.card);
   });
 
   test('sizes, breakpoints and layers read as px and plain numbers', () => {

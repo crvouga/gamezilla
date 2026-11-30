@@ -10,16 +10,15 @@ import {
   visualScenarios,
 } from '../storybook/scenarios';
 
-const SIDEBAR = {
-  id: 'screens-shell-header-island--sidebar-spaces-current',
-  importPath:
-    '../../libs/app-root-client-ts/src/app-header-island-view.stories.tsx',
+const APP_BAR = {
+  id: 'screens-shell-app-bar--spaces-current',
+  importPath: '../../libs/app-root-client-ts/src/app-bar-view.stories.tsx',
   tags: ['viewport-desktop'],
 };
 
 // regression: storybook-sidebar-compact-viewport
-test('storybook sidebar viewport matrix captures where the rail exists', () => {
-  expect(visualScenarios(SIDEBAR).map(({ width }) => ({ width }))).toEqual([
+test('storybook app bar viewport matrix captures where the app bar exists', () => {
+  expect(visualScenarios(APP_BAR).map(({ width }) => ({ width }))).toEqual([
     { width: 1440 },
   ]);
 });
@@ -28,14 +27,14 @@ test('storybook untagged chrome retains its existing responsive coverage', () =>
   for (const id of ['screens-shell-tab-bar--spaces-current']) {
     expect([
       ...new Set(
-        visualScenarios({ ...SIDEBAR, id, tags: [] }).map((s) => s.width)
+        visualScenarios({ ...APP_BAR, id, tags: [] }).map((s) => s.width)
       ),
     ]).toEqual([390, 1440]);
   }
   expect([
     ...new Set(
       visualScenarios({
-        ...SIDEBAR,
+        ...APP_BAR,
         id: 'layouts-appframe--states',
         tags: [],
       }).map((s) => s.width)
@@ -48,8 +47,8 @@ test('storybook literal Search and Notifications headers retain desktop coverage
   for (const name of ['search-current', 'notifications-current']) {
     expect(
       visualScenarios({
-        ...SIDEBAR,
-        id: `screens-shell-header-island--${name}`,
+        ...APP_BAR,
+        id: `screens-shell-app-bar--${name}`,
       }).map(({ width, height }) => ({ width, height }))
     ).toEqual([{ width: 1440, height: 844 }]);
   }
@@ -59,7 +58,7 @@ test('storybook literal Search and Notifications headers retain desktop coverage
 test('storybook viewport eligibility follows the production desktop boundary', () => {
   expect(
     [390, 768, 1023, 1024, 1440].map((width) =>
-      supportsStoryViewport(SIDEBAR, width)
+      supportsStoryViewport(APP_BAR, width)
     )
   ).toEqual([false, false, false, true, true]);
   expect(
@@ -110,12 +109,12 @@ test('storybook responsive tags own phone and desktop evidence for game componen
 test('storybook responsive tags compose with desktop-only eligibility without duplicate scenarios', () => {
   expect(
     visualScenarios({
-      ...SIDEBAR,
+      ...APP_BAR,
       tags: ['viewport-responsive', 'viewport-desktop'],
     }).map(({ width }) => width)
   ).toEqual([1440]);
   expect(
-    visualScenarios({ ...SIDEBAR, tags: ['viewport-responsive'] }).map(
+    visualScenarios({ ...APP_BAR, tags: ['viewport-responsive'] }).map(
       ({ width }) => width
     )
   ).toEqual([390, 1440]);
@@ -126,7 +125,7 @@ test('storybook responsive tags compose with desktop-only eligibility without du
 // 1440x900, so states a desktop window shows fell below the reference.
 test('a story asking for native heights captures each width at its own viewport height', () => {
   const frame = {
-    ...SIDEBAR,
+    ...APP_BAR,
     id: 'screens-game-sessions-stage--your-turn',
     tags: ['viewport-native-height'],
   };
@@ -143,7 +142,7 @@ test('a story asking for native heights captures each width at its own viewport 
 
 test('stories without a globals matrix keep their scenario names', () => {
   const scenarios = visualScenarios({
-    ...SIDEBAR,
+    ...APP_BAR,
     id: 'screens-shell-tab-bar--spaces-current',
     tags: [],
   });

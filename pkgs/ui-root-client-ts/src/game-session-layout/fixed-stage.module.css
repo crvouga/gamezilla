@@ -167,12 +167,26 @@
   display: flex;
   flex: none;
   align-items: center;
-  padding: var(--ui-space-1) var(--ui-space-4)
-    calc(var(--ui-space-1) + env(safe-area-inset-bottom, 0px));
-  border-block-start: 1px solid var(--ui-color-outline);
-  background: var(--ui-color-surface);
+  /* A floating bar, like the bars above: the table's plastic on the bar
+     elevation, inset from the screen's edges and clear of the home
+     indicator. Its keys get the bars' plastic face (`data-bar`). */
+  margin: var(--ui-space-sm) var(--ui-space-sm)
+    calc(var(--ui-space-sm) + env(safe-area-inset-bottom, 0px));
+  padding: var(--ui-space-sm) var(--ui-space-md) var(--ui-space-md);
+  border-radius: var(--ui-radius-bar);
+  /* The same plate as the space's bar above it: the raised plastic
+     washed with the space's accent. */
+  background-color: var(--ui-color-surface-elevated);
+  background-image: var(--ui-finish-bar-accent);
+  box-shadow: var(--ui-elev-bar);
   overflow: auto hidden;
-  min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  min-height: var(--ui-bar-height);
+}
+/* On a wide screen the column already insets the bar, as it does the top
+   bar, so both share the column's edges. */
+:global([data-component="AppFrame"][data-mode="wide"]) .commands {
+  margin-inline: var(--ui-space-none);
+  margin-block-end: var(--ui-space-none);
 }
 .commands > * {
   flex: 1 1 auto;

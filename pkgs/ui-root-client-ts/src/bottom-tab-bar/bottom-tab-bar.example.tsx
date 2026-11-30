@@ -1,12 +1,15 @@
 /** @jsxImportSource @solidjs/web */
 
 import {
+  BottomTabBar,
+  type BottomTabBarItem,
+} from '@pkgs/ui-root-client-ts/bottom-tab-bar';
+import {
   BellIcon,
   HouseIcon,
   SearchIcon,
   UserIcon,
 } from '@pkgs/ui-root-client-ts/icons';
-import { TabBar, type TabBarItem } from '@pkgs/ui-root-client-ts/tab-bar';
 import type { JSX } from '@solidjs/web';
 import { createSignal } from 'solid-js';
 import { ExampleRoot } from '../../storybook/fixtures/example-root';
@@ -22,7 +25,7 @@ const DESTINATIONS = [
 function InteractiveTabBar(): JSX.Element {
   const [current, setCurrent] = createSignal('home');
   const items = DESTINATIONS.map(
-    (destination): TabBarItem => ({
+    (destination): BottomTabBarItem => ({
       ...destination,
       get current() {
         return current() === destination.id;
@@ -30,7 +33,7 @@ function InteractiveTabBar(): JSX.Element {
       onPress: () => setCurrent(destination.id),
     })
   );
-  return <TabBar aria-label="Example navigation" items={items} />;
+  return <BottomTabBar aria-label="Example navigation" items={items} />;
 }
 
 export default function TabBarExample(): JSX.Element {
@@ -40,7 +43,7 @@ export default function TabBarExample(): JSX.Element {
         <InteractiveTabBar />
       </ExampleSection>
       <ExampleSection title="Links: each item is a real link (open in a new tab works)">
-        <TabBar
+        <BottomTabBar
           aria-label="Example links"
           items={[
             {

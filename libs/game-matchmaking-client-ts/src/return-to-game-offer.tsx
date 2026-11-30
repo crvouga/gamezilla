@@ -7,7 +7,6 @@ import { useGameScreen } from '@libs/spaces-client-ts/use-game-screen';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { useMutationFeedback } from '@pkgs/sync-engine-client-ts/use-mutation-feedback';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
-import { MiniPlayerDock } from '@pkgs/ui-root-client-ts/mini-player';
 import {
   ReturnToGame,
   type ReturnToGamePlacement,
@@ -174,14 +173,12 @@ export function ReturnToGameDock(): JSX.Element {
   return (
     <Show when={game()} keyed>
       {(waiting) => (
-        <MiniPlayerDock>
-          <ReturnOffer
-            game={waiting}
-            placement="dock"
-            finishFirst={seek.told()}
-            onReturn={onReturn}
-          />
-        </MiniPlayerDock>
+        <ReturnOffer
+          game={waiting}
+          placement="dock"
+          finishFirst={seek.told()}
+          onReturn={onReturn}
+        />
       )}
     </Show>
   );

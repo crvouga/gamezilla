@@ -1,17 +1,17 @@
 /** @jsxImportSource @solidjs/web */
 /**
- * Selecting a navigation item never moves the row: every label box is held
- * at its semibold width, whether or not it is the current item. The wide
- * header's hairline runs the full viewport width.
+ * Selecting a navigation item never moves the row: in the app bar the
+ * current label wears the same face and weight as the rest, and in the tab
+ * bar every label box is held at its semibold width.
  */
 
 import { describe, expect, test } from 'bun:test';
+import { AppBar, type AppNavItem } from '@pkgs/ui-root-client-ts/app-bar';
 import {
-  AppHeaderIsland,
-  type AppHeaderIslandItem,
-} from '@pkgs/ui-root-client-ts/app-header-island';
+  BottomTabBar,
+  type BottomTabBarItem,
+} from '@pkgs/ui-root-client-ts/bottom-tab-bar';
 import { HouseIcon, SearchIcon } from '@pkgs/ui-root-client-ts/icons';
-import { TabBar, type TabBarItem } from '@pkgs/ui-root-client-ts/tab-bar';
 import { createSignal, flush } from 'solid-js';
 import { mustQuery, renderUi } from './render';
 
@@ -38,9 +38,9 @@ function expectReservedWidths(root: Element, labels: readonly string[]): void {
 
 describe('navigation selection keeps the layout still', () => {
   // regression: header-tab-selection-layout-shift
-  test('wide header labels reserve the semibold width before and after selection', () => {
+  test('app bar labels keep one face and weight before and after selection', () => {
     const [current, setCurrent] = createSignal('spaces');
-    const item = (id: string, label: string): AppHeaderIslandItem => ({
+    const item = (id: string, label: string): AppNavItem => ({
       id,
       label,
       icon: id === 'spaces' ? HouseIcon : SearchIcon,
@@ -51,15 +51,14 @@ describe('navigation selection keeps the layout still', () => {
     });
     renderUi(
       () => (
-        <AppHeaderIsland
-          items={[item('spaces', 'Spaces'), item('search', 'Search')]}
-        />
+        <AppBar items={[item('spaces', 'Spaces'), item('search', 'Search')]} />
       ),
       WIDE
     );
     const nav = mustQuery('nav');
-    expectReservedWidths(nav, ['Spaces', 'Search']);
     const before = labelBoxes(nav);
+    expect(before.map(([, label]) => label)).toEqual(['Spaces', 'Search']);
+    expect(new Set(before.map(([className]) => className)).size).toBe(1);
     setCurrent('search');
     flush();
     expect(labelBoxes(nav)).toEqual(before);
@@ -68,7 +67,7 @@ describe('navigation selection keeps the layout still', () => {
   // regression: header-tab-selection-layout-shift
   test('compact tab bar labels reserve the semibold width before and after selection', () => {
     const [current, setCurrent] = createSignal('home');
-    const item = (id: string, label: string): TabBarItem => ({
+    const item = (id: string, label: string): BottomTabBarItem => ({
       id,
       label,
       icon: id === 'home' ? HouseIcon : SearchIcon,
@@ -79,7 +78,7 @@ describe('navigation selection keeps the layout still', () => {
     });
     renderUi(
       () => (
-        <TabBar
+        <BottomTabBar
           aria-label="Main"
           items={[item('home', 'Home'), item('search', 'Search')]}
         />

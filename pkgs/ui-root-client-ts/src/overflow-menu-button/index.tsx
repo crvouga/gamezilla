@@ -10,7 +10,6 @@ import { FloatingMenu } from '../floating-menu/index';
 import type { FloatingMenuPlacement } from '../floating-menu-position';
 import { IconButton } from '../icon-button/index';
 import { EllipsisIcon, MenuIcon } from '../icons';
-import { sidebarRow } from '../layout-classes';
 import type { TooltipPlacement } from '../tooltip/index';
 import type { AnchoredMenuController } from '../use-anchored-menu';
 import { useAnchoredMenu } from '../use-anchored-menu';
@@ -99,7 +98,7 @@ export type OverflowMenuButtonProps = {
   trigger?: JSX.Element | undefined;
   /**
    * A short visible word beside the icon (`Move`), drawn as an outlined
-   * pill. With a custom face, the face and label form a full sidebar row.
+   * pill. Ignored with a custom face.
    */
   label?: string | undefined;
   /** Trigger accessible name. */
@@ -196,7 +195,6 @@ function TriggerFace(props: {
   size: number;
   icon: IconComponent;
   trigger: JSX.Element | undefined;
-  sidebarLabel: string | undefined;
   'aria-label': string;
   tooltipPlacement: TooltipPlacement;
   onOpen: () => void;
@@ -222,11 +220,7 @@ function TriggerFace(props: {
       }
     >
       <SdkButton
-        class={
-          props.sidebarLabel === undefined
-            ? 'clickable clickableTint rounded-full overflow-hidden'
-            : sidebarRow
-        }
+        class="clickable clickableTint rounded-full overflow-hidden"
         {...dataAttrs(props.dataSet)}
         type="button"
         onClick={() => props.onOpen()}
@@ -235,11 +229,6 @@ function TriggerFace(props: {
         aria-expanded={props.menu.open() ? 'true' : 'false'}
       >
         {props.trigger}
-        <Show when={props.sidebarLabel}>
-          <span class="text textBodyBold text-text-secondary truncate">
-            {props.sidebarLabel}
-          </span>
-        </Show>
       </SdkButton>
     </Show>
   );
@@ -289,7 +278,6 @@ export function OverflowMenuButton(
       >
         <TriggerFace
           menu={menu}
-          sidebarLabel={props.trigger === undefined ? undefined : props.label}
           size={props.size ?? 40}
           icon={props.icon ?? MenuIcon}
           trigger={

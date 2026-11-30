@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
-import { TabBar } from './index';
-import Example from './tab-bar.example';
+import Example from './bottom-tab-bar.example';
+import { BottomTabBar } from './index';
 
 const meta = {
-  id: 'layouts-tabbar',
-  title: 'Organisms/TabBar',
-  component: TabBar,
+  id: 'layouts-bottomtabbar',
+  title: 'Organisms/BottomTabBar',
+  component: BottomTabBar,
   tags: ['autodocs'],
 } satisfies Meta;
 export default meta;

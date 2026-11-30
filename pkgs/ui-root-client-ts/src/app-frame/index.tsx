@@ -3,7 +3,6 @@
 import type { JSX } from '@solidjs/web';
 import { Show } from 'solid-js';
 import {
-  GlobalTrailingInRail,
   useAppFrameHeader,
   useAppFrameHeaderOverridden,
 } from '../app-frame-chrome/index';
@@ -13,31 +12,29 @@ import { ScreenFocusProvider } from '../screen-focus/index';
 import { useLayoutMode } from '../use-layout-mode';
 
 export type AppFrameProps = {
-  /** Wide-only header (e.g. `AppHeaderIsland`). Ignored on compact. */
-  header?: JSX.Element | undefined;
   /**
-   * Wide-only sidebar (`AppHeaderIsland orientation="vertical"`), full height
-   * at the window's leading edge, on every screen — an open space included,
-   * so the rest of the app is always one click away. Ignored on compact.
+   * Wide-only bar (the `AppBar`): it floats at the top of the column. An
+   * open space replaces it with its own `SpaceBar` (`useSetAppFrameHeader`).
+   * Ignored on compact, where the `BottomTabBar` navigates.
    */
-  rail?: JSX.Element | undefined;
+  header?: JSX.Element | undefined;
   children: JSX.Element;
 };
 
 function AppFrameWideColumn(props: AppFrameProps): JSX.Element {
   const header = useAppFrameHeader(() => props.header ?? null);
   // One column for every screen: tab screens, game stages and an open space
-  // (its own top bar included) all share one leading edge.
+  // (its own bar included) all share one leading edge.
   const ownChrome = useAppFrameHeaderOverridden();
   return (
     <ContentEdgePaddingProvider step={0}>
       <div
-        class="box flex-1 min-h-0 min-w-0 w-full mx-auto max-w-ui-space px-4 pb-4 gap-2"
-        // The screen's own top bar (52px) and the column gap under it: what a
-        // board fitting the window height leaves for that chrome.
+        class="box flex-1 min-h-0 min-w-0 w-full mx-auto max-w-ui-wide px-4 pt-4 pb-4 gap-4"
+        // A space's bar and the gap under it: what a board fitting the
+        // window height leaves for that chrome.
         style={{
           '--ui-host-chrome-block-size': ownChrome()
-            ? 'calc(var(--ui-control-size-lg) + var(--ui-space-sm))'
+            ? 'calc(var(--ui-bar-height) + var(--ui-space-sm))'
             : undefined,
         }}
         data-region="column"
@@ -58,7 +55,6 @@ function AppFrameWideColumn(props: AppFrameProps): JSX.Element {
 }
 
 function AppFrameWide(props: AppFrameProps): JSX.Element {
-  const rail = (): JSX.Element | undefined => props.rail;
   return (
     <main
       class="box flex-1 min-h-0 min-w-0 w-full max-w-full overflow-clip"
@@ -66,25 +62,7 @@ function AppFrameWide(props: AppFrameProps): JSX.Element {
       data-mode="wide"
     >
       <DismissibleBannerPortalProvider>
-        <div class="box flex-row flex-1 min-h-0 min-w-0">
-          <Show when={rail()}>
-            {(node) => (
-              <div class="box shrink-0 min-h-0" data-region="rail">
-                {node()}
-              </div>
-            )}
-          </Show>
-          <div
-            class={[
-              'box flex-1 min-h-0 min-w-0',
-              { 'pt-4': rail() !== undefined },
-            ]}
-          >
-            <GlobalTrailingInRail when={rail() !== undefined}>
-              <AppFrameWideColumn {...props} />
-            </GlobalTrailingInRail>
-          </div>
-        </div>
+        <AppFrameWideColumn {...props} />
       </DismissibleBannerPortalProvider>
     </main>
   );
@@ -107,36 +85,29 @@ function AppFrameCompact(props: AppFrameProps): JSX.Element {
 }
 
 /**
- * `AppFrame` -- the root shell. Mobile-first: compact is the full-bleed
- * column; wide is a centered column. The frame and screen chrome share
- * the viewport canvas, including the gutters around the wide column.
+ * `AppFrame` -- the root shell. Only one bar shows at a time:
+ *
+ * - **A: the app.** Wide: the `AppBar` floats at the top of the
+ *   column, inset from the window's edges. Compact: each routed screen
+ *   draws its own title bar and the `BottomTabBar` navigates.
+ * - **B: a space is open.** Its `SpaceBar` replaces the app bar
+ *   (`useSetAppFrameHeader(false)` plus the shell's own bar), so a game
+ *   board keeps the window's full height.
+ * - **C: a space is minimized.** The app bar returns with the space's
+ *   `LiveSpacePill` in it (on a phone the pill docks above the tab bar).
  *
  * Regions (`data-region` on each box AppFrame draws):
  *
- * - **rail** (wide only) -- the `rail` prop, normally the vertical
- *   `AppHeaderIsland`: the app's sidebar, full height at the leading edge,
- *   kept while a screen draws its own top chrome.
- *
- * - **header** (wide only) -- the `header` prop, normally `AppHeaderIsland`:
- *   logo, then the app's top-level **nav**, then actions and the account
- *   menu, over one hairline. A screen may replace or hide it for its
- *   lifetime (`useSetAppFrameHeader`). Compact ignores it: each routed
- *   screen draws its own `TopBar`.
- * - **column** (wide) -- the centered column (`max-w-ui-space`), the same
- *   on every screen: a space's own top bar, a game stage and a tab screen
- *   all start at one leading edge, and narrower measures (`menu`, `list`,
- *   `prose`) sit on that edge rather than re-centering.
+ * - **header** (wide only) -- the `header` prop, normally the `AppBar`.
+ * - **column** (wide) -- the centered column (`max-w-ui-wide`), the same on
+ *   every screen, so a space's bar, a game stage and a tab screen all start
+ *   at one leading edge; narrower measures sit on that edge.
  * - **content** -- `children`, the routed screen. It owns its own scrolling
  *   and, on compact, its 16px page edge.
- * - **tab bar** (compact only) -- the bottom `TabBar`, the compact form of
- *   the nav. The tab-root layout draws it at the foot of the content, so it
- *   shows only on the screens that are tabs; AppFrame reserves nothing for
- *   it.
  *
  * Owns {@link DismissibleBannerPortalProvider} so top/bottom banner hosts sit
- * outside the wide column and span the full frame; banner *content* still
- * aligns to the frame column inside `DismissibleBanner`. Safe-area insets come
- * from the `.safeTop` / `.safeBottom` classes of the chrome inside.
+ * outside the column and span the full frame. Safe-area insets come from the
+ * `.safeTop` / `.safeBottom` classes of the chrome inside.
  */
 export function AppFrame(props: AppFrameProps): JSX.Element {
   const mode = useLayoutMode();
