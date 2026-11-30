@@ -26,14 +26,6 @@ test_unknown_type_delete_denied if {
 	count(deny) == 1 with input as plan([change("neon_project", ["delete"])], "standard")
 }
 
-test_railway_project_delete_denied if {
-	count(deny) == 1 with input as plan([change("railway_project", ["delete"])], "standard")
-}
-
-test_railway_environment_replace_denied if {
-	count(deny) == 1 with input as plan([change("railway_environment", ["delete", "create"])], "production")
-}
-
 test_token_replace_allowed if {
 	count(deny) == 0 with input as plan([change("cloudflare_account_token", ["create", "delete"])], "standard")
 }
@@ -43,7 +35,7 @@ test_bucket_update_allowed if {
 }
 
 test_forget_allowed if {
-	count(deny) == 0 with input as plan([change("railway_service", ["forget"])], "production")
+	count(deny) == 0 with input as plan([change("cloudflare_r2_bucket", ["forget"])], "production")
 }
 
 test_data_source_ignored if {
@@ -97,7 +89,6 @@ test_standard_teardown_deletes_stateful if {
 	changes := [
 		change("cloudflare_r2_bucket", ["delete"]),
 		change("neon_branch", ["delete"]),
-		change("railway_service", ["delete"]),
 	]
 	count(deny) == 0 with input as teardown_of(changes, "standard")
 }

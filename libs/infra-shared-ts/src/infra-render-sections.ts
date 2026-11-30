@@ -127,7 +127,7 @@ export function renderRemoved(stacks: readonly StackModel[]): string {
   const items = rows
     .map(
       ({ stack, r }) =>
-        `<li>${logoTile(r.provider === 'neon' ? 'neon' : providerLogoFor(r.provider), 24)}<div><code>${esc(r.address)}</code><div class="muted">${esc(stack)} stack · ${r.destroy ? 'destroyed on apply' : 'forgotten — still running at the provider, no longer managed here'}</div></div></li>`
+        `<li>${logoTile(providerLogoFor(r.provider), 24)}<div><code>${esc(r.address)}</code><div class="muted">${esc(stack)} stack · ${r.destroy ? 'destroyed on apply' : 'forgotten — still running at the provider, no longer managed here'}</div></div></li>`
     )
     .join('');
   return `<ul class="removed">${items}</ul>`;

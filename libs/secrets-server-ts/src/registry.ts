@@ -27,7 +27,6 @@ import {
   EMQX_WSS_URL,
 } from '@libs/secrets-shared-ts/pubsub-emqx-secrets';
 import { IOT_SECRETS } from '@libs/secrets-shared-ts/pubsub-iot-secrets';
-import { RAILWAY_TOKEN } from '@libs/secrets-shared-ts/railway-token';
 import type { Secret } from '@libs/secrets-shared-ts/secret';
 import { SHARED_DATA_SECRETS } from '@libs/secrets-shared-ts/shared-data-credentials';
 import { ELEVEN_LABS_API_KEY } from '@libs/secrets-shared-ts/tts-secrets';
@@ -66,7 +65,6 @@ import {
 export const SECRETS: readonly Secret[] = [
   PRODUCT_IDENTITY_JSON,
   CLOUDFLARE_API_TOKEN,
-  RAILWAY_TOKEN,
   CLOUDFLARE_ACCOUNT_ID,
   DATABASE_URL,
   HYPERDRIVE_ID,
