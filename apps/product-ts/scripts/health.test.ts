@@ -15,6 +15,15 @@ import {
 } from '@apps/product-ts/scripts/health';
 import { removeTree } from '@pkgs/fs-server-ts/remove-tree';
 import { parseFeature } from '@pkgs/gherkin-shared-ts/parse';
+import {
+  bindingIssues,
+  checkObjectiveSpec,
+} from '@pkgs/openslo-shared-ts/check';
+import { parseOpenSlo } from '@pkgs/openslo-shared-ts/parse';
+import {
+  objectiveSpecStem,
+  objectivesBinding,
+} from '@pkgs/openslo-shared-ts/registry';
 import { slashPath } from '@pkgs/os-shared-ts/slash-path';
 import type { Environment } from './health';
 import {
@@ -371,7 +380,7 @@ describe('the browser-free lane runs beside the journeys', () => {
       allSpecs().filter((path) => path.endsWith('.feature'))
     );
     const browserFree = lanes.browserFree.map(uri);
-    expect(browserFree).toContain('specs/runtime/request-records.feature');
+    expect(browserFree).toContain('specs/profile/finding-a-person.feature');
     expect(browserFree).toContain('specs/runtime/declared-environment.feature');
     const browser = lanes.browser.map(uri);
     expect(browser).toContain('specs/journeys/numberlink-packs.feature');
@@ -460,6 +469,12 @@ describe('health host limits', () => {
         'specs/runtime/request-records.feature'
       ).wholeFeature
     ).toBe(true);
+    expect(
+      hostSkips(
+        { ...PRODUCTION, observability: false },
+        'specs/profile/finding-a-person.feature'
+      ).wholeFeature
+    ).toBe(true);
   });
 
   test('every limit names a feature and scenario that exist', () => {
@@ -521,7 +536,7 @@ describe('health runs features, health --objectives runs objectives', () => {
 describe('synthetic discovery', () => {
   const uri = (path: string) => slashPath(relative(REPO_ROOT, path));
 
-  test('a live run sees journeys and every synthetic feature', () => {
+  test('a live run sees journeys, every synthetic feature, and the live objective', () => {
     const specs = allSpecs().map(uri);
     expect(specs).toContain('specs/journeys/critical-journeys.feature');
     expect(specs).toContain('specs/runtime/reaching-the-app.feature');
@@ -529,6 +544,10 @@ describe('synthetic discovery', () => {
     expect(specs).toContain('specs/billing/payments.feature');
     expect(specs).toContain('specs/spaces/spaces.feature');
     expect(specs).toContain('specs/spaces/live-updates.feature');
+    expect(specs).toContain('specs/profile/finding-a-person.feature');
+    expect(specs).toContain('specs/runtime/availability.openslo.yaml');
+    expect(specs).toContain('specs/runtime/request-success.openslo.yaml');
+    expect(specs).toContain('specs/runtime/request-speed.openslo.yaml');
     expect(specs.some((path) => path.startsWith('specs/health/'))).toBe(false);
   });
 
@@ -601,3 +620,52 @@ test('live health avoids local UI steps while local specs preload the macro load
   expect(live).not.toContain('@libs/harness-ts/');
 });
 
+describe('the live objectives', () => {
+  const objectives = () =>
+    allSpecs().filter((path) => path.endsWith('.openslo.yaml'));
+
+  test('each has a binding that measures exactly its indicators', async () => {
+    await import('./../tests/openslo/index');
+    expect(objectives().length).toBeGreaterThanOrEqual(3);
+    for (const path of objectives()) {
+      const parsed = parseOpenSlo(readFileSync(path, 'utf8'));
+      if (!parsed.ok) throw new Error(parsed.issues.join('\n'));
+      expect(
+        bindingIssues(parsed.doc, objectivesBinding(objectiveSpecStem(path)))
+      ).toEqual([]);
+    }
+  });
+
+  // regression: availability-objective-measured-from-ci-history-only
+  test('a deployment whose metrics cannot be read fails every objective by name, never passes', async () => {
+    await import('./../tests/openslo/index');
+    const names = [
+      'OBS_PROMETHEUS_URL',
+      'OBS_PROMETHEUS_USER',
+      'OBS_TEMPO_TOKEN',
+    ] as const;
+    const kept = names.map((name) => [name, process.env[name]] as const);
+    for (const name of names) delete process.env[name];
+    try {
+      for (const stem of ['request-success', 'request-speed']) {
+        const path = join(REPO_ROOT, `specs/runtime/${stem}.openslo.yaml`);
+        const checked = await checkObjectiveSpec({
+          text: readFileSync(path, 'utf8'),
+          binding: objectivesBinding(stem),
+        });
+        expect(checked.issues).toEqual([]);
+        expect(checked.results.length).toBeGreaterThan(0);
+        for (const result of checked.results) {
+          expect(result.evaluation.met).toBe(false);
+          expect(result.evaluation.detail).toContain(
+            'OBS_PROMETHEUS_URL, OBS_PROMETHEUS_USER, OBS_TEMPO_TOKEN are not set'
+          );
+        }
+      }
+    } finally {
+      for (const [name, value] of kept) {
+        if (value !== undefined) process.env[name] = value;
+      }
+    }
+  });
+});

@@ -138,6 +138,7 @@ const PUBLIC_CONTRACTS: ProofTable = {
   ],
   'health report': [
     { live: 'specs/runtime/serving-people.feature' },
+    { live: 'specs/runtime/availability.openslo.yaml' },
   ],
 };
 
@@ -185,7 +186,7 @@ const PRODUCTION_READINESS: ProofTable = {
   'assembled system acceptance': [line('acceptance'), line('journeys')],
   'accessibility conformance': [line('accessibility')],
   'production-safe synthetics': [line('synthetics')],
-  'quality objectives': [line('harness-objectives')],
+  'quality objectives': [line('harness-objectives'), line('live-objectives')],
   'release engineering gates': [line('release-gates')],
   completeness: [
     line('capabilities'),

@@ -490,7 +490,11 @@ export const INDICATORS: readonly Indicator[] = [
   healthChecks({
     sli: 'team-tool-checks-passing',
     owner: 'observability',
-    checks: ['runtime.declared-environment', 'runtime.request-records'],
+    checks: [
+      'profile.finding-a-person',
+      'runtime.declared-environment',
+      'runtime.request-records',
+    ],
   }),
   {
     kind: 'counter-ratio',
