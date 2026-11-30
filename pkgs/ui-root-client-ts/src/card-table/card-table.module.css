@@ -338,7 +338,7 @@ button.card[data-refused="true"]:not([aria-pressed="true"]) {
   box-shadow: none;
 }
 .hand:has(> [data-refused="true"])
-> button.card[data-refused="false"]:not([aria-pressed="true"]) {
+  > button.card[data-refused="false"]:not([aria-pressed="true"]) {
   border-color: var(--ui-color-text);
   box-shadow:
     0 0 0 1px var(--ui-color-text),
