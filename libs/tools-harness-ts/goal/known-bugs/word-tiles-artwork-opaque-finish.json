@@ -1,0 +1,4 @@
+{
+  "summary": "Word Tiles app artwork was hidden by an opaque surface finish on its cover, while DOM-only checks still found the SVG letters.",
+  "regressionTest": "pkgs/ui-root-harness-ts/tests/storybook/word-tiles-materials/integration.checks.ts"
+}

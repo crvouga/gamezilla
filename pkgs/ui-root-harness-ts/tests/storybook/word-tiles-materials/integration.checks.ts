@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { verifyStoryScenario } from '../verify-story-scenario';
 
+// regression: word-tiles-artwork-opaque-finish
 for (const width of [390, 1440]) {
   for (const story of [
     'screens-games-word-tiles-board--your-turn',
@@ -25,6 +26,14 @@ for (const width of [390, 1440]) {
           await expect(icon).toHaveAttribute('aria-hidden', 'true');
           await expect(icon.locator('svg')).toContainText('A');
           await expect(icon.locator('svg')).toContainText('Z');
+          const cover = await icon.locator(':scope > span').evaluate((node) => {
+            const paint = getComputedStyle(node, '::after');
+            return {
+              image: paint.backgroundImage,
+              color: paint.backgroundColor,
+            };
+          });
+          expect(cover).toEqual({ image: 'none', color: 'rgba(0, 0, 0, 0)' });
           await icon.screenshot({
             path: info.outputPath('word-tiles-icon.png'),
           });

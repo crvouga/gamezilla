@@ -236,7 +236,7 @@
   display: none;
 }
 .tile[data-motif="letters"] .miniature::after {
-  background-image: var(--ui-finish-surface);
+  background-image: none;
   box-shadow: var(--ui-elev-piece);
 }
 
