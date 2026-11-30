@@ -6,7 +6,6 @@ import { serveBrowserProcess } from './browser-process-server';
 import { chromeDocumentLoad } from './chrome-document-load';
 import { chromeDocumentVisibility } from './chrome-document-visibility';
 import { chromeExposedControl } from './document-region';
-import { withSlowReadProbe } from './slow-read-probe';
 import type { BrowserDeviceOptions } from './wall-io';
 
 serveBrowserProcess(async (options: BrowserDeviceOptions) => {
@@ -24,14 +23,8 @@ serveBrowserProcess(async (options: BrowserDeviceOptions) => {
   const driver = new BunWebviewDriver({
     view: diagnostics.view(view, 'opener'),
     ...(backend !== 'webkit' && {
-      readDocumentVisibility: withSlowReadProbe(
-        chromeDocumentVisibility(view, diagnostics),
-        () =>
-          diagnostics.watch('opener.cdp(Browser.getVersion) liveness', () =>
-            view.cdp('Browser.getVersion', {})
-          ),
-        wallTimers
-      ),
+      // regression: browser-liveness-probe-crash
+      readDocumentVisibility: chromeDocumentVisibility(view, diagnostics),
     }),
     baseUrl: options.initialUrl,
     ...(options.actorId === undefined ? {} : { actorId: options.actorId }),
