@@ -76,6 +76,7 @@ function liveLinkOpening(shellReads: number, openingPolls: number) {
   const s = {
     actors: new Map([['bob', { ui, openLink: () => Promise.resolve() }]]),
     session: {
+      ports: { ui: { kind: 'solid-dom' } },
       scheduler: { virtual: true, starvedAdvances: () => 0 },
       advanceTime: () => {
         polls += 1;

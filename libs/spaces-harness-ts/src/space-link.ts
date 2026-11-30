@@ -1,22 +1,30 @@
-import { actorUi, ensureActor, pollUntil } from '@libs/harness-ts/actor-ui';
+import {
+  actorUi,
+  ensureActor,
+  pollUntil,
+  waitForActorRestart,
+} from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { describeSpaceLinkOpening } from './space-link-diagnosis';
 import { SPACE_LINK_RECOVERY, SPACE_WAIT_MS } from './space-ui';
 
+/** Opens the link and waits out the app's startup; returns that startup's wall time. */
 export async function openSpaceLinkOnDevice(
   s: ProductHarness,
   actorId: string,
   link: string
-): Promise<void> {
+): Promise<number> {
   const actor = s.actors.get(actorId);
   if (actor === undefined) {
     await ensureActor(s, actorId, link);
-    return;
+    return 0;
   }
   await actor.openLink(link);
   // A parked actor has no visible screen until its driver brings it forward.
   await actor.ui.get('harness-focus-probe').expect.hidden({ timeoutMs: 1 });
+  // regression: space-link-startup-counted-as-opening
+  return waitForActorRestart(s, actor);
 }
 
 type JoinGoal = 'observe' | 'enter';
@@ -25,9 +33,9 @@ type JoinPhase = 'opening the link' | 'after pressing Join';
 async function waitForLink(
   s: ProductHarness,
   actor: string,
-  options: { phase: JoinPhase; goal: JoinGoal; link: string }
+  options: { phase: JoinPhase; goal: JoinGoal; link: string; startupMs: number }
 ): Promise<string> {
-  const { phase, goal, link } = options;
+  const { phase, goal, link, startupMs } = options;
   const ui = await actorUi(s, actor);
   const opening = phase === 'opening the link';
   // A connection notice can coexist with an offered Join. After the tap,
@@ -68,7 +76,11 @@ async function waitForLink(
           opening && lastSeen === Handles.spaceJoinOpening
             ? await describeSpaceLinkOpening(s, actor, link)
             : '';
-        return `${actor} ${phase} (last saw ${lastSeen}${details})`;
+        const startup =
+          opening && startupMs > 0
+            ? `; app startup ${String(startupMs)}ms`
+            : '';
+        return `${actor} ${phase} (last saw ${lastSeen}${details}${startup})`;
       },
     }
   );
@@ -82,12 +94,13 @@ export async function joinSpaceFromLink(
   link: string,
   goal: JoinGoal
 ): Promise<{ opened: string; afterJoin?: string }> {
-  await openSpaceLinkOnDevice(s, actor, link);
+  const startupMs = await openSpaceLinkOnDevice(s, actor, link);
   // regression: space-link-join-skipped-mid-opening
   const opened = await waitForLink(s, actor, {
     phase: 'opening the link',
     goal,
     link,
+    startupMs,
   });
   if (opened !== Handles.spaceJoin) return { opened };
   const ui = await actorUi(s, actor);
@@ -96,6 +109,7 @@ export async function joinSpaceFromLink(
     phase: 'after pressing Join',
     goal,
     link,
+    startupMs,
   });
   return { opened, afterJoin };
 }
