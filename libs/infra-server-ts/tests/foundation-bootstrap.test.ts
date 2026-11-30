@@ -1,8 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
-import { retiredAddresses } from '@libs/infra-shared-ts/retirement';
+import { repositoryPolicyRetirementDenials } from '@libs/infra-shared-ts/repository-policy';
+import {
+  movedSources,
+  RETIREMENT_FILE,
+  retiredAddresses,
+} from '@libs/infra-shared-ts/retirement';
 import { CREDENTIAL_ENV } from '@libs/infra-shared-ts/tofu-command';
 
 const FOUNDATION = join(
@@ -129,26 +134,23 @@ describe('foundation bootstrap', () => {
       'AWS_ROLE_ARN',
       'AWS_HEALTH_ROLE_ARN',
       'INFRA_PLAN_ON_PULL_REQUEST',
-    ]) {
-      expect(retired).toContain(
-        `from = module.repository.github_actions_variable.this["${name}"]`
-      );
+    ])
       expect(bootstrap).not.toContain(name);
-    }
-    expect(retired).toMatch(
-      /removed \{\s*from = github_actions_variable\.retired_aws\s*lifecycle \{\s*destroy = true\s*\}\s*\}/
-    );
     // tofu.ts applies exactly these, without refresh, before the plan.
-    expect(retiredAddresses([retired])).toEqual(
-      expect.arrayContaining([
-        'module.aws_ci',
-        'github_actions_variable.retired_aws',
-        'module.repository.github_actions_variable.this["AWS_ROLE_ARN"]',
-      ])
-    );
+    expect(retiredAddresses([retired])).toEqual(['module.aws_ci']);
     expect(bootstrap).not.toContain('aws-ci-identity');
     expect(health).not.toContain('AWS_');
   });
+});
+
+// regression: repository-policy-retirement-pulls-infisical
+test("bootstrap's retirements stay inside the Repository policy job's GitHub-only graph", () => {
+  const dir = dirname(RETIRED_AWS);
+  const sources = readdirSync(dir)
+    .filter((file) => RETIREMENT_FILE.test(file))
+    .map((file) => readFileSync(join(dir, file), 'utf8'));
+  expect(sources.length).toBeGreaterThan(0);
+  expect(repositoryPolicyRetirementDenials(movedSources(sources))).toEqual([]);
 });
 
 test('bootstrap declares all CI coordinates as GitHub Actions variables', () => {

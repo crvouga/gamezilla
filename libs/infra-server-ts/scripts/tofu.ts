@@ -47,8 +47,10 @@ import {
   repositoryPolicyDenials,
   repositoryPolicyEnvironment,
   repositoryPolicyPlanArgs,
+  repositoryPolicyRetirementDenials,
   validateRepositoryPolicy,
 } from '@libs/infra-shared-ts/repository-policy';
+import { movedSources } from '@libs/infra-shared-ts/retirement';
 import type { Stack, Target } from '@libs/infra-shared-ts/tofu-command';
 import {
   applyArgs,
@@ -72,7 +74,7 @@ import {
 } from './bootstrap-backend';
 import { resolveInfisicalToken } from './infisical-token';
 import { infraOperation } from './infra-operation';
-import { applyRetirements } from './retirement';
+import { applyRetirements, stackRetirementSources } from './retirement';
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofuInit } from './tofu-process';
 import { writeResolvedVarFiles } from './tofu-var-files';
@@ -242,6 +244,12 @@ async function retire(
   label: string
 ): Promise<'done' | 'continue'> {
   if (cli.recoverCiIdentity) return 'continue';
+  if (cli.repositoryPolicy) {
+    const denials = repositoryPolicyRetirementDenials(
+      movedSources(stackRetirementSources(PATHS, target))
+    );
+    if (denials.length > 0) fail(denials.join('\n'));
+  }
   const retired = await applyRetirements({
     paths: PATHS,
     target,
