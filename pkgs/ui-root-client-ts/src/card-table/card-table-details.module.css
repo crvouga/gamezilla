@@ -281,3 +281,15 @@
   gap: var(--ui-space-1);
   min-height: var(--guide-h);
 }
+
+@container card-table not (min-width: 22rem) {
+  .seat[data-position="left"] .facts,
+  .seat[data-position="right"] .facts {
+    width: 100%;
+    align-items: stretch;
+  }
+  .seat[data-position="left"] .fact,
+  .seat[data-position="right"] .fact {
+    white-space: normal;
+  }
+}
