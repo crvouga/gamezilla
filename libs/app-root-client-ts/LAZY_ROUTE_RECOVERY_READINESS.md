@@ -7,11 +7,11 @@ quality tasks share the readiness matrix; that shared file is not edited here.
 
 | Surface | Failure and next action | Saved work | Verification |
 | --- | --- | --- | --- |
-| Deferred screen download | Recognized browser module-download and Vite CSS-preload errors offer Reload app as the primary action. The message asks the person to check their connection first. Ordinary errors retain Try again. Go to Spaces remains available. | Reload uses the current URL and never invokes local-data reset. Already persisted work stays on the device. In-memory edits that were never saved are not guaranteed. | `tests/deferred-route.test.tsx` pins the literal production error, verifies the reload request, unchanged URL and local storage, and retains successful loading and ordinary retry coverage. `tests/crash-recovery.property.test.ts` covers browser error formats with generated URLs and ordinary errors with generated details. Story `screens-shell-crash--module-download-failed` exercises the primary action. |
+| Deferred screen download | Recognized browser module-download and Vite CSS-preload errors offer Reload app as the primary action. The message asks the person to check their connection first. Ordinary errors retain Try again. Go to Spaces remains available. | Reload uses the current URL and never invokes local-data reset. Already persisted work stays on the device. In-memory edits that were never saved are not guaranteed. | `tests/deferred-route.test.tsx` pins the production error and asset path with the configured hostname, verifies the reload request, unchanged URL and local storage, and retains successful loading and ordinary retry coverage. `tests/crash-recovery.property.test.ts` covers browser error formats with generated URLs and ordinary errors with generated details. Story `screens-shell-crash--module-download-failed` exercises the primary action. |
 
-Health run [46417970157](https://github.com/crvouga/gamezilla/actions/runs/46417970157)
+Health run #46417970157
 recorded `Failed to fetch dynamically imported module:
-https://www.gamezilla.app/assets/space-BtVpUQ6M.js` before the Numberlink journey
+https://www.{domain}/assets/space-BtVpUQ6M.js` before the Numberlink journey
 timed out waiting for the space screen. That log does not include the failed
 asset request's status or establish deployment retention as the cause.
 

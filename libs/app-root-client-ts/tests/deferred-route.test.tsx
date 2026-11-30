@@ -3,6 +3,7 @@ import { afterEach, expect, spyOn, test } from 'bun:test';
 import { AppThemeProvider } from '@libs/app-root-client-ts/app-theme-provider';
 import { BootLoadingShell } from '@libs/app-root-client-ts/boot-loading-shell';
 import { RootErrorBoundary } from '@libs/app-root-client-ts/root-error-boundary';
+import { PRODUCT } from '@libs/product-identity-shared-ts/product-identity';
 import { i18n } from '@lingui/core';
 import { deferredComponent } from '@pkgs/async-root-client-ts/deferred-component';
 import { ClockProvider } from '@pkgs/clock-client-ts/solid';
@@ -139,7 +140,7 @@ test('a failed production module reloads the current route instead of retrying i
     await waitFor(() => expect(space.attempts()).toBe(1));
     space.fail(
       new TypeError(
-        'Failed to fetch dynamically imported module: https://www.gamezilla.app/assets/space-BtVpUQ6M.js'
+        `Failed to fetch dynamically imported module: https://www.${PRODUCT.brand.domain}/assets/space-BtVpUQ6M.js`
       )
     );
     const primary = await screen.findByRole('button', { name: 'Reload app' });
