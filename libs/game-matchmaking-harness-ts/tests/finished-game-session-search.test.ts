@@ -57,6 +57,7 @@ test.each(['already open', 'opens at Back'])(
         waitForIdle: async () => {},
         advanceTime: async () => {},
         scheduler: { virtual: true, starvedAdvances: () => 0 },
+        ports: { clock: { now: () => 0 } },
       },
     } as unknown as ProductHarness;
     await Promise.resolve(openFindingAnOpponent.act(s, 'alice', 'any-game'));
