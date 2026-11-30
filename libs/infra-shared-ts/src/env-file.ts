@@ -53,22 +53,6 @@ export const envFileSchema = z
      * (rendered into the API Worker as `BILLING_PROVIDER`).
      */
     billing: z.object({ provider: z.enum(['stripe', 'paddle']) }).strict(),
-    population: z
-      .object({
-        replicas: z.number().int().min(1).max(100).default(1),
-        capacity: z.number().int().min(1).max(32).default(1),
-        vcpus: z.number().min(0.5).max(8).default(1),
-        memory_gb: z.number().min(0.5).max(32).default(2),
-        region: slug.default('us-west2'),
-      })
-      .strict()
-      .default({
-        replicas: 1,
-        capacity: 1,
-        vcpus: 1,
-        memory_gb: 2,
-        region: 'us-west2',
-      }),
     /**
      * How often Grafana Synthetic Monitoring checks the environment from
      * outside (stacks/bootstrap/alerting.tf). Every environment shares the

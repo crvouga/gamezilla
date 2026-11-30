@@ -1,12 +1,6 @@
 # global.tfvars.json, then envs.tfvars.json (every env file)
 
-variable "project" {
-  type = string
-  validation {
-    condition     = length(var.project) >= 1 && length(var.project) <= 32
-    error_message = "Railway project names must be between 1 and 32 characters."
-  }
-}
+variable "project" { type = string }
 
 variable "brand_name" {
   type        = string
@@ -68,7 +62,6 @@ variable "infisical_token" {
   sensitive = true
 }
 
-variable "railway" { type = object({ workspace_id = string }) }
 
 # The fleet owns durable data shared across every environment.
 variable "shared_data" {

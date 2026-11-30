@@ -1,3 +1,13 @@
+# Synthetic users run only in local development and tests. Fleet deletes their
+# Railway project, including its disposable services. Forget these cross-stack
+# service addresses without asking the deleted project to refresh them.
+removed {
+  from = module.population_service
+  lifecycle {
+    destroy = false
+  }
+}
+
 # Adoption of resources that existed before OpenTofu managed them. Each block
 # is inert unless `var.imports` names an id for it (envs/<env>.tfvars.json);
 # once a resource is in state its entry is deleted from the env file.

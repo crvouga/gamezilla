@@ -2,7 +2,8 @@
 # even read its secrets — its secrets environment, and the import that gives
 # it the account-wide credentials held once in the shared environment — plus
 # the hostname of the OAuth callback relay they all sign in through, and
-# the shared Railway project with an isolated Railway environment per env file.
+# shared reference data. The Railway provider remains only to retire its
+# disposable project and environments; no Railway resources are declared.
 # Global (one state object), driven by the env files: a new
 # `envs/<env>.tfvars.json` is picked up here with no edit. The Release
 # workflow applies it before any environment deploys.

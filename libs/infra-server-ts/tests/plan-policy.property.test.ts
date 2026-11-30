@@ -93,6 +93,10 @@ const PROTECTED: ReadonlySet<string> = new Set([
  * excluded from deletion protection and the production mass-delete brake.
  */
 const RETIRED: ReadonlySet<string> = new Set([
+  'railway_project.this',
+  'railway_environment.this["dev"]',
+  'railway_environment.this["prd"]',
+  'module.secrets.random_password.generated_value["POPULATION_WORKER_TOKEN"]',
   'module.report_access.cloudflare_account_token.read',
   'module.report_access.cloudflare_account_token.write',
   'module.population_service.railway_project.worker',
@@ -243,10 +247,11 @@ describe('policy/stateful.rego', () => {
     expect(verdict.allowed).toBe(true);
   });
 
-  test('only the old disposable population projects may be deleted during consolidation', () => {
+  test('only the retired disposable Railway projects may be deleted', () => {
     for (const address of [
       'module.population_service.railway_project.worker',
       'railway_project.this',
+      'railway_project.some_other_project',
     ]) {
       const verdict = evaluatePlanPolicy(
         {
@@ -264,7 +269,7 @@ describe('policy/stateful.rego', () => {
         conftest
       );
       expect(verdict.allowed).toBe(
-        address === 'module.population_service.railway_project.worker'
+        address !== 'railway_project.some_other_project'
       );
     }
   });
@@ -290,11 +295,10 @@ describe('policy/stateful.rego', () => {
       expect(
         verdictFor('POPULATION_CREDENTIAL_SECRET', protection).allowed
       ).toBe(true);
-      for (const name of [
-        'AUTH_SECRET',
-        'POPULATION_WORKER_TOKEN',
-        'EMQX_JWT_SECRET',
-      ])
+      expect(verdictFor('POPULATION_WORKER_TOKEN', protection).allowed).toBe(
+        true
+      );
+      for (const name of ['AUTH_SECRET', 'EMQX_JWT_SECRET'])
         expect(verdictFor(name, protection).allowed).toBe(false);
     }
   });

@@ -14,7 +14,7 @@ run-name: "Health · ${{ github.event_name == 'schedule' && 'schedule' || 'manua
 # browser (the runner's preinstalled Chrome) against the production web
 # client. Release only smoke-checks `/api/health`; this suite catches what
 # that cannot, and drift in between (expired tokens, revoked keys, a dead
-# Railway service). On `main` it runs in the GitHub `production` environment
+# synthetic population process). On `main` it runs in the GitHub `production` environment
 # and keeps its critical-journey evidence on failure.
 #
 # Every health run records each live feature's verdict as one sample of

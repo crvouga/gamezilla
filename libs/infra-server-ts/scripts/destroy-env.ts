@@ -16,7 +16,7 @@
  *   4. foundation Postgres database, Hyperdrive, bucket, IoT broker,
  *                 trace tokens, secrets       tofu destroy (foundation)
  *   5. fleet      the env's secrets environment + shared import,
- *                 Railway environment (shared Railway project stays)
+ *                 secrets environment
  *                                             tofu destroy --stack fleet --env
  *
  * Every tofu step goes through `scripts/tofu.ts destroy`: plan → policy
@@ -94,7 +94,7 @@ step(`objects in ${names.bucket}`, env.env, [
 step('foundation', env.env, tofuDestroy('foundation'));
 if (!process.argv.includes('--keep-fleet')) {
   step(
-    'fleet: secrets and Railway environments',
+    'fleet: secrets environment',
     GLOBAL.infisical.shared_env,
     tofuDestroy('fleet', ['--env', env.env])
   );

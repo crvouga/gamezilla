@@ -75,6 +75,11 @@ deletable := {
 # an address with a key), so that instance is named here. Drop an entry once
 # every environment has applied without it.
 retired := {
+	# Railway held only disposable clients; accounts and games remain in Postgres.
+	"railway_project.this",
+	"railway_environment.this[\"dev\"]",
+	"railway_environment.this[\"prd\"]",
+	"module.secrets.random_password.generated_value[\"POPULATION_WORKER_TOKEN\"]",
 	# The reports bucket was deleted; retire its read/write credentials. They
 	# account for most Cloudflare tokens, so exclude this intended removal
 	# from the production mass-delete brake. The app's S3 token stays managed.

@@ -71,7 +71,6 @@ test('Release preserves irreversible-change and security safeguards before it de
     '@libs/tools-harness-ts#verify:workflow-security',
     '@libs/runtime-server-ts#verify:schema-evolution',
     '@apps/product-ts#verify:worker-bundle',
-    '@apps/synthetic-population-worker-ts#verify:synthetic-population-foundation',
   ])
     expect(tasks).toContain(task);
   for (const task of [
@@ -212,17 +211,4 @@ test('the deployment verifies production bundles, billing, migrations, security 
   expect(tasks).not.toContain('test');
   expect(tasks).not.toContain('test:contract');
   expect(tasks).not.toContain('test:spec:0');
-});
-
-// regression: release-checks-undeployed-population-worker
-test('Nightly verifies population-worker infrastructure outside the production rollout', () => {
-  const task =
-    '@apps/synthetic-population-worker-ts#verify:synthetic-population-foundation';
-  expect(deploymentTasks(MAIN_VERIFY_TASKS)).not.toContain(task);
-  expect(ciStageTasks(MAIN_VERIFY_TASKS, 'nightly')).toContain(task);
-  for (const worker of ['product']) {
-    expect(deploymentTasks(MAIN_VERIFY_TASKS)).toContain(
-      `@apps/${worker}-ts#verify:worker-bundle`
-    );
-  }
 });

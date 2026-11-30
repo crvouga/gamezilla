@@ -79,7 +79,6 @@ const SUITES: readonly (readonly [string, RegExp])[] = [
   ['Contract tests', /^test:contract(:render|:\d+)?$/],
   ['Gherkin specs', /^test:spec(:\d+)?$/],
   ['Quint models', /^verify:models(?::\d+){0,2}$/],
-  ['Synthetic Population', /^verify:synthetic-population-foundation$/],
   ['Spec and conformance', /^ci:(specs|conformance|spec-ownership|goals)$/],
   ['Database schema', /^verify:schema-evolution$/],
   ['Security', /^(verify:secrets|ci:audit)$/],

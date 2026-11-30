@@ -119,7 +119,6 @@ variable "state_passphrase" {
   sensitive = true
 }
 
-variable "railway" { type = any }
 
 # The fleet owns durable data shared across every environment.
 variable "shared_data" {

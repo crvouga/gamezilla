@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GLOBAL } from '@libs/infra-shared-ts/global';
-import { technicalName } from '@libs/product-identity-shared-ts/technical-names';
 
 const FOUNDATION = join(
   import.meta.dirname,
@@ -48,14 +47,6 @@ const FOUNDATION_MAIN = join(
   import.meta.dirname,
   '../../infra-shared-ts/tofu/stacks/foundation/main.tf'
 );
-const FLEET_VARIABLES = join(
-  import.meta.dirname,
-  '../../infra-shared-ts/tofu/stacks/fleet/variables.tf'
-);
-const RAILWAY_PROJECT = join(
-  import.meta.dirname,
-  '../../infra-shared-ts/tofu/stacks/fleet/railway.tf'
-);
 
 describe('foundation bootstrap', () => {
   // regression: foundation-provider-bootstrap-cycle
@@ -79,7 +70,7 @@ describe('foundation bootstrap', () => {
     expect(imports).toContain(
       'from = module.secrets.random_password.generated'
     );
-    expect(imports.match(/destroy = false/g)?.length).toBe(17);
+    expect(imports.match(/destroy = false/g)?.length).toBe(18);
   });
 
   // regression: neki-role-drop-blocks-postgres
@@ -176,23 +167,6 @@ describe('foundation bootstrap', () => {
       }
     }
     expect(resources).toBe(6);
-  });
-
-  // regression: railway-project-name-over-32
-  test('the shared Railway project name is between 1 and 32 characters', () => {
-    const railway = readFileSync(RAILWAY_PROJECT, 'utf8');
-    const variables = readFileSync(FLEET_VARIABLES, 'utf8');
-
-    expect(railway).toMatch(/name\s*=\s*var.project/);
-    expect(variables).toContain(
-      'length(var.project) >= 1 && length(var.project) <= 32'
-    );
-    expect(GLOBAL.project.length).toBeGreaterThanOrEqual(1);
-    expect(GLOBAL.project.length).toBeLessThanOrEqual(32);
-    // The per-environment name it replaced did not fit.
-    expect(
-      technicalName(['development', 'synthetic', 'population']).length
-    ).toBeGreaterThan(32);
   });
 
   // regression: neki-aws-region-name-is-not-region-slug

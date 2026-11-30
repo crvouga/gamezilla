@@ -30,7 +30,6 @@ import { IOT_SECRETS } from '@libs/secrets-shared-ts/pubsub-iot-secrets';
 import { RAILWAY_TOKEN } from '@libs/secrets-shared-ts/railway-token';
 import type { Secret } from '@libs/secrets-shared-ts/secret';
 import { SHARED_DATA_SECRETS } from '@libs/secrets-shared-ts/shared-data-credentials';
-import { POPULATION_WORKER_TOKEN } from '@libs/secrets-shared-ts/synthetic-population-secrets';
 import { ELEVEN_LABS_API_KEY } from '@libs/secrets-shared-ts/tts-secrets';
 import { TURBO_TOKEN } from '@libs/secrets-shared-ts/turbo-token';
 import { BILLING_VENDOR_SECRETS } from './billing-vendor-secrets';
@@ -73,7 +72,6 @@ export const SECRETS: readonly Secret[] = [
   HYPERDRIVE_ID,
   AUTH_SECRET,
   SYNTHETIC_MONITOR_TOKEN,
-  POPULATION_WORKER_TOKEN,
   WEB_CLIENT_GOOGLE_CLIENT_ID,
   WEB_CLIENT_GOOGLE_CLIENT_SECRET,
   ...BILLING_VENDOR_SECRETS,
