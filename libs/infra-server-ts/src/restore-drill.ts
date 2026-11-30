@@ -15,14 +15,14 @@
  *     loses a row, so it holds at least as many rows as the copy in every
  *     domain table.
  *
- * And a backup that lost data shows up as a core table the copy lacks, or
+ * Complete table loss shows up as a core table the copy lacks, or
  * one that is empty although production held rows created before the backup
- * started.
+ * started. Partial loss and changed contents can still pass these counts.
  */
 
 /**
  * Domain tables that hold what people keep: their accounts, their profiles,
- * the spaces they play in, and the puzzle catalog. Every one is soft-delete
+ * spaces, puzzle catalog, saved progress and deletion journals. Every one is soft-delete
  * only and carries the managed `created_at`.
  */
 export const CORE_TABLES: readonly string[] = [
@@ -30,6 +30,11 @@ export const CORE_TABLES: readonly string[] = [
   'profile',
   'spaces',
   'chess_puzzles',
+  'puzzle_content_attempts',
+  'puzzle_content_positions',
+  'puzzle_content_completions',
+  'profile_deletion_receipts',
+  'profile_account_privacy',
 ];
 
 /** One core table's rows in one database. */
@@ -48,7 +53,7 @@ export type DatabaseSnapshot = {
   readonly rows: Readonly<Record<string, TableRows>>;
 };
 
-/** Every way the copy falls short; empty when it holds what production held. */
+/** Structural failures; an empty result is not proof of exact contents. */
 export function restoreProblems(input: {
   readonly production: DatabaseSnapshot;
   readonly restored: DatabaseSnapshot;
