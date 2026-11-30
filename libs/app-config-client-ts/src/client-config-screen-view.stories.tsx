@@ -8,7 +8,7 @@ const CONFIGURED = {
   google_web_client_id: '123456789012-abcdefghijklmnop.apps.example.test',
   billing_enabled: true,
   tts_enabled: true,
-  pubsub_url: 'wss://app.example.test/api/pubsub',
+  pubsub_url: '/api/pubsub',
 };
 
 const ROWS = [

@@ -1,4 +1,7 @@
-import type { ClientPubSubArgs } from '@libs/app-env-client-ts/create-client-pubsub';
+import {
+  type ClientPubSubArgs,
+  pubsubSocketUrl,
+} from '@libs/app-env-client-ts/create-client-pubsub';
 import { openMainSqlClient } from '@libs/app-env-client-ts/open-main-sql-client';
 import { shippedModerationRules } from '@libs/moderation-shared-ts/moderation-rules';
 import { canSubscribeToTopic } from '@libs/sub-shared-ts/sync';
@@ -149,11 +152,18 @@ function measuredApiFetch(args: WallClientEnvArgs, serverUrl: string) {
   );
 }
 
-/** The browser's live-update socket; none until the address has synced. */
-function createWallPubSub(options: ClientPubSubArgs): PubSub | null {
+/**
+ * The browser's live-update socket; none until the address has synced. The
+ * synced address is the API's path, resolved against the API origin.
+ */
+function createWallPubSub(
+  options: ClientPubSubArgs,
+  serverUrl: string
+): PubSub | null {
   if (options.url.length === 0) return null;
   return createWebSocketPubSub({
     ...options,
+    url: pubsubSocketUrl(options.url, serverUrl),
     openSocket: platformSocket(WebSocket),
   });
 }
@@ -185,7 +195,7 @@ export function wallClientEnv(args: WallClientEnvArgs): ClientEnv {
     seed: mintWallSeed(),
     server,
     events: createInMemoryPubSub({ logger: pubsubLogger }),
-    createPubSub: createWallPubSub,
+    createPubSub: (options) => createWallPubSub(options, serverUrl),
     canSubscribe: canSubscribeToTopic,
     openSqlClient: async (openArgs) => {
       return openMainSqlClient(
