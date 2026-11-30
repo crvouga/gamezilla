@@ -39,3 +39,35 @@ for (const width of [390, 1280]) {
     });
   }
 }
+
+// regression: quoridor-coordinate-guidance-clips-board
+test('quoridor-material-evidence Classic coordinates stay visible at 390x844', async ({
+  page,
+}) => {
+  await verifyStoryScenario(
+    page,
+    'screens-games-quoridor-classic--place-a-wall',
+    {
+      width: 390,
+      height: 844,
+      suffix: '',
+      globals: {},
+    }
+  );
+});
+
+// regression: quoridor-hill-toolbar-wrap-clips-picker
+test('quoridor-material-evidence Hill coordinates stay visible at 390x844', async ({
+  page,
+}) => {
+  await verifyStoryScenario(
+    page,
+    'screens-games-quoridor-hill--four-player-round',
+    {
+      width: 390,
+      height: 844,
+      suffix: '',
+      globals: {},
+    }
+  );
+});
