@@ -369,6 +369,13 @@ function checkAvoidConflicts(input: LanguageInput, errors: string[]): void {
 
 type Hit = { readonly phrase: string; readonly term: GlossaryTerm };
 
+/**
+ * Stands in for an approved word: neither a word character nor space, so the
+ * words either side of a masked one never join into a phrase the line does
+ * not say ("sign people in" is not "sign in").
+ */
+const MASK = '\u0000';
+
 /** Blank every approved phrase against the original line, including overlaps. */
 function maskTerms(line: string, terms: readonly GlossaryTerm[]): string {
   let out = line;
@@ -377,7 +384,7 @@ function maskTerms(line: string, terms: readonly GlossaryTerm[]): string {
       const end = match.index + match[0].length;
       out =
         out.slice(0, match.index) +
-        ' '.repeat(match[0].length) +
+        MASK.repeat(match[0].length) +
         out.slice(end);
     }
   }

@@ -1,0 +1,4 @@
+{
+  "summary": "The foreign-term check blanked approved words with spaces, so the words either side of one joined into a phrase the line never said: in auth, which borrows sign in from profile, 'sign people in' became 'sign        in' once 'people' was blanked and was reported as profile's unborrowed term. Approved words are now masked with a character that is neither a word character nor space, so masking never joins neighbours.",
+  "regressionTest": "pkgs/gherkin-shared-ts/tests/glossary.test.ts"
+}
