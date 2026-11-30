@@ -206,3 +206,8 @@
     }
   }
 }
+
+/* Compact gutters keep all three named tools together; targets stay 44px tall. */
+[data-quoridor-tools="true"] [data-component="Button"] {
+  min-height: var(--ui-control-size-md);
+}
