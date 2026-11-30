@@ -76,6 +76,7 @@ test('profile quick actions open the avatar editor and omit space browsing', () 
   const changeAvatar = mock(() => {});
   mountProfile(true, changeAvatar);
   expect(screen.queryByRole('button', { name: 'Browse spaces' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Quick actions' })).toBeNull();
   screen.getByRole('button', { name: 'Change avatar' }).click();
   expect(changeAvatar).toHaveBeenCalledTimes(1);
 });

@@ -40,6 +40,7 @@ describe('development client startup', () => {
         source(`apps/${app}/index.html`)
       );
       expect(html).toContain('data-startup-shell');
+      expect(html).toContain('startup-shell-name');
       expect(html).not.toContain('startup-shell-caption');
       expect(html).toContain('--ui-color-background:var(--ui-color-bg)');
       expect(html).toContain(`--ui-color-bg:${COLOR_PALETTE.background}`);
