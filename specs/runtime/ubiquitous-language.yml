@@ -311,6 +311,10 @@ terms:
   - term: Plus
     from: billing
 
+  # Borrowed from Games.
+  - term: game
+    from: games
+
   - term: edition
     definition: >-
       The particular app put out by a release after its release check.
