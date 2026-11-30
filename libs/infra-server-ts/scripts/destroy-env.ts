@@ -117,12 +117,12 @@ step(`objects in ${names.bucket}`, env.env, [
   join(PKG_DIR, 'scripts/empty-bucket.ts'),
 ]);
 step('foundation', env.env, tofuDestroy('foundation'));
-step(
-  'fleet: secrets and Railway environments',
-  GLOBAL.infisical.shared_env,
-  tofuDestroy('fleet', ['--env', env.env])
-);
+if (!process.argv.includes('--keep-fleet')) {
+  step(
+    'fleet: secrets and Railway environments',
+    GLOBAL.infisical.shared_env,
+    tofuDestroy('fleet', ['--env', env.env])
+  );
+}
 
-console.log(
-  `\n[infra:destroy] ${env.env} is gone. Rebuild it: \`bun run infra:fleet && SECRETS_ENV=${env.env} bun run deploy:local\` (or \`bun deploy\`, which ships every environment from main). Retire it: delete libs/infra-shared-ts/tofu/envs/${env.env}.tfvars.json and its envs.ts entry.`
-);
+console.log(`[infra:destroy] ${env.env} deployment retired`);
