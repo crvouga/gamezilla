@@ -117,7 +117,7 @@ function IconPaints(props: { id: string }): JSX.Element {
       <linearGradient id={`${props.id}-gloss`} x2="0.7" y2="1">
         <stop
           stop-color="var(--ui-color-game-connect-four-ink)"
-          stop-opacity="0.6"
+          stop-opacity="0.18"
         />
         <stop
           offset="0.45"
@@ -127,7 +127,7 @@ function IconPaints(props: { id: string }): JSX.Element {
         <stop
           offset="1"
           stop-color="var(--ui-color-game-connect-four-canvas)"
-          stop-opacity="0.5"
+          stop-opacity="0.35"
         />
       </linearGradient>
     </defs>
