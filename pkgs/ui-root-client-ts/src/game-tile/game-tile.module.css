@@ -200,6 +200,25 @@
   min-width: 0;
 }
 
+.tile[data-motif="crates"] {
+  border-radius: 24%;
+  background: var(--ui-color-game-sokoban-canvas);
+  box-shadow: var(--ui-elev-piece);
+}
+.tile[data-motif="crates"] .miniature {
+  height: 100%;
+  transform: none;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.tile[data-motif="crates"] .miniature::before {
+  display: none;
+}
+.tile[data-motif="crates"] .miniature::after {
+  background: var(--ui-finish-piece);
+  box-shadow: var(--ui-elev-bevel);
+}
+
 .tile[data-motif="paths"] {
   background: var(--ui-finish-piece) var(--tile-bg);
   box-shadow: var(--ui-elev-piece);

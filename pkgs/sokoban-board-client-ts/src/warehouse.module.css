@@ -131,3 +131,12 @@
     --board-fit-block-size: 100cqh;
   }
 }
+
+[data-board-theme="warehouse"] [data-tone="object"] > span,
+[data-board-theme="warehouse"] [data-tone="settled"] > span {
+  background-image: var(--ui-finish-piece);
+  box-shadow: var(--ui-elev-bevel), var(--ui-elev-piece);
+}
+[data-board-theme="warehouse"] [data-tone="actor"] > span {
+  box-shadow: var(--ui-elev-piece);
+}
