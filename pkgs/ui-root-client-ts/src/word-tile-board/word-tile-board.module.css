@@ -117,7 +117,8 @@
   padding: 0;
   border: 1px solid var(--ui-color-border);
   border-radius: 0;
-  background: var(--ui-finish-slot) var(--ui-color-board-cell);
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-canvas);
+  box-shadow: var(--ui-elev-slot);
   color: var(--ui-color-text);
   cursor: pointer;
   touch-action: manipulation;
@@ -130,11 +131,11 @@
 .cell[data-state="committed"],
 .cell[data-state="recent"],
 .cell[data-state="tentative"] {
-  background: var(--ui-finish-piece) var(--ui-color-game-word-tiles-accent);
+  background: var(--ui-finish-piece) var(--ui-color-game-word-tiles-ink);
   color: var(--ui-color-board-card-ink);
   border-color: var(--ui-color-game-word-tiles-muted);
   border-radius: min(15%, var(--ui-radius-sm));
-  box-shadow: var(--ui-elev-piece);
+  box-shadow: var(--ui-elev-bevel);
 }
 .cell[data-state="recent"] {
   outline: 2px solid var(--ui-color-board-card-ink);
@@ -260,21 +261,21 @@
   [data-square="TW"],
   [data-square="start"]
 ) {
-  background: var(--ui-color-game-word-tiles-surface);
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-surface);
   color: var(--ui-color-board-card-ink);
 }
 /* Bonus tiers by colour as well as label: a double letter keeps the plain
    surface, a triple letter is blue, a double word a deeper green and a
-   triple word coral. Gold faces have solid edges when played and dashed edges in a draft. Every fill is pale under dark ink. */
+   triple word coral. Cream faces have solid edges when played and dashed edges in a draft. Every fill is pale under dark ink. */
 .cell[data-state="empty"][data-square="TL"] {
-  background: var(--ui-color-game-word-tiles-two);
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-two);
 }
 .cell[data-state="empty"][data-square="DW"],
 .cell[data-state="empty"][data-square="start"] {
-  background: var(--ui-color-game-word-tiles-muted);
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-muted);
 }
 .cell[data-state="empty"][data-square="TW"] {
-  background: var(--ui-color-game-word-tiles-one);
+  background: var(--ui-finish-slot) var(--ui-color-game-word-tiles-one);
 }
 .square {
   font-weight: var(--ui-font-weight-semibold);

@@ -23,6 +23,15 @@ export const FleetIcon: StoryObj = {
   args: { motif: 'fleet', size: 'hero' },
 };
 
+/** The ivory king and walnut knight stay distinct at row and icon sizes. */
+export const ChessIcon: StoryObj = {
+  tags: ['viewport-responsive'],
+  render: () => <GameTile motif="checkered" size="hero" />,
+};
+export const ChessRow: StoryObj = {
+  render: () => <GameTile motif="checkered" size="md" />,
+};
+
 /** Full-size Connect Four app artwork uses the same cobalt and stamped discs as play. */
 export const DiscsAppIcon: StoryObj = {
   args: { motif: 'discs', size: 'hero' },
@@ -43,6 +52,20 @@ export const QuoridorIcon: StoryObj = {
     <StackHorizontal gap="lg" align="center">
       <GameTile motif="walls" size="md" />
       <GameTile motif="walls" size="hero" />
+    </StackHorizontal>
+  ),
+};
+
+/** The Light Cycles icon at picker, feature and responsive menu sizes. */
+export const LightCyclesArtwork: StoryObj<typeof meta> = {
+  args: { motif: 'trails' },
+  tags: ['viewport-responsive'],
+  render: () => (
+    <StackHorizontal gap="xl" align="center" wrap>
+      <GameTile motif="trails" />
+      <GameTile motif="trails" size="lg" />
+      <GameTile motif="trails" size="xl" />
+      <GameTile motif="trails" size="hero" />
     </StackHorizontal>
   ),
 };
