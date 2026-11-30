@@ -108,3 +108,31 @@ test('compact-phone lobby last row remains reachable above its dock at 360x640',
     (dock?.y ?? 0) + 1
   );
 });
+
+// regression: hearts-compact-seat-facts-overflow
+test('compact-phone literal 320x640 Hearts seat facts stay inside their plate', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, 'screens-games-hearts-board--waiting-for-turn');
+  const facts = page.locator(
+    '[data-table-felt] section[data-position] > span > span'
+  );
+  expect(await facts.count()).toBeGreaterThan(0);
+  const outside = await facts.evaluateAll((nodes) =>
+    nodes
+      .filter((node) => {
+        const plate = node.closest('section')?.getBoundingClientRect();
+        const box = node.getBoundingClientRect();
+        return (
+          plate &&
+          box.width > 0 &&
+          (box.left < plate.left - 0.5 ||
+            box.right > plate.right + 0.5 ||
+            box.bottom > plate.bottom + 0.5)
+        );
+      })
+      .map((node) => node.textContent)
+  );
+  expect(outside).toEqual([]);
+});
