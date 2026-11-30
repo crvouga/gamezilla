@@ -19,8 +19,6 @@ const FOLDER = 'module.observability_views[0].grafana_folder.this';
 const DASHBOARD =
   'module.observability_views[0].grafana_dashboard.this["dashboards/product.json.tftpl"]';
 const RULES = 'module.observability_views[0].grafana_rule_group.groups["fast"]';
-const SLO =
-  'module.observability_views[0].grafana_slo.objectives["people-can-pay"]';
 const PATHS = { tofuDir: 'infra', cacheDir: 'cache' };
 
 type Change = readonly [string, readonly string[], string?];
@@ -119,7 +117,6 @@ const STUCK_PRD_SCOPE = plan([
   [FOLDER, ['forget', 'create'], 'replace_because_tainted'],
   [DASHBOARD, ['create']],
   [RULES, ['create']],
-  [SLO, ['create']],
 ]);
 
 test('a stuck restore converges: untaint, add the account, adopt what is missing', () => {
@@ -128,7 +125,7 @@ test('a stuck restore converges: untaint, add the account, adopt what is missing
   expect(restore).toEqual({
     untaint: [FOLDER],
     account: true,
-    adopt: [DASHBOARD, RULES, SLO],
+    adopt: [DASHBOARD, RULES],
   });
   expect(needsGrafanaRestore(restore)).toBe(true);
 });
@@ -181,7 +178,6 @@ test('foundation adopts every kept view only during the views pass', () => {
     'module.observability_views[0].grafana_folder.this',
     'module.observability_views[0].grafana_dashboard.this[each.key]',
     'module.observability_views[0].grafana_rule_group.groups[each.key]',
-    'module.observability_views[0].grafana_slo.objectives[each.key]',
   ])
     expect(STACK).toContain(`= ${to}\n`);
   // Each view import is limited to the addresses the scope plan would create.
@@ -189,10 +185,9 @@ test('foundation adopts every kept view only during the views pass', () => {
     '"module.observability_views[0].grafana_folder.this"',
     '"module.observability_views[0].grafana_dashboard.this[%q]"',
     '"module.observability_views[0].grafana_rule_group.groups[%q]"',
-    '"module.observability_views[0].grafana_slo.objectives[%q]"',
   ])
     expect(STACK).toContain(address);
-  expect(STACK.match(/contains\(var\.grafana_adopt, /g)).toHaveLength(4);
+  expect(STACK.match(/contains\(var\.grafana_adopt, /g)).toHaveLength(3);
   // A token cannot be imported; a fresh one must not collide with the kept one.
   expect(STACK).toContain('ignore_changes = [name]');
   expect(STACK).toContain('plantimestamp()');

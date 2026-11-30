@@ -1399,7 +1399,7 @@ file passes the OpenSLO reference validator (`oslo validate`): a display
 name is at most 63 characters and a label key has no `/`. The binding
 (`tests/openslo/<stem>.binding.ts`) measures each indicator: in `bun check`
 on the harness, and for live domains in `health:objectives`, which the
-hourly Health workflow runs after its checks. An objective whose first
+daily Health workflow runs after its checks. An objective whose first
 non-empty line is `# live` is measured only against a deployment. The
 harness does not run it and does not require its binding; `health
 --objectives` does. The marker is what makes it live, not `liveDomains`.

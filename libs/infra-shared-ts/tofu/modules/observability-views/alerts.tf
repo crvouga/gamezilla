@@ -12,6 +12,7 @@ locals {
   alert_rules  = jsondecode(file("${path.module}/alert-rules.generated.json"))
   rule_groups  = { for group in local.alert_rules.groups : group.key => group }
   group_suffix = " — ${var.environment}"
+  folder_url   = "${var.grafana_url}/dashboards/f/${grafana_folder.this.uid}"
 }
 
 # The first group keeps the address and name it had when it held the four
@@ -65,7 +66,7 @@ resource "grafana_rule_group" "groups" {
           investigate_command = "${rule.value.investigate_command} --env ${var.environment}"
           logs_url            = "${var.grafana_url}${replace(rule.value.logs_path, "__ENVIRONMENT__", var.environment)}"
           traces_url          = "${var.grafana_url}${replace(rule.value.traces_path, "__ENVIRONMENT__", var.environment)}"
-          dashboard_url       = lookup(local.slo_dashboards, rule.value.slo, local.folder_url)
+          dashboard_url       = local.folder_url
         },
         rule.value.covers == "" ? tomap({}) : tomap({ covers = rule.value.covers }),
         # A split rule raises one alert per route group, check or probe; this

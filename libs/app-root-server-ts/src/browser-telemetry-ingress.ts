@@ -6,7 +6,7 @@ import { serviceName } from '@libs/product-identity-shared-ts/technical-names';
 import {
   sanitizeBrowserOtlp,
   stampBrowserTraceResource,
-} from '@pkgs/observability-root-shared-ts/browser-otlp';
+} from '@pkgs/observability-root-server-ts/browser-otlp';
 import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth';
 import type { Context, Hono } from 'hono';
 

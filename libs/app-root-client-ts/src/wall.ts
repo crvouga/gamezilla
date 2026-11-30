@@ -242,7 +242,8 @@ export function createWallPerfSampler(args: {
 /** Independent of the optional performance HUD. Values are events so readings
  * from many browsers cannot overwrite one shared cumulative metric series. */
 export function installBrowserPerformanceTelemetry(
-  now: () => number
+  now: () => number,
+  onLayoutShift: (cumulative: number) => void = () => undefined
 ): () => void {
   let active = true;
   const emit = (
@@ -256,6 +257,9 @@ export function installBrowserPerformanceTelemetry(
     onINP((metric) => emit('inp', metric));
     onLCP((metric) => emit('lcp', metric));
     onCLS((metric) => emit('cls', metric));
+    // Every change, so a visit's end reads the shift as it stands; kept
+    // after `pagehide` for a page restored from the back-forward cache.
+    onCLS((metric) => onLayoutShift(metric.value), { reportAllChanges: true });
   } catch {
     // Hosts without Performance Timeline support retain ordinary diagnostics.
   }

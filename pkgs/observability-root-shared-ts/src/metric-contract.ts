@@ -8,6 +8,9 @@ export const METRIC_DIMENSION_KEYS = [
   'app.sync.stage',
   'app.sync.cohort',
   'app.sync.target',
+  'app.experience.target',
+  'app.platform',
+  'app.service.target',
   'http.request.method',
   'app.http.status_class',
   'app.http.route_group',
@@ -178,7 +181,6 @@ export const SYNC_PERFORMANCE_STAGES = [
   'outbox-commit',
 ] as const;
 export type SyncPerformanceStage = (typeof SYNC_PERFORMANCE_STAGES)[number];
-export const SYNC_TARGET_WINDOW = '28d';
 
 export const SYNC_COHORTS = [
   'foreground',

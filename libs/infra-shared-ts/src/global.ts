@@ -48,13 +48,14 @@ export const globalFileSchema = z
       })
       .strict(),
     /**
-     * Stack-wide alerting (stacks/bootstrap/alerting.tf): the public probe
-     * Synthetic Monitoring checks from, and the IRM routing, which stays off
-     * while the responder is null.
+     * Stack-wide alerting (stacks/bootstrap/alerting.tf): the public probes
+     * Synthetic Monitoring checks from (the opening checks take turns between
+     * them; the first also checks the broker), and the IRM routing, which
+     * stays off while the responder is null.
      */
     alerting: z
       .object({
-        probe: id,
+        probes: z.array(id).min(1),
         irm_responder: id.nullable(),
       })
       .strict(),
