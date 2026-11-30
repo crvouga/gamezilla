@@ -1,7 +1,8 @@
-@domain:chess
+@domain:games
 Feature: Add puzzles to an environment
-  When an environment needs fresh puzzles, the team wants to add them and
-  follow the result, so solvers receive good puzzles without broken ones.
+  When an environment needs fresh puzzles of the game, the team wants to add
+  them and follow the result, so solvers receive good puzzles without broken
+  ones. It holds for every game that offers a puzzle file.
 
   Rule: Only the team may add puzzles
 
@@ -19,7 +20,7 @@ Feature: Add puzzles to an environment
 
   Rule: An environment adds puzzles only once at a time
 
-    Scenario: Another addition is refused while one is in progress
+    Scenario: Another addition is refused while one is ongoing
       Given Alice is on the team for this environment
       And this environment is adding puzzles
       When Alice tries to add puzzles to this environment

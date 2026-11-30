@@ -1,9 +1,11 @@
-@domain:chess
+@domain:games
 Feature: Follow adding puzzles
-  When puzzles are being added, the team wants to follow what has happened,
-  so they can see progress and keep the puzzles that are already available.
+  When puzzles of the game are being added, the team wants to follow what
+  has happened, so they can see how far adding has got and keep the puzzles
+  that are already available. It holds for every game that offers a puzzle
+  file.
 
-  Rule: The team can see progress before an addition finishes
+  Rule: The team can see the puzzles added so far before an addition finishes
     No counter-example: accepted puzzles stay available even when adding the rest fails.
 
     Scenario: Accepted and broken puzzles appear while the addition continues
@@ -13,7 +15,7 @@ Feature: Follow adding puzzles
       Then Alice sees 3 puzzles added and 2 broken puzzles
       And Alice sees that this environment is adding puzzles
 
-    Scenario: A failure keeps the progress already made
+    Scenario: A failure keeps the puzzles already added
       Given Alice is on the team for this environment
       And this environment has added some puzzles and is adding more
       When this environment fails to add puzzles
@@ -23,7 +25,7 @@ Feature: Follow adding puzzles
   Rule: Returning online shows the current result
     No counter-example: an offline device keeps the last result it saw until its connection returns.
 
-    Scenario: Progress made while offline appears on return
+    Scenario: Puzzles added while offline appear on return
       Given Alice is on the team for this environment
       And some puzzles were added while Alice was offline
       When Alice's device comes back online

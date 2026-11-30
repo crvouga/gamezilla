@@ -829,7 +829,7 @@ journeys:
     endsIn:
     - 'Puzzle loading result: Finished'
     gherkin:
-    - specs/chess/puzzle-ingest.feature
+    - specs/games/puzzle-adding.feature
     tour: true
   Maintenance interruption, recovery and retirement stay explicit:
     description: The maintenance contract resumes interrupted work and distinguishes completion from retirement.

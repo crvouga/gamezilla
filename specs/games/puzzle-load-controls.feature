@@ -1,7 +1,8 @@
-@domain:chess
+@domain:games
 Feature: Stop adding puzzles
-  When the team needs to stop adding puzzles, they want to keep the puzzles
-  already added, so solvers can carry on and the team can start again later.
+  When the team needs to stop adding puzzles of the game, they want to keep
+  the puzzles already added, so solvers can carry on and the team can start
+  again later. It holds for every game that offers a puzzle file.
 
   Rule: Only the team may stop an ongoing addition
 
