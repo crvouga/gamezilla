@@ -217,18 +217,18 @@
   align-items: center;
   gap: var(--ui-space-sm);
   min-width: 0;
-  max-width: 100%;
+  max-width: min(100%, calc(var(--ui-space-3xl) * 5));
   min-height: var(--ui-control-size-md);
-  padding-inline: var(--ui-space-md) var(--ui-space-lg);
+  padding-inline: var(--ui-space-sm);
   border: 0;
   border-radius: var(--ui-radius-full);
   background-color: var(--ui-color-well);
   box-shadow: var(--ui-elev-inset);
   color: var(--ui-color-on-primary-soft);
-  font-family: var(--ui-font-display);
+  font-family: var(--ui-font-sans);
   font-weight: var(--ui-font-weight-semibold);
-  font-size: var(--ui-font-size-base);
-  line-height: var(--ui-leading-base);
+  font-size: var(--ui-font-size-sm);
+  line-height: var(--ui-leading-sm);
   cursor: pointer;
   view-transition-name: live-space;
   transition: transform var(--ui-duration-fast) var(--ui-easing-spring);
@@ -253,12 +253,12 @@
 /* The status light: a lit bead, never the only sign (the words say it). */
 .pillLight {
   flex: none;
-  width: var(--ui-space-md);
-  height: var(--ui-space-md);
+  width: var(--ui-space-sm);
+  height: var(--ui-space-sm);
   border-radius: var(--ui-radius-full);
   background-color: var(--ui-color-mint);
   background-image: var(--ui-finish-piece);
-  box-shadow: var(--ui-elev-status-light);
+  box-shadow: none;
 }
 
 .livePill[data-status="reconnecting"] .pillLight {
@@ -283,18 +283,18 @@
 
 .pillDetail {
   flex: none;
-  color: var(--ui-color-primary-glow);
+  color: var(--ui-color-text-secondary);
 }
 
 .pillExpand {
   flex: none;
   display: inline-flex;
-  color: var(--ui-color-primary-glow);
+  color: var(--ui-color-text-secondary);
 }
 
-/* Docked above a phone's tab bar, the pill spans the column. */
+/* A compact return control above the phone navigation. */
 .livePill[data-placement="dock"] {
-  width: 100%;
+  align-self: flex-end;
   justify-content: flex-start;
 }
 .livePill[data-placement="dock"] .pillExpand {
