@@ -49,7 +49,8 @@ export function connectSimulationPresentation(options: PresentationOptions) {
   });
   const unsubscribe = options.subscribeSignal((message) => {
     const generation = options.generation();
-    if (generation !== undefined) replica.receive(message, generation);
+    if (options.isReady() && generation !== undefined)
+      replica.receive(message, generation);
   });
   const synced: Synced = {
     generation: options.generation(),

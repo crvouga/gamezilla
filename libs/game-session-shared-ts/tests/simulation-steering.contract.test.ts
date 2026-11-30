@@ -66,6 +66,23 @@ test("one of a person's devices steers their seat until another of theirs claims
         reason: 'another of your devices steers this game',
       }),
     ]);
+    const phone = rig.transports.get('alice-phone')!;
+    phone.closeFromServer();
+    await rig.settle();
+    await turn(first);
+    expect(await applied()).toBe(3);
+    await phone.connect();
+    await rig.settle();
+    await other.untilSynced();
+    await requestState(other);
+    expect(steering.at(-1)).toMatchObject({ white: 'alice' });
+    await turn(other);
+    expect(await applied()).toBe(3);
+    other.sendSignal(ClaimSimulationControl({ version: 1 }));
+    await rig.settle();
+    await turn(other);
+    expect(await applied()).toBe(4);
+    expect(rig.errors).toHaveLength(3);
   } finally {
     rig.dispose();
   }

@@ -1,0 +1,4 @@
+{
+  "summary": "After a running race:1 court at revision 1, room synchronization is lost and resets the replica. A running race:1 revision 2 signal received before synchronization returns was accepted and allowed white input 7. Presentation now discards signals while the room is not ready. The example pins that delivery order; the property varies revision and pause state and verifies controls resume only after synchronization and a confirmed court.",
+  "regressionTest": "libs/game-session-client-ts/tests/simulation-unsynced-signals.test.ts"
+}
