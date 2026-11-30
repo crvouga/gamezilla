@@ -82,9 +82,15 @@ for (const screen of [
       ]) {
         expect(await page.getByTestId(id).count()).toBeLessThanOrEqual(1);
       }
-      // At most one filled command: the rematch, or the way back.
+      // At most one filled command: the rematch, or the way back. The
+      // space's own bar (People, Settings, Minimize) is the shell's, not
+      // one of the game's commands.
       expect(
-        await page.locator('button[data-variant="solid"]').count()
+        await page
+          .locator(
+            'button[data-variant="solid"]:not([data-component="SpaceBar"] *)'
+          )
+          .count()
       ).toBeLessThanOrEqual(1);
       if (state === 'you-placed-second') {
         await expect(dialog.getByText(/jordan_plays 26, You 19/)).toBeVisible();
