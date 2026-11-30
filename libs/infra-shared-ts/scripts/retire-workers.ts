@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 // @io-wall-ok — retire superseded code only after the live health gate.
+import { join } from 'node:path';
 import { envFile } from '@libs/infra-shared-ts/envs';
 import {
   assertWorkersRetirable,
@@ -33,8 +34,18 @@ async function verifyServingWorker(): Promise<void> {
 
 function removeWorker(name: string): RetirementResult {
   const result = Bun.spawnSync(
-    ['wrangler', 'delete', '--name', name, '--force'],
+    [
+      process.execPath,
+      'x',
+      '--no-install',
+      'wrangler',
+      'delete',
+      '--name',
+      name,
+      '--force',
+    ],
     {
+      cwd: join(import.meta.dirname, '..'),
       env: {
         ...process.env,
         CLOUDFLARE_ACCOUNT_ID: env.cloudflare.account_id,
