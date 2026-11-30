@@ -173,7 +173,11 @@ test('screens-space-home--host-choosing regression space-canvas-restarts-in-cont
     );
     await expectCanvasBehind(launcher);
     await expectCanvasBehind(actions);
-    await expect(launcher.locator('button[data-game]').first()).toHaveCSS(
+    // Each game is an app icon on the canvas (#1227): the button paints
+    // nothing and the icon carries the raised finish.
+    const tile = launcher.locator('button[data-game]').first();
+    await expect(tile).toHaveCSS('background-image', 'none');
+    await expect(tile.locator('[data-component="GameTile"]')).toHaveCSS(
       'background-image',
       /linear-gradient/
     );
