@@ -6,7 +6,7 @@ repository before this change; Release applies it and Health checks it for
 drift hourly. Nothing moved to a new `infra/github/` root: two roots would own
 the same resources and undo each other.
 
-## Inventory before this change (2026-11-09)
+## Historical inventory on 2026-11-09
 
 | Setting | Was | Now |
 | --- | --- | --- |
@@ -24,16 +24,22 @@ the same resources and undo each other.
 | Vulnerability alerts, Dependabot security updates | on | unchanged |
 | Wiki, projects | off | unchanged |
 
+## Delivery protection changes on 2026-11-30
+
+The declared main ruleset now requires checks against current main and has no
+bypass actors. Deployment environments disable administrator bypass. These
+settings become live through Infra, not through a console edit. The earlier
+inventory is historical; it does not authorize a verification exception.
+The [delivery audit](../../../../../docs/CD_PRACTICES.md) records the remaining gaps.
+
 ## What GitHub or the provider cannot do here
 
 Each item was tested against the live API on 2026-11-09 with a ruleset created
 `disabled` and deleted right after.
 
-- **Merge queue.** Only organization-owned repositories get one. Without it,
-  `main` does not require up-to-date branches, every PR's checks run against the
-  merge commit at push time, and Release reruns the full gate on `main` before
-  shipping. Two PRs that pass separately but break together can land on `main`;
-  they fail Release and do not ship. Moving the repository to an organization
+- **Merge queue.** Only organization-owned repositories get one. The repository therefore requires
+  up-to-date branches and current-main verification. The current Release does
+  not rerun the full gate. Post-merge and artifact verification remain audit gaps. Moving the repository to an organization
   would enable it:
 
   ```sh
@@ -73,11 +79,12 @@ maintainer. Consequences:
 - No `app_auth` provider block; the token is the one credential.
 - Agent PRs cannot be told apart by author, so agents apply the
   `agent-generated` label themselves.
-- No app is ever a bypass actor; the admin role is the only one.
+- No actor bypasses the main ruleset. The separate release-tag ruleset retains
+  its tag-management actor.
 
 ## Deliberate departures from the requested spec
 
-- **One required verification job.** `verify:end` runs the PR tasks. Release and Nightly distribute the full catalog.
+- **One required verification job.** `verify:end` runs the PR tasks. Nightly distributes the full catalog; Release currently does not verify it. This is a delivery audit gap.
 - **No AI review check.** Decided by the maintainer: CI is the only gate.
 - **PRs open ready for review, not draft.** A draft cannot auto-merge, and the
   maintainer asked for ready by default.

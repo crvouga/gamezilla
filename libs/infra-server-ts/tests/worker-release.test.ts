@@ -1,10 +1,10 @@
 import { expect, test } from 'bun:test';
+import { SMOKE_ATTEMPTS } from '@libs/infra-server-ts/release-health';
 import {
   currentVersionId,
   goLive,
   type ReleasePorts,
   releaseWorker,
-  SMOKE_ATTEMPTS,
   uploadVersion,
   type WranglerResult,
 } from '@libs/infra-server-ts/worker-release';
@@ -110,7 +110,7 @@ test('a failed smoke check redeploys the previous version and fails', async () =
     healthy: (url) => !url.includes('api.app'),
   });
   await expect(releaseWorker(ports, REQUEST)).rejects.toThrow(
-    `rolled back to ${PREVIOUS}`
+    `rollback to ${PREVIOUS} did not restore health`
   );
   const deploys = calls.filter(
     (args) => args[0] === 'versions' && args[1] === 'deploy'
@@ -119,6 +119,38 @@ test('a failed smoke check redeploys the previous version and fails', async () =
     `${NEXT}@100%`,
     `${PREVIOUS}@100%`,
   ]);
+});
+
+// regression: cd-rollback-unverified-recovery
+test('an unhealthy rollback is reported as failed recovery', async () => {
+  let probes = 0;
+  const { ports } = world({
+    live: PREVIOUS,
+    healthy: () => {
+      probes += 1;
+      return false;
+    },
+  });
+  await expect(releaseWorker(ports, REQUEST)).rejects.toThrow(
+    `rollback to ${PREVIOUS} did not restore health`
+  );
+  expect(probes).toBe(2 * SMOKE_ATTEMPTS * URLS.length);
+});
+
+// regression: cd-rollback-unverified-recovery
+test('automatic rollback validates both hosts before reporting recovery', async () => {
+  const probes: string[] = [];
+  const { ports } = world({
+    live: PREVIOUS,
+    healthy: (url) => {
+      probes.push(url);
+      return probes.length > SMOKE_ATTEMPTS * URLS.length;
+    },
+  });
+  await expect(releaseWorker(ports, REQUEST)).rejects.toThrow(
+    `rolled back to ${PREVIOUS}; recovery health checks passed`
+  );
+  expect(probes.slice(-URLS.length)).toEqual(URLS);
 });
 
 test('the smoke check waits for a version that becomes healthy', async () => {
@@ -145,7 +177,7 @@ test('a health URL that never answers is probed a bounded number of times', asyn
     },
   });
   await expect(releaseWorker(ports, REQUEST)).rejects.toThrow();
-  expect(probes).toBe(SMOKE_ATTEMPTS * URLS.length);
+  expect(probes).toBe(2 * SMOKE_ATTEMPTS * URLS.length);
 });
 
 test('a first release with a failed smoke check says nothing was rolled back', async () => {

@@ -17,6 +17,7 @@
  * Every side effect goes through `ReleasePorts`; the wall adapter is
  * `scripts/worker-deploy.ts`.
  */
+import { smokeCheck } from './release-health';
 
 export type WranglerResult = {
   readonly exitCode: number;
@@ -49,10 +50,6 @@ export type ReleaseResult = {
   readonly previousVersionId: string | undefined;
   readonly mode: 'version' | 'migration';
 };
-
-/** Probes per URL, `SMOKE_INTERVAL_MS` apart: at most 40 seconds before a rollback. */
-export const SMOKE_ATTEMPTS = 20;
-export const SMOKE_INTERVAL_MS = 2000;
 
 const PENDING_MIGRATION = /pending Durable Object migration/i;
 const VERSION_ID =
@@ -267,23 +264,6 @@ async function ship(
   return outputVersionId(deployed, 'deploy');
 }
 
-async function healthy(ports: ReleasePorts, url: string): Promise<boolean> {
-  for (let attempt = 1; attempt <= SMOKE_ATTEMPTS; attempt += 1) {
-    if (await ports.probe(url)) return true;
-    if (attempt < SMOKE_ATTEMPTS) await ports.sleep(SMOKE_INTERVAL_MS);
-  }
-  return false;
-}
-
-/** The health URLs that never answered ok. */
-export async function smokeCheck(
-  ports: ReleasePorts,
-  urls: readonly string[]
-): Promise<readonly string[]> {
-  const results = await Promise.all(urls.map((url) => healthy(ports, url)));
-  return urls.filter((_, index) => !results[index]);
-}
-
 /**
  * Sends all traffic to the uploaded version, smoke-checks it, and redeploys
  * `previous` if it does not answer. Refuses to move traffic when production
@@ -314,8 +294,14 @@ export async function goLive(
     message: `rollback: ${request.message} failed its smoke check`,
     previous: versionId,
   });
+  const recoveryFailed = await smokeCheck(ports, request.healthUrls);
+  if (recoveryFailed.length > 0) {
+    throw new Error(
+      `version ${versionId} failed its smoke check; rollback to ${previous} did not restore health: ${recoveryFailed.join(', ')}`
+    );
+  }
   throw new Error(
-    `${failed.join(', ')} did not answer ok after version ${versionId}; rolled back to ${previous}`
+    `${failed.join(', ')} did not answer ok after version ${versionId}; rolled back to ${previous}; recovery health checks passed`
   );
 }
 

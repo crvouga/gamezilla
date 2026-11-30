@@ -33,12 +33,18 @@ def report(stage, runs, now):
     _, target, ceiling = BUDGETS[stage]
     missed = []
     successful_seconds = []
-    over_target = passed = cancelled = 0
+    over_target = passed = failed = cancelled = skipped = incomplete = 0
     for run in runs:
         if not eligible(stage, run):
             continue
-        if run["conclusion"] == "cancelled":
+        if run["status"] != "completed":
+            incomplete += 1
+        elif run["conclusion"] == "cancelled":
             cancelled += 1
+        elif run["conclusion"] == "skipped":
+            skipped += 1
+        elif run["conclusion"] != "success":
+            failed += 1
         start = datetime.fromisoformat(run["created_at"])
         end = datetime.fromisoformat(run["updated_at"]) if run["status"] == "completed" else now
         seconds = (end - start).total_seconds()
@@ -56,7 +62,8 @@ def report(stage, runs, now):
         for percentile in (50, 95, 99):
             rank = math.ceil(passed * percentile / 100)
             print(f"{stage} successful p{percentile}: {successful_seconds[rank - 1]:.0f}s (n={passed})")
-    print(f"{stage}: {passed} successful, {cancelled} cancelled, {over_target} at or above "
+    print(f"{stage}: {passed} successful, {failed} failed, {cancelled} cancelled, "
+          f"{skipped} skipped, {incomplete} incomplete, {over_target} at or above "
           f"{target}s target, {len(missed)} over {ceiling}s ceiling")
     for line in missed:
         print(line)
