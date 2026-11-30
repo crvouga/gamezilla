@@ -249,16 +249,11 @@ its window passes with nothing new.
 
 `probe_ssl_earliest_cert_expiry` from Synthetic Monitoring's checks is within 14
 days (push) or 3 days (page). The `slice` names the check: `app-shell` and
-`api-ready` are Cloudflare's edge certificates for the web and API hosts;
-`broker` is the ACM certificate on the AWS IoT Core custom domain
-(`libs/infra-shared-ts/tofu/modules/pubsub`), renewed by AWS while its DNS
-validation records stay in Cloudflare. Once it expires nobody can open the app or
-receive live updates.
+`api-ready` and `broker` are Cloudflare's edge certificates for the web and API
+hosts. Once one expires nobody can open the app or receive live updates.
 
 1. Cloudflare: the zone's SSL/TLS edge certificates show the renewal state; a
    paused zone or a removed DNS record blocks it.
-2. AWS: ACM shows why a renewal is pending; recreate a missing validation record
-   by applying the edge or foundation stack, never by hand.
 
 ### The team's evidence has gone quiet
 

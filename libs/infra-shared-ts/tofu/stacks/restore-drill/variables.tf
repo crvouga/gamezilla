@@ -35,10 +35,6 @@ variable "planetscale" {
   description = "PlanetScale organization slug and the region production's database lives in."
 }
 
-variable "aws" {
-  type = any
-}
-
 variable "github" {
   type = any
 }

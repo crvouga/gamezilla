@@ -27,19 +27,6 @@ deletable := {
 	"infisical_secret",
 	"infisical_secret_import",
 	"terraform_data",
-	"aws_acm_certificate",
-	"aws_acm_certificate_validation",
-	"aws_cloudwatch_log_group",
-	"aws_iam_access_key",
-	"aws_iam_role",
-	"aws_iam_role_policy",
-	"aws_iam_role_policy_attachment",
-	"aws_iam_user",
-	"aws_iam_user_policy",
-	"aws_iot_authorizer",
-	"aws_iot_domain_configuration",
-	"aws_lambda_function",
-	"aws_lambda_permission",
 }
 
 # Addresses an ordinary apply may delete even though their type is protected.
@@ -71,19 +58,7 @@ retired := {
 	"module.database.planetscale_neki_role.obs_read",
 }
 
-# Modules retired whole: every address under one may be deleted, and the
-# deletion is not read as a truncated plan. The AWS IoT broker (authorizer,
-# certificate, domain configuration, publisher key and its DNS records) held
-# no data; live updates run on the Worker's pub/sub hub. Drop the entry once
-# every environment has applied without it.
-retired_modules := {"module.pubsub"}
-
 retired_address(rc) if rc.address in retired
-
-retired_address(rc) if {
-	some module in retired_modules
-	startswith(rc.address, concat("", [module, "."]))
-}
 
 # The restore drill's branch is a disposable copy: it is restored from a
 # production backup, read once to prove the backup holds what production

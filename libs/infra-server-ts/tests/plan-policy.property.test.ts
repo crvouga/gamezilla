@@ -63,8 +63,6 @@ const PROTECTED: ReadonlySet<string> = new Set([
   'github_repository',
   'infisical_identity',
   'infisical_identity_oidc_auth',
-  // Replacing the GitHub OIDC provider would strand every deploy.
-  'aws_iam_openid_connect_provider',
   'infisical_project_environment',
   'infisical_project_identity',
   // Replacing a Postgres role mints a new password. The branch holds the data.
@@ -85,12 +83,7 @@ const RETIRED: ReadonlySet<string> = new Set([
   'module.secrets.random_password.generated_value["EMQX_JWT_SECRET"]',
 ]);
 
-/** Modules retired whole (policy `retired_modules`). */
-const RETIRED_MODULES: readonly string[] = ['module.pubsub'];
-
-const isRetired = (address: string): boolean =>
-  RETIRED.has(address) ||
-  RETIRED_MODULES.some((module) => address.startsWith(`${module}.`));
+const isRetired = (address: string): boolean => RETIRED.has(address);
 
 const ACTIONS = [
   ['no-op'],
@@ -108,12 +101,7 @@ type Change = NonNullable<PlanJson['resource_changes']>[number];
 const arbChange: fc.Arbitrary<Change> = fc.record({
   address: fc.oneof(
     fc.uuid().map((id) => `module.m.r.x["${id}"]`),
-    fc.constantFrom(...RETIRED),
-    fc.constantFrom(
-      'module.pubsub.cloudflare_dns_record.broker',
-      'module.pubsub.aws_iam_user.publisher',
-      'module.pubsubx.cloudflare_dns_record.broker'
-    )
+    fc.constantFrom(...RETIRED)
   ),
   mode: fc.constantFrom('managed' as const, 'data' as const),
   type: fc.constantFrom(
@@ -219,35 +207,6 @@ describe('policy/stateful.rego', () => {
             : 'planetscale_neki_branch',
           change: { actions: ['delete'] },
         })),
-        variables: { protection: { value: 'production' } },
-      },
-      POLICY,
-      conftest
-    );
-    expect(verdict.allowed).toBe(true);
-  });
-
-  test('the retired AWS IoT broker may be deleted whole in production', () => {
-    const records = [
-      'module.pubsub.cloudflare_dns_record.broker',
-      'module.pubsub.cloudflare_dns_record.cert_validation["emqx.example.test"]',
-    ];
-    const verdict = evaluatePlanPolicy(
-      {
-        resource_changes: [
-          ...records.map((address) => ({
-            address,
-            mode: 'managed' as const,
-            type: 'cloudflare_dns_record',
-            change: { actions: ['delete'] },
-          })),
-          {
-            address: 'module.pubsub.aws_iot_domain_configuration.broker',
-            mode: 'managed',
-            type: 'aws_iot_domain_configuration',
-            change: { actions: ['delete'] },
-          },
-        ],
         variables: { protection: { value: 'production' } },
       },
       POLICY,

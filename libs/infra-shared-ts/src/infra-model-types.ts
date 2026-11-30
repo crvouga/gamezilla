@@ -14,7 +14,7 @@ export type InstanceModel = {
 };
 
 export type NodeModel = {
-  /** Stack-relative address, e.g. `module.pubsub.aws_iam_role.authorizer`. */
+  /** Stack-relative address, e.g. `module.repository.github_repository.this`. */
   readonly address: string;
   readonly mode: 'managed' | 'data';
   readonly type: string;

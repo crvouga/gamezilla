@@ -113,7 +113,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read # check out the code
-      id-token: write # mint the OIDC token the secret store and AWS trust
+      id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: shared
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
@@ -149,11 +149,10 @@ jobs:
     environment: production
     permissions:
       contents: read # check out the code
-      id-token: write # mint the OIDC token the secret store and AWS trust
+      id-token: write # mint the OIDC token the secret store trusts
     env:
       SECRETS_ENV: prd
       SECRETS_IDENTITY_ID: ${{ vars.SECRETS_IDENTITY_ID }}
-      AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

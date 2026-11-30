@@ -1,6 +1,6 @@
 /**
  * Static references an expression makes: `var.x`, `local.y`,
- * `module.m.out`, `aws_iam_role.r.arn`, `data.t.n.attr`. A reference keeps
+ * `module.m.out`, `github_repository.r.name`, `data.t.n.attr`. A reference keeps
  * only the leading run of plain attribute names, which is all an address
  * needs; index keys and iteration variables are not references.
  */

@@ -23,10 +23,6 @@ variable "planetscale" {
   type = any
 }
 
-variable "aws" {
-  type = any
-}
-
 variable "github" {
   type = any
 }

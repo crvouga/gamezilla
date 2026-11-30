@@ -139,7 +139,7 @@ jobs:
     permissions:
       contents: read # check out the code
       actions: write # delegated verify:end reads run state and deletes this run's transfer artifacts
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
     uses: ./.github/workflows/verify-full.yml
     with:
       profile: nightly
@@ -166,7 +166,7 @@ jobs:
       NIGHTLY_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     permissions:
       contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps:
       - &budget
@@ -266,7 +266,7 @@ jobs:
       NIGHTLY_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     permissions:
       contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps:
       - *budget
@@ -424,7 +424,7 @@ jobs:
       PWTEST_SHARD_WEIGHTS: '9:12:14:13:9:12:5:6'
     permissions: &visual-permissions
       contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps: &visual-steps
       - *budget
@@ -530,7 +530,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps:
       - *budget
@@ -564,7 +564,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read # check out the code
-      id-token: write # mint the OIDC token Infisical and AWS trust
+      id-token: write # mint the OIDC token Infisical trusts
       actions: read # read the workflow creation time
     steps:
       - *budget

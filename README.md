@@ -396,9 +396,8 @@ A person establishes bootstrap once. CI subsequently manages repository configur
 | R2 bucket `<namespace>-tofu-state` and its scoped token | Encrypted state for every stack, key `<stack>/<env>.tfstate`, passphrase `TOFU_STATE_PASSPHRASE`. Losing the bucket loses the record of what OpenTofu owns. `prevent_destroy`. |
 | Infisical environment `shared`, and the state-credential secrets in it | Account-wide secrets live once. Every environment imports them, so a rotation is one edit. `prevent_destroy`. |
 | Infisical OIDC identity for this repository | GitHub Actions reads and writes secrets with its OIDC job token. |
-| AWS IAM OIDC provider and deploy role | GitHub Actions assumes AWS to apply the stacks that still declare the AWS provider (until the retired broker is destroyed everywhere; then this identity goes too). The role ARN is the GitHub Actions variable `AWS_ROLE_ARN`. The store holds no long-lived AWS account key. |
 | GitHub repository settings and `main` protection | [Git hygiene](#git-hygiene) defines merge, branch and security policy. Dependabot alerts and security updates are on; Actions requires SHA-pinned actions. `production` accepts deployments from `main` only. Repository and ruleset are `prevent_destroy`. |
-| GitHub Actions variables for this repository | Bootstrap provisions `SECRETS_IDENTITY_ID`, `SECRETS_PROJECT_ID`, `AWS_ROLE_ARN`, and `AWS_HEALTH_ROLE_ARN` through the GitHub provider. |
+| GitHub Actions variables for this repository | Bootstrap provisions `SECRETS_IDENTITY_ID` and `SECRETS_PROJECT_ID` through the GitHub provider. |
 
 GitHub policy lives in `libs/infra-shared-ts/tofu/modules/repository` under the bootstrap stack,
 using the locked `integrations/github` provider. CI reconciliation is defined in [git hygiene](#git-hygiene). `global.tfvars.json` records
@@ -423,7 +422,7 @@ The admin token needs repository Administration, Contents, Actions, and
 Environments write access (a classic token needs `repo`); organization policy
 may further restrict changes. Neither CI nor an administrator has a ruleset
 bypass. The existing repository address and import are retained. Default-branch,
-Actions, Dependabot, all four variables, and all four environment settings are
+Actions, Dependabot, both variables, and all four environment settings are
 adopted by import blocks on apply, never recreated. The old protection state
 address is forgotten without deleting any safeguard; the inspected repository
 had no legacy branch protection or ruleset to import.
@@ -433,17 +432,16 @@ only the existing Infisical CI identity with `bun run infra:bootstrap
 --recover-ci-identity`. Select the matching local Infisical login with
 `INFISICAL_PROFILE` when the CLI has multiple accounts. This recovery uses
 the declared bootstrap module, existing encrypted remote state, deletion
-policy and state backup. It permits only in-place identity updates and needs
-no AWS account login. It cannot initialize a new bootstrap or change other
-resources. This is an emergency repair; run the full guarded bootstrap with
-an active AWS login to reconcile AWS trust and repository settings as well.
+policy and state backup. It permits only in-place identity updates. It cannot
+initialize a new bootstrap or change other resources. This is an emergency
+repair; run the full guarded bootstrap to reconcile repository settings as well.
 
 Actions stay enabled for any action source (`all`), but only pinned to a full
 commit SHA (`sha_pinning_required`). Workflow tokens default to read and cannot approve PRs;
 workflow/job `permissions` grant the existing artifact, OIDC, and branch-cleanup
-privileges. The inventory on 2026-10-02 contains `SECRETS_IDENTITY_ID`,
-`SECRETS_PROJECT_ID`, `AWS_ROLE_ARN`, and `AWS_HEALTH_ROLE_ARN`, and no repository
-or environment secrets or environment variables. Environment names and their
+privileges. The declared variables are `SECRETS_IDENTITY_ID` and
+`SECRETS_PROJECT_ID`; there are no repository or environment secrets or
+environment variables. Environment names and their
 empty approval policies are preserved; `production` is used by the workflow,
 and the other existing names retain deployment history. Admin environment
 bypass has no approval rules to bypass and confers no access around main's
@@ -526,9 +524,11 @@ OpenTofu looks them up. It does not create them.
 
 ### Data stays
 
-An environment rebuilds from its env file. `prevent_destroy` covers the state bucket, the repository, the shared secrets environment, production's Postgres branch. `libs/infra-shared-ts/policy/stateful.rego` allow-lists what an ordinary apply may delete: credentials, DNS, routing, connection config, and derived secrets. Postgres branches and roles stay protected, except the restore drill's disposable copy (below). A plan that deletes most of a type in production is refused. To stop managing a stateful resource, use `removed { lifecycle { destroy = false } }`. A `removed` block cannot name one instance of a `for_each`, so a generated secret retired on purpose is listed in the policy's `retired` set. The previous Neki branch and roles are forgotten with `destroy = false` and stay listed there so a plan that still deletes one instance is allowed. Their rows stay on the old database. Drop each entry once every environment has applied without it. The AWS IoT broker (`module.pubsub`) is retired whole through the policy's `retired_modules`: live updates run on the Worker's pub/sub hub. Before every apply, encrypted state is copied to `backups/<stack>/<env>/<timestamp>.tfstate`; the fleet stack's [lifecycle rule](libs/infra-shared-ts/tofu/stacks/fleet/state-backups.tf) deletes backups after 14 days.
+An environment rebuilds from its env file. `prevent_destroy` covers the state bucket, the repository, the shared secrets environment, production's Postgres branch. `libs/infra-shared-ts/policy/stateful.rego` allow-lists what an ordinary apply may delete: credentials, DNS, routing, connection config, and derived secrets. Postgres branches and roles stay protected, except the restore drill's disposable copy (below). A plan that deletes most of a type in production is refused. To stop managing a stateful resource, use `removed { lifecycle { destroy = false } }`. A `removed` block cannot name one instance of a `for_each`, so a generated secret retired on purpose is listed in the policy's `retired` set. The previous Neki branch and roles are forgotten with `destroy = false` and stay listed there so a plan that still deletes one instance is allowed. Their rows stay on the old database. Drop each entry once every environment has applied without it. Before every apply, encrypted state is copied to `backups/<stack>/<env>/<timestamp>.tfstate`; the fleet stack's [lifecycle rule](libs/infra-shared-ts/tofu/stacks/fleet/state-backups.tf) deletes backups after 14 days.
 
 Grafana Cloud is retired. The bootstrap and foundation stacks forget, never delete, everything OpenTofu managed there: the stack, its Synthetic Monitoring tenant and checks, the alert routing and its accounts, and each environment's ingest and query policies and tokens, dashboards, alert rules and views account (`stacks/*/retired-grafana.tf`). The bootstrap stack deletes the CI webhook that delivered workflow results to Grafana IRM. The secrets holding Grafana's addresses and tokens (`OBSERVABILITY_*`, `OBS_TEMPO_*`, `OBS_LOKI_*`, `OBS_PROMETHEUS_*`) are forgotten with their values kept in the secret store. The owner deletes the Grafana Cloud stack in its console.
+
+AWS is retired: live updates run on the Worker's pub/sub hub, and no stack declares an AWS resource. The bootstrap stack forgets, never deletes, the GitHub Actions OIDC provider and the deploy and health roles it managed there, with no AWS login (`stacks/bootstrap/retired-aws.tf`), and deletes the `AWS_ROLE_ARN`, `AWS_HEALTH_ROLE_ARN` and `INFRA_PLAN_ON_PULL_REQUEST` Actions variables. The owner deletes those roles and the OIDC provider, or closes the AWS account, in the AWS console.
 
 A stack's `retired-*.tf` files hold retirements whose provider may no longer answer a refresh: `removed` blocks, and the `moved` blocks that carry one `for_each` instance to an address a `removed` block can name. A refreshed plan reads every object still in state, so before its ordinary plan `tofu.ts` plans those addresses alone without refresh (`libs/infra-server-ts/scripts/retirement.ts`). That plan may only forget, or delete what the plan policy allows; it is backed up and applied first. A read-only plan or drift that finds retirements pending stops there.
 
@@ -743,7 +743,7 @@ a fresh account, so separate journeys still share no personal state.
 
 Live Health scenarios run serially: the primary Chrome storage is shared, so each scenario must finish its cleanup before the next opens a device. Other participants use isolated browser processes.
 
-Health authenticates AWS with its read-only role on a named branch. Use `gh workflow run health.yml --ref <branch>` (from a clone of the repository) for infrastructure health evidence. This does not grant a branch deployment access.
+Use `gh workflow run health.yml --ref <branch>` (from a clone of the repository) for infrastructure health evidence from a branch. This does not grant a branch deployment access.
 
 Health objectives run on `main` (scheduled or manual), so the rolling historical deficit is reported there rather than on a fix's PR. Branch Health runs still probe every environment. Objectives read GitHub Actions history with the workflow's `GH_TOKEN` and `actions: read` permission, including every run attempt and job page. No organization API credential is needed. Missing history credentials fail the objective with a setup error; they never count as passing checks. The request objectives read the metrics backend with `OBS_PROMETHEUS_URL`, `OBS_PROMETHEUS_USER` and `OBS_TEMPO_TOKEN`; missing credentials, no data or an unreachable backend fail them by name. A firing burn-rate alert fails the same job, which is how an alert reaches people while no Grafana instance is active.
 
@@ -861,10 +861,10 @@ is committed or copied from another checkout.
 
 The fixed `--repository-policy` scope covers repository settings, branch rules,
 Actions permissions, Dependabot and deployment environments. It excludes Actions
-variables whose values depend on cloud identities. The saved-plan guard rejects
+variables whose values depend on the CI identity. The saved-plan guard rejects
 changes outside that allowlist, deletion, replacement and a first bootstrap.
 The ordinary deletion policy and encrypted state backup still run. This requires
-no AWS account login, Cloudflare credential or full bootstrap apply. CI never
+no Cloudflare credential or full bootstrap apply. CI never
 creates the initial backend or changes unrelated global infrastructure.
 The Rego gate refuses a missing `verify:end` requirement, weakened PR requirements, nonlinear history, any bypass actor beyond admin pull requests, merge methods other than squash, disabled automatic
 branch deletion, or disabled public-repository secret scanning/push protection.

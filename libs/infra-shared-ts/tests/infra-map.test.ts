@@ -274,14 +274,12 @@ describe('infrastructure map page', () => {
     );
   });
 
+  test('names no retired provider', () => {
+    expect(HTML).not.toContain('<symbol id="logo-aws"');
+  });
+
   test('draws a logo for every provider it uses', () => {
-    for (const id of [
-      'cloudflare',
-      'aws',
-      'planetscale',
-      'infisical',
-      'github',
-    ]) {
+    for (const id of ['cloudflare', 'planetscale', 'infisical', 'github']) {
       expect(HTML).toContain(`<symbol id="logo-${id}"`);
       expect(HTML).toContain(`href="#logo-${id}"`);
     }

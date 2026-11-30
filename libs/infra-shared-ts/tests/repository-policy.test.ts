@@ -36,7 +36,6 @@ test('CI repository policy needs only administration and encrypted state credent
   );
   expect(missing).toEqual([]);
   expect(env['GITHUB_TOKEN']).toBe('admin');
-  expect(env['TF_VAR_aws_access_key_id']).toBeUndefined();
   expect(env['CLOUDFLARE_API_TOKEN']).toBeUndefined();
   expect(repositoryPolicyEnvironment({}, paths).missing).toHaveLength(4);
   const args = repositoryPolicyPlanArgs(paths);
@@ -56,8 +55,8 @@ test('saved plans cannot escape the repository scope or destroy configuration', 
       )
     ).toHaveLength(1);
   for (const address of [
-    'module.aws_ci.aws_iam_role.deploy',
-    'module.repository.github_actions_variable.this["AWS_ROLE_ARN"]',
+    'module.ci_identity.infisical_identity.ci',
+    'module.repository.github_actions_variable.this["SECRETS_PROJECT_ID"]',
     'module.repository.github_repository.this_other',
   ])
     expect(repositoryPolicyDenials(plan(address, ['update']))).toHaveLength(1);

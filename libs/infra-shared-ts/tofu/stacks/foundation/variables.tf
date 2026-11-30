@@ -32,36 +32,8 @@ variable "planetscale" {
   description = "PlanetScale organization slug and the Postgres region every environment's database lives in."
 }
 
-variable "aws" {
-  type = object({
-    region = string
-  })
-  description = "AWS region for IoT Core. One region: growth does not add regions to operate."
-}
-
 variable "github" {
   type = any
-}
-
-variable "aws_access_key_id" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS access key for this provider (TF_VAR_aws_access_key_id). GitHub OIDC session or a local AWS login. Not the R2 state key."
-}
-
-variable "aws_secret_access_key" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS secret key paired with aws_access_key_id. Not the R2 state key."
-}
-
-variable "aws_session_token" {
-  type        = string
-  default     = ""
-  sensitive   = true
-  description = "AWS session token when aws_access_key_id is a temporary OIDC or SSO credential. Empty for long-lived keys."
 }
 
 variable "global_imports" {

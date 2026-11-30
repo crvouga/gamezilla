@@ -10,7 +10,6 @@
  */
 
 import type { Kind } from './infra-kind-helpers';
-import { AWS_KINDS } from './infra-kinds-aws';
 import { CLOUDFLARE_KINDS } from './infra-kinds-cloudflare';
 import { GITHUB_KINDS } from './infra-kinds-github';
 import { GRAFANA_KINDS } from './infra-kinds-grafana';
@@ -32,23 +31,20 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   ...PLANETSCALE_KINDS,
   ...INFISICAL_KINDS,
   ...GITHUB_KINDS,
-  ...AWS_KINDS,
   ...OTHER_KINDS,
 };
 
 const PROVIDER_LOGO: Readonly<Record<string, string>> = {
   cloudflare: 'cloudflare',
-  aws: 'aws',
   grafana: 'grafana',
   planetscale: 'planetscale',
   infisical: 'infisical',
   github: 'github',
   terraform: 'opentofu',
   random: 'hashicorp',
-  archive: 'hashicorp',
 };
 
-/** The provider a resource type belongs to (`aws_iam_role` → `aws`). */
+/** The provider a resource type belongs to (`github_repository` → `github`). */
 export function providerOf(type: string): string {
   return type.split('_')[0] ?? type;
 }
@@ -69,14 +65,12 @@ export function providerLogo(provider: string): string {
 
 const PROVIDER_TITLE: Readonly<Record<string, string>> = {
   cloudflare: 'Cloudflare',
-  aws: 'AWS',
   grafana: 'Grafana Cloud',
   planetscale: 'PlanetScale',
   infisical: 'Infisical',
   github: 'GitHub',
   terraform: 'OpenTofu',
   random: 'HashiCorp',
-  archive: 'HashiCorp',
 };
 
 export function providerTitle(provider: string): string {

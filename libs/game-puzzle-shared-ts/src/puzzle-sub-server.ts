@@ -13,8 +13,8 @@ import { PUZZLE_TELEMETRY } from './telemetry';
 export const GAME_PUZZLE_SERVER = defineSubServer({
   name: 'game-puzzle',
   telemetryEvents: PUZZLE_TELEMETRY,
-  // The catalogue every device reads: without this grant AWS IoT refuses the
-  // subscription and the device drops its whole session, forever.
+  // The catalogue every device reads: without this grant the pub/sub gateway
+  // refuses the subscription.
   pubsubTopics: async () => [puzzleCatalogueTopic(), puzzleContentTopic],
   // Monitoring's packs are withdrawn even when its run ends before cleanup.
   registerOutbox: (registry) => {

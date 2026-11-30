@@ -81,8 +81,7 @@ describe('GitHub release workflow dispatch', () => {
       'main',
     ]);
   });
-  // regression: health-inline-sha-aws-oidc
-  test('Health preserves the named branch for AWS authentication', async () => {
+  test('Health preserves the named branch', async () => {
     const f = fixture([[], [workflow()]]);
     await startWorkflow(
       { ...TARGET, workflow: 'health.yml', branch: 'fix/deployment-workflow' },

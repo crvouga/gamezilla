@@ -245,12 +245,7 @@ test('Actions has read defaults, cannot approve PRs, and existing configuration 
     expect(imports).toContain(`module.repository.${address}`);
   }
   expect(new Set(GLOBAL.global_imports?.github_variables)).toEqual(
-    new Set([
-      'AWS_HEALTH_ROLE_ARN',
-      'AWS_ROLE_ARN',
-      'SECRETS_IDENTITY_ID',
-      'SECRETS_PROJECT_ID',
-    ])
+    new Set(['SECRETS_IDENTITY_ID', 'SECRETS_PROJECT_ID'])
   );
 });
 

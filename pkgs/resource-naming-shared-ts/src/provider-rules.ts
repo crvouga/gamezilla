@@ -46,33 +46,6 @@ export const PROVIDER_RULES = {
     lowercase: true,
     globallyUnique: true,
   },
-  /** AWS IAM role or user. */
-  'aws-iam-role': {
-    minLength: 1,
-    maxLength: 64,
-    allowed: /^[A-Za-z0-9+=,.@_-]+$/,
-    edge: /^[A-Za-z0-9+=,.@_-]$/,
-    lowercase: false,
-    globallyUnique: false,
-  },
-  /** AWS Lambda function. */
-  'aws-lambda-function': {
-    minLength: 1,
-    maxLength: 64,
-    allowed: /^[A-Za-z0-9_-]+$/,
-    edge: /^[A-Za-z0-9_-]$/,
-    lowercase: false,
-    globallyUnique: false,
-  },
-  /** AWS IoT Core custom authorizer or domain configuration. */
-  'aws-iot-authorizer': {
-    minLength: 1,
-    maxLength: 128,
-    allowed: /^[A-Za-z0-9_=,@-]+$/,
-    edge: /^[A-Za-z0-9_=,@-]$/,
-    lowercase: false,
-    globallyUnique: false,
-  },
   /** Grafana folder or dashboard uid. */
   'grafana-uid': {
     minLength: 1,
