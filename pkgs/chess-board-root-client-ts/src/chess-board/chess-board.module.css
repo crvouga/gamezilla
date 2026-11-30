@@ -82,8 +82,6 @@
   z-index: 2;
   /* A fixed-size leaf: its style, layout and paint never reach past it. */
   contain: strict;
-  /* A weighted piece casts a soft shadow toward the lower right. */
-  filter: var(--ui-drop-piece);
   background-size: 84% 84%;
   background-position: center;
   background-repeat: no-repeat;
