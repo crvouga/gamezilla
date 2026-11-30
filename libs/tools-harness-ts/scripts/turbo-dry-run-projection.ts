@@ -56,7 +56,10 @@ function readDryRun(
     if (key === 'tasks') {
       if (tasks !== undefined)
         throw new Error('turbo --dry=json: duplicate tasks');
-      tasks = readTasks(source, changedPaths);
+      tasks = readTasks(
+        source,
+        changedPaths === undefined ? undefined : new Set(changedPaths)
+      );
     } else if (key === 'globalCacheInputs') {
       globalCacheInputs = JSON.parse(source.value()) as GlobalCacheInputs;
     } else JSON.parse(source.value());
@@ -72,7 +75,7 @@ function readDryRun(
 
 function readTasks(
   source: JsonValues,
-  changedPaths: readonly string[] | undefined
+  changedPaths: ReadonlySet<string> | undefined
 ): DryRunTask[] {
   source.consume('[');
   const tasks: DryRunTask[] = [];
@@ -113,11 +116,11 @@ function readTasks(
 
 function readsAny(
   task: { readonly directory: string; readonly inputs?: unknown },
-  paths: readonly string[]
+  paths: ReadonlySet<string>
 ): boolean {
   const inputs = task.inputs;
   if (typeof inputs !== 'object' || inputs === null) return false;
-  return paths.some((path) =>
-    Object.hasOwn(inputs, posix.relative(task.directory, path))
+  return Object.keys(inputs).some((input) =>
+    paths.has(posix.join(task.directory, input))
   );
 }
