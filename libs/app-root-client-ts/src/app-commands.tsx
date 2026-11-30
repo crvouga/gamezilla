@@ -11,6 +11,7 @@
 
 import { bugReportCommand } from '@pkgs/feedback-client-ts/request-bug-report';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useSoundsPreference } from '@pkgs/sounds-client-ts/solid';
 import { useRouter } from '@pkgs/ui-root-client-ts/app-router';
 import {
   GaugeIcon,
@@ -33,13 +34,12 @@ const NAV_TARGETS: readonly {
   { href: '/notifications', title: 'Notifications' },
   { href: '/profile', title: 'Profile' },
   { href: '/more', title: 'Settings' },
-  { href: '/more/sound', title: 'Sound' },
   { href: '/more/performance', title: 'Performance' },
   { href: '/more/about', title: 'About' },
   { href: '/more/account', title: 'Account' },
   { href: '/more/billing', title: 'Billing' },
   { href: '/more/sync', title: 'Sync' },
-  { href: '/more/troubleshooting', title: 'Troubleshooting' },
+  { href: '/more/troubleshooting', title: 'Connection status' },
   { href: '/client/sql', title: 'Client SQL' },
   { href: '/client/events', title: 'Client events' },
 ];
@@ -59,6 +59,20 @@ function NavigationCommands(): JSX.Element {
       })
     )
   );
+  return null;
+}
+
+function SoundCommand(): JSX.Element {
+  const { t } = useLingui();
+  const { muted, setMuted } = useSoundsPreference();
+  useRegisterCommands(() => [
+    {
+      id: 'toggle-sound-effects',
+      title: muted() ? t`Unmute sound effects` : t`Mute sound effects`,
+      category: t`Preferences`,
+      run: () => setMuted(!muted()),
+    },
+  ]);
   return null;
 }
 
@@ -126,6 +140,7 @@ export function AppCommands(): JSX.Element {
   return (
     <>
       <NavigationCommands />
+      <SoundCommand />
       <PerformanceCommands />
       <NetworkCommands />
       <BugReportCommands />

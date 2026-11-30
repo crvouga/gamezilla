@@ -10,6 +10,8 @@ const meta = {
   parameters: { appRouter: true },
   args: {
     muted: false,
+    connectivity: 'online',
+    onMutedChange: fn(),
     offline: false,
     canViewBilling: false,
     version: '1.0.0',
@@ -25,11 +27,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/**
- * Defaults: online, sound on, monitor off, no billing.
- * Everyday groups lead; About and Troubleshooting close the page, each a
- * page of its own behind a right chevron.
- */
 export const Default: Story = {};
 
 /** Billing is offered when the person may view it. */
@@ -37,7 +34,7 @@ export const WithBilling: Story = { args: { canViewBilling: true } };
 
 /** Every preference away from its default, as its row values say. */
 export const PreferencesChanged: Story = {
-  args: { muted: true, offline: true },
+  args: { muted: true, offline: true, connectivity: 'offline' },
 };
 
 /** On a phone, shaking opens a bug report unless the person turns it off. */
@@ -95,21 +92,21 @@ export const WorkOffline: Story = {
   },
 };
 
-/** A row opens its sub-screen. */
-export const OpenSound: Story = {
+/** Sound effects change on the settings page. */
+export const MuteSound: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const target = await canvas.findByText('Sound');
+    const target = await canvas.findByRole('switch', { name: 'Sound effects' });
     await userEvent.click(target);
-    await expect(args.onNavigate).toHaveBeenCalledWith('/more/sound');
+    await expect(args.onMutedChange).toHaveBeenCalledWith(true);
   },
 };
 
-/** Troubleshooting opens its page of diagnostics, like every other row. */
-export const OpenTroubleshooting: Story = {
+/** Connection status opens the connection and diagnostics page. */
+export const OpenConnectionStatus: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const troubleshooting = await canvas.findByText('Troubleshooting');
+    const troubleshooting = await canvas.findByText('Connection status');
     await userEvent.click(troubleshooting);
     await expect(args.onNavigate).toHaveBeenCalledWith('/more/troubleshooting');
   },

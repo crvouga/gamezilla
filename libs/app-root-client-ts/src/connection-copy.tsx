@@ -7,6 +7,7 @@
 import { PRODUCT_NAME } from '@libs/product-identity-shared-ts/product-identity';
 import { createOriginAvailabilitySnapshot } from '@pkgs/http-client-client-ts/solid';
 import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import type { StatusDotStatus } from '@pkgs/ui-root-client-ts/status-dot';
 import type { Accessor } from 'solid-js';
 import {
   type ConnectionCause,
@@ -71,5 +72,21 @@ export function useConnectionExplanation(): (cause: ConnectionCause) => string {
     if (cause === 'deviceOffline')
       return t`This device has no internet connection. Check Wi-Fi or mobile data. The app keeps trying on its own.`;
     return t`This device is online, but ${productName} can’t be reached right now. This isn’t something you did. The app keeps trying on its own.`;
+  };
+}
+
+/**
+ * `t` must come from `useLingui()` in this scope: the macro compiles only
+ * that binding, so a `t` passed in as an argument renders every label empty.
+ */
+export function useConnectivityStatusLabel(): (
+  status: StatusDotStatus
+) => string {
+  const { t } = useLingui();
+  return (status) => {
+    if (status === 'online') return t`Online`;
+    if (status === 'offline') return t`Offline`;
+    if (status === 'pending') return t`Syncing`;
+    return t`Sync issue`;
   };
 }

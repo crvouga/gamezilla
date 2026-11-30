@@ -15,6 +15,7 @@ import {
   signInFailureShown,
   soundShownInSettings,
   turnSoundsOff,
+  turnSoundsOnFromMenu,
   versionShownInAbout,
   withoutConnectionShown,
   workOfflineShownInSettings,
@@ -94,7 +95,7 @@ Then("{actor}'s sounds are off", async (w, actor: Actor) => {
   // Settings is where a person sees whether sounds are on.
   await w.s.apply(openSettings, actor);
   await w.s.until((harness) => soundShownInSettings(harness, actor), {
-    pred: (shown) => shown !== null && shown.includes('Muted'),
+    pred: (shown) => shown === 'false',
   });
 });
 
@@ -138,5 +139,12 @@ Then(
     await w.s.until((harness) => withoutConnectionShown(harness, actor), {
       pred: (shown) => shown?.includes('on this device') === true,
     });
+  }
+);
+
+When(
+  '{actor} turns sounds on from the account menu',
+  async (w, actor: Actor) => {
+    await w.s.apply(turnSoundsOnFromMenu, actor);
   }
 );

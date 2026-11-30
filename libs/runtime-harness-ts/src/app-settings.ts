@@ -7,6 +7,7 @@ import { chooseOfflineCommand } from '@libs/harness-ts/offline-gestures';
 
 import { APP_VERSION } from '@libs/app-root-shared-ts/app-metadata';
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
+import { openGlobalMenu } from '@libs/harness-ts/driver-gestures';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { nodeText, visible } from '@libs/harness-ts/observations';
 import { openSettings } from '@libs/harness-ts/shell-actions';
@@ -17,13 +18,12 @@ const WAIT_MS = 15_000;
 /** The version of the app every simulated device runs. */
 export const APP_VERSION_INSTALLED = APP_VERSION;
 
-/** Settings → Sound → sound effects off. */
+/** Turn off the Sound effects switch in Settings. */
 export const turnSoundsOff = scenarioAction({
   name: 'turnSoundsOff',
   act: async (s, actorId: string) => {
     await Promise.resolve(openSettings.act(s, actorId));
     const ui = await actorUi(s, actorId);
-    await ui.get(Handles.settingsSound).tap({ timeoutMs: WAIT_MS });
     const sound = ui.get(Handles.soundEffectsSwitch);
     if ((await sound.attribute('aria-checked')) === 'true')
       await sound.tap({ timeoutMs: WAIT_MS });
@@ -89,13 +89,21 @@ export const openAbout = scenarioAction({
   },
 });
 
-/** What Settings says about sound (`On` / `Muted`), or `null` off Settings. */
-export async function soundShownInSettings(
-  s: ProductHarness,
-  actorId: string
-): Promise<string | null> {
-  return nodeText(s, actorId, [Handles.settingsSound]);
+/** The current switch state, or null away from Settings. */
+export async function soundShownInSettings(s: ProductHarness, actorId: string) {
+  const ui = await actorUi(s, actorId);
+  return ui.get(Handles.soundEffectsSwitch).attribute('aria-checked');
 }
+
+export const turnSoundsOnFromMenu = scenarioAction({
+  name: 'turnSoundsOnFromMenu',
+  act: async (s, actorId: string) => {
+    const ui = await actorUi(s, actorId);
+    await openGlobalMenu(ui, Handles.globalMenuSound, WAIT_MS);
+    await ui.get(Handles.globalMenuSound).tap({ timeoutMs: WAIT_MS });
+    await s.session.waitForIdle();
+  },
+});
 
 /**
  * What the Settings Work offline row shows (`Offline` while its switch is
@@ -135,17 +143,12 @@ export async function versionShownInAbout(
   return nodeText(s, actorId, [Handles.aboutVersion]);
 }
 
-/**
- * Settings → Troubleshooting → Connection: whether the app is connected and
- * what works without it. Connection sits on the Troubleshooting page, so a
- * person opens that first.
- */
+/** Open connection status directly from Settings. */
 export const openConnectionInSettings = scenarioAction({
   name: 'openConnectionInSettings',
   act: async (s, actorId: string) => {
     await Promise.resolve(openSettings.act(s, actorId));
     const ui = await actorUi(s, actorId);
-    await ui.get(Handles.settingsTroubleshooting).tap({ timeoutMs: WAIT_MS });
     await ui.get(Handles.settingsConnection).tap({ timeoutMs: WAIT_MS });
     await s.session.waitForIdle();
   },

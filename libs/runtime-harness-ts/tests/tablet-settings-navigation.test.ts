@@ -40,7 +40,7 @@ function tabletOnAbout() {
       [Handles.settingsAbout, Handles.settingsSound].some(
         (entry) => entry === id
       )) ||
-    (path === '/more/sound' && id === Handles.soundEffectsSwitch);
+    (path === '/more' && id === Handles.soundEffectsSwitch);
   const requireVisible = (id: string): void => {
     if (!visible(id)) throw new Error(`${id} is not offered at ${path}`);
   };
@@ -61,7 +61,6 @@ function tabletOnAbout() {
           path = '/more';
           menu = false;
         }
-        if (id === Handles.settingsSound) path = '/more/sound';
         if (id === Handles.soundEffectsSwitch) muted = true;
       },
       expect: { visible: async () => requireVisible(id) },

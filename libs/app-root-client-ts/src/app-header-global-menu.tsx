@@ -1,6 +1,10 @@
 /** @jsxImportSource @solidjs/web */
 /**
  * Global dropdown mounted as `AppFrameChromeProvider` `globalTrailing` so
+ * every top bar shares the same account, settings, sound and connection actions.
+ */
+/**
+ * Global dropdown mounted as `AppFrameChromeProvider` `globalTrailing` so
  * every top bar shares it. Rows: Settings, Connectivity (→ Connection in
  * Settings), Account, Sound. Header shows `@username` and an email when one is published
  * (bridged from the sync tree via {@link useGlobalMenuIdentity}). Trigger face
@@ -21,12 +25,13 @@ export function AppHeaderGlobalMenu(): JSX.Element {
   const router = useRouter();
   const connectivity = createConnectivity();
   const menuIdentity = useGlobalMenuIdentity();
-  const { muted } = useSoundsPreference();
+  const { muted, setMuted } = useSoundsPreference();
   return (
     <AppHeaderGlobalMenuView
       identity={menuIdentity()}
       connectivity={connectivity.status()}
       muted={muted()}
+      onMutedChange={setMuted}
       onNavigate={(href) => router.push(href)}
     />
   );

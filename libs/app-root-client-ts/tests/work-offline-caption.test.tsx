@@ -12,6 +12,8 @@ function mountSettings(offline: boolean): void {
   renderChrome(() => (
     <SettingsScreenView
       muted={false}
+      onMutedChange={() => undefined}
+      connectivity="online"
       offline={offline}
       canViewBilling={false}
       version="1.0.0"
@@ -74,6 +76,8 @@ test('on a desktop every settings group says what it holds in a short line', () 
     () => (
       <SettingsScreenView
         muted={false}
+        onMutedChange={() => undefined}
+        connectivity="online"
         offline={false}
         canViewBilling={false}
         version="1.0.0"

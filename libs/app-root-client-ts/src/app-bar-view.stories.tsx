@@ -13,6 +13,7 @@ function accountMenu() {
       identity={STORY_SIGNED_IN_IDENTITY}
       connectivity="online"
       muted={false}
+      onMutedChange={fn()}
       onNavigate={fn()}
     />
   );

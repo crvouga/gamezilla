@@ -589,7 +589,6 @@
       "Opens billing plans": "user",
       "Opens connected sign-in methods": "user",
       "Opens puzzle import": "user",
-      "Opens sound preferences": "user",
       "Returns to Settings": "user",
       "Cancels connecting a method": "user",
       "Cancels method removal": "user",
@@ -2709,8 +2708,8 @@
                         "hints": ["App address: /more"]
                       },
                       "on": {
-                        "Opens sound preferences": {
-                          "target": "#Settings: Sounds"
+                        "Changes the sound preference": {
+                          "target": "#Settings: Settings home"
                         },
                         "Opens About": {
                           "target": "#Settings: About"
@@ -2723,30 +2722,6 @@
                         },
                         "Opens connected sign-in methods": {
                           "target": "#App: Sign-in methods"
-                        }
-                      }
-                    },
-                    "Settings: Sounds": {
-                      "id": "Settings: Sounds",
-                      "meta": {
-                        "routes": ["/more/sound"],
-                        "description": "Sound choices apply on this device and survive closing the app.",
-                        "snapshot": "Sound choices apply on this device and survive closing the app.",
-                        "confidence": "assumed",
-                        "source": [
-                          "specs/runtime/accessibility.feature",
-                          "specs/runtime/device-layouts.feature",
-                          "specs/runtime/settings.feature"
-                        ],
-                        "events": [],
-                        "hints": ["App address: /more/sound"]
-                      },
-                      "on": {
-                        "Changes the sound preference": {
-                          "target": "#Settings: Sounds"
-                        },
-                        "Returns to Settings": {
-                          "target": "#Settings: Settings home"
                         }
                       }
                     },
@@ -10393,7 +10368,7 @@
                         "Inspectors: Sync inspection": {
                           "id": "Inspectors: Sync inspection",
                           "meta": {
-                            "description": "This device's sync inspection is at /more/sync; /more/server-status is currently a status placeholder. Offline recovery and keeping saved data have contracts; diagnostic controls, status details and their failure outcomes still need their own complete observable contract.",
+                            "description": "Connection status shows whether the app is connected, what still works offline and where to check changes waiting to be shared.",
                             "routes": [
                               "/more/sync",
                               "/more/server-status",
@@ -10401,7 +10376,7 @@
                             ],
                             "source": [
                               "specs/sync-engine/notes-offline.feature",
-                              "specs/README.md#product-contract-inventory"
+                              "specs/runtime/connection-continuity.feature"
                             ],
                             "hints": [
                               "App address: /more/sync",
