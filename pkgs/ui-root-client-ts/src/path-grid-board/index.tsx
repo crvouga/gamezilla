@@ -20,9 +20,12 @@ import type {
   PathGridLine,
 } from '../path-grid-pointer';
 import { createPathGridPointer, TraceSurface } from '../path-grid-pointer';
-import { createBoardKeyEntry } from './key-entry';
 import styles from './path-grid-board.module.css';
-import { boardNavigation, createBoardViewport } from './viewport';
+import {
+  boardNavigation,
+  createBoardKeyEntry,
+  createBoardViewport,
+} from './viewport';
 
 export type {
   PathGridBoardProps,
