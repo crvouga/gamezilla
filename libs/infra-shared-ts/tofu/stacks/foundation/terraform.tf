@@ -9,6 +9,7 @@ terraform {
 
   required_providers {
     cloudflare  = { source = "cloudflare/cloudflare", version = "~> 5.25" }
+    grafana     = { source = "grafana/grafana", version = "~> 4.46" }
     planetscale = { source = "planetscale/planetscale", version = "~> 1.11" }
     infisical   = { source = "infisical/infisical", version = "~> 0.19" }
     random      = { source = "hashicorp/random", version = "~> 3.9" }
@@ -51,6 +52,9 @@ terraform {
 # Credentials arrive as environment variables injected by `secrets-run`:
 # CLOUDFLARE_API_TOKEN, PLANETSCALE_SERVICE_TOKEN_ID, PLANETSCALE_SERVICE_TOKEN.
 provider "cloudflare" {}
+
+# Only for forgetting the retired Grafana objects (retired-grafana.tf).
+provider "grafana" {}
 
 provider "planetscale" {}
 

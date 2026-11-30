@@ -237,8 +237,8 @@ describe('infrastructure map model', () => {
     expect(
       removed.some((r) => r.address.includes('planetscale_neki_branch'))
     ).toBe(true);
-    expect(removed.some((r) => r.address.includes('observability'))).toBe(
-      false
+    expect(removed.some((r) => r.address === 'module.observability')).toBe(
+      true
     );
     // A retired foundation object is only ever forgotten, never destroyed.
     expect(removed.filter((r) => r.destroy)).toEqual([]);

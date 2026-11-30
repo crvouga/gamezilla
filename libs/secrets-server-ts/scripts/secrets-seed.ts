@@ -4,7 +4,7 @@
  *
  * Usage:
  *   bun run secrets:seed -- --env prd                    # prompt for every missing manual secret
- *   bun run secrets:seed -- --env prd ELEVEN_LABS_API_KEY
+ *   bun run secrets:seed -- --env prd GRAFANA_CLOUD_API_TOKEN
  *   bun run secrets:seed -- --env prd --force NAME       # overwrite an existing value
  *   printf %s "$TOKEN" | bun run secrets:seed -- --env prd NAME   # non-interactive
  *
