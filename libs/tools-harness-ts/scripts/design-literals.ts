@@ -1,12 +1,10 @@
 /**
- * Type, radius, spacing and motion literals in a stylesheet outside the
- * design system. A component or product package that writes CSS (a game
- * board, a console) reads these values from the token layer
- * (`var(--ui-font-size-*)`, `var(--ui-radius-*)`, `var(--ui-space-*)`,
- * `var(--ui-duration-*)`, `var(--ui-easing-*)`), so retuning a token
- * retunes it too. Run by `design-vocabulary.ts` for the `component` and
- * `product` profiles; the design system's own stylesheets are where those
- * tokens are spent.
+ * Type, radius, spacing and motion literals in a stylesheet. Every UI
+ * package, the design system included, reads these values from the token
+ * layer (`var(--ui-font-size-*)`, `var(--ui-radius-*)`, `var(--ui-space-*)`,
+ * `var(--ui-duration-*)`, `var(--ui-easing-*)`), so retuning a token retunes
+ * every use of it. Only the generated `tokens.css` defines them. Run by
+ * `design-vocabulary.ts` for every profile.
  */
 
 type LiteralRule = {
@@ -16,8 +14,12 @@ type LiteralRule = {
   readonly instead: string;
 };
 
-/** A length: `12px`, `0.5rem`, `1.25em`. Zero is not a literal. */
-const LENGTH = /(?<![\w.-])(?:\d*\.)?\d*[1-9]\d*(?:\.\d+)?(?:px|rem|em)\b/;
+/**
+ * An absolute length: `12px`, `0.5rem`. Zero is not a literal, and `em` is a
+ * ratio of the inherited size (`max(var(--ui-font-size-base), 1em)`), not a
+ * value of its own.
+ */
+const LENGTH = /(?<![\w.-])(?:\d*\.)?\d*[1-9]\d*(?:\.\d+)?(?:px|rem)\b/;
 const DURATION = /(?<![\w.-])\d+(?:\.\d+)?m?s\b/;
 const EASING = /cubic-bezier\(|\bease(?:-in|-out|-in-out)?\b/;
 
@@ -74,9 +76,20 @@ function exempt(property: string, value: string): boolean {
   return property.startsWith('animation') && /\bsteps\(/.test(value);
 }
 
+/**
+ * `@font-face` rules declare a font file (its family name, its weight
+ * range); they spend no type value, so their descriptors are not literals.
+ */
+function blankFontFaces(code: string): string {
+  return code.replace(/@font-face\s*\{[^}]*\}/g, (rule) =>
+    rule.replace(/[^\n]/g, ' ')
+  );
+}
+
 /** Every literal in `code` (comments already blanked), as messages. */
-export function literalViolations(path: string, code: string): string[] {
+export function literalViolations(path: string, source: string): string[] {
   const out: string[] = [];
+  const code = blankFontFaces(source);
   for (const match of code.matchAll(
     /(?:^|[;{])\s*([\w-]+)\s*:\s*([^;{}]+)(?=[;}]|$)/g
   )) {

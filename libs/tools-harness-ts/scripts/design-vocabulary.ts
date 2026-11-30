@@ -11,8 +11,8 @@
  *   steps off the 4px grid (`gap-1.5`), the `dark:` variant, and component-local lighting;
  * - `component` and `product` packages: ad-hoc type (`text-xs`,
  *   `font-bold`) and shadows, which only design-system components paint,
- *   and raw type, radius, spacing and motion values in their stylesheets
- *   (`design-literals.ts`);
+ *   and, like the design system's own stylesheets, no raw type, radius,
+ *   spacing or motion value (`design-literals.ts`);
  * - `product` packages: raw elements and restyling attributes
  *   (`design-composition.ts`) — a screen is a composition of components.
  *
@@ -300,8 +300,7 @@ function stylesheetViolations(
       );
     }
   }
-  if (profile !== 'design-system')
-    out.push(...literalViolations(file.path, code));
+  out.push(...literalViolations(file.path, code));
   if (
     !/--ui-finish-canvas|gradient\(|box-shadow\s*:|drop-shadow\(|--ui-(elev|finish|drop)-[\w-]+\s*:/i.test(
       code

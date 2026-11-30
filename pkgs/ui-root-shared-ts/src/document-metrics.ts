@@ -28,6 +28,10 @@ export function documentMetrics(css: string): string {
       'space',
       readGroup(tokens, tokens.space.size, (value) => `${readPx(value)}px`),
     ],
+    [
+      'space',
+      readGroup(tokens, tokens.space.role, (value) => `${readPx(value)}px`),
+    ],
   ] as const;
   const declarations = groups.flatMap(([prefix, values]) =>
     Object.entries(values).map(

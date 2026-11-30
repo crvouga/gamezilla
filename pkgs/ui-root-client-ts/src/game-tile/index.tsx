@@ -218,10 +218,22 @@ function Letters(): JSX.Element {
       <rect class={styles['c3']} x="22" y="13" width="14" height="14" rx="2" />
       <rect class={styles['c1']} x="13" y="4" width="14" height="5" rx="1.5" />
       <rect class={styles['c2']} x="13" y="31" width="14" height="5" rx="1.5" />
-      <text class={styles['glyph']} x="11" y="24.5" text-anchor="middle">
+      <text
+        class={styles['glyph']}
+        x="11"
+        y="24.5"
+        font-size="10"
+        text-anchor="middle"
+      >
         A
       </text>
-      <text class={styles['glyph']} x="29" y="24.5" text-anchor="middle">
+      <text
+        class={styles['glyph']}
+        x="29"
+        y="24.5"
+        font-size="10"
+        text-anchor="middle"
+      >
         Z
       </text>
     </>
