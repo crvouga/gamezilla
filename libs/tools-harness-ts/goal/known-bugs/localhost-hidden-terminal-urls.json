@@ -1,0 +1,4 @@
+{
+  "summary": "Localhost hid service URLs behind terminal hyperlinks and repeated status rows instead of printing labeled copyable URLs.",
+  "regressionTest": "apps/product-ts/scripts/dev-links.test.ts"
+}

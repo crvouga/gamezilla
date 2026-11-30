@@ -25,8 +25,9 @@ Successful dependency fingerprints avoid reinstalling unchanged inputs.
 Optional agent navigation: run `bun run graphify:install` to install the Graphify
 skill after setup (building the graph remains on demand). Setup does
 not boot services, migrate external databases, pull credentials, or merge branches.
-Run automatically invokes setup for missing or stale dependencies, then starts
-the stack only after setup succeeds. Unchanged launches reuse the completed
+Run automatically invokes `setup.sh runtime` for missing or stale dependencies.
+That mode installs only Bun and Node before the frozen dependency install.
+The stack starts only after setup succeeds. Unchanged launches reuse the completed
 install. If preparation fails, resolve its reported error and rerun Run; it retries
 preparation without treating a partial install as ready.
 Do not attach setup or run to an agent message/session/prompt hook.
@@ -128,14 +129,13 @@ Sources: [hooks](https://www.onorca.dev/docs/agents/hooks-memory),
 ### T3 Code
 
 The Actions menu contains one script, Localhost. It repairs missing or stale
-dependencies, runs the bootstrap sign-ins this checkout still lacks (GitHub,
-Infisical secrets cache, Turborepo remote cache) without prompting, stops any
-stack this checkout already runs, then runs the product and Storybook on
-localhost and prints their URLs. A sign-in that needs a person is reported in
-the launch log and never stops the stack; run
-`./libs/tools-harness-ts/workspace/bootstrap.sh` in a terminal to complete it.
-A complete bootstrap is stamped in `.cache/workspace-bootstrap`, so later
-launches skip it. Stop the action to stop the stack.
+dependencies using only the Bun and Node runtimes, stops this checkout's stack,
+and starts the product and Storybook. The terminal prints only labeled Logs,
+Storybook and Product URLs as they become available. Setup and service diagnostics
+go to the linked log. A failed launch adds its exit code and points to Logs.
+Localhost makes no external sign-in or secrets requests. For GitHub, Infisical
+and the remote cache, run `./libs/tools-harness-ts/workspace/bootstrap.sh` in a
+terminal. Stop the action to stop the stack.
 
 Nothing runs on worktree creation or settle. Localhost runs in the active
 worktree, otherwise the project root, and preserves local state across restarts.

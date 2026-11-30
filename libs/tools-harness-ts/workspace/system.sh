@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Sourced by run.sh after lib.sh. System tools precede app dependencies, even
-# in a warm workspace: pins can change, and installed tools can be removed.
+# Sourced by setup.sh after lib.sh. System tools precede app dependencies.
+# The runtime scope installs only Bun and Node; full setup prepares all tools.
 
 workspace_bootstrap_mise() {
   if command -v mise >/dev/null 2>&1; then
@@ -65,7 +65,9 @@ workspace_update_mise() {
 # whether this checkout can start. Lazy tools install on first use.
 workspace_missing_tools() {
   MISE_OFFLINE=1 MISE_AUTO_INSTALL=0 mise ls --current --missing --local </dev/null 2>>"${WORKSPACE_LAUNCH_LOG:-/dev/null}" |
-    awk '$3 != "(lazy)" { print $1 }'
+    awk -v scope="${1:-all}" '
+      $3 != "(lazy)" && (scope != "runtime" || $1 == "bun" || $1 == "node") { print $1 }
+    '
 }
 
 workspace_system() {
@@ -81,7 +83,7 @@ workspace_system() {
   # their progress stays on the terminal, and stdin is closed so a prompt
   # fails instead of waiting unseen. lib.sh turns lockfile mode off unless
   # the repository commits mise.lock.
-  missing="$(workspace_missing_tools)" || return 1
+  missing="$(workspace_missing_tools "${1:-all}")" || return 1
   if [ -n "$missing" ]; then
     echo "==> installing pinned tools: $(printf '%s' "$missing" | tr '\n' ' ')"
     # shellcheck disable=SC2086 # one tool name per word
