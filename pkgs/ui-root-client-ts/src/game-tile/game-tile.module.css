@@ -199,3 +199,23 @@
 .lockupName {
   min-width: 0;
 }
+
+.tile[data-motif="paths"] {
+  background: var(--ui-finish-piece) var(--tile-bg);
+  box-shadow: var(--ui-elev-piece);
+  overflow: hidden;
+}
+.tile[data-motif="paths"] .miniature {
+  height: 100%;
+  width: 100%;
+  transform: none;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.tile[data-motif="paths"] .miniature::before {
+  content: none;
+}
+.tile[data-motif="paths"] .miniature::after {
+  background-image: var(--ui-finish-piece);
+  box-shadow: var(--ui-elev-bevel);
+}

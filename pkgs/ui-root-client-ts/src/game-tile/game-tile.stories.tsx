@@ -15,3 +15,13 @@ export const Motifs: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
 };
+
+/** Matching slate and cable artwork at navigation and menu sizes. */
+export const LinkedPaths: StoryObj = {
+  render: () => (
+    <>
+      <GameTile motif="paths" size="md" />
+      <GameTile motif="paths" size="hero" />
+    </>
+  ),
+};

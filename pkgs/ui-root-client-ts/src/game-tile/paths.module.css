@@ -1,0 +1,67 @@
+.icon {
+  --slate: var(--ui-color-game-numberlink-canvas);
+  --rim: var(--ui-color-game-numberlink-surface);
+}
+.rim {
+  fill: var(--rim);
+  stroke: var(--ui-color-game-numberlink-muted);
+  stroke-width: 0.5;
+}
+.slate {
+  stroke: var(--ui-color-on-tint-scrim);
+  stroke-width: 1;
+}
+.grid {
+  fill: none;
+  stroke: var(--rim);
+  stroke-width: 0.5;
+}
+.orange {
+  --cable: var(--ui-color-path-orange);
+}
+.purple {
+  --cable: var(--ui-color-path-purple);
+}
+.seat,
+.cable,
+.shine {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.seat {
+  stroke: var(--ui-color-on-tint-scrim);
+  stroke-width: 6;
+  transform: translateY(1px);
+}
+.cable {
+  stroke: var(--cable);
+  stroke-width: 4;
+}
+.shine {
+  stroke: var(--ui-color-highlight);
+  stroke-width: 0.5;
+  opacity: 0.6;
+}
+.socket {
+  fill: var(--slate);
+  stroke: var(--cable);
+  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 0 var(--ui-color-on-tint-scrim));
+}
+.pin {
+  fill: var(--cable);
+}
+.edge {
+  fill: none;
+  stroke: var(--ui-color-highlight);
+  stroke-width: 0.5;
+  opacity: 0.5;
+}
+
+.lit-slate {
+  stop-color: var(--rim);
+}
+.dark-slate {
+  stop-color: var(--slate);
+}

@@ -5,6 +5,7 @@ import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
 import styles from './game-tile.module.css';
+import { Paths } from './paths';
 
 /**
  * The miniature a game is recognised by, named for what is drawn (never for
@@ -261,33 +262,6 @@ function Crates(): JSX.Element {
         stroke-width="2"
         stroke-linecap="round"
       />
-    </>
-  );
-}
-
-function Paths(): JSX.Element {
-  return (
-    <>
-      <path
-        class={styles['s1']}
-        d="M9 9v22h12"
-        fill="none"
-        stroke-width="4"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <path
-        class={styles['s2']}
-        d="M31 9H19v11h12v11"
-        fill="none"
-        stroke-width="4"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-      <circle class={styles['c1']} cx="9" cy="9" r="4" />
-      <circle class={styles['c1']} cx="21" cy="31" r="4" />
-      <circle class={styles['c2']} cx="31" cy="9" r="4" />
-      <circle class={styles['c2']} cx="31" cy="31" r="4" />
     </>
   );
 }
