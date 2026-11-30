@@ -27,13 +27,7 @@ import {
   spaceSize,
   spacing,
 } from './scale';
-import {
-  barSize,
-  controlSize,
-  iconSize,
-  maxWidth,
-  toggleSize,
-} from './sizes';
+import { barSize, controlSize, iconSize, maxWidth, toggleSize } from './sizes';
 import { textStyleCssLines } from './typography';
 
 /** Palette-shaped map whose values are CSS variable references. */
@@ -156,6 +150,17 @@ function lipBlock(): string {
   return `:where([data-face], [data-lip]) {\n${lines.join('\n')}\n}`;
 }
 
+/**
+ * Likewise a space's accent (`--ui-accent`) reaches the paper and tape
+ * finishes only on the element that sets it, which carries `data-accent`.
+ */
+function accentBlock(): string {
+  const lines = materialVariables()
+    .filter(([, value]) => value.includes('var(--ui-accent'))
+    .map(([name, value]) => `  ${name}: ${value};`);
+  return `:where([data-accent]) {\n${lines.join('\n')}\n}`;
+}
+
 /** Full contents of `tokens.css`. Pure; the generator script writes it. */
 export function renderTokensCss(): string {
   return (
@@ -163,6 +168,7 @@ export function renderTokensCss(): string {
       '/* GENERATED from pkgs/ui-root-shared-ts/src/design-tokens.json — do not edit. */',
       rootBlock(),
       lipBlock(),
+      accentBlock(),
     ].join('\n\n') + '\n'
   );
 }

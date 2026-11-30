@@ -283,12 +283,21 @@
       }
     },
     "inkMuted": {
-      "$description": "Secondary text and icons on paper (`--ink-muted`).",
+      "$description": "Secondary text and icons on paper (`--ink-muted`), a step darker than the brief's #6B6488 so it holds 4.5:1 on the paper's shaded stop.",
       "$value": {
         "colorSpace": "srgb",
-        "components": [0.4196, 0.3922, 0.5333],
+        "components": [0.3843, 0.3569, 0.4941],
         "alpha": 1,
-        "hex": "#6b6488"
+        "hex": "#625b7e"
+      }
+    },
+    "inkDanger": {
+      "$description": "A destructive control's words printed on paper; holds AA on the coral-washed key.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.6118, 0.1843, 0.2275],
+        "alpha": 1,
+        "hex": "#9c2f3a"
       }
     },
     "paperGloss": {
@@ -307,6 +316,36 @@
         "components": [0.0, 0.0, 0.0],
         "alpha": 0.35,
         "hex": "#000000"
+      }
+    },
+    "paperLipDanger": {
+      "$description": "Lower wall of the destructive paper key: the paper lip washed with coral.",
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [0.8745, 0.6353, 0.5529],
+        "alpha": 1,
+        "hex": "#dfa28d"
+      }
+    },
+    "inkHover": {
+      "$description": "A precise pointer over a control printed on paper.",
+      "$value": "{color.ink}",
+      "$extensions": {
+        "ui.alpha": 0.06
+      }
+    },
+    "inkPress": {
+      "$description": "A control printed on paper, pressed.",
+      "$value": "{color.ink}",
+      "$extensions": {
+        "ui.alpha": 0.1
+      }
+    },
+    "primaryHalo": {
+      "$description": "The glow around the current destination on the app bar.",
+      "$value": "{color.primaryGlow}",
+      "$extensions": {
+        "ui.alpha": 0.35
       }
     },
     "avatarTop": {
@@ -2190,16 +2229,16 @@
       "$description": "The floating paper bars: the app bar, a space's bar and the phone's tab bar.",
       "height": {
         "$value": {
-            "value": 58,
-            "unit": "px"
-          }
+          "value": 58,
+          "unit": "px"
+        }
       },
       "tape": {
         "$description": "Length of the strip of tape on a space's bar.",
         "$value": {
-            "value": 72,
-            "unit": "px"
-          }
+          "value": 72,
+          "unit": "px"
+        }
       }
     },
     "toggle": {
@@ -2908,6 +2947,74 @@
             "unit": "px"
           },
           "inset": true
+        }
+      ]
+    },
+    "glow": {
+      "$description": "A halo of the brand around the current destination, added to its key elevation.",
+      "$value": [
+        {
+          "color": "{color.primaryHalo}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 16,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
+        }
+      ]
+    },
+    "statusLight": {
+      "$description": "A lit status bead: its rim (the `--ui-lip` color) and its glow.",
+      "$value": [
+        {
+          "color": "{color.mintLip}",
+          "$lip": true,
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 0,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 1,
+            "unit": "px"
+          }
+        },
+        {
+          "color": "{color.mint}",
+          "offsetX": {
+            "value": 0,
+            "unit": "px"
+          },
+          "offsetY": {
+            "value": 0,
+            "unit": "px"
+          },
+          "blur": {
+            "value": 8,
+            "unit": "px"
+          },
+          "spread": {
+            "value": 0,
+            "unit": "px"
+          }
         }
       ]
     }

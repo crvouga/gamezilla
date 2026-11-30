@@ -33,6 +33,9 @@ export function colorValue(name: ColorTokenName): string {
   return `color-mix(in srgb, ${primitive} ${percent(reference.alpha)}, transparent)`;
 }
 
+/** The accent a space wears; `data-accent` elements set `--ui-accent`. */
+const ACCENT = `var(--ui-accent, ${colorVar('primary')})`;
+
 /**
  * Paper's fiber: fractal noise at 9% opacity, tiled. Its own color is
  * neutral, so it reads on whichever paper the palette names.
@@ -86,6 +89,10 @@ export function materialVariables() {
     'paper-grain': `url("${PAPER_GRAIN}")`,
     'paper-key': vertical('paperTop', 'paperShade'),
     'paper-key-danger': `linear-gradient(180deg, color-mix(in srgb, ${v('coral')} 10%, ${v('paperTop')}), color-mix(in srgb, ${v('coral')} 20%, ${v('paperShade')}))`,
+    // A space's paper wears its accent (`--ui-accent`, set per space with
+    // `data-accent`): a faint wash from the top, and a strip of tape.
+    'paper-accent': `linear-gradient(180deg, color-mix(in srgb, ${ACCENT} 7%, transparent), transparent 70%), ${vertical('paper', 'paperShade')}`,
+    tape: `linear-gradient(180deg, ${v('highlightFaint')}, transparent), linear-gradient(color-mix(in srgb, ${ACCENT} 82%, transparent), color-mix(in srgb, ${ACCENT} 82%, transparent))`,
   };
 
   return [

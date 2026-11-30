@@ -184,12 +184,13 @@ describe('values derived from the tokens', () => {
     expect(Object.keys(textStyles)).toEqual([...TEXT_STYLES]);
   });
 
-  test('radii are 10, 12, 16 and round', () => {
+  test('radii are 10, 12, 16, the floating bars 18, and round', () => {
     expect(borderRadius).toEqual({
       none: 0,
       sm: 10,
       md: 12,
       lg: 16,
+      xl: 18,
       full: 999,
     });
   });
@@ -213,6 +214,7 @@ describe('values derived from the tokens', () => {
       control: borderRadius.md,
       card: borderRadius.lg,
       sheet: borderRadius.lg,
+      bar: borderRadius.xl,
       full: borderRadius.full,
     });
   });

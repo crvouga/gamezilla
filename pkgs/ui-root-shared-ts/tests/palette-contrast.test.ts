@@ -104,6 +104,18 @@ const PAIRS: readonly Pair[] = [
   ['warning', 'warningSurface', TEXT],
   ['info', 'infoSurface', TEXT],
   ['textSecondary', 'disabled', GLYPH],
+  // Paper bars: ink and its muted stop on every paper tone, the destructive
+  // paper key's coral ink, the deep focus ring paper uses, and the live
+  // pill's words and light in its dark well.
+  ...(['paper', 'paperTop', 'paperShade'] as const).flatMap((bg): Pair[] => [
+    ['ink', bg, TEXT],
+    ['inkMuted', bg, TEXT],
+    ['inkDanger', bg, TEXT],
+    ['primaryDeep', bg, GLYPH],
+  ]),
+  ['onPrimarySoft', 'well', TEXT],
+  ['primaryGlow', 'well', TEXT],
+  ['mint', 'well', GLYPH],
 ];
 
 function ratio(fg: ColorTokenName, bg: ColorTokenName) {
@@ -186,6 +198,7 @@ describe('palette contrast', () => {
       ['text', 'action-secondary', 'surfaceElevated'],
       ['onDestructive', 'action-danger', 'destructiveActive'],
       ['onSuccess', 'action-success', 'success'],
+      ['ink', 'paper-key', 'paperTop'],
     ] as const) {
       const ink = parseColor(COLOR_PALETTE[label]);
       if (!ink) throw new Error(`Invalid label: ${label}`);
@@ -196,6 +209,17 @@ describe('palette contrast', () => {
         ).toBeGreaterThanOrEqual(TEXT);
       }
     }
+  });
+
+  test('the destructive paper key keeps AA across its coral wash', () => {
+    // The face mixes coral into paper (10% at the top, 20% at the base);
+    // the darker base stop is the one to hold.
+    const coral = parseCssColor(COLOR_PALETTE.coral);
+    const shade = parseCssColor(COLOR_PALETTE.paperShade);
+    const ink = parseColor(COLOR_PALETTE.inkDanger);
+    if (!coral || !shade || !ink) throw new Error('Invalid paper colors');
+    const base = rgbaToRgb8(compositeOver({ ...coral, a: 0.2 }, shade));
+    expect(contrastRatio(ink, base)).toBeGreaterThanOrEqual(TEXT);
   });
 
   test('labels remain readable across lit panels, sheets and overlays', () => {
