@@ -20,7 +20,7 @@ export const Motifs: StoryObj = {
 export const FleetIcon: StoryObj = {
   tags: ['viewport-responsive'],
   args: { motif: 'fleet', size: 'hero' },
-}
+};
 
 /** Sokoban's loading-bay icon at its smallest and menu sizes. */
 export const Sokoban: StoryObj = {
