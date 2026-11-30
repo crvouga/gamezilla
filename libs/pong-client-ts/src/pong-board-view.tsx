@@ -18,13 +18,13 @@ import {
 } from '@pkgs/turn-game-shared-ts/game-rules';
 import { useOptionalRouter } from '@pkgs/ui-root-client-ts/app-router';
 import { ErrorState } from '@pkgs/ui-root-client-ts/error-state';
+import { useHoverCapable } from '@pkgs/ui-root-client-ts/media-query';
 import {
   type CourtSide,
   PaddleCourt,
 } from '@pkgs/ui-root-client-ts/paddle-court';
 import { RangeControl } from '@pkgs/ui-root-client-ts/range-control';
 import { Text } from '@pkgs/ui-root-client-ts/text';
-import { useHoverCapable } from '@pkgs/ui-root-client-ts/use-hover-capable';
 import { useLayoutMode } from '@pkgs/ui-root-client-ts/use-layout-mode';
 import { VisuallyHidden } from '@pkgs/ui-root-client-ts/visually-hidden';
 import type { JSX } from '@solidjs/web';
