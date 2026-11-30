@@ -1,16 +1,13 @@
 /** @jsxImportSource @solidjs/web */
 
-import { Handles } from '@libs/test-ids-shared-ts/handles';
 import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import type { IconComponent } from '@pkgs/ui-root-client-ts/create-icon';
 import {
   GaugeIcon,
   RefreshCwIcon,
   SlidersHorizontalIcon,
-  WifiIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { MenuRow } from '@pkgs/ui-root-client-ts/menu-row';
-import { MenuScreen } from '@pkgs/ui-root-client-ts/menu-screen';
 import { MenuSection } from '@pkgs/ui-root-client-ts/menu-section';
 import type { Href } from '@pkgs/ui-root-shared-ts/href';
 import type { JSX } from '@solidjs/web';
@@ -27,7 +24,7 @@ type TroubleshootingRow = {
   readonly testid: string;
 };
 
-export type TroubleshootingScreenViewProps = {
+export type DiagnosticsSectionProps = {
   /** Whether the performance monitor is on, shown on its row. */
   readonly perfEnabled: boolean;
   /** Open a diagnostics screen. */
@@ -35,17 +32,10 @@ export type TroubleshootingScreenViewProps = {
 };
 
 function useTroubleshootingRows(
-  props: TroubleshootingScreenViewProps
+  props: DiagnosticsSectionProps
 ): Accessor<readonly TroubleshootingRow[]> {
   const { t } = useLingui();
   return () => [
-    {
-      title: t`Connection`,
-      caption: t`Status, and what works offline`,
-      icon: WifiIcon,
-      href: '/more/server-status',
-      testid: Handles.settingsConnection,
-    },
     {
       title: t`Sync`,
       caption: t`Changes waiting to send`,
@@ -71,43 +61,25 @@ function useTroubleshootingRows(
   ];
 }
 
-/**
- * `/more/troubleshooting`, presentational: the diagnostics to check when
- * something is not working (connection, sync, client config, performance),
- * one page each. Settings links here like every other row, so a right
- * chevron always opens a page. `TroubleshootingScreen` wires navigation and
- * the performance preference.
- */
-export function TroubleshootingScreenView(
-  props: TroubleshootingScreenViewProps
+export function DiagnosticsSection(
+  props: DiagnosticsSectionProps
 ): JSX.Element {
   const rows = useTroubleshootingRows(props);
   return (
-    <MenuScreen
-      screenId="more-troubleshooting"
-      breadcrumbs={[
-        { name: <Trans>Profile</Trans>, href: '/profile' },
-        { name: <Trans>Settings</Trans>, href: '/more' },
-        { name: <Trans>Troubleshooting</Trans> },
-      ]}
-    >
-      <MenuSection
-        footer={<Trans>Details to check when something isn't working.</Trans>}
-      >
-        <For each={rows()}>
-          {(row) => (
-            <MenuRow
-              title={row.title}
-              caption={row.caption}
-              value={row.value}
-              leading={<row.icon size={ROW_ICON_SIZE} color="icon" />}
-              href={row.href}
-              onClick={() => props.onNavigate(row.href)}
-              dataSet={{ testid: row.testid }}
-            />
-          )}
-        </For>
-      </MenuSection>
-    </MenuScreen>
+    <MenuSection title={<Trans>Diagnostics</Trans>}>
+      <For each={rows()}>
+        {(row) => (
+          <MenuRow
+            title={row.title}
+            caption={row.caption}
+            value={row.value}
+            leading={<row.icon size={ROW_ICON_SIZE} color="icon" />}
+            href={row.href}
+            onClick={() => props.onNavigate(row.href)}
+            dataSet={{ testid: row.testid }}
+          />
+        )}
+      </For>
+    </MenuSection>
   );
 }

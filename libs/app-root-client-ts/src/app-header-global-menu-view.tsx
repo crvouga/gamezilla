@@ -24,19 +24,7 @@ const CONNECTIVITY_DOT_SIZE = 14;
 const TRIGGER_AVATAR_SIZE = 32;
 const HEADER_AVATAR_SIZE = 40;
 
-/**
- * `t` must come from `useLingui()` in this scope: the macro compiles only
- * that binding, so a `t` passed in as an argument renders every label empty.
- */
-function useConnectivityStatusLabel(): (status: StatusDotStatus) => string {
-  const { t } = useLingui();
-  return (status) => {
-    if (status === 'online') return t`Online`;
-    if (status === 'offline') return t`Offline`;
-    if (status === 'pending') return t`Syncing`;
-    return t`Sync issue`;
-  };
-}
+import { useConnectivityStatusLabel } from './connection-copy';
 
 export type AppHeaderGlobalMenuViewProps = {
   /** Who is signed in on this device, as the identity publisher shows it. */
@@ -44,6 +32,7 @@ export type AppHeaderGlobalMenuViewProps = {
   /** The connection in one dot: online, offline, syncing or a sync issue. */
   readonly connectivity: StatusDotStatus;
   readonly muted: boolean;
+  readonly onMutedChange: (muted: boolean) => void;
   /** Open the row's screen. */
   readonly onNavigate: (href: string) => void;
 };
@@ -76,6 +65,13 @@ function useGlobalMenuActions(
   const go = (href: string) => () => props.onNavigate(href);
   return createMemo(() => [
     {
+      id: 'account',
+      label: t`Account`,
+      icon: UserIcon,
+      onClick: go('/more/account'),
+      dataSet: { testid: Handles.globalMenuAccount },
+    },
+    {
       id: 'settings',
       label: t`Settings`,
       icon: SettingsIcon,
@@ -84,29 +80,18 @@ function useGlobalMenuActions(
       dataSet: { testid: Handles.globalMenuSettings },
     },
     {
-      ...connectivityMenuAction({
-        label: t`Connectivity`,
-        status: props.connectivity,
-        statusLabel: connectivityStatusLabel(props.connectivity),
-        onClick: go('/more/server-status'),
-      }),
-      endsGroup: true,
-    },
-    {
-      id: 'account',
-      label: t`Account`,
-      icon: UserIcon,
-      onClick: go('/more/account'),
-      endsGroup: true,
-      dataSet: { testid: Handles.globalMenuAccount },
-    },
-    {
       id: 'sound',
-      label: t`Sound`,
-      subtitle: props.muted ? t`Muted` : t`On`,
+      label: props.muted ? t`Unmute sound effects` : t`Mute sound effects`,
       icon: props.muted ? VolumeXIcon : Volume2Icon,
-      onClick: go('/more/sound'),
+      onClick: () => props.onMutedChange(!props.muted),
+      dataSet: { testid: Handles.globalMenuSound },
     },
+    connectivityMenuAction({
+      label: t`Connection status`,
+      status: props.connectivity,
+      statusLabel: connectivityStatusLabel(props.connectivity),
+      onClick: go('/more/troubleshooting'),
+    }),
   ]);
 }
 
@@ -143,13 +128,7 @@ function useGlobalMenuHeader(
   });
 }
 
-/**
- * The global account menu, presentational: the account face as trigger, a
- * header naming
- * the person, and rows for Settings, Connectivity (with its
- * status), Account and Sound. It shows identity only — never a sign-in
- * state or a tier. `AppHeaderGlobalMenu` supplies identity and preferences.
- */
+/** The account face opens account navigation and device controls. */
 export function AppHeaderGlobalMenuView(
   props: AppHeaderGlobalMenuViewProps
 ): JSX.Element {

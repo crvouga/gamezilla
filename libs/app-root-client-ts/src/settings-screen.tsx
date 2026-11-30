@@ -18,6 +18,8 @@ import { type Accessor, createSignal, onCleanup } from 'solid-js';
 import { useOfflinePreference } from './offline-preference';
 import { SettingsScreenView } from './settings-screen-view';
 
+import { createConnectivity } from './use-connectivity';
+
 type Source<T> = { state(): T; subscribe(listener: () => void): () => void };
 
 /** Follows one part of bug reporting; `absent` where it is not running. */
@@ -38,8 +40,9 @@ function useBugReporting<T>(
 /** `/more`: wires `SettingsScreenView` to preferences and permissions. */
 export function SettingsScreen(): JSX.Element {
   const router = useRouter();
+  const connectivity = createConnectivity();
   const canViewBilling = useCan(PERMISSION.billingView);
-  const { muted } = useSoundsPreference();
+  const { muted, setMuted } = useSoundsPreference();
   const { offline, setOffline } = useOfflinePreference();
   const bugReports = bugReportsOf();
   const bugReport = useBugReporting(bugReports?.controller, null);
@@ -47,7 +50,9 @@ export function SettingsScreen(): JSX.Element {
   return (
     <SettingsScreenView
       muted={muted()}
+      onMutedChange={setMuted}
       offline={offline()}
+      connectivity={connectivity.status()}
       canViewBilling={canViewBilling()}
       version={APP_VERSION}
       bugReportsWaiting={bugReport()?.waiting ?? 0}

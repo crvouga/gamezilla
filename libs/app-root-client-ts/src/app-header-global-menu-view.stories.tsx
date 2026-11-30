@@ -31,6 +31,7 @@ const meta = {
     identity: STORY_SIGNED_IN_IDENTITY,
     connectivity: 'online',
     muted: false,
+    onMutedChange: fn(),
     onNavigate: fn(),
   },
 } satisfies Meta<typeof AppHeaderGlobalMenuView>;
@@ -43,7 +44,7 @@ async function openMenu(canvasElement: HTMLElement, status: string) {
   const trigger = await canvas.findByRole('button', { name: 'Account menu' });
   await userEvent.click(trigger);
   const connectivity = await canvas.findByRole('menuitem', {
-    name: `Connectivity ${status}`,
+    name: `Connection status ${status}`,
   });
   await expect(connectivity).toBeVisible();
 }
@@ -64,4 +65,17 @@ export const OpenWithoutIdentity: Story = {
     muted: true,
   },
   play: ({ canvasElement }) => openMenu(canvasElement, 'Sync issue'),
+};
+
+export const MuteSound: Story = {
+  play: async ({ args, canvasElement }) => {
+    await openMenu(canvasElement, 'Online');
+    const menu = within(canvasElement.ownerDocument.body);
+    const mute = await menu.findByRole('menuitem', {
+      name: 'Mute sound effects',
+    });
+    await userEvent.click(mute);
+    await expect(args.onMutedChange).toHaveBeenCalledWith(true);
+    await expect(args.onNavigate).not.toHaveBeenCalled();
+  },
 };

@@ -24,7 +24,6 @@ export const configureSounds = scenarioAction({
     const path = await handle.currentPath();
     const current = await readSoundsOn(s, actor);
     await Promise.resolve(openSettings.act(s, actor));
-    await ui.get(Handles.settingsSound).tap({ timeoutMs: 15_000 });
     if (current !== on)
       await ui.get(Handles.soundEffectsSwitch).tap({ timeoutMs: 15_000 });
     await s.session.waitForIdle();

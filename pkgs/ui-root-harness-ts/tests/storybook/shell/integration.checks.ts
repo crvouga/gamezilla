@@ -146,8 +146,10 @@ test('storybook integration: screens-space-home--host-choosing has exactly one r
 test('storybook integration: a stack route keeps its header without bottom tabs', async ({
   page,
 }) => {
-  await open(page, 'screens-settings-sound--on', 390);
-  await expect(page.getByRole('heading', { name: 'Sound' })).toBeVisible();
+  await open(page, 'screens-settings-index--default', 390);
+  await expect(
+    page.getByRole('switch', { name: 'Sound effects' })
+  ).toBeVisible();
   await expect(page.locator('[data-component="AppTabBar"]')).toHaveCount(0);
 });
 

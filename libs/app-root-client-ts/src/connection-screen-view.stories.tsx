@@ -11,7 +11,8 @@ const meta = {
   args: {
     cause: 'connected',
     lastSyncedAtMs: Date.UTC(2026, 10, 2, 18, 30),
-    version: '1.0.0',
+    perfEnabled: false,
+    onNavigate: fn(),
     onCheckAgain: fn(),
   },
 } satisfies Meta<typeof ConnectionScreenView>;
@@ -46,5 +47,13 @@ export const CheckAgain: Story = {
     const target = await canvas.findByRole('button', { name: 'Check again' });
     await userEvent.click(target);
     await expect(args.onCheckAgain).toHaveBeenCalledOnce();
+  },
+};
+
+export const OpenSync: Story = {
+  play: async ({ args, canvasElement }) => {
+    const sync = await within(canvasElement).findByText('Sync');
+    await userEvent.click(sync);
+    await expect(args.onNavigate).toHaveBeenCalledWith('/more/sync');
   },
 };

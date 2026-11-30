@@ -6,26 +6,10 @@
 import { actorUi, scenarioAction } from '@libs/harness-ts/actor-ui';
 import type { ProductHarness } from '@libs/harness-ts/harness';
 import { HARNESS_PRIMARY_SERVER_ID } from '@libs/harness-ts/server-nodes';
-import { openSettings, openTab } from '@libs/harness-ts/shell-actions';
+import { openTab } from '@libs/harness-ts/shell-actions';
 import { Handles } from '@libs/test-ids-shared-ts/handles';
 
-const WAIT_MS = 15_000;
 const TROUBLE_MS = 1_000;
-
-/** Settings → Sound, without changing the saved preference. */
-export const openSoundSettings = scenarioAction({
-  name: 'openSoundSettings',
-  act: async (s, actorId: string) => {
-    const ui = await actorUi(s, actorId);
-    if (await ui.get(Handles.soundEffectsSwitch).isVisible()) return;
-    await Promise.resolve(openSettings.act(s, actorId));
-    await ui.get(Handles.settingsSound).tap({ timeoutMs: WAIT_MS });
-    await ui
-      .get(Handles.soundEffectsSwitch)
-      .expect.visible({ timeoutMs: WAIT_MS });
-    await s.session.waitForIdle();
-  },
-});
 
 /** The app's machines fail and come back. The person is not moved. */
 export const runIntoTrouble = scenarioAction({

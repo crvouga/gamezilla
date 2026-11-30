@@ -12,6 +12,7 @@ export const Handles = {
   statusConnectionMissing: 'status-connection-missing',
   /** "Account" row inside the current-user avatar menu. */
   globalMenuAccount: 'global-menu-account',
+  globalMenuSound: 'global-menu-sound',
   /** "Settings" row inside the global menu (→ `/more`). */
   globalMenuSettings: 'global-menu-settings',
   /** "An update is needed" banner: the product no longer accepts this app. */
@@ -38,8 +39,6 @@ export const Handles = {
   /** Version row on the About screen. */
   aboutSecurityContact: 'about-security-contact',
   aboutVersion: 'about-version',
-  /** Settings' Troubleshooting disclosure; opening it shows Connection and the rest. */
-  settingsTroubleshooting: 'settings-troubleshooting',
   settingsReportBug: 'settings-report-bug',
   settingsShakeToReport: 'settings-shake-to-report',
   settingsShakeToReportSwitch: 'settings-shake-to-report-switch',

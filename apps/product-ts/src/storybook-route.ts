@@ -55,11 +55,9 @@ const TAB_ROUTES: Readonly<Record<string, string>> = {
 const STACK_ROUTES: Readonly<Record<string, string>> = {
   'screens-settings-index': '/more',
   'screens-settings-performance': '/more/performance',
-  'screens-settings-sound': '/more/sound',
   'screens-settings-about': '/more/about',
   'screens-settings-sync': '/more/sync',
-  'screens-settings-troubleshooting': '/more/troubleshooting',
-  'screens-settings-connection': '/more/server-status',
+  'screens-settings-connection': '/more/troubleshooting',
   'screens-settings-client-config': '/more/client-config',
   'screens-account': '/more/account',
   'screens-account-devices': '/more/account/devices',
