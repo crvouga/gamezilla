@@ -95,6 +95,10 @@ workspace writes its `/graphify` (Claude Code) / `$graphify` (Codex) skill
 - Never run `graphify hook install` or any Graphify git hook (no git hooks, below).
 - Exclusions live in [`.graphifyignore`](.graphifyignore).
 
+For infrastructure, review the generated map rather than reading every
+stack: `bun run infra:map`, then read `libs/infra-shared-ts/.cache/infra-map.html`
+([`README.md`](README.md#map)).
+
 ## Semantic code tools
 
 Serena gives agents language-server navigation and edits over MCP

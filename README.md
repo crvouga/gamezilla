@@ -378,7 +378,14 @@ flowchart TD
     hub -->|WebSocket /api/pubsub| device
 ```
 
-`bun run infra:map` writes `libs/infra-shared-ts/.cache/infra-map.html`. It opens on a **system overview**, one picture of everything: the GitHub Actions workflows and what each applies, releases, checks or destroys; the global stacks; and each environment from foundation through the Worker (its assets, Durable Objects, schedule and telemetry from `apps/product-ts/wrangler.toml`) and edge to the hostnames people reach. Below it are every stack, module and resource, the topology between them, and a logo and console link for each, per environment. It is evaluated from `libs/infra-shared-ts/tofu`, `policy/stateful.rego`, `.github/workflows`, the Worker's wrangler file and the `apply:`/`drift:` task table in `libs/infra-server-ts/package.json` alone (no credentials, state or network), so it cannot drift and the same sources produce the same bytes: `bun install` regenerates it, `libs/infra-shared-ts/tests/infra-map.test.ts` fails when a declared resource is missing from it or a resource type has no title, logo or console link (add the type to `src/infra-kinds-<provider>.ts`), and `tests/infra-system.test.ts` fails when a workflow's infra task, a stack or a Durable Object binding is missing from the overview.
+**Review the whole infrastructure at a glance in the generated map.** Every Release attaches the map of what it shipped as the `infra-map` artifact; to open the one for production:
+
+```sh
+gh run download "$(gh run list --workflow deploy.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')" --name infra-map --dir .cache/infra-map
+open .cache/infra-map/infra-map.html   # xdg-open on Linux
+```
+
+On a checkout (an agent, or to see a branch's changes), `bun run infra:map` writes the same page to `libs/infra-shared-ts/.cache/infra-map.html` in under a second. It opens on a **system overview**, one picture of everything: the GitHub Actions workflows and what each applies, releases, checks or destroys; the global stacks; and each environment from foundation through the Worker (its assets, Durable Objects, schedule and telemetry from `apps/product-ts/wrangler.toml`) and edge to the hostnames people reach. Below it are every stack, module and resource, the topology between them, and a logo and console link for each, per environment. It is evaluated from `libs/infra-shared-ts/tofu`, `policy/stateful.rego`, `.github/workflows`, the Worker's wrangler file and the `apply:`/`drift:` task table in `libs/infra-server-ts/package.json` alone (no credentials, state or network), so it cannot drift and the same sources produce the same bytes: `bun install` regenerates it, `libs/infra-shared-ts/tests/infra-map.test.ts` fails when a declared resource is missing from it or a resource type has no title, logo or console link (add the type to `src/infra-kinds-<provider>.ts`), and `tests/infra-system.test.ts` fails when a workflow's infra task, a stack or a Durable Object binding is missing from the overview.
 
 ### Global, once (bootstrap)
 
