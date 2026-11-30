@@ -203,9 +203,8 @@ function stageOf(address: string): number {
 
 function lookupReads(lookup: string): string {
   const block = ADOPTION.slice(ADOPTION.indexOf(`data "http" "${lookup}"`));
-  const credential = /Authorization\s*=\s*"?(?:Bearer \$\{)?([a-z_.[\]0-9]+)/.exec(
-    block
-  );
+  const credential =
+    /Authorization\s*=\s*"?(?:Bearer \$\{)?([a-z_.[\]0-9]+)/.exec(block);
   return credential?.[1] ?? '';
 }
 
@@ -233,7 +232,10 @@ test('each alerting stage adopts only what an earlier stage can read', () => {
       'module.alert_routing[0].grafana_oncall_integration.alerts',
     ],
   ] as const) {
-    const credential = lookupReads(lookup).replace(/\.(token|key|sm_access_token)$/, '');
+    const credential = lookupReads(lookup).replace(
+      /\.(token|key|sm_access_token)$/,
+      ''
+    );
     expect(credential).not.toBe('');
     expect(stageOf(credential)).toBeGreaterThanOrEqual(0);
     expect(stageOf(credential)).toBeLessThan(stageOf(adopts));

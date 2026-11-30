@@ -21,7 +21,8 @@ const ACCOUNT = 'grafana_cloud_stack_service_account.views';
 const TOKEN = 'grafana_cloud_stack_service_account_token.views';
 const VIEWS = 'module.observability_views[';
 /** The credential the account's lookup reads (`modules/observability`). */
-const MANAGEMENT = 'module.observability.grafana_cloud_access_policy_token.management';
+const MANAGEMENT =
+  'module.observability.grafana_cloud_access_policy_token.management';
 
 /** The variable each restore pass sets (`TF_VAR_grafana_restore`). */
 export type GrafanaRestorePass = 'account' | 'views';
