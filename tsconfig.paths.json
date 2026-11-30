@@ -111,7 +111,6 @@
       "@libs/moderation-shared-ts/*": ["./libs/moderation-shared-ts/src/*"],
       "@libs/profile-shared-ts/*": ["./libs/profile-shared-ts/src/*"],
       "@libs/pubsub-server-ts/*": ["./libs/pubsub-server-ts/src/*"],
-      "@libs/pubsub-shared-ts/*": ["./libs/pubsub-shared-ts/src/*"],
       "@libs/room-app-server-ts/*": ["./libs/room-app-server-ts/src/*"],
       "@libs/room-app-shared-ts/*": ["./libs/room-app-shared-ts/src/*"],
       "@libs/runtime-client-ts/*": ["./libs/runtime-client-ts/src/*"],

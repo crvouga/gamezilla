@@ -48,7 +48,7 @@ describe('secret adoption in env files', () => {
 describe('secret placeholders', () => {
   test('placeholders are values, not secret names', () => {
     const names = new Set([...secretNames.generated, ...secretNames.derived]);
-    for (const value of secretNames.placeholders) {
+    for (const value of secretNames.placeholders as readonly string[]) {
       expect(value.trim().length).toBeGreaterThan(0);
       expect(names.has(value)).toBe(false);
     }
