@@ -20,11 +20,12 @@ export function QuoridorBoardTools(props: {
     <StackHorizontal
       gap="xs"
       wrap
-      dataSet={{ testid: `${props.testId}-tools` }}
+      dataSet={{ testid: `${props.testId}-tools`, 'quoridor-tools': 'true' }}
     >
       <For keyed={false} each={props.actions}>
         {(action) => (
           <Button
+            size="sm"
             title={action().id === 'mode-move' ? t`Move` : action().label}
             aria-label={action().label}
             disabled={!action().enabled}
