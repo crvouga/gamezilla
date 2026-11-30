@@ -158,7 +158,7 @@ describe('the shell’s three states', () => {
     expect(mustQuery('[data-region="column"]')).toBe(before);
   });
 
-  test('C: a minimized space sets its pill into the app bar and takes it back', async () => {
+  test('C: a minimized space shows its return control below the app bar and takes it back', async () => {
     const user = userEvent.setup();
     const onOpen = mock();
     const [minimized, setMinimized] = createSignal(true);
@@ -171,7 +171,8 @@ describe('the shell’s three states', () => {
     const pill = screen.getByRole('button', {
       name: 'Return to Chess, your turn',
     });
-    expect(mustQuery('[data-component="AppBar"]').contains(pill)).toBe(true);
+    expect(mustQuery('[data-component="AppBar"]').contains(pill)).toBe(false);
+    expect(mustQuery('[data-region="header"]').contains(pill)).toBe(true);
     await user.click(pill);
     expect(onOpen).toHaveBeenCalledTimes(1);
     setMinimized(false);

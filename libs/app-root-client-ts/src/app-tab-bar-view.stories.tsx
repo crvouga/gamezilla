@@ -1,3 +1,4 @@
+import { LiveSpacePill } from '@pkgs/ui-root-client-ts/app-bar';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
 import { AppTabBarView } from './app-tab-bar-view';
@@ -68,4 +69,22 @@ export const SelectSearch: Story = {
     await userEvent.click(search);
     await expect(args.onSelect).toHaveBeenCalledWith(STORY_APP_TABS[1]);
   },
+};
+
+/** The running space stays above the phone navigation, with a separate hit area. */
+export const LiveSpace: Story = {
+  render: (args) => (
+    <AppTabBarView
+      {...args}
+      dock={
+        <LiveSpacePill
+          title="Chess"
+          detail="your turn"
+          label="Return to Chess, your turn"
+          placement="dock"
+          onOpen={fn()}
+        />
+      }
+    />
+  ),
 };
