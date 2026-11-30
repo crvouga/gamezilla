@@ -18,6 +18,7 @@ import {
   untrack,
 } from 'solid-js';
 import type { CrashCopyPhase } from './crash-copy-button';
+import { crashRecovery } from './crash-recovery';
 import { CrashScreenView, useCrashTitle } from './crash-screen-view';
 
 const COPIED_HOLD_MS = 2000;
@@ -111,6 +112,7 @@ export function CrashScreen(props: CrashScreenProps): JSX.Element {
     props.error.message.trim() || String(props.error);
   return (
     <CrashScreenView
+      recovery={crashRecovery(props.error)}
       message={message()}
       reference={traceId()}
       copyPhase={copier.phase()}

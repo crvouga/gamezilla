@@ -1,0 +1,4 @@
+{
+  "summary": "Health 46417970157 recorded Failed to fetch dynamically imported module: https://www.gamezilla.app/assets/space-BtVpUQ6M.js before Numberlink hostSpace timed out. The crash screen's primary Try again reran the same import URL, which cannot recover a removed release asset or a cached module failure. Recognized module download failures now offer a user-initiated document reload to fetch the current asset graph without clearing saved data or changing the route. The original fetch failure's network/deployment cause is unconfirmed.",
+  "regressionTest": "libs/app-root-client-ts/tests/deferred-route.test.tsx"
+}

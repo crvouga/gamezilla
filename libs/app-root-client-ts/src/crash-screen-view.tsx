@@ -23,6 +23,7 @@ import { CrashCopyButton, type CrashCopyPhase } from './crash-copy-button';
 const BUTTON_ICON_SIZE = 16;
 
 export type CrashScreenViewProps = {
+  readonly recovery: 'retry' | 'reload';
   /** What broke, in plain text (no stack). */
   readonly message: string;
   /** Telemetry reference people and the team can match, once reported. */
@@ -86,8 +87,18 @@ export function CrashScreenView(props: CrashScreenViewProps): JSX.Element {
         <ErrorState
           icon={CircleAlertIcon}
           title={title()}
-          body={t`This screen ran into a problem. Anything already saved on this device is kept. Try again, or go to Spaces.`}
-          retry={{ label: t`Try again`, onClick: () => props.onTryAgain() }}
+          body={
+            props.recovery === 'reload'
+              ? t`This screen could not be downloaded. Check your connection, then reload the app to get the current version. Anything already saved on this device is kept.`
+              : t`This screen ran into a problem. Anything already saved on this device is kept. Try again, or go to Spaces.`
+          }
+          retry={{
+            label: props.recovery === 'reload' ? t`Reload app` : t`Try again`,
+            onClick: () =>
+              props.recovery === 'reload'
+                ? props.onReload()
+                : props.onTryAgain(),
+          }}
           secondary={{
             label: t`Go to Spaces`,
             onClick: () => props.onGoToSpaces(),
@@ -102,13 +113,15 @@ export function CrashScreenView(props: CrashScreenViewProps): JSX.Element {
                 )}
               </Show>
               <StackHorizontal wrap align="start" gap="sm">
-                <Button
-                  title={t`Reload app`}
-                  intent="neutral"
-                  variant="ghost"
-                  startIcon={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
-                  onClick={() => props.onReload()}
-                />
+                <Show when={props.recovery === 'retry'}>
+                  <Button
+                    title={t`Reload app`}
+                    intent="neutral"
+                    variant="ghost"
+                    startIcon={<RefreshCwIcon size={BUTTON_ICON_SIZE} />}
+                    onClick={() => props.onReload()}
+                  />
+                </Show>
                 <CrashCopyButton
                   phase={props.copyPhase}
                   onCopy={props.onCopy}

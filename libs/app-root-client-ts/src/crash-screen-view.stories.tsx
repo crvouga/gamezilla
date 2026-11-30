@@ -9,6 +9,7 @@ const meta = {
   tags: ['autodocs'],
   parameters: { appRouter: true },
   args: {
+    recovery: 'retry',
     message:
       'useAuthModals: AuthModalsProvider missing — wrap with AppProviders',
     copyPhase: 'idle',
@@ -24,6 +25,25 @@ type Story = StoryObj<typeof meta>;
 
 /** A screen crashed before telemetry answered: recovery first, no reference. */
 export const Crashed: Story = {};
+
+/** A failed route download needs a fresh document, once connectivity returns. */
+export const ModuleDownloadFailed: Story = {
+  args: {
+    recovery: 'reload',
+    message:
+      'Failed to fetch dynamically imported module: /assets/space-BtVpUQ6M.js',
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.queryByRole('button', { name: 'Try again' })
+    ).toBeNull();
+    const reload = await canvas.findByRole('button', { name: 'Reload app' });
+    await userEvent.click(reload);
+    await expect(args.onReload).toHaveBeenCalledOnce();
+    await expect(args.onTryAgain).not.toHaveBeenCalled();
+  },
+};
 
 /** Telemetry reported the crash: its reference is shown and copied. */
 export const WithReference: Story = {
