@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { assertProperty } from '@pkgs/property-shared-ts/assert-property';
+import {
+  assertProperty,
+  propertyNumRuns,
+} from '@pkgs/property-shared-ts/assert-property';
 import fc from 'fast-check';
 import { openBrowserExample } from './browser-fixture';
 import type { BoardGeometry } from './geometry-read';
@@ -107,6 +110,11 @@ test('all centers still take input across the resizes reached at the Nightly dea
   );
 });
 
+// 60s was written for the default 40 cases. Nightly runs 200, five times the
+// resizes at the same cost each, so the timeout scales with the case count
+// (owner decision on the Verify Nightly gate, run 46422001268).
+const RESIZE_PROPERTY_TIMEOUT_MS = (60_000 * propertyNumRuns()) / 40;
+
 test('generated fractional resize sequences preserve square tiling, centered pieces and actual input mapping', async () => {
   await assertProperty(
     'browser-fractional-resize',
@@ -125,4 +133,4 @@ test('generated fractional resize sequences preserve square tiling, centered pie
       checkResizes
     )
   );
-}, 60_000);
+}, RESIZE_PROPERTY_TIMEOUT_MS);
