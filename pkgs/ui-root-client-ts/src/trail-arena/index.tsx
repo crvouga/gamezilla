@@ -266,6 +266,7 @@ function ArenaField(props: { board: TrailArenaProps; arenaId: string }) {
             frame, with no second card around them. */}
       <rect
         class={styles['ground']}
+        fill={`url(#${props.arenaId}-deck)`}
         x={-ground()}
         y={-ground()}
         width={props.board.width + 2 * ground()}
