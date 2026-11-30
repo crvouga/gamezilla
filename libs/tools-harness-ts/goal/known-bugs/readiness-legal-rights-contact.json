@@ -1,0 +1,4 @@
+{
+  "summary": "The readiness gate treated a published privacy or terms notice inviting legal rights inquiries as a support desk dependency, preventing hosted diagnostics from reaching their checks.",
+  "regressionTest": "libs/tools-harness-ts/scripts/self-service-readiness.test.ts"
+}
