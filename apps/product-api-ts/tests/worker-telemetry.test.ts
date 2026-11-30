@@ -20,8 +20,6 @@ test('a deployed Worker sends spans and logs to its collector, and its runtime m
   expect(collector(deployed, ` ${TRACES_URL} `)).toBe(TRACES_URL);
   expect(localMetricsCollector(deployed, METRICS_URL)).toBeUndefined();
   expect(localMetricsCollector({}, ` ${METRICS_URL} `)).toBe(METRICS_URL);
-  expect(collector({ OBSERVABILITY_ENABLED: '0' }, TRACES_URL)).toBe(
-    undefined
-  );
+  expect(collector({ OBSERVABILITY_ENABLED: '0' }, TRACES_URL)).toBe(undefined);
   expect(collector({}, '  ')).toBeUndefined();
 });
