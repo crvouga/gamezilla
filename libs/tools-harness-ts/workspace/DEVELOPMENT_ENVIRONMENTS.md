@@ -55,7 +55,7 @@ node_modules, generated catalogs, build output and caches stay checkout-local.
 The workspace launcher passes `--keep-data` to preserve local state on restart.
 Do not pass `--idp-state-path` pointing into another workspace. Direct `bun dev`
 keeps its existing fresh-state semantics. Optional LGTM Docker and standalone
-EMQX/wrangler workflows have separate shared-port constraints; they are not needed
+wrangler workflows have separate shared-port constraints; they are not needed
 for this launcher. Do not run concurrent native simulator sessions without their
 own device allocation.
 

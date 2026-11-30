@@ -12,7 +12,7 @@ import type { ServerEnv } from '@libs/app-root-shared-ts/server-env';
 import { wrapSqlClientForObservability } from '@libs/app-root-shared-ts/wrap-sql-client';
 import { assertNonProdDatabaseUrl } from '@libs/db-shared-ts/database-url-policy';
 import { appPostgresDbScope } from '@libs/db-shared-ts/scope';
-import { HttpPubSubFromSecretStore } from '@libs/pubsub-server-ts/create-http-pubsub-from-secret-store';
+import { serverPubSub } from '@libs/pubsub-server-ts/server-pubsub';
 import type { Clock } from '@pkgs/clock-shared-ts/types';
 import type { HttpClient } from '@pkgs/http-client-shared-ts/types';
 import type { ConflictBackoff } from '@pkgs/sql-client-root-shared-ts/conflict-retry';
@@ -66,12 +66,7 @@ export async function drainOutboxOnCron(
     // Rounds overlap when one outlasts the schedule; the later one stands down.
     return await runScheduledOutboxRound({
       ...ports.consumers,
-      pubsub:
-        (await new HttpPubSubFromSecretStore(
-          secretStore,
-          clock.now,
-          http
-        ).get()) ?? null,
+      pubsub: serverPubSub() ?? null,
       objectStore: await createApiObjectStore(secretStore, {
         secretsEnv,
         now: clock.now,

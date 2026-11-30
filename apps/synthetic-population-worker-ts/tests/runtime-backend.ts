@@ -15,10 +15,19 @@ import { APP_COMPOSITION } from '@libs/runtime-harness-ts/app-composition';
 import { SyntheticPopulationAdministration } from '@libs/synthetic-population-server-ts/synthetic-population-administration';
 import { SyntheticPopulationRepository } from '@libs/synthetic-population-server-ts/synthetic-population-repository';
 import { realTimeRuntime } from '@pkgs/harness-root-shared-ts/real-time-runtime';
-import type { ClientTransport } from '@pkgs/room-root-shared-ts/transport';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { lostMoveAcknowledgement } from './lost-acknowledgement';
-import { runtimePubSub } from './runtime-pubsub';
+import {
+  PUBSUB_UPGRADE_HEADER,
+  type PubSubSocket,
+  runtimePubSub,
+} from './runtime-pubsub';
+
+type BackendSocket = HarnessRoomSocket | PubSubSocket;
+
+function isUpgrade(request: Request): boolean {
+  return request.headers.get('upgrade')?.toLowerCase() === 'websocket';
+}
 
 export async function runtimeBackend(desired: number) {
   const cleanup = new AsyncDisposableStack();
@@ -48,43 +57,61 @@ async function openRuntimeBackend(
   let bridge: ReturnType<typeof localhostRoomBridge> | null = null;
   let serve: (
     request: Request,
-    upgrade: (transport: ClientTransport) => boolean
+    upgrade: (data: BackendSocket) => boolean
   ) => Promise<Response | undefined> = async () =>
     new Response('The backend is starting', { status: 503 });
   const services = new AsyncDisposableStack();
   cleanup.defer(() => services.disposeAsync());
-  const server = Bun.serve<HarnessRoomSocket>({
+  const messaging = runtimePubSub(wall);
+  services.defer(() => messaging.close());
+  const rooms = harnessRoomSocketHandlers({
+    close: (transport) => bridge?.close(transport),
+  });
+  const server = Bun.serve<BackendSocket>({
     port: 0,
     hostname: '127.0.0.1',
     fetch: (request, listener) =>
-      serve(request, (transport) =>
-        listener.upgrade(request, { data: { transport } })
-      ),
-    websocket: harnessRoomSocketHandlers({
-      close: (transport) => bridge?.close(transport),
-    }),
+      serve(request, (data) => listener.upgrade(request, { data })),
+    websocket: {
+      open: (ws) =>
+        'pubsub' in ws.data
+          ? messaging.host.open(ws.data.pubsub, ws)
+          : rooms.open?.(ws as Bun.ServerWebSocket<HarnessRoomSocket>),
+      message: (ws, message) =>
+        'pubsub' in ws.data
+          ? messaging.host.message(ws.data.pubsub, String(message), ws)
+          : rooms.message(
+              ws as Bun.ServerWebSocket<HarnessRoomSocket>,
+              message
+            ),
+      close: (ws, code, reason) =>
+        'pubsub' in ws.data
+          ? messaging.host.close(ws.data.pubsub)
+          : rooms.close?.(
+              ws as Bun.ServerWebSocket<HarnessRoomSocket>,
+              code,
+              reason
+            ),
+    },
   });
   // Drain admitted HTTP work while its harness and broker are still alive.
   cleanup.defer(() => {
     bridge?.dispose();
     return server.stop();
   });
-  const messaging = await runtimePubSub(wall);
-  services.defer(() => messaging.close());
   const harness = await createHarness(session, {
     composition: APP_COMPOSITION,
     serverEvents: messaging.events,
     secretValues: {
       POPULATION_WORKER_TOKEN: token,
       WEB_CLIENT_ORIGIN: server.url.origin,
-      EMQX_WSS_URL: messaging.url,
-      EMQX_JWT_SECRET: wall.createId(),
     },
   });
   services.defer(() => harness.dispose());
   await harness.spawnServer();
   bridge = localhostRoomBridge(harness);
   harness.setRoomNamespace(bridge.namespace);
+  harness.setPubSubNamespace(messaging.host.namespace);
   const ports = { ...session.ports, notify: async () => undefined };
   const repository = new SyntheticPopulationRepository(
     harness.serverSql.sqlClient,
@@ -120,13 +147,24 @@ async function openRuntimeBackend(
     return acknowledgement.disrupt(move, response);
   };
   const roomBridge = bridge;
-  serve = (request, upgrade) =>
-    forwardHarnessRoomRequest(request, {
+  serve = async (request, upgrade) => {
+    if (new URL(request.url).pathname === '/api/pubsub' && isUpgrade(request)) {
+      const ticket = wall.createId();
+      const headers = new Headers(request.headers);
+      headers.set(PUBSUB_UPGRADE_HEADER, ticket);
+      const response = await forward(new Request(request, { headers }));
+      const pubsub = messaging.host.takeUpgrade(ticket);
+      if (response.status !== 101 || pubsub === undefined) return response;
+      if (upgrade({ pubsub })) return undefined;
+      return new Response('Live-update upgrade failed', { status: 500 });
+    }
+    return forwardHarnessRoomRequest(request, {
       bridge: roomBridge,
       createId: wall.createId,
       forward,
-      upgrade,
+      upgrade: (transport) => upgrade({ transport }),
     });
+  };
   const rpc = createWorkerRpc(server.url.origin, token, wall.http);
   return {
     origin: server.url.origin,

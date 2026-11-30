@@ -93,10 +93,9 @@ variable "cloudflare" {
 
 variable "hosts" {
   type = object({
-    apex   = string
-    web    = string
-    api    = string
-    broker = string
+    apex = string
+    web  = string
+    api  = string
     # The OAuth callback host registered with Google (production only).
     auth = optional(string)
   })

@@ -210,12 +210,6 @@ describe('infrastructure map model', () => {
       f.edges.some((e) => e.from === from && e.to === to);
     expect(
       has(
-        'module.pubsub.aws_iam_role.authorizer',
-        'module.pubsub.aws_lambda_function.authorizer'
-      )
-    ).toBe(true);
-    expect(
-      has(
         'module.database.planetscale_postgres_branch_role.migrate',
         'module.secrets.infisical_secret.managed'
       )

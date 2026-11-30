@@ -52,6 +52,10 @@ retired := {
 	# from the production mass-delete brake. The app's S3 token stays managed.
 	"module.report_access.cloudflare_account_token.read",
 	"module.report_access.cloudflare_account_token.write",
+	# The retired live-update broker's token secret: tokens are no longer
+	# minted. Live updates run on the Worker's pub/sub hub, which uses the
+	# session itself. Deleting it loses no data.
+	"module.secrets.random_password.generated_value[\"EMQX_JWT_SECRET\"]",
 	# Sealed the Synthetic Users' sign-in secrets. They sign in with emailed
 	# links now, and nothing is sealed for them. Deleting it loses no data.
 	"module.secrets.random_password.generated_value[\"POPULATION_CREDENTIAL_SECRET\"]",
@@ -65,6 +69,20 @@ retired := {
 	"module.database.planetscale_neki_role.migrate",
 	"module.database.planetscale_neki_role.app",
 	"module.database.planetscale_neki_role.obs_read",
+}
+
+# Modules retired whole: every address under one may be deleted, and the
+# deletion is not read as a truncated plan. The AWS IoT broker (authorizer,
+# certificate, domain configuration, publisher key and its DNS records) held
+# no data; live updates run on the Worker's pub/sub hub. Drop the entry once
+# every environment has applied without it.
+retired_modules := {"module.pubsub"}
+
+retired_address(rc) if rc.address in retired
+
+retired_address(rc) if {
+	some module in retired_modules
+	startswith(rc.address, concat("", [module, "."]))
 }
 
 # The restore drill's branch is a disposable copy: it is restored from a
@@ -97,7 +115,7 @@ deny contains msg if {
 	some rc in managed_changes
 	deletes(rc)
 	not rc.type in deletable
-	not rc.address in retired
+	not retired_address(rc)
 	not drill_copy(rc)
 	msg := sprintf(
 		"%s: refusing to %s a %s — it may hold data. Use a `removed { lifecycle { destroy = false } }` block to stop managing it.",
@@ -122,7 +140,7 @@ deny contains msg if {
 	some type in {rc.type | some rc in managed_changes}
 
 	# Retired addresses are an intentional one-off delete, not a truncated plan.
-	instances := [rc | some rc in managed_changes; rc.type == type; not rc.address in retired]
+	instances := [rc | some rc in managed_changes; rc.type == type; not retired_address(rc)]
 	removed := [rc | some rc in instances; drops(rc)]
 	count(removed) >= 2
 	count(removed) * 2 > count(instances)

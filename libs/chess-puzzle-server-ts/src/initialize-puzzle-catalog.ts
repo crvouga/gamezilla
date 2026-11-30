@@ -17,7 +17,8 @@ export type PuzzleCatalogPorts = {
   readonly clock: Clock;
   readonly createId: CreateId;
   readonly logger: Logger;
-  readonly pubsub: PubSub;
+  /** Null from a release script, which cannot reach the live-update hub. */
+  readonly pubsub: PubSub | null;
 };
 
 /** Deploy reference data only into a catalog that has never held puzzles. */

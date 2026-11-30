@@ -72,7 +72,6 @@ describe('resolved OpenTofu var files', () => {
         apex: brandHost('dev'),
         web: brandHost('www-dev'),
         api: brandHost('api-dev'),
-        broker: brandHost('emqx-dev'),
       },
     });
   });
@@ -88,7 +87,6 @@ describe('resolved OpenTofu var files', () => {
         apex: brandHost(),
         web: brandHost('www'),
         api: apiHost(),
-        broker: brandHost('emqx'),
         auth: brandHost('auth'),
       },
       imports: {

@@ -115,10 +115,9 @@ variable "cloudflare" {
 
 variable "hosts" {
   type = object({
-    apex   = string
-    web    = string
-    api    = string
-    broker = string
+    apex = string
+    web  = string
+    api  = string
   })
 }
 
@@ -138,9 +137,8 @@ variable "secrets" {
 variable "imports" {
   type = object({
     foundation = optional(object({
-      r2_bucket  = optional(string)
-      broker_dns = optional(string)
-      secrets    = optional(list(string), [])
+      r2_bucket = optional(string)
+      secrets   = optional(list(string), [])
     }), {})
     edge = optional(any)
   })

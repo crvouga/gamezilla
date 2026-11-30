@@ -49,8 +49,6 @@ describe('stack plan', () => {
       ports.postgres,
       ports.openAi,
       ports.s3,
-      ports.mqtt,
-      ports.mqttWs,
       ...Object.values(ports.observability),
       ...ports.apiNodes,
       ...ports.population,
@@ -72,7 +70,7 @@ describe('stack plan', () => {
     const root = repoRoot();
     const written = await createStackPlan(
       root,
-      parseStackOptions(['--instance', 'alpha', '--no-mqtt'])
+      parseStackOptions(['--instance', 'alpha', '--no-s3'])
     );
     expect(readPlan(root, 'alpha')).toEqual(written);
     expect(() => readPlan(root, 'beta')).toThrow('dev:prepare');
@@ -113,9 +111,9 @@ describe('stack services', () => {
   });
 
   test('a service the options turn off is known to be absent', async () => {
-    const planned = await plan(['--no-mqtt']);
-    publishOff(planned, 'mqtt');
-    expect(await awaitService(planned, 'mqtt')).toBeNull();
+    const planned = await plan(['--no-s3']);
+    publishOff(planned, 's3');
+    expect(await awaitService(planned, 's3')).toBeNull();
   });
 
   test('a dependent fails with the reason its service could not start', async () => {
