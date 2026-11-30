@@ -94,7 +94,7 @@ function AppFrameCompact(props: AppFrameProps): JSX.Element {
  *   (`useSetAppFrameHeader(false)` plus the shell's own bar), so a game
  *   board keeps the window's full height.
  * - **C: a space is minimized.** The app bar returns with the space's
- *   `LiveSpacePill` in it (on a phone the pill docks above the tab bar).
+ *   `LiveSpacePill` below it (on a phone the pill docks above the tab bar).
  *
  * Regions (`data-region` on each box AppFrame draws):
  *

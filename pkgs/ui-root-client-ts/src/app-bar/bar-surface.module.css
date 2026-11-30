@@ -126,7 +126,7 @@
   flex: none;
 }
 
-/* The live pill and the account, at the bar's trailing edge. */
+/* The account stays at the bar’s trailing edge. */
 .appBarEnd {
   display: flex;
   align-items: center;
@@ -139,8 +139,8 @@
 .appBarLive {
   display: flex;
   justify-content: flex-end;
-  flex: 0 1 auto;
   min-width: 0;
+  padding-block-start: var(--ui-space-md);
 }
 
 .appBarAccount {
