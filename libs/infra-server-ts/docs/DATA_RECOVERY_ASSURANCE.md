@@ -7,7 +7,7 @@ is intentionally unchanged; this package owns the addendum.
 
 ## Current provider evidence
 
-[Infra run 46390362317](https://github.com/crvouga/gamezilla/actions/runs/46390362317)
+Infra run `46390362317`
 succeeded on 2026-11-30. Its Restore drill job started at 09:27:59 UTC and
 completed at 09:32:06 UTC. The logs show 78 restored tables, 23,846 account
 rows, 20,978 profile rows and 2,000 puzzle catalog rows. The check and removal
