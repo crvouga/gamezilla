@@ -46,12 +46,6 @@ export type AppHeaderGlobalMenuViewProps = {
   readonly muted: boolean;
   /** Open the row's screen. */
   readonly onNavigate: (href: string) => void;
-  /**
-   * The wide sidebar's foot: the person's name beside their face, so the
-   * trigger reads as who is signed in rather than a second Profile row.
-   * The top bars keep the face alone.
-   */
-  readonly showName?: boolean | undefined;
 };
 
 /**
@@ -149,17 +143,9 @@ function useGlobalMenuHeader(
   });
 }
 
-/** The name shown beside the face, when asked for and known. */
-function shownName(props: AppHeaderGlobalMenuViewProps): string | null {
-  const name = props.identity.usernameLabel;
-  return props.showName === true && name !== null && name.length > 0
-    ? name
-    : null;
-}
-
 /**
- * The global account menu, presentational: the account face as trigger
- * (with the person's name beside it in the wide sidebar), a header naming
+ * The global account menu, presentational: the account face as trigger, a
+ * header naming
  * the person, and rows for Settings, Connectivity (with its
  * status), Account and Sound. It shows identity only — never a sign-in
  * state or a tier. `AppHeaderGlobalMenu` supplies identity and preferences.
@@ -171,30 +157,17 @@ export function AppHeaderGlobalMenuView(
   const actions = useGlobalMenuActions(props);
   const header = useGlobalMenuHeader(props);
   const face = createMemo(() =>
-    accountFace(
-      props.identity,
-      props.showName ? HEADER_AVATAR_SIZE : TRIGGER_AVATAR_SIZE
-    )
+    accountFace(props.identity, TRIGGER_AVATAR_SIZE)
   );
-  const name = (): string | null => shownName(props);
-  // A shown name is part of what the trigger is called (WCAG 2.5.3).
-  const label = (): string => {
-    const shown = name();
-    return shown === null ? t`Account menu` : t`${shown}, account menu`;
-  };
-  // The sidebar's foot opens upward, from the trigger's left edge; the top
-  // bars open downward, from their right edge.
-  const placement = (): 'top-start' | 'bottom-end' =>
-    props.showName === true ? 'top-start' : 'bottom-end';
+  // The app bar's account opens downward, from its right edge.
   return (
     <OverflowMenuButton
-      placement={placement()}
-      tooltipPlacement={placement()}
+      placement="bottom-end"
+      tooltipPlacement="bottom-end"
       actions={actions()}
       header={header()}
       trigger={face()}
-      label={props.showName ? (name() ?? t`Account`) : undefined}
-      aria-label={label()}
+      aria-label={t`Account menu`}
       dataSet={{ testid: Handles.statusCurrentUser }}
     />
   );

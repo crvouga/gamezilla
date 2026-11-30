@@ -15,6 +15,7 @@ import type { ProductHarness } from '@libs/harness-ts/harness';
 import { actorLocalSql } from '@libs/harness-ts/identity';
 import { writeServerFixture } from '@libs/harness-ts/write-server-fixture';
 import {
+  liveSpacePillShown,
   ownSpaceCard,
   showSpacesTab,
   waitActiveSpace,
@@ -127,7 +128,7 @@ async function stepTowardStats(
     await ui.get(Handles.gameMenu(gameId)).tap({ timeoutMs: WAIT_MS });
   } else if (await spaceBarShown(ui)) {
     // In a space whose game choice is still coming up: wait for it.
-  } else if (await ui.get(Handles.spaceMiniplayer).isVisible()) {
+  } else if (await liveSpacePillShown(s, actorId)) {
     const card = await ownSpaceCard(s, actorId);
     if (card !== null) await ui.get(card).tap({ timeoutMs: WAIT_MS });
   } else if (await ui.get(Handles.navBack).isVisible()) {

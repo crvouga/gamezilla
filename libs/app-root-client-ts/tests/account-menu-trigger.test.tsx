@@ -1,5 +1,5 @@
 /** @jsxImportSource @solidjs/web */
-/** The account menu at the foot of the wide sidebar names who is signed in. */
+/** The account menu in the app bar: the face alone, named as the menu. */
 
 import { afterEach, expect, test } from 'bun:test';
 import { AppHeaderGlobalMenuView } from '@libs/app-root-client-ts/app-header-global-menu-view';
@@ -10,38 +10,22 @@ import { renderChrome } from './render-chrome';
 
 afterEach(cleanup);
 
-const AVERY = {
-  usernameLabel: '@avery',
-  email: 'avery@example.test',
-  avatar: null,
-};
-
-function mountMenu(showName: boolean): void {
+test('in the app bar the trigger is the face alone, named as the account menu', () => {
   renderChrome(() => (
     <AppHeaderGlobalMenuView
-      identity={AVERY}
+      identity={{
+        usernameLabel: '@avery',
+        email: 'avery@example.test',
+        avatar: null,
+      }}
       connectivity="online"
       muted={false}
       onNavigate={() => undefined}
-      showName={showName}
     />
   ));
-}
-
-// regression: sidebar-account-face-anonymous
-test('in the sidebar the trigger shows the name and is named by it', () => {
-  mountMenu(true);
-  expect(screen.getByText('@avery')).toBeTruthy();
-  expect(
-    screen.getByRole('button', { name: '@avery, account menu' })
-  ).toBeTruthy();
+  expect(screen.queryByText('@avery')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();
   expect(auditTree(document.body, [labelInName]).map(formatFailure)).toEqual(
     []
   );
-});
-
-test('in a top bar the trigger stays the face alone', () => {
-  mountMenu(false);
-  expect(screen.queryByText('@avery')).toBeNull();
-  expect(screen.getByRole('button', { name: 'Account menu' })).toBeTruthy();
 });

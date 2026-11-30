@@ -1,47 +1,51 @@
 /** @jsxImportSource @solidjs/web */
 /**
- * Wide navigation composition: logo, tab rows and the global menu, as the
- * sidebar (`AppFrame` `rail`); ignored on compact layouts.
+ * The app bar wired to the router and the composed subs' tabs, and the
+ * bell a space's bar shows in its place.
  */
 
-import {
-  useAppFrameGlobalStatus,
-  useAppFrameGlobalTrailing,
-} from '@pkgs/ui-root-client-ts/app-frame-chrome';
 import { usePathname, useRouter } from '@pkgs/ui-root-client-ts/app-router';
+import { IconButton } from '@pkgs/ui-root-client-ts/icon-button';
 import type { JSX } from '@solidjs/web';
-import { AppHeaderGlobalMenu } from './app-header-global-menu';
-import { AppHeaderIslandView } from './app-header-island-view';
+import { createMemo, For } from 'solid-js';
+import { AppBarView } from './app-bar-view';
 import { useAppTabs } from './app-tabs';
 
-/**
- * Wires `AppHeaderIslandView` to the router, the tabs and the global menu;
- * in the sidebar the global menu names the person beside their face.
- */
-export function AppHeaderIslandHost(props: {
-  readonly orientation?: 'horizontal' | 'vertical' | undefined;
-}): JSX.Element {
+/** `AppBarView` over the router, the tabs and the frame's account menu. */
+export function AppBarHost(): JSX.Element {
   const router = useRouter();
   const pathname = usePathname();
   const tabs = useAppTabs();
-  const trailing = useAppFrameGlobalTrailing();
-  const status = useAppFrameGlobalStatus();
   return (
-    <AppHeaderIslandView
+    <AppBarView
       tabs={tabs()}
       pathname={pathname()}
       onSelect={(tab) => router.push(tab.href)}
-      trailing={
-        props.orientation === 'vertical' ? (
-          <>
-            {status()}
-            <AppHeaderGlobalMenu showName />
-          </>
-        ) : (
-          trailing()
-        )
-      }
-      orientation={props.orientation}
     />
+  );
+}
+
+/**
+ * The destinations a sub keeps in sight inside a space (the notifications
+ * bell and its unread badge), as icon buttons for the `SpaceBar`.
+ */
+export function SpaceBarDestinations(): JSX.Element {
+  const router = useRouter();
+  const tabs = useAppTabs();
+  const shown = createMemo(() => tabs().filter((tab) => tab.showInSpaceBar));
+  return (
+    <For each={shown()}>
+      {(tab) => (
+        <IconButton
+          label={tab.label}
+          size={44}
+          tooltip="default"
+          onClick={() => router.push(tab.href)}
+          dataSet={{ testid: `${tab.testID}-space-bar` }}
+        >
+          <tab.Icon size={24} color="icon" />
+        </IconButton>
+      )}
+    </For>
   );
 }

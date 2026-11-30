@@ -17,9 +17,7 @@ import { AppHeaderGlobalMenuView } from './app-header-global-menu-view';
 import { createConnectivity } from './use-connectivity';
 
 /** Wires `AppHeaderGlobalMenuView` to identity, connectivity and preferences. */
-export function AppHeaderGlobalMenu(props: {
-  readonly showName?: boolean;
-}): JSX.Element {
+export function AppHeaderGlobalMenu(): JSX.Element {
   const router = useRouter();
   const connectivity = createConnectivity();
   const menuIdentity = useGlobalMenuIdentity();
@@ -30,7 +28,6 @@ export function AppHeaderGlobalMenu(props: {
       connectivity={connectivity.status()}
       muted={muted()}
       onNavigate={(href) => router.push(href)}
-      showName={props.showName}
     />
   );
 }

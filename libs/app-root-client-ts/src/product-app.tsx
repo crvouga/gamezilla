@@ -24,8 +24,8 @@ import { StackHorizontal } from '@pkgs/ui-root-client-ts/stack';
 import { useNavigate } from '@solidjs/router';
 import type { JSX } from '@solidjs/web';
 import { Loading, onSettled, Show } from 'solid-js';
+import { AppBarHost, SpaceBarDestinations } from './app-bar-host';
 import { AppHeaderGlobalMenu } from './app-header-global-menu';
-import { AppHeaderIslandHost } from './app-header-island';
 import { AppProvidersOuter, AppProvidersSession } from './app-providers';
 import { useAppSubs } from './app-subs-context';
 import { AppThemeProvider } from './app-theme-provider';
@@ -114,6 +114,7 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
                   <subs.Chrome>
                     <AppFrameChromeProvider
                       globalStatus={<AppStatus />}
+                      notifications={<SpaceBarDestinations />}
                       globalTrailing={
                         <StackHorizontal align="center" gap="sm">
                           <AppStatus />
@@ -121,9 +122,7 @@ export function ProductApp(props: ProductAppProps): JSX.Element {
                         </StackHorizontal>
                       }
                     >
-                      <AppFrame
-                        rail={<AppHeaderIslandHost orientation="vertical" />}
-                      >
+                      <AppFrame header={<AppBarHost />}>
                         <AppProvidersSession>
                           {/* Lazy routes load their chunk behind one loading state. */}
                           <Loading fallback={<BootLoadingShell />}>
