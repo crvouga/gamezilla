@@ -21,13 +21,15 @@ import {
 import { backupState } from './state-backup';
 import { conftest, fail, spawnTool, tofu, tofuInit } from './tofu-process';
 
-function stackRetirements(paths: TofuPaths, target: Target) {
+/** The sources of the stack's `retired-*.tf` files. */
+export function stackRetirementSources(
+  paths: TofuPaths,
+  target: Target
+): readonly string[] {
   const dir = stackDir(paths, target.stack);
-  return retiredAddresses(
-    readdirSync(dir)
-      .filter((file) => RETIREMENT_FILE.test(file))
-      .map((file) => readFileSync(join(dir, file), 'utf8'))
-  );
+  return readdirSync(dir)
+    .filter((file) => RETIREMENT_FILE.test(file))
+    .map((file) => readFileSync(join(dir, file), 'utf8'));
 }
 
 /**
@@ -44,7 +46,7 @@ export async function applyRetirements(input: {
   apply: boolean;
 }): Promise<'retired' | 'pending'> {
   const { paths, target, env } = input;
-  const addresses = stackRetirements(paths, target);
+  const addresses = retiredAddresses(stackRetirementSources(paths, target));
   if (addresses.length === 0) return 'retired';
   if ((await tofuInit(initArgs(paths, target), env)) !== 0)
     fail('retirement: tofu init failed');

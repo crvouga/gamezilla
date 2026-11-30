@@ -28,6 +28,23 @@ export function retiredAddresses(
   ];
 }
 
+const MOVED_FROM = /^moved\s*\{\s*\n\s*from\s*=\s*(\S+)\s*$/gm;
+
+/**
+ * The `from` address of every `moved` block. Unlike a `removed` source, it
+ * still names configuration: targeting it plans what that configuration
+ * depends on, and configures those providers.
+ */
+export function movedSources(sources: readonly string[]): readonly string[] {
+  return [
+    ...new Set(
+      sources.flatMap((source) =>
+        [...source.matchAll(MOVED_FROM)].map((match) => match[1] ?? '')
+      )
+    ),
+  ];
+}
+
 /** Read-only state and plan options as for any plan; never refreshes. */
 export function retirementPlanArgs(
   paths: TofuPaths,

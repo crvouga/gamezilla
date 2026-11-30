@@ -52,18 +52,36 @@ export function repositoryPolicyEnvironment(
   return result;
 }
 
+function inScope(address: string): boolean {
+  return REPOSITORY_POLICY_TARGETS.some(
+    (target) => address === target || address.startsWith(`${target}[`)
+  );
+}
+
+/**
+ * This scope applies bootstrap's retirements first, with the same GitHub-only
+ * credentials. A `moved` source outside the scope's targets would pull its
+ * configuration's dependencies, and their providers, into that plan.
+ */
+export function repositoryPolicyRetirementDenials(
+  movedFrom: readonly string[]
+): readonly string[] {
+  return movedFrom
+    .filter((address) => !inScope(address))
+    .map(
+      (address) =>
+        `${address}: repository policy cannot retire a move outside its GitHub-only scope`
+    );
+}
+
 /** Targeting is not a security boundary: independently inspect the saved plan. */
 export function repositoryPolicyDenials(plan: PlanJson): readonly string[] {
   return (plan.resource_changes ?? []).flatMap((resource) => {
     if (resource.mode !== 'managed') return [];
     const actions = resource.change.actions;
     if (actions.length === 1 && actions[0] === 'no-op') return [];
-    const inScope = REPOSITORY_POLICY_TARGETS.some(
-      (target) =>
-        resource.address === target || resource.address.startsWith(`${target}[`)
-    );
     if (
-      inScope &&
+      inScope(resource.address) &&
       actions.length === 1 &&
       ['create', 'update'].includes(actions[0] ?? '')
     )

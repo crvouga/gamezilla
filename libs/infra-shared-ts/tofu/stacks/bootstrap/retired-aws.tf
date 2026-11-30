@@ -27,28 +27,9 @@ removed {
 }
 
 # The Actions variables that published the role ARNs, and the switch that
-# waited on the read-only role. No workflow reads them: delete them. OpenTofu
-# moves each out of the repository module first (a `removed` block cannot
-# name one `for_each` instance).
-
-moved {
-  from = module.repository.github_actions_variable.this["AWS_ROLE_ARN"]
-  to   = github_actions_variable.retired_aws["AWS_ROLE_ARN"]
-}
-
-moved {
-  from = module.repository.github_actions_variable.this["AWS_HEALTH_ROLE_ARN"]
-  to   = github_actions_variable.retired_aws["AWS_HEALTH_ROLE_ARN"]
-}
-
-moved {
-  from = module.repository.github_actions_variable.this["INFRA_PLAN_ON_PULL_REQUEST"]
-  to   = github_actions_variable.retired_aws["INFRA_PLAN_ON_PULL_REQUEST"]
-}
-
-removed {
-  from = github_actions_variable.retired_aws
-  lifecycle {
-    destroy = true
-  }
-}
+# waited on the read-only role, are out of the repository module's
+# variables: a person's bootstrap apply deletes them. They are not retired
+# here. Infra's Repository policy job applies this file in a GitHub-only
+# graph, and moving one out of `module.repository.github_actions_variable.this`
+# would target that resource, whose configuration depends on the Infisical
+# CI identity.
