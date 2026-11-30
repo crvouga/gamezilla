@@ -1,10 +1,11 @@
 import { expect, test } from 'bun:test';
 import {
   currentVersionId,
-  previousVersionId,
+  goLive,
   type ReleasePorts,
   releaseWorker,
   SMOKE_ATTEMPTS,
+  uploadVersion,
   type WranglerResult,
 } from '@libs/infra-server-ts/worker-release';
 
@@ -94,12 +95,13 @@ test('a release uploads one version and sends it all traffic', async () => {
   expect(commands(calls)).toEqual([
     'deployments status',
     'versions upload',
+    'deployments status',
     'versions deploy',
     'triggers deploy',
   ]);
   expect(calls[1]).toContain('--secrets-file');
-  expect(calls[2]).toContain(`${NEXT}@100%`);
-  expect(calls[2]).toContain('--yes');
+  expect(calls[3]).toContain(`${NEXT}@100%`);
+  expect(calls[3]).toContain('--yes');
 });
 
 test('a failed smoke check redeploys the previous version and fails', async () => {
@@ -168,6 +170,7 @@ test('a pending Durable Object migration ships with wrangler deploy', async () =
   expect(commands(calls)).toEqual([
     'deployments status',
     'versions upload',
+    'deployments status',
     'deploy',
   ]);
 });
@@ -201,26 +204,27 @@ test('the live version is the one with the most traffic', async () => {
   expect(await currentVersionId(ports, WORKER)).toBe(NEXT);
 });
 
-test('rollback picks the version live before the current one', async () => {
-  const deployments = [OLDER, PREVIOUS, NEXT, NEXT].map((id) => ({
-    versions: [{ version_id: id, percentage: 100 }],
-  }));
-  const ports: ReleasePorts = {
-    ...world({}).ports,
-    wrangler: async () => ok(JSON.stringify(deployments)),
-  };
-  expect(await previousVersionId(ports, WORKER)).toBe(PREVIOUS);
+test('a release does not overwrite a rollback made while it ran', async () => {
+  const { calls, ports } = world({ live: OLDER });
+  const upload = await uploadVersion(ports, REQUEST);
+  await expect(goLive(ports, REQUEST, upload, PREVIOUS)).rejects.toThrow(
+    `moved from ${PREVIOUS} to ${OLDER}`
+  );
+  expect(
+    calls.some((args) => args[0] === 'versions' && args[1] === 'deploy')
+  ).toBe(false);
 });
 
-test('rollback refuses a Worker with only one version', async () => {
-  const ports: ReleasePorts = {
-    ...world({}).ports,
-    wrangler: async () =>
-      ok(
-        JSON.stringify([{ versions: [{ version_id: NEXT, percentage: 100 }] }])
-      ),
-  };
-  await expect(previousVersionId(ports, WORKER)).rejects.toThrow(
-    'no earlier version'
-  );
+test('the upload takes no traffic until go-live', async () => {
+  const { calls, ports } = world({ live: PREVIOUS });
+  const upload = await uploadVersion(ports, REQUEST);
+  expect(upload).toEqual({ mode: 'version', versionId: NEXT });
+  expect(commands(calls)).toEqual(['versions upload']);
+  await goLive(ports, REQUEST, upload, PREVIOUS);
+  expect(commands(calls)).toEqual([
+    'versions upload',
+    'deployments status',
+    'versions deploy',
+    'triggers deploy',
+  ]);
 });

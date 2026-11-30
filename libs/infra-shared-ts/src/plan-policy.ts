@@ -15,11 +15,6 @@ export type PlanJson = {
   }[];
   readonly variables?: Record<string, { readonly value: unknown }>;
   /**
-   * Set only on a deliberate teardown (`bun run infra:destroy`): the torn
-   * down environment's env-file protection. Not part of `tofu show` output.
-   */
-  readonly teardown?: { readonly protection: 'production' | 'standard' };
-  /**
    * Set only on a plan of the `restore-drill` stack: its branch and role are
    * a disposable copy of a backup, which the policy lets that stack delete.
    * Not part of `tofu show` output.

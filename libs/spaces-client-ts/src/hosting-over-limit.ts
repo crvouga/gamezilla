@@ -1,8 +1,7 @@
 /**
  * Whether the app should find this person over their hosting limit on its
- * own. Only someone who still hosts a live space can be: an old refused
- * create, a collapsed space or a standing invitation means nothing once the
- * space it was refused beside is gone, because another space is allowed.
+ * own. A refused create counts only while its optimistic space is still
+ * live; a saved refusal for a space rolled back by sync is not a new event.
  */
 export function hostingOverLimit(facts: {
   readonly live: readonly string[];
@@ -14,7 +13,7 @@ export function hostingOverLimit(facts: {
   if (facts.live.length === 0) return false;
   return (
     facts.flagged ||
-    [...facts.rejected].some((id) => !facts.ended.has(id)) ||
+    facts.live.some((id) => facts.rejected.has(id) && !facts.ended.has(id)) ||
     facts.invited
   );
 }

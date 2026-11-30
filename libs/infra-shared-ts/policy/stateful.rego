@@ -8,11 +8,6 @@
 # cannot lose data. Retire such a resource with a
 # `removed { lifecycle { destroy = false } }` block (a "forget", not a delete),
 # or, for one instance of a `for_each`, by naming it in `retired`.
-#
-# The one exception is tearing a whole environment down on purpose
-# (`bun run infra:destroy`): ../infra-server-ts/scripts/tofu.ts adds `input.teardown` with the
-# environment's env-file protection to a destroy plan. A `standard`
-# environment's teardown may delete anything; a `production` one never can.
 package main
 
 import rego.v1
@@ -111,8 +106,8 @@ retired := {
 # only in a plan tofu.ts marks as the drill's; production's branch lives at
 # `module.database.…` in the foundation stack and stays protected.
 disposable_copy := {
-	"planetscale_postgres_branch.drill",
-	"planetscale_postgres_branch_role.drill_read",
+	"planetscale_postgres_branch.drill[0]",
+	"planetscale_postgres_branch_role.drill_read[0]",
 }
 
 drill_copy(rc) if {
@@ -130,16 +125,12 @@ verb(rc) := "replace" if {
 	deletes(rc)
 } else := "delete"
 
-# A deliberate teardown of a non-production environment.
-teardown if input.teardown.protection == "standard"
-
 deny contains msg if {
 	some rc in managed_changes
 	deletes(rc)
 	not rc.type in deletable
 	not rc.address in retired
 	not drill_copy(rc)
-	not teardown
 	msg := sprintf(
 		"%s: refusing to %s a %s — it may hold data. Use a `removed { lifecycle { destroy = false } }` block to stop managing it.",
 		[rc.address, verb(rc), rc.type],
@@ -147,11 +138,6 @@ deny contains msg if {
 }
 
 protection := input.variables.protection.value
-
-deny contains msg if {
-	input.teardown.protection == "production"
-	msg := "refusing to tear down a production environment"
-}
 
 # Types retired on purpose, every instance at once, by a `removed` block with
 # `destroy = true`. Each is in `deletable`, so deleting it loses no data; the

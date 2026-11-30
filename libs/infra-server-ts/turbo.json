@@ -91,10 +91,6 @@
     "verify:restore-drill": {
       "cache": false,
       "passThroughEnv": ["*"]
-    },
-    "destroy:restore-drill": {
-      "cache": false,
-      "passThroughEnv": ["*"]
     }
   }
 }

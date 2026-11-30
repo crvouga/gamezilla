@@ -9,13 +9,7 @@
 import { z } from 'zod';
 import { compareText } from './hcl-value';
 
-export type Verb =
-  | 'apply'
-  | 'release'
-  | 'rollback'
-  | 'destroy'
-  | 'retire'
-  | 'check';
+export type Verb = 'apply' | 'release' | 'rollback' | 'check';
 
 /** What a job does, to a stack (`bootstrap`…) or to the `worker`. */
 export type DeliveryAction = {
@@ -80,12 +74,11 @@ type Rule = {
 /** Commands in a `run:` step that change or check deployed infrastructure. */
 const RULES: readonly Rule[] = [
   {
-    pattern: /@libs\/infra-server-ts#(apply|drift|destroy):([\w-]+)/g,
+    pattern: /@libs\/infra-server-ts#(apply|drift):([\w-]+)/g,
     action: (m, stackOf) => {
       const target = stackOf(`${m[1]}:${m[2]}`);
       if (target === null) return null;
-      const verb = m[1] === 'drift' ? 'check' : (m[1] as 'apply' | 'destroy');
-      return { verb, target };
+      return { verb: m[1] === 'apply' ? 'apply' : 'check', target };
     },
   },
   {
@@ -97,16 +90,8 @@ const RULES: readonly Rule[] = [
     action: () => ({ verb: 'rollback', target: 'worker' }),
   },
   {
-    pattern: /\bretire:workers\b/g,
-    action: () => ({ verb: 'retire', target: 'worker' }),
-  },
-  {
     pattern: /\bhealth:local\b/g,
     action: () => ({ verb: 'check', target: 'worker' }),
-  },
-  {
-    pattern: /\binfra:destroy\b[^\n]*--env\s+(\w+)/g,
-    action: (m) => ({ verb: 'destroy', target: 'env', env: m[1] ?? '' }),
   },
 ];
 
@@ -221,8 +206,8 @@ export function scriptsOf(manifest: unknown): Record<string, string> {
 }
 
 /**
- * `scripts` is the infra package's script table; `apply:x`, `drift:x` and
- * `destroy:x` resolve to the stack named by their `--stack` flag.
+ * `scripts` is the infra package's script table; `apply:x` and `drift:x`
+ * resolve to the stack named by their `--stack` flag.
  */
 export function deliveryOf(
   sources: readonly WorkflowSource[],

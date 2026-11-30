@@ -35,10 +35,11 @@ function reporter() {
   const context = {
     repo: { owner: 'owner', repo: 'repo' },
     payload: {
+      workflow: { name: 'Infra' },
       workflow_run: {
         id: 46357145523,
         run_attempt: 1,
-        name: 'Infra',
+        name: 'Infra · push',
         head_branch: 'main',
         head_repository: { full_name: 'owner/repo' },
         head_sha: 'abc',
@@ -134,4 +135,17 @@ test('an issue read failure propagates without creating a duplicate', async () =
       {}
     )
   ).rejects.toThrow('Forbidden');
+});
+
+// regression: ci-failure-issue-titled-by-run-name
+test('every run of a workflow shares its issue whatever the run is titled', async () => {
+  const report = reporter();
+  await report.run();
+  report.context.payload.workflow_run.id = 46357145524;
+  report.context.payload.workflow_run.name = 'Infra · manual';
+  await report.run();
+  expect(report.issues.map((issue) => issue.title)).toEqual([
+    'Infra is failing on main',
+  ]);
+  expect(report.comments).toHaveLength(1);
 });

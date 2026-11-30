@@ -7,7 +7,7 @@
  */
 
 import { Handles } from '@libs/test-ids-shared-ts/handles';
-import { Trans, useLingui } from '@pkgs/lingui-solid-client-ts/macro';
+import { useLingui } from '@pkgs/lingui-solid-client-ts/macro';
 import { Button } from '@pkgs/ui-root-client-ts/button';
 import {
   CreditCardIcon,
@@ -15,15 +15,14 @@ import {
   RefreshCwIcon,
 } from '@pkgs/ui-root-client-ts/icons';
 import { StackVertical } from '@pkgs/ui-root-client-ts/stack';
-import { P } from '@pkgs/ui-root-client-ts/text';
 import {
   type UseMutationButtonResult,
   useMutationButton,
 } from '@pkgs/ui-root-client-ts/use-mutation-button';
 import type { JSX } from '@solidjs/web';
-import { Match, Show, Switch } from 'solid-js';
+import { Show } from 'solid-js';
+import { BillingDeparture } from './billing-departure';
 
-import type { BillingRequestFailure } from './billing-request-error';
 import { billingFailureIn } from './billing-request-error';
 import type { BillingView } from './billing-view-model';
 
@@ -35,54 +34,6 @@ export type BillingActions = {
   /** Look again for the membership a paid checkout should have made. */
   readonly checkAgain: () => void;
 };
-
-/** A failure the screen explains beyond the button's own face, or `null`. */
-function explained(error: unknown): BillingRequestFailure | null {
-  const failure = billingFailureIn(error);
-  return failure === 'failed' ? null : failure;
-}
-
-/** Why opening checkout or the portal failed, in plain words. */
-function ActionFailure(props: {
-  readonly failure: BillingRequestFailure;
-  readonly opening: 'checkout' | 'portal';
-}): JSX.Element {
-  return (
-    <P
-      variant="caption"
-      tone="secondary"
-      role="status"
-      testId={Handles.billingActionFailure}
-      dataSet={{ failure: props.failure }}
-    >
-      <Switch>
-        <Match when={props.failure === 'has_membership'}>
-          <Trans>
-            This account already has a membership, so nothing was charged.
-            Looking for it now.
-          </Trans>
-        </Match>
-        <Match
-          when={
-            props.failure === 'provider_unavailable' &&
-            props.opening === 'checkout'
-          }
-        >
-          <Trans>
-            The payment provider can't be reached right now. Nothing was charged
-            — try again in a moment.
-          </Trans>
-        </Match>
-        <Match when={props.failure === 'provider_unavailable'}>
-          <Trans>
-            The payment provider can't be reached right now. Nothing changed —
-            try again in a moment.
-          </Trans>
-        </Match>
-      </Switch>
-    </P>
-  );
-}
 
 function useSubscribeButton(props: {
   readonly view: BillingView;
@@ -174,11 +125,7 @@ export function BillingPlanActions(props: {
           fullWidth
           dataSet={{ testid: Handles.billingSubscribe }}
         />
-        <Show when={explained(subscribe.error())}>
-          {(failure) => (
-            <ActionFailure failure={failure()} opening="checkout" />
-          )}
-        </Show>
+        <BillingDeparture button={subscribe} opening="checkout" />
       </Show>
       <Show when={props.view.primary === 'unlock' && props.view.unlockLabel}>
         {(label) => (
@@ -200,9 +147,7 @@ export function BillingPlanActions(props: {
           fullWidth
           dataSet={{ testid: Handles.billingManage }}
         />
-        <Show when={explained(manage.error())}>
-          {(failure) => <ActionFailure failure={failure()} opening="portal" />}
-        </Show>
+        <BillingDeparture button={manage} opening="portal" />
       </Show>
     </StackVertical>
   );

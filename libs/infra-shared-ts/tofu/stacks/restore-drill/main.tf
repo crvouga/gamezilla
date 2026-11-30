@@ -3,7 +3,10 @@
 # database can be brought back. It applies this stack, which restores that
 # backup into a new branch apart from the live one; checks the copy holds
 # what the live database holds (libs/infra-server-ts/scripts/restore-drill.ts);
-# then always destroys this stack again.
+# then always applies it again with `copy` off, which removes the copy.
+# There is no destroy path: an apply with `copy` false is the removal, and
+# false is the default, so any stray apply of this stack removes a copy left
+# behind rather than making one.
 #
 # The branch is a disposable copy, so policy/stateful.rego lets this stack
 # (and only this stack: tofu.ts marks its plans `restore_drill`) delete it
@@ -36,6 +39,8 @@ data "planetscale_postgres_branch_backups" "live" {
 }
 
 resource "planetscale_postgres_branch" "drill" {
+  count = var.copy ? 1 : 0
+
   organization       = var.planetscale.organization
   database           = local.database
   name               = "restore-drill"
@@ -55,17 +60,20 @@ resource "planetscale_postgres_branch" "drill" {
 
 # Reads the copy; it changes nothing.
 resource "planetscale_postgres_branch_role" "drill_read" {
+  count = var.copy ? 1 : 0
+
   organization    = var.planetscale.organization
   database        = local.database
-  branch          = planetscale_postgres_branch.drill.name
+  branch          = planetscale_postgres_branch.drill[0].name
   name            = "drill_read"
   inherited_roles = ["pg_read_all_data"]
 }
 
 locals {
-  drill_host = regex(
+  drill_role = one(planetscale_postgres_branch_role.drill_read)
+  drill_host = local.drill_role == null ? null : regex(
     "^[^:/]+",
-    replace(replace(planetscale_postgres_branch_role.drill_read.access_host_url, "/^postgres(?:ql)?:\\/\\//", ""), "/^[^@/]+@/", ""),
+    replace(replace(local.drill_role.access_host_url, "/^postgres(?:ql)?:\\/\\//", ""), "/^[^@/]+@/", ""),
   )
 }
 
@@ -81,7 +89,7 @@ output "backup_started_at" {
 
 output "branch" {
   description = "The copy's branch name."
-  value       = planetscale_postgres_branch.drill.name
+  value       = one(planetscale_postgres_branch.drill[*].name)
 }
 
 output "database" {
@@ -91,6 +99,6 @@ output "database" {
 
 output "read_url" {
   description = "Read-only connection to the copy."
-  value       = "postgresql://${urlencode(planetscale_postgres_branch_role.drill_read.username)}:${urlencode(planetscale_postgres_branch_role.drill_read.password)}@${local.drill_host}:5432/postgres?sslmode=verify-full"
+  value       = local.drill_role == null ? null : "postgresql://${urlencode(local.drill_role.username)}:${urlencode(local.drill_role.password)}@${local.drill_host}:5432/postgres?sslmode=verify-full"
   sensitive   = true
 }

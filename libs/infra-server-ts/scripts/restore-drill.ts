@@ -3,7 +3,7 @@
 /**
  * The restore drill's check (Infra, job `infra-restore-drill`), run after
  * `apply:restore-drill` restored production's newest backup into its own
- * branch and before `destroy:restore-drill` removes it again:
+ * branch and before the drill applies the stack again with `copy` off, which removes it:
  *
  *   1. read the drill stack's outputs (the copy's read-only URL and the
  *      backup's start time) from its encrypted state,

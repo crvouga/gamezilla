@@ -3,8 +3,7 @@ locals {
 }
 
 # STATEFUL: a secrets environment holds the environment's secrets. Deleting
-# an env file alone never deletes it (the plan policy refuses); tearing the
-# environment down first (`bun run infra:destroy`) does.
+# an env file never deletes it: the plan policy refuses.
 resource "infisical_project_environment" "this" {
   for_each = local.envs
 
@@ -35,8 +34,7 @@ resource "infisical_secret_import" "shared" {
 # production deploys, so a delete would leave the hostname unserved until
 # production's edge apply re-attached it. Forgotten, the relay keeps serving
 # it until production's edge apply imports that domain and replaces it with
-# one on production's Worker. Production's worker retirement then deletes the
-# relay script (`worker.retire`).
+# one on production's Worker. The relay script has since been deleted.
 removed {
   from = module.auth_relay_edge
   lifecycle {

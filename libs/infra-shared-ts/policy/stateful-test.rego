@@ -97,31 +97,6 @@ test_standard_mass_delete_allowed if {
 	count(deny) == 0 with input as plan(changes, "standard")
 }
 
-teardown_of(changes, protection) := object.union(
-	plan(changes, protection),
-	{"teardown": {"protection": protection}},
-)
-
-test_standard_teardown_deletes_stateful if {
-	changes := [
-		change("cloudflare_r2_bucket", ["delete"]),
-		change("neon_branch", ["delete"]),
-		change("railway_service", ["delete"]),
-	]
-	count(deny) == 0 with input as teardown_of(changes, "standard")
-}
-
-test_production_teardown_denied if {
-	deny["refusing to tear down a production environment"] with input as teardown_of(
-		[change("cloudflare_dns_record", ["delete"])],
-		"production",
-	)
-}
-
-test_production_teardown_never_deletes_stateful if {
-	count(deny) == 2 with input as teardown_of([change("cloudflare_r2_bucket", ["delete"])], "production")
-}
-
 at(address, type, actions) := {
 	"address": address,
 	"mode": "managed",
@@ -132,8 +107,8 @@ at(address, type, actions) := {
 drill_plan(changes) := object.union(plan(changes, "production"), {"restore_drill": true})
 
 drill_copy_destroyed := [
-	at("planetscale_postgres_branch.drill", "planetscale_postgres_branch", ["delete"]),
-	at("planetscale_postgres_branch_role.drill_read", "planetscale_postgres_branch_role", ["delete"]),
+	at("planetscale_postgres_branch.drill[0]", "planetscale_postgres_branch", ["delete"]),
+	at("planetscale_postgres_branch_role.drill_read[0]", "planetscale_postgres_branch_role", ["delete"]),
 ]
 
 test_restore_drill_deletes_its_copy if {
@@ -142,7 +117,7 @@ test_restore_drill_deletes_its_copy if {
 
 test_restore_drill_replaces_its_copy if {
 	count(deny) == 0 with input as drill_plan([at(
-		"planetscale_postgres_branch.drill",
+		"planetscale_postgres_branch.drill[0]",
 		"planetscale_postgres_branch",
 		["delete", "create"],
 	)])

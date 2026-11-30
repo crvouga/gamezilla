@@ -1736,10 +1736,6 @@
       "cache": false,
       "passThroughEnv": ["*"]
     },
-    "//#task:infra:destroy": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
     "//#task:graphify:install": {
       "cache": false,
       "passThroughEnv": ["*"]

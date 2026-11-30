@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
+    "./rollback": "./scripts/rollback.ts",
     "./worker-deploy": "./scripts/worker-deploy.ts",
     "./*": [
       "./src/*.ts",
@@ -18,7 +19,6 @@
     "apply:foundation": "bun run scripts/tofu.ts apply --stack foundation",
     "apply:repository-policy": "bun run scripts/tofu.ts apply --stack bootstrap --repository-policy",
     "apply:restore-drill": "bun run scripts/tofu.ts apply --stack restore-drill",
-    "destroy:restore-drill": "bun run scripts/tofu.ts destroy --stack restore-drill",
     "drift:alerting": "bun run scripts/tofu.ts drift --stack bootstrap --alerting",
     "drift:repository-policy": "bun run scripts/tofu.ts drift --stack bootstrap --repository-policy",
     "lint": "bun run ../../libs/tools-harness-ts/scripts/lint-package.ts",
