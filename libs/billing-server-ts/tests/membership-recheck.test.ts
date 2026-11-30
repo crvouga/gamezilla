@@ -18,7 +18,8 @@ import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
 import { drainOutbox } from '@pkgs/outbox-shared-ts/drain';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { syncOutboxSubscriptions } from '@pkgs/outbox-shared-ts/subscriptions';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -65,12 +66,7 @@ async function openWorld() {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([
-      ...AUTH_TABLES,
-      ...BILLING_TABLES,
-      outboxEvents,
-      outboxDeliveries,
-    ])
+    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
   );
   await db.run(
     sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'billing:stub:cus_ada'}, ${ACCOUNT}, ${'billing:stub'}, ${'cus_ada'})`
@@ -96,12 +92,6 @@ describe('a membership whose renewal news never arrived', () => {
     try {
       const firstEnd = NOW + DAY_MS;
       const renewedEnd = firstEnd + 30 * DAY_MS;
-      await applyMembershipChange({
-        sql: db,
-        clock,
-        accountId: ACCOUNT,
-        change: change(firstEnd),
-      });
       // The renewal happened at the provider; its webhook never arrived.
       const { provider, reads } = stubProvider(() => change(renewedEnd));
       const registry = new OutboxConsumerRegistry();
@@ -109,6 +99,14 @@ describe('a membership whose renewal news never arrived', () => {
         registry,
         createMembershipProviders({ all: [provider], checkout: 'stub' })
       );
+      // The running server has subscribed its consumers before any write.
+      await syncOutboxSubscriptions(db, { clock, registry });
+      await applyMembershipChange({
+        sql: db,
+        clock,
+        accountId: ACCOUNT,
+        change: change(firstEnd),
+      });
       const ports = createHarnessAdapters({ seed: 11 });
       const drain = () =>
         drainOutbox({ db, clock, createId: ports.createId, registry });

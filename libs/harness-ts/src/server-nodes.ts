@@ -20,7 +20,9 @@ import { composeSubServers } from '@libs/sub-shared-ts/compose-server';
 import type { ServerHttp } from '@libs/sub-shared-ts/sync';
 import { createScopedHttpClient } from '@pkgs/http-client-shared-ts/scoped-http-client';
 import type { OutboxConsumerRegistry } from '@pkgs/outbox-shared-ts/define-consumer';
+import { syncOutboxSubscriptions } from '@pkgs/outbox-shared-ts/subscriptions';
 import type { RoomServicePort } from '@pkgs/room-root-shared-ts/room-service';
+import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import type { MutationAuthorize } from '@pkgs/sync-engine-shared-ts/mutations-types';
 import type { HarnessComposition } from './composition';
 import { serializeFetch } from './fetch';
@@ -118,6 +120,8 @@ export function createHarnessServerNodes(args: {
   readonly composition: HarnessComposition;
   readonly rooms: RoomServicePort;
   readonly buildEnv: (id: string) => Promise<ServerEnv>;
+  /** The shared server database, where each instance records its consumers. */
+  readonly serverSql: SqlClient;
   /** Guard so a disposed harness cannot boot another instance. */
   readonly disposed: () => boolean;
 }): HarnessServerNodes {
@@ -154,6 +158,12 @@ export function createHarnessServerNodes(args: {
         env: await ensureEnv(instanceId),
         composition: args.composition,
         rooms: args.rooms,
+      });
+      // Production's scheduled round records the consumers within a minute of
+      // a release; event writers then create their deliveries.
+      await syncOutboxSubscriptions(args.serverSql, {
+        clock: env.clock,
+        registry: subServers.outboxConsumers,
       });
       const serialized = createServerNodeFetch({
         app,

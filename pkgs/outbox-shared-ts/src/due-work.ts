@@ -1,12 +1,14 @@
 import sql, { join } from '@pkgs/sql-root-shared-ts/sql';
 import { unleased } from './delivery-claim';
 import type { DrainOutboxDeps } from './drain';
+import { reconciledEvents } from './ensure-deliveries';
 
 /**
  * Does this drain's scope contain work due at this read's clock cutoff?
- * Include both existing deliveries and events not yet materialized. A later
- * concurrent write or availability time belongs to a subsequent observation,
- * just as it does after an empty drain pass.
+ * Include both existing deliveries and the events the drain would still give
+ * a delivery (`reconciledEvents`). A later concurrent write or availability
+ * time belongs to a subsequent observation, just as it does after an empty
+ * drain pass.
  */
 export async function hasDueOutboxWork(
   args: Pick<
@@ -44,8 +46,7 @@ export async function hasDueOutboxWork(
     JOIN (${subscriptions}) s ON s.type = e.type
     WHERE e.deleted_at IS NULL
       AND (e.available_at IS NULL OR e.available_at <= ${nowIso})
-      ${args.eventIds === undefined ? sql`` : sql`AND e.id IN (${join(args.eventIds)})`}
-      ${args.causationIds === undefined ? sql`` : sql`AND e.causation_id IN (${join(args.causationIds)})`}
+      ${reconciledEvents(args)}
       AND NOT EXISTS (
         SELECT 1 FROM outbox_deliveries d
         WHERE d.event_id = e.id AND d.consumer_id = s.consumer_id

@@ -27,7 +27,7 @@ import { createStripeMembershipBilling } from '@pkgs/billing-stripe-server-ts/st
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import type { SqlClient } from '@pkgs/sql-client-root-shared-ts/interface';
 import { SqlClientImplMockingbirdSqlite } from '@pkgs/sql-client-sqlite-root-shared-ts/impl-mockingbird-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
@@ -240,12 +240,7 @@ async function openTwoProviders(): Promise<TwoProviders> {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([
-      ...AUTH_TABLES,
-      ...BILLING_TABLES,
-      outboxEvents,
-      outboxDeliveries,
-    ]),
+    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES]),
     { ownership: 'declared-only' }
   );
   const two = new TwoProviders(db);

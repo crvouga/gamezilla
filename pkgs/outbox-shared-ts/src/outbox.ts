@@ -34,6 +34,21 @@ export class Outbox {
       )
       ON CONFLICT (id) DO NOTHING
     `);
+    // Each subscribed consumer's delivery commits with the event, so no drain
+    // has to scan for events without one. The event row supplies the typed
+    // timestamps; the id prefix carries the event id's length, so no event and
+    // consumer pair can spell another pair's id.
+    await this.ctx.tx.run(sql`
+      INSERT INTO outbox_deliveries (
+        id, event_id, consumer_id, attempts, available_at, created_at, updated_at
+      )
+      SELECT ${`${input.id.length}:${input.id}:`} || s.id, e.id, s.id, 0,
+             COALESCE(e.available_at, e.created_at), e.created_at, e.created_at
+        FROM outbox_events e
+        JOIN outbox_subscriptions s ON s.type = e.type
+       WHERE e.id = ${input.id}
+      ON CONFLICT (event_id, consumer_id) DO NOTHING
+    `);
   }
 }
 

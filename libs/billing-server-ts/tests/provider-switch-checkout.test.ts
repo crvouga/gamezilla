@@ -10,7 +10,7 @@ import { createMembershipProviders } from '@pkgs/billing-root-shared-ts/provider
 import { registerTables } from '@pkgs/db-schema-root-shared-ts/register-tables';
 import { reconcileSqliteSchema } from '@pkgs/db-schema-sqlite-shared-ts/reconcile-sqlite-schema';
 import { createNoopLogger } from '@pkgs/logger-shared-ts/logger';
-import { outboxDeliveries, outboxEvents } from '@pkgs/outbox-shared-ts/tables';
+import { OUTBOX_TABLES } from '@pkgs/outbox-shared-ts/tables';
 import { SqlClientImplBunSqlite } from '@pkgs/sql-client-sqlite-root-server-ts/impl-bun-sqlite';
 import sql from '@pkgs/sql-root-shared-ts/sql';
 import { createHarnessAdapters } from '@pkgs/uuid-shared-ts/harness-adapters';
@@ -51,12 +51,7 @@ async function world(old: MembershipBilling, next: MembershipBilling) {
   await db.connect();
   await reconcileSqliteSchema(
     db,
-    registerTables([
-      ...AUTH_TABLES,
-      ...BILLING_TABLES,
-      outboxEvents,
-      outboxDeliveries,
-    ])
+    registerTables([...AUTH_TABLES, ...BILLING_TABLES, ...OUTBOX_TABLES])
   );
   await db.run(
     sql`INSERT INTO auth_external_accounts (id, user_id, provider, external_id) VALUES (${'old-link'}, ${ACCOUNT}, ${`billing:${old.provider}`}, ${'cus_old'})`
