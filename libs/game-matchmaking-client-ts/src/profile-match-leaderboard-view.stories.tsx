@@ -23,7 +23,6 @@ export const Loading: Story = { args: { state: { kind: 'loading' } } };
 export const Failed: Story = {
   args: { state: { kind: 'failed' } },
   play: async ({ canvasElement, args }) => {
-    // regression: profile-leaderboard-retry-shell-buttons
     const section = within(canvasElement).getByTestId(
       'profile-match-leaderboard'
     );
