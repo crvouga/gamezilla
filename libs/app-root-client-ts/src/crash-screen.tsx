@@ -46,6 +46,7 @@ function useCrashTrace(error: () => Error): () => string | undefined {
   });
   onSettled(() => {
     const exception = untrack(error);
+    console.error("PROFILE_CRASH", exception.stack);
     try {
       const id = reportSolidBoundaryError(exception);
       if (mounted && id !== undefined && !/^0+$/.test(id)) setTraceId(id);
