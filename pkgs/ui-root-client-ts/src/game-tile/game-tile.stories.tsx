@@ -30,3 +30,9 @@ export const Sokoban: StoryObj = {
   args: { motif: 'crates', size: 'hero' },
   render: (args) => <GameTile {...args} motif="crates" />,
 };
+
+/** Full-size Connect Four app artwork uses the same cobalt and stamped discs as play. */
+export const DiscsAppIcon: StoryObj = {
+  args: { motif: 'discs', size: 'hero' },
+  tags: ['viewport-responsive'],
+};

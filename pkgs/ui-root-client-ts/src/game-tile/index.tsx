@@ -4,7 +4,7 @@ import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
 import { Match, Switch } from 'solid-js';
-import { CourtArtwork, Crates } from './board-artwork';
+import { CourtArtwork, Crates, DiscsIcon } from './board-artwork';
 import styles from './game-tile.module.css';
 
 /**
@@ -82,31 +82,6 @@ function Checkered(): JSX.Element {
         <circle cx="12" cy="21" r="3.9" />
         <path d="M9.5 24h5l-1 1.8c0 2 1.2 3.4 3 4l1.2 1v2H6.3v-2l1.2-1c1.8-.6 3-2 3-4z" />
       </g>
-    </>
-  );
-}
-
-const DISCS: readonly (readonly string[])[] = [
-  ['c4', 'c4', 'c4'],
-  ['c4', 'c2', 'c4'],
-  ['c1', 'c2', 'c1'],
-];
-
-function Discs(): JSX.Element {
-  return (
-    <>
-      {DISCS.flatMap((row, r) =>
-        row.map((tone, c) => (
-          <g transform={`translate(${8 + c * 12} ${8 + r * 12})`}>
-            <circle class={styles['shade']} cy="1" r="5.25" />
-            <circle class={styles[tone]} r="4.75" />
-            <path
-              class={tone === 'c4' ? styles['socket'] : styles['glintLine']}
-              d="M-3 .2a3.2 3.2 0 0 1 3.2-3.2"
-            />
-          </g>
-        ))
-      )}
     </>
   );
 }
@@ -329,7 +304,7 @@ export function GameTile(props: GameTileProps): JSX.Element {
               <Checkered />
             </Match>
             <Match when={props.motif === 'discs'}>
-              <Discs />
+              <DiscsIcon />
             </Match>
             <Match when={props.motif === 'fleet'}>
               <Fleet />

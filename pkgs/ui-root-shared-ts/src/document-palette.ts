@@ -61,6 +61,9 @@ export function materialVariables() {
     avatar: `linear-gradient(160deg, ${v('avatarTop')}, ${v('avatarBottom')})`,
     // Each game's own material, used only on its board.
     'pong-court': `radial-gradient(ellipse at 18% 12%, ${v('gamePongSurface')}, transparent 72%)`,
+    'connect-four-rack': `radial-gradient(ellipse at 12% 0%, ${v('sheen')}, transparent 65%), linear-gradient(145deg, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')})`,
+    'connect-four-hole': `radial-gradient(circle at 60% 85%, ${v('gameConnectFourSurface')}, ${v('gameConnectFourCanvas')} 70%)`,
+    'connect-four-disc': `radial-gradient(ellipse at 30% 15%, ${v('highlight')}, transparent 55%), linear-gradient(145deg, transparent 45%, ${v('shadowInner')})`,
     'sokoban-floor': `radial-gradient(circle at 34% 28%, ${v('gameSokobanSurface')}, ${v('gameSokobanFloorDeep')} 78%)`,
     'battleship-water': `linear-gradient(180deg, ${v('gameBattleshipWaterTop')}, ${v('gameBattleshipCanvas')})`,
   };

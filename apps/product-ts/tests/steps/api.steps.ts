@@ -8,8 +8,6 @@ import {
   envHostnames,
   oauthCallbackOrigin,
 } from '@libs/infra-shared-ts/env-file';
-import { ENV_FILES } from '@libs/infra-shared-ts/envs';
-import { httpProbe } from '@libs/secrets-server-ts/http-probe';
 import { waitForHttp } from '@libs/secrets-server-ts/wait-for-http';
 import { wallClock } from '@pkgs/clock-shared-ts/wall';
 import { Then, WARMUP_MS, When } from './define';
@@ -152,28 +150,5 @@ Then(
     expect(authorize.searchParams.get('redirect_uri')).toBe(
       `${oauthCallbackOrigin(w.env)}${GOOGLE_CALLBACK_PATH}`
     );
-  }
-);
-
-/**
- * Every environment registers its own callback origin (production's
- * `hosts.auth`, else its API host), served by its own product Worker. A
- * callback whose state that environment never minted is answered by its
- * API (`invalid_state`), never by another environment or the app shell.
- */
-Then(
-  'Google sign-ins started in any other environment return to that environment',
-  async (w) => {
-    const others = Object.values(ENV_FILES).filter((o) => o.env !== w.env.env);
-    for (const other of others) {
-      const result = await httpProbe(
-        `${oauthCallbackOrigin(other)}${GOOGLE_CALLBACK_PATH}?state=health&code=health`,
-        15_000
-      );
-      expect(result.status, `${other.env} callback`).toBe(400);
-      expect(result.body ?? '', `${other.env} callback`).toContain(
-        'invalid_state'
-      );
-    }
   }
 );

@@ -90,3 +90,35 @@ export const KeyboardAndPointer: StoryObj<typeof meta> = {
     );
   },
 };
+
+/** A legal midgame shows both stamped seats and deep empty sockets at phone width. */
+export const MoldedRack: StoryObj<typeof meta> = {
+  tags: ['viewport-responsive'],
+  args: {
+    cells: [
+      ...Array.from({ length: 21 }, () => 0),
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      2,
+      0,
+      0,
+      0,
+      1,
+      2,
+      1,
+      2,
+      0,
+      0,
+    ],
+    lastCell: 31,
+  },
+};
