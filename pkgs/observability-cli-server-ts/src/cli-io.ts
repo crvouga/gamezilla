@@ -18,7 +18,6 @@ import { LookupIdentityResolver } from '@pkgs/observability-root-shared-ts/ident
 import { LocalExplorerTraceStore } from '@pkgs/observability-root-shared-ts/local-explorer';
 import { NdjsonTraceStore } from '@pkgs/observability-root-shared-ts/ndjson';
 import type { PgStatsSource } from '@pkgs/observability-root-shared-ts/pg-stats';
-import { TempoTraceStore } from '@pkgs/observability-root-shared-ts/tempo';
 import type { TraceStore } from '@pkgs/observability-root-shared-ts/types';
 import { openPgClient } from '@pkgs/sql-client-postgres-server-ts/connect';
 import { createPostgresDbScope } from '@pkgs/sql-client-root-shared-ts/postgres-db-scope';
@@ -117,19 +116,12 @@ async function createStore(
   requested: string,
   explicit: boolean
 ): Promise<TraceStore> {
-  if (requested === 'prod' || requested === 'tempo') {
-    const url = process.env['OBS_TEMPO_URL'];
-    if (url === undefined)
-      throw new Error('OBS_TEMPO_URL is required for --source prod');
-    return tempoStore(url, process.env['OBS_DEPLOYMENT_ENVIRONMENT']);
-  }
   if (!explicit && requested === '.observability') {
     const artifacts = nodeStore(resolve(REPO_ROOT, requested));
     const discovered = await discoverLatestLocalTraceSource(
       nodeStore(resolve(REPO_ROOT, '.cache/localhost-stack'))
     );
-    if (discovered?.kind === 'tempo') return tempoStore(discovered.url);
-    if (discovered?.kind === 'ndjson') {
+    if (discovered !== null) {
       const source = resolve(discovered.path);
       return new NdjsonTraceStore(nodeStore(source), source);
     }
@@ -142,30 +134,6 @@ async function createStore(
   }
   const source = resolve(requested);
   return new NdjsonTraceStore(nodeStore(source), source);
-}
-
-function tempoStore(url: string, environment?: string): TempoTraceStore {
-  const token = process.env['OBS_TEMPO_TOKEN'];
-  const username = process.env['OBS_TEMPO_USER'];
-  if (username !== undefined && token === undefined) {
-    throw new Error('OBS_TEMPO_USER requires the read-only OBS_TEMPO_TOKEN');
-  }
-  const parsed = new URL(url);
-  if (
-    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
-    parsed.username !== '' ||
-    parsed.password !== ''
-  ) {
-    throw new Error('Tempo URL must be HTTP(S) without embedded credentials');
-  }
-  return new TempoTraceStore({
-    baseUrl: parsed.toString().replace(/\/$/, ''),
-    fetch: globalThis.fetch,
-    now: wallClock.now,
-    ...(token === undefined ? {} : { token }),
-    ...(username === undefined ? {} : { username }),
-    ...(environment === undefined ? {} : { environment }),
-  });
 }
 
 function nodeStore(rootDir: string) {

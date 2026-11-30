@@ -31,7 +31,7 @@ export const DEVELOPMENT_PLAN: ServiceContext['plan'] = {
     openAi: 53439,
     s3: 53440,
     web: 5428,
-    observability: { collector: 53445, tempo: 53446, grafana: 53447 },
+    observability: { collector: 53445 },
     apiNodes: [53448, 53449],
     population: [53450],
   },

@@ -20,7 +20,6 @@ test('a crashed process remains discoverable by obs after the collector stops', 
   const root = await mkdtemp(join(tmpdir(), 'gz-process-obs-'));
   const dataDir = join(root, 'friday');
   const collector = await startObservabilityStack({
-    backend: 'native',
     instanceId: 'friday',
     dataDir: join(dataDir, 'observability'),
   });

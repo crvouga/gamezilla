@@ -33,8 +33,6 @@ export type InfraHandles = {
   readonly s3Endpoint: string | null;
   readonly observabilityCollectorUrl: string | null;
   readonly observabilityTraceDir: string | null;
-  readonly observabilityTempoUrl: string | null;
-  readonly observabilityGrafanaUrl: string | null;
   /** Environment the API instances need to reach all of the above. */
   readonly env: Readonly<Record<string, string>>;
   stop(): Promise<void>;
@@ -196,7 +194,6 @@ export async function bootInfra(args: {
     observability =
       args.options.observabilityBackend !== 'off'
         ? await startObservabilityStack({
-            backend: args.options.observabilityBackend,
             dataDir: join(args.dataDir, 'observability'),
             instanceId: args.options.instanceId,
           })
@@ -217,8 +214,6 @@ export async function bootInfra(args: {
     s3Endpoint: s3?.endpoint ?? null,
     observabilityCollectorUrl: observability?.collectorUrl ?? null,
     observabilityTraceDir: observability?.traceDir ?? null,
-    observabilityTempoUrl: observability?.tempoUrl ?? null,
-    observabilityGrafanaUrl: observability?.grafanaUrl ?? null,
     env: infraEnv({
       databaseUrl: postgres.url,
       openAiUrl: outside.openAiUrl,

@@ -35,8 +35,6 @@ export type StackServices = {
     readonly logsUrl: string;
     readonly metricsUrl: string;
     readonly traceDir: string | null;
-    readonly tempoUrl: string | null;
-    readonly grafanaUrl: string | null;
   };
   readonly idp: {
     readonly adminIdentities: readonly LocalAdminIdentity[];

@@ -49,8 +49,7 @@ prints a local one. An issue (`gh issue view <number>`) carries:
 - **Device and app**: every detail, including the visit's `session` and
   `recent-traces`, and the state a screen registered (a puzzle's position).
 - **For whoever fixes this**: the link to the full report as JSON, where
-  nothing is cut short, and the `bun obs find <session> --source prod` command
-  for the same visit's telemetry.
+  nothing is cut short.
 
 Fetch the full JSON when the issue says earlier lines were left out.
 

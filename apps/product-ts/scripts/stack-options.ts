@@ -4,7 +4,7 @@
 
 /** How long the simulated Google provider remembers anything. */
 export type IdpStateMode = 'memory' | 'instance' | 'path';
-export type ObservabilityBackend = 'native' | 'lgtm' | 'off';
+export type ObservabilityBackend = 'native' | 'off';
 
 export type StackOptions = {
   /** Names the instance's data directory and manifest file. */
@@ -15,7 +15,7 @@ export type StackOptions = {
   /** Leave the migrated database to the spec suite’s own content fixtures. */
   readonly skipLocalSeed: boolean;
   readonly withS3: boolean;
-  /** Native OTLP file collector by default; LGTM is the opt-in Docker UI. */
+  /** The native OTLP file collector, or none. */
   readonly observabilityBackend: ObservabilityBackend;
   /** Serve the web app. Off for API-only runs. */
   readonly withWeb: boolean;
@@ -125,10 +125,8 @@ function parseObservabilityBackend(
 ): ObservabilityBackend {
   if (flag(argv, 'no-observability')) return 'off';
   const backend = value(argv, 'observability') ?? 'native';
-  if (backend !== 'native' && backend !== 'lgtm' && backend !== 'off') {
-    throw new Error(
-      `--observability must be native, lgtm or off (got '${backend}')`
-    );
+  if (backend !== 'native' && backend !== 'off') {
+    throw new Error(`--observability must be native or off (got '${backend}')`);
   }
   return backend;
 }

@@ -428,25 +428,20 @@ test('fuzzy calendar command output includes its resolved UTC range', async () =
   );
 });
 
-test('local discovery selects native artifacts before querying Tempo', async () => {
-  const tempoManifest = (
-    instanceId: string,
-    startedAtMs: number,
-    url: string
-  ) =>
-    JSON.stringify({
-      instanceId,
-      startedAtMs,
-      observabilityTempoUrl: url,
-    });
+test('local discovery selects the newest native journal and skips other manifests', async () => {
   const found = await discoverLatestLocalTraceSource(
     manifestStore({
-      'old.json': tempoManifest('old', 1, 'http://127.0.0.1:3200'),
+      'old.json': JSON.stringify({
+        instanceId: 'old',
+        startedAtMs: 1,
+        observabilityTraceDir: '/tmp/old-traces',
+      }),
       'new.json': JSON.stringify({
         instanceId: 'new',
         startedAtMs: 2,
         observabilityTraceDir: '/tmp/native-traces',
       }),
+      'untraced.json': JSON.stringify({ instanceId: 'x', startedAtMs: 3 }),
       'partial.json': '{',
     })
   );

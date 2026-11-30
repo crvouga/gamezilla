@@ -49,8 +49,6 @@ export function developmentManifest(
     s3Endpoint: services.s3?.endpoint ?? null,
     observabilityCollectorUrl: services.observability?.collectorUrl ?? null,
     observabilityTraceDir: services.observability?.traceDir ?? null,
-    observabilityTempoUrl: services.observability?.tempoUrl ?? null,
-    observabilityGrafanaUrl: services.observability?.grafanaUrl ?? null,
     dataDir: plan.dataDir,
   };
 }

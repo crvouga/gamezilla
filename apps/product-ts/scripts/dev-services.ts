@@ -119,7 +119,6 @@ const DEV_SERVICES: { readonly [K in ServiceName]: Service<K> } = {
     const backend = plan.options.observabilityBackend;
     if (backend === 'off') return null;
     const { stop, ...value } = await startObservabilityStack({
-      backend,
       dataDir: join(plan.dataDir, 'observability'),
       instanceId: plan.options.instanceId,
       ports: plan.ports.observability,
