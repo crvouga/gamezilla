@@ -14,6 +14,8 @@ terraform {
     cloudflare = { source = "cloudflare/cloudflare", version = "~> 5.25" }
     infisical  = { source = "infisical/infisical", version = "~> 0.19" }
     github     = { source = "integrations/github", version = "~> 6.0" }
+    grafana    = { source = "grafana/grafana", version = "~> 4.46" }
+    http       = { source = "hashicorp/http", version = "~> 3.5" }
   }
 
   backend "s3" {
@@ -50,10 +52,12 @@ terraform {
   }
 }
 
-# CLOUDFLARE_API_TOKEN and GITHUB_TOKEN (a
+# CLOUDFLARE_API_TOKEN, GRAFANA_CLOUD_ACCESS_POLICY_TOKEN and GITHUB_TOKEN (a
 # repository admin token) arrive from
 # `secrets-run`; see ../infra-server-ts/scripts/tofu.ts.
 provider "cloudflare" {}
+
+provider "grafana" {}
 
 provider "github" {
   owner = var.github.owner

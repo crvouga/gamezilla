@@ -8,8 +8,7 @@ description: Debug runtime, sync, request, database, production, or spec failure
 Use the repository `obs` CLI before adding logging or rerunning a failure.
 
 1. Select the narrowest entry command:
-   - A name, a place, or a clock time ("Chris Vouga", "Gilbert, Arizona", "7pm MST", or a connection that appeared somewhere else than the clock): `bun obs person --name "<name>" --at "<time and zone>" --place "<place>"` against a local journal or CI artifact. It reconstructs everything the person did and every failure, not only the first error. Do not look up a user id or convert the zone.
-   - A deployed environment: `bun obs platform --service <worker-name>` reads the Worker's retained failures from Workers Logs. A deployed Worker exports no traces.
+   - A name, a place, or a clock time ("Chris Vouga", "Gilbert, Arizona", "7pm MST", or a connection that appeared somewhere else than the clock): `bun obs person --name "<name>" --at "<time and zone>" --place "<place>" --source prod`. It reconstructs everything the person did and every failure, not only the first error. Do not look up a user id, convert the zone, or open Grafana. The command loads the production read credentials itself.
    - Just happened, no identifier: `bun obs last`.
    - Any supplied identifier: `bun obs find <identifier>`.
    - Failing spec: `bun obs test '<test name>' --source <artifact-dir>`.

@@ -1,0 +1,4 @@
+{
+  "summary": "With a few requests an hour, an objective's burn-rate alerts never reached their traffic floor, so a slow drift below a 95% or 99% target was only noticed by the daily objectives judgement. A budget-spent rule now pushes as soon as the bad events over the whole seven-day window exceed what the target allows, at any volume.",
+  "regressionTest": "libs/observability-server-ts/tests/slo-artifacts.test.ts"
+}

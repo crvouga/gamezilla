@@ -92,7 +92,7 @@ export function installBrowserObsHelper(): void {
       `app.device.id=${identity.deviceId ?? 'unavailable'}`,
       `trace.id=${traceId}`,
       `startup.pending=${pendingBrowserStartup().join(',')}`,
-      `obs find ${sessionId}`,
+      `obs find ${sessionId} --source prod`,
     ].join('\n');
   };
 }

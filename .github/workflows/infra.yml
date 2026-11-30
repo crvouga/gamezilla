@@ -10,7 +10,7 @@ run-name: "Infra · ${{ github.event_name == 'push' && 'push' || github.event_na
 # libs/infra-server-ts/scripts/tofu.ts: plan to a file, refuse it if
 # policy/stateful.rego denies it, back the state up, apply that plan.
 #
-#   repository policy                      stacks/bootstrap (shared secrets)
+#   repository policy and alert delivery   stacks/bootstrap (shared secrets)
 #   shared services                        stacks/fleet
 #   production                             stacks/foundation, stacks/edge
 #   restore drill (schedule, or dispatch   stacks/restore-drill: restore the
@@ -63,10 +63,11 @@ defaults:
 
 jobs:
   infra-repository-policy:
-    name: Repository policy
+    name: Repository policy and alerting
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule' && !inputs.restore-drill
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    # The alerting apply plans and applies each of its stages in turn.
+    timeout-minutes: 30
     environment: production
     permissions:
       contents: read # check out the reviewed repository configuration
@@ -103,6 +104,8 @@ jobs:
         run: bunx turbo run @libs/infra-server-ts#unlock:repository-policy
       - name: Apply reviewed repository configuration
         run: bunx turbo run @libs/infra-server-ts#apply:repository-policy
+      - name: Apply reviewed alert delivery and independent probes
+        run: bunx turbo run @libs/infra-server-ts#apply:alerting
 
   # What every environment shares (stacks/fleet): the shared secrets and each
   # environment's secrets environment.

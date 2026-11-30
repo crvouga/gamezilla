@@ -61,6 +61,18 @@ const PROTECTED: ReadonlySet<string> = new Set([
   'github_repository_vulnerability_alerts',
   'github_repository_dependabot_security_updates',
   'github_repository',
+  'grafana_cloud_stack',
+  // These Grafana resources hold views that cannot be reconstructed from telemetry.
+  'grafana_folder',
+  'grafana_dashboard',
+  'grafana_rule_group',
+  'grafana_folder',
+  'grafana_dashboard',
+  'grafana_rule_group',
+  // The IRM integration's address is in every alert sent so far; the
+  // Synthetic Monitoring installation is the stack's tenant.
+  'grafana_oncall_integration',
+  'grafana_synthetic_monitoring_installation',
   'infisical_identity',
   'infisical_identity_oidc_auth',
   'infisical_project_environment',

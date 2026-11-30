@@ -44,9 +44,11 @@ export type StackManifest = {
   readonly s3Endpoint: string | null;
   /** Exact OTLP/HTTP traces endpoint, including `/v1/traces`. */
   readonly observabilityCollectorUrl: string | null;
-  /** Durable local collector journal; null when tracing is off. */
+  /** Durable local collector journal (also mirrored to LGTM); null when tracing is off. */
   readonly observabilityTraceDir: string | null;
   /** Read-only Tempo HTTP query origin. */
+  readonly observabilityTempoUrl: string | null;
+  readonly observabilityGrafanaUrl: string | null;
   readonly dataDir: string;
 };
 

@@ -16,6 +16,11 @@ variable "project" {
   type = string
 }
 
+variable "brand_name" {
+  type        = string
+  description = "Read by the bootstrap stack (stacks/bootstrap/alerting.tf)."
+}
+
 variable "state" {
   type = object({
     account_id = string
@@ -102,6 +107,10 @@ variable "billing" {
   description = "Read by TypeScript only: rendered into the API Worker (BILLING_PROVIDER)."
 }
 
+variable "grafana" {
+  type = any
+}
+
 variable "imports" {
   type = object({
     foundation = optional(any)
@@ -117,7 +126,19 @@ variable "state_passphrase" {
   sensitive = true
 }
 
+
 # The fleet owns durable data shared across every environment.
 variable "shared_data" {
   type = object({ account_id = string, bucket = string })
 }
+
+variable "alerting" {
+  type        = any
+  description = "Read by the bootstrap stack (stacks/bootstrap/alerting.tf)."
+}
+
+variable "synthetic_monitoring" {
+  type        = any
+  description = "Read by the bootstrap stack from every env file (modules/synthetic-monitoring)."
+}
+

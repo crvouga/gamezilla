@@ -1,0 +1,193 @@
+# live
+# Reliability is judged from observed outcomes; missing evidence is not a pass.
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: background-runs-completing
+  displayName: The app's regular rounds of background work that finish
+spec:
+  description: >-
+    Every minute the app does a round of the work people do not wait on:
+    sending notices, taking the next step of a match, erasing an account
+    someone asked to erase, and sending the app's own records. This is the
+    share of those rounds that finished. A round that did not happen at all
+    is not counted, so the team is told separately when the rounds stop.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            The app's rounds of background work that finished.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every round of background work the app started.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: background-work-gets-done
+  displayName: Background work gets done
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Background work gets done. At least 99.99% of eligible outcomes meet
+    this promise over the last seven days. Every failed check counts;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: background-runs-completing
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.99% meet this promise
+      target: 0.9999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: queued-work-started-within-a-minute
+  displayName: Queued work started within a minute
+spec:
+  description: >-
+    Each piece of work the app keeps to do later, such as passing a
+    change on or sending a notice, the time it waited before the app
+    started it. This is the share started within a minute.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Queued work started within a minute of being ready.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every piece of queued work the app started.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: queued-work-starts-promptly
+  displayName: Queued work starts promptly
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Queued work starts promptly. At least 99.9% of eligible outcomes
+    meet this promise over the last seven days. Every bad outcome
+    counts, and an outcome that could not be measured counts as bad;
+    missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: queued-work-started-within-a-minute
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: deliveries-not-given-up
+  displayName: Deliveries the app does not give up on
+spec:
+  description: >-
+    Each piece of work the app tries to hand on, whether it got there
+    rather than being given up after every try.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Deliveries that got there.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every delivery the app finished trying.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: no-delivery-is-given-up
+  displayName: No delivery is given up
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    No delivery is given up. Every eligible outcome meets this promise
+    over the last seven days; one that does not breaks it. Every bad
+    outcome counts, and an outcome that could not be measured counts as
+    bad; missing evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: deliveries-not-given-up
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: Every one meets this promise
+      target: 1
+---
+apiVersion: openslo/v1
+kind: SLI
+metadata:
+  name: notices-delivered-within-a-minute
+  displayName: Notices sent within a minute
+spec:
+  description: >-
+    Each notice the app owes a person, such as that it is their turn,
+    the time from it being due until the app sent it. This is the share
+    sent within a minute.
+  ratioMetric:
+    counter: true
+    good:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Notices sent within a minute of being due.
+    total:
+      metricSource:
+        type: product
+        spec:
+          measures: >-
+            Every notice the app owes a person.
+---
+apiVersion: openslo/v1
+kind: SLO
+metadata:
+  name: notices-go-out-promptly
+  displayName: Notices go out promptly
+  labels:
+    tier: "1"
+spec:
+  description: >-
+    Notices go out promptly. At least 99.9% of eligible outcomes meet
+    this promise over the last seven days. Every bad outcome counts, and
+    an outcome that could not be measured counts as bad; missing
+    evidence cannot establish that the promise is kept.
+  service: runtime
+  indicatorRef: notices-delivered-within-a-minute
+  timeWindow:
+    - duration: 7d
+      isRolling: true
+  budgetingMethod: Occurrences
+  objectives:
+    - displayName: At least 99.9% meet this promise
+      target: 0.999

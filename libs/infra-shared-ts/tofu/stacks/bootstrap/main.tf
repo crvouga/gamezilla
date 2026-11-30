@@ -72,6 +72,12 @@ resource "infisical_secret" "state_shared" {
   value_wo_version = terraform_data.state_shared_version[each.key].output
 }
 
+module "trace_stack" {
+  source = "../../modules/trace-stack"
+  slug   = var.grafana.stack_slug
+  region = var.grafana.region
+}
+
 module "ci_identity" {
   source        = "../../modules/ci-identity"
   org_id        = var.infisical.org_id

@@ -16,29 +16,39 @@ import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth'
 
 export const ROOM_SERVICE_NAME = serviceName('room-server');
 
-/**
- * A deployed Worker (the env file's protection is stamped on it) keeps its
- * trail in Workers Logs and sends nothing to a collector. Only a local one
- * sends spans, logs and metrics on, to the native trace journal's collector.
- */
+/** Stamped (the env file's protection) on a deployed Worker only. */
 export function isDeployed(env: {
   readonly DEPLOYMENT_PROTECTION?: string;
 }): boolean {
   return Boolean(env.DEPLOYMENT_PROTECTION?.trim());
 }
 
-/** The local collector's address for one signal; none on a deployed Worker. */
-export function localCollector(
-  env: {
-    readonly DEPLOYMENT_PROTECTION?: string;
-    readonly OBSERVABILITY_ENABLED?: string;
-  },
+type CollectorEnv = {
+  readonly DEPLOYMENT_PROTECTION?: string;
+  readonly OBSERVABILITY_ENABLED?: string;
+};
+
+/** One signal's collector address; none when telemetry is off or unset. */
+export function collector(
+  env: CollectorEnv,
   url: string | undefined
 ): string | undefined {
-  if (isDeployed(env) || env.OBSERVABILITY_ENABLED?.trim() === '0')
-    return undefined;
+  if (env.OBSERVABILITY_ENABLED?.trim() === '0') return undefined;
   const trimmed = url?.trim();
   return trimmed === undefined || trimmed.length === 0 ? undefined : trimmed;
+}
+
+/**
+ * Where a Worker's own runtime metrics go: only a local collector. A deployed
+ * Worker runs many short-lived isolates and has no single metrics writer, and
+ * each isolate exporting its own cumulative series overflowed the metrics
+ * backend's active-series limit (metric-series-multiply-by-worker-isolate).
+ */
+export function localMetricsCollector(
+  env: CollectorEnv,
+  url: string | undefined
+): string | undefined {
+  return isDeployed(env) ? undefined : collector(env, url);
 }
 
 export type WorkerTelemetryRuntime = {
@@ -70,7 +80,7 @@ export function businessEventDeliveryOptions(
   http: HttpClient,
   timers: Timers
 ) {
-  const logsUrl = localCollector(env, env.OBSERVABILITY_LOGS_URL);
+  const logsUrl = collector(env, env.OBSERVABILITY_LOGS_URL);
   if (logsUrl === undefined) return {};
   const authorization = otlpAuthorization({
     user: env.OBSERVABILITY_COLLECTOR_USER,
@@ -104,7 +114,7 @@ export function ensureWorkerTelemetry(
   http: HttpClient
 ): WorkerTelemetryRuntime {
   if (workerTelemetry !== null) return workerTelemetry;
-  const collectorUrl = localCollector(env, env.OBSERVABILITY_COLLECTOR_URL);
+  const collectorUrl = collector(env, env.OBSERVABILITY_COLLECTOR_URL);
   if (
     env.OBSERVABILITY_ENABLED?.trim() === '0' ||
     (collectorUrl === undefined && !isDeployed(env))
@@ -117,8 +127,8 @@ export function ensureWorkerTelemetry(
     user: env.OBSERVABILITY_COLLECTOR_USER,
     token: env.OBSERVABILITY_COLLECTOR_TOKEN?.trim(),
   });
-  const logsUrl = localCollector(env, env.OBSERVABILITY_LOGS_URL);
-  const metricsUrl = localCollector(env, env.OBSERVABILITY_METRICS_URL);
+  const logsUrl = collector(env, env.OBSERVABILITY_LOGS_URL);
+  const metricsUrl = localMetricsCollector(env, env.OBSERVABILITY_METRICS_URL);
   const instanceId = createId();
   workerTelemetry = createWorkerTelemetry({
     monotonicNow: monotonicClock.now,
@@ -145,11 +155,10 @@ export function ensureWorkerTelemetry(
 export function telemetryEndpointOptions(env: ApiWorkerEnv) {
   return {
     observabilityCollectorUrl:
-      localCollector(env, env.OBSERVABILITY_COLLECTOR_URL) ?? null,
-    observabilityLogsUrl:
-      localCollector(env, env.OBSERVABILITY_LOGS_URL) ?? null,
+      collector(env, env.OBSERVABILITY_COLLECTOR_URL) ?? null,
+    observabilityLogsUrl: collector(env, env.OBSERVABILITY_LOGS_URL) ?? null,
     observabilityMetricsUrl:
-      localCollector(env, env.OBSERVABILITY_METRICS_URL) ?? null,
+      collector(env, env.OBSERVABILITY_METRICS_URL) ?? null,
     observabilityEnvironment: deploymentTelemetryEnvironment(
       env.DEPLOYMENT_ENVIRONMENT
     ),

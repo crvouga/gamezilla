@@ -41,6 +41,7 @@
     "WEB_CLIENT_*",
     "MISE_*",
     "WEB_CLIENT_ORIGIN",
+    "GRAFANA_*",
     "OBSERVABILITY_*",
     "OBS_*",
     "TURBO_*",

@@ -9,7 +9,11 @@ import type { WorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-
 import { createWorkerTelemetry } from '@pkgs/observability-root-server-ts/worker-worker';
 import { deploymentTelemetryEnvironment } from '@pkgs/observability-root-shared-ts/deployment-environment';
 import { otlpAuthorization } from '@pkgs/observability-root-shared-ts/otlp-auth';
-import { localCollector, ROOM_SERVICE_NAME } from './worker-telemetry';
+import {
+  collector,
+  localMetricsCollector,
+  ROOM_SERVICE_NAME,
+} from './worker-telemetry';
 
 type RoomWorkerEnv = {
   readonly BUILD_SHA?: string;
@@ -33,12 +37,12 @@ type RoomTelemetryRuntime = Pick<WorkerTelemetry, 'flushWith'>;
 let workerTelemetry: RoomTelemetryRuntime | null = null;
 
 /**
- * A room exports only to a local collector (the native trace journal); a
- * deployed one exports nothing, its requests' trail being the API Worker's.
+ * A room exports spans and logs to the configured collector; its runtime
+ * metrics leave only a local one (`localMetricsCollector`).
  */
 function ensureWorkerTelemetry(env: RoomWorkerEnv): RoomTelemetryRuntime {
   if (workerTelemetry !== null) return workerTelemetry;
-  const collectorUrl = localCollector(env, env.OBSERVABILITY_COLLECTOR_URL);
+  const collectorUrl = collector(env, env.OBSERVABILITY_COLLECTOR_URL);
   if (collectorUrl === undefined) {
     workerTelemetry = { flushWith: () => undefined };
     return workerTelemetry;
@@ -48,8 +52,8 @@ function ensureWorkerTelemetry(env: RoomWorkerEnv): RoomTelemetryRuntime {
     user: env.OBSERVABILITY_COLLECTOR_USER,
     token: env.OBSERVABILITY_COLLECTOR_TOKEN?.trim(),
   });
-  const logsUrl = localCollector(env, env.OBSERVABILITY_LOGS_URL);
-  const metricsUrl = localCollector(env, env.OBSERVABILITY_METRICS_URL);
+  const logsUrl = collector(env, env.OBSERVABILITY_LOGS_URL);
+  const metricsUrl = localMetricsCollector(env, env.OBSERVABILITY_METRICS_URL);
   const instanceId = crypto.randomUUID();
   workerTelemetry = createWorkerTelemetry({
     monotonicNow: monotonicClock.now,

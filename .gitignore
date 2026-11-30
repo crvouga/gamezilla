@@ -231,4 +231,5 @@ apps/product-client-swift/src/assets.xcassets/table-*.colorset/Contents.json
 /apps/product-client-ts/src/splash-icon.png
 /apps/product-ts/public/.well-known/security.txt
 /apps/product-ts/public/favicon.ico
+/libs/infra-shared-ts/tofu/modules/observability-views/alert-rules.generated.json
 /libs/product-identity/product-identity.json

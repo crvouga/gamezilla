@@ -54,13 +54,11 @@ test_production_mass_delete_denied if {
 	count(deny) == 1 with input as plan(changes, "production")
 }
 
-test_forget_of_any_type_allowed_in_bulk if {
+test_production_retired_type_mass_delete_allowed if {
 	changes := [
-		change("planetscale_database", ["forget"]),
-		change("cloudflare_dns_record", ["forget"]),
-		change("cloudflare_dns_record", ["forget"]),
-		change("infisical_secret", ["forget"]),
-		change("infisical_secret", ["forget"]),
+		change("grafana_slo", ["delete"]),
+		change("grafana_slo", ["delete"]),
+		change("grafana_slo", ["delete"]),
 	]
 	count(deny) == 0 with input as plan(changes, "production")
 }
@@ -134,4 +132,18 @@ test_production_branch_delete_denied if {
 		[at("module.database.planetscale_postgres_branch.production[0]", "planetscale_postgres_branch", ["delete"])],
 		"production",
 	)
+}
+
+importing(type, actions) := object.union(change(type, actions), {"change": {"actions": actions, "importing": {"id": "prod-us-west-0:kept"}}})
+
+test_import_in_place_allowed if {
+	changes := [
+		importing("grafana_cloud_access_policy", ["no-op"]),
+		importing("grafana_cloud_access_policy", ["update"]),
+	]
+	count(deny) == 0 with input as plan(changes, "production")
+}
+
+test_import_replace_denied_even_for_deletable_type if {
+	count(deny) == 1 with input as plan([importing("grafana_cloud_access_policy", ["delete", "create"])], "standard")
 }

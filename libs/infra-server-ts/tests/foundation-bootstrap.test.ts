@@ -7,7 +7,6 @@ import {
   movedSources,
   RETIREMENT_FILE,
 } from '@libs/infra-shared-ts/retirement';
-import { CREDENTIAL_ENV } from '@libs/infra-shared-ts/tofu-command';
 
 const FOUNDATION = join(
   import.meta.dirname,
@@ -29,10 +28,21 @@ const HEALTH_WORKFLOW = join(
   import.meta.dirname,
   '../../../.github/workflows/health.yml'
 );
-const STACKS = join(import.meta.dirname, '../../infra-shared-ts/tofu/stacks');
-const SECRETS = join(
+const OBSERVABILITY_VIEWS = join(
   import.meta.dirname,
-  '../../infra-shared-ts/tofu/stacks/foundation/secrets.json'
+  '../../infra-shared-ts/tofu/modules/observability-views/main.tf'
+);
+const OBSERVABILITY_ALERTS = join(
+  import.meta.dirname,
+  '../../infra-shared-ts/tofu/modules/observability-views/alerts.tf'
+);
+const OBSERVABILITY_WIRING = join(
+  import.meta.dirname,
+  '../../infra-shared-ts/tofu/stacks/foundation/observability-views.tf'
+);
+const OBSERVABILITY = join(
+  import.meta.dirname,
+  '../../infra-shared-ts/tofu/modules/observability/main.tf'
 );
 const FOUNDATION_MAIN = join(
   import.meta.dirname,
@@ -81,32 +91,66 @@ describe('foundation bootstrap', () => {
     }
   });
 
-  test('no stack declares Grafana, its provider or its credential, and its secrets stay out of OpenTofu', () => {
-    const secrets = JSON.parse(readFileSync(SECRETS, 'utf8')) as Record<
-      string,
-      string[]
-    >;
+  // regression: grafana-views-read-before-token
+  test('the first foundation plan does not read Grafana with the token it is creating', () => {
+    const views = readFileSync(OBSERVABILITY_VIEWS, 'utf8');
+    const alerts = readFileSync(OBSERVABILITY_ALERTS, 'utf8');
+    const wiring = readFileSync(OBSERVABILITY_WIRING, 'utf8');
 
-    for (const stack of readdirSync(STACKS)) {
-      for (const file of readdirSync(join(STACKS, stack))) {
-        expect(file).not.toBe('retired-grafana.tf');
-        if (file.endsWith('.tf') || file === '.terraform.lock.hcl')
-          expect(
-            readFileSync(join(STACKS, stack, file), 'utf8').toLowerCase()
-          ).not.toContain('grafana');
+    expect(views).not.toContain('data "grafana_data_source"');
+    expect(alerts).not.toContain('data.grafana_data_source');
+    expect(views).toContain('metrics_uid = "grafanacloud-prom"');
+    expect(views).toContain('logs_uid    = "grafanacloud-logs"');
+    expect(wiring).toContain(
+      'grafana_cloud_stack_service_account_token.views[0].key'
+    );
+    expect(wiring).not.toContain('data "grafana_data_source"');
+  });
+
+  // regression: grafana-archived-instance-health
+  // regression: grafana-quota-bootstrap-gate-count
+  test('dashboards are created only while the Grafana instance is active', () => {
+    const module = readFileSync(OBSERVABILITY, 'utf8');
+    const wiring = readFileSync(OBSERVABILITY_WIRING, 'utf8');
+
+    expect(module).toContain(
+      'value = data.grafana_cloud_stack.this.status == "active"'
+    );
+    for (const declaration of [
+      'resource "grafana_cloud_stack_service_account" "views"',
+      'resource "grafana_cloud_stack_service_account_token" "views"',
+      'module "observability_views"',
+    ]) {
+      const block = wiring.split(`${declaration} {`)[1]?.split('\n}')[0];
+      expect(block).toMatch(
+        /count\s*=\s*module\.observability\.grafana_instance_ready \? 1 : 0/
+      );
+    }
+    expect(wiring).toContain('"instance-not-active"');
+    expect(wiring).not.toContain('data "grafana_data_source"');
+  });
+
+  // regression: archived-grafana-orphan-refresh
+  test('archived views and credentials are retained instead of deleted', () => {
+    const files = [
+      OBSERVABILITY_VIEWS,
+      OBSERVABILITY_ALERTS,
+      OBSERVABILITY_WIRING,
+    ];
+    let resources = 0;
+    for (const file of files) {
+      const source = readFileSync(file, 'utf8');
+      const blocks = source.split(/resource "grafana[^\n]+\{\n/).slice(1);
+      for (const block of blocks) {
+        // Comments may explain the block, and the lifecycle may ignore
+        // more, but it opens the resource and keeps it when destroyed.
+        expect(block).toMatch(
+          /^(?:\s*#[^\n]*\n)*\s*lifecycle\s*\{[^}]*\bdestroy\s*=\s*false\b[^}]*\}/
+        );
+        resources += 1;
       }
     }
-    for (const mapping of Object.values(CREDENTIAL_ENV))
-      expect(Object.values(mapping)).not.toContain('GRAFANA_CLOUD_API_TOKEN');
-    expect(
-      Object.values(secrets)
-        .flat()
-        .filter((name) =>
-          /^(?:GRAFANA_|OBSERVABILITY_|OBS_(?:TEMPO|LOKI|PROMETHEUS)_)/.test(
-            name
-          )
-        )
-    ).toEqual([]);
+    expect(resources).toBe(5);
   });
 
   // regression: neki-aws-region-name-is-not-region-slug
