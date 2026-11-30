@@ -221,3 +221,55 @@
   background: none;
   border-radius: 0;
 }
+
+.trailsIcon {
+  --comet: var(--ui-color-game-light-cycles-accent);
+  --ember: var(--ui-color-game-light-cycles-one);
+}
+.trailsBase,
+.trailsContactPiece {
+  fill: var(--ui-color-game-light-cycles-canvas);
+}
+.trailsWell {
+  fill: var(--ui-color-game-light-cycles-canvas);
+  stroke: var(--ui-color-game-light-cycles-surface);
+  stroke-width: 0.5;
+}
+.trailsGrid {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-surface);
+  stroke-width: 0.2;
+}
+.trailsComet {
+  fill: var(--comet);
+}
+.trailsEmber {
+  fill: var(--ember);
+}
+.trailsStripe {
+  stroke: var(--ui-color-game-light-cycles-canvas);
+  stroke-width: 0.8;
+  stroke-opacity: 0.64;
+}
+.trailsContact {
+  stroke: var(--ui-color-game-light-cycles-canvas);
+  stroke-width: 4;
+}
+.trailsCometTrail {
+  stroke: var(--comet);
+  stroke-width: 3;
+}
+.trailsShine,
+.trailsEdge {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-ink);
+  stroke-width: 0.4;
+  stroke-opacity: 0.48;
+  stroke-linecap: round;
+}
+.trailsVisor {
+  fill: none;
+  stroke: var(--ui-color-game-light-cycles-canvas);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}

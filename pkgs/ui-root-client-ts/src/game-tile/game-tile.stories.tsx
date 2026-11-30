@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from 'storybook-solidjs-vite';
+import { StackHorizontal } from '../stack';
 import Example from './game-tile.example';
 import { GameTile } from './index';
 
@@ -14,4 +15,18 @@ export default meta;
 export const Motifs: StoryObj = {
   parameters: { controls: { disable: true } },
   render: () => <Example />,
+};
+
+/** The Light Cycles icon at picker, feature and responsive menu sizes. */
+export const LightCyclesArtwork: StoryObj<typeof meta> = {
+  args: { motif: 'trails' },
+  tags: ['viewport-responsive'],
+  render: () => (
+    <StackHorizontal gap="xl" align="center" wrap>
+      <GameTile motif="trails" />
+      <GameTile motif="trails" size="lg" />
+      <GameTile motif="trails" size="xl" />
+      <GameTile motif="trails" size="hero" />
+    </StackHorizontal>
+  ),
 };

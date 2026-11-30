@@ -100,7 +100,7 @@ test('keyboard focus thickens the arena wall and keeps it visible', () => {
   const focusedWall = '.arena:focus-visible .wall';
   expect(tokenOf(focusedWall, 'stroke')).toBe('focus-ring');
   const material = read(
-    'pkgs/ui-root-client-ts/src/trail-arena-parts/material.tsx'
+    'pkgs/ui-root-client-ts/src/trail-arena-parts/index.tsx'
   );
   const deck =
     material.split('`${props.id}-deck`')[1]?.split('</linearGradient>')[0] ??
