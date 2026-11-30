@@ -1,5 +1,6 @@
 import type { JSX } from '@solidjs/web';
-import { createMemo, For, Match, Show, Switch } from 'solid-js';
+import { createMemo, createUniqueId, For, Match, Show, Switch } from 'solid-js';
+import iconStyles from '../game-tile/game-tile.module.css';
 import styles from '../trail-arena/trail-arena.module.css';
 import { headingRotation, type TrailShape } from '../trail-arena-geometry';
 import type {
@@ -63,10 +64,7 @@ export function ArenaPatterns(props: {
 }): JSX.Element {
   return (
     <defs>
-      <linearGradient id={`${props.arenaId}-rim`} x2="85%" y2="100%">
-        <stop stop-color="var(--ui-color-text)" />
-        <stop offset="0.64" stop-color="var(--ui-color-outline)" />
-      </linearGradient>
+      <TrailMaterial id={props.arenaId} />
       <pattern
         id={`${props.arenaId}-cells`}
         width="1"
@@ -94,6 +92,7 @@ export function ArenaPatterns(props: {
             patternUnits="userSpaceOnUse"
           >
             <RiderTile index={index} />
+            <rect width="1" height="1" fill={`url(#${props.arenaId}-bevel)`} />
           </pattern>
         )}
       </For>
@@ -161,6 +160,12 @@ export function RiderHead(props: {
           />
           <path class={styles['visor']} d="M-0.42 -0.85L0 -1.22L0.42 -0.85" />
         </g>
+      </Show>
+      <Show when={props.rider.alive}>
+        <path
+          class={styles['crown']}
+          d="M-0.56 -0.35A0.66 0.66 0 0 1 0.28 -0.6"
+        />
       </Show>
       <Show
         when={
@@ -244,5 +249,165 @@ export function ArenaOverlay(props: {
         )}
       </Show>
     </div>
+  );
+}
+
+/** Shared smoked-cyan deck and machined rim for the arena and its icon. */
+export function TrailMaterial(props: { id: string }): JSX.Element {
+  return (
+    <>
+      <linearGradient id={`${props.id}-deck`} x2="85%" y2="100%">
+        <stop stop-color="var(--ui-color-game-light-cycles-surface)" />
+        <stop
+          offset="0.48"
+          stop-color="var(--ui-color-game-light-cycles-canvas)"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-light-cycles-canvas)"
+        />
+      </linearGradient>
+      <linearGradient id={`${props.id}-rim`} x2="70%" y2="100%">
+        <stop stop-color="var(--ui-color-game-light-cycles-muted)" />
+        <stop
+          offset="0.18"
+          stop-color="var(--ui-color-game-light-cycles-surface)"
+        />
+        <stop
+          offset="0.52"
+          stop-color="var(--ui-color-game-light-cycles-canvas)"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-light-cycles-surface)"
+        />
+      </linearGradient>
+      <linearGradient id={`${props.id}-bevel`} x2="0%" y2="100%">
+        <stop
+          stop-color="var(--ui-color-game-light-cycles-ink)"
+          stop-opacity="0.48"
+        />
+        <stop
+          offset="0.32"
+          stop-color="var(--ui-color-game-light-cycles-ink)"
+          stop-opacity="0"
+        />
+        <stop
+          offset="0.7"
+          stop-color="var(--ui-color-game-light-cycles-canvas)"
+          stop-opacity="0"
+        />
+        <stop
+          offset="1"
+          stop-color="var(--ui-color-game-light-cycles-canvas)"
+          stop-opacity="0.64"
+        />
+      </linearGradient>
+    </>
+  );
+}
+
+/** Two enamel cycles turning across a recessed arena, composed for an app icon. */
+export function TrailIcon(): JSX.Element {
+  const id = `trail-icon-${createUniqueId()}`;
+  return (
+    <g class={iconStyles['trailsIcon']}>
+      <defs>
+        <TrailMaterial id={id} />
+        <pattern
+          id={`${id}-grid`}
+          width="4"
+          height="4"
+          patternUnits="userSpaceOnUse"
+        >
+          <path class={iconStyles['trailsGrid']} d="M0 4V0H4" />
+        </pattern>
+        <pattern
+          id={`${id}-stripe`}
+          width="3"
+          height="3"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(45)"
+        >
+          <rect class={iconStyles['trailsEmber']} width="3" height="3" />
+          <path class={iconStyles['trailsStripe']} d="M0 0V3" />
+        </pattern>
+      </defs>
+      <rect
+        class={iconStyles['trailsBase']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="9"
+      />
+      <rect
+        x="1"
+        y="1"
+        width="38"
+        height="36"
+        rx="9"
+        fill={`url(#${id}-rim)`}
+      />
+      <rect
+        x="3"
+        y="3"
+        width="34"
+        height="32"
+        rx="7"
+        fill={`url(#${id}-deck)`}
+      />
+      <rect
+        class={iconStyles['trailsWell']}
+        x="5"
+        y="5"
+        width="30"
+        height="28"
+        rx="5"
+      />
+      <rect
+        x="5"
+        y="5"
+        width="30"
+        height="28"
+        rx="5"
+        fill={`url(#${id}-grid)`}
+      />
+      <g fill="none" stroke-linejoin="round" stroke-linecap="square">
+        <path
+          class={iconStyles['trailsContact']}
+          d="M9 30V17H19V9M31 9V23H25V30"
+          transform="translate(0 0.8)"
+        />
+        <path class={iconStyles['trailsCometTrail']} d="M9 30V17H19V9" />
+        <path
+          d="M31 9V23H25V30"
+          stroke={`url(#${id}-stripe)`}
+          stroke-width="3"
+        />
+        <path
+          class={iconStyles['trailsShine']}
+          d="M8 29V16H18V9M30 9V22H24V29"
+        />
+      </g>
+      <g transform="translate(19 9)">
+        <path
+          class={iconStyles['trailsContactPiece']}
+          d="M0 -4L2.5 -1V3H-2.5V-1Z"
+        />
+        <path class={iconStyles['trailsComet']} d="M0 -4L2.5 -1V2H-2.5V-1Z" />
+        <path class={iconStyles['trailsVisor']} d="M-1 -0.5L0 -1.5L1 -0.5" />
+        <path d="M0 -4L2.5 -1V2H-2.5V-1Z" fill={`url(#${id}-bevel)`} />
+      </g>
+      <g transform="translate(25 30) rotate(180)">
+        <path
+          class={iconStyles['trailsContactPiece']}
+          d="M0 -4L2.5 -1V3H-2.5V-1Z"
+        />
+        <path class={iconStyles['trailsEmber']} d="M0 -4L2.5 -1V2H-2.5V-1Z" />
+        <path class={iconStyles['trailsVisor']} d="M-1 -0.5L0 -1.5L1 -0.5" />
+      </g>
+      <path class={iconStyles['trailsEdge']} d="M3 12V10A7 7 0 0 1 10 3H28" />
+    </g>
   );
 }
