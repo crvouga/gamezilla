@@ -91,7 +91,7 @@ export const KeyboardNavigation: Story = {
 
 /**
  * State C, a space minimized: the app bar returns with the space's live
- * pill set into it (mint light, what is running and where it stands).
+ * return control below it, leaving the destinations room to breathe.
  */
 export const LiveSpace: Story = {
   render: (args) => (
@@ -113,6 +113,11 @@ export const LiveSpace: Story = {
     await expect(
       canvas.getByRole('button', { name: 'Return to Chess, your turn' })
     ).toBeVisible();
+    await expect(
+      within(canvas.getByRole('banner')).queryByRole('button', {
+        name: 'Return to Chess, your turn',
+      })
+    ).toBeNull();
   },
 };
 
