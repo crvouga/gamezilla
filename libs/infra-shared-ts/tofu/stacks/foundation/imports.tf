@@ -1,6 +1,8 @@
 # Synthetic users run only in local development and tests. Fleet deletes their
 # Railway project, including its disposable services. Forget these cross-stack
-# service addresses without asking the deleted project to refresh them.
+# service addresses without asking the deleted project to refresh them: a
+# refresh is refused, so tofu.ts forgets them first with an unrefreshed,
+# targeted plan (RETIRED_REMOTE_SCOPE in src/retired-remote.ts).
 removed {
   from = module.population_service
   lifecycle {
