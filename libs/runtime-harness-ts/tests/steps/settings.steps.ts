@@ -143,7 +143,7 @@ Then(
 );
 
 When(
-  '{actor} turns sounds on from the account menu',
+  '{actor} turns sounds on while keeping their place in the app',
   async (w, actor: Actor) => {
     await w.s.apply(turnSoundsOnFromMenu, actor);
   }
