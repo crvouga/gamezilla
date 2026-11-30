@@ -3,9 +3,8 @@
 import type { ComponentDataSet } from '@pkgs/ui-root-shared-ts/component-id';
 import { dataAttrs } from '@pkgs/ui-root-shared-ts/component-id';
 import type { JSX } from '@solidjs/web';
-import { Match, Switch } from 'solid-js';
+import { createUniqueId, Match, Switch } from 'solid-js';
 import styles from './game-tile.module.css';
-import { Paths } from './paths';
 import { Crates } from './sokoban-art';
 
 /**
@@ -239,6 +238,60 @@ function Letters(): JSX.Element {
         Z
       </text>
     </>
+  );
+}
+
+function Paths(): JSX.Element {
+  const slateId = createUniqueId();
+  return (
+    <g class={styles['path-icon-icon']}>
+      <defs>
+        <linearGradient id={slateId} x1="0" y1="0" x2="1" y2="1">
+          <stop class={styles['path-icon-lit-slate']} offset="0" />
+          <stop class={styles['path-icon-dark-slate']} offset="1" />
+        </linearGradient>
+      </defs>
+      <rect
+        class={styles['path-icon-rim']}
+        x="1"
+        y="1"
+        width="38"
+        height="38"
+        rx="9"
+      />
+      <rect
+        fill={`url(#${slateId})`}
+        class={styles['path-icon-slate']}
+        x="3"
+        y="3"
+        width="34"
+        height="33"
+        rx="7"
+      />
+      <path
+        class={styles['path-icon-grid']}
+        d="M14 4v31M25 4v31M4 14h32M4 25h32"
+      />
+      <g class={styles['path-icon-orange']}>
+        <path class={styles['path-icon-seat']} d="M9 9v22h11" />
+        <path class={styles['path-icon-cable']} d="M9 9v22h11" />
+        <path class={styles['path-icon-shine']} d="M8 9v21h12" />
+        <circle class={styles['path-icon-socket']} cx="9" cy="9" r="4" />
+        <circle class={styles['path-icon-socket']} cx="20" cy="31" r="4" />
+        <circle class={styles['path-icon-pin']} cx="9" cy="9" r="2" />
+        <circle class={styles['path-icon-pin']} cx="20" cy="31" r="2" />
+      </g>
+      <g class={styles['path-icon-purple']}>
+        <path class={styles['path-icon-seat']} d="M31 9H20v11h11v11" />
+        <path class={styles['path-icon-cable']} d="M31 9H20v11h11v11" />
+        <path class={styles['path-icon-shine']} d="M31 8H19v11h11v12" />
+        <circle class={styles['path-icon-socket']} cx="31" cy="9" r="4" />
+        <circle class={styles['path-icon-socket']} cx="31" cy="31" r="4" />
+        <circle class={styles['path-icon-pin']} cx="31" cy="9" r="2" />
+        <circle class={styles['path-icon-pin']} cx="31" cy="31" r="2" />
+      </g>
+      <path class={styles['path-icon-edge']} d="M4 11a7 7 0 0 1 7-7h18" />
+    </g>
   );
 }
 

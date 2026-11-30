@@ -238,3 +238,71 @@
   background-image: var(--ui-finish-piece);
   box-shadow: var(--ui-elev-bevel);
 }
+
+.path-icon-icon {
+  --slate: var(--ui-color-game-numberlink-canvas);
+  --rim: var(--ui-color-game-numberlink-surface);
+}
+.path-icon-rim {
+  fill: var(--rim);
+  stroke: var(--ui-color-game-numberlink-muted);
+  stroke-width: 0.5;
+}
+.path-icon-slate {
+  stroke: var(--ui-color-on-tint-scrim);
+  stroke-width: 1;
+}
+.path-icon-grid {
+  fill: none;
+  stroke: var(--rim);
+  stroke-width: 0.5;
+}
+.path-icon-orange {
+  --cable: var(--ui-color-path-orange);
+}
+.path-icon-purple {
+  --cable: var(--ui-color-path-purple);
+}
+.path-icon-seat,
+.path-icon-cable,
+.path-icon-shine {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.path-icon-seat {
+  stroke: var(--ui-color-on-tint-scrim);
+  stroke-width: 6;
+  transform: translateY(1px);
+}
+.path-icon-cable {
+  stroke: var(--cable);
+  stroke-width: 4;
+}
+.path-icon-shine {
+  stroke: var(--ui-color-highlight);
+  stroke-width: 0.5;
+  opacity: 0.6;
+}
+.path-icon-socket {
+  fill: var(--slate);
+  stroke: var(--cable);
+  stroke-width: 1.5;
+  filter: var(--ui-drop-piece);
+}
+.path-icon-pin {
+  fill: var(--cable);
+}
+.path-icon-edge {
+  fill: none;
+  stroke: var(--ui-color-highlight);
+  stroke-width: 0.5;
+  opacity: 0.5;
+}
+
+.path-icon-lit-slate {
+  stop-color: var(--rim);
+}
+.path-icon-dark-slate {
+  stop-color: var(--slate);
+}
