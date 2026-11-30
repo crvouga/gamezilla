@@ -4348,10 +4348,6 @@
       "outputLogs": "errors-only",
       "outputs": [".cache/harness-report/part-180/**"]
     },
-    "//#task:alerts": {
-      "cache": false,
-      "passThroughEnv": ["*"]
-    },
     "test:spec:181": {
       "dependsOn": ["^src"],
       "inputs": [

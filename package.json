@@ -10,7 +10,6 @@
   ],
   "scripts": {
     "agents:sync": "turbo run //#task:agents:sync --",
-    "alerts": "turbo run //#task:alerts --",
     "billing:feedback": "turbo run @libs/billing-server-ts#billing:feedback --",
     "billing:sync": "bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @libs/billing-server-ts#billing:sync --only --",
     "branches:cleanup": "bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run //#task:branches:cleanup --",
@@ -99,7 +98,6 @@
     "synthetic": "bun run libs/secrets-server-ts/scripts/secrets-run.ts -- turbo run @apps/product-ts#synthetic --only --",
     "synthetic:prd": "SECRETS_ENV=prd bun run synthetic",
     "task:agents:sync": "bun run libs/tools-harness-ts/scripts/sync-agent-commands.ts",
-    "task:alerts": "bun run libs/observability-server-ts/scripts/alerts.ts",
     "task:branches:cleanup": "bun run libs/harness-ts/scripts/branch-maintenance.ts",
     "task:cache:explain": "bun run libs/tools-harness-ts/scripts/verify-cache-hygiene.ts --explain",
     "task:cache:sync": "bun run libs/tools-harness-ts/scripts/verify-cache-hygiene.ts --sync",

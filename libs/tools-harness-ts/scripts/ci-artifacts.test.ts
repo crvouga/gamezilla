@@ -184,9 +184,7 @@ test('every artifact step is a pinned node24 action that replaces its name, keep
       bestEffort: step['continue-on-error'] === true,
     }).toEqual({
       name,
-      bestEffort: /^(observability-traces|turbo-summary|health-alerts)-/.test(
-        name
-      ),
+      bestEffort: /^(observability-traces|turbo-summary)-/.test(name),
     });
   }
   for (const { step } of steps.filter(({ step }) =>
