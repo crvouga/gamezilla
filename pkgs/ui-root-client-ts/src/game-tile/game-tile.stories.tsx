@@ -17,6 +17,16 @@ export const Motifs: StoryObj = {
   render: () => <Example />,
 };
 
+/** The paper fan stays readable beside a title and above the game menu. */
+export const HeartsIcon: StoryObj<typeof meta> = {
+  args: { motif: 'cards', size: 'hero' },
+  tags: ['viewport-responsive'],
+};
+
+export const HeartsRowIcon: StoryObj<typeof meta> = {
+  args: { motif: 'cards', size: 'md' },
+};
+
 /** The ivory king and walnut knight stay distinct at row and icon sizes. */
 export const ChessIcon: StoryObj = {
   tags: ['viewport-responsive'],
