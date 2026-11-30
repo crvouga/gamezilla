@@ -196,6 +196,15 @@
   > [data-game-board-stage]:has(.board[data-board-theme="quoridor"]) {
   padding-block: 0;
 }
+/* The board stands at the top of its room, not in its middle: the rows
+   under it (guidance, a refusal, Place and Cancel) grow and shrink while
+   a finger is still down, and a centred board would slide under it. */
+[data-game-fixed="true"]
+  [data-board-workspace="true"]
+  > [data-game-board]:has([data-quoridor-surface])
+  > [data-game-board-content] {
+  margin-block: 0 auto;
+}
 
 /* Direct play has the Coordinates button and one status or confirmation
    row below the grid. Opening the coordinate tools adds the picker and allows the guidance to wrap. Each
