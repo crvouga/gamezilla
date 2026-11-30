@@ -1,4 +1,4 @@
 {
-  "summary": "Release 40954909687 failed refreshing the existing business-observability-dev folder after Grafana became archived: a refreshed plan reads every object still in state, even one a removed block or count=0 retires. A stack's retirements (retired-*.tf) now plan alone, without refresh, permit only forgets or policy-allowed deletes, and apply before the ordinary refreshed plan.",
-  "regressionTest": "libs/infra-server-ts/tests/retirement.test.ts"
+  "summary": "Release 40954909687 failed refreshing the existing business-observability-dev folder after Grafana became archived. count=0 still refreshes orphan resources with the inactive placeholder token. A targeted state-only retirement permits only forget actions, preserves remote resources, and precedes the ordinary fully refreshed foundation plan.",
+  "regressionTest": "libs/infra-shared-ts/tests/grafana-retirement.test.ts"
 }

@@ -191,7 +191,7 @@ describe('system overview', () => {
     const foundation = SYSTEM.lanes
       .find((l) => l.id === 'prd')
       ?.panels.find((p) => p.id === 'prd-foundation');
-    expect(foundation?.uses).toContain('fleet · Secrets environment');
+    expect(foundation?.uses).toContain('bootstrap · Grafana Cloud stack');
   });
 
   test('is drawn on the page and byte-identical on every render', () => {

@@ -192,6 +192,11 @@ try {
     ['bun', 'run', 'libs/tools-harness-ts/scripts/generate-brand-artifacts.ts'],
     'regenerate brand artifacts'
   );
+  run(
+    copy,
+    ['bun', 'run', 'libs/observability-server-ts/scripts/slo-generate.ts'],
+    'regenerate SLO artifacts'
+  );
 
   run(
     copy,

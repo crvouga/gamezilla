@@ -29,12 +29,23 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { tofuLayout } from '@libs/infra-server-ts/tofu-layout';
 import {
+  alertingDeploymentDenials,
+  alertingDeploymentEnvironment,
+  alertingDeploymentPlanArgs,
+  validateAlertingDeployment,
+} from '@libs/infra-shared-ts/alerting-deployment';
+import {
   ciIdentityRecoveryDenials,
   ciIdentityRecoveryEnvironment,
   ciIdentityRecoveryPlanArgs,
   validateCiIdentityRecovery,
 } from '@libs/infra-shared-ts/ci-identity-recovery';
 import { envFile } from '@libs/infra-shared-ts/envs';
+import {
+  grafanaRestore,
+  needsGrafanaRestore,
+} from '@libs/infra-shared-ts/grafana-restore';
+import { releasePlanExclusions } from '@libs/infra-shared-ts/grafana-retirement';
 import type { PlanJson } from '@libs/infra-shared-ts/plan-policy';
 import { evaluatePlanPolicy } from '@libs/infra-shared-ts/plan-policy';
 import {
@@ -72,6 +83,8 @@ import {
   migrateToBucket,
   useLocalBackend,
 } from './bootstrap-backend';
+import { restoreGrafana } from './grafana-restore';
+import { planGrafanaScope, retireArchivedGrafana } from './grafana-retirement';
 import { resolveInfisicalToken } from './infisical-token';
 import { infraOperation } from './infra-operation';
 import { applyRetirements, stackRetirementSources } from './retirement';
@@ -91,6 +104,8 @@ type Cli = {
   readonly stack: Stack;
   readonly recoverCiIdentity: boolean;
   readonly repositoryPolicy: boolean;
+  readonly alerting: boolean;
+  readonly exclusions: readonly string[];
 };
 
 function flag(argv: readonly string[], name: string): string | null {
@@ -112,8 +127,24 @@ function parseCli(argv: readonly string[]): Cli {
   if (recoverCiIdentity) validateCiIdentityRecovery(command, stack);
   const repositoryPolicy = argv.includes('--repository-policy');
   if (repositoryPolicy) validateRepositoryPolicy(command, stack);
-  if (repositoryPolicy && recoverCiIdentity) fail('Choose one bootstrap scope');
-  return { command, stack, recoverCiIdentity, repositoryPolicy };
+  const alerting = argv.includes('--alerting');
+  if (alerting) validateAlertingDeployment(command, stack);
+  if (
+    [repositoryPolicy, recoverCiIdentity, alerting].filter(Boolean).length > 1
+  )
+    fail('Choose one bootstrap scope');
+  return {
+    command,
+    stack,
+    recoverCiIdentity,
+    repositoryPolicy,
+    alerting,
+    exclusions: releasePlanExclusions(
+      command,
+      stack,
+      process.env['TOFU_RUNTIME_FOUNDATION']
+    ),
+  };
 }
 
 function targetFor(stack: Stack): Target {
@@ -129,8 +160,10 @@ async function toolEnvironment(
   target: Target,
   cli: Cli
 ): Promise<Record<string, string>> {
-  if (cli.repositoryPolicy) {
-    const result = repositoryPolicyEnvironment(process.env, PATHS);
+  if (cli.repositoryPolicy || cli.alerting) {
+    const result = cli.alerting
+      ? alertingDeploymentEnvironment(process.env, PATHS)
+      : repositoryPolicyEnvironment(process.env, PATHS);
     if (result.missing.length > 0)
       fail(missingSecretsMessage(target.stack, result.missing));
     return result.env;
@@ -173,9 +206,11 @@ async function planTarget(
     ? ciIdentityRecoveryPlanArgs(PATHS, lock)
     : cli.repositoryPolicy
       ? repositoryPolicyPlanArgs(PATHS, lock)
-      : planArgs(PATHS, target, lock);
+      : cli.alerting
+        ? alertingDeploymentPlanArgs(PATHS, lock)
+        : planArgs(PATHS, target, lock);
   for (let attempt = 1; attempt <= PLAN_ATTEMPTS; attempt += 1) {
-    const result = spawnTool('tofu', args, {
+    const result = spawnTool('tofu', [...args, ...cli.exclusions], {
       env,
       capture: true,
     });
@@ -217,6 +252,7 @@ function checkPolicy(
     ...verdict.denials,
     ...(cli.recoverCiIdentity ? ciIdentityRecoveryDenials(plan) : []),
     ...(cli.repositoryPolicy ? repositoryPolicyDenials(plan) : []),
+    ...(cli.alerting ? alertingDeploymentDenials(plan) : []),
   ];
   if (denials.length > 0) {
     for (const denial of denials) console.error(`  ✗ ${denial}`);
@@ -243,7 +279,7 @@ async function retire(
   env: Record<string, string>,
   label: string
 ): Promise<'done' | 'continue'> {
-  if (cli.recoverCiIdentity) return 'continue';
+  if (cli.recoverCiIdentity || cli.alerting) return 'continue';
   if (cli.repositoryPolicy) {
     const denials = repositoryPolicyRetirementDenials(
       movedSources(stackRetirementSources(PATHS, target))
@@ -264,6 +300,62 @@ async function retire(
 }
 
 /**
+ * State-only foundation steps that must precede the fully refreshed plan:
+ * retire or restore Grafana views.
+ * Returns `done` when a preview or drift stops before that plan.
+ */
+async function prepareFoundation(
+  cli: Cli,
+  target: Target,
+  initialEnv: Record<string, string>,
+  label: string
+): Promise<Record<string, string> | 'done'> {
+  const { command } = cli;
+  let env = initialEnv;
+  if (target.stack !== 'foundation') return env;
+  if (cli.exclusions.length > 0) {
+    console.log(
+      '[infra] Grafana views are reconciled by a full foundation apply.'
+    );
+  } else {
+    const lock = planOptionsFor(cli).lock;
+    const scope = await planGrafanaScope({ paths: PATHS, target, env, lock });
+    const previewed = await retireArchivedGrafana({
+      paths: PATHS,
+      target,
+      env,
+      policyDir: POLICY_DIR,
+      preview: command !== 'apply',
+      plan: scope,
+    });
+    if (previewed) {
+      if (command === 'drift')
+        fail(`${label}: archived Grafana state needs retirement`);
+      return 'done';
+    }
+    const restore = grafanaRestore(scope);
+    if (command === 'apply' && needsGrafanaRestore(restore))
+      env = await restoreGrafana({
+        paths: PATHS,
+        target,
+        env,
+        policyDir: POLICY_DIR,
+        lock,
+        restore,
+      });
+    else if (restore.untaint.length > 0) {
+      // Refreshing a tainted view needs the token the restore provides.
+      if (command === 'drift') fail(`${label}: Grafana views need a restore`);
+      console.log(
+        `[infra] preview: Grafana restore follows on apply for ${restore.untaint.join(', ')}`
+      );
+      return 'done';
+    }
+  }
+  return env;
+}
+
+/**
  * Plan, policy, backup, apply. An apply that fails on a transient provider
  * error returns `retry`: the saved plan is stale once part of it ran, so the
  * caller plans again against what the failed call left behind.
@@ -274,11 +366,14 @@ async function runOnce(
   firstRun: boolean
 ): Promise<'done' | 'retry'> {
   const { command } = cli;
-  const env = await toolEnvironment(target, cli);
+  let env = await toolEnvironment(target, cli);
   const label = `${target.stack}/${target.env ?? 'global'}`;
   if (planOptionsFor(cli).lock && !firstRun)
     await releaseAbandonedLock({ paths: PATHS, target, env, now: new Date() });
   if ((await retire(cli, target, env, label)) === 'done') return 'done';
+  const prepared = await prepareFoundation(cli, target, env, label);
+  if (prepared === 'done') return 'done';
+  env = prepared;
   const status = await planTarget(target, env, cli);
   checkPolicy(target, env, cli);
   if (status === 0) {
@@ -336,7 +431,10 @@ async function main(): Promise<void> {
   const firstRun =
     stack === 'bootstrap' &&
     (hasUnmigratedLocalState(PATHS) || !stateBackendExists(process.env));
-  if ((cli.recoverCiIdentity || cli.repositoryPolicy) && firstRun)
+  if (
+    (cli.recoverCiIdentity || cli.repositoryPolicy || cli.alerting) &&
+    firstRun
+  )
     fail(
       'Scoped bootstrap operations require the existing encrypted remote state'
     );
