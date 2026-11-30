@@ -15,7 +15,7 @@ type ProductSettings = {
   readonly tts: boolean;
   readonly llm: boolean;
   readonly googleWebClientId: string | null;
-  readonly emqxWssUrl: string | null;
+  readonly pubsubUrl: string | null;
   readonly billingGracePeriodMs: number;
 };
 
@@ -76,8 +76,8 @@ function buildDesiredRows(desired: DesiredClientConfig): readonly DesiredRow[] {
       value: desired.llm,
     },
     {
-      id: ClientConfigKey.emqxWssUrl,
-      value: trimOrNull(desired.emqxWssUrl),
+      id: ClientConfigKey.pubsubUrl,
+      value: trimOrNull(desired.pubsubUrl),
     },
     {
       id: ClientConfigKey.billingGracePeriodMs,

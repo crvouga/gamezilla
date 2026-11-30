@@ -5,7 +5,7 @@ import type { JSX } from '@solidjs/web';
 import { createEffect, createMemo } from 'solid-js';
 
 /**
- * Live push needs the synced EMQX URL, which a fresh install / account DB
+ * Live push needs the synced live-update URL, which a fresh install / account DB
  * does not have when its engine connects. Attach push once it hydrates.
  */
 export function AppClientConfig(props: {
@@ -13,9 +13,9 @@ export function AppClientConfig(props: {
 }): JSX.Element {
   const engine = useSyncEngine();
   const { config } = useClientConfig();
-  const emqxUrl = createMemo(() => config().emqx_wss_url?.trim() ?? '');
+  const pubsubUrl = createMemo(() => config().pubsub_url?.trim() ?? '');
   createEffect(
-    () => emqxUrl().length > 0,
+    () => pubsubUrl().length > 0,
     (hydrated) => {
       if (hydrated) engine.ensurePush();
     }

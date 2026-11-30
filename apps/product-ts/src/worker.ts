@@ -5,6 +5,7 @@ import type {
   ExportedHandler,
 } from '@libs/app-root-shared-ts/worker-handler';
 
+export { PubSubHubDurableObject } from '@apps/product-api-ts/pubsub-hub';
 export {
   MetricAggregateDurableObject,
   RoomServerDurableObject,

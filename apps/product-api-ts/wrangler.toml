@@ -23,6 +23,14 @@ class_name = "MetricAggregateDurableObject"
 tag = "v2-app-metric-aggregate"
 new_sqlite_classes = ["MetricAggregateDurableObject"]
 
+# Every live-update socket and publish: one hub, hibernating while idle.
+[[durable_objects.bindings]]
+name = "PUBSUB_HUB"
+class_name = "PubSubHubDurableObject"
+[[migrations]]
+tag = "v3-app-pubsub-hub"
+new_sqlite_classes = ["PubSubHubDurableObject"]
+
 [triggers]
 crons = ["*/1 * * * *"]
 

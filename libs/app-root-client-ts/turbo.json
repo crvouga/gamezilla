@@ -46,6 +46,7 @@
         "@pkgs/observability-root-shared-ts#src",
         "@pkgs/observability-runtime-shared-ts#src",
         "@pkgs/pubsub-root-shared-ts#src",
+        "@pkgs/pubsub-websocket-shared-ts#src",
         "@pkgs/room-root-shared-ts#src",
         "@pkgs/secure-storage-root-client-ts#src",
         "@pkgs/secure-storage-root-shared-ts#src",

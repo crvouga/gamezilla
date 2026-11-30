@@ -35,25 +35,22 @@ async function validateNonEmpty(
 }
 
 /**
- * Secret definitions for the registry. Callers wrap these with their
- * `Secret` class (`@libs/secrets`). OpenTofu writes both per environment.
- * The HMAC secret signs client tokens; the authorizer on AWS IoT Core checks
- * the same secret. Local EMQX sidecars still use it. The WSS URL is what
- * clients connect to (`client_config.emqx_wss_url`).
+ * The retired broker's secrets. Nothing reads them: live updates run on the
+ * Worker's pub/sub hub, whose address the API derives from its own. OpenTofu
+ * writes them until the AWS pub/sub stack is destroyed, so the registry
+ * still lists them.
  */
 export const pubsubEmqxSecretDefs: readonly PubsubEmqxSecretDef[] = [
   {
     name: 'EMQX_WSS_URL',
     hint: 'wss://<broker host>/mqtt — the API Worker materializes it into synced client_config',
     optional: true,
-    pushToApiWorker: true,
     validate: validateEmqxWssUrl,
   },
   {
     name: 'EMQX_JWT_SECRET',
     hint: 'HMAC secret for client MQTT tokens. The IoT authorizer verifies it; local EMQX does too.',
     optional: true,
-    pushToApiWorker: true,
     validate: (i) => validateNonEmpty('EMQX_JWT_SECRET', i),
   },
 ];

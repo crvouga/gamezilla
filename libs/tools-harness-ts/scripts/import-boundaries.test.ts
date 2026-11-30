@@ -291,7 +291,7 @@ const PROBES: readonly Probe[] = [
     // regression: domain-pubsub-adapter-import
     path: 'libs/zz-shared-ts/src/transport.ts',
     source:
-      "export { createMqttPubsub } from '@pkgs/pubsub-mqtt-shared-ts/create-mqtt-pubsub';",
+      "export { createWebSocketPubSub } from '@pkgs/pubsub-websocket-shared-ts/create-websocket-pubsub';",
     message: 'Shared game/domain logic must not import networking',
   },
   {
@@ -303,16 +303,6 @@ const PROBES: readonly Probe[] = [
   {
     path: 'libs/zz-client-ts/src/report-user.ts',
     source: "import { r } from '@pkgs/harness-console-client-ts/app';",
-    message: null,
-  },
-  {
-    path: 'libs/zz-server-ts/src/transport.ts',
-    source: "import { e } from '@pkgs/pubsub-emqx-shared-ts/emqx-pubsub';",
-    message: '@pkgs/pubsub-emqx-* only from',
-  },
-  {
-    path: 'libs/pubsub-server-ts/src/wiring.ts',
-    source: "import { e } from '@pkgs/pubsub-emqx-shared-ts/emqx-pubsub';",
     message: null,
   },
   {
