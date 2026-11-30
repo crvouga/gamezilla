@@ -868,3 +868,12 @@ test('screens-games-light-cycles-stage--quad-steering regression round8-quad-des
     1440
   );
 });
+
+// regression: profile-leaderboard-retry-shell-buttons
+test('profile-match-leaderboard--failed retry with app shell', async ({
+  page,
+}) => {
+  await verifyBoardRegression(page, 'profile-match-leaderboard--failed', 1440);
+  await expect(page.getByTestId('profile-match-leaderboard')).toBeVisible();
+  await expect(page.getByTestId('tab-spaces')).toBeVisible();
+});
