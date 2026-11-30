@@ -236,6 +236,51 @@ describe('ubiquitous language', () => {
     ]);
   });
 
+  // regression: glossary-phrase-spans-masked-word
+  test('a phrase never spans an approved word between its own words', () => {
+    const profile = glossary('profile', {
+      context: 'Profile',
+      purpose: 'Accounts.',
+      terms: [
+        {
+          term: 'sign in',
+          definition: 'Get into an account.',
+          forms: ['signs in'],
+          published: true,
+        },
+      ],
+    });
+    const auth = glossary('auth', {
+      context: 'Auth',
+      purpose: 'Outside accounts.',
+      terms: [{ term: 'sign in', from: 'profile' }],
+    });
+    const features = [
+      prose(
+        'specs/auth/google.feature',
+        `Feature: Signing in with Google
+  Rule: Google lets the app sign people in
+`
+      ),
+    ];
+    const kernel = glossary(null, {
+      context: 'Shared kernel',
+      purpose: 'People.',
+      terms: [{ term: 'person', definition: 'Someone.', forms: ['people'] }],
+    });
+    expect(
+      checkLanguage({
+        kernel,
+        glossaries: new Map([
+          ['profile', profile],
+          ['auth', auth],
+        ]),
+        features,
+        quint: [],
+      })
+    ).toEqual([]);
+  });
+
   test('specs in their own language, with a borrowed term, pass', () => {
     const features = [
       prose(

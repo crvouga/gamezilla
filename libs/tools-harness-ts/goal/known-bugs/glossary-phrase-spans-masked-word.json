@@ -1,0 +1,4 @@
+{
+  "summary": "The language check blanked approved phrases with spaces, so a foreign phrase could match across one: in specs/auth/sign-in.feature, \"Google lets the app sign people in\" masked \"people\" and then read \"sign in\" as profile's term even though auth borrows it. Approved phrases are now masked with a non-space character, so a phrase never spans one.",
+  "regressionTest": "pkgs/gherkin-shared-ts/tests/glossary.test.ts"
+}

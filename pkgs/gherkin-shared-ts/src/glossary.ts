@@ -369,7 +369,14 @@ function checkAvoidConflicts(input: LanguageInput, errors: string[]): void {
 
 type Hit = { readonly phrase: string; readonly term: GlossaryTerm };
 
-/** Blank every approved phrase against the original line, including overlaps. */
+/**
+ * Stands in for an approved phrase: not a space, so a phrase never spans it
+ * ("sign people in" does not become "sign in"), and not a word character, so
+ * the words beside it still match.
+ */
+const MASK = '#';
+
+/** Mask every approved phrase against the original line, including overlaps. */
 function maskTerms(line: string, terms: readonly GlossaryTerm[]): string {
   let out = line;
   for (const phrase of terms.flatMap(phrasesOf)) {
@@ -377,7 +384,7 @@ function maskTerms(line: string, terms: readonly GlossaryTerm[]): string {
       const end = match.index + match[0].length;
       out =
         out.slice(0, match.index) +
-        ' '.repeat(match[0].length) +
+        MASK.repeat(match[0].length) +
         out.slice(end);
     }
   }
