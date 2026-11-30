@@ -85,11 +85,6 @@ export const gh = (c: LinkContext, path = ''): string | null => {
     : `https://github.com/${owner}/${repo}${path}`;
 };
 
-export const grafana = (c: LinkContext, path = ''): string | null => {
-  const slug = text(c.vars, 'grafana', 'stack_slug');
-  return slug === null ? null : `https://${slug}.grafana.net${path}`;
-};
-
 export const planetscale = (
   c: LinkContext,
   database: string | null
@@ -121,5 +116,3 @@ export const settings = (label: string, path: string) => (c: LinkContext) =>
   link(label, gh(c, path));
 
 export const none = (): readonly Link[] => [];
-
-export const GRAFANA_ADMIN = 'https://grafana.com/profile/org';

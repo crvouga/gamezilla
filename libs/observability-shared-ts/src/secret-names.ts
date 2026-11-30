@@ -1,7 +1,6 @@
 /** Infisical / Worker secret keys for Grafana Cloud trace ingest + query. */
 export const ObservabilitySecretName = {
   /** Bootstrap Cloud Access Policy token; provision-only, never on a Worker. */
-  grafanaCloudApiToken: 'GRAFANA_CLOUD_API_TOKEN',
   /** Exact OTLP/HTTP traces endpoint (Grafana OTLP gateway `/otlp/v1/traces`). */
   collectorUrl: 'OBSERVABILITY_COLLECTOR_URL',
   logsUrl: 'OBSERVABILITY_LOGS_URL',
