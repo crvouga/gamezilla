@@ -1,0 +1,110 @@
+import { expect, type Page, test } from '@playwright/test';
+import axe from 'axe-core';
+
+async function open(page: Page, story: string) {
+  await page.goto(`/iframe.html?id=${story}&viewMode=story`);
+  await expect(page.locator('#storybook-root')).toHaveAttribute(
+    'data-story-ready',
+    'true'
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.addScriptTag({ content: axe.source });
+  const violations = await page.evaluate(async () => {
+    const browser = window as unknown as { axe: typeof axe };
+    const result = await browser.axe.run('#storybook-root');
+    return result.violations.filter(
+      (item) => item.impact === 'serious' || item.impact === 'critical'
+    );
+  });
+  expect(violations).toEqual([]);
+}
+
+for (const viewport of [
+  { width: 320, height: 640 },
+  { width: 430, height: 740 },
+]) {
+  for (const state of [
+    'passing',
+    'waiting-for-turn',
+    'trick-taken',
+    'game-over',
+  ]) {
+    // regression: hearts-compact-seat-facts-overflow
+    test(`compact-phone Hearts ${state} at ${viewport.width}x${viewport.height}`, async ({
+      page,
+    }, info) => {
+      await page.setViewportSize(viewport);
+      await open(page, `screens-games-hearts-board--${state}`);
+      const seats = page.locator('[data-table-felt] section[data-position]');
+      await expect(seats).toHaveCount(4);
+      const overflow = await seats.evaluateAll((nodes) =>
+        nodes.flatMap((seat) => {
+          const plate = seat.getBoundingClientRect();
+          return [...seat.querySelectorAll(':scope > span > span')]
+            .filter((fact) => {
+              const box = fact.getBoundingClientRect();
+              return (
+                box.width > 0 &&
+                (box.left < plate.left - 0.5 ||
+                  box.right > plate.right + 0.5 ||
+                  box.bottom > plate.bottom + 0.5)
+              );
+            })
+            .map((fact) => fact.textContent);
+        })
+      );
+      expect(overflow).toEqual([]);
+      await info.attach('compact-phone', {
+        body: await page.screenshot(),
+        contentType: 'image/png',
+      });
+    });
+  }
+}
+
+for (const state of ['your-turn', 'draw-offered']) {
+  test(`compact-phone ${state} board and commands at 360x640`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await open(page, `screens-game-sessions-stage--${state}`);
+    const board = await page.locator('[data-game-board-content]').boundingBox();
+    expect(board?.width).toBeGreaterThanOrEqual(200);
+    if (state === 'draw-offered') {
+      for (const id of ['game-session-agree', 'game-session-reject']) {
+        const button = page.getByTestId(id);
+        await expect(button).toBeInViewport();
+        const box = await button.boundingBox();
+        expect(box?.height).toBeGreaterThanOrEqual(44);
+        await button.focus();
+        await expect(button).toBeFocused();
+      }
+    }
+    await info.attach('compact-phone', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+  });
+}
+
+test('compact-phone lobby last row remains reachable above its dock at 360x640', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await open(page, 'screens-game-sessions-setup--long-content');
+  const lobby = page.locator('[data-component="GameLobbyScreen"]');
+  const scroll = lobby.locator('[data-component="ScrollView"]').first();
+  await scroll.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  const content = await lobby
+    .locator('[data-component="ScrollViewContent"]')
+    .first()
+    .boundingBox();
+  const dock = await lobby.locator('footer').boundingBox();
+  expect(content).not.toBeNull();
+  expect(dock).not.toBeNull();
+  expect((content?.y ?? 0) + (content?.height ?? 0)).toBeLessThanOrEqual(
+    (dock?.y ?? 0) + 1
+  );
+});

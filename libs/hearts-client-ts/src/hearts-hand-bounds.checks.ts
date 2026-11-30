@@ -178,9 +178,6 @@ export function assertHeartsSeatBounds(
   }
 }
 
-/** The felt of a 360px phone: narrower, a side seat cannot hold a fact whole. */
-const SMALLEST_SEATED_FELT = 352;
-
 const drawn = (element: Element): boolean => {
   const box = element.getBoundingClientRect();
   return box.width > 1 && box.height > 1;
@@ -195,7 +192,6 @@ export function checkHeartsSeats(canvas: HTMLElement) {
   const felt = canvas.querySelector<HTMLElement>('[data-table-felt]');
   if (!felt || !drawn(felt)) return;
   const bounds = felt.getBoundingClientRect();
-  if (bounds.width < SMALLEST_SEATED_FELT) return;
   const seats = [...felt.querySelectorAll('section[data-position]')].map(
     (seat) => ({
       position: seat.getAttribute('data-position') ?? '',
